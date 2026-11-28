@@ -1,21 +1,22 @@
-"""Grunddockornas mått för steg 15 utan Blender: MATT ur scen/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
-som bara är tal och ordböcker), och vilken grund en stil har. bygg_docka.py går bara att köra i Blender, så det läses här
-som text, som vagar.py och live-bj/verktyg/lyft.py läser det.
+"""Grunddockans mått för steg 15 utan Blender: MATT ur scen/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
+som bara är tal, ordböcker och grunddockans medel ur ../live-bj/data/kroppar.json). bygg_docka.py går bara att köra i
+Blender, så det läses här som text, som vagar.py och live-bj/verktyg/lyft.py läser det.
 """
+import json
 from pathlib import Path
 
 ROT = Path(__file__).resolve().parents[2]
-GRUND_FOR_STIL = {'kameran': 'danilo', 'bordet': 'frasse'}   # en person byggs på dockan vars rörelser den spelar
+GRUND = 'grund'   # en persons docka är grunddockan skalad efter personen (Jakob 2026-11-28), och spelar hennes rörelser
 # Måtten en person får ta ur sina bilder i stället för grundens (bygg_docka.py PASS_TGT har dem): axellederna, armarna,
 # bålen och huvudet. Midjan, höften och benen syns inte vid bordet och är grundens. Handen är grundens: SAM:s hand är för
 # kort för att vara samma mått som dockans (handleden till långfingrets topp 0,14 m, med fingrarnas leder 0,16, där en
 # man har 0,19), och ingen docka har ännu mätts på båda sätten; SAM:s och MediaPipes hand står i personfilen som data.
 PASSAS = ('sw', 'ua', 'fa', 'ht', 'huvud_h', 'huvud_b')
-# Mätningen mot ett facit: Tomasz bilder (input/tomasz/) mätta med steg 15 (matt_ur_bilder.py tomasz --facit tomasz_matt)
-# mot MATT['tomasz_matt'], som är mätt på hans 3D-figur bredvid mannen (2026-11-27). Felet per mått är en undre gräns för
-# osäkerheten: ett mått som skiljer sig från grundens mindre än så tas inte ur bilderna. SAM ger axlarna nästan lika för
-# Kenji och Tomasz (0,373 och 0,368 m) fast Tomasz är den större: axelbredden är SAM:s minst säkra mått.
-KALIBRERING = {'facit': 'tomasz_matt', 'fel': {'sw': 0.022, 'ua': 0.008, 'fa': 0.006, 'ht': 0.024, 'huvud_h': 0.005, 'huvud_b': 0.005}}
+# Mätningen mot ett facit (2026-11-27): en framställd persons bilder mätta med steg 15 mot samma person mätt på sin
+# 3D-figur bredvid mannen (verktyg/mat_figur.py). Felet per mått är en undre gräns för osäkerheten: ett mått som skiljer
+# sig från grundens mindre än så tas inte ur bilderna. SAM gav två personers axlar nästan lika (0,373 och 0,368 m) fast
+# den andra var den större: axelbredden är SAM:s minst säkra mått.
+KALIBRERING = {'fel': {'sw': 0.022, 'ua': 0.008, 'fa': 0.006, 'ht': 0.024, 'huvud_h': 0.005, 'huvud_b': 0.005}}
 # Mannens huvud på hans egen modell (hjässan till hakan, huden på Head, som blackjack-dealer/dealer3d/tools/docka-matt.ts mäter
 # den på assets/docka/standarddocka_man.glb, 2 x headRadius): en grund med huvud_b None har mannens bredd i samma förhållande som höjden
 # (bygg_docka.py bygg_en).
@@ -25,8 +26,10 @@ MANNENS_HUVUD_H = 0.2262
 def las_matt() -> dict:
     text = (ROT / 'scen' / 'bygg_docka.py').read_text(encoding='utf-8')
     block = text[text.index('\nMATT = {') + 1:text.index('\nPASS_TGT = {')]
-    rum: dict = {}
-    exec(compile(block, 'bygg_docka.py (MATT)', 'exec'), {}, rum)   # bara tal: ordböcker och en comprehension över MATT
+    # (bara tal: ordböcker, en comprehension över MATT och grunddockans medel, som läser kroppar.json bredvid repots
+    # avatar-auto-pipeline; ett och samma rum för blockets namn och dess funktioner)
+    rum: dict = {'ROOT': ROT, 'json': json}
+    exec(compile(block, 'bygg_docka.py (MATT)', 'exec'), rum)
     return rum['MATT']
 
 
@@ -45,3 +48,31 @@ def grundens_matt(grund: str) -> dict:
     p.setdefault('huvud_h', MANNENS_HUVUD_H)
     p.setdefault('sw', 0.3753)   # mannens axelleder på hans modell (docka-matt.ts på standarddocka_man.glb; MPFB:s egna)
     return {k: v for k, v in p.items() if isinstance(v, (int, float))}
+
+
+# Namnen en persons docka aldrig får: mannen och grunddockan, och de riktiga dealrarna i filmen, källorna (Danilo och Frasse,
+# blackjack-dealer/src/table-live.ts LIVE.dealer.styles), också när de inte längre är dockor; och varje annan nyckel i MATT.
+RESERVERADE = ('man', GRUND, 'danilo', 'frasse')
+
+
+def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | None:
+    """Varför dockans namn `namn` inte går att ge personen `person` (mappen i input/), i vanliga ord; None när det är ledigt
+    eller redan hennes eget. Prövas innan något skrivs (ny_dealer.py före steg 1, matt_ur_bilder.py före personfilen): mot
+    RESERVERADE, MATT i scen/bygg_docka.py, varje annan persons fil i personer/ och `andra` (dockans namn -> personen, som
+    blackjack-dealer/dealer3d/src/persondockor.ts har dem). En personfil som inte går att läsa hoppas över."""
+    vems = {GRUND: 'grunddockans namn', 'man': 'mannens namn', 'danilo': 'namnet på en av de riktiga dealrarna i filmen', 'frasse': 'namnet på en av de riktiga dealrarna i filmen'}
+    if namn in RESERVERADE or namn in las_matt():
+        return f'dockan kan inte heta {namn}: det är {vems.get(namn, "namnet på en docka i scen/bygg_docka.py")}'
+    for f in sorted((ROT / 'personer').glob('*.json')):
+        if f.stem == person:
+            continue
+        try:
+            d = json.loads(f.read_text(encoding='utf-8')).get('docka') or {}
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(d, dict) and d.get('namn') == namn:
+            return f'dockan {namn} hör redan till {f.stem} (personer/{f.name})'
+    annan = (andra or {}).get(namn)
+    if annan and annan != person:
+        return f'dockan {namn} finns redan och hör till {annan} (blackjack-dealer/dealer3d/src/persondockor.ts)'
+    return None

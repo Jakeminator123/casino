@@ -777,7 +777,7 @@ export const MODELS: Record<string, ModelDef> = {
   // Runway's API (the skill runway, read 2026-11-27): aleph2 on /v1/video_to_video, the film 2–30 s at most 30 frames/s, a
   // text of at most 1 000 characters and 1–5 keyframes; out the film's own size up to 1080p and as many frames as in (the live
   // table's 1728 × 972 came out as 1920 × 1080), so the after-work scales it to the set-up's picture. The tenth trial
-  // (2026-11-27): the doll's film made into Tomasz with the guidance picture at second 0.
+  // (2026-11-27): the doll's film made into a person with the guidance picture at second 0.
   'aleph-2': {
     id: 'aleph-2', tool: 'video_to_video', label: 'Aleph 2', frames: false, middle: false, videos: true, referenceSeconds: [2, 30], edits: true, keyframes: 5, audio: 'none',
     shape: 'följer filmen den gör om', about: 'Gör om dockans film till personen i styrbilden.',

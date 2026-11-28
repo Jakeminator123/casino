@@ -20,7 +20,7 @@ avatar-auto-pipeline/
   scen/                      standardscenen
     standard.yaml            alla mått, skrivna ur spelets kod av gen_standard.py (las_spelet.ts läser koden åt den)
     bygg_bord.py             livebordet, korten, skon och lådan för använda kort
-    bygg_docka.py            dockorna med MPFB: Danilo, Frasse, tomasz_matt och personerna i personer/
+    bygg_docka.py            dockorna med MPFB: grunddockan, Danilo, Frasse och personerna i personer/
     bygg_stol.py             stolen, skalad till måtten; meshy_stol.py beställer råfilen (betalt)
     qc_render.py             kontrollbilder genom de fasta kamerorna
   verktyg/                   bryggan mot blackjack-dealers docka, inspektion, kontrollbilder, mat_figur.py
@@ -57,7 +57,7 @@ blender -b --factory-startup --python-exit-code 1 --python scen/bygg_stol.py    
 - Livebordet är filten (en halvcirkel), rullen runt den och hyllan bakom kanten, skon, lådan, insatsmärkena och
   kortplatserna i vårt utseende, utan markerbricka. Talen står i spelets kod och kommer hit genom `standard.yaml`;
   ändras ett mått där körs `gen_standard.py` om och det som beror på det byggs om.
-- `--kon` tar `danilo`, `frasse`, `tomasz_matt` eller en person i `personer/` (som `kenji`); utan `--kon` säger skriptet
+- `--kon` tar `grund`, `danilo`, `frasse` eller en person i `personer/` (som `anna`); utan `--kon` säger skriptet
   vilka dockor som finns. `--namn N` skriver `standarddocka_<docka>_N.*` i stället för de modeller som används.
   `--kon man` bygger grunden bara som jämförelse för `verktyg/mat_figur.py`.
 - Danilo och Frasse med kroppen ur filmen (på prov, 2026-11-28): `../live-bj/verktyg/kroppen.py` mäter dealrarnas
@@ -65,12 +65,12 @@ blender -b --factory-startup --python-exit-code 1 --python scen/bygg_stol.py    
   `bygg_docka.py -- --kon danilo --namn film --matt ../live-bj/data/kroppar.json` bygger en provdocka med de måtten över
   dockans egna (`standarddocka_danilo_film.*`); dockan som används står kvar. En provdocka får dra MPFB:s reglage till
   dubbla utslaget (`VIKT_MAX`), eftersom axlarna ur filmen är smalare än reglagets minsta.
-- En docka efter en persons figur (Tomasz): figuren ur Version 1 och mannen mäts på samma sätt, och det som skiljer dem
-  mer än mätningens osäkerhet skrivs av i `MATT` i `bygg_docka.py` (`MATT['tomasz_matt']`):
+- En docka efter en persons figur: figuren ur Version 1 och mannen mäts på samma sätt, och det som skiljer dem mer än
+  mätningens osäkerhet skrivs av som en nyckel i `MATT` i `bygg_docka.py`:
 
   ```text
-  blender -b --factory-startup --python verktyg/mat_figur.py -- <ut.json> tomasz=assets/docka/standarddocka_tomasz.glb man=assets/docka/standarddocka_man.glb --ogon tomasz=<höger x,y,z>,<vänster x,y,z>
-  blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon tomasz_matt
+  blender -b --factory-startup --python verktyg/mat_figur.py -- <ut.json> person=<figuren.glb> man=assets/docka/standarddocka_man.glb --ogon person=<höger x,y,z>,<vänster x,y,z>
+  blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon <nyckeln i MATT>
   ```
 
 Det som byggs hamnar i `assets/` och går inte in i Git. Tre saker där kan inte göras om med ett kommando och måste
@@ -108,18 +108,18 @@ blender -b assets/docka/standarddocka_danilo.blend --python-exit-code 1 --python
 
 ## En ny dealer ur bilder
 
-Gratis och lokalt; Kenji var den första och Amara den andra. Personens tre bilder i `input/<person>/` (`1-portratt`,
+Gratis och lokalt. Personens tre bilder i `input/<person>/` (`1-portratt`,
 `2-helfigur`, `3-halvfigur`):
 
 ```text
-..\blackjack-dealer\tools\python\.venv\Scripts\python.exe -I ny_dealer.py <person> [--stil kameran|bordet] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp]
+..\blackjack-dealer\tools\python\.venv\Scripts\python.exe -I ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp]
 ```
 
 Stegen (`--steg 1-6`; `--lage` säger bara vad som finns och vad som saknas): 1 måtten ur bilderna (steg 15: SAM 3D Body
-och MediaPipe) till `personer/<person>.json`; 2 dockan, byggd på dockan vars rörelser personen spelar (Danilos för
-`kameran`, Frasses för `bordet`), med bara det som skiljer mer än mätningens osäkerhet; 3 dockan skriven i
-`../blackjack-dealer/dealer3d/src/persondockor.ts`, så att den är med i editorn och verktygen; 4 de lyfta rörelserna och
-kontrollen; 5 givens dockfilm genom livebordets kamera och rutorna ur den; 6 anropen hos Runway, färdiga men inte lagda,
+och MediaPipe) till `personer/<person>.json`; 2 dockan, grunddockan skalad efter personen, med bara det som skiljer
+mer än mätningens osäkerhet; 3 dockan skriven i
+`../blackjack-dealer/dealer3d/src/persondockor.ts`, så att den är med i editorn och verktygen; 4 grunddockans hela samling på
+dockan (`samling-<docka>.json`) och kontrollen; 5 givens dockfilm genom livebordets kamera och rutorna ur den; 6 anropen hos Runway, färdiga men inte lagda,
 med kostnaden (`anrop/kostnad.json`). `--ankarklipp` gör given som tre klipp mellan rörelseschemats ankare, med steg 7
 som efterarbete, och `--omgang v2` lägger en ny omgång bredvid den förra. Hela gången, de betalda anropen och
 efterarbetet står i skillen `ny-dealer` och i skriptets huvud.
@@ -137,7 +137,7 @@ renderar körs under låset `../slask/blackjack-dealer/gpu-och-headless.lock`.
   glob per öga och käkleden `jaw`, med hans eget huvud, UV och texturer kvar.
 
   ```text
-  blender -b --factory-startup --python-exit-code 1 --python steg/09-ansikte/ansikte.py -- assets/docka/standarddocka_tomasz.glb assets/docka/standarddocka_tomasz_ansikte.glb
+  blender -b --factory-startup --python-exit-code 1 --python steg/09-ansikte/ansikte.py -- assets/docka/standarddocka_<namn>.glb assets/docka/standarddocka_<namn>_ansikte.glb
   ```
 
 - **12, en ny yta på vår docka** (betalt, 10 Meshy-krediter; `--dry-run` är gratis): Meshy målar personens utseende ur
@@ -149,10 +149,10 @@ renderar körs under låset `../slask/blackjack-dealer/gpu-och-headless.lock`.
   ```
 
 - **13, dockans huvud i personens form** (gratis): punkterna i tre vyer, en mjuk passning och en försiktig dragning mot
-  hans yta, med ansiktsformerna, lederna och ytkartan kvar. Provet är `tomasz-dockan-pa-hans-matt-20261127`.
+  hans yta, med ansiktsformerna, lederna och ytkartan kvar. Provet är `docka-pa-personens-matt-20261127`.
 
   ```text
-  blender -b --python-exit-code 1 --python steg/13-form-ur-figur/form.py -- assets/docka/standarddocka_tomasz_matt.blend assets/docka/standarddocka_tomasz.glb assets/docka/standarddocka_tomasz_matt_form.glb
+  blender -b --python-exit-code 1 --python steg/13-form-ur-figur/form.py -- assets/docka/standarddocka_<docka>.blend assets/docka/standarddocka_<namn>.glb assets/docka/standarddocka_<docka>_form.glb
   ```
 
 - **14, dockans händer i personens ärm** (gratis): en färdig dealer behåller kropp, huvud och kläder men får dockans
@@ -161,7 +161,7 @@ renderar körs under låset `../slask/blackjack-dealer/gpu-och-headless.lock`.
   hand efter förlagan (`meshy_kopia.py`).
 
   ```text
-  blender -b --factory-startup --python-exit-code 1 --python steg/14-dockans-hander/dockans_hander.py -- assets/docka/standarddocka_tomasz.glb assets/docka/standarddocka_danilo.glb assets/docka/standarddocka_tomasz_dockhander.glb --hud output/tomasz/14-dockans-hander
+  blender -b --factory-startup --python-exit-code 1 --python steg/14-dockans-hander/dockans_hander.py -- assets/docka/standarddocka_<namn>.glb assets/docka/standarddocka_grund.glb assets/docka/standarddocka_<namn>_dockhander.glb --hud output/<namn>/14-dockans-hander
   ```
 
 ## En dealer från foton (Version 1)

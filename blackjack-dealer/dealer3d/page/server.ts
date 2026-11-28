@@ -7,7 +7,7 @@
 //                                          (the modules name their neighbours with .ts, as Node needs them)
 //   GET /dealer3d/data/<name>.json         a motion of dealer3d/data/
 //   GET /dealer3d/data                     the names of those motions ({names})
-//   GET /dealer3d/figur/<danilo|frasse>.glb   a doll's model as avatar-auto-pipeline builds it (../avatar-auto-pipeline/assets/
+//   GET /dealer3d/figur/grund.glb          grunddockan's model as avatar-auto-pipeline builds it (../avatar-auto-pipeline/assets/
 //                                          docka/, local media: 404 where it is not built)
 //   GET /dealer3d/figur/<bord|stol>.glb    the live table and the dealer's stool (assets/bord/standardbord_live.glb,
 //                                          assets/stol/dealerstol.glb; 404 where they are not built)
@@ -19,7 +19,7 @@ import path from 'node:path';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 
 /** The models handed out under /dealer3d/figur/, as avatar-auto-pipeline builds them (under its assets/). */
-const MODELS: Record<string, string> = {danilo: 'docka/standarddocka_danilo.glb', frasse: 'docka/standarddocka_frasse.glb', bord: 'bord/standardbord_live.glb', stol: 'stol/dealerstol.glb'};
+const MODELS: Record<string, string> = {grund: 'docka/standarddocka_grund.glb', bord: 'bord/standardbord_live.glb', stol: 'stol/dealerstol.glb'};
 
 export function dollLabRoutes(options: {root: string}) {
   const {root} = options;
@@ -37,7 +37,7 @@ export function dollLabRoutes(options: {root: string}) {
     if (!lab) return false;
     try {
       if (req.method !== 'GET' && req.method !== 'HEAD') { req.resume(); res.writeHead(405, {Allow: 'GET'}).end(); return true; }
-      const script = /^\/dealer3d\/(src)\/([\w-]+)\.ts$/.exec(at), data = /^\/dealer3d\/data\/([\w-]+)\.json$/.exec(at), figure = /^\/dealer3d\/figur\/(danilo|frasse|bord|stol)\.glb$/.exec(at);
+      const script = /^\/dealer3d\/(src)\/([\w-]+)\.ts$/.exec(at), data = /^\/dealer3d\/data\/([\w-]+)\.json$/.exec(at), figure = /^\/dealer3d\/figur\/(grund|bord|stol)\.glb$/.exec(at);
       if (figure) {
         // The models are large (the table 35 MB): the browser may keep them and asks only whether they have changed. The
         // file is read whole before anything is answered, and its length is what was read: a model rebuilt or gone between

@@ -30,8 +30,8 @@ Tre vägar möts i samma standardscen och samma skelett; alla sätt att bygga en
 
 - **Standardscenen och dockorna:** `scen/gen_standard.py` skriver `standard.yaml` ur spelets kod, och `bygg_bord.py`,
   `bygg_docka.py` och `bygg_stol.py` bygger bordet, dockorna och stolen ur den. Kontrollen i avsnitt 9.
-- **En ny dealer ur bilder** (`ny_dealer.py`): personens mått ur bilderna (steg 15) blir en docka byggd på Danilos eller
-  Frasses, som spelar de lyfta rörelserna.
+- **En ny dealer ur bilder** (`ny_dealer.py`): personens mått ur bilderna (steg 15) blir grunddockan skalad efter
+  personen, som spelar grunddockans hela samling av lyfta rörelser.
 - **Version 1** (steg 01–08, `auto_avatar.py`): en dealer från foton hos Meshy, med Meshys Mixamo-skelett omdöpt till
   spelets namn. Steg 09, 12, 13 och 14 är prov som för över delar mellan den och dockan.
 
@@ -87,11 +87,12 @@ mannen. Motor: **MPFB 2** (CC0) med Mixamo-namnat skelett, namn utan `mixamorig:
   och hör hemma i rörelsen, och dockor byggda med den såg ut att sakna hals. Midjan och höften syntes inte. Bara måtten
   följer med, inget av personernas utseende; ansiktet är dockans (7.8). En provdocka med kroppen mätt ur filmen byggs
   med `--matt ../live-bj/data/kroppar.json` (`README-SV.md`).
-- **Tomasz** (`--kon tomasz_matt`) är en framställd person byggd på samma sätt efter sina egna mått, mätta på hans figur
-  ur Version 1 bredvid mannen med kläder och hår avdragna (axlarna, bröstet, midjan, höften, halsen, huvudet och
-  käken). `standarddocka_tomasz_matt_form` är samma docka med huvudet i hans ansiktes form (steg 13, prov).
-- **En person ur sina bilder** (`personer/<person>.json`, steg 15; Kenji och Amara) byggs på Danilos eller Frasses
-  docka, den vars rörelser personen spelar, med bara det som skiljer mer än mätningens osäkerhet (`ny_dealer.py`).
+- **Grunddockan** (`--kon grund`) bär varje rörelse från båda dealrarna i filmen, med medelvärdet av deras kroppar mätta
+  ur filmen (`live-bj/data/kroppar.json`); det filmen inte visar är mannens.
+- **En person efter sin figur** (`verktyg/mat_figur.py`): figuren och mannen mäts med kläder och hår avdragna, och
+  måtten blir en nyckel i `MATT` (`--kon <nyckeln>`).
+- **En person ur sina bilder** (`personer/<person>.json`, steg 15) är grunddockan skalad efter personen, med bara det
+  som skiljer mer än mätningens osäkerhet (`ny_dealer.py`), och ärver grunddockans hela samling av rörelser.
 
 Dockorna har inga kläder (naken mesh för kontrollen); se avsnitt 10.
 
@@ -253,7 +254,7 @@ processorn.
 
 Grundregeln: **samma skelett, byt det som syns**. Då fungerar alla rörelser utan ny retargeting.
 
-1. **Proportioner.** Utgå från Danilos eller Frasses docka, den vars rörelser dealern spelar: personens mått i en
+1. **Proportioner.** Utgå från grunddockan, som bär alla rörelser: personens mått i en
    personfil (`personer/<person>.json`, steg 15) eller en nyckel i `MATT` i `bygg_docka.py`, och bygg om. Ändra inte
    bennamn. Kontrollera att räckvidden når P1, P7 och skon, eller låt dockan luta bålen (högst `mostLean` i `doll.ts`).
 2. **Ansikte och hud från foton.** Ta fram ett huvud med steg 01–03 (eller steg 12 och 13) och byt huvudets mesh och

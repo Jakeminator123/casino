@@ -1,4 +1,4 @@
-"""Steg 09: ett ansikte som rör sig på en dealer från foton (Jakob 2026-11-27: Tomasz hade inga ansiktsleder och inga
+"""Steg 09: ett ansikte som rör sig på en dealer från foton (Jakob 2026-11-27: dealern från foton hade inga ansiktsleder och inga
 ansiktsformer, och kunde varken blinka, flytta blicken eller le).
 
 Likheten kommer från dealerns eget huvud (form och yta), rörligheten från standarddockan (new_docka.md 7.3, 7.7, 7.8):

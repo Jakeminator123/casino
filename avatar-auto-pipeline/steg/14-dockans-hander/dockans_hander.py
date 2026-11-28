@@ -38,7 +38,7 @@ hand i en skjortärm:
     blender -b --factory-startup --python-exit-code 1 --python steg/14-dockans-hander/dockans_hander.py -- \
         figur.glb docka.glb ut.glb [--hud <hud>] [--meshy-bild <png>] [--glapp 0.008] [--stump 0.035] [--skala <tal>]
 Figuren är en riggad dealer med Mixamo-ben och en påsatt hand (Version 1: assets/docka/standarddocka_<namn>.glb),
-dockan en grunddocka (assets/docka/standarddocka_danilo.glb eller _frasse.glb). Rapporten blir <ut>.json. Med en hud bakas
+dockan grunddockan (assets/docka/standarddocka_grund.glb). Rapporten blir <ut>.json. Med en hud bakas
 den i Cycles: kör under det delade låset, som allt som renderar.
 """
 import argparse, json, math, os, sys

@@ -12,10 +12,10 @@
 //              [--utseende nyckel]  rena färger på bakgrund, bord och kort (editor/scen.ts), för film där dealern ska skiljas ut
 //              [--rygg rod]         med --utseende nyckel: kortets rygg röd med vit kant i stället för spårkortets gula, så att
 //                                   filmmodellen ritar ryggen själv och efterarbetet bara framsidan
-//              [--docka danilo|frasse|grund|<en persons docka, dealer3d/src/persondockor.ts>]  livebordet genom sin egen kamera
-//                         (spel är livebordets, 1728 x 972, och inspelningen görs i den storleken), med Danilo (förval),
-//                         Frasse eller grunddockan. Platsen väljer dockans lyfta giv dit (lyft-<docka>-p<plats>; grunddockan:
-//                         förvalet i dealer3d/data/samling-grund.json), --giv lyft-danilo-vantan-1 (lyft-grund-p4-frasse)
+//              [--docka grund|<en persons docka, dealer3d/src/persondockor.ts>]  livebordet genom sin egen kamera
+//                         (spel är livebordets, 1728 x 972, och inspelningen görs i den storleken), med grunddockan (förval)
+//                         eller en persons docka. Platsen väljer dockans lyfta giv dit (förvalet i dealer3d/data/
+//                         samling-<docka>.json), --giv lyft-grund-vantan-danilo-1 (lyft-grund-p4-frasse)
 //                         vilken lyft rörelse som helst; den spelas som den är, från ankare till
 //                         ankare i sin egen takt. Klippen heter live-<rörelsen>-<del>-<kamera>-<docka>
 //                         (kameran: kameran, sidan, uppifran, plats-N).
@@ -69,8 +69,8 @@ if (andringar.some(a => !a || typeof a !== 'object' || typeof a.led !== 'string'
 const kor = arg('--kor'), naraFran = arg('--nara-fran')?.split(',').map(Number), NARA: Record<string, string> = {narahoger: 'hogerHand', naravanster: 'vansterHand', narakort: 'kort', naraansikte: 'ansikte'};
 if (!spelaIn && !ut && !kor) throw Error('Säg vart bilderna ska: --ut <mapp>, eller --spela-in hela|given|<första>-<sista>, eller --kor "<uttryck>".');
 if (spelaIn && !/^(?:hela|given|\d+-\d+)$/.test(spelaIn)) throw Error('--spela-in tar hela, given eller <första>-<sista>: vid livebordet spelas en lyft rörelse i taget, från ankare till ankare.');
-/** Dockan (editorns ?docka=): Danilo, Frasse eller en persons docka vid livebordet (editor/dockval.ts dockorna), Danilo utan --docka. */
-const docka = arg('--docka') ?? 'danilo', LIVEDOCKOR = dockorna();
+/** Dockan (editorns ?docka=): grunddockan eller en persons docka vid livebordet (editor/dockval.ts dockorna), grunddockan utan --docka. */
+const LIVEDOCKOR = dockorna(), docka = arg('--docka') ?? LIVEDOCKOR[0];
 if (!LIVEDOCKOR.includes(docka)) throw Error(`--docka tar ${LIVEDOCKOR.join(', ')}, fick ${docka}.`);
 const sekvens = arg('--sekvens');
 if (sekvens !== undefined && (!/^[a-z0-9][a-z0-9,-]*$/.test(sekvens) || arg('--giv'))) throw Error('--sekvens tar en lista av lyfta rörelser (vantan-1,till-skon,p2,p4,hem eller 1), vid livebordet och utan --giv.');

@@ -12,11 +12,12 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, type LagtUttryck, type Uttrycksnamn} from './rorelse.ts';
-import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, markeText, nastaKortet, platsFor, grundensBrott, somDenBlev, stallning, stallningOchStopp, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
+import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, markeText, platsFor, grundensBrott, somDenBlev, stallning, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
 import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../blackjack-dealer/src/standard.ts';
 import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, type Samling} from './dockval.ts';
 import {lyftArmar, matKropp} from './armar.ts';
+import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kropp.ts';
 
 const query = new URLSearchParams(location.search);
@@ -157,8 +158,11 @@ let kamera: Kamera = somKamera(query.get('kamera')) ?? 'spel';
 // Blicken är rörelsens egen, den riktiga dealerns ur filmen, hela tiden: den följer inte den valda kameran, så att samma
 // rörelse filmas från varje kamera och två klipp som möts i ett ankare har samma huvud.
 let vald: Led | null = null, lage: 'flytta' | 'vrida' = 'flytta', varar = VARAR;
-/** En inspelning som pågår: handtagen är dolda och Esc avbryter. */
-let inspelning: {avbryt: boolean} | null = null;
+/** En inspelning som pågår: handtagen är dolda och Esc avbryter; `id` är serverns inspelning som tar emot bilder just nu. */
+type Inspelningen = {avbryt: boolean; id: string | null};
+let inspelning: Inspelningen | null = null;
+// Går sidan mitt i en inspelning avbryts den hos servern, så att dess namn inte står upptaget (inspelning-sidan.ts).
+avbrytNarSidanGar(window, () => inspelning?.id ?? null);
 const angraLista: string[] = [];
 let nu: Frame = stallning(foljd, tak.grund(tid), lager.andringar, lager.liv, undefined, tak);
 /**
@@ -198,14 +202,12 @@ function hall(namn: Uttrycksnamn | null, styrka = 1, mjukt = false) {
 /** Knapparna för uttrycken i panelen: det som hålls är valt. */
 function visaUttryck() { const pa = new Set(hallna.filter(u => u.till === Infinity).map(u => u.namn));
   document.querySelectorAll<HTMLButtonElement>('#uttryck button').forEach(b => b.classList.toggle('vald', b.dataset.uttryck === 'neutral' ? !pa.size : pa.has(b.dataset.uttryck as Uttrycksnamn))); }
-function stall() { const grundtid = tak.grund(tid), r = stallningOchStopp(foljd, grundtid, lager.andringar, lager.liv, granser, tak); nu = r.frame; stoppNu = r.stopp; const visad = medAnsiktet(nu); visatAnsikte = visad.a ?? null; scen.pose(visad, foljd.hip);
-  // En sekvens: korten som redan har lagts ligger kvar på sina platser (rorelse.ts sekvens).
-  if (foljd.sekvens) scen.lagda(foljd.sekvens.lagda.filter(x => grundtid * foljd.fps >= x.ruta - 1e-6).map(x => x.kort));
-  // Nästa kort står i skons mynning, där standarden har kortet i skon (rorelse.ts nastaKortet), så snart rörelsens eget kort
-  // har lämnat den: genom hela given och sekvensens skarvar, så att skon ser likadan ut i varje skarv (domaren 2026-11-28).
-  // Aldrig där en rörelses första ruta har kortet: ett klipp ur handbytet har det i handen.
-  scen.nasta(nastaKortet(nu.card));
-  visaStopp(); }
+// Bilden vid tiden som visas (rorelse.ts bilden): dockan, korten som har lagts i en sekvens och nästa kort i skons mynning,
+// där standarden har kortet i skon, så snart rörelsens eget kort har lämnat den: genom hela given och sekvensens skarvar, så
+// att skon ser likadan ut i varje skarv (domaren 2026-11-28). Aldrig där en rörelses första ruta har kortet: ett klipp ur
+// handbytet har det i handen.
+function stall() { const b = bilden(foljd, tak.grund(tid), lager.andringar, lager.liv, granser, tak); nu = b.frame; stoppNu = b.stopp; const visad = medAnsiktet(nu); visatAnsikte = visad.a ?? null; scen.pose(visad, foljd.hip);
+  scen.lagda(b.lagda); scen.nasta(b.nasta); visaStopp(); }
 /** En rad i bilden om vad som tog emot, i vanliga ord; borta när inget stoppas och under en inspelning. */
 function visaStopp() { const box = $('#stopp'), text = inspelning ? '' : [...new Set(stoppNu.map(s => s.text))].join(' '); box.textContent = text; box.style.display = text ? 'block' : 'none'; }
 /** Handtagen där mannens leder och blicken är nu (utom det som dras). */
@@ -552,25 +554,26 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   const skylt = (t: number) => val.skyltar?.find(s => t >= s.fran && t < s.till)?.text ?? '';
   // Panelen, tidslinjen, kameran och pilarna står still under inspelningen: inget han rör ändrar klippet medan det görs.
   const stang = (pa: boolean) => { for (const s of ['#panel', '#botten']) document.querySelector<HTMLElement>(s)!.inert = pa; orbit.enabled = !pa; flytta.enabled = !pa; };
-  inspelning = {avbryt: false}; välj(null); stang(true); handtagTill(); ram(); text.style.display = 'grid'; status.className = 'tips'; status.textContent = '';
-  let id: string | null = null, gjorda = 0;
+  const denna: Inspelningen = {avbryt: false, id: null}; inspelning = denna; välj(null); stang(true); handtagTill(); ram(); text.style.display = 'grid'; status.className = 'tips'; status.textContent = '';
+  let gjorda = 0;
   try {
     scen.filmstorlek(true);
     for (const k of kameror) {
       if (k !== 'fri') scen.setKamera(k);
-      id = (await post<{id: string}>('/inspelning/start', JSON.stringify({namn: `${stam}-${KAMERANAMN(k)}-${DOCKA}${UTSEENDE === 'nyckel' ? '-nyckel' : ''}`, fps: foljd.fps}))).id;
+      denna.id = (await post<{id: string}>('/inspelning/start', JSON.stringify({namn: `${stam}-${KAMERANAMN(k)}-${DOCKA}${UTSEENDE === 'nyckel' ? '-nyckel' : ''}`, fps: foljd.fps}))).id;
       for (let i = fran; i <= till; i++) {
-        if (inspelning.avbryt) break;
+        if (denna.avbryt) break;
         if (stilla) uttrycksklocka = i / foljd.fps; else tid = i / foljd.fps;
-        stall(); if (val.foljAnsiktet && k === 'fri') nara('ansikte', val.foljAnsiktet); const ord = skylt(i / foljd.fps); await post(`/inspelning/${id}/ruta`, ord ? await medSkylt(await scen.bild(), ord) : await scen.bild()); gjorda++;
+        stall(); if (val.foljAnsiktet && k === 'fri') nara('ansikte', val.foljAnsiktet); const ord = skylt(i / foljd.fps); await post(`/inspelning/${denna.id}/ruta`, ord ? await medSkylt(await scen.bild(), ord) : await scen.bild()); gjorda++;
         text.firstChild!.textContent = `Spelar in ${kameror.length > 1 ? `kamera ${kameror.indexOf(k) + 1} av ${kameror.length}, ` : ''}bild ${gjorda} av ${antal} … (Esc avbryter)`;
       }
-      if (inspelning.avbryt) break;
-      klara.push(await post<Klipp>(`/inspelning/${id}/klar`, null)); id = null;
+      if (denna.avbryt) break;
+      // (en som blir klar avbryts inte om sidan går: servern gör klart filmen ändå)
+      const klar = denna.id; denna.id = null; klara.push(await post<Klipp>(`/inspelning/${klar}/klar`, null));
     }
   } finally {
-    if (id) await fetch(`/inspelning/${id}/avbryt`, {method: 'POST'}).catch(() => {});
-    const avbruten = inspelning.avbryt; inspelning = null; uttrycksklocka = null; stang(false); scen.filmstorlek(false); text.style.display = 'none';
+    if (denna.id) await fetch(`/inspelning/${denna.id}/avbryt`, {method: 'POST'}).catch(() => {});
+    const avbruten = denna.avbryt; inspelning = null; uttrycksklocka = null; stang(false); scen.filmstorlek(false); text.style.display = 'none';
     if (före.kamera === 'fri') { kamera = 'fri'; camera.position.copy(före.pos); camera.quaternion.copy(före.kvat); orbit.target.copy(före.mot); orbit.update(); scen.storlek(); } else setKamera(före.kamera);
     setTime(före.tid); ritaNu();
     status.className = klara.length && !avbruten ? 'tips bra' : 'tips'; status.textContent = `${avbruten ? 'Avbruten. ' : ''}${klara.length ? `${klara.length === 1 ? 'Klippet ligger' : `${klara.length} klipp ligger`} i mappen standarddocka/klipp: ${klara.map(c => c.fil.split('/').pop()).join(', ')}` : ''}`;

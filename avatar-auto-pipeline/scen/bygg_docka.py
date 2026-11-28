@@ -9,10 +9,10 @@ Mannen är grunden, inte en docka: --kon man bygger honom (standarddocka_man.ble
 mat_figur.py mäter en person bredvid (underlaget Mått ur en figur i vagar.json). Med --kon <docka>:
   - två dealrar i en film (MATT danilo och frasse: mannens kropp med de mätta axlarna, halsen och huvudet):
     standarddocka_danilo.blend / .glb och standarddocka_frasse.blend / .glb;
-  - en person efter sin egen figur och sina bilder (MATT tomasz_matt: axlarna, bröstet, midjan, höften, halsen och
-    huvudets höjd, bredd och käke): standarddocka_tomasz_matt.blend / .glb;
-  - en person mätt ur sina egna bilder (steg 15, personer/<person>.json), byggd på Danilos eller Frasses docka, med
-    --kon <dockans namn i filen> (Kenji: --kon kenji -> standarddocka_kenji.blend / .glb).
+  - grunddockan (MATT grund: medelvärdet av de två dealrarnas kroppar mätta ur filmen), som bär alla rörelser:
+    standarddocka_grund.blend / .glb;
+  - en person mätt ur sina egna bilder (steg 15, personer/<person>.json), grunddockan skalad efter personen, med
+    --kon <dockans namn i filen> (--kon anna -> standarddocka_anna.blend / .glb).
 En ny person är en ny fil i personer/ (eller en nyckel i MATT: grund, passa, kalla); de mått som går att passa står i PASS_TGT.
 Utan --kon byggs inget: skriptet säger vilka dockor som finns.
 Med --namn N skrivs standarddocka_<docka>_N.blend/.glb och docka-rapport-<docka>_N.json i stället, så att de modeller som
@@ -155,24 +155,6 @@ def _grunddockan():
 _GRUND = _grunddockan()
 if _GRUND:
     MATT['grund'] = _GRUND
-# En person efter sina mått (Tomasz, Jakob 2026-11-27: "Danilo har ju alla rörelser och fysik vi vill ha, men Tomasz är ju
-# mycket större"): mannens kropp med det som skiljer personen från honom mer än mätningens osäkerhet. Tomasz är framställd;
-# han är mätt på sin egen figur ur Meshy (assets/docka/standarddocka_tomasz.glb, 1,80 m med skor och hår) och sina bilder
-# (output/tomasz/01-referenser/), med samma mätning på mannen bredvid; hur varje tal är mätt och hur osäkert det är står i
-# provet tomasz-dockan-pa-hans-matt-20261127. Längden är ett antagande (en framställd bild har inget av känd storlek):
-# figurens, ungefär 1,76 m utan skor och hår. Han är bredare: axellederna, bröstet, midjan och höften (huden genom skjortan
-# och byxorna, med kläderna avdragna, gissat 4,5, 7,5 och 8 cm i omkrets), halsen och huvudet (höjden och bredden med
-# håret avdraget, gissat 1,2 cm överst; käken). Armarna, händerna och bålens och halsens längd mättes inom en till två
-# centimeter från mannens, lika med osäkerheten i Meshys leder genom ärmarna, så de är mannens. Huvudets djup följer
-# höjden (huvud_h tar båda). Filen heter standarddocka_tomasz_matt, så att hans Meshy-figur (standarddocka_tomasz) står kvar.
-MATT['tomasz_matt'] = {'grund': 'man', 'langd': None,
-                       'passa': {**_MANNENS, 'sw': 0.39, 'haka': None, 'huvud_h': 0.241, 'huvud_b': 0.160, 'kak_b': 0.141,
-                                 'haka_b': 0.1195, 'hals_omkr': 0.398, 'brost_omkr': 1.019, 'midja_omkr': 0.930, 'hoft_omkr': 1.060},
-                       'kalla': 'hans Meshy-figur (1,80 m med skor och hår, antaget) och bilderna, mätta bredvid mannen: axellederna 0,39 m '
-                                'isär (huden över axlarna +2 %, bröstet under armhålan +9 % mot mannens), bröst/midja/höft 1,019/0,930/1,060 m '
-                                '(skjortan och byxorna avdragna, gissat), halsen 0,398 m (som käken mot mannens), hakan till hjässan 0,241 m '
-                                'och huvudets bredd 0,160 m (håret avdraget, gissat), käken 0,141 m (huden); armar, händer, ben, bålens '
-                                'och halsens längd mannens (inom Meshy-ledernas osäkerhet)'}
 PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster med samma vikt
     'hand': ['hands/r-hand-scale', 'hands/l-hand-scale'],
     'fot': ['feet/r-foot-scale-depth', 'feet/l-foot-scale-depth'],
@@ -196,8 +178,8 @@ PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster 
     'huvud_d': ['head/head-scale-depth'],  # huvudets djup för sig (en provdocka efter filmens kropp, --matt), med huvud_h
     'midja_omkr': ['torso/measure-waist-circ'],
     'hoft_omkr': ['torso/measure-hips-circ'],
-    # en person efter mått: bröstets omkrets, halsens omkrets, ansiktets bredd vid käken (kinderna) och underkäkens bredd
-    # närmare hakan (käkbenen; hakans egen bredd, chin-width, flyttar inte måttet)
+    # bröstets omkrets, halsens omkrets (grunddockan har dem ur filmen), ansiktets bredd vid käken (kinderna) och underkäkens
+    # bredd närmare hakan (käkbenen; hakans egen bredd, chin-width, flyttar inte måttet), för en provdocka med --matt
     'brost_omkr': ['torso/measure-bust-circ'],
     'hals_omkr': ['neck/measure-neck-circ'],
     'kak_b': ['cheek/r-cheek-volume', 'cheek/l-cheek-volume'],
@@ -206,20 +188,36 @@ PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster 
 
 
 # En person ur sina egna bilder (steg 15, personer/<person>.json; Jakob 2026-11-27: "ett generiskt sätt att få en pipeline
-# för en helt och hållet ny dealer"): en nyckel i MATT per fil, dockans namn ur filen (docka.namn). Personen byggs på dockan
-# vars rörelser den spelar (docka.grund: Danilo för stilen kameran, Frasse för bordet): grundens mått, utom de som
-# mätningen skiljer från grundens mer än sin osäkerhet (docka.passa, skrivna av steg 15, inte för hand). Ingen rad här per
-# person: en ny person är en ny fil.
+# för en helt och hållet ny dealer"): en nyckel i MATT per fil, dockans namn ur filen (docka.namn). Personens docka är
+# grunddockan skalad efter personen (docka.grund: grund; Jakob 2026-11-28): grunddockans mått, utom de som mätningen
+# skiljer från hennes mer än sin osäkerhet (docka.passa, skrivna av steg 15, inte för hand), och hennes reglage (vikt_max).
+# Ingen rad här per person: en ny person är en ny fil. En fil som inte går att läsa, vars grund inte finns, eller vars
+# dockas namn redan är taget (en docka här i MATT, eller samma namn i en annan persons fil) hoppas över med en rad om
+# varför: den stoppar aldrig bygget av någon annan docka. ny_dealer.py prövar namnet innan personens fil skrivs.
 def _personer():
+    filer = {}
     for f in sorted((ROOT / 'personer').glob('*.json')):
-        d = json.loads(f.read_text(encoding='utf-8'))['docka']
+        try:
+            d = json.loads(f.read_text(encoding='utf-8'))['docka']
+            if not (isinstance(d['namn'], str) and d['grund'] in MATT and isinstance(d['passa'], dict)):
+                raise ValueError(f'grunden {d["grund"]} finns inte' if d.get('grund') not in MATT else 'namnet eller måtten saknas')
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            print(f'personer/{f.name} hoppas över: filen går inte att läsa som en persons docka ({e})')
+            continue
+        filer.setdefault(d['namn'], []).append((f, d))
+    for namn, alla in filer.items():
+        if namn in MATT:
+            print(f'personer/{", personer/".join(f.name for f, _ in alla)} hoppas över: dockan kan inte heta {namn}, det namnet har en docka i MATT')
+            continue
+        if len(alla) > 1:
+            print(f'personer/{" och personer/".join(f.name for f, _ in alla)} hoppas över: {len(alla)} personer vill ha dockan {namn}; ge dem var sitt namn (ny_dealer.py --namn)')
+            continue
+        f, d = alla[0]
         g = MATT[d['grund']]
-        if d['namn'] in MATT and MATT[d['namn']].get('person') != f.name:
-            raise SystemExit(f'personer/{f.name}: dockan {d["namn"]} finns redan i MATT')
-        MATT[d['namn']] = {'grund': g.get('grund', d['grund']), 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
-                           **({'som_grund': g['som_grund']} if 'som_grund' in g else {}),
-                           'kalla': f'personer/{f.name} (steg 15, mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
-                                    f'resten {d["grund"]}s ({g["kalla"]})'}
+        MATT[namn] = {'grund': g.get('grund', d['grund']), 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
+                      **({'som_grund': g['som_grund']} if 'som_grund' in g else {}), **({'vikt_max': g['vikt_max']} if 'vikt_max' in g else {}),
+                      'kalla': f'personer/{f.name} (steg 15, mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
+                               f'resten {d["grund"]}s ({g["kalla"]})'}
 
 
 _personer()

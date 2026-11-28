@@ -10,6 +10,7 @@ import {LIVE, LIVE_CAMERA, liveSee} from '../src/table-live.ts';
 import {cardCorners} from '../src/space.ts';
 import {filmPixel, filmToScene, filmToTable, setupBets, setupCamera, setupSpots, solveCamera, tableToFilm} from '../src/scene3d-geometry.ts';
 import {createLayout, type Slot} from '../src/game-table.ts';
+import {GRUND} from '../dealer3d/src/doll.ts';
 
 const plan = (() => { const f = JSON.parse(readFileSync(new URL('../placements/default.json', import.meta.url), 'utf8')); return f.plan ?? f; })();
 const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} mot ${b}`);
@@ -39,12 +40,12 @@ test('the standard has everything the scene reads: picture, camera, edge, card p
   assert.ok(u.bord.halfWidth > 0.5 && u.bord.depth > 0.5 && u.bord.rail > 0);
 });
 
-test('the standard is table-live.ts itself: nothing is copied, and the dolls at it are Danilo and Frasse', () => {
+test('the standard is table-live.ts itself: nothing is copied, and the doll at it is grunddockan', () => {
   const u = STANDARD;
   assert.equal(u.bild, LIVE_CAMERA.film); assert.equal(u.kamera.roll, LIVE_CAMERA.roll); assert.equal(u.kant(), LIVE.edge);
   for (const c of u.kortplatser()) assert.equal(c.at, LIVE.cards[c.id].at, c.id);
   assert.deepEqual(u.insatser().map(b => b.at), LIVE.betMarks);
-  assert.deepEqual([...u.dockor], ['danilo', 'frasse']);
+  assert.deepEqual([...u.dockor], [GRUND.name]);
   for (const c of u.kortplatser()) assert.deepEqual(u.see(c.at), liveSee(c.at), c.id);
 });
 

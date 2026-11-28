@@ -92,7 +92,7 @@ export type NewOrder = {
   /** The dealer; '' (or absent) on a person's trial. */
   dealer: string;
   /**
-   * A person who is not a dealer yet (tools/order-new.ts --person tomasz): the draft is a trial that makes his film over a
+   * A person who is not a dealer yet (tools/order-new.ts --person anna): the draft is a trial that makes his film over a
    * doll's film (reference: that film's id, registered with a guidance picture for him), by a model that makes a film over
    * another (Aleph 2). It names no dealer and is never brought into a bank until he is one.
    */
@@ -859,14 +859,14 @@ export function orderStore(root: string, options: StoreOptions = {}) {
 
   /**
    * A person's trial (input.person): his film made over a doll's film (the tenth trial, 2026-11-27: Danilo's deal to seat 4
-   * made into Tomasz by Aleph 2 with the guidance picture at second 0). The doll's film is the order's reference film, named
+   * made into a person by Aleph 2 with the guidance picture at second 0). The doll's film is the order's reference film, named
    * by its id in data/rendered-references.json; his guidance picture is the one registered with that film for him (made of
    * its first frame, in its set-up's picture), and his look in the text is the words registered with it. The set-up is the
    * film's. No dealer, no anchors, no card drawn: nothing of a bank is read or written, and the film is brought into none.
    */
   async function personDraft(input: NewOrder, step: StepDef, watch?: WatchSource): Promise<PreparedOrder> {
     const who = String(input.person);
-    if (!/^[a-z0-9]+$/.test(who) || who.length > 40) throw new StoreError(400, 'Personen skrivs med små bokstäver och siffror, som hans mapp (tomasz).');
+    if (!/^[a-z0-9]+$/.test(who) || who.length > 40) throw new StoreError(400, 'Personen skrivs med små bokstäver och siffror, som mappen (anna).');
     if (input.dealer) throw new StoreError(400, 'Ett prov för en person som inte är dealer än har ingen dealer.');
     const dealers = await readDealers(watch);
     if (dealers.some((d) => d.id === who)) throw new StoreError(400, `${who} är dealer (data/dealers.json): beställ för honom som dealer.`);

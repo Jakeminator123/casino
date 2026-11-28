@@ -17,12 +17,20 @@ export type KatalogRorelse = {
 export type Katalog = {
   om: string; begrepp: Record<string, string>; lagen: KatalogLage[]; ankare: KatalogAnkare[]; stadier: KatalogStadium[];
   rorelser: KatalogRorelse[]; bryggor: { segment: string | null }[]; harmas_inte: { segment: string | null }[];
+  /** Dockans samling bland rörelserna (samling-grund): förvalet för varje kortplats och väntan, när en rörelse har en variant per dealer. */
+  samling?: string;
 };
 
 // ── Svaret ──────────────────────────────────────────────────────────────────
-/** Hur något finns för en docka: lyft (katalogens lyfta), inspelat i dockans editor, eller en beställd film. */
-export type Slag = "lyft" | "klipp" | "film";
-export const SLAGEN: readonly Slag[] = ["lyft", "film", "klipp"];
+/**
+ * Hur något finns för en docka: lyft (katalogens lyfta), inspelat i dockans editor (klipp), en film av en person med en hämtad
+ * tagning (film), eller en beställning vars film inte är hämtad än (bestalld: ett utkast, en godkänd eller en avbruten). En
+ * beställning är ingen film: bara de tre första är något som finns (finnsSlag).
+ */
+export type Slag = "lyft" | "klipp" | "film" | "bestalld";
+export const SLAGEN: readonly Slag[] = ["lyft", "film", "klipp", "bestalld"];
+/** Om slaget är något som finns för dockan på platsen: en lyft rörelse, en inspelning eller en hämtad film; en beställning utan hämtad tagning är det inte. */
+export const finnsSlag = (s: Slag): boolean => s !== "bestalld";
 
 /** Ett ankare i bilden: katalogens, eller ett som en rörelse nämner men som katalogen saknar (okand). */
 export type Ankare = KatalogAnkare & { okand?: boolean };
@@ -131,9 +139,10 @@ export const SLAG_ORD: Record<Slag, { kort: string }> = {
   lyft: { kort: "lyft" },
   klipp: { kort: "klipp" },
   film: { kort: "film" },
+  bestalld: { kort: "beställd" },
 };
-/** En docka i hans ord: namnet med stor bokstav (danilo → Danilo, frasse → Frasse). */
-export const dockNamn = (id: string): string => (id ? id[0].toUpperCase() + id.slice(1) : id);
+/** En docka eller en dealer i hans ord: grund → Grunddockan, annars namnet med stor bokstav (anna → Anna, danilo → Danilo). */
+export const dockNamn = (id: string): string => (id === "grund" ? "Grunddockan" : id ? id[0].toUpperCase() + id.slice(1) : id);
 /** En kortplats i hans ord: "plats 4, kort 1", "dealerns kort 2". */
 export function kortplatsOrd(id: string): string {
   const p = platsOchKort(id);

@@ -41,7 +41,7 @@ type View = { href: string; label: string; hint: string; icon: Icon; group?: str
 export const VIEWS: readonly View[] = [
   { href: "/", label: "Start", hint: "Kedjan från bild till film och alla verkstäder, och det som väntar på dig", icon: House },
   { href: "/avatarer/", label: "Avatarer", hint: "Från bilder av en person till en docka på vårt skelett: vägarna steg för steg, och föremålen vid bordet", icon: Users, group: "Förlagan" },
-  { href: "/dockan/", label: "Dockan", hint: "Dockans editor: Danilos och Frasses rörelser spelas, justeras och filmas", icon: PersonStanding },
+  { href: "/dockan/", label: "Dockan", hint: "Dockans editor: grunddockans rörelser spelas, justeras och filmas", icon: PersonStanding },
   // Karta is Schemat: the dolls' anchors, stages and motions with what exists for each.
   { href: "/karta/", label: "Karta", hint: "Rörelseschemat: ankarena, rörelserna och vad som finns för varje docka", icon: Workflow },
   { href: "/bestall/", label: "Beställ", short: "Beställ", hint: "Beställningarna hos Runway: kön och en beställning att skicka", icon: Clapperboard, group: "Filmerna" },

@@ -1,6 +1,6 @@
 """Ren handled på den riggade A-pose-avataren (steg 05, efter fingrarna).
 
-Orsak: montera.attach() i steg 03 vidgade (till 2026-11-27, Tomasz) donatorhandens handledsöppning till
+Orsak: montera.attach() i steg 03 vidgade (till 2026-11-27) donatorhandens handledsöppning till
 skjortärmens ytterdiameter (en jämn vidgning över handens första 22 %, warp_frac), och skarven (materialet Skarvar)
 satt utanför ärmens kant, där också en remsa av kroppens egen hud står kvar. Det blev en uppblåst, hopknycklad
 handled. Här rättas det på den riggade modellen, med ben, bennamn, fingrar, UV och texturer orörda:

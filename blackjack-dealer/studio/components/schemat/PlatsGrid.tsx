@@ -2,11 +2,12 @@
 
 // Schemat's card places (SchemaView.tsx): every card place of the doll's table (src/standard.ts kortplatser, through
 // /api/schema) as a grid, the seats as the source numbers them in the order they lie in the picture and the dealer's own
-// last, card 1, 2, 3 … down; a cell is filled where the doll has the deal there, with how (lyft, ritad, klipp, film). Beside
+// last, card 1, 2, 3 … down; a cell is filled where the doll has the deal there, with how (lyft, klipp, film). An order whose
+// film is not fetched (beställd) is no film: it is named in the cell, which stays unfilled (lib/schemat.ts finnsSlag). Beside
 // it the same places seen from above, where they lie on the felt. A click opens the deal's motion. No number is written here:
 // the seats' numbers and places are the source's.
 import { cn } from "../ui";
-import { SLAGEN, SLAG_ORD, ar, kodAv, rorelseFor, type Docka, type Post, type Schema, type Slag } from "@/lib/schemat";
+import { SLAGEN, SLAG_ORD, ar, finnsSlag, kodAv, rorelseFor, type Docka, type Post, type Schema, type Slag } from "@/lib/schemat";
 
 type Cell = { id: string; rorelse: string | null; slag: Slag[]; poster: Post[] };
 
@@ -38,21 +39,21 @@ export function PlatsGrid({ schema, docka, cells, onPick }: { schema: Schema; do
   const cell = (s: string, k: number, wide: boolean) => {
     const place = docka.platser.find((p) => p.plats === s && p.kort === k);
     if (!place) return <td key={`${s}${k}`} />;
-    const c = cells.get(place.id), full = !!c?.slag.length;
+    const c = cells.get(place.id), full = !!c?.slag.some(finnsSlag), named = !!c?.slag.length;
     return (
       <td key={`${s}${k}`} className="p-0">
         <button
           type="button"
           disabled={!c?.rorelse}
           onClick={() => c?.rorelse && onPick(c.rorelse, place.id)}
-          title={full ? c!.poster.map((p) => p.text).join("\n") : undefined}
+          title={named ? c!.poster.map((p) => p.text).join("\n") : undefined}
           className={cn(
             "flex w-full items-center justify-center rounded-md border px-1 text-xs leading-tight font-medium transition-colors",
             wide ? "h-12 min-w-[60px] flex-col" : "h-9 gap-1.5",
-            full ? "border-godkand/50 bg-godkand/20 text-[#8fe0b2] hover:bg-godkand/30" : "border-line bg-well hover:border-line-hi",
+            full ? "border-godkand/50 bg-godkand/20 text-[#8fe0b2] hover:bg-godkand/30" : "border-line bg-well text-faint hover:border-line-hi",
           )}
         >
-          {full ? c!.slag.map((x) => <span key={x}>{SLAG_ORD[x].kort}</span>) : null}
+          {named ? c!.slag.map((x) => <span key={x}>{SLAG_ORD[x].kort}</span>) : null}
         </button>
       </td>
     );
@@ -121,10 +122,10 @@ function PlatsKarta({ docka, cells, onPick }: { docka: Docka; cells: Map<string,
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full rounded-lg border border-line bg-well" role="img" aria-label={`Kortplatserna vid ${docka.bord}, sedda uppifrån`}>
       {docka.platser.map((p) => {
-        const c = cells.get(p.id), full = !!c?.slag.length;
+        const c = cells.get(p.id), full = !!c?.slag.some(finnsSlag);
         return (
           <g key={p.id} transform={`translate(${px(p.x)} ${pz(p.z)}) rotate(${(p.vinkel * 180) / Math.PI})`} className={c?.rorelse ? "cursor-pointer" : undefined} onClick={() => c?.rorelse && onPick(c.rorelse, p.id)}>
-            <title>{`${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort}${full ? `: ${c!.slag.map((x) => SLAG_ORD[x].kort).join(", ")}` : ""}`}</title>
+            <title>{`${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort}${c?.slag.length ? `: ${c.slag.map((x) => SLAG_ORD[x].kort).join(", ")}` : ""}`}</title>
             <rect x={-8} y={-11} width={16} height={22} rx={2} fill={full ? "var(--color-godkand)" : "var(--color-raised)"} fillOpacity={full ? 0.85 : 1} stroke={full ? "var(--color-godkand)" : "var(--color-line-hi)"} strokeWidth={1} />
           </g>
         );

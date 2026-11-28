@@ -58,7 +58,7 @@ export const costWord = (c: Step["betalt"] | Cost | undefined): string => (c && 
 export const firstPerson = (people: readonly Person[]): Person | null =>
   [...people].sort((a, b) => Object.keys(b.steps).length - Object.keys(a.steps).length || b.pictures - a.pictures)[0] ?? null;
 
-/** How a person's names read in the studio: "tomasz" → "Tomasz", "docka-standard" → "Docka standard". */
+/** How a person's names read in the studio: "anna" → "Anna", "docka-standard" → "Docka standard". */
 export const personName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
 
 /** The models on disk in Swedish: what each finished file is, by its name. */
@@ -66,7 +66,7 @@ export function modelWord(m: Model): string {
   const base = m.name.replace(/\.glb$/, "");
   const known: Record<string, string> = {
     standardbord_live: "Livebordet, vår klon", dealerstol: "Dealerns stol", standarddocka_man: "Mannen, dockornas grund",
-    standarddocka_danilo: "Danilo (mätt på livebordet)", standarddocka_frasse: "Frasse (mätt på livebordet)",
+    standarddocka_grund: "Grunddockan, med alla rörelser", standarddocka_danilo: "Danilo (mätt på livebordet)", standarddocka_frasse: "Frasse (mätt på livebordet)",
   };
   if (known[base]) return known[base];
   const who = /^standarddocka_([a-z]+)(?:_(.+))?$/.exec(base);

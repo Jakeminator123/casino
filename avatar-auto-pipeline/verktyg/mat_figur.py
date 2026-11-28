@@ -1,6 +1,6 @@
 """Mäter figurer med vårt skelett (GLB) på samma sätt, så att en person kan läggas bredvid mannen och dockorna: lederna,
 huden i snitt (axlarna, bröstet, midjan, höften, armarna, halsen), handen och huvudet (höjden, bredden, djupet, käken,
-kindbenen). Så mättes Tomasz till MATT['tomasz_matt'] i scen/bygg_docka.py (provet tomasz-dockan-pa-hans-matt-20261127).
+kindbenen). Måtten blir en nyckel i MATT i scen/bygg_docka.py (eller provmått för --matt).
 
     blender -b --factory-startup --python verktyg/mat_figur.py -- ut.json namn=fil.glb [namn=fil.glb ...]
         [--ogon namn=Rx,Ry,Rz,Lx,Ly,Lz]

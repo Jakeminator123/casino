@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { Badge, Sheet, buttonClasses, cn, type BadgeTone } from "../ui";
 import { drawn } from "./SchemaGraph";
-import { SLAG_ORD, STATUS_ORD, finnsFor, platsOchKort, type Post, type Schema, type Status } from "@/lib/schemat";
+import { SLAG_ORD, STATUS_ORD, finnsFor, finnsSlag, platsOchKort, type Post, type Schema, type Status } from "@/lib/schemat";
 
 export const STATUS_TONE: Record<Status, BadgeTone> = { finns: "ok", delvis: "wait", saknas: "bad", förslag: "brass" };
 
@@ -59,7 +59,7 @@ function DollRow({ schema, docka, rorelse }: { schema: Schema; docka: Schema["do
           );
         return (
           <div key={s} className="flex flex-wrap items-center gap-1.5">
-            <span className="w-14 text-sm text-[#7fd3a5]">{SLAG_ORD[s].kort}</span>
+            <span className={cn("w-14 text-sm", finnsSlag(s) ? "text-[#7fd3a5]" : "text-faint")}>{SLAG_ORD[s].kort}</span>
             {links.map((p) =>
               p.oppna ? (
                 <Link key={p.oppna} href={p.oppna} className={buttonClasses({ variant: "secondary", size: "sm" })} title={`${p.oppnaOrd ?? "Öppna"}: ${chipOf(p)}`}>

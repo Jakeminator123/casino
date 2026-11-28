@@ -1,18 +1,21 @@
 // Spegla (studions sida /studio/spegla/, studio/components/spegla/): Youtubefilmen som allt är mätt ur och vår vy av samma
 // giv, i samma bild och i samma takt. Vägarna i tools/preview.ts, bara på den här datorns server:
 //   GET /api/spegla              vad som går att spegla: filmens bordsbild (rutan i ../live-bj/data/kalla.json), och för
-//                                varje lyft giv dockans rutor med filmens sekund för varje ruta och vår vy: dockans
-//                                inspelning genom livebordets kamera och filmer av en person i ett prov
+//                                varje lyft giv grunddockan har (src/standard.ts dockor; kort 1 och väntorna, en variant per
+//                                källa) dockans rutor med filmens sekund för varje ruta och vår vy: dockans inspelning
+//                                genom livebordets kamera och filmer av en person i ett prov
 //   GET /api/spegla/film         Youtubefilmen själv (../live-bj/video/kalla.mp4), med byte-intervall så att sidan kan hoppa
 //                                i tiden; den strömmas där den ligger och kopieras aldrig
 //   GET /api/spegla/klipp/<namn> en inspelning ur ../standarddocka/klipp/
 //
 // Sambandet mellan dockans ruta och filmens tid står i datan, inte här: dockans ruta k är lyftets ruta made.liftFrom + k,
-// efter lyftets sista ruta dess sista (dealer3d/tools/lyft-till-docka.ts, made.liftFrames), och lyftets ruta i har filmens
-// sekund frames[i].t (live-bj/verktyg/lyft.py). Vår vy finns för en giv när dess inspelning är nyare än lyftet och har
-// lika många rutor som rörelsen; en persons film när ett prov har dockfilmen av personens docka i samma giv (original/
-// dockfilm-lyft-<docka>-<giv>…mp4, eller i en omgång under original/), personens lyft är samma lyft från samma ruta, och
-// filmen har vår bilds storlek och rörelsens längd (i sin egen bildtakt: en film ur Kling 4 går i 24 bilder/s).
+// efter lyftets sista ruta dess sista (dealer3d/tools/lyft-till-docka.ts, made.liftFrames); en giv i två delar (made.delar:
+// skon till bytet ur en giv, bytet till platsen ur en annan) har varje dels rutor ur sin dels lyft, och en del som är riktad
+// om (riktadOm) har inga egna rutor i filmen. Lyftets ruta i har filmens sekund frames[i].t (live-bj/verktyg/lyft.py). Vår
+// vy finns för en giv när dess inspelning är nyare än lyftet och har lika många rutor som rörelsen; en persons film när ett
+// prov har dockfilmen av personens docka i samma giv (original/dockfilm-lyft-<docka>-<giv>…mp4, eller i en omgång under
+// original/), personens docka (grunddockan skalad efter personen) har samma giv ur samma lyft från samma ruta, och filmen
+// har vår bilds storlek och rörelsens längd (i sin egen bildtakt: en film ur Kling 4 går i 24 bilder/s).
 //
 // Filmen och vägarna finns bara här: kopian på nätet har ingen server, dess bygge (tools/build-studio-snapshot.ts) tar inget
 // utanför blackjack-dealer/ och frågar aldrig efter de här vägarna, och studions sida får filmens adress ur svaret, inte ur
@@ -23,7 +26,9 @@ import {readdir, readFile, realpath, stat} from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {pipeline} from 'node:stream';
-import {LIVE_CAMERA} from '../src/table-live.ts';
+import {LIVE, LIVE_CAMERA} from '../src/table-live.ts';
+import {STANDARD} from '../src/standard.ts';
+import {dockNamn} from '../studio/lib/schemat.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
 /** Den enda server vägarna svarar på: studions på den här datorn. */
@@ -84,19 +89,33 @@ export function ffprobe(file: string): Promise<Probe | null> {
 }
 
 const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** Rörelsens namn i studion, med platsen som Schemat skriver den (dagens plats). */
-const rorelseOrd = (r: string) => { const p = /^p(\d)$/.exec(r); if (p) return `plats ${p[1]}`; const v = /^vantan-(\d)$/.exec(r); return v ? `väntan ${v[1]}` : r; };
-const GIV = /^lyft-([a-z0-9]+)-(p[1-7]|vantan-\d)\.json$/;
+/** De riktiga dealrarna (LIVE.dealer.styles), källorna: en variant i en samling bär sin källa i namnet (p4-danilo, vantan-frasse-1). */
+const KALLA = Object.values(LIVE.dealer.styles).map(d => d.name).join('|');
+/** Rörelsen i ett filnamn: kort 1 till en plats eller en väntan, med eller utan källan (p4, p4-danilo, vantan-1, vantan-frasse-1). */
+const RORELSE = `p[1-7](?:-(?:${KALLA}))?|vantan-(?:(?:${KALLA})-)?\\d`;
+/** Rörelsens namn i studion, med platsen som Schemat skriver den (dagens plats), och källan efter: "plats 4 (Danilo)". */
+const rorelseOrd = (r: string) => {
+  const m = new RegExp(`^(?:p(\\d)(?:-(${KALLA}))?|vantan-(?:(${KALLA})-)?(\\d))$`).exec(r); if (!m) return r;
+  const kalla = m[2] ?? m[3];
+  return `${m[1] ? `plats ${m[1]}` : `väntan ${m[4]}`}${kalla ? ` (${stor(kalla)})` : ''}`;
+};
+const GIV = new RegExp(`^lyft-([a-z0-9]+)-(${RORELSE})\\.json$`);
 
-type Lyft = {docka: string; rorelse: string; file: string; mtimeMs: number; fps: number; rutor: number; lift: string; fran: number; times: Json | null};
+/** En del av en rörelse (made.delar): rörelsens rutor `rutor` är lyftets från `fran`; en del riktad om har inga egna rutor i filmen. */
+export type Del = {lift: string; fran: number; rutor: [number, number]; riktad: boolean};
+type Lyft = {docka: string; rorelse: string; file: string; mtimeMs: number; fps: number; rutor: number; delar: Del[]; times: Json | null};
 async function lyften(casino: string): Promise<Lyft[]> {
   const dir = path.join(casino, KALLOR.dockorna), out: Lyft[] = [];
+  const iLyften = (x: unknown): x is string => typeof x === 'string' && x.startsWith(`${KALLOR.lyften}/`);
   for (const name of (await readdir(dir).catch(() => [] as string[])).sort()) {
     const m = GIV.exec(name); if (!m) continue;
     const file = path.join(dir, name), j = await json(file), s = await stat(file).catch(() => null);
     const lift = j?.made?.lift, fran = j?.made?.liftFrom;
-    if (!s || !j || typeof lift !== 'string' || !lift.startsWith(`${KALLOR.lyften}/`) || !Number.isInteger(fran) || !Number.isInteger(j.frameCount)) continue;
-    out.push({docka: m[1], rorelse: m[2], file, mtimeMs: s.mtimeMs, fps: Number(j.fps) || 30, rutor: j.frameCount, lift, fran, times: j.made.times ?? null});
+    if (!s || !j || !iLyften(lift) || !Number.isInteger(fran) || !Number.isInteger(j.frameCount)) continue;
+    // (en giv i två delar: varje del ur sitt lyft; utan delar är hela rörelsen lyftets från fran)
+    const delar: Del[] = Array.isArray(j.made.delar) && j.made.delar.every((d: Json) => iLyften(d?.lift) && Number.isInteger(d?.liftFrom) && Array.isArray(d?.rutor))
+      ? j.made.delar.map((d: Json) => ({lift: d.lift, fran: d.liftFrom, rutor: [d.rutor[0], d.rutor[1]], riktad: !!d.riktadOm})) : [{lift, fran, rutor: [0, j.frameCount - 1], riktad: false}];
+    out.push({docka: m[1], rorelse: m[2], file, mtimeMs: s.mtimeMs, fps: Number(j.fps) || 30, rutor: j.frameCount, delar, times: j.made.times ?? null});
   }
   return out;
 }
@@ -106,6 +125,24 @@ export function tiderFor(lyftetsTider: number[], fran: number, rutor: number): {
   if (!lyftetsTider.length || fran < 0 || fran >= lyftetsTider.length) return null;
   const sista = lyftetsTider.length - 1;
   return {tider: Array.from({length: rutor}, (_, k) => lyftetsTider[Math.min(fran + k, sista)]), lyftetTill: Math.min(rutor - 1, sista - fran)};
+}
+/**
+ * Samma för en rörelse i delar (made.delar), med varje dels lyfts tider (`tiderAv`): varje dels rutor ur sitt lyft, så långt
+ * lyftet har egna rutor och delen inte är riktad om; därefter står filmen stilla på den sista sekunden som har en ruta.
+ */
+export function tiderForDelar(delar: readonly Del[], rutor: number, tiderAv: (lift: string) => number[] | null): {tider: number[]; lyftetTill: number} | null {
+  const tider: number[] = []; let lyftetTill = -1, stilla = false;
+  for (const [i, d] of delar.entries()) {
+    const t = d.riktad || stilla ? null : tiderAv(d.lift), a = i ? d.rutor[0] + 1 : d.rutor[0];
+    if (i === 0 && (!t || !tiderFor(t, d.fran, 1))) return null;
+    for (let k = a; k <= d.rutor[1] && k < rutor; k++) {
+      const x = t && d.fran + (k - d.rutor[0]) < t.length ? t[d.fran + (k - d.rutor[0])] : null;
+      if (x === null || stilla) { stilla = true; tider.push(tider.at(-1)!); continue; }
+      tider.push(x); lyftetTill = k;
+    }
+  }
+  while (tider.length < rutor) tider.push(tider.at(-1)!);
+  return {tider, lyftetTill};
 }
 
 /** En film är rörelsens när den har vår bild och är lika lång som rörelsen, inom två av dockans rutor. Bildtakten får vara
@@ -121,7 +158,7 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     ? {url: '/api/spegla/film', bredd: kalla.width, hojd: kalla.height, fps: kalla.fps, ruta: {x: c.x, y: c.y, bredd: c.width, hojd: c.height}} : null;
 
   const alla = await lyften(casino), givar: Giv[] = [];
-  const somLyftet = (a: Lyft, b: Lyft) => a.lift === b.lift && a.fran === b.fran && a.rutor === b.rutor && a.rorelse === b.rorelse;
+  const somLyftet = (a: Lyft, b: Lyft) => a.rutor === b.rutor && a.rorelse === b.rorelse && JSON.stringify(a.delar) === JSON.stringify(b.delar);
   // Personernas filmer: prov med dockfilmen av en persons docka i en giv.
   const personer: {docka: string; rorelse: string; prov: string; filer: string[]; skapad: number}[] = [];
   const provRot = path.join(casino, KALLOR.prov);
@@ -130,7 +167,7 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     const rot = path.join(provRot, prov.name, 'original'), overst = await readdir(rot, {withFileTypes: true}).catch(() => []);
     const original = [...overst.filter(d => d.isFile()).map(d => d.name),
       ...(await Promise.all(overst.filter(d => d.isDirectory()).map(d => readdir(path.join(rot, d.name)).catch(() => [] as string[])))).flat()];
-    const docka = original.map(n => /^dockfilm-lyft-([a-z0-9]+)-(p[1-7]|vantan-\d)(?:-[a-z0-9-]+)?\.mp4$/.exec(n)).find(Boolean);
+    const docka = original.map(n => new RegExp(`^dockfilm-lyft-([a-z0-9]+)-(${RORELSE})(?:-[a-z0-9-]+)?\\.mp4$`).exec(n)).find(Boolean);
     if (!docka) continue;
     const filer = (await readdir(path.join(provRot, prov.name)).catch(() => [] as string[])).filter(n => /^[a-z0-9][a-z0-9._-]*\.mp4$/.test(n) && !n.includes('dockfilm')).sort();
     const skapad = Date.parse((await json(path.join(provRot, prov.name, 'proof.json')))?.createdAt ?? '');
@@ -139,21 +176,21 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
   // (proven i den ordning de gjordes, det äldsta först: en persons filmer numreras efter den)
   personer.sort((a, b) => a.skapad - b.skapad || a.prov.localeCompare(b.prov));
 
+  // (varje lyfts tider: filmens sekund för lyftets ruta i)
+  const lyftetsTider = new Map<string, number[] | null>();
+  for (const l of alla) for (const d of l.delar) if (!lyftetsTider.has(d.lift)) { const raw = await json(path.join(casino, d.lift)); lyftetsTider.set(d.lift, Array.isArray(raw?.frames) ? raw.frames.map((f: Json) => Number(f.t)) : null); }
   for (const l of alla) {
-    const raw = await json(path.join(casino, l.lift));
-    // Bara dockan som lyftet är gjort för (Danilo för kameran, Frasse för bordet) är en egen giv; en persons docka på samma lyft
-    // är en av dess vyer.
-    if (!raw || raw.docka !== l.docka || !Array.isArray(raw.frames)) continue;
-    const t = tiderFor(raw.frames.map((f: Json) => Number(f.t)), l.fran, l.rutor);
+    // Bara standardens docka (grunddockan) har egna givar; en persons docka, som ärver hennes rörelser, är en av deras vyer.
+    if (!STANDARD.dockor.includes(l.docka)) continue;
+    const t = tiderForDelar(l.delar, l.rutor, lift => lyftetsTider.get(lift) ?? null);
     if (!t || t.tider.some(x => !Number.isFinite(x))) continue;
     const var_: VarVy[] = [];
     const klipp = `live-lyft-${l.docka}-${l.rorelse}-hela-kameran-${l.docka}.mp4`, klippFil = path.join(casino, KALLOR.klipp, klipp);
     const ks = await stat(klippFil).catch(() => null);
     if (ks?.isFile() && ks.mtimeMs >= l.mtimeMs && passar(await probe(klippFil), l.rutor))
       var_.push({id: 'dockan', namn: 'Dockan', url: `/api/spegla/klipp/${klipp}?v=${Math.round(ks.mtimeMs)}`});
-    // En persons filmer heter efter personen och ett löpande nummer över alla prov, i den ordning proven gjordes (Kenji 1 är
-    // den äldsta), och den senaste står först. Förut hette de efter filens nummer i sitt prov, och två prov gav då två
-    // filmer med samma namn (två "Kenji 01", 2026-11-27).
+    // En persons filmer heter efter personen och ett löpande nummer över alla prov, i den ordning proven gjordes (Anna 1 är
+    // den äldsta), och den senaste står först, så att inga två filmer har samma namn.
     const filmer: VarVy[] = [], antal = new Map<string, number>();
     for (const p of personer.filter(p => p.rorelse === l.rorelse)) {
       const hans = alla.find(x => x.docka === p.docka && x.rorelse === p.rorelse);
@@ -169,7 +206,7 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     if (!var_.length) continue;
     const tm = l.times ?? {}, ruta = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < l.rutor ? v as number : undefined);
     const marken = Object.fromEntries(Object.entries({skon: ruta(tm.arrive), bytet: ruta(tm.meet ?? tm.narmast), ligger: ruta(tm.ligger)}).filter(([, v]) => v !== undefined));
-    givar.push({id: `${l.docka}-${l.rorelse}`, docka: l.docka, namn: `${stor(l.docka)}, ${rorelseOrd(l.rorelse)}`, fps: l.fps, rutor: l.rutor, tider: t.tider, lyftetTill: t.lyftetTill, marken, var: var_});
+    givar.push({id: `${l.docka}-${l.rorelse}`, docka: l.docka, namn: `${dockNamn(l.docka)}, ${rorelseOrd(l.rorelse)}`, fps: l.fps, rutor: l.rutor, tider: t.tider, lyftetTill: t.lyftetTill, marken, var: var_});
   }
   givar.sort((a, b) => a.docka.localeCompare(b.docka) || a.id.localeCompare(b.id, 'sv', {numeric: true}));
   return {film, givar};
