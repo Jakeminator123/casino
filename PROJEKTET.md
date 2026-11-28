@@ -83,7 +83,8 @@ Steg 2 till 5 och anropen för steg 6 körs med ett kommando, `python ny_dealer.
   är plockad från olika dealers"). Rörelserna får komma från olika dealrar, Danilo, Frasse och senare fler ur mer
   film. Det går för att en rörelse sparas som var händerna, fingrarna, huvudet och kortet är över bordet, inte som en
   viss kropps leder, och för att varje rörelse börjar och slutar i samma ankare. En persons docka är grunddockan
-  skalad efter personen, med samma händer. Alla figurer delar ett skelett.
+  skalad efter personen, med samma händer. Alla figurer delar ett skelett. Ordningen är tre lager: grunddockan med alla
+  rörelser, personens docka som ärver dem, och utseendet ovanpå (i dag i filmen, som Runway ritar efter dockans film).
 - **Platser och riktningar** (Jakob 2026-11-27): plats 0 är dealern, plats 1 den närmast skon vid hans vänster, sedan
   runt till plats 7; höger och vänster är dealerns egna. Regeln, och att bytet inte är gjort i koden än, står i
   `AGENTS.md`.
@@ -97,8 +98,9 @@ Riktningen; läget står i `STATUS.md`.
 1. **Alla rörelser ur filmen.** Givarna till alla sju platser, kort 1 och kort 2, finns sedan 2026-11-28: en gemensam
    första halva till handbytet och en andra halva per plats och kort. Kvar: givarna där vänstern ger ensam, dealerns
    egna kort, korten in i lådan, svepet, väntan under insatserna och en ordnare som spelar en runda i spelets ordning.
-   Danilo och Frasse är i dag två dockor med var sin uppsättning; de blir en grunddocka med en samling, där varje
-   rörelse säger vilken dealer den kommer från.
+   Grunddockan (`grund`) finns sedan 2026-11-28 med båda dealrarnas givar och väntor i en samling, där varje rörelse
+   säger vilken dealer den kommer från; Danilo och Frasse står kvar som dockor tills Karta, `ny_dealer.py` och Spegla
+   är bytta till den.
 2. **Det sista av den äldre dealerns flöde bort:** kortplanens värld (`src/plan-lens.ts`, kortplanen), hennes
    beställningsväg och träd, och bankens register.
 3. **Platserna och namnen rättas i ett steg:** plats 1 närmast skon, stilarna `kameran` och `bordet` efter dealrarna,

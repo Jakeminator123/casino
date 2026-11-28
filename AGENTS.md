@@ -23,7 +23,9 @@ modells API läser ingenting själv: skicka med den här filen och projektets.
 
 De två mätta dealrarna har arbetsnamn (Jakob 2026-11-27): Danilo (den första, ung och smal; stilen `kameran`) och
 Frasse (den andra, med skägg; stilen `bordet`). Samma namn bär våra två dockor med deras kroppsmått, stil och rörelser
-och vårt eget ansikte. Projekten lånar av varandra med relativa sökvägar (`../blackjack-dealer/...`) i stället för att
+och vårt eget ansikte. Sedan 2026-11-28 finns grunddockan (`grund`): en docka med båda dealrarnas rörelser i en
+samling, där varje rörelse säger vilken dealer den kommer från. Den ersätter de två dockorna när allt som läser dem är
+bytt (`blackjack-dealer/STATUS.md`); Danilo och Frasse är då bara namnen på dealrarna i filmen. Projekten lånar av varandra med relativa sökvägar (`../blackjack-dealer/...`) i stället för att
 kopiera. Kommer en mapp till eller försvinner ändras tabellen i samma steg.
 
 ## Det som skyddar Jakob
