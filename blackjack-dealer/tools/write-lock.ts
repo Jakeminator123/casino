@@ -15,9 +15,9 @@
 // (tools/doll-reference-put.ts, tools/lager-remove.ts). Before all of them come the locks of tools/order-mandate.ts (the
 // ledger's, a take's start), and after all of them the film register's own SQLite lock (tools/register-store.ts).
 import {DatabaseSync} from 'node:sqlite';
-import {mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
+import {appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
 import {mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';
-import {randomUUID} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {StoreError} from './placement-store.ts';
 
@@ -32,6 +32,8 @@ const pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffe
 const clock = () => performance.now();
 /** When this process last let each lock go, by clock. */
 const released = new Map<string, number>();
+/** The SHA-256 of a text, as a step's log keeps what it wrote. */
+export const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
 /** The lock file of register (its path from root, as data/media-roles.json). */
 export const lockFile = (root: string, register: string) => path.join(root, ...LOCKS.split('/'), `${register.replace(/[\\/]/g, '--')}.sqlite`);
@@ -104,24 +106,33 @@ export function replaceFileSync(file: string, text: string) {
 
 /** One step of texts, all or none. */
 export type TextStep = {
-  /** Writes text over file (absolute), and keeps what the file held. */
+  /** Writes text over file (absolute), and keeps what the file held (in the step's log on disk too, when it has one). */
   put(file: string, text: string): void;
-  /** Puts back what was written, last first, and gives the error to throw: the first one, and what could not be put back. */
+  /** Puts back what was written, last first, and gives the error to throw: the first one, or HalfUndone. */
   undo(error: unknown): unknown;
 };
+/** A step's undo that stopped at a file it could not put back: some of the step's texts stand written. */
+export class HalfUndone extends Error {}
+/** One line of a step's log: a file, what it held before the step (null: no file), and the hash of what the step wrote. */
+export type Logged = {file: string; before: string | null; after: string};
+/** Notes in log what file holds, before the step writes text over it, so that a step stopped halfway can be put back. */
+export function logPut(log: string, file: string, before: string | null, text: string) {
+  appendFileSync(log, JSON.stringify({file, before, after: sha(text)} satisfies Logged) + '\n');
+}
 /**
  * Texts written as one step: a failure later in the step puts back what was written, last first, and stops at the first
  * one it cannot put back, so that what was written before it stands with it. A removal that writes the verdict's row
- * before it takes the post out therefore never ends with his verdict in neither file.
+ * before it takes the post out therefore never ends with his verdict in neither file. With a log (a file in a holding
+ * folder, tools/set-aside.ts) each put is noted there first, so that a step stopped by a killed process is put back too.
  */
-export function textStep(): TextStep {
+export function textStep(log?: string): TextStep {
   const done: {file: string; before: string | null}[] = [];
   return {
-    put(file, text) { const before = textOrNull(file); replaceFileSync(file, text); done.push({file, before}); },
+    put(file, text) { const before = textOrNull(file); if (log) logPut(log, file, before, text); replaceFileSync(file, text); done.push({file, before}); },
     undo(error) {
       for (const d of done.splice(0).reverse()) {
         try { if (d.before === null) rmSync(d.file, {force: true}); else replaceFileSync(d.file, d.before); }
-        catch (failed) { return new Error(`${error instanceof Error ? error.message : String(error)} Och ${d.file} kunde inte läggas tillbaka (${failed instanceof Error ? failed.message : String(failed)}): det som skrevs före den står kvar.`, {cause: error}); }
+        catch (failed) { return new HalfUndone(`${error instanceof Error ? error.message : String(error)} Och ${d.file} kunde inte läggas tillbaka (${failed instanceof Error ? failed.message : String(failed)}): det som skrevs före den står kvar.`, {cause: error}); }
       }
       return error;
     },

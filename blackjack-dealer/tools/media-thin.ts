@@ -44,7 +44,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MOTIONS_TEXT, filmFiles, filmOf, motionRegister, type Removal} from './register-store.ts';
 import {HOLD, MARK_TEXT, heldAt, leftWords, setAside, sweep} from './set-aside.ts';
-import {textOrNull} from './write-lock.ts';
+import {HalfUndone, textOrNull} from './write-lock.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -626,8 +626,10 @@ export function archivePath(file: string, unit: string, alone: boolean): string 
  * In this order, so that a failure needs no register put back: (1) every file is checked; (2) every file that is to go is
  * moved into a holding folder (tools/set-aside.ts), and one that cannot move (another program holds it) moves the others
  * back and stops it, with no register touched and no receipt; (3) the register, the caller's pointers and the folder's mark
- * are written as one step (register-store remove), and if that fails the files move back; (4) only then the folder goes,
- * and if that fails the receipt says where the files lie, and the next removal deletes them. dry: only what would go and
+ * are written as one step (register-store remove, each text noted in the folder's log first), and if that fails the texts
+ * are put back and then the files; texts that cannot all be put back keep the files aside for the next sweep, which puts
+ * them back from the log (tools/set-aside.ts); (4) only then the folder goes: from here nothing is moved back and the
+ * receipt is always written, and if the folder cannot go it says where the files lie, and the next removal deletes them. dry: only what would go and
  * what is refused, nothing touched and no receipt. only: of a unit's files only those it matches go (an order's films and
  * pictures, its receipts stay). pointers (dry or hard): registers the caller takes its pointers out of (path from the repo,
  * the text it read and the text after): read in place of the disk in the check, and with hard written in step (3).
@@ -698,10 +700,12 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
     if (odd) throw new Error(odd);
     // (2) Out of their places, all or none: a held file stops it here, and nothing else has changed.
     const aside = setAside(o.repo, base, files);
-    // (3) The register, the caller's pointers and the mark, as one step; a failure puts the files back.
+    // (3) The register, the caller's pointers and the mark (last), as one step, each text noted in the folder's log before it
+    // is written; a failure puts the texts back and then the files.
+    const heldAll = () => aside.files.map(f => ({at: new Date().toISOString(), path: f.rel, action: 'flyttad', bytes: f.bytes, sha256: '', to: heldAt(aside, o.repo, f.rel)}));
     if (gone.length || o.pointers?.length || files.length) {
       try {
-        const r = register.remove(gone, {why: o.why.trim(), at: new Date(now).toISOString(), alongside: put => {
+        const r = register.remove(gone, {why: o.why.trim(), at: new Date(now).toISOString(), log: aside.log, alongside: put => {
           const changed = (o.pointers ?? []).filter(p => textOrNull(path.resolve(o.repo, p.rel)) !== p.before).map(p => p.rel);
           if (changed.length) throw new Error(`${changed.join(', ')} ändrades medan raderingen förbereddes: försök igen.`);
           for (const p of o.pointers ?? []) put(path.resolve(o.repo, p.rel), p.after);
@@ -709,24 +713,33 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
         }});
         result.posts = r.removed; result.verdicts = r.verdicts.length; result.jobs = r.jobs;
       } catch (error) {
+        if (error instanceof HalfUndone) {
+          // Some of the step's texts stand written: the files stay aside, the folder is let go, and the next sweep puts the
+          // texts back from its log and then the files. The receipt says so.
+          aside.release();
+          result.error = `${error.message} Filerna ligger åt sidan tills registren är tillbakalagda: nästa radering, eller studion när den startar, lägger tillbaka dem ur stegets logg och flyttar sedan filerna tillbaka.`;
+          result.done = heldAll();
+          save(); throw error;
+        }
         const left = aside.back();
         if (!left.length) throw error;
         // The register stands as it was, but some files did not get back to their places: the receipt says where they lie.
         result.error = `${String(error)} Registret är som förut, men ${leftWords(left)} kom inte tillbaka på sin plats.`;
-        result.done = left.map(l => ({at: new Date().toISOString(), path: l.rel, action: 'flyttad', bytes: aside.files.find(f => f.rel === l.rel)?.bytes ?? 0, sha256: '', to: heldAt(aside, o.repo, l.rel)}));
+        result.done = heldAll().filter(d => left.some(l => l.rel === d.path));
         save(); throw error;
       }
     }
-    // (4) The registers have let go: the files go with the holding folder, and the folders they left, if empty.
+    // (4) The registers have let go: from here nothing is moved back, nothing is thrown, and the receipt says what went wrong.
     result.units = going.filter(u => files.some(f => f === u || f.startsWith(`${u}/`)));
-    for (const u of result.units) prune(path.join(o.repo, u));
-    const at = new Date().toISOString();
-    try { aside.drop(); result.done = aside.files.map(f => ({at, path: f.rel, action: 'raderad', bytes: f.bytes, sha256: '', to: ''})); }
-    catch (error) {
-      result.done = aside.files.map(f => ({at, path: f.rel, action: 'flyttad', bytes: f.bytes, sha256: '', to: heldAt(aside, o.repo, f.rel)}));
-      result.error = `${String(error)} Filerna är ute ur registret och ur sina platser, men ligger kvar där to säger: nästa radering tar bort dem.`;
-    }
-    return {receipt: save(), result};
+    const at = new Date().toISOString(), after: string[] = [];
+    result.done = aside.files.map(f => ({at, path: f.rel, action: 'raderad', bytes: f.bytes, sha256: '', to: ''}));
+    try { aside.drop(); }
+    catch (error) { result.done = heldAll(); after.push(`${String(error)} Filerna är ute ur registret och ur sina platser, men ligger kvar där to säger: nästa radering tar bort dem.`); }
+    try { for (const u of result.units) prune(path.join(o.repo, u)); } catch (error) { after.push(`${String(error)} (en tom mapp står kvar)`); }
+    if (after.length) result.error = after.join(' ');
+    let receipt: string | null = null;
+    try { receipt = save(); } catch (error) { result.error = [result.error, `Kvittot kunde inte skrivas: ${String(error)}`].filter(Boolean).join(' '); }
+    return {receipt, result};
   }
   try {
     // The pointers of the register first: the posts of the films that go.

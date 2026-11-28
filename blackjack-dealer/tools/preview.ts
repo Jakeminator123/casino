@@ -23,6 +23,7 @@ import {UPLOAD_LIMIT} from '../studio/lib/media.ts';
 import {dealersOf} from '../src/clip-graph.ts';
 import {SLASK} from './slask.ts';
 import {handleCasino,stopWorkshops} from './casino-routes.ts';
+import {HOLD,sweep} from './set-aside.ts';
 const port=4319,origin=`http://127.0.0.1:${port}`,state='.runtime/preview.json';
 const args=process.argv.slice(2),has=(flag:string)=>args.includes(flag);
 // The same checkout, whatever case the shell wrote the drive letter in (Git Bash and PowerShell differ on Windows).
@@ -405,6 +406,9 @@ if(has('--restart')){
  // slask (../slask/slask.ts stada), or this project's own where DEALER_SLASK points elsewhere. granska/ is never touched.
  if(existsSync(SLASK)){const whole=!process.env.DEALER_SLASK&&existsSync('../slask/slask.ts'),clean=()=>{spawn(process.execPath,whole?['../slask/slask.ts','stada']:['tools/scratch-clean.ts'],{cwd:process.cwd(),stdio:'ignore',windowsHide:true}).on('error',()=>{});};
   clean();setInterval(clean,3*36e5).unref();}
+ // A hard deletion that a stop left half done is put right first (tools/set-aside.ts sweep: its texts from the step's log,
+ // then its files), so that the thinning never takes a film that is only aside for a moment.
+ try{sweep(path.join(process.cwd(),HOLD));}catch(error){console.error(`Raderingar åt sidan kunde inte rättas: ${(error as Error).message}`);}
  // And thin assets/ by the rule: what is not used and does not wait for Jakob goes to the trash (tools/media-thin.ts --auto).
  if(existsSync('assets'))spawn(process.execPath,['tools/media-thin.ts','--auto'],{cwd:process.cwd(),stdio:'ignore',windowsHide:true}).on('error',()=>{});
  console.log(origin);});
