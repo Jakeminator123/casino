@@ -155,7 +155,7 @@ export function sweep(base: string): string[] {
     for (const h of held) {
       if (existsSync(path.join(h.dir, MARK))) continue;
       const r = replay(path.join(h.dir, LOG));
-      if (r.whole) continue;
+      if (r.whole) { rmSync(path.join(h.dir, LOG), {force: true}); continue; } // put back whole: a folder with no step, before its files move
       stuck.add(h.dir);
       notes.push(r.refused
         ? `Raderingen i ${h.dir} stoppades mitt i registrets steg, och ${r.why}: inget har lagts tillbaka och filerna ligger kvar åt sidan. En människa eller en agent avgör: lägg tillbaka texterna ur ${path.join(h.dir, LOG)} för hand, eller låt raderingen gälla och ta bort mappen.`

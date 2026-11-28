@@ -134,6 +134,8 @@ export function textStep(log?: string): TextStep {
         try { if (d.before === null) rmSync(d.file, {force: true}); else replaceFileSync(d.file, d.before); }
         catch (failed) { return new HalfUndone(`${error instanceof Error ? error.message : String(error)} Och ${d.file} kunde inte läggas tillbaka (${failed instanceof Error ? failed.message : String(failed)}): det som skrevs före den står kvar.`, {cause: error}); }
       }
+      // Wholly put back: the log goes, so that its folder counts as one with no step.
+      if (log) try { rmSync(log, {force: true}); } catch { /* a log of a step put back whole changes nothing on a replay */ }
       return error;
     },
   };

@@ -367,6 +367,26 @@ test('a sweep that can put a stopped step back only halfway moves no file back a
   } finally { b.t.done(); }
 });
 
+test('a step put back whole leaves no log: a file that could not move back afterwards is simply moved back by the next sweep', async () => {
+  const b = bank();
+  try {
+    const before = b.state();
+    motionRegister(path.join(b.t.root, b.bj)).list();
+    const exec = DatabaseSync.prototype.exec;
+    let armed = true;
+    DatabaseSync.prototype.exec = function (this: DatabaseSync, sql: string) { if (sql === 'COMMIT' && armed) { armed = false; throw new Error('COMMIT gick inte'); } return exec.call(this, sql); };
+    // The commit fails and the texts are put back whole; source.mp4 then cannot leave the folder aside for its place.
+    try { await heldWhile(from => from.includes('.runtime/raderas/') && from.endsWith('/giv-a/source.mp4'), () => assert.rejects(radera(b.t.root, b.film('giv-a'), {andra: true, vem: VEM}), /COMMIT gick inte/)); }
+    finally { DatabaseSync.prototype.exec = exec; }
+    const [held] = b.aside();
+    assert.ok(held && !existsSync(path.join(b.t.root, b.bj, HOLD, held, 'steg.jsonl')), 'the folder holds the file, and no log');
+    assert.deepEqual(b.state(), before);
+    assert.deepEqual(sweep(path.join(b.t.root, b.bj, HOLD)), [], 'a folder with no step: nothing waits');
+    for (const f of b.files) assert.ok(b.t.there(f), `${f} is back`);
+    assert.deepEqual(b.leftAside(), []);
+  } finally { b.t.done(); }
+});
+
 test('a commit that fails, and an undo that cannot put a text back: the files come back only once the registers are whole', async () => {
   const b = bank();
   try {
