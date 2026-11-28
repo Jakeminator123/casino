@@ -9,9 +9,8 @@ personens mått som en datafil som Git har, bara tal och inga bilder: personer/<
     fingrarnas längder ur SAM:s hand i meter.
   - Ansiktet: 478 punkter ur MediaPipe Face Landmarker på porträttet, och ansiktets mått (ögonen, kinderna, käken,
     hakan) i meter med irisen som skala.
-  - Dockan: vilken dealers rörelser personen spelar (--stil, förval kameran: Danilos) och de mått dockan byggs med:
-    grunddockans (Danilos eller Frasses, ur scen/bygg_docka.py MATT) utom där personen skiljer sig mer än mätningens
-    osäkerhet.
+  - Dockan: de mått personens docka byggs med, grunddockan skalad efter personen: grunddockans (scen/bygg_docka.py
+    MATT['grund']) utom där personen skiljer sig mer än mätningens osäkerhet. Dockan spelar grunddockans rörelser.
 Varje tal säger hur det är mätt och hur säkert det är: mätt (ur bilden, med osäkerheten), skattat (ur ett mätt tal och en
 regel) eller antaget (inget i bilden säger det). En framställd bild har ingen skala: metrarna är SAM:s egen kroppsform
 (dess skala och form för en människa som ser ut så), prövad mot mannens och Danilos kända mått, och irisen (11,7 mm) i
@@ -19,9 +18,9 @@ ansiktet.
 
 Körs med MediaPipes miljö (../blackjack-dealer/tools/python/.venv), från avatar-auto-pipeline/:
     ..\\blackjack-dealer\\tools\\python\\.venv\\Scripts\\python.exe -I steg/15-matt-ur-bilder/matt_ur_bilder.py <person>
-        [--namn <docka>] [--stil kameran|bordet] [--ritning <png>] [--facit <nyckel i MATT>]
+        [--namn <docka>] [--ritning <png>] [--facit <nyckel i MATT>]
 --namn är dockans namn (små bokstäver; förval förnamnet ur mappens namn), --ritning ritar mätningen över bilderna (skelettet,
-handens och ansiktets punkter), --facit jämför med ett mått i MATT som är mätt på annat sätt (tomasz_matt: hans 3D-figur).
+handens och ansiktets punkter), --facit jämför med ett mått i MATT som är mätt på annat sätt (en figur mätt med verktyg/mat_figur.py).
 Arbetet (MediaPipes punkter och SAM:s svar med ytan) ligger i output/<person>/15-matt-ur-bilder/; SAM körs bara om
 dess svar saknas där (1-2 minuter per bild på processorn).
 """
@@ -41,7 +40,7 @@ SAMPY = SAM / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/pytho
 BILDER = {'portratt': 'porträttet', 'helfigur': 'helfiguren', 'halvfigur': 'halvfiguren'}
 IRIS_M = 0.0117      # irisens synliga bredd hos en vuxen, 11,7 mm (spridning ±0,5 mm): ansiktets skala
 # SAM:s armar läggs inte till med rättelsen ur dockans film (live-bj/data/sam-prov/jamforelse.json: överarmen 0,4 och
-# underarmen 1,9 cm kortare än dockans, i en giv med böjda armar): på Tomasz stillbilder gav den armarna 1,2-1,3 cm för
+# underarmen 1,9 cm kortare än dockans, i en giv med böjda armar): på en framställd persons stillbilder gav den armarna 1,2-1,3 cm för
 # långa mot facit, utan den 0,8 och -0,6 cm. Osäkerheten per mått är minst felet mot facit (personmatt.KALIBRERING).
 
 # ---------------------------------------------------------------------------------------------------------- bilderna
@@ -49,7 +48,6 @@ IRIS_M = 0.0117      # irisens synliga bredd hos en vuxen, 11,7 mm (spridning ±
 ap = argparse.ArgumentParser()
 ap.add_argument('person')
 ap.add_argument('--namn', default=None)
-ap.add_argument('--stil', choices=['kameran', 'bordet'], default='kameran')
 ap.add_argument('--ritning', default=None)
 ap.add_argument('--facit', default=None)
 ap.add_argument('--ut', default=None, help='personens datafil (förval personer/<person>.json)')
@@ -59,7 +57,12 @@ if not IN.is_dir():
     sys.exit(f'{IN} finns inte: lägg personens bilder i input/{a.person}/')
 NAMN = a.namn or re.split(r'[^a-z0-9]', a.person.lower())[0]
 if not re.fullmatch(r'[a-z][a-z0-9]*', NAMN):
-    sys.exit('--namn tar små bokstäver och siffror, till exempel kenji')
+    sys.exit('--namn tar små bokstäver och siffror, till exempel anna')
+# (dockans namn prövas innan något skrivs: personfilen läses av scen/bygg_docka.py, och ett upptaget namn ska aldrig nå dit)
+sys.path.insert(0, str(Path(__file__).parent))
+from personmatt import namnet_upptaget   # noqa: E402
+if not a.ut and (varfor := namnet_upptaget(NAMN, a.person)):
+    sys.exit(f'{varfor}. Ge personens docka ett eget namn med --namn')
 ARB = ROT / 'output' / a.person / '15-matt-ur-bilder'
 ARB.mkdir(parents=True, exist_ok=True)
 bilder = {}
@@ -231,8 +234,7 @@ def medel(nyckel):
 
 matt = {}
 kalla_sam = ' och '.join(BILDER[k] for k in per_bild)
-sys.path.insert(0, str(Path(__file__).parent))
-from personmatt import GRUND_FOR_STIL, KALIBRERING, PASSAS, grundens_matt   # noqa: E402  (talen ur bygg_docka.py MATT, utan Blender)
+from personmatt import GRUND, KALIBRERING, PASSAS, grundens_matt   # noqa: E402  (talen ur bygg_docka.py MATT, utan Blender)
 osakerhet = lambda nyckel, minst, spridning: max(minst, spridning or 0, KALIBRERING['fel'].get(nyckel, 0))
 for nyckel, namn, osak_min in (('sw', 'axellederna isär', 0.01), ('ua', 'överarmen, axelled till armbågsled', 0.01),
                                ('fa', 'underarmen, armbågsled till handled', 0.012), ('hals', 'nacken (SAM:s punkt neck) över axellederna', 0.01),
@@ -308,7 +310,7 @@ if ak:
 
 # ---------------------------------------------------------------------------------------------------------- dockan
 
-grund = GRUND_FOR_STIL[a.stil]
+grund = GRUND
 gm = grundens_matt(grund)
 passa, jamfort = {}, {}
 for k in PASSAS:
@@ -322,9 +324,9 @@ for k in PASSAS:
                   'tas': 'personens' if tar else 'grundens (skillnaden inom osäkerheten)'}
     if tar:
         passa[k] = v
-docka = {'namn': NAMN, 'stil': a.stil, 'grund': grund, 'passa': passa, 'jamfort_med_grunden': jamfort,
+docka = {'namn': NAMN, 'grund': grund, 'passa': passa, 'jamfort_med_grunden': jamfort,
          'modell': f'standarddocka_{NAMN}.glb',
-         'om': f'{NAMN} byggs på {grund}s docka (stilen {a.stil}: {grund}s rörelser): {grund}s mått (scen/bygg_docka.py MATT) utom de '
+         'om': f'{NAMN} är grunddockan skalad efter personen och spelar hennes rörelser: grunddockans mått (scen/bygg_docka.py MATT[{grund!r}]) utom de '
                f'som skiljer sig mer än mätningens osäkerhet, som tas ur mätningen ovan. Ansiktet är dockans eget.'}
 
 # ---------------------------------------------------------------------------------------------------------- facit

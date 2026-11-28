@@ -7,14 +7,14 @@ import http from 'node:http';
 import {mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {handleSpegla, tiderFor, LOCAL_HOST, type Probe, type Spegling} from './spegla-routes.ts';
+import {handleSpegla, tiderFor, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from './spegla-routes.ts';
 import {safeRelative} from './studio-freeze.ts';
 import {PAGES, SCENE_FILES, SCRIPTS, VENDOR} from './lab-routes.ts';
 import {START_CHAIN, START_TILES} from '../studio/lib/start.ts';
 
 const BJ = path.resolve(import.meta.dirname, '..');
 
-// ── En egen liten casino-mapp med en film, ett lyft, dockans rörelse, en inspelning och ett prov med en persons film ──
+// ── En egen liten casino-mapp med en film, två lyft, grunddockans rörelse, en inspelning och ett prov med en persons film ──
 const root = mkdtempSync(path.join(tmpdir(), 'spegla-'));
 const put = (rel: string, body: string | Buffer, mtime?: number) => {
   const file = path.join(root, rel);
@@ -28,22 +28,26 @@ put('live-bj/video/kalla.mp4', FILM);
 put('live-bj/data/kalla.json', JSON.stringify({width: 1920, height: 1080, fps: 60, crop: {x: 96, y: 71, width: 1728, height: 972}}));
 put('live-bj/data/lyft/kameran-mitten-plats-4.json', JSON.stringify({docka: 'danilo', frames: Array.from({length: 10}, (_, i) => ({t: Math.round((10 + i / 30) * 1000) / 1000}))}));
 const rorelse = (docka: string) => JSON.stringify({fps: 30, frameCount: 6, doll: docka, made: {lift: 'live-bj/data/lyft/kameran-mitten-plats-4.json', liftFrom: 6, times: {arrive: 1, meet: 3, ligger: 4}}});
+put('blackjack-dealer/dealer3d/data/lyft-grund-p4-danilo.json', rorelse('grund'), T);
+put('blackjack-dealer/dealer3d/data/lyft-anna-p4-danilo.json', rorelse('anna'), T);
+put('standarddocka/klipp/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4', 'docka', T + 60);
+// (Danilos och Frasses egna dockors filer är inga givar i Spegla: de riktiga dealrarna är källorna, inga dockor)
 put('blackjack-dealer/dealer3d/data/lyft-danilo-p4.json', rorelse('danilo'), T);
-put('blackjack-dealer/dealer3d/data/lyft-kenji-p4.json', rorelse('kenji'), T);
 put('standarddocka/klipp/live-lyft-danilo-p4-hela-kameran-danilo.mp4', 'docka', T + 60);
-put('blackjack-dealer/assets/proofs/prov-a/original/dockfilm-lyft-kenji-p4-nyckel.mp4', 'nyckel');
-for (const name of ['03-dockfilmen-given.mp4', '05-kenji-ger.mp4', '06-samma-i-halv-fart.mp4']) put(`blackjack-dealer/assets/proofs/prov-a/${name}`, name);
+put('blackjack-dealer/assets/proofs/prov-a/original/dockfilm-lyft-anna-p4-danilo-nyckel.mp4', 'nyckel');
+for (const name of ['03-dockfilmen-given.mp4', '05-anna-ger.mp4', '06-samma-i-halv-fart.mp4']) put(`blackjack-dealer/assets/proofs/prov-a/${name}`, name);
 // (ett prov vars omgång ligger en mapp ned, där ny_dealer.py --omgang lägger dockfilmen)
-put('blackjack-dealer/assets/proofs/prov-b/original/v4/dockfilm-lyft-kenji-p4-nyckel.mp4', 'nyckel');
-put('blackjack-dealer/assets/proofs/prov-b/01-kenji-tre-klipp.mp4', 'tre klipp');
+put('blackjack-dealer/assets/proofs/prov-b/original/v4/dockfilm-lyft-anna-p4-danilo-nyckel.mp4', 'nyckel');
+put('blackjack-dealer/assets/proofs/prov-b/01-anna-tre-klipp.mp4', 'tre klipp');
 // (prov-b är gjort före prov-a: en persons filmer numreras i den ordning proven gjordes, inte efter mappens namn)
 put('blackjack-dealer/assets/proofs/prov-a/proof.json', JSON.stringify({createdAt: '2026-11-27T20:00:00.000Z'}));
 put('blackjack-dealer/assets/proofs/prov-b/proof.json', JSON.stringify({createdAt: '2026-11-27T10:00:00.000Z'}));
 const PROBES: Record<string, Probe> = {
+  'live-lyft-grund-p4-danilo-hela-kameran-grund.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
   'live-lyft-danilo-p4-hela-kameran-danilo.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
   '03-dockfilmen-given.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
-  '01-kenji-tre-klipp.mp4': {width: 1728, height: 972, fps: 24, frames: 5},   // (filmens egen bildtakt, lika lång som rörelsen)
-  '05-kenji-ger.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
+  '01-anna-tre-klipp.mp4': {width: 1728, height: 972, fps: 24, frames: 5},   // (filmens egen bildtakt, lika lång som rörelsen)
+  '05-anna-ger.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
   '06-samma-i-halv-fart.mp4': {width: 1728, height: 972, fps: 30, frames: 12},
 };
 const probe = async (file: string) => PROBES[path.basename(file)] ?? null;
@@ -71,7 +75,7 @@ function ask(p: string, headers: Record<string, string> = {}, method = 'GET'): P
 const list = async () => JSON.parse((await ask('/api/spegla')).body.toString('utf8')) as Spegling;
 
 test('Youtubefilmen and the recordings are handed out only to the studio on this computer', async () => {
-  for (const p of ['/api/spegla', '/api/spegla/film', '/api/spegla/klipp/live-lyft-danilo-p4-hela-kameran-danilo.mp4']) {
+  for (const p of ['/api/spegla', '/api/spegla/film', '/api/spegla/klipp/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4']) {
     for (const host of ['example.com', 'dealer-lake.vercel.app', '127.0.0.1:4320', 'localhost:4319']) {
       const r = await ask(p, {host});
       assert.equal(r.status, 403, `${p} via ${host}`);
@@ -102,23 +106,27 @@ test('the film streams where it lies, in byte ranges, and nothing outside the fo
 test("our frame k is shown against the film's second the lift has for it, and only fresh views are offered", async () => {
   const s = await list();
   assert.deepEqual(s.film, {url: '/api/spegla/film', bredd: 1920, hojd: 1080, fps: 60, ruta: {x: 96, y: 71, bredd: 1728, hojd: 972}});
-  assert.equal(s.givar.length, 1, "Kenji's doll on Danilo's lift is a view of Danilo's give, not a give of its own");
+  assert.equal(s.givar.length, 1, "a person's doll inherits grunddockan's give and is one of its views; Danilo's own doll has no give here");
   const [g] = s.givar;
-  assert.equal(g.namn, 'Danilo, plats 4');
+  assert.equal(g.namn, 'Grunddockan, plats 4 (Danilo)'); assert.equal(g.id, 'grund-p4-danilo');
   // ruta k = lyftets ruta 6 + k, efter lyftets sista ruta (9) dess sista
   assert.deepEqual(g.tider, [10.2, 10.233, 10.267, 10.3, 10.3, 10.3]);
   assert.equal(g.lyftetTill, 3);
   assert.deepEqual(g.marken, {skon: 1, bytet: 3, ligger: 4});
-  assert.deepEqual(g.var.map(v => [v.namn, v.id]), [['Dockan', 'dockan'], ['Kenji 2', 'prov-a/05-kenji-ger.mp4'], ['Kenji 1', 'prov-b/01-kenji-tre-klipp.mp4']],
+  assert.deepEqual(g.var.map(v => [v.namn, v.id]), [['Dockan', 'dockan'], ['Anna 2', 'prov-a/05-anna-ger.mp4'], ['Anna 1', 'prov-b/01-anna-tre-klipp.mp4']],
     "the doll film and the half-speed film are not a person in this give; a proof whose round lies one folder down is found too; a person's films are numbered across the proofs in the order the proofs were made, the newest first, so no two share a name");
   assert.ok(!JSON.stringify(s).includes(root) && !JSON.stringify(s).includes('live-bj'), 'the answer names no folder of the machine and no path into live-bj');
   assert.deepEqual(tiderFor([1, 2, 3], 1, 4), {tider: [2, 3, 3, 3], lyftetTill: 1});
   assert.equal(tiderFor([1, 2, 3], 3, 2), null);
+  // a give in two parts (made.delar): each part's frames from its own lift; a part directed anew (riktadOm) has none of its own in the film
+  const tiderAv = (l: string) => ({a: [1, 2, 3, 4], b: [10, 11, 12, 13]} as Record<string, number[]>)[l] ?? null;
+  assert.deepEqual(tiderForDelar([{lift: 'a', fran: 1, rutor: [0, 2], riktad: false}, {lift: 'b', fran: 1, rutor: [2, 4], riktad: false}], 5, tiderAv), {tider: [2, 3, 4, 12, 13], lyftetTill: 4});
+  assert.deepEqual(tiderForDelar([{lift: 'a', fran: 1, rutor: [0, 2], riktad: false}, {lift: 'b', fran: 1, rutor: [2, 4], riktad: true}], 5, tiderAv), {tider: [2, 3, 4, 4, 4], lyftetTill: 2});
 
   // A recording older than the motion is not offered; a give with nothing to show is not listed.
-  utimesSync(path.join(root, 'standarddocka/klipp/live-lyft-danilo-p4-hela-kameran-danilo.mp4'), T - 60, T - 60);
-  assert.deepEqual((await list()).givar[0].var.map(v => v.id), ['prov-a/05-kenji-ger.mp4', 'prov-b/01-kenji-tre-klipp.mp4']);   // (prov-a är det senare gjorda)
-  for (const [prov, fil] of [['prov-a', '05-kenji-ger.mp4'], ['prov-b', '01-kenji-tre-klipp.mp4']]) {
+  utimesSync(path.join(root, 'standarddocka/klipp/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4'), T - 60, T - 60);
+  assert.deepEqual((await list()).givar[0].var.map(v => v.id), ['prov-a/05-anna-ger.mp4', 'prov-b/01-anna-tre-klipp.mp4']);   // (prov-a är det senare gjorda)
+  for (const [prov, fil] of [['prov-a', '05-anna-ger.mp4'], ['prov-b', '01-anna-tre-klipp.mp4']]) {
     PROBES[fil] = {width: 1728, height: 972, fps: 30, frames: 12};   // (dubbelt så lång som rörelsen)
     utimesSync(path.join(root, `blackjack-dealer/assets/proofs/${prov}/${fil}`), T + 1, T + 1);
   }

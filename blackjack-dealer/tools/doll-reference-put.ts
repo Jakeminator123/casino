@@ -34,7 +34,7 @@ if (person) {
   // ── A person's guidance picture beside a film that is registered ──────────
   const picture = flag('--styrbild'), look = flag('--utseende')?.trim(), how = flag('--om')?.trim();
   if (!id || !picture || !look) throw Error('Använd: node tools/doll-reference-put.ts --id <film> --person <namn> --styrbild <bild.png> --utseende "<hans utseende i textens ord>" [--om "<hur bilden gjordes>"] [--dry]');
-  if (!/^[a-z0-9]+$/.test(person)) throw Error(`${person}: en person skrivs med små bokstäver och siffror (tomasz).`);
+  if (!/^[a-z0-9]+$/.test(person)) throw Error(`${person}: en person skrivs med små bokstäver och siffror (anna).`);
   const entry = reg.films.find(f => f.id === id) as {id: string; styrbilder?: Record<string, unknown>} | undefined;
   if (!entry) throw Error(`${id} finns inte i ${register}: för in filmen först.`);
   if (!/\.png$/i.test(picture) || !existsSync(picture)) throw Error(`${picture} är ingen PNG som finns.`);
