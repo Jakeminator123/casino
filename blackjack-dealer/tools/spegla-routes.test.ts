@@ -7,10 +7,11 @@ import http from 'node:http';
 import {mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {handleSpegla, tiderFor, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from './spegla-routes.ts';
+import {handleSpegla, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from './spegla-routes.ts';
 import {safeRelative} from './studio-freeze.ts';
 import {PAGES, SCENE_FILES, SCRIPTS, VENDOR} from './lab-routes.ts';
 import {START_CHAIN, START_TILES} from '../studio/lib/start.ts';
+import {valdGiv} from '../studio/lib/spegla.ts';
 
 const BJ = path.resolve(import.meta.dirname, '..');
 
@@ -30,6 +31,7 @@ put('live-bj/data/lyft/kameran-mitten-plats-4.json', JSON.stringify({docka: 'dan
 const rorelse = (docka: string) => JSON.stringify({fps: 30, frameCount: 6, doll: docka, made: {lift: 'live-bj/data/lyft/kameran-mitten-plats-4.json', liftFrom: 6, times: {arrive: 1, meet: 3, ligger: 4}}});
 put('blackjack-dealer/dealer3d/data/lyft-grund-p4-danilo.json', rorelse('grund'), T);
 put('blackjack-dealer/dealer3d/data/lyft-anna-p4-danilo.json', rorelse('anna'), T);
+put('blackjack-dealer/dealer3d/data/samling-grund.json', JSON.stringify({docka: 'grund', forval: {p4: 'lyft-grund-p4-danilo'}}));
 put('standarddocka/klipp/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4', 'docka', T + 60);
 // (Danilos och Frasses egna dockors filer är inga givar i Spegla: de riktiga dealrarna är källorna, inga dockor)
 put('blackjack-dealer/dealer3d/data/lyft-danilo-p4.json', rorelse('danilo'), T);
@@ -108,7 +110,12 @@ test("our frame k is shown against the film's second the lift has for it, and on
   assert.deepEqual(s.film, {url: '/api/spegla/film', bredd: 1920, hojd: 1080, fps: 60, ruta: {x: 96, y: 71, bredd: 1728, hojd: 972}});
   assert.equal(s.givar.length, 1, "a person's doll inherits grunddockan's give and is one of its views; Danilo's own doll has no give here");
   const [g] = s.givar;
-  assert.equal(g.namn, 'Grunddockan, plats 4 (Danilo)'); assert.equal(g.id, 'grund-p4-danilo');
+  assert.equal(g.namn, 'Grunddockan, plats 4 (Danilo)'); assert.equal(g.id, 'grund-p4-danilo'); assert.equal(g.forval, true, 'the collection\'s default for the seat');
+  // Dockan's link (?docka=grund&plats=4) opens the give Dockan shows for the seat: the collection's default, not the first variant
+  const variant = (id: string, forval: boolean) => ({...g, id, forval});
+  const tva = [variant('grund-p4-danilo', false), variant('grund-p4-frasse', true)];
+  assert.equal(valdGiv(tva, new URLSearchParams('docka=grund&plats=4'))?.id, 'grund-p4-frasse');
+  assert.equal(valdGiv(tva, new URLSearchParams('giv=grund-p4-danilo'))?.id, 'grund-p4-danilo', 'a give named in the address wins');
   // ruta k = lyftets ruta 6 + k, efter lyftets sista ruta (9) dess sista
   assert.deepEqual(g.tider, [10.2, 10.233, 10.267, 10.3, 10.3, 10.3]);
   assert.equal(g.lyftetTill, 3);
@@ -116,12 +123,16 @@ test("our frame k is shown against the film's second the lift has for it, and on
   assert.deepEqual(g.var.map(v => [v.namn, v.id]), [['Dockan', 'dockan'], ['Anna 2', 'prov-a/05-anna-ger.mp4'], ['Anna 1', 'prov-b/01-anna-tre-klipp.mp4']],
     "the doll film and the half-speed film are not a person in this give; a proof whose round lies one folder down is found too; a person's films are numbered across the proofs in the order the proofs were made, the newest first, so no two share a name");
   assert.ok(!JSON.stringify(s).includes(root) && !JSON.stringify(s).includes('live-bj'), 'the answer names no folder of the machine and no path into live-bj');
-  assert.deepEqual(tiderFor([1, 2, 3], 1, 4), {tider: [2, 3, 3, 3], lyftetTill: 1});
-  assert.equal(tiderFor([1, 2, 3], 3, 2), null);
-  // a give in two parts (made.delar): each part's frames from its own lift; a part directed anew (riktadOm) has none of its own in the film
-  const tiderAv = (l: string) => ({a: [1, 2, 3, 4], b: [10, 11, 12, 13]} as Record<string, number[]>)[l] ?? null;
-  assert.deepEqual(tiderForDelar([{lift: 'a', fran: 1, rutor: [0, 2], riktad: false}, {lift: 'b', fran: 1, rutor: [2, 4], riktad: false}], 5, tiderAv), {tider: [2, 3, 4, 12, 13], lyftetTill: 4});
-  assert.deepEqual(tiderForDelar([{lift: 'a', fran: 1, rutor: [0, 2], riktad: false}, {lift: 'b', fran: 1, rutor: [2, 4], riktad: true}], 5, tiderAv), {tider: [2, 3, 4, 4, 4], lyftetTill: 2});
+  // one part: the lift's frames from where it starts, and after its last frame its last; a part that starts outside the lift has no film
+  const tiderAv = (l: string) => ({a: [1, 2, 3, 4], b: [10, 11, 12, 13], c: [1, 2, 3]} as Record<string, number[]>)[l] ?? null;
+  assert.deepEqual(tiderForDelar([{lift: 'c', rutor: [0, 3], lyftetsRutor: [1, 2, 3, 4]}], 4, tiderAv), {tider: [2, 3, 3, 3], lyftetTill: 1});
+  assert.equal(tiderForDelar([{lift: 'c', rutor: [0, 1], lyftetsRutor: [3, 4]}], 2, tiderAv), null);
+  // a give in two parts (made.delar): each part's frames from its own lift, at the frame lyftetsRutor names
+  assert.deepEqual(tiderForDelar([{lift: 'a', rutor: [0, 2], lyftetsRutor: [1, 2, 3]}, {lift: 'b', rutor: [2, 4], lyftetsRutor: [1, 2, 3]}], 5, tiderAv), {tider: [2, 3, 4, 12, 13], lyftetTill: 4});
+  // a part directed anew (riktadOm) is in the film too: its frames are the lift's it was directed from, between two frames where
+  // its time is stretched; only an older file that does not say its frames stands still from the handover
+  assert.deepEqual(tiderForDelar([{lift: 'a', rutor: [0, 2], lyftetsRutor: [1, 2, 3]}, {lift: 'b', rutor: [2, 4], lyftetsRutor: [1, 1.5, 2.25]}], 5, tiderAv), {tider: [2, 3, 4, 11.5, 12.25], lyftetTill: 4});
+  assert.deepEqual(tiderForDelar([{lift: 'a', rutor: [0, 2], lyftetsRutor: [1, 2, 3]}, {lift: 'b', rutor: [2, 4], lyftetsRutor: null}], 5, tiderAv), {tider: [2, 3, 4, 4, 4], lyftetTill: 2});
 
   // A recording older than the motion is not offered; a give with nothing to show is not listed.
   utimesSync(path.join(root, 'standarddocka/klipp/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4'), T - 60, T - 60);

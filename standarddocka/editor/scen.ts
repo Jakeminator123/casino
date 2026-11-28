@@ -1,5 +1,5 @@
-// Scenen i editorn: livebordet (avatar-auto-pipeline/assets/bord/standardbord_live.glb), stolen och Danilo eller Frasse
-// i livebordets linsvärld (blackjack-dealer/src/table-live.ts), med ljus som liknar Blenders bilder, kortet som rörelsen
+// Scenen i editorn: livebordet (avatar-auto-pipeline/assets/bord/standardbord_live.glb), stolen och grunddockan eller
+// en persons docka i livebordets linsvärld (blackjack-dealer/src/table-live.ts), med ljus som liknar Blenders bilder, kortet som rörelsen
 // delar och kamerorna. Dockan ställs med dockans egen kod (blackjack-dealer/dealer3d/src/figure-model.ts).
 import * as T from 'three';
 import {loadFigure, type Figure} from '../../blackjack-dealer/dealer3d/src/figure-model.ts';
@@ -11,7 +11,7 @@ import {RUMMETS_Z, loadTable, roomLight, seatStool} from './rum.ts';
 import {cross, type Frame, type V3} from './rorelse.ts';
 import {dockorna} from './dockval.ts';
 
-/** Dockorna vid livebordet (dealer3d/src/doll.ts LIVE_DOLLS): Danilo, Frasse och en persons docka ur sina bilder (dockval.ts dockorna). */
+/** Dockorna vid livebordet (dealer3d/src/doll.ts LIVE_DOLLS): grunddockan och en persons docka ur sina bilder (dockval.ts dockorna). */
 export type Livedocka = string;
 export const LIVEDOCKOR: readonly Livedocka[] = dockorna();
 export const arLivedocka = (namn: string | null | undefined): namn is Livedocka => (LIVEDOCKOR as readonly string[]).includes(namn ?? '');
@@ -114,7 +114,7 @@ export type Scen = {
   nasta(kort: Frame['card'] | null): void;
 };
 
-/** Vilken docka som visas: Danilo eller Frasse. Båda har samma skelett, och en rörelse är händernas, armarnas och blickens
+/** Vilken docka som visas: grunddockan eller en persons docka. Alla har samma skelett, och en rörelse är händernas, armarnas och blickens
  *  lägen i rummet: kroppen ställs efter dem. */
 export type Docka = Livedocka;
 
@@ -128,15 +128,15 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   // Kortet som delas, ritat här nedan (kortets sidor).
   const card = new T.Group(); card.matrixAutoUpdate = false; scene.add(card);
 
-  // Dockan: Danilo, Frasse eller en persons docka.
+  // Dockan: grunddockan eller en persons docka.
   laddar(docka.charAt(0).toUpperCase() + docka.slice(1));
   // En modell på prov (?modell=<namn> och ?bord=<namn> i adressen: standarddocka_<namn>.glb och standardbord_<namn>.glb
   // ur avatar-auto-pipeline/assets), för den som bygger om dockan eller bordet och vill se det innan det byts in.
   const prov = (nyckel: string) => { const n = new URLSearchParams(location.search).get(nyckel); return n && /^[a-z0-9_]+$/.test(n) ? n : null; };
   // ?vridben=0: underarmens vridning läggs på ForeArm som i en docka utan vridben (för att jämföra; figure-model.ts).
   // Dockans storlek: spelar den sina egna rörelser visas den i sin egen storlek, den som rörelserna, handens punkter och
-  // fingertopparna är mätta på. En annan kropp (en modell på prov, som Tomasz figur) görs så stor att armen blir den lyfta
-  // rörelsens dockas (Danilos eller Frasses), som rörelsens handleder är ritade för.
+  // fingertopparna är mätta på. En annan kropp (en modell på prov, som en persons figur) görs så stor att armen blir den lyfta
+  // rörelsens dockas (grunddockans), som rörelsens handleder är ritade för.
   const egen = !prov('modell') && rorelsensDocka === docka ? dollNamed(docka) : null;
   const lyftDocka = !egen && arLivedocka(rorelsensDocka) ? dollNamed(rorelsensDocka) : null, arm = egen ?? lyftDocka;
   const figure = await loadFigure(prov('modell') ? `/avatar-auto-pipeline/assets/docka/standarddocka_${prov('modell')}.glb` : (MODELLER as Record<string, string>)[docka] ?? `/avatar-auto-pipeline/assets/docka/standarddocka_${docka}.glb`, {twistBones: prov('vridben') !== '0', ...(arm ? {arm: arm.upperArm + arm.forearm} : {})}); scene.add(figure.root);

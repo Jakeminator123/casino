@@ -175,25 +175,39 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
   }
   for (const [namn, ks] of klippAv) { const f = filer.get(namn)!; for (const r of f.rorelser) poster.push({docka: f.docka, rorelse: r, slag: 'klipp', plats: f.plats, text: `${ks.length} klipp`, fil: `${KALLOR.klipp}/${ks[0]}`, oppna: dockanFor(f.docka, f.namn, f.plats, samling?.forval), oppnaOrd: 'Öppna i Dockan'}); }
 
-  // Beställningarna med en dockas film som förlaga. En beställning är ingen film: bara en hämtad tagning (kvittot namnger dess
-  // fil, tools/order-put.ts HÄMTAD, och filen finns) ger en film; en beställning utan en är en beställd film (bestalld), som
-  // inte gör platsen till en med film, vare sig den är ett utkast, godkänd eller avbruten.
-  type Order = {status?: unknown; step?: {edge?: unknown}; reference?: {doll?: unknown}};
-  type Kvitto = {takes?: {take?: unknown; file?: unknown}[]};
+  // Beställningarna med en dockas film som förlaga. En beställning är ingen film: bara en hämtad tagning vars film finns ger en
+  // film. En tagnings film är den i hennes egen mapp, efterarbetad före originalet (assets/orders/<id>/take-<n>/after.mp4,
+  // annars source.mp4, som tools/order-bring.ts tar den), och kvittots fil bara när ingen av dem finns. En beställning utan
+  // en sådan är en beställd film (bestalld), som inte gör platsen till en med film, vare sig den är ett utkast, godkänd
+  // eller avbruten; texten säger om kvittot har en tagning hämtad vars film inte finns på datorn.
+  type Order = {status?: unknown; takes?: unknown; step?: {edge?: unknown}; reference?: {doll?: unknown}};
+  type Kvitto = {takes?: {take?: unknown; status?: unknown; file?: unknown}[]};
+  const HAMTAD = new Set(['HÄMTAD', 'EFTERARBETAD', 'MÄTT', 'GRANSKAD', 'INFÖRD']);
+  const finnsFil = async (rel: string | null) => !!rel && !rel.split('/').includes('..') && await stat(path.join(casino, rel)).then(s => s.isFile(), () => false);
   const orders = await Promise.all((await lista(casino, KALLOR.orders)).filter(x => x.endsWith('.json')).map(async n => [n, await lasJson<Order>(casino, `${KALLOR.orders}/${n}`)] as const));
   for (const [n, o] of orders) {
     const docka = o?.reference?.doll, edge = o?.step?.edge;
     if (typeof docka !== 'string' || !dockor.includes(docka) || typeof edge !== 'string' || !edge.includes('>')) continue;
     const [a, b] = edge.split('>').map(x => nodeCode(x)), r = rorelseFor(a, b, kat.rorelser);
     if (!r) continue;
-    const kvitto = await lasJson<Kvitto>(casino, `${KALLOR.kvitton}/${n.replace(/\.json$/, '')}/receipt.json`), hamtade: string[] = [];
-    for (const t of Array.isArray(kvitto?.takes) ? kvitto.takes : []) {
-      const fil = typeof t?.file === 'string' ? `blackjack-dealer/${t.file}` : null;
-      if (fil && !fil.split('/').includes('..') && await stat(path.join(casino, fil)).then(s => s.isFile(), () => false)) hamtade.push(fil);
+    const id = n.replace(/\.json$/, ''), kvitto = await lasJson<Kvitto>(casino, `${KALLOR.kvitton}/${id}/receipt.json`);
+    const iKvittot = Array.isArray(kvitto?.takes) ? kvitto.takes.filter(t => Number.isInteger(t?.take) && (t.take as number) > 0) : [];
+    const antal = Number.isInteger(o?.takes) ? o!.takes as number : 0;
+    const tagningar = [...new Set([...Array.from({length: antal}, (_, i) => i + 1), ...iKvittot.map(t => t.take as number)])].sort((x, y) => x - y);
+    const hamtade: string[] = [];
+    let hamtadUtanFil = 0;
+    for (const nr of tagningar) {
+      const k = iKvittot.find(t => t.take === nr), mapp = `${KALLOR.kvitton}/${id}/take-${nr}`;
+      const kvittotsFil = typeof k?.file === 'string' ? `blackjack-dealer/${k.file}` : null;
+      let film: string | null = null;
+      for (const f of [`${mapp}/after.mp4`, `${mapp}/source.mp4`, kvittotsFil]) if (!film && await finnsFil(f)) film = f;
+      if (film) hamtade.push(film);
+      else if (kvittotsFil || HAMTAD.has(String(k?.status))) hamtadUtanFil++;
     }
     const status = typeof o?.status === 'string' ? `, ${o.status.toLowerCase()}` : '', plats = platsAv(b) ?? platsAv(a);
+    const utan = hamtadUtanFil ? `${hamtadUtanFil} ${hamtadUtanFil === 1 ? 'tagning hämtad' : 'tagningar hämtade'} men filmen finns inte på datorn` : 'ingen tagning hämtad';
     if (hamtade.length) poster.push({docka, rorelse: r.id, slag: 'film', plats, text: `film, ${hamtade.length} ${hamtade.length === 1 ? 'tagning hämtad' : 'tagningar hämtade'}`, fil: hamtade[0], oppna: null, oppnaOrd: null});
-    else poster.push({docka, rorelse: r.id, slag: 'bestalld', plats, text: `beställd film${status}, ingen tagning hämtad`, fil: `${KALLOR.orders}/${n}`, oppna: null, oppnaOrd: null});
+    else poster.push({docka, rorelse: r.id, slag: 'bestalld', plats, text: `beställd film${status}, ${utan}`, fil: `${KALLOR.orders}/${n}`, oppna: null, oppnaOrd: null});
   }
   return {poster, ankaren, utanfor, fel};
 }

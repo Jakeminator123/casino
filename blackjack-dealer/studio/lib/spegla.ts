@@ -16,6 +16,8 @@ export type Giv = {
   /** Den sista ruta som har en egen ruta i lyftet; därefter står filmen still. */
   lyftetTill: number;
   marken: { skon?: number; bytet?: number; ligger?: number };
+  /** Givet är dockans samlings förval för sin plats: det Dockan visar för platsen. */
+  forval?: boolean;
   var: VarVy[];
 };
 export type Film = { url: string; bredd: number; hojd: number; fps: number; ruta: { x: number; y: number; bredd: number; hojd: number } };
@@ -48,13 +50,13 @@ export function beskarning(film: Film): { width: string; height: string; left: s
 }
 
 /**
- * Givet adressen pekar på: ?giv=grund-p4-danilo, eller ?docka=grund&plats=4 som i Dockan (grunddockans giv dit, den första
- * varianten när det finns en per källa); annars den första.
+ * Givet adressen pekar på: ?giv=grund-p4-danilo, eller ?docka=grund&plats=4 som i Dockan (grunddockans giv dit: samlingens
+ * förval, det Dockan visar för platsen, och annars den första varianten); annars den första.
  */
 export function valdGiv(givar: readonly Giv[], params: URLSearchParams): Giv | null {
   const giv = params.get("giv"), docka = params.get("docka"), plats = params.get("plats");
   const tillPlatsen = (g: Giv) => !!docka && !!plats && (g.id === `${docka}-p${plats}` || g.id.startsWith(`${docka}-p${plats}-`));
-  return givar.find((g) => g.id === giv) ?? givar.find(tillPlatsen) ?? givar.find((g) => docka && g.docka === docka) ?? givar[0] ?? null;
+  return givar.find((g) => g.id === giv) ?? givar.find((g) => tillPlatsen(g) && g.forval) ?? givar.find(tillPlatsen) ?? givar.find((g) => docka && g.docka === docka) ?? givar[0] ?? null;
 }
 
 /** Svensk decimal med tre siffror: 137.983 → "137,983". */

@@ -53,16 +53,21 @@ def grundens_matt(grund: str) -> dict:
 # Namnen en persons docka aldrig får: mannen och grunddockan, och de riktiga dealrarna i filmen, källorna (Danilo och Frasse,
 # blackjack-dealer/src/table-live.ts LIVE.dealer.styles), också när de inte längre är dockor; och varje annan nyckel i MATT.
 RESERVERADE = ('man', GRUND, 'danilo', 'frasse')
+# Formen ett dockans namn ska ha: små bokstäver och siffror, först en bokstav (filnamnen standarddocka_<namn>.glb,
+# lyft-<namn>-*.json och samling-<namn>.json bygger på det).
+NAMNFORM = r'[a-z][a-z0-9]*'
 
 
 def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | None:
     """Varför dockans namn `namn` inte går att ge personen `person` (mappen i input/), i vanliga ord; None när det är ledigt
     eller redan hennes eget. Prövas innan något skrivs (ny_dealer.py före steg 1, matt_ur_bilder.py före personfilen): mot
     RESERVERADE, MATT i scen/bygg_docka.py, varje annan persons fil i personer/ och `andra` (dockans namn -> personen, som
-    blackjack-dealer/dealer3d/src/persondockor.ts har dem). En personfil som inte går att läsa hoppas över."""
+    blackjack-dealer/dealer3d/src/persondockor.ts har dem), utan hänsyn till stora och små bokstäver (Grund är grunddockans
+    namn). En personfil som inte går att läsa hoppas över."""
+    n = namn.lower()
     vems = {GRUND: 'grunddockans namn', 'man': 'mannens namn', 'danilo': 'namnet på en av de riktiga dealrarna i filmen', 'frasse': 'namnet på en av de riktiga dealrarna i filmen'}
-    if namn in RESERVERADE or namn in las_matt():
-        return f'dockan kan inte heta {namn}: det är {vems.get(namn, "namnet på en docka i scen/bygg_docka.py")}'
+    if n in RESERVERADE or n in {k.lower() for k in las_matt()}:
+        return f'dockan kan inte heta {namn}: det är {vems.get(n, "namnet på en docka i scen/bygg_docka.py")}'
     for f in sorted((ROT / 'personer').glob('*.json')):
         if f.stem == person:
             continue
@@ -70,9 +75,9 @@ def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | 
             d = json.loads(f.read_text(encoding='utf-8')).get('docka') or {}
         except (OSError, ValueError, AttributeError):
             continue
-        if isinstance(d, dict) and d.get('namn') == namn:
+        if isinstance(d, dict) and str(d.get('namn', '')).lower() == n:
             return f'dockan {namn} hör redan till {f.stem} (personer/{f.name})'
-    annan = (andra or {}).get(namn)
+    annan = {str(k).lower(): v for k, v in (andra or {}).items()}.get(n)
     if annan and annan != person:
         return f'dockan {namn} finns redan och hör till {annan} (blackjack-dealer/dealer3d/src/persondockor.ts)'
     return None

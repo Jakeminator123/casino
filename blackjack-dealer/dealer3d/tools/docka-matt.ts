@@ -2,7 +2,7 @@
 // vid livebordet (avatar-auto-pipeline/ny_dealer.py steg 3 skriver dem i dealer3d/src/persondockor.ts). Läser modellen
 // som dealer3d/src/figure-model.ts läser den: benens lägen i vilopose och huden som skelettet böjer den. Mäter
 // axellederna, överarmen, underarmen, höften till axlarna, halsen, huvudet (huden på Head, hjässa till haka) och handens
-// ben och fingertoppar på huden. Handens former är den gemensamma kroppens (dealer3d/src/doll.ts, Danilos och Frasses)
+// ben och fingertoppar på huden. Handens former är den gemensamma kroppens (dealer3d/src/doll.ts KROPP, grunddockans)
 // böjda på modellens egna ben: varje fingerled lika mycket (hand-rule.ts bendsOf och fingerFrom), tummens ben pekande som
 // formens i handens axlar. Lägena i hand.at, hand.rest.at och hand.natural.at är den gemensamma kroppens: vid livebordet
 // ligger händerna där ankarena har dem (dealer3d/data/ankare-*-<docka>.json).
@@ -13,7 +13,7 @@ import path from 'node:path';
 import {lasDocka} from './modell.ts';
 import {fingertopp} from '../src/fingertopp.ts';
 import {add, length, mul, sub, unit, type Vec3} from '../../src/space.ts';
-import {DANILO, type DollHand} from '../src/doll.ts';
+import {GRUND, type DollHand} from '../src/doll.ts';
 import {FINGERS, axesOf, local} from '../src/hand-pose.ts';
 import {bendsOf, fingerFrom} from '../src/hand-rule.ts';
 
@@ -54,7 +54,7 @@ function bojdSom(egen: Vec3[], form: Vec3[]): Vec3[] {
   const t = FINGERS[0]; for (let j = 1; j <= 3; j++) S[t[j]] = add(S[t[j - 1]], mul(unit(sub(form[t[j]], form[t[j - 1]])), benLangd(egen, t[j - 1], t[j])));
   return S.map(r4);
 }
-const B = DANILO.hand!;
+const B = GRUND.hand!;
 const hand: DollHand = {anchor: B.anchor, right: bojdSom(hoger, B.right), left: bojdSom(vanster, B.left), at: B.at,
   // (topparnas tjocklek på huden: pek- och långfingrets, och tummens, med 0,3 mm till godo)
   topp: {finger: t4(Math.max(H[0].toppar[1].radie, H[0].toppar[2].radie, H[1].toppar[1].radie, H[1].toppar[2].radie) + 0.0003), thumb: t4(Math.max(H[0].toppar[0].radie, H[1].toppar[0].radie) + 0.0003)},

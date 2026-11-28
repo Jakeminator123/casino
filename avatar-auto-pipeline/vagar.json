@@ -71,7 +71,7 @@
   ]
  },
  "prov": {
-  "version-1-20261126": {
+  "tomasz-20261126": {
    "namn": "En framställd person genom Version 1",
    "slag": "korning",
    "datum": "2026-11-26",
@@ -120,7 +120,7 @@
    "sa": "Testpersonens docka spelade standarddockans giv i editorn som förlaga till Kling 4; filmen blev inte annorlunda än med standarddockan.",
    "jakobs_ord": null
   },
-  "person-runda-20261126": {
+  "tomasz-runda-20261126": {
    "namn": "Testpersonen som dealer: dockans film omgjord till honom",
    "slag": "prov",
    "datum": "2026-11-26",
@@ -136,7 +136,7 @@
    "sa": "Hunyuan-kroppen fick testpersonens Meshy-huvud, testpersonens dockas skelett och en egen fingerrigg (gratis, för hand; vägen är borttagen): fingrarna böjer sig nu in mot handflatan. I rörelse vann Hunyuan handleden (ingen skarv, ingen krage) och den knutna handen, och vid bordet i spelets vy, där Meshy-dockans manschetter blir mörka krås; Meshy-dockan vann detaljerna på nära håll (naglar, knogar, ådror) och nypet.",
    "jakobs_ord": null
   },
-  "ansikte-pa-framstallt-huvud-20261127": {
+  "tomasz-ansikte-20261127": {
    "namn": "Ett ansikte som rör sig på testpersonens Meshy-huvud",
    "slag": "prov",
    "datum": "2026-11-27",
@@ -165,7 +165,7 @@
    "jakobs_ord": null,
    "domarens_ord": "Inte bra (den nya ytan på Danilos docka; domaren, en oberoende granskare, inte Jakob, 2026-11-27): \"en målad docka i en tajt dräkt\", Danilos smala kropp där testpersonen är bred och \"Danilos huvud med hans hud målad på\". Det som gör dockan till honom är i den ordningen huvudets form, kroppens bredd och sist skjortan som egen del."
   },
-  "docka-pa-personens-matt-20261127": {
+  "tomasz-dockan-pa-hans-matt-20261127": {
    "namn": "Testpersonens docka på hans egna mått, bredvid Danilos",
    "slag": "prov",
    "datum": "2026-11-27",
@@ -173,7 +173,7 @@
    "sa": "scen/bygg_docka.py --kon med hans nyckel i MATT (gratis; nyckeln är borttagen 2026-11-28): mannens kropp med testpersonens mått, mätta på hans Meshy-figur och bilder med verktyg/mat_figur.py bredvid mannen, kläder och hår avdragna. Mot Danilo: axellederna 39 cm isär mot 35,7, bröstet 101 cm mot 91 i omkrets, midjan 86 mot 72 (målet 93 nåddes inte), halsen 40 mot 38, huvudet 24,1 cm högt mot 22,8 och 15,8 brett mot 14,7, käken bredare; armarna, händerna och bålens längd lika (han mättes inom osäkerheten). Med Danilos lutning når han samma handleder (högst 8 mm skillnad), från samma sits; magen har 5,7 cm till kanten mot Danilos 9,0. Steg 13 (gratis) gav dockans huvud hans ansiktes form med ansiktsformerna kvar: blinkningen sluter ögat och munnen öppnar och stänger som förut; ögonspringan, öronen och håret är dockans.",
    "jakobs_ord": null
   },
-  "figur-med-dockans-hander-20261127": {
+  "tomasz-med-dockans-hander-20261127": {
    "namn": "Testpersonens figur med dockans händer insatta i ärmen",
    "slag": "prov",
    "datum": "2026-11-27",
@@ -191,7 +191,7 @@
    "sa": "Standarddockans egna givar till plats 1–7, för mannen och kvinnan.",
    "jakobs_ord": "\"Nja … I övrigt bra!\""
   },
-  "ny-dealer-ur-bilder-20261127": {
+  "kenji-ny-dealer-ur-bilder-20261127": {
    "namn": "En ny dealer ur tre bilder av en framställd person",
    "slag": "prov",
    "datum": "2026-11-27",
@@ -300,7 +300,7 @@
       "text": "cirka 6 minuter"
      },
      "provet": {
-      "id": "version-1-20261126",
+      "id": "tomasz-20261126",
       "sa": "Tre foton av testpersonen gav de tre bilderna, A-posebilden på första försöket."
      },
      "belagt": {
@@ -438,7 +438,7 @@
       "text": "mätningen under en minut, dockan några minuter"
      },
      "provet": {
-      "id": "docka-pa-personens-matt-20261127",
+      "id": "tomasz-dockan-pa-hans-matt-20261127",
       "sa": "Testpersonen bredare än Danilo i axlarna, bröstet, midjan, halsen och huvudet; armarna lika långa inom mätningens osäkerhet."
      },
      "belagt": {
@@ -521,7 +521,7 @@
       "text": "SAM 3D Body 1-4 minuter per bild på processorn, resten under en minut"
      },
      "provet": {
-      "id": "ny-dealer-ur-bilder-20261127",
+      "id": "kenji-ny-dealer-ur-bilder-20261127",
       "sa": "En framställd person: kroppen inom osäkerheten från Danilos, huvudet större. Mot testpersonens facit: armarna inom 1 cm, huvudet inom 0,5 cm, axlarna 2,2 cm smalare och bålen 2,4 cm längre."
      },
      "belagt": {
@@ -574,7 +574,7 @@
       "text": "cirka 2 minuter, samtidigt med huvudet och handen"
      },
      "provet": {
-      "id": "version-1-20261126",
+      "id": "tomasz-20261126",
       "sa": "Kroppen kostade 30 krediter och var 333 434 trianglar innan steg 3 gjorde en lätt kopia."
      },
      "belagt": {
@@ -951,7 +951,7 @@
       "text": "under en minut"
      },
      "provet": {
-      "id": "docka-pa-personens-matt-20261127",
+      "id": "tomasz-dockan-pa-hans-matt-20261127",
       "sa": "Testpersonens dockas huvud i hans form, med och utan hans yta, bredvid Danilos huvud med hans yta och förlagan; formen skilde 7 mm i median och 15 mm i den tionde delen som skilde mest."
      },
      "belagt": {
@@ -1047,7 +1047,7 @@
       "text": "ingår i dockans bygge"
      },
      "provet": {
-      "id": "figur-med-dockans-hander-20261127",
+      "id": "tomasz-med-dockans-hander-20261127",
       "sa": "Testpersonens figur med Danilos händer knöt handen som Danilos (2 % av kanterna töjda över 1,5 gånger, mot testpersonens dockas 5–6 %) och höll kortet med topparna 0,4 mm isär (testpersonens dockas nådde inte kortet). Handleden böjd 60 grader åt båda håll och vriden 80 grader: inga hörn genom ärmen, manschetten stel vid böjning och töjd 8–9 % vid vridning. I Danilos giv vid livebordet hamnar fingrarna högst 11 mm från rörelsens punkter (testpersonens dockas 41 mm)."
      },
      "belagt": {
@@ -1095,7 +1095,7 @@
       "text": "hudbilderna och bygget med bakningen, cirka en och en halv minut"
      },
      "provet": {
-      "id": "figur-med-dockans-hander-20261127",
+      "id": "tomasz-med-dockans-hander-20261127",
       "sa": "Andra vändan: huden ur hans egen hand (naglar, knogar, ådror, ansiktets ton) och handflatan 12 % bredare; knuten hand med tummen utanpå fingrarna: 2 % av kanterna töjda över 1,5 gånger (Danilo 2 %, testpersonens docka 3–4 %), nypet 0,3 mm, kortet hålls mellan topparna; handleden böjd och vriden utan hörn genom ärmen, och manschetten stängd mot handleden. Första vändan dömde domaren Nja: grunden håller, men handen hörde inte till honom."
      },
      "anm": "Huden kan också målas hos Meshy (10 krediter): meshy_kopia.py gör en kopia av bara dockans högra hand, steg 12:s meshy_ny_yta.py --kopia målar den, och dockans_hander.py --meshy-bild lägger den på båda händerna. Förberett och torrkört, inte betalt.",
@@ -1148,7 +1148,7 @@
       "text": "cirka 1,5 minuter"
      },
      "provet": {
-      "id": "version-1-20261126",
+      "id": "tomasz-20261126",
       "sa": "Riggen kostade 5 krediter; dealern fick 56 ben men inga vridben, inga ögonleder och ingen käke."
      },
      "anm": "På kroppen i ett stycke ur flera vyer (meshy-provet-20261127, T-pose, utan steg 3) gav riggen 66 ben med fyra leder per finger, men den når inte nypet (tummens och pekfingrets toppar 33–47 mm isär, testpersonens dockas 12) och river upp huden över knogarna i en knuten hand, eftersom fingrarna där är ihopvuxna; handleden och armbågen böjde rent.",
@@ -1328,7 +1328,7 @@
       "text": "ingår i exporten"
      },
      "provet": {
-      "id": "version-1-20261126",
+      "id": "tomasz-20261126",
       "sa": "Testpersonen byggdes innan exporten fick vridben: 56 ben, inga vridben."
      },
      "belagt": {
@@ -1454,7 +1454,7 @@
       "text": "ingen"
      },
      "provet": {
-      "id": "version-1-20261126",
+      "id": "tomasz-20261126",
       "sa": "Inga ansiktsformer och inga ögonleder."
      },
      "belagt": {
@@ -1544,7 +1544,7 @@
       "text": "några minuter i Blender"
      },
      "provet": {
-      "id": "ansikte-pa-framstallt-huvud-20261127",
+      "id": "tomasz-ansikte-20261127",
       "sa": "Testpersonen blinkar, sänker locken, flyttar blicken, ler, lyfter brynen och öppnar munnen, och ser ut som förut i vila; leendet syns i spelets vy. Byggt på dockan utan den rättade handleden."
      },
      "belagt": {
@@ -1806,7 +1806,7 @@
       "text": "cirka 15 sekunder"
      },
      "provet": {
-      "id": "version-1-20261126",
+      "id": "tomasz-20261126",
       "sa": "Inget ben saknades; 175 532 trianglar och 26,7 MB."
      },
      "belagt": {
@@ -1892,7 +1892,7 @@
       "text": "cirka 2,5 minuter"
      },
      "provet": {
-      "id": "version-1-20261126",
+      "id": "tomasz-20261126",
       "sa": "Kontrollbladet ur Version 1:s första körning är raderat med körningen (Jakob 2026-11-28)."
      },
      "belagt": {
@@ -1976,7 +1976,7 @@
      },
      "provet": {
       "id": "kling-tider-20261127",
-      "sa": "Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 (docka-pa-personens-matt-20261127)."
+      "sa": "Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 (tomasz-dockan-pa-hans-matt-20261127)."
      },
      "belagt": {
       "kraver": "kod",
@@ -2171,14 +2171,14 @@
      "kostnad": {
       "krediter": null,
       "hos": "Runway",
-      "text": "efter filmens längd och modell; hela provet person-runda-20261126 kostade 1 758 krediter"
+      "text": "efter filmens längd och modell; hela provet tomasz-runda-20261126 kostade 1 758 krediter"
      },
      "tid": {
       "sekunder": null,
       "text": "minuter per tagning"
      },
      "provet": {
-      "id": "person-runda-20261126",
+      "id": "tomasz-runda-20261126",
       "sa": "Jakob dömde provet Inte bra: rörelserna blir stela, eftersom Aleph kopierar dockans."
      },
      "belagt": {
@@ -2249,7 +2249,7 @@
     "text": "cirka 18 minuter för steg 1–7 på laptopen; filmen i steg 8 till det (inte mätt)"
    },
    "provet": {
-    "id": "version-1-20261126",
+    "id": "tomasz-20261126",
     "sa": "Testpersonen: bäst ansiktslikhet av allt vi prövat; 56 ben, 30 fingerleder, inga vridben, inga ögonleder, ingen käke och inga ansiktsformer."
    },
    "belagt": {
@@ -2876,7 +2876,7 @@
     "text": "några minuter (inte mätt)"
    },
    "provet": {
-    "id": "docka-pa-personens-matt-20261127",
+    "id": "tomasz-dockan-pa-hans-matt-20261127",
     "sa": "Testpersonens docka och Danilos docka bredvid varandra vid livebordet; inte dömd än."
    },
    "belagt": {
@@ -2956,7 +2956,7 @@
    "namn": "En ny dealer ur bilder, en rad",
    "status": "finns",
    "kan_koras": true,
-   "beskrivning": "En persons mått ur sina egna bilder (SAM 3D Body och MediaPipe), en docka byggd på den docka vars rörelser personen spelar (Danilos eller Frasses) med det som skiljer, dockan in i spelets och editorns dockor ur en datafil, de lyfta rörelserna lagda på den, givens dockfilm genom livebordets kamera och de betalda anropen färdiga. Ett kommando: ny_dealer.py <person>.",
+   "beskrivning": "En persons mått ur sina egna bilder (SAM 3D Body och MediaPipe), en docka som är grunddockan skalad efter personen med det som skiljer, dockan in i spelets och editorns dockor ur en datafil, grunddockans hela samling av lyfta rörelser lagd på den, givens dockfilm genom livebordets kamera och de betalda anropen färdiga. Ett kommando: ny_dealer.py <person>.",
    "val": {
     "underlag": "matt-ur-bilder",
     "kropp": "mpfb-kropp",
@@ -3010,7 +3010,7 @@
     "text": "SAM 5-15 minuter, dockan några minuter, rörelserna och filmen några minuter"
    },
    "provet": {
-    "id": "ny-dealer-ur-bilder-20261127",
+    "id": "kenji-ny-dealer-ur-bilder-20261127",
     "sa": "Den första personens docka bredvid Danilos, mätningen över hans bilder och givens dockfilm. Jakob: Inte bra (2026-11-27)."
    },
    "belagt": {
@@ -3024,17 +3024,12 @@
    },
    "korning": {
     "program": "ny_dealer.py",
-    "kommando": "python ny_dealer.py <person> [--stil kameran|bordet] [--utseende \"<text>\"] [--prov <provmapp>]",
+    "kommando": "python ny_dealer.py <person> [--namn <docka>] [--utseende \"<text>\"] [--prov <provmapp>]",
     "jakob_startar": null,
     "flaggor": [
      {
-      "flagga": "--stil",
-      "gor": "vilken dealers rörelser personen spelar: kameran (Danilos, förval) eller bordet (Frasses)",
-      "i_guiden": true
-     },
-     {
       "flagga": "--namn",
-      "gor": "dockans namn (förval förnamnet ur mappens namn)",
+      "gor": "dockans namn (förval förnamnet ur mappens namn): små bokstäver och siffror, först en bokstav, och inte ett namn som redan är taget",
       "i_guiden": true
      },
      {
@@ -3116,7 +3111,7 @@
     {
      "nr": "2",
      "namn": "Dockan",
-     "gor": "Grunddockans kropp (Danilos eller Frasses mått) med det personen skiljer sig i, samma skelett, vridben, fingrar och ansiktsrigg som mannen.",
+     "gor": "Grunddockan skalad efter personen: grunddockans mått med det personen skiljer sig i, samma skelett, vridben, fingrar och ansiktsrigg som mannen.",
      "delar": [
       "underlag",
       "kropp",
@@ -3157,7 +3152,7 @@
     {
      "nr": "4",
      "namn": "Rörelserna",
-     "gor": "De lyfta rörelserna i stilen lagda på dockan (lyft-till-docka.ts --docka) och kontrollen (lyft-kolla.ts).",
+     "gor": "Grunddockans hela samling lagd på dockan (lyft-till-docka.ts --docka: varje rörelse från båda dealrarna i filmen, och samling-<docka>.json med förvalen) och kontrollen (lyft-kolla.ts).",
      "delar": [
       "film"
      ],
@@ -3237,7 +3232,7 @@
    "om": [
     "*"
    ],
-   "villkor": "En dealer byggs på den docka vars rörelser han ska spela: på Danilos eller Frasses grund och skelett, med det som skiljer honom, inte med dockans rörelser skalade till hans egen kropp.",
+   "villkor": "En dealer byggs på grunddockan, som bär alla rörelser: på hennes grund och skelett, med det som skiljer honom, inte med dockans rörelser skalade till hans egen kropp.",
    "prova": "I editorn (?docka=danilo&modell=<namn>; verktyg/titta.ts skriver lage.json) står hans leder 0 mm från rörelsens punkter: fingrarFranPunkternaMm, handledFranPunktenMm, armbageFranPunktenMm och axelFranPunktenMm.",
    "i_dag": "ny_dealer.py bygger personens docka på grunddockan med personens egna mått och lägger grunddockans hela samling på den (vägen En ny dealer ur bilder). Version 1 ger dealern sitt eget skelett, och editorn skalar honom efter armens längd: testpersonen missade rörelsens punkter med 40 mm i fingrarna, 11–25 mm i armbågarna och 17 mm i axlarna. En färdig figur formad om led för led till Danilos skelett stod på 0 mm men fick sträckta, trasiga händer (Jakob 2026-11-27: \"skitdåligt\"), och den vägen är borttagen.",
    "varfor": "Rörelserna är lyfta ur filmen och lösta för just dockans ben; en annan kropp som skalas efter armen får andra axlar, armbågar och fingrar, och greppet om kortet flyttar sig.",
