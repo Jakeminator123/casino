@@ -80,21 +80,21 @@ Kortplatserna (`table-live.ts LIVE.cards`), kortets mitt. P är spelarnas platse
 
 ## 4. Dockorna
 
-Dockornas mått står i `blackjack-dealer/dealer3d/src/doll.ts`: Danilo och Frasse har kroppens mått och stil ur mätningen av de två dealrarna och vårt eget ansikte. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).
+Dockornas mått står i `blackjack-dealer/dealer3d/src/doll.ts`: Danilo och Frasse har kroppens mått och stil ur mätningen av de två dealrarna och vårt eget ansikte; grunddockan (Grund), som bär båda dealrarnas rörelser, har medelvärdet av deras kroppar mätta ur filmen (`live-bj/data/kroppar.json passa`) och sitter mitt emellan dem. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).
 
-| Mått | Danilo | Frasse | Amara | Kenji | Danilo (dealer A, ser i kameran) | Frasse (dealer B, ser på bordet) | Källa |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| överarm; underarm | 0,279 m; 0,272 m | 0,279 m; 0,272 m | 0,279 m; 0,254 m | 0,279 m; 0,272 m | — | — | `doll.ts upperArm, forearm` |
-| räckvidd innan bålen böjer sig | 0,536 m | 0,536 m | 0,518 m | 0,536 m | — | — | `doll.ts reach` |
-| handens längd, handled till långfingrets topp | 0,189 m | 0,189 m | 0,189 m | 0,189 m | — | — | `doll.ts hand.right[12]` |
-| axelbredd | 0,357 m | 0,348 m | 0,357 m | 0,357 m | 0,357 m | 0,348 m | `doll.ts dollFrame`; `table-live.ts LIVE.dealer.styles.*.shoulderWidth` |
-| axlarnas mitt över filten | 0,318 m | 0,31 m | 0,318 m | 0,318 m | 0,318 m | 0,31 m | `doll.ts place.shoulderHeight`; `table-live.ts LIVE.dealer.styles.*.shouldersMiddle` |
-| ögonen över filten | — (ben i modellen) | — (ben i modellen) | — (ben i modellen) | — (ben i modellen) | 0,509 m | 0,514 m | `table-live.ts LIVE.dealer.styles.*.eyesOverFelt` |
-| huvudets mitt över filten; radien | 0,55 m; 0,112 m | 0,535 m; 0,104 m | 0,55 m; 0,112 m | 0,556 m; 0,117 m | — | — | `doll.ts dollFrame.head, headRadius` |
-| axlarna bakom kanten | 0,2 m | 0,2 m | 0,2 m | 0,2 m | 0,2 m (antaget; skattat 0,07 m) | 0,2 m (antaget; skattat 0,16 m) | `doll.ts place.behindEdge`; `table-live.ts LIVE.dealer.behindEdge` |
-| höften under filten | 0,115 m | 0,123 m | 0,115 m | 0,115 m | — | — | `doll.ts hipBelowFelt` |
-| mest lutning framåt; mest vridning | 25°; 20° | 25°; 20° | 25°; 20° | 25°; 20° | — | — | `doll.ts mostLean, mostTwist` |
-| vänsterhandens grepp vid skon: höjd över filten | — | — | — | — | 4,8 cm | 3,7 cm | `table-live.ts LIVE.dealer.styles.*.leftAtShoe` |
+| Mått | Danilo | Frasse | Grund | Amara | Kenji | Danilo (dealer A, ser i kameran) | Frasse (dealer B, ser på bordet) | Källa |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| överarm; underarm | 0,279 m; 0,272 m | 0,279 m; 0,272 m | 0,27 m; 0,261 m | 0,279 m; 0,254 m | 0,279 m; 0,272 m | — | — | `doll.ts upperArm, forearm` |
+| räckvidd innan bålen böjer sig | 0,536 m | 0,536 m | 0,516 m | 0,518 m | 0,536 m | — | — | `doll.ts reach` |
+| handens längd, handled till långfingrets topp | 0,189 m | 0,189 m | 0,189 m | 0,189 m | 0,189 m | — | — | `doll.ts hand.right[12]` |
+| axelbredd | 0,357 m | 0,348 m | 0,33 m | 0,357 m | 0,357 m | 0,357 m | 0,348 m | `doll.ts dollFrame`; `table-live.ts LIVE.dealer.styles.*.shoulderWidth` |
+| axlarnas mitt över filten | 0,318 m | 0,31 m | 0,314 m | 0,318 m | 0,318 m | 0,318 m | 0,31 m | `doll.ts place.shoulderHeight`; `table-live.ts LIVE.dealer.styles.*.shouldersMiddle` |
+| ögonen över filten | — (ben i modellen) | — (ben i modellen) | — (ben i modellen) | — (ben i modellen) | — (ben i modellen) | 0,509 m | 0,514 m | `table-live.ts LIVE.dealer.styles.*.eyesOverFelt` |
+| huvudets mitt över filten; radien | 0,55 m; 0,112 m | 0,535 m; 0,104 m | 0,534 m; 0,105 m | 0,55 m; 0,112 m | 0,556 m; 0,117 m | — | — | `doll.ts dollFrame.head, headRadius` |
+| axlarna bakom kanten | 0,2 m | 0,2 m | 0,2 m | 0,2 m | 0,2 m | 0,2 m (antaget; skattat 0,07 m) | 0,2 m (antaget; skattat 0,16 m) | `doll.ts place.behindEdge`; `table-live.ts LIVE.dealer.behindEdge` |
+| höften under filten | 0,115 m | 0,123 m | 0,118 m | 0,115 m | 0,115 m | — | — | `doll.ts hipBelowFelt` |
+| mest lutning framåt; mest vridning | 25°; 20° | 25°; 20° | 25°; 20° | 25°; 20° | 25°; 20° | — | — | `doll.ts mostLean, mostTwist` |
+| vänsterhandens grepp vid skon: höjd över filten | — | — | — | — | — | 4,8 cm | 3,7 cm | `table-live.ts LIVE.dealer.styles.*.leftAtShoe` |
 
 ## 5. Rörelserna
 
@@ -201,6 +201,70 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`bla
 | lyft-frasse-till-skon | — | 26 rutor = 0,87 s | — | — | — |
 | lyft-frasse-vantan-1 | — | 177 rutor = 5,9 s | — | — | — |
 | lyft-frasse-vantan-2 | — | 177 rutor = 5,9 s | — | — | — |
+| lyft-grund-bytet-p1-danilo | P1.C1 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
+| lyft-grund-bytet-p1-frasse | P1.C1 | 52 rutor = 1,73 s | 0 s | 0,53 s | 1,17 s |
+| lyft-grund-bytet-p1c2-danilo | P1.C2 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
+| lyft-grund-bytet-p1c2-frasse | P1.C2 | 51 rutor = 1,7 s | 0 s | 0,53 s | 1,13 s |
+| lyft-grund-bytet-p2-danilo | P2.C1 | 65 rutor = 2,17 s | 0 s | 0,63 s | 1,5 s |
+| lyft-grund-bytet-p2-frasse | P2.C1 | 49 rutor = 1,63 s | 0 s | 0,47 s | 1,13 s |
+| lyft-grund-bytet-p2c2-danilo | P2.C2 | 66 rutor = 2,2 s | 0 s | 0,63 s | 1,53 s |
+| lyft-grund-bytet-p2c2-frasse | P2.C2 | 50 rutor = 1,67 s | 0 s | 0,5 s | 1,13 s |
+| lyft-grund-bytet-p3-danilo | P3.C1 | 52 rutor = 1,73 s | 0 s | 0,43 s | 1,27 s |
+| lyft-grund-bytet-p3-frasse | P3.C1 | 72 rutor = 2,4 s | 0 s | 1,4 s | 0,97 s |
+| lyft-grund-bytet-p3c2-danilo | P3.C2 | 51 rutor = 1,7 s | 0 s | 0,4 s | 1,27 s |
+| lyft-grund-bytet-p3c2-frasse | P3.C2 | 71 rutor = 2,37 s | 0 s | 1,37 s | 0,97 s |
+| lyft-grund-bytet-p4-danilo | P4.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
+| lyft-grund-bytet-p4-frasse | P4.C1 | 72 rutor = 2,4 s | 0 s | 1,4 s | 0,97 s |
+| lyft-grund-bytet-p4c2-danilo | P4.C2 | 72 rutor = 2,4 s | 0 s | 1,47 s | 0,9 s |
+| lyft-grund-bytet-p4c2-frasse | P4.C2 | 67 rutor = 2,23 s | 0 s | 1,23 s | 0,97 s |
+| lyft-grund-bytet-p5-danilo | P5.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
+| lyft-grund-bytet-p5-frasse | P5.C1 | 73 rutor = 2,43 s | 0 s | 1,37 s | 1,03 s |
+| lyft-grund-bytet-p5c2-danilo | P5.C2 | 54 rutor = 1,8 s | 0 s | 0,83 s | 0,93 s |
+| lyft-grund-bytet-p5c2-frasse | P5.C2 | 67 rutor = 2,23 s | 0 s | 1,17 s | 1,03 s |
+| lyft-grund-bytet-p6-danilo | P6.C1 | 54 rutor = 1,8 s | 0 s | 0,83 s | 0,93 s |
+| lyft-grund-bytet-p6-frasse | P6.C1 | 46 rutor = 1,53 s | 0 s | 0,5 s | 1 s |
+| lyft-grund-bytet-p6c2-danilo | P6.C2 | 53 rutor = 1,77 s | 0 s | 0,9 s | 0,83 s |
+| lyft-grund-bytet-p6c2-frasse | P6.C2 | 44 rutor = 1,47 s | 0 s | 0,47 s | 0,97 s |
+| lyft-grund-bytet-p7-danilo | P7.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
+| lyft-grund-bytet-p7-frasse | P7.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
+| lyft-grund-bytet-p7c2-danilo | P7.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
+| lyft-grund-bytet-p7c2-frasse | P7.C2 | 58 rutor = 1,93 s | 0 s | 0,9 s | 1 s |
+| lyft-grund-hem | — | 44 rutor = 1,47 s | — | — | — |
+| lyft-grund-p1-danilo | P1.C1 | 90 rutor = 3 s | 0,73 s | 0,8 s | 1,43 s |
+| lyft-grund-p1-frasse | P1.C1 | 72 rutor = 2,4 s | 0,5 s | 0,7 s | 1,17 s |
+| lyft-grund-p1c2-danilo | P1.C2 | 90 rutor = 3 s | 0,73 s | 0,8 s | 1,43 s |
+| lyft-grund-p1c2-frasse | P1.C2 | 71 rutor = 2,37 s | 0,5 s | 0,7 s | 1,13 s |
+| lyft-grund-p2-danilo | P2.C1 | 94 rutor = 3,13 s | 0,73 s | 0,87 s | 1,5 s |
+| lyft-grund-p2-frasse | P2.C1 | 69 rutor = 2,3 s | 0,5 s | 0,63 s | 1,13 s |
+| lyft-grund-p2c2-danilo | P2.C2 | 95 rutor = 3,17 s | 0,73 s | 0,87 s | 1,53 s |
+| lyft-grund-p2c2-frasse | P2.C2 | 70 rutor = 2,33 s | 0,5 s | 0,67 s | 1,13 s |
+| lyft-grund-p3-danilo | P3.C1 | 81 rutor = 2,7 s | 0,73 s | 0,67 s | 1,27 s |
+| lyft-grund-p3-frasse | P3.C1 | 92 rutor = 3,07 s | 0,5 s | 1,57 s | 0,97 s |
+| lyft-grund-p3c2-danilo | P3.C2 | 80 rutor = 2,67 s | 0,73 s | 0,63 s | 1,27 s |
+| lyft-grund-p3c2-frasse | P3.C2 | 91 rutor = 3,03 s | 0,5 s | 1,53 s | 0,97 s |
+| lyft-grund-p4-danilo | P4.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
+| lyft-grund-p4-frasse | P4.C1 | 92 rutor = 3,07 s | 0,5 s | 1,57 s | 0,97 s |
+| lyft-grund-p4c2-danilo | P4.C2 | 101 rutor = 3,37 s | 0,73 s | 1,7 s | 0,9 s |
+| lyft-grund-p4c2-frasse | P4.C2 | 87 rutor = 2,9 s | 0,5 s | 1,4 s | 0,97 s |
+| lyft-grund-p5-danilo | P5.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
+| lyft-grund-p5-frasse | P5.C1 | 93 rutor = 3,1 s | 0,5 s | 1,53 s | 1,03 s |
+| lyft-grund-p5c2-danilo | P5.C2 | 83 rutor = 2,77 s | 0,73 s | 1,07 s | 0,93 s |
+| lyft-grund-p5c2-frasse | P5.C2 | 87 rutor = 2,9 s | 0,5 s | 1,33 s | 1,03 s |
+| lyft-grund-p6-danilo | P6.C1 | 83 rutor = 2,77 s | 0,73 s | 1,07 s | 0,93 s |
+| lyft-grund-p6-frasse | P6.C1 | 66 rutor = 2,2 s | 0,5 s | 0,67 s | 1 s |
+| lyft-grund-p6c2-danilo | P6.C2 | 82 rutor = 2,73 s | 0,73 s | 1,13 s | 0,83 s |
+| lyft-grund-p6c2-frasse | P6.C2 | 64 rutor = 2,13 s | 0,5 s | 0,63 s | 0,97 s |
+| lyft-grund-p7-danilo | P7.C1 | 87 rutor = 2,9 s | 0,73 s | 0,77 s | 1,37 s |
+| lyft-grund-p7-frasse | P7.C1 | 71 rutor = 2,37 s | 0,5 s | 0,63 s | 1,2 s |
+| lyft-grund-p7c2-danilo | P7.C2 | 86 rutor = 2,87 s | 0,73 s | 0,77 s | 1,33 s |
+| lyft-grund-p7c2-frasse | P7.C2 | 78 rutor = 2,6 s | 0,5 s | 1,07 s | 1 s |
+| lyft-grund-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
+| lyft-grund-till-bytet-frasse | — | 21 rutor = 0,7 s | 0,5 s | — | — |
+| lyft-grund-till-skon | — | 26 rutor = 0,87 s | — | — | — |
+| lyft-grund-vantan-danilo-1 | — | 140 rutor = 4,67 s | — | — | — |
+| lyft-grund-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
+| lyft-grund-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
+| lyft-grund-vantan-frasse-2 | — | 177 rutor = 5,9 s | — | — | — |
 | lyft-kenji-bytet-p1 | P1.C1 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
 | lyft-kenji-bytet-p1c2 | P1.C2 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
 | lyft-kenji-bytet-p2 | P2.C1 | 65 rutor = 2,17 s | 0 s | 0,63 s | 1,5 s |

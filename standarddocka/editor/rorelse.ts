@@ -28,11 +28,15 @@ export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Fr
   made?: {times?: {meet?: number} | null};
   /** Kortplatsen given går till (P<plats>.C<kort>), i de lyfta rörelserna vid livebordet en lista med en. */
   to?: string | string[];
-  /** Givens märke (blackjack-dealer/dealer3d/src/koreo-giv.ts GivMarke): vilken hand som ger, hur kortet vänds och hur det sätts ned. */
-  marke?: {hander: 'tva' | 'vanster'; vands: 'pa-vagen' | 'vid-platsen' | 'ande-over-ande'; satts: 'langsida' | 'kortsida' | 'plant'}};
-/** Givens märke i vanliga ord, för statusraden: tomt för en giv utan märke (de äldre). */
-export const markeText = (m: Motion, plats: number): string => !m.marke ? '' : m.marke.hander === 'vanster' ? `Plats ${plats} ges med vänsterhanden ensam: kortet vänds ände över ände på platsen. `
-  : `Plats ${plats} ges med handbyte, version ${m.marke.vands === 'vid-platsen' ? 'B: kortet vänds vid platsen' : 'A: kortet vänds på vägen'}${m.marke.satts === 'plant' ? ' och sätts ned plant' : ' och sätts ned kring sin långsida'}. `;
+  /**
+   * Givens märke (blackjack-dealer/dealer3d/src/koreo-giv.ts GivMarke): vilken hand som ger, hur kortet vänds och hur det sätts
+   * ned; i grunddockans rörelser också källan som syns (`kalla`: "Danilo", "Frasse, omriktad från dagens plats 6"), som en
+   * väntan bär ensam.
+   */
+  marke?: {hander?: 'tva' | 'vanster'; vands?: 'pa-vagen' | 'vid-platsen' | 'ande-over-ande'; satts?: 'langsida' | 'kortsida' | 'plant'; kalla?: string}};
+/** Givens märke i vanliga ord, för statusraden: tomt för en giv utan märke (de äldre); källan först när rörelsen har en. */
+export const markeText = (m: Motion, plats: number): string => !m.marke ? '' : (m.marke.kalla ? `Källan: ${m.marke.kalla}. ` : '') + (!m.marke.hander ? '' : m.marke.hander === 'vanster' ? `Plats ${plats} ges med vänsterhanden ensam: kortet vänds ände över ände på platsen. `
+  : `Plats ${plats} ges med handbyte, version ${m.marke.vands === 'vid-platsen' ? 'B: kortet vänds vid platsen' : 'A: kortet vänds på vägen'}${m.marke.satts === 'plant' ? ' och sätts ned plant' : ' och sätts ned kring sin långsida'}. `);
 
 /** Lederna en ändring kan flytta. Höger och vänster är dealerns egna. */
 export type Led = 'hogerHand' | 'vansterHand' | 'hogerArmbage' | 'vansterArmbage' | 'blick';
@@ -328,14 +332,16 @@ export function sekvens(rorelser: readonly (Namngiven & {plats: number | null})[
   const frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], s: Sekvens = {borjar: [], lagda: [], skarvar: []};
   const kropp = (f: Frame) => [f.h, f.g, ...(['R', 'L'] as const).flatMap(k => [f[k].s, f[k].e, f[k].w, ...f[k].p])];
   rorelser.forEach((x, k) => {
-    const r = x.rorelse, e = ensam(r, x.plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vantan = /vantan-(\d+)$/.exec(x.namn)?.[1];
+    const r = x.rorelse, e = ensam(r, x.plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vantan = /vantan-(?:[a-z]+-)?(\d+)$/.exec(x.namn)?.[1];
+    // (grunddockans rörelser säger sin dealer i delens namn: "Kortet till plats 4: Danilo", "Väntan 1: Frasse")
+    const kalla = r.marke?.kalla ? `: ${r.marke.kalla.split(',')[0]}` : '';
     const giv = Number.isInteger(r.leavesShoe) && Number.isInteger(r.rests) && r.leavesShoe >= 0 && r.rests > r.leavesShoe && r.rests < r.frames.length;
     if (k) { const a = kropp(frames[off]), b = kropp(e.frames[0]); s.skarvar.push({fran: rorelser[k - 1].namn, till: x.namn, mm: Math.round(Math.max(...a.map((p, i) => dist(p, b[i]))) * 10000) / 10}); s.borjar.push(off + 1); }
     frames.push(...e.frames.slice(bort)); held.push(...e.held.slice(bort)); kortTecken.push(...e.kortTecken.slice(bort));
     // (det lagda kortet tar över först i nästa rörelses första ruta: till och med givens sista ruta ligger rörelsens eget kort
     // där, så att exakt ett kort ligger på platsen i varje ruta)
     if (giv) s.lagda.push({ruta: off + e.frames.length, kort: kopia(e.frames[e.frames.length - 1]).card});
-    delar.push({namn: giv ? `Kortet till plats ${x.plats}` : vantan ? `Väntan ${vantan}` : x.namn, fran: off / fps, till: (off + e.frames.length - 1) / fps});
+    delar.push({namn: giv ? `Kortet till plats ${x.plats}${kalla}` : vantan ? `Väntan ${vantan}${kalla}` : x.namn, fran: off / fps, till: (off + e.frames.length - 1) / fps});
   });
   const n = frames.length, andra: Motion = {...m0, frames, frameCount: n, leavesShoe: n, rests: n, folds: n, edge: []}, forstaGiv = rorelser.find(x => x.plats);
   return {fps, frames, hip: [m0.hip[0], m0.hip[1], m0.hip[2]], held, stilla: stillaAv(frames), forsta: andra, andra, forskjutning: 0, plats: forstaGiv?.plats ?? 0, delar, spann: delar.map(d => ({...d})), kortTecken,

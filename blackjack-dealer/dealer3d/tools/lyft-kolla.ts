@@ -3,7 +3,9 @@
 //   node dealer3d/tools/lyft-kolla.ts [--json] [<rörelse.json> ...]      (från blackjack-dealer/; utan filer: alla lyft-*.json)
 //   node dealer3d/tools/lyft-kolla.ts <rörelse.json> --ansikte <ansikte.json>   och huvudet som det syns: ansiktsnätet på dockans film
 //        (titta.ts --giv <rörelsen> --spela-in hela --kamera spel, sedan live-bj/verktyg/lyft.py dockhuvud <filmen> <ansikte.json>)
-// Slutkoden är 1 om någon rörelse har en spärr.
+//   node dealer3d/tools/lyft-kolla.ts --skarvar <docka> [<mapp>]          bara skarvarna mellan dockans rörelser (skarvar nedan); utan filer
+//        prövas de också för varje docka med en samling (dealer3d/data/samling-<docka>.json: grunddockan, rörelser från flera dealrar)
+// Slutkoden är 1 om någon rörelse eller skarv har en spärr.
 //
 // Spärrar (som mat.ts): ett ben som ändrar längd (armen mot dockans ben, fingrarna mot ankaret, högst 1 mm); handleden bortom
 // armens räckvidd (benen minus 2 mm); handen mer än 50 grader från underarmen; en led bortom vad ett finger kan, ett finger i
@@ -321,10 +323,58 @@ function ansiktet(fil: string, ansikteFil: string, sparrar: {vad: string; rutor:
     if (r.fart > r.dealernsFart + 0.5) sparrar.push({vad: `ansiktet i bilden: ${namn} fortare än dealerns`, rutor: 1, varst: `${r.fart}° på en ruta mot dealerns ${r.dealernsFart}°`, vid: 0});
     return r; });
 }
+/**
+ * SKARVARNA MELLAN RÖRELSER (grunddockan: rörelser från flera dealrar i en docka, Jakob 2026-11-28): varje rörelse som slutar i
+ * ett ankare följd av varje rörelse som börjar i det, också mellan källor (made.kalla.dealer): vilan (A1) och redo vid skon
+ * (A2.3) fritt, handbytet (A2M) bara inom samma källa. Hoppet i skarven: den största skillnaden mellan förra rörelsens sista
+ * ruta och nästas första i en handpunkt (båda händernas 21), en armbåge, en axel eller huvudet, och blickens riktning i
+ * grader; kortet: nästas kort i första rutan mot förras i sista, eller, när förra lade sitt kort på en plats, mot ankarets
+ * (kortet står i skon igen). Fartbytet över skarven: hur mycket en punkts steg på nästas första ruta skiljer från dess steg på
+ * förras sista (som HACK.ryck mäter det inne i en rörelse). Spärr: ett hopp över ANKARE, eller rörelser med olika höft
+ * (editorn lägger bara samma dockas rörelser efter varandra).
+ */
+export function skarvar(docka: string, dir = DATA) {
+  type Del = {namn: string; ankare: {borjan: string; slut: string}; kalla: string | null; hip: Vec3; giv: boolean; forsta: Frame; andra: Frame; nastSista: Frame; sista: Frame};
+  const delar: Del[] = readdirSync(dir).filter(f => f.startsWith(`lyft-${docka}-`) && f.endsWith('.json')).sort().flatMap(f => { const m = JSON.parse(readFileSync(path.join(dir, f), 'utf8')) as Motion & {made: {kalla?: {dealer?: string}}};
+    if (!m.ankare || m.frames.length < 2) return []; const n = m.frames.length;
+    return [{namn: f.replace(/\.json$/, ''), ankare: m.ankare, kalla: m.made.kalla?.dealer ?? null, hip: m.hip, giv: m.rests !== undefined && !!m.to, forsta: m.frames[0], andra: m.frames[1], nastSista: m.frames[n - 2], sista: m.frames[n - 1]}]; });
+  const NAMN = [...SIDOR.flatMap(([s]) => { const sida = s === 'R' ? 'höger' : 'vänster'; return [`${sida} axel`, `${sida} armbåge`, ...Array.from({length: 21}, (_, k) => `${sida} handpunkt ${k}`)]; }), 'huvudet'];
+  const punkter = (x: Frame) => [...SIDOR.flatMap(([s]) => [x[s].s, x[s].e, ...x[s].p]), x.h];
+  const blick = (x: Frame) => unit(sub(x.g, x.h)), blickGrader = (a: Frame, b: Frame) => grader(dot(blick(a), blick(b)));
+  /** Det största av `d` över punkterna (meter) och vilken punkt. */
+  const storst = (d: (i: number) => number) => NAMN.reduce((best, vad, i) => { const x = d(i); return x > best.mm ? {mm: x, vad} : best; }, {mm: 0, vad: ''});
+  const sparrar: string[] = [], hip0 = delar[0]?.hip;
+  for (const d of delar) if (length(sub(d.hip, hip0)) > 1e-6) sparrar.push(`${d.namn} har en annan höft än ${delar[0].namn}`);
+  const perAnkare = [...new Set(delar.map(d => d.ankare.slut))].sort().map(ankare => {
+    const slut = delar.filter(d => d.ankare.slut === ankare), borjan = delar.filter(d => d.ankare.borjan === ankare), iRorelse = ankare === 'A2M';
+    let par = 0, mellanKallor = 0, hopp = {mm: 0, vad: '', fran: '', till: ''}, blickHopp = 0, kort = {mm: 0, fran: '', till: ''}, ryck = {mm: 0, vad: '', fran: '', till: ''}, blickRyck = 0;
+    for (const a of slut) for (const b of borjan) {
+      if (iRorelse && a.kalla !== b.kalla) continue;
+      par++; if (a.kalla && b.kalla && a.kalla !== b.kalla) mellanKallor++;
+      const A = punkter(a.sista), B = punkter(b.forsta), A0 = punkter(a.nastSista), B1 = punkter(b.andra);
+      const h = storst(i => length(sub(A[i], B[i]))); if (h.mm > hopp.mm) hopp = {...h, fran: a.namn, till: b.namn};
+      // (fartbytet: nästas första steg mot förras sista steg, som vektorer)
+      const r = storst(i => length(sub(sub(B1[i], B[i]), sub(A[i], A0[i])))); if (r.mm > ryck.mm) ryck = {...r, fran: a.namn, till: b.namn};
+      blickHopp = Math.max(blickHopp, blickGrader(a.sista, b.forsta)); blickRyck = Math.max(blickRyck, Math.abs(blickGrader(b.forsta, b.andra) - blickGrader(a.nastSista, a.sista)));
+      // (kortet: i skon i båda, eller ankarets efter en giv; ankarets kort är det i första rutan av en rörelse ur ankaret)
+      const k = length(sub(b.forsta.card.c, a.giv ? borjan[0].forsta.card.c : a.sista.card.c)); if (k > kort.mm) kort = {mm: k, fran: a.namn, till: b.namn};
+    }
+    if (hopp.mm > ANKARE) sparrar.push(`${ankare}: ${hopp.fran} till ${hopp.till} hoppar ${mm1(hopp.mm)} mm (${hopp.vad})`);
+    if (blickHopp > 0.1) sparrar.push(`${ankare}: blicken hoppar ${Math.round(blickHopp * 10) / 10}° i en skarv`);
+    if (kort.mm > ANKARE) sparrar.push(`${ankare}: kortet hoppar ${mm1(kort.mm)} mm från ${kort.fran} till ${kort.till}`);
+    return {ankare, slutar: slut.length, borjar: borjan.length, par, mellanKallor, hoppMm: mm1(hopp.mm), hoppet: hopp, blickHoppGrader: Math.round(blickHopp * 10) / 10, kortMm: mm1(kort.mm), fartbyteMm: mm1(ryck.mm), fartbytet: ryck, blickFartbyteGrader: Math.round(blickRyck * 10) / 10};
+  });
+  return {docka, rorelser: delar.length, kallor: [...new Set(delar.map(d => d.kalla).filter(Boolean))], perAnkare, sparrar};
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const ai = process.argv.indexOf('--ansikte'), ansikteFil = ai > 0 ? process.argv[ai + 1] : null;
+  const ai = process.argv.indexOf('--ansikte'), ansikteFil = ai > 0 ? process.argv[ai + 1] : null, si = process.argv.indexOf('--skarvar'), skarvDocka = si > 0 ? process.argv[si + 1] : null;
+  // (--skarvar <docka> [<mapp>]: bara skarvarna mellan dockans rörelser, i dealer3d/data eller mappen)
+  if (skarvDocka) { const dir = process.argv[si + 2] && !process.argv[si + 2].startsWith('--') ? path.resolve(process.argv[si + 2]) : DATA, s = skarvar(skarvDocka, dir); skrivSkarvar(s); process.exit(s.sparrar.length ? 1 : 0); }
   const filer = process.argv.slice(2).filter((a, i, v) => !a.startsWith('--') && v[i - 1] !== '--ansikte'), alla = filer.length ? filer.map(f => path.resolve(f)) : readdirSync(DATA).filter(f => /^lyft-.*\.json$/.test(f)).sort().map(f => path.join(DATA, f));
   const ut = alla.map(f => kolla(f));
+  // (utan filer också skarvarna mellan källor, för varje docka som har en samling: grunddockan)
+  const skarvarna = filer.length ? [] : readdirSync(DATA).flatMap(f => /^samling-([a-z0-9]+)\.json$/.exec(f)?.[1] ?? []).map(d => skarvar(d));
   if (ansikteFil && ut.length === 1) ut[0].ansikte = ansiktet(alla[0], ansikteFil, ut[0].sparrar);
   if (process.argv.includes('--json')) console.log(JSON.stringify(ut, null, 1));
   else for (const r of ut) {
@@ -350,5 +400,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (namn === 'dalen') { const d = v as {dockan: {dal: number; toppTillTopp: number}; lyftet: {dal: number; toppTillTopp: number}; stilen: number}; console.log(`  dalen i bytet (andel av toppen): dockan ${d.dockan.dal} (topp till topp ${d.dockan.toppTillTopp} s), lyftet ${d.lyftet.dal} (${d.lyftet.toppTillTopp} s), stilen ${d.stilen}`); continue; }
       const st = x.stilen as {toppVid: number; topp: number}; console.log(`  ${namn} (${x.sekunder} s): toppen vid ${x.dockan.toppVid} (lyftet ${x.lyftet.toppVid}, stilen ${st.toppVid}), ${x.dockan.topp} m/s (lyftet ${x.lyftet.topp}, stilen ${st.topp})`); }
   }
-  process.exit(ut.some(r => r.sparrar.length) ? 1 : 0);
+  if (process.argv.includes('--json')) { if (skarvarna.length) console.log(JSON.stringify(skarvarna, null, 1)); } else skarvarna.forEach(skrivSkarvar);
+  process.exit(ut.some(r => r.sparrar.length) || skarvarna.some(s => s.sparrar.length) ? 1 : 0);
+}
+/** Skarvarna i ord: per ankare hur många rörelser som slutar och börjar där, paren (och hur många mellan källor), det största hoppet och steget. */
+function skrivSkarvar(s: ReturnType<typeof skarvar>) {
+  console.log(`skarvarna mellan ${s.docka}s ${s.rorelser} rörelser (källorna ${s.kallor.join(', ') || '–'}): ${s.sparrar.length ? `SPÄRR: ${s.sparrar.join('; ')}` : 'grön'}`);
+  for (const a of s.perAnkare) console.log(`  ${a.ankare}: ${a.slutar} slutar och ${a.borjar} börjar där, ${a.par} par${a.ankare === 'A2M' ? ' (bara inom samma källa)' : ''}, ${a.mellanKallor} mellan källor; största hoppet ${a.hoppMm} mm${a.hoppet.vad ? ` (${a.hoppet.vad}, ${a.hoppet.fran} till ${a.hoppet.till})` : ''}, blicken ${a.blickHoppGrader}°, kortet ${a.kortMm} mm; största fartbytet över skarven ${a.fartbyteMm} mm per ruta (${a.fartbytet.vad}, ${a.fartbytet.fran} till ${a.fartbytet.till}), blicken ${a.blickFartbyteGrader}° per ruta`);
 }

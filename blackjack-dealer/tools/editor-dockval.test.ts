@@ -3,7 +3,7 @@
 //   node --test tools/editor-dockval.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dockord, dockval, fransSkon, helaSekvensen, lyftPlats, rorelsensOrd} from '../../standarddocka/editor/dockval.ts';
+import {dockord, dockval, fransSkon, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd} from '../../standarddocka/editor/dockval.ts';
 import {STANDARD} from '../src/standard.ts';
 
 test('the dolls of the live table, and a word that does not fit gives the default doll and a plain line, never an error', () => {
@@ -38,4 +38,14 @@ test('the whole sequence deals nearest the shoe first, by where the places lie, 
   // the first card to all seven seats, with the way to the shoe and home; the second cards (p<n>c2) are not in it
   const alla = new Set(['vantan-1', 'till-skon', 'hem', 'vantan-2', ...[1, 2, 3, 4, 5, 6, 7].flatMap(p => [`p${p}`, `p${p}c2`])].map(x => `lyft-danilo-${x}`));
   assert.deepEqual(helaSekvensen(alla, 'danilo'), ['vantan-1', 'till-skon', ...order.map(p => `p${p}`), 'hem', 'vantan-2']);
+});
+
+test('grunddockan plays the default variant of her collection for a seat, and her whole sequence mixes the dealers', () => {
+  assert.deepEqual(dockval('grund'), {docka: 'grund', rad: ''}); assert.equal(dockord('grund').namn, 'Grunddockan');
+  const samling = {forval: {'vantan-1': 'lyft-grund-vantan-danilo-1', 'vantan-2': 'lyft-grund-vantan-frasse-1', 'till-skon': 'lyft-grund-till-skon', hem: 'lyft-grund-hem', p4: 'lyft-grund-p4-danilo', p5: 'lyft-grund-p5-frasse'}};
+  const finns = new Set([...Object.values(samling.forval), 'lyft-grund-p4-frasse', 'lyft-grund-p5-danilo']);
+  assert.equal(rorelseFor('grund', 'p5', samling), 'lyft-grund-p5-frasse'); assert.equal(rorelseFor('danilo', 'p5'), 'lyft-danilo-p5');
+  assert.deepEqual(lyftPlats(finns, 'grund', 6, true, samling), {plats: 5, rad: 'Grunddockan har ingen giv till plats 6 lyft ur filmen än. Här visas given till plats 5.'});
+  assert.deepEqual(helaSekvensen(finns, 'grund', samling), ['vantan-danilo-1', 'till-skon', 'p5-frasse', 'p4-danilo', 'hem', 'vantan-frasse-1']);
+  assert.deepEqual([rorelsensOrd('lyft-grund-p4-danilo'), rorelsensOrd('lyft-grund-p2c2-frasse'), rorelsensOrd('lyft-grund-vantan-frasse-1')], ['given till plats 4 (Danilo)', 'andra kortet till plats 2 (Frasse)', 'väntan 1 (Frasse)']);
 });

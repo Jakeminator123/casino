@@ -1,6 +1,7 @@
 // The dolls: Danilo and Frasse at the live table (src/table-live.ts LIVE), one after each of the two real dealers live-bj/
 // measured on film (the styles kameran and bordet; Jakob 2026-11-27: "kan vi inte bara klona allt från videon ... bara
-// egentligen få en ny eller två nya dockor"), and the persons' dolls built on them. A doll is where the upright figure's
+// egentligen få en ny eller två nya dockor"), the persons' dolls built on them, and grunddockan (GRUND), one doll with
+// the mean of the two dealers' bodies that carries the motions of both. A doll is where the upright figure's
 // joints are in the live table's lens world, how long its bones are, how far it may bend, its hand, and the shapes drawn
 // round its joints. Pure: no I/O and no three.js; imports only src/table-live.ts.
 // `about` says of each measure whether it is measured (mätt, and on what) or guessed (gissat, and why).
@@ -98,14 +99,22 @@ const BAL = {trunk: 0.4326, neck: [0, 0.1046, -0.0064] as Vec3};
  * A person's doll (src/persondockor.ts) has its own name and may have its own arms, trunk, neck and hand as well; what it leaves out is the common body's.
  */
 type OwnModel = {model: string; shouldersApart: number; head: Vec3; headRadius: number; name?: string; upperArm?: number; forearm?: number; trunk?: number; neck?: Vec3; hand?: DollHand; about?: Record<string, string>};
+/** Where a doll sits: its name, the shoulders' middle across and over the felt, and what `about` says of it and of the place. */
+type Seat = {name: string; x: number; height: number; all: string; place: string};
 function liveDoll(style: 'kameran' | 'bordet', own: OwnModel): Doll {
-  const d = LIVE.dealer.styles[style], [x, height] = d.shouldersMiddle, r4 = (n: number) => Math.round(n * 10000) / 10000;
+  const d = LIVE.dealer.styles[style], [x, height] = d.shouldersMiddle;
+  return seatedDoll(own, {name: own.name ?? d.name, x, height,
+    all: `vid livebordet (src/table-live.ts LIVE), efter den riktiga dealern med stilen ${style} (live-bj/data/stil-${style}.json); kroppen avatar-auto-pipeline/assets/docka/${own.model} (samma skelett som mannen): axelbredden och huvudet mätta på den, allt annat mannens (KROPP); var dockan sitter mätt genom livebordets kamera; ansiktet vårt eget`,
+    place: `axlarnas mitt ${height} m över filten och ${x} m åt sidan (LIVE.dealer.styles.${style}.shouldersMiddle: mätt i bilden, på ett plan antaget ${LIVE.dealer.behindEdge} m bakom filtens kant, LIVE.dealer.behindEdge; skattat ur rutorna där en hand ligger still: ${d.behindEdgeEstimated} m bakom kanten, ±0,1 m); kanten är livebordets (LIVE.edge). Axellederna ${own.shouldersApart * 1000} mm isär (modellen; dealern i bilden ${d.shoulderWidth} m). Halsen mannens; huvudets mitt och radie modellens. Filmens korta mått av hakan över axlarna (${d.head.chinOverShoulders} m) är hållning och synvinkel och hör till rörelsen, inte kroppen`});
+}
+/** A doll at the live table: the common body (KROPP) with the model's own measures `own`, seated at `seat`. */
+function seatedDoll(own: OwnModel, seat: Seat): Doll {
+  const r4 = (n: number) => Math.round(n * 10000) / 10000, {x, height} = seat;
   const upperArm = own.upperArm ?? KROPP.upperArm, forearm = own.forearm ?? KROPP.forearm, trunk = own.trunk ?? BAL.trunk;
-  return {name: own.name ?? d.name, ...KROPP, hipBelowFelt: r4(trunk - height), upperArm, forearm, ...(own.upperArm || own.forearm ? {reach: r4((upperArm + forearm) * 0.972)} : {}), ...(own.hand ? {hand: own.hand} : {}),
+  return {name: seat.name, ...KROPP, hipBelowFelt: r4(trunk - height), upperArm, forearm, ...(own.upperArm || own.forearm ? {reach: r4((upperArm + forearm) * 0.972)} : {}), ...(own.hand ? {hand: own.hand} : {}),
     place: {kind: 'seat', behindEdge: LIVE.dealer.behindEdge, shoulderHeight: height, x, shouldersApart: own.shouldersApart, trunk, neck: own.neck ?? BAL.neck, head: own.head, headRadius: own.headRadius, edge: LIVE.edge[2]},
     about: {
-      all: `vid livebordet (src/table-live.ts LIVE), efter den riktiga dealern med stilen ${style} (live-bj/data/stil-${style}.json); kroppen avatar-auto-pipeline/assets/docka/${own.model} (samma skelett som mannen): axelbredden och huvudet mätta på den, allt annat mannens (KROPP); var dockan sitter mätt genom livebordets kamera; ansiktet vårt eget`,
-      place: `axlarnas mitt ${height} m över filten och ${x} m åt sidan (LIVE.dealer.styles.${style}.shouldersMiddle: mätt i bilden, på ett plan antaget ${LIVE.dealer.behindEdge} m bakom filtens kant, LIVE.dealer.behindEdge; skattat ur rutorna där en hand ligger still: ${d.behindEdgeEstimated} m bakom kanten, ±0,1 m); kanten är livebordets (LIVE.edge). Axellederna ${own.shouldersApart * 1000} mm isär (modellen; dealern i bilden ${d.shoulderWidth} m). Halsen mannens; huvudets mitt och radie modellens. Filmens korta mått av hakan över axlarna (${d.head.chinOverShoulders} m) är hållning och synvinkel och hör till rörelsen, inte kroppen`,
+      all: seat.all, place: seat.place,
       upperArm: 'mannens (KROPP), som modellen: dealerns egen arm går inte att mäta med en kamera', forearm: 'mannens (KROPP)',
       hand: 'mannens former, ben och toppar (KROPP.hand); lägena i hand.at och hand.rest.at är där formerna mättes och gäller inte vid bordet: vid livebordet ligger händerna i vilan där dealer3d/data/ankare-vila-<docka>.json har dem',
       hipBelowFelt: 'följer av platsen: mannens bål (place.trunk) minus axlarnas höjd', reach: 'mannens', mostLean: 'mannens', mostTwist: 'mannens', ...own.about},
@@ -115,9 +124,33 @@ function liveDoll(style: 'kameran' | 'bordet', own: OwnModel): Doll {
 export const DANILO: Doll = liveDoll('kameran', {model: 'standarddocka_danilo.glb', shouldersApart: 0.357, head: [0, 0.2324, 0.0856], headRadius: 0.1118});
 /** Frasse, after the dealer of the style bordet (the second: with a beard, his eyes on the table). */
 export const FRASSE: Doll = liveDoll('bordet', {model: 'standarddocka_frasse.glb', shouldersApart: 0.3485, head: [0, 0.2247, 0.084], headRadius: 0.1043});
+/**
+ * Grunddockan (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers"): one doll
+ * that carries the motions lifted from both real dealers in the film, Danilo's and Frasse's, each motion saying whose it is
+ * (dealer3d/tools/lyft-till-docka.ts --docka grund; the collection dealer3d/data/samling-grund.json). Her body is the mean of
+ * the two dealers' bodies measured on film (live-bj/data/kroppar.json, passa), built by avatar-auto-pipeline's
+ * scen/bygg_docka.py --kon grund and measured on its own model (dealer3d/tools/docka-matt.ts --fil
+ * avatar-auto-pipeline/assets/docka/standarddocka_grund.glb); what the film does not show (the hip, the legs, the trunk's
+ * length) is the man's. The hands are the common body's (KROPP.hand), as Danilo's and Frasse's. She sits where the two
+ * dealers sit on average (LIVE.dealer.styles, worked out here).
+ */
+const STILAR = Object.values(LIVE.dealer.styles), r4 = (n: number) => Math.round(n * 10000) / 10000;
+const MITT_SITTER = [0, 1].map(k => r4(STILAR.reduce((s, d) => s + d.shouldersMiddle[k], 0) / STILAR.length)) as [number, number];
+export const GRUND: Doll = seatedDoll({model: 'standarddocka_grund.glb', shouldersApart: 0.3296, head: [0, 0.2201, 0.0821], headRadius: 0.1049, upperArm: 0.27, forearm: 0.261, trunk: 0.4325, neck: [0, 0.1046, -0.0064],
+  about: {
+    shouldersApart: 'mätt på modellen; modellen byggd med medelvärdet av de två dealrarnas axelleder mätta ur filmen (live-bj/data/kroppar.json passa sw, SAM 3D Body skalad mot filten)',
+    upperArm: 'mätt på modellen; modellen byggd med medelvärdet av dealrarnas överarm mätt ur filmen (kroppar.json passa ua)', forearm: 'mätt på modellen; dealrarnas medel ur filmen (kroppar.json passa fa)',
+    head: 'mätt på modellen (huden på Head): hakan och huvudets höjd, bredd och djup dealrarnas medel ur filmen (kroppar.json passa haka, huvud_h, huvud_b, huvud_d)',
+    neck: 'mätt på modellen: halsens led som mannens (hakan ur filmen flyttar huvudet, inte halsens led)',
+    trunk: 'mätt på modellen: mannens bål (antaget: bordet döljer höften och bålens längd i filmen)',
+    hand: 'den gemensamma kroppens former, ben och toppar (KROPP.hand), som Danilos och Frasses (Jakob 2026-11-28: "händerna i stort sett ska vara desamma"); modellens egen hand är byggd i mannens storlek och skiljer högst 0,3 mm från dem (docka-matt.ts); lägena i hand.at och hand.rest.at gäller inte vid bordet: vid livebordet ligger händerna i vilan där dealer3d/data/ankare-vila-grund.json har dem',
+    reach: 'armarnas summa gånger 0,972, som mannens (antaget)', mostLean: 'mannens (antaget)', mostTwist: 'mannens (antaget)'}},
+  {name: 'grund', x: MITT_SITTER[0], height: MITT_SITTER[1],
+    all: 'grunddockan vid livebordet (src/table-live.ts LIVE): en docka som bär rörelserna lyfta ur filmen från båda de riktiga dealrarna (dealer3d/data/samling-grund.json); kroppen avatar-auto-pipeline/assets/docka/standarddocka_grund.glb (samma skelett som mannen), byggd med medelvärdet av dealrarnas kroppar mätta ur filmen (live-bj/data/kroppar.json, passa) och mätt på sin modell; det filmen inte visar (höften, benen, bålens längd) mannens; händerna den gemensamma kroppens; ansiktet vårt eget',
+    place: `axlarnas mitt ${MITT_SITTER[1]} m över filten och ${MITT_SITTER[0]} m åt sidan: medelvärdet av de två dealrarnas (LIVE.dealer.styles.*.shouldersMiddle, mätta i bilden), räknat här; på ett plan antaget ${LIVE.dealer.behindEdge} m bakom filtens kant (LIVE.dealer.behindEdge); kanten är livebordets (LIVE.edge)`});
 /** A person's doll, one per person measured out of their own pictures (src/persondockor.ts, written by avatar-auto-pipeline's steg 15): at the live table, in the style whose motions it plays. */
 import {PERSONDOCKOR} from './persondockor.ts';
-export const LIVE_DOLLS: Record<string, Doll> = {danilo: DANILO, frasse: FRASSE, ...Object.fromEntries(Object.entries(PERSONDOCKOR).map(([name, p]) => [name, liveDoll(p.stil, {...p, name})]))};
+export const LIVE_DOLLS: Record<string, Doll> = {danilo: DANILO, frasse: FRASSE, grund: GRUND, ...Object.fromEntries(Object.entries(PERSONDOCKOR).map(([name, p]) => [name, liveDoll(p.stil, {...p, name})]))};
 
 /** The doll of a name; an unknown name is an error. */
 export function dollNamed(name: string | null | undefined): Doll {

@@ -216,7 +216,7 @@ rubrik('## 4. Dockorna');
   drad('höften under filten', d => m(d.hipBelowFelt), '—', '—', k('doll.ts', 'hipBelowFelt'));
   drad('mest lutning framåt; mest vridning', d => `${gr(d.mostLean * DEG)}; ${gr(d.mostTwist * DEG)}`, '—', '—', k('doll.ts', 'mostLean, mostTwist'));
   drad('vänsterhandens grepp vid skon: höjd över filten', () => '—', cm(stil('kameran').leftAtShoe.atFront[1]), cm(stil('bordet').leftAtShoe.atFront[1]), lk('LIVE.dealer.styles.*.leftAtShoe'));
-  ut.push(`Dockornas mått står i ${k('blackjack-dealer/dealer3d/src/doll.ts')}: Danilo och Frasse har kroppens mått och stil ur mätningen av de två dealrarna och vårt eget ansikte. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).`, '',
+  ut.push(`Dockornas mått står i ${k('blackjack-dealer/dealer3d/src/doll.ts')}: Danilo och Frasse har kroppens mått och stil ur mätningen av de två dealrarna och vårt eget ansikte; grunddockan (Grund), som bär båda dealrarnas rörelser, har medelvärdet av deras kroppar mätta ur filmen (${k('live-bj/data/kroppar.json', 'passa')}) och sitter mitt emellan dem. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).`, '',
     tabell(['Mått', ...dockor.map(d => d.name[0].toUpperCase() + d.name.slice(1)), LIVE_A, LIVE_B, 'Källa'], dr));
 }
 

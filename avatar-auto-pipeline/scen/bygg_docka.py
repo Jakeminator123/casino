@@ -131,6 +131,30 @@ MATT['danilo'] = {'grund': 'man', 'langd': None, 'passa': {**_MANNENS, 'sw': 0.3
 MATT['frasse'] = {'grund': 'man', 'langd': None, 'passa': {**_MANNENS, 'sw': 0.348, 'haka': None, 'huvud_h': 0.210, 'huvud_b': None},
                   'kalla': 'filmen (live-bj, dealer.bordet.body): axellederna 0,348 m isär, hakan till hjässan 0,210 m (skattad); '
                            'halsen mannens (filmens är hållning); midja och höft dolda: mannens; resten mannens'}
+
+
+# Grunddockan (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers"): en docka
+# för rörelserna från alla dealrar i filmen, med medelvärdet av deras kroppar mätta ur filmen (../live-bj/data/kroppar.json,
+# dockor.<dealer>.passa: SAM 3D Body skalad mot filten; läst här, så att måtten har en källa). Händerna är mannens (Jakob
+# 2026-11-28: "händerna i stort sett ska vara desamma"), och det filmen inte visar (höften, benen och bålens längd: hoft_h,
+# kna_h, ht och fot; höftens omkrets MPFB:s egen för mannen) är mannens. Axlarna är smalare än MPFB:s minsta (0,3485 m), så
+# reglagen får gå till dubbla (vikt_max), som för en provdocka med --matt. Längden följer av delarna (langd None).
+def _grunddockan():
+    fil = ROOT.parent / 'live-bj' / 'data' / 'kroppar.json'
+    if not fil.is_file():
+        return None
+    k = json.loads(fil.read_text(encoding='utf-8'))['dockor']
+    dealrar = sorted(k)
+    nycklar = [n for n in k[dealrar[0]]['passa'] if n != 'hand' and all(isinstance(k[d]['passa'].get(n), (int, float)) for d in dealrar)]
+    medel = {n: round(sum(k[d]['passa'][n] for d in dealrar) / len(dealrar), 4) for n in nycklar}
+    return {'grund': 'man', 'langd': None, 'vikt_max': 2.0, 'passa': {**_MANNENS, **medel},
+            'kalla': f'medelvärdet av {" och ".join(dealrar)} mätta ur filmen (../live-bj/data/kroppar.json, passa): '
+                     f'{", ".join(f"{n} {v}" for n, v in medel.items())}; händerna, höften, benen och bålens längd mannens'}
+
+
+_GRUND = _grunddockan()
+if _GRUND:
+    MATT['grund'] = _GRUND
 # En person efter sina mått (Tomasz, Jakob 2026-11-27: "Danilo har ju alla rörelser och fysik vi vill ha, men Tomasz är ju
 # mycket större"): mannens kropp med det som skiljer personen från honom mer än mätningens osäkerhet. Tomasz är framställd;
 # han är mätt på sin egen figur ur Meshy (assets/docka/standarddocka_tomasz.glb, 1,80 m med skor och hår) och sina bilder
@@ -1096,6 +1120,8 @@ if args.matt:  # en provdocka: måtten i filen ersätter dockans (och hennes and
     MATT[args.kon] = {**MATT[args.kon], 'passa': {**MATT[args.kon]['passa'], **prov['passa']},
                       'som_grund': {k: v for k, v in MATT[args.kon].get('som_grund', {}).items() if k not in prov['passa']},
                       'kalla': f'{Path(args.matt).name}: {prov.get("kalla", "")}; resten som {args.kon} ({MATT[args.kon]["kalla"]})'}
+if args.kon and MATT[args.kon].get('vikt_max'):  # en docka vars mått ligger utanför reglagen (grunddockan)
+    VIKT_MAX = MATT[args.kon]['vikt_max']
 if args.kon:
     bygg_en(args.kon, args.namn)
 else:

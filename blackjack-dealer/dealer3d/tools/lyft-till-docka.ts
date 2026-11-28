@@ -10,9 +10,14 @@
 //   dealer3d/data/ankare-vila-<docka>.json        vilan (A1), och ankare-skon-<docka>.json redo vid skon (A2.3, ur filmen)
 //   (rörelserna säger sina ankaren i fältet ankare; huvudets eget mål står i rutornas hv, ögonens i g)
 //
+//   GRUNDDOCKAN (doll.ts GRUND, korGrund nedan) bär båda dealrarnas rörelser i en samling, källan sist i namnet:
+//   lyft-grund-p<n>[c2]-<dealer>, lyft-grund-bytet-p<n>[c2]-<dealer>, lyft-grund-till-bytet-<dealer>, lyft-grund-vantan-<dealer>-<n>,
+//   lyft-grund-till-skon, lyft-grund-hem, ankare-vila-grund, ankare-skon-grund, ankare-byte-grund-<dealer>, och samlingen
+//   samling-grund.json (varianterna per kortplats, äkta eller omriktade, och förvalet)
+//
 //   node dealer3d/tools/lyft-till-docka.ts --alla                     Danilo och Frasse ur lyften i live-bj/data/lyft/ (väntorna, alla givarna, vägarna
-//                                                                     till och från skon), och varje persons docka (src/persondockor.ts) i sin stil
-//   node dealer3d/tools/lyft-till-docka.ts --docka <namn>             bara en persons docka
+//                                                                     till och från skon), grunddockan, och varje persons docka (src/persondockor.ts) i sin stil
+//   node dealer3d/tools/lyft-till-docka.ts --docka <namn>             bara grunddockan (grund) eller en persons docka
 //   node dealer3d/tools/lyft-till-docka.ts <väntan.json> <docka>      en väntan (från blackjack-dealer/)
 //        [--lyft <mapp>] [--ut <mapp>]                                lyften ur en annan mapp, rörelserna till en annan (för att pröva;
 //                                                                     LYFT_KALLOR=1 skriver där också varje källas hela giv, lyft-<docka>-kalla-<giv>)
@@ -47,7 +52,7 @@ import path from 'node:path';
 import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../src/space.ts';
 import {LIVE, LIVE_CAMERA, liveSee, liveShoeCard} from '../../src/table-live.ts';
 import {arm, turned} from '../src/body.ts';
-import {LIVE_DOLLS, dollFrame, type Doll} from '../src/doll.ts';
+import {GRUND, LIVE_DOLLS, dollFrame, type Doll} from '../src/doll.ts';
 import {PERSONDOCKOR} from '../src/persondockor.ts';
 import {axesOf, between, local, placed, type Axes} from '../src/hand-pose.ts';
 import {FINGERS} from '../src/hand-pose.ts';
@@ -1455,34 +1460,54 @@ export function ankaretVidSkon(doll: Doll, stil: 'kameran' | 'bordet', a1: Ankar
 }
 /** Ankarena för dockan `dockNamn` (eller dockan `annan` i hennes ställe, för den som prövar ett annat mått): vilan, och (lat) ankaret vid skon. */
 const ANKARE = new Map<string, {a1: Ankare; a23?: Ankare}>();
+/** Stilen dockans ankaren tas ur: dealerns för Danilo och Frasse, den stil en persons docka spelar, och för grunddockan Danilos (GRUND_ANKARE). */
+const ankarStil = (dockNamn: string) => (dockNamn === GRUND.name ? GRUND_ANKARE : Object.entries(LIVE.dealer.styles).find(([, d]) => d.name === dockNamn)?.[0] ?? PERSONDOCKOR[dockNamn]?.stil) as 'kameran' | 'bordet';
 export function ankaretFor(dockNamn: string, annan?: Doll) {
   const doll = annan ?? LIVE_DOLLS[dockNamn]; if (!doll) throw Error(`Ingen docka vid livebordet heter ${dockNamn}.`);
-  const stil = (Object.entries(LIVE.dealer.styles).find(([, d]) => d.name === dockNamn)?.[0] ?? PERSONDOCKOR[dockNamn]?.stil) as 'kameran' | 'bordet', vantanFil = path.join(lyftDir, VANTAN_FOR[stil]), nyckel = `${dockNamn}${annan ? '-annan' : ''}`;
+  const stil = ankarStil(dockNamn), vantanFil = path.join(lyftDir, VANTAN_FOR[stil]), nyckel = `${dockNamn}${annan ? '-annan' : ''}`;
   if (!ANKARE.has(nyckel)) ANKARE.set(nyckel, {a1: ankaret(doll, stil, las<Lyft>(vantanFil), VANTAN_FOR[stil].replace('.json', ''), lyftDir)});
   const a = ANKARE.get(nyckel)!, vidSkon = () => a.a23 ??= ankaretVidSkon(doll, stil, a.a1);
   return {doll, stil, ank: a.a1, vidSkon, vantanFil};
 }
-/** Lyftet `lyftFil` på dockan (som körningen nedan gör, utan att skriva något): en giv från ankaret vid skon, en väntan från vilan; `annan` prövar en annan docka i hennes ställe. */
-export function pa(lyftFil: string, dockNamn?: string, annan?: Doll) {
-  const lyft = las<Lyft>(lyftFil), namn = dockNamn ?? lyft.docka, {doll, stil, ank: a1, vidSkon} = ankaretFor(namn, annan), stilFil = stilFor(lyft), L = last(lyft, dollFrame(doll).shoulders[0][2]);
-  return siktat({doll, stil, stilFil, lyft, ank: lyft.leavesShoe !== undefined ? vidSkon() : a1, minen: minen(L, stilFil), dir: lyftDir});
+const AXELREF = new Map<string, Vec3>();
+/**
+ * Ankaret vid skon för en giv av dealern med stilen `stil` på dockan: dockans eget (samma ställning), och är givens dealer en
+ * annan än ankarets (grunddockan: Frasses givar, ankaret Danilos) räknas kroppen från hans egen hållning vid skon, axlarnas
+ * läge i hans giv till mitten i rutan där ankaret tas (ankaretVidSkon, axelRef). Så rör sig hans bål från ankaret som hans
+ * rörde sig från hans, och inte med skillnaden mellan var de två satt i filmen.
+ */
+function ankaretVidSkonFor(dockNamn: string, stil: 'kameran' | 'bordet'): Ankare {
+  const {doll, stil: egen, ank, vidSkon} = ankaretFor(dockNamn), a23 = vidSkon(); if (stil === egen) return a23;
+  const nyckel = `${dockNamn}|${stil}|${lyftDir}`; if (!AXELREF.has(nyckel)) AXELREF.set(nyckel, ankaretVidSkon(doll, stil, ank).axelRef!);
+  return {...a23, axelRef: AXELREF.get(nyckel)!};
 }
-/** En väntan (lyftet `lyftFil`) på dockan: från vilan till vilan, och vilan (A1) själv. */
-function kor(lyftFil: string, dockNamn?: string) {
-  const lyft = las<Lyft>(lyftFil), namn = dockNamn ?? lyft.docka, {doll, stil, ank, vantanFil} = ankaretFor(namn);
+/** Lyftet `lyftFil` på dockan (som körningen nedan gör, utan att skriva något): en giv från ankaret vid skon, en väntan från vilan; `annan` prövar en annan docka i hennes ställe. Rörelsen räknas i lyftets stil (dealerns). */
+export function pa(lyftFil: string, dockNamn?: string, annan?: Doll) {
+  const lyft = las<Lyft>(lyftFil), namn = dockNamn ?? lyft.docka, {doll, ank: a1, vidSkon} = ankaretFor(namn, annan), stil = lyft.style, stilFil = stilFor(lyft), L = last(lyft, dollFrame(doll).shoulders[0][2]);
+  return siktat({doll, stil, stilFil, lyft, ank: lyft.leavesShoe !== undefined ? (annan ? vidSkon() : ankaretVidSkonFor(namn, stil)) : a1, minen: minen(L, stilFil), dir: lyftDir});
+}
+/**
+ * En väntan (lyftet `lyftFil`) på dockan: från vilan till vilan, och vilan (A1) själv. Med `kallan` (grunddockan) heter
+ * rörelsen efter dealern, lyft-<docka>-vantan-<dealer>-<n>, säger sin källa (made.kalla, marke.kalla), och vilan skrivs av
+ * korGrund. Rörelsen räknas i lyftets stil: dealerns axlar och huvud kring hans eget medel, lagda på dockans vila.
+ */
+function kor(lyftFil: string, dockNamn?: string, kallan?: Kallan) {
+  const lyft = las<Lyft>(lyftFil), namn = dockNamn ?? lyft.docka, {doll, stil: dockStil, ank, vantanFil} = ankaretFor(namn), stil = lyft.style;
   if (lyft.leavesShoe !== undefined) throw Error(`${rel(lyftFil)} är en giv: givarna görs alla på en gång (--alla eller --docka), korGivar.`);
-  if (lyft.style !== stil) console.log(`  (lyftet är stilen ${lyft.style}, dockan ${namn} stilen ${stil})`);
-  const stilFil = las<Stil>(path.join(CASINO, `live-bj/data/stil-${lyft.style}.json`)), L = last(lyft, dollFrame(doll).shoulders[0][2]);
+  if (stil !== dockStil && !kallan) console.log(`  (lyftet är stilen ${stil}, dockan ${namn} stilen ${dockStil})`);
+  const stilFil = las<Stil>(path.join(CASINO, `live-bj/data/stil-${stil}.json`)), L = last(lyft, dollFrame(doll).shoulders[0][2]);
   const ut0 = siktat({doll, stil, stilFil, lyft, ank, minen: minen(L, stilFil), dir: lyftDir});
-  const nr = /vantan-(\d)/.exec(lyftFil)![1], fil = path.join(utDir, `lyft-${namn}-vantan-${nr}.json`), ankFil = path.join(utDir, `ankare-vila-${namn}.json`), k = ut0.kvitto, N = ut0.frames.length;
-  const about = `Dockan ${namn} väntar, lyftat ur livebordets film (${rel(lyftFil)}, filmens sekunder ${lyft.film_seconds.join('–')}; där har dealern vänsterhanden vid "${lyft.left_at}" och högerhanden vid "${lyft.right_at}"). Dockan är i sin vila (${rel(ankFil)}), vars handleder är väntans, med lyftets små rörelser av handlederna och axlarna (jämnade lugnt), och huvudet, blicken och minen som dealerns. Börjar och slutar i vilan.`;
+  const nr = /vantan-(\d)/.exec(lyftFil)![1], fil = path.join(utDir, `lyft-${namn}-vantan-${kallan ? `${kallan.dealer}-` : ''}${nr}.json`), ankFil = path.join(utDir, `ankare-vila-${namn}.json`), k = ut0.kvitto, N = ut0.frames.length;
+  const about = `Dockan ${namn} väntar, lyftat ur livebordets film (${rel(lyftFil)}, filmens sekunder ${lyft.film_seconds.join('–')}; där har dealern vänsterhanden vid "${lyft.left_at}" och högerhanden vid "${lyft.right_at}")${kallan ? `: ${kallan.namn}s väntan` : ''}. Dockan är i sin vila (${rel(ankFil)}), vars handleder är ${kallan ? `där ${namnFor(dockStil)}s väntan i ${rel(vantanFil)} har dem` : 'väntans'}, med lyftets små rörelser av handlederna och axlarna (jämnade lugnt), och huvudet, blicken och minen som dealerns. Börjar och slutar i vilan.`;
   // (ankaret i början och slutet, med rörelseschemats namn (standarddocka/rorelsekatalog.json): en väntan vilan, A1)
-  skriv(fil, {fps: FPS, frameCount: N, ankare: {borjan: ank.namn, slut: ank.namn}, hip: ank.hip, doll: namn, about,
+  skriv(fil, {fps: FPS, frameCount: N, ankare: {borjan: ank.namn, slut: ank.namn}, hip: ank.hip, doll: namn, ...(kallan ? {marke: {kalla: kallan.namn}} : {}), about,
     made: {tool: 'dealer3d/tools/lyft-till-docka.ts', lift: rel(lyftFil), liftFrom: 0, doll: namn, from: rel(ankFil), to: rel(ankFil), sources: {[rel(lyftFil)]: sha(lyftFil), [rel(vantanFil)]: sha(vantanFil), 'blackjack-dealer/src/table-live.ts': sha(path.join(ROOT, 'src/table-live.ts'))},
+      ...(kallan ? {kalla: {dealer: kallan.dealer, stil, slag: 'dealerns väntan', lyft: rel(lyftFil), filmensSekunder: lyft.film_seconds}} : {}),
       times: null, liftFrames: 'rörelsens ruta t är lyftets ruta t (efter lyftets sista ruta: dess sista)', faser: ut0.faser, egen: ut0.egen, hand: ut0.handen, filter: FILTER, hands: ut0.hander, chosen: k},
     frames: ut0.frames});
-  skriv(ankFil, {namn: ank.namn, about: ank.about, doll: namn, style: stil, hip: ank.hip, frame: ank.frame, made: {tool: 'dealer3d/tools/lyft-till-docka.ts', waiting: rel(vantanFil), sources: {[rel(vantanFil)]: sha(vantanFil), 'blackjack-dealer/src/table-live.ts': sha(path.join(ROOT, 'src/table-live.ts'))}}});
+  if (!kallan) skriv(ankFil, {namn: ank.namn, about: ank.about, doll: namn, style: dockStil, hip: ank.hip, frame: ank.frame, made: {tool: 'dealer3d/tools/lyft-till-docka.ts', waiting: rel(vantanFil), sources: {[rel(vantanFil)]: sha(vantanFil), 'blackjack-dealer/src/table-live.ts': sha(path.join(ROOT, 'src/table-live.ts'))}}});
   console.log(`${path.basename(fil)}: ${N} rutor (lyftet ${lyft.frames.length}); ur filten ${k.ur.R}/${k.ur.L} mm, ur kortet ${k.kortetUr.R}/${k.kortetUr.L} mm, bålen högst ${k.lutGrader.toFixed(1)}°, handleden högst ${k.handledMest.R.toFixed(0)}/${k.handledMest.L.toFixed(0)}°, når inte ${k.nadde.R}/${k.nadde.L}; lyftets händer godkända ${Math.round(ut0.hander.R.godkand * 100)}/${Math.round(ut0.hander.L.godkand * 100)} %`);
+  return {fil, N};
 }
 const FILTER = `handlederna, händernas vinkel, axlarna och huvudet: Butterworth 2:a ordningen framåt och bakåt (nollfas), ${LUGN.lag} Hz där handen är stilla och ${LUGN.hog} Hz där den rör sig (lugna)`;
 
@@ -1533,11 +1558,16 @@ const delAv = (faser: Record<Sida, Fas[]>, egen: Record<Sida, [number, number] |
 
 /**
  * Dockans alla givar (rörelseschemat: SKON-TILL-BYTET och GIV-FRAN-BYTET, och hela given): skon till bytet ur stilens giv till
- * mitten, ankarena vid skon och i bytet, och för varje kortplats (KORTPLATSER) bytet till platsen och hela given.
+ * mitten, ankarena vid skon och i bytet, och för varje kortplats (KORTPLATSER) bytet till platsen och hela given. Med `kallan`
+ * (grunddockan) är givarna den dealerns, ur hans lyft och i hans stil, från dockans eget ankare vid skon (ankaretVidSkonFor):
+ * filerna har hans namn sist (lyft-<docka>-p4-<dealer>, ankare-byte-<docka>-<dealer>), säger sin källa (made.kalla: dealern,
+ * stilen, äkta eller omriktad från vilken kortplats; marke.kalla: texten som syns), och ankaret vid skon skrivs av korGrund.
+ * Svaret är varianterna, för samlingen.
  */
-function korGivar(namn: string) {
-  const {doll, stil, vidSkon, vantanFil} = ankaretFor(namn), ank = vidSkon(), zA = dollFrame(doll).shoulders[0][2], stilFil = las<Stil>(path.join(CASINO, `live-bj/data/stil-${stil}.json`));
-  const ankFil = path.join(utDir, `ankare-skon-${namn}.json`), bytFil = path.join(utDir, `ankare-byte-${namn}.json`), forsta = path.join(utDir, `lyft-${namn}-till-bytet.json`), mittFil = path.join(lyftDir, MITTEN[stil]);
+function korGivar(namn: string, kallan?: Kallan) {
+  const {doll, stil: dockStil, vidSkon, vantanFil} = ankaretFor(namn), stil = kallan?.stil ?? dockStil, ank = kallan ? ankaretVidSkonFor(namn, stil) : vidSkon(), zA = dollFrame(doll).shoulders[0][2], stilFil = las<Stil>(path.join(CASINO, `live-bj/data/stil-${stil}.json`));
+  const sfx = kallan ? `-${kallan.dealer}` : '', varianter: Variant[] = [];
+  const ankFil = path.join(utDir, `ankare-skon-${namn}.json`), bytFil = path.join(utDir, `ankare-byte-${namn}${sfx}.json`), forsta = path.join(utDir, `lyft-${namn}-till-bytet${sfx}.json`), mittFil = path.join(lyftDir, MITTEN[stil]);
   const tabell = path.join(ROOT, 'src/table-live.ts'), kallor = givarnaI(stil, zA), mitt = kallor.find(k => k.fil === mittFil)!;
   const byggPa = (lyft: Lyft, mal: Mal) => siktat({doll, stil, stilFil, lyft, ank, minen: minen(last(lyft, zA), stilFil), dir: lyftDir, mal});
   // SKON TILL BYTET: stilens giv till mitten fram till bytet, med vänsterns väg ur ankaret mjuk (vanstersStart)
@@ -1547,12 +1577,14 @@ function korGivar(namn: string) {
   const faserA = {R: A.faser.R, L: [{fran: 0, till: T1, vad: 'ur ankaret vid skon in i lyftet', kalla: 'brygga' as const}, ...A.faser.L.filter(x => x.till > T1).map(x => ({...x, fran: Math.max(x.fran, T1)}))]};
   const f1 = delAv(faserA, A.egen, handA, A.frames, 0, m), fA = A.frames[m];
   const kallaA = {[rel(mittFil)]: sha(mittFil), [rel(vantanFil)]: sha(vantanFil), 'blackjack-dealer/src/table-live.ts': sha(tabell)};
-  skriv(ankFil, {namn: ank.namn, about: ank.about, doll: namn, style: stil, hip: ank.hip, frame: ank.frame, axelRef: ank.axelRef, huvudVinklar: ank.huvudVinklar, made: {tool: 'dealer3d/tools/lyft-till-docka.ts', give: rel(mittFil), sources: {[rel(vantanFil)]: sha(vantanFil), 'blackjack-dealer/src/table-live.ts': sha(tabell)}}});
-  skriv(bytFil, {namn: 'A2M', about: `Handbytet (A2M) för dockan ${namn} (stilen ${stil}): ankaret där skon till bytet slutar och bytet till varje plats börjar. Givens ruta ${m} i ${rel(mittFil)} (${rel(forsta)}, sista rutan): kortet på kant mellan händerna, vänstern på dess övre kortsida och högerns tumme nära dess nedre; kroppen, huvudet och blicken som dealerns i samma ruta. Samma ställning vart kortet än ska.`,
-    doll: namn, style: stil, hip: ank.hip, frame: fA, made: {tool: 'dealer3d/tools/lyft-till-docka.ts', give: rel(mittFil), frame: m, sources: kallaA}});
-  skriv(forsta, {fps: FPS, frameCount: m + 1, ankare: {borjan: 'A2.3', slut: 'A2M'}, leavesShoe: tA.leaves, hip: ank.hip, doll: namn,
-    about: `Dockan ${namn} drar ett kort ur skon och för det till handbytet: från ankaret vid skon (A2.3, ${rel(ankFil)}) till handbytet (A2M, ${rel(bytFil)}). Stilens giv till mitten (${rel(mittFil)}, filmens sekunder ${mitt.lyft.film_seconds.join('–')}) fram till rutan där kortet byter hand, lyft ruta för ruta: samma för alla platser. Vänstern går ur ankaret in i lyftet på ${T1} rutor. Nästa klipp är bytet till platsen (lyft-${namn}-bytet-p<plats>).`,
-    made: {tool: 'dealer3d/tools/lyft-till-docka.ts', lift: rel(mittFil), liftFrom: mitt.lyft.fran, doll: namn, from: rel(ankFil), to: rel(bytFil), sources: kallaA, times: null, liftFrames: 'rörelsens ruta t är lyftets ruta liftFrom + t', faser: f1.faser, egen: f1.egen, hand: f1.hand, filter: FILTER, hands: A.hander}, frames: f1.frames});
+  if (!kallan) skriv(ankFil, {namn: ank.namn, about: ank.about, doll: namn, style: stil, hip: ank.hip, frame: ank.frame, axelRef: ank.axelRef, huvudVinklar: ank.huvudVinklar, made: {tool: 'dealer3d/tools/lyft-till-docka.ts', give: rel(mittFil), sources: {[rel(vantanFil)]: sha(vantanFil), 'blackjack-dealer/src/table-live.ts': sha(tabell)}}});
+  // (grunddockan: källan i varje fil, dealern och hans lyft)
+  const kallaHalva = kallan ? {kalla: {dealer: kallan.dealer, stil, slag: 'dealerns giv till mitten fram till bytet', lyft: rel(mittFil), filmensSekunder: mitt.lyft.film_seconds}} : {};
+  skriv(bytFil, {namn: 'A2M', about: `Handbytet (A2M) för dockan ${namn} (stilen ${stil}${kallan ? `, ${kallan.namn}s` : ''}): ankaret där skon till bytet slutar och bytet till varje plats börjar. Givens ruta ${m} i ${rel(mittFil)} (${rel(forsta)}, sista rutan): kortet på kant mellan händerna, vänstern på dess övre kortsida och högerns tumme nära dess nedre; kroppen, huvudet och blicken som dealerns i samma ruta. Samma ställning vart kortet än ska.${kallan ? ` Ett ankare i rörelse och ett per dealer: skon till bytet och bytet till platsen paras bara med samma dealers (${path.basename(forsta, '.json')} och lyft-${namn}-bytet-p<plats>${sfx}).` : ''}`,
+    doll: namn, style: stil, hip: ank.hip, frame: fA, made: {tool: 'dealer3d/tools/lyft-till-docka.ts', give: rel(mittFil), frame: m, sources: kallaA, ...kallaHalva}});
+  skriv(forsta, {fps: FPS, frameCount: m + 1, ankare: {borjan: 'A2.3', slut: 'A2M'}, leavesShoe: tA.leaves, hip: ank.hip, doll: namn, ...(kallan ? {marke: {kalla: kallan.namn}} : {}),
+    about: `Dockan ${namn} drar ett kort ur skon och för det till handbytet: från ankaret vid skon (A2.3, ${rel(ankFil)}) till handbytet (A2M, ${rel(bytFil)}). ${kallan ? `${kallan.namn}s` : 'Stilens'} giv till mitten (${rel(mittFil)}, filmens sekunder ${mitt.lyft.film_seconds.join('–')}) fram till rutan där kortet byter hand, lyft ruta för ruta: samma för alla platser. Vänstern går ur ankaret in i lyftet på ${T1} rutor. Nästa klipp är bytet till platsen (lyft-${namn}-bytet-p<plats>${sfx}).`,
+    made: {tool: 'dealer3d/tools/lyft-till-docka.ts', lift: rel(mittFil), liftFrom: mitt.lyft.fran, doll: namn, from: rel(ankFil), to: rel(bytFil), sources: kallaA, ...kallaHalva, times: null, liftFrames: 'rörelsens ruta t är lyftets ruta liftFrom + t', faser: f1.faser, egen: f1.egen, hand: f1.hand, filter: FILTER, hands: A.hander}, frames: f1.frames});
   console.log(`${path.basename(forsta)}: ${m + 1} rutor (bytet i givens ruta ${m}, vänstern in ur ankaret på ${T1} rutor); ${path.basename(bytFil)}`);
   // BYTET TILL VARJE KORTPLATS, och hela given
   for (const id of KORTPLATSER) {
@@ -1566,16 +1598,18 @@ function korGivar(namn: string) {
     // (LYFT_KALLOR=1: källans hela giv som den byggs, för att pröva den för sig med lyft-kolla.ts; bara till en provmapp)
     if (process.env.LYFT_KALLOR && utDir !== DATA) skriv(path.join(utDir, `lyft-${namn}-kalla-${namnet}.json`), {fps: FPS, frameCount: B.frames.length, ankare: {borjan: 'A2.3', slut: 'A2.3'}, leavesShoe: tB.leaves, rests: tB.ligger, hip: ank.hip, doll: namn, to: [id],
       made: {lift: rel(kalla.fil), liftFrom: riktad ? 0 : kalla.lyft.fran, ...(riktad ? {riktadOm: {till: id}} : {}), from: rel(ankFil), to: rel(ankFil), times: tB, hand: B.handen, chosen: {landning: B.kvitto.landning, andpunktMm: B.kvitto.andpunktMm}}, frames: B.frames});
-    const andra = path.join(utDir, `lyft-${namn}-bytet-${namnet}.json`), hela = path.join(utDir, `lyft-${namn}-${namnet}.json`), k = B.kvitto, l = k.landning!;
+    const andra = path.join(utDir, `lyft-${namn}-bytet-${namnet}${sfx}.json`), hela = path.join(utDir, `lyft-${namn}-${namnet}${sfx}.json`), k = B.kvitto, l = k.landning!;
     const kallFil = rel(kalla.fil), fran = riktad ? tB.meet : kalla.lyft.fran + tB.meet;
-    const kallaFor = {slag: egen ? 'filmens egen giv till kortplatsen' : `riktad om från ${kalla.egen}`, lyft: kallFil, filmensSekunder: kalla.lyft.film_seconds, kortetIFilmen: kalla.kort ? {c: r4(kalla.kort.c), vinkel: r1(kortVinkel(kalla.kort.l)), kortplats: kalla.egen, franKortplatsenMm: kalla.franEgenMm} : null,
+    // (grunddockan: dealern, och om given är hans egen dit, äkta, eller hans giv till en annan kortplats riktad om; marke.kalla är texten som syns)
+    const markeKalla = kallan ? (egen ? kallan.namn : `${kallan.namn}, omriktad från ${kortplatsOrd(kalla.egen!)}`) : null, marke = {hander: 'tva', vands: 'pa-vagen', satts: 'plant', ...(markeKalla ? {kalla: markeKalla} : {})};
+    const kallaFor = {...(kallan ? {dealer: kallan.dealer, stil, akta: egen, riktadFran: egen ? null : kalla.egen} : {}), slag: egen ? 'filmens egen giv till kortplatsen' : `riktad om från ${kalla.egen}`, lyft: kallFil, filmensSekunder: kalla.lyft.film_seconds, kortetIFilmen: kalla.kort ? {c: r4(kalla.kort.c), vinkel: r1(kortVinkel(kalla.kort.l)), kortplats: kalla.egen, franKortplatsenMm: kalla.franEgenMm} : null,
       landningFlyttadMm: kalla.kort ? mmMellan(kalla.kort.c, mal.kort.c) : null, mal: mal.kalla === 'lyftet' ? 'där den riktiga dealerns kort låg (på kortplatsen)' : 'kortplatsen', ...(riktad ? {riktadOm: riktad.riktadOm} : {}),
       franBytet: {rutor: H.K, flyttMm: H.flyttMm, delarMm: H.delarMm}, vanstern: {tillSkon: H.TL}, ...(bortvalda.length ? {bortvalda} : {})};
     const sources = {[kallFil]: sha(kalla.fil), [rel(mittFil)]: sha(mittFil), [rel(vantanFil)]: sha(vantanFil), 'blackjack-dealer/src/table-live.ts': sha(tabell)};
     const om = egen ? `dealerns egen giv dit i filmen (${kallFil}, filmens sekunder ${kalla.lyft.film_seconds.join('–')}; hans kort låg ${kalla.franEgenMm} mm från ${id})` : `dealerns giv till ${kalla.egen} i filmen (${kallFil}, filmens sekunder ${kalla.lyft.film_seconds.join('–')}), riktad om: kortet läggs ${riktad!.riktadOm.flyttMm} mm från där hans låg, handen vriden ${riktad!.riktadOm.vridGrader}° med kortets långsida, huvudet ${riktad!.riktadOm.huvudGrader}° mot platsen, och tiden från bytet till att kortet ligger ${riktad!.riktadOm.tid} gånger hans`;
     const lagt = `Kortet ligger ${l.franPlatsenMm} mm och ${l.vinkelMotPlatsen}° från kortplatsen ${id}`;
-    skriv(andra, {fps: FPS, frameCount: n, ankare: {borjan: 'A2M', slut: 'A2.3'}, leavesShoe: 0, edge: [H.tider.vandFran, H.tider.plan], folds: H.tider.plan, rests: H.tider.ligger, hip: ank.hip, doll: namn, to: [id], marke: {hander: 'tva', vands: 'pa-vagen', satts: 'plant'},
-      about: `Dockan ${namn} tar kortet i handbytet och lägger det på ${id}, och går hem till skon: från handbytet (A2M, ${rel(bytFil)}) till ankaret vid skon (A2.3, ${rel(ankFil)}). Högern, kortet och kroppen är ${om}, från rutan där kortet byter hand${H.K ? `, med bytets ställning tonad in i hans på ${H.K} rutor` : ''}. Vänstern går tillbaka till skon på ${H.TL} rutor och ligger där. ${lagt}. Skon till bytet (${rel(forsta)}) går före.`,
+    skriv(andra, {fps: FPS, frameCount: n, ankare: {borjan: 'A2M', slut: 'A2.3'}, leavesShoe: 0, edge: [H.tider.vandFran, H.tider.plan], folds: H.tider.plan, rests: H.tider.ligger, hip: ank.hip, doll: namn, to: [id], marke,
+      about: `Dockan ${namn} tar kortet i handbytet och lägger det på ${id}, och går hem till skon: från handbytet (A2M, ${rel(bytFil)}) till ankaret vid skon (A2.3, ${rel(ankFil)}). Högern, kortet och kroppen är ${kallan ? `${kallan.namn}s: ` : ''}${om}, från rutan där kortet byter hand${H.K ? `, med bytets ställning tonad in i hans på ${H.K} rutor` : ''}. Vänstern går tillbaka till skon på ${H.TL} rutor och ligger där. ${lagt}. Skon till bytet (${rel(forsta)}) går före.`,
       made: {tool: 'dealer3d/tools/lyft-till-docka.ts', lift: kallFil, liftFrom: fran, ...(riktad ? {riktadOm: {till: id}} : {}), doll: namn, from: rel(bytFil), to: rel(ankFil), sources, kalla: kallaFor, times: null,
         liftFrames: riktad ? 'rörelsens ruta t är det riktade lyftets ruta liftFrom + t (lyft-till-docka.ts riktatLyft)' : 'rörelsens ruta t är lyftets ruta liftFrom + t', faser: H.faser, egen: {R: [0, H.tider.vila], L: null}, hand: H.hand, filter: FILTER, hands: B.hander, chosen: {landning: l, andpunktMm: k.andpunktMm}},
       frames: H.frames});
@@ -1583,14 +1617,16 @@ function korGivar(namn: string) {
     const frames = [...A.frames.slice(0, m + 1), ...H.frames.slice(1)], N = frames.length, s = (x: number) => m + x;
     const times = {n: N, resa: tA.resa, arrive: tA.arrive, pull: tA.pull, leaves: tA.leaves, narmast: tA.narmast, meet: m, vandFran: s(H.tider.vandFran), plan: s(H.tider.plan), framsidan: s(H.tider.framsidan), ligger: s(H.tider.ligger), rests: s(tB.rests - tB.meet), vila: s(H.tider.vila), avstandVidBytet: tA.avstandVidBytet};
     const faser = {R: [...f1.faser.R, ...H.faser.R.map(x => ({...x, fran: s(x.fran), till: s(x.till)}))], L: [...f1.faser.L, ...H.faser.L.map(x => ({...x, fran: s(x.fran), till: s(x.till)}))]};
-    skriv(hela, {fps: FPS, frameCount: N, ankare: {borjan: 'A2.3', slut: 'A2.3'}, leavesShoe: tA.leaves, edge: [times.vandFran, times.plan], folds: times.plan, rests: times.ligger, hip: ank.hip, doll: namn, to: [id], marke: {hander: 'tva', vands: 'pa-vagen', satts: 'plant'},
-      about: `Dockan ${namn} ger ett kort till ${id}: skon till bytet (${rel(forsta)}, ruta 0–${m}) och bytet till platsen (${rel(andra)}, ruta ${m}–${N - 1}) efter varandra, ruta för ruta, från ankaret vid skon (A2.3, ${rel(ankFil)}) och tillbaka dit. Fram till bytet stilens giv till mitten lyft ur filmen (${rel(mittFil)}); därefter ${om}. ${lagt}. Vänstern går efter bytet tillbaka till skon och ligger där medan högern lägger kortet och går hem.`,
+    skriv(hela, {fps: FPS, frameCount: N, ankare: {borjan: 'A2.3', slut: 'A2.3'}, leavesShoe: tA.leaves, edge: [times.vandFran, times.plan], folds: times.plan, rests: times.ligger, hip: ank.hip, doll: namn, to: [id], marke,
+      about: `Dockan ${namn} ger ett kort till ${id}${kallan ? ` som ${markeKalla}` : ''}: skon till bytet (${rel(forsta)}, ruta 0–${m}) och bytet till platsen (${rel(andra)}, ruta ${m}–${N - 1}) efter varandra, ruta för ruta, från ankaret vid skon (A2.3, ${rel(ankFil)}) och tillbaka dit. Fram till bytet ${kallan ? `${kallan.namn}s` : 'stilens'} giv till mitten lyft ur filmen (${rel(mittFil)}); därefter ${om}. ${lagt}. Vänstern går efter bytet tillbaka till skon och ligger där medan högern lägger kortet och går hem.`,
       made: {tool: 'dealer3d/tools/lyft-till-docka.ts', lift: rel(mittFil), liftFrom: mitt.lyft.fran, doll: namn, from: rel(ankFil), to: rel(ankFil), sources, kalla: kallaFor,
         delar: [{lift: rel(mittFil), liftFrom: mitt.lyft.fran, rutor: [0, m]}, {lift: kallFil, liftFrom: fran, ...(riktad ? {riktadOm: {till: id}} : {}), rutor: [m, N - 1]}],
         times, liftFrames: 'delar: rörelsens rutor i varje del är dess lyfts ruta liftFrom och framåt', faser, egen: {R: [f1.egen.R?.[0] ?? 0, s(H.tider.vila)], L: f1.egen.L}, hand: {R: f1.hand.R + H.hand.R.slice(1), L: f1.hand.L + H.hand.L.slice(1)}, filter: FILTER, hands: B.hander, chosen: {...k, landning: l}},
       frames});
     console.log(`${path.basename(hela)}: ${N} rutor, ${id} ur ${path.basename(kalla.fil)} (${egen ? 'filmens egen' : `riktad om från ${kalla.egen}`}${riktad ? `, ${riktad.riktadOm.flyttMm} mm, vriden ${riktad.riktadOm.vridGrader}°, tiden ×${riktad.riktadOm.tid}` : ''}); bryggan från bytet ${H.K} rutor (${H.flyttMm} mm), vänstern till skon ${H.TL}; kortet ${l.franPlatsenMm} mm/${l.vinkelMotPlatsen}° från ${id}`);
+    if (kallan) varianter.push({kortplats: id, kalla: kallan.dealer, akta: egen, riktadFran: egen ? null : kalla.egen, flyttMm: riktad ? riktad.riktadOm.flyttMm : 0, hela: path.basename(hela, '.json'), bytet: path.basename(andra, '.json'), marke: markeKalla!, lyft: kallFil, rutor: N});
   }
+  return {varianter, tillBytet: path.basename(forsta, '.json'), byte: path.basename(bytFil, '.json')};
 }
 
 /**
@@ -1631,14 +1667,84 @@ function korOvergangar(namn: string) {
   }
 }
 
+// ---- grunddockan: en docka, rörelserna från båda dealrarna --------------------------------------------------------------
+// GRUNDDOCKAN (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers. Men då
+// måste ju saker och ting kunna 'generaliseras'?"; doll.ts GRUND): en docka som bär varje lyft rörelse ur filmen, från båda
+// dealrarna, i en samling där varje rörelse säger varifrån den kommer. Det som generaliseras: händerna, fingrarna, huvudets
+// vinklar, blicken och kortet är lyftets, över bordet, som för Danilo och Frasse; bålen är dealerns egen rörelse från hans
+// egen hållning (axlarna mot hans medel i en väntan, mot hans hållning vid skon i en giv: ankaretVidSkonFor), lagd på
+// grunddockans; och varje rörelse börjar och slutar exakt i grunddockans två ankaren, vilan (A1) och redo vid skon (A2.3),
+// båda ur Danilos lyft (GRUND_ANKARE) lagda på hennes kropp. Bryggorna i början och slutet går dit, så att en giv, en väntan och
+// vägarna till och från skon kan läggas efter varandra fritt mellan källor (lyft-kolla.ts prövar skarvarna). Handbytet (A2M)
+// är ett ankare i rörelse och ett per dealer: skon till bytet och bytet till platsen paras inom samma dealers. Rörelsernas
+// kända fel (vänstern efter bytet, kortet som reses lodrätt, omvägen i Frasses givar till de mittersta platserna, väntornas
+// händer) är desamma som Danilos och Frasses och rättas i lyftet eller i bygget för alla.
+/** Stilen grunddockans ankaren tas ur: Danilos (Jakobs domar: i vilan ser han in i kameran, vid skon på bordet). */
+const GRUND_ANKARE = 'kameran' as const;
+/** En källa i grunddockans samling: en av de riktiga dealrarna i filmen (LIVE.dealer.styles), hans namn och stilen hans lyft heter efter. */
+type Kallan = {dealer: string; namn: string; stil: 'kameran' | 'bordet'};
+const stort = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const namnFor = (stil: string) => stort(LIVE.dealer.styles[stil as 'kameran' | 'bordet'].name);
+const KALLORNA = (): Kallan[] => (Object.entries(LIVE.dealer.styles) as ['kameran' | 'bordet', {name: string}][]).map(([stil, d]) => ({dealer: d.name, namn: stort(d.name), stil}));
+/** En kortplats i ord, räknad som dagens plats (från bildens vänster): "dagens plats 6", kort 2 "dagens plats 6, kort 2". */
+const kortplatsOrd = (id: string) => { const [, p, c] = /^P(\d)\.C(\d)$/.exec(id)!; return `dagens plats ${p}${c === '1' ? '' : `, kort ${c}`}`; };
+/** En variant av en giv i samlingen: kortplatsen, dealern, äkta (hans egen giv dit) eller riktad om från en annan kortplats och hur långt, hela given och dess andra halva, och märket som syns. */
+type Variant = {kortplats: string; kalla: string; akta: boolean; riktadFran: string | null; flyttMm: number; hela: string; bytet: string; marke: string; lyft: string; rutor: number};
+/**
+ * Förvalet för en kortplats: en äkta variant (dealerns egen giv dit) när det finns en; annars en giv till samma plats riktad om
+ * från det andra kortet där; annars den som riktas om kortast (i hela fem centimeter). Lika: ankarets dealer (Danilo), vars
+ * ankare är grunddockans, så att bryggorna in i och ut ur hans givar är de kortaste.
+ */
+function forvalAv(v: Variant[], id: string, ankarDealer: string): {variant: Variant; varfor: string} {
+  const plats = id.slice(0, 2), rang = (x: Variant) => x.akta ? 0 : x.riktadFran?.startsWith(`${plats}.`) ? 1 : 2;
+  const variant = [...v].sort((a, b) => rang(a) - rang(b) || Math.round(a.flyttMm / 50) - Math.round(b.flyttMm / 50) || (a.kalla === ankarDealer ? -1 : b.kalla === ankarDealer ? 1 : 0))[0];
+  const flera = v.filter(x => rang(x) === rang(variant)).length > 1;
+  const varfor = rang(variant) === 0 ? `äkta${flera ? `: båda är äkta, ${stort(ankarDealer)}s först (hans ankare är grunddockans)` : ''}` : rang(variant) === 1 ? `ingen äkta: ${variant.marke}, samma plats` : `ingen äkta: den som riktas om kortast (${variant.flyttMm} mm)${flera ? `, ${stort(ankarDealer)}s först vid lika` : ''}`;
+  return {variant, varfor};
+}
+/**
+ * Grunddockans hela samling: ankarena (vilan och redo vid skon ur Danilos lyft, gemensamma för alla), för varje dealer
+ * väntorna, skon till bytet med handbytet och givarna till varje kortplats (korGivar med källan), vägarna till och från skon,
+ * och samlingen (samling-grund.json): vad som finns, varifrån det kommer, och förvalet för varje kortplats och väntan.
+ */
+function korGrund() {
+  const namn = GRUND.name, {ank: a1, vidSkon, vantanFil, stil: ankStil} = ankaretFor(namn), a23 = vidSkon(), tabell = path.join(ROOT, 'src/table-live.ts'), tool = 'dealer3d/tools/lyft-till-docka.ts';
+  const ankarDealer = LIVE.dealer.styles[ankStil].name, kallorna = KALLORNA(), mittFil = path.join(lyftDir, MITTEN[ankStil]);
+  const vilaFil = path.join(utDir, `ankare-vila-${namn}.json`), skonFil = path.join(utDir, `ankare-skon-${namn}.json`), sources = (...f: string[]) => Object.fromEntries([...f.map(x => [rel(x), sha(x)]), ['blackjack-dealer/src/table-live.ts', sha(tabell)]]);
+  // ANKARENA: ett av varje, gemensamma för alla rörelser oavsett källa
+  skriv(vilaFil, {namn: a1.namn, about: `${a1.about} Gemensam för alla grunddockans rörelser, från vilken dealer de än kommer: ${stort(ankarDealer)}s vila lagd på grunddockans kropp.`, doll: namn, style: ankStil, hip: a1.hip, frame: a1.frame,
+    made: {tool, waiting: rel(vantanFil), kalla: {dealer: ankarDealer, stil: ankStil, lyft: rel(vantanFil), vad: 'handlederna där hans väntan har dem (medianen), händerna plant på filten; blicken mot kameran'}, sources: sources(vantanFil)}});
+  skriv(skonFil, {namn: a23.namn, about: `${a23.about} Gemensamt för alla grunddockans givar och vägarna till och från skon, från vilken dealer de än kommer: ${stort(ankarDealer)}s ställning vid skon lagd på grunddockans kropp; en annan dealers giv räknar sin bål från hans egen hållning vid skon.`, doll: namn, style: ankStil, hip: a23.hip, frame: a23.frame, axelRef: a23.axelRef, huvudVinklar: a23.huvudVinklar,
+    made: {tool, give: rel(mittFil), kalla: {dealer: ankarDealer, stil: ankStil, lyft: rel(mittFil), vad: 'kroppen, vänstern vid skon, huvudet och blicken som hans i rutan när vänstern är vid skon; högern platt på filten'}, sources: sources(vantanFil)}});
+  const vantor: {rorelse: string; kalla: string; marke: string; lyft: string; rutor: number}[] = [], givar: Variant[] = [], halvor: Record<string, {tillBytet: string; byte: string}> = {};
+  for (const k of kallorna) {
+    for (const f of LYFTEN()) { const fil = path.join(lyftDir, f), x = las<Lyft>(fil); if (x.style !== k.stil || x.leavesShoe !== undefined) continue;
+      const r = kor(fil, namn, k); vantor.push({rorelse: path.basename(r.fil, '.json'), kalla: k.dealer, marke: k.namn, lyft: rel(fil), rutor: r.N}); }
+    const g = korGivar(namn, k); givar.push(...g.varianter); halvor[k.dealer] = {tillBytet: g.tillBytet, byte: g.byte};
+  }
+  korOvergangar(namn);
+  // SAMLINGEN: varianterna per kortplats och förvalet
+  const kortplatser = Object.fromEntries(KORTPLATSER.map(id => { const v = givar.filter(x => x.kortplats === id), {variant, varfor} = forvalAv(v, id, ankarDealer); return [id, {forval: variant.hela, varfor, varianter: v}]; }));
+  const forstaVantan = (d: string) => vantor.find(v => v.kalla === d)?.rorelse, andra = kallorna.find(k => k.dealer !== ankarDealer)?.dealer;
+  const vantan2 = (andra && forstaVantan(andra)) ?? vantor.filter(v => v.kalla === ankarDealer)[1]?.rorelse;
+  const forval = {'vantan-1': forstaVantan(ankarDealer), ...(vantan2 ? {'vantan-2': vantan2} : {}), 'till-skon': `lyft-${namn}-till-skon`, hem: `lyft-${namn}-hem`, ...Object.fromEntries(KORTPLATSER.map(id => [givNamn(id), kortplatser[id].forval]))};
+  const samling = path.join(utDir, `samling-${namn}.json`);
+  skriv(samling, {about: `Grunddockans samling (dealer3d/tools/lyft-till-docka.ts korGrund): rörelserna från ${kallorna.map(k => k.namn).join(' och ')}, var och en med sin källa, alla från och till samma ankaren (vilan ${path.basename(vilaFil, '.json')} och redo vid skon ${path.basename(skonFil, '.json')}, ${stort(ankarDealer)}s); handbytet ett per dealer. För varje kortplats en variant per dealer, äkta (hans egen giv dit i filmen) eller omriktad (hans giv till en annan kortplats riktad om), och förvalet: en äkta när det finns en (forvalAv). forval ger rörelsen för ett kort namn (p4, p4c2, vantan-1, till-skon, hem), som editorn och verktygen säger det. Skrivs om vid varje körning och pekar bara på det som finns.`,
+    docka: namn, kallor: kallorna, ankare: {A1: path.basename(vilaFil, '.json'), 'A2.3': path.basename(skonFil, '.json'), A2M: Object.fromEntries(kallorna.map(k => [k.dealer, halvor[k.dealer].byte]))},
+    vagar: {'till-skon': `lyft-${namn}-till-skon`, hem: `lyft-${namn}-hem`}, vantor, tillBytet: Object.fromEntries(kallorna.map(k => [k.dealer, halvor[k.dealer].tillBytet])), kortplatser, forval});
+  console.log(`${path.basename(samling)}: ${givar.length} givar (${givar.filter(x => x.akta).length} äkta), ${vantor.length} väntor; förvalen ${KORTPLATSER.map(id => `${givNamn(id)} ${kortplatser[id].forval.split('-').at(-1)}`).join(', ')}`);
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), val = (namn: string) => { const i = args.indexOf(namn); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
   const l = val('--lyft'), u = val('--ut'); if (l) lyftDir = path.resolve(l); if (u) { utDir = path.resolve(u); mkdirSync(utDir, {recursive: true}); }
   // (en docka: väntorna i hennes stil, alla givarna och vägarna till och från skon)
   const dockan = (namn: string, stil: string) => { for (const f of LYFTEN()) { const x = las<Lyft>(path.join(lyftDir, f)); if (x.style === stil && x.leavesShoe === undefined) kor(path.join(lyftDir, f), namn); } korGivar(namn); korOvergangar(namn); };
   if (args.includes('--alla')) { for (const [stil, d] of Object.entries(LIVE.dealer.styles)) dockan(d.name, stil);
+    // grunddockan: båda dealrarnas rörelser i en samling
+    korGrund();
     // en persons docka (src/persondockor.ts) spelar lyften i sin stil: Danilos för kameran, Frasses för bordet
     for (const [namn, p] of Object.entries(PERSONDOCKOR)) dockan(namn, p.stil); }
-  else if (args[0] === '--docka') { const namn = args[1], p = PERSONDOCKOR[namn]; if (!p) throw Error(`--docka tar en persons docka (src/persondockor.ts): ${Object.keys(PERSONDOCKOR).join(', ') || 'ingen finns'}.`); dockan(namn, p.stil); }
+  else if (args[0] === '--docka') { const namn = args[1], p = PERSONDOCKOR[namn]; if (namn === GRUND.name) korGrund(); else if (!p) throw Error(`--docka tar grunddockan (${GRUND.name}) eller en persons docka (src/persondockor.ts): ${Object.keys(PERSONDOCKOR).join(', ') || 'ingen finns'}.`); else dockan(namn, p.stil); }
   else { const [fil, docka] = args; if (!fil) throw Error('Användning: node dealer3d/tools/lyft-till-docka.ts <väntan.json> <docka> | --alla | --docka <namn> [--lyft <mapp>] [--ut <mapp>]'); kor(path.resolve(fil), docka); }
 }

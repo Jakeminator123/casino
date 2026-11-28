@@ -15,7 +15,7 @@ import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, t
 import {FART, GIVAR, LEDER, LEDNAMN, LIVSDELAR, RUNDANS_LIV, RUNDANS_PLATSER, STILLHET, VARAR, blickenFoljer, ensam, grundFor, sekvens, klipplista, lagretsFel, langd, markeText, vilanFor, grundensBrott, rundaAv, rundlivet, rutor, sattIhop, somDenBlev, stallning, stallningOchStopp, takt, taktFor, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Q, type Sparad, type Standarddocka, type V3} from './rorelse.ts';
 import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../blackjack-dealer/src/standard.ts';
-import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelsensOrd} from './dockval.ts';
+import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, type Samling} from './dockval.ts';
 import {ARMAR, lyftArmar, matArmar, matKropp} from './armar.ts';
 import type {Granser, Stopp} from './kropp.ts';
 
@@ -34,6 +34,8 @@ const inteSa: string[] = VAL.rad ? [VAL.rad] : [];
 /** Grundrörelserna som finns (editorns server listar blackjack-dealer/dealer3d/data): sidan vet vad den kan visa utan att pröva sig fram. */
 const FINNS = new Set(await fetch('/blackjack-dealer/dealer3d/data/', {cache: 'no-store'}).then(r => r.ok ? r.json() as Promise<{rorelser: string[]}> : null).catch(() => null)
   .then(x => x?.rorelser ?? (visaFel('Editorns server är äldre än sidan och vet inte vilka rörelser som finns. Stäng editorns fönster och starta den igen.'), [])));
+/** Dockans samling när hon har en (grunddockan: dealer3d/data/samling-<docka>.json, dockval.ts rorelseFor): vilken variant som är förvald för en plats och en väntan. */
+const SAMLING: Samling | null = FINNS.has(`samling-${DOCKA}`) ? await fetch(`/blackjack-dealer/dealer3d/data/samling-${DOCKA}.json`, {cache: 'no-store'}).then(r => r.ok ? r.json() as Promise<Samling> : null).catch(() => null) : null;
 // En grundrörelse på prov (?giv=<namn> och ?vilan=<namn>, filer i blackjack-dealer/dealer3d/data): spelas i stället för
 // platsens giv eller vilan till skon, utan det sparade lagret, och går inte att spara. För den som gör om en grundrörelse.
 // Ett namn som inte är en grundrörelse som finns ger ett fel (felrutan, nedan) i stället för att platsens vanliga rörelse
@@ -73,19 +75,19 @@ const rundlivUr = (text: string | null, fro: number): Liv | undefined => { const
  * dockans alla lyfta givar närmast skon först, som en dealer ger dem (dockval.ts helaSekvensen), och väntan 2.
  */
 const SEKVENS: string[] | null = (() => { const text = query.get('sekvens'); if (!text) return null;
-  if (text === '1') return helaSekvensen(FINNS, DOCKA);
+  if (text === '1') return helaSekvensen(FINNS, DOCKA, SAMLING);
   const lista = text.split(',').filter(Boolean), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
   if (!lista.length || saknas.length) { provFel.push(`Sekvensen tar ${ORD.namn}s rörelser lyfta ur filmen, som vantan-1,p7,p4: ${saknas.join(', ') || 'listan är tom'} finns inte.`); return null; } return lista; })();
 /** Platsen han bad om (?plats=), förval 4. */
 const ONSKAD = GIVAR[Number(query.get('plats'))] ? Number(query.get('plats')) : 4;
 /** Platsen vars lyfta giv visas, den han bad om eller den närmaste dockan har (dockval.ts lyftPlats). */
-const LYFT = !PROVGIV && !SEKVENS ? lyftPlats(FINNS, DOCKA, ONSKAD, query.has('plats')) : null;
+const LYFT = !PROVGIV && !SEKVENS ? lyftPlats(FINNS, DOCKA, ONSKAD, query.has('plats'), SAMLING) : null;
 if (!PROVGIV && !SEKVENS && !LYFT) provFel.push(`${ORD.namn} har inga givar lyfta ur filmen än.`);
 if (LYFT?.rad) inteSa.push(LYFT.rad);
 /** Platsen kortet ges till (varje plats har sin egen rörelse och sina egna sparade ändringar). */
 const PLATS = LYFT?.plats ?? ONSKAD;
 /** Rörelsen som spelas, ?giv eller dockans lyfta giv till platsen (eller sekvensens namn). */
-const LIVEGIV: string | null = SEKVENS ? `sekvens-${SEKVENS.join('-')}` : PROVGIV ?? `lyft-${DOCKA}-p${PLATS}`;
+const LIVEGIV: string | null = SEKVENS ? `sekvens-${SEKVENS.join('-')}` : PROVGIV ?? rorelseFor(DOCKA, `p${PLATS}`, SAMLING);
 const EGEN = LIVEGIV ? {vila: '', giv: LIVEGIV, egen: true, namn: `live-${LIVEGIV}`} : grundFor(DOCKA as Standarddocka, PLATS);
 const NAMN = RUNDA ? `runda-c1-${DOCKA}` : EGEN.namn, SPARAS = `/standarddocka/rorelser/${NAMN}.json`, RUTOR = `/standarddocka/rorelser/${NAMN}.rutor.json`;
 const PLATSER = [1, 2, 3, 4, 5, 6, 7];
@@ -503,7 +505,7 @@ function visaStatus() { const s = $('#status'), omAldre = oanvant();
     s.textContent = `Hela rundan: vilan till skon och sedan första kortet till plats ${RUNDANS_PLATSER.join(', ')}, ${STILLA ? `med ${sek(STILLHET.efter + STILLHET.fore)} stilla vid skon efter varje kort, där filmen sedan klipps (tagningen som ska bli film)` : 'i ett svep, som klippen spelas efter varandra'}.${vanster.length ? ` Plats ${vanster.join(' och ')} ges med vänsterhanden ensam, de andra med handbyte.` : ''}${sparad.liv ? ` Med små egna rörelser${sparad.liv.delar.includes('blinkning') ? ' och blinkning' : ''} (frö ${sparad.liv.fro}).` : ''} Här ändras och sparas inget: det görs på en plats i taget.${rundvarning}`; return; }
   s.className = osparat ? 'osparat' : sparadKl ? 'bra' : '';
   // (givens märke först: vänsterhanden ensam eller handbyte, och vilken version; Jakob 2026-11-26: "det måste markeras")
-  s.textContent = markeText(andra, GIVPLATS ?? PLATS) + `${ORD.namn} spelar ${GRUND.length > 1 ? `${GRUND.map(rorelsensOrd).join(', ')} efter varandra i en tagning, var och en som den är` : `${rorelsensOrd(GRUND[0])} som den är`}, från vilan till vilan i rörelsens egen takt, med den riktiga dealerns blick och min.${foljd.sekvens ? ` Korten som har lagts ligger kvar. Där rörelserna möts hoppar dockan högst ${Math.max(0, ...foljd.sekvens.skarvar.map(x => x.mm)).toString().replace('.', ',')} mm.` : ''}${andra.doll && andra.doll !== DOCKA ? ` Rörelsen är lyft för ${dockord(andra.doll).namn}, inte för ${ORD.namn}.` : ''}${armarVridna ? ` Regeln som lyfter armbågarna över bordets kant ändrade ${armarVridna} rutor.` : ''} Det du drar i syns men sparas inte.`;
+  s.textContent = (foljd.sekvens ? '' : markeText(andra, GIVPLATS ?? PLATS)) + `${ORD.namn} spelar ${GRUND.length > 1 ? `${GRUND.map(rorelsensOrd).join(', ')} efter varandra i en tagning, var och en som den är` : `${rorelsensOrd(GRUND[0])} som den är`}, från vilan till vilan i rörelsens egen takt, med den riktiga dealerns blick och min.${foljd.sekvens ? ` Korten som har lagts ligger kvar. Där rörelserna möts hoppar dockan högst ${Math.max(0, ...foljd.sekvens.skarvar.map(x => x.mm)).toString().replace('.', ',')} mm.` : ''}${andra.doll && andra.doll !== DOCKA ? ` Rörelsen är lyft för ${dockord(andra.doll).namn}, inte för ${ORD.namn}.` : ''}${armarVridna ? ` Regeln som lyfter armbågarna över bordets kant ändrade ${armarVridna} rutor.` : ''} Det du drar i syns men sparas inte.`;
   if ((sparadVarning && !osparat) || omAldre) s.className = 'osparat';
   $<HTMLButtonElement>('#spara').disabled = PROV || sparar;
   $<HTMLButtonElement>('#till-sparat').disabled = !osparat; $<HTMLButtonElement>('#till-grund').disabled = ärGrund(); }
@@ -571,11 +573,11 @@ document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').f
   b.onclick = () => { if (RUNDA || plats !== PLATS || GIVPLATS !== plats) location.search = medVal({plats: String(plats), runda: '', giv: ''}); }; });
 // Vilka som finns läses ur listan (FINNS): en knapp utan rörelse är avstängd och säger varför.
 { const lyft = (b: HTMLButtonElement, giv: string, vad: string) => { const ja = FINNS.has(giv); b.disabled = !ja; b.title = ja ? `${ORD.namn}: ${vad}, lyft ur filmen av den riktiga dealern` : `${ORD.namn} har ingen ${vad} lyft ur filmen än.`; };
-  document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').forEach(b => lyft(b, `lyft-${DOCKA}-p${b.dataset.plats}`, `giv till plats ${b.dataset.plats}`));
-  document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-vantan]').forEach(b => { const giv = `lyft-${DOCKA}-vantan-${b.dataset.vantan}`; lyft(b, giv, `väntan ${b.dataset.vantan}`); b.classList.toggle('vald', !SEKVENS && GRUND[0] === giv);
+  document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').forEach(b => lyft(b, rorelseFor(DOCKA, `p${b.dataset.plats}`, SAMLING), `giv till plats ${b.dataset.plats}`));
+  document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-vantan]').forEach(b => { const giv = rorelseFor(DOCKA, `vantan-${b.dataset.vantan}`, SAMLING); lyft(b, giv, rorelsensOrd(giv)); b.classList.toggle('vald', !SEKVENS && GRUND[0] === giv);
     b.onclick = () => { if (SEKVENS || GRUND[0] !== giv) location.search = medVal({giv}); }; });
   // Hela sekvensen: väntan 1, alla dockans lyfta givar närmast skon först och väntan 2 i en tagning, med korten kvar på bordet.
-  const hela = document.querySelector<HTMLButtonElement>('#hela-sekvensen'); if (hela) { hela.classList.toggle('vald', !!SEKVENS); hela.disabled = helaSekvensen(FINNS, DOCKA).length < 2; hela.onclick = () => { if (!SEKVENS) location.search = medVal({sekvens: '1'}); }; } }
+  const hela = document.querySelector<HTMLButtonElement>('#hela-sekvensen'); if (hela) { hela.classList.toggle('vald', !!SEKVENS); hela.disabled = helaSekvensen(FINNS, DOCKA, SAMLING).length < 2; hela.onclick = () => { if (!SEKVENS) location.search = medVal({sekvens: '1'}); }; } }
 // Dockorna: livebordets (src/standard.ts dockor). Det han tittar på följer med till den andra dockan när den har det (hela sekvensen, väntan
 // med samma nummer), annars platsen eller den närmaste den har en lyft giv till.
 { const ruta = $('#dockor'), visas = !SEKVENS && PROVGIV ? /^lyft-[a-z0-9]+-vantan-(\d+)$/.exec(PROVGIV)?.[1] : undefined;
@@ -686,7 +688,10 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   // (en annan kropp på prov, ?modell=, får sitt namn i klippet: live-<rörelsen>-modell-<namnet>)
   const modell = LIVEGIV && /^[a-z0-9_]+$/.test(query.get('modell') ?? '') ? `-modell-${query.get('modell')!.replace(/_/g, '-')}` : '';
   const rorelse = RUNDA ? (STILLA ? 'runda-c1' : 'runda-c1-flyt') : LIVEGIV ? `live-${LIVEGIV}${modell}` : PROV ? `prov-${PROVVILA ? `${PROVVILA}-` : ''}${GRUND[1]}` : `a1-a23-p${PLATS}c1`, livnamn = RUNDA && sparad.liv ? '-liv' : '';
-  const stam = val.namn ?? (stilla ? `${rorelse}-stilla` : delnamn ? `${rorelse}-${delnamn}` : rorelse);
+  // (ett långt namn, som grunddockans sekvens med en variant per dealer, kortas till 80 tecken och ett kännetecken av hela,
+  // så att filens namn står sig: servern tar högst 120)
+  const kort = (s: string) => { if (s.length <= 80) return s; let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return `${s.slice(0, 71).replace(/-+$/, '')}-${h.toString(16).padStart(8, '0')}`; };
+  const stam = kort(val.namn ?? (stilla ? `${rorelse}-stilla` : delnamn ? `${rorelse}-${delnamn}` : rorelse));
   const skylt = (t: number) => val.skyltar?.find(s => t >= s.fran && t < s.till)?.text ?? '';
   // Panelen, tidslinjen, kameran och pilarna står still under inspelningen: inget han rör ändrar klippet medan det görs.
   const stang = (pa: boolean) => { for (const s of ['#panel', '#botten']) document.querySelector<HTMLElement>(s)!.inert = pa; orbit.enabled = !pa; flytta.enabled = !pa; };

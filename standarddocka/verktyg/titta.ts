@@ -15,15 +15,18 @@
 //              [--utseende nyckel]  rena färger på bakgrund, bord och kort (editor/scen.ts), för film där dealern ska skiljas ut
 //              [--rygg rod]         med --utseende nyckel: kortets rygg röd med vit kant i stället för spårkortets gula, så att
 //                                   filmmodellen ritar ryggen själv och efterarbetet bara framsidan
-//              [--docka danilo|frasse|<en persons docka, dealer3d/src/persondockor.ts>]  livebordet genom sin egen kamera
-//                         (spel är livebordets, 1728 x 972, och inspelningen görs i den storleken), med Danilo (förval) eller
-//                         Frasse. Platsen väljer dockans lyfta giv dit (lyft-<docka>-p<plats>),
-//                         --giv lyft-danilo-vantan-1 vilken lyft rörelse som helst; den spelas som den är, från vilan till
+//              [--docka danilo|frasse|grund|<en persons docka, dealer3d/src/persondockor.ts>]  livebordet genom sin egen kamera
+//                         (spel är livebordets, 1728 x 972, och inspelningen görs i den storleken), med Danilo (förval),
+//                         Frasse eller grunddockan. Platsen väljer dockans lyfta giv dit (lyft-<docka>-p<plats>; grunddockan:
+//                         förvalet i dealer3d/data/samling-grund.json), --giv lyft-danilo-vantan-1 (lyft-grund-p4-frasse)
+//                         vilken lyft rörelse som helst; den spelas som den är, från vilan till
 //                         vilan i sin egen takt. Klippen heter live-<rörelsen>-<del>-<kamera>-<docka>
 //                         (kameran: kameran, sidan, uppifran, plats-N).
-//                         --sekvens vantan-1,p7,p4,p2,vantan-2 (namnen efter lyft-<docka>-; 1: väntan 1, alla dockans
-//                         lyfta givar närmast skon först och väntan 2) spelar dem efter varandra i en tagning, med korten kvar på bordet
-//                         (editor/rorelse.ts sekvens); klippet heter då live-sekvens-<namnen>-hela-<kamera>-<docka>.
+//                         --sekvens vantan-1,p7,p4,p2,vantan-2 (namnen efter lyft-<docka>-, för grunddockan med dealern:
+//                         vantan-danilo-1,till-skon,p7-danilo,p5-frasse,hem,vantan-frasse-1; 1: väntan 1, alla dockans
+//                         lyfta givar närmast skon först och väntan 2, grunddockans förval) spelar dem efter varandra i en
+//                         tagning, med korten kvar på bordet (editor/rorelse.ts sekvens); klippet heter då
+//                         live-sekvens-<namnen>-hela-<kamera>-<docka> (ett namn över 80 tecken kortas och får ett kännetecken).
 //              [--utan-vridben]  underarmens vridning läggs på ForeArm som i en docka utan vridben (för att jämföra)
 //              [--bord <namn>] [--modell <namn>]  en modell på prov: standardbord_<namn>.glb eller standarddocka_<namn>.glb
 //                         ur avatar-auto-pipeline/assets, för den som bygger om bordet eller dockan
