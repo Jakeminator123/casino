@@ -8,11 +8,12 @@
 // nothing is written. It is fair enough: a process that has just let a lock go waits FAIR before it takes it again, and one
 // that waits asks every few milliseconds, so it gets its turn between the rounds of a tool that writes in a row. The lock is
 // not re-entrant: work never takes the same lock again.
-// Under it: data/proof-notes.json (tools/proof-notes-store.ts, which tools/proof-notes.ts uses), data/media-roles.json
-// (tools/media-roles.ts, tools/order-bring.ts, tools/lager-remove.ts), the orders data/orders/<id>.json (tools/order-store.ts
-// ORDERS_LOCK, which the server and the order tools use, and tools/order-put.ts amendSummary), each order's receipt
-// (tools/order-put.ts), and data/rendered-references.json (tools/doll-reference-put.ts, tools/lager-remove.ts). Where one
-// writer takes two, it takes them in that order.
+// Under it, in the order a writer that takes several takes them: data/proof-notes.json (tools/proof-notes-store.ts, which
+// tools/proof-notes.ts uses); data/media-roles.json (tools/media-roles.ts, tools/order-bring.ts, tools/lager-remove.ts); the
+// orders data/orders/<id>.json (tools/order-store.ts ORDERS_LOCK, which the server and the order tools use, and
+// tools/order-put.ts amendSummary); each order's receipt (tools/order-put.ts); data/rendered-references.json
+// (tools/doll-reference-put.ts, tools/lager-remove.ts). Before all of them come the locks of tools/order-mandate.ts (the
+// ledger's, a take's start), and after all of them the film register's own SQLite lock (tools/register-store.ts).
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
 import {mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';

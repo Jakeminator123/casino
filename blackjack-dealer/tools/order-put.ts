@@ -252,8 +252,9 @@ export function receipts(root: string, options: { now?: () => Date } = {}) {
     if (receipt && !receiptMatchesOrder(order, receipt.orderSha256)) throw new StoreError(409, 'Kvittot hör inte till beställningen.');
     const folder = folderOf(id);
     await mkdir(folder, {recursive: true});
-    // The receipt's lock, and inside it the lock every writer of the order's file takes (tools/order-store.ts writes it too).
-    return receiptLock(id, () => withLock(root, ORDERS_LOCK, async () => {
+    // The lock every writer of the order's file takes (tools/order-store.ts writes it too), and inside it the receipt's: the
+    // order tools/write-lock.ts gives the locks.
+    return withLock(root, ORDERS_LOCK, () => receiptLock(id, async () => {
       const file = path.join(root, 'data/orders', `${id}.json`);
       const original = await readFile(file, 'utf8');
       if (orderHash(JSON.parse(original)) !== orderHash(order)) throw new StoreError(409, 'Beställningen ändrades under rättningen.');
