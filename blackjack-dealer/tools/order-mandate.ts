@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { lstat, mkdir, open, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { mandateBudgetOf, type DirectCall, type MandateBudget, type Order, type Policy } from '../src/order-model.ts';
@@ -9,8 +9,9 @@ import { replaceFileSync } from './write-lock.ts';
 export const API_LEDGER = '.runtime/runway-api/ledger.json';
 
 // The ledger is written whole (writeLedger: a new file renamed over it, the rename tried again while a reader on Windows
-// holds the file), so a reader never meets half of it. A reader that meets the moment of the rename (EPERM, EBUSY, EACCES
-// on Windows), or a text that does not parse (a hand edit under way), waits a moment and reads again: about a second.
+// holds the file; in place when a reader holds it longer). A reader that meets the moment of the rename (EPERM, EBUSY,
+// EACCES on Windows), or a text that does not parse (a write in place, a hand edit under way), waits a moment and reads
+// again: about a second, and then refuses rather than taking the ledger as empty.
 const AGAIN = 40, PAUSE = 25;
 const sleep = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 const passing = (error: unknown) => error instanceof SyntaxError || ['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '');
@@ -34,8 +35,17 @@ export async function readLedger(root: string): Promise<unknown> {
   try { return parse(await readWhole(path.join(root, API_LEDGER))); }
   catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
 }
-/** Writes the ledger whole; call it under withLedgerLock. */
-export const writeLedger = (root: string, value: unknown) => replaceFileSync(path.join(root, API_LEDGER), JSON.stringify(value, null, 2) + '\n');
+/**
+ * Writes the ledger whole; call it under withLedgerLock. When a reader holds the file longer than the rename waits (the
+ * studio reads it through fs.promises, which keeps it open over several turns), the text is written in place instead: under
+ * the lock no other writer is there, and every reader waits out a text it cannot parse, so none takes half of it. A paid
+ * call's answer is never lost to a reader.
+ */
+export function writeLedger(root: string, value: unknown) {
+  const file = path.join(root, API_LEDGER), text = JSON.stringify(value, null, 2) + '\n';
+  try { replaceFileSync(file, text); }
+  catch (error) { if (!['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error; writeFileSync(file, text); }
+}
 
 /** The direct calls in this checkout's ledger; none when it does not exist, null when it cannot be read. */
 export async function readDirectCalls(root: string): Promise<DirectCall[] | null> {

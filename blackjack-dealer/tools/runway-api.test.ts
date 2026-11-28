@@ -1,12 +1,12 @@
-// Skyddar: beställningarna – kredittaket för anrop genom API-nyckeln: anropet står i liggaren innan det går, två samtidiga anrop tappar aldrig varandras post och ryms aldrig båda i det som är kvar av agenternas dygn.
+// Skyddar: beställningarna – kredittaket för anrop genom API-nyckeln: anropet står i liggaren innan det går, två samtidiga anrop tappar aldrig varandras post och ryms aldrig båda i det som är kvar av agenternas dygn, och svaret på ett betalt anrop går aldrig förlorat.
 // tools/runway-api.ts send against a ledger in a temporary folder and a Runway that charges nothing: no call leaves the machine.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { NotSent, send, type Runway } from './runway-api.ts';
-import { readLedger } from './order-mandate.ts';
+import { NotSent, SentNotBooked, send, taskIdOf, type Runway } from './runway-api.ts';
+import { API_LEDGER, readLedger } from './order-mandate.ts';
 
 type Entry = { name: string; requestedAt?: string; taskId?: string; status?: string };
 /** The ledger as every reader reads it: whole, while the other call may be writing it. */
@@ -70,4 +70,43 @@ test('two calls at once never both fit in what is left of the agents\' day, the 
   assert.deepEqual(same.map((b) => b.status).sort(), ['fulfilled', 'rejected']);
   assert.match(String((same.find((b) => b.status === 'rejected') as PromiseRejectedResult).reason), /redan i liggaren/);
   assert.deepEqual(twice.posted, ['c']);
+});
+
+/** A Runway that answers at once; after the call has gone (the balance asked the second time), `meanwhile` runs. */
+function answering(meanwhile: () => Promise<void> | void): Runway {
+  let asked = 0;
+  return {
+    filled: async (body) => ({ body, files: {} }),
+    balance: async () => { if (++asked === 2) await meanwhile(); return 5000; },
+    post: async (_endpoint, body) => ({ ok: true, status: 200, json: { id: `task-${(body as { n: string }).n}` } }),
+  };
+}
+
+test('a reader that holds the ledger for two seconds while the answer is booked: the task id still ends up in the ledger', async (t) => {
+  const root = await folder(t, 2500);
+  // The studio reading the ledger (fs.promises keeps it open): held for two seconds from the moment the call has gone.
+  let held: Promise<void> = Promise.resolve();
+  const runway = answering(async () => { const handle = await open(path.join(root, API_LEDGER), 'r'); held = new Promise((done) => setTimeout(() => handle.close().then(done), 2000)); });
+  const entry = await send(call('a', 300), {}, root, runway);
+  await held;
+  assert.equal(entry.taskId, 'task-a');
+  assert.deepEqual((await ledgerOf(root)).map((e) => [e.name, e.status, e.taskId]), [['prov-a', 'LAGD', 'task-a']]);
+});
+
+test('an answer the ledger cannot take at all: the error carries the task id and the balance, hamta finds it, and the next booking takes it in', async (t) => {
+  const root = await folder(t, 2500), file = path.join(root, API_LEDGER);
+  // After the call has gone the ledger holds a text nobody can read (a hand edit under way) for longer than a reader waits.
+  let good = '';
+  const runway = answering(async () => { good = await readFile(file, 'utf8'); await writeFile(file, '{ "orders": [ halvskriven'); });
+  const error = await send(call('a', 300), {}, root, runway).catch((e: unknown) => e);
+  assert.ok(error instanceof SentNotBooked, String(error));
+  assert.deepEqual([error.taskId, error.balanceAfter], ['task-a', 5000]);
+  assert.match(error.message, /task task-a/);
+  await writeFile(file, good); // the hand edit is put right
+  assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'hamta finds the task id beside the ledger');
+  // The next booking takes the answer into its entry, and the file beside the ledger goes.
+  await send(call('b', 100), {}, root, answering(() => {}));
+  const book = await ledgerOf(root);
+  assert.deepEqual(book.map((e) => [e.name, e.status, e.taskId]).sort(), [['prov-a', 'LAGD', 'task-a'], ['prov-b', 'LAGD', 'task-b']]);
+  assert.deepEqual(await readdir(path.join(root, '.runtime/runway-api/svar')), []);
 });
