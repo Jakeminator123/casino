@@ -112,16 +112,16 @@ Det som måste finnas före en körning:
 
 ## Vad våra prov har visat
 
-Agentens och domarens läsning om inget annat står; Jakobs domar står i proven och i `standarddocka/DOMAR.md`. Provets
-namn står inom parentes. `docka-till-person-20261126`, `-2-` och `-3-`, `tomasz-runda-20261126`,
-`kling-tider-20261127` och `atta-bilder-20261127` ligger i arkivet bredvid repot
-(`casino-arkiv-paow-och-forra/blackjack-dealer/assets/proofs/`), de andra i `blackjack-dealer/assets/proofs/`. Tolfte
-och fjortonde provet gjordes för hand i Runways app och finns bara där (sist i avsnittet). Talen är krediter.
+Agentens och domarens läsning om inget annat står; Jakobs domar står i `standarddocka/DOMAR.md`. Provets namn står
+inom parentes. `docka-till-person-20261126`, `-2-` och `-3-`, `tomasz-runda-20261126`, `kling-tider-20261127` och
+`atta-bilder-20261127` ligger i arkivet bredvid repot (`casino-arkiv-paow-och-forra/blackjack-dealer/assets/proofs/`);
+de andra finns inte kvar, bara det som står här. Tolfte och fjortonde provet gjordes för hand i
+Runways app och finns bara där (sist i avsnittet). Talen är krediter.
 
 Andra filer nämner proven med nummer: första till tredje är `docka-till-person-*-20261126`, fjärde WAN 3 med en
 referensfilm (utan eget prov), femte och sjätte `tomasz-runda-20261126`, sjunde `kling-tider-20261127`, åttonde
 `atta-bilder-20261127`, nionde `ansikte-ur-framstalld-film-20261127`, tionde `tomasz-gor-danilos-giv-20261127`,
-elfte `sju-bilder-vid-livebordet-20261127` och trettonde Kenjis tre prov.
+elfte `sju-bilder-vid-livebordet-20261127` och trettonde de tre `kenji-*-20261127`.
 
 ### Stillbilder av personen ur dockans ruta
 
@@ -151,7 +151,8 @@ elfte `sju-bilder-vid-livebordet-20261127` och trettonde Kenjis tre prov.
   kortet på olika ställen fick kortet att glida (`kenji-ny-dealer-ur-bilder-20261127`).
 - **Jakob:** Nja på första filmen vid livebordet, och på sidan Inte bra (`sju-bilder-vid-livebordet-20261127`);
   "Bra, 3,5 till 4 av 5" på samma film med vårt kort och i Danilos takt (`efter-nja-eget-kort-och-takt-20261127`);
-  Inte bra på Kenjis ("Tempot är konstigt", "Fingrarna når inte kortet"; `kenji-ny-dealer-ur-bilder-20261127`).
+  Inte bra på filmen ur Kenjis bilder ("Tempot är konstigt", "Fingrarna når inte kortet";
+  `kenji-ny-dealer-ur-bilder-20261127`).
   Orsaken: händerna är Klings egen rörelse mellan bilderna, kortet ritas efter dockans tal, och takten trycks in
   efteråt.
 - **WAN 3 med första och sista bild:** rörelsen är modellens egen och ser mänsklig ut, och sista rutan ligger på
@@ -178,7 +179,8 @@ elfte `sju-bilder-vid-livebordet-20261127` och trettonde Kenjis tre prov.
   (`kenji-tre-klipp-mellan-ankarbilder-20261127`, `kenji-rod-rygg-tre-klipp-20261127`).
 - **Aleph 2 över dockans film** följer den ruta för ruta, i dockans takt, men tar också dockans yta: ansiktet glider
   och blir yngre, händerna blir plast, och kort som dockans grepp antyder ritas in. Jakob vid livebordet: Nej
-  (`tomasz-gor-danilos-giv-20261127`); domaren: Inte bra på Kenjis (`kenji-ny-dealer-ur-bilder-20261127`, film 11).
+  (`tomasz-gor-danilos-giv-20261127`); domaren: Inte bra på filmen ur Kenjis bilder
+  (`kenji-ny-dealer-ur-bilder-20261127`, film 11).
   Vid den förra standardens bord fick provet med samma sätt hans "Mycket bra" (`docka-till-person-20261126`), och för
   hand i appen 2026-11-24 "skitbra". Aleph 2 med bara text gav en annan man i ett annat rum.
 - **WAN 3 med en referensfilm och en referensbild** (480p, 20 för 4 s): personen gjorde figurens rörelse i samma takt

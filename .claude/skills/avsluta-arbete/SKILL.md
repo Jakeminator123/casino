@@ -29,10 +29,15 @@ rotens `AGENTS.md`; här är ordningen.
    inaktuella ersätts.
 5. **Commit:** stagea egna filer med namn (aldrig `git add -A` när andra arbetar), ett kort meddelande om vad och
    varför.
-6. **Push:** `npm run check` och sedan `git push`. Kontrollen prövar varje blob de utgående commitarna har, så en
-   rättelse i en senare commit räcker inte: en commit som aldrig har pushats görs om lokalt.
-   `node ../.githooks/check.ts --alla` prövar hela trädet som det ligger, nya filer också, före en commit. Läs
-   fjärrens SHA efteråt (`git rev-parse origin/main`).
+6. **Push:** `npm run check` och sedan `git push`. Kontrollen läser varje fil de utgående commitarna lägger till eller
+   ändrar som Git har den, och stoppar en `.env`-fil, media, en fil över 5 MB, det som liknar en nyckel eller en
+   sökväg till en viss dator, och en tung textfil som rotens `.ignore` inte döljer. En rättelse i en senare commit
+   räcker därför inte: en commit som aldrig har pushats görs om lokalt. Sedan prövas den pushade commiten i en ren
+   kopia i en tillfällig mapp, så det som inte är committat, ditt eller andras, varken hjälper eller stjälper: `MATT.md`
+   och `VAGAR.md` mot koden (kontrollen skriver inte om dem, den säger vilket kommando som gör det), och `npm test` i
+   `blackjack-dealer` när något i de fyra projektmapparna eller rotens kod har ändrats eller tagits bort.
+   `node ../.githooks/check.ts --alla` prövar hela trädet som det ligger, nya filer också, före en commit (utan
+   tester). Läs fjärrens SHA efteråt (`git rev-parse origin/main`).
 7. Ingen force-push, ingen `--no-verify`. "Try running Pull first" i Cursor betyder att kontrollen före push blev röd:
    läs varför i stället för att dra.
 
