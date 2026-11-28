@@ -12,7 +12,7 @@
 // (tools/order-put.ts), and data/rendered-references.json (tools/doll-reference-put.ts, tools/lager-remove.ts). Where one
 // writer takes two, it takes them in that order.
 import {DatabaseSync} from 'node:sqlite';
-import {mkdirSync, rmSync, statSync} from 'node:fs';
+import {mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
 import {mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -22,6 +22,7 @@ export const LOCKS = '.runtime/locks';
 const PATIENCE = 15_000;
 const BUSY = 5; // SQLITE_BUSY: another connection holds the write lock
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
+const pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 
 /** The lock file of register (its path from root, as data/media-roles.json). */
 export const lockFile = (root: string, register: string) => path.join(root, ...LOCKS.split('/'), `${register.replace(/[\\/]/g, '--')}.sqlite`);
@@ -70,4 +71,48 @@ export async function replaceText(file: string, text: string, expected: string |
       await wait(50 * (tries + 1));
     }
   }
+}
+
+/** A text as it lies, or null when there is no file. */
+export function textOrNull(file: string): string | null {
+  try { return readFileSync(file, 'utf8'); } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
+}
+/** Writes text over file through a temporary file renamed into place; the rename is tried again while a reader on Windows holds the file. */
+export function replaceFileSync(file: string, text: string) {
+  mkdirSync(path.dirname(file), {recursive: true});
+  const temporary = path.join(path.dirname(file), `.${randomUUID()}.tmp`);
+  writeFileSync(temporary, text, {flag: 'wx'});
+  for (let tries = 0; ; tries++) {
+    try { renameSync(temporary, file); return; }
+    catch (error) {
+      if (tries >= 4 || !['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '')) { try { unlinkSync(temporary); } catch { /* gone */ } throw error; }
+      pause(50 * (tries + 1));
+    }
+  }
+}
+
+/** One step of texts, all or none. */
+export type TextStep = {
+  /** Writes text over file (absolute), and keeps what the file held. */
+  put(file: string, text: string): void;
+  /** Puts back what was written, last first, and gives the error to throw: the first one, and what could not be put back. */
+  undo(error: unknown): unknown;
+};
+/**
+ * Texts written as one step: a failure later in the step puts back what was written, last first, and stops at the first
+ * one it cannot put back, so that what was written before it stands with it. A removal that writes the verdict's row
+ * before it takes the post out therefore never ends with his verdict in neither file.
+ */
+export function textStep(): TextStep {
+  const done: {file: string; before: string | null}[] = [];
+  return {
+    put(file, text) { const before = textOrNull(file); replaceFileSync(file, text); done.push({file, before}); },
+    undo(error) {
+      for (const d of done.splice(0).reverse()) {
+        try { if (d.before === null) rmSync(d.file, {force: true}); else replaceFileSync(d.file, d.before); }
+        catch (failed) { return new Error(`${error instanceof Error ? error.message : String(error)} Och ${d.file} kunde inte läggas tillbaka (${failed instanceof Error ? failed.message : String(failed)}): det som skrevs före den står kvar.`, {cause: error}); }
+      }
+      return error;
+    },
+  };
 }
