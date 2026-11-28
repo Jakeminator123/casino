@@ -15,7 +15,7 @@ import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, t
 import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, markeText, platsFor, grundensBrott, somDenBlev, stallning, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
 import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../blackjack-dealer/src/standard.ts';
-import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, type Samling} from './dockval.ts';
+import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, vantanTill, type Samling} from './dockval.ts';
 import {lyftArmar, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kropp.ts';
@@ -485,12 +485,12 @@ document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').f
   // Hela sekvensen: väntan 1, vägen till skon, alla dockans lyfta givar närmast skon först, vägen hem och väntan 2 i en
   // tagning, med korten kvar på bordet.
   const hela = document.querySelector<HTMLButtonElement>('#hela-sekvensen'); if (hela) { hela.classList.toggle('vald', !!SEKVENS); hela.disabled = helaSekvensen(FINNS, DOCKA, SAMLING).length < 2; hela.onclick = () => { if (!SEKVENS) location.search = medVal({sekvens: '1'}); }; } }
-// Dockorna: livebordets (src/standard.ts dockor). Det han tittar på följer med till den andra dockan när den har det (hela sekvensen, väntan
-// med samma nummer), annars platsen eller den närmaste den har en lyft giv till.
-{ const ruta = $('#dockor'), visas = !SEKVENS && VALDGIV ? /^lyft-[a-z0-9]+-vantan-(\d+)$/.exec(VALDGIV)?.[1] : undefined;
+// Dockorna: livebordets (src/standard.ts dockor). Det han tittar på följer med till den andra dockan när den har det (hela sekvensen, samma
+// väntan med samma källa: vantanTill), annars platsen eller den närmaste den har en lyft giv till.
+{ const ruta = $('#dockor'), visas = SEKVENS ? null : VALDGIV;
   ruta.title = 'Grunddockan, som bär rörelserna lyfta ur filmen av livebordet från båda de riktiga dealrarna, och en persons docka: grunddockan skalad efter personen. Rörelserna spelas som de är; här sparas inget.';
-  const tillDockan = (docka: string): Record<string, string> => query.get('sekvens') === '1' && SEKVENS ? {sekvens: '1'}
-    : visas && FINNS.has(`lyft-${docka}-vantan-${visas}`) ? {giv: `lyft-${docka}-vantan-${visas}`} : {plats: String(lyftPlats(FINNS, docka, PLATS, false)?.plats ?? PLATS)};
+  const tillDockan = (docka: string): Record<string, string> => { const vantan = vantanTill(FINNS, DOCKA, visas, docka);
+    return query.get('sekvens') === '1' && SEKVENS ? {sekvens: '1'} : vantan ? {giv: vantan} : {plats: String(lyftPlats(FINNS, docka, PLATS, false)?.plats ?? PLATS)}; };
   for (const docka of dockorna()) { const b = document.createElement('button'); b.className = 'bred'; b.dataset.docka = docka; b.textContent = dockord(docka).namn; b.classList.toggle('vald', docka === DOCKA);
     b.onclick = () => { if (docka !== DOCKA) location.search = medVal({docka, ...tillDockan(docka)}); }; ruta.append(b); } }
 // Rubriken och hjälptexten efter dockan som visas (namnet, och hon eller han), raden om standarden som gäller (inne i studion:

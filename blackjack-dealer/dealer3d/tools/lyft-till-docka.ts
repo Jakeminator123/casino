@@ -1420,7 +1420,6 @@ export function riktaOm(lyft: Lyft, fran: Kort, tillId: string, zA: number): Lyf
 // (--lyft och --ut byter mappen lyften läses ur och mappen rörelserna skrivs till, för att pröva en ändring utan att röra dealer3d/data/)
 let lyftDir = LYFT, utDir = DATA;
 const LYFTEN = (): string[] => readdirSync(lyftDir).filter(f => f.endsWith('.json')).sort();
-const VANTAN_FOR: Record<string, string> = {kameran: 'kameran-vantan-1.json', bordet: 'bordet-vantan-1.json'};
 const las = <X>(fil: string): X => JSON.parse(readFileSync(fil, 'utf8')) as X;
 const skriv = (fil: string, data: unknown) => writeFileSync(fil, JSON.stringify(data) + '\n');
 const rel = (fil: string) => path.relative(CASINO, fil).split(path.sep).join('/');
@@ -1459,10 +1458,13 @@ export function ankaretVidSkon(doll: Doll, stil: 'kameran' | 'bordet', a1: Ankar
 }
 /** Ankarena för dockan: vilan, och (lat) ankaret vid skon. */
 const ANKARE = new Map<Doll, {a1: Ankare; a23?: Ankare}>();
-/** Dockans ankaren (vilan och redo vid skon), i ankarets stil (GRUND_ANKARE, Danilos) för grunddockan och varje persons docka. */
+/**
+ * Dockans ankaren (vilan och redo vid skon), i ankarets stil (GRUND_ANKARE, Danilos) för grunddockan och varje persons docka:
+ * vilan ur stilens första väntan, redo vid skon ur stilens giv till mitten.
+ */
 export function ankaretFor(doll: Doll) {
-  const stil: 'kameran' | 'bordet' = GRUND_ANKARE, vantanFil = path.join(lyftDir, VANTAN_FOR[stil]);
-  if (!ANKARE.has(doll)) ANKARE.set(doll, {a1: ankaret(doll, stil, las<Lyft>(vantanFil), VANTAN_FOR[stil].replace('.json', ''), lyftDir)});
+  const stil: 'kameran' | 'bordet' = GRUND_ANKARE, vantan = `${stil}-vantan-1`, vantanFil = path.join(lyftDir, `${vantan}.json`);
+  if (!ANKARE.has(doll)) ANKARE.set(doll, {a1: ankaret(doll, stil, las<Lyft>(vantanFil), vantan, lyftDir)});
   const a = ANKARE.get(doll)!, vidSkon = () => a.a23 ??= ankaretVidSkon(doll, stil, a.a1);
   return {doll, stil, ank: a.a1, vidSkon, vantanFil};
 }
@@ -1491,7 +1493,6 @@ export function pa(lyftFil: string, doll: Doll = GRUND) {
  */
 function kor(lyftFil: string, doll: Doll, kallan: Kallan, ut = utDir) {
   const lyft = las<Lyft>(lyftFil), namn = doll.name, {stil: dockStil, ank, vantanFil} = ankaretFor(doll), stil = lyft.style;
-  if (lyft.leavesShoe !== undefined) throw Error(`${rel(lyftFil)} är en giv: givarna görs alla på en gång (--alla eller --docka), korGivar.`);
   const stilFil = las<Stil>(path.join(CASINO, `live-bj/data/stil-${stil}.json`)), L = last(lyft, dollFrame(doll).shoulders[0][2]);
   const ut0 = siktat({doll, stil, stilFil, lyft, ank, minen: minen(L, stilFil), dir: lyftDir});
   const nr = /vantan-(\d)/.exec(lyftFil)![1], fil = path.join(ut, `lyft-${namn}-vantan-${kallan.dealer}-${nr}.json`), ankFil = path.join(ut, `ankare-vila-${namn}.json`), k = ut0.kvitto, N = ut0.frames.length;
@@ -1744,7 +1745,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const l = val('--lyft'), u = val('--ut'); if (l) lyftDir = path.resolve(l); if (u) { utDir = path.resolve(u); mkdirSync(utDir, {recursive: true}); }
   // (dockorna, var och en med samlingen: grunddockan och varje persons docka, grunddockan skalad efter personen)
   const samlingar = [GRUND.name, ...Object.keys(PERSONDOCKOR)];
+  // (ett fel i kommandoraden är en rad, inte en stack)
+  const stopp = (rad: string): never => { console.error(rad); process.exit(1); };
   if (args.includes('--alla')) { for (const namn of samlingar) korSamling(dollNamed(namn)); }
-  else if (args[0] === '--docka') { const namn = args[1]; if (!samlingar.includes(namn)) throw Error(`--docka tar grunddockan (${GRUND.name}) eller en persons docka (src/persondockor.ts): ${samlingar.slice(1).join(', ') || 'ingen persons docka finns'}.`); korSamling(dollNamed(namn)); }
-  else throw Error('Användning: node dealer3d/tools/lyft-till-docka.ts --alla | --docka <namn> [--lyft <mapp>] [--ut <mapp>]');
+  else if (args[0] === '--docka') { const namn = args[1]; if (!samlingar.includes(namn)) stopp(`--docka tar grunddockan (${GRUND.name}) eller en persons docka (src/persondockor.ts: ${samlingar.slice(1).join(', ') || 'ingen finns än'}), inte ${namn ?? 'inget namn'}.`); korSamling(dollNamed(namn)); }
+  else stopp('Användning: node dealer3d/tools/lyft-till-docka.ts --alla | --docka <namn> [--lyft <mapp>] [--ut <mapp>]');
 }

@@ -359,7 +359,7 @@ Flaggorna:
 | --- | --- | --- | --- |
 | `--kon` | nyckeln i MATT med personens mått |  | ja |
 | `--namn` | skriver standarddocka_<namn>_<N>.* (en provmodell) i stället för de modeller som används |  | ja |
-| `--matt` | en fil med provmått som läggs över dockans egna (JSON {"dockor": {"<docka>": {"passa": {...}}}}, som ../live-bj/data/kroppar.json); bara med --namn |  | ja |
+| `--matt` | en fil med provmått som läggs över dockans egna (JSON {"dockor": {"<docka>": {"passa": {...}}}}; för grunddockan också en fil som ../live-bj/data/kroppar.json, vars dealrars medelvärde hon tar); bara med --namn |  | ja |
 
 ### En ny dealer ur bilder, en rad
 

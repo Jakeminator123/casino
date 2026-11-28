@@ -1,9 +1,10 @@
 // Skyddar: kontraktet för dockans editor (standarddocka/editor/dockval.ts): grunddockan är förvald, ett ord som inte passar
-// ger den och en rad på vanlig svenska (aldrig ett tekniskt fel), och hela sekvensen går närmast skon först, ur läget och inte ur numret.
+// ger den och en rad på vanlig svenska (aldrig ett tekniskt fel), hela sekvensen går närmast skon först, ur läget och inte ur numret,
+// och en väntan följer med till en annan docka med sin källa.
 //   node --test tools/editor-dockval.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dockord, dockorna, dockval, fransSkon, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd} from '../../standarddocka/editor/dockval.ts';
+import {dockord, dockorna, dockval, fransSkon, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, vantanTill} from '../../standarddocka/editor/dockval.ts';
 import {STANDARD} from '../src/standard.ts';
 import {GRUND} from '../dealer3d/src/doll.ts';
 import {LIVE} from '../src/table-live.ts';
@@ -55,4 +56,13 @@ test('grunddockan plays the default variant of her collection for a seat, and he
   assert.deepEqual(lyftPlats(finns, 'grund', 6, true, samling), {plats: 5, rad: 'Grunddockan har ingen giv till plats 6 lyft ur filmen än. Här visas given till plats 5.'});
   assert.deepEqual(helaSekvensen(finns, 'grund', samling), ['vantan-danilo-1', 'till-skon', 'p5-frasse', 'p4-danilo', 'hem', 'vantan-frasse-1']);
   assert.deepEqual([rorelsensOrd('lyft-grund-p4-danilo'), rorelsensOrd('lyft-grund-p2c2-frasse'), rorelsensOrd('lyft-grund-vantan-frasse-1')], ['given till plats 4 (Danilo)', 'andra kortet till plats 2 (Frasse)', 'väntan 1 (Frasse)']);
+});
+
+test('a wait follows to the other doll with its source, the whole part after lyft-<docka>-, when she has it', () => {
+  const finns = new Set(['lyft-grund-vantan-danilo-1', 'lyft-grund-vantan-frasse-2', 'lyft-anna-vantan-frasse-2', 'lyft-grund-p4-danilo', 'lyft-anna-p4-danilo']);
+  assert.equal(vantanTill(finns, 'grund', 'lyft-grund-vantan-frasse-2', 'anna'), 'lyft-anna-vantan-frasse-2', 'the same wait from the same dealer');
+  assert.equal(vantanTill(finns, 'anna', 'lyft-anna-vantan-frasse-2', 'grund'), 'lyft-grund-vantan-frasse-2', 'and back');
+  assert.equal(vantanTill(finns, 'grund', 'lyft-grund-vantan-danilo-1', 'anna'), null, 'a wait she does not have: the seat follows instead');
+  assert.equal(vantanTill(finns, 'grund', 'lyft-grund-p4-danilo', 'anna'), null, 'a give is not a wait');
+  assert.equal(vantanTill(finns, 'grund', null, 'anna'), null);
 });

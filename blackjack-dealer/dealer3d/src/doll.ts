@@ -77,8 +77,10 @@ export function dollFrame(doll: Doll): Frame {
  * The common body every doll starts from (the same skeleton): measured on the rigged model of the standard doll's man
  * (avatar-auto-pipeline's standarddocka_man.glb, its joints in rest pose and its fingertips on the skin), his arms, his hand's
  * shapes bent on his own bones (anchor 2.3, the grip, the rest, the natural left hand), the poles his elbows bend toward and
- * the white figure's shapes. A doll's own model gives what differs (OwnModel): grunddockan's and a person's arms, trunk,
- * neck and head; the hand's shapes, the elbows' poles and the reach limits are this body's.
+ * the white figure's shapes. A doll's own model (OwnModel) gives what differs: its arms, and with them its reach (their sum
+ * times 0.972), its trunk, neck and head, and for a person's doll her own hand's shapes (src/persondockor.ts hand). The
+ * elbows' poles, the limits to lean and twist and the white figure's shapes are always this body's, and so is grunddockan's
+ * hand.
  */
 const KROPP = {upperArm: 0.279, forearm: 0.272, reach: 0.536, mostLean: 0.4363323129985824, mostTwist: 0.3490658503988659,
   elbowPoles: [[-0.354,-0.707,0.612],[0.015,-0.985,-0.173]] as [Vec3, Vec3],
@@ -90,7 +92,7 @@ const BAL = {trunk: 0.4326, neck: [0, 0.1046, -0.0064] as Vec3};
 
 /**
  * What the doll's own model measures where it differs from the common body: the shoulder joints apart, the head's middle from their middle and its radius.
- * Grunddockan and a person's doll (src/persondockor.ts) have their own arms, trunk, neck and hand as well; what a doll leaves out is the common body's.
+ * Grunddockan and a person's doll (src/persondockor.ts) have their own arms, trunk and neck as well, and a person's doll her own hand; what a doll leaves out is the common body's.
  */
 type OwnModel = {model: string; shouldersApart: number; head: Vec3; headRadius: number; name?: string; upperArm?: number; forearm?: number; trunk?: number; neck?: Vec3; hand?: DollHand; about?: Record<string, string>};
 /** Where a doll sits: its name, the shoulders' middle across and over the felt, and what `about` says of it and of the place. */

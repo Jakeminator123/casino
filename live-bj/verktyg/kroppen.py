@@ -7,16 +7,17 @@ dealer's outline stay under rutor/ and are deleted when the numbers are written.
       the camera and 1.5 s apart: cut out of the film as mat.py reads it, <ut-mapp>/t<ms>.png, and <ut-mapp>/lista.json
       (the camera, a box round the dealer, the piece and the second in it, so that our figure can be shown the same).
   PY live-bj/verktyg/kroppen.py docka <lista.json> <dockans bildmapp> <ut-lista.json>
-      The same list for our figure playing the same waits through the live table's camera: the picture
-      <bildmapp>/lyft-<docka>-vantan-<n>/spel-<sekunden i stycket>.png (standarddocka/verktyg/titta.ts --docka <docka>
-      --giv lyft-<docka>-vantan-<n> --kamera spel --storlek 2086x1135: the picture is then the film's, 1728 x 972).
+      The same list for our figure, grunddockan, playing each dealer's own waits through the live table's camera: the
+      picture <bildmapp>/lyft-grund-vantan-<dealer>-<n>/spel-<sekunden i stycket>.png (standarddocka/verktyg/titta.ts
+      --docka grund --giv lyft-grund-vantan-<dealer>-<n> --kamera spel --storlek 2086x1135: the picture is then the
+      film's, 1728 x 972).
   SAMPY live-bj/verktyg/sam_runpod.py las <sam-mapp> <lista.json> --yta <yta-mapp>
       SAM 3D Body on each list: the joints, and the surface as read and standing in the rest pose.
-  PY live-bj/verktyg/kroppen.py matt <lista.json> <sam-mapp> <yta-mapp> <dockans lista.json> <dockans sam-mapp> <dockans yta-mapp> <rapporter> <ut.json>
+  PY live-bj/verktyg/kroppen.py matt <lista.json> <sam-mapp> <yta-mapp> <dockans lista.json> <dockans sam-mapp> <dockans yta-mapp> <rapport> <ut.json>
       The measures (matt below), written to <ut.json> (data/kroppar.json): each with how it is measured and how sure.
-      <rapporter> holds bygg_docka.py's reports for today's figures, named docka-rapport-<docka>.json: their true
-      measures (bygg_docka.py -- --kon <docka> --namn idag writes them to slask/avatar-auto-pipeline/bygge/; the
-      models it writes beside them are thrown away). The frames are read again for the outline, so this runs before
+      <rapport> is bygg_docka.py's report for grunddockan as she is today, docka-rapport-grund_idag.json: her true
+      measures (bygg_docka.py -- --kon grund --namn idag writes it to slask/avatar-auto-pipeline/bygge/; the model it
+      writes beside it is thrown away). The frames are read again for the outline, so this runs before
       rutor/ is cleared.
 
 How a body is measured (matt):
@@ -26,10 +27,10 @@ How a body is measured (matt):
   - Every measure on SAM's body standing in its rest pose (so the seated posture is out): the shoulder joints apart,
     the arm's parts, the hand and the fingers from its joints; the rounds, the head and the neck on its surface,
     measured the way bygg_docka.py measures our figure (the trunk's rounds round the middle line only).
-  - Calibrated on our own figures: SAM reads Danilo's and Frasse's figures in the same waits through the same camera,
-    where the truth is bygg_docka.py's own measure; per measure the factor truth / SAM over all those frames (for the
-    chin and the eyes over the shoulders a step) is put on the dealer's mean. What SAM gets wrong the same way on both
-    falls out; what it gets wrong on clothes does not. osaker is the spread between the dealer's frames and of the
+  - Calibrated on our own figure: SAM reads grunddockan in each dealer's own waits through the same camera, where the
+    truth is bygg_docka.py's own measure of her; per measure the factor truth / SAM over all those frames (for the chin
+    and the eyes over the shoulders a step) is put on the dealer's mean. What SAM gets wrong the same way on the dealer
+    and on her falls out; what it gets wrong on clothes does not. osaker is the spread between the dealer's frames and of the
     factor, together. SAM reads nearly the same shape on both dealers: what parts them is mostly the size.
   - The outline: the dealer's against our figure's in the same frame and pose (MediaPipe's person mask), in pixels at
     the same heights: how much wider or narrower he looks, clothes included.
@@ -112,13 +113,15 @@ def docka(listing, pictures, out):
     here = os.path.dirname(os.path.abspath(out))
     entries = []
     for p in plan['pictures']:
-        giv = f"lyft-{p['docka']}-{p['piece'].split('-', 1)[1]}"
+        # (grunddockan in the dealer's own wait: lyft-grund-vantan-<dealer>-<n>, as lyft-till-docka.ts names it; the
+        # entry keeps the dealer in `docka`, the field the lift has)
+        giv = f"lyft-grund-vantan-{p['docka']}-{p['piece'].rsplit('-', 1)[1]}"
         name = os.path.join(pictures, giv, f"spel-{p['piece_t']:.2f}.png")
         if not os.path.exists(name):
-            sys.exit(f'{name}: missing (titta.ts --docka {p["docka"]} --giv {giv} --kamera spel --tider {p["piece_t"]:.2f} --ut {os.path.join(pictures, giv)})')
+            sys.exit(f'{name}: missing (titta.ts --docka grund --giv {giv} --kamera spel --tider {p["piece_t"]:.2f} --ut {os.path.join(pictures, giv)})')
         entries.append({**p, 'picture': f"{giv}-{p['piece_t']:.2f}.png", 'file': os.path.relpath(name, here)})
     with open(out, 'w', encoding='utf-8') as f:
-        json.dump({**plan, 'about': 'Our figure in the same waits through the live table\'s camera (kroppen.py docka): the same boxes and seconds.', 'pictures': entries}, f, indent=1)
+        json.dump({**plan, 'about': 'Grunddockan in the same waits through the live table\'s camera (kroppen.py docka): the same boxes and seconds.', 'pictures': entries}, f, indent=1)
     print(f'{len(entries)} pictures of our figure in {out}')
 
 
@@ -368,7 +371,7 @@ def deals_sam():
     return out
 
 
-def matt(listing, sam_dir, surface_dir, doll_listing, doll_sam, doll_surface, reports, out_file):
+def matt(listing, sam_dir, surface_dir, doll_listing, doll_sam, doll_surface, report, out_file):
     import numpy as np
     from stil import Camera
     cam = Camera(json.load(open(os.path.join(HERE, '..', 'data', 'scen.json'), encoding='utf-8'))['camera'])
@@ -376,24 +379,24 @@ def matt(listing, sam_dir, surface_dir, doll_listing, doll_sam, doll_surface, re
     dolls, _ = read_side(doll_listing, doll_sam, doll_surface, cam)
     r4 = lambda v: None if v is None else round(float(v), 4)
     result = {'about': 'The two dealers\' bodies out of the live table\'s film (live-bj/verktyg/kroppen.py matt), numbers only. Metres. '
-                       'For each dealer: idag is today\'s figure (bygg_docka.py\'s own measure of it), filmen the dealer, hur how it is measured and osaker '
-                       'the uncertainty (±). passa is what bygg_docka.py --matt builds a trial figure with. Left and right are the dealer\'s own.',
+                       'For each dealer: idag is grunddockan today (bygg_docka.py\'s own measure of her), filmen the dealer, hur how it is measured and osaker '
+                       'the uncertainty (±). passa is what grunddockan\'s build takes the mean of (bygg_docka.py _grunddockan). Left and right are the dealer\'s own.',
               'metod': __doc__.split('How a body is measured (matt):')[1].strip(), 'givarnas_sam': deals_sam(), 'dockor': {}}
     ratio_keys = ('sw', 'ua', 'fa', 'hand', 'huvud_h', 'huvud_b', 'huvud_d', 'hals_omkr', 'brost_omkr', 'midja_omkr', 'hoft_omkr', 'ua_omkr', 'fa_omkr', 'handled_omkr', 'ht')
     diff_keys = ('haka', 'ogon')
-    truths = {docka: json.load(open(os.path.join(reports, f'docka-rapport-{docka}.json'), encoding='utf-8'))['passat_blev'] for docka in {d['docka'] for d in dolls}}
-    # SAM against the truth on our figures, both figures' frames together (they are one body with a few measures
-    # changed, and SAM's scale through the felt wanders a few per cent from frame to frame): per measure a factor (or
-    # for the chin and the eyes over the shoulders, a step), its mean and its spread
+    truth = json.load(open(report, encoding='utf-8'))['passat_blev']
+    # SAM against the truth on grunddockan, her frames in both dealers' waits together (one body, and SAM's scale
+    # through the felt wanders a few per cent from frame to frame): per measure a factor (or for the chin and the eyes
+    # over the shoulders, a step), its mean and its spread
     calib = {}
     for key in ratio_keys + diff_keys:
-        c = np.array([(truths[x['docka']][key] - x['staende'][key]) if key in diff_keys else truths[x['docka']][key] / x['staende'][key] for x in dolls])
+        c = np.array([(truth[key] - x['staende'][key]) if key in diff_keys else truth[key] / x['staende'][key] for x in dolls])
         calib[key] = (float(np.mean(c)), float(np.std(c)))
     result['kalibrering'] = {k: {'medel': r4(v[0]), 'spridning': r4(v[1]), 'slag': 'steg (m)' if k in diff_keys else 'faktor'} for k, v in calib.items()}
     for docka in sorted({d['docka'] for d in dealers}):
         D = [d for d in dealers if d['docka'] == docka]
-        F = [d for d in dolls if d['docka'] == docka]
-        rep = truths[docka]
+        F = [d for d in dolls if d['docka'] == docka]   # (grunddockan in this dealer's waits)
+        rep = truth
         rows = {}
         for key in ratio_keys + diff_keys:
             d = np.array([x['staende'][key] for x in D]); f = np.array([x['staende'][key] for x in F])
