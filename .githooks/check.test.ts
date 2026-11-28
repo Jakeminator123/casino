@@ -339,7 +339,13 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
   assert.equal(heaviness('data/a.txt', utf16('x'.repeat(20_001) + '\n', true)), 'en rad på 20001 tecken', 'big-endian too');
   assert.equal(heaviness('data/a.txt', utf16('x'.repeat(5_000) + '\n'.repeat(5))), '');
   assert.deepEqual(red('data/a.txt', utf16(`token = "${'t'.repeat(30)}"\n`)).map(f => f.message.slice(0, 22)), ['Ser ut som en hemlighe'], 'a key in UTF-16 is seen');
-  assert.deepEqual(inspectBlob('data/a.txt', utf16('vanlig text\n')), [], 'UTF-16 text is no binary content');
+  assert.deepEqual(red('data/a.txt', utf16(`Se ${PATHS[0]}\n`)).length, 1, 'a machine path in UTF-16 is seen');
+  // The mark may stand before UTF-8 or binary bytes: the UTF-8 reading still counts, the UTF-16 one only adds.
+  const mark = (bytes: number[], body: string) => Buffer.concat([Buffer.from(bytes), Buffer.from(body)]);
+  for (const [bytes, body, what] of [[[0xff, 0xfe], `export const k = '${KEYS[0]}';\n`, 'FF FE and a key'], [[0xff, 0xfe], `Se ${PATHS[0]} här.\n`, 'FF FE and a machine path'],
+    [[0xfe, 0xff], `export const k = '${KEYS[0]}';\n`, 'FE FF and a key'], [[0xff, 0xfe, 0, 0, 1, 2], `export const k = '${KEYS[0]}';\n`, 'FF FE 00 00 01 02 and a key']] as const) {
+    assert.equal(red('data/notes.txt', mark([...bytes], body)).length, 1, what);
+  }
 
   const ignore = '# Machine data\n/data/**\n!/data/**/\n!/data/**/*.md\n/live/spar/\n*.big\n';
   const paths = ['data/a/b.json', 'data/a/README.md', 'live/spar/x.json', 'live/stil.json', 'x/y.big', 'src/a.ts'];

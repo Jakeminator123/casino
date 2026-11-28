@@ -113,28 +113,35 @@ export function machinePaths(text: string, json = false): number[] {
   return [...out];
 }
 
+/** A file's content read as UTF-16 by its byte-order mark (FF FE or FE FF), as ripgrep reads it; null without the mark. */
+function utf16Of(bytes: Buffer): string | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString('utf16le');
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes.subarray(2, bytes.length - (bytes.length % 2))).swap16().toString('utf16le');
+  return null;
+}
+
 /** A file's content as text, as ripgrep reads it: UTF-16 by its byte-order mark, else UTF-8; null for binary content (a
  * zero byte in the first 8000). */
 export function textOf(bytes: Buffer): string | null {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString('utf16le');
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes.subarray(2, bytes.length - (bytes.length % 2))).swap16().toString('utf16le');
-  return bytes.subarray(0, 8000).includes(0) ? null : bytes.toString('utf8');
+  return utf16Of(bytes) ?? (bytes.subarray(0, 8000).includes(0) ? null : bytes.toString('utf8'));
 }
 
-/** What stops (RED) or is worth a look (WARN) in one file; tools/knowledge.ts runs the bot's knowledge through it too. */
+/** What stops (RED) or is worth a look (WARN) in one file; tools/knowledge.ts runs the bot's knowledge through it too. A
+ * file with a byte-order mark is read both as UTF-8 and as UTF-16: the second reading only adds findings, for the mark may
+ * stand before UTF-8 or binary bytes (Windows PowerShell 5.1 writes one, and another program appends). */
 export function inspectBlob(name: string, bytes: Buffer): Finding[] {
   const out: Finding[] = [], add = (level: Finding['level'], message: string) => out.push({level, path: name, message});
-  const decoded = textOf(bytes), binary = decoded === null, text = decoded ?? bytes.toString('utf8');
-  const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example';
+  const text = bytes.toString('utf8'), wide = utf16Of(bytes), binary = bytes.subarray(0, 8000).includes(0);
+  const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example', json = /\.jsonl?$/i.test(base);
   const icon = ICON.test(name) && bytes.length <= ICON_LIMIT;
   if (/^\.env/i.test(base) && !example) add('RED', 'En miljöfil får inte publiceras; bara .env.example med tomma värden går in.');
   if (example && filled(text)) add('RED', '.env.example får bara ha tomma värden.');
   if (KEY_FILE.test(base)) add('RED', 'En nyckelfil får inte publiceras.');
   if (MEDIA.test(base) && !icon) add('RED', 'Media och binärer stannar utanför Git: repot är publikt.');
   if (bytes.length > LIMIT) add('RED', 'Filen är större än 5 MB.');
-  const secret = SECRETS.find(([, pattern]) => pattern.test(text));
+  const secret = SECRETS.find(([, pattern]) => pattern.test(text) || (wide !== null && pattern.test(wide)));
   if (secret) add('RED', `Ser ut som en hemlighet (${secret[0]}); utred utan att skriva ut värdet.`);
-  const places = MEDIA.test(base) || binary ? [] : machinePaths(text, /\.jsonl?$/i.test(base));
+  const places = MEDIA.test(base) ? [] : [...new Set([...binary ? [] : machinePaths(text, json), ...wide === null ? [] : machinePaths(wide, json)])].sort((a, b) => a - b);
   if (places.length) add('RED', `En sökväg till en viss dator (en disk, en användares mapp eller en server) på rad ${places.slice(0, 8).join(', ')}${places.length > 8 ? ` och ${places.length - 8} till` : ''}: repot ska gå att klona till valfri mapp på valfri dator. Skriv bara filens namn, eller sökvägen inom repot, och vad den var (till exempel "hans egen bild x.png"). Ett påhittat exempel i ett test använder användaren someone eller x, mappen exempel eller namnet Anna Berg.`);
   if (!out.length && !icon && binary) add('WARN', 'Binärt innehåll; hör filen hemma i Git?');
   return out;
