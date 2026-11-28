@@ -101,6 +101,7 @@ test('an answer the ledger cannot take at all: the error carries the task id and
   assert.ok(error instanceof SentNotBooked, String(error));
   assert.deepEqual([error.taskId, error.balanceAfter], ['task-a', 5000]);
   assert.match(error.message, /task task-a/);
+  assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'found beside the ledger while the ledger still cannot be read');
   await writeFile(file, good); // the hand edit is put right
   assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'hamta finds the task id beside the ledger');
   // The next booking takes the answer into its entry, and the file beside the ledger goes.

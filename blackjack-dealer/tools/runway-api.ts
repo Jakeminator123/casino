@@ -76,8 +76,16 @@ function takeIn(root: string, book: Ledger): string[] {
   }
   return taken;
 }
-/** A call's task id: in its ledger entry, or in the answer that waits beside the ledger. */
-export const taskIdOf = (root: string, name: string): string | null => ledger(root).orders.find((c) => c.name === name)?.taskId ?? answerOf(root, name)?.taskId ?? null;
+/**
+ * A call's task id: in the answer that waits beside the ledger, read first (it is there while the ledger cannot take it,
+ * and another process's booking may be taking it in), else in its ledger entry. A ledger that cannot be read is no answer.
+ */
+export function taskIdOf(root: string, name: string): string | null {
+  const waiting = answerOf(root, name)?.taskId;
+  if (waiting) return waiting;
+  try { return ledger(root).orders.find((c) => c.name === name)?.taskId ?? answerOf(root, name)?.taskId ?? null; }
+  catch { return answerOf(root, name)?.taskId ?? null; }
+}
 /**
  * The ledger read, changed and written whole under its lock (tools/order-mandate.ts), so that no process drops another's
  * call; the answers that wait beside it are taken in on the way.
