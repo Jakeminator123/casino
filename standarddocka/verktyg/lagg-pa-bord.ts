@@ -66,7 +66,7 @@
 //  - I farten ritas inget kort: där kortet rör sig fort med ryggen mot kameran och filmens kort inte är skarpt (ur skon
 //    till bytet) är hand och kort utsmetade i varandra, och filmens egen hand och eget kort står kvar med kortets gula
 //    omfärgat till vår rygg (MALA i koden). Att skära isär dem bildpunkt för bildpunkt gav ett prickigt kort med hål.
-//  - Med --rygg-ur-filmen (filmen ritar kortets röda rygg själv, också i farten; Kenjis film med gult spårkort fälldes fyra
+//  - Med --rygg-ur-filmen (filmen ritar kortets röda rygg själv, också i farten; en persons film med gult spårkort fälldes fyra
 //    gånger där hand och kort var utsmetade i varandra, och varken utskärning eller omfärgning höll) ritas, tas bort eller
 //    färgas inget kort så länge filmen visar ryggen: filmens röda kort hör till bilden som handen. Kortets röda mäts i
 //    filmen själv, på skons nästa kort i rutan med den stilla skon (--sko-ruta), och är aldrig dealerns färg eller hud
@@ -289,9 +289,9 @@ const rodDel = (r: number, g: number, b: number) => { if (!ROD || r < g + 15) re
   const s = (u * ROD[1] - ROD[0] * v) / det, a = (HUD.ton[0] * v - HUD.ton[1] * u) / det; return a <= 0 ? 0 : s <= 0 ? 1 : a / (s + a); };
 /** Kortets röda rygg: mer än sex tiondelar kortets ton (hellre hud än kort när det är oklart), mättad närmare kortets röda än
  * dealerns hud (rött över grönt mot rött, mitt emellan de två mätta): rosa hud har samma ton som kortet, grönt och blått
- * lika (Kenjis tumme 243, 182, 182 där den ligger på kortet, 2026-11-27, som skars bort som kortet och blev ett hack), och en
+ * lika (en persons tumme 243, 182, 182 där den ligger på kortet, 2026-11-27, som skars bort som kortet och blev ett hack), och en
  * vit hand eller skjorta med ett rosa skimmer av kortet är inte kortet; och minst sex tiondelar så ljust som kortets röda
- * i filmen. Stolens rygg har samma ton men är mörk (rött 41–97 mot kortets 150–250 i Kenjis film 2026-11-27): utan
+ * i filmen. Stolens rygg har samma ton men är mörk (rött 41–97 mot kortets 150–250 i en persons film 2026-11-27): utan
  * ljusgränsen räknades stolen som kort, föll ur dealerns färger och skars bort när framsidan ritades. */
 const kortRott = (r: number, g: number, b: number) => r >= 0.6 * RODLJUS && rodDel(r, g, b) > 0.6 && (r - g) / r >= (RODMATT + (HUD.farg[0] - HUD.farg[1]) / HUD.farg[0]) / 2;
 /** Hud: varm, inte gul, inte kortets vita, inte rosa som märket och inte kortets röda rygg. */

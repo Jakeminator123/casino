@@ -158,29 +158,19 @@ dealer:  # mätt: han sitter, på en hög stol. Djupet är antaget (0.2 m bakom 
   kameran: {docka: "danilo", axlar_mitt: [0.0330, 0.2005, 1.2680], axelbredd: 0.357, ogon_over_filt: 0.509, bakom_kant_skattat: 0.065}
   bordet: {docka: "frasse", axlar_mitt: [0.0460, 0.2005, 1.2600], axelbredd: 0.348, ogon_over_filt: 0.514, bakom_kant_skattat: 0.158}
 
-dockor:  # Danilo och Frasse vid livebordet, efter var sin dealer i filmen. källa: blackjack-dealer/dealer3d/src/doll.ts (DANILO, FRASSE)
-  danilo:  # stilen kameran
-    over_arm: 0.279
-    underarm: 0.272
-    rackvidd: 0.536  # axel -> handled
-    hoft_under_filt: 0.1146
+dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: blackjack-dealer/dealer3d/src/doll.ts (GRUND; blackjack-dealer/src/standard.ts dockor)
+  grund:
+    over_arm: 0.27
+    underarm: 0.261
+    rackvidd: 0.5161  # axel -> handled
+    hoft_under_filt: 0.1185
     mest_lutning_rad: 0.4363323129985824
     mest_vridning_rad: 0.3490658503988659
     axlar_bakom_kant: 0.2  # dealer.bakom_kant
-    axlar_over_filt: 0.318
-    hoft: [0.0330, 0.2000, 0.8354]  # härlett: rakt under axlarnas mitt, hoft_under_filt under filten
-  frasse:  # stilen bordet
-    over_arm: 0.279
-    underarm: 0.272
-    rackvidd: 0.536  # axel -> handled
-    hoft_under_filt: 0.1226
-    mest_lutning_rad: 0.4363323129985824
-    mest_vridning_rad: 0.3490658503988659
-    axlar_bakom_kant: 0.2  # dealer.bakom_kant
-    axlar_over_filt: 0.31
-    hoft: [0.0460, 0.2000, 0.8274]  # härlett: rakt under axlarnas mitt, hoft_under_filt under filten
-docka:  # dockan scen/bygg_docka.py ställer vid bordet: danilos plats och mått (dockor.danilo)
-  hoft: [0.0330, 0.2000, 0.8354]
+    axlar_over_filt: 0.314
+    hoft: [0.0395, 0.2000, 0.8315]  # härlett: rakt under axlarnas mitt, hoft_under_filt under filten
+docka:  # dockan scen/bygg_docka.py ställer vid bordet: grunds plats och mått (dockor.grund)
+  hoft: [0.0395, 0.2000, 0.8315]
   mest_lutning_rad: 0.4363323129985824
   axlar_bakom_kant: 0.2
   benamning:  # exportnamn som dealer3d kräver; källa: blackjack-dealer/dealer3d/src/figure-model.ts
@@ -189,7 +179,7 @@ docka:  # dockan scen/bygg_docka.py ställer vid bordet: danilos plats och mått
 
 stol:  # dealerns stol – syns inte i filmen
   sits_z: 0.6700  # slutlett, inte mätt: LIVE.floor.seatOverFloor
-  sits_mitt: [0.0330, 0.2800]  # antaget: höftleden över sitsens främre del, sitsdjup 0,40
+  sits_mitt: [0.0395, 0.2800]  # antaget: höftleden över sitsens främre del, sitsdjup 0,40
   sits_bredd: 0.42  # antaget: barstol
   sits_djup: 0.40  # antaget
   ryggstod_hojd_over_sits: 0.35  # antaget

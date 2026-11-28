@@ -13,8 +13,9 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {CARD} from './blackjack-dealer/src/space.ts';
 import {LIVE, liveBox, liveSee, liveShoeCard} from './blackjack-dealer/src/table-live.ts';
-import {BET} from './blackjack-dealer/src/standard.ts';
-import {LIVE_DOLLS, dollFrame, type Doll} from './blackjack-dealer/dealer3d/src/doll.ts';
+import {BET, STANDARD} from './blackjack-dealer/src/standard.ts';
+import {dollFrame, dollNamed, type Doll} from './blackjack-dealer/dealer3d/src/doll.ts';
+import {PERSONDOCKOR} from './blackjack-dealer/dealer3d/src/persondockor.ts';
 
 const ROOT = import.meta.dirname, UT = path.join(ROOT, 'MATT.md'), KOLLA = process.argv.includes('--kolla'), SOM_JSON = process.argv.includes('--json');
 const DEG = 180 / Math.PI;
@@ -199,9 +200,11 @@ rubrik('## 3. Var korten hamnar');
 }
 
 // ==== 4. Dockorna ===================================================================================================
+/** Dockorna: standardens (grunddockan, src/standard.ts dockor) och varje persons, grunddockan skalad efter personen. */
+const DOCKOR = [...STANDARD.dockor, ...Object.keys(PERSONDOCKOR)];
 rubrik('## 4. Dockorna');
 {
-  const dockor = Object.values(LIVE_DOLLS), dr: string[][] = [];
+  const dockor = DOCKOR.map(dollNamed), dr: string[][] = [];
   const drad = (matt: string, f: (d: Doll) => string, a: string, b: string, kalla: string) => dr.push([matt, ...dockor.map(f), a, b, kalla]);
   const axlar = (d: Doll) => dollFrame(d).shoulders, axelY = (d: Doll) => { const [a, b] = axlar(d); return (a[1] + b[1]) / 2; };
   const stil = (nm: 'kameran' | 'bordet') => L.dealer.styles[nm];
@@ -216,7 +219,7 @@ rubrik('## 4. Dockorna');
   drad('höften under filten', d => m(d.hipBelowFelt), '—', '—', k('doll.ts', 'hipBelowFelt'));
   drad('mest lutning framåt; mest vridning', d => `${gr(d.mostLean * DEG)}; ${gr(d.mostTwist * DEG)}`, '—', '—', k('doll.ts', 'mostLean, mostTwist'));
   drad('vänsterhandens grepp vid skon: höjd över filten', () => '—', cm(stil('kameran').leftAtShoe.atFront[1]), cm(stil('bordet').leftAtShoe.atFront[1]), lk('LIVE.dealer.styles.*.leftAtShoe'));
-  ut.push(`Dockornas mått står i ${k('blackjack-dealer/dealer3d/src/doll.ts')}: Danilo och Frasse har kroppens mått och stil ur mätningen av de två dealrarna och vårt eget ansikte; grunddockan (Grund), som bär båda dealrarnas rörelser, har medelvärdet av deras kroppar mätta ur filmen (${k('live-bj/data/kroppar.json', 'passa')}) och sitter mitt emellan dem. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).`, '',
+  ut.push(`Dockornas mått står i ${k('blackjack-dealer/dealer3d/src/doll.ts')}: grunddockan (Grund), som bär båda dealrarnas rörelser, har medelvärdet av deras kroppar mätta ur filmen (${k('live-bj/data/kroppar.json', 'passa')}) och sitter mitt emellan dem; en persons docka är grunddockan skalad efter personen (${k('blackjack-dealer/dealer3d/src/persondockor.ts')}) och sitter där hon sitter. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).`, '',
     tabell(['Mått', ...dockor.map(d => d.name[0].toUpperCase() + d.name.slice(1)), LIVE_A, LIVE_B, 'Källa'], dr));
 }
 
@@ -225,7 +228,7 @@ rubrik('## 4. Dockorna');
 // greppet vid skon tills kortet lämnar den (leavesShoe), kortet ut tills det ligger (rests), och handen hem (till sista rutan).
 rubrik('## 5. Rörelserna');
 {
-  const lyft = readdirSync(path.join(ROOT, DATA)).filter(n => /^lyft-[a-z]+-.+\.json$/.test(n)).sort();
+  const lyft = readdirSync(path.join(ROOT, DATA)).filter(n => DOCKOR.some(d => n.startsWith(`lyft-${d}-`)) && n.endsWith('.json')).sort();
   const huvud = (n: string) => { const t = las(`${DATA}${n}`), h = t?.slice(0, 400) ?? '', num = (x: string) => { const y = new RegExp(`"${x}":(\\d+(?:\\.\\d+)?)`).exec(h); return y ? Number(y[1]) : undefined; };
     return {fps: num('fps') ?? 30, rutor: num('frameCount'), ut: num('leavesShoe'), ligger: num('rests'), till: /"to":\["([^"]+)"/.exec(h)?.[1]}; };
   const rader = lyft.map(n => { const h = huvud(n), s = (r: Tal) => visa(ok(r) ? r / h.fps : undefined, sek);
@@ -327,7 +330,7 @@ saknas.unshift(
   'Livebordets sko: kortleken ligger på en bädd som stiger bakåt, och korten lutar bakåt som fronten med långsidan tvärs skon. Bara kortlekens längd längs bädden är skattad: den krymper när korten delas ut (`table-live.ts LIVE.shoe`). Rullen är bara mätt i bildpunkter. Livebordet har ingen markerbricka; insatsmärkena är spelets ritade knappar i bilden.',
   'Dealrarna: hur långt bakom kanten de sitter är antaget (0,2 m; skattat 0,07–0,16 m), och armarnas längd går inte att mäta (dockans egna används).',
   'Golvet syns inte i bilden; filtens och sitsens höjd över golvet är slutledda ur dealrarnas ögon när de står, inte mätta.',
-  'Danilos och Frasses ögon har ingen höjd i koden: ögonen är ben i modellerna (eyeL, eyeR i .glb-filerna), och närmast i koden är huvudets mitt.',
+  'Dockornas ögon har ingen höjd i koden: ögonen är ben i modellerna (eyeL, eyeR i .glb-filerna), och närmast i koden är huvudets mitt.',
   'Antaget, inte mätt (`avatar-auto-pipeline/scen/standard.yaml`, skrivet av gen_standard.py): stolen, kortbunten i skon, kortplatsernas ram och Blenders extra kameror.',
   'Dockornas räckvidd, mest lutning och mest vridning är gissade (doll.ts säger det själv i `about`).',
 );
