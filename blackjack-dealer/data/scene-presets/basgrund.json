@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "name": "basgrund",
+  "label": "Basgrund",
+  "about": "Det spelet visar i dag och som Jakob har kallat mycket bra: Las Vegas, hela bordet i spelvyns inramning, markerbrädet, kort på bordet och filmens eget kort i handen, skimmer vid rumsbyte. Resten är scenens grund. Spelet lägger dessutom Jakobs bricka och markerna; de styrs under Kort och marker.",
+  "state": {
+    "room": "panorama",
+    "blur": 5,
+    "cards": true,
+    "roomShift": "shimmer"
+  },
+  "updatedAt": "2026-11-12T20:00:00.000Z"
+}

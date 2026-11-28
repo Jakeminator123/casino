@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "casino",
+  "label": "Casino",
+  "about": "Casinos sparade visning, vald i Bordet.",
+  "state": {
+    "room": "panorama",
+    "roomShift": "shimmer",
+    "blur": 5,
+    "cloth": "runway-2",
+    "lins": "bred",
+    "tray": true,
+    "cards": true
+  },
+  "updatedAt": "2026-11-26T00:00:00.000Z"
+}
