@@ -5,10 +5,10 @@
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, inCleanCopy, inspectBlob, machinePaths, outgoing, scan, testAt, testRuns} from './check.ts';
+import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, pythonOnPath, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -142,6 +142,7 @@ test('the tests follow what they read: blackjack-dealer\'s for the code and data
   assert.deepEqual(runs('AGENTS.md', 'MATT.md', 'standarddocka/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
   assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
   assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'blackjack-dealer'], 'tools/knowledge.ts takes inspectBlob from the check');
+  assert.deepEqual(runs('.gitattributes'), ['.githooks', 'blackjack-dealer'], 'how every file is checked out');
   assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
   assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['blackjack-dealer', 'npm test']]);
 });
@@ -164,7 +165,7 @@ process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export con
 `;
 const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
 
-test('the tests run on what is pushed: in the working tree when it is the commit, else in a clean copy that borrows the dependencies by a link and goes after', t => {
+test('the tests run on what is pushed, always in a clean copy that borrows the dependencies by a link and goes after', t => {
   const {repo, git, put, commit} = tempRepo(t);
   const old = commit({'.gitignore': 'node_modules/\n', 'blackjack-dealer/x.ts': 'export const x = 1;\n', 'blackjack-dealer/studio/y.ts': 'export const y = 1;\n', 'blackjack-dealer/probe.mjs': PROBE});
   for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
@@ -173,14 +174,14 @@ test('the tests run on what is pushed: in the working tree when it is the commit
   const worktrees = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).length;
 
   assert.equal(differs(repo, tip), '', 'a clean tree; what Git ignores does not count');
-  assert.equal(testAt(repo, tip, probe, say), true);
-  assert.deepEqual(said, ['Testerna körs i arbetsträdet, som är precis commiten ' + tip.slice(0, 7) + '.', 'Testerna i prov: node probe.mjs']);
-  assert.match(differs(repo, old), /^commiten \w{7} inte är den som är utcheckad här$/);
+  assert.equal(checkAt(repo, tip, probe, say), true);
+  assert.deepEqual(said, [`Commiten ${tip.slice(0, 7)} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas.`, 'Testerna i prov: node probe.mjs'], 'a clean tree too');
+  assert.equal(differs(repo, old), `Här är en annan commit än ${old.slice(0, 7)} utcheckad.`);
 
   put('blackjack-dealer/x.ts', 'export const x = 3;\n');
   put('blackjack-dealer/ny.ts', 'export const n = 1;\n');
   rmSync(path.join(repo, 'blackjack-dealer/studio/y.ts'));
-  assert.equal(differs(repo, tip), 'arbetsträdet har ändringar som inte följer med pushen: 1 ändrad fil, 1 borttagen fil och 1 ny fil (blackjack-dealer/x.ts, blackjack-dealer/studio/y.ts, blackjack-dealer/ny.ts)');
+  assert.equal(differs(repo, tip), 'Arbetsträdet har ändringar som inte följer med pushen och inte prövas: 1 ändrad fil, 1 borttagen fil och 1 ny fil (blackjack-dealer/x.ts, blackjack-dealer/studio/y.ts, blackjack-dealer/ny.ts).');
   git('add', 'blackjack-dealer/ny.ts');
   assert.match(differs(repo, tip), /1 ny fil/, 'a file in the index only is new as well');
 
@@ -205,10 +206,143 @@ test('the tests run on what is pushed: in the working tree when it is the commit
   gone();
 
   said.length = 0;
-  assert.equal(testAt(repo, tip, probe, say), true, 'the probe sees neither the changed nor the new file');
-  assert.match(said[0], /^Testerna körs i en ren kopia av commiten \w{7} i en tillfällig mapp, eftersom arbetsträdet har ändringar som inte följer med pushen: .+ Det som inte pushas testas inte\.$/);
-  assert.equal(testAt(repo, old, probe, () => {}), false, 'an older commit is tested as it is, and its x.ts is red');
+  assert.equal(checkAt(repo, tip, probe, say), true, 'the probe sees neither the changed nor the new file');
+  assert.match(said[0], /^Commiten \w{7} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas\. Arbetsträdet har ändringar .+\)\.$/);
+  assert.equal(checkAt(repo, old, probe, () => {}), false, 'an older commit is tested as it is, and its x.ts is red');
   assert.equal(worktrees(), 1);
+
+  // A file the commit takes out of Git but that lies on, ignored: the tree looks clean, and the commit is red all the same.
+  git('reset', '-q'); rmSync(path.join(repo, 'blackjack-dealer/ny.ts')); git('checkout', '--', '.');
+  git('rm', '-q', '--cached', 'blackjack-dealer/x.ts');
+  const untracked = commit({'.gitignore': 'node_modules/\nblackjack-dealer/x.ts\n'});
+  assert.equal(differs(repo, untracked), '');
+  assert.ok(existsSync(path.join(repo, 'blackjack-dealer/x.ts')));
+  assert.equal(checkAt(repo, untracked, probe, () => {}), false, 'the copy has no x.ts');
+  assert.equal(worktrees(), 1);
+});
+
+test('the clean-up finds what earlier runs left and removes it, the links first, and leaves a copy whose link will not go', t => {
+  const {repo, git, put, commit} = tempRepo(t);
+  const tip = commit({'.gitignore': 'node_modules/\n', 'blackjack-dealer/studio/y.ts': 'export const y = 1;\n'});
+  for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
+  // A temp folder of its own, named through a link as a short 8.3 name or a linked folder names it, so that the test
+  // meets neither the copies of real runs nor the spelling Git keeps.
+  const real = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'casino-temp-'))), spelled = `${real}-lank`, kind = process.platform === 'win32' ? 'junction' : 'dir';
+  symlinkSync(real, spelled, kind);
+  const saved = Object.fromEntries(['TEMP', 'TMP', 'TMPDIR'].map(key => [key, process.env[key]]));
+  for (const key of Object.keys(saved)) process.env[key] = spelled;
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    unlinkSync(spelled);
+    rmSync(real, {recursive: true, force: true});
+  });
+  const admin = (dir: string) => readFileSync(path.join(dir, '.git'), 'utf8').replace(/^gitdir:\s*/, '').trim();
+  const made = (name: string, old = true) => {
+    const dir = path.join(real, `casino-kontrollen-${name}`);
+    git('worktree', 'add', '--quiet', '--detach', dir, tip);
+    for (const dependency of DEPENDENCIES) symlinkSync(realpathSync(path.join(repo, dependency)), path.join(dir, dependency), kind);
+    const then = Date.now() / 1000 - 3 * 60 * 60;
+    if (old) utimesSync(path.join(dir, '.git'), then, then);
+    return dir;
+  };
+  const listed = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).map(l => path.basename(l));
+  const kept = () => { for (const dependency of DEPENDENCIES) assert.ok(existsSync(path.join(repo, dependency, 'dep/index.js')), 'what a link pointed at stays'); };
+
+  // A link that will not go: the copy is left, said, and goes the next time.
+  const stuck = made('fast', false), said: string[] = [];
+  assert.equal(removeCopy(repo, stuck, line => said.push(line), () => { throw Error('upptagen'); }), false);
+  assert.ok(lstatSync(path.join(stuck, DEPENDENCIES[0])).isSymbolicLink() && existsSync(path.join(stuck, 'blackjack-dealer/studio/y.ts')), 'the copy and its link are left');
+  assert.match(said[0], /^\[VARNING\] Den tillfälliga kopian .+ är kvar: länken .+ gick inte att ta bort\. Kontrollen försöker igen nästa gång/);
+  kept();
+  assert.equal(removeCopy(repo, stuck, () => {}), true);
+  assert.ok(!existsSync(stuck) && !listed().includes('casino-kontrollen-fast'));
+  kept();
+
+  // Only the check's own copies, by name, and none that somebody locked.
+  const other = path.join(real, 'annan');
+  git('worktree', 'add', '--quiet', '--detach', other, tip);
+  said.length = 0;
+  assert.equal(removeCopy(repo, other, line => said.push(line)), false);
+  assert.ok(existsSync(other) && listed().includes('annan') && said[0].includes('ingen av kontrollens kopior'));
+  const locked = made('last');
+  git('worktree', 'lock', '--reason', 'min', locked);
+  said.length = 0;
+  assert.equal(removeCopy(repo, locked, line => said.push(line)), false);
+  assert.ok(existsSync(locked) && said[0].includes('är låst (min)'));
+
+  // Left by earlier runs: a killed run's copy, one Git has let go of, a killed git worktree add (locked as initializing,
+  // its folder gone), and a new one that another run is still at work in.
+  const killed = made('dod'), loose = made('los'), busy = made('pagar', false);
+  rmSync(admin(loose), {recursive: true, force: true});
+  const half = path.join(real, 'casino-kontrollen-halv');
+  git('worktree', 'add', '--quiet', '--detach', half, tip);
+  writeFileSync(path.join(admin(half), 'locked'), 'initializing\n');
+  rmSync(half, {recursive: true, force: true});
+  assert.ok(listed().includes('casino-kontrollen-halv') && !listed().includes('casino-kontrollen-los'));
+
+  assert.equal(inCleanCopy(repo, tip, dir => path.dirname(dir) === real, () => {}), true, 'the copy is made in the temp folder as it is named');
+  assert.ok(!existsSync(killed) && !existsSync(loose), 'the old copies are gone');
+  assert.deepEqual(listed().filter(name => name.startsWith('casino-kontrollen-')).sort(), ['casino-kontrollen-last', 'casino-kontrollen-pagar'], 'and Git has let go of them, the one locked as initializing too');
+  assert.ok(existsSync(busy) && existsSync(locked) && existsSync(other), 'the new one, the locked one and the other are left alone');
+  kept();
+  git('worktree', 'unlock', locked);
+  assert.equal(removeCopy(repo, locked, () => {}), true);
+  assert.equal(removeCopy(repo, busy, () => {}), true);
+  git('worktree', 'remove', '--force', other);
+  assert.deepEqual(readdirSync(real), []);
+});
+
+// A matt.ts and a vagar.py of their own: --kolla is green when the printout says "ratt"; without --kolla they write it, which
+// the check must never do.
+const MATT = `import {readFileSync, writeFileSync} from 'node:fs';
+if (!process.argv.includes('--kolla')) writeFileSync('MATT.md', 'skriven\\n');
+else if (readFileSync('MATT.md', 'utf8') !== 'ratt\\n') { console.log('MATT.md stämmer inte med källorna.'); process.exit(1); }
+`;
+const VAGAR = `import sys
+if '--kolla' not in sys.argv: open('VAGAR.md', 'w').write('skriven\\n')
+elif open('VAGAR.md').read() != 'ratt\\n': print('VAGAR.md stammer inte.'); sys.exit(1)
+`;
+const hasPython = pythonOnPath(['python3', 'python']) !== '';
+
+test('Python is python3 or python on PATH that answers as Python, and none is said plainly', () => {
+  assert.equal(pythonOnPath(['finns-inte-xyz', process.execPath]), '', 'a command that answers, but not as Python (as the store alias of Windows)');
+  if (hasPython) assert.ok(['python3', 'python'].includes(pythonOnPath(['finns-inte-xyz', 'python3', 'python'])));
+});
+
+test('MATT.md and VAGAR.md are checked as the pushed commit has them, in the clean copy, and the shared tree is never written', t => {
+  const {repo, put, commit} = tempRepo(t);
+  const read = (file: string) => readFileSync(path.join(repo, file), 'utf8');
+  const said: string[] = [], say = (line: string) => said.push(line);
+  const stale = commit({'matt.ts': MATT, 'MATT.md': 'fel\n'});
+  put('MATT.md', 'ratt\n');
+  assert.equal(checkAt(repo, stale, [], say), false, 'the commit is stale, though the working tree is right');
+  assert.equal(read('MATT.md'), 'ratt\n', 'not written over');
+  assert.ok(said.includes('MATT.md stämmer inte med källorna.'), 'what matt.ts said');
+  assert.equal(said.at(-1), `Rött: MATT.md i commiten ${stale.slice(0, 7)} stämmer inte med måtten i koden. Kör node matt.ts i roten, committa MATT.md och pusha igen.`);
+  const right = commit({'MATT.md': 'ratt\n'});
+  put('MATT.md', 'fel\n');
+  assert.equal(checkAt(repo, right, [], () => {}), true, 'the commit is right, though the working tree is stale');
+  assert.equal(read('MATT.md'), 'fel\n');
+
+  if (!hasPython) return t.skip('Python saknas');
+  said.length = 0;
+  put('MATT.md', 'ratt\n');
+  const ways = commit({'avatar-auto-pipeline/vagar.py': VAGAR, 'avatar-auto-pipeline/VAGAR.md': 'fel\n'});
+  put('avatar-auto-pipeline/VAGAR.md', 'ratt\n');
+  assert.equal(checkAt(repo, ways, [], say), false);
+  assert.equal(read('avatar-auto-pipeline/VAGAR.md'), 'ratt\n', 'not written over');
+  assert.match(said.at(-1)!, /^Rött: avatarvägarna i commiten \w{7} stämmer inte .+python vagar\.py i avatar-auto-pipeline\/ om den/);
+  assert.equal(checkAt(repo, commit({'avatar-auto-pipeline/VAGAR.md': 'ratt\n'}), [], () => {}), true);
+});
+
+test('MATT.md and VAGAR.md stay LF in every checkout, also where Git writes CRLF (core.autocrlf=true)', t => {
+  const {repo, git, commit} = tempRepo(t);
+  git('config', 'core.autocrlf', 'true');
+  const bare = commit({'matt.ts': MATT, 'MATT.md': 'ratt\n'});
+  assert.equal(checkAt(repo, bare, [], () => {}), false, 'without the attributes the copy has MATT.md with CRLF, and no command makes it right');
+  const pinned = commit({'.gitattributes': readFileSync(new URL('../.gitattributes', import.meta.url), 'utf8')});
+  assert.deepEqual(git('check-attr', 'eol', '--', 'MATT.md', 'avatar-auto-pipeline/VAGAR.md').split('\n'), ['MATT.md: eol: lf', 'avatar-auto-pipeline/VAGAR.md: eol: lf']);
+  assert.equal(checkAt(repo, pinned, [], () => {}), true, 'the root .gitattributes keeps them LF');
 });
 
 test('a large text that the root .ignore does not hide stops; the .ignore decides as Git reads it, negations too', t => {
@@ -218,20 +352,45 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
   assert.equal(heaviness('data/a.json', Buffer.from(('x'.repeat(20_000) + '\r\n').repeat(10))), '', 'a line of 20 000 characters is fine');
   assert.equal(heaviness('a/x.png', big), '', 'media is judged as media');
   assert.equal(heaviness('a/x.dat', Buffer.alloc(400 * 1024)), '', 'binary content is no text');
+  assert.equal(heaviness('a/x.dat', Buffer.concat([Buffer.from([0xff, 0xfe, 0, 0, 1, 2]), Buffer.alloc(400 * 1024, 1)])), '', 'nor behind a byte-order mark');
+  // UTF-16 with its byte-order mark is text to ripgrep, though half its bytes are zero.
+  const utf16 = (text: string, big = false) => big ? Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(text, 'utf16le').swap16()]) : Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]);
+  assert.equal(heaviness('data/a.txt', utf16('a'.repeat(160 * 1024))), '321 kB');
+  assert.equal(heaviness('data/a.txt', utf16('x'.repeat(20_001) + '\r\nkort\r\n')), 'en rad på 20001 tecken');
+  assert.equal(heaviness('data/a.txt', utf16('x'.repeat(20_001) + '\n', true)), 'en rad på 20001 tecken', 'big-endian too');
+  assert.equal(heaviness('data/a.txt', utf16('x'.repeat(5_000) + '\n'.repeat(5))), '');
+  assert.deepEqual(red('data/a.txt', utf16(`token = "${'t'.repeat(30)}"\n`)).map(f => f.message.slice(0, 22)), ['Ser ut som en hemlighe'], 'a key in UTF-16 is seen');
+  assert.deepEqual(red('data/a.txt', utf16(`Se ${PATHS[0]}\n`)).length, 1, 'a machine path in UTF-16 is seen');
+  // The mark may stand before UTF-8 or binary bytes: the UTF-8 reading still counts, the UTF-16 one only adds.
+  const mark = (bytes: number[], body: string) => Buffer.concat([Buffer.from(bytes), Buffer.from(body)]);
+  for (const [bytes, body, what] of [[[0xff, 0xfe], `export const k = '${KEYS[0]}';\n`, 'FF FE and a key'], [[0xff, 0xfe], `Se ${PATHS[0]} här.\n`, 'FF FE and a machine path'],
+    [[0xfe, 0xff], `export const k = '${KEYS[0]}';\n`, 'FE FF and a key'], [[0xff, 0xfe, 0, 0, 1, 2], `export const k = '${KEYS[0]}';\n`, 'FF FE 00 00 01 02 and a key']] as const) {
+    assert.equal(red('data/notes.txt', mark([...bytes], body)).length, 1, what);
+  }
 
   const ignore = '# Machine data\n/data/**\n!/data/**/\n!/data/**/*.md\n/live/spar/\n*.big\n';
   const paths = ['data/a/b.json', 'data/a/README.md', 'live/spar/x.json', 'live/stil.json', 'x/y.big', 'src/a.ts'];
   assert.deepEqual([...hiddenBy(ignore, paths)].sort(), ['data/a/b.json', 'live/spar/x.json', 'x/y.big']);
+  // Case counts as ripgrep counts it, on Windows too: a pattern in lower case hides only what is written so.
+  assert.deepEqual([...hiddenBy('/live/rorelse.json\n/data/\n', ['live/Rorelse.json', 'live/rorelse.json', 'data/x.JSON', 'Data/x.json'])].sort(),
+    ['data/x.JSON', 'live/rorelse.json'], 'Rorelse.json and Data/ are seen, data/x.JSON is hidden by its folder');
   const found = heavyFiles(ignore, paths.map(p => ({path: p, bytes: big})));
   assert.deepEqual(found.map(f => [f.level, f.path]), [['RED', 'data/a/README.md'], ['RED', 'live/stil.json'], ['RED', 'src/a.ts']]);
   assert.ok(found[0].message.includes('Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.'));
 
-  // In a push: the file as the pushed commit has it, against the .ignore of that commit; a deleted file is not read.
+  // In a push: the file as the pushed commit has it, against the .ignore of that commit; a deleted file is not read. Every
+  // commit is made first, so that the working tree is none of the first three.
   const {repo, commit} = tempRepo(t);
-  const first = commit({'.ignore': '/live/spar/\n', 'live/spar/x.json': big, 'live/stil.json': big, 'live/liten.json': '{}\n'});
-  assert.deepEqual(heavyAt(repo, first, ['live/spar/x.json', 'live/stil.json', 'live/liten.json']).map(f => f.path), ['live/stil.json']);
+  const line = Buffer.from('[' + '1,'.repeat(15_000) + '1]\n');
+  const first = commit({'.ignore': '/live/spar/\n', 'live/spar/x.json': big, 'live/stil.json': big, 'live/rad.json': line, 'live/liten.json': '{}\n'});
   const second = commit({'.ignore': '/live/spar/\n# The style, one long line\n/live/stil.json\n'});
-  assert.deepEqual(heavyAt(repo, second, ['live/stil.json', '.ignore']), [], 'hidden in the same push');
   const third = commit({'live/stil.json': null, 'live/ny.json': big});
+  const shown = commit({'.ignore': '# Nothing hidden\n'});
+  assert.deepEqual(heavyAt(repo, first, ['live/spar/x.json', 'live/stil.json', 'live/liten.json']).map(f => f.path), ['live/stil.json']);
+  assert.deepEqual(heavyAt(repo, first, ['live/rad.json']).map(f => f.path), ['live/rad.json'], 'a long line under 300 kB');
+  assert.deepEqual(heavyAt(repo, first, ['live/liten.json']), [], 'only the touched files are weighed');
+  assert.deepEqual(heavyAt(repo, second, ['live/stil.json', '.ignore']).map(f => f.path), ['live/rad.json'], 'hidden in the same push; a changed .ignore weighs the rest');
   assert.deepEqual(heavyAt(repo, third, ['live/stil.json', 'live/ny.json']).map(f => f.path), ['live/ny.json']);
+  // A push that only changes .ignore weighs every file of the commit: what it brings back into search is red.
+  assert.deepEqual(heavyAt(repo, shown, ['.ignore']).map(f => f.path), ['live/ny.json', 'live/rad.json', 'live/spar/x.json']);
 });

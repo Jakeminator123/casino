@@ -22,10 +22,11 @@
 //
 // One more register (data/orders/ is next) is one more Kind below and one more function like motionRegister.
 import {DatabaseSync} from 'node:sqlite';
-import {createHash, randomUUID} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync, mkdirSync, readFileSync, rmSync} from 'node:fs';
 import path from 'node:path';
 import {StoreError} from './placement-store.ts';
+import {replaceFileSync, textStep, type TextStep} from './write-lock.ts';
 
 export type Post = Record<string, unknown>;
 export type Entry = {id: string; post: Post; revision: string};
@@ -44,7 +45,6 @@ const JOBS = 'data/clip-jobs.json';
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const object = (v: unknown): v is Post => !!v && typeof v === 'object' && !Array.isArray(v);
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
-const pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 
 /** The revision of a post: the hash of the post as its file was written (and what the lab holds when it saves a verdict). */
 export const revisionOf = (post: Post) => '"' + sha(JSON.stringify(post, null, 2) + '\n') + '"';
@@ -174,37 +174,31 @@ function follow(db: DatabaseSync, root: string, kind: Kind) {
     keepHash(db, kind, hash);
   });
 }
-function replaceFile(file: string, text: string) {
-  mkdirSync(path.dirname(file), {recursive: true});
-  const temporary = path.join(path.dirname(file), `.${randomUUID()}.tmp`);
-  writeFileSync(temporary, text, {flag: 'wx'});
-  // A reader on Windows can hold the file a moment: the rename is tried again before it gives up.
-  for (let tries = 0; ; tries++) {
-    try { renameSync(temporary, file); return; }
-    catch (error) {
-      if (tries >= 4 || !['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '')) { try { unlinkSync(temporary); } catch { /* gone */ } throw error; }
-      pause(50 * (tries + 1));
-    }
-  }
-}
-/** The text of a register as the table now has it, written over the file, and its hash kept: the last step before the commit. */
-function writeText(db: DatabaseSync, root: string, kind: Kind) {
+/** The text of a register as the table now has it, written over the file (in the step), and its hash kept: the last step before the commit. */
+function writeText(db: DatabaseSync, root: string, kind: Kind, step: TextStep) {
   const text = (db.prepare(kind.lines).all() as {body: string}[]).map(row => row.body + '\n').join('');
-  if (text !== textOf(root, kind)) replaceFile(path.join(root, kind.file), text);
+  if (text !== textOf(root, kind)) step.put(path.join(root, kind.file), text);
   keepHash(db, kind, sha(text));
 }
 function read<T>(root: string, kinds: Kind[], work: (db: DatabaseSync) => T): T {
   const db = open(root);
   try { for (const kind of kinds) follow(db, root, kind); return work(db); } finally { db.close(); }
 }
-/** One change: the tables follow their texts, the work is done, the texts named as changed are written, all under the write lock. */
-function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed: (kind: Kind) => void) => T): T {
+/**
+ * One change: the tables follow their texts, the work is done, the texts named as changed are written in the order given,
+ * then what the caller writes alongside, all under the write lock and as one step (tools/write-lock.ts textStep): a failure
+ * anywhere puts back every text written, last first, and the tables roll back.
+ */
+function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed: (kind: Kind) => void) => T, alongside?: (put: TextStep['put'], out: T) => void): T {
   const db = open(root);
   try {
     return transaction(db, () => {
       for (const kind of kinds) follow(db, root, kind);
-      const changed = new Set<Kind>(), out = work(db, kind => { changed.add(kind); });
-      for (const kind of kinds) if (changed.has(kind)) writeText(db, root, kind); // in the order given: a text written before a failure stays
+      const changed = new Set<Kind>(), out = work(db, kind => { changed.add(kind); }), step = textStep();
+      try {
+        for (const kind of kinds) if (changed.has(kind)) writeText(db, root, kind, step);
+        alongside?.(step.put, out);
+      } catch (error) { throw step.undo(error); }
       return out;
     });
   } finally { db.close(); }
@@ -244,13 +238,16 @@ export function postOfRemoved(row: RemovedVerdict): Post {
     removed: {at: row.removedAt, why: row.why}};
 }
 
-/** Takes the entries of removed posts and films out of data/clip-jobs.json (jobs, derived, edits); returns how many went. */
-export function dropJobs(root: string, ids: Iterable<string>, films: Iterable<string>): number {
+/**
+ * Takes the entries of removed posts and films out of data/clip-jobs.json (jobs, derived, edits); returns how many went.
+ * put writes the file (a removal's step; on its own a plain replace).
+ */
+export function dropJobs(root: string, ids: Iterable<string>, films: Iterable<string>, put: TextStep['put'] = replaceFileSync): number {
   const file = path.join(root, JOBS);
   if (!existsSync(file)) return 0;
   let data: Record<string, unknown>;
   try { data = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>; }
-  catch { throw new StoreError(422, `${JOBS} går inte att läsa, så dess rader för det borttagna står kvar. Rätta filen och kör node tools/register.ts sweep.`); }
+  catch { throw new StoreError(422, `${JOBS} går inte att läsa, så inget tas bort. Rätta filen och försök igen.`); }
   const gone = new Set(ids), film = new Set(films);
   let dropped = 0;
   for (const key of ['jobs', 'derived', 'edits']) {
@@ -259,7 +256,7 @@ export function dropJobs(root: string, ids: Iterable<string>, films: Iterable<st
     const kept = list.filter((e: {id?: unknown; clip?: unknown}) => !(gone.has(String(e?.id)) || film.has(String(e?.id)) || (key === 'derived' && film.has(String(e?.clip)))));
     dropped += list.length - kept.length; data[key] = kept;
   }
-  if (dropped) replaceFile(file, JSON.stringify(data, null, 2) + '\n');
+  if (dropped) put(file, JSON.stringify(data, null, 2) + '\n');
   return dropped;
 }
 
@@ -338,12 +335,16 @@ export function motionRegister(root: string) {
    * Removes posts. The id of a film removes the film and, by the cascade, every post cut from it; the id of a take removes
    * that post alone (and its name in the film's cutInto). For each removed post that carried a verdict (Jakob's, or one
    * given for him) one row is kept in data/motions-removed.jsonl. The entries of what went leave data/clip-jobs.json as well.
+   * All of it is one step (write): the rows are written before the posts go and the job file after them, then what the
+   * caller writes alongside (put: a removal's other registers, tools/media-thin.ts removeOnWord); a failure anywhere puts it
+   * all back, so his verdict stays in its post, and is never only half moved.
    */
-  function remove(target: string | string[], options: {why: string; at?: string}): Removal {
+  function remove(target: string | string[], options: {why: string; at?: string; alongside?: (put: TextStep['put']) => void}): Removal {
     const targets = [...new Set(Array.isArray(target) ? target : [target])];
     for (const id of targets) if (typeof id !== 'string' || !ID.test(id)) throw new StoreError(400, 'Ogiltigt klipp-id.');
     if (!options?.why?.trim()) throw new StoreError(400, 'Säg varför posten tas bort (why).');
     const at = options.at ?? new Date().toISOString();
+    let jobs = 0;
     const out = write(root, [REMOVED, MOTIONS], (db, changed) => {
       const removed: string[] = [], films: string[] = [], verdicts: RemovedVerdict[] = [];
       for (const id of targets) {
@@ -366,8 +367,11 @@ export function motionRegister(root: string) {
       }
       orphanFilms(db);
       return {removed, films, verdicts};
+    }, (put, done) => {
+      jobs = done.removed.length ? dropJobs(root, done.removed, done.films, put) : 0;
+      options.alongside?.(put);
     });
-    return {...out, jobs: out.removed.length ? dropJobs(root, out.removed, out.films) : 0};
+    return {...out, jobs};
   }
   /** The rows kept about the verdicts on removed posts (his, and those given for him), oldest removal first per id. */
   const removed = (): RemovedVerdict[] => read(root, [REMOVED], db => (db.prepare(REMOVED.lines).all() as {body: string}[]).map(row => JSON.parse(row.body) as RemovedVerdict));
