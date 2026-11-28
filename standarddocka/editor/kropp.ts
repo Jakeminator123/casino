@@ -54,10 +54,10 @@ export type Arm = {axel: V3; over: number; under: number; tjockOver: number[]; t
 /**
  * Kroppen i bålens axlar i vilan (`vila`, rutan måtten togs i). `bal`: skivor på höjden, den första vid y0 och sedan dy
  * meter isär, varje skiva med sin mitt (x, z) och sin radie åt `r.length` håll runt mitten (vinkeln räknad från +x mot
- * +z), och `folj`: hur mycket varje skiva följer axlarna när ryggen böjs (0 står med höften, 1 följer axlarna; utan
- * `folj` följer hela bålen axlarna, som mått sparade före 2026-11-26). `huvud`: en kula.
+ * +z), och `folj`: hur mycket varje skiva följer axlarna när ryggen böjs (0 står med höften, 1 följer axlarna).
+ * `huvud`: en kula.
  */
-export type Kroppsmatt = {bal: {y0: number; dy: number; skivor: {x: number; z: number; r: number[]}[]; folj?: number[]}; huvud: {c: V3; r: number}; armar: Record<'R' | 'L', Arm>; vila?: Axlar};
+export type Kroppsmatt = {bal: {y0: number; dy: number; skivor: {x: number; z: number; r: number[]}[]; folj: number[]}; huvud: {c: V3; r: number}; armar: Record<'R' | 'L', Arm>; vila: Axlar};
 export type Granser = {matt: Kroppsmatt; bord: Bord};
 
 /**
@@ -101,7 +101,7 @@ const vid = (l: readonly number[], i: number) => { const k = Math.max(0, Math.mi
  * båda och blandas efter skivan den hamnar i (tre varv, eftersom skivan beror på höjden).
  */
 function iVilansBal(m: Kroppsmatt, a: Axlar, p: P): {q: V3; folj: number} {
-  const qS = iBalensAxlar(a, p), {folj, y0, dy} = m.bal; if (!folj?.length || !m.vila) return {q: qS, folj: 1};
+  const qS = iBalensAxlar(a, p), {folj, y0, dy} = m.bal; if (!folj.length) return {q: qS, folj: 1};
   const qP = iBalensAxlar(m.vila, add(sub(p, a.hip), m.vila.hip)); let q = qS, s = 1;
   for (let k = 0; k < 3; k++) { s = vid(folj, (q[1] - y0) / dy); q = mix(qP, qS, s); }
   return {q, folj: s};
@@ -114,7 +114,7 @@ function iBalen(m: Kroppsmatt, a: Axlar, p: P, r: number): Djup | null {
   const dx = q[0] - (A.x + (B.x - A.x) * t), dz = q[2] - (A.z + (B.z - A.z) * t), d = Math.hypot(dx, dz), n = A.r.length;
   const u = ((Math.atan2(dz, dx) / (2 * Math.PI)) * n + n) % n, j = Math.floor(u) % n, f = u - Math.floor(u);
   const radie = (s: {r: number[]}) => s.r[j] + (s.r[(j + 1) % n] - s.r[j]) * f, R = radie(A) + (radie(B) - radie(A)) * t, ut: V3 = [dx / d, 0, dz / d];
-  return {djup: R + r - d, ut: d > 1e-6 ? norm(mix(riktning(m.vila ?? a, ut), riktning(a, ut), folj)) : a.z};
+  return {djup: R + r - d, ut: d > 1e-6 ? norm(mix(riktning(m.vila, ut), riktning(a, ut), folj)) : a.z};
 }
 function iHuvudet(m: Kroppsmatt, a: Axlar, p: P, r: number): Djup {
   const d = sub(p, iVarlden(a, m.huvud.c)), l = len(d); return {djup: m.huvud.r + r - l, ut: l > 1e-6 ? mul(d, 1 / l) : a.z};

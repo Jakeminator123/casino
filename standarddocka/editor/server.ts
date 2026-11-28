@@ -2,19 +2,17 @@
 //   node standarddocka/editor/server.ts [--port 4320] [--oppna]
 //   --oppna   öppnar sidan i webbläsaren när servern är igång (det STARTA editorn.cmd gör); är en editor redan igång på
 //             porten öppnas den i stället.
-// Bara GET, utom PUT till standarddocka/rorelser/ (där Spara skriver) och POST till /inspelning/ (där Spela in skickar
-// sina bilder; FFmpeg gör filmen av dem i standarddocka/klipp/, inspelning.ts). GET /blackjack-dealer/dealer3d/data/ är listan över
-// grundrörelserna som finns ({rorelser: [namn utan .json]}), så att sidan vet vad den kan visa utan att pröva sig fram med
-// hämtningar som svarar 404. Det som lämnas ut har sökvägar som speglar
-// casino-mappen (så att sidans relativa importer är desamma i webbläsaren och på disken), och varje namn kontrolleras
-// mot en lista eller ett mönster: ingen sökväg utifrån kan peka ut ur mapparna. TypeScript lämnas ut med typerna
-// strukna, three.js ur blackjack-dealer/node_modules.
+// Bara GET, utom POST till /inspelning/ (där Spela in skickar sina bilder; FFmpeg gör filmen av dem i standarddocka/klipp/,
+// inspelning.ts). GET /blackjack-dealer/dealer3d/data/ är listan över rörelserna som finns ({rorelser: [namn utan .json]}),
+// så att sidan vet vad den kan visa utan att pröva sig fram med hämtningar som svarar 404. Det som lämnas ut har sökvägar
+// som speglar casino-mappen (så att sidans relativa importer är desamma i webbläsaren och på disken), och varje namn
+// kontrolleras mot en lista eller ett mönster: ingen sökväg utifrån kan peka ut ur mapparna. TypeScript lämnas ut med
+// typerna strukna, three.js ur blackjack-dealer/node_modules.
 import {createServer, type IncomingMessage, type ServerResponse} from 'node:http';
 import {createReadStream} from 'node:fs';
-import {mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'node:fs/promises';
+import {readFile, readdir, stat} from 'node:fs/promises';
 import {stripTypeScriptTypes} from 'node:module';
 import {spawn} from 'node:child_process';
-import {randomBytes} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {inspelningar} from './inspelning.ts';
@@ -23,7 +21,7 @@ const arg = (name: string) => { const i = process.argv.indexOf(name); return i >
 const PORT = Number(arg('--port') ?? 4320), OPEN = process.argv.includes('--oppna');
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw Error('--port tar ett heltal 1–65535.');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)); // casino-mappen, hittad från serverns egen plats
-const HERE = 'standarddocka/editor/', SAVES = 'standarddocka/rorelser/', DATA = 'blackjack-dealer/dealer3d/data/';
+const HERE = 'standarddocka/editor/', DATA = 'blackjack-dealer/dealer3d/data/';
 const THREE = 'blackjack-dealer/node_modules/three/';
 
 /** Fasta adresser: three.js och dess tillägg, modellerna och livebordets mått. */
@@ -45,7 +43,7 @@ const FIXED: Record<string, string> = {
   '/blackjack-dealer/src/space.ts': 'blackjack-dealer/src/space.ts',
 };
 const NAME = '[a-z0-9][a-z0-9-]*';
-/** Mönstren: sidans egna filer, dockans moduler (blackjack-dealer/dealer3d/src), grundrörelserna (dealer3d/data, bara att läsa) och det som sparats i rorelser/. */
+/** Mönstren: sidans egna filer (inte serverns), dockans moduler (blackjack-dealer/dealer3d/src) och rörelserna (dealer3d/data, bara att läsa). */
 function fileFor(url: string): string | null {
   if (FIXED[url]) return FIXED[url];
   if (url === '/' + HERE || url === `/${HERE}index.html`) return HERE + 'index.html';
@@ -54,11 +52,10 @@ function fileFor(url: string): string | null {
   m = url.match(/^\/avatar-auto-pipeline\/assets\/(bord\/standardbord|docka\/standarddocka)_([a-z0-9_]+)\.glb$/); if (m) return `avatar-auto-pipeline/assets/${m[1]}_${m[2]}.glb`;
   m = url.match(/^\/blackjack-dealer\/dealer3d\/src\/([a-z0-9-]+)\.ts$/i); if (m) return `blackjack-dealer/dealer3d/src/${m[1]}.ts`;
   m = url.match(new RegExp(`^/${DATA}(${NAME})\\.json$`)); if (m) return `${DATA}${m[1]}.json`;
-  m = url.match(new RegExp(`^/${SAVES}(${NAME}(?:\\.rutor)?)\\.json$`)); if (m) return `${SAVES}${m[1]}.json`;
   return null;
 }
 const TYPES: Record<string, string> = {'.html': 'text/html; charset=utf-8', '.ts': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary'};
-const MOST = 30 * 1024 * 1024; // det största Spara skickar (hela den ändrade rörelsen är några hundra kB)
+const MOST = 30 * 1024 * 1024; // det största sidan skickar: en inspelnings bild (en PNG i filmens storlek är några MB)
 
 /** Bara den här datorns adress, så att en annan sida i webbläsaren inte kan tala med servern genom ett annat namn. */
 const ownHost = (req: IncomingMessage) => [`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(req.headers.host ?? '');
@@ -82,28 +79,6 @@ async function body(req: IncomingMessage, res: ServerResponse): Promise<Buffer |
   const parts: Buffer[] = []; let size = 0;
   for await (const chunk of req) { size += (chunk as Buffer).length; if (size > MOST) { res.writeHead(413).end('för stor'); return null; } parts.push(chunk as Buffer); }
   return Buffer.concat(parts);
-}
-
-/** De sparanden som pågår eller väntar, per fil: ett i taget, i den ordning de kom. */
-const koer = new Map<string, Promise<void>>();
-/**
- * PUT till rorelser/: giltig JSON, skrivs hel till en egen tillfällig fil och byter sedan namn, så att en halv fil aldrig
- * blir kvar. Två sparanden av samma fil (två flikar, en agent) väntar på varandra och har var sitt tillfälliga namn: förut
- * delade de namnet, och det andra fick "Kunde inte spara (404)" eller en trasig fil.
- */
-async function save(req: IncomingMessage, res: ServerResponse, file: string) {
-  const sent = await body(req, res); if (!sent) return;
-  const text = sent.toString('utf8');
-  try { JSON.parse(text); } catch { res.writeHead(400).end('inte JSON'); return; }
-  const full = path.join(ROOT, file), temp = `${full}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
-  const skriv = async () => {
-    await mkdir(path.dirname(full), {recursive: true}); await writeFile(temp, text.endsWith('\n') ? text : text + '\n', 'utf8');
-    // Windows kan vägra en stund medan någon läser filen: några försök till.
-    for (let i = 0; ; i++) { try { await rename(temp, full); return; } catch (e) { if (i >= 8 || !['EPERM', 'EBUSY', 'EACCES'].includes((e as NodeJS.ErrnoException).code ?? '')) throw e; await new Promise(r => setTimeout(r, 60)); } }
-  };
-  const tur = (koer.get(file) ?? Promise.resolve()).catch(() => {}).then(skriv); koer.set(file, tur);
-  try { await tur; } finally { if (koer.get(file) === tur) koer.delete(file); await rm(temp, {force: true}).catch(() => {}); }
-  res.writeHead(200, {'content-type': 'application/json; charset=utf-8'}).end(JSON.stringify({sparad: file, bytes: Buffer.byteLength(text)}));
 }
 
 // ---- inspelningen ------------------------------------------------------------------------------------------------
@@ -139,10 +114,7 @@ const server = createServer(async (req, res) => {
     }
     const file = fileFor(url);
     if (!file) { res.writeHead(404).end('lämnas inte ut'); return; }
-    if (req.method === 'PUT' && file.startsWith(SAVES)) { if (!sameOrigin(req)) { res.writeHead(403).end('fel ursprung'); return; } await save(req, res, file); return; }
     if (req.method !== 'GET') { res.writeHead(405).end('bara GET'); return; }
-    // Det som inte har sparats ännu är inget fel: tomt svar (sidan börjar då utan ändringar).
-    if (file.startsWith(SAVES) && !(await stat(path.join(ROOT, file)).then(() => true, () => false))) { res.writeHead(204, {'cache-control': 'no-store'}).end(); return; }
     await send(req, res, file);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code === 'ENOENT' ? 404 : 500;
