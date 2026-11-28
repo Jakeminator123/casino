@@ -4,7 +4,8 @@
 // kräver hans andra klick, ett kort i Beslut vägrar, hans anteckningar, kortplanen, hans val och livebordets film erbjuds
 // aldrig, ingen sökväg går utanför kartan, och live-bj:s film lämnas aldrig ut. Raderat är borta från disken, ingen korg.
 // Det Git har erbjuds aldrig, inte heller som en del av en enhet; indata till ett bygge är inte gratis att göra om; kvittot
-// säger vem som raderade; en beställning vars film har kommit pågår inte; hans ord räknas på ett sätt (hisWord).
+// säger vem som raderade; en beställning vars film har kommit pågår inte; hans ord räknas på ett sätt (hisWord). En vägrad
+// radering ändrar inget, inte heller registren; vägarnas pekare tas bort i båda formerna av en lista, och sägs bara då.
 // Behöver ingen media: "filmerna" är några byte text i en tillfällig mapp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, u
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {CASINO, PLATSER, UTANFOR, karta, namnFor, osakerSokvag, platsFor, saknas, visasInte} from '../../lager.ts';
-import {bestallningPagar, fraga, radera} from './lager-remove.ts';
+import {bestallningPagar, fraga, radera, utanPekare} from './lager-remove.ts';
 import {utan} from './lager-routes.ts';
 
 const VEM = 'en agent på kommandoraden (lager.test)';
@@ -156,6 +157,57 @@ test('what Git has is never offered, also inside a unit; a build\'s input is nev
     assert.equal((await radera(t.root, `${ap}/output/tomasz/02-steg`, {andra: true, vem: VEM})).vagrat, null);
     assert.ok(!t.there(pic) && t.there(note), 'the step goes, what Git has in it stays');
     for (const g of [lic, log, ...cards, table]) assert.ok(t.there(g), `${g} stays`);
+  } finally { t.done(); }
+});
+
+test('a refused deletion changes nothing: the files, the role in Material and the ways stay byte for byte', async () => {
+  const t = sandbox();
+  try {
+    const bj = 'blackjack-dealer', png = '\x89PNG\r\n\x1a\n en syntetisk bild';
+    const git = (...a: string[]) => execFileSync('git', a, {cwd: t.root, stdio: 'ignore'});
+    // Two anchors with a role in Material and a pointer in the ways: one has a README Git has, a card in Beslut names the other.
+    const files = [t.put(`${bj}/assets/anchors/vila-b/anchor.png`, png), t.put(`${bj}/assets/anchors/vila-b/README.md`, 'om ankaret'), t.put(`${bj}/assets/anchors/vila-c/anchor.png`, png)];
+    t.put(`${bj}/data/media-roles.json`, JSON.stringify({schemaVersion: 1, dealers: {paow: {entries: [
+      {id: 'vila-b', role: 'ankare-1', state: 'gäller', path: 'assets/anchors/vila-b/anchor.png'},
+      {id: 'vila-c', role: 'ankare-2.1', state: 'kandidat', path: 'assets/anchors/vila-c/anchor.png'}]}}}, null, 2) + '\n');
+    t.put(`${bj}/data/decisions.json`, JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', question: 'Ska assets/anchors/vila-c/anchor.png gälla?', answer: {choice: 'ja'}}]}));
+    t.put('avatar-auto-pipeline/vagar.json', '{\n "prov": [\n  {\n   "id": "b",\n   "var": [\n    "../blackjack-dealer/assets/anchors/vila-b/",\n    "../blackjack-dealer/assets/anchors/vila-c/"\n   ]\n  }\n ]\n}\n');
+    git('init', '-q'); git('add', files[1]);
+    const registers = [`${bj}/data/media-roles.json`, `${bj}/data/decisions.json`, 'avatar-auto-pipeline/vagar.json'];
+    const bytes = () => registers.map(f => readFileSync(path.join(t.root, f)));
+    const before = bytes();
+    for (const [unit, why] of [['vila-b', /Git har en fil i den/], ['vila-c', /Beslut/]] as const) {
+      const id = `${bj}/assets/anchors/${unit}`;
+      assert.equal((await fraga(t.root, id)).niva, 'vagras', `${unit}: the question already says no`);
+      const r = await radera(t.root, id, {andra: true, vem: VEM});
+      assert.match(r.vagrat ?? '', why, unit);
+      assert.deepEqual([r.raderat, r.rattat], [[], []], `${unit}: nothing deleted, nothing said to be fixed`);
+    }
+    assert.deepEqual(bytes(), before, 'every register as it was, byte for byte');
+    for (const f of files) assert.ok(t.there(f), `${f} stays`);
+  } finally { t.done(); }
+});
+
+test('the ways stop pointing at what goes, a list `var` on one line or one pointer per line; said only when it changed', async () => {
+  const t = sandbox();
+  try {
+    const ap = 'avatar-auto-pipeline', doll = `${ap}/assets/docka/standarddocka_y`, other = `${ap}/assets/docka/standarddocka_z`;
+    for (const d of [doll, other]) { t.put(`${d}.glb`, 'a doll'); t.put(`${d}.blend`, 'its source'); }
+    const ways = '{\n "prov": [\n  {\n   "id": "y",\n   "var": [\n    "assets/docka/standarddocka_y.glb",\n    "assets/docka/standarddocka_w.glb"\n   ],\n   "sa": "standarddocka_z i ord"\n  },\n  {\n   "id": "y2",\n   "var": [\n    "assets/docka/standarddocka_y.glb"\n   ],\n   "sa": "x"\n  }\n ]\n}\n';
+    t.put(`${ap}/vagar.json`, ways);
+    assert.deepEqual((await fraga(t.root, doll)).rattas, ['Avatarernas vägar slutar peka på den.']);
+    const gone = await radera(t.root, doll, {andra: true, vem: VEM});
+    assert.deepEqual([gone.vagrat, gone.rattat], [null, ['Avatarernas vägar pekar inte längre på den.']]);
+    const after = readFileSync(path.join(t.root, `${ap}/vagar.json`), 'utf8');
+    assert.equal(after, ways.replace('    "assets/docka/standarddocka_y.glb",\n', '').replace('"var": [\n    "assets/docka/standarddocka_y.glb"\n   ]', '"var": []'), 'each line kept as it stood');
+    // A doll the ways only name in their words: nothing is said to be fixed, and the file stays as it was.
+    const named = await radera(t.root, other, {andra: true, vem: VEM});
+    assert.deepEqual([named.vagrat, named.rattat], [null, []]);
+    assert.equal(readFileSync(path.join(t.root, `${ap}/vagar.json`), 'utf8'), after);
+    // The rewrite itself: one line stays one line, line ends stay, a list inside a text is no list.
+    const a = (x: unknown) => x === 'a';
+    assert.equal(utanPekare('{"var": ["a", "b"], "x": "\\"var\\": [\\"a\\"]"}', a), '{"var": ["b"], "x": "\\"var\\": [\\"a\\"]"}');
+    assert.equal(utanPekare('{\r\n "var": [\r\n  "a",\r\n  "b"\r\n ]\r\n}\r\n', a), '{\r\n "var": [\r\n  "b"\r\n ]\r\n}\r\n');
   } finally { t.done(); }
 });
 
