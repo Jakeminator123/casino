@@ -14,24 +14,27 @@
 // på nätet, ett lås för en körning): pekaren tas bort först, där den står.
 // Rättat i samma steg: rollen i Material (data/media-roles.json), raden om en av dockans filmer
 // (data/rendered-references.json) och avatarernas vägars pekare på en modell eller ett prov (vagar.json, listorna `var`, på
-// en rad eller en rad per pekare). Pekarna tas bort före filerna, så att inget pekar på något som är borta; därför prövas allt
-// först, under låset på rollerna i Material (tools/write-lock.ts, studion skriver dem också): ett nej, eller ett fel innan
-// någon fil har gått, lämnar både filerna och registren som de var.
+// en rad eller en rad per pekare). Allt under låsen på rollerna i Material och på dockans filmer (tools/write-lock.ts; studion
+// och tools/doll-reference-put.ts skriver dem också), i en ordning där ett fel aldrig behöver lägga tillbaka ett register:
+// allt prövas först; filerna flyttas åt sidan (tools/set-aside.ts), och en som hålls stoppar det innan något register rörs;
+// registren skrivs i ett steg, allt eller inget, och faller det flyttas filerna tillbaka; först sist raderas de (radera).
 // Spelets bank tas genom tools/media-thin.ts removeOnWord (hard: dess poster lämnar registret, hans domar står kvar som rader i
-// data/motions-removed.jsonl); allt annat med fs.rm, bara inom stället i kartan. Den automatiska gallringen (media-thin.ts
-// --auto) är en annan sak: den raderar utan hans klick och behåller sin papperskorg.
-import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
+// data/motions-removed.jsonl, i samma steg som rollerna och vägarna här), allt annat här, bara inom stället i kartan. Den
+// automatiska gallringen (media-thin.ts --auto) är en annan sak: den raderar utan hans klick och behåller sin papperskorg.
+import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {PLATSER, lasFor, okanda, osakerSokvag, platsFor, platsMatt, storlek, talOrd, type Enhet, type Plats, type PlatsMatt, type ProvInfo} from '../../lager.ts';
-import {IN_FLIGHT, removeOnWord, TRASH} from './media-thin.ts';
+import {IN_FLIGHT, removeOnWord, TRASH, type Pointer} from './media-thin.ts';
 import {ROLES_FILE} from './media-roles.ts';
 import {motionRegister} from './register-store.ts';
-import {replaceText, withLock} from './write-lock.ts';
+import {HOLD, MARK_TEXT, leftWords, setAside, sweep} from './set-aside.ts';
+import {textOrNull, textStep, withLock} from './write-lock.ts';
 
 export const CASINO = path.resolve(import.meta.dirname, '../..');
 const BJ = 'blackjack-dealer', AP = 'avatar-auto-pipeline';
-const ROLLER = `${BJ}/${ROLES_FILE}`, REFERENSER = `${BJ}/data/rendered-references.json`, VAGAR = `${AP}/vagar.json`;
+const REFERENSER_FIL = 'data/rendered-references.json';
+const ROLLER = `${BJ}/${ROLES_FILE}`, REFERENSER = `${BJ}/${REFERENSER_FIL}`, VAGAR = `${AP}/vagar.json`;
 const MEDIA = /\.(?:mp4|mov|webm|mkv|wav|mp3|m4a|png|jpe?g|webp|glb|tar)$/i;
 
 export type Niva = 'fri' | 'skyddad' | 'vagras' | 'aldrig';
@@ -62,6 +65,7 @@ const minuterOrd = (n: number) => n === 1 ? 'en minut' : `${n} minuter`;
 const PEKAR_ORD: [RegExp, string][] = [
   [/data\/decisions\.json/, 'Ett kort i Beslut frågar om det: svara på kortet, så tas det bort när svaret är utfört.'],
   [/data\/media-roles\.json/, 'En roll i Material nämner den: ta bort rollen i Material först.'],
+  [/ingen vanlig fil|Länk vägras|Omdirigerad sökväg|Utanför vald rot/, 'En fil i den är en länk eller ingen vanlig fil: den raderas inte härifrån.'],
   [/data\/studio-release\.json/, 'Det finns med i kopian på nätet.'],
   [/data\/dealer-(?:trees|compositions)\.json/, 'Det används i ett träd i Karta.'],
   [/data\/speech-patches\.json/, 'En munlapp använder det.'],
@@ -172,8 +176,10 @@ function planera(casino: string, delar: string[]): Plan {
   }
   return {andringar, hinder: null};
 }
-/** Registren i blackjack-dealer som planen lämnar dem, för removeOnWords prövning (sökvägen från blackjack-dealer). */
-const texterEfter = (plan: Plan): Record<string, string> => Object.fromEntries(plan.andringar.filter(a => a.fil.startsWith(`${BJ}/`)).map(a => [a.fil.slice(BJ.length + 1), a.efter]));
+/** Planens register som removeOnWord tar dem (sökvägen från blackjack-dealer, texten den lästes och texten efter). */
+const pekare = (plan: Plan): Pointer[] => plan.andringar.map(a => ({rel: path.posix.relative(BJ, a.fil), before: a.fore, after: a.efter}));
+/** Planens register som har ändrats sedan planen lästes ur dem. */
+const andrade = (casino: string, plan: Plan) => plan.andringar.filter(a => textOrNull(path.join(casino, a.fil)) !== a.fore).map(a => a.fil);
 
 // ---- enheten och frågan -----------------------------------------------------------------------------------------
 /** git: filerna Git har under stället. */
@@ -254,7 +260,7 @@ async function prova(casino: string, id: string, now: number): Promise<{fraga: F
     }
     // Det som removeOnWord vägrar också på hans ord (en pekare som inte rättas här, ett kort i Beslut), med planens pekare borta.
     const bank = iBanken(casino, rel);
-    const {result} = await removeOnWord([bank.target], {...bank.o, why: 'fråga', dry: true, now, texts: texterEfter(plan)});
+    const {result} = await removeOnWord([bank.target], {...bank.o, why: 'fråga', dry: true, now, pointers: pekare(plan)});
     if (result.refused.length) vagras ??= vagranOrd(result.refused[0].reason);
   } else {
     const minuter = e.andrad ? Math.max(1, Math.round((now - Date.parse(e.andrad)) / 60000)) : Infinity;
@@ -288,7 +294,7 @@ async function prova(casino: string, id: string, now: number): Promise<{fraga: F
 }
 
 // ---- raderingen -------------------------------------------------------------------------------------------------
-/** Varför taBort inte tar rel (en osäker väg, det Git har, en länk, något utanför stället), eller null. */
+/** Varför en del inte tas (en osäker väg, det Git har, en länk, något utanför stället), eller null. */
 function hinderFor(casino: string, rel: string, mapp: string, git: ReadonlySet<string>): string | null {
   const fel = osakerSokvag(rel); if (fel) return fel;
   if (git.has(rel)) return `${rel}: Git har den.`;
@@ -300,90 +306,84 @@ function hinderFor(casino: string, rel: string, mapp: string, git: ReadonlySet<s
   } catch (error) { return `${rel}: ${error instanceof Error ? error.message : error}`; }
   return null;
 }
-/**
- * Tar en fil eller mapp från disken, bara om den verkligen ligger i stället (inga länkar ut, inget ovanför). Det Git har tas
- * aldrig: i en mapp med en fil som Git har tas bara resten, och mappen står kvar.
- */
-function taBort(casino: string, rel: string, mapp: string, git: ReadonlySet<string>): number {
-  const fel = hinderFor(casino, rel, mapp, git); if (fel) throw new Error(fel);
-  const abs = path.join(casino, rel), st = lstatSync(abs);
-  if (!st.isDirectory()) { rmSync(abs, {force: false}); return st.size; }
-  const harGit = [...git].some(g => g.startsWith(`${rel}/`));
-  let bytes = 0;
-  const stack = [rel];
-  while (stack.length) {
-    const d = stack.pop()!;
-    for (const x of readdirSync(path.join(casino, d), {withFileTypes: true})) {
-      const q = `${d}/${x.name}`;
-      if (x.isSymbolicLink()) { if (harGit) unlinkSync(path.join(casino, q)); continue; }
-      if (x.isDirectory()) stack.push(q); else if (x.isFile() && !git.has(q)) { bytes += lstatSync(path.join(casino, q)).size; if (harGit) unlinkSync(path.join(casino, q)); }
-    }
-  }
-  if (!harGit) rmSync(abs, {recursive: true, force: false});
-  else { const prune = (d: string) => { for (const x of readdirSync(d, {withFileTypes: true})) if (x.isDirectory()) prune(path.join(d, x.name)); if (d !== abs && !readdirSync(d).length) rmdirSync(d); }; prune(abs); }
-  return bytes;
+/** Filerna en del tar med sig, från repots rot: en fil själv; i en mapp varje fil och länk utom det Git har, som står kvar. */
+function filerAv(casino: string, rel: string, git: ReadonlySet<string>): string[] {
+  if (!lstatSync(path.join(casino, rel)).isDirectory()) return [rel];
+  return readdirSync(path.join(casino, rel), {withFileTypes: true}).flatMap(x => { const q = `${rel}/${x.name}`; return x.isDirectory() ? filerAv(casino, q, git) : git.has(q) ? [] : [q]; });
 }
-/** Filerna under rel (eller rel själv), från repots rot. */
-const filerI = (casino: string, rel: string): string[] => {
-  let st; try { st = lstatSync(path.join(casino, rel)); } catch { return []; }
-  return st.isDirectory() ? readdirSync(path.join(casino, rel)).flatMap(n => filerI(casino, `${rel}/${n}`)) : [rel];
-};
+/** Tar bort de mappar under abs (och abs) som raderingen lämnade tomma; en mapp med det Git har står kvar. */
+const rensa = (abs: string) => { if (!existsSync(abs) || !lstatSync(abs).isDirectory()) return; for (const n of readdirSync(abs)) rensa(path.join(abs, n)); if (!readdirSync(abs).length) rmdirSync(abs); };
+const ord = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 /**
  * Raderar enheten. andra: det andra klicket, som det skyddade kräver. vem: vem som raderar, som kvittot säger det ("Jakob i
- * studion", "en agents sida i studion", "en agent på kommandoraden (claude-x)"). Pekarna tas bort före filerna, så att inget
- * pekar på något som är borta; därför prövas allt först (prova, och taBorts egna skäl för varje del), allt under låset på
- * rollerna i Material. Ett nej ändrar inget; ett fel innan någon fil har gått lägger tillbaka registren.
+ * studion", "en agents sida i studion", "en agent på kommandoraden (claude-x)"). Allt under låsen på rollerna i Material och
+ * på dockans filmer, i den här ordningen, så att ett fel aldrig behöver lägga tillbaka ett register: (1) allt prövas (prova,
+ * och varje dels egna skäl); (2) varje fil som ska gå flyttas åt sidan (tools/set-aside.ts), och en som inte går att flytta
+ * (ett annat program håller den) flyttar tillbaka de andra och stoppar raderingen innan något register har rörts; (3)
+ * registren skrivs i ett steg, allt eller inget: för spelets bank i removeOnWords steg tillsammans med filmregistret, annars
+ * här, och faller det flyttas filerna tillbaka; (4) först då raderas mappen åt sidan, och går inte det tar nästa radering den.
  */
 export async function radera(casino: string, id: string, o: {andra?: boolean; now?: number; vem: string}): Promise<Raderat> {
   const now = o.now ?? Date.now(), vem = o.vem.trim() || AGENT;
   const nej = (vagrat: string | null): Raderat => ({id, raderat: [], bytes: 0, rattat: [], vagrat, vem});
-  return withLock(path.join(casino, BJ), ROLES_FILE, async () => {
+  // Låsen på de två registren i blackjack-dealer som andra också skriver: rollerna (studion, order-bring) och dockans filmer
+  // (tools/doll-reference-put.ts), alltid i den ordningen.
+  const bj = path.join(casino, BJ);
+  return withLock(bj, ROLES_FILE, () => withLock(bj, REFERENSER_FIL, async () => {
     const {fraga: f, h, plan} = await prova(casino, id, now);
     if (f.niva === 'aldrig' || f.niva === 'vagras') return nej(f.vagras);
     if (f.niva === 'skyddad' && !o.andra) return nej('Det kräver ett andra klick.');
     if (!h.enhet || !h.plats) return nej('Det finns inte längre.');
     const e = h.enhet, p = h.plats, delar = delarAv(e), git = h.git;
     const rel = e.id.slice(BJ.length + 1), top = rel.split('/')[1], name = rel.split('/').at(-1)!;
-    // Det taBort tar, med stället det ska ligga i, och dess skäl att låta bli: prövat för varje del innan något ändras.
+    // (1) Det som tas här (allt utanför spelets bank, och ett provs original i slasken), med stället det ska ligga i: varje
+    // dels skäl att låta bli, och registren som de lästes, prövade innan något ändras.
     const delarBort: [string, string][] = p.banken
       ? (top === 'proofs' ? slaskenAv(casino, name).map(d => [d, d.split('/').slice(0, 3).join('/')]) : [])
       : delar.filter(d => existsSync(path.join(casino, d))).map(d => [d, h.pm!.mappar.find(m => inne(d, m)) ?? p.mapp]);
     for (const [d, mapp] of delarBort) { const fel = hinderFor(casino, d, mapp, git); if (fel) return nej(fel); }
+    const andrat = andrade(casino, plan);
+    if (andrat.length) return nej(`${andrat.join(', ')} ändrades medan raderingen förbereddes: försök igen.`);
 
-    const why = `${vem[0].toUpperCase()}${vem.slice(1)} raderade: ${e.namn} (${id})`;
-    const fore = [...(p.banken ? delar : []), ...delarBort.map(([d]) => d)].flatMap(d => filerI(casino, d));
-    const skrivna: Andring[] = [];
-    // Ett register tillbaka som det var, där det står som raderingen skrev det (en ändring för hand däremellan står kvar).
-    const tillbaka = async () => { for (const a of skrivna.reverse()) await replaceText(path.join(casino, a.fil), a.fore, a.efter); };
-    try {
-      for (const a of plan.andringar) {
-        if (!(await replaceText(path.join(casino, a.fil), a.efter, a.fore))) { await tillbaka(); return nej(`${a.fil} ändrades medan raderingen förbereddes: försök igen.`); }
-        skrivna.push(a);
-      }
-      const rattat = plan.andringar.map(a => a.gjort), raderat: string[] = [];
-      let bytes = 0;
-      if (p.banken) {
-        const bank = iBanken(casino, rel);
-        const {result} = await removeOnWord([bank.target], {...bank.o, why, hard: true, now, ...(top === 'orders' ? {only: MEDIA} : {})});
-        if (result.refused.length) { await tillbaka(); return nej(vagranOrd(result.refused[0].reason)); }
-        raderat.push(...result.units.map(u => `${BJ}/${u}`)); bytes += result.done.reduce((s, d) => s + d.bytes, 0);
-        for (const [d, mapp] of delarBort) { bytes += taBort(casino, d, mapp, git); raderat.push(d); }
-      } else {
-        for (const [d, mapp] of delarBort) { bytes += taBort(casino, d, mapp, git); raderat.push(d); }
-        // Den mapp en grupp av filer låg i står kvar; en tom mapp efter en körnings steg tas bort.
-        const upp = path.posix.dirname(e.id);
-        if (p.delning === 'barnbarn' && existsSync(path.join(casino, upp)) && !readdirSync(path.join(casino, upp)).length) rmdirSync(path.join(casino, upp));
-        const kvitto = path.join(casino, BJ, '.runtime/cleanup');
-        mkdirSync(kvitto, {recursive: true});
-        writeFileSync(path.join(kvitto, `${new Date(now).toISOString().replace(/[:.]/g, '-')}-raderat.json`), JSON.stringify({tool: 'tools/lager-remove.ts', at: new Date(now).toISOString(), vem, why, raderat, bytes, rattat}, null, 2) + '\n');
-      }
-      return {id, raderat, bytes, rattat, vagrat: null, vem};
-    } catch (error) {
-      if (fore.every(f => existsSync(path.join(casino, f)))) await tillbaka();
-      throw error;
+    const why = `${vem[0].toUpperCase()}${vem.slice(1)} raderade: ${e.namn} (${id})`, base = path.join(bj, HOLD);
+    const rattat = plan.andringar.map(a => a.gjort), raderat: string[] = [];
+    sweep(base);
+    // (2) Det som tas här, åt sidan: en fil som hålls stoppar det, och de andra kommer tillbaka.
+    const aside = delarBort.length ? setAside(casino, base, delarBort.flatMap(([d]) => filerAv(casino, d, git))) : null;
+    const tillbaka = (error: unknown) => { const kvar = aside?.back() ?? []; return kvar.length ? new Error(`${ord(error)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside!.dir}.`, {cause: error}) : error; };
+    let bytes = aside?.files.reduce((s, f) => s + f.bytes, 0) ?? 0, kvar: string | null = null;
+    if (p.banken) {
+      // (3) Filmregistret, planens register och mappens märke i removeOnWords steg; den gör sitt eget (2) och (4).
+      const bank = iBanken(casino, rel), marks: Pointer[] = aside ? [{rel: path.relative(bj, aside.mark).split(path.sep).join('/'), before: null, after: MARK_TEXT}] : [];
+      let result;
+      try { ({result} = await removeOnWord([bank.target], {...bank.o, why, hard: true, now, ...(top === 'orders' ? {only: MEDIA} : {}), pointers: [...pekare(plan), ...marks]})); }
+      catch (error) { throw tillbaka(error); }
+      if (result.refused.length) { const fel = tillbaka(null); if (fel) throw fel; return nej(vagranOrd(result.refused[0].reason)); }
+      raderat.push(...result.units.map(u => `${BJ}/${u}`)); bytes += result.done.reduce((s, d) => s + d.bytes, 0);
+    } else {
+      // (3) Planens register och mappens märke, i ett steg: allt eller inget.
+      const steg = textStep();
+      try {
+        const andratNu = andrade(casino, plan);
+        if (andratNu.length) throw new Error(`${andratNu.join(', ')} ändrades medan raderingen förbereddes: försök igen.`);
+        for (const a of plan.andringar) steg.put(path.join(casino, a.fil), a.efter);
+        if (aside) steg.put(aside.mark, MARK_TEXT);
+      } catch (error) { throw tillbaka(steg.undo(error)); }
     }
-  });
+    // (4) Registren har släppt filerna: mappen åt sidan går, och de mappar raderingen lämnade tomma.
+    try { aside?.drop(); } catch (error) { kvar = `${ord(error)} Filerna ligger kvar i ${path.relative(casino, aside!.dir).split(path.sep).join('/')}: nästa radering tar bort dem.`; }
+    for (const [d] of delarBort) { rensa(path.join(casino, d)); raderat.push(d); }
+    if (!p.banken) {
+      // Den mapp en grupp av filer låg i står kvar; en tom mapp efter en körnings steg tas bort.
+      const upp = path.posix.dirname(e.id);
+      if (p.delning === 'barnbarn' && existsSync(path.join(casino, upp)) && !readdirSync(path.join(casino, upp)).length) rmdirSync(path.join(casino, upp));
+      const kvitto = path.join(casino, BJ, '.runtime/cleanup');
+      mkdirSync(kvitto, {recursive: true});
+      writeFileSync(path.join(kvitto, `${new Date(now).toISOString().replace(/[:.]/g, '-')}-raderat.json`), JSON.stringify({tool: 'tools/lager-remove.ts', at: new Date(now).toISOString(), vem, why, raderat, bytes, rattat, ...(kvar ? {error: kvar} : {})}, null, 2) + '\n');
+    }
+    return {id, raderat, bytes, rattat, vagrat: null, vem};
+  }));
 }
 
 // ---- kommandoraden ----------------------------------------------------------------------------------------------

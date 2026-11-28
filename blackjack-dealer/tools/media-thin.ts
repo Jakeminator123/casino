@@ -43,6 +43,8 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MOTIONS_TEXT, filmFiles, filmOf, motionRegister, type Removal} from './register-store.ts';
+import {HOLD, MARK_TEXT, heldAt, leftWords, setAside, sweep} from './set-aside.ts';
+import {textOrNull} from './write-lock.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -595,6 +597,8 @@ const KEPT_ON_WORD = HARD.filter(([p]) => p !== 'assets/films/intro');
 /** The registers whose pointer keeps a unit even on his word until the pointer is taken away. The register of films and
  *  data/clip-jobs.json are not among them: the removal takes their entries itself. A draft order (UTKAST) counts as well. */
 export const WORD_POINTERS = ['data/media-roles.json', 'data/speech-patches.json', 'data/dealer-trees.json', 'data/dealer-compositions.json', 'data/decisions.json', 'data/studio-release.json'];
+/** A register a caller of removeOnWord takes its pointers out of: its path from the repo, the text read, the text after. */
+export type Pointer = {rel: string; before: string | null; after: string};
 export type WordReceipt = {tool: string; started: string; why: string; to: string; archive: boolean; units: string[]; posts: string[]; verdicts: number; jobs: number;
   done: Done[]; refused: {unit: string; reason: string}[]; error: string | null};
 const ARCHIVE_KIND: Record<string, string> = {motions: 'filmer', anchors: 'ankare', tracking: 'kortspår', speech: 'tal', orders: 'beställningar', proofs: 'prov'};
@@ -615,23 +619,29 @@ export function archivePath(file: string, unit: string, alone: boolean): string 
  * checkout, which is then the copy that is kept: copied, compared by SHA-256, only then removed; the emptied folders go.
  * Refused even on his word: noir, V6, originals and references and anything outside assets/ (KEPT_ON_WORD), and a unit that a
  * register still names (WORD_POINTERS, a draft order): the pointer goes first, so that nothing points at a file that is gone.
+ * Refused as well: a unit with a file that is no plain file inside the repo (a link, a folder reached through one), checked
+ * before anything is touched.
  * hard: a removal through tools/lager-remove.ts (his click in the studio, or an agent's --ja; Jakob 2026-11-27: "hårt radera ... direkt faktiskt
- * raderar saker på riktigt"): the files are deleted from the disk, no trash and no copy; the receipt says what went and, in why, who. dry: only
- * what would go and what is refused, nothing touched and no receipt. only: of a unit's files only those it matches go (an
- * order's films and pictures, its receipts stay). texts (only with dry): registers as they will stand when the removal runs
- * (path from the repo → text), read in place of the disk, so that a caller who takes its own pointers away first
- * (tools/lager-remove.ts) learns every other refusal before it changes anything.
+ * raderar saker på riktigt"): the files are deleted from the disk, no trash and no copy; the receipt says what went and, in why, who.
+ * In this order, so that a failure needs no register put back: (1) every file is checked; (2) every file that is to go is
+ * moved into a holding folder (tools/set-aside.ts), and one that cannot move (another program holds it) moves the others
+ * back and stops it, with no register touched and no receipt; (3) the register, the caller's pointers and the folder's mark
+ * are written as one step (register-store remove), and if that fails the files move back; (4) only then the folder goes,
+ * and if that fails the receipt says where the files lie, and the next removal deletes them. dry: only what would go and
+ * what is refused, nothing touched and no receipt. only: of a unit's files only those it matches go (an order's films and
+ * pictures, its receipts stay). pointers (dry or hard): registers the caller takes its pointers out of (path from the repo,
+ * the text it read and the text after): read in place of the disk in the check, and with hard written in step (3).
  */
-export async function removeOnWord(targets: readonly string[], o: {repo: string; why: string; trash: string; receiptDir: string; archive?: string; now?: number; hard?: boolean; dry?: boolean; only?: RegExp; texts?: Readonly<Record<string, string>>}): Promise<{receipt: string | null; result: WordReceipt}> {
+export async function removeOnWord(targets: readonly string[], o: {repo: string; why: string; trash: string; receiptDir: string; archive?: string; now?: number; hard?: boolean; dry?: boolean; only?: RegExp; pointers?: readonly Pointer[]}): Promise<{receipt: string | null; result: WordReceipt}> {
   if (!o.why?.trim()) throw new Error('Säg vems ord och varför (--varfor "<text>").');
   if (o.hard && o.archive) throw new Error('Hårt raderat har inget arkiv.');
-  if (o.texts && !o.dry) throw new Error('texts gäller bara en prövning (dry).');
+  if (o.pointers?.length && !o.dry && !o.hard) throw new Error('pointers gäller en prövning eller en hård radering.');
   const {pathsIn, idsNamed} = await import('./media-audit.ts');
   const now = o.now ?? Date.now(), day = new Date(now).toISOString().slice(0, 10), to = o.hard ? '' : o.archive ? path.resolve(o.archive) : path.join(o.trash, day);
   const outside = path.relative(path.resolve(o.repo), to);
   if (o.archive && !(outside.startsWith('..') || path.isAbsolute(outside))) throw new Error('Arkivet ska ligga utanför utcheckningen.');
   if (!o.hard && !o.dry && !o.archive && !existsSync(path.dirname(path.resolve(o.trash)))) throw new Error(`Korgen saknas: ${path.dirname(o.trash)} finns inte. Inget tas bort.`);
-  const read = (f: string) => { if (o.texts && Object.hasOwn(o.texts, f)) return o.texts[f]; try { return readFileSync(path.join(o.repo, f), 'utf8'); } catch { return ''; } };
+  const read = (f: string) => { const own = o.pointers?.find(p => p.rel === f); if (own) return own.after; try { return readFileSync(path.join(o.repo, f), 'utf8'); } catch { return ''; } };
   const list = (d: string) => existsSync(path.join(o.repo, d)) ? readdirSync(path.join(o.repo, d)) : [];
   const register = motionRegister(o.repo), speakers = list('assets/speech').filter(d => !d.includes('.'));
   // What each target takes: a film with its posts and its units, or one unit.
@@ -655,8 +665,14 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
   };
   const filesOf = (unit: string): string[] => { const out: string[] = []; const walk = (rel: string) => { for (const e of list(rel)) { const r = `${rel}/${e}`; const st = lstatSync(path.join(o.repo, r)); if (st.isDirectory()) walk(r); else out.push(r); } }; if (existsSync(path.join(o.repo, unit))) { if (lstatSync(path.join(o.repo, unit)).isDirectory()) walk(unit); else out.push(unit); } return out; };
   const kept = (p: string): string | null => !p.startsWith('assets/') || p.split('/').some(x => x === '..' || x === '.' || x === '') ? 'utanför assets/' : KEPT_ON_WORD.find(([d]) => p === d || p.startsWith(`${d}/`))?.[1] ?? null;
+  // Every file that is to go is a plain file inside the repo, reached by no link: checked before the register is touched.
+  const notPlain = (rel: string): string | null => {
+    try { const abs = path.join(o.repo, rel); checkedPath(o.repo, abs); const st = lstatSync(abs); return st.isSymbolicLink() || !st.isFile() ? `${rel} är ingen vanlig fil` : null; }
+    catch (error) { return `${rel}: ${error instanceof Error ? error.message : error}`; }
+  };
   const refusal = (unit: string, ids: string[]): string | null => {
     const where = kept(unit) ?? filesOf(unit).map(kept).find(Boolean); if (where) return `skyddad också på hans ord: ${where}`;
+    const odd = filesOf(unit).filter(f => !o.only || o.only.test(f)).map(notPlain).find(Boolean); if (odd) return odd;
     const pointer = named(unit, ids); return pointer ? `${pointer} pekar fortfarande på den: ta bort pekaren först` : null;
   };
   const receipt = path.join(o.receiptDir, `${new Date(now).toISOString().replace(/[:.]/g, '-')}-${o.hard ? 'raderat' : 'pa-hans-ord'}.json`);
@@ -669,9 +685,51 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
   }
   for (const u of single) { const r = refusal(u, [u.split('/').at(-1)!]); if (r) result.refused.push({unit: u, reason: r}); else going.push(u); }
   if (o.dry) { result.units = going.filter(u => filesOf(u).length); result.posts = [...films.keys()].filter(f => !result.refused.some(r => r.unit === f)).flatMap(f => films.get(f)!.posts); return {receipt: null, result}; }
+  const gone = [...films.keys()].filter(f => !result.refused.some(r => r.unit === f));
+  const prune = (d: string) => { if (!existsSync(d) || !lstatSync(d).isDirectory()) return; for (const e of readdirSync(d)) prune(path.join(d, e)); if (!readdirSync(d).length) rmdirSync(d); };
+  if (o.hard) {
+    // One refusal stops a hard removal as a whole: the caller's pointers belong to all of it.
+    if (result.refused.length) return {receipt: null, result};
+    // (1) The files of what goes, checked again: something may have changed since the refusals were read.
+    const base = path.join(o.repo, HOLD);
+    sweep(base);
+    const files = going.flatMap(u => filesOf(u).filter(f => !o.only || o.only.test(f)));
+    const odd = files.map(notPlain).find(Boolean);
+    if (odd) throw new Error(odd);
+    // (2) Out of their places, all or none: a held file stops it here, and nothing else has changed.
+    const aside = setAside(o.repo, base, files);
+    // (3) The register, the caller's pointers and the mark, as one step; a failure puts the files back.
+    if (gone.length || o.pointers?.length || files.length) {
+      try {
+        const r = register.remove(gone, {why: o.why.trim(), at: new Date(now).toISOString(), alongside: put => {
+          const changed = (o.pointers ?? []).filter(p => textOrNull(path.resolve(o.repo, p.rel)) !== p.before).map(p => p.rel);
+          if (changed.length) throw new Error(`${changed.join(', ')} ändrades medan raderingen förbereddes: försök igen.`);
+          for (const p of o.pointers ?? []) put(path.resolve(o.repo, p.rel), p.after);
+          put(aside.mark, MARK_TEXT);
+        }});
+        result.posts = r.removed; result.verdicts = r.verdicts.length; result.jobs = r.jobs;
+      } catch (error) {
+        const left = aside.back();
+        if (!left.length) throw error;
+        // The register stands as it was, but some files did not get back to their places: the receipt says where they lie.
+        result.error = `${String(error)} Registret är som förut, men ${leftWords(left)} kom inte tillbaka på sin plats.`;
+        result.done = left.map(l => ({at: new Date().toISOString(), path: l.rel, action: 'flyttad', bytes: aside.files.find(f => f.rel === l.rel)?.bytes ?? 0, sha256: '', to: heldAt(aside, o.repo, l.rel)}));
+        save(); throw error;
+      }
+    }
+    // (4) The registers have let go: the files go with the holding folder, and the folders they left, if empty.
+    result.units = going.filter(u => files.some(f => f === u || f.startsWith(`${u}/`)));
+    for (const u of result.units) prune(path.join(o.repo, u));
+    const at = new Date().toISOString();
+    try { aside.drop(); result.done = aside.files.map(f => ({at, path: f.rel, action: 'raderad', bytes: f.bytes, sha256: '', to: ''})); }
+    catch (error) {
+      result.done = aside.files.map(f => ({at, path: f.rel, action: 'flyttad', bytes: f.bytes, sha256: '', to: heldAt(aside, o.repo, f.rel)}));
+      result.error = `${String(error)} Filerna är ute ur registret och ur sina platser, men ligger kvar där to säger: nästa radering tar bort dem.`;
+    }
+    return {receipt: save(), result};
+  }
   try {
     // The pointers of the register first: the posts of the films that go.
-    const gone = [...films.keys()].filter(f => !result.refused.some(r => r.unit === f));
     if (gone.length) { const r = register.remove(gone, {why: o.why.trim(), at: new Date(now).toISOString()}); result.posts = r.removed; result.verdicts = r.verdicts.length; result.jobs = r.jobs; save(); }
     for (const unit of going) {
       const files = filesOf(unit).filter(f => !o.only || o.only.test(f));
@@ -680,8 +738,6 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
       for (const rel of files) {
         const abs = path.join(o.repo, rel); checkedPath(o.repo, abs);
         const st = lstatSync(abs); if (st.isSymbolicLink() || !st.isFile()) throw new Error(`${rel} är ingen vanlig fil`);
-        // His click in the studio: off the disk, no copy kept anywhere.
-        if (o.hard) { unlinkSync(abs); result.done.push({at: new Date().toISOString(), path: rel, action: 'raderad', bytes: st.size, sha256: '', to: ''}); save(); continue; }
         const sha = await hash(abs), dest = path.join(to, o.archive ? archivePath(rel, unit, files.length === 1) : rel);
         mkdirSync(path.dirname(dest), {recursive: true});
         if (existsSync(dest)) { if (await hash(dest) !== sha) throw new Error(`${dest} finns redan med annat innehåll: ${rel} står kvar.`); }
@@ -690,7 +746,6 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
         unlinkSync(abs);
         result.done.push({at: new Date().toISOString(), path: rel, action: o.archive ? 'arkiverad' : 'flyttad', bytes: st.size, sha256: sha, to: path.relative(to, dest).replace(/\\/g, '/')}); save();
       }
-      const prune = (d: string) => { if (!existsSync(d) || !lstatSync(d).isDirectory()) return; for (const e of readdirSync(d)) prune(path.join(d, e)); if (!readdirSync(d).length) rmdirSync(d); };
       prune(path.join(o.repo, unit));
     }
   } catch (error) { result.error = String(error); save(); throw error; }

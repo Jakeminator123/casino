@@ -5,6 +5,7 @@
 // Run from the repo root: node --test "studio/tests/proof-notes.test.ts"
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -99,24 +100,65 @@ test("the store: only against the revision he read; a conflict is refused; the t
   }
 });
 
-test("two writers at once, as the studio's server and the main agent's tool: his new word and the read mark both stay, every round", async () => {
+// Two writers at once: notes on proof B for the main agent's tool to mark read, and his new words on proof A from the page.
+const B = "prov-b";
+const word = (round: number) => ({ proof: "prov-a", file: `a${round}.mp4`, choice: "bra", text: `Runda ${round}` });
+async function notesOnB(rounds: number): Promise<string> {
   const root = await mkdtemp(path.join(tmpdir(), "proof-notes-two-"));
+  await mkdir(path.join(root, "data"), { recursive: true });
+  await writeFile(path.join(root, "data", "proof-notes.json"), JSON.stringify(register(Array.from({ length: rounds }, (_, i) => note({ id: i + 1, proof: B, file: `b${i}.mp4`, choice: "inte-bra" }))), null, 2) + "\n");
+  return root;
+}
+/** A call the page or the tool makes again when it is refused out loud (409), as they would. */
+async function again<T>(call: () => Promise<T>): Promise<T> {
+  for (let tries = 0; ; tries++) {
+    try { return await call(); } catch (error) { if ((error as { status?: number }).status !== 409 || tries >= 5) throw error; }
+  }
+}
+/** Every word of his and every read mark is in the file: nothing was lost in silence. */
+async function bothKept(root: string, rounds: number) {
+  const notes = (await proofNotesStore(root).read()).register.notes;
+  for (let round = 0; round < rounds; round++) {
+    assert.ok(notes.some((n) => n.proof === "prov-a" && n.file === word(round).file && n.text === word(round).text), `round ${round}: his word is in the file`);
+    assert.ok(notes.find((n) => n.id === round + 1)?.read, `round ${round}: the read mark is in the file`);
+  }
+  return notes;
+}
+
+test("two writers at once in one process: his new word and the read mark both end up in the file, every round", async () => {
+  const rounds = 40, root = await notesOnB(rounds);
   try {
-    const rounds = 40, B = "prov-b";
-    // Notes on proof B the tool marks read, one per round; his new word goes on proof A.
-    await mkdir(path.join(root, "data"), { recursive: true });
-    await writeFile(path.join(root, "data", "proof-notes.json"), JSON.stringify(register(Array.from({ length: rounds }, (_, i) => note({ id: i + 1, proof: B, file: `b${i}.mp4`, choice: "inte-bra" }))), null, 2) + "\n");
     const studio = proofNotesStore(root), tool = proofNotesStore(root);
-    for (let round = 0; round < rounds; round++) {
-      const word = { proof: "prov-a", file: `a${round}.mp4`, choice: "bra", text: `Runda ${round}` };
-      const [saved, read] = await Promise.allSettled([studio.save(word, NEW_REVISION), tool.markRead(round + 1)]);
-      const notes = (await tool.read()).register.notes;
-      // Each call either holds in the file or was refused out loud (409); none is lost in silence.
-      if (saved.status === "fulfilled") assert.ok(notes.some((n) => n.proof === "prov-a" && n.file === word.file && n.text === word.text), `round ${round}: his word is in the file`);
-      else assert.equal((saved.reason as { status?: number }).status, 409, `round ${round}: ${saved.reason}`);
-      if (read.status === "fulfilled") assert.ok(notes.find((n) => n.id === round + 1)?.read, `round ${round}: the read mark is in the file`);
-      else assert.equal((read.reason as { status?: number }).status, 409, `round ${round}: ${read.reason}`);
-    }
+    for (let round = 0; round < rounds; round++) await Promise.all([again(() => studio.save(word(round), NEW_REVISION)), again(() => tool.markRead(round + 1))]);
+    await bothKept(root, rounds);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("two writers at once in two processes, as the studio's server and the main agent's tool: nothing is lost", async () => {
+  const rounds = 30, root = await notesOnB(rounds);
+  try {
+    // The tool in a node process of its own, on the same root: it marks every note on proof B read, as fast as it can.
+    const script = path.join(root, "verktyget.mjs");
+    await writeFile(script, [
+      "const [store, root, count] = process.argv.slice(2);",
+      "const { proofNotesStore } = await import(store);",
+      "const tool = proofNotesStore(root);",
+      "process.stdout.write('klar\\n');",
+      "for (let id = 1; id <= Number(count); id++)",
+      "  for (let tries = 0; ; tries++) { try { await tool.markRead(id); break; } catch (error) { if (error.status !== 409 || tries >= 5) throw error; } }",
+    ].join("\n"));
+    const child = spawn(process.execPath, [script, new URL("../../tools/proof-notes-store.ts", import.meta.url).href, root, String(rounds)], { stdio: ["ignore", "pipe", "inherit"] });
+    const exited = new Promise<number | null>((done) => child.on("exit", done));
+    await new Promise<void>((ready, failed) => { child.stdout.on("data", (b) => { if (String(b).includes("klar")) ready(); }); child.on("exit", () => failed(new Error("the tool's process ended before it began"))); });
+    const studio = proofNotesStore(root);
+    for (let round = 0; round < rounds; round++) await again(() => studio.save(word(round), NEW_REVISION));
+    assert.equal(await exited, 0, "the tool's process wrote every read mark");
+    const notes = await bothKept(root, rounds);
+    // And the two did write at the same time: the read marks fall between his words, not all before or after them.
+    const his = notes.filter((n) => n.proof === "prov-a").map((n) => Date.parse(n.at)), marks = notes.filter((n) => n.proof === B).map((n) => Date.parse(n.read!));
+    assert.ok(Math.min(...marks) < Math.max(...his) && Math.min(...his) < Math.max(...marks), "the two processes wrote at the same time");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
