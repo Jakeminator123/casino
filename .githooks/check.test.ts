@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, inCleanCopy, inspectBlob, machinePaths, outgoing, scan, testAt, testRuns} from './check.ts';
+import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -173,8 +173,8 @@ test('the tests run on what is pushed, always in a clean copy that borrows the d
   const worktrees = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).length;
 
   assert.equal(differs(repo, tip), '', 'a clean tree; what Git ignores does not count');
-  assert.equal(testAt(repo, tip, probe, say), true);
-  assert.deepEqual(said, [`Testerna körs i en ren kopia av commiten ${tip.slice(0, 7)} i en tillfällig mapp: bara det som pushas testas.`, 'Testerna i prov: node probe.mjs'], 'a clean tree too');
+  assert.equal(checkAt(repo, tip, probe, say), true);
+  assert.deepEqual(said, [`Commiten ${tip.slice(0, 7)} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas.`, 'Testerna i prov: node probe.mjs'], 'a clean tree too');
   assert.equal(differs(repo, old), `Här är en annan commit än ${old.slice(0, 7)} utcheckad.`);
 
   put('blackjack-dealer/x.ts', 'export const x = 3;\n');
@@ -205,9 +205,9 @@ test('the tests run on what is pushed, always in a clean copy that borrows the d
   gone();
 
   said.length = 0;
-  assert.equal(testAt(repo, tip, probe, say), true, 'the probe sees neither the changed nor the new file');
-  assert.match(said[0], /^Testerna körs i en ren kopia av commiten \w{7} i en tillfällig mapp: bara det som pushas testas\. Arbetsträdet har ändringar .+\)\.$/);
-  assert.equal(testAt(repo, old, probe, () => {}), false, 'an older commit is tested as it is, and its x.ts is red');
+  assert.equal(checkAt(repo, tip, probe, say), true, 'the probe sees neither the changed nor the new file');
+  assert.match(said[0], /^Commiten \w{7} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas\. Arbetsträdet har ändringar .+\)\.$/);
+  assert.equal(checkAt(repo, old, probe, () => {}), false, 'an older commit is tested as it is, and its x.ts is red');
   assert.equal(worktrees(), 1);
 
   // A file the commit takes out of Git but that lies on, ignored: the tree looks clean, and the commit is red all the same.
@@ -216,8 +216,46 @@ test('the tests run on what is pushed, always in a clean copy that borrows the d
   const untracked = commit({'.gitignore': 'node_modules/\nblackjack-dealer/x.ts\n'});
   assert.equal(differs(repo, untracked), '');
   assert.ok(existsSync(path.join(repo, 'blackjack-dealer/x.ts')));
-  assert.equal(testAt(repo, untracked, probe, () => {}), false, 'the copy has no x.ts');
+  assert.equal(checkAt(repo, untracked, probe, () => {}), false, 'the copy has no x.ts');
   assert.equal(worktrees(), 1);
+});
+
+// A matt.ts and a vagar.py of their own: --kolla is green when the printout says "ratt"; without --kolla they write it, which
+// the check must never do.
+const MATT = `import {readFileSync, writeFileSync} from 'node:fs';
+if (!process.argv.includes('--kolla')) writeFileSync('MATT.md', 'skriven\\n');
+else if (readFileSync('MATT.md', 'utf8') !== 'ratt\\n') { console.log('MATT.md stämmer inte med källorna.'); process.exit(1); }
+`;
+const VAGAR = `import sys
+if '--kolla' not in sys.argv: open('VAGAR.md', 'w').write('skriven\\n')
+elif open('VAGAR.md').read() != 'ratt\\n': print('VAGAR.md stammer inte.'); sys.exit(1)
+`;
+const hasPython = spawnSync('python', ['--version']).status === 0;
+
+test('MATT.md and VAGAR.md are checked as the pushed commit has them, in the clean copy, and the shared tree is never written', t => {
+  const {repo, put, commit} = tempRepo(t);
+  const read = (file: string) => readFileSync(path.join(repo, file), 'utf8');
+  const said: string[] = [], say = (line: string) => said.push(line);
+  const stale = commit({'matt.ts': MATT, 'MATT.md': 'fel\n'});
+  put('MATT.md', 'ratt\n');
+  assert.equal(checkAt(repo, stale, [], say), false, 'the commit is stale, though the working tree is right');
+  assert.equal(read('MATT.md'), 'ratt\n', 'not written over');
+  assert.ok(said.includes('MATT.md stämmer inte med källorna.'), 'what matt.ts said');
+  assert.equal(said.at(-1), `Rött: MATT.md i commiten ${stale.slice(0, 7)} stämmer inte med måtten i koden. Kör node matt.ts i roten, committa MATT.md och pusha igen.`);
+  const right = commit({'MATT.md': 'ratt\n'});
+  put('MATT.md', 'fel\n');
+  assert.equal(checkAt(repo, right, [], () => {}), true, 'the commit is right, though the working tree is stale');
+  assert.equal(read('MATT.md'), 'fel\n');
+
+  if (!hasPython) return t.skip('Python saknas');
+  said.length = 0;
+  put('MATT.md', 'ratt\n');
+  const ways = commit({'avatar-auto-pipeline/vagar.py': VAGAR, 'avatar-auto-pipeline/VAGAR.md': 'fel\n'});
+  put('avatar-auto-pipeline/VAGAR.md', 'ratt\n');
+  assert.equal(checkAt(repo, ways, [], say), false);
+  assert.equal(read('avatar-auto-pipeline/VAGAR.md'), 'ratt\n', 'not written over');
+  assert.match(said.at(-1)!, /^Rött: avatarvägarna i commiten \w{7} stämmer inte .+python vagar\.py i avatar-auto-pipeline\/ om den/);
+  assert.equal(checkAt(repo, commit({'avatar-auto-pipeline/VAGAR.md': 'ratt\n'}), [], () => {}), true);
 });
 
 test('a large text that the root .ignore does not hide stops; the .ignore decides as Git reads it, negations too', t => {

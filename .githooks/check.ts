@@ -1,11 +1,11 @@
 // The push check of the whole casino repo: .githooks/pre-push runs it on every git push, "npm run check" in a project runs
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
-// user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the tests
-// that read what the commits touch (a deleted or renamed file too) run on the pushed commit, always in a clean copy of it
-// in the system's temp folder: the shared working tree may change while they run, and may hold files the commit does not
-// have, so a push is never green thanks to a file it does not send. Only file names are printed, never a value that
-// matched. Tested in .githooks/check.test.ts.
+// user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the
+// pushed commit is checked in a clean copy of it in the system's temp folder: MATT.md and VAGAR.md against the code, and
+// the tests that read what the commits touch (a deleted or renamed file too). Never in the shared working tree, which may
+// change meanwhile and may hold files the commit does not have, so a push is never green thanks to a file it does not
+// send. Only file names are printed, never a value that matched. Tested in .githooks/check.test.ts.
 //
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
@@ -328,11 +328,41 @@ function removeCopy(root: string, dir: string, say: (line: string) => void): voi
   }
 }
 
-/** Runs the tests on the pushed commit `tip`, in a clean copy of it; how the working tree differs is only said. */
-export function testAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
-  const why = differs(root, tip);
-  say(`Testerna körs i en ren kopia av commiten ${tip.slice(0, 7)} i en tillfällig mapp: bara det som pushas testas.${why ? ` ${why}` : ''}`);
-  return inCleanCopy(root, tip, top => runs.every(r => {
+/** The Python of the avatar pipeline: its .venv in this checkout or in the main one (a copy has none), else Python on PATH. */
+function python(root: string): string {
+  let main = root;
+  try { main = path.dirname(lines(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']))[0]); } catch {}
+  return [root, main].flatMap(top => ['.venv/Scripts/python.exe', '.venv/bin/python'].map(p => path.join(top, 'avatar-auto-pipeline', p))).find(existsSync) ?? 'python';
+}
+
+/** Whether the commit in the copy `dir` holds the printouts of its own code: MATT.md, which matt.ts writes from the measures
+ * where they stand in the code, and VAGAR.md, which vagar.py writes from vagar.json (itself checked against the code). The
+ * check never writes either: the copy goes away, and the shared working tree is not the commit. */
+function printouts(root: string, dir: string, short: string, say: (line: string) => void): boolean {
+  const told = (r: {stdout: string; stderr: string}) => { const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(); if (out) say(out); };
+  if (existsSync(path.join(dir, 'matt.ts'))) {
+    const r = spawnSync(process.execPath, ['matt.ts', '--kolla'], {cwd: dir, env: cleanEnv(), encoding: 'utf8'});
+    if (r.status !== 0) { told(r); say(`Rött: MATT.md i commiten ${short} stämmer inte med måtten i koden. Kör node matt.ts i roten, committa MATT.md och pusha igen.`); return false; }
+  }
+  const ways = path.join(dir, 'avatar-auto-pipeline');
+  if (existsSync(path.join(ways, 'vagar.py'))) {
+    const r = spawnSync(python(root), ['-I', 'vagar.py', '--kolla'], {cwd: ways, env: cleanEnv(), encoding: 'utf8'});
+    if (r.error) say('[VARNING] Python saknas: avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte.');
+    else if (r.status !== 0) {
+      told(r);
+      say(`Rött: avatarvägarna i commiten ${short} stämmer inte (avatar-auto-pipeline/vagar.py --kolla; felet står ovan). Är det VAGAR.md som inte stämmer med vagar.json skriver python vagar.py i avatar-auto-pipeline/ om den: committa den och pusha igen. Annars: rätta vagar.json.`);
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Checks the pushed commit `tip` in a clean copy of it: its printouts (MATT.md, VAGAR.md), then the tests it calls for. How
+ * the working tree differs is only said. */
+export function checkAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
+  const why = differs(root, tip), short = tip.slice(0, 7);
+  say(`Commiten ${short} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas.${why ? ` ${why}` : ''}`);
+  return inCleanCopy(root, tip, top => printouts(root, top, short, say) && runs.every(r => {
     say(`Testerna i ${r.name}: ${r.command}`);
     const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
     if (done.status !== 0) say(`Rött: testerna i ${r.name} gick inte igenom.`);
@@ -387,32 +417,13 @@ function main(argv: string[]): number {
   console.log(`Kontrollen: ${count(commits.size, 'commit', 'commits')} som rör ${count(paths.size, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);
   if (findings.some(f => f.level === 'RED')) { console.log('Rött: det här får inte pushas. Ta bort det röda ur commitarna; hoppa inte över kontrollen.'); return 1; }
-  // The measures' printout (MATT.md, written by matt.ts from the measures where they stand in the code) must be the
-  // code's. A stale one is not pushed: it is written anew here, and the push is made again with it committed.
-  if (existsSync(path.join(ROOT, 'matt.ts')) && spawnSync(process.execPath, ['matt.ts', '--kolla'], {cwd: ROOT, env: cleanEnv(), stdio: 'ignore'}).status !== 0) {
-    spawnSync(process.execPath, ['matt.ts'], {cwd: ROOT, env: cleanEnv(), stdio: 'inherit'});
-    console.log('Rött: MATT.md stämde inte med måtten i koden och är nu skriven om (node matt.ts). Committa MATT.md och pusha igen.');
-    return 1;
-  }
-  // The same for the ways of building a dealer doll (avatar-auto-pipeline/vagar.json is the source, checked against the
-  // code; VAGAR.md is its printout). A computer without Python skips it and says so.
-  const ways = path.join(ROOT, 'avatar-auto-pipeline');
-  if (existsSync(path.join(ways, 'vagar.py'))) {
-    const python = [path.join(ways, '.venv/Scripts/python.exe'), path.join(ways, '.venv/bin/python')].find(existsSync) ?? 'python';
-    const check = spawnSync(python, ['-I', 'vagar.py', '--kolla'], {cwd: ways, env: cleanEnv(), stdio: 'ignore'});
-    if (check.error) console.log('[VARNING] Python saknas: avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte.');
-    else if (check.status !== 0) {
-      spawnSync(python, ['-I', 'vagar.py'], {cwd: ways, env: cleanEnv(), stdio: 'inherit'});
-      console.log('Rött: avatarvägarna stämde inte (avatar-auto-pipeline/vagar.py). Stämmer vagar.json med koden är VAGAR.md nu skriven om: committa den och pusha igen. Annars står felet ovan: rätta vagar.json.');
-      return 1;
-    }
-  }
-  // Each pushed ref is tested as it ends; a ref that ends in the same commit as another is not tested twice.
-  const ran = new Set<string>(), done = new Set<string>();
-  for (const p of touched) {
-    const runs = testRuns(p.paths).filter(r => !done.has(`${p.tip} ${r.name}`));
-    if (runs.length && !testAt(ROOT, p.tip, runs)) return 1;
-    for (const r of runs) { ran.add(r.name); done.add(`${p.tip} ${r.name}`); }
+  // Each pushed ref is checked as it ends, once per commit it ends in, with the tests of all it touches.
+  const ends = new Map<string, string[]>(), ran = new Set<string>();
+  for (const p of touched) ends.set(p.tip, [...ends.get(p.tip) ?? [], ...p.paths]);
+  for (const [tip, touches] of ends) {
+    const runs = testRuns(touches);
+    if (!checkAt(ROOT, tip, runs)) return 1;
+    for (const r of runs) ran.add(r.name);
   }
   console.log(`Grönt: inget stoppar${ran.size ? `, och testerna i ${[...ran].join(' och ')} gick igenom` : '; inga tester berördes'}.`);
   return 0;
