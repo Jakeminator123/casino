@@ -36,11 +36,11 @@ den som får betala (blackjack-dealer/tools/runway-api.ts place).
 --rygg rod (med --ankarklipp) ger kortet dess riktiga röda rygg med vit kant i dockans film och i ankarbilderna, så att
 filmmodellen ritar ryggen själv, också i farten; efterarbetet ritar då bara framsidan (lagg-pa-bord.ts --rygg-ur-filmen).
 Förvalet spar är spårkortets gula rygg, som efterarbetet byter mot vår: det gick inte rent där hand och kort är utsmetade
-av farten (Kenjis fjärde omgång, dömd fyra gånger 2026-11-27).
+av farten (dömt fyra gånger 2026-11-27).
 --om-klipp 1 (med --ankarklipp --steg 6) skriver bara en ny tagning av de klippen (klipp-<nr>-t<n>.json, med eget namn i
 liggaren och egen fil), när ett levererat klipp inte håller; ankarbilderna och de andra klippen rörs inte, och steg 7 tar
 den senaste tagningen av varje klipp. Klippens text säger bara det som syns i klippet: en beskrivning av kortets framsida
-i ett klipp där bara ryggen syns fick Kling 4 att rita ett stort vitt kort på filten (Kenjis femte omgång).
+i ett klipp där bara ryggen syns fick Kling 4 att rita ett stort vitt kort på filten.
 --omgang lägger en ny omgång av filmen, rutorna och anropen i en egen undermapp, bredvid de förra, och tar startbilden
 och sista bilden, var för sig, ur den senaste förra omgången när dockans första eller sista ruta är densamma där (kostnad.json
 säger vad jämförelsen fann). En ruta där kortet i handen står med kanten mot kameran tas inte: den flyttas till den
@@ -53,7 +53,7 @@ output/<person>/16-dockfilm/, så att de visas för Jakob som ett prov.
 --utseende är personens utseende i ord för bildmodellen (sparas i personfilen vilket steg som än körs, och står kvar);
 utan det säger anropen bara "samma ansikte, hår och kläder som i bilderna". Det säger också vem personen är: börjar det
 med "a woman …" skrivs texterna till modellerna om henne, med "a man …" om honom, och utan det skrivs de utan kön
-(om_personen nedan; Amara var den första kvinnan, 2026-11-28). Kläder som har nyckelfärgens gröna går inte att skära
+(om_personen nedan). Kläder som har nyckelfärgens gröna går inte att skära
 ut: säg då andra kläder i --utseende ("… wearing … instead of the green top in the photos").
 Dockan heter efter personens förnamn; två personer med samma förnamn skiljs med --namn. Namnet prövas innan något steg
 skriver något: grunddockans, mannens och de riktiga dealrarnas namn är upptagna, liksom varje annan persons docka. Bara de
@@ -170,7 +170,7 @@ def slapp_last(rad):
         pass
 
 
-# Orden om personen i texterna till modellerna. Texterna nedan är skrivna om en man (Kenji var den första); för en kvinna
+# Orden om personen i texterna till modellerna. Texterna nedan är skrivna om en man; för en kvinna
 # byts orden, och när ingen har sagt vem bilderna visar skrivs de utan kön. Vem det är läses ur --utseende ("a woman …",
 # "a man …"), som står kvar i personfilen. Bilderna säger resten; texten ska bara inte säga emot dem.
 _ORD = {'kvinna': {'man': 'woman', 'he': 'she', 'him': 'her', 'his': 'her', 'himself': 'herself'},
@@ -339,7 +339,7 @@ def kortets_sida(kort, kamera):
 
 
 def rutorna(rorelse, antal, kamera):
-    """Rutorna efter RÖRELSENS EGNA HÄNDELSER (made.times), inte jämnt i tiden (den första filmen av Kenjis giv, domarens
+    """Rutorna efter RÖRELSENS EGNA HÄNDELSER (made.times), inte jämnt i tiden (den första filmen av en persons giv, domarens
     Nja 2026-11-27: tre nästan likadana bilder vid skon, där dockan står still, fick Kling 4 att hitta på ett tidigt drag och
     bära kortet lodrätt högt i luften): första och sista rutan, och emellan kortet halvvägs ur skon, kortet på filten på väg
     in, bytet, vändningens början, strax innan framsidan syns, kortet plant på väg på plats, kortet liggande med fingret på,
@@ -352,7 +352,7 @@ def rutorna(rorelse, antal, kamera):
     mitt = lambda x, y: (T[x] + T[y]) // 2
     handelser = [mitt('pull', 'leaves'), mitt('leaves', 'meet'), T['meet'], T['vandFran'], T['framsidan'] - 1, mitt('plan', 'ligger'),
                  T['ligger'] + 1, T['vila'] + 2]
-    # Ett kort i handen som står med kanten mot kameran syns bara som ett streck (Kenjis tredje omgång: ruta 33, mitt i
+    # Ett kort i handen som står med kanten mot kameran syns bara som ett streck (en persons tredje omgång: ruta 33, mitt i
     # vändningen under handen): rutan flyttas till den närmaste inom två rutor där kortets yta syns, och där flera är lika
     # nära den där mest syns; finns ingen står rutan kvar, och texten säger att kortet är dolt (kortets_lage).
     for i, k in enumerate(handelser):
@@ -644,7 +644,7 @@ def steg_anrop():
     vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (input/{p["person"]}), dockan grunddockan skalad efter personen '
            f'(avatar-auto-pipeline/ny_dealer.py), gör given till dagens plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna.')
     # Från och med att kortet ligger plant (plan) görs bilden som en ändring av SISTA bilden, så att kortet är samma
-    # bildpunkter i varje bild efter landningen (första filmen av Kenjis giv: kortet sköts 18 bildpunkter och vreds 3,5
+    # bildpunkter i varje bild efter landningen (första filmen av en persons giv: kortet sköts 18 bildpunkter och vreds 3,5
     # grader efter landningen, där bilderna hade det på lite olika ställen); före det som en ändring av startbilden.
     kort_ligger = lambda b: b['ruta'] >= T['plan']
     forsta, sista, mellan = bilder[0], bilder[-1], bilder[1:-1]
@@ -741,7 +741,7 @@ def steg_anrop():
                  'duration': 3, 'ratio': 'auto_1080p'},
         'efter': 'k-*.png är bilderna i ut/ skalade till 1728 x 972 (som elfte provet); filmen sträcks till dockans längd med setpts efteråt'}
     aleph = max(KOSTNAD['aleph2_minst'], KOSTNAD['aleph2_per_hel_sekund'] * int(sek)) if a.aleph else 0
-    # Film B bara med --aleph: i den första filmen av Kenjis giv försvann kortet när det stod på kant mot kameran i bytet,
+    # Film B bara med --aleph: i den första filmen av en persons giv försvann kortet när det stod på kant mot kameran i bytet,
     # och ansiktet blev yngre mot slutet (domaren 2026-11-27: Inte bra)
     if a.aleph: anrop['film-b-aleph2'] = {
         'name': f'{NAMN}-ny-dealer-{OMG}b-aleph2', 'what': f'{vad} Film B: Aleph 2 över dockfilmen i nyckelutseendet ({n} rutor, {sek:.1f} s), med startbilden som styrbild vid sekund 0 (receptet från tionde provet).',
@@ -784,8 +784,8 @@ def steg_anrop():
 
 # ------------------------------------------------------------------------------------------------ 5-7 ankarklipp
 
-# Given som tre klipp mellan rörelseschemats ankare (standarddocka/rorelsekatalog.json), --ankarklipp. Jakob dömde Kenjis
-# filmer Inte bra 2026-11-27 ("Tempot är konstigt", "Fingrarna når inte kortet"): händerna var filmmodellens egen rörelse
+# Given som tre klipp mellan rörelseschemats ankare (standarddocka/rorelsekatalog.json), --ankarklipp. Jakob dömde den första
+# personens filmer Inte bra 2026-11-27 ("Tempot är konstigt", "Fingrarna når inte kortet"): händerna var filmmodellens egen rörelse
 # mellan stillbilderna och takten trycktes in efteråt. Här är varje klipp Kling 4 med två ankarbilder som första och sista
 # bild och dockans film av samma steg som referensfilm, så att takten och rörelsen kommer ur dockan redan när filmen görs,
 # och ansiktet och händerna ur bilderna; klippen går ihop i ankarbilderna. Ankarbilderna görs en gång per person och kamera.
@@ -924,7 +924,7 @@ def steg_anrop_ankare():
     rest = ('Everything else stays exactly as in the first image: his face, hair and clothes, the dark red chair back, the clear card shoe at the same place, '
             f'size and angle with the {ryggord} deck in it, the small clear plate in front of the shoe, the flat green background and the plain green table '
             'with no print and no texture; only soft natural shadows of his arms and hands on the table. The same framing and camera; a photograph.')
-    # Kortets utseende i ord, bara för de sidor kameran ser i bilden eller klippet (ur omgångens rörelse). Kenjis femte
+    # Kortets utseende i ord, bara för de sidor kameran ser i bilden eller klippet (ur omgångens rörelse). En persons femte
     # omgång 2026-11-27: första klippets text beskrev också framsidan (vit, turkos ram, rosa märke), som aldrig syns där,
     # och Kling 4 ritade den som ett stort vitt kort liggande på filten genom hela klippet (rörelsens likhet 0,73 mot 0,97).
     rorelse = json.loads(((UT / 'rorelse.json') if (UT / 'rorelse.json').exists() else giv_fil()).read_text(encoding='utf-8'))
@@ -1124,7 +1124,7 @@ def steg_efter(prov=False):
     dockrutan; inom ett steg är två filmrutor i rad två klipprutor i rad. Klippets tid är referensfilmens, så mycket senare
     som klippet gör rörelsen (forskjutning). Förut lades klippen om till dockans 30 bilder/s genom att var femte ruta
     upprepades, och domaren fällde det 2026-11-27: "ett jämnt hack sex gånger i sekunden", samma slags konstiga tempo som
-    Jakob såg i Kenjis förra film. prov: referensfilmerna i klippens ställe (verktyget prövat utan något betalt)."""
+    Jakob såg i en persons film. prov: referensfilmerna i klippens ställe (verktyget prövat utan något betalt)."""
     R = json.loads((UT / 'dockans-rutor.json').read_text(encoding='utf-8'))
     if R.get('lage') != 'ankarklipp':
         sys.exit('steg 7: omgångens rutor är inte gjorda med --ankarklipp')

@@ -256,7 +256,7 @@ export function namnAv(namn: string): string {
   const s = namn.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/^standarddocka_/, 'docka ').replace(/^standardbord/, 'bord').replace(/[-_]+/g, ' ').trim();
   return s ? stor(s) : namn;
 }
-/** En persons namn: stor bokstav i varje del ("Amara Okonkwo"). */
+/** En persons namn: stor bokstav i varje del ("Anna Berg"). */
 export const personNamn = (mapp: string) => mapp.split(/[-_]+/).filter(Boolean).map(stor).join(' ');
 /** Det som byggs av sitt skript ur koden går att göra om gratis: standarddockorna (avatar-auto-pipeline/scen/bygg_docka.py, och
  *  mannen, grunden) och livebordet (scen/bygg_bord.py, också med markerbrickan). */
@@ -323,7 +323,7 @@ const avgransad = (namn: string) => new RegExp(`(?<![A-Za-z0-9_-])${namn.replace
 /** Ett namn som är så eget att en träff är en pekare: med bokstäver, och med bindestreck, understreck eller siffra, eller
  *  långt (inte "status", och inte ett datum som papperskorgens "2026-11-26"). */
 const eget = (namn: string) => /[a-zåäö]{2}/i.test(namn) && (/[-_0-9]/.test(namn) ? namn.length >= 5 : namn.length >= 9);
-/** Namnen en enhet nämns med: sitt eget, och en docka också utan "standarddocka_" (editorn öppnar ?modell=tomasz_ansikte). */
+/** Namnen en enhet nämns med: sitt eget, och en docka också utan "standarddocka_" (editorn öppnar ?modell=grund_prov). */
 export function namnFor(id: string): string[] {
   const namn = id.split('/').at(-1)!.replace(/\.[a-z0-9]{2,5}$/i, '');
   return [namn, namn.replace(/^standarddocka_/, '')].filter((n, i, a) => a.indexOf(n) === i && eget(n));

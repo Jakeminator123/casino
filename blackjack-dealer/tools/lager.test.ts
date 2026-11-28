@@ -46,7 +46,7 @@ test('no path leaves the map, and live-bj\'s film and his photo are never handed
   assert.equal(platsFor('blackjack-dealer/data/scene-presets/casino.json'), null, 'his saved looks are not in the map');
   assert.equal(platsFor('slask/blackjack-dealer/granska/x/a.mp4')?.plats.id, 'vantar', 'the most precise place first');
   assert.equal(platsFor('blackjack-dealer/.runtime/papperskorg/2026-11-25')?.plats.id, 'papperskorgen');
-  for (const p of ['live-bj/video/film.mp4', 'live-bj/rutor/r-0001.png', 'live-bj/matt/x.png', 'blackjack-dealer/private/referenser/jakob.jpg', 'avatar-auto-pipeline/input/tomasz/1-portratt.jpg', 'blackjack-dealer/assets/tracking/x/a.png', 'blackjack-dealer/.env.png'])
+  for (const p of ['live-bj/video/film.mp4', 'live-bj/rutor/r-0001.png', 'live-bj/matt/x.png', 'blackjack-dealer/private/referenser/jakob.jpg', 'avatar-auto-pipeline/input/anna/1-portratt.jpg', 'blackjack-dealer/assets/tracking/x/a.png', 'blackjack-dealer/.env.png'])
     assert.ok(visasInte(p), `${p} is never shown`);
   for (const p of ['avatar-auto-pipeline/assets/docka/standarddocka_man.glb', 'standarddocka/klipp/a.mp4', 'blackjack-dealer/assets/proofs/x/a.png'])
     assert.equal(visasInte(p), null, `${p} is shown as a miniature`);
@@ -139,21 +139,21 @@ test('what Git has is never offered, also inside a unit; a build\'s input is nev
     const lic = t.put(`${ap}/assets/bord/LICENSER.md`, 'licenserna'), table = t.put(`${ap}/assets/bord/standardbord.glb`, 'a table');
     const cards = [t.put(`${ap}/assets/bord/kort/kallor.json`, '{}'), t.put(`${ap}/assets/bord/kort/ess.png`, 'a card')];
     const log = t.put(`${ap}/assets/meshy/meshy-logg.json`, '{}'), chair = t.put(`${ap}/assets/meshy/stol.glb`, 'a chair');
-    const note = t.put(`${ap}/output/tomasz/02-steg/noter.json`, '{}'), pic = t.put(`${ap}/output/tomasz/02-steg/bild.png`, 'a step');
+    const note = t.put(`${ap}/output/anna/02-steg/noter.json`, '{}'), pic = t.put(`${ap}/output/anna/02-steg/bild.png`, 'a step');
     const git = (...a: string[]) => execFileSync('git', a, {cwd: t.root, stdio: 'ignore'});
     git('init', '-q'); git('add', lic, cards[0], log, note);
     const k = await karta(t.root);
     const ids = k.platser.flatMap(p => p.enheter.map(e => e.id));
     for (const g of [lic, log, cards[0]]) assert.ok(!ids.includes(g), `${g} (Git has it) is no unit`);
     assert.ok(ids.includes(table) && ids.includes(chair), 'the media beside it is');
-    const step = k.platser.flatMap(p => p.enheter).find(e => e.id === `${ap}/output/tomasz/02-steg`);
+    const step = k.platser.flatMap(p => p.enheter).find(e => e.id === `${ap}/output/anna/02-steg`);
     assert.equal(step?.git, 1, 'a unit says what in it Git has');
     for (const id of [lic, log, `${ap}/assets/bord/kort`, cards[1]]) {
       const r = await radera(t.root, id, {andra: true, vem: VEM});
       assert.ok(r.vagrat && !r.raderat.length, `${id} is never removed`);
     }
     assert.equal((await fraga(t.root, `${ap}/assets/bord/kort`)).niva, 'aldrig', 'the cards a build reads are its input');
-    assert.equal((await radera(t.root, `${ap}/output/tomasz/02-steg`, {andra: true, vem: VEM})).vagrat, null);
+    assert.equal((await radera(t.root, `${ap}/output/anna/02-steg`, {andra: true, vem: VEM})).vagrat, null);
     assert.ok(!t.there(pic) && t.there(note), 'the step goes, what Git has in it stays');
     for (const g of [lic, log, ...cards, table]) assert.ok(t.there(g), `${g} stays`);
   } finally { t.done(); }

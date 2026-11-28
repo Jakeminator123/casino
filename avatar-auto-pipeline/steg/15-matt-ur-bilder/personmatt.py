@@ -12,11 +12,11 @@ GRUND = 'grund'   # en persons docka är grunddockan skalad efter personen (Jako
 # kort för att vara samma mått som dockans (handleden till långfingrets topp 0,14 m, med fingrarnas leder 0,16, där en
 # man har 0,19), och ingen docka har ännu mätts på båda sätten; SAM:s och MediaPipes hand står i personfilen som data.
 PASSAS = ('sw', 'ua', 'fa', 'ht', 'huvud_h', 'huvud_b')
-# Mätningen mot ett facit: Tomasz bilder (input/tomasz/) mätta med steg 15 (matt_ur_bilder.py tomasz --facit tomasz_matt)
-# mot MATT['tomasz_matt'], som är mätt på hans 3D-figur bredvid mannen (2026-11-27). Felet per mått är en undre gräns för
-# osäkerheten: ett mått som skiljer sig från grundens mindre än så tas inte ur bilderna. SAM ger axlarna nästan lika för
-# Kenji och Tomasz (0,373 och 0,368 m) fast Tomasz är den större: axelbredden är SAM:s minst säkra mått.
-KALIBRERING = {'facit': 'tomasz_matt', 'fel': {'sw': 0.022, 'ua': 0.008, 'fa': 0.006, 'ht': 0.024, 'huvud_h': 0.005, 'huvud_b': 0.005}}
+# Mätningen mot ett facit (2026-11-27): en framställd persons bilder mätta med steg 15 mot samma person mätt på sin
+# 3D-figur bredvid mannen (verktyg/mat_figur.py). Felet per mått är en undre gräns för osäkerheten: ett mått som skiljer
+# sig från grundens mindre än så tas inte ur bilderna. SAM gav två personers axlar nästan lika (0,373 och 0,368 m) fast
+# den andra var den större: axelbredden är SAM:s minst säkra mått.
+KALIBRERING = {'fel': {'sw': 0.022, 'ua': 0.008, 'fa': 0.006, 'ht': 0.024, 'huvud_h': 0.005, 'huvud_b': 0.005}}
 # Mannens huvud på hans egen modell (hjässan till hakan, huden på Head, som blackjack-dealer/dealer3d/tools/docka-matt.ts mäter
 # den på assets/docka/standarddocka_man.glb, 2 x headRadius): en grund med huvud_b None har mannens bredd i samma förhållande som höjden
 # (bygg_docka.py bygg_en).

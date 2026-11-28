@@ -20,7 +20,7 @@ Körs med MediaPipes miljö (../blackjack-dealer/tools/python/.venv), från avat
     ..\\blackjack-dealer\\tools\\python\\.venv\\Scripts\\python.exe -I steg/15-matt-ur-bilder/matt_ur_bilder.py <person>
         [--namn <docka>] [--ritning <png>] [--facit <nyckel i MATT>]
 --namn är dockans namn (små bokstäver; förval förnamnet ur mappens namn), --ritning ritar mätningen över bilderna (skelettet,
-handens och ansiktets punkter), --facit jämför med ett mått i MATT som är mätt på annat sätt (tomasz_matt: hans 3D-figur).
+handens och ansiktets punkter), --facit jämför med ett mått i MATT som är mätt på annat sätt (en figur mätt med verktyg/mat_figur.py).
 Arbetet (MediaPipes punkter och SAM:s svar med ytan) ligger i output/<person>/15-matt-ur-bilder/; SAM körs bara om
 dess svar saknas där (1-2 minuter per bild på processorn).
 """
@@ -40,7 +40,7 @@ SAMPY = SAM / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/pytho
 BILDER = {'portratt': 'porträttet', 'helfigur': 'helfiguren', 'halvfigur': 'halvfiguren'}
 IRIS_M = 0.0117      # irisens synliga bredd hos en vuxen, 11,7 mm (spridning ±0,5 mm): ansiktets skala
 # SAM:s armar läggs inte till med rättelsen ur dockans film (live-bj/data/sam-prov/jamforelse.json: överarmen 0,4 och
-# underarmen 1,9 cm kortare än dockans, i en giv med böjda armar): på Tomasz stillbilder gav den armarna 1,2-1,3 cm för
+# underarmen 1,9 cm kortare än dockans, i en giv med böjda armar): på en framställd persons stillbilder gav den armarna 1,2-1,3 cm för
 # långa mot facit, utan den 0,8 och -0,6 cm. Osäkerheten per mått är minst felet mot facit (personmatt.KALIBRERING).
 
 # ---------------------------------------------------------------------------------------------------------- bilderna

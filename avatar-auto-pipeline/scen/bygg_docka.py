@@ -9,8 +9,6 @@ Mannen är grunden, inte en docka: --kon man bygger honom (standarddocka_man.ble
 mat_figur.py mäter en person bredvid (underlaget Mått ur en figur i vagar.json). Med --kon <docka>:
   - två dealrar i en film (MATT danilo och frasse: mannens kropp med de mätta axlarna, halsen och huvudet):
     standarddocka_danilo.blend / .glb och standarddocka_frasse.blend / .glb;
-  - en person efter sin egen figur och sina bilder (MATT tomasz_matt: axlarna, bröstet, midjan, höften, halsen och
-    huvudets höjd, bredd och käke): standarddocka_tomasz_matt.blend / .glb;
   - grunddockan (MATT grund: medelvärdet av de två dealrarnas kroppar mätta ur filmen), som bär alla rörelser:
     standarddocka_grund.blend / .glb;
   - en person mätt ur sina egna bilder (steg 15, personer/<person>.json), grunddockan skalad efter personen, med
@@ -157,24 +155,6 @@ def _grunddockan():
 _GRUND = _grunddockan()
 if _GRUND:
     MATT['grund'] = _GRUND
-# En person efter sina mått (Tomasz, Jakob 2026-11-27: "Danilo har ju alla rörelser och fysik vi vill ha, men Tomasz är ju
-# mycket större"): mannens kropp med det som skiljer personen från honom mer än mätningens osäkerhet. Tomasz är framställd;
-# han är mätt på sin egen figur ur Meshy (assets/docka/standarddocka_tomasz.glb, 1,80 m med skor och hår) och sina bilder
-# (output/tomasz/01-referenser/), med samma mätning på mannen bredvid; hur varje tal är mätt och hur osäkert det är står i
-# provet tomasz-dockan-pa-hans-matt-20261127. Längden är ett antagande (en framställd bild har inget av känd storlek):
-# figurens, ungefär 1,76 m utan skor och hår. Han är bredare: axellederna, bröstet, midjan och höften (huden genom skjortan
-# och byxorna, med kläderna avdragna, gissat 4,5, 7,5 och 8 cm i omkrets), halsen och huvudet (höjden och bredden med
-# håret avdraget, gissat 1,2 cm överst; käken). Armarna, händerna och bålens och halsens längd mättes inom en till två
-# centimeter från mannens, lika med osäkerheten i Meshys leder genom ärmarna, så de är mannens. Huvudets djup följer
-# höjden (huvud_h tar båda). Filen heter standarddocka_tomasz_matt, så att hans Meshy-figur (standarddocka_tomasz) står kvar.
-MATT['tomasz_matt'] = {'grund': 'man', 'langd': None,
-                       'passa': {**_MANNENS, 'sw': 0.39, 'haka': None, 'huvud_h': 0.241, 'huvud_b': 0.160, 'kak_b': 0.141,
-                                 'haka_b': 0.1195, 'hals_omkr': 0.398, 'brost_omkr': 1.019, 'midja_omkr': 0.930, 'hoft_omkr': 1.060},
-                       'kalla': 'hans Meshy-figur (1,80 m med skor och hår, antaget) och bilderna, mätta bredvid mannen: axellederna 0,39 m '
-                                'isär (huden över axlarna +2 %, bröstet under armhålan +9 % mot mannens), bröst/midja/höft 1,019/0,930/1,060 m '
-                                '(skjortan och byxorna avdragna, gissat), halsen 0,398 m (som käken mot mannens), hakan till hjässan 0,241 m '
-                                'och huvudets bredd 0,160 m (håret avdraget, gissat), käken 0,141 m (huden); armar, händer, ben, bålens '
-                                'och halsens längd mannens (inom Meshy-ledernas osäkerhet)'}
 PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster med samma vikt
     'hand': ['hands/r-hand-scale', 'hands/l-hand-scale'],
     'fot': ['feet/r-foot-scale-depth', 'feet/l-foot-scale-depth'],
@@ -198,8 +178,8 @@ PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster 
     'huvud_d': ['head/head-scale-depth'],  # huvudets djup för sig (en provdocka efter filmens kropp, --matt), med huvud_h
     'midja_omkr': ['torso/measure-waist-circ'],
     'hoft_omkr': ['torso/measure-hips-circ'],
-    # en person efter mått: bröstets omkrets, halsens omkrets, ansiktets bredd vid käken (kinderna) och underkäkens bredd
-    # närmare hakan (käkbenen; hakans egen bredd, chin-width, flyttar inte måttet)
+    # bröstets omkrets, halsens omkrets (grunddockan har dem ur filmen), ansiktets bredd vid käken (kinderna) och underkäkens
+    # bredd närmare hakan (käkbenen; hakans egen bredd, chin-width, flyttar inte måttet), för en provdocka med --matt
     'brost_omkr': ['torso/measure-bust-circ'],
     'hals_omkr': ['neck/measure-neck-circ'],
     'kak_b': ['cheek/r-cheek-volume', 'cheek/l-cheek-volume'],
