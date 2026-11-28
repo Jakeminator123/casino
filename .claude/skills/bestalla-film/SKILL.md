@@ -41,7 +41,7 @@ upprepa dem inte. Vilken modell, vilka fält och vad proven har visat: skillen `
 ## Vägen för en order
 
 1. **Utkast:** dockans film in med `node tools/doll-reference-put.ts ../standarddocka/klipp/<klipp>.mp4 --id
-   docka-<namn> --from READY-C --to P4.C1 --doll danilo --kamera kameran` (eller `plats-7`), hans styrbild av filmens
+   docka-<namn> --from READY-C --to P4.C1 --doll grund --kamera kameran` (eller `plats-7`), hans styrbild av filmens
    första ruta med `--id <film> --person <namn> --styrbild <bild> --utseende "<orden>"`, sedan `node tools/order-new.ts
    --person <namn> GIV-2.3 P4.C1 --reference <film>`. `--dry` visar utkastet utan att skriva det. Ett avsteg från
    receptet är ett namngivet undantag i utkastets anteckningar. Ett sådant prov förs inte in i någon bank.

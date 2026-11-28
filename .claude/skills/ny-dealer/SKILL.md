@@ -1,15 +1,15 @@
 ---
 name: ny-dealer
-description: Använd i casino när en ny dealer ska göras ur bilder av en person med avatar-auto-pipeline/ny_dealer.py - måtten ur bilderna, dockan på Danilos eller Frasses grund, de lyfta rörelserna, dockfilmen och rutorna ur den, de betalda anropen till Runway (stillbilder och Kling 4, Aleph 2), en ny omgång, efterarbetet, provet och domen före Jakob - eller när frågan är hur långt en ny dealer har kommit (--lage).
+description: Använd i casino när en ny dealer ska göras ur bilder av en person med avatar-auto-pipeline/ny_dealer.py - måtten ur bilderna, personens docka (grunddockan skalad efter personens mått), de lyfta rörelserna, dockfilmen och rutorna ur den, de betalda anropen till Runway (stillbilder och Kling 4, Aleph 2), en ny omgång, efterarbetet, provet och domen före Jakob - eller när frågan är hur långt en ny dealer har kommit (--lage).
 ---
 
 # En ny dealer ur bilder
 
 `ny_dealer.py` i `avatar-auto-pipeline/` gör allt som är gratis, från personens bilder till färdiga anrop hos Runway.
 Läs skriptets huvud; mapparna och kommandona står i `avatar-auto-pipeline/README-SV.md`. Sökvägar räknas från
-casino-roten. Två personer har gått genom bandet (Kenji och Amara); deras prov, filmer och körningar är raderade på
-Jakobs ord 2026-11-28, och deras dockor tas bort när bandet har bytts till grunddockan. Läget och det bytet står i
-`blackjack-dealer/STATUS.md` (Nästa steg 2): tills det är gjort bygger skriptet personens docka på Danilos eller Frasses.
+casino-roten. Skriptet bygger personens docka på grunddockan, och dockan ärver hela rörelsesamlingen. Bandet är prövat från bilder
+till dockfilm med en framställd person 2026-11-28 (40 minuter, mest SAM på processorn); provpersonens filer är raderade.
+Läget står i `blackjack-dealer/STATUS.md`.
 
 ## Före
 
@@ -19,7 +19,7 @@ Jakobs ord 2026-11-28, och deras dockor tas bort när bandet har bytts till grun
   `blackjack-dealer/tools/python/.venv`, som skriptet körs med från `avatar-auto-pipeline/`:
 
   ```text
-  ..\blackjack-dealer\tools\python\.venv\Scripts\python.exe -I ny_dealer.py <person> [--stil kameran|bordet] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph]
+  ..\blackjack-dealer\tools\python\.venv\Scripts\python.exe -I ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph]
   ```
 
 ## Stegen, gratis och på datorn
@@ -30,8 +30,9 @@ nästa betalda steg kostar.
 1. **Måtten** ur bilderna (steg 15: SAM 3D Body och MediaPipes kropp, händer och ansiktsnät) till
    `avatar-auto-pipeline/personer/<person>.json`, bara tal, och en ritning av mätningen. SAM körs bara när dess svar
    saknas i `output/<person>/15-matt-ur-bilder/`.
-2. **Dockan,** byggd på dockan för den dealer vars rörelser personen spelar (`--stil kameran`, förval: Danilos;
-   `bordet`: Frasses), med bara det som skiljer mer än mätningens osäkerhet: `scen/bygg_docka.py --kon <docka>` i
+2. **Dockan,** grunddockan skalad efter personen, med bara det som skiljer mer än mätningens osäkerhet. Dockans namn är
+   personens förnamn eller `--namn`: små bokstäver och siffror, och det prövas innan något skrivs (grund, man och
+   källornas namn är upptagna): `scen/bygg_docka.py --kon <docka>` i
    Blender utan fönster, under låset `slask/blackjack-dealer/gpu-och-headless.lock`.
 3. **Systemet:** dockan mätt på sin modell och skriven i `blackjack-dealer/dealer3d/src/persondockor.ts`, så att den är
    med bland dockorna (`LIVE_DOLLS`), i editorn och i verktygen (`titta.ts --docka <docka>`).
@@ -91,7 +92,7 @@ fick Kling 4 att rita ett stort vitt kort på filten genom hela klippet.
   personen är: börjar det med "a woman …" skrivs texterna till modellerna om henne, med "a man …" om honom, och utan
   det utan kön (`om_personen`). Läs det färdiga anropet innan det läggs.
 - Kläder i nyckelfärgens gröna går inte att skära ut: säg då andra kläder i `--utseende` ("… wearing … instead of the
-  green top in the photos"). Amaras anrop klär henne i en dealers uniform (vit skjorta, svart väst, fluga); om alla
+  green top in the photos"). Ett anrop kan klä personen i en dealers uniform (vit skjorta, svart väst, fluga); om alla
   dealrar ska bära den är Jakobs att säga.
 - Dockan heter efter förnamnet; två personer med samma förnamn skiljs med `--namn`.
 
