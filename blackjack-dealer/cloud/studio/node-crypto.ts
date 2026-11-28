@@ -11,7 +11,9 @@ const HEX = /^(?:[0-9a-f]{2})*$/i;
 
 /** The part of Node's Buffer that game/ uses: a Uint8Array with from, alloc, copy, readUInt32BE, writeBigUInt64BE and hex. */
 export class ShimBuffer extends Uint8Array {
-  static from(value: string | ArrayLike<number> | ArrayBuffer, encoding: string = 'utf8'): ShimBuffer {
+  // The second argument is the text encoding. The signature also accepts the map function Uint8Array.from takes, so this
+  // class can stand where a Uint8Array constructor is expected; a function is not an encoding and is not applied.
+  static from<T = number>(value: string | ArrayLike<T> | Iterable<T> | ArrayBuffer, encoding: string | ((v: T, k: number) => number) = 'utf8'): ShimBuffer {
     if (typeof value === 'string') {
       if (encoding === 'hex') {
         if (!HEX.test(value)) throw new TypeError('Ogiltig hex-sträng.');
@@ -24,7 +26,7 @@ export class ShimBuffer extends Uint8Array {
       out.set(bytes);
       return out;
     }
-    const source = value instanceof ArrayBuffer ? new Uint8Array(value) : value, out = new ShimBuffer(source.length);
+    const source = value instanceof ArrayBuffer ? new Uint8Array(value) : value as ArrayLike<number>, out = new ShimBuffer(source.length);
     for (let i = 0; i < source.length; i++) out[i] = source[i] & 0xff;
     return out;
   }

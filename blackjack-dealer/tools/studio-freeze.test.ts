@@ -112,13 +112,14 @@ function fixture(): BankData & Record<string, any> {
   const landing = 'D:/exempel/anchors/p4-landing.png', ready = {file: {path: 'assets/anchors/ready.png', sha256: 'b'.repeat(64)}};
   const job = (id: string, kind: string, from: string, to: string, first: object, last: object, purpose: string) =>
     ({id, kind, target: 'P4.C1', from, to, model: 'wan3', duration: 3, ratio: 'auto_1080p', audio: false, promptText: 'Locked camera.', first, last, purpose, dealer: 'paow'});
+  const dealSource = {fps: 30, frames: 90, provider: 'Runway MCP server (app account credits)'};
   return {
     schemaVersion: 1, readable: true, budget: {maximumCredits: 5000},
     jobs: [job('paow-p4-c1-deal-01', 'DEAL', 'READY', 'P4.C1', ready, {file: {path: landing}}, 'The deal to seat 4. Ordered after two probes (35 + 40 app credits).'),
       job('paow-p4-c1-return-ready-01', 'RETURN', 'P4.C1', 'READY', {file: {path: landing}}, ready, 'Back to the shoe.')],
     derived: [], edits: [],
     motions: {
-      'paow-p4-c1-deal-01': {source: {fps: 30, frames: 90, provider: 'Runway MCP server (app account credits)'}, review: {decision: 'ACCEPTED', userAccepted: true, userReview: 'Jakob 2026-11-11: Bra. Det kan gå tillbaka till Astrid.'}},
+      'paow-p4-c1-deal-01': {source: dealSource, review: {decision: 'ACCEPTED', userAccepted: true, userReview: 'Jakob 2026-11-11: Bra. Det kan gå tillbaka till Astrid.'}},
       'paow-p4-c1-return-ready-01': {source: {fps: 30, frames: 60}, review: {decision: 'PENDING'}},
     },
     receipts: {'paow-p4-c1-deal-01': {status: 'SUCCEEDED', estimatedCredits: 60, requestedAt: '2026-11-10T21:43:47Z', completedAt: '2026-11-10T21:45:32Z', output: {bytes: 1, fps: 30, frames: 90, width: 1764, height: 1174}}},

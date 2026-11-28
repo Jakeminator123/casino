@@ -136,7 +136,7 @@ export async function bring(root: string, id: string, take: number, options: Bri
     else {
       const plan = await planRegistration(root, id, take, { split: options.split, film });
       if (!options.dry) await register(root, plan);
-      out.bank = plan.takes.map((t) => t.id); clip = plan.clip; card = plan.takes.some((t) => CARD_KINDS.includes(t.kind));
+      out.bank = plan.takes.map((t) => t.id); clip = plan.clip; card = plan.takes.some((t) => CARD_KINDS.includes(t.kind ?? ''));
       out.notes.push(`Banken: ${options.dry ? 'skulle föras in' : 'införd'} i inkorgen (${out.bank.join(', ')}). ${plan.notes.join(' ')}`.trim());
     }
     // 1b. The card track of the clip, once: what the overlay draws the card from, and what the card's turn is read from.

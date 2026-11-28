@@ -78,7 +78,13 @@ if (checkout && (checkout === token || checkout.startsWith(`vercel_blob_rw_${sto
 const wrapper = execFileSync('volta', ['which', 'vercel'], {encoding: 'utf8', windowsHide: true}).trim();
 const packageRoot = path.join(path.dirname(wrapper), 'node_modules/vercel');
 JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8'));
-const blob = createRequire(path.join(packageRoot, 'package.json'))('@vercel/blob');
+// The CLI's own Blob package, typed only as this file calls it. A bare require is untyped and makes the variables below circular.
+type BlobClient = {
+  head(url: string, options: {token: string; abortSignal: AbortSignal}): Promise<{size: number; url: string}>;
+  put(pathname: string, body: Buffer, options: {token: string; access: 'public'; addRandomSuffix: boolean; allowOverwrite: boolean; contentType: string; cacheControlMaxAge: number; multipart: boolean; abortSignal: AbortSignal}): Promise<{url: string}>;
+  BlobNotFoundError: new (message?: string) => Error;
+};
+const blob: BlobClient = createRequire(path.join(packageRoot, 'package.json'))('@vercel/blob');
 await mkdir(path.join(root, '.runtime/studio-blob'), {recursive: true});
 const progressFile = path.join(root, '.runtime/studio-blob/progress.json');
 const entries = new Map(known);
