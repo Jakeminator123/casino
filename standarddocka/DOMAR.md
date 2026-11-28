@@ -127,7 +127,8 @@ givarna) står i Git. Läget står i `../blackjack-dealer/STATUS.md`.
   höger/vänster missuppfattas av vår docka - vilket jag också sagt till om igår och det är så konstigt att det inte
   förstås". I bilden (Danilo mitt i given till plats 4) har den riktiga dealern båda händerna lågt ihop mitt framför sig
   med kortet mellan dem, medan dockan håller kortet lyft i vänsterhanden närmare skon. Vilken hand som håller kortet i
-  varje ruta mäts nu ur filmen.
+  varje ruta är mätt samma kväll: händerna är inte förväxlade. Felet är att dockan reser kortet i vänsterhanden före
+  bytet, där dealern skjuter det plant på filten fram till högern.
 - **Spåra kort och händer i filmen (2026-11-28).** "Kan du sätta en agent på youtubefilmerna, denne ska försöka att
   hitta och spåra korten och händerna vid rörelseövergångar såsom A2M samt där korten vrids och vänds och framförallt
   till platserna. Sedan där kan vi se exakt vad som faktiskt sker med korten och händerna".
@@ -162,7 +163,12 @@ givarna) står i Git. Läget står i `../blackjack-dealer/STATUS.md`.
   lite grann. Där har vi det!" I filmen, ruta för ruta: högern ligger platt på filten vid kanten och väntar; vänstern
   skjuter kortet plant fram till högerns fingertoppar och reser det på kant med tummen, så att det buktar en aning;
   högern tar det nedifrån och bär det under handflatan. På platsen håller dealern kortet med tummen och handen platt och
-  lågt, inte med ett pekande finger, och vänsterhanden ligger på skons kort.
+  lågt, inte med ett pekande finger, och vänsterhanden ligger på skons kort. Mätt ur filmen 2026-11-28
+  (`../live-bj/data/spar/`, Danilos och Frasses giv till dagens plats 4; arken i `../live-bj/rutor/spar/`): kortet
+  glider plant med ryggen upp under vänsterns fingrar ända fram till högerns fingertoppar; det reses på högkant med
+  ryggen mot kameran först i själva bytet, i en tiondels sekund; det vänds dolt under högerns knutna hand; det läggs
+  plant 6–8 cm före sin plats och skjuts dit med tummen på kortets kant mot dealern; och vänstern går rakt tillbaka
+  till skon på 0,25–0,37 s. Själva vändningen syns inte i filmen.
 - **Tummen (2026-11-27).** Om högern på kortet vid plats 4 i Danilos lyfta giv: "Något är nog med tummen, annars ser ju
   iaf detta bra ut."
 

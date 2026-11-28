@@ -56,6 +56,9 @@ package-lock.json
 # read by path, for example live-bj/data/lyft/kameran-mitten-plats-4.json
 /live-bj/data/lyft/
 /live-bj/data/sam-prov/
+# live-bj: the card and both hands followed through a deal, one frame per line (0.1 to 0.2 MB each); read by path, for
+# example live-bj/data/spar/kameran-plats-4-kort-1.json
+/live-bj/data/spar/
 
 # standarddocka: the motions' frames (numbers per frame, about 0.6 MB each), kept in Git and read by path, for example
 # standarddocka/rorelser/a1-a23-p4c1.rutor.json

@@ -40,7 +40,17 @@ Läget och nästa steg. Ersätt det som inte längre gäller; historien står i 
   når i tre rutor till P4.C2, och Frasses givar ur Danilos ställning vid skon har ett armbågshopp på 64 mm i bytet (34
   på hans egen docka). Kortets väg i handen är en modell skriven efter en enda giv, inte en mätning.
 - **Spårningen i filmen** (Jakob 2026-11-28: "hitta och spåra korten och händerna vid rörelseövergångar såsom A2M samt
-  där korten vrids och vänds och framförallt till platserna") pågår: se Nästa steg 1.
+  där korten vrids och vänds och framförallt till platserna") är gjord för två givar, Danilos och Frasses till dagens
+  plats 4, kort 1 (`../live-bj/verktyg/spar.py`, talen i `../live-bj/data/spar/`, fyra ark och en långsam film per giv
+  i `../live-bj/rutor/spar/`). Båda gör likadant: kortet glider plant med ryggen upp under vänsterns fingrar ända fram
+  till högerns fingertoppar; det reses på högkant med ryggen mot kameran först i själva bytet, i cirka 0,1 s; det vänds
+  dolt under högerns knutna hand; det läggs plant 6–8 cm före sin plats och skjuts dit med tummen på kortets kant mot
+  dealern; och vänstern går rakt tillbaka till skon på 0,25–0,37 s och ligger stilla där. Vår modell har alltså fel på
+  två ställen: den reser kortet i vänsterns grepp före bytet (det Jakob såg som höger och vänster), och den håller
+  kortet på platsen med pekfingret. Säkert mätt där kortet ligger plant, osäkert (±20°) där det står, och vändningen
+  syns inte alls. Filmen har bara cirka 25 egna bilder i sekunden (en skärminspelning i 60), så tider är säkra på
+  0,04 s. Fynd: lyftet `bordet-mitten-plats-4.json` tar fel korts tid ur skon (`leavesShoe` är kortet till dagens plats
+  6; `rorelser.json` parar de två korten fel).
 - **Rörelseschemat** (`../standarddocka/rorelsekatalog.json`, studions Karta): 7 ankare, 8 stadier och 22 rörelser.
   5 rörelser finns, 5 finns delvis, 11 saknas och 1 är ett förslag. Karta visar Danilos och Frasses filer; grunddockans
   69 filer står ännu utanför katalogen (steg B).
@@ -86,10 +96,10 @@ Läget och nästa steg. Ersätt det som inte längre gäller; historien står i 
 Jakob 2026-11-28: "huvudsaken är ju att vi kan få in alla rörelser hämtade ur Youtubefilmerna". I den här ordningen om
 han inte säger annat.
 
-1. **Kortet och händerna spårade i filmen:** kortets läge också i handen, fingrarnas kontakt och händelserna ruta för
-   ruta i 60 rutor/s (`../live-bj/verktyg/spar.py`, talen i `../live-bj/data/spar/`, bilderna han ser i
-   `../live-bj/rutor/spar/`). Först två givar (Danilo och Frasse till dagens plats 4), sedan alla platser och givarna
-   med vänstern ensam.
+1. **Spårningen till alla givar.** `spar.py` tar i dag en giv i taget (3–4 minuter). Gör ett läge för alla givar ur
+   `../live-bj/data/rorelser.json` och `givar.json` (cirka 90 givar, fem timmar på processorn), med paret giv och kort
+   kontrollerat (felet i Läget), och pröva givarna med vänstern ensam. En hyrd maskin skulle följa kortet bättre när det
+   är skymt, men ingen modell ser vändningen; pröva först en liten segmenteringsmodell på processorn.
 2. **Steg B: allt byts till grunddockan, och de andra dockorna tas bort.** Byt i `src/standard.ts` (och
    `tools/standard.test.ts`), Karta (`tools/schema-routes.ts` med test, `../standarddocka/rorelsekatalog.json`),
    Spegla (`tools/spegla-routes.ts`, `studio/lib/spegla.ts`), studions namn (`studio/lib/avatars.ts`, `schemat.ts`,
@@ -102,9 +112,11 @@ han inte säger annat.
    `dealer3d/data/uttryck-tomasz.json`, Tomasz mått i `bygg_docka.py`). Rätta dokumenten och skills som nämner dem
    (`ny-dealer`, `granska-rorelse`, `doma`, `runway`, `../avatar-auto-pipeline/README-SV.md`, `new_docka.md`,
    `vagar.json`), `../lager.ts` och `../matt.ts`. Kör en ny person genom bandet som prov på att hon ärver allt.
-3. **Rörelsernas fel rättas efter spårningen, och döms av en oberoende domare** (skillen `doma`): vänstern efter
-   bytet, kortet i bytet, höger axel, Frasses omväg och hans handbyte ur Danilos ställning, väntornas händer och
-   ansikte, och det de kortare armarna gav. Först då visas grunddockans film för Jakob.
+3. **Rörelsernas fel rättas efter spårningen, och döms av en oberoende domare** (skillen `doma`). Kortets modell i
+   `dealer3d/tools/lyft-till-docka.ts`: plant på filten till högerns fingertoppar, rest bara i själva bytet (0,1 s),
+   tummen på kortets kant på platsen, och vänstern rakt tillbaka till skon (0,25–0,37 s). Lyftets tid ur skon för
+   Frasses giv till dagens plats 4. Sedan höger axel, Frasses omväg och hans handbyte ur Danilos ställning, väntornas
+   händer och ansikte, och det de kortare armarna gav. Först då visas grunddockans film för Jakob.
 4. **Vänstern som ger ensam,** vilket ger dealerns egna kort (kräver sin egen ordning för kortet i vänsterhanden, och
    att `lyft.py` lyfter till dealerns plats). Sedan korten in i lådan (en ruta bär i dag ett enda kort), svepet,
    väntorna, och en ordnare som spelar en runda i spelets ordning.
@@ -121,7 +133,8 @@ han inte säger annat.
 ## Väntar på Jakob
 
 - **Frågor från 2026-11-28:** om rutor ur filmen får skickas till hans hyrda maskin hos RunPod (taket har han satt;
-  i dag stannar filmens rutor på datorn och den hyrda maskinen tar bara vår egen dockfilm, `../live-bj/README.md`); om
+  i dag stannar filmens rutor på datorn och den hyrda maskinen tar bara vår egen dockfilm, `../live-bj/README.md`;
+  inte brådskande, spårningen går på datorn och det gäller 5 000–7 000 beskurna bilder för alla givar); om
   visningsfilmen också ska raderas; om ramarna bara ska vara en hjälp i editorn och stolen göras som filmens; och mer
   film (hjälper mest för det filmen saknar: det dolda kortet, markerna, fler givar med vänstern).
 - **Prov från 2026-11-27 utan hans dom:** domaren Bra på `kartan-over-schemat-20261127`, `studion-i-roten-20261127`,
