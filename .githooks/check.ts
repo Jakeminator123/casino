@@ -1,9 +1,11 @@
 // The push check of the whole casino repo: .githooks/pre-push runs it on every git push, "npm run check" in a project runs
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
-// user's folder, a server) stops the push. Then each top folder
-// the commits touch runs its own "npm test" in the working tree as it is, and a change in .githooks/ runs its tests. Only
-// file names are printed, never a value that matched. Tested in .githooks/check.test.ts.
+// user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the tests
+// that read what the commits touch (a deleted or renamed file too) run on the pushed commit: in the working tree when it
+// is that commit exactly, else in a clean copy of the commit in the system's temp folder, so that a push is never green
+// thanks to a file it does not send. Only file names are printed, never a value that matched. Tested in
+// .githooks/check.test.ts.
 //
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
@@ -11,7 +13,8 @@
 //   node .githooks/check.ts --install           core.hooksPath = .githooks, so that git push starts the hook
 //   node .githooks/check.ts --pre-push          the hook: Git's lines on stdin (<local ref> <local sha> <remote ref> <remote sha>)
 import {spawnSync} from 'node:child_process';
-import {existsSync, readFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -32,6 +35,7 @@ function git(root: string, args: string[], input?: string): Buffer {
   return r.stdout;
 }
 const lines = (out: Buffer) => out.toString('utf8').split('\n').map(s => s.trim()).filter(Boolean);
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const revList = (root: string, args: string[]) => lines(git(root, ['rev-list', ...args]));
 
 // ── What stops ──────────────────────────────────────────────────────────────
@@ -128,37 +132,42 @@ export function inspectBlob(name: string, bytes: Buffer): Finding[] {
 }
 
 // ── What a push brings ──────────────────────────────────────────────────────
-/** The commits a push brings that the remote lacks, from Git's lines on stdin; a deleted ref brings none. */
-export function outgoing(root: string, stdin: string): string[] {
-  const commits = new Set<string>();
+/** A pushed ref: the commit it ends in, and the commits it brings that the remote lacks. */
+export type Push = {tip: string; commits: string[]};
+/** What a push brings, from Git's lines on stdin; a deleted ref, or one that brings no commit, is left out. */
+export function outgoing(root: string, stdin: string): Push[] {
+  const pushes: Push[] = [];
   for (const line of stdin.split(/\r?\n/).map(s => s.trim()).filter(Boolean)) {
     const [, local = '', , remote = ''] = line.split(/\s+/);
     if (!OID.test(local) || !OID.test(remote)) throw Error(`Oväntad rad från Git: ${line}`);
     if (ZERO.test(local)) continue;
     // The remote's commit, when it is here, is where the push starts; a new branch is measured against every remote.
     const known = !ZERO.test(remote) && spawnSync('git', ['cat-file', '-e', `${remote}^{commit}`], {cwd: root, env: cleanEnv()}).status === 0;
-    for (const commit of revList(root, known ? [`${remote}..${local}`] : [local, '--not', '--remotes'])) commits.add(commit);
+    const commits = revList(root, known ? [`${remote}..${local}`] : [local, '--not', '--remotes']);
+    if (commits.length) pushes.push({tip: lines(git(root, ['rev-parse', '--verify', `${local}^{commit}`]))[0], commits});
   }
-  return [...commits];
+  return pushes;
 }
 
-/** The files the commits add or change (a rename as an addition), each name and content once; a submodule is no file. */
-export function changes(root: string, commits: string[]): Change[] {
-  const seen = new Map<string, Change>();
+/** What the commits touch: every path they add, change or delete (a rename as both), and the files they bring, each name
+ * and content once. A deletion brings no file, and a submodule is none. */
+export function changes(root: string, commits: string[]): {paths: string[]; files: Change[]} {
+  const paths = new Set<string>(), files = new Map<string, Change>();
   for (const commit of commits) {
-    const parts = git(root, ['diff-tree', '-r', '-m', '--root', '--no-commit-id', '--no-renames', '--diff-filter=AMT', '-z', commit]).toString('utf8').split('\0');
+    const parts = git(root, ['diff-tree', '-r', '-m', '--root', '--no-commit-id', '--no-renames', '-z', commit]).toString('utf8').split('\0');
     for (let i = 0; i + 1 < parts.length; i += 2) {
-      const [, mode, , blob] = parts[i].replace(/^:/, '').split(' '), file = parts[i + 1];
-      if (mode !== '160000' && blob) seen.set(`${blob} ${file}`, {path: file, blob});
+      const [, mode, , blob, status] = parts[i].replace(/^:/, '').split(' '), file = parts[i + 1];
+      paths.add(file);
+      if (status !== 'D' && mode !== '160000' && blob) files.set(`${blob} ${file}`, {path: file, blob});
     }
   }
-  return [...seen.values()];
+  return {paths: [...paths], files: [...files.values()]};
 }
 
-/** The findings of the files, each blob read once from Git; one over the limit is judged by its name and size only. */
-export function scan(root: string, files: Change[]): Finding[] {
-  const ids = [...new Set(files.map(f => f.blob))], bytes = new Map<string, Buffer>();
-  if (!ids.length) return [];
+/** The content of each blob up to 5 MB, read from Git in one go; a larger one is left out. */
+function readBlobs(root: string, blobs: string[]): Map<string, Buffer> {
+  const ids = [...new Set(blobs)], bytes = new Map<string, Buffer>();
+  if (!ids.length) return bytes;
   const sizes = new Map(lines(git(root, ['cat-file', '--batch-check'], ids.join('\n') + '\n')).map(line => {
     const [id, , size] = line.split(' ');
     if (!(Number(size) >= 0)) throw Error(`Git saknar filen ${id}.`);
@@ -173,23 +182,163 @@ export function scan(root: string, files: Change[]): Finding[] {
       at = end + 2 + n;
     }
   }
+  return bytes;
+}
+
+/** The findings of the files, each blob read once from Git; one over the limit is judged by its name and size only. */
+export function scan(root: string, files: Change[]): Finding[] {
+  const bytes = readBlobs(root, files.map(f => f.blob));
   const found = files.flatMap(f => bytes.has(f.blob) ? inspectBlob(f.path, bytes.get(f.blob)!)
     : [...inspectBlob(f.path, Buffer.alloc(0)), {level: 'RED', path: f.path, message: 'Filen är större än 5 MB.'} as Finding]);
   return [...new Map(found.map(f => [`${f.path}\0${f.message}`, f])).values()];
 }
 
+// ── What the search would choke on ──────────────────────────────────────────
+// A text over 300 kB, or with a line over 20 000 characters (machine data, mostly), is hidden from search by the root
+// .ignore, so that no search returns a huge line (AGENTS.md, "Sökningen"). The .ignore decides as Git reads it, negations
+// too; a file that only .gitignore hides counts as shown (none of those is in Git).
+const HEAVY = 300 * 1024, LONG_LINE = 20_000;
+/** What makes a text too heavy for the search ("412 kB", "en rad på 31207 tecken"), or '' when nothing does; media and
+ * binary content are no text. */
+export function heaviness(name: string, bytes: Buffer): string {
+  if (MEDIA.test(path.posix.basename(name)) || bytes.subarray(0, 8000).includes(0)) return '';
+  if (bytes.length > HEAVY) return `${Math.ceil(bytes.length / 1024)} kB`;
+  if (bytes.length <= LONG_LINE) return '';
+  let longest = 0;
+  for (const line of bytes.toString('utf8').split('\n')) longest = Math.max(longest, line.replace(/\r$/, '').length);
+  return longest > LONG_LINE ? `en rad på ${longest} tecken` : '';
+}
+
+/** The paths that the patterns of a .ignore (its text) hide. Git reads them in an empty repo of its own, so that no
+ * .gitignore or local exclude weighs in. */
+export function hiddenBy(ignore: string, paths: string[]): Set<string> {
+  if (!paths.length) return new Set();
+  const repo = mkdtempSync(path.join(tmpdir(), 'casino-ignore-'));
+  try {
+    git(repo, ['init', '--quiet']);
+    const patterns = path.join(repo, '.git', 'sokningen.ignore');
+    writeFileSync(patterns, ignore);
+    const r = spawnSync('git', ['-c', `core.excludesFile=${patterns.replaceAll('\\', '/')}`, 'check-ignore', '--no-index', '--stdin', '-z'],
+      {cwd: repo, env: cleanEnv(), input: paths.join('\0') + '\0'});
+    if (r.error || (r.status !== 0 && r.status !== 1)) throw Error(`git check-ignore: ${r.error?.message ?? r.stderr.toString().trim()}`);
+    return new Set(r.stdout.toString('utf8').split('\0').filter(Boolean));
+  } finally { rmSync(repo, {recursive: true, force: true}); }
+}
+
+/** A finding for each heavy text that the .ignore (its text) does not hide. */
+export function heavyFiles(ignore: string, files: {path: string; bytes: Buffer}[]): Finding[] {
+  const heavy = files.map(f => ({path: f.path, why: heaviness(f.path, f.bytes)})).filter(f => f.why);
+  const hidden = hiddenBy(ignore, heavy.map(f => f.path));
+  return heavy.filter(f => !hidden.has(f.path)).map(f => ({level: 'RED', path: f.path,
+    message: `Stor text (${f.why}) som sökningen inte döljer, så varje sökning vadar igenom den. Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.`}));
+}
+
+/** The heavy texts among the touched paths as the commit `tip` has them (a deleted one is gone), against its .ignore. */
+export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
+  const wanted = new Set(paths), entries = git(root, ['ls-tree', '-r', '-l', '-z', '--full-tree', tip]).toString('utf8').split('\0').filter(Boolean)
+    .map(entry => { const tab = entry.indexOf('\t'), [, type, blob, size] = entry.slice(0, tab).split(/ +/); return {path: entry.slice(tab + 1), type, blob, size: Number(size)}; })
+    // A file of no more bytes than a long line has characters cannot hold one.
+    .filter(e => e.type === 'blob' && wanted.has(e.path) && e.size > LONG_LINE && e.size <= LIMIT);
+  if (!entries.length) return [];
+  const bytes = readBlobs(root, entries.map(e => e.blob)), ignore = spawnSync('git', ['cat-file', 'blob', `${tip}:.ignore`], {cwd: root, env: cleanEnv()});
+  return heavyFiles(ignore.status === 0 ? ignore.stdout.toString('utf8') : '', entries.map(e => ({path: e.path, bytes: bytes.get(e.blob)!})));
+}
+
 // ── The tests ───────────────────────────────────────────────────────────────
-type Run = {name: string; cwd: string; command: string};
-/** The tests the changed files call for: "npm test" of each top folder whose package.json has one, and .githooks/ its own. */
-export function testRuns(root: string, paths: string[]): Run[] {
-  const runs: Run[] = [];
-  for (const top of [...new Set(paths.filter(p => p.includes('/')).map(p => p.split('/')[0]))].sort()) {
-    if (top === '.githooks') { runs.push({name: top, cwd: root, command: 'node --test .githooks/*.test.ts'}); continue; }
-    let script: unknown;
-    try { script = JSON.parse(readFileSync(path.join(root, top, 'package.json'), 'utf8'))?.scripts?.test; } catch { continue; }
-    if (typeof script === 'string') runs.push({name: top, cwd: path.join(root, top), command: 'npm test'});
+/** A test run: its name, the folder it runs in (from the checkout's root) and the command. */
+export type Run = {name: string; dir: string; command: string};
+// What blackjack-dealer's tests read besides their own folder: the projects whose contracts and data they hold
+// (standarddocka/, live-bj/, avatar-auto-pipeline/), the root's code (lager.ts, matt.ts, start.ts, tsconfig.json), the
+// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts) and this check (tools/knowledge.ts
+// takes inspectBlob from it). No test reads a document (*.md).
+const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
+/** The tests the touched paths call for: .githooks/ its own, and blackjack-dealer's "npm test" for what its tests read. */
+export function testRuns(paths: string[]): Run[] {
+  const code = paths.filter(p => !/\.md$/i.test(p));
+  return [
+    ...code.some(p => p.startsWith('.githooks/')) ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
+    ...code.some(p => DEALER_READS.test(p)) ? [{name: 'blackjack-dealer', dir: 'blackjack-dealer', command: 'npm test'}] : [],
+  ];
+}
+
+/** Why the working tree at `root` is not the commit `tip` as a test would read it, or '' when it is: another commit is
+ * checked out, or a tracked file is changed or deleted (in the index too), or a new file is there that Git does not ignore. */
+export function differs(root: string, tip: string): string {
+  let head = '';
+  try { head = lines(git(root, ['rev-parse', '--verify', '--quiet', 'HEAD']))[0] ?? ''; } catch {}
+  if (head !== tip) return `commiten ${tip.slice(0, 7)} inte är den som är utcheckad här`;
+  const changed: string[] = [], deleted: string[] = [], fresh: string[] = [];
+  const status = git(root, ['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames']).toString('utf8');
+  for (const entry of status.split('\0').filter(Boolean)) {
+    const xy = entry.slice(0, 2), name = entry.slice(3);
+    (xy === '??' || xy[0] === 'A' ? fresh : xy.includes('D') ? deleted : changed).push(name);
   }
-  return runs;
+  const all = [...changed, ...deleted, ...fresh];
+  if (!all.length) return '';
+  const kinds = ([[changed, 'ändrad fil', 'ändrade filer'], [deleted, 'borttagen fil', 'borttagna filer'], [fresh, 'ny fil', 'nya filer']] as const)
+    .filter(([names]) => names.length).map(([names, one, many]) => count(names.length, one, many));
+  const said = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} och ${kinds.at(-1)}` : kinds[0];
+  return `arbetsträdet har ändringar som inte följer med pushen: ${said} (${all.slice(0, 5).join(', ')}${all.length > 5 ? ` och ${all.length - 5} till` : ''})`;
+}
+
+// What the tests load that Git does not have; a clean copy borrows it from the checkout by a link.
+const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
+const COPY = 'casino-kontrollen-', STALE = 2 * 60 * 60 * 1000;
+const isLink = (file: string) => { try { return lstatSync(file).isSymbolicLink(); } catch { return false; } };
+
+/** Runs `work` in a clean checkout of `commit` (a detached git worktree in the system's temp folder) with the dependencies
+ * linked from the checkout at `root` (a junction on Windows), and removes the copy after: the links first, then the
+ * checkout. A copy that a killed run left is removed first. */
+export function inCleanCopy<T>(root: string, commit: string, work: (dir: string) => T, say: (line: string) => void = console.log): T {
+  for (const old of copies(root)) if (old.age > STALE) removeCopy(root, old.dir, say);
+  const dir = mkdtempSync(path.join(tmpdir(), COPY)), hold = () => {};
+  process.on('SIGINT', hold); // Ctrl+C stops the tests, not the removal after them.
+  try {
+    git(root, ['worktree', 'add', '--quiet', '--detach', dir, commit]);
+    for (const dependency of DEPENDENCIES) {
+      const from = path.join(root, dependency), link = path.join(dir, dependency);
+      if (existsSync(from) && existsSync(path.dirname(link)) && !existsSync(link)) symlinkSync(realpathSync(from), link, process.platform === 'win32' ? 'junction' : 'dir');
+    }
+    return work(dir);
+  } finally {
+    removeCopy(root, dir, say);
+    process.off('SIGINT', hold);
+  }
+}
+
+/** The clean copies of this repo in the temp folder, with their age. */
+function copies(root: string): {dir: string; age: number}[] {
+  const temp = new Set([path.resolve(tmpdir()), realpathSync(tmpdir())].map(p => p.toLowerCase()));
+  return lines(git(root, ['worktree', 'list', '--porcelain'])).filter(l => l.startsWith('worktree ')).map(l => path.resolve(l.slice('worktree '.length)))
+    .filter(dir => path.basename(dir).startsWith(COPY) && temp.has(path.dirname(dir).toLowerCase()))
+    .map(dir => { let made = 0; try { made = statSync(path.join(dir, '.git')).mtimeMs; } catch {} return {dir, age: Date.now() - made}; });
+}
+
+/** Removes a clean copy: the links first (never what they point at), then the checkout. While a link is left the copy stays,
+ * and the message says so. */
+function removeCopy(root: string, dir: string, say: (line: string) => void): void {
+  const links = DEPENDENCIES.map(dependency => path.join(dir, dependency));
+  for (const link of links.filter(isLink)) { try { unlinkSync(link); } catch { try { rmdirSync(link); } catch {} } }
+  const left = links.filter(isLink);
+  if (left.length) { say(`[VARNING] Den tillfälliga kopian ${dir} är kvar: länken ${left.join(' och ')} gick inte att ta bort. Ta bort länken först, inte det den pekar på, och sedan mappen.`); return; }
+  if (spawnSync('git', ['worktree', 'remove', '--force', dir], {cwd: root, env: cleanEnv()}).status !== 0) {
+    rmSync(dir, {recursive: true, force: true});
+    spawnSync('git', ['worktree', 'prune'], {cwd: root, env: cleanEnv()});
+  }
+}
+
+/** Runs the tests on the pushed commit `tip`: in the working tree when it is that commit exactly, else in a clean copy. */
+export function testAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
+  const why = differs(root, tip), short = tip.slice(0, 7);
+  const run = (top: string) => runs.every(r => {
+    say(`Testerna i ${r.name}: ${r.command}`);
+    const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
+    if (done.status !== 0) say(`Rött: testerna i ${r.name} gick inte igenom.`);
+    return done.status === 0;
+  });
+  if (!why) { say(`Testerna körs i arbetsträdet, som är precis commiten ${short}.`); return run(root); }
+  say(`Testerna körs i en ren kopia av commiten ${short} i en tillfällig mapp, eftersom ${why}. Det som inte pushas testas inte.`);
+  return inCleanCopy(root, tip, run, say);
 }
 
 function main(argv: string[]): number {
@@ -205,26 +354,38 @@ function main(argv: string[]): number {
     // deleted there is skipped): a sweep of the whole repo, after a new rule here or before a commit. Only what stops is
     // looked at; no tests.
     const names = [...new Set(git(ROOT, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).toString('utf8').split('\0').filter(Boolean))];
-    const findings = names.flatMap(name => {
+    const heavy: {path: string; bytes: Buffer}[] = [];
+    const found = names.flatMap(name => {
       let bytes: Buffer;
       try { bytes = readFileSync(path.join(ROOT, name)); } catch { return []; }
-      return inspectBlob(name, bytes.length > LIMIT ? bytes.subarray(0, 0) : bytes).concat(bytes.length > LIMIT ? [{level: 'RED', path: name, message: 'Filen är större än 5 MB.'}] : []);
-    }).filter(f => f.level === 'RED');
+      if (bytes.length > LIMIT) return [...inspectBlob(name, bytes.subarray(0, 0)), {level: 'RED', path: name, message: 'Filen är större än 5 MB.'} as Finding];
+      if (heaviness(name, bytes)) heavy.push({path: name, bytes});
+      return inspectBlob(name, bytes);
+    });
+    let ignore = '';
+    try { ignore = readFileSync(path.join(ROOT, '.ignore'), 'utf8'); } catch {}
+    const findings = [...found, ...heavyFiles(ignore, heavy)].filter(f => f.level === 'RED');
     console.log(`Kontrollen av alla ${names.length} filer som Git har eller som git add skulle ta med, som de ligger i arbetsträdet nu.`);
     for (const f of findings) console.log(`[RÖD] ${f.path}: ${f.message}`);
     console.log(findings.length ? `Rött: ${findings.length} fynd. Rätta orsaken i filerna ovan.` : 'Grönt: inget stoppar.');
     return findings.length ? 1 : 0;
   }
-  let commits: string[], what: string;
-  if (argv.includes('--pre-push')) [commits, what] = [outgoing(ROOT, readFileSync(0, 'utf8')), 'pushen'];
+  let pushes: Push[], what: string;
+  if (argv.includes('--pre-push')) [pushes, what] = [outgoing(ROOT, readFileSync(0, 'utf8')), 'pushen'];
   else {
     const at = argv.indexOf('--range'), range = at >= 0 ? argv[at + 1] ?? '' : 'origin/main..HEAD';
     if (!range || range.startsWith('-')) throw Error('Använd: node .githooks/check.ts [--range <a>..<b>]');
-    [commits, what] = [revList(ROOT, [range]), range];
+    // The commit the range ends in is the one that would be pushed (a..b ends in b, a.. in HEAD).
+    const commits = revList(ROOT, [range]), end = range.includes('..') ? range.slice(range.lastIndexOf('..') + 2) || 'HEAD' : range;
+    [pushes, what] = [commits.length ? [{tip: lines(git(ROOT, ['rev-parse', '--verify', `${end}^{commit}`]))[0], commits}] : [], range];
   }
-  if (!commits.length) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
-  const files = changes(ROOT, commits), findings = scan(ROOT, files);
-  console.log(`Kontrollen: ${commits.length} commits och ${files.length} filer (${what}).`);
+  const touched = pushes.map(p => ({...p, ...changes(ROOT, p.commits)}));
+  const commits = new Set(touched.flatMap(p => p.commits)), paths = new Set(touched.flatMap(p => p.paths));
+  if (!commits.size) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
+  const files = [...new Map(touched.flatMap(p => p.files).map(f => [`${f.blob} ${f.path}`, f])).values()];
+  const found = [...scan(ROOT, files), ...touched.flatMap(p => heavyAt(ROOT, p.tip, p.paths))];
+  const findings = [...new Map(found.map(f => [`${f.path}\0${f.message}`, f])).values()];
+  console.log(`Kontrollen: ${count(commits.size, 'commit', 'commits')} som rör ${count(paths.size, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);
   if (findings.some(f => f.level === 'RED')) { console.log('Rött: det här får inte pushas. Ta bort det röda ur commitarna; hoppa inte över kontrollen.'); return 1; }
   // The measures' printout (MATT.md, written by matt.ts from the measures where they stand in the code) must be the
@@ -247,15 +408,14 @@ function main(argv: string[]): number {
       return 1;
     }
   }
-  const runs = testRuns(ROOT, files.map(f => f.path));
-  for (const run of runs) {
-    const open = lines(git(ROOT, ['diff', '--name-only', 'HEAD', '--', run.name]));
-    if (open.length) console.log(`[VARNING] ${run.name} har ocommittade ändringar (${open.slice(0, 5).join(', ')}${open.length > 5 ? ` och ${open.length - 5} till` : ''}); testerna körs ändå i arbetsträdet som det är.`);
-    console.log(`Testerna i ${run.name}: ${run.command}`);
-    const r = spawnSync(run.command, {cwd: run.cwd, env: cleanEnv(), shell: true, stdio: 'inherit'});
-    if (r.status !== 0) { console.log(`Rött: testerna i ${run.name} gick inte igenom.`); return 1; }
+  // Each pushed ref is tested as it ends; a ref that ends in the same commit as another is not tested twice.
+  const ran = new Set<string>(), done = new Set<string>();
+  for (const p of touched) {
+    const runs = testRuns(p.paths).filter(r => !done.has(`${p.tip} ${r.name}`));
+    if (runs.length && !testAt(ROOT, p.tip, runs)) return 1;
+    for (const r of runs) { ran.add(r.name); done.add(`${p.tip} ${r.name}`); }
   }
-  console.log(`Grönt: inget stoppar${runs.length ? `, och testerna i ${runs.map(r => r.name).join(' och ')} gick igenom` : '; inga tester berördes'}.`);
+  console.log(`Grönt: inget stoppar${ran.size ? `, och testerna i ${[...ran].join(' och ')} gick igenom` : '; inga tester berördes'}.`);
   return 0;
 }
 
