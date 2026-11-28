@@ -292,7 +292,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   function updateView(seconds: number) {
     let {yaw, pitch: tilt, dx, dy, dz} = state;
     if (state.sway) { if (state.mode === 'look') { yaw += 9 * Math.sin(seconds * 0.55); tilt += 2.5 * Math.sin(seconds * 0.37); } else { dx += 0.13 * Math.sin(seconds * 0.6); dy += 0.035 * Math.sin(seconds * 0.43); } }
-    // The play view is written for the live table's own camera (src/standard.ts spelvy), and is taken as it is.
+    // The view's turns and zoom are written for the live table's own camera, and are taken as they are.
     const asWritten = {yaw, pitch: tilt, dx, dy, dz}, lens = camera.source === 'lens';
     const base = filmCam.position; view.position.set(base.x + dx, base.y + dy, base.z + dz); moved = !!(dx || dy || dz);
     let ry = yaw * RAD, rx = -pitch + tilt * RAD; const fix = state.aim && moved ? aimCorrection(base.toArray(), view.position.toArray(), [0, 0.3, edgeZ]) : {yaw: 0, pitch: 0};

@@ -41,14 +41,6 @@ export const cardGrow = (size: number, lins: Lins): number => (lins === 'standar
  */
 export type Lins = 'standard' | 'bred';
 export const LINS: Lins = 'standard';
-/**
- * The word addresses and saved looks carried before the key (until 2026-11-26): geometri=lins was Standard and
- * geometri=kontrakt Bred lins. Still read, as an alias, by the game (readLook and presetFrom in src/game-look.ts) and by
- * the studio (studio/lib/scene-presets.ts); never written.
- */
-export const LINS_ALIAS_WORD = 'geometri';
-const LINS_ALIAS: Readonly<Record<string, Lins>> = { lins: 'standard', kontrakt: 'bred' };
-export const linsOfAlias = (word: unknown): Lins | null => (typeof word === 'string' && Object.hasOwn(LINS_ALIAS, word) ? LINS_ALIAS[word] : null);
 
 /** The plan's Dator view is 1762 wide and the film 1764: a plan pixel's x times 1763/1761 is the film's (the game's FILM_X). */
 const PLAN_X = 1761, FILM_X = FILM.width - 1;
