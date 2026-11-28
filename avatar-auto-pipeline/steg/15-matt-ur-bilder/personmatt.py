@@ -48,3 +48,31 @@ def grundens_matt(grund: str) -> dict:
     p.setdefault('huvud_h', MANNENS_HUVUD_H)
     p.setdefault('sw', 0.3753)   # mannens axelleder på hans modell (docka-matt.ts på standarddocka_man.glb; MPFB:s egna)
     return {k: v for k, v in p.items() if isinstance(v, (int, float))}
+
+
+# Namnen en persons docka aldrig får: mannen och grunddockan, och de riktiga dealrarna i filmen, källorna (Danilo och Frasse,
+# blackjack-dealer/src/table-live.ts LIVE.dealer.styles), också när de inte längre är dockor; och varje annan nyckel i MATT.
+RESERVERADE = ('man', GRUND, 'danilo', 'frasse')
+
+
+def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | None:
+    """Varför dockans namn `namn` inte går att ge personen `person` (mappen i input/), i vanliga ord; None när det är ledigt
+    eller redan hennes eget. Prövas innan något skrivs (ny_dealer.py före steg 1, matt_ur_bilder.py före personfilen): mot
+    RESERVERADE, MATT i scen/bygg_docka.py, varje annan persons fil i personer/ och `andra` (dockans namn -> personen, som
+    blackjack-dealer/dealer3d/src/persondockor.ts har dem). En personfil som inte går att läsa hoppas över."""
+    vems = {GRUND: 'grunddockans namn', 'man': 'mannens namn', 'danilo': 'namnet på en av de riktiga dealrarna i filmen', 'frasse': 'namnet på en av de riktiga dealrarna i filmen'}
+    if namn in RESERVERADE or namn in las_matt():
+        return f'dockan kan inte heta {namn}: det är {vems.get(namn, "namnet på en docka i scen/bygg_docka.py")}'
+    for f in sorted((ROT / 'personer').glob('*.json')):
+        if f.stem == person:
+            continue
+        try:
+            d = json.loads(f.read_text(encoding='utf-8')).get('docka') or {}
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(d, dict) and d.get('namn') == namn:
+            return f'dockan {namn} hör redan till {f.stem} (personer/{f.name})'
+    annan = (andra or {}).get(namn)
+    if annan and annan != person:
+        return f'dockan {namn} finns redan och hör till {annan} (blackjack-dealer/dealer3d/src/persondockor.ts)'
+    return None

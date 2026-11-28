@@ -57,7 +57,12 @@ if not IN.is_dir():
     sys.exit(f'{IN} finns inte: lägg personens bilder i input/{a.person}/')
 NAMN = a.namn or re.split(r'[^a-z0-9]', a.person.lower())[0]
 if not re.fullmatch(r'[a-z][a-z0-9]*', NAMN):
-    sys.exit('--namn tar små bokstäver och siffror, till exempel kenji')
+    sys.exit('--namn tar små bokstäver och siffror, till exempel anna')
+# (dockans namn prövas innan något skrivs: personfilen läses av scen/bygg_docka.py, och ett upptaget namn ska aldrig nå dit)
+sys.path.insert(0, str(Path(__file__).parent))
+from personmatt import namnet_upptaget   # noqa: E402
+if not a.ut and (varfor := namnet_upptaget(NAMN, a.person)):
+    sys.exit(f'{varfor}. Ge personens docka ett eget namn med --namn')
 ARB = ROT / 'output' / a.person / '15-matt-ur-bilder'
 ARB.mkdir(parents=True, exist_ok=True)
 bilder = {}
@@ -229,7 +234,6 @@ def medel(nyckel):
 
 matt = {}
 kalla_sam = ' och '.join(BILDER[k] for k in per_bild)
-sys.path.insert(0, str(Path(__file__).parent))
 from personmatt import GRUND, KALIBRERING, PASSAS, grundens_matt   # noqa: E402  (talen ur bygg_docka.py MATT, utan Blender)
 osakerhet = lambda nyckel, minst, spridning: max(minst, spridning or 0, KALIBRERING['fel'].get(nyckel, 0))
 for nyckel, namn, osak_min in (('sw', 'axellederna isär', 0.01), ('ua', 'överarmen, axelled till armbågsled', 0.01),

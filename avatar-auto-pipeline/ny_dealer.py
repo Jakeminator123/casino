@@ -55,8 +55,9 @@ utan det säger anropen bara "samma ansikte, hår och kläder som i bilderna". D
 med "a woman …" skrivs texterna till modellerna om henne, med "a man …" om honom, och utan det skrivs de utan kön
 (om_personen nedan; Amara var den första kvinnan, 2026-11-28). Kläder som har nyckelfärgens gröna går inte att skära
 ut: säg då andra kläder i --utseende ("… wearing … instead of the green top in the photos").
-Dockan heter efter personens förnamn; två personer med samma förnamn skiljs med --namn. Bara de platser som har en
-lyft giv i samlingen går att filma (steg 5 säger vilka).
+Dockan heter efter personens förnamn; två personer med samma förnamn skiljs med --namn. Namnet prövas innan något steg
+skriver något: grunddockans, mannens och de riktiga dealrarnas namn är upptagna, liksom varje annan persons docka. Bara de
+platser som har en lyft giv i samlingen går att filma (steg 5 säger vilka).
 """
 import argparse, json, math, os, re, shutil, subprocess, sys, time
 from pathlib import Path
@@ -217,16 +218,18 @@ def steg_matt():
 # ------------------------------------------------------------------------------------------------ 2 docka
 
 def namnet_ledigt():
-    """Stannar om dockans namn redan är en annan dockas: grunddockornas, eller en annan persons med samma förnamn."""
-    if NAMN in ('man', 'kvinna', 'bada', 'danilo', 'frasse'):
-        sys.exit(f'dockan kan inte heta {NAMN}: det är en grunddockas namn. Ge den ett eget med --namn')
-    annan = json.loads(las_persondockor().get(NAMN, '{}')).get('person')
-    if annan and annan != a.person:
-        sys.exit(f'dockan {NAMN} finns redan och hör till {annan}. Ge den här personens docka ett eget namn med --namn')
+    """Stannar, innan något steg skriver något, om dockans namn redan är taget: grunddockans, mannens, en riktig dealers i
+    filmen, en dockas i scen/bygg_docka.py, eller en annan persons (hennes fil i personer/ eller hennes rad i persondockor.ts).
+    Steg 1 skriver personens fil, och bygg_docka.py läser varje personfil: ett taget namn ska aldrig nå dit."""
+    sys.path.insert(0, str(ROT / 'steg' / '15-matt-ur-bilder'))
+    from personmatt import namnet_upptaget   # (bara json och pathlib: går med vilken Python som helst)
+    andra = {n: json.loads(j).get('person') for n, j in las_persondockor().items()}
+    varfor = namnet_upptaget(NAMN, a.person, andra)
+    if varfor:
+        sys.exit(f'{varfor}. Ge den här personens docka ett eget namn med --namn')
 
 
 def steg_docka():
-    namnet_ledigt()
     rad = ta_last(f'ny_dealer.py {a.person} (Blender, bygg_docka.py --kon {NAMN})')
     try:
         r = kor([blender(), '-b', '--python-exit-code', '1', '--python', ROT / 'scen' / 'bygg_docka.py', '--', '--kon', NAMN], cwd=ROT)
@@ -1239,6 +1242,7 @@ def lage():
 
 
 if not a.lage:
+    namnet_ledigt()   # (före allt som skriver: steg 1 skriver personens fil, som bygg_docka.py läser)
     if a.utseende and 1 not in KOR and PFIL.exists():   # (utseendet i ord sparas vilket steg som än körs; steg 1 sparar det själv)
         _p = json.loads(PFIL.read_text(encoding='utf-8'))
         _p['utseende'] = a.utseende

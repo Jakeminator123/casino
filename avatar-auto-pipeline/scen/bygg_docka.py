@@ -211,17 +211,33 @@ PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster 
 # för en helt och hållet ny dealer"): en nyckel i MATT per fil, dockans namn ur filen (docka.namn). Personens docka är
 # grunddockan skalad efter personen (docka.grund: grund; Jakob 2026-11-28): grunddockans mått, utom de som mätningen
 # skiljer från hennes mer än sin osäkerhet (docka.passa, skrivna av steg 15, inte för hand), och hennes reglage (vikt_max).
-# Ingen rad här per person: en ny person är en ny fil.
+# Ingen rad här per person: en ny person är en ny fil. En fil som inte går att läsa, vars grund inte finns, eller vars
+# dockas namn redan är taget (en docka här i MATT, eller samma namn i en annan persons fil) hoppas över med en rad om
+# varför: den stoppar aldrig bygget av någon annan docka. ny_dealer.py prövar namnet innan personens fil skrivs.
 def _personer():
+    filer = {}
     for f in sorted((ROOT / 'personer').glob('*.json')):
-        d = json.loads(f.read_text(encoding='utf-8'))['docka']
+        try:
+            d = json.loads(f.read_text(encoding='utf-8'))['docka']
+            if not (isinstance(d['namn'], str) and d['grund'] in MATT and isinstance(d['passa'], dict)):
+                raise ValueError(f'grunden {d["grund"]} finns inte' if d.get('grund') not in MATT else 'namnet eller måtten saknas')
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            print(f'personer/{f.name} hoppas över: filen går inte att läsa som en persons docka ({e})')
+            continue
+        filer.setdefault(d['namn'], []).append((f, d))
+    for namn, alla in filer.items():
+        if namn in MATT:
+            print(f'personer/{", personer/".join(f.name for f, _ in alla)} hoppas över: dockan kan inte heta {namn}, det namnet har en docka i MATT')
+            continue
+        if len(alla) > 1:
+            print(f'personer/{" och personer/".join(f.name for f, _ in alla)} hoppas över: {len(alla)} personer vill ha dockan {namn}; ge dem var sitt namn (ny_dealer.py --namn)')
+            continue
+        f, d = alla[0]
         g = MATT[d['grund']]
-        if d['namn'] in MATT and MATT[d['namn']].get('person') != f.name:
-            raise SystemExit(f'personer/{f.name}: dockan {d["namn"]} finns redan i MATT')
-        MATT[d['namn']] = {'grund': g.get('grund', d['grund']), 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
-                           **({'som_grund': g['som_grund']} if 'som_grund' in g else {}), **({'vikt_max': g['vikt_max']} if 'vikt_max' in g else {}),
-                           'kalla': f'personer/{f.name} (steg 15, mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
-                                    f'resten {d["grund"]}s ({g["kalla"]})'}
+        MATT[namn] = {'grund': g.get('grund', d['grund']), 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
+                      **({'som_grund': g['som_grund']} if 'som_grund' in g else {}), **({'vikt_max': g['vikt_max']} if 'vikt_max' in g else {}),
+                      'kalla': f'personer/{f.name} (steg 15, mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
+                               f'resten {d["grund"]}s ({g["kalla"]})'}
 
 
 _personer()
