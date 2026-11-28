@@ -71,7 +71,7 @@
   ]
  },
  "prov": {
-  "tomasz-20261126": {
+  "version-1-20261126": {
    "namn": "En framställd person genom Version 1",
    "slag": "korning",
    "datum": "2026-11-26",
@@ -300,7 +300,7 @@
       "text": "cirka 6 minuter"
      },
      "provet": {
-      "id": "tomasz-20261126",
+      "id": "version-1-20261126",
       "sa": "Tre foton av testpersonen gav de tre bilderna, A-posebilden på första försöket."
      },
      "belagt": {
@@ -574,7 +574,7 @@
       "text": "cirka 2 minuter, samtidigt med huvudet och handen"
      },
      "provet": {
-      "id": "tomasz-20261126",
+      "id": "version-1-20261126",
       "sa": "Kroppen kostade 30 krediter och var 333 434 trianglar innan steg 3 gjorde en lätt kopia."
      },
      "belagt": {
@@ -1148,7 +1148,7 @@
       "text": "cirka 1,5 minuter"
      },
      "provet": {
-      "id": "tomasz-20261126",
+      "id": "version-1-20261126",
       "sa": "Riggen kostade 5 krediter; dealern fick 56 ben men inga vridben, inga ögonleder och ingen käke."
      },
      "anm": "På kroppen i ett stycke ur flera vyer (meshy-provet-20261127, T-pose, utan steg 3) gav riggen 66 ben med fyra leder per finger, men den når inte nypet (tummens och pekfingrets toppar 33–47 mm isär, testpersonens dockas 12) och river upp huden över knogarna i en knuten hand, eftersom fingrarna där är ihopvuxna; handleden och armbågen böjde rent.",
@@ -1328,7 +1328,7 @@
       "text": "ingår i exporten"
      },
      "provet": {
-      "id": "tomasz-20261126",
+      "id": "version-1-20261126",
       "sa": "Testpersonen byggdes innan exporten fick vridben: 56 ben, inga vridben."
      },
      "belagt": {
@@ -1454,7 +1454,7 @@
       "text": "ingen"
      },
      "provet": {
-      "id": "tomasz-20261126",
+      "id": "version-1-20261126",
       "sa": "Inga ansiktsformer och inga ögonleder."
      },
      "belagt": {
@@ -1806,7 +1806,7 @@
       "text": "cirka 15 sekunder"
      },
      "provet": {
-      "id": "tomasz-20261126",
+      "id": "version-1-20261126",
       "sa": "Inget ben saknades; 175 532 trianglar och 26,7 MB."
      },
      "belagt": {
@@ -1892,8 +1892,8 @@
       "text": "cirka 2,5 minuter"
      },
      "provet": {
-      "id": "tomasz-20261126",
-      "sa": "Kontrollbladet ligger i slaskens granska/tomasz/ och väntar på Jakobs dom."
+      "id": "version-1-20261126",
+      "sa": "Kontrollbladet ur Version 1:s första körning är raderat med körningen (Jakob 2026-11-28)."
      },
      "belagt": {
       "kraver": "kod",
@@ -1976,7 +1976,7 @@
      },
      "provet": {
       "id": "kling-tider-20261127",
-      "sa": "Tomasz-dockan spelade standarddockans giv i editorn; Tomasz-dockan på hans mått spelade Danilos vila och giv till plats 7 (tomasz-dockan-pa-hans-matt-20261127)."
+      "sa": "Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 (docka-pa-personens-matt-20261127)."
      },
      "belagt": {
       "kraver": "kod",
@@ -2249,7 +2249,7 @@
     "text": "cirka 18 minuter för steg 1–7 på laptopen; filmen i steg 8 till det (inte mätt)"
    },
    "provet": {
-    "id": "tomasz-20261126",
+    "id": "version-1-20261126",
     "sa": "Testpersonen: bäst ansiktslikhet av allt vi prövat; 56 ben, 30 fingerleder, inga vridben, inga ögonleder, ingen käke och inga ansiktsformer."
    },
    "belagt": {
