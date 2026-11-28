@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {scenePresetStore} from './scene-preset-store.ts';
 import {DEFAULTS} from '../src/scene3d-view.ts';
+import {SCENE_KEYS, checkValue} from '../studio/lib/scene-keys.ts';
 import {SHIPPED, asRequest, effective, lookDifferences, lookQuery, matchPreset, overRequest, savedState} from '../studio/lib/scene-presets.ts';
 
 const base = os.tmpdir();
@@ -20,6 +21,11 @@ async function temp(t: {after(fn: () => Promise<void>): void}) {
 }
 const fails = (status: number) => (error: unknown) => (error as {status?: number}).status === status;
 const mine = {label: 'Kväll i skogen', about: 'Prov', state: {room: 'skog', dust: 0.8, felt: 'vin', cards: true}};
+
+test('the key catalogue holds exactly the scene\'s own keys, and every default of the scene fits its control', () => {
+  assert.deepEqual(SCENE_KEYS.map(s => s.key).sort(), Object.keys(DEFAULTS).sort());
+  for (const s of SCENE_KEYS) assert.equal(checkValue(s, (DEFAULTS as Record<string, unknown>)[s.key]), null, s.key);
+});
 
 test('his saved casino reads from the checkout, is saved only against its revision and is never taken away', async t => {
   const own = (await scenePresetStore(process.cwd()).load('casino')).preset;

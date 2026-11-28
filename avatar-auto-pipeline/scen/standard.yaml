@@ -145,13 +145,13 @@ markerbricka:  # mätt: livebordet har ingen (markerna är spelets grafik). Det 
   s0: 0  # från dealerkanten mot spelarna (Y = -s)
   s1: 0.1
   djup: 0.03
-  kant_bredd: 0.007  # källa: blackjack-dealer/src/game3d-tray.ts (rim = 0.007 m mässingslist i filtnivå)
-  ror: 12  # källa: blackjack-dealer/src/game3d-tray.ts (TRAY_ROWS har 12 rader)
+  kant_bredd: 0.007  # antaget (vår): 7 mm mässingslist i filtnivå
+  ror: 12  # antaget (vår): tolv rader
   urtag: {x0: -0.3, x1: 0.24, s1: 0.1}  # exakt brickans ytterkant (mässingsram täcker skarven)
   chip_radie: 0.0195  # antaget (vår): markerna som spelet ritade dem, 39 mm
   chip_hojd: 0.003145  # antaget (vår): samma marker, 3,1 mm
-  fyllnad_start: 20  # källa: blackjack-dealer/src/game3d-tray.ts TRAY_FILL.start
-  rad_valorer: [5, 5, 25, 25, 100, 100, 500, 1000, 500, 100, 25, 5]  # källa: blackjack-dealer/src/game3d-tray.ts
+  fyllnad_start: 20  # antaget (vår): 20 marker i en full rad
+  rad_valorer: [5, 5, 25, 25, 100, 100, 500, 1000, 500, 100, 25, 5]  # antaget (vår): valören per rad
 
 dealer:  # mätt: han sitter, på en hög stol. Djupet är antaget (0.2 m bakom kanten); armarna går inte att mäta (dockans egna används). källa: LIVE.dealer
   bakom_kant: 0.2  # antaget
