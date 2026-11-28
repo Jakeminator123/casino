@@ -1,5 +1,5 @@
 // Skyddar: beställningarna – en beställnings rad säger vart kortet går, också när den är gjord ur dockans film åt en person.
-// A person's order (Tomasz over the doll's film) carries no motion of its own: the card place stands on its reference film.
+// A person's order (a person over the doll's film) carries no motion of its own: the card place stands on its reference film.
 // Without it the row read "A2.3 → A2.3" for a deal to seat 4. Run: node --test "studio/tests/order-line.test.ts"
 import test from "node:test";
 import assert from "node:assert/strict";

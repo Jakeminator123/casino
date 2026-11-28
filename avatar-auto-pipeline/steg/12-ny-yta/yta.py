@@ -41,7 +41,7 @@ SIDOR = ("Right", "Left")
 # Var ögongloberna får sina öar i ytkartan (Blenders u, v; v uppåt): den tomma rutan ovanför vänstra armen i MPFB:s
 # karta (u 0–0,19, v 0,87–1). Höger öga (dealerns) först.
 OGON_OAR = {"R": (0.02, 0.92, 0.06), "L": (0.10, 0.92, 0.06)}  # u0, v0, sida
-ARMVINKEL = 10.0  # grader under vågrätt, om den främre vyn inte går att mäta (Tomasz flervy-vy-0: ärmens mittlinje 9)
+ARMVINKEL = 10.0  # grader under vågrätt, om den främre vyn inte går att mäta (en främre vy ur flera vyer: ärmens mittlinje 9)
 
 
 def ansikte():

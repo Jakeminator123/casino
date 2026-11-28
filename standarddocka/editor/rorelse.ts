@@ -380,6 +380,15 @@ export function stallningOchStopp(f: Foljd, t: number, andringar: readonly Andri
   const utan = sidor.length ? medLiv(kopia(frame), t, f, liv, held, stilla) : null, med = medLiv(medAndringar(frame, grepp, t, andringar, tider.ut), t, f, liv, held, stilla);
   return utan && granser ? hallInom(utan, med, grepp, f.hip, granser, sidor) : {frame: med, stopp: []};
 }
+/**
+ * Det scenen visar vid tiden t (grundrörelsens tid), som editorn ritar det (editor.ts stall): dockans ställning och vad
+ * spärren höll emot (stallningOchStopp), nästa kort i skons mynning (nastaKortet: där standarden har kortet i skon, och
+ * bara när rörelsens eget kort inte står där) och korten som har lagts och ligger kvar i en sekvens.
+ */
+export function bilden(f: Foljd, t: number, andringar: readonly Andring[] = [], liv?: Liv, granser?: Granser, tider: Tider = RAKA): {frame: Frame; stopp: Stopp[]; nasta: Card | null; lagda: Card[]} {
+  const {frame, stopp} = stallningOchStopp(f, t, andringar, liv, granser, tider);
+  return {frame, stopp, nasta: nastaKortet(frame.card), lagda: (f.sekvens?.lagda ?? []).filter(x => t * f.fps >= x.ruta - 1e-6).map(x => x.kort)};
+}
 /** Vridningen som för en hand (21 punkter) till en annan, kring handleden: ur handens egna axlar (mot långfingrets knoge och tvärs knogarna) i båda. */
 function handvridning(fran: number[][], till: number[][]): Q {
   const axlar = (p: number[][]) => { const f = norm(sub(p[9], p[0])), t = sub(p[5], p[17]), s = norm(sub(t, mul(f, dot(t, f)))); return [f, s, cross(f, s)]; };

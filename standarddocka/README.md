@@ -16,9 +16,10 @@ standarddocka/
                        spela, kameror (också från de sju platserna), uttrycken i ansiktet och inspelning av klipp
     server.ts          editorns egen server (bara den här datorn, port 4320): sidan, modellerna, rörelserna och listan
                        över dem; three.js lånas ur ../blackjack-dealer/node_modules/
-    inspelning.ts      serverns inspelningar: film av inspelningens bilder (FFmpeg), en i taget per namn (testet
-                       ../blackjack-dealer/tools/editor-inspelning.test.ts)
+    inspelning.ts      serverns inspelningar: film av inspelningens bilder (FFmpeg), en i taget per namn; en som har stått
+                       still en minut tas över av nästa med samma namn (testet ../blackjack-dealer/tools/editor-inspelning.test.ts)
     editor.ts          sidan: tidslinjen, kamerorna, uttrycken, Spela in
+    inspelning-sidan.ts  sidans del: inspelningen som pågår avbryts när sidan går (samma test)
     dockval.ts         vilken docka sidan visar ur adressen, platsen och hela sekvensen (närmast skon först); ren kod
                        (testet ../blackjack-dealer/tools/editor-dockval.test.ts)
     scen.ts            scenen: dockan i rummet, kortet och kamerorna (livebordets och platsernas)

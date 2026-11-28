@@ -1,4 +1,4 @@
-// Karta (/karta/): Schemat, the dolls' motion scheme: anchors, stages and motions with what exists for Danilo and Frasse
+// Karta (/karta/): Schemat, the dolls' motion scheme: anchors, stages and motions with what exists for grunddockan
 // (components/schemat). The view reads the address, so it sits inside Suspense: in a static export the page is built
 // without a query and the view is drawn in the browser.
 import { Suspense } from "react";

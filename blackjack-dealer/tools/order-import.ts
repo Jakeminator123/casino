@@ -90,7 +90,7 @@ export function namedFiles(ledger: Ledger): Record<string, Named> {
 }
 
 /**
- * person: the call made a film of a person who is not a dealer yet (his id, "tomasz"): the order names him and no dealer, and
+ * person: the call made a film of a person who is not a dealer yet (his id, "anna"): the order names him and no dealer, and
  * is never brought into a bank until he is one.
  */
 export type ImportInput = {ledgerPath: string; entry: string; id: string; step: string; target?: string | null; by: string; after?: string | null; flip?: string | null; shape?: Shape | null; pass?: boolean; files?: string | null; first?: string | null; word?: string | null; person?: string | null; dealer?: string | null; now?: () => Date};
@@ -129,7 +129,7 @@ export async function planImport(root: string, input: ImportInput): Promise<Impo
   if (!model || model.tool !== entry.tool) throw new StoreError(400, `${entry.model} genom ${entry.tool} är ingen modell ordermodellen känner.`);
   // The person it made a film of when he is not a dealer yet.
   const person = input.person ? {id: input.person, name: input.person[0].toUpperCase() + input.person.slice(1)} : null;
-  if (person && !/^[a-z0-9]+$/.test(person.id)) throw new StoreError(400, 'Personen skrivs med små bokstäver och siffror (tomasz).');
+  if (person && !/^[a-z0-9]+$/.test(person.id)) throw new StoreError(400, 'Personen skrivs med små bokstäver och siffror (anna).');
   if (person && input.first) throw new StoreError(400, '--first är en bild i en dealers Material; ett prov för en person har ingen.');
   // A film of a dealer names her (--dealer); no dealer is assumed.
   const dealer = person ? null : input.dealer?.trim() || null;

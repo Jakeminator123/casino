@@ -21,7 +21,7 @@
 // recipe's rule chooses it, and where the rule finds none the draft is made without one (its notes say what was not there);
 // --reference <id> names one, --no-reference takes none. --docka <namn>: the reference film is that dealer's own doll's
 // film for the edge (data/rendered-references.json, an entry with "doll"), which is never the default. --dry shows the draft (model, length, price, pictures, reference film, text) without writing it.
-//   node tools/order-new.ts --person tomasz GIV-2.3 P4.C1 --reference docka-danilo-giv-p4-kameran [--dry]
+//   node tools/order-new.ts --person anna GIV-2.3 P4.C1 --reference docka-grund-giv-p4-kameran [--dry]
 // --person: a trial for a person who is not a dealer yet, at the set-up of the doll's film it is made over (the live table):
 // no dealer, his guidance picture registered with that film (tools/doll-reference-put.ts --person) at second 0, Aleph 2, the
 // tenth trial's text with his look (tools/order-store.ts personDraft). --docka <doll> picks the doll's film that has his

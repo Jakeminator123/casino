@@ -41,7 +41,10 @@ export type Standard = {
   spelvy: {dator: Framing; mobil: Framing};
   /** The file his saved play view is kept in (tools/play-view-store.ts, /api/play-view). */
   spelvyFil: string;
-  /** The dolls that sit at it (dealer3d/src/doll.ts). */
+  /**
+   * The dolls that sit at it and carry the motions: grunddockan (dealer3d/src/doll.ts GRUND), with every motion lifted from
+   * the two real dealers in the film. A person's doll is grunddockan scaled to the person and inherits her motions.
+   */
   dockor: readonly string[];
 };
 
@@ -59,5 +62,5 @@ export const STANDARD: Standard = {
   // width, rings and cards (they reach 421 px from the picture's middle, so the zoom is at most 2,05; 1,95 leaves a margin), with
   // the dealer's head and the cards in it. First values of the game's own, until Jakob saves his in the game's view.
   spelvy: {dator: {zoom: 1, pitch: 0, yaw: 0}, mobil: {zoom: 1.95, pitch: -2, yaw: 0}}, spelvyFil: 'data/play-view-live.json',
-  dockor: [LIVE.dealer.styles.kameran.name, LIVE.dealer.styles.bordet.name],
+  dockor: ['grund'],
 };

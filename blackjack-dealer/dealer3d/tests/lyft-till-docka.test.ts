@@ -1,4 +1,4 @@
-// Skyddar: kontrakten – Danilos och Frasses rörelser vid livebordet kommer ur filmen av de riktiga dealrarna, inte ur den
+// Skyddar: kontrakten – dockornas rörelser vid livebordet kommer ur filmen av de riktiga dealrarna, inte ur den
 // förra standarddockans koreografi (Jakob 2026-11-27, om vänsterhanden i bytet: "en kvarleva från gamla dockan eller förra
 // standarddockans rörelsemönster"). dealer3d/tools/lyft-till-docka.ts importerar ingenting ur dealer3d/src/koreo-giv.ts
 // (KOREO, nyckelgreppet, version A eller B), och i en giv står varje handled där lyftet har den i filmens bild (tvärs
@@ -21,8 +21,8 @@ test('lyft-till-docka.ts tar ingenting ur den förra standarddockans koreografi 
   assert.doesNotMatch(kod, /\bKOREO\b\s*[.[]/, 'lyft-till-docka.ts använder KOREO');
 });
 
-test('i Danilos giv till plats 4 står handlederna där lyftet har dem', () => {
-  const fil = path.join(LYFT, 'kameran-mitten-plats-4.json'), lyft = JSON.parse(readFileSync(fil, 'utf8')) as Lyft, ut = pa(fil, 'danilo');
+test('i grunddockans giv till plats 4 ur Danilos lyft står handlederna där lyftet har dem', () => {
+  const fil = path.join(LYFT, 'kameran-mitten-plats-4.json'), lyft = JSON.parse(readFileSync(fil, 'utf8')) as Lyft, ut = pa(fil);
   for (const s of ['R', 'L'] as const) {
     const jamnad = lugna(lyft.frames.map(f => f[s].w)), kod = ut.handen[s];
     let lyftets = 0;
