@@ -5,10 +5,10 @@
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, scan, testRuns} from './check.ts';
+import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -218,6 +218,62 @@ test('the tests run on what is pushed, always in a clean copy that borrows the d
   assert.ok(existsSync(path.join(repo, 'blackjack-dealer/x.ts')));
   assert.equal(checkAt(repo, untracked, probe, () => {}), false, 'the copy has no x.ts');
   assert.equal(worktrees(), 1);
+});
+
+test('the clean-up finds what earlier runs left and removes it, the links first, and leaves a copy whose link will not go', t => {
+  const {repo, git, put, commit} = tempRepo(t);
+  const tip = commit({'.gitignore': 'node_modules/\n', 'blackjack-dealer/studio/y.ts': 'export const y = 1;\n'});
+  for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
+  // A temp folder of its own, named through a link as a short 8.3 name or a linked folder names it, so that the test
+  // meets neither the copies of real runs nor the spelling Git keeps.
+  const real = mkdtempSync(path.join(tmpdir(), 'casino-temp-')), spelled = `${real}-lank`, kind = process.platform === 'win32' ? 'junction' : 'dir';
+  symlinkSync(real, spelled, kind);
+  const saved = Object.fromEntries(['TEMP', 'TMP', 'TMPDIR'].map(key => [key, process.env[key]]));
+  for (const key of Object.keys(saved)) process.env[key] = spelled;
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    unlinkSync(spelled);
+    rmSync(real, {recursive: true, force: true});
+  });
+  const admin = (dir: string) => readFileSync(path.join(dir, '.git'), 'utf8').replace(/^gitdir:\s*/, '').trim();
+  const made = (name: string, old = true) => {
+    const dir = path.join(real, `casino-kontrollen-${name}`);
+    git('worktree', 'add', '--quiet', '--detach', dir, tip);
+    for (const dependency of DEPENDENCIES) symlinkSync(realpathSync(path.join(repo, dependency)), path.join(dir, dependency), kind);
+    const then = Date.now() / 1000 - 3 * 60 * 60;
+    if (old) utimesSync(path.join(dir, '.git'), then, then);
+    return dir;
+  };
+  const listed = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).map(l => path.basename(l));
+  const kept = () => { for (const dependency of DEPENDENCIES) assert.ok(existsSync(path.join(repo, dependency, 'dep/index.js')), 'what a link pointed at stays'); };
+
+  // A link that will not go: the copy is left, said, and goes the next time.
+  const stuck = made('fast', false), said: string[] = [];
+  assert.equal(removeCopy(repo, stuck, line => said.push(line), () => { throw Error('upptagen'); }), false);
+  assert.ok(lstatSync(path.join(stuck, DEPENDENCIES[0])).isSymbolicLink() && existsSync(path.join(stuck, 'blackjack-dealer/studio/y.ts')), 'the copy and its link are left');
+  assert.match(said[0], /^\[VARNING\] Den tillfälliga kopian .+ är kvar: länken .+ gick inte att ta bort\. Kontrollen försöker igen nästa gång/);
+  kept();
+  assert.equal(removeCopy(repo, stuck, () => {}), true);
+  assert.ok(!existsSync(stuck) && !listed().includes('casino-kontrollen-fast'));
+  kept();
+
+  // Left by earlier runs: a killed run's copy, one Git has let go of, a killed git worktree add (locked as initializing,
+  // its folder gone), and a new one that another run is still at work in.
+  const killed = made('dod'), loose = made('los'), busy = made('pagar', false);
+  rmSync(admin(loose), {recursive: true, force: true});
+  const half = path.join(real, 'casino-kontrollen-halv');
+  git('worktree', 'add', '--quiet', '--detach', half, tip);
+  writeFileSync(path.join(admin(half), 'locked'), 'initializing\n');
+  rmSync(half, {recursive: true, force: true});
+  assert.ok(listed().includes('casino-kontrollen-halv') && !listed().includes('casino-kontrollen-los'));
+
+  assert.equal(inCleanCopy(repo, tip, dir => path.dirname(dir) === real, () => {}), true, 'the copy is made in the temp folder as it is named');
+  assert.ok(!existsSync(killed) && !existsSync(loose), 'the old copies are gone');
+  assert.deepEqual(listed().filter(name => name.startsWith('casino-kontrollen-')), ['casino-kontrollen-pagar'], 'and Git has let go of them, the locked one too');
+  assert.ok(existsSync(busy), 'the new one is left alone');
+  kept();
+  assert.equal(removeCopy(repo, busy, () => {}), true);
+  assert.deepEqual(readdirSync(real), []);
 });
 
 // A matt.ts and a vagar.py of their own: --kolla is green when the printout says "ratt"; without --kolla they write it, which

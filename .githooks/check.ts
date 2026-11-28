@@ -13,7 +13,7 @@
 //   node .githooks/check.ts --install           core.hooksPath = .githooks, so that git push starts the hook
 //   node .githooks/check.ts --pre-push          the hook: Git's lines on stdin (<local ref> <local sha> <remote ref> <remote sha>)
 import {spawnSync} from 'node:child_process';
-import {existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -298,13 +298,16 @@ export function differs(root: string, tip: string): string {
 const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
 const COPY = 'casino-kontrollen-', STALE = 2 * 60 * 60 * 1000;
 const isLink = (file: string) => { try { return lstatSync(file).isSymbolicLink(); } catch { return false; } };
+// The temp folder as the file system names it, whatever TEMP says (a short 8.3 name, a link on the way).
+const tempFolder = () => realpathSync.native(tmpdir());
+const named = (dir: string) => { let full = path.resolve(dir); try { full = realpathSync.native(full); } catch {} return process.platform === 'win32' ? full.toLowerCase() : full; };
 
 /** Runs `work` in a clean checkout of `commit` (a detached git worktree in the system's temp folder) with the dependencies
  * linked from the checkout at `root` (a junction on Windows), and removes the copy after: the links first, then the
- * checkout. A copy that a killed run left is removed first. */
+ * checkout. What earlier runs left is removed first. */
 export function inCleanCopy<T>(root: string, commit: string, work: (dir: string) => T, say: (line: string) => void = console.log): T {
-  for (const old of copies(root)) if (old.age > STALE) removeCopy(root, old.dir, say);
-  const dir = mkdtempSync(path.join(tmpdir(), COPY)), hold = () => {};
+  for (const old of leftovers(root)) if (old.age > STALE) removeCopy(root, old.dir, say);
+  const dir = mkdtempSync(path.join(tempFolder(), COPY)), hold = () => {};
   process.on('SIGINT', hold); // Ctrl+C stops the tests, not the removal after them.
   try {
     git(root, ['worktree', 'add', '--quiet', '--detach', dir, commit]);
@@ -319,25 +322,36 @@ export function inCleanCopy<T>(root: string, commit: string, work: (dir: string)
   }
 }
 
-/** The clean copies of this repo in the temp folder, with their age. */
-function copies(root: string): {dir: string; age: number}[] {
-  const temp = new Set([path.resolve(tmpdir()), realpathSync(tmpdir())].map(p => p.toLowerCase()));
-  return lines(git(root, ['worktree', 'list', '--porcelain'])).filter(l => l.startsWith('worktree ')).map(l => path.resolve(l.slice('worktree '.length)))
-    .filter(dir => path.basename(dir).startsWith(COPY) && temp.has(path.dirname(dir).toLowerCase()))
-    .map(dir => { let made = 0; try { made = statSync(path.join(dir, '.git')).mtimeMs; } catch {} return {dir, age: Date.now() - made}; });
+/** What earlier runs left, with its age: every folder of a copy's name in the temp folder (also one Git has let go of, when
+ * its removal failed), and every copy Git still keeps, also one whose folder is gone or that a killed git worktree add left
+ * locked as initializing. The age is that of the copy's .git file, else of its folder; a copy without either is old. */
+function leftovers(root: string): {dir: string; age: number}[] {
+  const temp = tempFolder(), found = new Map<string, string>();
+  for (const name of readdirSync(temp)) if (name.startsWith(COPY)) found.set(named(path.join(temp, name)), path.join(temp, name));
+  for (const l of lines(git(root, ['worktree', 'list', '--porcelain']))) {
+    const dir = l.startsWith('worktree ') ? path.resolve(l.slice('worktree '.length)) : '';
+    if (dir && path.basename(dir).startsWith(COPY) && (!existsSync(dir) || named(path.dirname(dir)) === named(temp))) found.set(named(dir), dir);
+  }
+  const made = (dir: string) => { for (const file of [path.join(dir, '.git'), dir]) { try { return statSync(file).mtimeMs; } catch {} } return 0; };
+  return [...found.values()].map(dir => ({dir, age: Date.now() - made(dir)}));
 }
 
-/** Removes a clean copy: the links first (never what they point at), then the checkout. While a link is left the copy stays,
- * and the message says so. */
-function removeCopy(root: string, dir: string, say: (line: string) => void): void {
+const dropLink = (link: string) => { try { unlinkSync(link); } catch { rmdirSync(link); } };
+/** Removes a clean copy: the links first (never what they point at), then the checkout and Git's note of it, also of one
+ * locked as initializing. Whether it went: while a link is left the copy stays, and a removal that fails is said; both are
+ * tried again the next time. `drop` removes one link. */
+export function removeCopy(root: string, dir: string, say: (line: string) => void, drop: (link: string) => void = dropLink): boolean {
   const links = DEPENDENCIES.map(dependency => path.join(dir, dependency));
-  for (const link of links.filter(isLink)) { try { unlinkSync(link); } catch { try { rmdirSync(link); } catch {} } }
+  for (const link of links.filter(isLink)) { try { drop(link); } catch {} }
   const left = links.filter(isLink);
-  if (left.length) { say(`[VARNING] Den tillfälliga kopian ${dir} är kvar: länken ${left.join(' och ')} gick inte att ta bort. Ta bort länken först, inte det den pekar på, och sedan mappen.`); return; }
-  if (spawnSync('git', ['worktree', 'remove', '--force', dir], {cwd: root, env: cleanEnv()}).status !== 0) {
-    rmSync(dir, {recursive: true, force: true});
-    spawnSync('git', ['worktree', 'prune'], {cwd: root, env: cleanEnv()});
+  if (left.length) { say(`[VARNING] Den tillfälliga kopian ${dir} är kvar: länken ${left.join(' och ')} gick inte att ta bort. Kontrollen försöker igen nästa gång; tar du bort den för hand, ta bort länken först, inte det den pekar på.`); return false; }
+  // Two --force remove a copy that is locked as well; one Git does not know is left to the line after.
+  spawnSync('git', ['worktree', 'remove', '--force', '--force', dir], {cwd: root, env: cleanEnv()});
+  try { rmSync(dir, {recursive: true, force: true}); } catch (error) {
+    say(`[VARNING] Den tillfälliga kopian ${dir} kunde inte tas bort helt (${(error as Error).message}). Kontrollen försöker igen nästa gång.`);
+    return false;
   }
+  return true;
 }
 
 /** The Python of the avatar pipeline: its .venv in this checkout or in the main one (a copy has none), else Python on PATH. */
