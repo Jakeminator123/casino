@@ -2,7 +2,7 @@
 
 Dockorna som de byggs i dag: syftet, koordinaterna, dockorna, skelettet och lederna, bryggan mot `blackjack-dealer`s
 docka, hur en dealer anpassas, valen, licenserna och bristerna. Reglerna står i `AGENTS.md`, mapparna och kommandona i
-`README-SV.md`. Måtten har en källa, spelets kod i `../blackjack-dealer`; `scen/standard.yaml` är de talen i Blenders
+`README-SV.md`. Måtten har en källa, koden i `../blackjack-dealer`; `scen/standard.yaml` är de talen i Blenders
 koordinater, och `../MATT.md` skriver ut dem bredvid det som är mätt på filmen.
 
 ---
@@ -28,12 +28,12 @@ Mapparna, kommandona och det som måste finnas på datorn innan något byggs st�
 Tre vägar möts i samma standardscen och samma skelett; alla sätt att bygga en docka, del för del, står i `VAGAR.md`
 (skriven ur `vagar.json`).
 
-- **Standardscenen och dockorna:** `scen/gen_standard.py` skriver `standard.yaml` ur spelets kod, och `bygg_bord.py`,
+- **Standardscenen och dockorna:** `scen/gen_standard.py` skriver `standard.yaml` ur blackjack-dealers kod, och `bygg_bord.py`,
   `bygg_docka.py` och `bygg_stol.py` bygger bordet, dockorna och stolen ur den. Kontrollen i avsnitt 9.
 - **En ny dealer ur bilder** (`ny_dealer.py`): personens mått ur bilderna (steg 15) blir grunddockan skalad efter
   personen, som spelar grunddockans hela samling av lyfta rörelser.
 - **Version 1** (steg 01–08, `auto_avatar.py`): en dealer från foton hos Meshy, med Meshys Mixamo-skelett omdöpt till
-  spelets namn. Steg 09, 12, 13 och 14 är prov som för över delar mellan den och dockan.
+  dealer3d:s namn. Steg 09, 12, 13 och 14 är prov som för över delar mellan den och dockan.
 
 För en namngiven dealer: börja med dockan för proportioner och skelett, och använd fotostegen bara för ansikte, hud och
 kläder, aldrig för att byta skelett.
@@ -60,7 +60,7 @@ och riktningar `(x, −z, y)`. Koden är `gemensamt/riggverktyg.py` (`Ram`).
 
 ## 5. Mått och standarder
 
-Varje tal i `scen/standard.yaml` har `# källa: fil (namn)` eller `# antaget:` med motivering, och **spelet vinner**.
+Varje tal i `scen/standard.yaml` har `# källa: fil (namn)` eller `# antaget:` med motivering, och **koden vinner**.
 Kameran, bordet, skon, lådan, kortet, kortplatserna, insatsmärkena och dockornas mått står med källa i `../MATT.md`.
 Det Blender lägger till som är vårt eget och antaget står i `gen_standard.py`: sargen, mässingslisten, benen, färgerna,
 kortplatsernas markering (marginal och linje), åtta lekar i skon, vår markerbricka (`--med-bricka`, livebordet har
@@ -142,7 +142,7 @@ Länk 1 har förälder `*Hand`, sedan kedjan 1 → 2 → 3. Längder (m): `*Hand
 
 ### 7.3 Ansiktsben under Head (16 st, inklusive headfront)
 
-Alla har `Head` som förälder. `headfront` (en referens framåt på huvudet) läses inte av spelet, men bryggan och
+Alla har `Head` som förälder. `headfront` (en referens framåt på huvudet) läses inte av dealer3d, men bryggan och
 exportens kontroll använder den (7.6). De övriga 15 är MPFB:s ansiktsben för minen, tillsammans med ansiktsformerna:
 `jaw` (käken), `eye.L`/`eye.R` (blicken), `oculi01/02.L/R` (ögonlock), `orbicularis03/04.L/R` (ögats ringmuskel),
 `oris01`, `oris05` (munnen) och `risorius03.L/R` (mungiporna).
@@ -169,15 +169,15 @@ Lokala `LIMIT_ROTATION`-constraints (`ledgrans`) och IK-gångjärn, i grader, sy
 | jaw | ±35 | ±5 | ±10 | |
 | eye.L / eye.R | ±30 | ±5 | ±35 | |
 
-Spelets tillåtna bållutning och bålvridning (`mostLean`, `mostTwist` i `doll.ts`) är spelets, inte Blenders.
+Dockans tillåtna bållutning och bålvridning (`mostLean`, `mostTwist` i `doll.ts`) är dealer3d:s, inte Blenders.
 
 ### 7.6 Bennamn mot dealer3d
 
 dealer3d (`figure-model.ts`) kräver exakt dessa namn, **utan** `mixamorig:`-prefix, och `Hips` ovanför båda axlarna:
 `Hips`, `RightArm`, `LeftArm`, `RightForeArm`, `LeftForeArm`, `RightHand`, `LeftHand`, `RightUpLeg`, `LeftUpLeg`,
 `RightLeg`, `LeftLeg`, `RightFoot`, `LeftFoot`, `neck`, `Head`. Bryggan (`verktyg/dealer3d_till_blender.py`) använder `headfront`, och exportens kontroll kräver den (`KRAVDA_BEN` i
-`gemensamt/riggverktyg.py`, steg 06). Vridben, fingrar för en hel hand, ögonen och ansiktsformerna används av spelet
-när de finns.
+`gemensamt/riggverktyg.py`, steg 06). Vridben, fingrar för en hel hand, ögonen och ansiktsformerna används av
+dealer3d när de finns.
 
 ### 7.7 30 ARKit shape keys – och vad som saknas
 
@@ -193,7 +193,7 @@ trut och käke, men är inte en full ansiktsrigg.
 
 ### 7.8 Ansiktets utseende: ögon, bryn, läppar och mun
 
-Så att blicken, leendet och brynen syns i spelets vy (Jakob 2026-11-27). Allt står i `ANSIKTE` i `scen/bygg_docka.py`;
+Så att blicken, leendet och brynen syns genom livebordets kamera (Jakob 2026-11-27). Allt står i `ANSIKTE` i `scen/bygg_docka.py`;
 skelettet, bennamnen, ansiktsformerna och kroppens mått är desamma som utan det.
 
 - **Färgerna är hörnfärger** (attributet `farg`) på dockans enda material, så att modellen förblir en mesh med ett
@@ -237,7 +237,7 @@ bordskanten. Omräkningen sköts av `gemensamt/riggverktyg.py`.
 ## 9. Kontroll
 
 Kommandona står i `README-SV.md` (Kontroll). Det som bedöms är bilder: kontrollbilder genom de fasta kamerorna, där
-`film` är livebordets kamera, och spelets egna bildpunkter ritade över renderingen (de ska ligga mitt i Blenders kort).
+`film` är livebordets kamera, och kodens egna bildpunkter ritade över renderingen (de ska ligga mitt i Blenders kort).
 En modell som en agent ska förstå dumpas till text med `verktyg/inspektera.py`. Kontrollbilderna renderas med EEVEE.
 Längre filmer renderas bättre på den stationära datorn (RTX 3060); laptopen tar ungefär 20–30 s per ruta i Cycles på
 processorn.
@@ -307,7 +307,8 @@ preview `01a213fd-c334-71bd-93f2-fbcb2166bf4f`, refine `01a213fe-be63-7336-b4fd-
 ## 14. Kända brister
 
 - Rörelserna som saknas står i rörelseschemat (`../standarddocka/rorelsekatalog.json`).
-- Dockornas kropp är en medelmans med två av dealerns mått, inte dealerns (Jakobs ord i `../standarddocka/DOMAR.md`).
+- Grunddockans kropp är medelvärdet av de två dealrarnas, som SAM 3D Body läser dem i filmen; händerna, höften, benen
+  och bålens längd är mannens, eftersom filmen inte visar dem (`MATT` i `scen/bygg_docka.py`).
 - Dockorna saknar kläder (medvetet); nästa steg är skjorta, väst och byxor som egna mesh på samma rigg.
 - Version 1 (steg 01–08) är inte kopplad till standardscenen: steg 08 bygger sitt eget bord.
 - Texturerna, korten och kortatlasen i `assets/bord/` hämtades för hand (adresserna i `kallor.json`, men inget skript

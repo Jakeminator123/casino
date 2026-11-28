@@ -2,10 +2,10 @@
 
 Tre saker i en mapp, med samma skelett i botten:
 
-1. **Standardscenen och dockorna** i Blender: livebordet (bordet, kameran, korten och skon mätta på filmen av ett
-   riktigt livebord) och dockorna, grunddockan och persondockorna, på samma skelett.
-2. **En ny dealer ur bilder** (`ny_dealer.py`): personens bilder blir en docka vid livebordet som spelar de lyfta
-   rörelserna, med de betalda anropen för hans film färdiga.
+1. **Standardscenen och dockan** i Blender: livebordet (bordet, kameran, korten och skon mätta på filmen av ett
+   riktigt livebord) och grunddockan och persondockorna, på samma skelett.
+2. **En ny dealer ur bilder** (`ny_dealer.py`): personens bilder blir en persondocka vid livebordet som spelar de
+   lyfta rörelserna, med de betalda anropen för hans film färdiga.
 3. **En dealer från foton** (Version 1, `auto_avatar.py`): 1–8 foton till en riggad 3D-dealer i A-pose hos Meshy.
 
 Reglerna står i `AGENTS.md`, dockorna, skelettet och lederna i `new_docka.md`, och varje väg del för del i `VAGAR.md`.
@@ -18,13 +18,13 @@ avatar-auto-pipeline/
   vagar.json                 vägarna att bygga en docka, del för del, och vad som går ihop (källan; ändras för hand)
   vagar.py, VAGAR.md         vagar.py kontrollerar vagar.json mot koden och skriver VAGAR.md (--kolla, --val)
   scen/                      standardscenen
-    standard.yaml            alla mått, skrivna ur spelets kod av gen_standard.py (las_spelet.ts läser koden åt den)
+    standard.yaml            alla mått, skrivna ur blackjack-dealers kod av gen_standard.py (las_spelet.ts läser den)
     bygg_bord.py             livebordet, korten, skon och lådan för använda kort
     bygg_docka.py            dockorna med MPFB: grunddockan och personerna i personer/
     bygg_stol.py             stolen, skalad till måtten; meshy_stol.py beställer råfilen (betalt)
     qc_render.py             kontrollbilder genom de fasta kamerorna
   verktyg/                   bryggan mot blackjack-dealers docka, inspektion, kontrollbilder, mat_figur.py
-  gemensamt/                 delad kod: standard.py, riggverktyg.py (spelet ↔ Blender), sokvagar.py; standardmatt.py
+  gemensamt/                 delad kod: standard.py, riggverktyg.py (dealer3d ↔ Blender), sokvagar.py; standardmatt.py
                              och blenderstudio.py hör till Version 1
   metod/                     grundfunktioner för mesh och GLB
   ny_dealer.py               en ny dealer ur bilder, en rad
@@ -38,7 +38,7 @@ avatar-auto-pipeline/
   .env, .venv/               nycklar (kopiera från .env.example) och Python-miljön (requirements.txt)
 ```
 
-Tillfälligt arbete ligger i `../slask/avatar-auto-pipeline/<uppgift>/` (spelets mått som JSON i `matt/`,
+Tillfälligt arbete ligger i `../slask/avatar-auto-pipeline/<uppgift>/` (måtten ur koden som JSON i `matt/`,
 byggrapporter i `bygge/`); verktygen skapar mapparna själva.
 
 ## Standardscenen och dockorna
@@ -47,7 +47,7 @@ Kräver Blender 5.3 (`blender` i PATH, `BLENDER_EXE` eller sin vanliga installat
 och Node 24 för måtten. Allt körs från den här mappen, alltid i en egen Blender utan fönster (`-b`).
 
 ```text
-.\.venv\Scripts\python.exe scen/gen_standard.py                                                     måtten ur spelet
+.\.venv\Scripts\python.exe scen/gen_standard.py                                                     måtten ur koden
 blender -b --factory-startup --python-exit-code 1 --python scen/bygg_bord.py                       livebordet (standardbord_live.*)
 blender -b --factory-startup --python-exit-code 1 --python scen/bygg_bord.py -- --med-bricka       samma bord med vår markerbricka (standardbord_live_bricka.*)
 blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon <docka>                       en docka (MPFB, därför utan --factory-startup)
@@ -55,7 +55,8 @@ blender -b --factory-startup --python-exit-code 1 --python scen/bygg_stol.py    
 ```
 
 - Livebordet är filten (en halvcirkel), rullen runt den och hyllan bakom kanten, skon, lådan, insatsmärkena och
-  kortplatserna i vårt utseende, utan markerbricka. Talen står i spelets kod och kommer hit genom `standard.yaml`;
+  kortplatserna i vårt utseende, utan markerbricka. Talen står i blackjack-dealers kod och kommer hit genom
+  `standard.yaml`;
   ändras ett mått där körs `gen_standard.py` om och det som beror på det byggs om.
 - `--kon` tar `grund` eller en person i `personer/` (som `anna`); utan `--kon` säger skriptet
   vilka dockor som finns. `--namn N` skriver `standarddocka_<docka>_N.*` i stället för de modeller som används.
@@ -63,7 +64,8 @@ blender -b --factory-startup --python-exit-code 1 --python scen/bygg_stol.py    
 - Grunddockans kropp ur filmen: `../live-bj/verktyg/kroppen.py` mäter de två dealrarnas kroppar (Danilo och Frasse,
   källorna) ur livebordets film till `../live-bj/data/kroppar.json` (hur står i `../live-bj/README.md`), och
   `bygg_docka.py -- --kon grund` tar medelvärdet av dem. `--matt <fil> --namn N` bygger en provdocka med måtten i filen
-  (`{"dockor": {"<docka>": {"passa": {...}}}}`) över dockans egna; dockan som används står kvar. Grunddockan och en
+  (`{"dockor": {"<docka>": {"passa": {...}}}}`) över dockans egna, och för grunddockan medelvärdet av dealrarna i en fil
+  som `kroppar.json` (en ny mätning prövad); dockan som används står kvar. Grunddockan och en
   provdocka får dra MPFB:s reglage till dubbla utslaget (`VIKT_MAX`), eftersom axlarna ur filmen är smalare än reglagets
   minsta.
 - En docka efter en persons figur: figuren ur Version 1 och mannen mäts på samma sätt, och det som skiljer dem mer än
@@ -150,7 +152,7 @@ renderar körs under låset `../slask/blackjack-dealer/gpu-och-headless.lock`.
   ```
 
 - **13, dockans huvud i personens form** (gratis): punkterna i tre vyer, en mjuk passning och en försiktig dragning mot
-  hans yta, med ansiktsformerna, lederna och ytkartan kvar. Provet är `tomasz-dockan-pa-hans-matt-20261127`.
+  hans yta, med ansiktsformerna, lederna och ytkartan kvar.
 
   ```text
   blender -b --python-exit-code 1 --python steg/13-form-ur-figur/form.py -- assets/docka/standarddocka_<docka>.blend assets/docka/standarddocka_<namn>.glb assets/docka/standarddocka_<docka>_form.glb
