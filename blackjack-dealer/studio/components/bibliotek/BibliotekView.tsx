@@ -136,6 +136,13 @@ export function BibliotekView() {
         <div className="flex flex-col gap-4"><Skeleton className="h-20" /><Skeleton className="h-64" /></div>
       ) : (
         <div className="flex flex-col gap-8">
+          {lager.vantar?.length ? (
+            // A deletion that was stopped halfway and could not be put right by itself: it waits for his decision.
+            <section aria-label="Väntar på ditt beslut" className="flex flex-col gap-2 rounded-lg border border-[#ef8b8b]/60 bg-raised p-4 text-sm leading-5">
+              <p className="font-medium text-ink">En radering stoppades och väntar på ditt beslut</p>
+              {lager.vantar.map((v) => <p key={v} className="text-soft">{v}</p>)}
+            </section>
+          ) : null}
           <section aria-label="Talen" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
               { tal: storlek(t!.bytes), ord: "lagrat" },

@@ -21,7 +21,7 @@ import {CASINO, PLATSER, UTANFOR, karta, namnFor, osakerSokvag, platsFor, saknas
 import {bestallningPagar, fraga, radera, utanPekare} from './lager-remove.ts';
 import {utan} from './lager-routes.ts';
 import {motionRegister} from './register-store.ts';
-import {HOLD, MARK_TEXT, setAside, sweep} from './set-aside.ts';
+import {HOLD, MARK_TEXT, setAside, sweep, waiting} from './set-aside.ts';
 import {textStep} from './write-lock.ts';
 
 const VEM = 'en agent på kommandoraden (lager.test)';
@@ -339,6 +339,7 @@ test('a register somebody wrote after the stop: the sweep puts nothing back, mov
     const after = b.state(), [held] = b.aside();
     const notes = await sweep(path.join(b.t.root, b.bj));
     assert.equal(notes.length, 1, 'one folder waits for a decision');
+    assert.deepEqual(waiting(path.join(b.t.root, b.bj)), notes, 'kept where the studio reads it (GET /api/lager)');
     assert.ok(notes[0].includes(held) && notes[0].includes('motions.jsonl') && /Inget har lagts tillbaka/.test(notes[0]), `named plainly: ${notes[0]}`);
     assert.ok(notes[0].includes('assets/motions/giv-a'), 'it names the film held in the folder');
     assert.match(notes[0], /Skriv inte tillbaka loggens hela texter/, 'and its advice never writes over what came later');
@@ -388,6 +389,7 @@ test('a sweep that can put a stopped step back only halfway moves no file back a
     assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions-removed.jsonl'], 'his verdict in exactly one place');
     assert.ok(!b.t.there(`${b.film('giv-a')}/source.mp4`) && existsSync(path.join(base, b.aside()[0], 'steg.jsonl')), 'no file moved back, the log kept');
     assert.deepEqual(await sweep(path.join(b.t.root, b.bj)), [], 'the next sweep finishes');
+    assert.deepEqual(waiting(path.join(b.t.root, b.bj)), [], 'and nothing waits any longer where the studio reads it');
     assert.deepEqual(b.state(), before);
     for (const f of b.files) assert.ok(b.t.there(f), `${f} is back`);
     assert.deepEqual(b.leftAside(), []);

@@ -151,9 +151,18 @@ export const heldAt = (aside: Pick<Aside, 'dir'>, root: string, rel: string) => 
 export async function sweep(root: string): Promise<string[]> {
   const base = path.join(root, HOLD);
   let names: string[] = [];
-  try { names = readdirSync(base); } catch { return []; }
-  if (!names.length) return [];
-  return withLock(root, ROLES_FILE, () => withLock(root, REFERENCES_FILE, async () => underWriteLock(root, () => sweepNow(base))));
+  try { names = readdirSync(base); } catch { /* nothing aside */ }
+  const notes = names.length ? await withLock(root, ROLES_FILE, () => withLock(root, REFERENCES_FILE, async () => underWriteLock(root, () => sweepNow(base)))) : [];
+  // What waits is kept where the studio reads it (GET /api/lager), as this sweep found it.
+  try { if (notes.length) writeFileSync(path.join(root, WAITING), JSON.stringify({at: new Date().toISOString(), vantar: notes}, null, 2) + '\n'); else rmSync(path.join(root, WAITING), {force: true}); }
+  catch { /* said again by the next sweep */ }
+  return notes;
+}
+/** The folders that wait for a decision, as the last sweep found them (from blackjack-dealer): what the studio shows. */
+export const WAITING = '.runtime/raderas-vantar.json';
+export function waiting(root: string): string[] {
+  try { const kept = JSON.parse(readFileSync(path.join(root, WAITING), 'utf8')) as {vantar?: unknown}; return Array.isArray(kept.vantar) ? kept.vantar.filter((v): v is string => typeof v === 'string') : []; }
+  catch { return []; }
 }
 function sweepNow(base: string): string[] {
   let names: string[] = [];

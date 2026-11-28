@@ -25,10 +25,13 @@ export type Lager = {
   totalt: { bytes: number; files: number; utanPekare: number; utanPekareBytes: number; vantar: number; vantarBytes: number; tillfalligtBytes: number };
   saknas: { register: string; sokvag: string }[];
   prov: Record<string, ProvInfo>;
+  /** Raderingar som stoppades och väntar på hans beslut (tools/set-aside.ts), i ord. */
+  vantar?: string[];
 };
 export type Orsak = { text: string; skyddar: boolean };
 export type Fraga = { id: string; namn: string; platsNamn: string; niva: "fri" | "skyddad" | "vagras" | "aldrig"; orsaker: Orsak[]; vagras: string | null; bytes: number; files: number; rattas: string[] };
-export type Raderat = { id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null };
+/** fel: det som gick fel efter att registren släppt det raderade; vantar: raderingar åt sidan som väntar på hans beslut. */
+export type Raderat = { id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null; fel?: string; vantar?: string[] };
 
 async function answer<T>(response: Response | null, what: string): Promise<T> {
   const body = (await response?.json().catch(() => null)) as (T & { error?: string }) | null;

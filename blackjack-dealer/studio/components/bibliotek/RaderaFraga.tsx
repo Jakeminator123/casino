@@ -32,7 +32,10 @@ export function RaderaFraga({ id, onClose, onDone }: { id: string | null; onClos
     try {
       const r = await radera(fraga.id, fraga.niva === "skyddad");
       if (r.vagrat) toast({ tone: "bad", title: "Det finns kvar", detail: r.vagrat });
+      else if (r.fel) toast({ tone: "bad", title: `Raderat ur registren, men inte helt borta: ${fraga.namn}`, detail: r.fel, duration: 20000 });
       else toast({ tone: "ok", title: `Raderat: ${fraga.namn}`, detail: [`${storlek(r.bytes)} borta från datorn.`, ...r.rattat].join(" ") });
+      // A deletion that was stopped earlier and waits for his decision is said whatever this one came to.
+      if (r.vantar?.length) toast({ tone: "bad", title: "En tidigare radering väntar på ditt beslut", detail: r.vantar.join(" "), duration: 30000 });
       onDone();
     } catch (e) { toast({ tone: "bad", title: "Det gick inte att radera", detail: (e as Error).message }); }
     finally { setBusy(false); }
