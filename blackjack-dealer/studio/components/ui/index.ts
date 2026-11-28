@@ -6,7 +6,7 @@
 //   no scroll): put the scene or the node map in it with "h-full" or "absolute inset-0".
 // - Data: const {bank, graph, status, error, reload} = useBank() from "@/lib/bank" (one provider in the shell, read every
 //   4 s while the tab is visible, same objects while nothing changed). After a write call await reload().
-//   Reads and the one write are in "@/lib/api" (getProofs, getPlacements, getContract, getRooms, putDecision; ApiError).
+//   Reads and the one write are in "@/lib/api" (getProofs, getPlacements, putDecision; ApiError).
 // - Names: "@/lib/names" (nodeName, edgeName, takeName, parseJakob, formatJakob, takeFacts); verdicts: "@/lib/verdict".
 // - Takes: "@/components/takes": TakeCard, TakeThumb, VerdictChip/TakeChip/ProofChip, DecisionBar (the only thing that
 //   writes a decision; nothing is written without Jakob's click).
@@ -16,8 +16,8 @@
 //   colours, text-2xs…2xl, rounded-sm/md/lg/xl). Brass is the one accent: the main action, the active view, focus, Primär.
 //   Media first and large; chrome quiet. All text Swedish and short. cn() merges classes; className overrides defaults.
 // - Links: next/link with absolute app paths ("/karta/"), never a relative or "#…" href (the page has <base href="/">);
-//   a link that looks like a button: className={buttonClasses({variant, size})}. A page outside the app (the 3D page,
-//   Ljud, Modeller): a plain <a href="/scene3d.html">.
+//   a link that looks like a button: className={buttonClasses({variant, size})}. A page outside the app (the 3D page): a
+//   plain <a href="/scene3d.html">.
 export { cn } from "./cn";
 export { Button, buttonClasses, type ButtonProps, type ButtonVariant, type ButtonSize } from "./Button";
 export { IconButton } from "./IconButton";

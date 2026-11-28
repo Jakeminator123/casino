@@ -176,6 +176,5 @@ export const setupSpots = (u: Pick<Standard, 'kortplatser'>, c: FilmCamera): Spo
 /** The standard's bet marks (src/standard.ts insatser, measured on the live table) as the scene's bet rings, seat 1 at the picture's left. */
 export const setupBets = (u: Pick<Standard, 'insatser'>, c: FilmCamera): BetSpot[] => u.insatser().map(b => ({id: `P${b.seat}`, ...setupSpot(c, b.at), radius: BET.radius}));
 // A point in dealer metres (x across the table, s from the dealer-side edge toward the players, y above the felt) as a
-// scene position, and a scene position on the felt back in dealer metres.
+// scene position.
 export function spotToScene(c: FilmCamera, x: number, s: number, y = 0): [number, number, number] { return [x * c.scale, y * c.scale, s * c.scale - solveCamera(c).edgeDistance]; }
-export function sceneToSpot(c: FilmCamera, x: number, z: number): {x: number; s: number} { return {x: x / c.scale, s: (z + solveCamera(c).edgeDistance) / c.scale}; }

@@ -401,7 +401,7 @@ test('after a deal the return comes back with the hand that laid the card: a Pri
   const lone = graph.resolveRound(graph.buildGraph(handBank('REJECTED')), P4_TRIP);
   assert.equal(lone[1].take?.id, 'p4-back-ready-01'); assert.match(lone[1].notes.join(' '), /^Fel hand/);
   // The same hand, or a hand that is not known, leaves Primär as it was: it plays and the seam is named.
-  for (const hands of [{'p4-deal-01': 'LH', 'p4-deal-02': 'LH'}, {}]) {
+  for (const hands of [{'p4-deal-01': 'LH', 'p4-deal-02': 'LH'}, {}] as Record<string, string>[]) {
     const same = graph.resolveRound(graph.buildGraph(handBank('VARIANT', hands)), P4_TRIP);
     assert.deepEqual(played(same)[1], ['P4.C1>READY', 'p4-back-ready-01', 'PRIMARY', null, null], JSON.stringify(hands)); assert.match(same[1].notes.join(' '), /^Skarv/);
   }

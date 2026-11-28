@@ -1398,9 +1398,10 @@ export type RiktadOm = {till: string; franKort: Vec3; tillKort: Vec3; flyttMm: n
  * långsida skiljer mellan de två ställena (mjukt från bytet till att kortet ligger), och huvudet, blicken och ansiktet vrids
  * mot den nya platsen lika mycket som hållet från huvudet dit skiljer. Själva vägen böjs till platsen av byggets ändpunkt
  * (bygg: andpunkt, högerns väg böjd från bytet till där kortet ligger), som för varje giv. Kortet syns inte längre i lyftet:
- * målet är kortplatsen.
+ * målet är kortplatsen. `kallRuta(k)` är det lyfts ruta (i `lyft`s egen räkning, med bråk där tiden är sträckt) som det
+ * riktade lyftets ruta k är gjord av: så går en riktad rörelses ruta tillbaka till filmens.
  */
-export function riktaOm(lyft: Lyft, fran: Kort, tillId: string, zA: number): Lyft & {riktadOm: RiktadOm} {
+export function riktaOm(lyft: Lyft, fran: Kort, tillId: string, zA: number): Lyft & {riktadOm: RiktadOm; kallRuta: (k: number) => number} {
   const L = last(lyft, zA), ti = tiderna(lyft, L), till = kortPaPlats(tillId), m = ti.meet, lig = ti.ligger, f = lyft.frames;
   const g0 = L.R.grepp[m], vag = (c: Vec3) => Math.hypot(c[0] - g0[0], c[2] - g0[2]), r = clamp(vag(till.c) / Math.max(0.05, vag(fran.c)), 0.75, 1.35);
   const nOld = lig - m, nNew = Math.max(4, Math.round(nOld * r)), N = f.length + nNew - nOld;
@@ -1415,7 +1416,7 @@ export function riktaOm(lyft: Lyft, fran: Kort, tillId: string, zA: number): Lyf
       card: x.card ? {...x.card, seen: false} : x.card}; });
   for (const x of frames) if (x.card) x.card = {...x.card, seen: false};
   const seat = /^P(\d)\./.exec(tillId)![1];
-  return {...lyft, to: `seat ${seat}`, frames, frameCount: N, rests: lyft.rests === undefined ? undefined : tillNy(lyft.rests), film_seconds: [lyft.film_seconds[0], lyft.film_seconds[1]],
+  return {...lyft, to: `seat ${seat}`, frames, frameCount: N, rests: lyft.rests === undefined ? undefined : tillNy(lyft.rests), film_seconds: [lyft.film_seconds[0], lyft.film_seconds[1]], kallRuta: kalla,
     riktadOm: {till: tillId, franKort: r4(fran.c), tillKort: r4(till.c), flyttMm: Math.round(Math.hypot(till.c[0] - fran.c[0], till.c[2] - fran.c[2]) * 1000), vridGrader: r1(grad(vrid)), huvudGrader: r1(grad(huvud)), tid: Math.round(nNew / nOld * 100) / 100, rutor: [m, m + nNew]}};
 }
 
@@ -1603,6 +1604,12 @@ function korGivar(doll: Doll, kallan?: Kallan, ut = utDir) {
       made: {lift: rel(kalla.fil), liftFrom: riktad ? 0 : kalla.lyft.fran, ...(riktad ? {riktadOm: {till: id}} : {}), from: rel(ankFil), to: rel(ankFil), times: tB, hand: B.handen, chosen: {landning: B.kvitto.landning, andpunktMm: B.kvitto.andpunktMm}}, frames: B.frames});
     const andra = path.join(ut, `lyft-${namn}-bytet-${namnet}${sfx}.json`), hela = path.join(ut, `lyft-${namn}-${namnet}${sfx}.json`), k = B.kvitto, l = k.landning!;
     const kallFil = rel(kalla.fil), fran = riktad ? tB.meet : kalla.lyft.fran + tB.meet;
+    // (lyftets ruta för varje ruta i rörelsen, i lyftfilens egen räkning: skon till bytet ur stilens giv till mitten, bytet
+    // till platsen ur källans giv; en riktad del ur rutan i lyftet den är riktad ur, med bråk där tiden är sträckt. Spegla
+    // ställer filmen efter dem)
+    const r2 = (x: number) => Math.round(x * 100) / 100;
+    const rutorA = Array.from({length: m + 1}, (_, t) => mitt.lyft.fran + t), rutorH = Array.from({length: n}, (_, j) => r2(kalla.lyft.fran + (riktad ? riktad.kallRuta(tB.meet + j) : tB.meet + j)));
+    const LYFTETS_RUTOR = 'lyftetsRutor: lyftfilens ruta för varje ruta i delen (för en riktad del rutan i lyftet den är riktad ur, med bråk där tiden är sträckt)';
     // (grunddockan: dealern, och om given är hans egen dit, äkta, eller hans giv till en annan kortplats riktad om; marke.kalla är texten som syns)
     const markeKalla = kallan ? (egen ? kallan.namn : `${kallan.namn}, omriktad från ${kortplatsOrd(kalla.egen!)}`) : null, marke = {hander: 'tva', vands: 'pa-vagen', satts: 'plant', ...(markeKalla ? {kalla: markeKalla} : {})};
     const kallaFor = {...(kallan ? {dealer: kallan.dealer, stil, akta: egen, riktadFran: egen ? null : kalla.egen} : {}), slag: egen ? 'filmens egen giv till kortplatsen' : `riktad om från ${kalla.egen}`, lyft: kallFil, filmensSekunder: kalla.lyft.film_seconds, kortetIFilmen: kalla.kort ? {c: r4(kalla.kort.c), vinkel: r1(kortVinkel(kalla.kort.l)), kortplats: kalla.egen, franKortplatsenMm: kalla.franEgenMm} : null,
@@ -1614,7 +1621,7 @@ function korGivar(doll: Doll, kallan?: Kallan, ut = utDir) {
     skriv(andra, {fps: FPS, frameCount: n, ankare: {borjan: 'A2M', slut: 'A2.3'}, leavesShoe: 0, edge: [H.tider.vandFran, H.tider.plan], folds: H.tider.plan, rests: H.tider.ligger, hip: ank.hip, doll: namn, to: [id], marke,
       about: `Dockan ${namn} tar kortet i handbytet och lägger det på ${id}, och går hem till skon: från handbytet (A2M, ${rel(bytFil)}) till ankaret vid skon (A2.3, ${rel(ankFil)}). Högern, kortet och kroppen är ${kallan ? `${kallan.namn}s: ` : ''}${om}, från rutan där kortet byter hand${H.K ? `, med bytets ställning tonad in i hans på ${H.K} rutor` : ''}. Vänstern går tillbaka till skon på ${H.TL} rutor och ligger där. ${lagt}. Skon till bytet (${rel(forsta)}) går före.`,
       made: {tool: 'dealer3d/tools/lyft-till-docka.ts', lift: kallFil, liftFrom: fran, ...(riktad ? {riktadOm: {till: id}} : {}), doll: namn, from: rel(bytFil), to: rel(ankFil), sources, kalla: kallaFor, times: null,
-        liftFrames: riktad ? 'rörelsens ruta t är det riktade lyftets ruta liftFrom + t (lyft-till-docka.ts riktatLyft)' : 'rörelsens ruta t är lyftets ruta liftFrom + t', faser: H.faser, egen: {R: [0, H.tider.vila], L: null}, hand: H.hand, filter: FILTER, hands: B.hander, chosen: {landning: l, andpunktMm: k.andpunktMm}},
+        liftFrames: `${riktad ? 'rörelsens ruta t är det riktade lyftets ruta liftFrom + t (lyft-till-docka.ts riktatLyft)' : 'rörelsens ruta t är lyftets ruta liftFrom + t'}; ${LYFTETS_RUTOR}`, lyftetsRutor: rutorH, faser: H.faser, egen: {R: [0, H.tider.vila], L: null}, hand: H.hand, filter: FILTER, hands: B.hander, chosen: {landning: l, andpunktMm: k.andpunktMm}},
       frames: H.frames});
     // hela given: skon till bytet och bytet till platsen efter varandra, bytets ruta en gång
     const frames = [...A.frames.slice(0, m + 1), ...H.frames.slice(1)], N = frames.length, s = (x: number) => m + x;
@@ -1623,8 +1630,8 @@ function korGivar(doll: Doll, kallan?: Kallan, ut = utDir) {
     skriv(hela, {fps: FPS, frameCount: N, ankare: {borjan: 'A2.3', slut: 'A2.3'}, leavesShoe: tA.leaves, edge: [times.vandFran, times.plan], folds: times.plan, rests: times.ligger, hip: ank.hip, doll: namn, to: [id], marke,
       about: `Dockan ${namn} ger ett kort till ${id}${kallan ? ` som ${markeKalla}` : ''}: skon till bytet (${rel(forsta)}, ruta 0–${m}) och bytet till platsen (${rel(andra)}, ruta ${m}–${N - 1}) efter varandra, ruta för ruta, från ankaret vid skon (A2.3, ${rel(ankFil)}) och tillbaka dit. Fram till bytet ${kallan ? `${kallan.namn}s` : 'stilens'} giv till mitten lyft ur filmen (${rel(mittFil)}); därefter ${om}. ${lagt}. Vänstern går efter bytet tillbaka till skon och ligger där medan högern lägger kortet och går hem.`,
       made: {tool: 'dealer3d/tools/lyft-till-docka.ts', lift: rel(mittFil), liftFrom: mitt.lyft.fran, doll: namn, from: rel(ankFil), to: rel(ankFil), sources, kalla: kallaFor,
-        delar: [{lift: rel(mittFil), liftFrom: mitt.lyft.fran, rutor: [0, m]}, {lift: kallFil, liftFrom: fran, ...(riktad ? {riktadOm: {till: id}} : {}), rutor: [m, N - 1]}],
-        times, liftFrames: 'delar: rörelsens rutor i varje del är dess lyfts ruta liftFrom och framåt', faser, egen: {R: [f1.egen.R?.[0] ?? 0, s(H.tider.vila)], L: f1.egen.L}, hand: {R: f1.hand.R + H.hand.R.slice(1), L: f1.hand.L + H.hand.L.slice(1)}, filter: FILTER, hands: B.hander, chosen: {...k, landning: l}},
+        delar: [{lift: rel(mittFil), liftFrom: mitt.lyft.fran, rutor: [0, m], lyftetsRutor: rutorA}, {lift: kallFil, liftFrom: fran, ...(riktad ? {riktadOm: {till: id}} : {}), rutor: [m, N - 1], lyftetsRutor: rutorH}],
+        times, liftFrames: `delar: rörelsens rutor i varje del är dess lyfts ruta liftFrom och framåt; ${LYFTETS_RUTOR}`, faser, egen: {R: [f1.egen.R?.[0] ?? 0, s(H.tider.vila)], L: f1.egen.L}, hand: {R: f1.hand.R + H.hand.R.slice(1), L: f1.hand.L + H.hand.L.slice(1)}, filter: FILTER, hands: B.hander, chosen: {...k, landning: l}},
       frames});
     console.log(`${path.basename(hela)}: ${N} rutor, ${id} ur ${path.basename(kalla.fil)} (${egen ? 'filmens egen' : `riktad om från ${kalla.egen}`}${riktad ? `, ${riktad.riktadOm.flyttMm} mm, vriden ${riktad.riktadOm.vridGrader}°, tiden ×${riktad.riktadOm.tid}` : ''}); bryggan från bytet ${H.K} rutor (${H.flyttMm} mm), vänstern till skon ${H.TL}; kortet ${l.franPlatsenMm} mm/${l.vinkelMotPlatsen}° från ${id}`);
     if (kallan) varianter.push({kortplats: id, kalla: kallan.dealer, akta: egen, riktadFran: egen ? null : kalla.egen, flyttMm: riktad ? riktad.riktadOm.flyttMm : 0, hela: path.basename(hela, '.json'), bytet: path.basename(andra, '.json'), marke: markeKalla!, lyft: kallFil, rutor: N});

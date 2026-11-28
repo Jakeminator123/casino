@@ -1,6 +1,6 @@
 // Editorn för dockorna vid livebordet: en docka i en rörelse lyft ur filmen, en tidslinje att spela, kameror (också från
 // de sju platserna) och inspelning av ett klipp, i standarddocka/klipp/. Rörelserna spelas som de är; inget sparas här.
-//   Utan ord: Danilo, given till plats 4 (se LYFT nedan).
+//   Utan ord: grunddockan, given till plats 4 (se LYFT nedan).
 //   [?docka=<docka>][&plats=<1–7>|&giv=<namn>]   dockan (dockval.ts) och hennes eller hans rörelser lyfta ur filmen, var
 //   och en spelad som den är; &sekvens=vantan-1,till-skon,p7,p4,p2,hem,vantan-2 (eller 1) flera efter varandra i en
 //   tagning, med korten kvar (se SEKVENS nedan); &t=<sekunder>&kamera=<spel|plats1…plats7|sida|topp|fri>[&kulor=0][&utseende=nyckel]
@@ -26,9 +26,9 @@ const fel: string[] = [];
 const visaFel = (text: string) => { fel.push(text); const box = $('#fel'); box.style.display = 'block'; box.textContent = 'Något gick fel: ' + fel.join('\n'); };
 window.addEventListener('error', e => visaFel(String(e.message)));
 window.addEventListener('unhandledrejection', e => visaFel(String((e.reason as Error)?.message ?? e.reason)));
-/** Dockan (dockval.ts): ?docka=danilo|frasse, förval Danilo; ett okänt ord ger förvalet och en rad i panelen (VAL.rad), aldrig ett fel. */
+/** Dockan (dockval.ts): ?docka=grund eller en persons docka, förval grunddockan; ett okänt ord ger förvalet och en rad i panelen (VAL.rad), aldrig ett fel. */
 const VAL = dockval(query.get('docka'));
-/** Dockan som visas: Danilo eller Frasse. */
+/** Dockan som visas: grunddockan eller en persons docka. */
 const DOCKA = VAL.docka as Docka, ORD = dockord(DOCKA), Han = ORD.han.charAt(0).toUpperCase() + ORD.han.slice(1);
 /** Raderna i panelen om ord i adressen som inte passar, och vad som visas i stället. */
 const inteSa: string[] = VAL.rad ? [VAL.rad] : [];
@@ -488,7 +488,7 @@ document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').f
 // Dockorna: livebordets (src/standard.ts dockor). Det han tittar på följer med till den andra dockan när den har det (hela sekvensen, väntan
 // med samma nummer), annars platsen eller den närmaste den har en lyft giv till.
 { const ruta = $('#dockor'), visas = !SEKVENS && VALDGIV ? /^lyft-[a-z0-9]+-vantan-(\d+)$/.exec(VALDGIV)?.[1] : undefined;
-  ruta.title = 'Dockorna efter de två riktiga dealrarna i filmen av livebordet, och en persons docka byggd på en av dem. Deras rörelser är lyfta ur filmen och spelas som de är; här sparas inget.';
+  ruta.title = 'Grunddockan, som bär rörelserna lyfta ur filmen av livebordet från båda de riktiga dealrarna, och en persons docka: grunddockan skalad efter personen. Rörelserna spelas som de är; här sparas inget.';
   const tillDockan = (docka: string): Record<string, string> => query.get('sekvens') === '1' && SEKVENS ? {sekvens: '1'}
     : visas && FINNS.has(`lyft-${docka}-vantan-${visas}`) ? {giv: `lyft-${docka}-vantan-${visas}`} : {plats: String(lyftPlats(FINNS, docka, PLATS, false)?.plats ?? PLATS)};
   for (const docka of dockorna()) { const b = document.createElement('button'); b.className = 'bred'; b.dataset.docka = docka; b.textContent = dockord(docka).namn; b.classList.toggle('vald', docka === DOCKA);

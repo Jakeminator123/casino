@@ -1,8 +1,8 @@
 # blackjack-dealer
 
-En filmad dealer till Jakobs blackjackspel: två kort till sju spelare och dealern, med trovärdig utdelning. Rörelserna
-är korta filmklipp mellan fasta ankare; en runda är en väg genom klippen, och samma rundor spelas i studion, i
-3D-scenen och i spelet. Filmerna beställs hos Runway och styrs av dockorna i `dealer3d/` (Danilo, Frasse och
+Studion där en filmad blackjackdealer görs: två kort till sju spelare och dealern, med trovärdig utdelning. Rörelserna
+är korta filmklipp mellan fasta ankare; en runda är en väg genom klippen. Spelet självt görs av ett annat projekt (Jakob
+2026-11-28). Filmerna beställs hos Runway och styrs av dockorna i `dealer3d/` (Danilo, Frasse och
 persondockorna), vars rörelser är lyfta ur filmen av ett riktigt livebord. Det gamla repot Jakeminator123/dealer står
 kvar som arkiv.
 
@@ -13,10 +13,9 @@ och arbetsmomenten som skills i `../.claude/skills/`.
 
 ```
 AGENTS.md STATUS.md README.md   regler, läge, karta (CLAUDE.md importerar AGENTS.md åt Claude Code)
-docs/SYSTEM.md  kontrakten: format, standarden, scenen, spelet, korten, klippbanken, beställningen, dockan
+docs/SYSTEM.md  kontrakten: format, standarden, scenen, korten, klippbanken, beställningen, dockan
 studio/         studion: Jakobs arbetsyta i webbläsaren (Next.js), byggd till studio/out/
-pages/          sidorna bredvid studion: 3D-sidan (scene3d.html) och Ljud (sound.html)
-game/           spelmotorn (Scouts regler, oförändrade i sak) och spelsidan i game/page/
+pages/          3D-sidan (scene3d.html), som studions Scenen visar
 src/            den delade motorn: standarden (livebordet), 3D-scen, klippgraf, kort, beställningar
 dealer3d/       dockorna: deras mått (src/), de lyfta rörelserna (data/) och verktygen som gör och prövar dem (tools/)
 tools/          kommandon, servern (preview.ts), Python-skripten (tools/python/) och testerna (*.test.ts)
@@ -27,7 +26,7 @@ assets/         lokal media, inte i Git
 .runtime/       verktygens eget på datorn (databaser, liggare, loggar, papperskorgen), inte i Git
 ```
 
-Sidorna har kvar sina adresser (`/scene3d.html`, `/game.html` …). Tillfälligt arbete ligger i
+3D-sidan har kvar sin adress (`/scene3d.html`). Tillfälligt arbete ligger i
 `../slask/blackjack-dealer/`.
 
 ## Köra
@@ -50,8 +49,8 @@ Alla `npm`- och `node`-kommandon körs från den här mappen. Node 24.22.3 (Volt
 | `node tools/lager-remove.ts <sak> [--ja --vem <namn>]` | frågan före en radering och följden; `--ja` raderar från disken utan papperskorg. Samma verktyg som Radera i Biblioteket och Prov |
 
 Serverns adresser står i `tools/lab-routes.ts`, och vägarna till resten av casino-repot i `tools/casino-routes.ts`
-(verkstädernas servrar, måtten ur `../matt.ts --json`, avatarernas vägar). Utan media på datorn visar studion och
-spelet inga filmer.
+(verkstädernas servrar, måtten ur `../matt.ts --json`, avatarernas vägar). Utan media på datorn visar studion inga
+filmer.
 
 ## Studion
 
@@ -64,14 +63,14 @@ som sina egna barn första gången vyn öppnas och stoppar dem när den själv s
   `studio/app/globals.css`, menyn i `studio/components/shell/Rail.tsx`, byggstenarna i `studio/components/ui/`
   (provsida `/studio/ui/`). En ändring syns efter bygget och en omladdning.
 - **Bildytan** i mitten är annan kod, som ramens stil inte når: filmspelaren (`studio/components/player/`), dockans
-  editor i en ram, scenen (three.js, `src/scene3d-*.ts`) och spelet (`game/page/game.html` i en ram).
+  editor i en ram och scenen (three.js, `src/scene3d-*.ts`, 3D-sidan i en ram).
 
-Menyn följer kedjan: Start, Avatarer, Dockan, Karta, Beställ, Granska, Casino, Mått, Spegla och Biblioteket, och i
+Menyn följer kedjan: Start, Avatarer, Dockan, Karta, Beställ, Granska, Mått, Scenen, Spegla och Biblioteket, och i
 foten Beslut och Ordlista (`studio/lib/words.ts`). En standard gäller överallt, livebordet, så studion har inget val
 av bord.
 
 - **Start** (`studio/components/start/`, innehållet i `studio/lib/start.ts`): det som väntar på hans dom, kedjan med
-  verkstaden för varje steg, en ruta per verkstad och Ljud.
+  verkstaden för varje steg och en ruta per verkstad.
 - **Avatarer** (`studio/components/avatars/`, `studio/lib/avatars.ts`, `GET /api/vagar`): vägarna i
   `../avatar-auto-pipeline/vagar.json` med steg, kostnad och vad som finns i `output/<person>/`, delarna, och de färdiga
   modellerna i 3D. Startar ingen körning.
@@ -84,10 +83,12 @@ av bord.
 - **Granska**: Filmer (Jakobs domar) och Prov (`assets/proofs/<mapp>/`, `?prov=<mapp>`). Ett prov visar den oberoende
   domarens dom skild från hans egen (`domare` i `proof.json`, `studio/components/proofs/DomarePanel.tsx`); där de är
   oense står provet först. Radera provet raderar från disken med Bibliotekets fråga.
-- **Casino** (`/studio/game/`, samma spel som `/game.html`): spelet vid livebordet med vald look
-  (`src/game-page.ts`, `createLayout` i `src/game-table.ts`, `liveProps` i `src/game3d-props.ts`). Utan godkända
-  filmer visas bordet utan dealer.
 - **Mått**: `../MATT.md`:s tal, lästa ur koden varje gång (`studio/lib/measures.ts`).
+- **Scenen** (`studio/components/scene-editor/`): 3D-sidan (`pages/scene3d.html`, `src/scene3d-ui.ts`) i en ram med sina
+  reglage, livebordets sko och låda ritade ur måtten (`liveProps` i `src/scene3d-props.ts`); utan film i banken står
+  bordet utan dealer. Ett sparat utseende väljs överst och spelas i ramen genom 3D-sidans adress; det som syns sparas
+  med Spara som under ett namn eller med Spara över ett eget (`/api/scene-presets`, `tools/scene-preset-store.ts`,
+  `studio/lib/scene-presets.ts`, nycklarna i `studio/lib/scene-keys.ts`). `?forval=<namn>` i adressen väljer.
 - **Spegla** (`studio/components/spegla/`, `studio/lib/spegla.ts`): Youtubefilmens bordsbild och vår vy av samma giv på
   varandra i 1728 × 972 och i takt, halvt om halvt, delad eller bredvid. Vår vy är dockans inspelning
   (`../standarddocka/klipp/live-lyft-<docka>-p<n>-hela-kameran-<docka>.mp4`, nyare än lyftet) eller en persons film ur
@@ -120,11 +121,11 @@ stället för Beslut Önskemål och boten (skillen `publicera-kopian`).
   `dealer3d/tools/lyft-till-docka.ts`; persondockorna i `dealer3d/src/persondockor.ts`, skrivna av
   `../avatar-auto-pipeline/ny_dealer.py`.
 - `data/manifest.json`: filernas ursprung och SHA-256.
-- `data/scene-presets/<namn>.json`: utseendena (förvalen); Casino spelar `casino`. `data/play-view-live.json`:
-  spelvyn, inramningen för dator och mobil som gäller alla utseenden (`tools/play-view-store.ts`).
+- `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` följer med studion och skrivs aldrig över;
+  `casino` är hans sparade och tas aldrig bort; de andra skriver han i Scenen.
 - Den äldre dealerns flöde, kvar tills det tas bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
-  `data/dealers.json` och `data/media-roles.json` (dealrarna och deras bilder), `data/dealer-trees.json` och
-  `data/dealer-compositions.json` (träd och kompositioner, `?trad=`, `?komposition=`), `placements/default.json`
-  (Jakobs kortplan, läst genom `src/plan-lens.ts`), och `data/speech.json` med den tomma `data/speech-patches.json`.
+  `data/dealers.json` och `data/media-roles.json` (dealrarna och deras bilder), `data/dealer-trees.json` (träden,
+  `?trad=`), `placements/default.json` (Jakobs kortplan, läst genom `src/plan-lens.ts`), och `data/speech.json` med den
+  tomma `data/speech-patches.json`.
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.

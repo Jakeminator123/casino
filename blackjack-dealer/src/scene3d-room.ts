@@ -34,9 +34,9 @@ const FLOOR = -0.92, CEILING = 3.15; // dealer metres relative to the felt
 // the dealer (linear, may exceed 1) and in front of her (as shown). light: its event in the light, a neon tube that flickers
 // while the hall dims a little (Las Vegas), or a cloud that dims the whole room.
 export type Panorama = {id: string; file: string; blur: number; exposure: number; turn: number; mirror: boolean; air: 'dust' | 'leaves'; tint: {back: number[]; front: number[]}; light: 'neon' | 'cloud'};
-// The rest of an entry is for the pages: a Swedish label and note, the room sound it is heard with (a RoomSound of
-// src/sound.ts), whether the game offers it (a new room is tried in the lab until Jakob lets it into the game), and
-// whether it is a photograph or a generated picture. Its provenance (size, bytes, sha256, source, author, licence) is for people and the test.
+// The rest of an entry is for the pages: a Swedish label and note, and whether it is a photograph or a generated picture.
+// sound and game are his register's words from the game (the room sound it was heard with, whether the game offered it),
+// read so that the register stays valid; no page uses them. Its provenance (size, bytes, sha256, source, author, licence) is for people and the test.
 export type RegisterRoom = Panorama & {label: string; note: string; sound: string; game: boolean; kind: 'photo' | 'generated'; author: string; licence: string; page: string | null};
 // The first three panoramas as the scene had them before the register, for a page that gives none (the register's entries
 // for them hold the same values).
@@ -338,9 +338,6 @@ export function createRooms(scene: T.Scene, urls: {plate: string; panorama: stri
       if (on) for (const id of ids) livesOf(id);
       for (const [id, list] of lives) { const wanted = on && ids.includes(id); for (const l of list) { l.mesh.visible = wanted && l.ready; l.start.want(wanted); if (!wanted && !l.video.paused) l.video.pause(); } }
     },
-    // The films of these rooms from their beginning (a room whose films are not made yet begins there anyway). A long film has a
-    // beginning worth meeting: Monaco's has everybody in place for its first 56 s.
-    restartLife(ids: RoomId[]) { for (const id of ids) for (const l of lives.get(id) ?? []) l.video.currentTime = 0; },
     // With the scene: every film stopped and emptied (its mesh and textures go with the scene's own walk of what it holds).
     dispose() { ending.abort(); for (const list of lives.values()) for (const l of list) { l.video.pause(); l.video.removeAttribute('src'); l.video.load(); } lives.clear(); },
   };

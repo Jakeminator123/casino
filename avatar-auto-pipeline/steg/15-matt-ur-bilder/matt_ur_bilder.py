@@ -56,12 +56,13 @@ IN = ROT / 'input' / a.person
 if not IN.is_dir():
     sys.exit(f'{IN} finns inte: lägg personens bilder i input/{a.person}/')
 NAMN = a.namn or re.split(r'[^a-z0-9]', a.person.lower())[0]
-if not re.fullmatch(r'[a-z][a-z0-9]*', NAMN):
-    sys.exit('--namn tar små bokstäver och siffror, till exempel anna')
-# (dockans namn prövas innan något skrivs: personfilen läses av scen/bygg_docka.py, och ett upptaget namn ska aldrig nå dit)
+# (dockans namn prövas innan något skrivs, också med --ut: personfilen läses av scen/bygg_docka.py, och ett upptaget namn
+# ska aldrig nå dit)
 sys.path.insert(0, str(Path(__file__).parent))
-from personmatt import namnet_upptaget   # noqa: E402
-if not a.ut and (varfor := namnet_upptaget(NAMN, a.person)):
+from personmatt import NAMNFORM, namnet_upptaget   # noqa: E402
+if not re.fullmatch(NAMNFORM, NAMN):
+    sys.exit('--namn tar små bokstäver och siffror och börjar med en bokstav, till exempel anna')
+if varfor := namnet_upptaget(NAMN, a.person):
     sys.exit(f'{varfor}. Ge personens docka ett eget namn med --namn')
 ARB = ROT / 'output' / a.person / '15-matt-ur-bilder'
 ARB.mkdir(parents=True, exist_ok=True)

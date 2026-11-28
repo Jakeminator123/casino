@@ -5,8 +5,8 @@
 // What can be fixed this way: a few frames (trim, hold, blend), a few pixels where nothing moves (patch), a colour (key), a level
 // (level) and, in a rest film, a screen that changes behind her (plate). What cannot: a hand's or a body's motion, a card that
 // changes shape in the hand, a wrong path. Every operation has a limit that keeps it a repair (LIMITS); beyond it the whole list is
-// refused with the reason, in Swedish, and nothing is written. The file is never re-timed here: a film's speed is its own field,
-// set in Karta (tools/clip-speed.ts, Jakob 2026-11-23), and speed answers with that way.
+// refused with the reason, in Swedish, and nothing is written. The file is never re-timed here: a film's speed is its own field
+// (playbackSpeed in data/clip-jobs.json), and speed answers with that way.
 //
 // Frame numbers are always the delivered film's, the numbers a reviewer reads off it. trim drops frames only when the copy is
 // written, so frame f of the film is frame f - (frames trimmed at the start) of the copy.

@@ -33,8 +33,8 @@ function handedOut(address: string): boolean {
 test('importsOf reads static, dynamic and re-exported neighbours as the browser gets them, and skips comments', () => {
   const source = "import {a} from './a.ts';\nimport type {B} from './b.ts';\nexport {c} from \"./c.js\";\nconst d = await import('./d.ts');\nimport './e.ts';\n// import {x} from './not.ts';\n/* from './nor.ts' */\nimport * as T from 'three';\nexport const n: number = 1;\n";
   assert.deepEqual(importsOf(forBrowser(source)).sort(), ['./a.js', './c.js', './d.js', './e.js'], 'a type-only import is gone before the browser sees the module');
-  assert.equal(asked('/game-page.js', './game-film.js'), '/game-film.js');
-  assert.equal(asked('/game-page.js', '../game/session.js'), '/game/session.js');
+  assert.equal(asked('/scene3d-ui.js', './scene3d-film.js'), '/scene3d-film.js');
+  assert.equal(asked('/scene3d-ui.js', '../dealer3d/doll.js'), '/dealer3d/doll.js');
   assert.equal(asked('/scene3d-deal.js', './card-material.js?v=1'), '/card-material.js');
 });
 

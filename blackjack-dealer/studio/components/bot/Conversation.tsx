@@ -127,7 +127,7 @@ function Answer({ line, last }: { line: BotLine; last: boolean }) {
         <div role="alert" className="flex items-start gap-2.5 rounded-md border border-underkand/30 bg-underkand/8 px-3 py-2.5 text-sm text-[#efa3a3]">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-underkand" />
           <span className="min-w-0 flex-1">{line.fel.text}</span>
-          {line.fel.kod === "utloggad" || line.fel.kod === "spelbehorighet" ? (
+          {line.fel.kod === "utloggad" ? (
             <a href={studioLoginHref()} className="shrink-0 text-xs font-medium text-ink underline underline-offset-4">Logga in</a>
           ) : (
             <button type="button" onClick={() => bot.retry(line.id)} disabled={bot.busy} className="-my-0.5 inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium text-ink hover:bg-underkand/15 disabled:opacity-45">
@@ -245,10 +245,10 @@ export function Conversation({ lines }: { lines: Line[] }) {
     stick.current = true;
   }, [count]);
 
-  if (!lines.length && (access === "none" || access === "game"))
+  if (!lines.length && access === "none")
     return (
       <div className="flex flex-1 flex-col justify-center gap-3 py-6 text-sm text-dim">
-        <p>{access === "game" ? "Din inloggning gäller spelet. Boten kräver studions lösenord." : "Logga in med studions lösenord för att prata med boten."}</p>
+        <p>Logga in med studions lösenord för att prata med boten.</p>
         <a href={studioLoginHref()} className="self-start font-medium text-brass-hi underline underline-offset-4">Logga in</a>
       </div>
     );

@@ -7,7 +7,7 @@ import type { WorkshopId } from "./workshops.ts";
 export type Tile = {
   name: string;
   href: string;
-  icon: "users" | "doll" | "film" | "review" | "map" | "images" | "game" | "ruler" | "live" | "sound" | "decisions" | "library";
+  icon: "users" | "doll" | "film" | "review" | "map" | "images" | "ruler" | "scene" | "live" | "decisions" | "library";
   /** A workshop with a server of its own, started when its page opens. */
   workshop?: WorkshopId;
   /** Not in the online copy (it needs this computer). */
@@ -29,7 +29,6 @@ export const START_CHAIN: readonly ChainStep[] = [
   { nr: 5, name: "Filmen", where: [BESTALL] },
   { nr: 6, name: "Granskningen", where: [{ name: "Granska", href: "/granska/" }] },
   { nr: 7, name: "Utskärningen", where: [{ name: "Granska", href: "/granska/" }] },
-  { nr: 8, name: "Spelet", where: [{ name: "Casino", href: "/game/" }] },
 ];
 
 export const START_TILES: readonly Tile[] = [
@@ -38,12 +37,8 @@ export const START_TILES: readonly Tile[] = [
   { name: "Beställ", href: "/bestall/", icon: "film", localOnly: true },
   { name: "Granska", href: "/granska/", icon: "review" },
   { name: "Karta", href: "/karta/", icon: "map" },
-  { name: "Casino", href: "/game/", icon: "game" },
   { name: "Mått", href: "/matt/", icon: "ruler", localOnly: true },
+  { name: "Scenen", href: "/scenen/", icon: "scene", localOnly: true },
   { name: "Spegla", href: "/spegla/", icon: "live", localOnly: true },
   { name: "Biblioteket", href: "/bibliotek/", icon: "library", localOnly: true },
-];
-
-export const START_SIDE: readonly Tile[] = [
-  { name: "Ljud", href: "/sound.html", icon: "sound", localOnly: true },
 ];

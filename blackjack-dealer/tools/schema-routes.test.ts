@@ -129,14 +129,30 @@ test('an order is not a film: only a fetched take makes a film at the seat; a dr
     put(`${KALLOR.kvitton}/borta-p7/receipt.json`, JSON.stringify({takes: [{take: 1, status: 'HÄMTAD', file: 'assets/orders/borta-p7/take-1/source.mp4'}]}));
     order('lagd-p3', 'GODKÄND', 'P3.C1');
     put(`${KALLOR.kvitton}/lagd-p3/receipt.json`, JSON.stringify({takes: [{take: 1, status: 'LAGD', file: null}]}));
+    // the receipt names the after-worked film, which is not there, while the take's own folder has the original: fetched
+    order('efter-p2', 'GODKÄND', 'P2.C1');
+    put(`${KALLOR.kvitton}/efter-p2/receipt.json`, JSON.stringify({takes: [{take: 1, status: 'EFTERARBETAD', file: 'assets/orders/efter-p2/take-1/after.mp4'}]}));
+    put(`${KALLOR.kvitton}/efter-p2/take-1/source.mp4`, 'film');
+    // no receipt at all, but the take's folder has both films: the after-worked one is the film, as tools/order-bring.ts takes it
+    put(`${KALLOR.orders}/mapp-p1.json`, JSON.stringify({id: 'mapp-p1', status: 'GODKÄND', takes: 1, step: {edge: 'READY-C>P1.C1'}, reference: {doll: docka}}));
+    put(`${KALLOR.kvitton}/mapp-p1/take-1/source.mp4`, 'film'); put(`${KALLOR.kvitton}/mapp-p1/take-1/after.mp4`, 'efterarbetad');
+    // a receipt whose file climbs out of blackjack-dealer/ is never followed, even when a file lies there
+    order('ut-p2c2', 'GODKÄND', 'P2.C2');
+    put(`${KALLOR.kvitton}/ut-p2c2/receipt.json`, JSON.stringify({takes: [{take: 1, status: 'HÄMTAD', file: '../utanfor/source.mp4'}]}));
+    put('utanfor/source.mp4', 'film');
     const s = await schema(dir), vid = (plats: string) => s.poster.filter(p => p.docka === docka && p.plats === plats);
-    for (const [plats, slag] of [['P4.C1', 'bestalld'], ['P5.C1', 'bestalld'], ['P6.C1', 'film'], ['P7.C1', 'bestalld'], ['P3.C1', 'bestalld']] as const)
+    for (const [plats, slag] of [['P4.C1', 'bestalld'], ['P5.C1', 'bestalld'], ['P6.C1', 'film'], ['P7.C1', 'bestalld'], ['P3.C1', 'bestalld'], ['P2.C1', 'film'], ['P1.C1', 'film'], ['P2.C2', 'bestalld']] as const)
       assert.deepEqual(vid(plats).map(p => p.slag), [slag], plats);
-    assert.match(vid('P4.C1')[0].text, /utkast/); assert.match(vid('P5.C1')[0].text, /avbruten/);
+    assert.match(vid('P4.C1')[0].text, /utkast, ingen tagning hämtad/); assert.match(vid('P5.C1')[0].text, /avbruten, ingen tagning hämtad/);
+    assert.match(vid('P3.C1')[0].text, /ingen tagning hämtad/, 'placed but not fetched');
+    assert.match(vid('P7.C1')[0].text, /1 tagning hämtad men filmen finns inte på datorn/, 'the receipt says fetched: the text says so');
+    assert.match(vid('P2.C2')[0].text, /1 tagning hämtad men filmen finns inte på datorn/);
     assert.equal(vid('P6.C1')[0].fil, `${KALLOR.kvitton}/hamtad-p6/take-1/source.mp4`, 'the film is the fetched take');
+    assert.equal(vid('P2.C1')[0].fil, `${KALLOR.kvitton}/efter-p2/take-1/source.mp4`, 'the take\'s own original, where the receipt\'s file is missing');
+    assert.equal(vid('P1.C1')[0].fil, `${KALLOR.kvitton}/mapp-p1/take-1/after.mp4`, 'the after-worked film before the original');
     // the seat is marked as having a film only where a take is fetched (the rule PlatsGrid and the graph draw with)
     const harFilm = (plats: string) => vid(plats).some(p => finnsSlag(p.slag));
-    assert.deepEqual(['P3.C1', 'P4.C1', 'P5.C1', 'P6.C1', 'P7.C1'].filter(harFilm), ['P6.C1']);
+    assert.deepEqual(['P1.C1', 'P2.C1', 'P2.C2', 'P3.C1', 'P4.C1', 'P5.C1', 'P6.C1', 'P7.C1'].filter(harFilm), ['P1.C1', 'P2.C1', 'P6.C1']);
     assert.deepEqual(finnsFor(s, docka, 'GIV-KORT-1').slag, ['film', 'bestalld']);
     assert.ok(!s.avvikelser.some(a => a.slag === 'finns-utan-filer' && a.rorelse === 'GIV-KORT-1'), 'a fetched film is something that exists');
   } finally { rmSync(dir, {recursive: true, force: true}); }

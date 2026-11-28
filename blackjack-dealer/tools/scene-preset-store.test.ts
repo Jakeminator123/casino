@@ -1,6 +1,6 @@
-// Skyddar: hans domar och val, kontrakten – hans utseenden sparas bara mot senaste revisionen, de medföljande skrivs aldrig över, äldre filer läses.
-// Offline tests for the presets of the 3D scene (tools/scene-preset-store.ts) and the three that ship in data/scene-presets/.
-// Every write goes to a temporary copy; the checkout's own presets and room register are only read.
+// Skyddar: hans domar och val, kontrakten – hans utseenden sparas bara mot senaste revisionen, hans sparade casino tas aldrig bort, basgrund skrivs aldrig över.
+// Offline tests for the saved looks of the 3D scene (tools/scene-preset-store.ts) and the one that ships in data/scene-presets/.
+// Every write goes to a temporary copy; the checkout's own looks and room register are only read.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, readFile, writeFile, readdir, rm, copyFile} from 'node:fs/promises';
@@ -8,8 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {scenePresetStore} from './scene-preset-store.ts';
 import {DEFAULTS} from '../src/scene3d-view.ts';
-import {FRAMING_KEYS, readPlayView} from '../src/play-view.ts';
-import {RECORDING, SHIPPED, effective, hasOwnFraming, matchPreset, savedState, shownState} from '../studio/lib/scene-presets.ts';
+import {SCENE_KEYS, checkValue} from '../studio/lib/scene-keys.ts';
+import {SHIPPED, asRequest, effective, lookDifferences, lookQuery, matchPreset, overRequest, savedState} from '../studio/lib/scene-presets.ts';
 
 const base = os.tmpdir();
 async function temp(t: {after(fn: () => Promise<void>): void}) {
@@ -22,104 +22,77 @@ async function temp(t: {after(fn: () => Promise<void>): void}) {
 const fails = (status: number) => (error: unknown) => (error as {status?: number}).status === status;
 const mine = {label: 'Kväll i skogen', about: 'Prov', state: {room: 'skog', dust: 0.8, felt: 'vin', cards: true}};
 
-test('Casino is an editable saved look, protected against deletion and stale writes', async t => {
+test('the key catalogue holds exactly the scene\'s own keys, and every default of the scene fits its control', () => {
+  assert.deepEqual(SCENE_KEYS.map(s => s.key).sort(), Object.keys(DEFAULTS).sort());
+  for (const s of SCENE_KEYS) assert.equal(checkValue(s, (DEFAULTS as Record<string, unknown>)[s.key]), null, s.key);
+});
+
+test('his saved casino reads from the checkout, is saved only against its revision and is never taken away', async t => {
+  const own = (await scenePresetStore(process.cwd()).load('casino')).preset;
+  assert.equal(own.shipped, false); assert.equal(own.state.lins, 'bred');
   const store = scenePresetStore(await temp(t));
   const first = await store.save('casino', mine, undefined);
-  const second = await store.save('casino', {...mine, state:{...mine.state,cards:false}}, first.preset.revision);
-  assert.equal((await store.load('casino')).preset.state.cards,false);
-  await assert.rejects(store.save('casino',mine,first.preset.revision),fails(409));
-  await assert.rejects(store.remove('casino',second.preset.revision),fails(403));
+  const second = await store.save('casino', {...mine, state: {...mine.state, cards: false}}, first.preset.revision);
+  assert.equal((await store.load('casino')).preset.state.cards, false);
+  await assert.rejects(store.save('casino', mine, first.preset.revision), fails(409));
+  await assert.rejects(store.remove('casino', second.preset.revision), fails(403));
 });
 
-test('the lens is saved with the look as the key lins; a file in the older form loads with it and is written in the new form', async t => {
-  const root = await temp(t), store = scenePresetStore(root), file = path.join(root, 'data/scene-presets/casino.json');
-  const fields = ['schemaVersion', 'name', 'label', 'about', 'state', 'updatedAt'];
-  // Casino's file as it stood before 2026-11-21: no word, which means Standard
-  const before = {schemaVersion: 1, name: 'casino', label: 'Casino', about: 'Casinos sparade visning, vald i Scen & bord.', state: {room: 'panorama', roomShift: 'shimmer', blur: 5, cards: true, pitch: -8, zoom: 0.84, format: 'fill'}, updatedAt: '2026-11-19T17:14:04.461Z'};
-  await writeFile(file, JSON.stringify(before, null, 2) + '\n');
-  assert.deepEqual((await store.load('casino')).preset.state, before.state);
-  // Casino's file as Använd i Casino wrote it with Bred lins until 2026-11-26: the word beside the state
-  await writeFile(file, JSON.stringify({...before, geometri: 'kontrakt'}, null, 2) + '\n');
-  const old = (await store.load('casino')).preset;
-  assert.deepEqual(old.state, {...before.state, lins: 'bred'}); assert.equal('geometri' in old, false);
-  const listed = (await store.list()).presets.find(p => p.name === 'casino')!;
-  assert.equal(listed.state.lins, 'bred', 'the list the Casino view and the copy read'); assert.equal('geometri' in listed, false);
-  // what the studio sends from Scen with Bred lins chosen (studio/components/scene-editor/useSceneEditor.tsx saveAs): the key in the state
-  const bred = await store.save('casino', {label: before.label, about: before.about, state: old.state}, old.revision);
-  assert.equal(bred.preset.state.lins, 'bred');
-  const written = JSON.parse(await readFile(file, 'utf8'));
-  assert.deepEqual(Object.keys(written), fields); assert.equal(written.state.lins, 'bred');
-  // a request in the older form is kept in the new one
-  const aliased = await store.save('casino', {label: before.label, about: before.about, state: before.state, geometri: 'kontrakt'}, bred.preset.revision);
-  assert.deepEqual(Object.keys(JSON.parse(await readFile(file, 'utf8'))), fields); assert.equal(aliased.preset.state.lins, 'bred');
-  // and with Standard: no key, the same state as the file before
-  const standard = await store.save('casino', {label: before.label, about: before.about, state: before.state}, aliased.preset.revision);
-  assert.deepEqual(standard.preset.state, before.state);
-  assert.deepEqual(Object.keys(JSON.parse(await readFile(file, 'utf8'))), Object.keys(before));
-  await assert.rejects(store.save('casino', {...mine, geometri: 'bred'}, standard.preset.revision), (e: unknown) => fails(400)(e) && /geometri ska vara lins eller kontrakt/.test((e as Error).message));
-  await assert.rejects(store.save('casino', {...mine, state: {...mine.state, lins: 'kontrakt'}}, standard.preset.revision), (e: unknown) => fails(400)(e) && /lins känner inte till "kontrakt"/.test((e as Error).message));
+test('Spara som never writes over his look: a taken name in any spelling is named, the store refuses it without a revision, and only Skriv över sends one, with the look\'s own text', async t => {
+  const root = await temp(t), store = scenePresetStore(root);
+  await copyFile('data/scene-presets/casino.json', path.join(root, 'data/scene-presets/casino.json'));
+  const listed = (await store.list()).presets, casino = listed.find(p => p.name === 'casino')!, shown = effective(DEFAULTS, {room: 'skog'});
+  for (const label of ['Casino', 'CASINO', ' casino! ']) assert.deepEqual(asRequest(label, listed, shown, DEFAULTS), {taken: casino}, label);
+  assert.equal((asRequest('Basgrund', listed, shown, DEFAULTS) as {taken: {shipped: boolean}}).taken.shipped, true, 'the shipped one is taken too, and never written over');
+  assert.ok('error' in asRequest(' !? ', listed, shown, DEFAULTS));
+  // what Spara som would have sent for the taken name: no revision, so the store asks before it writes over (428)
+  await assert.rejects(store.save('casino', {label: 'Casino', about: '', state: {room: 'skog'}}, undefined), fails(428));
+  assert.deepEqual(JSON.parse(await readFile(path.join(root, 'data/scene-presets/casino.json'), 'utf8')), JSON.parse(await readFile('data/scene-presets/casino.json', 'utf8')), 'his look stands as it was');
+  // a new name: no revision and no text of its own
+  assert.deepEqual(asRequest('Kväll i skogen', listed, shown, DEFAULTS), {name: 'kvall-i-skogen', body: {label: 'Kväll i skogen', about: '', state: {room: 'skog'}}, revision: null});
+  // Skriv över, and Spara over his own look: its name, label and text, against the revision read
+  const over = overRequest(casino, shown, DEFAULTS);
+  assert.deepEqual(over, {name: 'casino', body: {label: casino.label, about: casino.about, state: {room: 'skog'}}, revision: casino.revision});
+  assert.ok(casino.about.length > 0, 'his look has a text, and it is kept');
+  const kept = await store.save(over.name, over.body, over.revision ?? undefined);
+  assert.equal(kept.preset.about, casino.about); assert.deepEqual(kept.preset.state, {room: 'skog'});
 });
 
-test('the three shipped presets: in the checkout, read-only, and exactly what the brief says', async () => {
-  const store = scenePresetStore(process.cwd()), {presets, problems} = await store.list();
+test('basgrund ships with the lab, read-only, exactly as its file, and its room is the register\'s Las Vegas with its blur', async t => {
+  const {presets, problems} = await scenePresetStore(process.cwd()).list();
   assert.deepEqual(problems, []);
-  assert.deepEqual(presets.filter(p => p.shipped).map(p => p.name), ['basgrund', 'levande', 'rumsstudien']);
-  for (const p of SHIPPED) {
-    const file = JSON.parse(await readFile(`data/scene-presets/${p.name}.json`, 'utf8'));
-    assert.deepEqual(file, p, `${p.name}.json is SHIPPED in studio/lib/scene-presets.ts`);
-  }
-  const [basgrund, levande, rumsstudien] = SHIPPED.map(p => effective(DEFAULTS, p.state));
-  // basgrund's room is the register's panorama, with its blur, a room the game has
+  assert.deepEqual(presets.filter(p => p.shipped).map(p => p.name), ['basgrund']);
+  assert.deepEqual(JSON.parse(await readFile('data/scene-presets/basgrund.json', 'utf8')), SHIPPED[0]);
   const vegas = JSON.parse(await readFile('data/scene-rooms.json', 'utf8')).rooms.find((r: {id: string}) => r.id === 'panorama');
-  assert.equal(vegas.blur, basgrund.blur); assert.equal(vegas.game, true);
-  // levande: basgrund plus the look Jakob remembers, the camera leaning without swaying (Jakob 2026-11-13); rumsstudien:
-  // levande plus the room study's table
-  assert.deepEqual({...levande, mode: basgrund.mode, focus: basgrund.focus, dust: basgrund.dust, clock: basgrund.clock}, basgrund);
-  assert.deepEqual([levande.mode, levande.sway, levande.focus, levande.dust, levande.clock], ['lean', false, 'follow', 0.6, true]);
-  assert.deepEqual({...rumsstudien, surface: levande.surface, base: levande.base, shadowAbove: levande.shadowAbove, lamp: levande.lamp}, levande);
-  assert.deepEqual([rumsstudien.surface, rumsstudien.base, rumsstudien.shadowAbove, rumsstudien.lamp], ['photo', 'legs', 0, 0.5]);
+  assert.equal(effective(DEFAULTS, SHIPPED[0].state).blur, vegas.blur);
+  const root = await temp(t), store = scenePresetStore(root), {preset} = await store.load('basgrund');
+  assert.equal(preset.shipped, true);
+  await assert.rejects(store.save('basgrund', mine, preset.revision), fails(403));
+  await assert.rejects(store.remove('basgrund', preset.revision), fails(403));
+  assert.deepEqual(JSON.parse(await readFile(path.join(root, 'data/scene-presets/basgrund.json'), 'utf8')), SHIPPED[0]);
 });
 
-test('a look is shown with the play view\'s Dator unless it names a framing of its own (Jakob 2026-11-25)', () => {
-  const dator = {zoom: 0.9, pitch: -9.5, yaw: 2}, mobil = {zoom: 1.4, pitch: -5, yaw: 0}, [basgrund, , rumsstudien] = SHIPPED;
-  const whole = effective(DEFAULTS, basgrund.state, dator);
-  assert.deepEqual([whole.zoom, whole.pitch, whole.yaw], [dator.zoom, dator.pitch, dator.yaw]);
-  assert.equal(whole.room, 'panorama'); assert.equal(effective(DEFAULTS, basgrund.state).zoom, DEFAULTS.zoom, 'without a play view, the scene\'s own');
-  const mine = effective(DEFAULTS, {...basgrund.state, zoom: 1.2, pitch: -3}, dator);
-  assert.deepEqual([mine.zoom, mine.pitch, mine.yaw], [1.2, -3, dator.yaw], 'the look\'s own keys go first, the rest is the play view\'s');
-  // Visa: Dator as the look is, Mobil always the play view's Mobil, Inspelningen the film's own frame; the format is Visa's
-  assert.deepEqual(shownState(mine, 'fill', mobil), {...mine, format: 'fill'});
-  assert.deepEqual(shownState(mine, 'mob', mobil), {...mine, ...mobil, format: 'mob'});
-  assert.deepEqual(shownState(mine, 'desk', mobil), {...mine, ...RECORDING, format: 'desk'});
-  // the look on the play view is the shipped one whatever Visa says; off the play view, or with another key, it is not
-  assert.equal(matchPreset({...whole, format: 'mob'}, DEFAULTS, SHIPPED, undefined, dator)?.name, 'basgrund');
-  assert.equal(matchPreset(effective(DEFAULTS, rumsstudien.state, dator), DEFAULTS, SHIPPED, undefined, dator)?.name, 'rumsstudien');
-  assert.equal(matchPreset({...whole, zoom: 1.2}, DEFAULTS, SHIPPED, undefined, dator), null);
-  assert.equal(matchPreset(whole, DEFAULTS, SHIPPED, undefined, {...dator, pitch: -4}), null, 'under another play view the sliders no longer stand on it');
+test('what a save keeps is what differs from the scene\'s defaults, never the format; the 3D page gets it back in its address', () => {
+  const shown = {...effective(DEFAULTS, {room: 'skog', dust: 0.8, sway: true, zoom: 1.2}), format: 'mob' as const};
+  const kept = savedState(shown, DEFAULTS);
+  assert.deepEqual(kept, {room: 'skog', dust: 0.8, sway: true, zoom: 1.2});
+  assert.equal(lookQuery(kept), 'room=skog&dust=0.8&sway=1&zoom=1.2');
+  assert.equal(matchPreset(effective(DEFAULTS, SHIPPED[0].state), DEFAULTS, SHIPPED)?.name, 'basgrund');
+  assert.equal(matchPreset({...effective(DEFAULTS, SHIPPED[0].state), format: 'fill'}, DEFAULTS, SHIPPED)?.name, 'basgrund', 'the format is no part of a look');
+  assert.equal(matchPreset(shown, DEFAULTS, SHIPPED), null);
 });
 
-test('what a save keeps: never Visa, and zoom, pitch and yaw only with the look\'s own framing, then all three', async t => {
-  const store = scenePresetStore(await temp(t)), dator = readPlayView(null).dator;
-  const shown = {...effective(DEFAULTS, {room: 'skog', dust: 0.8}, dator), format: 'mob' as const};
-  // following the play view: the look's keys, nothing of the framing or the format
-  const follows = savedState(shown, DEFAULTS, false);
-  assert.deepEqual(follows, {room: 'skog', dust: 0.8});
-  assert.equal(hasOwnFraming(follows), false);
-  // with its own framing: all three, also where one is the scene's own (yaw 0), so that a new play view does not move it
-  const own = savedState({...shown, zoom: 1.2, pitch: -3, yaw: 0}, DEFAULTS, true);
-  assert.deepEqual(own, {room: 'skog', dust: 0.8, zoom: 1.2, pitch: -3, yaw: 0});
-  assert.equal('format' in own, false);
-  for (const key of FRAMING_KEYS) assert.equal(own[key] !== undefined, true, key);
-  // kept by the store as sent, and shown again under another play view: the one follows it, the other keeps its own
-  const later = {zoom: 0.8, pitch: -10, yaw: 1};
-  const a = (await store.save('folj-spelvyn', {label: 'Följ', state: follows}, undefined)).preset.state;
-  const b = (await store.save('egen-inramning', {label: 'Egen', state: own}, undefined)).preset.state;
-  assert.deepEqual(a, follows); assert.deepEqual(b, own);
-  assert.deepEqual([effective(DEFAULTS, a, later).zoom, effective(DEFAULTS, a, later).pitch], [later.zoom, later.pitch]);
-  assert.deepEqual([effective(DEFAULTS, b, later).zoom, effective(DEFAULTS, b, later).pitch, effective(DEFAULTS, b, later).yaw], [1.2, -3, 0]);
+test('a dragged slider is kept as the address writes it: right after a save, the look read back from the 3D page\'s address has no difference', () => {
+  const dragged = {...DEFAULTS, zoom: 37 * 45 / 972, yaw: -37 * 45 / 972 * 7, dust: 0.123456789};
+  const kept = savedState(dragged, DEFAULTS);
+  assert.deepEqual(kept, {dust: 0.1235, yaw: -11.9907, zoom: 1.713});
+  // the 3D page reads its address as src/scene3d-ui.ts does: a number for a number, 1 for true, the word as it stands
+  const read: Record<string, unknown> = {...DEFAULTS};
+  for (const [key, value] of new URLSearchParams(lookQuery(kept))) { const base = (DEFAULTS as Record<string, unknown>)[key]; read[key] = typeof base === 'number' ? Number(value) : typeof base === 'boolean' ? value === '1' : value; }
+  assert.deepEqual(lookDifferences(read as typeof DEFAULTS, effective(DEFAULTS, kept)), []);
 });
 
-test('his own preset: saved, listed after the shipped ones, overwritten only against its revision, taken away', async t => {
+test('his own look: saved, listed after the shipped one, overwritten only against its revision, taken away', async t => {
   const root = await temp(t), store = scenePresetStore(root);
   const made = await store.save('kvall-i-skogen', mine, undefined);
   assert.equal(made.preset.name, 'kvall-i-skogen'); assert.equal(made.preset.shipped, false); assert.match(made.preset.revision, /^"[0-9a-f]{64}"$/);
@@ -127,8 +100,7 @@ test('his own preset: saved, listed after the shipped ones, overwritten only aga
   const text = await readFile(path.join(root, 'data/scene-presets/kvall-i-skogen.json'), 'utf8');
   assert.deepEqual(Object.keys(JSON.parse(text)), ['schemaVersion', 'name', 'label', 'about', 'state', 'updatedAt']);
   assert.ok(text.endsWith('}\n'));
-  const {presets} = await store.list();
-  assert.deepEqual(presets.map(p => p.name), ['basgrund', 'levande', 'rumsstudien', 'kvall-i-skogen']);
+  assert.deepEqual((await store.list()).presets.map(p => p.name), ['basgrund', 'kvall-i-skogen']);
   assert.equal((await store.load('kvall-i-skogen')).preset.revision, made.preset.revision);
   // an existing name: never without the revision, never against an old one
   await assert.rejects(store.save('kvall-i-skogen', mine, undefined), fails(428));
@@ -141,15 +113,7 @@ test('his own preset: saved, listed after the shipped ones, overwritten only aga
   await assert.rejects(store.load('kvall-i-skogen'), fails(404));
   await assert.rejects(store.remove('kvall-i-skogen', again.preset.revision), fails(404));
   await assert.rejects(store.save('kvall-i-skogen', mine, again.preset.revision), fails(409)); // gone in the meantime
-  assert.deepEqual((await readdir(path.join(root, 'data/scene-presets'))).sort(), ['basgrund.json', 'levande.json', 'rumsstudien.json']); // no temporary file left
-});
-
-test('the shipped presets cannot be written or taken away', async t => {
-  const root = await temp(t), store = scenePresetStore(root), {preset} = await store.load('basgrund');
-  assert.equal(preset.shipped, true);
-  await assert.rejects(store.save('basgrund', mine, preset.revision), fails(403));
-  await assert.rejects(store.remove('levande', (await store.load('levande')).preset.revision), fails(403));
-  assert.deepEqual(JSON.parse(await readFile(path.join(root, 'data/scene-presets/basgrund.json'), 'utf8')), SHIPPED[0]);
+  assert.deepEqual((await readdir(path.join(root, 'data/scene-presets'))).sort(), ['basgrund.json']); // no temporary file left
 });
 
 test('every key is checked against the catalogue: unknown keys, values out of range and rooms the scene lacks are refused', async t => {
@@ -163,6 +127,7 @@ test('every key is checked against the catalogue: unknown keys, values out of ra
   await refused({...mine, state: {marks: 'rings,stars'}}, /marks känner inte till stars/);
   await refused({...mine, state: {logo: 'x'.repeat(29)}}, /logo får vara högst 28 tecken/);
   await refused({...mine, state: {yaw: Number.NaN}}, /yaw ska vara ett tal/);
+  await refused({...mine, state: {lins: 'kontrakt'}}, /lins känner inte till "kontrakt"/);
   await refused({...mine, state: []}, /state ska vara ett objekt/);
   await refused({...mine, label: ''}, /label ska vara/);
   await refused({...mine, extra: 1}, /okänt fält extra/);
@@ -170,19 +135,18 @@ test('every key is checked against the catalogue: unknown keys, values out of ra
   await refused(mine, /a–z/, 'Stora-Bokstäver');
   await assert.rejects(store.load('../placements/default'), fails(400));
   // what the scene has: built rooms, register rooms, marks as a list; a key that has been retired (a look's own scale and
-  // camera, 2026-11-26) is left out of what is kept, without an error, so a look saved with one still reads
-  const ok = await store.save('prov', {...mine, state: {room: 'dimskog', scale: 2, lens: 'estimate', marks: 'rings,numbers', logo: 'SCOUT', filmWarm: -0.2}}, undefined);
+  // camera, the game's chips and lines) is left out of what is kept, without an error, so a look saved with one still reads
+  const ok = await store.save('prov', {...mine, state: {room: 'dimskog', scale: 2, lens: 'estimate', chipGloss: 0.4, tal: 'av', marks: 'rings,numbers', logo: 'SCOUT', filmWarm: -0.2}}, undefined);
   assert.deepEqual(ok.preset.state, {room: 'dimskog', marks: 'rings,numbers', logo: 'SCOUT', filmWarm: -0.2});
-  assert.equal(ok.preset.state.room, 'dimskog');
   await store.save('hall', {...mine, state: {room: 'hall'}}, undefined);
 });
 
-test('a broken file is named, not served as a preset', async t => {
+test('a broken file is named, not served as a look', async t => {
   const root = await temp(t), store = scenePresetStore(root);
   await writeFile(path.join(root, 'data/scene-presets/trasig.json'), '{"schemaVersion":1,"label":"x","state":{"dust":9}}');
   await writeFile(path.join(root, 'data/scene-presets/inte-json.json'), '{');
   const {presets, problems} = await store.list();
-  assert.deepEqual(presets.map(p => p.name), ['basgrund', 'levande', 'rumsstudien']);
+  assert.deepEqual(presets.map(p => p.name), ['basgrund']);
   assert.equal(problems.length, 2);
   await assert.rejects(store.load('trasig'), fails(500));
 });

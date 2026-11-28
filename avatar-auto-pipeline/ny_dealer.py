@@ -94,11 +94,15 @@ if not m:
     sys.exit('--steg tar ett steg eller ett spann, till exempel 3 eller 3-6')
 KOR = set(range(int(m.group(1)), int(m.group(2) or m.group(1)) + 1))
 IN = ROT / 'input' / a.person
-if not IN.is_dir():
-    sys.exit(f'input/{a.person}/ finns inte: lägg personens bilder där (1-portratt, 2-helfigur, 3-halvfigur)')
 PFIL = ROT / 'personer' / f'{a.person}.json'
 person = json.loads(PFIL.read_text(encoding='utf-8')) if PFIL.exists() else None
 NAMN = a.namn or (person or {}).get('docka', {}).get('namn') or re.split(r'[^a-z0-9]', a.person.lower())[0]
+# (namnets form först, som steg 15 kräver den: varje fil dockan får heter efter namnet, och Grund skulle skriva över
+# grunddockans; om namnet redan är taget prövar namnet_ledigt nedan, före allt som skrivs)
+if not re.fullmatch(r'[a-z][a-z0-9]*', NAMN):
+    sys.exit(f'dockan kan inte heta {NAMN}: namnet tar små bokstäver och siffror och börjar med en bokstav, till exempel anna. Ge det med --namn')
+if not IN.is_dir():
+    sys.exit(f'input/{a.person}/ finns inte: lägg personens bilder där (1-portratt, 2-helfigur, 3-halvfigur)')
 MODELL = ROT / 'assets' / 'docka' / f'standarddocka_{NAMN}.glb'
 DATA = BJ / 'dealer3d' / 'data'
 SAMLING = DATA / f'samling-{NAMN}.json'   # dockans samling, som steg 4 skriver (lyft-till-docka.ts korSamling)

@@ -6,7 +6,6 @@ import {buildGraph, resolveRound, type BankData, type Graph, type Step} from '..
 import {cutBank, type GameCut} from '../src/dealer-trees.ts';
 import {judgedBank, hubChain, SEAT_HUB} from '../src/game-director.ts';
 import {GAME_VOICE, spokenFilms, spokenLine, type SpeechTake} from '../src/speech-lines.ts';
-import {posix} from 'node:path';
 
 // ── The register ────────────────────────────────────────────────────────────
 export type ReleaseProof = {id: string; why: string; files?: string[]};
@@ -16,9 +15,7 @@ export type Release = {
   variants: boolean;
   proofs: ReleaseProof[];
   paow: boolean;
-  /** The scene's presets (data/scene-presets/, /api/scene-presets) go up read-only, Jakob's numbered places among them. */
-  presets: boolean;
-  /** The game (game.html with the engine of game/ in the page) goes up, and every take it can play for these dealers. */
+  /** The dealers whose films go up: every take the bank plays for each (pickTakes). The game itself went 2026-11-28. */
   casino: {on: boolean; dealers: string[]};
   blocked: {folders: string[]; names: string[]};
   stills: {width: number; quality: number};
@@ -56,7 +53,7 @@ export function readRelease(json: unknown): Release {
     schemaVersion: 1,
     variants: flag(r.variants, 'variants'),
     proofs, paow,
-    presets: flag(r.presets, 'presets'), casino: {on, dealers: [...casino.dealers]},
+    casino: {on, dealers: [...casino.dealers]},
     blocked: {folders: list(blocked.folders, 'blocked.folders'), names: list(blocked.names, 'blocked.names')},
     stills: {width: count(stills.width, 'stills.width', 120, 1920), quality: count(stills.quality, 'stills.quality', 40, 100)},
     limits: {blobBytes: count(limits.blobBytes, 'limits.blobBytes', 1, 5e9), staticBytes: count(limits.staticBytes, 'limits.staticBytes', 1, 1e9)},
@@ -236,10 +233,8 @@ export function tokenFor(path: string, digest: (text: string) => string): string
  * the round come out as on the lab; without the budget, the cost and order times of every receipt, the revisions (nothing
  * can be saved), machine paths, costs and blocked names in any text. media holds paths only for a picked take and only for
  * a file that goes up: shown maps a lab path to the copy's path ("…/first.png" to "…/first.webp"); a path it lacks is null.
- * cuts: each dealer's cut the game without a tree word plays (pickTakes), carried as gameCuts: the copy has no /api/trees, so its
- * game reads the cut from its bank (src/dealer-trees.ts gameBank) and plays the trees the lab's game plays, and no other.
  */
-export function freezeBank(bank: BankData & Record<string, unknown>, shown: Map<string, string>, picked: Set<string>, release: Release, digest: (text: string) => string, cuts: Readonly<Record<string, GameCut>> = {}): BankData & {schemaVersion: 1; readable: true; frozen: true; gameCuts?: Record<string, GameCut>} {
+export function freezeBank(bank: BankData & Record<string, unknown>, shown: Map<string, string>, picked: Set<string>, release: Release, digest: (text: string) => string): BankData & {schemaVersion: 1; readable: true; frozen: true; gameCuts?: Record<string, GameCut>} {
   const imageRef = (ref: any) => {
     if (!ref || typeof ref !== 'object') return ref;
     const out = structuredClone(ref);
@@ -252,8 +247,7 @@ export function freezeBank(bank: BankData & Record<string, unknown>, shown: Map<
     const keep = (path: string | null | undefined) => (picked.has(id) && path && shown.get(path)) || null;
     return [id, {video: keep(m?.video), reversed: keep(m?.reversed), first: keep(m?.first), last: keep(m?.last), track: keep(m?.track), overrides: keep(m?.overrides)}];
   }));
-  const frozen = {schemaVersion: 1 as const, readable: true as const, frozen: true as const, jobs, derived: bank.derived ?? [], edits: bank.edits ?? [], motions: bank.motions ?? {}, receipts, media, revisions: {},
-    ...(Object.keys(cuts).length ? {gameCuts: structuredClone({...cuts})} : {})};
+  const frozen = {schemaVersion: 1 as const, readable: true as const, frozen: true as const, jobs, derived: bank.derived ?? [], edits: bank.edits ?? [], motions: bank.motions ?? {}, receipts, media, revisions: {}};
   return scrub(frozen, release);
 }
 
@@ -321,50 +315,6 @@ export function namedAssets(text: string): string[] {
   const out = new Set<string>();
   for (const m of text.matchAll(/(['"`])(assets\/[A-Za-z0-9._/-]+\.(?:png|jpg|webp|glb|json|mp4))\1/g)) if (safeRelative(m[2])) out.add(m[2]);
   return [...out].sort();
-}
-
-// ── The game in the copy ────────────────────────────────────────────────────
-// The lab plays the game against its server (tools/preview.ts /api/game); the copy has none, so the engine of game/ runs in
-// the game page (cloud/studio/game-local.ts), with node:crypto from cloud/studio/node-crypto.ts. Its modules are the copy's
-// own: under /engine/ with their paths in the repo ("/engine/game/session.js" is game/session.ts made ready for the browser).
-export const ENGINE_ENTRY = '/engine/cloud/studio/game-local.js';
-export const ENGINE_CRYPTO = '/engine/cloud/studio/node-crypto.js';
-const ENGINE_SOURCE = /^\/engine\/((?:game\/[a-z0-9-]+|cloud\/studio\/(?:game-local|node-crypto))\.)js$/;
-
-/** The repo file behind an engine module's address ("/engine/game/rng.js" → "game/rng.ts"), or null for any other address. */
-export function engineSource(address: string): string | null {
-  const m = ENGINE_SOURCE.exec(address);
-  return m ? `${m[1]}ts` : null;
-}
-
-/**
- * An engine module as the copy serves it (address: its own, "/engine/game/rng.js"): node:crypto is the shim, named relative to
- * the module so that the engine's folder holds together by itself, and no other module of Node may be named. Its whole-line
- * comments stay in the repo: they say where the code was ported from, by people's names the copy does not carry, and the
- * browser needs none of them. Only a line that is a comment from its first character on is emptied (the line numbers stay),
- * so no code is touched; a module with a template string over several lines, where such a line could be text, stops the
- * build instead.
- */
-export function forEngine(text: string, address: string): string {
-  if (!engineSource(address)) throw Error(`Ingen modul i spelmotorn: ${address}`);
-  const relative = posix.relative(posix.dirname(address), ENGINE_CRYPTO), shim = relative.startsWith('.') ? relative : `./${relative}`;
-  const out = text.replace(/((?:\bfrom|\bimport)\s*\(?\s*)(['"])node:crypto\2/g, `$1$2${shim}$2`);
-  const other = /(?:\bfrom|\bimport)\s*\(?\s*['"](node:[a-z/_]+)['"]/.exec(out);
-  if (other) throw Error(`Spelmotorn importerar ${other[1]}, som inte finns i en webbläsare.`);
-  const lines = out.split('\n');
-  if (lines.some(line => (line.replace(/\\./g, '').match(/`/g)?.length ?? 0) % 2)) throw Error(`${address} har en malltext över flera rader; kommentarerna kan inte tas bort säkert.`);
-  return lines.map(line => /^\s*\/\//.test(line) ? '' : line).join('\n');
-}
-
-/**
- * The copy's game.html: the lab's own page, without the lab tab's stream (preview-ui.js, which talks to the lab server) and
- * with the engine in front of game-page.js, so that the page's first read of /api/game is answered in the page. The page is
- * matched exactly: a game.html that no longer has these two lines stops the build instead of going up half-changed.
- */
-export function copyGamePage(html: string): string {
-  const tab = '<script type="module" src="preview-ui.js"></script>\n', page = '<script type="module" src="game-page.js"></script>';
-  if (html.split(tab).length !== 2 || html.split(page).length !== 2) throw Error('game.html har inte de två skriptrader kopian väntar sig (preview-ui.js och game-page.js).');
-  return html.replace(tab, '').replace(page, `<script type="module" src="${ENGINE_ENTRY}"></script>\n${page}`);
 }
 
 export const MEDIA_TYPES: Record<string, string> = {'.mp4': 'video/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.glb': 'model/gltf-binary'};
