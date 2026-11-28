@@ -1,17 +1,59 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { lstat, mkdir, open, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { mandateBudgetOf, type DirectCall, type MandateBudget, type Order, type Policy } from '../src/order-model.ts';
 import { StoreError } from './placement-store.ts';
+import { replaceFileSync } from './write-lock.ts';
 
 /** The API key's ledger (tools/runway-api.ts), outside Git: every direct call, written before it is sent. */
 export const API_LEDGER = '.runtime/runway-api/ledger.json';
 
+// The ledger is written whole (writeLedger: a new file renamed over it, the rename tried again while a reader on Windows
+// holds the file; in place when a reader holds it longer). A reader that meets the moment of the rename (EPERM, EBUSY,
+// EACCES on Windows), or a text that does not parse (a write in place, a hand edit under way), waits a moment and reads
+// again: about a second, and then refuses rather than taking the ledger as empty.
+const AGAIN = 40, PAUSE = 25;
+const sleep = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+const passing = (error: unknown) => error instanceof SyntaxError || ['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '');
+const parse = (text: string) => JSON.parse(text.replace(/^\uFEFF/, '')) as unknown;
+/** The ledger as it stands, or null when there is none. */
+export function readLedgerSync(root: string): unknown {
+  for (let tries = 0; ; tries++) {
+    try { return parse(readFileSync(path.join(root, API_LEDGER), 'utf8')); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; if (tries >= AGAIN || !passing(error)) throw error; sleep(PAUSE); }
+  }
+}
+/** A ledger file's text, read whole: the same waiting, without blocking (any ledger, by its path). */
+export async function readWhole(file: string): Promise<string> {
+  for (let tries = 0; ; tries++) {
+    try { const text = await readFile(file, 'utf8'); parse(text); return text; }
+    catch (error) { if (tries >= AGAIN || !passing(error)) throw error; await new Promise((done) => setTimeout(done, PAUSE)); }
+  }
+}
+/** The ledger as it stands, or null when there is none (the same as readLedgerSync, waiting without blocking). */
+export async function readLedger(root: string): Promise<unknown> {
+  try { return parse(await readWhole(path.join(root, API_LEDGER))); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
+}
+/**
+ * Writes the ledger whole; call it under withLedgerLock. When a reader holds the file longer than the rename waits (the
+ * studio reads it through fs.promises, which keeps it open over several turns), the text is written in place instead: under
+ * the lock no other writer is there, and every reader waits out a text it cannot parse, so none takes half of it. A paid
+ * call's answer is never lost to a reader.
+ */
+export function writeLedger(root: string, value: unknown) {
+  const file = path.join(root, API_LEDGER), text = JSON.stringify(value, null, 2) + '\n';
+  try { replaceFileSync(file, text); }
+  catch (error) { if (!['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error; writeFileSync(file, text); }
+}
+
 /** The direct calls in this checkout's ledger; none when it does not exist, null when it cannot be read. */
 export async function readDirectCalls(root: string): Promise<DirectCall[] | null> {
   try {
-    const book = JSON.parse((await readFile(path.join(root, API_LEDGER), 'utf8')).replace(/^\uFEFF/, '')) as { orders?: unknown };
+    const book = await readLedger(root) as { orders?: unknown } | null;
+    if (book === null) return [];
     return Array.isArray(book.orders) ? (book.orders as DirectCall[]) : null;
-  } catch (error) { return (error as NodeJS.ErrnoException).code === 'ENOENT' ? [] : null; }
+  } catch { return null; }
 }
 
 /** The agents' day against the standing mandate: the main agent's approvals among `orders` and the direct calls of the day of

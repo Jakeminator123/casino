@@ -186,21 +186,26 @@ function read<T>(root: string, kinds: Kind[], work: (db: DatabaseSync) => T): T 
 }
 /**
  * One change: the tables follow their texts, the work is done, the texts named as changed are written in the order given,
- * then what the caller writes alongside, all under the write lock and as one step (tools/write-lock.ts textStep): a failure
- * anywhere puts back every text written, last first, and the tables roll back.
+ * then what the caller writes alongside, then the commit, all under the write lock and as one step (tools/write-lock.ts
+ * textStep, its log in log when the caller keeps one): a failure anywhere, the commit's too, puts back every text written,
+ * last first, and the tables roll back. An undo that could not put a text back throws HalfUndone.
  */
-function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed: (kind: Kind) => void) => T, alongside?: (put: TextStep['put'], out: T) => void): T {
+function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed: (kind: Kind) => void) => T, alongside?: (put: TextStep['put'], out: T) => void, log?: string): T {
   const db = open(root);
   try {
-    return transaction(db, () => {
+    db.exec('BEGIN IMMEDIATE');
+    const step = textStep(log);
+    try {
       for (const kind of kinds) follow(db, root, kind);
-      const changed = new Set<Kind>(), out = work(db, kind => { changed.add(kind); }), step = textStep();
-      try {
-        for (const kind of kinds) if (changed.has(kind)) writeText(db, root, kind, step);
-        alongside?.(step.put, out);
-      } catch (error) { throw step.undo(error); }
+      const changed = new Set<Kind>(), out = work(db, kind => { changed.add(kind); });
+      for (const kind of kinds) if (changed.has(kind)) writeText(db, root, kind, step);
+      alongside?.(step.put, out);
+      db.exec('COMMIT');
       return out;
-    });
+    } catch (error) {
+      try { if (db.isTransaction) db.exec('ROLLBACK'); } catch { /* the texts are the truth; the tables follow them */ }
+      throw step.undo(error);
+    }
   } finally { db.close(); }
 }
 
@@ -337,9 +342,10 @@ export function motionRegister(root: string) {
    * given for him) one row is kept in data/motions-removed.jsonl. The entries of what went leave data/clip-jobs.json as well.
    * All of it is one step (write): the rows are written before the posts go and the job file after them, then what the
    * caller writes alongside (put: a removal's other registers, tools/media-thin.ts removeOnWord); a failure anywhere puts it
-   * all back, so his verdict stays in its post, and is never only half moved.
+   * all back, so his verdict stays in its post, and is never only half moved. log: the step's log in the caller's holding
+   * folder (tools/set-aside.ts), so that a step whose process was killed is put back too.
    */
-  function remove(target: string | string[], options: {why: string; at?: string; alongside?: (put: TextStep['put']) => void}): Removal {
+  function remove(target: string | string[], options: {why: string; at?: string; alongside?: (put: TextStep['put']) => void; log?: string}): Removal {
     const targets = [...new Set(Array.isArray(target) ? target : [target])];
     for (const id of targets) if (typeof id !== 'string' || !ID.test(id)) throw new StoreError(400, 'Ogiltigt klipp-id.');
     if (!options?.why?.trim()) throw new StoreError(400, 'Säg varför posten tas bort (why).');
@@ -370,7 +376,7 @@ export function motionRegister(root: string) {
     }, (put, done) => {
       jobs = done.removed.length ? dropJobs(root, done.removed, done.films, put) : 0;
       options.alongside?.(put);
-    });
+    }, options.log);
     return {...out, jobs};
   }
   /** The rows kept about the verdicts on removed posts (his, and those given for him), oldest removal first per id. */

@@ -5,7 +5,9 @@
 //
 // Every paid call stands in ONE ledger (.runtime/runway-api/ledger.json, outside Git) BEFORE it is sent, written under the
 // ledger's lock (tools/order-mandate.ts withLedgerLock, which an agent's approval in Beställ takes too). A call with
-// requestedAt and no task id is OSÄKER: the call may have gone, and it is never sent again. The caps are
+// requestedAt and no task id is OSÄKER: the call may have gone, and it is never sent again. A call that went but whose answer
+// the ledger could not take in keeps the answer beside it (.runtime/runway-api/svar/, where hamta, collect and task find the
+// task id, until the next booking takes it in), and lagg puts the task id into the receipt as placed. The caps are
 // data/order-policy.json's: maxPerOrder for one call, and for a call outside Beställ the standing mandate (src/order-model.ts
 // OrderMandate): at most askAbove on the agent's own word, and within the agents' perDayCredits; a larger one only with
 // Jakob's yes (--jakob, his words and the date, kept in the ledger). A take of an approved order was settled by its
@@ -19,13 +21,14 @@
 //                                                        outside Beställ: { name, what, endpoint, body with "$file:<path>", expectCredits }
 //   node tools/runway-api.ts collect <name> <outFile>    waits for that call and saves its first output
 //   node tools/runway-api.ts task <name>                 a call's state (free), with no address
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonical, mandateBudgetOf, mandateRefusal, requestOf, type DirectCall, type Order, type Policy } from '../src/order-model.ts';
-import { API_LEDGER as LEDGER, withLedgerLock } from './order-mandate.ts';
+import { readLedgerSync, withLedgerLock, writeLedger } from './order-mandate.ts';
+import { replaceFileSync } from './write-lock.ts';
 
 const UPLOADS = '.runtime/runway-api/uploads.json';
 const BASE = 'https://api.dev.runwayml.com', VERSION = '2024-11-06';
@@ -41,15 +44,51 @@ type Ledger = { about: string; pot: string; orders: Entry[] };
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 const now = () => new Date().toISOString();
 const readJson = <T>(file: string, otherwise: T): T => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : otherwise);
-const save = (file: string, value: unknown) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(value, null, 2) + '\n'); };
-const ledger = (root = '.'): Ledger => readJson<Ledger>(path.join(root, LEDGER), {
+/** Writes a file of the client whole: a new file renamed over it, so that a reader never meets half of it. */
+const save = (file: string, value: unknown) => replaceFileSync(file, JSON.stringify(value, null, 2) + '\n');
+/** The ledger, read whole (tools/order-mandate.ts readLedgerSync waits out the moment of a write). */
+const ledger = (root = '.'): Ledger => (readLedgerSync(root) as Ledger | null) ?? {
   about: 'Varje betalt anrop genom API-nyckeln, skrivet före anropet (tools/runway-api.ts). Beloppen rapporteras till huvudagenten.',
   pot: 'Runways utvecklarprojekt (API-nyckeln i .env.local), inte MCP-appens krediter.',
   orders: [],
-});
-/** The ledger read, changed and written under its lock (tools/order-mandate.ts), so that no process drops another's call. */
+};
+/**
+ * Runway's answer to a call the ledger could not take in (its second booking failed, after the call had gone): one file
+ * per call beside the ledger, where hamta and collect find the task id, until the next booking takes it into its entry.
+ */
+const ANSWERS = '.runtime/runway-api/svar';
+type Answer = { name: string; at: string; taskId?: string; status?: string; error?: string; balanceAfter?: number };
+const answerFile = (root: string, name: string) => path.join(root, ANSWERS, `${sha(name).slice(0, 16)}.json`);
+const answerOf = (root: string, name: string): Answer | null => { try { return JSON.parse(readFileSync(answerFile(root, name), 'utf8')) as Answer; } catch { return null; } };
+/** Takes the answers that wait beside the ledger into their entries; the files to remove once the ledger is written. */
+function takeIn(root: string, book: Ledger): string[] {
+  let names: string[] = [];
+  try { names = readdirSync(path.join(root, ANSWERS)).filter((n) => n.endsWith('.json')); } catch { return []; }
+  const taken: string[] = [];
+  for (const n of names) {
+    const file = path.join(root, ANSWERS, n);
+    let a: Answer;
+    try { a = JSON.parse(readFileSync(file, 'utf8')) as Answer; } catch { continue; }
+    const entry = book.orders.find((c) => c.name === a.name);
+    if (!entry) continue;
+    if (!entry.taskId && !entry.error) for (const key of ['taskId', 'status', 'error', 'balanceAfter'] as const) if (a[key] !== undefined) Object.assign(entry, { [key]: a[key] });
+    taken.push(file);
+  }
+  return taken;
+}
+/** A call's task id: in its ledger entry, or in the answer that waits beside the ledger. */
+export const taskIdOf = (root: string, name: string): string | null => ledger(root).orders.find((c) => c.name === name)?.taskId ?? answerOf(root, name)?.taskId ?? null;
+/**
+ * The ledger read, changed and written whole under its lock (tools/order-mandate.ts), so that no process drops another's
+ * call; the answers that wait beside it are taken in on the way.
+ */
 const booked = <T>(root: string, change: (book: Ledger) => T): Promise<T> =>
-  withLedgerLock(root, () => { const book = ledger(root), out = change(book); save(path.join(root, LEDGER), book); return out; });
+  withLedgerLock(root, () => {
+    const book = ledger(root), waiting = takeIn(root, book), out = change(book);
+    writeLedger(root, book);
+    for (const file of waiting) rmSync(file, { force: true });
+    return out;
+  });
 const fail = (words: string): never => { console.error(`[RÖD] ${words}`); process.exit(1); };
 const orFail = <T>(work: Promise<T>): Promise<T> => work.catch((error: Error) => fail(error.message));
 
@@ -168,6 +207,13 @@ const RUNWAY: Runway = { filled, balance, post: (endpoint, body) => api('POST', 
 
 /** A refusal before the call went: nothing was sent, and nothing was paid. */
 export class NotSent extends Error {}
+/** The call went and Runway answered, but the ledger could not take the answer in: the error carries it (and it waits beside the ledger). */
+export class SentNotBooked extends Error {
+  readonly answer: Partial<Entry>;
+  readonly balanceAfter: number | undefined;
+  constructor(message: string, answer: Partial<Entry>, balanceAfter: number | undefined) { super(message); this.answer = answer; this.balanceAfter = balanceAfter; }
+  get taskId(): string | null { return this.answer.taskId ?? null; }
+}
 
 /**
  * Sends one call that the ledger has never seen, within the caps; the ledger has it before the call goes. The check and
@@ -193,15 +239,27 @@ export async function send(call: Call, extra: Partial<Entry> = {}, root = '.', r
   const res = await runway.post(call.endpoint, body);
   const answer: Partial<Entry> = res.ok && res.json.id ? { taskId: res.json.id, status: 'LAGD' } : { error: `${res.status} ${JSON.stringify(res.json).slice(0, 900)}`, status: 'MISSLYCKAD' };
   const balanceAfter = await runway.balance().catch(() => undefined);
-  return booked(root, (book) => Object.assign(book.orders.find((c) => c.name === call.name)!, answer, { balanceAfter }));
+  try { return await booked(root, (book) => Object.assign(book.orders.find((c) => c.name === call.name)!, answer, { balanceAfter })); }
+  catch (error) {
+    // The call has gone and is paid: its answer is never lost. It waits beside the ledger (hamta finds it there, and the next
+    // booking takes it in), and the error carries it.
+    let where = '';
+    try {
+      mkdirSync(path.join(root, ANSWERS), { recursive: true });
+      writeFileSync(answerFile(root, call.name), JSON.stringify({ name: call.name, at: now(), ...answer, balanceAfter } satisfies Answer, null, 2) + '\n');
+      where = ` Svaret står i ${ANSWERS}/, där hamta hittar det, tills liggaren tar in det.`;
+    } catch { /* the error still carries it */ }
+    const said = answer.taskId ? `med task ${answer.taskId}` : `utan task (${answer.error})`;
+    throw new SentNotBooked(`Anropet gick och Runway svarade ${said}, saldot efter ${balanceAfter ?? 'okänt'}, men liggaren kunde inte ta in svaret: ${(error as Error).message}.${where}`, answer, balanceAfter);
+  }
 }
 
 /** Waits for a call's task (25 minutes at most); the task when it has ended, or null. */
 async function ended(name: string) {
   for (let round = 0; round < 150; round++) {
-    const take = ledger().orders.find((c) => c.name === name);
-    if (!take?.taskId) fail(`${name} har inget task-id i liggaren.`);
-    const res = await api('GET', `/v1/tasks/${take!.taskId}`);
+    const taskId = taskIdOf('.', name);
+    if (!taskId) fail(`${name} har inget task-id i liggaren.`);
+    const res = await api('GET', `/v1/tasks/${taskId}`);
     if (res.ok && ['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(res.json.status)) return res.json;
     if (round % 6 === 0) console.log(now(), res.ok ? `${res.json.status} ${res.json.progress ?? ''}` : `tasks ${res.status}`);
     await new Promise((r) => setTimeout(r, 10_000));
@@ -245,6 +303,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       fail(`${id}: begin gav ett annat anrop än ordern; tagningen är märkt som inte skickad.`);
     }
     const entry = await send(call!, { order: { id, take: n } }).catch((error: Error) => {
+      if (error instanceof SentNotBooked) {
+        // The call went: its task id goes into the receipt (placed) and is printed, although the ledger could not take it.
+        if (error.taskId) console.log(put(['placed', id, String(n), error.taskId, String(error.balanceAfter ?? ''), '--via', 'api'].filter(Boolean)).slice(0, 300));
+        else put(['failed', id, String(n), (error.answer.error ?? 'okänt fel').slice(0, 280)]);
+        console.log(JSON.stringify({ name: call!.name, taskId: error.taskId, status: error.answer.status ?? null, error: error.answer.error ?? null, balanceAfter: error.balanceAfter ?? null }));
+        return fail(`${id}: ${error.message}`);
+      }
       if (error instanceof NotSent) put(['failed', id, String(n), `Inte skickat: ${error.message}`.slice(0, 280)]);
       return fail(`${id}: ${error.message} ${error instanceof NotSent ? 'Tagningen är märkt som inte skickad.' : 'Anropet kan ha gått: tagningen står som OSÄKER.'}`);
     });
@@ -275,7 +340,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const jakob = flag === '--jakob' ? words?.trim() : undefined;
     if (!file || (flag !== undefined && (!jakob || jakob.length > 300)) || more.length) fail('node tools/runway-api.ts place <call.json> [--jakob "<hans ord och datum>"]');
     const call = readJson<Call | null>(file, null) ?? fail('node tools/runway-api.ts place <call.json> [--jakob "<hans ord och datum>"]');
-    const entry = await orFail(send(call!, jakob ? { jakob } : {}));
+    const entry = await send(call!, jakob ? { jakob } : {}).catch((error: Error) => {
+      // The call went although the ledger could not take the answer: its task id is printed (and waits beside the ledger for collect).
+      if (error instanceof SentNotBooked) console.log(JSON.stringify({ name: call!.name, taskId: error.taskId, status: error.answer.status ?? null, error: error.answer.error ?? null, balanceAfter: error.balanceAfter ?? null }));
+      return fail(error.message);
+    });
     console.log(JSON.stringify({ name: entry.name, status: entry.status, taskId: entry.taskId ?? null, error: entry.error ?? null, balanceBefore: entry.balanceBefore, balanceAfter: entry.balanceAfter ?? null }));
   } else if (cmd === 'collect') {
     const [name, outFile] = args;
@@ -290,8 +359,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const take = await settle(name, task, { delivery: { path: outFile, sha256: sha(bytes), bytes: bytes.length } });
     console.log(JSON.stringify({ name, status: take.status, cost: take.cost ?? null, balanceAfter: take.balanceAfter, file: outFile, sha256: sha(bytes), bytes: bytes.length }));
   } else if (cmd === 'task') {
-    const take = ledger().orders.find((c) => c.name === args[0]);
-    if (!take?.taskId) console.log(JSON.stringify({ name: args[0], taskId: null, requestedAt: take?.requestedAt ?? null }));
-    else { const r = await api('GET', `/v1/tasks/${take.taskId}`), t = r.json; console.log(JSON.stringify({ http: r.status, status: t.status, progress: t.progress ?? null, failure: t.failure ?? null, outputs: Array.isArray(t.output) ? t.output.length : 0 })); }
+    const take = ledger().orders.find((c) => c.name === args[0]), taskId = taskIdOf('.', args[0]);
+    if (!taskId) console.log(JSON.stringify({ name: args[0], taskId: null, requestedAt: take?.requestedAt ?? null }));
+    else { const r = await api('GET', `/v1/tasks/${taskId}`), t = r.json; console.log(JSON.stringify({ http: r.status, status: t.status, progress: t.progress ?? null, failure: t.failure ?? null, outputs: Array.isArray(t.output) ? t.output.length : 0 })); }
   } else console.log('org | lagg <orderId> [tagning] | hamta <orderId> [tagning] | place <call.json> [--jakob "<hans ord och datum>"] | collect <name> <outFile> | task <name>');
 }

@@ -29,7 +29,7 @@ import {IN_FLIGHT, removeOnWord, TRASH, type Pointer} from './media-thin.ts';
 import {ROLES_FILE} from './media-roles.ts';
 import {motionRegister} from './register-store.ts';
 import {HOLD, MARK_TEXT, leftWords, setAside, sweep} from './set-aside.ts';
-import {textOrNull, textStep, withLock} from './write-lock.ts';
+import {HalfUndone, textOrNull, textStep, withLock} from './write-lock.ts';
 
 export const CASINO = path.resolve(import.meta.dirname, '../..');
 const BJ = 'blackjack-dealer', AP = 'avatar-auto-pipeline';
@@ -51,7 +51,10 @@ export type Fraga = {
   /** Det som rättas i samma steg, i hans ord. */
   rattas: string[];
 };
-export type Raderat = {id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null; vem: string};
+/** fel: vad som gick fel efter att registren hade släppt det raderade (det står i kvittot också); inget flyttades tillbaka. */
+export type Raderat = {id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null; vem: string; fel?: string;
+  /** Raderingar åt sidan som svepet före den här inte kunde rätta (tools/set-aside.ts): de väntar på ett beslut. */
+  vantar?: string[]};
 /** Vem som raderar, som kvittot säger det. Studions väg säger "Jakob i studion" eller "en agents sida i studion". */
 export const AGENT = 'en agent på kommandoraden';
 
@@ -330,7 +333,10 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
   // Låsen på de två registren i blackjack-dealer som andra också skriver: rollerna (studion, order-bring) och dockans filmer
   // (tools/doll-reference-put.ts), alltid i den ordningen.
   const bj = path.join(casino, BJ);
-  return withLock(bj, ROLES_FILE, () => withLock(bj, REFERENSER_FIL, async () => {
+  // Raderingar åt sidan som svepet inte kunde rätta: de väntar på en människa eller en agent, och svaret säger det.
+  const vantar = new Set<string>();
+  try {
+  const svar = await withLock(bj, ROLES_FILE, () => withLock(bj, REFERENSER_FIL, async (): Promise<Raderat> => {
     const {fraga: f, h, plan} = await prova(casino, id, now);
     if (f.niva === 'aldrig' || f.niva === 'vagras') return nej(f.vagras);
     if (f.niva === 'skyddad' && !o.andra) return nej('Det kräver ett andra klick.');
@@ -348,22 +354,31 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
 
     const why = `${vem[0].toUpperCase()}${vem.slice(1)} raderade: ${e.namn} (${id})`, base = path.join(bj, HOLD);
     const rattat = plan.andringar.map(a => a.gjort), raderat: string[] = [];
-    sweep(base);
+    for (const v of sweep(base)) vantar.add(v);
     // (2) Det som tas här, åt sidan: en fil som hålls stoppar det, och de andra kommer tillbaka.
     const aside = delarBort.length ? setAside(casino, base, delarBort.flatMap(([d]) => filerAv(casino, d, git))) : null;
-    const tillbaka = (error: unknown) => { const kvar = aside?.back() ?? []; return kvar.length ? new Error(`${ord(error)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside!.dir}.`, {cause: error}) : error; };
-    let bytes = aside?.files.reduce((s, f) => s + f.bytes, 0) ?? 0, kvar: string | null = null;
+    // Ett fel före (4): registren är som förut, och filerna flyttas tillbaka. Ett steg som inte kunde läggas tillbaka helt
+    // (HalfUndone) lämnar filerna åt sidan: nästa svep lägger tillbaka texterna ur stegets logg först, och sedan filerna.
+    const tillbaka = (error: unknown) => {
+      if (error instanceof HalfUndone) { aside?.release(); return error; }
+      const kvar = aside?.back() ?? [];
+      return kvar.length ? new Error(`${ord(error)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside!.dir}.`, {cause: error}) : error;
+    };
+    let bytes = aside?.files.reduce((s, f) => s + f.bytes, 0) ?? 0, kvitto: string | null = null;
+    const fel: string[] = [];
     if (p.banken) {
-      // (3) Filmregistret, planens register och mappens märke i removeOnWords steg; den gör sitt eget (2) och (4).
+      // (3) Filmregistret, planens register och mappens märke i removeOnWords steg (i dess logg); den gör sitt eget (2) och (4).
       const bank = iBanken(casino, rel), marks: Pointer[] = aside ? [{rel: path.relative(bj, aside.mark).split(path.sep).join('/'), before: null, after: MARK_TEXT}] : [];
       let result;
-      try { ({result} = await removeOnWord([bank.target], {...bank.o, why, hard: true, now, ...(top === 'orders' ? {only: MEDIA} : {}), pointers: [...pekare(plan), ...marks]})); }
+      try { ({result, receipt: kvitto} = await removeOnWord([bank.target], {...bank.o, why, hard: true, now, ...(top === 'orders' ? {only: MEDIA} : {}), pointers: [...pekare(plan), ...marks]})); }
       catch (error) { throw tillbaka(error); }
-      if (result.refused.length) { const fel = tillbaka(null); if (fel) throw fel; return nej(vagranOrd(result.refused[0].reason)); }
+      if (result.refused.length) { const vagrat = tillbaka(null); if (vagrat) throw vagrat; return nej(vagranOrd(result.refused[0].reason)); }
       raderat.push(...result.units.map(u => `${BJ}/${u}`)); bytes += result.done.reduce((s, d) => s + d.bytes, 0);
+      if (result.error) fel.push(result.error);
+      for (const v of result.waiting ?? []) vantar.add(v);
     } else {
-      // (3) Planens register och mappens märke, i ett steg: allt eller inget.
-      const steg = textStep();
+      // (3) Planens register och mappens märke, i ett steg (i mappens logg): allt eller inget.
+      const steg = textStep(aside?.log);
       try {
         const andratNu = andrade(casino, plan);
         if (andratNu.length) throw new Error(`${andratNu.join(', ')} ändrades medan raderingen förbereddes: försök igen.`);
@@ -371,19 +386,32 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
         if (aside) steg.put(aside.mark, MARK_TEXT);
       } catch (error) { throw tillbaka(steg.undo(error)); }
     }
-    // (4) Registren har släppt filerna: mappen åt sidan går, och de mappar raderingen lämnade tomma.
-    try { aside?.drop(); } catch (error) { kvar = `${ord(error)} Filerna ligger kvar i ${path.relative(casino, aside!.dir).split(path.sep).join('/')}: nästa radering tar bort dem.`; }
-    for (const [d] of delarBort) { rensa(path.join(casino, d)); raderat.push(d); }
-    if (!p.banken) {
-      // Den mapp en grupp av filer låg i står kvar; en tom mapp efter en körnings steg tas bort.
-      const upp = path.posix.dirname(e.id);
-      if (p.delning === 'barnbarn' && existsSync(path.join(casino, upp)) && !readdirSync(path.join(casino, upp)).length) rmdirSync(path.join(casino, upp));
-      const kvitto = path.join(casino, BJ, '.runtime/cleanup');
-      mkdirSync(kvitto, {recursive: true});
-      writeFileSync(path.join(kvitto, `${new Date(now).toISOString().replace(/[:.]/g, '-')}-raderat.json`), JSON.stringify({tool: 'tools/lager-remove.ts', at: new Date(now).toISOString(), vem, why, raderat, bytes, rattat, ...(kvar ? {error: kvar} : {})}, null, 2) + '\n');
-    }
-    return {id, raderat, bytes, rattat, vagrat: null, vem};
+    // (4) Registren har släppt filerna: härifrån flyttas inget tillbaka, och kvittot skrivs vad som än händer, med felet i.
+    const egna: string[] = [];
+    try { aside?.drop(); } catch (error) { egna.push(`${ord(error)} Filerna ligger kvar i ${path.relative(casino, aside!.dir).split(path.sep).join('/')}: nästa radering tar bort dem.`); }
+    for (const [d] of delarBort) { try { rensa(path.join(casino, d)); } catch (error) { egna.push(`${ord(error)} (en tom mapp står kvar)`); } raderat.push(d); }
+    // Den mapp en grupp av filer låg i står kvar; en tom mapp efter en körnings steg tas bort.
+    const upp = path.posix.dirname(e.id);
+    if (!p.banken && p.delning === 'barnbarn') { try { if (existsSync(path.join(casino, upp)) && !readdirSync(path.join(casino, upp)).length) rmdirSync(path.join(casino, upp)); } catch (error) { egna.push(`${ord(error)} (en tom mapp står kvar)`); } }
+    fel.push(...egna);
+    try {
+      if (kvitto && egna.length) {
+        // Spelets banks kvitto (removeOnWords) får det som gick fel här efter.
+        const skrivet = JSON.parse(readFileSync(kvitto, 'utf8')) as {error?: string | null};
+        writeFileSync(kvitto, JSON.stringify({...skrivet, error: [skrivet.error, ...egna].filter(Boolean).join(' ')}, null, 2) + '\n');
+      } else if (!kvitto) {
+        const mapp = path.join(casino, BJ, '.runtime/cleanup');
+        mkdirSync(mapp, {recursive: true});
+        writeFileSync(path.join(mapp, `${new Date(now).toISOString().replace(/[:.]/g, '-')}-raderat.json`), JSON.stringify({tool: 'tools/lager-remove.ts', at: new Date(now).toISOString(), vem, why, raderat, bytes, rattat, ...(fel.length ? {error: fel.join(' ')} : {})}, null, 2) + '\n');
+      }
+    } catch (error) { fel.push(`Kvittot kunde inte skrivas: ${ord(error)}`); }
+    return {id, raderat, bytes, rattat, vagrat: null, vem, ...(fel.length ? {fel: fel.join(' ')} : {})};
   }));
+  return vantar.size ? {...svar, vantar: [...vantar]} : svar;
+  } catch (error) {
+    if (vantar.size) throw new Error(`${ord(error)} Väntar på ett beslut: ${[...vantar].join(' ')}`, {cause: error});
+    throw error;
+  }
 }
 
 // ---- kommandoraden ----------------------------------------------------------------------------------------------
@@ -407,7 +435,8 @@ async function main(argv: string[]): Promise<number> {
   // --ett-klick: studions första klick (tools/lager-routes.ts); det skyddade väntar då på det andra.
   const r = await radera(CASINO, id, {andra: !argv.includes('--ett-klick'), vem});
   if (somJson) { console.log(JSON.stringify(r)); return 0; }
-  console.log(r.vagrat ? `Inte raderad: ${r.vagrat}` : `Raderad av ${r.vem}: ${r.raderat.join(', ')} (${storlek(r.bytes)}).${r.rattat.length ? ' ' + r.rattat.join(' ') : ''}`);
+  console.log(r.vagrat ? `Inte raderad: ${r.vagrat}` : `Raderad av ${r.vem}: ${r.raderat.join(', ')} (${storlek(r.bytes)}).${r.rattat.length ? ' ' + r.rattat.join(' ') : ''}${r.fel ? ` Men: ${r.fel}` : ''}`);
+  for (const v of r.vantar ?? []) console.log(`Väntar på ett beslut: ${v}`);
   return r.vagrat ? 1 : 0;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then(code => { process.exitCode = code; }, e => { console.error(String(e instanceof Error ? e.message : e)); process.exitCode = 1; });
