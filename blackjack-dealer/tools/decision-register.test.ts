@@ -14,7 +14,7 @@ const refused = (status: number) => (error: unknown) => (error as {status?: numb
 test('the tracked register reads, and lies in the form a write keeps (so an answer changes no other line)', () => {
   const text = readFileSync('data/decisions.json', 'utf8');
   const read = readRegister(JSON.parse(text));
-  assert.ok(read.decisions.length > 0);
+  assert.ok(Array.isArray(read.decisions)); // the list may be empty: an agent takes a card out once his answer is carried out
   assert.equal(text, formatRegister(JSON.parse(text)), 'data/decisions.json: keep the form JSON.stringify(value, null, 2) gives, with a line break at the end');
 });
 
