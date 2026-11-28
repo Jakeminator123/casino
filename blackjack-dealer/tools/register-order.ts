@@ -168,7 +168,7 @@ export async function planRegistration(root: string, id: string, take: number, o
   if (existsSync(source) && await sha256File(source) !== filmSha) throw new OrderError(`En annan film ligger redan i ${posix(root, source)}.`);
   const sourceRel = posix(root, source), bytes = (await stat(film)).size, model = order.generation?.model ?? 'okänd', through = placedThrough(entry as Parameters<typeof placedThrough>[0]);
   const facts2 = {path: sourceRel, sha256: filmSha, bytes, width: facts.width, height: facts.height, fps: facts.rate, frames, provider: ref.fix ? 'tools/film-fix.ts' : through.provider, model: ref.fix ? `${model} + film-fix` : model};
-  const orderRef = {id, take, path: `data/orders/${id}.json`, orderSha256: order.approval.orderSha256 ?? null, receipt: `assets/orders/${id}/receipt.json`, taskId: entry.taskId, delivered: {path: posix(root, delivered), sha256: deliveredSha}};
+  const orderRef = {id, take, path: `data/orders/${id}.json`, orderSha256: order.approval!.orderSha256 ?? null, receipt: `assets/orders/${id}/receipt.json`, taskId: entry.taskId, delivered: {path: posix(root, delivered), sha256: deliveredSha}};
   const review = inboxReview(`förd in från beställningen ${id}, tagning ${take}${ref.fix ? `, rättad kopia ${ref.fix}` : ''} (tools/register-order.ts)`);
   // The hands of a card's film, from the order: the hand at the shoe takes the card; with a hand switch (pass) the other hand lays
   // it. A return cut from a round trip carries its deal's releasing hand, as the hand that comes back (resolveRound matches them).

@@ -2,15 +2,17 @@
 // of a film or a pattern) checked against the disk and the job file. The lab server (tools/preview.ts) answers GET
 // /api/media with answer(), hands out only files the register names (servable), and adds a picture on Jakob's click
 // (add): PNG or JPEG, kept under assets/keystones/<dealer>-<name>/ or assets/anchors/<dealer>-<name>/ with a receipt
-// beside it, never over an existing one, and the register rewritten like the placement file: queued, against what is on
-// disk at that moment, through a temporary file renamed into place; Jakob's Godkänn and Underkänn on a candidate are
-// written the same way (setState, rules in studio/components/material/state.ts). The shapes and the pure rules are
-// studio/lib/media.ts; the readers of picture and film headers here are pure too.
+// beside it, never over an existing one, and the register rewritten under the checkout's lock on it (tools/write-lock.ts:
+// the server, tools/order-bring.ts and tools/lager-remove.ts are different processes), against what is on disk at that
+// moment, through a temporary file renamed into place; Jakob's Godkänn and Underkänn on a candidate are written the same way
+// (setState, rules in studio/components/material/state.ts). The shapes and the pure rules are studio/lib/media.ts; the
+// readers of picture and film headers here are pure too.
 import {createReadStream, type Stats} from 'node:fs';
-import {readFile, open, stat, realpath, mkdir, writeFile, rename, rm, readdir} from 'node:fs/promises';
-import {createHash, randomUUID} from 'node:crypto';
+import {readFile, open, stat, realpath, mkdir, writeFile, rm, readdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {StoreError} from './placement-store.ts';
+import {replaceText, withLock} from './write-lock.ts';
 import {parseEdge, nodeName, formatEdge} from '../src/clip-graph.ts';
 import {
  entryKey, isInside, isState, isUploadRole, kindOfPath, readFit, uploadTarget, unassigned, usesOf, validateRegister,
@@ -23,7 +25,8 @@ import {ANCHOR_NODE} from '../src/order-model.ts';
 
 /** The node an anchor stands for (ankare-2.1 → READY); an order finds the anchor that holds by role and node. */
 export const nodeOfRole = (role: string): string | undefined => role.startsWith('ankare-') ? ANCHOR_NODE[role.slice(7) as keyof typeof ANCHOR_NODE] : undefined;
-
+/** The register, from blackjack-dealer; every writer takes the lock on it (withLock(root, ROLES_FILE, …)). */
+export const ROLES_FILE = 'data/media-roles.json';
 
 
 /** Used to detect changes during a streamed media hash and to keep repeated reads inexpensive. */
@@ -198,8 +201,7 @@ const edgeOf = (from: string, to: string) => parseEdge(`${from}>${to}`)?.base ??
 export type AddInput = {dealer: string; role: string; name: string; title: string; filename: string; type: string; bytes: Uint8Array; who?: string; now?: Date; landing?: {card: string; hand: 'LH' | 'RH'; made: Record<string, unknown>; builtOn?: string[]; note?: string}};
 
 export function mediaRoles(root: string) {
- const registerFile = path.join(root, 'data/media-roles.json'), jobFile = path.join(root, 'data/clip-jobs.json');
- let queue: Promise<unknown> = Promise.resolve();
+ const registerFile = path.join(root, ROLES_FILE), jobFile = path.join(root, 'data/clip-jobs.json');
  // Facts of a file, kept while its size and time are the same: the page asks again on every load.
  const facts = new Map<string, {stamp: string; width: number | null; height: number | null; fps: number | null; frames: number | null}>();
 
@@ -328,7 +330,7 @@ export function mediaRoles(root: string) {
   if (!size || size.width < 16 || size.height < 16 || size.width > 20000 || size.height > 20000) throw new StoreError(415, 'Bildens storlek gick inte att läsa.');
   const original = path.basename(String(filename ?? '').replaceAll('\\', '/')).slice(0, 200) || 'okänd';
   const target = uploadTarget(dealer, (landing ? 'ankare-2.3' : role) as UploadRole, name, input.type);
-  const task = queue.then(async () => {
+  return withLock(root, ROLES_FILE, async () => {
    const {text, register, errors} = await readRegister();
    if (!register || !text) throw new StoreError(500, `Registret håller inte: ${errors.join('; ')}`);
    const owner = register.dealers[dealer];
@@ -360,17 +362,13 @@ export function mediaRoles(root: string) {
     if (validateRegister(JSON.parse(out)).errors.length) throw new StoreError(400, 'Bilden gick inte att föra in i registret.');
     await mkdir(path.join(root, '.runtime'), {recursive: true});
     await writeFile(path.join(root, '.runtime/media-roles-previous.json'), text);
-    const temporary = path.join(root, 'data', `.${randomUUID()}.tmp`);
-    await writeFile(temporary, out, {flag: 'wx'});
-    await rename(temporary, registerFile);
+    if (!(await replaceText(registerFile, out, text))) throw new StoreError(409, 'Registret ändrades medan bilden fördes in. Försök igen.');
     return {entry, receipt, revision: revisionOf(out)};
    } catch (error) {
     await rm(dir, {recursive: true, force: true});
     throw error;
    }
   });
-  queue = task.then(() => {}, () => {});
-  return task;
  }
 
  /**
@@ -383,7 +381,7 @@ export function mediaRoles(root: string) {
  async function setState(input: {id: string; state: unknown; expected: string | undefined; who?: string; where?: string; now?: Date}) {
   const {id, expected} = input, to = input.state, now = input.now ?? new Date(), who = input.who ?? 'Jakob', where = input.where ?? 'Material';
   if (!isState(to)) throw new StoreError(400, 'Tillståndet ska vara gäller, ersatt, arkiverad eller kandidat (ta tillbaka).');
-  const task = queue.then(async () => {
+  return withLock(root, ROLES_FILE, async () => {
    const {text, register, errors} = await readRegister();
    if (!register || !text) throw new StoreError(500, `Registret håller inte: ${errors.join('; ')}`);
    if (!expected) throw new StoreError(428, 'Läs materialet innan du ändrar en bild.');
@@ -400,13 +398,9 @@ export function mediaRoles(root: string) {
    if (validateRegister(JSON.parse(out)).errors.length) throw new StoreError(400, 'Ändringen gick inte att föra in i registret.');
    await mkdir(path.join(root, '.runtime'), {recursive: true});
    await writeFile(path.join(root, '.runtime/media-roles-previous.json'), text);
-   const temporary = path.join(root, 'data', `.${randomUUID()}.tmp`);
-   await writeFile(temporary, out, {flag: 'wx'});
-   await rename(temporary, registerFile);
+   if (!(await replaceText(registerFile, out, text))) throw new StoreError(409, 'Registret ändrades medan bilden ändrades. Läs om och försök igen.');
    return {entry, replaced: replaced.map(e => ({id: e.id, name: e.name})), revision: revisionOf(out)};
   });
-  queue = task.then(() => {}, () => {});
-  return task;
  }
 
  return {answer, servable, add, readRegister, setState};

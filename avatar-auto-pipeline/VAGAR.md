@@ -27,7 +27,7 @@ Spelet (`blackjack-dealer/dealer3d/src/figure-model.ts`) kräver: `Hips`, `neck`
 
 Används när de finns: vridben: <Sida>ForeArmTwist1 och 2; fingrar: <Sida>Hand<Finger>1–3, för en hel hand; ögon: eye.L och eye.R (eyeL och eyeR i spelet); ansiktsformer: formerna (morph targets) med ARKit-namn. _(kod)_
 
-headfront läses inte längre av spelet (sedan 2026-11-26), men bryggan (verktyg/dealer3d_till_blender.py, verktyg/blender_till_dealer3d.py) använder den, och exportens kontroll kräver den (steg 6 och gemensamt/riggverktyg.py KRAVDA_BEN). _(kod)_
+headfront läses inte längre av spelet (sedan 2026-11-26), men bryggan (verktyg/dealer3d_till_blender.py) använder den, och exportens kontroll kräver den (steg 6 och gemensamt/riggverktyg.py KRAVDA_BEN). _(kod)_
 
 Bordet, stolen och spelets mått hör till scenen, inte till dockan: varje väg använder samma. Måtten skrivs ur spelets kod till scen/standard.yaml.
 

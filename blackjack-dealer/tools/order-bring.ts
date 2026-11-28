@@ -26,7 +26,8 @@ import { probe } from './film-fix.ts';
 import { orderTake, OrderError } from './order-collect.ts';
 import { planRegistration, register } from './register-order.ts';
 import { receipts } from './order-put.ts';
-import { mediaRoles } from './media-roles.ts';
+import { mediaRoles, ROLES_FILE } from './media-roles.ts';
+import { replaceText, withLock } from './write-lock.ts';
 import { NAME, NAME_LIMIT, TITLE_LIMIT, validateRegister, type Entry, type Register } from '../studio/lib/media.ts';
 import { reviewerNote } from '../studio/lib/ledger.ts';
 
@@ -59,28 +60,30 @@ export function filmEntry(input: { id: string; title: string; path: string; fram
   return { id: input.id, role: 'film', name: input.title, path: input.path, still: Math.min(Math.round(input.frames * 0.55), input.frames - 1), fps: input.fps, state: 'kandidat', note: input.note, source: { from: `beställning i Kön, tagning ${input.take}`, when: input.day } } as Entry;
 }
 
-/** Puts a film entry into the register after the dealer's last film, through a temporary file; refused when the register is not in its writer's form or would not hold. */
-async function addFilmEntry(root: string, dealer: string, entry: Entry): Promise<'införd' | 'fanns'> {
-  const file = path.join(root, 'data', 'media-roles.json');
-  const text = await readFile(file, 'utf8');
-  const register = JSON.parse(text) as Register;
-  if (JSON.stringify(register, null, 2) + '\n' !== text) throw new OrderError('data/media-roles.json är inte i sin skrivares form; inget skrivs.');
-  if (Object.values(register.dealers).some((d) => d.entries.some((e) => e.id === entry.id))) return 'fanns';
-  const own = register.dealers[dealer];
-  if (!own) throw new OrderError(`${dealer} finns inte i data/media-roles.json.`);
-  const last = own.entries.map((e) => e.role).lastIndexOf('film');
-  own.entries.splice(last + 1, 0, entry);
-  const out = JSON.stringify(register, null, 2) + '\n';
-  const { errors } = validateRegister(JSON.parse(out));
-  if (errors.length) throw new OrderError(`Registret skulle inte hålla: ${errors.join('; ')}`);
-  // Read again just before the write: a decision made in Material meanwhile is never written over.
-  if ((await readFile(file, 'utf8')) !== text) throw new OrderError('data/media-roles.json ändrades under tiden; kör igen.');
-  await mkdir(path.join(root, '.runtime'), { recursive: true });
-  await writeFile(path.join(root, '.runtime', 'media-roles-previous.json'), text);
-  const temporary = path.join(root, 'data', `.${randomUUID()}.tmp`);
-  await writeFile(temporary, out, { flag: 'wx' });
-  await rename(temporary, file);
-  return 'införd';
+/**
+ * Puts a film entry into the register after the dealer's last film, under the lock every writer of it takes (the studio's
+ * server writes it too), through a temporary file; refused when the register is not in its writer's form or would not hold.
+ */
+function addFilmEntry(root: string, dealer: string, entry: Entry): Promise<'införd' | 'fanns'> {
+  return withLock(root, ROLES_FILE, async () => {
+    const file = path.join(root, ROLES_FILE);
+    const text = await readFile(file, 'utf8');
+    const register = JSON.parse(text) as Register;
+    if (JSON.stringify(register, null, 2) + '\n' !== text) throw new OrderError('data/media-roles.json är inte i sin skrivares form; inget skrivs.');
+    if (Object.values(register.dealers).some((d) => d.entries.some((e) => e.id === entry.id))) return 'fanns';
+    const own = register.dealers[dealer];
+    if (!own) throw new OrderError(`${dealer} finns inte i data/media-roles.json.`);
+    const last = own.entries.map((e) => e.role).lastIndexOf('film');
+    own.entries.splice(last + 1, 0, entry);
+    const out = JSON.stringify(register, null, 2) + '\n';
+    const { errors } = validateRegister(JSON.parse(out));
+    if (errors.length) throw new OrderError(`Registret skulle inte hålla: ${errors.join('; ')}`);
+    await mkdir(path.join(root, '.runtime'), { recursive: true });
+    await writeFile(path.join(root, '.runtime', 'media-roles-previous.json'), text);
+    // A hand edit takes no lock: one made meanwhile is never written over.
+    if (!(await replaceText(file, out, text))) throw new OrderError('data/media-roles.json ändrades under tiden; kör igen.');
+    return 'införd';
+  });
 }
 
 /** A copy in a proof folder that has a proof.json, labelled and marked unreviewed; left alone when a file of that name is there. */
@@ -136,7 +139,7 @@ export async function bring(root: string, id: string, take: number, options: Bri
     else {
       const plan = await planRegistration(root, id, take, { split: options.split, film });
       if (!options.dry) await register(root, plan);
-      out.bank = plan.takes.map((t) => t.id); clip = plan.clip; card = plan.takes.some((t) => CARD_KINDS.includes(t.kind));
+      out.bank = plan.takes.map((t) => t.id); clip = plan.clip; card = plan.takes.some((t) => CARD_KINDS.includes(t.kind ?? ''));
       out.notes.push(`Banken: ${options.dry ? 'skulle föras in' : 'införd'} i inkorgen (${out.bank.join(', ')}). ${plan.notes.join(' ')}`.trim());
     }
     // 1b. The card track of the clip, once: what the overlay draws the card from, and what the card's turn is read from.
