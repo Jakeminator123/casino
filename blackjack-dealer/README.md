@@ -1,10 +1,8 @@
 # blackjack-dealer
 
-Studion där en filmad blackjackdealer görs: två kort till sju spelare och dealern, med trovärdig utdelning. Rörelserna
-är korta filmklipp mellan fasta ankare; en runda är en väg genom klippen. Spelet självt görs av ett annat projekt (Jakob
-2026-11-28). Filmerna beställs hos Runway och styrs av dockorna i `dealer3d/` (Danilo, Frasse och
-persondockorna), vars rörelser är lyfta ur filmen av ett riktigt livebord. Det gamla repot Jakeminator123/dealer står
-kvar som arkiv.
+Studion där blackjackdealrar framställs: grunddockan i `dealer3d/` spelar rörelser lyfta ur filmen av ett riktigt
+livebord, filmas genom livebordets kamera, och filmen görs om till en person hos Runway. Rörelserna går mellan fasta
+ankare, två kort till sju spelare och dealern. Spelet ingår inte. Det gamla repot Jakeminator123/dealer är ett arkiv.
 
 Reglerna står i [AGENTS.md](AGENTS.md), läget i [STATUS.md](STATUS.md), kontrakten i [docs/SYSTEM.md](docs/SYSTEM.md)
 och arbetsmomenten som skills i `../.claude/skills/`.
@@ -17,7 +15,7 @@ docs/SYSTEM.md  kontrakten: format, standarden, scenen, korten, klippbanken, bes
 studio/         studion: Jakobs arbetsyta i webbläsaren (Next.js), byggd till studio/out/
 pages/          3D-sidan (scene3d.html), som studions Scenen visar
 src/            den delade motorn: standarden (livebordet), 3D-scen, klippgraf, kort, beställningar
-dealer3d/       dockorna: deras mått (src/), de lyfta rörelserna (data/) och verktygen som gör och prövar dem (tools/)
+dealer3d/       dockan: grunddockans och persondockornas mått (src/), rörelsesamlingen (data/) och verktygen (tools/)
 tools/          kommandon, servern (preview.ts), Python-skripten (tools/python/) och testerna (*.test.ts)
 cloud/          studions låsta kopia på nätet: låset och boten
 data/           registren (nedan)
@@ -26,13 +24,11 @@ assets/         lokal media, inte i Git
 .runtime/       verktygens eget på datorn (databaser, liggare, loggar, papperskorgen), inte i Git
 ```
 
-3D-sidan har kvar sin adress (`/scene3d.html`). Tillfälligt arbete ligger i
-`../slask/blackjack-dealer/`.
+Tillfälligt arbete ligger i `../slask/blackjack-dealer/`.
 
 ## Köra
 
-Alla `npm`- och `node`-kommandon körs från den här mappen. Node 24.22.3 (Volta; `package.json` kräver `>=24.22.3 <25`,
-`node -p process.version`);
+Alla `npm`- och `node`-kommandon körs från den här mappen. Node 24.22.3 (Volta; `package.json` kräver `>=24.22.3 <25`);
 `npm ci` om beroenden saknas, och `npm --prefix studio ci` för studion.
 
 | Kommando | Gör |
@@ -74,11 +70,13 @@ av bord.
 - **Avatarer** (`studio/components/avatars/`, `studio/lib/avatars.ts`, `GET /api/vagar`): vägarna i
   `../avatar-auto-pipeline/vagar.json` med steg, kostnad och vad som finns i `output/<person>/`, delarna, och de färdiga
   modellerna i 3D. Startar ingen körning.
-- **Dockan**: editorn ur `../standarddocka/` i en ram; ord i adressen går vidare (`/studio/dockan/?docka=frasse&plats=4`).
-- **Karta**: dockornas rörelseschema ur `../standarddocka/rorelsekatalog.json`, för den valda dockan: en runda med det
-  som saknas i rött och Spela i Dockan, kortplatserna, och ankarena, rörelserna och stadierna som en bild
-  (`studio/components/schemat/`, `studio/lib/schemat.ts`, `GET /api/schema` i `tools/schema-routes.ts`).
-  `node tools/schema-routes.ts` skriver ut där katalogen och filerna inte säger samma sak.
+- **Dockan**: editorn ur `../standarddocka/` i en ram; ord i adressen går vidare (`/studio/dockan/?plats=5`,
+  `?giv=lyft-grund-p4-frasse`, `?sekvens=1`).
+- **Karta**: rörelseschemat ur `../standarddocka/rorelsekatalog.json` för grunddockan: en runda med det som saknas i
+  rött och Spela i Dockan, kortplatserna, och ankarena, rörelserna och stadierna som en bild
+  (`studio/components/schemat/`, `studio/lib/schemat.ts`, `GET /api/schema` i `tools/schema-routes.ts`). En beställning
+  räknas som film först när en hämtad tagning ligger på disken. `node tools/schema-routes.ts` skriver ut där katalogen
+  och filerna inte säger samma sak.
 - **Beställ** (`studio/components/order/`): beställningarna hos Runway, kön, och en order att godkänna och skicka.
 - **Granska**: Filmer (Jakobs domar) och Prov (`assets/proofs/<mapp>/`, `?prov=<mapp>`). Ett prov visar den oberoende
   domarens dom skild från hans egen (`domare` i `proof.json`, `studio/components/proofs/DomarePanel.tsx`); där de är
@@ -91,8 +89,8 @@ av bord.
   `studio/lib/scene-presets.ts`, nycklarna i `studio/lib/scene-keys.ts`). `?forval=<namn>` i adressen väljer.
 - **Spegla** (`studio/components/spegla/`, `studio/lib/spegla.ts`): Youtubefilmens bordsbild och vår vy av samma giv på
   varandra i 1728 × 972 och i takt, halvt om halvt, delad eller bredvid. Vår vy är dockans inspelning
-  (`../standarddocka/klipp/live-lyft-<docka>-p<n>-hela-kameran-<docka>.mp4`, nyare än lyftet) eller en persons film ur
-  ett prov. `tools/spegla-routes.ts` (`/api/spegla`) strömmar filmen där den ligger, bara på den här datorn;
+  (`../standarddocka/klipp/live-lyft-grund-<rörelse>-hela-kameran-grund.mp4`, nyare än lyftet) eller en persons film
+  ur ett prov. `tools/spegla-routes.ts` (`/api/spegla`) strömmar filmen där den ligger, bara på den här datorn;
   `tools/spegla-routes.test.ts` håller den borta från kopian.
 - **Biblioteket** (`studio/components/bibliotek/`, `studio/lib/bibliotek.ts`): allt som lagras i casino-repot ur
   `../lager.ts` (`tools/lager-routes.ts`: `/api/lager`, `/api/lager/fraga`, `/api/lager/radera`, `/api/lager/fil`), per
@@ -102,7 +100,7 @@ av bord.
 - **Beslut** i foten: det som väntar på Jakobs svar.
 - En vy för alla skärmar: mobilvyn härleds ur samma kort och kamera. Dealerväxeln visar dealrarna i
   `data/dealers.json` (ingen dealer är namngiven i koden, `studio/lib/dealer.ts`); utan dealer finns ingen växel, och
-  dockorna är inga dealrar. En pausad dealer visas bara när en adress nämner den (Jakob 2026-11-18).
+  dockan är ingen dealer. En pausad dealer visas bara när en adress nämner den (Jakob 2026-11-18).
 
 Kopian på nätet (`dealer-lake.vercel.app`) har samma meny utan sparning och utan det som bara går på hans dator, och i
 stället för Beslut Önskemål och boten (skillen `publicera-kopian`).
@@ -117,15 +115,16 @@ stället för Beslut Önskemål och boten (skillen `publicera-kopian`).
 - `data/proof-notes.json`: hans ord om proven (`node tools/proof-notes.ts`).
 - `data/rendered-references.json`: dockans filmer, med kamera och en styrbild per person
   (`tools/doll-reference-put.ts`).
-- `dealer3d/data/`: dockornas lyfta rörelser och ankare (`lyft-<docka>-*.json`, `ankare-*-<docka>.json`), skrivna av
-  `dealer3d/tools/lyft-till-docka.ts`; persondockorna i `dealer3d/src/persondockor.ts`, skrivna av
-  `../avatar-auto-pipeline/ny_dealer.py`.
+- `dealer3d/data/`: grunddockans rörelsesamling, med källan sist i namnet (`lyft-grund-p4-danilo.json`), ankarena
+  (`ankare-vila-grund.json`, `ankare-byte-grund-frasse.json`) och förvalen (`samling-grund.json`), skrivna av
+  `dealer3d/tools/lyft-till-docka.ts` (`docs/SYSTEM.md`, Dockan); persondockorna i `dealer3d/src/persondockor.ts`,
+  skrivna av `../avatar-auto-pipeline/ny_dealer.py`.
 - `data/manifest.json`: filernas ursprung och SHA-256.
 - `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` följer med studion och skrivs aldrig över;
   `casino` är hans sparade och tas aldrig bort; de andra skriver han i Scenen.
-- Den äldre dealerns flöde, kvar tills det tas bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
-  `data/dealers.json` och `data/media-roles.json` (dealrarna och deras bilder), `data/dealer-trees.json` (träden,
-  `?trad=`), `placements/default.json` (Jakobs kortplan, läst genom `src/plan-lens.ts`), och `data/speech.json` med den
-  tomma `data/speech-patches.json`.
+- Kvar av den äldre dealerns flöde, eftersom något läser det (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
+  `data/scene-contract.json` (bankens bild), `data/dealers.json` och `data/media-roles.json` (dealrarna och deras
+  bilder), `data/dealer-trees.json` (träden, `?trad=`), `placements/default.json` (Jakobs kortplan, läst genom
+  `src/plan-lens.ts`), och `data/speech.json` med den tomma `data/speech-patches.json`.
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.
