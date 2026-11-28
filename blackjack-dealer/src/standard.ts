@@ -15,8 +15,6 @@ export type Plats = {id: string; at: Vec3; heading: number};
 export type Insats = {seat: number; at: Vec3};
 /** The bet ring drawn round each measured bet mark (LIVE.betMarks): its radius, and the felt it keeps clear. */
 export const BET = {radius: 0.027, clear: 0.012};
-/** The game's own framing of the table until Jakob saves one (zoom and turns in degrees from the film camera's place). */
-export type Framing = {zoom: number; pitch: number; yaw: number};
 
 export type Standard = {
   /** Its name where Jakob sees it, and one line on what it is. */
@@ -37,10 +35,6 @@ export type Standard = {
   sko: ShoePose;
   /** The table: the felt's half width at the dealer's edge and its depth toward the players, and the padded rail's width. */
   bord: {halfWidth: number; depth: number; rail: number};
-  /** The game's own framing of it until Jakob saves one. */
-  spelvy: {dator: Framing; mobil: Framing};
-  /** The file his saved play view is kept in (tools/play-view-store.ts, /api/play-view). */
-  spelvyFil: string;
   /**
    * The dolls that sit at it and carry the motions: grunddockan (dealer3d/src/doll.ts GRUND), with every motion lifted from
    * the two real dealers in the film. A person's doll is grunddockan scaled to the person and inherits her motions.
@@ -58,9 +52,5 @@ export const STANDARD: Standard = {
   insatser: () => LIVE.betMarks.map((at, i) => ({seat: i + 1, at})),
   sko: liveShoePose(LIVE.shoe),
   bord: {halfWidth: LIVE.felt.widthAtEdge / 2, depth: LIVE.felt.depth, rail: LIVE.rail.width},
-  // The film's own frame on a computer (exactly the cloned view); on a phone held upright seats 2–6 whole across the picture's
-  // width, rings and cards (they reach 421 px from the picture's middle, so the zoom is at most 2,05; 1,95 leaves a margin), with
-  // the dealer's head and the cards in it. First values of the game's own, until Jakob saves his in the game's view.
-  spelvy: {dator: {zoom: 1, pitch: 0, yaw: 0}, mobil: {zoom: 1.95, pitch: -2, yaw: 0}}, spelvyFil: 'data/play-view-live.json',
   dockor: ['grund'],
 };

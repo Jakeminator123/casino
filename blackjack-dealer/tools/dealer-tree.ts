@@ -5,7 +5,7 @@
 // his measure with their state (src/dealer-trees.ts treeView), for a step without a film what an order of it has and lacks,
 // and its talk: her lines and the talk film the game plays for each in the tree, a count of its own (studio/lib/tree-talk.ts);
 // with &trad=<tree>, one tree for the game (treeCut: its takes and the other trees' takes, src/dealer-trees.ts cutBank); with
-// &spel=1, what the game without a tree word plays (gameCut: one played tree as &trad=, else the others' takes left out, src/dealer-trees.ts gameBank).
+// &spel=1, what the game without a tree word plays (gameCut: one played tree as &trad=, else the others' takes left out, src/dealer-trees.ts playedCut).
 //
 // A tree is a set of anchors from Material (data/media-roles.json): A1, A2.x and, where one is chosen, an A3 per player and card.
 // A tree's further ways (TreeDef.ways: Tatuerad's nyp from A2.1 on the same A1, Jakob 2026-11-26) are placed by the same
@@ -22,7 +22,7 @@
 //                (speech.restFilm). Where a node has no picture at all and only one tree of the dealer has that level, the
 //                tree follows from the node (marked "härledd ur noden"). Where every picture of a film is common to several
 //                trees (two trees that rest on the same A1: its rest, talk and hole-card films), it is the first of them in
-//                the register; the others borrow it in a composition (src/composition.ts), over the common picture.
+//                the register.
 //   halvkopplad  an anchor that is no tree's (an older attempt, a replaced or archived picture), an experiment's node, no
 //                picture where two trees share the level, or a record without a take in the bank; with the likely step as a
 //                proposal.
@@ -685,7 +685,7 @@ export async function treeCut(dealer: string, id: string, given: TreeRegister | 
 }
 
 /**
- * GET /api/trees?dealer=<id>&spel=1: what the game without a tree word plays (src/dealer-trees.ts gameBank): one tree that
+ * GET /api/trees?dealer=<id>&spel=1: what the bank plays without a tree word, by which the online copy picks its films: one tree that
  * is spelas as ?trad= plays it (its anchor at the shoe and its takes); with several, the takes of the trees it does not play
  * left out (playedCut).
  */
@@ -700,17 +700,6 @@ export async function gameCut(dealer: string, register?: TreeRegister): Promise<
 function playedCutOf(w: World, dealer: string, register: TreeRegister = w.register): GameCut {
   const defs = treeList(register.dealers[dealer]?.trees ?? []);
   return playedCut(dealer, defs, placedTakes(w, dealer), def => treeHubs(def, w.entries).hub);
-}
-
-/**
- * What a composition of trees is drawn from (tools/dealer-composition.ts): the dealer's trees drawn, her takes placed in them,
- * and Material's pictures by entry id (the file and the name). register: the trees as they would stand (in memory), to try a
- * change of data/dealer-trees.json before it is written; without it the register as it is.
- */
-export async function treeWorld(dealer: string, register: TreeRegister | null = null): Promise<{views: TreeView[]; takes: TreeTake[]; pictures: Map<string, {path: string | null; name: string | null}>}> {
-  const w = await readWorld(dealer, register), pictures = new Map<string, {path: string | null; name: string | null}>();
-  for (const e of w.entries.values()) if (e.dealer === dealer) pictures.set(e.id, {path: e.path ?? null, name: e.name ?? null});
-  return {views: viewsOf(w, dealer), takes: placedTakes(w, dealer), pictures};
 }
 
 export async function serveTrees(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {

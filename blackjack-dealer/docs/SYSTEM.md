@@ -9,7 +9,7 @@ rubriken du behöver.
 | --- | --- | --- |
 | Standardens bild (dockfilm, stillbild, beställning, efterarbete) | 1728 × 972 | `bild` i `src/standard.ts` (`LIVE_CAMERA.film` i `src/table-live.ts`) |
 | Klippbankens och kortplanens bild | bankens 1764 × 1174, planens 1762 × 1174; film-x = plan-x × 1763/1761 | `FILM` i `src/plan-lens.ts`; `VIEWS.native` i `src/placement-model.ts`; `planToFilm` i `src/card-plan.ts`; `readRgb` i `tools/order-images.ts` vägrar annan storlek |
-| Bildfrekvens | dockornas rörelser och editorns filmer 30/s; WAN 3 30/s, Kling 24/s; banken behåller varje films takt | `fps` i rörelsen; `source.fps`, `fpsOf` i `src/game-film.ts` |
+| Bildfrekvens | dockornas rörelser och editorns filmer 30/s; WAN 3 30/s, Kling 24/s; banken behåller varje films takt | `fps` i rörelsen; `source.fps`, `fpsOf` i `src/scene3d-ui.ts` |
 | Bordskanten | vid livebordet dealerkantens mitt (`LIVE.edge`), i bilden den rad där kameran ser den; i bankens bild rad 831,5 | `setupCamera` i `src/scene3d-geometry.ts`; `data/scene-contract.json`, `edgeCheck` i `src/film-after.ts` |
 | Grönt | ingen fast färg: nyckeln läser varje rutas hörn | shadern i `src/scene3d-film.ts`; `../standarddocka/verktyg/lagg-pa-bord.ts` |
 | Order-id, klipp-id | `<dealer>-<steg>-<plats>-<nn>`; klipp `<order-id>-<tagning>` | `nextId` i `tools/order-store.ts`; `clipIdOf` i `tools/register-order.ts` |
@@ -41,37 +41,34 @@ den kopierar inga mått. Varje tal säger hur säkert det är (mätt, skattat, s
 **Vem följer den:** dockornas rörelser och editorn i `../standarddocka/`, inspelningen och varje beställning, bordet i
 Blender (`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur den här filen), 3D-scenen (kameran `setupCamera` i
 `src/scene3d-geometry.ts`, bordet `tableUnder` i `src/scene3d-table.ts`, kortplatserna och ringarna `setupSpots` och
-`setupBets`, skon och lådan `liveProps` i `src/game3d-props.ts`) och spelet (`createLayout` i `src/game-table.ts`:
-spelets kort på de mätta platserna genom kameran).
+`setupBets`, skon och lådan `liveProps` i `src/scene3d-props.ts`) och bankens liggande kort (`createLayout` i
+`src/game-table.ts`: korten på de mätta platserna genom kameran).
 
-Tre lager (Jakob 2026-11-25: "grunden måste vara densamma"):
+Två lager (Jakob 2026-11-25: "grunden måste vara densamma"):
 
 - **Standarden** (inspelningen) är de fasta måtten ovan: dockan, inspelningen, scenens grund och varje beställd film
   utgår från den.
-- **Spelvyn** är hur spelet ramar in bilden: en inramning för dator och en för mobil (zoom, lutning och vridning från
-  filmkamerans egen plats, så att filmen förblir exakt). Den sparas på Jakobs klick och gäller alla utseenden:
-  `data/play-view-live.json` (`spelvyFil` i `src/standard.ts`), `src/play-view.ts`, `tools/play-view-store.ts`,
-  `/api/play-view`. Utan fil gäller `STANDARD.spelvy`.
-- **Utseendet** läggs ovanpå och sparas som ett förval (`data/scene-presets/`, `tools/scene-preset-store.ts`; Casino
-  spelar `casino`): rum, duk och filtfärg, bordets storlek, hur korten ritas och kamerans flytt. Ett utseende bär egen
-  inramning bara när han har slagit på "Egen inramning i det här utseendet".
+- **Utseendet** läggs ovanpå: rum, duk och filtfärg, bordets storlek, ljuset, hur korten ritas och kamerans flytt. Det
+  sparas under ett namn i studions Scenen (`data/scene-presets/`, `tools/scene-preset-store.ts`, `/api/scene-presets`):
+  `basgrund` följer med studion och skrivs aldrig över, `casino` är hans sparade och tas aldrig bort.
 
-Lagren, sist vinner: scenens grund (`DEFAULTS` i `src/scene3d-view.ts`) → spelvyns Dator → utseendets nycklar →
-adressens nycklar (`lookState` i `src/game-look.ts`, `effective` i `studio/lib/scene-presets.ts`); på en telefon gäller
-alltid spelvyns Mobil. Reglagen och deras gränser står i `studio/lib/scene-keys.ts`. Ett utseende ändrar aldrig
+Lagren, sist vinner: scenens grund (`DEFAULTS` i `src/scene3d-view.ts`) → utseendets nycklar (`effective` i
+`studio/lib/scene-presets.ts`) → adressens nycklar; Scenen spelar ett utseende genom 3D-sidans adress (`lookQuery`) och
+sparar det som skiljer sig från grunden (`savedState`, aldrig formatet). Reglagen och deras gränser står i
+`studio/lib/scene-keys.ts`. Ett utseende ändrar aldrig
 standardens mått och har ingen egen kamera: scenens kamera är alltid livebordets, i verkliga meter med skalan 1.
 Nyckeln `lins` (Standard eller Bred lins) väljer bara hur de ritade kortens storlek räknas (`cardGrow` i
 `src/card-plan.ts`). Ett utseende eller en adress med äldre nycklar (`scale`, `lens`, `tableModel` med flera) läses
-utan dem (`RETIRED_KEYS` i `src/game-look.ts` och `studio/lib/scene-keys.ts`).
+utan dem (`RETIRED_KEYS` i `studio/lib/scene-keys.ts`).
 
-**Kortens form i spelet.** Inspelningen och beställningarna har alltid ett verkligt kort. Hur spelets kort ritas är
+**Kortens form i scenen.** Inspelningen och beställningarna har alltid ett verkligt kort. Hur scenens kort ritas är
 utseendets: nyckeln `cardTaper`, 0,80–0,96 med hans 87 % som förval för djup i bordet (2026-11-17, 2026-11-18;
 `CARD_TAPER` i `src/card-plan.ts`).
 
 ## 3D-scenen
 
 Fristående TypeScript-moduler som webbläsaren läser direkt (typavskalade av servern), three.js 0.180.0 via
-importkartan, ingen bundler. `/scene3d.html` har alla reglage; `/game.html` bygger samma scen utan panel. En ny modul
+importkartan, ingen bundler. `/scene3d.html` har alla reglage, och studions Scenen visar den i en ram. En ny modul
 under `src/` skrivs först in i `SCRIPTS` i `tools/lab-routes.ts`, sedan omstart, sist importen (`tools/lab-modules.test.ts`).
 
 - **Lagren**, bakifrån: rummet (`data/scene-rooms.json`), bordet och rekvisitan, filmen (nycklad mot rutans egen gröna
@@ -79,40 +76,19 @@ under `src/` skrivs först in i `SCRIPTS` i `tools/lab-routes.ts`, sedan omstart
   Ljuset kommer ur rummet, inga målade sken; duken han vill ha är `assets/scene/table.png`. Jakob 2026-11-17: bordet
   från en backad kamera är "fruktansvärt fult".
 - **Läget** är `SceneState` (`scene.set({...})`, samma ord i adressen); förvalen i `DEFAULTS` i `src/scene3d-view.ts`.
-  Varje nyckel står som data i `studio/lib/scene-keys.ts`, märkt D (bör nå spelaren) eller U (utvecklarens
+  Varje nyckel står som data i `studio/lib/scene-keys.ts`, märkt D (utseendet) eller U (utvecklarens
   kalibrering). Förvalen han sade ja till 2026-11-13: ljuset utjämnat mellan filmer (`filmEven`), liv i överkroppen
-  (`dealerLife`), kopparna i relingen, filmerna i filmad fart (`filmTempo` 1). Utseendena som följer med studion står
+  (`dealerLife`), kopparna i relingen, filmerna i filmad fart (`filmTempo` 1). Basgrund, som följer med studion, står
   i `studio/lib/scene-presets.ts`.
-- **Gränssnittet** för spelsidan är `createScene` i dealermeter (x tvärs bordet, s från dealerkanten, y upp).
-- **Filmkön** (`players.play`): en ny kedja börjar när delen på skärmen är klar, `cut` byter direkt. `diagnos=1`
-  (`src/game-diagnosis.ts`) skriver webbläsaren, senaste fel och köns läge på bilden.
+- **Gränssnittet** är `createScene`; rekvisita läggs med `addProp` i dealermeter (x tvärs bordet, s från dealerkanten,
+  y upp). 3D-sidan lägger sitt läge och scenens grund på `window.scene3d`, som Scenen läser när den sparar.
+- **Filmkön** (`players.play`): en ny kedja börjar när delen på skärmen är klar, `cut` byter direkt.
 - **Filmkameran** är livebordets (`setupCamera`); rummets bilder är komponerade för kontraktets kamera
   (`cameraFromContract`, `data/scene-contract.json`). Filmens bildmått och rullning hör till kameran (`FilmCamera`
   `frame` och `roll`), också i shaderkoden (`FILM_PX` och `FRAME_FIX`).
-- **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps` i `src/game3d-props.ts`) och läggs med
-  `scene.addProp`. Jakobs äldre modeller från Meshy står namngivna med SHA-256 i `data/props.json`; originalen ligger
+- **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps` i `src/scene3d-props.ts`) och läggs med
+  `scene.addProp`; utan film i banken står bordet utan dealer. Jakobs äldre modeller från Meshy står namngivna med SHA-256 i `data/props.json`; originalen ligger
   inte i repot.
-
-## Spelet
-
-`game/` är Scouts blackjackkärna, förd hit oförändrad i sak (regler, sko, slump med journal, signaler;
-`game/provenance.json` per fil). Den importerar aldrig från `src/`. `game/seats.ts` är enda översättningen från Scouts
-boxar 0–6: allt annat räknar plats 1–7. `game/session.ts` är en lokal enspelarsession; servern håller en per bord,
-och kopian kör motorn i sidan (`cloud/studio/game-local.ts`). Hålkortets valör lämnar aldrig servern före vändningen.
-
-- **Gränsen:** kärnan äger regler, kortvärden, hålkortet och pengar; presentationen (`src/game-view.ts`, regissören,
-  filmen, scenen) räknar inga kortvärden och ändrar inget saldo (`tools/game-session.test.ts`,
-  `tools/game-view.test.ts`).
-- **Spelets bank** (`judgedBank` i `src/game-director.ts`): bara tagningar med dom, utan `review.labOnly` och inte
-  arkiverade; utan `?trad=` bara träd med läget `spelas`. Saknas en film: retur till vila via `READY>IDLE`, kortet med
-  filmen i `STAND_IN_FILM`, en plats från ett annat ankare vid skon enligt `SEAT_HUB`; luckorna står i
-  `window.game.gaps`. Utan filmer visas bordet, skon och korten utan dealer (`players.still`). Efter en giv väljs en
-  retur med handen som lade kortet (`motion.releaseHand`). Dealerns första kort (D.C1) ligger stängt och D.C2 öppet
-  (Jakob 2026-11-24).
-- **Dela ut går före väntande vilor** (Jakob 2026-11-23): vilan som visas spelas klart och ingången är nästa film
-  (`tools/game-film.test.ts`).
-- **På en telefon** täcker markerna och konsolen aldrig bordet, också liggande, och filmen före spelet ligger i mitten
-  (Jakob 2026-11-14, 2026-11-17; `placeConsole` i `src/game-page.ts`).
 
 ## Ritade kort
 
@@ -124,7 +100,7 @@ och kopian kör motorn i sidan (`cloud/studio/game-local.ts`). Hålkortets valö
   överlägg", ryggen "ska i och för sig vara mönstrat röd"). Kortet är rent tills efterarbetet; valören ritas när
   rundan spelas.
 - **En linje för korten** (Jakob 2026-11-13): ritade kort hela vägen, en storlek (`cardScale` 1,2 = ett verkligt kort),
-  en brytare i spelet. Överlägg i handen (`cardInHand`) är av i grunden (2026-11-19, 2026-11-24).
+  en brytare (`cards`). Överlägg i handen (`cardInHand`) är av i grunden (2026-11-19, 2026-11-24).
 - **Klippbankens filmer** har ett kort utan valör, gul rygg och blå framsida med märken (`CARD_RGB` och `CARD_MARK` i
   `src/placement-model.ts`, `layCard` i `tools/order-images.ts`), och ett kortspår per klipp
   (`assets/tracking/<klipp>/card-track.json`, `node tools/track-card.ts <klipp>`). Scenen ritar ett riktigt kort där,
@@ -144,7 +120,7 @@ geometri per `native`/`portrait` (bara `native` läses); `angle` grader medurs; 
 
 ## Klippbank och nodnotation
 
-Rundor räknas av `resolveRound` i `src/clip-graph.ts` och spelas likadant i studion, 3D-scenen och spelet. Noderna är ankarposer: `IDLE` (A1), `READY`
+Rundor räknas av `resolveRound` i `src/clip-graph.ts` och spelas likadant i studion och 3D-scenen. Noderna är ankarposer: `IDLE` (A1), `READY`
 (A2.1), `READY-B` (A2.2), `READY-C` (A2.3), ett landningsankare per kort (`P4.C1`, `D.C2`), `AWAY` (utan dealer),
 `REVEAL(D.C1)`. Varje klipp är en kant `A>B`; en runda är kanter i följd:
 
@@ -165,14 +141,15 @@ IDLE>READY | READY>P1.C1 | P1.C1>READY | READY>D.C1 | D.C1>READY | READY>P1.C2 |
   (Jakob 2026-11-24). En preliminär dom (`node tools/review-put.ts`) är aldrig `MAIN`, har `userAccepted: false` och
   blocket `provisional`, väntar inte i hans kö, och hans beslut tar bort den. Arkiverad (`review.archived {by, at,
   where}`) spelas aldrig och går inte till kopian; ingen fil flyttas.
-- **Träd och kompositioner** (den äldre dealerns, kvar i koden tills de tas bort med bankens register; `STATUS.md`):
+- **Det banken spelar** (`judgedBank` i `src/game-director.ts`): bara tagningar med dom, utan `review.labOnly` och inte
+  arkiverade; utan `?trad=` bara träd med läget `spelas`. Det är också vad nätkopian tar med (`pickTakes` i
+  `tools/studio-freeze.ts`).
+- **Träd** (den äldre dealerns, kvar i koden tills de tas bort med bankens register; `STATUS.md`):
   ett träd (`data/dealer-trees.json`, `src/dealer-trees.ts`) är en uppsättning händer, ankare med en A1;
   `tools/dealer-tree.ts` lägger varje film i trädet vars ankare är dess första och sista bild. Ett träds A1 kan
   förgrena sig till flera ankare vid skon (`ways`, var och en spelbar som ett träd med `?trad=<id>`), och Gör primär
-  sänker bara det samma träd spelar (`primaryMates`). En komposition (`data/dealer-compositions.json`,
-  `src/composition.ts`) lägger ihop träd med andelar, lån av steg och `tempo` 1–2 (Jakob 2026-11-23), och spelas med
-  `?komposition=<id>`. Omkring tre namngivna träd per dealer, resten löst material (2026-11-21); träd med olika händer
-  får sättas samman, och en sådan spelas bara när han väljer den (2026-11-24).
+  sänker bara det samma träd spelar (`primaryMates`). Omkring tre namngivna träd per dealer, resten löst material
+  (2026-11-21).
 
 ## Register
 
@@ -242,10 +219,9 @@ modellen med `dealer3d/tools/docka-matt.ts`.
 
 ## Tal
 
-Spelet har inget tal: det dealern säger står i chatten (`src/game-chat.ts`), och varje film spelas utan ljud. Görs ett
-tal igen: Scoutgamings renderer har ett avsiktligt lås som vi inte går förbi, och munnen i realtid görs av en egen
-körare ur öppen källkod (2026-11-17), aldrig med en köpt läppmodell (2026-11-24). Kvar tills inget läser dem:
-`src/speech-lines.ts` och `data/speech.json`.
+Studion har inget tal: varje film spelas utan ljud. Görs ett tal igen: Scoutgamings renderer har ett avsiktligt lås som
+vi inte går förbi, och munnen i realtid görs av en egen körare ur öppen källkod (2026-11-17), aldrig med en köpt
+läppmodell (2026-11-24). Kvar tills inget läser dem: `src/speech-lines.ts` och `data/speech.json`.
 
 ## Ordlista och gräns mot Scout
 
@@ -263,10 +239,9 @@ den (Jakob 2026-11-17).
 | `TAKE`, `PASS`, `TURN`, `LAND`, `RELEASE` | Ta kortet, handbyte, vända, landning, släpp: olika händelser och rutor. |
 
 Dagens plats 1 är bildens vänster (dealerns höger), plats = Scouts box + 1; given börjar på dagens plats 7 och går mot
-plats 1, sedan dealern. Bytet till plats 1 närmast skon är beslutat men inte gjort (rotens `AGENTS.md`). Scoutgaming
-äger regler, slump, kortvärden och händelser; inget ändras där härifrån, och ingen spelmotor skrivs här utom `game/`.
-`P4.C2` är ingen körtids-id: vid split krävs hand-id, och Scout behåller kortets id (dragnumret). Filmkoden importerar
-från `game/`, aldrig tvärtom.
+plats 1, sedan dealern. Bytet till plats 1 närmast skon är beslutat men inte gjort (rotens `AGENTS.md`). Spelet, med
+Scoutgamings regler, slump, kortvärden och händelser, görs av ett annat projekt (Jakob 2026-11-28); ingen spelmotor
+skrivs här. `P4.C2` är ingen körtids-id: vid split krävs hand-id, och Scout behåller kortets id (dragnumret).
 
 ## Återbruk
 

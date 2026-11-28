@@ -170,7 +170,7 @@ export function RequestsView() {
       </Page>
     );
 
-  if (access === "none" || access === "game")
+  if (access === "none")
     return (
       <Page title="Önskemål">
         <EmptyState icon={<Inbox />} title="Logga in för att läsa Önskemål" action={
@@ -178,7 +178,7 @@ export function RequestsView() {
             Logga in
           </a>
         }>
-          {access === "game" ? "Spellösenordet ger tillgång till spelet. Önskemål kräver studions lösenord." : "Använd studions lösenord."}
+          Använd studions lösenord.
         </EmptyState>
       </Page>
     );

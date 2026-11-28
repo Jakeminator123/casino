@@ -10,9 +10,7 @@ import {motionRegister} from './register-store.ts';
 import {decisionStore,ANSWER_BYTES} from './decision-store.ts';
 import {proofNotesStore,NOTE_BYTES} from './proof-notes-store.ts';
 import {scenePresetStore} from './scene-preset-store.ts';
-import {PLAY_VIEW_BYTES, playViewStore} from './play-view-store.ts';
 import {PRESET_BYTES} from '../studio/lib/scene-presets.ts';
-import {createSession,SessionError,type Session,type SessionOptions} from '../game/session.ts';
 import {tabRegistry,localPath,openAddress,type Tab,type Reason} from './tab-registry.ts';
 import {resolveStudio,sendFile} from './studio-files.ts';
 import {SCRIPTS as scripts,VENDOR as vendor,PAGES as pages,SCENE_FILES as sceneFiles,forBrowser,studioAddress} from './lab-routes.ts';
@@ -93,13 +91,13 @@ if(has('--restart')){
  }
 }else{
  const manifest=JSON.parse(await readFile('data/manifest.json','utf8'));
- // The pages themselves (pages/, game/page/) are served at their root addresses through PAGES (tools/lab-routes.ts), below.
+ // The page itself (pages/scene3d.html) is served at its root address through PAGES (tools/lab-routes.ts), below.
  const allowed=new Set(['data/props.json','data/dealers.json','data/scene-contract.json','data/scene-rooms.json','data/speech-patches.json',...sceneFiles,...manifest.files.map((f:{path:string})=>f.path).filter((p:string)=>p.startsWith('assets/'))]);
  // The modules and vendor files the pages ask for, and how a module is made ready for the browser: tools/lab-routes.ts, which the
  // build of the online copy reads too (tools/build-studio-snapshot.ts), so that the copy serves exactly what this server serves.
  // Table props made by tools/prop-glb.ts: assets/props/<id>.glb, and only where the file really lies in that folder.
  const propFile=async(file:string)=>{const m=/^assets\/props\/([a-z0-9]+(?:-[a-z0-9]+)*\.glb)$/.exec(file);if(!m)return false;try{return await realpath(file)===path.join(await realpath('assets/props'),m[1]);}catch{return false;}};
- const placements=placementStore(process.cwd()),reviews=reviewStore(process.cwd()),presets=scenePresetStore(process.cwd()),playView=playViewStore(process.cwd()),media=mediaRoles(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());
+ const placements=placementStore(process.cwd()),reviews=reviewStore(process.cwd()),presets=scenePresetStore(process.cwd()),media=mediaRoles(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());
  // Read-only clip bank for the lab: the tracked jobs and review decisions plus a fixed, non-secret
  // projection of each local receipt. Task ids, balances and credentials never leave this process.
  const clipId=/^[a-z0-9]+(?:-[a-z0-9]+)*$/,clipMedia=/^assets\/motions\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(source\.mp4|source-reversed\.mp4|first\.png|last\.png)$/;
@@ -162,9 +160,6 @@ if(has('--restart')){
   // dealers: whose each take is (absent in the job file = the first dealer's, DEALER in src/clip-graph.ts), by the same rule buildGraph keeps one dealer's takes with.
   return {schemaVersion:1,readable:!!file,budget:file?.budget??null,jobs,derived,edits,motions,receipts,media,revisions,dealers:dealersOf({jobs,derived,edits} as never)};
  };
- // One session per table name (?table=…, "main" when none): a second tab or a test plays its own table and leaves the first alone.
- const games=new Map<string,Session>(),tableName=(url:URL)=>{const name=url.searchParams.get('table')??'main';return /^[a-z0-9-]{1,40}$/.test(name)?name:null;};
- const tableOf=(name:string)=>{let game=games.get(name);if(!game){if(games.size>=24)games.delete(games.keys().next().value!);game=createSession();games.set(name,game);}return game;};
  // The lab's pages: one tab at a time (tools/tab-registry.ts). A page with a stream keeps the server up for as long as it is open.
  const token=randomUUID(),tabs=tabRegistry();
  const types:Record<string,string>={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mp4':'video/mp4','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.glb':'model/gltf-binary','.webp':'image/webp','.wav':'audio/wav'};
@@ -204,8 +199,6 @@ if(has('--restart')){
    if(url.pathname==='/api/spegla'||url.pathname.startsWith('/api/spegla/')){await (await import('./spegla-routes.ts')).handleSpegla(req,res,url);return;} // Spegla (tools/spegla-routes.ts): Youtubefilmen streamed where it lies, the doll's recordings and the time of each frame, on this computer's server only.
    if(await handleDollLab(req,res,url))return; // Docklabbet (dealer3d/page/server.ts): /dealer3d/docka, its modules, motions and models, read only.
    if(url.pathname==='/api/trees'){await (await import('./dealer-tree.ts')).serveTrees(req,res,url);return;} // Karta's trees: nodes, 36 steps and number per tree (tools/dealer-tree.ts)
-   if(url.pathname==='/api/compositions'){await (await import('./dealer-composition.ts')).serveCompositions(req,res,url,origin);return;} // Karta's compositions: several trees put together, read, saved and removed (tools/dealer-composition.ts)
-   if(url.pathname==='/api/clip-speed'){await (await import('./clip-speed.ts')).serveClipSpeed(req,res,origin);return;} // a film's own speed, set in Karta (tools/clip-speed.ts)
    if(url.pathname==='/api/placements'){
     res.setHeader('Content-Type','application/json; charset=utf-8');
     if(req.method==='GET'){res.end(JSON.stringify(await placements.load()));return;}
@@ -220,9 +213,9 @@ if(has('--restart')){
      res.end(JSON.stringify(result));
     }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
    }
-   // Looks of the 3D scene for the studio's Scen view (tools/scene-preset-store.ts, data/scene-presets/<name>.json). Any page
-   // of the lab reads them; Jakob's own are written and taken away from this lab only, against the revision last read. The
-   // three that ship with the lab are read-only.
+   // Saved looks of the 3D scene for the studio's view Scenen (tools/scene-preset-store.ts, data/scene-presets/<name>.json). Any
+   // page of the lab reads them; Jakob's own are written and taken away from this lab only, against the revision last read.
+   // basgrund, which ships with the lab, is read-only.
    if(url.pathname==='/api/scene-presets'||url.pathname.startsWith('/api/scene-presets/')){
     res.setHeader('Content-Type','application/json; charset=utf-8');
     try{
@@ -237,21 +230,6 @@ if(has('--restart')){
      let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>PRESET_BYTES)throw new StoreError(413,'Förvalet är för stort.');chunks.push(chunk);}
      let body:unknown;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new StoreError(400,'Förvalet är inte giltig JSON.');}
      res.end(JSON.stringify(await presets.save(name,body,expected)));
-    }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
-   }
-   // The play view: how the game frames the picture on a computer and on a phone (src/play-view.ts, tools/play-view-store.ts,
-   // the standard's file data/play-view-live.json). Any page reads it; it is written from this studio only, on his click,
-   // against the revision last read.
-   if(url.pathname==='/api/play-view'){
-    res.setHeader('Content-Type','application/json; charset=utf-8');
-    try{
-     if(req.method==='GET'){res.end(JSON.stringify(await playView.load()));return;}
-     if(req.method!=='PUT'){res.writeHead(405).end();return;}
-     if(req.headers.origin!==origin){res.writeHead(403).end(JSON.stringify({error:'Spara från studion på datorn.'}));return;}
-     if(!req.headers['content-type']?.startsWith('application/json')){res.writeHead(415).end(JSON.stringify({error:'JSON krävs.'}));return;}
-     let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>PLAY_VIEW_BYTES)throw new StoreError(413,'Spelvyn är för stor.');chunks.push(chunk);}
-     let body:unknown;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new StoreError(400,'Spelvyn är inte giltig JSON.');}
-     res.end(JSON.stringify(await playView.save(body,typeof req.headers['if-match']==='string'?req.headers['if-match']:undefined)));
     }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
    }
    if(url.pathname==='/api/clip-bank'&&req.method==='GET'){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(await clipBank()));return;}
@@ -285,25 +263,6 @@ if(has('--restart')){
      let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>1024)throw new StoreError(413,'För stort.');chunks.push(chunk);}
      res.end(JSON.stringify(await reviews.saveArchive(id,JSON.parse(Buffer.concat(chunks).toString('utf8')),typeof req.headers['if-match']==='string'?req.headers['if-match']:undefined,'Jakob','Karta')));
     }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
-   }
-   // The game: local single-player blackjack sessions, kept in this process only (game/session.ts). Rules, shuffle, card
-   // values and money live there; the page sends commands and plays what comes back. GET reads the state, POST /command
-   // plays one command, POST /new starts over (a balance and, for demos, a seeded or stacked shoe). From this page only.
-   if(url.pathname==='/api/game'&&req.method==='GET'){res.setHeader('Content-Type','application/json; charset=utf-8');const name=tableName(url);if(!name){res.writeHead(400).end(JSON.stringify({error:{code:'INVALID_TABLE',message:'Ogiltigt bordsnamn.'}}));return;}res.end(JSON.stringify(tableOf(name).state()));return;}
-   if(url.pathname==='/api/game/command'||url.pathname==='/api/game/new'){
-    res.setHeader('Content-Type','application/json; charset=utf-8');
-    const refuse=(status:number,code:string,message:string)=>{res.writeHead(status).end(JSON.stringify({error:{code,message}}));};
-    if(req.method!=='POST'){res.writeHead(405).end();return;}
-    if(req.headers.origin!==origin){refuse(403,'FORBIDDEN','Spela från studion på datorn.');return;}
-    if(!req.headers['content-type']?.startsWith('application/json')){refuse(415,'JSON_REQUIRED','JSON krävs.');return;}
-    const name=tableName(url);if(!name){refuse(400,'INVALID_TABLE','Ogiltigt bordsnamn.');return;}
-    try{
-     let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>16384)throw new SessionError('TOO_LARGE','Kommandot är för stort.',413);chunks.push(chunk);}
-     let body:unknown;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new SessionError('INVALID_COMMAND','Kommandot är inte giltig JSON.',400);}
-     if(url.pathname==='/api/game/new'){const game=createSession(body as SessionOptions);games.delete(name);if(games.size>=24)games.delete(games.keys().next().value!);games.set(name,game);res.end(JSON.stringify(game.state()));}
-     else res.end(JSON.stringify(tableOf(name).command(body)));
-    }catch(error){if(error instanceof SessionError)refuse(error.status,error.code,error.message);else refuse(500,'INTERNAL','Spelet kunde inte svara.');}
-    return;
    }
    if(url.pathname==='/api/proofs'&&req.method==='GET'){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(await proofs()));return;}
    // Jakob's own word on the proofs (data/proof-notes.json, tools/proof-notes-store.ts) for Granska, part Prov. Any page
@@ -372,7 +331,7 @@ if(has('--restart')){
     // The studio is the lab: "/" and /lab.html, the first lab page's old address, lead to the studio view (studioAddress).
     const moved=studioAddress(url.pathname,url.searchParams);
     if(moved&&(req.method==='GET'||req.method==='HEAD')){res.writeHead(302,{Location:moved,'Cache-Control':'no-store'}).end();return;}
-    // A page (the 3D page, Modeller, Ljud) or the game: its root address maps to its file in pages/ or game/page/.
+    // A page (the 3D page): its root address maps to its file in pages/.
     const name=decodeURIComponent(url.pathname.slice(1)),page=pages[`/${name}`];
     file=page??name;
     // media.servable: a picture or film data/media-roles.json names (keystones, anchors and frames of the view Material), inside the repo and no link out of it.

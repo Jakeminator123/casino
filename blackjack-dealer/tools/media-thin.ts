@@ -596,7 +596,7 @@ function saveReceipt(file: string, result: {done: Done[]; posts: string[]}): str
 const KEPT_ON_WORD = HARD.filter(([p]) => p !== 'assets/films/intro');
 /** The registers whose pointer keeps a unit even on his word until the pointer is taken away. The register of films and
  *  data/clip-jobs.json are not among them: the removal takes their entries itself. A draft order (UTKAST) counts as well. */
-export const WORD_POINTERS = ['data/media-roles.json', 'data/speech-patches.json', 'data/dealer-trees.json', 'data/dealer-compositions.json', 'data/decisions.json', 'data/studio-release.json'];
+export const WORD_POINTERS = ['data/media-roles.json', 'data/speech-patches.json', 'data/dealer-trees.json', 'data/decisions.json', 'data/studio-release.json'];
 /** A register a caller of removeOnWord takes its pointers out of: its path from the repo, the text read, the text after. */
 export type Pointer = {rel: string; before: string | null; after: string};
 export type WordReceipt = {tool: string; started: string; why: string; to: string; archive: boolean; units: string[]; posts: string[]; verdicts: number; jobs: number;

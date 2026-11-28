@@ -234,11 +234,11 @@ function Parts({ data }: { data: AvatarAnswer }) {
 type Thing = { id: string; name: string; text: string; model?: string };
 function Things({ data }: { data: AvatarAnswer }) {
   const things: Thing[] = [
-    { id: "bord", name: "Bordet", text: "Byggs i Blender efter spelets mått, med filt, sarg, kortplatser, sko och markerbricka. Standarddockans bord har sin kant 23 cm bakom spelets; livebordet är vår klon av det riktiga bordet.", model: "/dealer3d/figur/bord23.glb" },
+    { id: "bord", name: "Bordet", text: "Byggs i Blender efter livebordets mått, med filt, sarg, kortplatser, sko och markerbricka. Standarddockans bord har sin kant 23 cm bakom livebordets; livebordet är vår klon av det riktiga bordet.", model: "/dealer3d/figur/bord23.glb" },
     { id: "stol", name: "Stolen", text: "Dealerns stol, byggd efter måtten. Dockans rum sätter den under hennes lår när bilden ritas.", model: "/dealer3d/figur/stol.glb" },
-    { id: "sko", name: "Skon", text: "Vår sko byggs med bordet efter skons mått; livebordets sko har en klar, lutande front. I spelet står i dag en sko gjord av Meshy, som byts i ett eget arbete.", model: "/assets/props/shoe.glb" },
-    { id: "bricka", name: "Markerlådan", text: "På vårt bord en försänkt bricka bakom kanten mot dealern. I spelet en markerlåda gjord av Meshy, med marker i tolv fack.", model: "/assets/props/tray.glb" },
-    { id: "kort", name: "Korten", text: "Riktiga kort, 63 × 88 mm. I filmerna har kortet gul baksida och blå framsida utan valör; spelet ritar det riktiga kortet ovanpå." },
+    { id: "sko", name: "Skon", text: "Vår sko byggs med bordet efter skons mått; livebordets sko har en klar, lutande front. Modellen här är en sko gjord av Meshy.", model: "/assets/props/shoe.glb" },
+    { id: "bricka", name: "Markerlådan", text: "På vårt bord en försänkt bricka bakom kanten mot dealern. Modellen här är en markerlåda gjord av Meshy, med marker i tolv fack.", model: "/assets/props/tray.glb" },
+    { id: "kort", name: "Korten", text: "Riktiga kort, 63 × 88 mm. I filmerna har kortet gul baksida och blå framsida utan valör; efterarbetet ritar det riktiga kortet ovanpå." },
   ];
   const [shown, setShown] = useState<string>("stol");
   const thing = things.find((t) => t.id === shown);

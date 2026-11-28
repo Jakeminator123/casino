@@ -1,27 +1,23 @@
 // Every key of the 3D scene's state (SceneState in src/scene3d-view.ts) as data: the group it is shown in, a short Swedish
 // label, what kind of control it is (switch, slider with range, step and unit, choice with Swedish names, a set of marks,
-// text), one line of help, and whom it is for (D: a look a demo player could get, as a choice or a fixed default of the
-// game; U: the developer's calibration), as docs/SYSTEM.md "3D-scenen" marks them. Ranges and steps are the lab panel's
-// own (src/scene3d-ui.ts). The Scen view draws its controls from this, the preset store (tools/scene-preset-store.ts)
-// checks a preset against it, and the address of a look is read and written with it. Pure: no DOM, no network, no three.
+// text), one line of help, and whom it is for (D: the look itself; U: the developer's calibration). Ranges and steps are the
+// 3D page's own (src/scene3d-ui.ts). The preset store (tools/scene-preset-store.ts) checks a saved look against it, and the
+// view Scenen writes a look into the 3D page's address with it. Pure: no DOM, no network, no three.
 import type { SceneState } from "../../src/scene3d-view.ts";
 
 export type SceneKey = keyof SceneState;
-export type GroupId = "spelvy" | "miljo" | "rorelser" | "ljus" | "bord" | "kort" | "kamera" | "avancerat";
+export type GroupId = "bild" | "miljo" | "rorelser" | "ljus" | "bord" | "kort" | "kamera" | "avancerat";
 export type Who = "D" | "U";
 export type Option = { value: string; label: string };
 
-/**
- * The groups in their order. Spelvy comes first: what the picture shows (the recording, or what the player sees on a computer
- * or a phone) and its framing (Jakob 2026-11-25, src/play-view.ts). Avancerat is the calibration and starts folded away.
- */
+/** The groups in their order. Bild comes first: the picture's format and its framing. Avancerat is the calibration and starts folded away. */
 export const GROUPS: readonly { id: GroupId; label: string; folded: boolean }[] = [
-  { id: "spelvy", label: "Spelvy", folded: false },
+  { id: "bild", label: "Bild", folded: false },
   { id: "miljo", label: "Miljö", folded: false },
   { id: "rorelser", label: "Rörelser", folded: true },
   { id: "ljus", label: "Ljus", folded: true },
   { id: "bord", label: "Bord", folded: true },
-  { id: "kort", label: "Kort och marker", folded: true },
+  { id: "kort", label: "Kort", folded: true },
   { id: "kamera", label: "Kamera", folded: true },
   { id: "avancerat", label: "Avancerat", folded: true },
 ];
@@ -94,7 +90,7 @@ const spec = (key: SceneKey, group: GroupId, who: Who, label: string, control: C
 export const SCENE_KEYS: readonly KeySpec[] = [
   // ── Miljö ──
   spec("room", "miljo", "D", "Rum", { kind: "choice", options: BUILT_ROOMS, open: true }, "Rummet bakom dealern: byggt, 360°-bild eller V6-plåten. Oskärpan följer med rummet."),
-  spec("roomShift", "miljo", "D", "Byte av rum", choice(["cut", "Klipp"], ["shimmer", "Skimmer"]), "Ett klipp, eller ett skimmer av guldpaljetter som rummet byts under (spelets sätt)."),
+  spec("roomShift", "miljo", "D", "Byte av rum", choice(["cut", "Klipp"], ["shimmer", "Skimmer"]), "Ett klipp, eller ett skimmer av guldpaljetter som rummet byts under."),
   spec("roomShiftSeconds", "miljo", "D", "Skimrets längd", slider(1, 5, 0.1, " s"), "Hur länge skimret varar; gäller nästa byte."),
   spec("blur", "miljo", "U", "Oskärpa bakom", slider(0, 30, 0.5, " px"), "Hur oskarpt rummet är längst bort; med skärpa på styrkan för all oskärpa."),
   spec("depthBlur", "miljo", "U", "Djuposkärpa", toggle, "Oskärpan växer med avståndet bakom dealern (rum med djup, som 3D-salongen)."),
@@ -112,7 +108,6 @@ export const SCENE_KEYS: readonly KeySpec[] = [
   spec("smoke", "rorelser", "U", "Rök över bordet", slider(0, 1, 0.05), "En låg rök som ligger över filten och driver långsamt, tätast runt bordets kant. 0 är av (prov)."),
   spec("dealerLife", "rorelser", "U", "Liv i överkroppen", slider(0, 2, 0.05), "Dealerns huvud och överkropp rör sig lite och långsamt. Händer, kort och bord står still. 0 är av; förval 1."),
   spec("filmTempo", "rorelser", "U", "Givarnas tempo", slider(1, 2, 0.05, " ×"), "Hur fort hon delar ut: rundans filmer går så många gånger fortare. Vila och tal går i vanlig fart. 1 är som filmat."),
-  spec("tal", "rorelser", "U", "Dealerns repliker", choice(["repliker", "Med munnen"], ["av", "Bara text"]), "I spelet säger dealern sina fasta repliker med talfilm och ljud; Bara text visar dem i chatten."),
   // ── Ljus ──
   spec("exposure", "ljus", "U", "Ljus i rummet", slider(0.3, 2, 0.05), "Rummets ljusstyrka bakom dealern; 1 är som förut."),
   spec("roomLight", "ljus", "U", "Rumsljus på bordet", slider(0, 2.5, 0.05), "Hur starkt rummet lyser upp och speglas i bordet (gäller ytan Fotomaterial)."),
@@ -136,30 +131,28 @@ export const SCENE_KEYS: readonly KeySpec[] = [
   spec("tableSize", "bord", "U", "Bordets storlek", slider(0.9, 1.4, 0.05, " ×"), "Filt, reling och fot växer åt sidorna och mot spelarna; dealerns kant och trycket står kvar. 1 är som förut (prov)."),
   spec("shelf", "bord", "U", "Hylla vid dealern", toggle, "En låg hylla bakom bordskanten vid hennes högra sida, för filmen där hon tar ett glas därifrån (prov)."),
   spec("cups", "bord", "U", "Mugghållare", toggle, "Hållare i guld, försänkta i relingens läder mellan platserna. Förval på."),
-  // ── Kort och marker ──
+  // ── Kort ──
   spec("cards", "kort", "D", "Kort på bordet", toggle, "Behåll de utdelade spelkorten på bordet. Av döljer alla ritade kort."),
   spec("cardInHand", "kort", "D", "Överlägg i handen", toggle, "Av: filmens eget kort under utdelningen. På: ritat spelkort även i handen. Korten på bordet behålls."),
   spec("cardMethod", "kort", "U", "Ritsätt", choice(["scene", "I scenen"], ["film", "I filmrutan"], ["matte", "Filmens matt"]), "I scenen: ett föremål under filmen. I filmrutan: det äldre sättet. Filmens matt (prov): filmens eget kort färgas om."),
   spec("cardHand", "kort", "U", "Kortet i handen", choice(["film", "Filmens storlek"], ["standard", "Standard"]), "Standard: kortet har vilans storlek hela vägen."),
   spec("cardScale", "kort", "U", "Kortens storlek", slider(0.8, 2, 0.05, "×"), "Alla ritade kort, förval 1,2. I Standard är 1,2 ett verkligt kort (63 × 88 mm)."),
-  // Kortens form (CARD_TAPER in src/card-plan.ts; Jakob 2026-11-26): the game's card shape, the recording's is always a real card.
+  // Kortens form (CARD_TAPER in src/card-plan.ts; Jakob 2026-11-26): the drawn cards' shape, the recording's is always a real card.
   spec("cardTaper", "kort", "D", "Kortens form", slider(0.8, 0.96, 0.01, " %"), "Hur mycket smalare kortets bortre kant ritas än den nära, vid plats 4. 96 % är ett riktigt kort, som inspelningen alltid har; lägre ger mer djup i bordet (ditt val 87 %). Gäller under linsen Standard."),
-  spec("cardRank", "kort", "U", "Valör", choice(...["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"].map((r): [string, string] => [r, r])), "Bara för provet: i spelet bestämmer spelmotorn."),
-  spec("cardSuit", "kort", "U", "Kortets färg", choice(["spades", "Spader"], ["hearts", "Hjärter"], ["diamonds", "Ruter"], ["clubs", "Klöver"]), "Bara för provet: i spelet bestämmer spelmotorn."),
-  spec("chipGloss", "kort", "U", "Markernas glans", slider(0, 1, 0.01), "Markernas glans; 0,50 är deras utseende förut. Syns när insatser ligger."),
+  spec("cardRank", "kort", "U", "Valör", choice(...["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"].map((r): [string, string] => [r, r])), "Kortets valör i provet."),
+  spec("cardSuit", "kort", "U", "Kortets färg", choice(["spades", "Spader"], ["hearts", "Hjärter"], ["diamonds", "Ruter"], ["clubs", "Klöver"]), "Kortets färg i provet."),
   // ── Kamera ──
   spec("mode", "kamera", "U", "Kameraläge", choice(["look", "Titta runt"], ["lean", "Luta, flytta"]), "Titta runt vrider på stället, exakt för filmen. Luta flyttar kameran: rum och bord i 3D."),
   spec("sway", "kamera", "U", "Gunga kameran", toggle, "Kameran gungar långsamt av sig själv."),
   spec("focus", "kamera", "U", "Skärpa", choice(["off", "Av"], ["dealer", "Dealern"], ["follow", "Följ given"], ["card", "Kortet"], ["manual", "Eget"]), "Följ given: skärpan följer kortet från skon tills det ligger, sedan dealern."),
   spec("focusDistance", "kamera", "U", "Eget avstånd", slider(0.3, 12, 0.01, " m"), "Skärpeplanets avstånd när skärpan är Eget."),
   spec("tolerance", "kamera", "U", "Skärpedjup", slider(0, 0.8, 0.01), "Hur mycket runt skärpeplanet som är skarpt."),
-  // ── Spelvy: shown in its own group, first in the panel; kept here in the list so that an address keeps its order ──
-  // Visa is Scen's own and never saved with a look (studio/lib/scene-presets.ts savedState). Its choices stay in the order the
-  // game's copy of the catalogue has them (src/game-look.ts KEYS); the panel shows them as Inspelningen, Dator, Mobil.
-  spec("format", "spelvy", "D", "Visa", choice(["desk", "Inspelningen"], ["mob", "Mobil"], ["fill", "Dator"]), "Inspelningen: filmens egen ruta, som den spelas in. Standarden för alla filmer. Dator och Mobil: det spelaren ser."),
-  spec("zoom", "spelvy", "D", "Zoom", slider(0.45, 2.5, 0.01, "×"), "Hur nära bilden går; 1 är filmens egen ruta. Mushjulet zoomar bara med Ctrl eller ⌘ nedtryckt."),
-  spec("pitch", "spelvy", "D", "Vrid höjdled", slider(-35, 25, 0.5, "°"), "Bilden vriden upp eller ned från filmens egen."),
-  spec("yaw", "spelvy", "U", "Vrid sidled", slider(-60, 60, 0.5, "°"), "Bilden vriden åt sidan. Dra i bilden gör detsamma."),
+  // ── Bild: the picture's format and framing; kept here in the list so that an address keeps its order ──
+  // The format is the page's own and never saved with a look (studio/lib/scene-presets.ts savedState).
+  spec("format", "bild", "D", "Format", choice(["desk", "Dator 1728×972"], ["mob", "Mobil 9:16"], ["fill", "Fyll fönstret"]), "Bildens format: filmens egen ruta, en mobil på höjden eller hela fönstret."),
+  spec("zoom", "bild", "D", "Zoom", slider(0.45, 2.5, 0.01, "×"), "Hur nära bilden går; 1 är filmens egen ruta. Mushjulet zoomar bara med Ctrl eller ⌘ nedtryckt."),
+  spec("pitch", "bild", "D", "Vrid höjdled", slider(-35, 25, 0.5, "°"), "Bilden vriden upp eller ned från filmens egen."),
+  spec("yaw", "bild", "U", "Vrid sidled", slider(-60, 60, 0.5, "°"), "Bilden vriden åt sidan. Dra i bilden gör detsamma."),
   spec("dx", "kamera", "U", "Flytta sidled", slider(-0.9, 0.9, 0.005, " m"), "Kameran flyttad åt sidan; filmen börjar ljuga ju längre."),
   spec("dy", "kamera", "U", "Flytta höjd", slider(-0.3, 0.5, 0.005, " m"), "Kameran flyttad upp eller ned."),
   spec("dz", "kamera", "U", "Flytta djup", slider(-0.5, 1.6, 0.005, " m"), "Kameran flyttad bakåt eller framåt."),
@@ -184,9 +177,9 @@ export const isSceneKey = (key: string): key is SceneKey => BY_KEY.has(key);
  * Keys a look could carry and no longer has: scale ("Skala k") and lens ("Dealerns lins") gave a look a scale and a camera of
  * its own (until 2026-11-26); tray, tableModel, modelCloth, modelWood and modelRail were the former standard's built tray and
  * its table BORD-02 (until 2026-11-27: the live table has neither). A saved look or an address that still names one is read
- * without it and without a word about it (lib/scene-presets.ts; src/game-look.ts RETIRED_KEYS is the same list for the game).
+ * without it and without a word about it (lib/scene-presets.ts); chipGloss and tal went with the game (2026-11-28).
  */
-export const RETIRED_KEYS: readonly string[] = ["scale", "lens", "tray", "tableModel", "modelCloth", "modelWood", "modelRail"];
+export const RETIRED_KEYS: readonly string[] = ["scale", "lens", "tray", "tableModel", "modelCloth", "modelWood", "modelRail", "chipGloss", "tal"];
 
 // ── The felt's marks in one word (feltMarks / marksText of src/scene3d-table.ts, same rules) ──
 export function marksOf(text: string | null | undefined): Set<string> {

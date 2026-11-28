@@ -239,11 +239,8 @@ if (import.meta.main) {
     console.log(JSON.stringify({film: posix(film), receipt: posix(receipt), model: r.model, frames: r.output.frames, size: [r.output.width, r.output.height], fps: r.output.fps, cutTail: r.treatment.cutTail, lock: r.treatment.lock,
       efterarbete: r.efterarbete, slutkoll: r.slutkoll.after, kantkollLast: r.kantkoll?.lastFrame && {dark: r.kantkoll.lastFrame.darkGreenPixelsAboveEdge, bodyEnds: r.kantkoll.lastFrame.bodyEnds}, ...(r.notMeasured ? {notMeasured: r.notMeasured} : {}),
       filmmatt: {frozenFrames: r.filmmatt.frozenFrames, green: r.filmmatt.green, landing: r.filmmatt.landing, startSeam: r.filmmatt.startSeam, endSeam: r.filmmatt.endSeam},
-      comparison: r.comparison && {identicalFile: r.comparison.identicalFile, frames: r.comparison.frames, identicalFrames: r.comparison.identicalFrames, meanAbs: r.comparison.meanAbs, maxAbs: r.comparison.maxAbs, differingShare: r.comparison.differingShare},
-      dealCheck: r.dealCheck && {pass: r.dealCheck.pass, cardFrom: r.dealCheck.cardFrom, fails: r.dealCheck.fails, remarks: r.dealCheck.remarks}}, null, 2));
+      comparison: r.comparison && {identicalFile: r.comparison.identicalFile, frames: r.comparison.frames, identicalFrames: r.comparison.identicalFrames, meanAbs: r.comparison.meanAbs, maxAbs: r.comparison.maxAbs, differingShare: r.comparison.differingShare}}, null, 2));
     if (!rest.includes('--out')) console.log(`Nästa: node tools/order-put.ts status ${id} ${takeText} EFTERARBETAD --file ${posix(film)} --note "tools/film-after.ts (${r.model}): ..."`);
-    // A deal that fails the automatic check is not given to a reviewer (src/deal-check.ts): say so and why.
-    if (r.dealCheck && !r.dealCheck.pass) console.log(`Kontrollen fäller tagningen (${r.dealCheck.fails.map((f: {code: string}) => f.code).join(', ')}): ingen granskare. Sedan: node tools/order-put.ts status ${id} ${takeText} MÄTT --note "faller automatiskt: ${r.dealCheck.fails.map((f: {text: string}) => f.text).join(' ')}"`);
   } catch (e) {
     if (e instanceof Refused || e instanceof OrderError) { console.error(e.message); process.exit(2); }
     throw e;

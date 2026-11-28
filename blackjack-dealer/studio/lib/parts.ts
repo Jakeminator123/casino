@@ -2,7 +2,7 @@
 // it (a step and a source frame), so that the 3D scene and the plain films play the same parts, cut on the same frames and
 // keep the same place when Jakob switches between them. Pure: no DOM, no network.
 import type { Gap, Segment } from "../../src/clip-graph.ts";
-import type { GameCardOptions } from "../../src/game-film.ts";
+import type { PartCards } from "../../src/scene3d-film.ts";
 import { labUrl } from "./lab.ts";
 
 
@@ -28,7 +28,7 @@ export type PlayPart = {
   fps: number;
   speed: number;
   track: string | null;
-  cards?: GameCardOptions;
+  cards?: PartCards;
   gap: Gap | null;
   known: boolean;
 };

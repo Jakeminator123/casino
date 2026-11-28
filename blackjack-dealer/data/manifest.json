@@ -25,13 +25,6 @@
       "bytes": 11096,
       "source": "src/card-material-study.ts",
       "role": "material-source"
-    },
-    {
-      "path": "src/chip-material.ts",
-      "sha256": "f40ca89e4152b933dbe635e5259e88679e2811210dd904f228111c003b8b5577",
-      "bytes": 5925,
-      "source": "src/chip-material-study.ts",
-      "role": "material-source"
     }
   ]
 }
