@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, removeCopy, scan, testRuns} from './check.ts';
+import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, pythonOnPath, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -258,6 +258,18 @@ test('the clean-up finds what earlier runs left and removes it, the links first,
   assert.ok(!existsSync(stuck) && !listed().includes('casino-kontrollen-fast'));
   kept();
 
+  // Only the check's own copies, by name, and none that somebody locked.
+  const other = path.join(real, 'annan');
+  git('worktree', 'add', '--quiet', '--detach', other, tip);
+  said.length = 0;
+  assert.equal(removeCopy(repo, other, line => said.push(line)), false);
+  assert.ok(existsSync(other) && listed().includes('annan') && said[0].includes('ingen av kontrollens kopior'));
+  const locked = made('last');
+  git('worktree', 'lock', '--reason', 'min', locked);
+  said.length = 0;
+  assert.equal(removeCopy(repo, locked, line => said.push(line)), false);
+  assert.ok(existsSync(locked) && said[0].includes('är låst (min)'));
+
   // Left by earlier runs: a killed run's copy, one Git has let go of, a killed git worktree add (locked as initializing,
   // its folder gone), and a new one that another run is still at work in.
   const killed = made('dod'), loose = made('los'), busy = made('pagar', false);
@@ -270,10 +282,13 @@ test('the clean-up finds what earlier runs left and removes it, the links first,
 
   assert.equal(inCleanCopy(repo, tip, dir => path.dirname(dir) === real, () => {}), true, 'the copy is made in the temp folder as it is named');
   assert.ok(!existsSync(killed) && !existsSync(loose), 'the old copies are gone');
-  assert.deepEqual(listed().filter(name => name.startsWith('casino-kontrollen-')), ['casino-kontrollen-pagar'], 'and Git has let go of them, the locked one too');
-  assert.ok(existsSync(busy), 'the new one is left alone');
+  assert.deepEqual(listed().filter(name => name.startsWith('casino-kontrollen-')).sort(), ['casino-kontrollen-last', 'casino-kontrollen-pagar'], 'and Git has let go of them, the one locked as initializing too');
+  assert.ok(existsSync(busy) && existsSync(locked) && existsSync(other), 'the new one, the locked one and the other are left alone');
   kept();
+  git('worktree', 'unlock', locked);
+  assert.equal(removeCopy(repo, locked, () => {}), true);
   assert.equal(removeCopy(repo, busy, () => {}), true);
+  git('worktree', 'remove', '--force', other);
   assert.deepEqual(readdirSync(real), []);
 });
 
@@ -287,7 +302,12 @@ const VAGAR = `import sys
 if '--kolla' not in sys.argv: open('VAGAR.md', 'w').write('skriven\\n')
 elif open('VAGAR.md').read() != 'ratt\\n': print('VAGAR.md stammer inte.'); sys.exit(1)
 `;
-const hasPython = spawnSync('python', ['--version']).status === 0;
+const hasPython = pythonOnPath(['python3', 'python']) !== '';
+
+test('Python is python3 or python on PATH that answers as Python, and none is said plainly', () => {
+  assert.equal(pythonOnPath(['finns-inte-xyz', process.execPath]), '', 'a command that answers, but not as Python (as the store alias of Windows)');
+  if (hasPython) assert.ok(['python3', 'python'].includes(pythonOnPath(['finns-inte-xyz', 'python3', 'python'])));
+});
 
 test('MATT.md and VAGAR.md are checked as the pushed commit has them, in the clean copy, and the shared tree is never written', t => {
   const {repo, put, commit} = tempRepo(t);
@@ -332,6 +352,7 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
   assert.equal(heaviness('data/a.json', Buffer.from(('x'.repeat(20_000) + '\r\n').repeat(10))), '', 'a line of 20 000 characters is fine');
   assert.equal(heaviness('a/x.png', big), '', 'media is judged as media');
   assert.equal(heaviness('a/x.dat', Buffer.alloc(400 * 1024)), '', 'binary content is no text');
+  assert.equal(heaviness('a/x.dat', Buffer.concat([Buffer.from([0xff, 0xfe, 0, 0, 1, 2]), Buffer.alloc(400 * 1024, 1)])), '', 'nor behind a byte-order mark');
   // UTF-16 with its byte-order mark is text to ripgrep, though half its bytes are zero.
   const utf16 = (text: string, big = false) => big ? Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(text, 'utf16le').swap16()]) : Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]);
   assert.equal(heaviness('data/a.txt', utf16('a'.repeat(160 * 1024))), '321 kB');

@@ -113,11 +113,12 @@ export function machinePaths(text: string, json = false): number[] {
   return [...out];
 }
 
-/** A file's content read as UTF-16 by its byte-order mark (FF FE or FE FF), as ripgrep reads it; null without the mark. */
+/** A file's content read as UTF-16 by its byte-order mark (FF FE or FE FF), as ripgrep reads it; null without the mark,
+ * and for binary content behind it, which ripgrep knows by a zero in what it has read. */
 function utf16Of(bytes: Buffer): string | null {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString('utf16le');
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes.subarray(2, bytes.length - (bytes.length % 2))).swap16().toString('utf16le');
-  return null;
+  const text = bytes[0] === 0xff && bytes[1] === 0xfe ? bytes.subarray(2).toString('utf16le')
+    : bytes[0] === 0xfe && bytes[1] === 0xff ? Buffer.from(bytes.subarray(2, bytes.length - (bytes.length % 2))).swap16().toString('utf16le') : null;
+  return text !== null && !text.slice(0, 4000).includes('\0') ? text : null;
 }
 
 /** A file's content as text, as ripgrep reads it: UTF-16 by its byte-order mark, else UTF-8; null for binary content (a
@@ -345,15 +346,29 @@ function leftovers(root: string): {dir: string; age: number}[] {
 }
 
 const dropLink = (link: string) => { try { unlinkSync(link); } catch { rmdirSync(link); } };
+/** Why Git keeps the worktree at `dir` locked ('' for a lock without a reason), or null when it is not locked. */
+function lockOf(root: string, dir: string): string | null {
+  let at = false;
+  for (const l of lines(git(root, ['worktree', 'list', '--porcelain']))) {
+    if (l.startsWith('worktree ')) at = named(l.slice('worktree '.length)) === named(dir);
+    else if (at && (l === 'locked' || l.startsWith('locked '))) return l.slice('locked '.length);
+  }
+  return null;
+}
+
 /** Removes a clean copy: the links first (never what they point at), then the checkout and Git's note of it, also of one
- * locked as initializing. Whether it went: while a link is left the copy stays, and a removal that fails is said; both are
- * tried again the next time. `drop` removes one link. */
+ * that a killed git worktree add left locked as initializing. Only the check's own copies, by name, and never one that
+ * somebody locked. Whether it went: while a link is left the copy stays, and a removal that fails is said; both are tried
+ * again the next time. `drop` removes one link. */
 export function removeCopy(root: string, dir: string, say: (line: string) => void, drop: (link: string) => void = dropLink): boolean {
+  if (!path.basename(dir).startsWith(COPY)) { say(`[VARNING] ${dir} är ingen av kontrollens kopior (de heter ${COPY}…) och rörs inte.`); return false; }
+  const lock = lockOf(root, dir);
+  if (lock !== null && lock !== 'initializing') { say(`[VARNING] Den tillfälliga kopian ${dir} är låst (${lock || 'utan skäl'}) och rörs inte: git worktree unlock släpper den.`); return false; }
   const links = DEPENDENCIES.map(dependency => path.join(dir, dependency));
   for (const link of links.filter(isLink)) { try { drop(link); } catch {} }
   const left = links.filter(isLink);
   if (left.length) { say(`[VARNING] Den tillfälliga kopian ${dir} är kvar: länken ${left.join(' och ')} gick inte att ta bort. Kontrollen försöker igen nästa gång; tar du bort den för hand, ta bort länken först, inte det den pekar på.`); return false; }
-  // Two --force remove a copy that is locked as well; one Git does not know is left to the line after.
+  // Two --force remove one locked as initializing too; one Git does not know is left to the line after.
   spawnSync('git', ['worktree', 'remove', '--force', '--force', dir], {cwd: root, env: cleanEnv()});
   try { rmSync(dir, {recursive: true, force: true}); } catch (error) {
     say(`[VARNING] Den tillfälliga kopian ${dir} kunde inte tas bort helt (${(error as Error).message}). Kontrollen försöker igen nästa gång.`);
@@ -362,11 +377,22 @@ export function removeCopy(root: string, dir: string, say: (line: string) => voi
   return true;
 }
 
-/** The Python of the avatar pipeline: its .venv in this checkout or in the main one (a copy has none), else Python on PATH. */
+/** The first of the commands that answers as Python ("Python 3.12.1"), or '' when none does; Windows' store alias answers
+ * with an offer to install it, not as Python. */
+export function pythonOnPath(names: string[]): string {
+  return names.find(name => {
+    const r = spawnSync(name, ['--version'], {env: cleanEnv(), encoding: 'utf8'});
+    return r.status === 0 && /^Python \d/.test(`${r.stdout ?? ''}${r.stderr ?? ''}`.trim());
+  }) ?? '';
+}
+
+/** The Python of the avatar pipeline: its .venv in this checkout or in the main one (a copy has none), else python3 or
+ * python on PATH; '' when there is none. */
 function python(root: string): string {
   let main = root;
   try { main = path.dirname(lines(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']))[0]); } catch {}
-  return [root, main].flatMap(top => ['.venv/Scripts/python.exe', '.venv/bin/python'].map(p => path.join(top, 'avatar-auto-pipeline', p))).find(existsSync) ?? 'python';
+  return [root, main].flatMap(top => ['.venv/Scripts/python.exe', '.venv/bin/python'].map(p => path.join(top, 'avatar-auto-pipeline', p))).find(existsSync)
+    ?? pythonOnPath(['python3', 'python']);
 }
 
 /** Whether the commit in the copy `dir` holds the printouts of its own code: MATT.md, which matt.ts writes from the measures
@@ -380,8 +406,9 @@ function printouts(root: string, dir: string, short: string, say: (line: string)
   }
   const ways = path.join(dir, 'avatar-auto-pipeline');
   if (existsSync(path.join(ways, 'vagar.py'))) {
-    const r = spawnSync(python(root), ['-I', 'vagar.py', '--kolla'], {cwd: ways, env: cleanEnv(), encoding: 'utf8'});
-    if (r.error) say('[VARNING] Python saknas: avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte.');
+    const py = python(root), r = py ? spawnSync(py, ['-I', 'vagar.py', '--kolla'], {cwd: ways, env: cleanEnv(), encoding: 'utf8'}) : null;
+    if (!r) say('[VARNING] Avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte: här finns ingen Python, varken i avatar-auto-pipeline/.venv eller som python3 eller python.');
+    else if (r.error) say(`[VARNING] Avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte: Python (${py}) gick inte att starta.`);
     else if (r.status !== 0) {
       told(r);
       say(`Rött: avatarvägarna i commiten ${short} stämmer inte (avatar-auto-pipeline/vagar.py --kolla; felet står ovan). Är det VAGAR.md som inte stämmer med vagar.json skriver python vagar.py i avatar-auto-pipeline/ om den: committa den och pusha igen. Annars: rätta vagar.json.`);
