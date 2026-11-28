@@ -197,15 +197,42 @@ function read<T>(root: string, kinds: Kind[], work: (db: DatabaseSync) => T): T 
   const db = open(root);
   try { for (const kind of kinds) follow(db, root, kind); return work(db); } finally { db.close(); }
 }
-/** One change: the tables follow their texts, the work is done, the texts named as changed are written, all under the write lock. */
-function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed: (kind: Kind) => void) => T): T {
+/**
+ * One change: the tables follow their texts, the work is done, the texts named as changed are written, all under the write
+ * lock. written runs last, still under the lock.
+ */
+function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed: (kind: Kind) => void) => T, written?: () => void): T {
   const db = open(root);
   try {
     return transaction(db, () => {
       for (const kind of kinds) follow(db, root, kind);
       const changed = new Set<Kind>(), out = work(db, kind => { changed.add(kind); });
       for (const kind of kinds) if (changed.has(kind)) writeText(db, root, kind); // in the order given: a text written before a failure stays
+      written?.();
       return out;
+    });
+  } finally { db.close(); }
+}
+/** A text as it lies, or null when there is no file. */
+const textOrNull = (root: string, file: string) => { try { return readFileSync(path.join(root, file), 'utf8'); } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; } };
+type Before = {file: string; before: string | null; after: string | null};
+/**
+ * Puts texts back as they were before a removal (its undo), each only while it still holds what the removal left, under the
+ * register's write lock; the tables follow the texts again. The files someone else changed meanwhile are named, and left.
+ */
+function putBack(root: string, texts: readonly Before[]): string[] {
+  const db = open(root);
+  try {
+    return transaction(db, () => {
+      const left: string[] = [];
+      for (const t of texts) {
+        const now = textOrNull(root, t.file);
+        if (now === t.before) continue;
+        if (now !== t.after) { left.push(t.file); continue; }
+        if (t.before === null) rmSync(path.join(root, t.file), {force: true}); else replaceFile(path.join(root, t.file), t.before);
+      }
+      for (const kind of KINDS) follow(db, root, kind);
+      return left;
     });
   } finally { db.close(); }
 }
@@ -338,13 +365,17 @@ export function motionRegister(root: string) {
    * Removes posts. The id of a film removes the film and, by the cascade, every post cut from it; the id of a take removes
    * that post alone (and its name in the film's cutInto). For each removed post that carried a verdict (Jakob's, or one
    * given for him) one row is kept in data/motions-removed.jsonl. The entries of what went leave data/clip-jobs.json as well.
+   * undo puts the three texts back as they were (a removal whose films could not go after all, tools/media-thin.ts
+   * removeOnWord), each only while it still holds what the removal left; it names the files it had to leave.
    */
-  function remove(target: string | string[], options: {why: string; at?: string}): Removal {
+  function remove(target: string | string[], options: {why: string; at?: string}): Removal & {undo: () => string[]} {
     const targets = [...new Set(Array.isArray(target) ? target : [target])];
     for (const id of targets) if (typeof id !== 'string' || !ID.test(id)) throw new StoreError(400, 'Ogiltigt klipp-id.');
     if (!options?.why?.trim()) throw new StoreError(400, 'Säg varför posten tas bort (why).');
     const at = options.at ?? new Date().toISOString();
+    const texts: Before[] = [REMOVED_TEXT, MOTIONS_TEXT].map(file => ({file, before: null, after: null}));
     const out = write(root, [REMOVED, MOTIONS], (db, changed) => {
+      for (const t of texts) t.before = textOrNull(root, t.file); // under the lock: what the undo puts back
       const removed: string[] = [], films: string[] = [], verdicts: RemovedVerdict[] = [];
       for (const id of targets) {
         const film = !!db.prepare('SELECT 1 FROM films WHERE id = ?').get(id);
@@ -366,8 +397,14 @@ export function motionRegister(root: string) {
       }
       orphanFilms(db);
       return {removed, films, verdicts};
-    });
-    return {...out, jobs: out.removed.length ? dropJobs(root, out.removed, out.films) : 0};
+    }, () => { for (const t of texts) t.after = textOrNull(root, t.file); });
+    const jobs: Before = {file: JOBS, before: textOrNull(root, JOBS), after: null};
+    // A job file that cannot be read stops the removal as a whole: the posts are put back.
+    let dropped: number;
+    try { dropped = out.removed.length ? dropJobs(root, out.removed, out.films) : 0; }
+    catch (error) { putBack(root, texts); throw error; }
+    jobs.after = textOrNull(root, JOBS);
+    return {...out, jobs: dropped, undo: () => putBack(root, [...texts, jobs])};
   }
   /** The rows kept about the verdicts on removed posts (his, and those given for him), oldest removal first per id. */
   const removed = (): RemovedVerdict[] => read(root, [REMOVED], db => (db.prepare(REMOVED.lines).all() as {body: string}[]).map(row => JSON.parse(row.body) as RemovedVerdict));

@@ -615,6 +615,9 @@ export function archivePath(file: string, unit: string, alone: boolean): string 
  * checkout, which is then the copy that is kept: copied, compared by SHA-256, only then removed; the emptied folders go.
  * Refused even on his word: noir, V6, originals and references and anything outside assets/ (KEPT_ON_WORD), and a unit that a
  * register still names (WORD_POINTERS, a draft order): the pointer goes first, so that nothing points at a file that is gone.
+ * Refused as well: a unit with a file that is no plain file inside the repo (a link, a folder reached through one), checked
+ * before the register is touched; and a failure before any file went (a file another program holds) puts the register's
+ * three texts back (register-store remove().undo) and leaves no receipt, so the film and its posts stand as they were.
  * hard: a removal through tools/lager-remove.ts (his click in the studio, or an agent's --ja; Jakob 2026-11-27: "hårt radera ... direkt faktiskt
  * raderar saker på riktigt"): the files are deleted from the disk, no trash and no copy; the receipt says what went and, in why, who. dry: only
  * what would go and what is refused, nothing touched and no receipt. only: of a unit's files only those it matches go (an
@@ -655,8 +658,14 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
   };
   const filesOf = (unit: string): string[] => { const out: string[] = []; const walk = (rel: string) => { for (const e of list(rel)) { const r = `${rel}/${e}`; const st = lstatSync(path.join(o.repo, r)); if (st.isDirectory()) walk(r); else out.push(r); } }; if (existsSync(path.join(o.repo, unit))) { if (lstatSync(path.join(o.repo, unit)).isDirectory()) walk(unit); else out.push(unit); } return out; };
   const kept = (p: string): string | null => !p.startsWith('assets/') || p.split('/').some(x => x === '..' || x === '.' || x === '') ? 'utanför assets/' : KEPT_ON_WORD.find(([d]) => p === d || p.startsWith(`${d}/`))?.[1] ?? null;
+  // Every file that is to go is a plain file inside the repo, reached by no link: checked before the register is touched.
+  const notPlain = (rel: string): string | null => {
+    try { const abs = path.join(o.repo, rel); checkedPath(o.repo, abs); const st = lstatSync(abs); return st.isSymbolicLink() || !st.isFile() ? `${rel} är ingen vanlig fil` : null; }
+    catch (error) { return `${rel}: ${error instanceof Error ? error.message : error}`; }
+  };
   const refusal = (unit: string, ids: string[]): string | null => {
     const where = kept(unit) ?? filesOf(unit).map(kept).find(Boolean); if (where) return `skyddad också på hans ord: ${where}`;
+    const odd = filesOf(unit).filter(f => !o.only || o.only.test(f)).map(notPlain).find(Boolean); if (odd) return odd;
     const pointer = named(unit, ids); return pointer ? `${pointer} pekar fortfarande på den: ta bort pekaren först` : null;
   };
   const receipt = path.join(o.receiptDir, `${new Date(now).toISOString().replace(/[:.]/g, '-')}-${o.hard ? 'raderat' : 'pa-hans-ord'}.json`);
@@ -669,10 +678,11 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
   }
   for (const u of single) { const r = refusal(u, [u.split('/').at(-1)!]); if (r) result.refused.push({unit: u, reason: r}); else going.push(u); }
   if (o.dry) { result.units = going.filter(u => filesOf(u).length); result.posts = [...films.keys()].filter(f => !result.refused.some(r => r.unit === f)).flatMap(f => films.get(f)!.posts); return {receipt: null, result}; }
+  let undo: (() => string[]) | null = null;
   try {
     // The pointers of the register first: the posts of the films that go.
     const gone = [...films.keys()].filter(f => !result.refused.some(r => r.unit === f));
-    if (gone.length) { const r = register.remove(gone, {why: o.why.trim(), at: new Date(now).toISOString()}); result.posts = r.removed; result.verdicts = r.verdicts.length; result.jobs = r.jobs; save(); }
+    if (gone.length) { const r = register.remove(gone, {why: o.why.trim(), at: new Date(now).toISOString()}); undo = r.undo; result.posts = r.removed; result.verdicts = r.verdicts.length; result.jobs = r.jobs; save(); }
     for (const unit of going) {
       const files = filesOf(unit).filter(f => !o.only || o.only.test(f));
       if (!files.length) continue;
@@ -693,7 +703,15 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
       const prune = (d: string) => { if (!existsSync(d) || !lstatSync(d).isDirectory()) return; for (const e of readdirSync(d)) prune(path.join(d, e)); if (!readdirSync(d).length) rmdirSync(d); };
       prune(path.join(o.repo, unit));
     }
-  } catch (error) { result.error = String(error); save(); throw error; }
+  } catch (error) {
+    // A failure before any file went (a file another program holds): the register is put back and no receipt says otherwise.
+    if (undo && !result.done.length) {
+      const left = undo();
+      if (!left.length) { rmSync(receipt, {force: true}); throw error; }
+      result.error = `${String(error)} (${left.join(', ')} ändrades under tiden och står kvar utan posterna)`; save(); throw error;
+    }
+    result.error = String(error); save(); throw error;
+  }
   return {receipt: save(), result};
 }
 

@@ -62,6 +62,7 @@ const minuterOrd = (n: number) => n === 1 ? 'en minut' : `${n} minuter`;
 const PEKAR_ORD: [RegExp, string][] = [
   [/data\/decisions\.json/, 'Ett kort i Beslut frågar om det: svara på kortet, så tas det bort när svaret är utfört.'],
   [/data\/media-roles\.json/, 'En roll i Material nämner den: ta bort rollen i Material först.'],
+  [/ingen vanlig fil|Länk vägras|Omdirigerad sökväg|Utanför vald rot/, 'En fil i den är en länk eller ingen vanlig fil: den raderas inte härifrån.'],
   [/data\/studio-release\.json/, 'Det finns med i kopian på nätet.'],
   [/data\/dealer-(?:trees|compositions)\.json/, 'Det används i ett träd i Karta.'],
   [/data\/speech-patches\.json/, 'En munlapp använder det.'],
@@ -333,7 +334,8 @@ const filerI = (casino: string, rel: string): string[] => {
  * Raderar enheten. andra: det andra klicket, som det skyddade kräver. vem: vem som raderar, som kvittot säger det ("Jakob i
  * studion", "en agents sida i studion", "en agent på kommandoraden (claude-x)"). Pekarna tas bort före filerna, så att inget
  * pekar på något som är borta; därför prövas allt först (prova, och taBorts egna skäl för varje del), allt under låset på
- * rollerna i Material. Ett nej ändrar inget; ett fel innan någon fil har gått lägger tillbaka registren.
+ * rollerna i Material. Ett nej ändrar inget; ett fel innan någon fil har gått lägger tillbaka registren: radera() sina egna,
+ * removeOnWord filmregistret (data/motions.jsonl, data/motions-removed.jsonl, data/clip-jobs.json) och sitt kvitto.
  */
 export async function radera(casino: string, id: string, o: {andra?: boolean; now?: number; vem: string}): Promise<Raderat> {
   const now = o.now ?? Date.now(), vem = o.vem.trim() || AGENT;

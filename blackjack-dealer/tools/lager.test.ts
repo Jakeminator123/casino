@@ -5,12 +5,14 @@
 // aldrig, ingen sökväg går utanför kartan, och live-bj:s film lämnas aldrig ut. Raderat är borta från disken, ingen korg.
 // Det Git har erbjuds aldrig, inte heller som en del av en enhet; indata till ett bygge är inte gratis att göra om; kvittot
 // säger vem som raderade; en beställning vars film har kommit pågår inte; hans ord räknas på ett sätt (hisWord). En vägrad
-// radering ändrar inget, inte heller registren; vägarnas pekare tas bort i båda formerna av en lista, och sägs bara då.
+// radering ändrar inget, inte heller registren, och en som faller innan någon fil har gått lägger tillbaka filmregistret och
+// hans domar utan kvitto; vägarnas pekare tas bort i båda formerna av en lista, och sägs bara då.
 // Behöver ingen media: "filmerna" är några byte text i en tillfällig mapp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
+import fs, {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync} from 'node:fs';
+import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {CASINO, PLATSER, UTANFOR, karta, namnFor, osakerSokvag, platsFor, saknas, visasInte} from '../../lager.ts';
@@ -185,6 +187,37 @@ test('a refused deletion changes nothing: the files, the role in Material and th
     }
     assert.deepEqual(bytes(), before, 'every register as it was, byte for byte');
     for (const f of files) assert.ok(t.there(f), `${f} stays`);
+  } finally { t.done(); }
+});
+
+test('a deletion that fails before any file went changes nothing: the film register, its verdicts, the jobs and the role stand, and no receipt claims it', async () => {
+  const t = sandbox();
+  try {
+    const bj = 'blackjack-dealer';
+    // Two films in the bank with his verdict, a job each and a role in Material.
+    const post = (id: string) => ({id, dealer: 'paow', source: {path: `assets/motions/${id}/source.mp4`}, review: {decision: 'REJECTED', userReview: 'Jakob 2026-11-20: för stel', userAccepted: false}});
+    t.put(`${bj}/data/motions.jsonl`, ['giv-a', 'giv-b'].map(id => JSON.stringify(post(id)) + '\n').join(''));
+    t.put(`${bj}/data/clip-jobs.json`, JSON.stringify({jobs: [{id: 'giv-a'}, {id: 'giv-b'}], derived: [], edits: []}, null, 2) + '\n');
+    t.put(`${bj}/data/media-roles.json`, JSON.stringify({schemaVersion: 1, dealers: {paow: {entries: ['giv-a', 'giv-b'].map(id => ({id: `paow-film-${id}`, role: 'film', state: 'kandidat', path: `assets/motions/${id}/source.mp4`}))}}}, null, 2) + '\n');
+    const films = ['giv-a', 'giv-b'].map(id => t.put(`${bj}/assets/motions/${id}/source.mp4`, 'a film'));
+    const registers = ['data/motions.jsonl', 'data/motions-removed.jsonl', 'data/clip-jobs.json', 'data/media-roles.json'].map(f => `${bj}/${f}`);
+    const state = () => registers.map(f => t.there(f) ? readFileSync(path.join(t.root, f), 'utf8') : null);
+    const receipts = () => existsSync(path.join(t.root, bj, '.runtime/cleanup')) ? readdirSync(path.join(t.root, bj, '.runtime/cleanup')) : [];
+    const before = state();
+    // A link in the folder: refused in the question already, nothing touched.
+    mkdirSync(path.join(t.root, 'annat'));
+    symlinkSync(path.join(t.root, 'annat'), path.join(t.root, bj, 'assets/motions/giv-b/lank'), 'junction');
+    assert.equal((await fraga(t.root, `${bj}/assets/motions/giv-b`)).niva, 'vagras');
+    assert.match((await radera(t.root, `${bj}/assets/motions/giv-b`, {andra: true, vem: VEM})).vagrat ?? '', /länk/);
+    // A film another program holds (ffmpeg, a player): the removal fails at the first file, and everything is put back.
+    const unlink = fs.unlinkSync;
+    fs.unlinkSync = ((p: fs.PathLike) => { if (String(p).endsWith('source.mp4')) throw Object.assign(new Error(`EBUSY: resource busy or locked, unlink '${p}'`), {code: 'EBUSY'}); unlink(p); }) as typeof fs.unlinkSync;
+    syncBuiltinESMExports();
+    try { await assert.rejects(radera(t.root, `${bj}/assets/motions/giv-a`, {andra: true, vem: VEM}), /EBUSY/); }
+    finally { fs.unlinkSync = unlink; syncBuiltinESMExports(); }
+    assert.deepEqual(state(), before, 'every register as it was, byte for byte');
+    assert.deepEqual(receipts(), [], 'no receipt says anything went');
+    for (const f of films) assert.ok(t.there(f), `${f} stays`);
   } finally { t.done(); }
 });
 
