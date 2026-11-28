@@ -1,13 +1,14 @@
-// Skyddar: publiceringsskyddet – kontrollen före push stoppar nycklar, .env-filer, media, stora filer och sökvägar till en
-// viss dator.
-// The push check (.githooks/check.ts): what stops, what goes through, and which commits a push brings.
-import test from 'node:test';
+// Skyddar: publiceringsskyddet – kontrollen före push stoppar nycklar, .env-filer, media, stora filer, stor text som
+// sökningen inte döljer och sökvägar till en viss dator, och kör de tester som läser det som pushas, på det som pushas.
+// The push check (.githooks/check.ts): what stops, what goes through, which commits a push brings, which tests they call
+// for and where those run.
+import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {changes, inspectBlob, machinePaths, outgoing, scan, testRuns} from './check.ts';
+import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, inCleanCopy, inspectBlob, machinePaths, outgoing, scan, testAt, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -87,7 +88,8 @@ test('the made-up names of the tests, Windows\' own folders, a variable and what
   assert.deepEqual(red('assets/x.png', 'C:' + '/Users/' + 'kalle'), red('assets/x.png', 'x'), 'media is judged as media only');
 });
 
-test('a push brings the commits the remotes lack: for a new branch only its own, read from Git and not from the working tree', t => {
+/** A repo of its own in the temp folder; commit() writes the files (null deletes one) and commits them. */
+function tempRepo(t: TestContext) {
   const repo = mkdtempSync(path.join(tmpdir(), 'casino-check-'));
   t.after(() => rmSync(repo, {recursive: true, force: true}));
   const env = {...process.env};
@@ -97,28 +99,139 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim();
   };
-  const commit = (file: string, body: string) => {
-    writeFileSync(path.join(repo, file), body);
-    git('add', '-f', '--', file);
-    git('commit', '-q', '--no-verify', '-m', file);
+  const put = (file: string, body: string | Buffer) => { mkdirSync(path.dirname(path.join(repo, file)), {recursive: true}); writeFileSync(path.join(repo, file), body); };
+  const commit = (files: Record<string, string | Buffer | null>) => {
+    for (const [file, body] of Object.entries(files)) {
+      if (body === null) git('rm', '-q', '--', file);
+      else { put(file, body); git('add', '-f', '--', file); }
+    }
+    git('commit', '-q', '--no-verify', '-m', Object.keys(files).join(' '));
     return git('rev-parse', 'HEAD');
   };
   git('init', '-q', '-b', 'main');
-  const pushed = commit('.env', 'KEY=x\n');
+  git('config', 'core.autocrlf', 'false');
+  return {repo, git, put, commit};
+}
+
+test('a push brings the commits the remotes lack: for a new branch only its own, read from Git and not from the working tree', t => {
+  const {repo, git, commit} = tempRepo(t);
+  const pushed = commit({'.env': 'KEY=x\n'});
   git('update-ref', 'refs/remotes/origin/main', pushed);
   git('switch', '-q', '-c', 'ny');
-  const first = commit('a.ts', 'export const a = 1;\n'), second = commit('b.png', 'x');
+  const first = commit({'a.ts': 'export const a = 1;\n'}), second = commit({'b.png': 'x'});
   const zero = '0'.repeat(40);
 
-  const commits = outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${zero}\nrefs/heads/gammal ${zero} refs/heads/gammal ${pushed}\n`);
-  assert.deepEqual(new Set(commits), new Set([first, second]), 'the commit on origin/main and the deleted ref bring nothing');
-  assert.deepEqual(outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${first}\n`), [second], 'from a known remote commit');
+  const pushes = outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${zero}\nrefs/heads/gammal ${zero} refs/heads/gammal ${pushed}\n`);
+  assert.deepEqual(pushes.map(p => p.tip), [second], 'the deleted ref brings nothing');
+  assert.deepEqual(new Set(pushes[0].commits), new Set([first, second]), 'nor does the commit on origin/main');
+  assert.deepEqual(outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${first}\n`), [{tip: second, commits: [second]}], 'from a known remote commit');
+  assert.deepEqual(outgoing(repo, `refs/heads/ny ${pushed} refs/heads/ny ${second}\n`), [], 'a ref moved back brings nothing');
   assert.deepEqual(outgoing(repo, ''), []);
   assert.throws(() => outgoing(repo, 'refs/heads/ny HEAD refs/heads/ny HEAD\n'), /Oväntad rad/);
 
-  const files = changes(repo, commits);
+  const {files} = changes(repo, pushes[0].commits);
   assert.deepEqual(files.map(f => f.path).sort(), ['a.ts', 'b.png']);
   rmSync(path.join(repo, 'b.png'));
   assert.deepEqual(scan(repo, files).map(f => f.path), ['b.png']);
-  assert.deepEqual(testRuns(repo, ['.githooks/check.ts', 'a.ts']).map(r => r.command), ['node --test .githooks/*.test.ts']);
+});
+
+test('the tests follow what they read: blackjack-dealer\'s for the code and data of every project and of the root, none for documentation', () => {
+  const runs = (...paths: string[]) => testRuns(paths).map(r => r.name);
+  for (const file of ['standarddocka/editor/rorelse.ts', 'standarddocka/rorelsekatalog.json', 'live-bj/verktyg/lyft.py', 'avatar-auto-pipeline/personer/x.json',
+    'blackjack-dealer/src/space.ts', 'lager.ts', 'matt.ts', 'start.ts', 'tsconfig.json', '.ignore', '.gitignore', 'slask/slask.ts']) assert.deepEqual(runs(file), ['blackjack-dealer'], file);
+  assert.deepEqual(runs('AGENTS.md', 'MATT.md', 'standarddocka/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
+  assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
+  assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'blackjack-dealer'], 'tools/knowledge.ts takes inspectBlob from the check');
+  assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
+  assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['blackjack-dealer', 'npm test']]);
+});
+
+test('a deletion and a rename choose the tests as well, and only a file that is there is read', t => {
+  const {repo, commit} = tempRepo(t);
+  commit({'standarddocka/editor/rorelse.ts': 'export const a = 1;\n', 'live-bj/verktyg/lyft.py': 'x = 1\n'});
+  const deletion = changes(repo, [commit({'standarddocka/editor/rorelse.ts': null})]);
+  assert.deepEqual(deletion, {paths: ['standarddocka/editor/rorelse.ts'], files: []});
+  assert.deepEqual(testRuns(deletion.paths).map(r => r.name), ['blackjack-dealer'], 'a commit that only deletes can break an import');
+  const rename = changes(repo, [commit({'live-bj/verktyg/lyft.py': null, 'live-bj/verktyg/lyft2.py': 'x = 1\n'})]);
+  assert.deepEqual(rename.paths.sort(), ['live-bj/verktyg/lyft.py', 'live-bj/verktyg/lyft2.py']);
+  assert.deepEqual(rename.files.map(f => f.path), ['live-bj/verktyg/lyft2.py']);
+  assert.deepEqual(scan(repo, rename.files), []);
+});
+
+// The probe of a test run: red when it sees what is not pushed, or misses a dependency or what is.
+const PROBE = `import {existsSync, readFileSync} from 'node:fs';
+process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export const x = 2;\\n' || !existsSync('node_modules/dep/index.js') || !existsSync('studio/node_modules/dep/index.js') ? 1 : 0);
+`;
+const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
+
+test('the tests run on what is pushed: in the working tree when it is the commit, else in a clean copy that borrows the dependencies by a link and goes after', t => {
+  const {repo, git, put, commit} = tempRepo(t);
+  const old = commit({'.gitignore': 'node_modules/\n', 'blackjack-dealer/x.ts': 'export const x = 1;\n', 'blackjack-dealer/studio/y.ts': 'export const y = 1;\n', 'blackjack-dealer/probe.mjs': PROBE});
+  for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
+  const tip = commit({'blackjack-dealer/x.ts': 'export const x = 2;\n'});
+  const probe = [{name: 'prov', dir: 'blackjack-dealer', command: 'node probe.mjs'}], said: string[] = [], say = (line: string) => said.push(line);
+  const worktrees = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).length;
+
+  assert.equal(differs(repo, tip), '', 'a clean tree; what Git ignores does not count');
+  assert.equal(testAt(repo, tip, probe, say), true);
+  assert.deepEqual(said, ['Testerna körs i arbetsträdet, som är precis commiten ' + tip.slice(0, 7) + '.', 'Testerna i prov: node probe.mjs']);
+  assert.match(differs(repo, old), /^commiten \w{7} inte är den som är utcheckad här$/);
+
+  put('blackjack-dealer/x.ts', 'export const x = 3;\n');
+  put('blackjack-dealer/ny.ts', 'export const n = 1;\n');
+  rmSync(path.join(repo, 'blackjack-dealer/studio/y.ts'));
+  assert.equal(differs(repo, tip), 'arbetsträdet har ändringar som inte följer med pushen: 1 ändrad fil, 1 borttagen fil och 1 ny fil (blackjack-dealer/x.ts, blackjack-dealer/studio/y.ts, blackjack-dealer/ny.ts)');
+  git('add', 'blackjack-dealer/ny.ts');
+  assert.match(differs(repo, tip), /1 ny fil/, 'a file in the index only is new as well');
+
+  let copy = '';
+  assert.equal(inCleanCopy(repo, tip, dir => {
+    copy = dir;
+    assert.equal(readFileSync(path.join(dir, 'blackjack-dealer/x.ts'), 'utf8'), 'export const x = 2;\n', 'the commit, not the working tree');
+    assert.ok(!existsSync(path.join(dir, 'blackjack-dealer/ny.ts')) && existsSync(path.join(dir, 'blackjack-dealer/studio/y.ts')));
+    for (const dependency of DEPENDENCIES) {
+      assert.ok(lstatSync(path.join(dir, dependency)).isSymbolicLink(), dependency);
+      assert.equal(realpathSync(path.join(dir, dependency)), realpathSync(path.join(repo, dependency)));
+    }
+    return 'klart';
+  }, say), 'klart');
+  const gone = () => {
+    assert.ok(!existsSync(copy), 'the copy is gone');
+    for (const dependency of DEPENDENCIES) assert.ok(existsSync(path.join(repo, dependency, 'dep/index.js')), 'what a link pointed at stays');
+    assert.equal(worktrees(), 1);
+  };
+  gone();
+  assert.throws(() => inCleanCopy(repo, tip, dir => { copy = dir; throw Error('rött i testerna'); }, say), /rött i testerna/);
+  gone();
+
+  said.length = 0;
+  assert.equal(testAt(repo, tip, probe, say), true, 'the probe sees neither the changed nor the new file');
+  assert.match(said[0], /^Testerna körs i en ren kopia av commiten \w{7} i en tillfällig mapp, eftersom arbetsträdet har ändringar som inte följer med pushen: .+ Det som inte pushas testas inte\.$/);
+  assert.equal(testAt(repo, old, probe, () => {}), false, 'an older commit is tested as it is, and its x.ts is red');
+  assert.equal(worktrees(), 1);
+});
+
+test('a large text that the root .ignore does not hide stops; the .ignore decides as Git reads it, negations too', t => {
+  const big = Buffer.alloc(300 * 1024 + 1, 'a');
+  assert.equal(heaviness('data/a.json', big), '301 kB');
+  assert.equal(heaviness('data/a.json', Buffer.from('[' + '1,'.repeat(10_001) + '1]\n')), 'en rad på 20005 tecken');
+  assert.equal(heaviness('data/a.json', Buffer.from(('x'.repeat(20_000) + '\r\n').repeat(10))), '', 'a line of 20 000 characters is fine');
+  assert.equal(heaviness('a/x.png', big), '', 'media is judged as media');
+  assert.equal(heaviness('a/x.dat', Buffer.alloc(400 * 1024)), '', 'binary content is no text');
+
+  const ignore = '# Machine data\n/data/**\n!/data/**/\n!/data/**/*.md\n/live/spar/\n*.big\n';
+  const paths = ['data/a/b.json', 'data/a/README.md', 'live/spar/x.json', 'live/stil.json', 'x/y.big', 'src/a.ts'];
+  assert.deepEqual([...hiddenBy(ignore, paths)].sort(), ['data/a/b.json', 'live/spar/x.json', 'x/y.big']);
+  const found = heavyFiles(ignore, paths.map(p => ({path: p, bytes: big})));
+  assert.deepEqual(found.map(f => [f.level, f.path]), [['RED', 'data/a/README.md'], ['RED', 'live/stil.json'], ['RED', 'src/a.ts']]);
+  assert.ok(found[0].message.includes('Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.'));
+
+  // In a push: the file as the pushed commit has it, against the .ignore of that commit; a deleted file is not read.
+  const {repo, commit} = tempRepo(t);
+  const first = commit({'.ignore': '/live/spar/\n', 'live/spar/x.json': big, 'live/stil.json': big, 'live/liten.json': '{}\n'});
+  assert.deepEqual(heavyAt(repo, first, ['live/spar/x.json', 'live/stil.json', 'live/liten.json']).map(f => f.path), ['live/stil.json']);
+  const second = commit({'.ignore': '/live/spar/\n# The style, one long line\n/live/stil.json\n'});
+  assert.deepEqual(heavyAt(repo, second, ['live/stil.json', '.ignore']), [], 'hidden in the same push');
+  const third = commit({'live/stil.json': null, 'live/ny.json': big});
+  assert.deepEqual(heavyAt(repo, third, ['live/stil.json', 'live/ny.json']).map(f => f.path), ['live/ny.json']);
 });

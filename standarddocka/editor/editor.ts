@@ -1,22 +1,23 @@
-// Editorn för dockorna vid livebordet: Danilo eller Frasse i en rörelse lyft ur filmen, en tidslinje att spela, kameror
-// (också från de sju platserna) och inspelning av ett klipp, i standarddocka/klipp/.
+// Editorn för dockorna vid livebordet: en docka i en rörelse lyft ur filmen, en tidslinje att spela, kameror (också från
+// de sju platserna) och inspelning av ett klipp, i standarddocka/klipp/. Rörelserna spelas som de är; inget sparas här.
 //   Utan ord: Danilo, given till plats 4 (se LYFT nedan).
-//   [?docka=danilo|frasse][&plats=<1–7>|&giv=<namn>]   dockan (dockval.ts) och hans rörelser lyfta ur filmen, var och en
-//   spelad som den är; &sekvens=vantan-1,p7,p4,p2,vantan-2 (eller 1) flera efter varandra i en tagning, med korten kvar (se
-//   SEKVENS nedan); &t=<sekunder>&kamera=<spel|plats1…plats7|sida|topp|fri>[&kulor=0][&utseende=nyckel]
+//   [?docka=<docka>][&plats=<1–7>|&giv=<namn>]   dockan (dockval.ts) och hennes eller hans rörelser lyfta ur filmen, var
+//   och en spelad som den är; &sekvens=vantan-1,till-skon,p7,p4,p2,hem,vantan-2 (eller 1) flera efter varandra i en
+//   tagning, med korten kvar (se SEKVENS nedan); &t=<sekunder>&kamera=<spel|plats1…plats7|sida|topp|fri>[&kulor=0][&utseende=nyckel]
 // window.editor (för kontrollen och verktyget ../verktyg/titta.ts): ready, setTime(t), setKamera(k), nara(vad, från), state(), addChange({...}),
-// slapp(id), removeChange(id), undo(), save(skrivÖver), kula(led), visa(vad, på), tillSparat(), tillGrund(), fart(del, gånger),
+// slapp(id), removeChange(id), undo(), kula(led), visa(vad, på), tillGrund(), fart(del, gånger),
 // liv(delar, frö), ansikte(former), uttryck(namn, styrka, när), uttrycksserie(namn, från, per),
 // spelaIn(kameror, förstaDel, sistaDel, {namn, stilla, skyltar}), granskaGrund().
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, type LagtUttryck, type Uttrycksnamn} from './rorelse.ts';
-import {FART, GIVAR, LEDER, LEDNAMN, LIVSDELAR, RUNDANS_LIV, RUNDANS_PLATSER, STILLHET, VARAR, blickenFoljer, ensam, grundFor, sekvens, klipplista, lagretsFel, langd, markeText, vilanFor, grundensBrott, rundaAv, rundlivet, rutor, sattIhop, somDenBlev, stallning, stallningOchStopp, takt, taktFor, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Q, type Sparad, type Standarddocka, type V3} from './rorelse.ts';
+import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, markeText, platsFor, grundensBrott, somDenBlev, stallning, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
 import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../blackjack-dealer/src/standard.ts';
 import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, type Samling} from './dockval.ts';
-import {ARMAR, lyftArmar, matArmar, matKropp} from './armar.ts';
+import {lyftArmar, matKropp} from './armar.ts';
+import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kropp.ts';
 
 const query = new URLSearchParams(location.search);
@@ -36,70 +37,51 @@ const FINNS = new Set(await fetch('/blackjack-dealer/dealer3d/data/', {cache: 'n
   .then(x => x?.rorelser ?? (visaFel('Editorns server är äldre än sidan och vet inte vilka rörelser som finns. Stäng editorns fönster och starta den igen.'), [])));
 /** Dockans samling när hon har en (grunddockan: dealer3d/data/samling-<docka>.json, dockval.ts rorelseFor): vilken variant som är förvald för en plats och en väntan. */
 const SAMLING: Samling | null = FINNS.has(`samling-${DOCKA}`) ? await fetch(`/blackjack-dealer/dealer3d/data/samling-${DOCKA}.json`, {cache: 'no-store'}).then(r => r.ok ? r.json() as Promise<Samling> : null).catch(() => null) : null;
-// En grundrörelse på prov (?giv=<namn> och ?vilan=<namn>, filer i blackjack-dealer/dealer3d/data): spelas i stället för
-// platsens giv eller vilan till skon, utan det sparade lagret, och går inte att spara. För den som gör om en grundrörelse.
-// Ett namn som inte är en grundrörelse som finns ger ett fel (felrutan, nedan) i stället för att platsens vanliga rörelse
-// visas, så att ett verktyg aldrig mäter fel rörelse.
+/**
+ * Livebordet genom sin egen kamera, med dockan (?docka=). Hennes eller hans rörelser är lyfta ur filmen av de riktiga
+ * dealrarna (dealer3d/data/lyft-<docka>-*.json) och går var och en från sitt ankare till sitt ankare (en väntan i vilan,
+ * A1; en giv från redo vid skon, A2.3, till A2.3; rörelseschemat): en spelas som den är (rorelse.ts ensam), i sin egen
+ * takt. ?plats=<1–7> väljer given dit (lyft-<docka>-p<plats>, grunddockan samlingens förval; har dockan ingen dit, den
+ * närmaste hon eller han har, med en rad), ?giv=<namn> vilken som helst av rörelserna i dealer3d/data. Ett namn som inte
+ * finns ger ett fel (felrutan, nedan) i stället för att platsens vanliga rörelse visas, så att ett verktyg aldrig mäter
+ * fel rörelse.
+ */
 const provFel: string[] = [];
-const prov = (vad: 'giv' | 'vilan') => { const namn = query.get(vad); if (namn === null || namn === '') return null;
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(namn) || !FINNS.has(namn)) { provFel.push(`Det finns ingen grundrörelse som heter ${namn}: inget visas i stället för fel rörelse.`); return '-'; } return namn; };
+const VALDGIV = (() => { const namn = query.get('giv'); if (!namn) return null;
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(namn) || !FINNS.has(namn)) { provFel.push(`Det finns ingen rörelse som heter ${namn}: inget visas i stället för fel rörelse.`); return null; } return namn; })();
 /**
- * Livebordet genom sin egen kamera, med Danilo eller Frasse (?docka=danilo|frasse, förval Danilo). Deras rörelser är lyfta ur
- * filmen av de riktiga dealrarna (dealer3d/data/lyft-<docka>-*.json) och går var och en från sitt ankare till sitt ankare (en
- * väntan i vilan, A1; en giv från redo vid skon, A2.3, till A2.3; rörelseschemat): en spelas
- * som den är (rorelse.ts ensam), i sin egen takt, utan vilan till skon framför och utan det sparade lagret, som en
- * grundrörelse på prov. ?plats=<1–7> väljer given dit (lyft-<docka>-p<plats>; har dockan ingen dit, den närmaste hon eller
- * han har, med en rad), ?giv=<namn> vilken som helst av dem. Inget sparas här.
- */
-if (query.get('vilan')) inteSa.push(`Vid ${STANDARD.namn} börjar och slutar varje rörelse i sitt eget ankare (vilan, eller redo vid skon): en annan vila används inte här.`);
-if (query.get('runda') === '1') inteSa.push('Hela rundan finns inte vid livebordet. Här visas en rörelse i taget.');
-const PROVGIV = prov('giv'), PROVVILA = null, PROV = true;
-/**
- * Hela rundan (?runda=1; rorelse.ts rundaAv): vilan till skon och sedan första kortet till alla sju platserna i en
- * tagning, i spelets ordning, med dockans egna rörelser som de är och en exakt stillhet vid skon efter varje. Den spelas
- * och spelas in som en rörelse med en del per klipp. Ändringar och takt hör till en plats i taget och finns inte här, och
- * inget sparas. Inte tillsammans med en grundrörelse på prov.
- */
-const RUNDA = query.get('runda') === '1' && !PROV;
-/** Rundan med stillheten vid skon (?stillhet=1): tagningen som ska bli film och klippas. Utan den går rundan i ett svep. */
-const STILLA = RUNDA && query.get('stillhet') === '1';
-/**
- * Rundans små egna rörelser och blinkning (?liv=1; rorelse.ts medRundliv): av tills Jakob har sett dem. ?liv=1 är alla
- * delarna (RUNDANS_LIV), ?liv=andning,blinkning bara de (för den som granskar en del för sig), och ?fro=<tal> slumpens
- * frö (förval 1): samma frö ger samma tagning.
- */
-const rundlivUr = (text: string | null, fro: number): Liv | undefined => { const delar = !RUNDA || !text || text === '0' ? [] : text === '1' ? [...RUNDANS_LIV] : RUNDANS_LIV.filter(d => text.split(',').includes(d)); return delar.length ? {fro: Math.round(fro) || 1, delar} : undefined; };
-/**
- * Vid livebordet en hel sekvens i en tagning (?sekvens=vantan-1,p7,p4,p2,vantan-2, namnen efter lyft-<docka>-; rorelse.ts
- * sekvens): rörelserna efter varandra från vila till vila, och korten som har lagts ligger kvar. ?sekvens=1 är väntan 1,
- * dockans alla lyfta givar närmast skon först, som en dealer ger dem (dockval.ts helaSekvensen), och väntan 2.
+ * Vid livebordet en hel sekvens i en tagning (?sekvens=vantan-1,till-skon,p7,p4,p2,hem,vantan-2, namnen efter lyft-<docka>-;
+ * rorelse.ts sekvens): rörelserna efter varandra från ankare till ankare, och korten som har lagts ligger kvar. Saknas
+ * vägen till skon eller hem mellan två sätts den in (och sägs i statusraden); passar två inte ihop på något sätt (två
+ * halvor av en giv från olika källor) stannar sidan med ett fel som säger vilka. ?sekvens=1 är väntan 1, vägen till skon,
+ * dockans alla lyfta givar närmast skon först, som en dealer ger dem, vägen hem och väntan 2 (dockval.ts helaSekvensen).
  */
 const SEKVENS: string[] | null = (() => { const text = query.get('sekvens'); if (!text) return null;
   if (text === '1') return helaSekvensen(FINNS, DOCKA, SAMLING);
   const lista = text.split(',').filter(Boolean), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
-  if (!lista.length || saknas.length) { provFel.push(`Sekvensen tar ${ORD.namn}s rörelser lyfta ur filmen, som vantan-1,p7,p4: ${saknas.join(', ') || 'listan är tom'} finns inte.`); return null; } return lista; })();
+  if (!lista.length || saknas.length) { provFel.push(`Sekvensen tar ${ORD.namn}s rörelser lyfta ur filmen, som vantan-1,till-skon,p7,p4,hem: ${saknas.join(', ') || 'listan är tom'} finns inte.`); return null; } return lista; })();
 /** Platsen han bad om (?plats=), förval 4. */
-const ONSKAD = GIVAR[Number(query.get('plats'))] ? Number(query.get('plats')) : 4;
+const ONSKAD = [1, 2, 3, 4, 5, 6, 7].includes(Number(query.get('plats'))) ? Number(query.get('plats')) : 4;
 /** Platsen vars lyfta giv visas, den han bad om eller den närmaste dockan har (dockval.ts lyftPlats). */
-const LYFT = !PROVGIV && !SEKVENS ? lyftPlats(FINNS, DOCKA, ONSKAD, query.has('plats'), SAMLING) : null;
-if (!PROVGIV && !SEKVENS && !LYFT) provFel.push(`${ORD.namn} har inga givar lyfta ur filmen än.`);
+const LYFT = !VALDGIV && !SEKVENS && !provFel.length ? lyftPlats(FINNS, DOCKA, ONSKAD, query.has('plats'), SAMLING) : null;
+if (!VALDGIV && !SEKVENS && !LYFT && !provFel.length) provFel.push(`${ORD.namn} har inga givar lyfta ur filmen än.`);
 if (LYFT?.rad) inteSa.push(LYFT.rad);
-/** Platsen kortet ges till (varje plats har sin egen rörelse och sina egna sparade ändringar). */
+/** Platsen kortet ges till. */
 const PLATS = LYFT?.plats ?? ONSKAD;
-/** Rörelsen som spelas, ?giv eller dockans lyfta giv till platsen (eller sekvensens namn). */
-const LIVEGIV: string | null = SEKVENS ? `sekvens-${SEKVENS.join('-')}` : PROVGIV ?? rorelseFor(DOCKA, `p${PLATS}`, SAMLING);
-const EGEN = LIVEGIV ? {vila: '', giv: LIVEGIV, egen: true, namn: `live-${LIVEGIV}`} : grundFor(DOCKA as Standarddocka, PLATS);
-const NAMN = RUNDA ? `runda-c1-${DOCKA}` : EGEN.namn, SPARAS = `/standarddocka/rorelser/${NAMN}.json`, RUTOR = `/standarddocka/rorelser/${NAMN}.rutor.json`;
+/** Rörelsen som spelas ensam: ?giv eller dockans lyfta giv till platsen (null för en sekvens). */
+const RORELSEN: string | null = SEKVENS ? null : VALDGIV ?? rorelseFor(DOCKA, `p${PLATS}`, SAMLING);
 const PLATSER = [1, 2, 3, 4, 5, 6, 7];
 const KAMERANAMN = (k: Kamera) => { const plats = kameransPlats(k); return k === 'spel' ? 'kameran' : plats ? `plats-${plats}` : ({sida: 'sidan', topp: 'uppifran', fri: 'fri'} as Record<string, string>)[k]; };
-if (provFel.length) { visaFel(provFel.join(' ')); await new Promise(() => {}); } // sidan stannar här, med felet synligt
+/** Sidan stannar här, med felet synligt. */
+const stanna = (text: string): Promise<never> => { visaFel(text); return new Promise<never>(() => {}); };
+if (provFel.length) await stanna(provFel.join(' '));
 const laddarText = (vad: string) => { $('#laddar').firstChild!.textContent = `Laddar ${vad} …`; };
 const sek = (t: number) => t.toFixed(2).replace('.', ',') + ' s';
 
 type Visa = 'bord' | 'stol' | 'platser';
 type Klipp = {fil: string; rutor: number; bytes: number};
-type Api = {ready: boolean; setTime(t: number): void; setKamera(k: Kamera): void; nara(vad: 'hogerHand' | 'vansterHand' | 'kort' | 'ansikte', fran?: V3): void; ansikte(former: Ansikte | null): void; state(): unknown; addChange(a: Partial<Andring> & {led: Led}): string; slapp(id: string): Andring | null; removeChange(id: string): void; undo(): void; save(skrivOver?: boolean): Promise<unknown>; visa(vad: Visa, på: boolean): void; kula(led: Led): {x: number; y: number};
-  tillSparat(): void; tillGrund(): void; fart(del: number, ganger: number): void; liv(delar: Livsdel[], fro?: number): void; spelaIn(kameror: Kamera[], fran: number, till: number, val?: Inspelningsval): Promise<Klipp[]>; granskaGrund(): unknown;
+type Api = {ready: boolean; setTime(t: number): void; setKamera(k: Kamera): void; nara(vad: 'hogerHand' | 'vansterHand' | 'kort' | 'ansikte', fran?: V3): void; ansikte(former: Ansikte | null): void; state(): unknown; addChange(a: Partial<Andring> & {led: Led}): string; slapp(id: string): Andring | null; removeChange(id: string): void; undo(): void; visa(vad: Visa, på: boolean): void; kula(led: Led): {x: number; y: number};
+  tillGrund(): void; fart(del: number, ganger: number): void; liv(delar: Livsdel[], fro?: number): void; spelaIn(kameror: Kamera[], fran: number, till: number, val?: Inspelningsval): Promise<Klipp[]>; granskaGrund(): unknown;
   uttryck(namn: Uttrycksnamn | null, styrka?: number, nar?: {fran: number; till?: number; in?: number; ut?: number}): unknown; uttrycksserie(namn?: Uttrycksnamn[], fran?: number, per?: number): {skyltar: Skylt[]; langd: number}};
 /** En text i filmens bild från en tid till en annan (filmens sekunder; i en stilla inspelning från inspelningens början). */
 type Skylt = {fran: number; till: number; text: string};
@@ -117,51 +99,32 @@ const hämta = async <X>(url: string): Promise<X> => { const r = await fetch(url
 
 // ---- data ----------------------------------------------------------------------------------------------------
 laddarText('rörelserna');
-/** Det sparade lagret som text, som det låg när sidan laddades ('' om inget): före Spara jämförs filen med det. */
-const lasSparat = () => fetch(SPARAS, {cache: 'no-store'}).then(r => r.status === 200 ? r.text() : ''); // 204: inget sparat ännu
-const [andra, sparadText] = await Promise.all([
-  hämta<Motion>(`/blackjack-dealer/dealer3d/data/${SEKVENS ? `lyft-${DOCKA}-${SEKVENS[0]}` : PROVGIV ?? EGEN.giv}.json`), // finns: FINNS är prövad ovan
-  PROV || RUNDA ? '' : lasSparat(),
-]);
-/** Platsen en lyft giv går till (fältet `to`, P<plats>.C1), eller null för en väntan. */
-const platsFor = (m: Motion) => Number(/^P(\d)\./.exec([m.to ?? []].flat()[0] ?? '')?.[1]) || null;
+const lyftAv = async (namn: string): Promise<Namngiven> => ({namn, rorelse: await hämta<Motion>(`/blackjack-dealer/dealer3d/data/${namn}.json`)}); // finns: FINNS är prövad ovan
+/** Vägarna en sekvens kan sätta in där två rörelser inte möts (rorelse.ts sekvens): dockans väg ur vilan till skon och hem. */
+const BROAR = SEKVENS ? ['till-skon', 'hem'].map(x => rorelseFor(DOCKA, x, SAMLING)).filter(n => FINNS.has(n)) : [];
+const [RORELSERNA, BROARNA] = await Promise.all([Promise.all((SEKVENS ? SEKVENS.map(x => `lyft-${DOCKA}-${x}`) : [RORELSEN!]).map(lyftAv)), Promise.all(BROAR.map(lyftAv))]);
+/** Den första rörelsen som spelas (den enda, utanför en sekvens). */
+const FORSTA = RORELSERNA[0].rorelse;
 /** Platsen den lyfta given går till, eller null för en väntan och en sekvens. */
-const GIVPLATS = SEKVENS ? null : platsFor(andra);
-/** Sekvensens rörelser, i sin ordning (den första är `andra`). */
-const SEKVENSRORELSER = SEKVENS ? await Promise.all(SEKVENS.map(async (x, i) => { const namn = `lyft-${DOCKA}-${x}`, rorelse = i ? await hämta<Motion>(`/blackjack-dealer/dealer3d/data/${namn}.json`) : andra; return {namn, rorelse, plats: platsFor(rorelse)}; })) : null;
-// En giv på prov utan vila i adressen börjar i vilan för den docka den är ritad för (rorelse.ts vilanFor).
-// Rundan: vilan till skon och dockans egen giv till var och en av platserna, i spelets ordning.
-const RUNDGIVAR = RUNDA ? await Promise.all(RUNDANS_PLATSER.map(async plats => { const namn = grundFor(DOCKA as Standarddocka, plats).giv; return {plats, namn, rorelse: await hämta<Motion>(`/blackjack-dealer/dealer3d/data/${namn}.json`)}; })) : [];
-const GRUND = RUNDA ? [EGEN.vila, ...RUNDGIVAR.map(g => g.namn)] : SEKVENSRORELSER ? SEKVENSRORELSER.map(x => x.namn) : LIVEGIV ? [LIVEGIV] :[PROVVILA ?? (PROVGIV ? vilanFor(andra.doll) : EGEN.vila), PROVGIV ?? EGEN.giv];
-const forsta = LIVEGIV ? andra : await hämta<Motion>(`/blackjack-dealer/dealer3d/data/${GRUND[0]}.json`);
-const FORVAL: Sparad = RUNDA ? {namn: 'Hela rundan: kort 1 till alla sju platserna', om: `A1 till A2.3 och sedan första kortet till plats ${RUNDANS_PLATSER.join(', ')}, i en tagning.`, grund: GRUND, andringar: []}
-  : LIVEGIV ? {namn: `${LIVEGIV} vid livebordet`, om: `${GRUND.join(', ')} från ankare till ankare, som ${GRUND.length > 1 ? 'de är, efter varandra' : 'den är'}.`, grund: GRUND, andringar: []}
-  : {namn: `Vilan, skon och given till plats ${PLATS} kort 1`, om: `A1 till A2.3 (${GRUND[0]}) och sedan given från A2.3 till plats ${PLATS} kort 1 och tillbaka (${GRUND[1]}). Ändringarna läggs ovanpå grundrörelserna.`, grund: GRUND, andringar: []};
-const foljd: Foljd = RUNDA ? rundaAv({namn: GRUND[0], rorelse: forsta}, RUNDGIVAR, STILLA) : SEKVENSRORELSER ? sekvens(SEKVENSRORELSER) : LIVEGIV ? ensam(andra, GIVPLATS ?? PLATS) : sattIhop(forsta, andra, PLATS);
-// Ett sparat lager gäller bara de grundrörelser det sparades på: ändringarnas tider och farten per del hör till dem. Hör
-// det till andra (grundrörelserna har bytts ut), eller har det fel (det kan skrivas för hand: rorelse.ts lagretsFel),
-// läggs det inte på; det står kvar i filen tills han själv trycker Spara.
-const sammaGrund = (g: readonly string[] | undefined) => !!g && g.length === GRUND.length && g.every((n, i) => n === GRUND[i]);
-const sparadFil: Sparad | null = (() => { if (!sparadText) return null; try { return JSON.parse(sparadText) as Sparad; } catch { return null; } })();
-const aldreSparat = sparadFil && Array.isArray(sparadFil.grund) && !sammaGrund(sparadFil.grund) ? sparadFil : null;
-const lagretFel = sparadText && !aldreSparat ? (sparadFil ? lagretsFel(sparadFil, langd(foljd), foljd.delar.length) : ['filen är inte giltig JSON']) : [];
-if (lagretFel.length) console.warn('Det sparade lagret har fel och används inte:', lagretFel);
-const sparad: Sparad = sparadFil && !aldreSparat && !lagretFel.length ? {...FORVAL, ...sparadFil, grund: GRUND} : structuredClone(FORVAL);
-if (RUNDA) sparad.liv = rundlivUr(query.get('liv'), Number(query.get('fro')));
-/** Filen som den låg när sidan laddades, eller som den här sidan sparade den senast. */
-let kandText = sparadText;
-// Takten: farten per del. `tid` och DUR är filmens tid (det tidslinjen visar); ändringarna, blicken och rutorna räknas i
-// grundrörelsens tid, som tak.grund(tid) ger.
-// Förvalet är Jakobs takt (1 s, 1,2 s och 0,8 s) på tiden då något rör sig; en fart han själv har satt gäller före den
-// (rorelse.ts taktFor).
-// Rundan spelas som den är, ruta för ruta, med sin stillhet i ankaren.
-const taktNu = () => RUNDA ? takt(foljd, [], foljd.delar, true) : taktFor(foljd, sparad.fart, PROV);
+const GIVPLATS = SEKVENS ? null : platsFor(FORSTA);
+// En sekvens som inte går ihop (två halvor av en giv från olika källor, eller ingen väg som passar mellan två rörelser)
+// stannar sidan med rorelse.ts sekvens fel, som säger vilka två rörelser och vilka ankare.
+const foljd: Foljd = await (async () => { try { return SEKVENS ? sekvens(RORELSERNA, BROARNA) : ensam(FORSTA, GIVPLATS ?? PLATS); } catch (e) { return stanna(String((e as Error).message ?? e)); } })();
+/** Rörelserna som spelas, i sin ordning: i en sekvens med vägarna som sattes in. */
+const SPELAS: string[] = foljd.sekvens?.rorelser ?? [RORELSERNA[0].namn];
+/** Vad som spelas, som klippens namn börjar (live-<rörelsen>, en sekvens live-sekvens-<namnen efter lyft-<docka>->). */
+const NAMN = `live-${SEKVENS ? `sekvens-${SPELAS.map(n => n.replace(`lyft-${DOCKA}-`, '')).join('-')}` : SPELAS[0]}`;
+/**
+ * Det som läggs ovanpå rörelsen här, bara i bilden: ändringarna han drar i, farten per del och de små egna rörelserna.
+ * Inget av det sparas; rörelserna ändras aldrig från editorn (de görs om ur lyftet).
+ */
+const lager: {andringar: Andring[]; fart?: number[]; liv?: Liv} = {andringar: []};
+// Takten: farten per del. `tid` och DUR är filmens tid (det tidslinjen visar); ändringarna och rutorna räknas i
+// grundrörelsens tid, som tak.grund(tid) ger. Utan en fart han har satt spelas rörelsen i sin egen takt (rorelse.ts takt).
+const taktNu = () => takt(foljd, lager.fart);
 let tak = taktNu(), DUR = tak.langd;
-/** Ändringarna, farten (null: förvalet) och de små rörelserna som ett stycke text: det som ångras, sparas och jämförs med den sparade filen. */
-const ogonblick = () => JSON.stringify([sparad.andringar, tak.forval ? null : tak.fart, sparad.liv ?? null]);
-/** Som de ligger i den sparade filen: det "Tillbaka till det sparade" går till. */
-let sparatLage = ogonblick();
-console.log('Skarven, före och efter att bålen lades om (m):', foljd.skarv);
+/** Ändringarna, farten (null: rörelsens egen) och de små rörelserna som ett stycke text: det som ångras. */
+const ogonblick = () => JSON.stringify([lager.andringar, tak.forval ? null : tak.fart, lager.liv ?? null]);
 
 // ---- scenen ----------------------------------------------------------------------------------------------------
 const canvas = $<HTMLCanvasElement>('#bild');
@@ -169,12 +132,9 @@ const canvas = $<HTMLCanvasElement>('#bild');
 const UTSEENDE: Utseende = query.get('utseende') === 'nyckel' ? 'nyckel' : 'vanligt';
 /** Sidans adress med ett annat val, och de val som ska följa med när den laddas om. */
 // Dockan står alltid i adressen. Ett tomt värde tar bort ordet.
-const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(PLATS), kamera, ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE} : {}), ...(RUNDA ? {runda: '1'} : {}), ...(STILLA ? {stillhet: '1'} : {}), ...(RUNDA && sparad.liv ? {liv: livText(sparad.liv), fro: String(sparad.liv.fro)} : {}), ...val});
-  if (!q.get('runda')) for (const k of ['liv', 'fro', 'stillhet']) q.delete(k);
+const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(PLATS), kamera, ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE} : {}), ...val});
   for (const [k, v] of [...q]) if (!v) q.delete(k); return q.toString(); };
-/** Rundans små rörelser som de står i adressen: 1 för alla delarna, annars delarnas namn. */
-const livText = (liv: Liv) => liv.delar.length === RUNDANS_LIV.length ? '1' : liv.delar.join(',');
-const scen: Scen = await byggScen(canvas, foljd.hip, stallning(foljd, 0, []), laddarText, UTSEENDE, DOCKA, andra.doll);
+const scen: Scen = await byggScen(canvas, foljd.hip, stallning(foljd, 0, []), laddarText, UTSEENDE, DOCKA, FORSTA.doll);
 const {camera, scene, renderer} = scen;
 
 // Handtagen: små kulor som syns genom kroppen och bordet, lika stora i bilden var de än är (radien i bildpunkter).
@@ -195,24 +155,16 @@ const dragpunkt = new T.Object3D(); scene.add(dragpunkt);
 // ---- läget ----------------------------------------------------------------------------------------------------
 let tid = Math.max(0, Math.min(DUR, Number(query.get('t')) || 0)), spelar = false, fart = 1, slinga = true;
 let kamera: Kamera = somKamera(query.get('kamera')) ?? 'spel';
-/** Blicken i vilan: mot spelets kamera när den är vald, annars mot den lägre kameran (Jakob 2026-11-26: blicken mot kameran). */
-// Blicken är rörelsens egen och följer inte den valda kameran: i vilan ser han in i spelets vy, kameran på plats 4
-// (Jakob 2026-11-26: "A1 [ska] alltid ha avataren som tittar mot kameran … mot P4:as kamera för tillfället"). Då har
-// två klipp som möts i ett ankare samma huvud, vilken kamera som än var vald.
-const blickMot = (): 'spel' => 'spel';
-/** Under en inspelning står blicken fast, så att samma rörelse filmas från varje kamera. */
-let blickLas: V3 | null = null;
-/** Punkten han ser mot i vilan; vid livebordet ingen (null): där är blicken rörelsens egen hela tiden, dealerns ur filmen. */
-const blickKamera = (): V3 | null => null;
-let vald: Led | null = null, lage: 'flytta' | 'vrida' = 'flytta', varar = VARAR, osparat = false, sparadKl = '';
-/** Ett sparande pågår: Spara är avstängd tills det är klart, så att två aldrig skriver samma fil samtidigt. */
-let sparar = false;
-/** Det armarnas mätning sade vid senaste Spara, om en underarm går genom bordets kant. */
-let sparadVarning = '';
-/** En inspelning som pågår: handtagen är dolda och Esc avbryter. */
-let inspelning: {avbryt: boolean} | null = null;
+// Blicken är rörelsens egen, den riktiga dealerns ur filmen, hela tiden: den följer inte den valda kameran, så att samma
+// rörelse filmas från varje kamera och två klipp som möts i ett ankare har samma huvud.
+let vald: Led | null = null, lage: 'flytta' | 'vrida' = 'flytta', varar = VARAR;
+/** En inspelning som pågår: handtagen är dolda och Esc avbryter; `id` är serverns inspelning som tar emot bilder just nu. */
+type Inspelningen = {avbryt: boolean; id: string | null};
+let inspelning: Inspelningen | null = null;
+// Går sidan mitt i en inspelning avbryts den hos servern, så att dess namn inte står upptaget (inspelning-sidan.ts).
+avbrytNarSidanGar(window, () => inspelning?.id ?? null);
 const angraLista: string[] = [];
-let nu: Frame = stallning(foljd, tak.grund(tid), sparad.andringar, blickKamera(), sparad.liv, undefined, tak);
+let nu: Frame = stallning(foljd, tak.grund(tid), lager.andringar, lager.liv, undefined, tak);
 /**
  * Kroppens gränser (kropp.ts; Jakob 2026-11-26 om en armbåge dragen in i bålen: "Sånna här rörelser ska ju bara inte
  * gå"): mätta på dockan när bordet har kommit. Det han drar i stannar vid kroppen, bordet och vad en led kan, och
@@ -220,9 +172,7 @@ let nu: Frame = stallning(foljd, tak.grund(tid), sparad.andringar, blickKamera()
  */
 let granser: Granser | undefined, stoppNu: Stopp[] = [];
 const nyId = () => Math.random().toString(36).slice(2, 9);
-const visaKulor = () => !RUNDA && $<HTMLInputElement>('#kulor').checked; // rundan har inga handtag: den tar inga ändringar
-/** Det rundan inte har, sagt som ett fel till ett verktyg som ändå ber om det. */
-const inteIRundan = (vad: string) => { if (RUNDA) throw Error(`${vad} hör till en plats i taget och finns inte i hela rundan (öppna editorn utan runda i adressen).`); };
+const visaKulor = () => $<HTMLInputElement>('#kulor').checked;
 
 /** Ansiktsformer på prov, från ett verktyg (window.editor.ansikte): läggs över rutans ansikte i bilden tills de tas bort, för den som vill se en form på modellen. */
 let provansikte: Ansikte | null = null;
@@ -252,13 +202,12 @@ function hall(namn: Uttrycksnamn | null, styrka = 1, mjukt = false) {
 /** Knapparna för uttrycken i panelen: det som hålls är valt. */
 function visaUttryck() { const pa = new Set(hallna.filter(u => u.till === Infinity).map(u => u.namn));
   document.querySelectorAll<HTMLButtonElement>('#uttryck button').forEach(b => b.classList.toggle('vald', b.dataset.uttryck === 'neutral' ? !pa.size : pa.has(b.dataset.uttryck as Uttrycksnamn))); }
-function stall() { const grundtid = tak.grund(tid), r = stallningOchStopp(foljd, grundtid, sparad.andringar, blickKamera(), sparad.liv, granser, tak); nu = r.frame; stoppNu = r.stopp; const visad = medAnsiktet(nu); visatAnsikte = visad.a ?? null; scen.pose(visad, foljd.hip);
-  // En sekvens: korten som redan har lagts ligger kvar på sina platser (rorelse.ts sekvens).
-  if (foljd.sekvens) scen.lagda(foljd.sekvens.lagda.filter(x => grundtid * foljd.fps >= x.ruta - 1e-6).map(x => x.kort));
-  // Vid livebordet står nästa kort i skons mynning, som i ankaret vid skon (rörelsens första ruta), så snart rörelsens eget kort
-  // har lämnat den: genom hela given och sekvensens skarvar, så att skon ser likadan ut i varje skarv (domaren 2026-11-28).
-  if (LIVEGIV) { const sko = foljd.frames[0].card, c = nu.card.c; scen.nasta(Math.hypot(c[0] - sko.c[0], c[1] - sko.c[1], c[2] - sko.c[2]) > 0.002 ? sko : null); }
-  visaStopp(); }
+// Bilden vid tiden som visas (rorelse.ts bilden): dockan, korten som har lagts i en sekvens och nästa kort i skons mynning,
+// där standarden har kortet i skon, så snart rörelsens eget kort har lämnat den: genom hela given och sekvensens skarvar, så
+// att skon ser likadan ut i varje skarv (domaren 2026-11-28). Aldrig där en rörelses första ruta har kortet: ett klipp ur
+// handbytet har det i handen.
+function stall() { const b = bilden(foljd, tak.grund(tid), lager.andringar, lager.liv, granser, tak); nu = b.frame; stoppNu = b.stopp; const visad = medAnsiktet(nu); visatAnsikte = visad.a ?? null; scen.pose(visad, foljd.hip);
+  scen.lagda(b.lagda); scen.nasta(b.nasta); visaStopp(); }
 /** En rad i bilden om vad som tog emot, i vanliga ord; borta när inget stoppas och under en inspelning. */
 function visaStopp() { const box = $('#stopp'), text = inspelning ? '' : [...new Set(stoppNu.map(s => s.text))].join(' '); box.textContent = text; box.style.display = text ? 'block' : 'none'; }
 /** Handtagen där mannens leder och blicken är nu (utom det som dras). */
@@ -331,41 +280,38 @@ orbit.addEventListener('start', () => { if (kamera !== 'fri') { kamera = 'fri'; 
 orbit.addEventListener('change', rita);
 
 // ---- ändringarna ----------------------------------------------------------------------------------------------
-const spara = () => { angraLista.push(ogonblick()); if (angraLista.length > 200) angraLista.shift(); };
-/** Skiljer sig ändringarna eller farten från den sparade filen? */
-const olikt = () => ogonblick() !== sparatLage;
-function ändrat() { osparat = olikt(); stall(); handtagTill(); visaLista(); visaStatus(); visaVarar(); visaTid(); rita(); }
+/** Läget som det är nu läggs i ångralistan, före en ändring. */
+const minns = () => { angraLista.push(ogonblick()); if (angraLista.length > 200) angraLista.shift(); };
+function ändrat() { stall(); handtagTill(); visaLista(); visaStatus(); visaVarar(); visaTid(); rita(); }
 /** Takten räknas om efter en ny fart; tidslinjen står kvar i samma ögonblick av rörelsen. */
 function nyTakt() { const grundtid = tak.grund(tid); tak = taktNu(); DUR = tak.langd; tid = tak.ut(grundtid); visaDelar(); }
-function tillOgonblick(text: string) { const [andringar, fart, liv] = JSON.parse(text) as [Andring[], number[] | null, Liv | null]; sparad.andringar = andringar; sparad.fart = fart ?? undefined; sparad.liv = liv ?? undefined; nyTakt(); visaLiv(); }
+function tillOgonblick(text: string) { const [andringar, fart, liv] = JSON.parse(text) as [Andring[], number[] | null, Liv | null]; lager.andringar = andringar; lager.fart = fart ?? undefined; lager.liv = liv ?? undefined; nyTakt(); visaLiv(); }
 /** De små egna rörelserna (rorelse.ts medLiv): vilka som är på, och slumpens frö; ett nytt frö lägger dem på andra ställen. */
-function visaLiv() { document.querySelectorAll<HTMLInputElement>('#liv input').forEach(c => { c.checked = !!sparad.liv?.delar.includes(c.dataset.liv as Livsdel); }); $<HTMLButtonElement>('#liv-slumpa').disabled = !sparad.liv?.delar.length; }
-function sattLiv(delar: readonly Livsdel[], fro = sparad.liv?.fro ?? Math.floor(Math.random() * 1e9)) { inteIRundan('Små egna rörelser'); spara(); sparad.liv = delar.length ? {fro, delar: LIVSDELAR.filter(d => delar.includes(d))} : undefined; visaLiv(); ändrat(); }
+function visaLiv() { document.querySelectorAll<HTMLInputElement>('#liv input').forEach(c => { c.checked = !!lager.liv?.delar.includes(c.dataset.liv as Livsdel); }); $<HTMLButtonElement>('#liv-slumpa').disabled = !lager.liv?.delar.length; }
+function sattLiv(delar: readonly Livsdel[], fro = lager.liv?.fro ?? Math.floor(Math.random() * 1e9)) { minns(); lager.liv = delar.length ? {fro, delar: LIVSDELAR.filter(d => delar.includes(d))} : undefined; visaLiv(); ändrat(); }
 /** Farten för en del: 1 är grundrörelsens, 1,5 en och en halv gång så fort (Jakob 2026-11-26). */
 function sattFart(del: number, ganger: number) {
-  inteIRundan('Farten per del'); if (!foljd.delar[del] || !(ganger > 0)) return; const fart = [...tak.fart]; fart[del] = Math.max(FART.minst, Math.min(FART.mest, Math.round(ganger * 1000) / 1000));
-  if (fart[del] === tak.fart[del]) { visaDelar(); return; } spara(); sparad.fart = fart; nyTakt(); ändrat();
+  if (!foljd.delar[del] || !(ganger > 0)) return; const fart = [...tak.fart]; fart[del] = Math.max(FART.minst, Math.min(FART.mest, Math.round(ganger * 1000) / 1000));
+  if (fart[del] === tak.fart[del]) { visaDelar(); return; } minns(); lager.fart = fart; nyTakt(); ändrat();
 }
-// Återställningen (Jakob 2026-11-26: "en resetknapp så att vi kan återgå till rörelserna som finns"). Båda går att ångra,
-// och inget skrivs till filen förrän han trycker Spara; grundrörelserna kan editorn aldrig ändra.
-/** Det som inte är sparat kastas: ändringarna och farten blir som de ligger i den sparade filen. */
-function tillSparat() { if (!olikt()) return; spara(); tillOgonblick(sparatLage); välj(null); ändrat(); }
-/** Alla ändringar tas bort och farten blir grundrörelsens: kvar är grundrörelsen som den är. */
-const ärGrund = () => !sparad.andringar.length && tak.forval && !sparad.liv?.delar.length;
-function tillGrund() { if (ärGrund()) return; spara(); sparad.andringar = []; sparad.fart = undefined; sparad.liv = undefined; nyTakt(); visaLiv(); välj(null); ändrat(); }
+// Återställningen (Jakob 2026-11-26: "en resetknapp så att vi kan återgå till rörelserna som finns"). Den går att ångra;
+// rörelsen själv kan editorn aldrig ändra.
+/** Alla ändringar tas bort och farten blir rörelsens egen: kvar är rörelsen som den är. */
+const ärGrund = () => !lager.andringar.length && tak.forval && !lager.liv?.delar.length;
+function tillGrund() { if (ärGrund()) return; minns(); lager.andringar = []; lager.fart = undefined; lager.liv = undefined; nyTakt(); visaLiv(); välj(null); ändrat(); }
 /**
  * Ändringen för en led som gäller just nu: den närmaste av ledens ändringar inom NARA sekunder (filmens) från där
  * tidslinjen står, om det finns en. Ett drag där ändrar den i stället för att lägga en ny, nästan ovanpå (efter ett drag i
  * tidslinjen står den sällan på exakt samma ruta).
  */
 const NARA = 0.1;
-const härNu = (led: Led) => { let bast: Andring | null = null, avst = NARA; for (const a of sparad.andringar) { const d = Math.abs(tak.ut(a.tid) - tid); if (a.led === led && d < avst) { avst = d; bast = a; } } return bast; };
+const härNu = (led: Led) => { let bast: Andring | null = null, avst = NARA; for (const a of lager.andringar) { const d = Math.abs(tak.ut(a.tid) - tid); if (a.led === led && d < avst) { avst = d; bast = a; } } return bast; };
 function ångra() { const förra = angraLista.pop(); if (förra === undefined) return; tillOgonblick(förra); ändrat(); }
-function taBort(id: string) { spara(); sparad.andringar = sparad.andringar.filter(a => a.id !== id); ändrat(); }
-/** En ändring där tidslinjen står, eller vid filmens tid `a.tid`; den sparas i grundrörelsens tid. */
+function taBort(id: string) { minns(); lager.andringar = lager.andringar.filter(a => a.id !== id); ändrat(); }
+/** En ändring där tidslinjen står, eller vid filmens tid `a.tid`; den läggs i grundrörelsens tid. */
 function läggTill(a: Partial<Andring> & {led: Led}): string {
-  inteIRundan('Ändringar'); if (!LEDER.includes(a.led)) throw Error(`Ingen led ${a.led}.`);
-  spara(); const ny: Andring = {id: nyId(), tid: tak.grund(a.tid ?? tid), led: a.led, flytt: (a.flytt ?? [0, 0, 0]) as V3, vrid: a.vrid ?? null, varar: a.varar ?? varar}; sparad.andringar.push(ny); ändrat(); return ny.id;
+  if (!LEDER.includes(a.led)) throw Error(`Ingen led ${a.led}.`);
+  minns(); const ny: Andring = {id: nyId(), tid: tak.grund(a.tid ?? tid), led: a.led, flytt: (a.flytt ?? [0, 0, 0]) as V3, vrid: a.vrid ?? null, varar: a.varar ?? varar}; lager.andringar.push(ny); ändrat(); return ny.id;
 }
 
 // skala: blickens kula står närmare än blickpunkten, så dess förflyttning förstoras till blickpunktens avstånd, och
@@ -373,8 +319,8 @@ function läggTill(a: Partial<Andring> & {led: Led}): string {
 let drag: {led: Led; a: Andring; start: T.Vector3; startQ: T.Quaternion; flytt0: V3; vrid0: Q | null; ny: boolean; skala: number} | null = null;
 flytta.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; });
 flytta.addEventListener('mouseDown', () => {
-  if (!vald) return; spela(false); spara(); let a = härNu(vald), ny = false; // ett drag görs i den ruta som syns
-  if (!a) { a = {id: nyId(), tid: tak.grund(tid), led: vald, flytt: [0, 0, 0], vrid: null, varar}; sparad.andringar.push(a); ny = true; }
+  if (!vald) return; spela(false); minns(); let a = härNu(vald), ny = false; // ett drag görs i den ruta som syns
+  if (!a) { a = {id: nyId(), tid: tak.grund(tid), led: vald, flytt: [0, 0, 0], vrid: null, varar}; lager.andringar.push(a); ny = true; }
   const m = dragpunkt; if (lage === 'vrida') m.quaternion.copy(ringen(vald));
   const skala = (vald === 'blick' ? Math.hypot(nu.g[0] - nu.h[0], nu.g[1] - nu.h[1], nu.g[2] - nu.h[2]) / BLICK : 1) / Math.max(0.2, vikt(a, tak.grund(tid), tak.ut));
   drag = {led: vald, a, start: m.position.clone(), startQ: m.quaternion.clone(), flytt0: [...a.flytt] as V3, vrid0: a.vrid ? [...a.vrid] as Q : null, ny, skala};
@@ -387,7 +333,7 @@ flytta.addEventListener('objectChange', () => {
 });
 flytta.addEventListener('mouseUp', () => {
   if (!drag) return; const a = drag.a, rörd = Math.hypot(...a.flytt.map((n, i) => n - drag!.flytt0[i])) > 1e-5 || JSON.stringify(a.vrid) !== JSON.stringify(drag.vrid0);
-  if (!rörd) { if (drag.ny) sparad.andringar = sparad.andringar.filter(x => x !== a); angraLista.pop(); drag = null; handtagTill(); rita(); return; }
+  if (!rörd) { if (drag.ny) lager.andringar = lager.andringar.filter(x => x !== a); angraLista.pop(); drag = null; handtagTill(); rita(); return; }
   slapp(a); drag = null; ändrat();
 });
 /**
@@ -397,10 +343,10 @@ flytta.addEventListener('mouseUp', () => {
  * Sant om ändringen står kvar.
  */
 function slapp(a: Andring): boolean {
-  const blev = granser ? somDenBlev(foljd, a, sparad.andringar, blickKamera(), sparad.liv, granser, tak) : null; if (blev) { a.flytt = blev.flytt; a.vrid = blev.vrid; }
+  const blev = granser ? somDenBlev(foljd, a, lager.andringar, lager.liv, granser, tak) : null; if (blev) { a.flytt = blev.flytt; a.vrid = blev.vrid; }
   const armbage = a.led === 'hogerArmbage' || a.led === 'vansterArmbage', vriden = !!a.vrid && Math.abs(a.vrid[3]) <= 0.999999;
   const syns = vriden || Math.hypot(...a.flytt) >= (armbage && blev ? 0.001 : 1e-6);
-  if (!syns) sparad.andringar = sparad.andringar.filter(x => x !== a);
+  if (!syns) lager.andringar = lager.andringar.filter(x => x !== a);
   return syns;
 }
 /**
@@ -456,7 +402,7 @@ function visaVarar() {
 }
 function visaLista() {
   const ul = $('#lista'); ul.replaceChildren();
-  const alla = [...sparad.andringar].sort((a, b) => a.tid - b.tid || a.led.localeCompare(b.led)), valdNu = vald ? härNu(vald) : null;
+  const alla = [...lager.andringar].sort((a, b) => a.tid - b.tid || a.led.localeCompare(b.led)), valdNu = vald ? härNu(vald) : null;
   if (!alla.length) { const li = document.createElement('li'); li.className = 'tom'; li.textContent = 'Inga ändringar ännu.'; ul.append(li); }
   for (const a of alla) {
     const li = document.createElement('li'), text = document.createElement('span'), cm = Math.round(Math.hypot(...a.flytt) * 1000) / 10, grader = a.vrid ? Math.round(2 * Math.acos(Math.min(1, Math.abs(a.vrid[3]))) * 180 / Math.PI) : 0;
@@ -469,52 +415,17 @@ function visaLista() {
   const linje = $('#tidslinje'); linje.querySelectorAll('.prick').forEach(p => p.remove());
   for (const a of alla) { const p = document.createElement('div'), t = tak.ut(a.tid); p.className = 'prick'; p.style.left = `${t / DUR * 100}%`; p.title = `${LEDNAMN[a.led]}, ${sek(t)}`; linje.append(p); }
 }
-/** Varför det som ligger sparat inte används ('' när det används eller inget finns), i vanliga ord. */
-const oanvant = () => sparadKl ? '' : aldreSparat ? 'Det som är sparat för den här platsen hör till en äldre rörelse och används inte'
-  : lagretFel.length ? `Det som är sparat för den här platsen har fel och används inte (${lagretFel.slice(0, 2).join('; ')}${lagretFel.length > 2 ? ` och ${lagretFel.length - 2} till` : ''})` : '';
-/** Hela rundan: sagt i statusraden när tagningen inte är ren att klippa (en stillhet som inte är exakt, ett hopp i en skarv); tomt annars. */
-let rundvarning = '';
-/** Rundans klipplista med måtten (rorelse.ts klipplista), räknad en gång för de små rörelser som är på; null utanför rundan. */
-let rundlista: ReturnType<typeof klipplista> | undefined;
-const rundlistan = () => rundlista === undefined ? rundlista = klipplista(foljd, DOCKA, sparad.liv) : rundlista;
 /** Hur många rutor regeln som lyfter armbågarna över bordets kant ändrade (armar.ts lyftArmar); satt när bordet har kommit. */
 let armarVridna = 0;
-/** Fröet för rundans små egna rörelser: adressens, eller det senast slumpade. */
-let rundfro = sparad.liv?.fro ?? 1;
-/** Prövar att tagningen går att klippa, som den spelas nu, och säger det i statusraden om den inte gör det. */
-function provaRundan() { rundlista = undefined; const m = rundlistan()?.matt, mm = (n: number) => String(n).replace('.', ',');
-  rundvarning = STILLA && m && !m.ren ? ` Obs: den här tagningen är inte ren att klippa. Inom en stillhet rör sig dockan upp till ${mm(m.storstaSkillnad)} mm, och i en skarv hoppar den upp till ${mm(m.storstaHopp)} mm.${armarVridna ? ` Regeln som lyfter armbågarna över bordets kant ändrade ${armarVridna} rutor, eftersom ${ORD.hans} rörelser annars går genom kanten: där den behövs nära ett ankare spiller den över stillheten.` : ''}` : ''; visaStatus(); }
-/**
- * Rundans små egna rörelser och blinkning på eller av (rorelse.ts medRundliv), med slumpens frö. De läggs på direkt, och
- * adressen följer med, så att länken och en omladdning ger samma tagning. Sparas inte.
- */
-function sattRundliv(delar: readonly Livsdel[], fro = rundfro) {
-  sparad.liv = rundlivUr(delar.join(',') || null, fro); if (sparad.liv) rundfro = sparad.liv.fro; // fröet står kvar när krysset tas bort och sätts igen
-  const q = new URLSearchParams(location.search); q.delete('liv'); q.delete('fro'); if (sparad.liv) { q.set('liv', livText(sparad.liv)); q.set('fro', String(sparad.liv.fro)); } history.replaceState(null, '', `?${q}`);
-  provaRundan(); visaRundliv(); stall(); handtagTill(); rita();
-}
-/** Krysset och knappen för rundans små rörelser, och en rad om vad fröet gav. */
-function visaRundliv() { const ruta = document.querySelector<HTMLInputElement>('#rundliv'), slumpa = document.querySelector<HTMLButtonElement>('#rundliv-slumpa'), om = document.querySelector<HTMLElement>('#rundliv-om'); if (!ruta || !slumpa || !om) return;
-  const l = rundlivet(foljd, sparad.liv), platser = (rader: NonNullable<typeof l>) => rader.map(x => x.plats).filter(Boolean).join(', ');
-  ruta.checked = !!l; slumpa.disabled = !l; om.style.display = l ? '' : 'none';
-  if (l) { const blick = l.filter(x => x.blickMotSpelaren), finger = l.filter(x => x.fingerLyfter), min = l.filter(x => x.min);
-    om.textContent = `Frö ${sparad.liv!.fro}: ${ORD.han} blinkar i ${l.filter(x => x.blinkarVidRuta !== null).length} av ${l.length} klipp${blick.length ? `, ser upp mot spelaren efter kortet till plats ${platser(blick)}` : ''}${min.length ? `, har en liten min i given till plats ${platser(min)}` : ''}${finger.length ? `, och ett finger lyfter på handen som ligger fri i given till plats ${platser(finger)}` : ''}. I varje klipp andas ${ORD.han} in en gång, väger över några millimeter och rör huvudet lätt. Allt är borta i ankaren, så klippen möts som förut.`; } }
-function visaStatus() { const s = $('#status'), omAldre = oanvant();
-  // Hela rundan: vad den är, i stället för en plats sparade läge; den sparas inte.
-  if (RUNDA) { s.className = rundvarning ? 'osparat' : ''; $<HTMLButtonElement>('#spara').disabled = true; const vanster = RUNDGIVAR.filter(g => g.rorelse.marke?.hander === 'vanster').map(g => g.plats);
-    s.textContent = `Hela rundan: vilan till skon och sedan första kortet till plats ${RUNDANS_PLATSER.join(', ')}, ${STILLA ? `med ${sek(STILLHET.efter + STILLHET.fore)} stilla vid skon efter varje kort, där filmen sedan klipps (tagningen som ska bli film)` : 'i ett svep, som klippen spelas efter varandra'}.${vanster.length ? ` Plats ${vanster.join(' och ')} ges med vänsterhanden ensam, de andra med handbyte.` : ''}${sparad.liv ? ` Med små egna rörelser${sparad.liv.delar.includes('blinkning') ? ' och blinkning' : ''} (frö ${sparad.liv.fro}).` : ''} Här ändras och sparas inget: det görs på en plats i taget.${rundvarning}`; return; }
-  s.className = osparat ? 'osparat' : sparadKl ? 'bra' : '';
+function visaStatus() { const s = $('#status'), sv = foljd.sekvens, mm = (n: number) => String(n).replace('.', ',');
   // (givens märke först: vänsterhanden ensam eller handbyte, och vilken version; Jakob 2026-11-26: "det måste markeras")
-  s.textContent = (foljd.sekvens ? '' : markeText(andra, GIVPLATS ?? PLATS)) + `${ORD.namn} spelar ${GRUND.length > 1 ? `${GRUND.map(rorelsensOrd).join(', ')} efter varandra i en tagning, var och en som den är` : `${rorelsensOrd(GRUND[0])} som den är`}, från vilan till vilan i rörelsens egen takt, med den riktiga dealerns blick och min.${foljd.sekvens ? ` Korten som har lagts ligger kvar. Där rörelserna möts hoppar dockan högst ${Math.max(0, ...foljd.sekvens.skarvar.map(x => x.mm)).toString().replace('.', ',')} mm.` : ''}${andra.doll && andra.doll !== DOCKA ? ` Rörelsen är lyft för ${dockord(andra.doll).namn}, inte för ${ORD.namn}.` : ''}${armarVridna ? ` Regeln som lyfter armbågarna över bordets kant ändrade ${armarVridna} rutor.` : ''} Det du drar i syns men sparas inte.`;
-  if ((sparadVarning && !osparat) || omAldre) s.className = 'osparat';
-  $<HTMLButtonElement>('#spara').disabled = PROV || sparar;
-  $<HTMLButtonElement>('#till-sparat').disabled = !osparat; $<HTMLButtonElement>('#till-grund').disabled = ärGrund(); }
+  s.textContent = (sv ? '' : markeText(FORSTA, GIVPLATS ?? PLATS)) + `${ORD.namn} spelar ${SPELAS.length > 1 ? `${SPELAS.map(rorelsensOrd).join(', ')} efter varandra i en tagning, var och en som den är` : `${rorelsensOrd(SPELAS[0])} som den är`}, från ankare till ankare i rörelsens egen takt, med den riktiga dealerns blick och min.${sv ? ` Korten som har lagts ligger kvar. Där rörelserna möts hoppar dockan högst ${mm(Math.max(0, ...sv.skarvar.map(x => x.mm)))} mm.` : ''}${sv?.broar.length ? ` Insatt där två rörelser inte möttes: ${sv.broar.map(b => `${rorelsensOrd(b.namn)} mellan ${rorelsensOrd(b.efter)} och ${rorelsensOrd(b.fore)}`).join('; ')}.` : ''}${FORSTA.doll && FORSTA.doll !== DOCKA ? ` Rörelsen är lyft för ${dockord(FORSTA.doll).namn}, inte för ${ORD.namn}.` : ''}${armarVridna ? ` Regeln som lyfter armbågarna över bordets kant ändrade ${armarVridna} rutor.` : ''} Det du drar i syns men sparas inte.`;
+  s.className = sv?.broar.length ? 'obs' : '';
+  $<HTMLButtonElement>('#till-grund').disabled = ärGrund(); }
 
 /** Vad som kan spelas in: hela rörelsen, en del, eller given (kortet ut och handen tillbaka i samma film). Värdet är första och sista delen. */
 const OMFANG = (): {varde: string; text: string; namn: string}[] => { const d = tak.delar, sist = d.length - 1, l = (a: number, b: number) => sek(d[b].till - d[a].fran);
   const slug = (s: string) => s.toLowerCase().replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/[^a-z0-9]+/g, '-');
-  // Hela rundan: allt i en film (utan del i filmens namn), eller ett klipp för sig, med klippets namn (a23-p7c1-a23).
-  if (foljd.runda) { const k = foljd.runda.klipp; return [{varde: `0-${sist}`, text: `Hela rundan (${l(0, sist)})`, namn: ''}, ...d.map((x, i) => ({varde: `${i}-${i}`, text: `Bara ${x.namn.toLowerCase()} (${l(i, i)})`, namn: k[i].namn.toLowerCase().replace(/\./g, '').replace(/>/g, '-')}))]; }
   return [{varde: `0-${sist}`, text: `Hela rörelsen (${l(0, sist)})`, namn: 'hela'}, ...(sist ? d.map((x, i) => ({varde: `${i}-${i}`, text: `Bara ${x.namn.toLowerCase()} (${l(i, i)})`, namn: slug(x.namn)})) : []),
     ...(sist >= 2 ? [{varde: `1-${sist}`, text: d[1].namn === 'Handbytet till platsen' ? `Från handbytet: kortet till platsen och handen hem (${l(1, sist)})` : `Given: kortet ut och handen tillbaka (${l(1, sist)})`, namn: 'given'}] : [])]; };
 /**
@@ -525,12 +436,9 @@ function visaDelar() {
   const ul = $('#delar'); ul.replaceChildren();
   tak.delar.forEach((d, i) => { const li = document.createElement('li'), nr = document.createElement('b'), namn = document.createElement('span'), längd = document.createElement('input'), s = document.createElement('small'), fart = tak.fart[i];
     const grundlängd = tak.spann[i].till - tak.spann[i].fran;
-    nr.textContent = `${i + 1}.`; namn.textContent = d.namn; li.title = `Börjar vid ${sek(d.fran)}. Grundrörelsen tar ${sek(grundlängd)} här${tak.forval ? '; tiden är förvalet (1 s, 1,2 s och 0,8 s)' : ''}.`;
+    nr.textContent = `${i + 1}.`; namn.textContent = d.namn; li.title = `Börjar vid ${sek(d.fran)}. Rörelsen tar ${sek(grundlängd)} här${tak.forval ? ', i sin egen takt' : ''}.`;
     längd.type = 'number'; längd.step = '0.1'; längd.min = (grundlängd / FART.mest).toFixed(1); längd.max = (grundlängd / FART.minst).toFixed(1); längd.value = (d.till - d.fran).toFixed(2); längd.title = 'Hur många sekunder delen ska ta. Skriv ett nytt tal för att göra den fortare eller långsammare.';
     längd.dataset.del = String(i);
-    // Hela rundan: takten är fast, och raden säger klippets rutor i tagningen.
-    if (foljd.runda) { const k = foljd.runda.klipp[i]; längd.disabled = true; längd.title = 'Rundans takt är fast. Farten ändras på en plats i taget.';
-      li.title = `${i ? markeText(RUNDGIVAR[i - 1].rorelse, RUNDGIVAR[i - 1].plats) : ''}Klippet ${k.namn}: ruta ${k.forsta}–${k.sista}.${k.kortetLigger === null ? '' : ` Kortet ligger från ruta ${k.kortetLigger}.`} ${Han} står stilla vid skon från ruta ${k.stillaFran}.`; }
     s.textContent = Math.abs(fart - 1) < 0.005 ? 's' : `s · ${Math.round(fart * 100)} %`; s.classList.toggle('andrad', !tak.forval);
     // Ett tomt fält, 0 eller ett tal utanför det delen kan ta sägs vid fältet; tomt och 0 ändrar ingenting.
     längd.onclick = e => e.stopPropagation(); längd.oninput = () => längd.setCustomValidity('');
@@ -559,28 +467,27 @@ document.querySelectorAll<HTMLButtonElement>('#lagen button').forEach(b => b.onc
 $<HTMLInputElement>('#kulor').onchange = () => { handtagTill(); rita(); };
 { const input = $<HTMLInputElement>('#varar'); let pågår = false;
   input.addEventListener('input', () => { const n = Number(input.value), a = vald ? härNu(vald) : null;
-    if (a) { if (!pågår) { spara(); pågår = true; } a.varar = n; osparat = olikt(); stall(); handtagTill(); visaStatus(); rita(); } else varar = n; visaVarar(); });
+    if (a) { if (!pågår) { minns(); pågår = true; } a.varar = n; stall(); handtagTill(); visaStatus(); rita(); } else varar = n; visaVarar(); });
   input.addEventListener('change', () => { pågår = false; input.blur(); visaLista(); visaVarar(); }); }
 $('#angra').onclick = () => { if (!drag) ångra(); };
-$('#spara').onclick = () => { void sparaFiler(); };
-$('#till-sparat').onclick = tillSparat;
 $('#till-grund').onclick = tillGrund;
 document.querySelectorAll<HTMLInputElement>('#liv input').forEach(c => { c.onchange = () => sattLiv([...document.querySelectorAll<HTMLInputElement>('#liv input')].filter(x => x.checked).map(x => x.dataset.liv as Livsdel)); });
-$('#liv-slumpa').onclick = () => sattLiv(sparad.liv?.delar ?? [], Math.floor(Math.random() * 1e9));
-// Vilken plats kortet ges till: varje plats är en egen rörelse med egna sparade ändringar, så sidan laddas om med den.
-// Vid livebordet är en plats dockans lyfta giv dit (de finns bara till några platser), och väntan har två knappar för sig.
-document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').forEach(b => { const plats = Number(b.dataset.plats); b.classList.toggle('vald', !RUNDA && plats === GIVPLATS);
-  b.onclick = () => { if (RUNDA || plats !== PLATS || GIVPLATS !== plats) location.search = medVal({plats: String(plats), runda: '', giv: ''}); }; });
+$('#liv-slumpa').onclick = () => sattLiv(lager.liv?.delar ?? [], Math.floor(Math.random() * 1e9));
+// Vilken plats kortet ges till: varje plats är en egen rörelse, så sidan laddas om med den. Vid livebordet är en plats
+// dockans lyfta giv dit (de finns bara till några platser), och väntan har två knappar för sig.
+document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').forEach(b => { const plats = Number(b.dataset.plats); b.classList.toggle('vald', plats === GIVPLATS);
+  b.onclick = () => { if (plats !== PLATS || GIVPLATS !== plats) location.search = medVal({plats: String(plats), giv: ''}); }; });
 // Vilka som finns läses ur listan (FINNS): en knapp utan rörelse är avstängd och säger varför.
 { const lyft = (b: HTMLButtonElement, giv: string, vad: string) => { const ja = FINNS.has(giv); b.disabled = !ja; b.title = ja ? `${ORD.namn}: ${vad}, lyft ur filmen av den riktiga dealern` : `${ORD.namn} har ingen ${vad} lyft ur filmen än.`; };
   document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').forEach(b => lyft(b, rorelseFor(DOCKA, `p${b.dataset.plats}`, SAMLING), `giv till plats ${b.dataset.plats}`));
-  document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-vantan]').forEach(b => { const giv = rorelseFor(DOCKA, `vantan-${b.dataset.vantan}`, SAMLING); lyft(b, giv, rorelsensOrd(giv)); b.classList.toggle('vald', !SEKVENS && GRUND[0] === giv);
-    b.onclick = () => { if (SEKVENS || GRUND[0] !== giv) location.search = medVal({giv}); }; });
-  // Hela sekvensen: väntan 1, alla dockans lyfta givar närmast skon först och väntan 2 i en tagning, med korten kvar på bordet.
+  document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-vantan]').forEach(b => { const giv = rorelseFor(DOCKA, `vantan-${b.dataset.vantan}`, SAMLING); lyft(b, giv, rorelsensOrd(giv)); b.classList.toggle('vald', !SEKVENS && SPELAS[0] === giv);
+    b.onclick = () => { if (SEKVENS || SPELAS[0] !== giv) location.search = medVal({giv}); }; });
+  // Hela sekvensen: väntan 1, vägen till skon, alla dockans lyfta givar närmast skon först, vägen hem och väntan 2 i en
+  // tagning, med korten kvar på bordet.
   const hela = document.querySelector<HTMLButtonElement>('#hela-sekvensen'); if (hela) { hela.classList.toggle('vald', !!SEKVENS); hela.disabled = helaSekvensen(FINNS, DOCKA, SAMLING).length < 2; hela.onclick = () => { if (!SEKVENS) location.search = medVal({sekvens: '1'}); }; } }
 // Dockorna: livebordets (src/standard.ts dockor). Det han tittar på följer med till den andra dockan när den har det (hela sekvensen, väntan
 // med samma nummer), annars platsen eller den närmaste den har en lyft giv till.
-{ const ruta = $('#dockor'), visas = !SEKVENS && PROVGIV ? /^lyft-[a-z0-9]+-vantan-(\d+)$/.exec(PROVGIV)?.[1] : undefined;
+{ const ruta = $('#dockor'), visas = !SEKVENS && VALDGIV ? /^lyft-[a-z0-9]+-vantan-(\d+)$/.exec(VALDGIV)?.[1] : undefined;
   ruta.title = 'Dockorna efter de två riktiga dealrarna i filmen av livebordet, och en persons docka byggd på en av dem. Deras rörelser är lyfta ur filmen och spelas som de är; här sparas inget.';
   const tillDockan = (docka: string): Record<string, string> => query.get('sekvens') === '1' && SEKVENS ? {sekvens: '1'}
     : visas && FINNS.has(`lyft-${docka}-vantan-${visas}`) ? {giv: `lyft-${docka}-vantan-${visas}`} : {plats: String(lyftPlats(FINNS, docka, PLATS, false)?.plats ?? PLATS)};
@@ -600,61 +507,16 @@ window.addEventListener('keydown', e => {
   if (inspelning) { if (e.key === 'Escape') inspelning.avbryt = true; e.preventDefault(); return; }
   const iText = (e.target as HTMLElement).tagName === 'INPUT' && (e.target as HTMLInputElement).type !== 'checkbox';
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (!drag) ångra(); return; } // mitt i ett drag ångras inget: draget är inte klart
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!RUNDA) void sparaFiler(); return; }
   if (iText) return;
   if (e.key === ' ') { e.preventDefault(); spela(!spelar); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); spela(false); setTime(Math.round(tid * foljd.fps - 1) / foljd.fps); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); spela(false); setTime(Math.round(tid * foljd.fps + 1) / foljd.fps); }
   else if (e.key === 'Escape') välj(null);
 });
-window.addEventListener('beforeunload', e => { if (osparat) e.preventDefault(); });
 new ResizeObserver(() => { scen.storlek(); ram(); rita(); }).observe($('#yta'));
 const synligt = {bord: true, stol: true, platser: true};
 function visaDel(vad: Visa, på: boolean) { synligt[vad] = på; scen.synlig(vad, på); $<HTMLInputElement>(`#visa-${vad}`).checked = på; rita(); }
 (['bord', 'stol', 'platser'] as Visa[]).forEach(vad => { $<HTMLInputElement>(`#visa-${vad}`).onchange = e => visaDel(vad, (e.target as HTMLInputElement).checked); });
-
-// ---- spara -------------------------------------------------------------------------------------------------------
-/** En fråga under Spara, med ett val per knapp; borta när han väljer (eller när en ny fråga kommer). */
-function fraga(text: string, val: [string, () => void][]) {
-  let box = document.querySelector<HTMLElement>('#fraga'); if (!box) { box = document.createElement('div'); box.id = 'fraga'; box.style.marginTop = '6px'; $('#status').after(box); }
-  const p = document.createElement('p'), knappar = document.createElement('div'); p.className = 'tips'; p.style.color = 'var(--warn)'; p.textContent = text; knappar.className = 'knappar';
-  for (const [namn, gor] of val) { const b = document.createElement('button'); b.textContent = namn; b.onclick = () => { box!.remove(); gor(); }; knappar.append(b); }
-  box.replaceChildren(p, knappar);
-}
-/** Lika som lager (samma JSON), oavsett radbrytningar. */
-const sammaText = (a: string, b: string) => { try { return JSON.stringify(a ? JSON.parse(a) : null) === JSON.stringify(b ? JSON.parse(b) : null); } catch { return a === b; } };
-/**
- * Spara. Före skrivningen ses efter om filen har ändrats sedan sidan laddades (en annan flik, en agent) och om det som
- * ligger där inte används (äldre rörelse, fel): då frågas han i vanliga ord, med valet att ladda om sidan eller skriva
- * över, och inget skrivs förrän han väljer. `skrivOver` hoppar över frågan. Ett sparande i taget.
- */
-async function sparaFiler(skrivOver = false): Promise<{sparat: boolean; varfor?: string; svar?: unknown}> {
-  throw Error('Vid livebordet sparas inget: de lyfta rörelserna spelas som de är.');
-  if (PROV) throw Error('En grundrörelse på prov sparas inte: öppna editorn utan giv och vilan i adressen.');
-  if (RUNDA) throw Error('Hela rundan sparas inte: ändringar görs och sparas på en plats i taget.');
-  if (sparar) return {sparat: false, varfor: 'Ett sparande pågår redan.'};
-  const fil: Sparad = {namn: sparad.namn, om: sparad.om, grund: GRUND, blickMot: blickMot(), ...(tak.forval ? {} : {fart: tak.fart}), ...(sparad.liv ? {liv: sparad.liv} : {}), andringar: [...sparad.andringar].sort((a, b) => a.tid - b.tid || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), sparad: new Date().toISOString()};
-  const fel = lagretsFel(fil, langd(foljd), foljd.delar.length); if (fel.length) throw Error(`Det här lagret har fel och sparas inte: ${fel.join('; ')}.`);
-  const put = async (url: string, data: unknown) => { const r = await fetch(url, {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify(data, null, 1)}); if (!r.ok) throw Error(`Kunde inte spara (${r.status}: ${(await r.text()).slice(0, 200)}).`); return r.json(); };
-  sparar = true; document.querySelector('#fraga')?.remove(); visaStatus();
-  try {
-    if (!skrivOver) {
-      const nuText = await lasSparat(), andrad = !sammaText(nuText, kandText), inteAnvant = oanvant();
-      const varfor = andrad ? 'Det sparade för den här platsen har ändrats sedan sidan laddades (i en annan flik eller av en agent). Spara skriver över det med det du ser här.'
-        : inteAnvant ? `${inteAnvant}. Spara skriver över det med det du ser här.` : '';
-      if (varfor) { fraga(varfor, [['Ladda om sidan', () => { osparat = false; location.reload(); }], ['Spara ändå', () => { void sparaFiler(true); }], ['Låt bli', () => {}]]); return {sparat: false, varfor}; }
-    }
-    // Armarna mäts på den färdiga rörelsen, med hans ändringar i: regeln rättar bara grundrörelsen, och en hand han har
-    // dragit i kan föra underarmen ned i kanten igen. Måtten sparas med rutorna, och han får veta om en arm går igenom.
-    const rattning = `armbågarna vridna ut och upp av editorns regel (standarddocka/editor/armar.ts, minst ${ARMAR.luft * 100} cm luft i grundrörelsen), ändringarna hållna inom kroppen, bordet och lederna (standarddocka/editor/kropp.ts); luften på den färdiga rörelsen står i fältet armar`;
-    const data = rutor(foljd, fil, blickKamera(), rattning, tak, granser), armarNu = matArmar(data.frames as unknown as Frame[], foljd.hip, scen, bord), genom = armarNu.R.genomRutor + armarNu.L.genomRutor; stall();
-    // Kroppens mått och bordet följer med rutorna, så att verktyg/mat.ts räknar det sparade genom samma spärr som här.
-    const svar = [await put(SPARAS, fil), await put(RUTOR, {...data, armar: armarNu, granser})];
-    kandText = JSON.stringify(fil);
-    sparadVarning = genom ? ` Obs: en underarm går genom bordets kant i ${genom} rutor (höger ${armarNu.R.genomRutor}, vänster ${armarNu.L.genomRutor}).` : '';
-    sparatLage = ogonblick(); osparat = false; sparadKl = new Date().toLocaleTimeString('sv-SE', {hour: '2-digit', minute: '2-digit'}); return {sparat: true, svar};
-  } finally { sparar = false; visaStatus(); }
-}
 
 // ---- spela in ----------------------------------------------------------------------------------------------------
 /** Bilden med en text nere till vänster (vit på en mörk ruta, 6 % av bildens höjd), för en film med namnet i bild: där ligger bordet eller axlarna, inte ansiktet. */
@@ -667,9 +529,9 @@ async function medSkylt(bild: Blob, text: string): Promise<Blob> {
 /**
  * Spelar in rörelsen från delen `forst` till och med delen `sist` (0 är den första) som en film per kamera, i filmens
  * storlek, med farten som gäller och utan handtag. Varje ruta ritas för sig och skickas till editorns server, som lägger
- * filmen i standarddocka/klipp/ (en ny inspelning med samma namn skriver över den förra). Blicken står fast som den är när
- * inspelningen börjar, så att det är samma rörelse från varje kamera. Med `val` (Inspelningsval) ett eget namn, dockan
- * stilla medan bara uttrycken i ansiktet går, och text i bilden. Esc avbryter.
+ * filmen i standarddocka/klipp/ (en ny inspelning med samma namn skriver över den förra; medan en med samma namn pågår
+ * vägrar servern den andra). Blicken är rörelsens egen, så det är samma rörelse från varje kamera. Med `val`
+ * (Inspelningsval) ett eget namn, dockan stilla medan bara uttrycken i ansiktet går, och text i bilden. Esc avbryter.
  */
 async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Inspelningsval = {}): Promise<Klipp[]> {
   if (inspelning) return []; spela(false); kameror = kameror.map(k => somKamera(k) ?? 'spel');
@@ -677,17 +539,14 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   // Stilla: dockan står där tidslinjen står, och bara uttrycken går, på sin egen klocka från 0.
   const stilla = val.stilla && val.stilla > 0 ? Math.round(val.stilla * foljd.fps) : 0;
   const a = tak.delar[forst], b = tak.delar[sist]; if (!stilla && (!a || !b || sist < forst)) throw Error('Det finns ingen sådan del att spela in.');
-  // I rundan är det klippens egna rutor (ett klipp slutar på sin stillhets sista ruta, rutan före nästa klipps första).
-  const [fran, till] = stilla ? [0, stilla - 1] : foljd.runda ? [foljd.runda.klipp[forst].forsta, foljd.runda.klipp[sist].sista] : [Math.round(a.fran * foljd.fps), Math.round(b.till * foljd.fps)], antal = (till - fran + 1) * kameror.length;
+  const [fran, till] = stilla ? [0, stilla - 1] : [Math.round(a.fran * foljd.fps), Math.round(b.till * foljd.fps)], antal = (till - fran + 1) * kameror.length;
   const delnamn = OMFANG().find(o => o.varde === `${forst}-${sist}`)?.namn ?? `del-${forst + 1}-${sist + 1}`;
   const före = {tid, kamera, pos: camera.position.clone(), kvat: camera.quaternion.clone(), mot: orbit.target.clone()}, klara: Klipp[] = [], text = $('#laddar'), status = $('#inspela-status');
   const post = async <X>(url: string, body: BodyInit | null): Promise<X> => { const r = await fetch(url, {method: 'POST', body}); if (!r.ok) throw Error(`Inspelningen stannade: ${(await r.text()).slice(0, 300)}`); return r.json() as Promise<X>; };
-  // Klippets namn: rörelsen (på prov: grundrörelsernas namn), delen, kameran och dockan, så att två dockors klipp inte
-  // skriver över varandra. En lyft rörelse vid livebordet heter live-<rörelsen>. Rundan (RUNDA, kvar från den förra
-  // standarden och död sedan dess) hette runda-c1 utan del i namnet, och -liv med rundans små egna rörelser på.
-  // (en annan kropp på prov, ?modell=, får sitt namn i klippet: live-<rörelsen>-modell-<namnet>)
-  const modell = LIVEGIV && /^[a-z0-9_]+$/.test(query.get('modell') ?? '') ? `-modell-${query.get('modell')!.replace(/_/g, '-')}` : '';
-  const rorelse = RUNDA ? (STILLA ? 'runda-c1' : 'runda-c1-flyt') : LIVEGIV ? `live-${LIVEGIV}${modell}` : PROV ? `prov-${PROVVILA ? `${PROVVILA}-` : ''}${GRUND[1]}` : `a1-a23-p${PLATS}c1`, livnamn = RUNDA && sparad.liv ? '-liv' : '';
+  // Klippets namn: rörelsen (live-<rörelsen>, NAMN), delen, kameran och dockan, så att två dockors klipp inte skriver
+  // över varandra. (en annan kropp på prov, ?modell=, får sitt namn i klippet: live-<rörelsen>-modell-<namnet>)
+  const modell = /^[a-z0-9_]+$/.test(query.get('modell') ?? '') ? `-modell-${query.get('modell')!.replace(/_/g, '-')}` : '';
+  const rorelse = `${NAMN}${modell}`;
   // (ett långt namn, som grunddockans sekvens med en variant per dealer, kortas till 80 tecken och ett kännetecken av hela,
   // så att filens namn står sig: servern tar högst 120)
   const kort = (s: string) => { if (s.length <= 80) return s; let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return `${s.slice(0, 71).replace(/-+$/, '')}-${h.toString(16).padStart(8, '0')}`; };
@@ -695,25 +554,26 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   const skylt = (t: number) => val.skyltar?.find(s => t >= s.fran && t < s.till)?.text ?? '';
   // Panelen, tidslinjen, kameran och pilarna står still under inspelningen: inget han rör ändrar klippet medan det görs.
   const stang = (pa: boolean) => { for (const s of ['#panel', '#botten']) document.querySelector<HTMLElement>(s)!.inert = pa; orbit.enabled = !pa; flytta.enabled = !pa; };
-  const lås = blickKamera(); blickLas = lås ? [lås[0], lås[1], lås[2]] : null; inspelning = {avbryt: false}; välj(null); stang(true); handtagTill(); ram(); text.style.display = 'grid'; status.className = 'tips'; status.textContent = '';
-  let id: string | null = null, gjorda = 0;
+  const denna: Inspelningen = {avbryt: false, id: null}; inspelning = denna; välj(null); stang(true); handtagTill(); ram(); text.style.display = 'grid'; status.className = 'tips'; status.textContent = '';
+  let gjorda = 0;
   try {
     scen.filmstorlek(true);
     for (const k of kameror) {
       if (k !== 'fri') scen.setKamera(k);
-      id = (await post<{id: string}>('/inspelning/start', JSON.stringify({namn: `${stam}-${KAMERANAMN(k)}-${DOCKA}${UTSEENDE === 'nyckel' ? '-nyckel' : ''}${livnamn}`, fps: foljd.fps}))).id;
+      denna.id = (await post<{id: string}>('/inspelning/start', JSON.stringify({namn: `${stam}-${KAMERANAMN(k)}-${DOCKA}${UTSEENDE === 'nyckel' ? '-nyckel' : ''}`, fps: foljd.fps}))).id;
       for (let i = fran; i <= till; i++) {
-        if (inspelning.avbryt) break;
+        if (denna.avbryt) break;
         if (stilla) uttrycksklocka = i / foljd.fps; else tid = i / foljd.fps;
-        stall(); if (val.foljAnsiktet && k === 'fri') nara('ansikte', val.foljAnsiktet); const ord = skylt(i / foljd.fps); await post(`/inspelning/${id}/ruta`, ord ? await medSkylt(await scen.bild(), ord) : await scen.bild()); gjorda++;
+        stall(); if (val.foljAnsiktet && k === 'fri') nara('ansikte', val.foljAnsiktet); const ord = skylt(i / foljd.fps); await post(`/inspelning/${denna.id}/ruta`, ord ? await medSkylt(await scen.bild(), ord) : await scen.bild()); gjorda++;
         text.firstChild!.textContent = `Spelar in ${kameror.length > 1 ? `kamera ${kameror.indexOf(k) + 1} av ${kameror.length}, ` : ''}bild ${gjorda} av ${antal} … (Esc avbryter)`;
       }
-      if (inspelning.avbryt) break;
-      klara.push(await post<Klipp>(`/inspelning/${id}/klar`, null)); id = null;
+      if (denna.avbryt) break;
+      // (en som blir klar avbryts inte om sidan går: servern gör klart filmen ändå)
+      const klar = denna.id; denna.id = null; klara.push(await post<Klipp>(`/inspelning/${klar}/klar`, null));
     }
   } finally {
-    if (id) await fetch(`/inspelning/${id}/avbryt`, {method: 'POST'}).catch(() => {});
-    const avbruten = inspelning.avbryt; inspelning = null; blickLas = null; uttrycksklocka = null; stang(false); scen.filmstorlek(false); text.style.display = 'none';
+    if (denna.id) await fetch(`/inspelning/${denna.id}/avbryt`, {method: 'POST'}).catch(() => {});
+    const avbruten = denna.avbryt; inspelning = null; uttrycksklocka = null; stang(false); scen.filmstorlek(false); text.style.display = 'none';
     if (före.kamera === 'fri') { kamera = 'fri'; camera.position.copy(före.pos); camera.quaternion.copy(före.kvat); orbit.target.copy(före.mot); orbit.update(); scen.storlek(); } else setKamera(före.kamera);
     setTime(före.tid); ritaNu();
     status.className = klara.length && !avbruten ? 'tips bra' : 'tips'; status.textContent = `${avbruten ? 'Avbruten. ' : ''}${klara.length ? `${klara.length === 1 ? 'Klippet ligger' : `${klara.length} klipp ligger`} i mappen standarddocka/klipp: ${klara.map(c => c.fil.split('/').pop()).join(', ')}` : ''}`;
@@ -725,13 +585,6 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
 setKamera(kamera); scen.storlek(); stall(); handtagTill(); visaTid(); visaLista(); visaStatus(); visaVarar(); visaLiv(); välj(null);
 $<HTMLButtonElement>('[data-lage=vrida]').disabled = true;
 if (query.get('kulor') === '0') { $<HTMLInputElement>('#kulor').checked = false; handtagTill(); }
-// Hela rundan: det som hör till en plats i taget (ändringarna, de små rörelserna, Spara och Återställ) visas inte, och
-// raden under delarna säger vad en del är här.
-document.querySelectorAll<HTMLElement>('.bara-runda').forEach(x => { x.style.display = RUNDA ? '' : 'none'; });
-{ const ruta = document.querySelector<HTMLInputElement>('#stillhet'); if (ruta) { ruta.checked = STILLA; ruta.onchange = () => { location.search = medVal({stillhet: ruta.checked ? '1' : ''}); }; } }
-// Rundans små egna rörelser och blinkning: ett kryss, och en knapp som lägger dem på andra ställen (ett nytt frö).
-{ const ruta = document.querySelector<HTMLInputElement>('#rundliv'), slumpa = document.querySelector<HTMLButtonElement>('#rundliv-slumpa');
-  if (ruta) ruta.onchange = () => sattRundliv(ruta.checked ? RUNDANS_LIV : []); if (slumpa) slumpa.onclick = () => sattRundliv(sparad.liv?.delar ?? RUNDANS_LIV, 1 + Math.floor(Math.random() * 9999)); visaRundliv(); }
 // Uttrycken i ansiktet: en knapp per uttryck (tonas in, och det förra ut), styrkan, och kameran nära ansiktet.
 { const knappar = document.querySelector<HTMLElement>('#uttryck'), styrka = document.querySelector<HTMLInputElement>('#uttryck-styrka'), styrkaText = document.querySelector<HTMLElement>('#uttryck-styrka-text');
   const visaStyrka = () => { if (styrka && styrkaText) styrkaText.textContent = `${Math.round(Number(styrka.value) * 100)} %`; };
@@ -740,17 +593,11 @@ document.querySelectorAll<HTMLElement>('.bara-runda').forEach(x => { x.style.dis
   if (styrka) styrka.oninput = () => { visaStyrka(); const u = hallna.find(x => x.till === Infinity); if (u) { u.styrka = Number(styrka.value); stall(); rita(); } };
   const naraKnapp = document.querySelector<HTMLButtonElement>('#nara-ansiktet'); if (naraKnapp) naraKnapp.onclick = () => { nara('ansikte'); ritaNu(); };
   visaStyrka(); visaUttryck(); }
-if (RUNDA) { document.querySelectorAll<HTMLElement>('.bara-plats').forEach(x => { x.style.display = 'none'; });
-  const tips = document.querySelector('#delar-tips'); if (tips) tips.textContent = STILLA ? `Varje del är ett klipp: ${sek(STILLHET.fore)} stilla vid skon med tomt bord, rörelsen, och ${sek(STILLHET.efter)} stilla med kortet kvar på sin plats. Filmen klipps mellan två delar, där kortet försvinner från bordet. Takten är fast här.` : 'Varje del är ett klipp, och de spelas i ett svep. Kortet ligger kvar tills nästa del börjar; i spelet ritar spelet korten som ligger. Takten är fast här.'; }
 const bord = await scen.bord;
 // Armarna över bordskanten: grundrörelsen rättas en gång när bordet (och därmed dess kant) är på plats.
 laddarText('armarna över bordskanten'); await new Promise(r => setTimeout(r, 0));
 const armar = lyftArmar(foljd, scen, bord);
-// Hela rundan ska gå att klippa: varje stillhet exakt och ingen skarv med hopp, också efter regeln ovan. Den jämnar ut sin
-// vridning över tiden, så där en dockas rörelser behöver den nära ett ankare spiller den över stillheten och skarven.
-// Det rättas inte här (det hör till grundrörelserna eller regeln); det sägs i statusraden och i klipplistan (matt.ren).
-// Mätt på rutorna som de spelas, med de små egna rörelserna när de är på (provaRundan).
-armarVridna = armar.rutorVridna; provaRundan();
+armarVridna = armar.rutorVridna; visaStatus();
 // Kroppens mått för spärren, på den docka som visas, i vilan (rörelsens första ruta).
 laddarText('kroppens mått');
 granser = {matt: matKropp(scen, foljd.frames[0], foljd.hip), bord};
@@ -765,19 +612,15 @@ Object.assign(api, {
   nara: (vad: Nara, fran?: V3) => { nara(vad, fran); ritaNu(); },
   addChange: (a: Partial<Andring> & {led: Led}) => { const id = läggTill(a); ritaNu(); return id; },
   // Som när han släpper musen efter ett drag (slapp ovan): ändringen som den blev, eller null om den inte syns och togs bort.
-  slapp: (id: string) => { const a = sparad.andringar.find(x => x.id === id); if (!a) return null; spara(); const kvar = slapp(a); ändrat(); ritaNu(); return kvar ? a : null; },
+  slapp: (id: string) => { const a = lager.andringar.find(x => x.id === id); if (!a) return null; minns(); const kvar = slapp(a); ändrat(); ritaNu(); return kvar ? a : null; },
   removeChange: (id: string) => { taBort(id); ritaNu(); },
   undo: () => { ångra(); ritaNu(); },
-  // Som Spara; frågar sidan något (filen har ändrats, det sparade används inte) stannar det med frågan som fel, så att ett
-  // verktyg aldrig skriver över i tysthet. save(true) skriver över.
-  save: async (skrivOver = false) => { const r = await sparaFiler(skrivOver); document.querySelector('#fraga')?.remove(); if (!r.sparat) throw Error(r.varfor); return r.svar; },
   // Dockan, kortet och skon har ingen ruta i panelen: de döljs bara av ett verktyg, för bilden av bordet ensamt.
   visa: (vad: Visa | 'docka' | 'kort' | 'sko', på: boolean) => { if (vad === 'docka' || vad === 'kort' || vad === 'sko') scen.synlig(vad, på); else visaDel(vad, på); ritaNu(); },
-  tillSparat: () => { tillSparat(); ritaNu(); },
   tillGrund: () => { tillGrund(); ritaNu(); },
   fart: (del: number, ganger: number) => { sattFart(del, ganger); ritaNu(); },
-  // De små egna rörelserna: på en plats de fem i panelen (sparas med rörelsen), i hela rundan rundans egna (RUNDANS_LIV).
-  liv: (delar: Livsdel[], fro?: number) => { if (RUNDA) sattRundliv(delar, fro); else sattLiv(delar, fro); ritaNu(); },
+  // De små egna rörelserna, de i panelen (rorelse.ts LIVSDELAR); de sparas inte.
+  liv: (delar: Livsdel[], fro?: number) => { sattLiv(delar, fro); ritaNu(); },
   // Ansiktsformer på prov ({eyeBlinkLeft: 1, …}; null tar bort dem): bara i bilden, för den som vill se en form på modellen.
   ansikte: (former: Ansikte | null) => { provansikte = former; ritaNu(); },
   // Ett namngivet uttryck (rorelse.ts UTTRYCK; null tar bort alla): utan tid hålls det i bilden genast, med en tid
@@ -808,21 +651,19 @@ Object.assign(api, {
     // underarmen (wrist) och hur långt rutans hand bad om (wristAsked); lika när den ritade handen är rutans.
     // Underarmens vridning (grader, höger sedan vänster) och det som blev kvar åt handleden, och om dockan har vridben i underarmarna.
     const {wrist, wristAsked, twist, wristTwist} = scen.figure.measure();
-    return {namn: NAMN, docka: DOCKA, sekvens: foljd.sekvens ? {rorelser: GRUND, skarvar: foljd.sekvens.skarvar, lagda: foljd.sekvens.lagda.map(x => ({ruta: x.ruta, c: x.kort.c}))} : null, handledGrader: {ritad: wrist, begard: wristAsked}, vridning: {underarm: twist, handled: wristTwist, vridben: scen.figure.about.forearmTwistBones}, fingrarFranPunkternaMm: fingrar, handledFranPunktenMm: handled, armbageFranPunktenMm: armbage, axelFranPunktenMm: axel, plats: PLATS, grund: GRUND, tid, grundtid, langd: DUR, fart: tak.fart, forvaldTakt: tak.forval, kamera, kameraLage: p(camera.position), spelar, vald, osparat, andringar: sparad.andringar, delar: tak.delar, grunddelar: foljd.delar, skarv: foljd.skarv, platser: bord, stol: scen.stol, armar, synligt, fel,
-      dockansEgna: EGEN.egen, sparasSom: NAMN, lagretsFel: lagretFel, bildvinkel: Math.round(camera.fov * 100) / 100, sparar, kortetsUtseende: scen.kortet(),
+    // (en sekvens: rörelserna som de spelas, vägarna som sattes in, skarvarna och de lagda korten)
+    return {namn: NAMN, docka: DOCKA, sekvens: foljd.sekvens ? {rorelser: SPELAS, broar: foljd.sekvens.broar, skarvar: foljd.sekvens.skarvar, lagda: foljd.sekvens.lagda.map(x => ({ruta: x.ruta, c: x.kort.c}))} : null, handledGrader: {ritad: wrist, begard: wristAsked}, vridning: {underarm: twist, handled: wristTwist, vridben: scen.figure.about.forearmTwistBones}, fingrarFranPunkternaMm: fingrar, handledFranPunktenMm: handled, armbageFranPunktenMm: armbage, axelFranPunktenMm: axel, plats: PLATS, rorelser: SPELAS, tid, grundtid, langd: DUR, fart: tak.fart, forvaldTakt: tak.forval, kamera, kameraLage: p(camera.position), spelar, vald, andringar: lager.andringar, delar: tak.delar, grunddelar: foljd.delar, platser: bord, stol: scen.stol, armar, synligt, fel,
+      bildvinkel: Math.round(camera.fov * 100) / 100, kortetsUtseende: scen.kortet(),
       // I läget Vrida: åt vilket håll ringarnas x (den som vrider handen kring underarmen) pekar i världen.
       lage, ringensX: lage === 'vrida' && vald ? p(new T.Vector3(1, 0, 0).applyQuaternion(dragpunkt.quaternion)) : null, axelLeder: {hoger: p(scen.bone('RightArm')), vanster: p(scen.bone('LeftArm'))},
-      blick: {mot: blickMot(), foljerKortet: Math.round(blickenFoljer(foljd, grundtid, tak.spelad) * 100) / 100, tider: foljd.blick, punkt: nu.g},
-      // Hela rundan (?runda=1): klipplistan, med skarvarna och stillheten mätta på rutorna som de spelas (med de små egna
-      // rörelserna när de är på); annars null. `rundliv`: vad de små rörelserna gör i varje klipp, null när de är av.
-      runda: rundlistan(), rundliv: rundlivet(foljd, sparad.liv),
+      blick: {punkt: nu.g},
       // De små egna rörelserna som är på, ansiktet i rutan som visas (formernas vikter; null i vila) och formerna dockans modell har.
-      liv: sparad.liv ?? null, ansikte: visatAnsikte, ansiktsformer: scen.figure.about.faceShapes,
+      liv: lager.liv ?? null, ansikte: visatAnsikte, ansiktsformer: scen.figure.about.faceShapes,
       // Uttrycken: det som visas nu (det senast lagda som ligger vid tiden, annars det som hålls), de lagda och de hållna.
       uttryck: {nu: uttryckVid(lagda, uttrycksklocka ?? tid)?.namn ?? hallna.find(u => u.till === Infinity)?.namn ?? null, lagda, hallna: hallna.map(u => ({namn: u.namn, styrka: u.styrka})), finns: UTTRYCKEN},
       hoft: {rorelsen: foljd.hip, mannen: p(hips), skillnadMm: Math.round(hips.distanceTo(new T.Vector3(...foljd.hip)) * 1000)},
       leder: {hogerHand: p(scen.bone('RightHand')), vansterHand: p(scen.bone('LeftHand')), hogerArmbage: p(scen.bone('RightForeArm')), vansterArmbage: p(scen.bone('LeftForeArm')), huvud: p(scen.bone('Head')), hogerLar: p(scen.bone('RightUpLeg')), hogerKna: p(scen.bone('RightLeg')), hogerFot: p(scen.bone('RightFoot'))},
-      malHogerHand: nu.R.w, malVansterHand: nu.L.w, kort: nu.card.c, vikter: sparad.andringar.map(a => ({id: a.id, vikt: vikt(a, grundtid, tak.ut)})), aldreSparat: aldreSparat ? aldreSparat.grund ?? [] : null,
+      malHogerHand: nu.R.w, malVansterHand: nu.L.w, kort: nu.card.c, vikter: lager.andringar.map(a => ({id: a.id, vikt: vikt(a, grundtid, tak.ut)})),
       // Vad spärren höll emot vid tiden som visas (led, vad som tog emot, hur mycket, och raden i bilden).
       sparr: {klar: !!granser, stopp: stoppNu, matt: granser && (({bal, huvud, armar: a}) => ({balensHojd: [bal.y0, bal.y0 + (bal.skivor.length - 1) * bal.dy].map(mm), skivor: bal.skivor.length, huvud: {c: huvud.c.map(mm), r: mm(huvud.r)},
         armar: Object.fromEntries((['R', 'L'] as const).map(s => [s, {axel: a[s].axel.map(mm), over: mm(a[s].over), under: mm(a[s].under), tjockUnder: a[s].tjockUnder.map(mm)}]))}))(granser.matt)}};
