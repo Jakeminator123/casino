@@ -98,10 +98,17 @@ export function slugOf(label: string): string {
 /** The whole state a preset gives: the scene's defaults with the preset's keys over them. */
 export const effective = (defaults: SceneState, state: Partial<SceneState>): SceneState => ({ ...defaults, ...state });
 
-/** What a save keeps of a look: the keys that differ from the scene's defaults, never format (the page's frame, not the look's). */
+/**
+ * What a save keeps of a look: the keys that differ from the scene's defaults, never format (the page's frame, not the look's).
+ * A slider's value is kept as the address writes it (encodeValue, four decimals), so that the look played back through the 3D
+ * page's address is the look that was saved, and Scenen finds no difference right after a save.
+ */
 export function savedState(state: SceneState, defaults: SceneState): Partial<SceneState> {
   const kept: Record<string, unknown> = {};
-  for (const { key } of SCENE_KEYS) if (key !== "format" && !sameValue(state[key], defaults[key])) kept[key] = state[key];
+  for (const s of SCENE_KEYS) {
+    const value = s.kind === "slider" ? Number(encodeValue(s, state[s.key])) : state[s.key];
+    if (s.key !== "format" && !sameValue(value, defaults[s.key])) kept[s.key] = value;
+  }
   return kept as Partial<SceneState>;
 }
 

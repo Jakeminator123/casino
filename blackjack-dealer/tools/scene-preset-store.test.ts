@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {scenePresetStore} from './scene-preset-store.ts';
 import {DEFAULTS} from '../src/scene3d-view.ts';
-import {SHIPPED, asRequest, effective, lookQuery, matchPreset, overRequest, savedState} from '../studio/lib/scene-presets.ts';
+import {SHIPPED, asRequest, effective, lookDifferences, lookQuery, matchPreset, overRequest, savedState} from '../studio/lib/scene-presets.ts';
 
 const base = os.tmpdir();
 async function temp(t: {after(fn: () => Promise<void>): void}) {
@@ -74,6 +74,16 @@ test('what a save keeps is what differs from the scene\'s defaults, never the fo
   assert.equal(matchPreset(effective(DEFAULTS, SHIPPED[0].state), DEFAULTS, SHIPPED)?.name, 'basgrund');
   assert.equal(matchPreset({...effective(DEFAULTS, SHIPPED[0].state), format: 'fill'}, DEFAULTS, SHIPPED)?.name, 'basgrund', 'the format is no part of a look');
   assert.equal(matchPreset(shown, DEFAULTS, SHIPPED), null);
+});
+
+test('a dragged slider is kept as the address writes it: right after a save, the look read back from the 3D page\'s address has no difference', () => {
+  const dragged = {...DEFAULTS, zoom: 37 * 45 / 972, yaw: -37 * 45 / 972 * 7, dust: 0.123456789};
+  const kept = savedState(dragged, DEFAULTS);
+  assert.deepEqual(kept, {dust: 0.1235, yaw: -11.9907, zoom: 1.713});
+  // the 3D page reads its address as src/scene3d-ui.ts does: a number for a number, 1 for true, the word as it stands
+  const read: Record<string, unknown> = {...DEFAULTS};
+  for (const [key, value] of new URLSearchParams(lookQuery(kept))) { const base = (DEFAULTS as Record<string, unknown>)[key]; read[key] = typeof base === 'number' ? Number(value) : typeof base === 'boolean' ? value === '1' : value; }
+  assert.deepEqual(lookDifferences(read as typeof DEFAULTS, effective(DEFAULTS, kept)), []);
 });
 
 test('his own look: saved, listed after the shipped one, overwritten only against its revision, taken away', async t => {
