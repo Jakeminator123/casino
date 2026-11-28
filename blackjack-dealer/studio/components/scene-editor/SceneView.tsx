@@ -29,18 +29,22 @@ const lookIn = (frame: HTMLIFrameElement | null) => {
     return null;
   }
 };
+/** The looks the store names in its problems ("Förvalet <name> håller inte: …", tools/scene-preset-store.ts), with the reason. */
+const brokenLooks = (problems: readonly string[]) => new Map(problems.flatMap((p) => { const m = /^Förvalet ([a-z0-9]+(?:-[a-z0-9]+)*) /.exec(p); return m ? [[m[1], p] as const] : []; }));
 const writeAddress = (forval: string) => window.history.replaceState(null, "", `${window.location.pathname}?${new URLSearchParams({ forval })}`);
 
 export function SceneView() {
   const params = useSearchParams();
   const toast = useToast();
   const [presets, setPresets] = useState<Preset[]>(shipped);
+  // The looks the store could not read (a room that is gone, a broken file): named in the menu with the store's reason.
+  const [problems, setProblems] = useState<string[]>([]);
   const [forval, setForval] = useState(() => params.get("forval") || BASE);
   const chosen = presets.find((p) => p.name === forval) ?? null;
   const reload = useCallback(
     () =>
       listPresets().then(
-        (answer) => setPresets(answer.presets),
+        (answer) => (setPresets(answer.presets), setProblems(answer.problems)),
         (error) => toast({ tone: "bad", title: "Utseendena kunde inte läsas", detail: asApiError(error).message }),
       ),
     [toast],
@@ -104,17 +108,21 @@ export function SceneView() {
     void send(request);
   };
 
+  const broken = useMemo(() => brokenLooks(problems), [problems]);
   const options = useMemo(() => {
     const list = presets.map((p) => ({ value: p.name, label: p.label, hint: p.shipped ? undefined : "eget" }));
-    return list.some((o) => o.value === forval) ? list : [...list, { value: forval, label: forval, hint: "finns inte" }];
-  }, [presets, forval]);
+    const failing = [...broken.keys()].filter((name) => !list.some((o) => o.value === name)).map((name) => ({ value: name, label: name, hint: "håller inte", disabled: name !== forval }));
+    const all = [...list, ...failing];
+    return all.some((o) => o.value === forval) ? all : [...all, { value: forval, label: forval, hint: "finns inte" }];
+  }, [presets, broken, forval]);
+  const reason = chosen ? null : (broken.get(forval) ?? null);
   useViewContext({ vy: "Scenen", val: { forval, ändrat: String(changed) } });
 
   return (
     <Page
       title="Scenen"
       full
-      status={<span className={changed ? "text-brass-hi" : undefined}>{changed ? `${chosen?.label ?? forval} · ${changed} ändrade` : (chosen?.label ?? forval)}</span>}
+      status={reason ? <span className="text-underkand">{reason}</span> : <span className={changed ? "text-brass-hi" : undefined}>{changed ? `${chosen?.label ?? forval} · ${changed} ändrade` : (chosen?.label ?? forval)}</span>}
       actions={
         <>
           <Select size="sm" aria-label="Utseende" className="w-44" value={forval} options={options} onChange={choose} />
