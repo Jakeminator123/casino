@@ -28,7 +28,9 @@ const FAIR = 25;
 const BUSY = 5; // SQLITE_BUSY: another connection holds the write lock
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
 const pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
-/** When this process last let each lock go. */
+/** A clock that never goes backwards (the wall clock may be set back), in ms. */
+const clock = () => performance.now();
+/** When this process last let each lock go, by clock. */
 const released = new Map<string, number>();
 
 /** The lock file of register (its path from root, as data/media-roles.json). */
@@ -40,15 +42,15 @@ const damaged = (file: string) => { try { const st = statSync(file); return st.i
 export async function withLock<T>(root: string, register: string, work: () => Promise<T>): Promise<T> {
   const file = lockFile(root, register);
   mkdirSync(path.dirname(file), {recursive: true});
-  const since = Date.now() - (released.get(file) ?? -Infinity);
+  const since = clock() - (released.get(file) ?? -Infinity);
   if (since < FAIR) await wait(FAIR - since); // its turn to the one that waits
   let db: DatabaseSync | undefined, mended = false;
   try {
-    for (const start = Date.now(); ;) {
+    for (const start = clock(); ;) {
       try { db ??= new DatabaseSync(file, {timeout: 0}); db.exec('BEGIN IMMEDIATE'); break; }
       catch (error) {
         if (db && ((((error as {errcode?: number}).errcode ?? 0) & 0xff) === BUSY)) {
-          if (Date.now() - start > PATIENCE) throw new StoreError(409, `${register} skrivs av någon annan just nu. Försök igen.`);
+          if (clock() - start > PATIENCE) throw new StoreError(409, `${register} skrivs av någon annan just nu. Försök igen.`);
           await wait(3 + Math.random() * 7);
           continue;
         }
@@ -58,7 +60,7 @@ export async function withLock<T>(root: string, register: string, work: () => Pr
         rmSync(file, {recursive: true, force: true}); mended = true;
       }
     }
-    try { return await work(); } finally { try { db.exec('ROLLBACK'); } finally { released.set(file, Date.now()); } }
+    try { return await work(); } finally { try { db.exec('ROLLBACK'); } finally { released.set(file, clock()); } }
   } finally { db?.close(); }
 }
 
