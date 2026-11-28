@@ -233,7 +233,7 @@ export type Reference =
   | {
       status: 'FINNS'; clips: string[]; path: string; sha256: string; seconds: number; goesTo: string; approvedStraight: boolean;
       dealer?: string;
-      /** A doll's own film (dealer 'docka'): whose doll it is (RenderedReference.doll, "danilo"). Absent on orders made before 2026-11-27. */
+      /** A doll's own film (dealer 'docka'): whose doll it is (RenderedReference.doll, "grund"). Absent on orders made before 2026-11-27. */
       doll?: string;
       from?: { film: string; path: string; sha256: string; edge: string; verdict: RefVerdict; words: string | null; frames: [number, number] | null; also: string[] };
     };

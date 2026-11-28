@@ -1,10 +1,9 @@
 // The dolls at the live table (src/table-live.ts LIVE): grunddockan (GRUND), the one doll that carries every motion lifted
-// from the two real dealers live-bj/ measured on film, Danilo and Frasse (the källor, the styles kameran and bordet), with
-// the mean of their bodies; and each person's doll, grunddockan scaled to the person (persondocka), which inherits her
-// whole collection. Danilo and Frasse still stand here as dolls of their own (DANILO, FRASSE) until a person has been run
-// through avatar-auto-pipeline's ny_dealer.py on grunddockan; nothing that shows a doll offers them. A doll is where the
-// upright figure's joints are in the live table's lens world, how long its bones are, how far it may bend, its hand, and
-// the shapes drawn round its joints. Pure: no I/O and no three.js; imports only src/table-live.ts.
+// from the two real dealers live-bj/ measured on film, Danilo and Frasse (the källor, the styles kameran and bordet: no dolls
+// of their own), with the mean of their bodies; and each person's doll, grunddockan scaled to the person (persondocka), which
+// inherits her whole collection. A doll is where the upright figure's joints are in the live table's lens world, how long its
+// bones are, how far it may bend, its hand, and the shapes drawn round its joints. Pure: no I/O and no three.js; imports only
+// src/table-live.ts.
 // `about` says of each measure whether it is measured (mätt, and on what) or guessed (gissat, and why).
 import {LIVE} from '../../src/table-live.ts';
 import type {Vec3} from '../../src/space.ts';
@@ -75,12 +74,11 @@ export function dollFrame(doll: Doll): Frame {
 }
 
 /**
- * The body Danilo and Frasse have in common until their own models give theirs (the same skeleton): measured on the rigged
- * model of the standard doll's man (avatar-auto-pipeline's standarddocka_man.glb, its joints in rest pose and its
- * fingertips on the skin), his arms, his hand's shapes bent on his own bones (anchor 2.3, the grip, the rest, the natural
- * left hand), the poles his elbows bend toward and the white figure's shapes. Their own: where they sit and how far their
- * shoulders are apart and their heads (liveDoll). The numbers are those the dolls have had since they were made, so that
- * their motions (dealer3d/data/lyft-<doll>-*.json) stay as they are.
+ * The common body every doll starts from (the same skeleton): measured on the rigged model of the standard doll's man
+ * (avatar-auto-pipeline's standarddocka_man.glb, its joints in rest pose and its fingertips on the skin), his arms, his hand's
+ * shapes bent on his own bones (anchor 2.3, the grip, the rest, the natural left hand), the poles his elbows bend toward and
+ * the white figure's shapes. A doll's own model gives what differs (OwnModel): grunddockan's and a person's arms, trunk,
+ * neck and head; the hand's shapes, the elbows' poles and the reach limits are this body's.
  */
 const KROPP = {upperArm: 0.279, forearm: 0.272, reach: 0.536, mostLean: 0.4363323129985824, mostTwist: 0.3490658503988659,
   elbowPoles: [[-0.354,-0.707,0.612],[0.015,-0.985,-0.173]] as [Vec3, Vec3],
@@ -90,11 +88,6 @@ const KROPP = {upperArm: 0.279, forearm: 0.272, reach: 0.536, mostLean: 0.436332
 /** The common body's hip-to-shoulders and its neck as a step from the shoulders' middle (across, up, toward the camera). */
 const BAL = {trunk: 0.4326, neck: [0, 0.1046, -0.0064] as Vec3};
 
-// The dolls at the live table: Danilo and Frasse, one after each of the two real dealers live-bj/ measured on film (the
-// styles kameran and bordet), seated at the live table's set-up (src/table-live.ts LIVE) and drawn through its camera.
-// Their shoulders are the dealer's, measured through that camera (LIVE.dealer); their arms, hands, neck and head are the
-// common body's (KROPP) until their own models are built; their face is ours. Their motions are the lifts out of the film
-// laid on them (dealer3d/tools/lyft-till-docka.ts, dealer3d/data/lyft-<doll>-*.json).
 /**
  * What the doll's own model measures where it differs from the common body: the shoulder joints apart, the head's middle from their middle and its radius.
  * Grunddockan and a person's doll (src/persondockor.ts) have their own arms, trunk, neck and hand as well; what a doll leaves out is the common body's.
@@ -102,12 +95,6 @@ const BAL = {trunk: 0.4326, neck: [0, 0.1046, -0.0064] as Vec3};
 type OwnModel = {model: string; shouldersApart: number; head: Vec3; headRadius: number; name?: string; upperArm?: number; forearm?: number; trunk?: number; neck?: Vec3; hand?: DollHand; about?: Record<string, string>};
 /** Where a doll sits: its name, the shoulders' middle across and over the felt, and what `about` says of it and of the place. */
 type Seat = {name: string; x: number; height: number; all: string; place: string};
-function liveDoll(style: 'kameran' | 'bordet', own: OwnModel): Doll {
-  const d = LIVE.dealer.styles[style], [x, height] = d.shouldersMiddle;
-  return seatedDoll(own, {name: own.name ?? d.name, x, height,
-    all: `vid livebordet (src/table-live.ts LIVE), efter den riktiga dealern med stilen ${style} (live-bj/data/stil-${style}.json); kroppen avatar-auto-pipeline/assets/docka/${own.model} (samma skelett som mannen): axelbredden och huvudet mätta på den, allt annat mannens (KROPP); var dockan sitter mätt genom livebordets kamera; ansiktet vårt eget`,
-    place: `axlarnas mitt ${height} m över filten och ${x} m åt sidan (LIVE.dealer.styles.${style}.shouldersMiddle: mätt i bilden, på ett plan antaget ${LIVE.dealer.behindEdge} m bakom filtens kant, LIVE.dealer.behindEdge; skattat ur rutorna där en hand ligger still: ${d.behindEdgeEstimated} m bakom kanten, ±0,1 m); kanten är livebordets (LIVE.edge). Axellederna ${own.shouldersApart * 1000} mm isär (modellen; dealern i bilden ${d.shoulderWidth} m). Halsen mannens; huvudets mitt och radie modellens. Filmens korta mått av hakan över axlarna (${d.head.chinOverShoulders} m) är hållning och synvinkel och hör till rörelsen, inte kroppen`});
-}
 /** A doll at the live table: the common body (KROPP) with the model's own measures `own`, seated at `seat`. */
 function seatedDoll(own: OwnModel, seat: Seat): Doll {
   const r4 = (n: number) => Math.round(n * 10000) / 10000, {x, height} = seat;
@@ -121,10 +108,6 @@ function seatedDoll(own: OwnModel, seat: Seat): Doll {
       hipBelowFelt: 'följer av platsen: mannens bål (place.trunk) minus axlarnas höjd', reach: 'mannens', mostLean: 'mannens', mostTwist: 'mannens', ...own.about},
   };
 }
-/** Danilo, after the dealer of the style kameran (the first in the film: young and slim, he seeks the camera). */
-export const DANILO: Doll = liveDoll('kameran', {model: 'standarddocka_danilo.glb', shouldersApart: 0.357, head: [0, 0.2324, 0.0856], headRadius: 0.1118});
-/** Frasse, after the dealer of the style bordet (the second: with a beard, his eyes on the table). */
-export const FRASSE: Doll = liveDoll('bordet', {model: 'standarddocka_frasse.glb', shouldersApart: 0.3485, head: [0, 0.2247, 0.084], headRadius: 0.1043});
 /**
  * Grunddockan (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers"): one doll
  * that carries the motions lifted from both real dealers in the film, Danilo's and Frasse's, each motion saying whose it is
@@ -132,7 +115,7 @@ export const FRASSE: Doll = liveDoll('bordet', {model: 'standarddocka_frasse.glb
  * the two dealers' bodies measured on film (live-bj/data/kroppar.json, passa), built by avatar-auto-pipeline's
  * scen/bygg_docka.py --kon grund and measured on its own model (dealer3d/tools/docka-matt.ts --fil
  * avatar-auto-pipeline/assets/docka/standarddocka_grund.glb); what the film does not show (the hip, the legs, the trunk's
- * length) is the man's. The hands are the common body's (KROPP.hand), as Danilo's and Frasse's. She sits where the two
+ * length) is the man's. The hands are the common body's (KROPP.hand). She sits where the two
  * dealers sit on average (LIVE.dealer.styles, worked out here).
  */
 const STILAR = Object.values(LIVE.dealer.styles), r4 = (n: number) => Math.round(n * 10000) / 10000;
@@ -147,7 +130,7 @@ export const GRUND: Doll = seatedDoll({model: 'standarddocka_grund.glb', shoulde
     head: 'mätt på modellen (huden på Head): hakan och huvudets höjd, bredd och djup dealrarnas medel ur filmen (kroppar.json passa haka, huvud_h, huvud_b, huvud_d)',
     neck: 'mätt på modellen: halsens led som mannens (hakan ur filmen flyttar huvudet, inte halsens led)',
     trunk: 'mätt på modellen: mannens bål (antaget: bordet döljer höften och bålens längd i filmen)',
-    hand: 'den gemensamma kroppens former, ben och toppar (KROPP.hand), som Danilos och Frasses (Jakob 2026-11-28: "händerna i stort sett ska vara desamma"); modellens egen hand är byggd i mannens storlek och skiljer högst 0,3 mm från dem (docka-matt.ts); lägena i hand.at och hand.rest.at gäller inte vid bordet: vid livebordet ligger händerna i vilan där dealer3d/data/ankare-vila-grund.json har dem',
+    hand: 'den gemensamma kroppens former, ben och toppar (KROPP.hand) (Jakob 2026-11-28: "händerna i stort sett ska vara desamma"); modellens egen hand är byggd i mannens storlek och skiljer högst 0,3 mm från dem (docka-matt.ts); lägena i hand.at och hand.rest.at gäller inte vid bordet: vid livebordet ligger händerna i vilan där dealer3d/data/ankare-vila-grund.json har dem',
     reach: 'armarnas summa gånger 0,972, som mannens (antaget)', mostLean: 'mannens (antaget)', mostTwist: 'mannens (antaget)'}},
   {name: 'grund', ...GRUNDENS_PLATS,
     all: 'grunddockan vid livebordet (src/table-live.ts LIVE): en docka som bär rörelserna lyfta ur filmen från båda de riktiga dealrarna (dealer3d/data/samling-grund.json); kroppen avatar-auto-pipeline/assets/docka/standarddocka_grund.glb (samma skelett som mannen), byggd med medelvärdet av dealrarnas kroppar mätta ur filmen (live-bj/data/kroppar.json, passa) och mätt på sin modell; det filmen inte visar (höften, benen, bålens längd) mannens; händerna den gemensamma kroppens; ansiktet vårt eget'});
@@ -163,7 +146,7 @@ export function persondocka(name: string, p: PersonDocka): Doll {
   return seatedDoll({...p, name}, {name, ...GRUNDENS_PLATS,
     all: `${name}: en persons docka, grunddockan skalad efter personen (avatar-auto-pipeline/personer/${p.person}.json); kroppen avatar-auto-pipeline/assets/docka/${p.model} (samma skelett som mannen), byggd på grunddockan med personens mått och mätt på sin modell; sitter där grunddockan sitter och spelar hennes hela samling; ansiktet vårt eget`});
 }
-export const LIVE_DOLLS: Record<string, Doll> = {grund: GRUND, ...Object.fromEntries(Object.entries(PERSONDOCKOR).map(([name, p]) => [name, persondocka(name, p)])), danilo: DANILO, frasse: FRASSE};
+export const LIVE_DOLLS: Record<string, Doll> = {grund: GRUND, ...Object.fromEntries(Object.entries(PERSONDOCKOR).map(([name, p]) => [name, persondocka(name, p)]))};
 
 /** The doll of a name; an unknown name is an error. */
 export function dollNamed(name: string | null | undefined): Doll {

@@ -1,6 +1,7 @@
 // Skyddar: kontraktet mellan rörelseschemat (../standarddocka/rorelsekatalog.json) och det Schemat i Karta visar
 // (tools/schema-routes.ts). Varje rörelse går från ett ankare till ett ankare som finns (ett mönster som A3PnC1 räknas till
-// A3PnCm), varje stadiums hemankare finns, varje fil katalogen nämner finns, och det vägen säger finns för en docka är filer som
+// A3PnCm), varje stadiums hemankare finns, varje fil katalogen nämner finns och ingen rörelsefil står utanför den (utom en
+// persons dockas, som spelar grunddockans samling under sitt namn), och det vägen säger finns för en docka är filer som
 // finns, för en docka vid standardens bord, på en kortplats vid det bordet, och öppnas i Dockan vid det bordet. Ett ankare eller
 // en rörelse som katalogen får av någon kommer med i bilden av sig själv. En beställning är ingen film: bara en hämtad tagning
 // ger en film på platsen; ett utkast eller en avbruten beställning utan tagning är en beställd film, som inte gör platsen till
@@ -11,6 +12,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {STANDARD} from '../src/standard.ts';
+import {PERSONDOCKOR} from '../dealer3d/src/persondockor.ts';
 import {ankareFor, ar, finnsFor, finnsSlag, kodAv, platsAv, rorelseFor, rundansVag, type Katalog} from '../studio/lib/schemat.ts';
 import {KALLOR, schema} from './schema-routes.ts';
 
@@ -71,11 +73,10 @@ test('what the route says a doll has is files that exist, at a card place of the
     }
   }
   for (const a of s.ankaren) assert.ok(existsSync(path.join(CASINO, a.fil)) && dockor.has(a.docka), `${a.docka} ${a.ankare}: the pose exists`);
-  // Every file of the standard's doll is inside the catalogue: what stands outside it are leftovers of other dolls.
-  for (const d of s.dockor) {
-    const ute = s.avvikelser.filter(a => a.slag === 'fil-utanfor' && new RegExp(`(?:^|-)${d.id}(?:-|\\.json$)`).test(path.basename(a.fil ?? '')));
-    assert.deepEqual(ute.map(a => a.fil), [], `${d.id}: no file outside the catalogue`);
-  }
+  // No file in dealer3d/data stands outside the catalogue: every motion is grunddockan's, and the real dealers are its sources,
+  // not dolls. Only a person's doll (dealer3d/src/persondockor.ts), which plays grunddockan's collection under her own name, may.
+  const personens = (fil: string) => Object.keys(PERSONDOCKOR).some(p => new RegExp(`(?:^|-)${p}(?:-|\\.json$)`).test(path.basename(fil)));
+  assert.deepEqual(s.avvikelser.filter(a => a.slag === 'fil-utanfor' && !personens(a.fil ?? '')).map(a => a.fil), [], 'no file outside the catalogue');
   // A card place with a variant per source opens the collection's default without a motion in the address, the other with it.
   const samling = JSON.parse(readFileSync(path.join(CASINO, KALLOR.data, `${katalog.samling}.json`), 'utf8')) as {docka: string; forval: Record<string, string>};
   const vid4 = s.poster.filter(p => p.docka === samling.docka && p.slag === 'lyft' && p.plats === 'P4.C1' && p.rorelse === 'GIV-KORT-1');

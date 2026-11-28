@@ -33,9 +33,6 @@ put('blackjack-dealer/dealer3d/data/lyft-grund-p4-danilo.json', rorelse('grund')
 put('blackjack-dealer/dealer3d/data/lyft-anna-p4-danilo.json', rorelse('anna'), T);
 put('blackjack-dealer/dealer3d/data/samling-grund.json', JSON.stringify({docka: 'grund', forval: {p4: 'lyft-grund-p4-danilo'}}));
 put('standarddocka/klipp/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4', 'docka', T + 60);
-// (Danilos och Frasses egna dockors filer är inga givar i Spegla: de riktiga dealrarna är källorna, inga dockor)
-put('blackjack-dealer/dealer3d/data/lyft-danilo-p4.json', rorelse('danilo'), T);
-put('standarddocka/klipp/live-lyft-danilo-p4-hela-kameran-danilo.mp4', 'docka', T + 60);
 put('blackjack-dealer/assets/proofs/prov-a/original/dockfilm-lyft-anna-p4-danilo-nyckel.mp4', 'nyckel');
 for (const name of ['03-dockfilmen-given.mp4', '05-anna-ger.mp4', '06-samma-i-halv-fart.mp4']) put(`blackjack-dealer/assets/proofs/prov-a/${name}`, name);
 // (ett prov vars omgång ligger en mapp ned, där ny_dealer.py --omgang lägger dockfilmen)
@@ -46,7 +43,6 @@ put('blackjack-dealer/assets/proofs/prov-a/proof.json', JSON.stringify({createdA
 put('blackjack-dealer/assets/proofs/prov-b/proof.json', JSON.stringify({createdAt: '2026-11-27T10:00:00.000Z'}));
 const PROBES: Record<string, Probe> = {
   'live-lyft-grund-p4-danilo-hela-kameran-grund.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
-  'live-lyft-danilo-p4-hela-kameran-danilo.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
   '03-dockfilmen-given.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
   '01-anna-tre-klipp.mp4': {width: 1728, height: 972, fps: 24, frames: 5},   // (filmens egen bildtakt, lika lång som rörelsen)
   '05-anna-ger.mp4': {width: 1728, height: 972, fps: 30, frames: 6},
@@ -108,7 +104,7 @@ test('the film streams where it lies, in byte ranges, and nothing outside the fo
 test("our frame k is shown against the film's second the lift has for it, and only fresh views are offered", async () => {
   const s = await list();
   assert.deepEqual(s.film, {url: '/api/spegla/film', bredd: 1920, hojd: 1080, fps: 60, ruta: {x: 96, y: 71, bredd: 1728, hojd: 972}});
-  assert.equal(s.givar.length, 1, "a person's doll inherits grunddockan's give and is one of its views; Danilo's own doll has no give here");
+  assert.equal(s.givar.length, 1, "a person's doll inherits grunddockan's give and is one of its views");
   const [g] = s.givar;
   assert.equal(g.namn, 'Grunddockan, plats 4 (Danilo)'); assert.equal(g.id, 'grund-p4-danilo'); assert.equal(g.forval, true, 'the collection\'s default for the seat');
   // Dockan's link (?docka=grund&plats=4) opens the give Dockan shows for the seat: the collection's default, not the first variant

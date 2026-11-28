@@ -81,12 +81,6 @@ mannen. Motor: **MPFB 2** (CC0) med Mixamo-namnat skelett, namn utan `mixamorig:
   `bygge/`). Passningen sker med MPFB-targets för alla mått tillsammans (armarnas längd och tjocklek, händerna,
   fötterna, benen, bålen, halsen och huvudets bredd; `-scale-horiz` förlänger underarmen och används inte), och
   omkretsen mäts som ett måttband i ett snitt genom huden vinkelrätt mot benet.
-- **Danilo och Frasse** (`--kon danilo|frasse`) har mannens kropp, armar, händer, ben och hals, och det som mättes på
-  dealrarna i filmen (`live-bj/data/uppsattning.json`): axellederna isär och huvudets höjd, så att ansiktet bara blir
-  mindre. Halsen är mannens: filmens mättes på en sittande dealer med lyfta axlar och huvudet framåt, så den är hållning
-  och hör hemma i rörelsen, och dockor byggda med den såg ut att sakna hals. Midjan och höften syntes inte. Bara måtten
-  följer med, inget av personernas utseende; ansiktet är dockans (7.8). En provdocka med kroppen mätt ur filmen byggs
-  med `--matt ../live-bj/data/kroppar.json` (`README-SV.md`).
 - **Grunddockan** (`--kon grund`) bär varje rörelse från båda dealrarna i filmen, med medelvärdet av deras kroppar mätta
   ur filmen (`live-bj/data/kroppar.json`); det filmen inte visar är mannens.
 - **En person efter sin figur** (`verktyg/mat_figur.py`): figuren och mannen mäts med kläder och hår avdragna, och
@@ -220,7 +214,7 @@ skelettet, bennamnen, ansiktsformerna och kroppens mått är desamma som utan de
 
 ## 8. Bryggan dealer3d ↔ Blender
 
-dealer3d sparar rörelser som JSON (till exempel `dealer3d/data/lyft-danilo-p4.json`) i **livebordets linsvärld**:
+dealer3d sparar rörelser som JSON (till exempel `dealer3d/data/lyft-grund-p4-danilo.json`) i **livebordets linsvärld**:
 
 | Fält | Innehåll |
 | --- | --- |

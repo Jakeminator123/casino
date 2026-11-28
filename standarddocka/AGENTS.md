@@ -1,7 +1,7 @@
 # standarddocka
 
-Dockornas arbetsbänk vid livebordet: Danilo och Frasse, deras rörelser lyfta ur filmen av livebordet och editorn där Jakob
-spelar och filmar dem. Rotens `AGENTS.md` gäller; här står bara det som är eget för den här mappen. Kartan och körningen
+Dockornas arbetsbänk vid livebordet: grunddockan och persondockorna, rörelserna lyfta ur filmen av livebordet (Danilos
+och Frasses, källorna) och editorn där Jakob spelar och filmar dem. Rotens `AGENTS.md` gäller; här står bara det som är eget för den här mappen. Kartan och körningen
 står i `README.md`.
 
 - **Måttet är `DOMAR.md`.** Läs den innan en rörelse, en ställning eller en bild ändras, och pröva resultatet mot den

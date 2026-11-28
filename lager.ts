@@ -260,7 +260,7 @@ export function namnAv(namn: string): string {
 export const personNamn = (mapp: string) => mapp.split(/[-_]+/).filter(Boolean).map(stor).join(' ');
 /** Det som byggs av sitt skript ur koden går att göra om gratis: standarddockorna (avatar-auto-pipeline/scen/bygg_docka.py, och
  *  mannen, grunden) och livebordet (scen/bygg_bord.py, också med markerbrickan). */
-const BYGGS: Record<string, RegExp> = {dockor: /^standarddocka_(?:man|danilo|frasse|grund)$/, bord: /^standardbord_live(?:_bricka)?$/};
+const BYGGS: Record<string, RegExp> = {dockor: /^standarddocka_(?:man|grund)$/, bord: /^standardbord_live(?:_bricka)?$/};
 /** Lyftet en inspelning i editorn är gjord av, ur namnet (live-lyft-<lyftet>-…, live-sekvens-…-<delen>-…-<docka>), som Spegla
  *  (blackjack-dealer/tools/spegla-routes.ts) och Schemat (tools/schema-routes.ts) hittar den; lyften är dealer3d/data/lyft-*. */
 export function lyftetFor(namn: string, lyften: readonly string[]): string | null {

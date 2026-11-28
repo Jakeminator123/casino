@@ -1,6 +1,6 @@
 # avatar-auto-pipeline
 
-Blender-skripten bakom dockorna och standardscenen (Danilo, Frasse och persondockorna på samma skelett, livebordet,
+Blender-skripten bakom dockorna och standardscenen (grunddockan och persondockorna på samma skelett, livebordet,
 stolen, korten och skon), en ny dealer ur bilder av en person (`ny_dealer.py`), och den äldre vägen från foton till en
 riggad dealer hos Meshy (Version 1, `auto_avatar.py`). Rotens `AGENTS.md` gäller; här står bara det som är eget för den
 här mappen. Mapparna och kommandona står i `README-SV.md`, dockorna, skelettet och lederna i `new_docka.md`.
