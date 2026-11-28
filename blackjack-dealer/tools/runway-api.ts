@@ -25,7 +25,8 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonical, mandateBudgetOf, mandateRefusal, requestOf, type DirectCall, type Order, type Policy } from '../src/order-model.ts';
-import { API_LEDGER as LEDGER, withLedgerLock } from './order-mandate.ts';
+import { readLedgerSync, withLedgerLock, writeLedger } from './order-mandate.ts';
+import { replaceFileSync } from './write-lock.ts';
 
 const UPLOADS = '.runtime/runway-api/uploads.json';
 const BASE = 'https://api.dev.runwayml.com', VERSION = '2024-11-06';
@@ -41,15 +42,17 @@ type Ledger = { about: string; pot: string; orders: Entry[] };
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 const now = () => new Date().toISOString();
 const readJson = <T>(file: string, otherwise: T): T => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : otherwise);
-const save = (file: string, value: unknown) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(value, null, 2) + '\n'); };
-const ledger = (root = '.'): Ledger => readJson<Ledger>(path.join(root, LEDGER), {
+/** Writes a file of the client whole: a new file renamed over it, so that a reader never meets half of it. */
+const save = (file: string, value: unknown) => replaceFileSync(file, JSON.stringify(value, null, 2) + '\n');
+/** The ledger, read whole (tools/order-mandate.ts readLedgerSync waits out the moment of a write). */
+const ledger = (root = '.'): Ledger => (readLedgerSync(root) as Ledger | null) ?? {
   about: 'Varje betalt anrop genom API-nyckeln, skrivet före anropet (tools/runway-api.ts). Beloppen rapporteras till huvudagenten.',
   pot: 'Runways utvecklarprojekt (API-nyckeln i .env.local), inte MCP-appens krediter.',
   orders: [],
-});
-/** The ledger read, changed and written under its lock (tools/order-mandate.ts), so that no process drops another's call. */
+};
+/** The ledger read, changed and written whole under its lock (tools/order-mandate.ts), so that no process drops another's call. */
 const booked = <T>(root: string, change: (book: Ledger) => T): Promise<T> =>
-  withLedgerLock(root, () => { const book = ledger(root), out = change(book); save(path.join(root, LEDGER), book); return out; });
+  withLedgerLock(root, () => { const book = ledger(root), out = change(book); writeLedger(root, book); return out; });
 const fail = (words: string): never => { console.error(`[RÖD] ${words}`); process.exit(1); };
 const orFail = <T>(work: Promise<T>): Promise<T> => work.catch((error: Error) => fail(error.message));
 

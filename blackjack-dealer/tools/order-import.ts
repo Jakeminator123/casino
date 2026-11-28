@@ -33,6 +33,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {StoreError} from './placement-store.ts';
 import {receipts} from './order-put.ts';
+import {readWhole} from './order-mandate.ts';
 import {probe} from './film-fix.ts';
 import {ANCHOR_NODE, MODELS, ORDER_ID, cutIntoOf, hashInput, seatWords, stepOf, validateOrder, type Order, type Shape} from '../src/order-model.ts';
 import {STANDARD} from '../src/standard.ts';
@@ -111,7 +112,7 @@ async function materialPicture(root: string, dealer: string, id: string, sha256:
 
 /** Works out the order, the files and the receipt's take, and refuses before anything is written. */
 export async function planImport(root: string, input: ImportInput): Promise<ImportPlan> {
-  const ledgerFile = path.resolve(input.ledgerPath), base = path.dirname(ledgerFile), ledgerText = await readFile(ledgerFile, 'utf8');
+  const ledgerFile = path.resolve(input.ledgerPath), base = path.dirname(ledgerFile), ledgerText = await readWhole(ledgerFile);
   // The ledger as the order names it: from the project's root when it lies in the project or in the casino repo's slask
   // (../slask/), elsewhere by its file name only. The repo is public, and a path to a disk or a folder of this machine is an
   // error on every other (AGENTS, "Datorerna"); ledgerSha256 says which file it was.

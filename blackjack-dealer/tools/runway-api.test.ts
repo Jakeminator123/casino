@@ -6,10 +6,11 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { NotSent, send, type Runway } from './runway-api.ts';
-import { API_LEDGER } from './order-mandate.ts';
+import { readLedger } from './order-mandate.ts';
 
 type Entry = { name: string; requestedAt?: string; taskId?: string; status?: string };
-const ledgerOf = async (root: string): Promise<Entry[]> => JSON.parse(await readFile(path.join(root, API_LEDGER), 'utf8')).orders;
+/** The ledger as every reader reads it: whole, while the other call may be writing it. */
+const ledgerOf = async (root: string): Promise<Entry[]> => ((await readLedger(root)) as { orders: Entry[] }).orders;
 
 async function folder(t: { after(fn: () => Promise<void>): void }, perDayCredits: number) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'runway-api-'));

@@ -1,17 +1,49 @@
+import { readFileSync } from 'node:fs';
 import { lstat, mkdir, open, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { mandateBudgetOf, type DirectCall, type MandateBudget, type Order, type Policy } from '../src/order-model.ts';
 import { StoreError } from './placement-store.ts';
+import { replaceFileSync } from './write-lock.ts';
 
 /** The API key's ledger (tools/runway-api.ts), outside Git: every direct call, written before it is sent. */
 export const API_LEDGER = '.runtime/runway-api/ledger.json';
 
+// The ledger is written whole (writeLedger: a new file renamed over it, the rename tried again while a reader on Windows
+// holds the file), so a reader never meets half of it. A reader that meets the moment of the rename (EPERM, EBUSY, EACCES
+// on Windows), or a text that does not parse (a hand edit under way), waits a moment and reads again: about a second.
+const AGAIN = 40, PAUSE = 25;
+const sleep = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+const passing = (error: unknown) => error instanceof SyntaxError || ['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '');
+const parse = (text: string) => JSON.parse(text.replace(/^\uFEFF/, '')) as unknown;
+/** The ledger as it stands, or null when there is none. */
+export function readLedgerSync(root: string): unknown {
+  for (let tries = 0; ; tries++) {
+    try { return parse(readFileSync(path.join(root, API_LEDGER), 'utf8')); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; if (tries >= AGAIN || !passing(error)) throw error; sleep(PAUSE); }
+  }
+}
+/** A ledger file's text, read whole: the same waiting, without blocking (any ledger, by its path). */
+export async function readWhole(file: string): Promise<string> {
+  for (let tries = 0; ; tries++) {
+    try { const text = await readFile(file, 'utf8'); parse(text); return text; }
+    catch (error) { if (tries >= AGAIN || !passing(error)) throw error; await new Promise((done) => setTimeout(done, PAUSE)); }
+  }
+}
+/** The ledger as it stands, or null when there is none (the same as readLedgerSync, waiting without blocking). */
+export async function readLedger(root: string): Promise<unknown> {
+  try { return parse(await readWhole(path.join(root, API_LEDGER))); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
+}
+/** Writes the ledger whole; call it under withLedgerLock. */
+export const writeLedger = (root: string, value: unknown) => replaceFileSync(path.join(root, API_LEDGER), JSON.stringify(value, null, 2) + '\n');
+
 /** The direct calls in this checkout's ledger; none when it does not exist, null when it cannot be read. */
 export async function readDirectCalls(root: string): Promise<DirectCall[] | null> {
   try {
-    const book = JSON.parse((await readFile(path.join(root, API_LEDGER), 'utf8')).replace(/^\uFEFF/, '')) as { orders?: unknown };
+    const book = await readLedger(root) as { orders?: unknown } | null;
+    if (book === null) return [];
     return Array.isArray(book.orders) ? (book.orders as DirectCall[]) : null;
-  } catch (error) { return (error as NodeJS.ErrnoException).code === 'ENOENT' ? [] : null; }
+  } catch { return null; }
 }
 
 /** The agents' day against the standing mandate: the main agent's approvals among `orders` and the direct calls of the day of
