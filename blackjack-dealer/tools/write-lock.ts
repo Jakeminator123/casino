@@ -5,7 +5,9 @@
 // so it stays empty). The operating system holds it and lets it go when the transaction ends or the process dies, so a
 // crash leaves no stale lock behind; a lock file with content (or a folder in its place) is damaged, and is made again.
 // The wait is asynchronous (the server answers other pages meanwhile); a lock not had within PATIENCE is refused (409) and
-// nothing is written. The lock is not re-entrant: work never takes the same lock again.
+// nothing is written. It is fair enough: a process that has just let a lock go waits FAIR before it takes it again, and one
+// that waits asks every few milliseconds, so it gets its turn between the rounds of a tool that writes in a row. The lock is
+// not re-entrant: work never takes the same lock again.
 // Under it: data/proof-notes.json (tools/proof-notes-store.ts, which tools/proof-notes.ts uses), data/media-roles.json
 // (tools/media-roles.ts, tools/order-bring.ts, tools/lager-remove.ts), the orders data/orders/<id>.json (tools/order-store.ts
 // ORDERS_LOCK, which the server and the order tools use, and tools/order-put.ts amendSummary), each order's receipt
@@ -20,9 +22,13 @@ import {StoreError} from './placement-store.ts';
 
 export const LOCKS = '.runtime/locks';
 const PATIENCE = 15_000;
+/** ms a process waits before it takes again a lock it has just let go: longer than a waiting process's longest pause. */
+const FAIR = 25;
 const BUSY = 5; // SQLITE_BUSY: another connection holds the write lock
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
 const pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+/** When this process last let each lock go. */
+const released = new Map<string, number>();
 
 /** The lock file of register (its path from root, as data/media-roles.json). */
 export const lockFile = (root: string, register: string) => path.join(root, ...LOCKS.split('/'), `${register.replace(/[\\/]/g, '--')}.sqlite`);
@@ -33,6 +39,8 @@ const damaged = (file: string) => { try { const st = statSync(file); return st.i
 export async function withLock<T>(root: string, register: string, work: () => Promise<T>): Promise<T> {
   const file = lockFile(root, register);
   mkdirSync(path.dirname(file), {recursive: true});
+  const since = Date.now() - (released.get(file) ?? -Infinity);
+  if (since < FAIR) await wait(FAIR - since); // its turn to the one that waits
   let db: DatabaseSync | undefined, mended = false;
   try {
     for (const start = Date.now(); ;) {
@@ -40,7 +48,7 @@ export async function withLock<T>(root: string, register: string, work: () => Pr
       catch (error) {
         if (db && ((((error as {errcode?: number}).errcode ?? 0) & 0xff) === BUSY)) {
           if (Date.now() - start > PATIENCE) throw new StoreError(409, `${register} skrivs av någon annan just nu. Försök igen.`);
-          await wait(5 + Math.random() * 20);
+          await wait(3 + Math.random() * 7);
           continue;
         }
         // Not another writer: a damaged lock file is removed and made again, once, so that no write stays impossible for good.
@@ -49,7 +57,7 @@ export async function withLock<T>(root: string, register: string, work: () => Pr
         rmSync(file, {recursive: true, force: true}); mended = true;
       }
     }
-    try { return await work(); } finally { db.exec('ROLLBACK'); }
+    try { return await work(); } finally { try { db.exec('ROLLBACK'); } finally { released.set(file, Date.now()); } }
   } finally { db?.close(); }
 }
 

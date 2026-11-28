@@ -980,8 +980,11 @@ export function orderStore(root: string, options: StoreOptions = {}) {
     }
   }
 
-  function create(input: NewOrder) {
-    return serial(async () => persist(await prepare(input)));
+  // A draft is made (ffmpeg, the pictures) outside the lock; only its writing holds it. A new draft takes a new id under the
+  // lock, so nothing another writer did meanwhile is written over.
+  async function create(input: NewOrder) {
+    const prepared = await prepare(input);
+    return serial(() => persist(prepared));
   }
 
   /**
@@ -1065,8 +1068,9 @@ export function orderStore(root: string, options: StoreOptions = {}) {
     return { orders, revisions };
   }
 
-  function createMany(input: NewOrder) {
-    return serial(async () => persistAll((await prepareAll(await expandSeats(input))).drafts));
+  async function createMany(input: NewOrder) {
+    const { drafts } = await prepareAll(await expandSeats(input));
+    return serial(() => persistAll(drafts));
   }
 
   async function prepareAll(inputs: readonly NewOrder[], maxBytes = Infinity, watch?: WatchSource) {
@@ -1084,8 +1088,9 @@ export function orderStore(root: string, options: StoreOptions = {}) {
     return { drafts, size };
   }
 
+  // A preview writes nothing to disk: it takes no lock, and the sources it read are checked again when it is saved.
   function preview(inputs: readonly NewOrder[]): Promise<OrderPreview> {
-    return serial(async () => {
+    return (async () => {
       // Record sources before their first read, then reject a preview that combined different versions during preparation.
       const sources: SourceManifest = new Map();
       const watch: WatchSource = async (file) => {
@@ -1112,7 +1117,7 @@ export function orderStore(root: string, options: StoreOptions = {}) {
           dollWays: drafts.map(({ draft }) => dollWayAnswer(draft, tried.book, tried.methods, tried.rendered)),
         } : {}),
       };
-    });
+    })();
   }
 
   function previewAsset(key: string, index: number, name: string): Buffer | null {
@@ -1572,9 +1577,10 @@ export function orderStore(root: string, options: StoreOptions = {}) {
   async function approve(id: string, expected: string | undefined, who: { by: 'huvudagent' | 'jakob'; mandate: string } | null = null) {
     if (who && ((who.by !== 'huvudagent' && who.by !== 'jakob') || typeof who.mandate !== 'string' || !who.mandate.trim() || who.mandate.length > 300)) throw new StoreError(400, who.by === 'jakob' ? 'Jakobs ja kräver hans ord och datum (högst 300 tecken).' : 'Huvudagentens godkännande kräver uppdraget (mandate: vems ord och när, högst 300 tecken).');
     // The main agent's approval commits to the agents' day: read and written under the ledger's lock, so that no other
-    // process (another approval, a direct call through the API key) counts the same credits left.
+    // process (another approval, a direct call through the API key) counts the same credits left. The ledger's lock comes
+    // before the orders' (tools/write-lock.ts says the order of the locks).
     const locked = <T>(work: () => Promise<T>) => (who?.by === 'huvudagent' ? withLedgerLock(root, work) : work());
-    return serial(() => locked(async () => {
+    return locked(() => serial(async () => {
       const { order, revision } = await load(id);
       guardDraft(order, revision, expected);
       const register = await media.readRegister().then((r) => r.register).catch(() => null);
