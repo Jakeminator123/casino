@@ -142,6 +142,7 @@ test('the tests follow what they read: blackjack-dealer\'s for the code and data
   assert.deepEqual(runs('AGENTS.md', 'MATT.md', 'standarddocka/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
   assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
   assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'blackjack-dealer'], 'tools/knowledge.ts takes inspectBlob from the check');
+  assert.deepEqual(runs('.gitattributes'), ['.githooks', 'blackjack-dealer'], 'how every file is checked out');
   assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
   assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['blackjack-dealer', 'npm test']]);
 });
@@ -312,6 +313,16 @@ test('MATT.md and VAGAR.md are checked as the pushed commit has them, in the cle
   assert.equal(read('avatar-auto-pipeline/VAGAR.md'), 'ratt\n', 'not written over');
   assert.match(said.at(-1)!, /^Rött: avatarvägarna i commiten \w{7} stämmer inte .+python vagar\.py i avatar-auto-pipeline\/ om den/);
   assert.equal(checkAt(repo, commit({'avatar-auto-pipeline/VAGAR.md': 'ratt\n'}), [], () => {}), true);
+});
+
+test('MATT.md and VAGAR.md stay LF in every checkout, also where Git writes CRLF (core.autocrlf=true)', t => {
+  const {repo, git, commit} = tempRepo(t);
+  git('config', 'core.autocrlf', 'true');
+  const bare = commit({'matt.ts': MATT, 'MATT.md': 'ratt\n'});
+  assert.equal(checkAt(repo, bare, [], () => {}), false, 'without the attributes the copy has MATT.md with CRLF, and no command makes it right');
+  const pinned = commit({'.gitattributes': readFileSync(new URL('../.gitattributes', import.meta.url), 'utf8')});
+  assert.deepEqual(git('check-attr', 'eol', '--', 'MATT.md', 'avatar-auto-pipeline/VAGAR.md').split('\n'), ['MATT.md: eol: lf', 'avatar-auto-pipeline/VAGAR.md: eol: lf']);
+  assert.equal(checkAt(repo, pinned, [], () => {}), true, 'the root .gitattributes keeps them LF');
 });
 
 test('a large text that the root .ignore does not hide stops; the .ignore decides as Git reads it, negations too', t => {

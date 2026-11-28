@@ -261,14 +261,15 @@ export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
 export type Run = {name: string; dir: string; command: string};
 // What blackjack-dealer's tests read besides their own folder: the projects whose contracts and data they hold
 // (standarddocka/, live-bj/, avatar-auto-pipeline/), the root's code (lager.ts, matt.ts, start.ts, tsconfig.json), the
-// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts) and this check (tools/knowledge.ts
-// takes inspectBlob from it). No test reads a document (*.md).
-const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
+// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts), this check (tools/knowledge.ts
+// takes inspectBlob from it) and .gitattributes, which decides how every file is checked out. No test reads a document
+// (*.md). The check's own tests read .gitattributes too.
+const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
 /** The tests the touched paths call for: .githooks/ its own, and blackjack-dealer's "npm test" for what its tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));
   return [
-    ...code.some(p => p.startsWith('.githooks/')) ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
+    ...code.some(p => p.startsWith('.githooks/') || p === '.gitattributes') ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
     ...code.some(p => DEALER_READS.test(p)) ? [{name: 'blackjack-dealer', dir: 'blackjack-dealer', command: 'npm test'}] : [],
   ];
 }
