@@ -234,12 +234,14 @@ export function heavyFiles(ignore: string, files: {path: string; bytes: Buffer}[
     message: `Stor text (${f.why}) som sökningen inte döljer, så varje sökning vadar igenom den. Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.`}));
 }
 
-/** The heavy texts among the touched paths as the commit `tip` has them (a deleted one is gone), against its .ignore. */
+/** The heavy texts among the touched paths as the commit `tip` has them (a deleted one is gone), against its .ignore. A
+ * push that changes .ignore can bring back into search what it hid, so then every file of the commit is weighed. */
 export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
-  const wanted = new Set(paths), entries = git(root, ['ls-tree', '-r', '-l', '-z', '--full-tree', tip]).toString('utf8').split('\0').filter(Boolean)
+  const every = paths.includes('.ignore'), wanted = new Set(paths);
+  const entries = git(root, ['ls-tree', '-r', '-l', '-z', '--full-tree', tip]).toString('utf8').split('\0').filter(Boolean)
     .map(entry => { const tab = entry.indexOf('\t'), [, type, blob, size] = entry.slice(0, tab).split(/ +/); return {path: entry.slice(tab + 1), type, blob, size: Number(size)}; })
     // A file of no more bytes than a long line has characters cannot hold one.
-    .filter(e => e.type === 'blob' && wanted.has(e.path) && e.size > LONG_LINE && e.size <= LIMIT);
+    .filter(e => e.type === 'blob' && (every || wanted.has(e.path)) && e.size > LONG_LINE && e.size <= LIMIT);
   if (!entries.length) return [];
   const bytes = readBlobs(root, entries.map(e => e.blob)), ignore = spawnSync('git', ['cat-file', 'blob', `${tip}:.ignore`], {cwd: root, env: cleanEnv()});
   return heavyFiles(ignore.status === 0 ? ignore.stdout.toString('utf8') : '', entries.map(e => ({path: e.path, bytes: bytes.get(e.blob)!})));

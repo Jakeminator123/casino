@@ -284,4 +284,7 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
   assert.deepEqual(heavyAt(repo, second, ['live/stil.json', '.ignore']), [], 'hidden in the same push');
   const third = commit({'live/stil.json': null, 'live/ny.json': big});
   assert.deepEqual(heavyAt(repo, third, ['live/stil.json', 'live/ny.json']).map(f => f.path), ['live/ny.json']);
+  // A push that only changes .ignore weighs every file of the commit: what it brings back into search is red.
+  const shown = commit({'.ignore': '# Nothing hidden\n'});
+  assert.deepEqual(heavyAt(repo, shown, ['.ignore']).map(f => f.path), ['live/ny.json', 'live/spar/x.json']);
 });
