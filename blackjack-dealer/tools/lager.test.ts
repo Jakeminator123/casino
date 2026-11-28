@@ -339,7 +339,9 @@ test('a register somebody wrote after the stop: the sweep puts nothing back, mov
     const after = b.state(), [held] = b.aside();
     const notes = await sweep(path.join(b.t.root, b.bj));
     assert.equal(notes.length, 1, 'one folder waits for a decision');
-    assert.ok(notes[0].includes(held) && notes[0].includes('motions.jsonl') && /inget har lagts tillbaka/.test(notes[0]), `named plainly: ${notes[0]}`);
+    assert.ok(notes[0].includes(held) && notes[0].includes('motions.jsonl') && /Inget har lagts tillbaka/.test(notes[0]), `named plainly: ${notes[0]}`);
+    assert.ok(notes[0].includes('assets/motions/giv-a'), 'it names the film held in the folder');
+    assert.match(notes[0], /Skriv inte tillbaka loggens hela texter/, 'and its advice never writes over what came later');
     assert.deepEqual(b.state(), after, 'nothing was put back');
     assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions-removed.jsonl'], 'his verdict in exactly one place');
     assert.ok(!b.t.there(`${b.film('giv-a')}/source.mp4`) && b.aside().length === 1 && existsSync(path.join(base, held, 'steg.jsonl')), 'the files and the log stay aside');

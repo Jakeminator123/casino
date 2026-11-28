@@ -90,6 +90,13 @@ function claim(dir: string): DatabaseSync | null {
 }
 const letGo = (db: DatabaseSync, dir: string, end: boolean) => { try { db.close(); } catch { /* closed */ } if (end) rmSync(dir + OWNER, {force: true}); };
 
+/** The files a holding folder holds, by their paths from its root. */
+function filesIn(dir: string): string[] {
+  const rels: string[] = [];
+  const walk = (rel: string) => { for (const e of readdirSync(path.join(dir, FILES, rel), {withFileTypes: true})) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) walk(r); else rels.push(r); } };
+  walk('');
+  return rels;
+}
 /** Moves each file back from a holding folder to its place under root, where that place is free; the ones left are named. */
 function moveBack(dir: string, root: string, rels: readonly string[]): Left[] {
   const left: Left[] = [];
@@ -174,16 +181,16 @@ function sweepNow(base: string): string[] {
       const r = replay(path.join(h.dir, LOG));
       if (r.whole) { rmSync(path.join(h.dir, LOG), {force: true}); continue; } // put back whole: a folder with no step, before its files move
       stuck.add(h.dir);
+      let what = 'filerna';
+      try { what = [...new Set(filesIn(h.dir).map(f => path.posix.dirname(f)))].join(', ') || what; } catch { /* named by the folder */ }
       notes.push(r.refused
-        ? `Raderingen i ${h.dir} stoppades mitt i registrets steg, och ${r.why}: inget har lagts tillbaka och filerna ligger kvar åt sidan. En människa eller en agent avgör: lägg tillbaka texterna ur ${path.join(h.dir, LOG)} för hand, eller låt raderingen gälla och ta bort mappen.`
-        : `Raderingen i ${h.dir} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan, och nästa svep försöker igen.`);
+        ? `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: rätta för hand bara det raderingen ändrade (raden om domen i data/motions-removed.jsonl, posten i data/motions.jsonl, rollen i Material) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`
+        : `Raderingen av ${what} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`);
     }
     // 2. Folders the registers never let go: their files back where they lay.
     for (const h of held) {
       if (existsSync(path.join(h.dir, MARK)) || !h.root || stuck.has(h.dir)) continue;
-      const rels: string[] = [];
-      const walk = (rel: string) => { for (const e of readdirSync(path.join(h.dir, FILES, rel), {withFileTypes: true})) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) walk(r); else rels.push(r); } };
-      try { walk(''); moveBack(h.dir, h.root, rels); } catch { /* left for the next sweep */ }
+      try { moveBack(h.dir, h.root, filesIn(h.dir)); } catch { /* left for the next sweep */ }
     }
     // 3. Folders the registers let go: deleted, unless a step that is not wholly put back (one that waits, or one whose
     // owner lives) wrote their mark: putting that step back would take the mark away, and the folder's files back.
