@@ -21,7 +21,8 @@ import {CASINO, PLATSER, UTANFOR, karta, namnFor, osakerSokvag, platsFor, saknas
 import {bestallningPagar, fraga, radera, utanPekare} from './lager-remove.ts';
 import {utan} from './lager-routes.ts';
 import {motionRegister} from './register-store.ts';
-import {HOLD, setAside, sweep} from './set-aside.ts';
+import {HOLD, MARK_TEXT, setAside, sweep} from './set-aside.ts';
+import {textStep} from './write-lock.ts';
 
 const VEM = 'en agent på kommandoraden (lager.test)';
 const sandbox = () => {
@@ -462,6 +463,30 @@ test('after the registers let go nothing is moved back: the originals in the sla
     assert.deepEqual(readdirSync(path.join(t.root, bj, HOLD)), [], 'the sweep took the leftover');
     assert.ok(!t.there(original), 'and still nothing came back');
   } finally { t.done(); }
+});
+
+test('a finished deletion\'s leftover folder is deleted although another folder waits; one whose mark a living step wrote is kept', async () => {
+  const b = bank();
+  try {
+    const root = path.join(b.t.root, b.bj), base = path.join(root, HOLD);
+    // A folder that waits for a decision (the reviewer's case), and a finished deletion's leftover: marked, its owner gone.
+    killedAt(b, STOPS.step);
+    motionRegister(root).patch('giv-b', post => ({...post, review: {decision: 'ACCEPTED', userReview: 'Jakob 2026-11-28: bra', userAccepted: true}}));
+    const done = setAside(b.t.root, base, [b.t.put(`${b.bj}/assets/scene/rooms/gammal.jpg`, 'a room that went')]);
+    writeFileSync(done.mark, MARK_TEXT); done.release();
+    assert.equal((await sweep(root)).length, 1, 'the waiting folder is named');
+    assert.ok(!existsSync(done.dir), 'the finished deletion\'s leftover is deleted all the same');
+    assert.equal(b.aside().length, 1, 'and the waiting folder stays');
+    // A living deletion's step has marked another folder (as removeOnWord's step marks radera's folder for the slask): kept.
+    const living = setAside(b.t.root, base, [b.t.put(`${b.bj}/assets/scene/rooms/a.jpg`, 'a')]), other = setAside(b.t.root, base, [b.t.put(`${b.bj}/assets/scene/rooms/b.jpg`, 'b')]);
+    textStep(living.log).put(other.mark, MARK_TEXT); other.release();
+    await sweep(root);
+    assert.ok(existsSync(other.dir), 'its mark belongs to a step that is not done: kept');
+    // Once that step's owner is gone, its step is put back (the mark goes), and both folders' files come back.
+    living.release();
+    await sweep(root);
+    assert.ok(b.t.there(`${b.bj}/assets/scene/rooms/a.jpg`) && b.t.there(`${b.bj}/assets/scene/rooms/b.jpg`));
+  } finally { b.t.done(); }
 });
 
 test('a folder aside whose owner is gone is put right although its process id lives on in another process', async () => {

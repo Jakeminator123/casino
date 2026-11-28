@@ -10,7 +10,8 @@
 // unmarked folder's log is put back first, all or nothing (a step that was stopped halfway, which may also have marked
 // another folder): if any logged file holds a text that is neither the step's nor its own from before, somebody has
 // written since the stop, and nothing is put back; then the files of every folder whose step is wholly put back go back
-// where they lay; only then, and only if every step was put back whole, is a marked folder (its registers let go) deleted.
+// where they lay; only then is a marked folder (its registers let go) deleted, unless a step that is not wholly put back
+// (one that waits for a decision, or one whose owner lives) wrote its mark.
 // A folder that could not be put back keeps its files and its log, and the sweep names it, for a person or an agent.
 import {DatabaseSync} from 'node:sqlite';
 import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
@@ -150,7 +151,7 @@ export async function sweep(root: string): Promise<string[]> {
 function sweepNow(base: string): string[] {
   let names: string[] = [];
   try { names = readdirSync(base); } catch { return []; }
-  const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: string[] = [];
+  const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: string[] = [], living: string[] = [];
   for (const name of names) {
     const dir = path.join(base, name);
     if (name.endsWith(OWNER)) { // a lock whose folder is gone
@@ -159,7 +160,7 @@ function sweepNow(base: string): string[] {
     }
     try { if (!lstatSync(dir).isDirectory()) continue; } catch { continue; }
     const db = claim(dir);
-    if (!db) continue;
+    if (!db) { living.push(dir); continue; } // its owner lives: a deletion under way
     let root: string | null = null;
     try { root = (JSON.parse(readFileSync(path.join(dir, WHO), 'utf8')) as {root: string}).root; } catch { /* says nothing of its root */ }
     held.push({dir, db, root});
@@ -184,8 +185,18 @@ function sweepNow(base: string): string[] {
       const walk = (rel: string) => { for (const e of readdirSync(path.join(h.dir, FILES, rel), {withFileTypes: true})) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) walk(r); else rels.push(r); } };
       try { walk(''); moveBack(h.dir, h.root, rels); } catch { /* left for the next sweep */ }
     }
-    // 3. Folders the registers let go: deleted, unless a step could not be put back whole this time.
-    if (!stuck.size) for (const h of held) if (existsSync(path.join(h.dir, MARK))) { try { rmSync(h.dir, {recursive: true, force: true}); } catch { /* the next sweep */ } }
+    // 3. Folders the registers let go: deleted, unless a step that is not wholly put back (one that waits, or one whose
+    // owner lives) wrote their mark: putting that step back would take the mark away, and the folder's files back.
+    const kept = new Set<string>();
+    let unread = false;
+    for (const dir of [...stuck, ...living.filter(d => !existsSync(path.join(d, MARK)))]) {
+      try { for (const line of (textOrNull(path.join(dir, LOG)) ?? '').split('\n')) { try { if (line) kept.add(path.resolve((JSON.parse(line) as Logged).file)); } catch { /* cut off: never written */ } } }
+      catch { unread = true; }
+    }
+    if (!unread) for (const h of held) {
+      const mark = path.join(h.dir, MARK);
+      if (existsSync(mark) && !kept.has(path.resolve(mark))) { try { rmSync(h.dir, {recursive: true, force: true}); } catch { /* the next sweep */ } }
+    }
   } finally {
     for (const h of held) letGo(h.db, h.dir, !existsSync(h.dir));
   }
