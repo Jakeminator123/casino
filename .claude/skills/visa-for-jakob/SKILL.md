@@ -30,11 +30,11 @@ Kommandon körs från `blackjack-dealer/`; sökvägar räknas från casino-roten
 - **Beslut:** ett kort i `blackjack-dealer/data/decisions.json` bara för ett prov (film, bild) som väntar på hans dom
   (2026-11-21); teknik och arbetssätt frågas i chatten. Kortet tas ut när svaret är utfört. Bara sidan skriver hans svar.
 - **Det han väntar på** står också i `blackjack-dealer/STATUS.md`, under "Väntar på Jakob", tills det är besvarat.
-- Visa i bild eller film, i Dockan, Karta eller spelet, i spelets storlek, och lägg en stillbild bredvid varje film,
+- Visa i bild eller film, i Dockan, Karta eller Scenen, i filmens storlek, och lägg en stillbild bredvid varje film,
   eftersom filmer kan se utfrätta ut i hans flik. Ett nytt utseende för alla visas i rörelse och kräver hans ja;
   granskarnas poäng räcker inte (2026-11-17).
-- Ett fel på hans telefon läses med hans skärmbild av sidan med `?diagnos=1`; en headless-inspelning visar inte vad en
-  telefon gör, och felet kallas inte rättat efter en inspelning.
+- Ett fel på hans telefon läses med hans skärmbild av sidan; en headless-inspelning visar inte vad en telefon gör, och
+  felet kallas inte rättat efter en inspelning.
 
 ## Hans ord
 
