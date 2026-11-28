@@ -2,10 +2,10 @@
 // viss dator, och kör de tester som läser det som pushas.
 // The push check (.githooks/check.ts): what stops, what goes through, which commits a push brings and which tests they
 // call for.
-import test from 'node:test';
+import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {changes, inspectBlob, machinePaths, outgoing, scan, testRuns} from './check.ts';
@@ -88,7 +88,8 @@ test('the made-up names of the tests, Windows\' own folders, a variable and what
   assert.deepEqual(red('assets/x.png', 'C:' + '/Users/' + 'kalle'), red('assets/x.png', 'x'), 'media is judged as media only');
 });
 
-test('a push brings the commits the remotes lack: for a new branch only its own, read from Git and not from the working tree', t => {
+/** A repo of its own in the temp folder; commit() writes the files (null deletes one) and commits them. */
+function tempRepo(t: TestContext) {
   const repo = mkdtempSync(path.join(tmpdir(), 'casino-check-'));
   t.after(() => rmSync(repo, {recursive: true, force: true}));
   const env = {...process.env};
@@ -98,17 +99,26 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim();
   };
-  const commit = (file: string, body: string) => {
-    writeFileSync(path.join(repo, file), body);
-    git('add', '-f', '--', file);
-    git('commit', '-q', '--no-verify', '-m', file);
+  const put = (file: string, body: string | Buffer) => { mkdirSync(path.dirname(path.join(repo, file)), {recursive: true}); writeFileSync(path.join(repo, file), body); };
+  const commit = (files: Record<string, string | Buffer | null>) => {
+    for (const [file, body] of Object.entries(files)) {
+      if (body === null) git('rm', '-q', '--', file);
+      else { put(file, body); git('add', '-f', '--', file); }
+    }
+    git('commit', '-q', '--no-verify', '-m', Object.keys(files).join(' '));
     return git('rev-parse', 'HEAD');
   };
   git('init', '-q', '-b', 'main');
-  const pushed = commit('.env', 'KEY=x\n');
+  git('config', 'core.autocrlf', 'false');
+  return {repo, git, put, commit};
+}
+
+test('a push brings the commits the remotes lack: for a new branch only its own, read from Git and not from the working tree', t => {
+  const {repo, git, commit} = tempRepo(t);
+  const pushed = commit({'.env': 'KEY=x\n'});
   git('update-ref', 'refs/remotes/origin/main', pushed);
   git('switch', '-q', '-c', 'ny');
-  const first = commit('a.ts', 'export const a = 1;\n'), second = commit('b.png', 'x');
+  const first = commit({'a.ts': 'export const a = 1;\n'}), second = commit({'b.png': 'x'});
   const zero = '0'.repeat(40);
 
   const commits = outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${zero}\nrefs/heads/gammal ${zero} refs/heads/gammal ${pushed}\n`);
@@ -117,7 +127,7 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
   assert.deepEqual(outgoing(repo, ''), []);
   assert.throws(() => outgoing(repo, 'refs/heads/ny HEAD refs/heads/ny HEAD\n'), /Oväntad rad/);
 
-  const files = changes(repo, commits);
+  const {files} = changes(repo, commits);
   assert.deepEqual(files.map(f => f.path).sort(), ['a.ts', 'b.png']);
   rmSync(path.join(repo, 'b.png'));
   assert.deepEqual(scan(repo, files).map(f => f.path), ['b.png']);
@@ -132,4 +142,16 @@ test('the tests follow what they read: blackjack-dealer\'s for the code and data
   assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'blackjack-dealer'], 'tools/knowledge.ts takes inspectBlob from the check');
   assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
   assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['blackjack-dealer', 'npm test']]);
+});
+
+test('a deletion and a rename choose the tests as well, and only a file that is there is read', t => {
+  const {repo, commit} = tempRepo(t);
+  commit({'standarddocka/editor/rorelse.ts': 'export const a = 1;\n', 'live-bj/verktyg/lyft.py': 'x = 1\n'});
+  const deletion = changes(repo, [commit({'standarddocka/editor/rorelse.ts': null})]);
+  assert.deepEqual(deletion, {paths: ['standarddocka/editor/rorelse.ts'], files: []});
+  assert.deepEqual(testRuns(deletion.paths).map(r => r.name), ['blackjack-dealer'], 'a commit that only deletes can break an import');
+  const rename = changes(repo, [commit({'live-bj/verktyg/lyft.py': null, 'live-bj/verktyg/lyft2.py': 'x = 1\n'})]);
+  assert.deepEqual(rename.paths.sort(), ['live-bj/verktyg/lyft.py', 'live-bj/verktyg/lyft2.py']);
+  assert.deepEqual(rename.files.map(f => f.path), ['live-bj/verktyg/lyft2.py']);
+  assert.deepEqual(scan(repo, rename.files), []);
 });

@@ -1,8 +1,9 @@
 // The push check of the whole casino repo: .githooks/pre-push runs it on every git push, "npm run check" in a project runs
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
-// user's folder, a server) stops the push. Then the tests that read what the commits change run in the working tree as it
-// is. Only file names are printed, never a value that matched. Tested in .githooks/check.test.ts.
+// user's folder, a server) stops the push. Then the tests that read what the commits touch (a deleted or renamed file too)
+// run in the working tree as it is. Only file names are printed, never a value that matched. Tested in
+// .githooks/check.test.ts.
 //
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
@@ -142,17 +143,19 @@ export function outgoing(root: string, stdin: string): string[] {
   return [...commits];
 }
 
-/** The files the commits add or change (a rename as an addition), each name and content once; a submodule is no file. */
-export function changes(root: string, commits: string[]): Change[] {
-  const seen = new Map<string, Change>();
+/** What the commits touch: every path they add, change or delete (a rename as both), and the files they bring, each name
+ * and content once. A deletion brings no file, and a submodule is none. */
+export function changes(root: string, commits: string[]): {paths: string[]; files: Change[]} {
+  const paths = new Set<string>(), files = new Map<string, Change>();
   for (const commit of commits) {
-    const parts = git(root, ['diff-tree', '-r', '-m', '--root', '--no-commit-id', '--no-renames', '--diff-filter=AMT', '-z', commit]).toString('utf8').split('\0');
+    const parts = git(root, ['diff-tree', '-r', '-m', '--root', '--no-commit-id', '--no-renames', '-z', commit]).toString('utf8').split('\0');
     for (let i = 0; i + 1 < parts.length; i += 2) {
-      const [, mode, , blob] = parts[i].replace(/^:/, '').split(' '), file = parts[i + 1];
-      if (mode !== '160000' && blob) seen.set(`${blob} ${file}`, {path: file, blob});
+      const [, mode, , blob, status] = parts[i].replace(/^:/, '').split(' '), file = parts[i + 1];
+      paths.add(file);
+      if (status !== 'D' && mode !== '160000' && blob) files.set(`${blob} ${file}`, {path: file, blob});
     }
   }
-  return [...seen.values()];
+  return {paths: [...paths], files: [...files.values()]};
 }
 
 /** The findings of the files, each blob read once from Git; one over the limit is judged by its name and size only. */
@@ -226,8 +229,8 @@ function main(argv: string[]): number {
     [commits, what] = [revList(ROOT, [range]), range];
   }
   if (!commits.length) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
-  const files = changes(ROOT, commits), findings = scan(ROOT, files);
-  console.log(`Kontrollen: ${count(commits.length, 'commit', 'commits')} och ${count(files.length, 'fil', 'filer')} (${what}).`);
+  const {paths, files} = changes(ROOT, commits), findings = scan(ROOT, files);
+  console.log(`Kontrollen: ${count(commits.length, 'commit', 'commits')} som rör ${count(paths.length, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);
   if (findings.some(f => f.level === 'RED')) { console.log('Rött: det här får inte pushas. Ta bort det röda ur commitarna; hoppa inte över kontrollen.'); return 1; }
   // The measures' printout (MATT.md, written by matt.ts from the measures where they stand in the code) must be the
@@ -250,7 +253,7 @@ function main(argv: string[]): number {
       return 1;
     }
   }
-  const runs = testRuns(files.map(f => f.path));
+  const runs = testRuns(paths);
   for (const run of runs) {
     const open = lines(git(ROOT, ['diff', '--name-only', 'HEAD', '--', run.name]));
     if (open.length) console.log(`[VARNING] ${run.name} har ocommittade ändringar (${open.slice(0, 5).join(', ')}${open.length > 5 ? ` och ${open.length - 5} till` : ''}); testerna körs ändå i arbetsträdet som det är.`);
