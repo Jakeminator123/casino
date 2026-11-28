@@ -237,9 +237,9 @@ test('the ways stop pointing at what goes, a list `var` on one line or one point
     const named = await radera(t.root, other, {andra: true, vem: VEM});
     assert.deepEqual([named.vagrat, named.rattat], [null, []]);
     assert.equal(readFileSync(path.join(t.root, `${ap}/vagar.json`), 'utf8'), after);
-    // The rewrite itself: one line stays one line, line ends stay, a list inside a text is no list.
+    // The rewrite itself: one line stays one line, line ends stay, and a ] or a quote inside a pointer does not end the list.
     const a = (x: unknown) => x === 'a';
-    assert.equal(utanPekare('{"var": ["a", "b"], "x": "\\"var\\": [\\"a\\"]"}', a), '{"var": ["b"], "x": "\\"var\\": [\\"a\\"]"}');
+    assert.equal(utanPekare('{"var": ["a", "x]y", "z\\"]"], "sa": "a"}', a), '{"var": ["x]y", "z\\"]"], "sa": "a"}');
     assert.equal(utanPekare('{\r\n "var": [\r\n  "a",\r\n  "b"\r\n ]\r\n}\r\n', a), '{\r\n "var": [\r\n  "b"\r\n ]\r\n}\r\n');
   } finally { t.done(); }
 });
