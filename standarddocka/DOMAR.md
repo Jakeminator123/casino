@@ -1,10 +1,10 @@
 # Jakobs domar om dockorna
 
 Hans egna ord om bilderna, filmerna och rörelserna han har sett, med datum, ordnade efter sak. De är måttet en rörelse,
-en bild eller en film prövas mot innan den visas för honom, och de ändras bara av honom: en ny dom skrivs in under sin
-sak med datum och hans ord, och en dom han har ändrat sig om ersätts av den nya. Domarna om det som är borta (den förra
-standardens bord och kamera, mannen och kvinnan, de ritade givarna) står i Git. Läget står i
-`../blackjack-dealer/STATUS.md`.
+en bild eller en film prövas mot innan den visas för honom. En ny dom skrivs in under sin sak med datum och hans ord
+och ersätter den gamla, och det som inte längre gäller tas bort (2026-11-28: "Domar kan visst skrivas över"); bara han
+sätter en dom. Domarna om det som är borta (den förra standardens bord och kamera, mannen och kvinnan, de ritade
+givarna) står i Git. Läget står i `../blackjack-dealer/STATUS.md`.
 
 ## Målet
 
@@ -59,9 +59,14 @@ standardens bord och kamera, mannen och kvinnan, de ritade givarna) står i Git.
   samma dag: "Är också nu standarddockan en enda docka. Denna docka har en grunduppsättning med rörelser som alla av dem
   finns i mitt system av och i 'Karta'?" Att Danilo och Frasse i dag är två dockor med var sin uppsättning är läget,
   inte målet.
-- **Grunddockan bär bara rörelserna (2026-11-28).** På frågan om ett prov med dockan klädd som dealern: "grunddockan
-  ska bara inneha rörelserna som de skapade avatarerna ska kunna få." Inget sådant prov görs; utseendet hör till
-  personen.
+- **Grunddockan bär rörelserna, utseendet är ett lager på personens docka (2026-11-28).** På frågan om ett prov med
+  dockan klädd som dealern: "grunddockan ska bara inneha rörelserna som de skapade avatarerna ska kunna få." Och
+  senare: "så beror det på. Om dockan gör alla rörelser fantastiskt bra så ska ju standarddockans rörelser kunna
+  sättas på t.ex. en docka som skapats som en person. Sedan har vi då alltså dockan för 'John Doe' och sedan ska man
+  kunna lägga på ett lager med utseende på något vis ... då ska ju bara denna avatar kunna ha och få alla typer av
+  rörelser etc som 'standarddockan' eller den alltså youtubeinspirerade dockan har." Ordningen är alltså: grunddockan
+  med alla rörelser, personens docka som ärver dem, och utseendet ovanpå. I dag läggs utseendet på i filmen (Runway
+  ritar personen efter dockans film), inte på 3D-dockan.
 - **Samma uppbyggnad i dockan och i en persons docka (2026-11-28).** "Dockan och de skapade avatarerna - har de samma
   typ av struktur? Alltså t.ex. de har lika många leder, lika många datapunkter, lika många - allt liksom?" Så är det
   byggt: alla dockor görs av samma skript med samma skelett och samma namn på benen
@@ -118,6 +123,11 @@ standardens bord och kamera, mannen och kvinnan, de ritade givarna) står i Git.
   liknande start för t.ex. 'P4C2'-start eller 'VILA'"; bryggorna får göra klippen "aningen längre".
 - **Var klippet hör hemma ska synas (2026-11-27).** "Osäker på var i nodträdet/hur denna sammanlänkas med andra
   noder/träd/karta".
+- **Höger och vänster (2026-11-28).** Om jämförelsen mellan filmens ruta och dockan i samma ögonblick: "så tror jag
+  höger/vänster missuppfattas av vår docka - vilket jag också sagt till om igår och det är så konstigt att det inte
+  förstås". I bilden (Danilo mitt i given till plats 4) har den riktiga dealern båda händerna lågt ihop mitt framför sig
+  med kortet mellan dem, medan dockan håller kortet lyft i vänsterhanden närmare skon. Vilken hand som håller kortet i
+  varje ruta mäts nu ur filmen.
 - **Spåra kort och händer i filmen (2026-11-28).** "Kan du sätta en agent på youtubefilmerna, denne ska försöka att
   hitta och spåra korten och händerna vid rörelseövergångar såsom A2M samt där korten vrids och vänds och framförallt
   till platserna. Sedan där kan vi se exakt vad som faktiskt sker med korten och händerna".
@@ -227,30 +237,29 @@ standardens bord och kamera, mannen och kvinnan, de ritade givarna) står i Git.
   docka/avstånd/standarder i stort ... VET du det?": kortets storlek, kameran, bordet och vilken docka som spelar ska
   kunna visas med tal.
 
-## Hans domar på proven
+## Avatarerna som är raderade
 
-- **Beslut "Tomasz gör Danilos giv från två kameror: är det samma man?": Nej (2026-11-27).** Skälen är de ovan:
-  utseendet som glömdes, smårycken, blicken uppåt, skons stående kort och vänsterhanden framför bröstet.
-- **`sju-bilder-vid-livebordet-20261127`, Tomasz ger ett kort till plats 4: Nja (2026-11-27).** "Ser på den där filmen
-  och tycker nja också." Skälen: vändningen som saktades in, det röda överlägget, filmen i en annan takt än dockan och
-  kortet som lades till rätta (orden ovan). Om handen: "Möter inte dealerns högra hand kortet ... så skyfflas ju kortet
-  upp, och det är ju fantastiskt." Och: "Försökte vi att skapa som en universell överlämning med detta parti när händerna
-  möts?" Filmen (01) och jämförelsen med dockan (08) märkte han Inte bra, och i Beslut: "Ok, så om du menar att vi
-  skapar större kort och möjligen annat, gör en video till!": kortet var för litet.
-- **`efter-nja-eget-kort-och-takt-20261127`: Bra, 3,5 till 4 av 5 (2026-11-27).** "Bra ... klippet är 3.5/5 eller
-  4/5." Det han frågade står ovan (dealerns takt, kortet som åkte upp nära bytet, var klippet hör hemma, om dockan och
-  måtten är rätt). Dessutom förloras han "pyttelite" efter handbytet, och han undrar om vändningen är en vridning kring
-  kortets mitt.
-- **`kenji-ny-dealer-ur-bilder-20261127`: Inte bra (2026-11-27).** I Prov Inte bra på provet, filmen (06) och dockfilmen
-  (03), som han först skrev "Kan vara bra.." om; domaren hade dömt dockans rörelse Bra och filmen Nja. Om en arbetsfil:
-  den "ser bra ut fast man ser liksom att någon typ av överläggningsgrej ligger vid händerna". Om filmen: "Tempot är
-  konstigt också", och "Är kanske också inte bordet lite lågt eller händerna för typ korta i förhållande för att få
-  kortkontakt." I Beslut: "Nej men livebordet. Vad är det ens? Fingrarna når inte kortet heller.. Fel kameravinkel mm".
-  Funnet: kameran är filmens, och det han ser som fel vinkel är vårt utseende (en slät grå vägg bakom dealern); den
-  riktiga dealern lägger handen platt på kortet där dockan pekade med ett finger, och hans vänsterhand ligger på skons
-  kort där dockans svävade som en klo.
-- **`amara-ny-dealer-20261128`: okej (2026-11-28).** "Amara vart okej, men är inte den som var den bästa från
-  gårdagen." Den bästa är Kenji.
+Tomasz, Kenji och Amara och deras prov, filmer och modeller är raderade på hans ord 2026-11-28: "fasen kortsko och massa
+saker med 'Thomas' är fel. ALLT med denna avatar och andra avatarer förutom 'Danilo' och 'Frasse' kan med lätthet
+raderas". Kvar är visningsfilmen (`visning-for-chefen-20261127`). Det han sa om deras filmer som gäller nästa film:
+
+- **Gammalt material förvirrar (2026-11-28).** Om en bild från dagen innan med Kenjis docka över filmens ruta: "ser man
+  ju tydligt att det är gammalt material som finns. Varför ska det vara så svårt att ha samma kameravinkel, eller att
+  AI-modeller som jobbar med detta kan förstå att det nya sättet ska användas." Det som är gjort med ett äldre sätt
+  raderas, så att ingen bygger på det.
+- **Handen möter kortet (2026-11-27).** "Möter inte dealerns högra hand kortet ... så skyfflas ju kortet upp, och det är
+  ju fantastiskt." Och: "Försökte vi att skapa som en universell överlämning med detta parti när händerna möts?"
+- **Kortet får inte vara för litet (2026-11-27).** "Ok, så om du menar att vi skapar större kort och möjligen annat, gör
+  en video till!"
+- **Händerna ska nå kortet (2026-11-27).** "Är kanske också inte bordet lite lågt eller händerna för typ korta i
+  förhållande för att få kortkontakt", och "Fingrarna når inte kortet heller.. Fel kameravinkel mm". Funnet då: kameran
+  var filmens; den riktiga dealern lägger handen platt på kortet där dockan pekade med ett finger, och hans vänsterhand
+  ligger på skons kort där dockans svävade som en klo.
+- **Inget överlägg vid händerna (2026-11-27).** En arbetsfil "ser bra ut fast man ser liksom att någon typ av
+  överläggningsgrej ligger vid händerna".
+- **Det bästa hittills (2026-11-27 och 2026-11-28).** Filmen med eget kort i dealerns takt: "Bra ... klippet är 3.5/5
+  eller 4/5", fast han förloras "pyttelite" efter handbytet. Amara: "okej, men är inte den som var den bästa från
+  gårdagen."
 
 ## Domaren
 

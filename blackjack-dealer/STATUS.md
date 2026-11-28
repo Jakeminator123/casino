@@ -54,23 +54,27 @@ Läget och nästa steg. Ersätt det som inte längre gäller; historien står i 
   bord. Stolen syns bakom dockan, vilket filmens inte gör (dealrarna sitter på en hög stol). Jakob 2026-11-28 vill se
   handens leder, en zoom som inte blir vidvinkel, och kort som böjs.
 - **En ny dealer ur bilder:** `python ny_dealer.py <person>` i `../avatar-auto-pipeline/` (skillen `ny-dealer`). De
-  fria stegen (måtten, dockan, rörelserna, dockfilmen, anropen) går utan handpåläggning på sex minuter; Amara var den
-  andra personen (provet `amara-ny-dealer-20261128`). Av sex mått som kan tas in tas bara de som skiljer mer än
-  mätningens osäkerhet: Amaras docka är Danilos med 1,8 cm kortare underarm. Kön, längd, händer och kroppsform tas
-  inte ur bilderna, och sitsen är dealerns för alla. Texterna till modellerna skrivs efter vem `--utseende` säger att
-  personen är.
+  fria stegen (måtten, dockan, rörelserna, dockfilmen, anropen) går utan handpåläggning på sex minuter (prövat med två
+  personer). Av sex mått som kan tas in tas bara de som skiljer mer än mätningens osäkerhet. Kön, längd, händer och
+  kroppsform tas inte ur bilderna, och sitsen är dealerns för alla. Texterna till modellerna skrivs efter vem
+  `--utseende` säger att personen är. Ordningen (Jakob 2026-11-28): grunddockan med alla rörelser, personens docka som
+  ärver dem, och utseendet som ett lager ovanpå; i dag läggs utseendet på i filmen, inte på 3D-dockan.
+- **Avatarerna Tomasz, Kenji och Amara är raderade** på hans ord 2026-11-28 ("ALLT med denna avatar och andra avatarer
+  förutom 'Danilo' och 'Frasse' kan med lätthet raderas"): tolv prov, modellerna av Tomasz, körningarna i
+  `../avatar-auto-pipeline/output/`, de gamla jämförelserna i `../live-bj/rutor/jamfor/` och två styrbilder, runt
+  1,3 GB. Kvar: visningsfilmen (`visning-for-chefen-20261127`), personernas indatabilder (`input/`), och Kenjis och
+  Amaras dockor i koden (`persondockor.ts`, 72 rörelsefiler, två modeller) tills grunddockan har tagit över.
 - **Sättet för en persons film:** fyra ankarbilder och tre klipp i Kling 4 med dockans film av varje steg som
   referensfilm och röd kortrygg (`--ankarklipp --rygg rod`), och efterarbetet i steg 7
-  (`../standarddocka/verktyg/lagg-pa-bord.ts`). Kling följer dockan till 96–98 %, så dockans fel blir filmens. Kenjis
-  fem omgångar: hans dom på de tre första är Inte bra, den femte har domarens Nja. Kvar i efterarbetet: tumtoppen i
-  farten. Amaras film är förberedd (238 krediter) och beställs inte: dealrar som redan är gjorda räddas inte.
+  (`../standarddocka/verktyg/lagg-pa-bord.ts`). Kling följer dockan till 96–98 %, så dockans fel blir filmens. Kvar i
+  efterarbetet: tumtoppen i farten.
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta med Schemat, Beställ, Granska med
   Prov, Casino, Mått, Spegla (vår vy över Youtubefilmen ruta för ruta; filmen strömmas och kopieras aldrig),
   Biblioteket och Beslut. Ordlistan är omskriven 2026-11-28. Spelet ritar bordet, skon och korten men ingen dealer.
 - **Lagret** är städat 2026-11-28 (`node ../lager.ts`: allt registren pekar på finns): gamla inspelningar och den
   förra standardens kvinna är raderade, dess bord ligger i arkivet `casino-arkiv-paow-och-forra` bredvid repot.
 - **Pengar:** Runway 4 091 krediter; inget använt 2026-11-28. Av hans budget på 3 000 för arbetet är 1 055 använda
-  (Kenji). Ett betalt anrop i en ny chatt går inte igenom förrän han har sagt ja i den chatten. Meshy 363, orört.
+  (Kenjis filmer, nu raderade). Ett betalt anrop i en ny chatt går inte igenom förrän han har sagt ja i den chatten. Meshy 363, orört.
   Den externa domaren (OpenAI) har ett tak på 5 USD per tolv timmar. RunPod: hans tak är 50 USD per dygn
   (2026-11-28), inget använt.
 
@@ -104,28 +108,25 @@ dealers som skapats". I den här ordningen om han inte säger annat.
 
 - **Prov från 2026-11-28:** `givar-till-alla-platser-20261128` (domaren: Inte bra), `dockans-kropp-ur-filmen-20261128`
   (inte dömt; filmens rutor bredvid dockan, som han bad om, ligger i `../live-bj/rutor/jamfor/kropp/`: fyra bilder som
-  inte får in i provet), och `amara-ny-dealer-20261128` (domaren: Inte bra; han: "okej, men inte den bästa").
+  inte får in i provet. Han ser i dem att dockans händer inte är där dealerns är: "höger/vänster missuppfattas av vår
+  docka").
 - **Frågor från 2026-11-28:** om rutor ur filmen får skickas till hans hyrda maskin hos RunPod (taket har han satt;
   i dag stannar filmens rutor på datorn och den hyrda maskinen tar bara vår egen dockfilm, `../live-bj/README.md`); om
   ramarna bara ska vara en hjälp i editorn och stolen göras som filmens; och mer film (hjälper mest för det filmen
   saknar: det dolda kortet, markerna, fler givar med vänstern).
-- **Kenjis filmer:** `kenji-rod-rygg-tre-klipp-20261127` (femte omgången, domarens Nja) är den han ska se;
-  `kenji-tre-klipp-mellan-ankarbilder-20261127` är ersatt och kan flyttas till arkivet på hans ord.
 - **Prov från 2026-11-27 utan hans dom:** domaren Bra på `kartan-over-schemat-20261127`, `studion-i-roten-20261127`,
-  `skon-med-liggande-kort-20261127`, `hela-filmen-indelad-20261127` och `ansikte-ur-framstalld-film-20261127`;
-  domarna oense om `lyftet-troget-filmen-20261127` och `tomasz-med-dockans-hander-20261127`; domaren Nja på
-  `tomasz-dockan-pa-hans-matt-20261127` och `studion-mindre-text-20261127`; inte dömda: `biblioteket-20261127`,
-  `scen-ratt-film-20261127`, `livebordet-i-spelet-20261127`, `efter-nja-eget-kort-och-takt-20261127` och
-  `visning-for-chefen-20261127`.
-- **Dömda av honom, står kvar som prov:** `livebordet-klonat-20261127` och `danilo-frasse-kroppar-20261127` Bra;
-  `dealerns-handled-20261127`, `kenji-ny-dealer-ur-bilder-20261127` och två filmer i
-  `sju-bilder-vid-livebordet-20261127` Inte bra; `tomasz-gor-danilos-giv-20261127` Nej; `runway-3d-20261127`
-  ("meshy/vår docka bäst").
+  `skon-med-liggande-kort-20261127` och `hela-filmen-indelad-20261127`; domarna oense om
+  `lyftet-troget-filmen-20261127`; domaren Nja på `studion-mindre-text-20261127`; inte dömda: `biblioteket-20261127`,
+  `scen-ratt-film-20261127`, `livebordet-i-spelet-20261127` och `visning-for-chefen-20261127`. De som visar gårdagens
+  dockor och rörelser är gamla och kan raderas med samma ord; säg till.
+- **Dömda av honom, står kvar som prov:** `livebordet-klonat-20261127` och `danilo-frasse-kroppar-20261127` Bra.
 - **Blicken vid skon.** Hans dom 2026-11-26 säger att blicken vid skon är på skon. Danilo ser mot bordets mitt när
   han drar kortet, och Frasse vrider huvudet 29° mot skon; dockorna följer de riktiga.
-- **Meshy,** och **Avaturn-figuren** (han laddar själv upp de tre bilderna i `../avatar-auto-pipeline/output/
-  tomasz-avaturn/` på avaturn.me). **Git-historien:** ett namn står kvar i historien; den skrivs om på hans ord, eller
-  så görs repot privat.
+- **Git-historien:** ett namn står kvar i historien; den skrivs om på hans ord, eller så görs repot privat.
+- **Reglerna är ändrade 2026-11-28** (rotens `AGENTS.md`): media som används och är bra får gå in i Git, en mapp i
+  taget; domar får skrivas över; betald media får raderas; det som används och är bra raderas inte. Kontrollen före
+  push stoppar ännu all media: den öppnas för en mapp när det finns något färdigt att lägga in (först grunddockans och
+  bordets modeller, när grunddockan är klar).
 
 ## Kända brister
 

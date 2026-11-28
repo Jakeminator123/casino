@@ -32,14 +32,20 @@ Det här är de enda hårda reglerna. Allt annat i repot är arbetssätt och få
 
 1. **Pengar.** Inget betalt anrop (Runway, Meshy, OpenAI, RunPod) utan hans ord. Undantaget är fullmakten för
    filmbeställningar i `blackjack-dealer/AGENTS.md`.
-2. **Nätet.** Ingen deploy, uppladdning eller radering hos Vercel utan hans ord; ett ja gäller den gången.
+2. **Nätet.** Ingen deploy, uppladdning eller radering hos Vercel utan hans ord; ett ja gäller den gången. Push till
+   GitHub är inte en sådan publicering: det gör agenten alltid (Arbetssätt, "Git sköter agenten").
 3. **Hemligheter.** Nycklar står bara i en `.env` som Git ignorerar. De skrivs aldrig ut, loggas eller läggs i en annan
    fil.
-4. **Repot är publikt.** Media, 3D-modeller och foton av personer går aldrig in i Git. Det köpta kortspelspaketet
-   ligger utanför repot (mappen `kortspelspaket-arkiv` bredvid det, Jakob 2026-11-27) och läggs aldrig tillbaka i Git.
-5. **Hans domar och hans data.** Det han har dömt, valt eller sparat (domar, kortplanen, hans anteckningar, hans
-   sparade klipp) skrivs aldrig över och raderas aldrig utan hans ord.
-6. **Betald och godkänd media** raderas bara på hans ord.
+4. **Repot är publikt.** Media som används och är bra får gå in i Git (Jakob 2026-11-28: "Media får gå till publika
+   repot - bara inte massa skit som bara är onödigt och inte används"), en mapp i taget, öppnad i `.gitignore` och i
+   kontrollen före push i samma steg. Aldrig in i Git utan hans ord: bild, film och röst av riktiga människor (filmen
+   av livebordet och allt ur den, hans egna foton i `private/`) och det köpta kortspelspaketet (mappen
+   `kortspelspaket-arkiv` bredvid repot, Jakob 2026-11-27). Arbetsfiler, försök och det som är underkänt eller ersatt
+   går aldrig in.
+5. **Det som används och är bra raderas inte** (Jakob 2026-11-28: "Jag vill bara att det som används och är bra inte
+   ska raderas"): det spelet spelar, det han har godkänt eller valt, kortplanen och det ett bygge behöver. Allt annat
+   får skrivas över och tas bort, också hans domar ("Domar kan visst skrivas över": en ny dom ersätter den gamla) och
+   betald media ("Betald media får visst raderas").
 
 ## Arbetssätt
 
@@ -118,7 +124,8 @@ Det här är de enda hårda reglerna. Allt annat i repot är arbetssätt och få
   läsare och om det går att göra om gratis. En ny sådan mapp skrivs in där i samma steg (testet
   `blackjack-dealer/tools/lager.test.ts` håller kartan mot `.gitignore`).
 - **Radera med verktyget, inte för hand:** `node blackjack-dealer/tools/lager-remove.ts <sak>` visar frågan och
-  följden, och `--ja --vem <namn>` raderar från disken utan papperskorg, bara på hans ord eller ett uppdrag som säger
+  följden, och `--ja --vem <namn>` raderar från disken utan papperskorg: det som är underkänt, ersatt eller oanvänt
+  raderar agenten själv, också betalt (Jakob 2026-11-28), det som används och är bra bara på hans ord eller ett uppdrag som säger
   det. Kvittot säger vem som raderade. Hans klick i studions Biblioteket och Prov går samma väg, och det skyddade kräver
   hans andra klick.
 

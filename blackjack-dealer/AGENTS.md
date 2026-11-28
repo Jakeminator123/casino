@@ -15,11 +15,13 @@ standardens mått i [docs/SYSTEM.md](docs/SYSTEM.md), och arbetsmomenten som ski
   (`../live-bj/README.md`).
 - **Deploy, uppladdning och databasändring** bara på hans uttryckliga ord, och ett ja gäller den gången. Nätdelen
   vilar sedan 2026-11-25.
-- **Domarna är hans.** Domar i Granska och valet av Primär sätts bara av honom, och en tagning han har dömt rörs inte.
+- **Domarna är hans.** Domar i Granska och valet av Primär sätts bara av honom. En tagning han har godkänt rörs inte;
+  en han har underkänt får tas bort, och en ny dom ersätter den gamla (2026-11-28: "Domar kan visst skrivas över").
   Har han lämnat över domen för vissa filmer dömer huvudagenten och en oberoende granskare i hans ställe
   (`node tools/review-put.ts`), märkt som inte hans, och hans beslut ersätter den.
 - **Kortplanen är hans.** `placements/default.json` skrivs bara av honom, aldrig av en agent.
-- **Original och referenser** raderas aldrig, och en referenshash ändras aldrig för att dölja en avvikelse.
+- **Original och referenser** till det som används raderas inte, och en referenshash ändras aldrig för att dölja en
+  avvikelse.
 - **Personer.** Hans foto som förlaga (`private/referenser/`) går bara till bildmodellen. En riktig dealers film
   eller en YouTube-referens mäts bara och går aldrig in i Git, `assets/` eller ett prov. Signerade adresser från
   Runway skrivs aldrig i repot.
@@ -28,8 +30,9 @@ standardens mått i [docs/SYSTEM.md](docs/SYSTEM.md), och arbetsmomenten som ski
   dygn. Den raderar utan hans klick, så det den tar går till papperskorgen `.runtime/papperskorg/` och ligger där i 14
   dygn.
 - **Radera på riktigt, ett verktyg** (Jakob 2026-11-27: "direkt faktiskt raderar saker på riktigt"):
-  `tools/lager-remove.ts`, som rotens `AGENTS.md` beskriver, och en agent raderar bara på hans ord eller ett uppdrag
-  som säger det. Hans klick går genom `/api/lager/radera`, och kvittot ligger i `.runtime/cleanup/`. Det spelet spelar, det som har en roll, det betalda och det som väntar på hans dom
+  `tools/lager-remove.ts`, som rotens `AGENTS.md` beskriver. En agent raderar själv det som är underkänt, ersatt eller
+  oanvänt, också betalt (2026-11-28: "Betald media får visst raderas ... det som används och är bra [ska] inte
+  raderas"); det som används och är bra bara på hans ord. Hans klick går genom `/api/lager/radera`, och kvittot ligger i `.runtime/cleanup/`. Det spelet spelar, det som har en roll, det betalda och det som väntar på hans dom
   kräver hans andra klick. Aldrig erbjudet: det Git har (också inne i en mapp med media), hans domar och anteckningar,
   Beslut, kortplanen, hans sparade val, liggarna, indata till ett bygge och livebordets film. Ett obesvarat kort i
   Beslut, ett träd (`data/dealer-trees.json`), en munlapp, en beställning som pågår eller ett lås vägrar raderingen.
