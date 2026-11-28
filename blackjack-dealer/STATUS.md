@@ -3,17 +3,28 @@
 Läget och nästa steg. Ersätt det som inte längre gäller; historien står i Git. Jakobs egna ord står i
 `../standarddocka/DOMAR.md`, målet och kedjan i `../PROJEKTET.md`, och vad proven med Runway har visat i skillen `runway`.
 
-## Läget (2026-11-28, sen kväll)
+## Läget (2026-11-28, natt, efter städningen)
 
 - **En standard: livebordet,** klonat ur Youtubefilmen av ett riktigt livebord: kameran, bordet, skon, korten och
   kortplatserna (`src/table-live.ts`, kortet i `src/space.ts`, det allt läser i `src/standard.ts`; `../MATT.md`). Det
   som filmar, efterarbetar och tar emot en ny dealer läser bara den källan (granskat 2026-11-28). Antaget och inte
   mätt: hur långt bakom bordskanten dealern sitter (0,2 m i koden; mätt samma dag till 18–20 cm), bordets höjd över
   golvet, vridningen på 7 av 20 kortplatser (speglade), och kortplatsen P3.C2 (härledd).
-- **Kvar av det förra** (ett eget steg): kortplanens värld (`src/plan-lens.ts`, `card-plan.ts`,
-  `placements/default.json`), den äldre dealerns beställningsväg och träd, och bankens register. Det räknar i bankens
-  bild, 1764 × 1174, och två ställen i spelet läser den ännu: rummet bakom bordet (`data/scene-contract.json`) och
-  skons fönster som förval (`SHOE_BOX` i `src/scene3d-matte.ts`). Hans filer där är orörda.
+- **Spelet är borta, och den äldre dealerns flöde är delvis kvar** (Jakob 2026-11-28: "Vi ska inte ha med
+  casinodelens spel-del - det kan ett annat projekt göra sedan"). Spelet, markerna, ljudet, spelvyn och
+  kompositionerna är borttagna; allt står i Git under märket `fore-stadningen-20261128`. Kvar av den äldre dealern,
+  eftersom något ännu läser det: kortplanens värld (`src/plan-lens.ts`, `card-plan.ts`, `placement-model.ts`,
+  `placements/default.json`; 3D-scenen i `scene3d-geometry`, `-view` och `-deal`, `tools/order-images.ts`,
+  `order-store.ts` och Beställ läser den), träden (`src/dealer-trees.ts`; `schema-routes.ts`, Granska och gallringen
+  läser dem), bankens bild 1764 × 1174 (`data/scene-contract.json`, `SHOE_BOX` i `src/scene3d-matte.ts`),
+  kortöverlägget och spåret (`card-overlay*`, `card-track`, `tools/track-card.ts`) och talet (`speech-lines.ts`,
+  `data/speech*.json`). Hans kortplan och hans sparade utseenden ligger också som kopior i arkivet
+  `casino-arkiv-paow-och-forra` bredvid repot.
+- **Det som skyddar hans data** (2026-11-28): hans ord i Prov, rollerna i Material, beställningarna, kvittona och
+  dockans filmer skrivs under ett lås mellan processer (`tools/write-lock.ts`). En radering flyttar först filerna
+  undan (`.runtime/raderas/`), skriver sedan alla register i ett steg och raderar sist; ett nej eller ett fel lämnar
+  allt som det var. Kontrollen före push testar en ren kopia av det som pushas, väljer testerna efter vad de läser och
+  stoppar stor text som sökningen ser.
 - **Grunddockan finns** (`grund`; Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från
   olika dealers", och den bär bara rörelserna). En kropp: medel av de två dealrarna mätta ur filmen
   (`../live-bj/data/kroppar.json`: axellederna 33,0 cm isär, överarmen 27,0 och underarmen 26,1; hals, bål och ben är
@@ -26,10 +37,11 @@ Läget och nästa steg. Ersätt det som inte längre gäller; historien står i 
   (`node dealer3d/tools/lyft-kolla.ts --skarvar grund`). En rörelses fil säger källan i `made.kalla` och det som syns
   i `marke.kalla`. Inte dömd: sekvensfilmen ligger i `../standarddocka/klipp/` (väntan, till skon, dagens plats 7 till
   1 med förvalen, hem, väntan).
-- **Danilo och Frasse står kvar som dockor** (`dealer3d/src/doll.ts`, 66 rörelsefiler) tills steg B är gjort (Nästa
-  steg 2), och Kenjis och Amaras dockor likaså (`persondockor.ts`, 72 filer, två modeller). Alla dockor har samma
-  skelett (52 ben i kropp och händer, 16 i ansiktet, två vridben per underarm; 21 punkter per hand) och rörelsefiler av
-  samma form.
+- **En docka.** Danilo och Frasse är källor och inte längre dockor, och Kenji och Amara är borta (2026-11-28). Källan
+  står sist i en rörelsefils namn (`lyft-grund-p4-danilo.json`) och i `made.kalla`. En persons docka är grunddockan
+  skalad efter personen och får hela samlingen. Alla dockor har samma skelett (52 ben i kropp och händer, 16 i
+  ansiktet, två vridben per underarm; 21 punkter per hand) och rörelsefiler av samma form. Modellerna av Danilos och
+  Frasses dockor ligger kvar på disken, eftersom han dömde provet med dem Bra.
 - **Rörelsernas fel är orörda.** Domaren (inte Jakob) fällde samma dag Danilos och Frasses sekvens: vänsterhanden
   hänger i luften efter bytet i varje giv (förlagan: lågt och rakt tillbaka till skon på sex rutor), höger axel går
   sönder mot dagens plats 2 och 1, Frasses givar till dagens plats 5, 4 och 3 tar en omväg, i väntorna står händerna på
@@ -38,7 +50,9 @@ Läget och nästa steg. Ersätt det som inte längre gäller; historien står i 
   i vänsterhanden ("höger/vänster missuppfattas av vår docka"; bilderna i `../live-bj/rutor/jamfor/kropp/`). Nytt med
   grunddockan: de 2 cm kortare armarna gör att bålen lutar mer (11,8° mot 8,9° till dagens plats 1) och att högern inte
   når i tre rutor till P4.C2, och Frasses givar ur Danilos ställning vid skon har ett armbågshopp på 64 mm i bytet (34
-  på hans egen docka). Kortets väg i handen är en modell skriven efter en enda giv, inte en mätning.
+  på hans egen docka). Kortets väg i handen är en modell skriven efter en enda giv, inte en mätning. Ett test håller
+  ett fel i datan på plats tills det rättas: i Danilos givar (15 filer, `KORTFELET` i `tools/editor-sekvens.test.ts`)
+  skär det dragna kortet genom nästa kort i skon i rutorna 18–20.
 - **Spårningen i filmen** (Jakob 2026-11-28: "hitta och spåra korten och händerna vid rörelseövergångar såsom A2M samt
   där korten vrids och vänds och framförallt till platserna") är gjord för två givar, Danilos och Frasses till dagens
   plats 4, kort 1 (`../live-bj/verktyg/spar.py`, talen i `../live-bj/data/spar/`, fyra ark och en långsam film per giv
@@ -52,8 +66,8 @@ Läget och nästa steg. Ersätt det som inte längre gäller; historien står i 
   0,04 s. Fynd: lyftet `bordet-mitten-plats-4.json` tar fel korts tid ur skon (`leavesShoe` är kortet till dagens plats
   6; `rorelser.json` parar de två korten fel).
 - **Rörelseschemat** (`../standarddocka/rorelsekatalog.json`, studions Karta): 7 ankare, 8 stadier och 22 rörelser.
-  5 rörelser finns, 5 finns delvis, 11 saknas och 1 är ett förslag. Karta visar Danilos och Frasses filer; grunddockans
-  69 filer står ännu utanför katalogen (steg B).
+  5 rörelser finns, 5 finns delvis, 11 saknas och 1 är ett förslag. Karta visar grunddockans samling, och ingen fil
+  står utanför katalogen. En beställning räknas som film först när en hämtad tagning finns på disken.
 - **Saknas i samlingen:** givarna där vänstern ger ensam (de flesta nära skon och alla dealerns egna kort: Danilo 12
   gånger i filmen, Frasse 16), korten in i lådan, svepet, och väntan under insatserna och medan spelarna väljer.
   Filmen har inte att vända det dolda kortet eller markerna.
@@ -61,12 +75,16 @@ Läget och nästa steg. Ersätt det som inte längre gäller; historien står i 
   en rörelse eller hela sekvensen och filmar genom sju kameror: plats 4 är livebordets och är mätt, de andra sex är
   räknade ur den. Den ritar kortet själv (röd mönstrad rygg med vit kant, rundade hörn, i bordets mått). Ramarna på
   filten visar var dealrarna lade kort 1 och 2; de finns inte på filmens bord. Stolen syns bakom dockan, vilket
-  filmens inte gör (dealrarna sitter på en hög stol). Jakob 2026-11-28 vill se handens leder, en zoom som inte blir
-  vidvinkel, och kort som böjs.
+  filmens inte gör (Jakob 2026-11-28: "tror Frasse och youtubearna står upp ändå"). Han vill se handens leder, en zoom
+  som inte blir vidvinkel, och kort som böjs. En sekvens går bara ihop där rörelserna har samma ankare: vägen till skon
+  eller hem sätts in där den saknas, och två halvor av en giv från olika källor vägras. En övergiven inspelning släpper
+  sitt namn efter en minut. Det avstängda äldre flödet (rundan och Spara) är borttaget.
 - **En ny dealer ur bilder:** `python ny_dealer.py <person>` i `../avatar-auto-pipeline/` (skillen `ny-dealer`). De
-  fria stegen (måtten, dockan, rörelserna, dockfilmen, anropen) går utan handpåläggning på sex minuter (prövat med två
-  personer). Den bygger ännu personens docka på Danilos eller Frasses (`--stil`); efter steg B på grunddockan.
-  Ordningen (Jakob 2026-11-28): grunddockan med alla rörelser, personens docka som ärver dem, och utseendet som ett
+  fria stegen (måtten, dockan, rörelserna, dockfilmen, anropen) går utan handpåläggning: prövat 2026-11-28 med en
+  framställd person på grunddockan, 40 minuter varav 33 för SAM på processorn (provpersonens filer är raderade).
+  Personens docka är grunddockan skalad efter personen och får hela samlingen (`lyft-till-docka.ts --docka <namn>`);
+  namnet prövas innan något skrivs. Dockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur
+  bilderna. Ordningen (Jakob 2026-11-28): grunddockan med alla rörelser, personens docka som ärver dem, och utseendet som ett
   lager ovanpå; i dag läggs utseendet på i filmen (Runway ritar personen efter dockans film), inte på 3D-dockan.
 - **Sättet för en persons film:** fyra ankarbilder och tre klipp i Kling 4 med dockans film av varje steg som
   referensfilm och röd kortrygg (`--ankarklipp --rygg rod`), och efterarbetet i steg 7
@@ -82,8 +100,10 @@ Läget och nästa steg. Ersätt det som inte längre gäller; historien står i 
   taget; domar får skrivas över; betald media får raderas; det som används och är bra raderas inte. Kontrollen före
   push stoppar ännu all media.
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta med Schemat, Beställ, Granska med
-  Prov, Casino, Mått, Spegla (vår vy över Youtubefilmen ruta för ruta; filmen strömmas och kopieras aldrig),
-  Biblioteket och Beslut. Spelet ritar bordet, skon och korten men ingen dealer.
+  Prov, Mått, Scenen (3D-bordet utan dealer, där miljö, filt, duk och underrede klickas om och ett utseende sparas
+  under ett namn), Spegla (vår vy över Youtubefilmen ruta för ruta; filmen strömmas och kopieras aldrig), Biblioteket
+  och Beslut. Scenens ringar är ännu numrerade från bildens vänster (byts i platsbytet), och rummet bakom bordet räknar
+  ännu i bankens bild.
 - **Lagret:** `node ../lager.ts` säger att allt registren pekar på finns. Den förra standardens bord ligger i arkivet
   `casino-arkiv-paow-och-forra` bredvid repot.
 - **Pengar:** Runway 4 091 krediter; inget använt 2026-11-28. Av hans budget på 3 000 för arbetet är 1 055 använda
@@ -100,35 +120,34 @@ han inte säger annat.
    `../live-bj/data/rorelser.json` och `givar.json` (cirka 90 givar, fem timmar på processorn), med paret giv och kort
    kontrollerat (felet i Läget), och pröva givarna med vänstern ensam. En hyrd maskin skulle följa kortet bättre när det
    är skymt, men ingen modell ser vändningen; pröva först en liten segmenteringsmodell på processorn.
-2. **Steg B: allt byts till grunddockan, och de andra dockorna tas bort.** Byt i `src/standard.ts` (och
-   `tools/standard.test.ts`), Karta (`tools/schema-routes.ts` med test, `../standarddocka/rorelsekatalog.json`),
-   Spegla (`tools/spegla-routes.ts`, `studio/lib/spegla.ts`), studions namn (`studio/lib/avatars.ts`, `schemat.ts`,
-   WorkshopView), editorn (`scen.ts` MODELLER, `server.ts`, `dockval.ts` med grund som förval),
-   `dealer3d/page/server.ts`, och `../avatar-auto-pipeline/` (`ny_dealer.py --stil`, `steg/15-matt-ur-bilder/`,
-   `steg/14-dockans-hander/`, `scen/las_spelet.ts`): en persons docka byggs på grunddockan och får hela samlingen
-   (`lyft-till-docka.ts`, `persondockor.ts`). Ta sedan bort Danilo och Frasse som dockor (`DANILO`, `FRASSE` och
-   `liveDoll` per stil i `doll.ts`, deras 66 rörelsefiler, modellerna, `MATT['danilo']` och `['frasse']` i
-   `bygg_docka.py`) och Kenji och Amara helt (`persondockor.ts`, 72 filer, modellerna, `personer/*.json`,
-   `dealer3d/data/uttryck-tomasz.json`, Tomasz mått i `bygg_docka.py`). Rätta dokumenten och skills som nämner dem
-   (`ny-dealer`, `granska-rorelse`, `doma`, `runway`, `../avatar-auto-pipeline/README-SV.md`, `new_docka.md`,
-   `vagar.json`), `../lager.ts` och `../matt.ts`. Kör en ny person genom bandet som prov på att hon ärver allt.
-3. **Rörelsernas fel rättas efter spårningen, och döms av en oberoende domare** (skillen `doma`). Kortets modell i
+2. **Platserna och namnen byts i ett steg** (Jakob 2026-11-28: "i alla fall måste platsnumren bli så här ändå"): ny
+   plats = 8 − dagens, så att plats 1 är närmast skon; stilarna `kameran` och `bordet` blir `danilo` och `frasse`; och
+   höger och vänster blir dealerns överallt. Kartlagt 2026-11-28: 838 ställen (522 platser, 212 stilnamn, 104 sidor)
+   och en plan som tre skeptiker har prövat. Underlaget (planen, kartorna per område och skeptikernas ändringar) ligger
+   i arbetskopian `../casino-wt-platserna/slask/casino/platserna/` tills bytet är gjort. En agent äger rörelsefilerna,
+   allt landar som en commit, och beviset är att samma kort ligger på samma fysiska plats före och efter, prövat vid
+   ytterplatserna. Efteråt byggs livebordet om i Blender och filten visas för Jakob.
+3. **Mapparna:** allt om dockan till `dockan/` (dagens `../standarddocka/` och `dealer3d/`) och måttens källa till
+   `standarden/` (`src/table-live.ts`, `space.ts`, `standard.ts`, `../matt.ts`, `../MATT.md`). Kartlagt samma dag;
+   underlaget ligger i samma arbetskopia under `slask/casino/mappflytten/`. Efter platsbytet, inte samtidigt.
+4. **Resten av den äldre dealern bort:** 3D-scenen byggs om på livebordets mått (`data/scene-contract.json`,
+   `SHOE_BOX`, kortlagret), sedan går kortplanen, träden, kortöverlägget, talet och de delar av beställningarna som
+   bara var hennes. Det ändrar vad Scenen visar och måste ses i bild.
+5. **Rörelsernas fel rättas efter spårningen, och döms av en oberoende domare** (skillen `doma`). Kortets modell i
    `dealer3d/tools/lyft-till-docka.ts`: plant på filten till högerns fingertoppar, rest bara i själva bytet (0,1 s),
    tummen på kortets kant på platsen, och vänstern rakt tillbaka till skon (0,25–0,37 s). Lyftets tid ur skon för
    Frasses giv till dagens plats 4. Sedan höger axel, Frasses omväg och hans handbyte ur Danilos ställning, väntornas
    händer och ansikte, och det de kortare armarna gav. Först då visas grunddockans film för Jakob.
-4. **Vänstern som ger ensam,** vilket ger dealerns egna kort (kräver sin egen ordning för kortet i vänsterhanden, och
+6. **Vänstern som ger ensam,** vilket ger dealerns egna kort (kräver sin egen ordning för kortet i vänsterhanden, och
    att `lyft.py` lyfter till dealerns plats). Sedan korten in i lådan (en ruta bär i dag ett enda kort), svepet,
    väntorna, och en ordnare som spelar en runda i spelets ordning.
-5. **Dockan:** det som syns (händerna, axelns yta), dockans vila i Blender (`SITT` i
+7. **Dockan:** det som syns (händerna, axelns yta), dockans vila i Blender (`SITT` i
    `../avatar-auto-pipeline/scen/bygg_docka.py` står på en äldre plats), och en persons kön, längd och form.
-6. **Editorn:** handens leder som visningsläge, zoomen, böjliga kort, ramarna och stolen som filmens.
-7. **Media in i Git** när grunddockan är dömd: öppna `.gitignore` och kontrollen före push för grunddockans och bordets
+8. **Editorn:** handens leder som visningsläge, zoomen, böjliga kort, ramarna och stolen som filmens.
+9. **Media in i Git** när grunddockan är dömd: öppna `.gitignore` och kontrollen före push för grunddockans och bordets
    modeller (3 MB var), så att en ny utcheckning kan köra editorn utan Blender.
-8. **En persons film med den nya samlingen,** först från en kamera tills han säger ja, sedan alla sju. Första halvan
+10. **En persons film med den nya samlingen,** först från en kamera tills han säger ja, sedan alla sju. Första halvan
    av given görs en gång per person och kamera. Betalt, på hans ja.
-9. **Det sista av den äldre dealern bort,** och platserna och namnen rättade i ett steg (plats 1 närmast skon;
-   lyftfilernas `hoger` och `vanster` är bildens sidor; stilarna `kameran` och `bordet`; mappen `standarddocka`).
 
 ## Väntar på Jakob
 
@@ -154,12 +173,16 @@ han inte säger annat.
   medelmans.
 - Danilos huvud är kalibrerat mot ansiktsnätet, Frasses räknat från vilan; en persons huvud inte alls.
 - De nya lyften har MediaPipes djup; SAM har bara läst 70 nyckelrutor, nästan alla Danilos.
-- Spegla visar en inspelning av dockan bara när filen är nyare än rörelsens fil; Danilos och Frasses inspelningar är
-  raderade, så Spegla och Karta saknar dem tills steg B har bytt till grunddockan.
+- Spegla visar en inspelning av dockan bara när filen är nyare än rörelsens fil, och ingen inspelning av grunddockan
+  finns än.
+- Inget av städningen 2026-11-28 är dömt i bild av Jakob. Scenen och Dockan är sedda av agenten efter ombygget:
+  bordet, skon och grunddockan visas, och Casino är borta ur menyn.
+- `../live-bj/verktyg/kroppen.py` (`docka`, `matt`) räknar ännu med dealrarnas egna dockor: att mäta kropparna på nytt
+  kräver att kalibreringen flyttas till grunddockan.
+- `media-thin.ts --ta-bort` (arkiv och papperskorg, inte studions radering) ändrar ännu registret före filerna.
 - Hans anteckningar om raderade prov står kvar i `data/proof-notes.json`.
 - Kling 4 ger 24 bilder per sekund, minst 3 sekunder, och kan göra en enstaka ruta där hela bilden skalas (`--hall`).
 - Den externa domaren ser inte det riktiga klippet, så den fäller det den riktiga dealern faktiskt gör.
-- Spelet låser sig när ett svar går förlorat ("The session is at version N") tills sidan laddas om.
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare. Ingen granskare kan höra: ljud bedöms av Jakob.
 
 Önskemål, inget beställt (2026-11-11, 2026-11-13): ett tredje och fjärde dealerkort, kaffe ur en mugg i bilden, en

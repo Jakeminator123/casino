@@ -14,11 +14,28 @@ i alla fall 7 vinklar och gärna så andra spelare kan sitta bredvid runt bj-bor
 En film från en vinkel är i stort löst; det olösta är flera vinklar. Vägen vi går är **sju filmer av samma rörelse**:
 dockan spelar rörelsen en gång och filmas genom sju kameror, och filmmodellen gör en film av personen ur var och en.
 Filmmodellen kopierar dockans rörelse exakt, och eftersom rörelserna är lyfta ur riktiga dealrar är det en människas
-rörelse som kopieras. En 3D-figur direkt i spelet skulle ge varje vinkel gratis, men når inte filmernas kvalitet i dag.
+rörelse som kopieras. En 3D-figur direkt i scenen skulle ge varje vinkel gratis, men når inte filmernas kvalitet i dag.
+
+## Vad projektet är: en studio i tre steg
+
+Jakob 2026-11-28. Spelet ingår inte: "Vi ska inte ha med casinodelens spel-del - det kan ett annat projekt göra
+sedan." Orden (källa, grunddocka, persondocka, rörelse, ankare, kamera, inspelning, film) står i `AGENTS.md`.
+
+1. **Studion med standarden.** Grunddockan med sina leder och punkter; livebordets kamera, bord, sko och kortlåda med
+   mått; filmen av de två källorna Danilo och Frasse ("de enda som i dag bär sanningen"), som går att se och klippa
+   ur; och rörelseschemat A1, A2.3, handbytet A2M och A3PnC1 (fler kort senare).
+2. **En person blir en docka.** Några bilder av en person blir en persondocka som ärver alla grunddockans rörelser.
+   Utseendet läggs på om det går; det är inte avgörande.
+3. **Allt går att byta.** Bordet, skon, bakgrunden och framför allt dealern, eftersom måtten finns. Dealern skärs ut
+   ur sin film och sätts in i en miljö i 3D ("jag vill att bordet och bakgrunden ska vara i 3d så att t.ex. bordets
+   färg ska kunna klickas om till en ny färg. Detta skulle inte gå av enbart videomaterial").
+
+Syftet med allt: "en docka som är personanpassad ska kunna spela upp rörelser som sedan ska kunna användas för att
+skapa videos."
 
 ## Idén
 
-Korta filmklipp av en person som ger kort, väntar och gör upp rundan, spelade i ett blackjackspel. Filmerna görs av
+Korta filmklipp av en person som ger kort, väntar och gör upp rundan. Filmerna görs av
 filmmodeller i 2D (hos Runway), eftersom en framställd film av en person är mycket bättre än något vi har fått ur en
 riggad 3D-figur (Jakob 2026-11-27: "kvaliteten från de 2D-genererade klippen på personerna är extremt mycket bättre än
 vad jag hittills sett kunnat bli riggat"). Men en filmmodell som bara får en text gör inte samma rörelse två gånger,
@@ -36,23 +53,24 @@ som innehar alla rörelser, men utifrån rätt bord, kort. Men också i den vink
 - **Rörelserna:** varje giv och varje väntan, lyfta ur samma film och sparade så att de kan spelas igen.
 - **Schemat:** vilka ställningar klippen börjar och slutar i (ankarena), så att klippen går att sätta ihop.
 
-Danilo och Frasse är de två riktiga dealrarna i filmen, och deras dockor ska ha deras kroppar. En persons docka byggs
-på en av dem och spelar samma rörelser, räknade om för personens axlar och armar, eftersom alla figurer delar samma
-skelett. Men varje person behöver sina **egna inspelningar**.
+Danilo och Frasse är de två riktiga dealrarna i filmen: källorna till måtten och rörelserna, inte dockor. Dockan är en,
+grunddockan, och en persons docka är grunddockan skalad efter personen. Den spelar samma rörelser, räknade om för
+personens axlar och armar, eftersom alla figurer delar samma skelett. Men varje person behöver sina **egna
+inspelningar**.
 
 ## Kedjan
 
 | Steg | Vad som händer | Var |
 | --- | --- | --- |
 | 1. Personen | Tre bilder av en person (porträtt, helfigur, halvfigur). De i `avatar-auto-pipeline/input/` är framställda, inga riktiga människor. | `avatar-auto-pipeline/` |
-| 2. Personens docka | Personen mäts ur bilderna (kroppens leder, handens och ansiktets punkter) och får en docka efter måtten, byggd på Danilos eller Frasses. | `avatar-auto-pipeline/` |
+| 2. Personens docka | Personen mäts ur bilderna (kroppens leder, handens och ansiktets punkter) och får en docka efter måtten: grunddockan skalad efter personen. | `avatar-auto-pipeline/` |
 | 3. Rörelsen | Dockan spelar rörelserna som är lyfta ur filmen av de riktiga dealrarna, räknade om för personens egna axlar och armar. | `blackjack-dealer/dealer3d/`, `live-bj/` |
 | 4. Inspelningen | Dockan filmas vid livebordet genom livebordets kamera eller en spelarplats, i rena färger som går att skära ut. | `standarddocka/` |
 | 5. Personens bilder vid bordet | Rutor ur dockans film, valda där något händer i rörelsen, görs om till personen av en bildmodell. Betalt. | `avatar-auto-pipeline/`, `blackjack-dealer/` |
 | 6. Filmen | En filmmodell gör filmen mellan bilderna, med dockans film som referens. Betalt. | `blackjack-dealer/` |
 | 7. Efterarbetet | Filmen får dockans takt, personen skärs ut och läggs på vårt bord med vår sko, och kortet ritas av oss ur dockans tal. | `standarddocka/` |
 | 8. Domen | En oberoende domare dömer först, sedan Jakob. Det han godkänner får en roll; resten raderas. | studion i `blackjack-dealer/` |
-| 9. Spelet | De godkända klippen spelas vid bordet i spelet. | `blackjack-dealer/` |
+| 9. Miljön | Den utskurna dealern sätts in vid bordet i 3D-scenen, där bord, sko och bakgrund går att byta. | `blackjack-dealer/` |
 
 Steg 2 till 5 och anropen för steg 6 körs med ett kommando, `python ny_dealer.py <person>` i `avatar-auto-pipeline/`.
 
@@ -60,7 +78,7 @@ Steg 2 till 5 och anropen för steg 6 körs med ett kommando, `python ny_dealer.
 
 | Mapp | Dess uppgift i kedjan |
 | --- | --- |
-| `blackjack-dealer/` | **Spelet, studion och beställningarna.** Måttens källa (kameran, bordet, kortet, kortplatserna), koden som spelar dockornas rörelser (`dealer3d/`), beställningen och bokföringen av filmer hos Runway, studion där Jakob granskar och dömer, och spelet där klippen spelas. |
+| `blackjack-dealer/` | **Studion, standarden och beställningarna.** Måttens källa (kameran, bordet, kortet, kortplatserna), 3D-scenen med bord, sko och rum, koden som spelar dockans rörelser (`dealer3d/`), beställningen och bokföringen av filmer hos Runway, och studion där Jakob granskar och dömer. |
 | `standarddocka/` | **Verkstaden för rörelser.** Editorn där en rörelse spelas och filmas, verktygen som mäter den, efterarbetet, och Jakobs domar om dockan, bordet och rörelserna (`DOMAR.md`). Rörelseschemat står i `rorelsekatalog.json`. |
 | `avatar-auto-pipeline/` | **Figurerna och föremålen.** Skripten som bygger dockornas kroppar, bordet, skon och stolen efter måtten, och vägen från bilder av en person till en docka på vårt skelett. Vilka vägar som finns står i `vagar.json`. |
 | `live-bj/` | **Facit från verkligheten.** Mätning av två riktiga dealrar vid ett livebord ur en film: takt, hållning, blick, bordet och kameran, och rörelser lyfta ruta för ruta. Filmen och bilderna stannar på datorn; bara talen går vidare. |
@@ -71,8 +89,11 @@ Steg 2 till 5 och anropen för steg 6 körs med ett kommando, `python ny_dealer.
 
 - **Filmerna är målet, dockan är medlet.** Det spelaren ser är en film av en person; dockan syns inte.
 - **Livestandarden är den enda standarden** (regeln i `AGENTS.md`): livebordets kamera, bord, sko, kort och
-  kortplatser gäller för all inspelning, beställning och visning, också i spelet. Bakgrund, duk, ljus och kortens
-  utseende läggs ovanpå och ändrar aldrig måtten.
+  kortplatser gäller för all inspelning, beställning och visning. Bakgrund, duk, ljus och kortens utseende läggs
+  ovanpå och ändrar aldrig måtten.
+- **Bara två dealrar, och inget spel** (Jakob 2026-11-28): Danilo och Frasse är källorna; inga andra dealrar följer
+  med, och spelet byggs av ett annat projekt senare. Spelet och den äldre dealerns flöde står i Git under märket
+  `fore-stadningen-20261128`.
 - **Rörelserna kommer från verkligheten.** Att finputsa en ritad giv gav en skillnad som syntes i talen men inte för
   ögat. Det som klonas är mått och rörelse, aldrig en verklig persons utseende.
 - **Rörelserna först, och en metod för alla dealrar** (Jakob 2026-11-28: "huvudsaken är ju att vi kan få in alla
@@ -98,26 +119,26 @@ Riktningen; läget står i `STATUS.md`.
 1. **Alla rörelser ur filmen.** Givarna till alla sju platser, kort 1 och kort 2, finns sedan 2026-11-28: en gemensam
    första halva till handbytet och en andra halva per plats och kort. Kvar: givarna där vänstern ger ensam, dealerns
    egna kort, korten in i lådan, svepet, väntan under insatserna och en ordnare som spelar en runda i spelets ordning.
-   Grunddockan (`grund`) finns sedan 2026-11-28 med båda dealrarnas givar och väntor i en samling, där varje rörelse
-   säger vilken dealer den kommer från; Danilo och Frasse står kvar som dockor tills Karta, `ny_dealer.py` och Spegla
-   är bytta till den.
-2. **Det sista av den äldre dealerns flöde bort:** kortplanens värld (`src/plan-lens.ts`, kortplanen), hennes
-   beställningsväg och träd, och bankens register.
-3. **Platserna och namnen rättas i ett steg:** plats 1 närmast skon, stilarna `kameran` och `bordet` efter dealrarna,
-   och `standarddocka`, som inte längre är en enda docka.
+   Grunddockan (`grund`) bär sedan 2026-11-28 båda dealrarnas givar och väntor i en samling, där varje rörelse säger
+   vilken källa den kommer från, och allt läser den.
+2. **Platserna och namnen rättas i ett steg:** plats 1 närmast skon, stilarna `kameran` och `bordet` efter källorna,
+   och höger och vänster som dealerns överallt. Kartlagt och planerat 2026-11-28 (`STATUS.md`, Nästa steg).
+3. **Det sista av den äldre dealerns flöde bort:** 3D-scenen byggs om på livebordets mått, och sedan går kortplanens
+   värld, träden, bankens bild och de delar av beställningarna som bara var hennes. Spelet är borta sedan 2026-11-28.
 4. **En av varje:** ett filmregister (vilken rörelse, kamera och person, och hans dom), ett ställe där något väntar på
    hans dom (provet, med sina original), och ett sätt att radera (`lager-remove.ts`, som säger följden först).
 5. **Studion visar saken** (bild, film, docka, karta; orden i Ordlistan): Granska, Prov, Dockan och Biblioteket gås
    igenom.
-6. **Fyra verkstäder och ett spel,** var och en med en uppgift:
+6. **Verkstäderna,** var och en med en uppgift, och måtten för sig. Först `dockan/` och `standarden/`:
 
 | Verkstad | Uppgift | Tar över från |
 | --- | --- | --- |
 | Mätningen | mäta det riktiga bordet och de riktiga dealrarna | `live-bj/` |
-| Dockan | kroppen, rörelserna, schemat och editorn | `standarddocka/`, `blackjack-dealer/dealer3d/`, `avatar-auto-pipeline/scen/` |
-| Personen | från bilder till en figur och ett utseende | resten av `avatar-auto-pipeline/` |
+| Dockan | kroppen, rörelserna, schemat och editorn | `standarddocka/`, `blackjack-dealer/dealer3d/` |
+| Personen | från bilder till en persondocka och ett utseende, och Blender-byggena | `avatar-auto-pipeline/` |
 | Filmen | beställa, hämta, granska och bokföra | beställnings- och granskningsverktygen i `blackjack-dealer/tools/` |
-| Spelet och studion | reglerna, bordet i 3D och ingången till allt | `blackjack-dealer/` |
+| Standarden | måtten som allt läser: bordet, skon, kortet, kortplatserna och kameran | `blackjack-dealer/src/table-live.ts`, `space.ts`, `standard.ts`, `matt.ts` |
+| Studion | bordet i 3D, där bord, sko och bakgrund byts, och ingången till allt | resten av `blackjack-dealer/` |
 
 En mapp flyttas inte förrän dess innehåll är rensat: en flytt ändrar varje sökväg i kod, skills och dokument, och görs
 en verkstad i taget när inget annat arbete pågår i den.
@@ -152,7 +173,7 @@ Slutsatserna som styr arbetet; proven själva står i Git och i skillen `runway`
   hand som sätts på i efterhand dömde Jakob Inte bra.
 - **En större eller mindre person löses med kroppens mått,** inte med en annan mans kropp. Sitsen är dealerns för
   alla: når armen inte skjuts axeln fram högst 9 cm och bålen lutas.
-- **Bandet går för en ny person utan handpåläggning** (Amara, 2026-11-28), men dockorna blir nästan samma docka:
+- **Bandet går för en ny person utan handpåläggning** (prövat på grunddockan 2026-11-28), men dockorna blir nästan samma docka:
   kön, längd, händer och kroppsform tas inte ur bilderna.
 
 ## Det som är öppet och avgörs av prov
@@ -168,8 +189,8 @@ Slutsatserna som styr arbetet; proven själva står i Git och i skillen `runway`
   per hand (`live-bj/data/segment.json`), men inget av det är prövat som rörelse i dockan än.
 - **Hur många inspelningar per person behövs?** Sju kameror gånger alla rörelser gånger alla personer blir många
   betalda filmer; vilka som verkligen behövs är inte bestämt.
-- **Korten ovanpå filmen i spelet** ska ritas ur dockans tal. Det gamla överlägget står kvar tills det nya bär.
-- **Ska någon 3D-figur visas direkt i spelet,** utan film? Då behöver den ett rörligt ansikte och bättre händer. I dag
+- **Korten ovanpå filmen** ska ritas ur dockans tal. Det gamla överlägget står kvar tills det nya bär.
+- **Ska någon 3D-figur visas direkt i scenen,** utan film? Då behöver den ett rörligt ansikte och bättre händer. I dag
   är svaret nej.
-- **Slutmålet för spelet.** Studion och spelet i `blackjack-dealer/` är där allt prövas och godkänns. Om det som ska
-  lämnas vidare är de färdiga klippen, spelet eller båda är Jakobs att säga.
+- **Hur dealern sätts in i 3D-miljön.** Utskärningen och bordet finns (steg 7); att byta bord, sko och bakgrund runt
+  en färdig film är inte prövat.
