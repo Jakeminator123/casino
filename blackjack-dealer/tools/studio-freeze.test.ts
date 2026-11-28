@@ -211,7 +211,7 @@ test('a dealer tree that is not played sends no film up, though the game would p
   const out = pickTakes(bank, 'paow', rule, cut);
   assert.deepEqual(out.picked.map(p => p.id).sort(), [...casino].sort());
   assert.ok(tatIds.every(id => out.left.some(l => l.id === id)));
-  const frozen = freezeBank(bank, new Map(out.picked.map(p => [`assets/motions/${p.id}/source.mp4`, `assets/motions/${p.id}/source.mp4`])), new Set(out.picked.map(p => p.id)), rule, digest, {paow: cut});
+  const frozen = freezeBank(bank, new Map(out.picked.map(p => [`assets/motions/${p.id}/source.mp4`, `assets/motions/${p.id}/source.mp4`])), new Set(out.picked.map(p => p.id)), rule, digest);
   assert.ok(tatIds.every(id => (frozen.media![id]?.video ?? null) === null));
 });
 

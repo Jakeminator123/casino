@@ -5,7 +5,7 @@
 // his measure with their state (src/dealer-trees.ts treeView), for a step without a film what an order of it has and lacks,
 // and its talk: her lines and the talk film the game plays for each in the tree, a count of its own (studio/lib/tree-talk.ts);
 // with &trad=<tree>, one tree for the game (treeCut: its takes and the other trees' takes, src/dealer-trees.ts cutBank); with
-// &spel=1, what the game without a tree word plays (gameCut: one played tree as &trad=, else the others' takes left out, src/dealer-trees.ts gameBank).
+// &spel=1, what the game without a tree word plays (gameCut: one played tree as &trad=, else the others' takes left out, src/dealer-trees.ts playedCut).
 //
 // A tree is a set of anchors from Material (data/media-roles.json): A1, A2.x and, where one is chosen, an A3 per player and card.
 // A tree's further ways (TreeDef.ways: Tatuerad's nyp from A2.1 on the same A1, Jakob 2026-11-26) are placed by the same
@@ -685,7 +685,7 @@ export async function treeCut(dealer: string, id: string, given: TreeRegister | 
 }
 
 /**
- * GET /api/trees?dealer=<id>&spel=1: what the game without a tree word plays (src/dealer-trees.ts gameBank): one tree that
+ * GET /api/trees?dealer=<id>&spel=1: what the bank plays without a tree word, by which the online copy picks its films: one tree that
  * is spelas as ?trad= plays it (its anchor at the shoe and its takes); with several, the takes of the trees it does not play
  * left out (playedCut).
  */

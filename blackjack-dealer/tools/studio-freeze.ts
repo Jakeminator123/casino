@@ -233,10 +233,8 @@ export function tokenFor(path: string, digest: (text: string) => string): string
  * the round come out as on the lab; without the budget, the cost and order times of every receipt, the revisions (nothing
  * can be saved), machine paths, costs and blocked names in any text. media holds paths only for a picked take and only for
  * a file that goes up: shown maps a lab path to the copy's path ("…/first.png" to "…/first.webp"); a path it lacks is null.
- * cuts: each dealer's cut the game without a tree word plays (pickTakes), carried as gameCuts: the copy has no /api/trees, so its
- * game reads the cut from its bank (src/dealer-trees.ts gameBank) and plays the trees the lab's game plays, and no other.
  */
-export function freezeBank(bank: BankData & Record<string, unknown>, shown: Map<string, string>, picked: Set<string>, release: Release, digest: (text: string) => string, cuts: Readonly<Record<string, GameCut>> = {}): BankData & {schemaVersion: 1; readable: true; frozen: true; gameCuts?: Record<string, GameCut>} {
+export function freezeBank(bank: BankData & Record<string, unknown>, shown: Map<string, string>, picked: Set<string>, release: Release, digest: (text: string) => string): BankData & {schemaVersion: 1; readable: true; frozen: true; gameCuts?: Record<string, GameCut>} {
   const imageRef = (ref: any) => {
     if (!ref || typeof ref !== 'object') return ref;
     const out = structuredClone(ref);
@@ -249,8 +247,7 @@ export function freezeBank(bank: BankData & Record<string, unknown>, shown: Map<
     const keep = (path: string | null | undefined) => (picked.has(id) && path && shown.get(path)) || null;
     return [id, {video: keep(m?.video), reversed: keep(m?.reversed), first: keep(m?.first), last: keep(m?.last), track: keep(m?.track), overrides: keep(m?.overrides)}];
   }));
-  const frozen = {schemaVersion: 1 as const, readable: true as const, frozen: true as const, jobs, derived: bank.derived ?? [], edits: bank.edits ?? [], motions: bank.motions ?? {}, receipts, media, revisions: {},
-    ...(Object.keys(cuts).length ? {gameCuts: structuredClone({...cuts})} : {})};
+  const frozen = {schemaVersion: 1 as const, readable: true as const, frozen: true as const, jobs, derived: bank.derived ?? [], edits: bank.edits ?? [], motions: bank.motions ?? {}, receipts, media, revisions: {}};
   return scrub(frozen, release);
 }
 
