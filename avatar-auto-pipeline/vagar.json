@@ -2956,7 +2956,7 @@
    "namn": "En ny dealer ur bilder, en rad",
    "status": "finns",
    "kan_koras": true,
-   "beskrivning": "En persons mått ur sina egna bilder (SAM 3D Body och MediaPipe), en docka byggd på den docka vars rörelser personen spelar (Danilos eller Frasses) med det som skiljer, dockan in i spelets och editorns dockor ur en datafil, de lyfta rörelserna lagda på den, givens dockfilm genom livebordets kamera och de betalda anropen färdiga. Ett kommando: ny_dealer.py <person>.",
+   "beskrivning": "En persons mått ur sina egna bilder (SAM 3D Body och MediaPipe), en docka som är grunddockan skalad efter personen med det som skiljer, dockan in i spelets och editorns dockor ur en datafil, grunddockans hela samling av lyfta rörelser lagd på den, givens dockfilm genom livebordets kamera och de betalda anropen färdiga. Ett kommando: ny_dealer.py <person>.",
    "val": {
     "underlag": "matt-ur-bilder",
     "kropp": "mpfb-kropp",
@@ -3024,17 +3024,12 @@
    },
    "korning": {
     "program": "ny_dealer.py",
-    "kommando": "python ny_dealer.py <person> [--stil kameran|bordet] [--utseende \"<text>\"] [--prov <provmapp>]",
+    "kommando": "python ny_dealer.py <person> [--namn <docka>] [--utseende \"<text>\"] [--prov <provmapp>]",
     "jakob_startar": null,
     "flaggor": [
      {
-      "flagga": "--stil",
-      "gor": "vilken dealers rörelser personen spelar: kameran (Danilos, förval) eller bordet (Frasses)",
-      "i_guiden": true
-     },
-     {
       "flagga": "--namn",
-      "gor": "dockans namn (förval förnamnet ur mappens namn)",
+      "gor": "dockans namn (förval förnamnet ur mappens namn): små bokstäver och siffror, först en bokstav, och inte ett namn som redan är taget",
       "i_guiden": true
      },
      {
@@ -3116,7 +3111,7 @@
     {
      "nr": "2",
      "namn": "Dockan",
-     "gor": "Grunddockans kropp (Danilos eller Frasses mått) med det personen skiljer sig i, samma skelett, vridben, fingrar och ansiktsrigg som mannen.",
+     "gor": "Grunddockan skalad efter personen: grunddockans mått med det personen skiljer sig i, samma skelett, vridben, fingrar och ansiktsrigg som mannen.",
      "delar": [
       "underlag",
       "kropp",
@@ -3157,7 +3152,7 @@
     {
      "nr": "4",
      "namn": "Rörelserna",
-     "gor": "De lyfta rörelserna i stilen lagda på dockan (lyft-till-docka.ts --docka) och kontrollen (lyft-kolla.ts).",
+     "gor": "Grunddockans hela samling lagd på dockan (lyft-till-docka.ts --docka: varje rörelse från båda dealrarna i filmen, och samling-<docka>.json med förvalen) och kontrollen (lyft-kolla.ts).",
      "delar": [
       "film"
      ],
@@ -3237,7 +3232,7 @@
    "om": [
     "*"
    ],
-   "villkor": "En dealer byggs på den docka vars rörelser han ska spela: på Danilos eller Frasses grund och skelett, med det som skiljer honom, inte med dockans rörelser skalade till hans egen kropp.",
+   "villkor": "En dealer byggs på grunddockan, som bär alla rörelser: på hennes grund och skelett, med det som skiljer honom, inte med dockans rörelser skalade till hans egen kropp.",
    "prova": "I editorn (?docka=danilo&modell=<namn>; verktyg/titta.ts skriver lage.json) står hans leder 0 mm från rörelsens punkter: fingrarFranPunkternaMm, handledFranPunktenMm, armbageFranPunktenMm och axelFranPunktenMm.",
    "i_dag": "ny_dealer.py bygger personens docka på grunddockan med personens egna mått och lägger grunddockans hela samling på den (vägen En ny dealer ur bilder). Version 1 ger dealern sitt eget skelett, och editorn skalar honom efter armens längd: testpersonen missade rörelsens punkter med 40 mm i fingrarna, 11–25 mm i armbågarna och 17 mm i axlarna. En färdig figur formad om led för led till Danilos skelett stod på 0 mm men fick sträckta, trasiga händer (Jakob 2026-11-27: \"skitdåligt\"), och den vägen är borttagen.",
    "varfor": "Rörelserna är lyfta ur filmen och lösta för just dockans ben; en annan kropp som skalas efter armen får andra axlar, armbågar och fingrar, och greppet om kortet flyttar sig.",

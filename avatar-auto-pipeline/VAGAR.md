@@ -409,9 +409,9 @@ Flaggorna:
 
 ### En ny dealer ur bilder, en rad
 
-**Finns**, körs med `python ny_dealer.py <person> [--stil kameran|bordet] [--utseende "<text>"] [--prov <provmapp>]`.
+**Finns**, körs med `python ny_dealer.py <person> [--namn <docka>] [--utseende "<text>"] [--prov <provmapp>]`.
 
-En persons mått ur sina egna bilder (SAM 3D Body och MediaPipe), en docka byggd på den docka vars rörelser personen spelar (Danilos eller Frasses) med det som skiljer, dockan in i spelets och editorns dockor ur en datafil, de lyfta rörelserna lagda på den, givens dockfilm genom livebordets kamera och de betalda anropen färdiga. Ett kommando: ny_dealer.py <person>.
+En persons mått ur sina egna bilder (SAM 3D Body och MediaPipe), en docka som är grunddockan skalad efter personen med det som skiljer, dockan in i spelets och editorns dockor ur en datafil, grunddockans hela samling av lyfta rörelser lagd på den, givens dockfilm genom livebordets kamera och de betalda anropen färdiga. Ett kommando: ny_dealer.py <person>.
 
 - Kostnad: gratis _(kod)_
 - Tid: SAM 5-15 minuter, dockan några minuter, rörelserna och filmen några minuter _(bedömning)_
@@ -441,9 +441,9 @@ Steg för steg:
 | Steg | Vad | Skript | Betalt | Kvitto | Tid |
 | --- | --- | --- | --- | --- | --- |
 | 1 Måtten ur bilderna | SAM 3D Body på helfiguren och halvfiguren, MediaPipe på alla tre (kroppen, händerna, ansiktet): personer/<person>.json och en ritning av mätningen. `python ny_dealer.py <person> --steg 1` | `steg/15-matt-ur-bilder/matt_ur_bilder.py`, `steg/15-matt-ur-bilder/sam_bild.py`; med `steg/15-matt-ur-bilder/personmatt.py` | gratis |  | 700 s _(körning)_ |
-| 2 Dockan | Grunddockans kropp (Danilos eller Frasses mått) med det personen skiljer sig i, samma skelett, vridben, fingrar och ansiktsrigg som mannen. `blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon <docka>` | `scen/bygg_docka.py`; med `scen/_bpy_hjalp.py`, `gemensamt/riggverktyg.py`, `gemensamt/standard.py` | gratis |  | inte mätt |
+| 2 Dockan | Grunddockan skalad efter personen: grunddockans mått med det personen skiljer sig i, samma skelett, vridben, fingrar och ansiktsrigg som mannen. `blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon <docka>` | `scen/bygg_docka.py`; med `scen/_bpy_hjalp.py`, `gemensamt/riggverktyg.py`, `gemensamt/standard.py` | gratis |  | inte mätt |
 | 3 I systemet | Dockan mätt på sin modell och skriven i blackjack-dealer/dealer3d/src/persondockor.ts: med i LIVE_DOLLS, editorn och verktygen. `python ny_dealer.py <person> --steg 3` |  | gratis |  | inte mätt |
-| 4 Rörelserna | De lyfta rörelserna i stilen lagda på dockan (lyft-till-docka.ts --docka) och kontrollen (lyft-kolla.ts). `python ny_dealer.py <person> --steg 4` |  | gratis |  | inte mätt |
+| 4 Rörelserna | Grunddockans hela samling lagd på dockan (lyft-till-docka.ts --docka: varje rörelse från båda dealrarna i filmen, och samling-<docka>.json med förvalen) och kontrollen (lyft-kolla.ts). `python ny_dealer.py <person> --steg 4` |  | gratis |  | inte mätt |
 | 5 Dockfilmen | Givens dockfilm genom livebordets kamera i nyckelutseendet, och var åttonde ruta och första och sista ur den. `python ny_dealer.py <person> --steg 5` |  | gratis |  | inte mätt |
 | 6 Anropen | Stillbilderna (GPT Image 2.6) och filmen (Kling 4 med bilderna; Aleph 2 över dockfilmen med --aleph), färdiga men inte lagda, med kostnaden. Med --ankarklipp: fyra ankarbilder och tre klipp i Kling 4 med dockans film av varje steg som referensfilm. `python ny_dealer.py <person> --steg 6` |  | gratis |  | inte mätt |
 | 7 Efterarbetet (--ankarklipp) | När klippen är levererade: stegen tas ur stillheten där klippet gör rörelsen (hur mycket senare än dockan mäts i klippet) och sätts ihop till hela given av klippens egna rutor, i klippens bildtakt, och dealern läggs på vårt bord med vår sko och vårt kort (lagg-pa-bord.ts). `python ny_dealer.py <person> --ankarklipp --steg 7` |  | gratis |  | inte mätt |
@@ -452,8 +452,7 @@ Flaggorna:
 
 | Flagga | Gör | Förval | I guiden |
 | --- | --- | --- | --- |
-| `--stil` | vilken dealers rörelser personen spelar: kameran (Danilos, förval) eller bordet (Frasses) |  | ja |
-| `--namn` | dockans namn (förval förnamnet ur mappens namn) |  | ja |
+| `--namn` | dockans namn (förval förnamnet ur mappens namn): små bokstäver och siffror, först en bokstav, och inte ett namn som redan är taget |  | ja |
 | `--utseende` | personens utseende i ord för bildmodellen |  | ja |
 | `--plats` | dagens plats för filmens giv (förval 4) |  | ja |
 | `--prov` | lägger filmen, rutorna och anropen i ett prov |  | ja |
@@ -507,7 +506,7 @@ De prövas på modellen, inte på valen. En princip är Jakobs regel för hur va
 - Varför: Annars fungerar inga rörelser: varje rörelse är skriven för de bennamnen. _(kod)_
 - Källa: AGENTS.md (Skelettet är ett); ../blackjack-dealer/dealer3d/src/figure-model.ts
 
-**Princip: En dealer byggs på den docka vars rörelser han ska spela: på Danilos eller Frasses grund och skelett, med det som skiljer honom, inte med dockans rörelser skalade till hans egen kropp. _(Jakob)_** (`dealern-byggs-pa-dockan-han-ska-spela`; gäller alla vägar)
+**Princip: En dealer byggs på grunddockan, som bär alla rörelser: på hennes grund och skelett, med det som skiljer honom, inte med dockans rörelser skalade till hans egen kropp. _(Jakob)_** (`dealern-byggs-pa-dockan-han-ska-spela`; gäller alla vägar)
 
 - Prövas: I editorn (?docka=danilo&modell=<namn>; verktyg/titta.ts skriver lage.json) står hans leder 0 mm från rörelsens punkter: fingrarFranPunkternaMm, handledFranPunktenMm, armbageFranPunktenMm och axelFranPunktenMm. _(prov)_
 - I dag: ny_dealer.py bygger personens docka på grunddockan med personens egna mått och lägger grunddockans hela samling på den (vägen En ny dealer ur bilder). Version 1 ger dealern sitt eget skelett, och editorn skalar honom efter armens längd: testpersonen missade rörelsens punkter med 40 mm i fingrarna, 11–25 mm i armbågarna och 17 mm i axlarna. En färdig figur formad om led för led till Danilos skelett stod på 0 mm men fick sträckta, trasiga händer (Jakob 2026-11-27: "skitdåligt"), och den vägen är borttagen. _(Jakob)_
