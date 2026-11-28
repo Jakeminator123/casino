@@ -549,14 +549,6 @@ export function createDealLayer(o: Options) {
       for (let i = placed.length; i < lying.length; i++) hide(lying[i]);
       return false;
     },
-    /**
-     * No film on screen (a set-up whose films are not made yet): only the cards lying on the table, each as
-     * it lies (layOnTable), with nothing of a film's to key away or take light from.
-     */
-    still(choice: Choice, extraIn?: object | null): void {
-      off(); aim(); const extra = (extraIn ?? {}) as Extra, placed = extra.placed ?? [];
-      placed.forEach((p, i) => layOnTable(lying[i] ?? (lying[i] = card()), p, choice, extra));
-    },
     off,
     dispose() { off(); group.removeFromParent(); for (const d of owned) d.dispose(); },
   };

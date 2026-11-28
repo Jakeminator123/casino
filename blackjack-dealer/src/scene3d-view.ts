@@ -173,9 +173,6 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   let camera: FilmCamera = setupCamera(STANDARD), pitch = 0, edgeZ = -1, guides: T.Group | null = null, track: CardTrack | null = null;
   const under = () => tableUnder(state.tableSize);
   const cardsNow = () => setupSpots(STANDARD, camera), betsNow = () => setupBets(STANDARD, camera);
-  // The cards lying on the table while no film is on screen (players.still, when no film is made yet).
-  let still: Part['cards'] | null = null;
-  Object.assign(players, {still(cards: Part['cards'] | null) { still = cards ?? null; }});
   // The look's lens as it is now (state.lins; Lins in src/card-plan.ts): Kortens storlek is a share of the plan's card under
   // 'standard' (cardGrow; the earlier way 'film' keeps the contract's card and its own size).
   const lins = (): Lins => state.lins;
@@ -420,8 +417,6 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     const choice = {rank: state.cardRank, suit: state.cardSuit, scale: filmCards ? state.cardScale : cardGrow(state.cardScale, lins()), hand: state.cardHand};
     const texture = selectFilmTexture(playing, cardsOn ? cardLayer : null, players.frame(), track, choice, sceneCardOptions(part?.cards, state.cardInHand), filmCards);
     if (texture) film.setTexture(texture);
-    // No film on screen: the cards that lie on the table (players.still) are laid by themselves, a real card at each place.
-    else if (!playing && cardsOn && still && cardLayer && 'still' in cardLayer) (cardLayer as CardLayer & {still(choice: CardChoice, extra?: object | null): void}).still(choice, still);
     const focusOn = state.focus !== 'off', u = blurMat.uniforms, scale = canvas.width / camera.frame.width;
     light.update(seconds, state.fan, state.fanStrength, state.fanPeriod);
     if (focusOn) { const goal = focusTarget(seconds), dt = Math.max(0, Math.min(0.2, seconds - lastSeconds)); focusWhat = goal.what;

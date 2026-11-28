@@ -338,8 +338,6 @@ export function createRooms(scene: T.Scene, urls: {plate: string; panorama: stri
       if (on) for (const id of ids) livesOf(id);
       for (const [id, list] of lives) { const wanted = on && ids.includes(id); for (const l of list) { l.mesh.visible = wanted && l.ready; l.start.want(wanted); if (!wanted && !l.video.paused) l.video.pause(); } }
     },
-    // The films of these rooms from their beginning (a room whose films are not made yet begins there anyway). A long film has a
-    // beginning worth meeting: Monaco's has everybody in place for its first 56 s.
     // With the scene: every film stopped and emptied (its mesh and textures go with the scene's own walk of what it holds).
     dispose() { ending.abort(); for (const list of lives.values()) for (const l of list) { l.video.pause(); l.video.removeAttribute('src'); l.video.load(); } lives.clear(); },
   };
