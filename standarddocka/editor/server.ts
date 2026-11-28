@@ -3,7 +3,7 @@
 //   --oppna   öppnar sidan i webbläsaren när servern är igång (det STARTA editorn.cmd gör); är en editor redan igång på
 //             porten öppnas den i stället.
 // Bara GET, utom PUT till standarddocka/rorelser/ (där Spara skriver) och POST till /inspelning/ (där Spela in skickar
-// sina bilder; FFmpeg gör filmen av dem i standarddocka/klipp/). GET /blackjack-dealer/dealer3d/data/ är listan över
+// sina bilder; FFmpeg gör filmen av dem i standarddocka/klipp/, inspelning.ts). GET /blackjack-dealer/dealer3d/data/ är listan över
 // grundrörelserna som finns ({rorelser: [namn utan .json]}), så att sidan vet vad den kan visa utan att pröva sig fram med
 // hämtningar som svarar 404. Det som lämnas ut har sökvägar som speglar
 // casino-mappen (så att sidans relativa importer är desamma i webbläsaren och på disken), och varje namn kontrolleras
@@ -13,19 +13,17 @@ import {createServer, type IncomingMessage, type ServerResponse} from 'node:http
 import {createReadStream} from 'node:fs';
 import {mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'node:fs/promises';
 import {stripTypeScriptTypes} from 'node:module';
-import {spawn, type ChildProcessByStdio} from 'node:child_process';
+import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
-import {once} from 'node:events';
-import type {Readable, Writable} from 'node:stream';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {inspelningar} from './inspelning.ts';
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const PORT = Number(arg('--port') ?? 4320), OPEN = process.argv.includes('--oppna');
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw Error('--port tar ett heltal 1–65535.');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)); // casino-mappen, hittad från serverns egen plats
-const HERE = 'standarddocka/editor/', SAVES = 'standarddocka/rorelser/', CLIPS = 'standarddocka/klipp/', DATA = 'blackjack-dealer/dealer3d/data/';
-const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
+const HERE = 'standarddocka/editor/', SAVES = 'standarddocka/rorelser/', DATA = 'blackjack-dealer/dealer3d/data/';
 const THREE = 'blackjack-dealer/node_modules/three/';
 
 /** Fasta adresser: three.js och dess tillägg, modellerna och livebordets mått. */
@@ -51,7 +49,7 @@ const NAME = '[a-z0-9][a-z0-9-]*';
 function fileFor(url: string): string | null {
   if (FIXED[url]) return FIXED[url];
   if (url === '/' + HERE || url === `/${HERE}index.html`) return HERE + 'index.html';
-  let m = url.match(new RegExp(`^/${HERE}(${NAME})\\.ts$`, 'i')); if (m && m[1] !== 'server') return `${HERE}${m[1]}.ts`;
+  let m = url.match(new RegExp(`^/${HERE}(${NAME})\\.ts$`, 'i')); if (m && !['server', 'inspelning'].includes(m[1])) return `${HERE}${m[1]}.ts`;
   // En bords- eller dockmodell på prov (editorns ?bord=<namn> och ?modell=<namn>): bara de två mapparna, bara de två namnens början.
   m = url.match(/^\/avatar-auto-pipeline\/assets\/(bord\/standardbord|docka\/standarddocka)_([a-z0-9_]+)\.glb$/); if (m) return `avatar-auto-pipeline/assets/${m[1]}_${m[2]}.glb`;
   m = url.match(/^\/blackjack-dealer\/dealer3d\/src\/([a-z0-9-]+)\.ts$/i); if (m) return `blackjack-dealer/dealer3d/src/${m[1]}.ts`;
@@ -109,48 +107,21 @@ async function save(req: IncomingMessage, res: ServerResponse, file: string) {
 }
 
 // ---- inspelningen ------------------------------------------------------------------------------------------------
-// Sidan ritar rörelsen bild för bild och skickar varje bild som PNG; FFmpeg tar emot dem i tur och ordning och gör en
-// film (H.264, som de flesta program läser) i standarddocka/klipp/<namn>.mp4. Filmen skrivs under ett tillfälligt namn
-// och byter namn när den är hel; en ny inspelning med samma namn skriver över den förra.
-//   POST /inspelning/start {namn, fps} → {id}    POST /inspelning/<id>/ruta (PNG)    POST /inspelning/<id>/klar | avbryt
-type Recording = {child: ChildProcessByStdio<Writable, null, Readable>; file: string; temp: string; frames: number; error: string; closed: Promise<number>};
-const recordings = new Map<string, Recording>();
+//   POST /inspelning/start {namn, fps} → {id, fil}    POST /inspelning/<id>/ruta (PNG)    POST /inspelning/<id>/klar | avbryt
+// (inspelning.ts gör filmen; en andra med samma namn medan den första pågår får 409)
+const inspelningen = inspelningar(ROOT);
 async function record(req: IncomingMessage, res: ServerResponse, id: string, step: string | undefined) {
-  const json = (code: number, data: unknown) => { res.writeHead(code, {'content-type': 'application/json; charset=utf-8'}).end(JSON.stringify(data)); };
+  let svar;
   if (id === 'start' && !step) {
     const sent = await body(req, res); if (!sent) return;
     let ask: {namn?: unknown; fps?: unknown}; try { ask = JSON.parse(sent.toString('utf8')); } catch { res.writeHead(400).end('inte JSON'); return; }
-    const fps = Number(ask.fps);
-    if (typeof ask.namn !== 'string' || !new RegExp(`^${NAME}$`).test(ask.namn) || ask.namn.length > 120 || !(fps >= 1 && fps <= 120)) { res.writeHead(400).end('namn eller fps saknas'); return; }
-    const file = `${CLIPS}${ask.namn}.mp4`, full = path.join(ROOT, file), temp = `${full}.${process.pid}.tmp`;
-    await mkdir(path.dirname(full), {recursive: true});
-    // Färgerna märks som BT.709 och räknas om dit, så att filmen ser ut som bilden i webbläsaren.
-    const child = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
-      '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-      '-movflags', '+faststart', '-f', 'mp4', temp], {stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true});
-    const r: Recording = {child, file, temp, frames: 0, error: '', closed: new Promise<number>(resolve => {
-      child.on('error', e => { r.error += (e as NodeJS.ErrnoException).code === 'ENOENT' ? 'FFmpeg hittades inte på datorn (det behövs för att göra filmen).' : String(e); resolve(-1); });
-      child.on('close', code => resolve(code ?? -1)); })};
-    child.stderr.on('data', d => { r.error += String(d); }); child.stdin.on('error', () => {}); // ett avbrutet FFmpeg stänger sin ingång; felet kommer med dess slut
-    const key = randomBytes(5).toString('hex'); recordings.set(key, r); json(200, {id: key, fil: file}); return;
-  }
-  const r = recordings.get(id);
-  if (!r) { res.writeHead(404).end('ingen sådan inspelning'); return; }
-  const full = path.join(ROOT, r.file);
-  const stop = async (why: string) => { recordings.delete(id); r.child.kill(); await r.closed; await rm(r.temp, {force: true}); res.writeHead(500, {'content-type': 'text/plain; charset=utf-8'}).end(why); };
-  if (step === 'ruta') {
-    const png = await body(req, res); if (!png) return;
-    if (r.child.exitCode !== null || r.error) { await stop(r.error.trim() || 'FFmpeg stannade.'); return; }
-    if (!r.child.stdin.write(png)) await Promise.race([once(r.child.stdin, 'drain'), r.closed]);
-    r.frames++; json(200, {rutor: r.frames}); return;
-  }
-  if (step === 'klar') {
-    r.child.stdin.end(); const code = await r.closed;
-    if (code !== 0 || !r.frames) { await stop(r.error.trim() || `FFmpeg slutade med ${code}.`); return; }
-    recordings.delete(id); await rename(r.temp, full); json(200, {fil: r.file, rutor: r.frames, bytes: (await stat(full)).size}); return;
-  }
-  if (step === 'avbryt') { recordings.delete(id); r.child.kill(); await r.closed; await rm(r.temp, {force: true}); json(200, {avbruten: true}); return; }
-  res.writeHead(404).end('finns inte');
+    svar = await inspelningen.start(ask.namn, ask.fps);
+  } else if (step === 'ruta') { const png = await body(req, res); if (!png) return; svar = await inspelningen.ruta(id, png); }
+  else if (step === 'klar') svar = await inspelningen.klar(id);
+  else if (step === 'avbryt') svar = await inspelningen.avbryt(id);
+  else { res.writeHead(404).end('finns inte'); return; }
+  if (svar.data !== undefined) res.writeHead(svar.kod, {'content-type': 'application/json; charset=utf-8'}).end(JSON.stringify(svar.data));
+  else res.writeHead(svar.kod, {'content-type': 'text/plain; charset=utf-8'}).end(svar.text ?? '');
 }
 
 const server = createServer(async (req, res) => {
