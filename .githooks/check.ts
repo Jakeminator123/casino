@@ -1,10 +1,11 @@
 // The push check of the whole casino repo: .githooks/pre-push runs it on every git push, "npm run check" in a project runs
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
-// user's folder, a server) stops the push. Then the tests that read what the commits touch (a deleted or renamed file too)
-// run on the pushed commit: in the working tree when it is that commit exactly, else in a clean copy of the commit in the
-// system's temp folder, so that a push is never green thanks to a file it does not send. Only file names are printed,
-// never a value that matched. Tested in .githooks/check.test.ts.
+// user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the tests
+// that read what the commits touch (a deleted or renamed file too) run on the pushed commit: in the working tree when it
+// is that commit exactly, else in a clean copy of the commit in the system's temp folder, so that a push is never green
+// thanks to a file it does not send. Only file names are printed, never a value that matched. Tested in
+// .githooks/check.test.ts.
 //
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
@@ -12,7 +13,7 @@
 //   node .githooks/check.ts --install           core.hooksPath = .githooks, so that git push starts the hook
 //   node .githooks/check.ts --pre-push          the hook: Git's lines on stdin (<local ref> <local sha> <remote ref> <remote sha>)
 import {spawnSync} from 'node:child_process';
-import {existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync} from 'node:fs';
+import {existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -163,10 +164,10 @@ export function changes(root: string, commits: string[]): {paths: string[]; file
   return {paths: [...paths], files: [...files.values()]};
 }
 
-/** The findings of the files, each blob read once from Git; one over the limit is judged by its name and size only. */
-export function scan(root: string, files: Change[]): Finding[] {
-  const ids = [...new Set(files.map(f => f.blob))], bytes = new Map<string, Buffer>();
-  if (!ids.length) return [];
+/** The content of each blob up to 5 MB, read from Git in one go; a larger one is left out. */
+function readBlobs(root: string, blobs: string[]): Map<string, Buffer> {
+  const ids = [...new Set(blobs)], bytes = new Map<string, Buffer>();
+  if (!ids.length) return bytes;
   const sizes = new Map(lines(git(root, ['cat-file', '--batch-check'], ids.join('\n') + '\n')).map(line => {
     const [id, , size] = line.split(' ');
     if (!(Number(size) >= 0)) throw Error(`Git saknar filen ${id}.`);
@@ -181,9 +182,66 @@ export function scan(root: string, files: Change[]): Finding[] {
       at = end + 2 + n;
     }
   }
+  return bytes;
+}
+
+/** The findings of the files, each blob read once from Git; one over the limit is judged by its name and size only. */
+export function scan(root: string, files: Change[]): Finding[] {
+  const bytes = readBlobs(root, files.map(f => f.blob));
   const found = files.flatMap(f => bytes.has(f.blob) ? inspectBlob(f.path, bytes.get(f.blob)!)
     : [...inspectBlob(f.path, Buffer.alloc(0)), {level: 'RED', path: f.path, message: 'Filen är större än 5 MB.'} as Finding]);
   return [...new Map(found.map(f => [`${f.path}\0${f.message}`, f])).values()];
+}
+
+// ── What the search would choke on ──────────────────────────────────────────
+// A text over 300 kB, or with a line over 20 000 characters (machine data, mostly), is hidden from search by the root
+// .ignore, so that no search returns a huge line (AGENTS.md, "Sökningen"). The .ignore decides as Git reads it, negations
+// too; a file that only .gitignore hides counts as shown (none of those is in Git).
+const HEAVY = 300 * 1024, LONG_LINE = 20_000;
+/** What makes a text too heavy for the search ("412 kB", "en rad på 31207 tecken"), or '' when nothing does; media and
+ * binary content are no text. */
+export function heaviness(name: string, bytes: Buffer): string {
+  if (MEDIA.test(path.posix.basename(name)) || bytes.subarray(0, 8000).includes(0)) return '';
+  if (bytes.length > HEAVY) return `${Math.ceil(bytes.length / 1024)} kB`;
+  if (bytes.length <= LONG_LINE) return '';
+  let longest = 0;
+  for (const line of bytes.toString('utf8').split('\n')) longest = Math.max(longest, line.replace(/\r$/, '').length);
+  return longest > LONG_LINE ? `en rad på ${longest} tecken` : '';
+}
+
+/** The paths that the patterns of a .ignore (its text) hide. Git reads them in an empty repo of its own, so that no
+ * .gitignore or local exclude weighs in. */
+export function hiddenBy(ignore: string, paths: string[]): Set<string> {
+  if (!paths.length) return new Set();
+  const repo = mkdtempSync(path.join(tmpdir(), 'casino-ignore-'));
+  try {
+    git(repo, ['init', '--quiet']);
+    const patterns = path.join(repo, '.git', 'sokningen.ignore');
+    writeFileSync(patterns, ignore);
+    const r = spawnSync('git', ['-c', `core.excludesFile=${patterns.replaceAll('\\', '/')}`, 'check-ignore', '--no-index', '--stdin', '-z'],
+      {cwd: repo, env: cleanEnv(), input: paths.join('\0') + '\0'});
+    if (r.error || (r.status !== 0 && r.status !== 1)) throw Error(`git check-ignore: ${r.error?.message ?? r.stderr.toString().trim()}`);
+    return new Set(r.stdout.toString('utf8').split('\0').filter(Boolean));
+  } finally { rmSync(repo, {recursive: true, force: true}); }
+}
+
+/** A finding for each heavy text that the .ignore (its text) does not hide. */
+export function heavyFiles(ignore: string, files: {path: string; bytes: Buffer}[]): Finding[] {
+  const heavy = files.map(f => ({path: f.path, why: heaviness(f.path, f.bytes)})).filter(f => f.why);
+  const hidden = hiddenBy(ignore, heavy.map(f => f.path));
+  return heavy.filter(f => !hidden.has(f.path)).map(f => ({level: 'RED', path: f.path,
+    message: `Stor text (${f.why}) som sökningen inte döljer, så varje sökning vadar igenom den. Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.`}));
+}
+
+/** The heavy texts among the touched paths as the commit `tip` has them (a deleted one is gone), against its .ignore. */
+export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
+  const wanted = new Set(paths), entries = git(root, ['ls-tree', '-r', '-l', '-z', '--full-tree', tip]).toString('utf8').split('\0').filter(Boolean)
+    .map(entry => { const tab = entry.indexOf('\t'), [, type, blob, size] = entry.slice(0, tab).split(/ +/); return {path: entry.slice(tab + 1), type, blob, size: Number(size)}; })
+    // A file of no more bytes than a long line has characters cannot hold one.
+    .filter(e => e.type === 'blob' && wanted.has(e.path) && e.size > LONG_LINE && e.size <= LIMIT);
+  if (!entries.length) return [];
+  const bytes = readBlobs(root, entries.map(e => e.blob)), ignore = spawnSync('git', ['cat-file', 'blob', `${tip}:.ignore`], {cwd: root, env: cleanEnv()});
+  return heavyFiles(ignore.status === 0 ? ignore.stdout.toString('utf8') : '', entries.map(e => ({path: e.path, bytes: bytes.get(e.blob)!})));
 }
 
 // ── The tests ───────────────────────────────────────────────────────────────
@@ -296,11 +354,17 @@ function main(argv: string[]): number {
     // deleted there is skipped): a sweep of the whole repo, after a new rule here or before a commit. Only what stops is
     // looked at; no tests.
     const names = [...new Set(git(ROOT, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).toString('utf8').split('\0').filter(Boolean))];
-    const findings = names.flatMap(name => {
+    const heavy: {path: string; bytes: Buffer}[] = [];
+    const found = names.flatMap(name => {
       let bytes: Buffer;
       try { bytes = readFileSync(path.join(ROOT, name)); } catch { return []; }
-      return inspectBlob(name, bytes.length > LIMIT ? bytes.subarray(0, 0) : bytes).concat(bytes.length > LIMIT ? [{level: 'RED', path: name, message: 'Filen är större än 5 MB.'}] : []);
-    }).filter(f => f.level === 'RED');
+      if (bytes.length > LIMIT) return [...inspectBlob(name, bytes.subarray(0, 0)), {level: 'RED', path: name, message: 'Filen är större än 5 MB.'} as Finding];
+      if (heaviness(name, bytes)) heavy.push({path: name, bytes});
+      return inspectBlob(name, bytes);
+    });
+    let ignore = '';
+    try { ignore = readFileSync(path.join(ROOT, '.ignore'), 'utf8'); } catch {}
+    const findings = [...found, ...heavyFiles(ignore, heavy)].filter(f => f.level === 'RED');
     console.log(`Kontrollen av alla ${names.length} filer som Git har eller som git add skulle ta med, som de ligger i arbetsträdet nu.`);
     for (const f of findings) console.log(`[RÖD] ${f.path}: ${f.message}`);
     console.log(findings.length ? `Rött: ${findings.length} fynd. Rätta orsaken i filerna ovan.` : 'Grönt: inget stoppar.');
@@ -319,7 +383,8 @@ function main(argv: string[]): number {
   const commits = new Set(touched.flatMap(p => p.commits)), paths = new Set(touched.flatMap(p => p.paths));
   if (!commits.size) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
   const files = [...new Map(touched.flatMap(p => p.files).map(f => [`${f.blob} ${f.path}`, f])).values()];
-  const findings = scan(ROOT, files);
+  const found = [...scan(ROOT, files), ...touched.flatMap(p => heavyAt(ROOT, p.tip, p.paths))];
+  const findings = [...new Map(found.map(f => [`${f.path}\0${f.message}`, f])).values()];
   console.log(`Kontrollen: ${count(commits.size, 'commit', 'commits')} som rör ${count(paths.size, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);
   if (findings.some(f => f.level === 'RED')) { console.log('Rött: det här får inte pushas. Ta bort det röda ur commitarna; hoppa inte över kontrollen.'); return 1; }

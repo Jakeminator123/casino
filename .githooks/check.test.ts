@@ -1,5 +1,5 @@
-// Skyddar: publiceringsskyddet – kontrollen före push stoppar nycklar, .env-filer, media, stora filer och sökvägar till en
-// viss dator, och kör de tester som läser det som pushas, på det som pushas.
+// Skyddar: publiceringsskyddet – kontrollen före push stoppar nycklar, .env-filer, media, stora filer, stor text som
+// sökningen inte döljer och sökvägar till en viss dator, och kör de tester som läser det som pushas, på det som pushas.
 // The push check (.githooks/check.ts): what stops, what goes through, which commits a push brings, which tests they call
 // for and where those run.
 import test, {type TestContext} from 'node:test';
@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {changes, differs, inCleanCopy, inspectBlob, machinePaths, outgoing, scan, testAt, testRuns} from './check.ts';
+import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, inCleanCopy, inspectBlob, machinePaths, outgoing, scan, testAt, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -209,4 +209,29 @@ test('the tests run on what is pushed: in the working tree when it is the commit
   assert.match(said[0], /^Testerna körs i en ren kopia av commiten \w{7} i en tillfällig mapp, eftersom arbetsträdet har ändringar som inte följer med pushen: .+ Det som inte pushas testas inte\.$/);
   assert.equal(testAt(repo, old, probe, () => {}), false, 'an older commit is tested as it is, and its x.ts is red');
   assert.equal(worktrees(), 1);
+});
+
+test('a large text that the root .ignore does not hide stops; the .ignore decides as Git reads it, negations too', t => {
+  const big = Buffer.alloc(300 * 1024 + 1, 'a');
+  assert.equal(heaviness('data/a.json', big), '301 kB');
+  assert.equal(heaviness('data/a.json', Buffer.from('[' + '1,'.repeat(10_001) + '1]\n')), 'en rad på 20005 tecken');
+  assert.equal(heaviness('data/a.json', Buffer.from(('x'.repeat(20_000) + '\r\n').repeat(10))), '', 'a line of 20 000 characters is fine');
+  assert.equal(heaviness('a/x.png', big), '', 'media is judged as media');
+  assert.equal(heaviness('a/x.dat', Buffer.alloc(400 * 1024)), '', 'binary content is no text');
+
+  const ignore = '# Machine data\n/data/**\n!/data/**/\n!/data/**/*.md\n/live/spar/\n*.big\n';
+  const paths = ['data/a/b.json', 'data/a/README.md', 'live/spar/x.json', 'live/stil.json', 'x/y.big', 'src/a.ts'];
+  assert.deepEqual([...hiddenBy(ignore, paths)].sort(), ['data/a/b.json', 'live/spar/x.json', 'x/y.big']);
+  const found = heavyFiles(ignore, paths.map(p => ({path: p, bytes: big})));
+  assert.deepEqual(found.map(f => [f.level, f.path]), [['RED', 'data/a/README.md'], ['RED', 'live/stil.json'], ['RED', 'src/a.ts']]);
+  assert.ok(found[0].message.includes('Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.'));
+
+  // In a push: the file as the pushed commit has it, against the .ignore of that commit; a deleted file is not read.
+  const {repo, commit} = tempRepo(t);
+  const first = commit({'.ignore': '/live/spar/\n', 'live/spar/x.json': big, 'live/stil.json': big, 'live/liten.json': '{}\n'});
+  assert.deepEqual(heavyAt(repo, first, ['live/spar/x.json', 'live/stil.json', 'live/liten.json']).map(f => f.path), ['live/stil.json']);
+  const second = commit({'.ignore': '/live/spar/\n# The style, one long line\n/live/stil.json\n'});
+  assert.deepEqual(heavyAt(repo, second, ['live/stil.json', '.ignore']), [], 'hidden in the same push');
+  const third = commit({'live/stil.json': null, 'live/ny.json': big});
+  assert.deepEqual(heavyAt(repo, third, ['live/stil.json', 'live/ny.json']).map(f => f.path), ['live/ny.json']);
 });
