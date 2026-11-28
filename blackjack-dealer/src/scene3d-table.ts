@@ -137,8 +137,8 @@ export function seamless(p: Picture, fade: number): Picture {
 // more saturated.
 export const RUNWAY_CLOTH = {x: 0.35, s0: 0.19, s1: 0.4, flat: 0.12};
 // The cloths made that way, by the word the state key `cloth` holds: the tile, and the name the lab's menu shows. Each has an
-// entry under "generated" in data/scene-materials.json and a line here; the menus of the studio (studio/lib/scene-keys.ts) and
-// the game's key catalogue (src/game-look.ts) name the same words. A new cloth needs the tool that made the tile written anew.
+// entry under "generated" in data/scene-materials.json and a line here. A new cloth needs the tool that made the tile written
+// anew.
 const MATERIALS = 'assets/scene/materials/';
 export const RUNWAY_CLOTHS = {
   'runway': {url: `${MATERIALS}runway_felt-diffuse.webp`, name: 'Runway-filten'},

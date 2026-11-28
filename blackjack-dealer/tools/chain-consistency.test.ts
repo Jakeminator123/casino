@@ -238,21 +238,6 @@ test('the hole card\'s turn is one node of the map, which the game takes from th
 });
 
 // ── Findings of the rescue lane Kedjan (FYND 1 to 11) that have been put right, each held by a test ──
-// FYND 1: the anchor a card is dealt from had two sources. The game's (SEAT_HUB, a seat dealt from another anchor; empty
-// since the tree with A2.2 went, 2026-11-26) is the one for a round; the plan's grip is not. Bordet's default round
-// once followed the grip and played a seat from an anchor where she had no film. (The films Inspelning lists and orders for
-// a card go from the chosen tree's anchor since 2026-11-25, studio/lib/bordet.ts treeAnchor: the plan chooses none.)
-test('Bordet\'s default round deals a card from the anchor the game deals it from', async () => {
-  const B = await import('../studio/lib/bordet.ts'), R = await import('../studio/lib/rounds.ts');
-  for (const d of dealerList) for (const card of TARGETS) {
-    // The game, with every film there: a seat's two cards (or the dealer's), and the pose its deal of this card starts from.
-    const [seat] = card.split('.'), table = seat === 'D' ? {hands: [], dealer: [1, 2]} : {hands: [{seat: Number(seat.slice(1)), cards: [1, 2]}], dealer: []};
-    const beats = planBeats(table, [], [{type: 'deal', shoeDraw: 1}, {type: 'deal', shoeDraw: 2}], () => false, () => true, {}, SEAT_HUB[d.id] ?? {}, () => true);
-    const pose = beats.find(b => b.kind === 'DEAL' && b.own?.label === card)!.step!.from;
-    assert.equal(R.roundFromText(B.roundFor(card, d.id), R.readyRounds()).steps[0]?.from, pose, `${d.name} ${card}: Bordet's round ${B.roundFor(card, d.id)}`);
-  }
-  assert.equal(B.roundFor('P6.C1', 'vera'), 'A2.1 - A3P6C1 - A2.1'); // his notation since 2026-11-21: the card's anchor is A3 + player + card
-});
 // FYND 4, fixed by the branch rak-linje: an archived take could still be offered as a reference film or give a deal its last picture.
 const steps = ['GIV-2.1', 'GIV-2.2', 'GIV-2.3', 'RETUR-2.1', 'RETUR-1'].map(stepOf).filter((s): s is NonNullable<ReturnType<typeof stepOf>> => !!s);
 const ask = (data: BankData) => dealerList.flatMap(d => steps.flatMap(step => TARGETS.flatMap(target => [

@@ -25,7 +25,7 @@ deg = math.degrees
 ls = 'blackjack-dealer/src/table-live.ts'
 src = {
  'card': 'blackjack-dealer/src/space.ts (CARD)', 'bet': 'blackjack-dealer/src/standard.ts (BET)',
- 'chip': 'blackjack-dealer/src/game3d-chips.ts (CHIP_RADIUS, CHIP_HEIGHT)', 'tray3d': 'blackjack-dealer/src/game3d-tray.ts',
+ 'tray3d': 'blackjack-dealer/src/game3d-tray.ts',
  'doll': 'blackjack-dealer/dealer3d/src/doll.ts', 'figure': 'blackjack-dealer/dealer3d/src/figure-model.ts',
 }
 L = []; w = L.append
@@ -170,8 +170,8 @@ w('  djup: 0.03')
 w(f'  kant_bredd: 0.007  # källa: {src["tray3d"]} (rim = 0.007 m mässingslist i filtnivå)')
 w(f'  ror: 12  # källa: {src["tray3d"]} (TRAY_ROWS har 12 rader)')
 w('  urtag: {x0: -0.3, x1: 0.24, s1: 0.1}  # exakt brickans ytterkant (mässingsram täcker skarven)')
-w(f'  chip_radie: {d["CHIP_RADIUS"]}  # källa: {src["chip"]}')
-w(f'  chip_hojd: {d["CHIP_HEIGHT"]:.6f}  # källa: {src["chip"]}')
+w('  chip_radie: 0.0195  # antaget (vår): markerna som spelet ritade dem, 39 mm')
+w('  chip_hojd: 0.003145  # antaget (vår): samma marker, 3,1 mm')
 w(f'  fyllnad_start: 20  # källa: {src["tray3d"]} TRAY_FILL.start')
 w(f'  rad_valorer: [5, 5, 25, 25, 100, 100, 500, 1000, 500, 100, 25, 5]  # källa: {src["tray3d"]}')
 w('')

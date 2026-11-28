@@ -3,8 +3,8 @@
 // The menu, the column on the left of every view. From the top: the studio's mark and name, whose studio it is
 // (DealerSwitch, one button per dealer), the views in the order of the chain with the part of the chain over a group in a
 // wide window, the active one marked and a count where it helps (the chosen dealer's takes waiting for Jakob beside
-// Granska), then Beslut and Ordlista, and last whether the server answers. What lies beside the work
-// (Ljud) is reached from the start page. A view's link keeps the chosen dealer in the address.
+// Granska), then Beslut and Ordlista, and last whether the server answers. A view's link keeps the chosen dealer in the
+// address.
 //
 // One row is drawn in two ways (app/globals.css, --breakpoint-rail): in a window wide enough, an icon and a word on a line
 // with the count at its right end; in a narrow window or on a phone, the icon with a small word under it.
@@ -12,7 +12,7 @@
 // In the online copy (lib/mode.ts) the workshops of this computer and Beslut are not there, so they are not drawn; instead
 // the bot is there: the view Önskemål (with the answers from Jakob not yet seen) and "Fråga", which opens and closes the
 // panel (components/bot).
-import { Archive, BookOpen, Clapperboard, House, Inbox, ListChecks, MessageCircleQuestion, PersonStanding, Ruler, ScanEye, Spade, SquareSplitHorizontal, Users, Workflow } from "lucide-react";
+import { Archive, BookOpen, Clapperboard, House, Inbox, ListChecks, MessageCircleQuestion, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState, type ComponentType } from "react";
@@ -37,8 +37,7 @@ type View = { href: string; label: string; hint: string; icon: Icon; group?: str
 
 // The menu follows the chain from a picture to a film (the root PROJEKTET.md, the start page's lib/start.ts), Jakob
 // 2026-11-27: the studio is the entry to the whole project. Start first; then the doll that plays the motion, the films
-// made from it and judged, the game, and the measures everything stands on. What lies beside the work (Ljud) is on
-// the start page, not here.
+// made from it and judged, and the measures everything stands on. The game is not part of the studio (Jakob 2026-11-28).
 export const VIEWS: readonly View[] = [
   { href: "/", label: "Start", hint: "Kedjan från bild till film och alla verkstäder, och det som väntar på dig", icon: House },
   { href: "/avatarer/", label: "Avatarer", hint: "Från bilder av en person till en docka på vårt skelett: vägarna steg för steg, och föremålen vid bordet", icon: Users, group: "Förlagan" },
@@ -48,7 +47,6 @@ export const VIEWS: readonly View[] = [
   { href: "/bestall/", label: "Beställ", short: "Beställ", hint: "Beställningarna hos Runway: kön och en beställning att skicka", icon: Clapperboard, group: "Filmerna" },
   // Granska holds the proofs too since 2026-11-17 (its part Prov); /prov/ leads there.
   { href: "/granska/", label: "Granska", hint: "Filmer som väntar på ditt beslut, och proven", icon: ScanEye },
-  { href: "/game/", label: "Casino", hint: "Spela blackjack som i casinot: spelmotorn, marker och reglage, med valt förval", icon: Spade, group: "Spelet" },
   { href: "/matt/", label: "Mått", hint: "Alla mått ur koden: kameror, bord, kortplatser, dockor och rörelser, bredvid livebordet", icon: Ruler, group: "Grunden" },
   { href: "/spegla/", label: "Spegla", hint: "Vår vy lagd på Youtubefilmen som livebordet är mätt ur, ruta för ruta", icon: SquareSplitHorizontal },
   // Biblioteket (2026-11-27): allt som lagras i repot, per slag, med var det används, och raderingen på hans klick.
@@ -57,8 +55,7 @@ export const VIEWS: readonly View[] = [
 
 /**
  * The views the menu shows: the same list in the studio and in the online copy, minus what the copy lacks: the editor and
- * the measures need this computer. Filmverkstaden is there Scen, Råfilm and Efterarbete only (no Inspelning, no Kön), and
- * Casino plays there too (the game page runs the engine itself).
+ * the measures need this computer.
  */
 const LOCAL_ONLY: readonly string[] = ["/avatarer/", "/dockan/", "/bestall/", "/matt/", "/spegla/", "/bibliotek/"];
 const SHOWN: readonly View[] = isSnapshot ? VIEWS.filter((view) => !LOCAL_ONLY.includes(view.href)) : VIEWS;

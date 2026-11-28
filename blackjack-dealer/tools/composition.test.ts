@@ -7,12 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {REVEAL_NODE, buildGraph} from '../src/clip-graph.ts';
-import {createSession} from '../game/session.ts';
-import {defaultPlan} from '../src/placement-model.ts';
-import {createLayout} from '../src/game-table.ts';
-import {cardRecords} from '../src/game-director.ts';
-import {createFilm, filmRate} from '../src/game-film.ts';
-import {cardFaces, tableCards} from '../src/game-view.ts';
+import {filmRate} from '../src/game-film.ts';
 import {cutBank, gameBank, playedCut, treeView, unplayedTakes, type TreeDef, type TreeEntry, type TreeTake} from '../src/dealer-trees.ts';
 import {assign, checkComposition, compositionPlay, compositionView, createComposer, handsNote, pickFilm, seams, soloComposition, tempoOf, trace, treeBank, weave,
   type BridgeDef, type CompositionDef, type CutTree, type LegBeat, type Move} from '../src/composition.ts';
@@ -275,48 +270,6 @@ test('farten: filmens egen fart gånger rundans tempo, och tempot aldrig över 2
   assert.equal(filmRate(2, 2), 2, '2× på filmen och 2× i tempot är 2×, inte 4×'); assert.equal(filmRate(1.5, 1.5), 2);
   assert.equal(filmRate(4, 2), 4, 'en film som själv ska gå fortare än 2× behåller sin fart'); assert.equal(filmRate(0.5, 2), 1);
   assert.equal(filmRate(NaN, NaN), 1);
-});
-
-// ── The game's film player with a composition (src/game-film.ts compose) ────
-// A made-up bank: Casino deals seat 4 and the dealer's first card from A2.1 and has the rest film; Tatuerad deals seat 4 from
-// A2.3 and has nothing else. A fake film queue records the parts it is handed. Tatuerad has a tempo of its own (2×) and its deal
-// a speed of its own (1,5×); Casino follows the round (1,5×), and its dealer film has a speed of its own (1,25×).
-test('spelet spelar kompositionen: trädens filmer med bryggan emellan, vilan i hemmaträdet, och farten på rundans filmer', async () => {
-  const speeds: Record<string, number> = {'t-giv': 1.5, 'c-dealer': 1.25, 'c-vila': 2};
-  const job = ([id, from, to, kind]: string[]) => ({id, kind, target: kind === 'DEAL' ? to : null, from, to, model: 'wan3', duration: 4, ratio: 'auto_1080p', audio: false, promptText: 'fixture', first: {file: {path: 'assets/anchors/x/anchor.png', sha256: 'a'.repeat(64)}}, purpose: 'fixture', dealer: 'paow', ...(speeds[id] ? {playbackSpeed: speeds[id]} : {})});
-  const mine = [['c-in', 'IDLE', 'READY', 'ENTRY'], ['c-giv', 'READY', 'P4.C1', 'DEAL'], ['c-retur', 'P4.C1', 'READY', 'RETURN'], ['c-hem', 'P4.C1', 'IDLE', 'RETURN'], ['c-ut', 'READY', 'IDLE', 'RETURN'], ['c-vila', 'IDLE', 'IDLE', 'IDLE'],
-    ['c-dealer', 'READY', 'D.C1', 'DEAL'], ['c-dealer-retur', 'D.C1', 'READY', 'RETURN'], ['c-dealer-hem', 'D.C1', 'IDLE', 'RETURN']];
-  const hers = [['t-in', 'IDLE', 'READY-C', 'ENTRY'], ['t-giv', 'READY-C', 'P4.C1', 'DEAL'], ['t-retur', 'P4.C1', 'READY-C', 'RETURN'], ['t-ut', 'READY-C', 'IDLE', 'RETURN']];
-  const jobs = [...mine, ...hers].map(job);
-  const bank = {jobs, motions: Object.fromEntries(jobs.map(j => [j.id, {source: {fps: 30, frames: 120, sha256: 'a'.repeat(64)}, review: {decision: 'ACCEPTED'}, motion: j.id === 'c-vila' ? {idle: {calm: true, weight: 20}} : {physicalEndSide: 'FRONT'}}])),
-    receipts: Object.fromEntries(jobs.map(j => [j.id, {status: 'SUCCEEDED'}])), media: Object.fromEntries(jobs.map(j => [j.id, {video: `assets/motions/${j.id}/source.mp4`}]))};
-  const cut = {trees: [{...tatuerad, share: 100, own: hers.map(j => j[0])}, {...casino, share: 0, own: mine.map(j => j[0])}], drop: [], bridges: [REST_BRIDGE], shares: {}, home: 'casino'};
-  const graphs = Object.fromEntries(cut.trees.map(t => [t.tree, buildGraph(treeBank(bank, cut, t.tree) as never, {dealer: 'paow'})]));
-  type Part = {path: string; rest?: boolean; rate?: number; absoluteRate?: boolean};
-  const parts: Part[][] = []; let end: () => void = () => {};
-  const players = {play(list: Part[], options: {onPart?(i: number): void; onEnd?(): void} = {}) { parts.push(list); end = () => options.onEnd?.(); list.forEach((_, i) => options.onPart?.(i)); }, hurry() {}, preload() {}};
-  const film = createFilm(players, graphs.casino, createLayout(defaultPlan()), async () => null, () => 0);
-  film.compose({composer: createComposer(cut, seeded(41)), graphs});
-  film.tempo = {round: () => 1.5, tree: tree => tree === 'tatuerad' ? 2 : null};
-  const s = createSession({balance: 1000, shoe: {mode: 'stacked', seed: 'komposition', cards: 'K♠ 7♦ 6♥ 10♣ 5♦'.split(' ').map(text => ({r: text.slice(0, -1), s: text.slice(-1)}))}});
-  const dealt = s.command({op: 'start', bets: [{seat: 4, main: 10}], requestId: 'k1', expectedVersion: s.state().ver}), table = tableCards(dealt);
-  const playing = film.play(dealt.events, {table, records: cardRecords(table, cardFaces(dealt))});
-  await new Promise(r => setTimeout(r, 0)); end(); const {gaps} = await playing; await new Promise(r => setTimeout(r, 0));
-  const played = parts.flat(), nameOf = (p: Part) => p.path.split('/').at(-2) === 'x' ? p.path.split('/').at(-1)! : p.path.split('/')[2];
-  // Seat 4's two cards are Tatuerad's (the second with the seat's film), the dealer's first is lent by Casino and her second is
-  // laid without a hand (the game has no stand-in film for it, src/game-director.ts STAND_IN_FILM); every change of tree goes over
-  // the bridge, and the chain ends in Casino's rest.
-  const tattooed = ['dit.mp4', 't-in', 't-giv', 't-retur', 't-ut', 'hem.mp4'], lent = ['c-in', 'c-dealer', 'c-dealer-hem'];
-  assert.deepEqual(played.filter(p => !p.rest).map(nameOf), [...tattooed, ...lent, ...tattooed]);
-  assert.deepEqual(gaps.filter(g => g.startsWith('Skarv') || g.includes('börjar på')), [], 'ingen skarv utan brygga');
-  const rest = played.at(-1)!;
-  assert.ok(rest.rest && rest.path.includes('c-vila') && rest.rate === undefined, 'efter kedjan vilar hon i hemmaträdets vilofilm, som filmad');
-  const rateOf = (id: string) => { const p = played.find(x => nameOf(x) === id)!; return [p.rate, p.absoluteRate]; };
-  assert.deepEqual(rateOf('t-in'), [2, true], 'trädets tempo');
-  assert.deepEqual(rateOf('t-giv'), [2, true], '1,5× på filmen gånger 2× i trädet stannar vid 2×');
-  assert.deepEqual(rateOf('c-dealer'), [1.875, true], 'filmens 1,25× gånger rundans 1,5×');
-  assert.deepEqual([rateOf('c-in'), rateOf('dit.mp4')], [[undefined, undefined], [undefined, undefined]], 'utan egen fart: kön lägger rundans tempo');
-  film.compose(null); assert.equal(film.composing, false);
 });
 
 test('spelets ord ?komposition=: träd med olika händer spelas, och det sägs; det som inte kan spelas ger inget snitt', () => {

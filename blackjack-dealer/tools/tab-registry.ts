@@ -6,7 +6,7 @@ export type Reason='stop'|'restart';
 export type TabEvent={type:'navigate';url:string}|{type:'retire';reason:Reason};
 export type Tab={id:string;page:string;send:(event:TabEvent)=>void};
 
-// A page of this lab, as a path with its query: "lab.html?tab=prov", "/game.html" or the full local address. Anything
+// A page of this lab, as a path with its query: "lab.html?tab=prov", "/scene3d.html" or the full local address. Anything
 // that points somewhere else is refused, so that the open tab can never be sent away from the lab.
 export const localPath=(value:unknown,origin:string):string|null=>{
  if(typeof value!=='string'||!value||value.length>600||/[\s\\]/.test(value))return null;

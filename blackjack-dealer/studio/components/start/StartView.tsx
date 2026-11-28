@@ -3,9 +3,9 @@
 // Start (/): the studio as the entry to the whole project (Jakob 2026-11-27: "att vår 'studio' blir som grunden i roten
 // av projektet"). From the top: what waits for his verdict, the chain from a picture to a film (the root PROJEKTET.md)
 // with the workshops that do each step, the workshops themselves (one tile each: a name, a count, a dot for a workshop's
-// own server), and last what lies beside the work. Names only: what each is for is in the glossary (blackjack-dealer/
+// own server). Names only: what each is for is in the glossary (blackjack-dealer/
 // AGENTS.md, "Studion visar, den förklarar inte").
-import { Archive, ArrowRight, Clapperboard, Images, ListChecks, Music, PersonStanding, Ruler, ScanEye, Spade, SquareSplitHorizontal, Users, Workflow, type LucideIcon } from "lucide-react";
+import { Archive, ArrowRight, Clapperboard, Images, ListChecks, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Page } from "../shell";
@@ -18,12 +18,12 @@ import { waitingCount } from "../../lib/decisions.ts";
 import { isSnapshot } from "../../lib/mode.ts";
 import { awaitingJakob } from "../../lib/verdict.ts";
 import { workshopStates, type WorkshopId, type WorkshopState } from "../../lib/workshops.ts";
-import { START_CHAIN, START_SIDE, START_TILES, type Tile } from "../../lib/start.ts";
+import { START_CHAIN, START_TILES, type Tile } from "../../lib/start.ts";
 import { getProofs } from "../../lib/api.ts";
 import { getProofNotes } from "../../lib/proof-notes.ts";
 import { hisWord } from "../../lib/proof-areas.ts";
 
-const ICONS: Record<Tile["icon"], LucideIcon> = { users: Users, doll: PersonStanding, film: Clapperboard, review: ScanEye, map: Workflow, images: Images, game: Spade, ruler: Ruler, live: SquareSplitHorizontal, sound: Music, decisions: ListChecks, library: Archive };
+const ICONS: Record<Tile["icon"], LucideIcon> = { users: Users, doll: PersonStanding, film: Clapperboard, review: ScanEye, map: Workflow, images: Images, ruler: Ruler, live: SquareSplitHorizontal, decisions: ListChecks, library: Archive };
 
 /** A workshop's tile: its icon, its name, a count where something waits, and whether its own server runs. */
 function TileCard({ tile, dealer, count, workshop }: { tile: Tile; dealer: string; count?: number; workshop?: WorkshopState }) {
@@ -38,7 +38,7 @@ function TileCard({ tile, dealer, count, workshop }: { tile: Tile; dealer: strin
     </>
   );
   const classes = "group flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-inset transition-colors hover:border-line-strong hover:bg-raised/50";
-  return tile.href.endsWith(".html") ? <a href={tile.href} className={classes}>{inside}</a> : <Link href={dealerHref(tile.href, dealer)} className={classes}>{inside}</Link>;
+  return <Link href={dealerHref(tile.href, dealer)} className={classes}>{inside}</Link>;
 }
 
 export function StartView() {
@@ -84,7 +84,7 @@ export function StartView() {
 
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-faint">Kedjan</h2>
-          <ol className="grid grid-cols-2 gap-2 md:grid-cols-4 2xl:grid-cols-8">
+          <ol className="grid grid-cols-2 gap-2 md:grid-cols-4 2xl:grid-cols-7">
             {START_CHAIN.map((step) => (
               <li key={step.nr} className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface p-3 shadow-inset">
                 <div className="flex items-baseline gap-2">
@@ -107,13 +107,6 @@ export function StartView() {
           <h2 className="text-sm font-semibold uppercase tracking-widest text-faint">Verkstäderna</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {START_TILES.filter(shown).map((t) => <TileCard key={t.href} tile={t} dealer={dealer} count={counts[t.href]} workshop={workshopOf(t.workshop)} />)}
-          </div>
-        </section>
-
-        <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-faint">Vid sidan</h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {START_SIDE.filter(shown).map((t) => <TileCard key={t.href} tile={t} dealer={dealer} workshop={workshopOf(t.workshop)} />)}
           </div>
         </section>
       </div>

@@ -714,7 +714,7 @@ export function createPlayers(onShow: (texture: T.Texture, path: string) => void
     // A frame request that has waited long on a paused video is no longer polled by the browser, and the first frame after
     // play() then arrives a quarter of a second late with the frames in between dropped. A fresh request sets that right.
     if (typeof v.requestVideoFrameCallback === 'function') frameCall(v, () => {});
-    v.muted = true; // every film is muted (the game's sounds are its own, src/sound.ts)
+    v.muted = true; // every film is muted
     v.playbackRate = speedOf(part, true);
     let run = false;
     // A film that may not be heard is still shown: a browser that refuses to start a film with sound (one that wants a touch of

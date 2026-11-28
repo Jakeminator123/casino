@@ -8,14 +8,13 @@ import {readFileSync} from 'node:fs';
 import {BET, STANDARD} from '../src/standard.ts';
 import {LIVE, LIVE_CAMERA, liveSee} from '../src/table-live.ts';
 import {cardCorners} from '../src/space.ts';
-import {FRAMING_LIMITS, PLAY_VIEW} from '../src/play-view.ts';
 import {filmPixel, filmToScene, filmToTable, setupBets, setupCamera, setupSpots, solveCamera, tableToFilm} from '../src/scene3d-geometry.ts';
 import {createLayout, type Slot} from '../src/game-table.ts';
 
 const plan = (() => { const f = JSON.parse(readFileSync(new URL('../placements/default.json', import.meta.url), 'utf8')); return f.plan ?? f; })();
 const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} mot ${b}`);
 
-test('the standard has everything the game reads: picture, camera, edge, card places with their lie, bet marks, shoe, table, play view and dolls', () => {
+test('the standard has everything the scene reads: picture, camera, edge, card places with their lie, bet marks, shoe, table and dolls', () => {
   const u = STANDARD;
   assert.equal(u.namn, 'Livestandarden'); assert.ok(u.om);
   assert.ok(Number.isInteger(u.bild.width) && Number.isInteger(u.bild.height) && u.bild.width > u.bild.height);
@@ -38,9 +37,6 @@ test('the standard has everything the game reads: picture, camera, edge, card pl
   for (const b of bets) assert.ok(b.at[2] > cards.find(c => c.id === `P${b.seat}.C1`)!.at[2], `insats ${b.seat}`);
   assert.ok(u.sko.footLength > 0.05 && u.sko.front[2] > edge[2]);
   assert.ok(u.bord.halfWidth > 0.5 && u.bord.depth > 0.5 && u.bord.rail > 0);
-  for (const f of [u.spelvy.dator, u.spelvy.mobil]) for (const k of ['zoom', 'pitch', 'yaw'] as const) assert.ok(f[k] >= FRAMING_LIMITS[k][0] && f[k] <= FRAMING_LIMITS[k][1], k);
-  assert.deepEqual(PLAY_VIEW.dator, u.spelvy.dator); assert.deepEqual(PLAY_VIEW.mobil, u.spelvy.mobil);
-  assert.equal(u.spelvyFil, 'data/play-view-live.json');
 });
 
 test('the standard is table-live.ts itself: nothing is copied, and the dolls at it are Danilo and Frasse', () => {
@@ -89,14 +85,4 @@ test('the card places, bet rings and the game\'s lying cards lie where the measu
   // a third card and a split hand step on in metres from the first two
   const third = layout.centre(slot('P', 4, 2)), second = layout.centre(slot('P', 4, 1)), split = layout.centre(slot('P', 4, 0, 1, 2)), first = layout.centre(slot('P', 4, 0));
   assert.ok(Math.hypot(third.x - second.x, third.y - second.y) > 5, 'tredje kortet'); assert.ok(split.y < first.y, 'delad hand mot dealern');
-});
-
-test('on a phone held upright the table shows seats 2–6 whole: their rings and cards inside the picture\'s width', () => {
-  // Standing, the film's width is the picture's at zoom 1 (src/scene3d-geometry.ts viewFovDeg), so the zoom shows the middle 1/zoom of it.
-  const u = STANDARD, half = u.bild.width / 2 / u.spelvy.mobil.zoom, mid = (u.bild.width - 1) / 2;
-  for (const seat of [2, 3, 4, 5, 6]) {
-    const ring = LIVE.betMarks[seat - 1], edges = [ring[0] - BET.radius, ring[0] + BET.radius].map(x => liveSee([x, 0, ring[2]])!.x);
-    const cards = ['C1', 'C2'].flatMap(c => LIVE.cards[`P${seat}.${c}`] ? cardCorners(LIVE.cards[`P${seat}.${c}`].at, 0).map(p => liveSee(p)!.x) : []);
-    for (const x of [...edges, ...cards]) assert.ok(Math.abs(x - mid) < half, `plats ${seat}: ${x.toFixed(0)} px, synligt ${(mid - half).toFixed(0)}–${(mid + half).toFixed(0)}`);
-  }
 });

@@ -1,10 +1,10 @@
 // Skyddar: publiceringsskyddet – bara det spelet spelar går upp, utan kostnader, spärrade namn eller sökvägar.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {buildGraph, resolveRound, type BankData, type Segment} from '../src/clip-graph.ts';
-import {readRelease, releaseDealers, namedAssets, engineSource, forEngine, ENGINE_ENTRY, ENGINE_CRYPTO, blockedName, blockedPath, redactText, scrub, findLeaks, findTextLeaks, pickTakes, pickProofs, freezeBank, graphShape, safeRelative, objectName, type Proof, type Release} from './studio-freeze.ts';
+import {readRelease, releaseDealers, namedAssets, blockedName, blockedPath, redactText, scrub, findLeaks, findTextLeaks, pickTakes, pickProofs, freezeBank, graphShape, safeRelative, objectName, type Proof, type Release} from './studio-freeze.ts';
 import {snapshotMaterial} from './studio-material.ts';
 import {type GameCut} from '../src/dealer-trees.ts';
 
@@ -236,91 +236,4 @@ test('the files a module names by a plain path are found; a path built at run ti
   const text = "const a = 'assets/scene/table.png', b = \"assets/props/tray.glb\", c = `assets/scene/thumbs/room-${id}.jpg`;\n" +
     "load('assets/scene/table.png'); load('assets/../secret.png'); load('assets/x.exe'); load('data/x.json');";
   assert.deepEqual(namedAssets(text), ['assets/props/tray.glb', 'assets/scene/table.png']);
-});
-
-// ── The game in the copy ────────────────────────────────────────────────────
-test("the engine's modules are game/ and the two of cloud/studio, under /engine/, with no blocked name or Node module left", () => {
-  assert.equal(engineSource('/engine/game/rng.js'), 'game/rng.ts');
-  assert.equal(engineSource(ENGINE_ENTRY), 'cloud/studio/game-local.ts');
-  for (const other of ['/engine/cloud/studio/lock.js', '/engine/game/../tools/x.js', '/engine/game/sub/x.js', '/game-page.js']) assert.equal(engineSource(other), null, other);
-  assert.throws(() => forEngine("import {readFile} from 'node:fs';", '/engine/game/rng.js'), /node:fs/);
-  // whole-line comments go (their lines stay, empty)
-  assert.equal(forEngine("// ported from Kevin's croupier\nexport const x = 1;", '/engine/game/round.js'), '\nexport const x = 1;');
-  for (const name of readdirSync(new URL('../game/', import.meta.url)).filter(n => n.endsWith('.ts'))) {
-    const text = forEngine(readFileSync(new URL(`../game/${name}`, import.meta.url), 'utf8'), `/engine/game/${name.replace(/\.ts$/, '.js')}`);
-    assert.deepEqual(findTextLeaks(text, release), [], name);
-  }
-});
-
-test('the shim of node:crypto hashes as Node does, and fills more than one call of random bytes', async () => {
-  const shim = await import('../cloud/studio/node-crypto.ts');
-  const node = await import('node:crypto');
-  for (let n = 0; n < 300; n += 37) {
-    const bytes = node.randomBytes(n);
-    assert.equal(shim.createHash('sha256').update(bytes).digest('hex'), node.createHash('sha256').update(bytes).digest('hex'), `length ${n}`);
-  }
-  const many = shim.randomFillSync(new Uint8Array(70000));
-  assert.ok(many.subarray(0, 65536).some(x => x !== 0) && many.subarray(65536).some(x => x !== 0), 'more than one call of getRandomValues');
-});
-
-/** The engine's folder as the copy ships it (every module from ENGINE_ENTRY on, made ready as the build does), in a temp folder. */
-async function engineFolder(): Promise<{dir: string; url: (address: string) => string}> {
-  const {mkdtemp, mkdir, writeFile} = await import('node:fs/promises');
-  const {tmpdir} = await import('node:os');
-  const {join, dirname} = await import('node:path');
-  const {pathToFileURL} = await import('node:url');
-  const {forBrowser} = await import('./lab-routes.ts');
-  const dir = await mkdtemp(join(tmpdir(), 'studio-engine-'));
-  await writeFile(join(dir, 'package.json'), '{"type":"module"}');
-  const queue = [ENGINE_ENTRY], seen = new Set<string>();
-  while (queue.length) {
-    const address = queue.shift()!;
-    if (seen.has(address)) continue;
-    seen.add(address);
-    const source = engineSource(address);
-    assert.ok(source, `outside the engine: ${address}`);
-    const text = forEngine(forBrowser(readFileSync(new URL(`../${source}`, import.meta.url), 'utf8')), address);
-    for (const m of text.matchAll(/\b(?:import|export)\s*(?:[\w$*{}\s,]+?from\s*)?(['"])([^'"\n]+)\1/g)) queue.push(new URL(m[2], 'http://copy' + address).pathname);
-    const file = join(dir, ...address.slice(1).split('/'));
-    await mkdir(dirname(file), {recursive: true});
-    await writeFile(file, text);
-  }
-  assert.ok(seen.has(ENGINE_CRYPTO) && seen.has('/engine/game/session.js'), [...seen].join(' '));
-  return {dir, url: (address: string) => pathToFileURL(join(dir, ...address.slice(1).split('/'))).href};
-}
-
-test('the engine as the copy ships it plays a round, refuses a stale command and a lab shoe, and shuffles as game/ does', async () => {
-  const {rm} = await import('node:fs/promises');
-  const folder = await engineFolder();
-  try {
-    const local = await import(folder.url(ENGINE_ENTRY));
-    const answer = local.localEngine();
-    const at = (p: string) => new URL(p, 'https://kopian.example/game.html');
-    const first = answer('GET', at('/api/game?table=bord-1'), null);
-    assert.equal(first.status, 200);
-    assert.equal(first.body.view.shoe.source, 'secure');
-    let ver = first.body.ver, n = 0, state = first.body;
-    const send = (command: Record<string, unknown>) => {
-      const out = answer('POST', at('/api/game/command?table=bord-1'), JSON.stringify({...command, requestId: `r${++n}`, expectedVersion: ver}));
-      assert.equal(out.status, 200, JSON.stringify(out.body));
-      ver = out.body.ver; state = out.body;
-      return out.body;
-    };
-    send({op: 'start', bets: [{seat: 4, main: 25}]});
-    for (let i = 0; i < 12 && state.view.round?.phase !== 'settled'; i++) {
-      const r = state.view.round, v = state.view;
-      if (r.phase === 'insurance') send({op: 'insurance', roundId: v.roundId, take: false});
-      else if (state.legalActions.includes('stand')) send({op: 'act', action: 'stand', seat: r.activeSeat, handIndex: r.active, roundId: v.roundId, turnSeq: v.turnSeq});
-      else break;
-    }
-    assert.equal(state.view.round.phase, 'settled');
-    assert.equal(answer('POST', at('/api/game/command?table=bord-1'), JSON.stringify({op: 'start', bets: [{seat: 4, main: 25}], requestId: 'gammal', expectedVersion: 0})).status, 409);
-    assert.equal(answer('POST', at('/api/game/new?table=bord-1'), JSON.stringify({shoe: {mode: 'stacked', seed: 'x', cards: []}})).status, 403, 'no lab shoe in the copy');
-    // the seeded shoe of game/rng.ts draws the same cards through the shim (its HMAC copies a hash in progress), with the same proof
-    const copyRng = await import(folder.url('/engine/game/rng.js')), labRng = await import('../game/rng.ts');
-    const draw = (m: typeof labRng) => { const rng = m.createRng({mode: 'seeded', seed: 'kopian', allowDeterministic: true}); return {order: rng.shuffle([...Array(52).keys()]), proof: rng.proof()}; };
-    assert.deepEqual(draw(copyRng), draw(labRng));
-  } finally {
-    await rm(folder.dir, {recursive: true, force: true});
-  }
 });

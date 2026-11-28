@@ -3,14 +3,14 @@
 // With focus off, table and film are drawn straight to the screen and stay sharp (the look of checkpoint v1).
 // With focus on, they go through a full-size target and are blurred by their own distance from the focus.
 import * as T from 'three';
-import {aimCorrection, cameraFromContract, cardFocusPixel, cardPixel, cloudLevel, filmToScene, flickerLevel, sceneToSpot, setupBets, setupCamera, setupSpots, solveCamera, spotToScene, viewFovDeg, type CardTrack, type FilmCamera} from './scene3d-geometry.ts';
+import {aimCorrection, cameraFromContract, cardFocusPixel, cardPixel, cloudLevel, filmToScene, flickerLevel, setupBets, setupCamera, setupSpots, solveCamera, viewFovDeg, type CardTrack, type FilmCamera} from './scene3d-geometry.ts';
 import {CARD_TAPER, cardGrow, type Lins} from './card-plan.ts';
 import {STANDARD} from './standard.ts';
 import {EVEN, createFilmLayers, createPlayers, evenFor, frameAt, lightOnDealer, matchLeft, roomFlashAt, roomGlow, toneMatch, toneOf, toneUnder, type FilmTone, type Part, type PlayOptions, type RoomGlow, type ToneMatch} from './scene3d-film.ts';
 import {createFanLight} from './scene3d-light.ts';
 import {createRooms, type Panorama, type RoomId} from './scene3d-room.ts';
 import {CHANGE_FRAGMENT, SHIMMER_GLSL, readyFrom, retake, roomChange, shiftProgress, shimmerLevel} from './scene3d-shift.ts';
-import {createTable, lightFromAbove, sized, tableUnder, type TableBase, type TableCloth, type TableSurface} from './scene3d-table.ts';
+import {createTable, lightFromAbove, tableUnder, type TableBase, type TableCloth, type TableSurface} from './scene3d-table.ts';
 import {createRailExtras} from './scene3d-rail.ts';
 import {createSmoke} from './scene3d-smoke.ts';
 
@@ -36,8 +36,7 @@ export type SceneState = {
   // Lab trials of 2026-11-12, each at its default exactly the picture before them. shadowAbove: share of the keyed shadow kept above
   // the table edge (1 all, 0 none). marks: the kinds of print on the felt ("all", "none" or a comma list, FELT_MARKS). cloth: the
   // felt's colour and weave (print, v6: V6's cloth, or runway: the felt of a generated photograph of the table). lamp: share of the table's light from a lamp above the dealer (0 to 1).
-  // chipGloss: the chips' gloss (0 to 1; 0.5 is their look before), read by the page that lays chips.
-  shadowAbove: number; marks: string; cloth: TableCloth; lamp: number; chipGloss: number;
+  shadowAbove: number; marks: string; cloth: TableCloth; lamp: number;
   // Lab trials of 2026-11-13, at their defaults the picture before them. roomLife: films over the people of a panorama, where the
   // room has them (ROOM_LIFE in scene3d-room.ts). dealerRoom: share of the panorama's light the film takes (0 to 1; lightOnDealer in scene3d-film.ts).
   roomLife: boolean; dealerRoom: number;
@@ -50,7 +49,6 @@ export type SceneState = {
   smoke: number; // low smoke over the table, 0 to 1 (src/scene3d-smoke.ts); 0 is none
   shelf: boolean; // the serving shelf behind the dealer's edge at her right hand (SHELF in src/scene3d-table.ts)
   edgeClean: number; // the screen's green taken out of her outline, 0 to 1 (setEdge in src/scene3d-film.ts); 0 is the key as it is, 1 the standard since 2026-11-13
-  tal: 'repliker' | 'av'; // the game's: the dealer says her fixed lines with her talk films ('av': as text in the chat only; src/game-page.ts)
 };
 // What was added after checkpoint v1 starts switched off, so that the page opens as v1, except what Jakob has made the standard
 // (2026-11-13: "det ska bli en linje"): the films evened in colour (filmEven), the
@@ -67,12 +65,11 @@ export const DEFAULTS: SceneState = {
   clock: false, dust: 0, flicker: false, flickerEvery: 20, flickerStrength: 0.6,
   filmBright: 1, filmWarm: 0, wrap: 0,
   roomShift: 'cut', roomShiftSeconds: 2.6,
-  shadowAbove: 1, marks: 'all', cloth: 'print', lamp: 0, chipGloss: 0.5,
+  shadowAbove: 1, marks: 'all', cloth: 'print', lamp: 0,
   roomLife: false, dealerRoom: 0,
   filmEven: true, filmTempo: 1, dealerLife: 1,
   edgeClean: 1, shelf: false,
   smoke: 0,
-  tal: 'repliker',
 };
 // rooms: the panorama rooms of the register (data/scene-rooms.json, readRegister in scene3d-room.ts); without it the first three, at urls.
 // The scene is built at the live table (src/standard.ts): its own camera, picture, table, card places and bet marks, and no tray.
@@ -190,7 +187,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   const selectFilmTexture = createFilmTextureSelector(), sceneCardOptions = createSceneCardOptions();
   // Things another page adds: props lying on the table (built with the table, drawn under the film) and a call after every drawn frame.
   type Prop = {group: T.Object3D; build(edgeZ: number, scale: number): void};
-  const props: Prop[] = [], frameCalls = new Set<() => void>(); let built = false;
+  const props: Prop[] = []; let built = false;
   let cardLayer: CardLayer | null = null, cardError = ''; const cardLayers: Partial<Record<SceneState['cardMethod'], CardLayer>> = {}, cardLoads = new Set<string>();
   // gone: the scene has been taken down (dispose below); a module that arrives after that makes no layer.
   let gone = false;
@@ -452,7 +449,6 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     renderer.setRenderTarget(screen); renderer.setClearColor(0x050403, 1); renderer.clear(); o.map.value = picture.target.texture; o.exposure.value = picture.exposure; pass(out, screen);
     if (!focusOn) { renderer.clearDepth(); light.uniforms.toTarget.value = screen ? 1 : 0; renderer.render(fg, view); light.uniforms.toTarget.value = 0; }
     if (screen) { const s = strikeMat.uniforms; s.map.value = screen.texture; s.mono.value = strike!.on && effect!.mono ? 1 : 0; s.flash.value = strike!.flash; pass(strikeMat, null); }
-    for (const call of frameCalls) call();
   }
   // filmEven (src/scene3d-film.ts): the film on screen in its family's colour, and a new film begun in the tone of the one before
   // it. Her tone is read off the film made small. A reading takes a few milliseconds, so it is made only where it is needed: on a
@@ -522,7 +518,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   function takeDown() {
     if (gone) return; gone = true; running = false; shift = null;
     players.dispose(); rooms.dispose(); smoke.dispose();
-    for (const prop of props.splice(0)) fg.remove(prop.group); frameCalls.clear();
+    for (const prop of props.splice(0)) fg.remove(prop.group);
     for (const layer of Object.values(cardLayers)) layer.off?.(); cardLayer = null;
     const freed = new Set<{dispose(): void}>(), textures = (value: unknown): void => { if (value instanceof T.Texture) freed.add(value as T.Texture); else if (Array.isArray(value)) value.forEach(textures); };
     const material = (m: T.Material) => { freed.add(m); Object.values(m).forEach(textures); for (const u of Object.values(((m as T.ShaderMaterial).uniforms ?? {}) as Record<string, {value: unknown} | undefined>)) textures(u?.value); };
@@ -548,34 +544,10 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
       if (other) { if (state.roomShift === 'shimmer' && built) beginShift(before); else if (shift) endShift(); }
       if (relens) rebuild(); else { if (reprint) drawFelt(); apply(); } },
     setTrack(next: CardTrack | null) { track = next; },
-    // ---- for a page that puts a game on the table. Positions are dealer metres: x across the table, s from the dealer-side
-    // edge toward the players, y above the felt (as setupSpots and setupBets give them).
-    canvas,
-    // Card places and bet rings as the film camera lays them on the felt. A prop reads them in its build(), which runs again
-    // whenever the scene is built anew.
-    spots() { return {cards: cardsNow(), bets: betsNow()}; },
+    // ---- for a page that lays props on the table (src/scene3d-props.ts). Positions are dealer metres: x across the table, s
+    // from the dealer-side edge toward the players, y above the felt.
     lit: light.hook, // a prop's materials go through this, or focus and the fan's shade pass them by
-    /** A box of the film (film pixels: x0, y0, x1, y1) that is left undrawn, for an object of the scene that stands there instead; null draws all of the film again. */
-    hideFilm(box: number[] | null) { film.setHide(box); },
-    // The films over the people of the room on screen (roomLife) from their beginning: the film before the game ends in the room as
-    // its film begins, and the page asks for this as the game takes over (src/game-page.ts).
-    restartRoomLife() { if (!gone) rooms.restartLife([state.room]); },
     addProp(prop: Prop) { if (gone) return () => {}; props.push(prop); fg.add(prop.group); if (built) prop.build(edgeZ, camera.scale); return () => { const i = props.indexOf(prop); if (i >= 0) props.splice(i, 1); fg.remove(prop.group); }; },
-    onFrame(call: () => void) { if (gone) return () => {}; frameCalls.add(call); return () => { frameCalls.delete(call); }; },
-    // Where a table point is in the picture as last drawn: CSS pixels from the canvas's top left corner, and how many
-    // pixels a dealer metre is there.
-    project(x: number, s: number, y = 0) {
-      const p = new T.Vector3(...spotToScene(camera, x, s, y)), depth = -p.clone().applyMatrix4(view.matrixWorldInverse).z, w = canvas.clientWidth, h = canvas.clientHeight; p.project(view);
-      return {x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, visible: depth > view.near && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1, pxPerM: depth > 0 ? h / 2 / Math.tan(view.fov * RAD / 2) / depth * camera.scale : 0};
-    },
-    // The felt point under a pointer position (clientX/clientY), or null beside the felt.
-    pick(clientX: number, clientY: number) {
-      const box = canvas.getBoundingClientRect(), nx = (clientX - box.left) / box.width * 2 - 1, ny = 1 - (clientY - box.top) / box.height * 2; if (Math.abs(nx) > 1 || Math.abs(ny) > 1) return null;
-      const dir = new T.Vector3(nx, ny, 0.5).unproject(view).sub(view.position).normalize(); if (dir.y > -1e-6) return null;
-      const t = -view.position.y / dir.y, spot = sceneToSpot(camera, view.position.x + dir.x * t, view.position.z + dir.z * t);
-      const felt = sized(under()); // the felt as large as the table is built
-      return spot.s >= 0 && (spot.x / felt.a) ** 2 + (spot.s / felt.b) ** 2 <= 1 ? spot : null;
-    },
     // What the picture is right now: the film itself, the film turned (still exact) or the film seen from another place (approximate).
     // shift: null when the room is not changing, otherwise how far a change with the shimmer has come, 0 to 1, as last drawn.
     status() { const turned = !!(state.yaw || state.pitch || state.zoom !== 1 || state.sway); return {view: moved || state.sway && state.mode === 'lean' ? 'moved' : turned ? 'turned' : 'home', camera, focus: state.focus === 'off' ? null : {what: focusWhat, distance: focusNow, tracked: !!track}, cards: {on: state.cards && !!cardLayer, loading: state.cards && !cardLayer, error: cardError, tracked: !!track}, shift: shift ? shift.progress : null}; },

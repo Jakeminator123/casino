@@ -5,7 +5,7 @@
 // playing against a server that is gone; before a restart the tabs wait for the new server and reload. A page driven by
 // a test (headless Chrome, or ?robot=1) only sends the old sign of life and is never the tab a page is shown in;
 // ?robot=0 makes such a page behave as a person's.
-// A page inside a frame (the studio's Casino view plays game.html in an iframe) is part of the page around it, which holds
+// A page inside a frame is part of the page around it, which holds
 // the tab's stream: it too only sends the old sign of life, whatever ?robot says, for as the newest page it would be the
 // one a page is shown in, inside the frame instead of in the tab.
 const here=()=>location.pathname+location.search+location.hash;

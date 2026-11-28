@@ -6,16 +6,15 @@
 //   node tools/build-studio-snapshot.ts --prov    a trial build, in .runtime/studio-deploy/prov/.vercel/output
 //
 // With the lab server running on 127.0.0.1:4319 it freezes what the studio reads there: the clip bank, the proofs, the
-// placement plan and the scene's presets (every cost and private field taken out, tools/studio-freeze.ts), the 3D scene's
-// and the game's modules exactly as the server serves them, and the files they name. What goes up is decided by
+// placement plan (every cost and private field taken out, tools/studio-freeze.ts), the 3D scene's modules exactly as the
+// server serves them, and the files they name. What goes up is decided by
 // data/studio-release.json and the game (tools/studio-freeze.ts pickTakes): for each dealer of casino.dealers the films the game
 // plays, her talk films among them, and with variants on also the variants it never chooses itself; the scene's own films
 // (rooms, the film before the game) as its modules name them, and the proofs the register names. Every other take is listed
 // without a film, so that the map, Granska and Material show it as on the lab. It builds the studio in snapshot mode
 // (studio/scripts/build.mjs --snapshot), writes stills as small WebP, and adds the lock: the Routing Middleware of
 // cloud/studio/, with the map from each film's address to its object in Vercel Blob. Films and proof files go to Blob,
-// everything else is a static file of the deployment. With casino.on the game page goes up too, with the engine of game/
-// running in the page (cloud/studio/game-local.ts), since the copy has no server to hold a game. The bot and the request
+// everything else is a static file of the deployment. The bot and the request
 // inbox are one Node.js function (cloud/studio/bot.ts) with its knowledge beside it (tools/build-knowledge.ts), never a
 // static file. It prints a table of what goes up and what was left out.
 //
@@ -38,11 +37,9 @@ import sharp from 'sharp';
 import {buildGraph, type BankData, type Graph} from '../src/clip-graph.ts';
 import {judgedBank} from '../src/game-director.ts';
 import {cutBank, gameBank, type GameCut} from '../src/dealer-trees.ts';
-import {SCRIPTS, VENDOR, SCENE_FILES, PAGES, forBrowser} from './lab-routes.ts';
+import {SCRIPTS, VENDOR, SCENE_FILES, forBrowser} from './lab-routes.ts';
 import {STUDIO_TYPES} from './studio-files.ts';
-import {readRelease, releaseDealers, gameChoices, pickTakes, freezeBank, pickProofs, pickNotes, graphShape, scrub, findLeaks, findTextLeaks, blockedPath, safeRelative, prefetchAlias, objectName, namedAssets, engineSource, forEngine, copyGamePage, ENGINE_ENTRY, MEDIA_TYPES, type Proof, type Left, type Picked} from './studio-freeze.ts';
-import {PRESET_NAME} from '../studio/lib/scene-presets.ts';
-import {validatePlayView} from '../src/play-view.ts';
+import {readRelease, releaseDealers, gameChoices, pickTakes, freezeBank, pickProofs, pickNotes, graphShape, scrub, findLeaks, findTextLeaks, blockedPath, safeRelative, prefetchAlias, objectName, namedAssets, MEDIA_TYPES, type Proof, type Left, type Picked} from './studio-freeze.ts';
 import type {MediaMap} from '../cloud/studio/gate.ts';
 import {buildKnowledge, BOT_FUNCTION_FILES} from './build-knowledge.ts';
 import {knowledgeLeaks} from './knowledge.ts';
@@ -250,8 +247,7 @@ const studioSource = async function* (dir: string): AsyncGenerator<string> {
     else if (/\.(?:ts|tsx)$/.test(entry.name)) yield await readFile(full, 'utf8');
   }
 };
-// With the game: its page's module, and the engine that answers the page's /api/game in the copy (tools/studio-freeze.ts).
-const roots = new Set(['/scene3d-view.js', '/scene3d-room.js', ...(release.casino.on ? ['/game-page.js', ENGINE_ENTRY] : [])]);
+const roots = new Set(['/scene3d-view.js', '/scene3d-room.js']);
 const asked = new Set<string>();
 for (const folder of ['app', 'components', 'lib']) for await (const text of studioSource(path.join(root, 'studio', folder))) {
   for (const m of text.matchAll(/labModule(?:<[^>]*>)?\(\s*["']([a-z0-9-]+)(?:\.js)?["']/g)) roots.add(`/${m[1]}.js`);
@@ -270,22 +266,17 @@ while (queue.length) {
   const address = queue.shift()!;
   if (moduleFiles.has(address)) continue;
   let expected: string;
-  // The engine's modules are the copy's own (the lab runs game/ in its server): made ready here, not compared with the lab.
-  const engine = engineSource(address);
-  if (engine) { const file = await localFile(engine); if (!file) throw Error(`Spelmotorns modul saknas: ${engine}`); expected = forEngine(forBrowser(await readFile(file, 'utf8')), address); }
-  else if (SCRIPTS[address]) expected = forBrowser(await readFile(path.join(root, SCRIPTS[address]), 'utf8'));
+  if (SCRIPTS[address]) expected = forBrowser(await readFile(path.join(root, SCRIPTS[address]), 'utf8'));
   else if (VENDOR[address]) expected = await readFile(path.join(root, VENDOR[address]), 'utf8');
   else throw Error(`Modulen ${address} hör inte till labbservern (tools/lab-routes.ts).`);
-  if (!engine) {
-    const served = (await lab(address)).toString('utf8');
-    if (served !== expected) throw Error(`Labbservern serverar ${address} annorlunda än tools/lab-routes.ts gör: kartorna har glidit isär.`);
-  }
+  const served = (await lab(address)).toString('utf8');
+  if (served !== expected) throw Error(`Labbservern serverar ${address} annorlunda än tools/lab-routes.ts gör: kartorna har glidit isär.`);
   moduleFiles.set(address, expected);
   for (const m of expected.matchAll(/\b(?:import|export)\s*(?:[\w$*{}\s,]+?from\s*)?(['"])([^'"\n]+)\1/g)) { const next = resolveSpecifier(m[2], address); if (next) queue.push(next); else throw Error(`${address} importerar ${m[2]}, som kopian inte kan lösa.`); }
   for (const m of expected.matchAll(/\bimport\s*\(\s*(['"])([^'"\n]+)\1\s*\)/g)) { const next = resolveSpecifier(m[2], address); if (next) queue.push(next); else throw Error(`${address} importerar ${m[2]}, som kopian inte kan lösa.`); }
   for (const file of namedAssets(expected)) named.add(file);
 }
-for (const [address, text] of moduleFiles) await emit(address.slice(1), text, address.startsWith('/vendor/') ? 'three.js' : address.startsWith('/engine/') ? 'spelmotorn' : 'scenens moduler');
+for (const [address, text] of moduleFiles) await emit(address.slice(1), text, address.startsWith('/vendor/') ? 'three.js' : 'scenens moduler');
 
 // ── The scene's files and data ──────────────────────────────────────────────
 const frozenJson = async (relative: string, transform: (value: any) => unknown = v => v) => {
@@ -317,42 +308,6 @@ for (const relative of named) {
   if (rule) { namedLeft.push(`${relative} (spärrad: ${rule})`); continue; }
   if (!await localFile(relative) || !await labServes(relative)) { namedLeft.push(`${relative} (labbet lämnar inte ut den)`); continue; }
   if (relative.endsWith('.mp4')) await toBlob(relative, sceneGroup(relative)); else await copyStatic(relative, 'scenens filer');
-}
-
-// ── The scene's presets, read-only ──────────────────────────────────────────
-// The list as the Scen view reads it, and each preset as the game page asks for it by name. No revision goes up: nothing can
-// be saved against the copy. Jakob's numbered places (profilval-<n>) are presets like any other.
-const presetAnswers: Record<string, unknown> = {};
-if (release.presets) {
-  const list = JSON.parse((await lab('/api/scene-presets')).toString('utf8')) as {schemaVersion: 1; presets: {name: string; revision?: unknown}[]; problems?: unknown[]};
-  if (!Array.isArray(list?.presets) || !list.presets.length) throw Error('Labbet gav inga förval.');
-  if (list.problems?.length) throw Error(`Förvalen har fel i labbet: ${JSON.stringify(list.problems).slice(0, 300)}`);
-  presetAnswers['api/scene-presets.json'] = scrub({schemaVersion: 1, presets: list.presets.map(p => ({...p, revision: null})), problems: []}, release);
-  for (const {name} of list.presets) {
-    if (typeof name !== 'string' || !PRESET_NAME.test(name)) throw Error(`Oväntat förvalsnamn: ${JSON.stringify(name)}`);
-    const one = JSON.parse((await lab(`/api/scene-presets/${name}`)).toString('utf8')) as {preset: Record<string, unknown>};
-    if (one?.preset?.name !== name) throw Error(`Förvalet ${name} kom tillbaka med ett annat namn.`);
-    presetAnswers[`api/scene-presets/${name}.json`] = scrub({preset: {...one.preset, revision: null}}, release);
-  }
-}
-
-// ── The play view, read-only ────────────────────────────────────────────────
-// How the game frames the picture on a computer and a phone, one for every look (src/play-view.ts), as Scen and the game page
-// read it (/api/play-view). No revision goes up: nothing can be saved against the copy.
-const playViewRead = JSON.parse((await lab('/api/play-view')).toString('utf8')) as {view?: Record<string, unknown>};
-const playViewFields: Record<string, unknown> = {...playViewRead?.view};
-delete playViewFields.revision;
-const playViewChecked = validatePlayView(playViewFields);
-if (!playViewChecked.view) throw Error(`Labbet gav ingen spelvy som håller: ${playViewChecked.errors.join('; ')}`);
-const playViewAnswer = {view: {...playViewChecked.view, updatedAt: typeof playViewFields.updatedAt === 'string' ? playViewFields.updatedAt : '', revision: null}};
-
-// ── The game page ───────────────────────────────────────────────────────────
-// The lab's own game.html and game.css as the server hands them out, with the engine in front of the page (copyGamePage).
-if (release.casino.on) for (const address of ['/game.html', '/game.css']) {
-  const source = PAGES[address]; if (!source) throw Error(`Spelets sida saknas i tools/lab-routes.ts: ${address}`);
-  const text = await readFile(path.join(root, source), 'utf8');
-  if ((await lab(address)).toString('utf8') !== text) throw Error(`Labbservern serverar ${address} annorlunda än filen ${source}.`);
-  await emit(address.slice(1), address === '/game.html' ? copyGamePage(text) : text, 'spelet');
 }
 
 // ── Her lines over the films: the mouth patches the game may lay ────────────
@@ -395,7 +350,7 @@ for (const name of asked) {
   if (name.startsWith('data/') && !(name in dataFiles)) {
     if (/^data\/(?:scene-[a-z-]+|props)\.json$/.test(name) && await localFile(name)) dataFiles[name] = await frozenJson(name);
     else notInCopy.push(name);
-  } else if (name.startsWith('api/') && !['api/clip-bank', 'api/proofs', 'api/proof-notes', 'api/placements', 'api/media', 'api/session', 'api/play-view', ...(release.presets ? ['api/scene-presets'] : [])].includes(name.replace(/\?.*$/, '')) && !isBotPath(`/${name.replace(/\?.*$/, '')}`)) notInCopy.push(name);
+  } else if (name.startsWith('api/') && !['api/clip-bank', 'api/proofs', 'api/proof-notes', 'api/placements', 'api/media', 'api/session'].includes(name.replace(/\?.*$/, '')) && !isBotPath(`/${name.replace(/\?.*$/, '')}`)) notInCopy.push(name);
 }
 
 // ── The frozen answers of the read routes ───────────────────────────────────
@@ -408,8 +363,6 @@ const answers: Record<string, unknown> = {
   // Jakob's word on the proofs that go up (shown, never written, in the copy).
   'api/proof-notes.json': pickNotes(JSON.parse((await lab('/api/proof-notes')).toString('utf8')), proofs.proofs),
   'api/placements.json': placements,
-  'api/play-view.json': playViewAnswer,
-  ...presetAnswers,
   ...dataFiles,
 };
 for (const [relative, value] of Object.entries(answers)) {
@@ -512,11 +465,6 @@ const config = {
     {src: '^/studio$', status: 308, headers: {Location: '/studio/'}},
     {src: '^/lab\\.html$', status: 308, headers: {Location: '/studio/'}},
     {src: '^/api/(clip-bank|proofs|proof-notes|placements|media)$', dest: '/api/$1.json'},
-    // The scene's presets: the list, and one by name as the game page asks for it (api/scene-presets/<name>).
-    {src: '^/api/scene-presets/?$', dest: '/api/scene-presets.json'},
-    {src: '^/api/scene-presets/([a-z0-9]+(?:-[a-z0-9]+)*)$', dest: '/api/scene-presets/$1.json'},
-    // The play view, as Scen and the game page read it.
-    {src: '^/api/play-view/?$', dest: '/api/play-view.json'},
     // The bot's one function answers the draft and the inbox too (cloud/studio/bot.ts routeOf reads ?vag=…).
     {src: '^/api/utkast/?$', dest: '/api/bot?vag=utkast'},
     {src: '^/api/onskemal(?:/([^/]+?)(/bild)?)?/?$', dest: '/api/bot?vag=onskemal&id=$1&del=$2'},
@@ -547,7 +495,7 @@ const plan = [...blob.values()].map(({path: p, sha256, bytes, type, object, grou
 await writeFile(path.join(deploy, 'media-plan.json'), JSON.stringify({schemaVersion: 1, builtAt: meta.builtAt, sourceCommit, ...(trial ? {trial: true} : {}), files: plan}, null, 2));
 const perDealer = Object.fromEntries([...parts].map(([dealer, p]) => [dealer, {takes: p.picked.length, groups: p.picked.reduce((m: Record<string, number>, t) => (m[t.group] = (m[t.group] ?? 0) + 1, m), {}), casino: p.plays}]));
 await writeFile(path.join(deploy, 'build.json'), JSON.stringify({builtAt: meta.builtAt, sourceCommit, sourceDirty, from: {checkout: root, home, lab: LAB}, trial, codeLeaks, bankSha256: digest(bankText), proofsSha256: digest(proofsText), release: digest(await readFile(path.join(root, 'data/studio-release.json'))),
-  deployable: !trial && missing === 0, filmsWithoutUpload: missing, staticBytes, blobBytes, dealers: perDealer, casino: release.casino, presets: Object.keys(presetAnswers).length - (release.presets ? 1 : 0), static: written, blob: plan,
+  deployable: !trial && missing === 0, filmsWithoutUpload: missing, staticBytes, blobBytes, dealers: perDealer, casino: release.casino, static: written, blob: plan,
   bot: {knowledgeBytes: knowledgeReport.bytes, core: knowledgeReport.karna, searched: knowledgeReport.rest, views: knowledgeReport.vyer, missingSources: knowledgeReport.saknas, removed: knowledgeReport.borttaget,
     files: Object.fromEntries(Object.entries(botTexts).map(([name, text]) => [name, {bytes: Buffer.byteLength(text), sha256: digest(text)}]))},
   leftOut: {takes: takes.left, proofs: proofs.left, notInCopy, named: namedLeft, patches: patchLeft}}, null, 2));
@@ -565,7 +513,6 @@ const tally = (list: Left[]) => [...list.reduce((m, l) => m.set(l.why, (m.get(l.
 console.log('\nPer dealer');
 for (const [dealer, d] of Object.entries(perDealer)) console.log(`  ${dealer.padEnd(8)} ${String(d.takes).padStart(4)} tagningar (${Object.entries(d.groups).map(([g, n]) => `${n} ${g}`).join(', ') || 'inga'})${d.casino ? '' : '; spelas inte i Casino'}`);
 console.log(`  varianter som spelet inte väljer själv: ${release.variants ? 'följer med' : 'stannar på datorn'}`);
-console.log(`  förval: ${release.presets ? Object.keys(presetAnswers).filter(k => k !== 'api/scene-presets.json').map(k => k.replace(/^api\/scene-presets\/|\.json$/g, '')).join(', ') : 'av (studions tre inbyggda)'}; Casino: ${release.casino.on ? `på, ${release.casino.dealers.join(' och ')}` : 'av'}`);
 console.log('\nLämnas utanför');
 console.log(`  tagningar: ${tally(takes.left) || 'inga'}`);
 console.log(`  prov: ${tally(proofs.left) || 'inga'}`);

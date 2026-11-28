@@ -16,7 +16,7 @@ const fail = (message: string) => { panel.append(el('p', {className: 'error', te
 const read = async (url: string, what: string) => { const res = await fetch(url).catch(() => null); if (!res?.ok) fail(`${what} kunde inte läsas (${url}). Sidan gissar inga värden.`); return res!.json(); };
 
 const [contract, placements, bank, register] = await Promise.all([read('data/scene-contract.json', 'Scenkontraktet'), read('api/placements', 'Kortplanen'), read('api/clip-bank', 'Klippbanken'), read('data/scene-rooms.json', 'Rumsregistret')]);
-// The 360-degree rooms: every room of the register, the ones not yet in the game among them.
+// The 360-degree rooms: every room of the register.
 const {rooms: panoramas, problems: roomProblems} = readRegister(register);
 type Clip = {id: string; video: string};
 const clips: Clip[] = Object.entries((bank.media ?? {}) as Record<string, {video?: string | null}>).filter(([, m]) => typeof m.video === 'string').map(([id, m]) => ({id, video: m.video!})).sort((a, b) => a.id.localeCompare(b.id));
@@ -32,9 +32,8 @@ const fpsOf = (id: string): {fps?: number} => { const fps = (bank.motions?.[id] 
 // A lab trial of a film's lightning (Part.effect, src/scene3d-film.ts): ?blixt=<room id>,<seconds into the film>,<seconds it lasts> lays it on every film played here.
 const flash = (() => { const [room, at, seconds] = (query.get('blixt') ?? '').split(','); return room ? {effect: {kind: 'room-flash' as const, room, at: Number(at) || 1, seconds: Number(seconds) || 1, mono: true}} : {}; })();
 const partsOf = (choice: string): Part[] => (rounds[Number(choice.slice(6))]?.parts ?? [{path: clips.find(c => c.id === choice)!.video, ...fpsOf(choice)}]).map(part => ({...part, ...flash}));
-if (!clips.length) fail('Klippbanken innehåller inga filmer.');
-
-const first = clips.find(c => c.id === query.get('clip'))?.id ?? (rounds.length ? 'round:0' : clips[0].id);
+// Without a film in the bank the table stands without a dealer: the room, the table, its shoe and its box (liveProps, below).
+const first = clips.find(c => c.id === query.get('clip'))?.id ?? (rounds.length ? 'round:0' : clips[0]?.id ?? null);
 const missing = new Set<RoomId>(), setters: Partial<Record<keyof SceneState, (value: never) => void>> = {};
 const scene = createScene(canvas, stage, {contract, plan: placements.plan ?? placements, urls: {plate: 'assets/scene/room.png', panorama: 'assets/scene/panorama-vegas.jpg', la: 'assets/scene/panorama-la.jpg', skog: 'assets/scene/panorama-skog.jpg'}, rooms: panoramas, onChange: () => { sync(); hud(); void followTrack(); }, onMissingRoom: room => { missing.add(room); hud(); }});
 const state = scene.state;
@@ -65,7 +64,7 @@ const decimal = (v: number, digits = 2) => v.toFixed(digits).replace('.', ',');
 function hud() {
   const s = scene.status(), chip = (text: string, tone = '') => el('span', {className: `chip ${tone}`, textContent: text}), id = /motions\/([^/]+)\//.exec(scene.players.path)?.[1] ?? 'läser film…';
   const added = [state.focus !== 'off' && 'fokus', state.fan && 'fläktskugga', state.cards && ({scene: 'kort i scenen', film: 'kort i filmrutan', matte: 'kort med filmens kort som matt'}[state.cardMethod]), state.clock && 'klocka', state.dust > 0 && 'luft', state.flicker && 'ljusskifte', (state.filmBright !== 1 || state.filmWarm !== 0) && 'ljuskalibrering',
-    state.shadowAbove < 1 && 'skugga ovanför kanten bort', marksText(feltMarks(state.marks)) !== 'all' && 'valda markeringar', state.cloth === 'v6' && 'V6-duken', isRunwayCloth(state.cloth) && RUNWAY_CLOTHS[state.cloth].name.split(':')[0], isNature(state.surface) && NATURES[state.surface].name.split(':')[0].toLowerCase(), state.lamp > 0 && 'lampa över dealern', state.chipGloss !== DEFAULTS.chipGloss && 'markernas glans', state.roomLife && 'rörelse i rummet', state.dealerRoom > 0 && 'rummets ljus på dealern', state.tableSize !== 1 && 'annan bordsstorlek'].filter(Boolean);
+    state.shadowAbove < 1 && 'skugga ovanför kanten bort', marksText(feltMarks(state.marks)) !== 'all' && 'valda markeringar', state.cloth === 'v6' && 'V6-duken', isRunwayCloth(state.cloth) && RUNWAY_CLOTHS[state.cloth].name.split(':')[0], isNature(state.surface) && NATURES[state.surface].name.split(':')[0].toLowerCase(), state.lamp > 0 && 'lampa över dealern', state.roomLife && 'rörelse i rummet', state.dealerRoom > 0 && 'rummets ljus på dealern', state.tableSize !== 1 && 'annan bordsstorlek'].filter(Boolean);
   hudBox.replaceChildren(chip(id),
     s.view === 'moved' ? chip('Kameran är flyttad: 2,5D-närmevärde, inte filmens sanning', 'warn') : s.view === 'turned' ? chip('Bara vridning/zoom: filmen är geometriskt exakt', 'ok') : chip('Hemvy: filmen pixel för pixel', 'ok'),
     added.length ? chip(`Utöver v1: ${added.join(' + ')}`) : chip('Som kontrollpunkt v1'),
@@ -89,11 +88,11 @@ function threeOf(id: string) {
   const p = panoramas.find(r => r.id === id); if (THREE[id] || !p) return THREE[id] ?? '';
   return `Här: en stående klocka, ${p.air === 'leaves' ? 'pollen och fallande löv' : 'damm i ljuset'}, och ${p.light === 'neon' ? 'ett neonrör som flimrar till medan rummet dämpas lite' : 'ljuset som dämpas mjukt i några sekunder'}.`;
 }
-// What the 360-degree room on screen is, where its picture comes from, and whether the game has it.
+// What the 360-degree room on screen is, and where its picture comes from.
 function roomNote(id: string) {
   const p = panoramas.find(r => r.id === id); if (!p) return '';
   const origin = p.kind === 'photo' ? `Fotograferat 360°-panorama av ${p.author}${p.page?.includes('polyhaven.com') ? ', Poly Haven' : ''} (${p.licence}).` : 'Genererad bild (Jakobs Codex-session 7 november).';
-  return `${p.label}: ${p.note}. ${origin} ${p.game ? 'Finns i spelet.' : 'Finns bara här i studion: når spelet när du har godkänt det.'}`;
+  return `${p.label}: ${p.note}. ${origin}`;
 }
 function sync() { const three = document.getElementById('three'); if (three) three.textContent = threeOf(state.room); const about = document.getElementById('roomnote'); if (about) about.textContent = roomNote(state.room);
   for (const [key, set] of Object.entries(setters)) (set as (v: unknown) => void)(state[key as keyof SceneState]); const play = document.getElementById('play'); if (play) play.textContent = scene.players.paused ? 'Spela' : 'Pausa'; }
@@ -120,12 +119,12 @@ function build() {
 
   panel.append(el('h1', {textContent: '3D-scen · bakgrund och bord'}), el('p', {className: 'sub', textContent: 'Dealerns 2D-film i ett 3D-rum med 3D-bord. Dra i bilden, rulla för zoom, dubbelklicka för hemvy.'}));
   // Each room with the blur that suits it: a 360-degree room's from its entry in the register.
-  const blurOf = (room: RoomId) => panoramas.find(r => r.id === room)?.blur ?? ({salong: 11, hall: 11, kuliss: 9, plat: 8} as Record<string, number>)[room] ?? 11, fresh = panoramas.filter(r => !r.game);
+  const blurOf = (room: RoomId) => panoramas.find(r => r.id === room)?.blur ?? ({salong: 11, hall: 11, kuliss: 9, plat: 8} as Record<string, number>)[room] ?? 11;
   group('Miljö', choice('room', [['salong', '3D-salong'], ...panoramas.map(r => [r.id, r.label] as [RoomId, string]), ['hall', 'Spelhall'], ['kuliss', 'Kuliss'], ['plat', 'V6-plåt']], room => scene.set({room, blur: blurOf(room)}), true),
     el('p', {className: 'note', id: 'roomnote'}),
     slider('Oskärpa längst bort', 'blur', 0, 30, 0.5, ' px', live), check('Oskärpan växer med avståndet (3D-salongen)', 'depthBlur'), slider('Full oskärpa efter', 'dofRange', 0.5, 12, 0.1, ' m', live),
     note('<b>3D-salong</b>: byggd geometri, äkta parallax. <b>360°-rummen</b> (Las Vegas, Skyline, Skogen och de nya): bilder runt kameran, exakta vid vridning men utan parallax, listade i data/scene-rooms.json. Skogen och de nya är fotograferade panoraman, Las Vegas och Skyline genererade bilder. <b>Kuliss</b>: V6-plåten som ett plan bakom dealern. <b>V6-plåt</b>: dagens platta bild, fast i rutan.'
-      + (fresh.length ? ` Bara i studion tills du har godkänt dem för spelet: ${fresh.map(r => r.label).join(', ')}.` : '') + (roomProblems.length ? ` <b>Rumsregistret</b>: utelämnade (${roomProblems.join('; ').replace(/</g, '&lt;')}).` : '')),
+      + (roomProblems.length ? ` <b>Rumsregistret</b>: utelämnade (${roomProblems.join('; ').replace(/</g, '&lt;')}).` : '')),
     shimmer, slider('Skimrets längd', 'roomShiftSeconds', 1, 5, 0.1, ' s', live),
     note('<b>Skimmer vid miljöbyte</b>: när du väljer en annan miljö byggs ett skimmer av guldpaljetter upp över hela bakgrunden, rummet byts under det när det är som starkast, och skimret dör ut över det nya rummet. Dealern och bordet rörs inte. Längden gäller nästa byte.'));
   group('Fokus (styrs av filmen)', choice('focus', [['off', 'Av'], ['dealer', 'Dealern'], ['follow', 'Följ given'], ['card', 'Kortet'], ['manual', 'Eget']]),
@@ -147,9 +146,9 @@ function build() {
     el('div', {className: 'btns'}, button('Hemvy (filmkameran)', () => scene.home()), button('Mobilvy', () => { scene.home(); scene.set({format: 'mob', pitch: -9, zoom: 1}); }), button('Hela bordet', () => { scene.home(); scene.set({mode: 'lean', dz: 1.14, dy: 0.26, pitch: -5.5, zoom: 0.9}); }), button('Grannstol (bryter)', () => { scene.home(); scene.set({mode: 'lean', dx: 0.55}); })),
     note('<b>Titta runt</b> vrider kameran på stället: det är exakt för en 2D-film. <b>Luta / flytta</b> ändrar kamerans plats: rummet och bordet är äkta 3D, filmen är två platta ytor och börjar ljuga ju längre du går.'));
   group('Format', choice('format', [['desk', 'Dator 1728×972'], ['mob', 'Mobil 9:16'], ['fill', 'Fyll fönstret']]));
-  const select = el('select'); select.append(...rounds.map((r, i) => el('option', {value: `round:${i}`, textContent: r.label})), ...clips.map(c => el('option', {value: c.id, textContent: c.id}))); select.value = first;
+  const select = el('select'); select.append(...rounds.map((r, i) => el('option', {value: `round:${i}`, textContent: r.label})), ...clips.map(c => el('option', {value: c.id, textContent: c.id}))); select.value = first ?? '';
   select.addEventListener('change', () => { scene.players.toggle(false); void scene.players.load(partsOf(select.value)); });
-  group('Film', select, el('div', {className: 'btns'}, button('Pausa', () => scene.players.toggle(), 'play'), button('−1 ruta', () => void scene.players.step(-1)), button('+1 ruta', () => void scene.players.step(1))),
+  group('Film', ...(first ? [select, el('div', {className: 'btns'}, button('Pausa', () => scene.players.toggle(), 'play'), button('−1 ruta', () => void scene.players.step(-1)), button('+1 ruta', () => void scene.players.step(1)))] : [note('Klippbanken har ingen film: bordet står utan dealer.')]),
     check('Vik filmen mot bordet (händer och kort följer filten)', 'fold'), check('Visa hjälplinjer (filmruta, vikning, filmens bordsyta)', 'guides'),
     slider('Skuggor', 'shadow', 0, 1.6, 0.05), slider('Nyckel låg', 'keyLo', 0, 0.5, 0.01), slider('Nyckel hög', 'keyHi', 0.5, 1.2, 0.01),
     slider('Skugga ovanför bordskanten', 'shadowAbove', 0, 1, 0.05),
@@ -183,29 +182,10 @@ function build() {
     tableSize, note('<b>Bordets storlek</b> (prov): filten, relingen och underredet växer åt sidorna och mot spelarna; dealerns kant står kvar där filmen har den och trycket ligger kvar där filmen delar ut. 1,00 är bordet som det var. Under 1 når de yttersta insatsringarna relingen.'),
     note('<b>Två ben</b>: fotograferat trä, mässingsfötter, fotstöd i mässing och bordets skugga på golvet, efter rumsstudien 7 november. Syns när kameran backar: knappen <b>Hela bordet</b> under Kamera.'),
     check('Mugghållare i relingen', 'cups'), check('Hylla vid dealerns högra sida', 'shelf'), note('<b>Mugghållare</b>: en mässingsring mellan varje plats, nedsänkt i lädret.'));
-  group('Marker', el('div', {className: 'btns'}, button('Lägg insatser', () => chipsLab.lay()), button('En marker till på plats 4', () => chipsLab.more()), button('Rensa', () => chipsLab.clear())),
-    slider('Markernas glans', 'chipGloss', 0, 1, 0.01, '', () => { chipsLab.gloss(); hud(); }),
-    note('<b>Markernas glans</b> följer markerstudiens lutning (grovhet 0,64 − 0,28 × glans) kring markernas utseende förut, 0,50. Syns när insatser ligger.'));
 }
 
-// ---- chips (src/game3d-chips.ts): tried here without a game behind them ----------
-// Bets are laid on three seats and fall with weight. The module is the game's own and is fetched the first time a button is pressed.
-const chipsLab = (() => {
-  type Spot3 = {x: number; y: number; s: number};
-  type Chips = {set(bets: Record<number, number[]>, now: number): void; update(now: number): boolean; clearWinnings(): void; setGloss(gloss: number): void};
-  let chips: Chips | null = null, bets: Record<number, number[]> = {}, loading: Promise<void> | null = null;
-  const now = () => performance.now() / 1000;
-  const load = () => loading ??= import('./game3d-chips.ts').then(c => {
-    const made = c.createChips(scene); made.setGloss(state.chipGloss); scene.addProp(made); chips = made;
-    scene.onFrame(() => { made.update(now()); }); });
-  const show = () => chips?.set(bets, now());
-  return {
-    lay() { void load().then(() => { chips!.clearWinnings(); bets = {2: [25, 25, 100], 4: [5, 5, 25], 6: [100, 500]}; show(); }); },
-    more() { void load().then(() => { bets = {...bets, 4: [...(bets[4] ?? []), 25]}; show(); }); },
-    clear() { void load().then(() => { bets = {}; chips!.clearWinnings(); show(); }); },
-    gloss() { chips?.setGloss(state.chipGloss); }, // chips that are not laid yet take it when they are made
-  };
-})();
+// The live table has no tray (LIVE.tray): its clear shoe and discard box are drawn from its measures (src/scene3d-props.ts liveProps).
+void import('./scene3d-props.ts').then(m => { scene.addProp(m.liveProps(scene)); }).catch(() => {});
 
 // ---- mouse and keyboard ------------------------------------------------------------------------------
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -225,6 +205,6 @@ new ResizeObserver(() => scene.resize()).observe(stage);
 // ---- start ---------------------------------------------------------------------------------------------
 if (!bare) build();
 scene.rebuild(); scene.start();
-const ready = scene.players.load(partsOf(first)).then(() => true, error => fail((error as Error).message));
+const ready = first ? scene.players.load(partsOf(first)).then(() => true, error => fail((error as Error).message)) : Promise.resolve(true);
 // For the proof recorder and for debugging from the console; not an interface for other pages.
 Object.assign(window, {scene3d: {scene, ready, clips, rounds}});

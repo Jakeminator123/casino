@@ -21,7 +21,7 @@ import {readFileSync, readdirSync, statSync, existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildGraph, dealersOf, playable, type BankData, type Take} from '../src/clip-graph.ts';
-import {BUILT_ROOMS} from '../src/game-look.ts';
+import {SCENE_FILES} from './lab-routes.ts';
 import {MOTIONS_TEXT, motionRegister} from './register-store.ts';
 
 export type Use = 'spelas' | 'visas' | 'referens' | 'bara registrerad' | 'okänd';
@@ -222,7 +222,7 @@ export function audit(repo: string): {items: Item[]; judged: Map<string, string>
   // Every other register that names a path.
   for (const f of readdirSync(path.join(repo, 'data')).filter(f => f.endsWith('.json'))) for (const p of pathsIn(read(`data/${f}`))) claims.push({path: p, use: 'bara registrerad', why: `data/${f}`});
   for (const f of readdirSync(path.join(repo, 'placements')).filter(f => f.endsWith('.json'))) for (const p of pathsIn(read(`placements/${f}`))) claims.push({path: p, use: 'visas', why: `placements/${f}`});
-  // The table props and the table's material versions are named by id, not by path (src/game3d-props.ts assets/props/<id>.glb;
+  // The table props and the table's material versions are named by id, not by path (assets/props/<id>.glb, which Avatarer shows;
   // tools/preview.ts serves assets/scene/materials/ by pattern for the versions data/scene-materials.json lists).
   for (const [f, top] of [['data/props.json', 'assets/props/'], ['data/scene-materials.json', 'assets/scene/materials/'], ['data/scene-rooms.json', 'assets/scene/']] as const) {
     const text = read(f);
@@ -231,9 +231,10 @@ export function audit(repo: string): {items: Item[]; judged: Map<string, string>
       if (stem.length > 2 && new RegExp(`["/]${stem.replace(/[.-]/g, '\\$&')}["._/-]`).test(text)) claims.push({path: u.path, use: 'visas', why: `${f} nämner ${stem}`});
     }
   }
-  // The menus' pictures of the rooms: thumbs/room-<id>.jpg for every room of the register and every built room (src/game-page.ts
-  // builds the name from the id, so no text names the file).
-  for (const id of [...list(json('data/scene-rooms.json')?.rooms).map(r => r.id), ...BUILT_ROOMS]) claims.push({path: `assets/scene/thumbs/room-${id}.jpg`, use: 'visas', why: `rummet ${id} i menyn (src/game-page.ts room-<id>.jpg)`});
+  // The rooms' pictures: thumbs/room-<id>.jpg for every room of the register (the online copy builds the name from the id, so
+  // no text names the file), and those the server hands out by name (tools/lab-routes.ts SCENE_FILES).
+  for (const id of list(json('data/scene-rooms.json')?.rooms).map(r => r.id)) claims.push({path: `assets/scene/thumbs/room-${id}.jpg`, use: 'visas', why: `rummet ${id} i rumsregistret (room-<id>.jpg)`});
+  for (const p of SCENE_FILES.filter(f => f.startsWith('assets/scene/thumbs/'))) claims.push({path: p, use: 'visas', why: 'tools/lab-routes.ts SCENE_FILES'});
   // Sources named by file name: the Meshy models behind the props and the pictures behind the rooms.
   for (const [f, use] of [['data/props.json', 'referens'], ['data/scene-rooms.json', 'referens'], ['data/scene-materials.json', 'referens']] as const) {
     const text = read(f);
