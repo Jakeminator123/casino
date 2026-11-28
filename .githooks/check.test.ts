@@ -227,7 +227,7 @@ test('the clean-up finds what earlier runs left and removes it, the links first,
   for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
   // A temp folder of its own, named through a link as a short 8.3 name or a linked folder names it, so that the test
   // meets neither the copies of real runs nor the spelling Git keeps.
-  const real = mkdtempSync(path.join(tmpdir(), 'casino-temp-')), spelled = `${real}-lank`, kind = process.platform === 'win32' ? 'junction' : 'dir';
+  const real = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'casino-temp-'))), spelled = `${real}-lank`, kind = process.platform === 'win32' ? 'junction' : 'dir';
   symlinkSync(real, spelled, kind);
   const saved = Object.fromEntries(['TEMP', 'TMP', 'TMPDIR'].map(key => [key, process.env[key]]));
   for (const key of Object.keys(saved)) process.env[key] = spelled;
