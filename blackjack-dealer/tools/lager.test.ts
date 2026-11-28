@@ -11,7 +11,7 @@
 // Behöver ingen media: "filmerna" är några byte text i en tillfällig mapp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {execFileSync, spawnSync} from 'node:child_process';
+import {execFileSync, spawn, spawnSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import fs, {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {syncBuiltinESMExports} from 'node:module';
@@ -319,7 +319,7 @@ test('a deletion whose process is killed, while the files go aside or between tw
       killedAt(b, at);
       assert.equal(b.aside().length, 1, `${stop}: the killed process left its folder aside: ${b.leftAside().join(', ')}`);
       if (stop === 'step') assert.notDeepEqual(b.state(), before, 'and the step had written some of the register');
-      sweep(path.join(b.t.root, b.bj, HOLD));
+      await sweep(path.join(b.t.root, b.bj));
       assert.deepEqual(b.state(), before, `${stop}: every register as it was, byte for byte`);
       for (const f of b.files) assert.ok(b.t.there(f), `${stop}: ${f} is back in its place`);
       assert.deepEqual([b.receipts(), b.leftAside()], [[], []], `${stop}: no receipt, nothing left aside`);
@@ -336,7 +336,7 @@ test('a register somebody wrote after the stop: the sweep puts nothing back, mov
     // Before any sweep Jakob judges the other film in the studio: data/motions.jsonl gets a third text.
     motionRegister(path.join(b.t.root, b.bj)).patch('giv-b', post => ({...post, review: {decision: 'ACCEPTED', userReview: 'Jakob 2026-11-28: bra', userAccepted: true}}));
     const after = b.state(), [held] = b.aside();
-    const notes = sweep(base);
+    const notes = await sweep(path.join(b.t.root, b.bj));
     assert.equal(notes.length, 1, 'one folder waits for a decision');
     assert.ok(notes[0].includes(held) && notes[0].includes('motions.jsonl') && /inget har lagts tillbaka/.test(notes[0]), `named plainly: ${notes[0]}`);
     assert.deepEqual(b.state(), after, 'nothing was put back');
@@ -348,6 +348,30 @@ test('a register somebody wrote after the stop: the sweep puts nothing back, mov
   } finally { b.t.done(); }
 });
 
+test('another process writes the register while the sweep runs: his verdict stays in exactly one place, and the film is never back without its post', async () => {
+  for (let round = 0; round < 6; round++) {
+    const b = bank();
+    try {
+      killedAt(b, STOPS.step);
+      // The other writer: a node process of its own that puts posts through the register as fast as it can.
+      const script = path.join(b.t.root, 'skriver.mjs');
+      writeFileSync(script, [
+        'const [store, root] = process.argv.slice(2);', 'const {motionRegister} = await import(store);', 'const register = motionRegister(root);',
+        "process.stdout.write('klar\\n');", "for (let i = 0; i < 15; i++) register.put(`annan-${i}`, {id: `annan-${i}`, dealer: 'paow'});",
+      ].join('\n'));
+      const writer = spawn(process.execPath, [script, new URL('./register-store.ts', import.meta.url).href, path.join(b.t.root, b.bj)], {stdio: ['ignore', 'pipe', 'inherit']});
+      const exited = new Promise<number | null>(done => writer.on('exit', done));
+      await new Promise<void>(ready => writer.stdout.on('data', d => { if (String(d).includes('klar')) ready(); }));
+      await new Promise(done => setTimeout(done, round * 15)); // the sweep a little later each round
+      const notes = await sweep(path.join(b.t.root, b.bj));
+      assert.equal(await exited, 0, `round ${round}: the writer wrote every post`);
+      assert.equal(verdictOf(b, 'giv-a').length, 1, `round ${round}: his verdict in exactly one place (${verdictOf(b, 'giv-a').join(', ') || 'none'})`);
+      if (b.t.there(`${b.film('giv-a')}/source.mp4`)) assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions.jsonl'], `round ${round}: the film is back with its post`);
+      else assert.ok(notes.length === 1 && b.aside().length === 1, `round ${round}: the film waits aside, and the sweep says so`);
+    } finally { b.t.done(); }
+  }
+});
+
 test('a sweep that can put a stopped step back only halfway moves no file back and keeps the log; the next one finishes it', async () => {
   const b = bank();
   try {
@@ -355,12 +379,12 @@ test('a sweep that can put a stopped step back only halfway moves no file back a
     killedAt(b, STOPS.step);
     const after = b.state();
     // data/motions.jsonl cannot take its text back this time (a reader holds it): the replay stops there.
-    const notes = await heldWhile((from, to) => from.endsWith('.tmp') && to.endsWith('data/motions.jsonl'), async () => sweep(base));
+    const notes = await heldWhile((from, to) => from.endsWith('.tmp') && to.endsWith('data/motions.jsonl'), () => sweep(path.join(b.t.root, b.bj)));
     assert.ok(notes.length === 1 && /delvis/.test(notes[0]), `said: ${notes[0]}`);
     assert.deepEqual(b.state(), after, 'what the step wrote before the file stands');
     assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions-removed.jsonl'], 'his verdict in exactly one place');
     assert.ok(!b.t.there(`${b.film('giv-a')}/source.mp4`) && existsSync(path.join(base, b.aside()[0], 'steg.jsonl')), 'no file moved back, the log kept');
-    assert.deepEqual(sweep(base), [], 'the next sweep finishes');
+    assert.deepEqual(await sweep(path.join(b.t.root, b.bj)), [], 'the next sweep finishes');
     assert.deepEqual(b.state(), before);
     for (const f of b.files) assert.ok(b.t.there(f), `${f} is back`);
     assert.deepEqual(b.leftAside(), []);
@@ -381,7 +405,7 @@ test('a step put back whole leaves no log: a file that could not move back after
     const [held] = b.aside();
     assert.ok(held && !existsSync(path.join(b.t.root, b.bj, HOLD, held, 'steg.jsonl')), 'the folder holds the file, and no log');
     assert.deepEqual(b.state(), before);
-    assert.deepEqual(sweep(path.join(b.t.root, b.bj, HOLD)), [], 'a folder with no step: nothing waits');
+    assert.deepEqual(await sweep(path.join(b.t.root, b.bj)), [], 'a folder with no step: nothing waits');
     for (const f of b.files) assert.ok(b.t.there(f), `${f} is back`);
     assert.deepEqual(b.leftAside(), []);
   } finally { b.t.done(); }
@@ -408,7 +432,7 @@ test('a commit that fails, and an undo that cannot put a text back: the files co
     const receipt = JSON.parse(readFileSync(path.join(b.t.root, b.bj, '.runtime/cleanup', b.receipts()[0]), 'utf8'));
     assert.match(receipt.error, /ligger åt sidan/); assert.doesNotMatch(receipt.error, /Registret är som förut/);
     assert.ok(!b.t.there(`${b.film('giv-a')}/source.mp4`) && b.aside().length === 1, 'the files wait aside');
-    sweep(path.join(b.t.root, b.bj, HOLD));
+    await sweep(path.join(b.t.root, b.bj));
     assert.deepEqual(b.state(), before, 'the sweep put every register back from the log');
     for (const f of b.files) assert.ok(b.t.there(f), `${f} is back after the sweep`);
     assert.deepEqual(b.leftAside(), []);
@@ -434,13 +458,13 @@ test('after the registers let go nothing is moved back: the originals in the sla
     assert.ok(!t.there(original) && !t.there(`${bj}/assets/proofs/prov-x/a.png`), 'nothing came back');
     const kvitton = readdirSync(path.join(t.root, bj, '.runtime/cleanup'));
     assert.match(readFileSync(path.join(t.root, bj, '.runtime/cleanup', kvitton[0]), 'utf8'), /nästa radering/, 'and so does the receipt');
-    sweep(path.join(t.root, bj, HOLD));
+    await sweep(path.join(t.root, bj));
     assert.deepEqual(readdirSync(path.join(t.root, bj, HOLD)), [], 'the sweep took the leftover');
     assert.ok(!t.there(original), 'and still nothing came back');
   } finally { t.done(); }
 });
 
-test('a folder aside whose owner is gone is put right although its process id lives on in another process', () => {
+test('a folder aside whose owner is gone is put right although its process id lives on in another process', async () => {
   const t = sandbox();
   try {
     const file = t.put('blackjack-dealer/assets/scene/rooms/hall.jpg', 'a room'), base = path.join(t.root, 'blackjack-dealer', HOLD);
@@ -448,7 +472,7 @@ test('a folder aside whose owner is gone is put right although its process id li
     const aside = setAside(t.root, base, [file]);
     aside.release();
     assert.ok(!t.there(file));
-    sweep(base);
+    await sweep(path.join(t.root, 'blackjack-dealer'));
     assert.ok(t.there(file), 'the lock, not the process id, tells that the owner is gone: the file is back');
     assert.deepEqual(readdirSync(base), []);
   } finally { t.done(); }

@@ -16,10 +16,14 @@ import {DatabaseSync} from 'node:sqlite';
 import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {replaceFileSync, sha, textOrNull, type Logged} from './write-lock.ts';
+import {ROLES_FILE} from './media-roles.ts';
+import {underWriteLock} from './register-store.ts';
+import {replaceFileSync, sha, textOrNull, withLock, type Logged} from './write-lock.ts';
 
 /** Where the holding folders lie, from blackjack-dealer. */
 export const HOLD = '.runtime/raderas';
+/** The register of the doll's films, as its writers lock it (tools/doll-reference-put.ts, tools/lager-remove.ts). */
+const REFERENCES_FILE = 'data/rendered-references.json';
 const MARK = 'registren-har-slappt', WHO = 'vem.json', FILES = 'filer', LOG = 'steg.jsonl', OWNER = '.agare.sqlite';
 export const MARK_TEXT = 'Registren har släppt filerna: mappen raderas.\n';
 
@@ -65,11 +69,13 @@ function replay(log: string): Replayed {
     return {whole: false, refused: true, why: `${file} har skrivits av någon annan sedan raderingen stoppades`};
   }
   for (const l of [...lines].reverse()) {
-    try {
-      const now = textOrNull(l.file);
-      if (now === null || sha(now) !== l.after) continue; // not written yet, or already put back
-      if (l.before === null) rmSync(l.file, {force: true}); else replaceFileSync(l.file, l.before);
-    } catch (error) { return {whole: false, refused: false, why: `${l.file} kunde inte läggas tillbaka (${message(error)})`}; }
+    let now: string | null;
+    try { now = textOrNull(l.file); } catch (error) { return {whole: false, refused: false, why: `${l.file} går inte att läsa (${message(error)})`}; }
+    if (now === l.before && (now === null || sha(now) !== l.after)) continue; // never written, or already put back
+    // A file that holds neither of this entry's texts stops it: somebody wrote it after all.
+    if (now === null || sha(now) !== l.after) return {whole: false, refused: true, why: `${l.file} har skrivits av någon annan sedan raderingen stoppades`};
+    try { if (l.before === null) rmSync(l.file, {force: true}); else replaceFileSync(l.file, l.before); }
+    catch (error) { return {whole: false, refused: false, why: `${l.file} kunde inte läggas tillbaka (${message(error)})`}; }
   }
   return {whole: true};
 }
@@ -128,10 +134,20 @@ export function setAside(root: string, base: string, files: readonly string[]): 
 export const heldAt = (aside: Pick<Aside, 'dir'>, root: string, rel: string) => path.relative(root, path.join(aside.dir, FILES, rel)).replace(/\\/g, '/');
 
 /**
- * Puts right what deletions whose owner is gone left behind (see the head of this file); a deletion under way is left alone.
- * The answer names, in plain words, every folder that waits for a person or an agent to decide (and why).
+ * Puts right what deletions whose owner is gone left behind under root (blackjack-dealer; see the head of this file); a
+ * deletion under way is left alone. The replay rewrites registers other processes write, so it reads and writes under
+ * their locks, in the order every writer takes them: the roles in Material, the doll's films, then the register's own
+ * write lock (tools/register-store.ts underWriteLock). Call it holding none of them. The answer names, in plain words,
+ * every folder that waits for a person or an agent to decide (and why).
  */
-export function sweep(base: string): string[] {
+export async function sweep(root: string): Promise<string[]> {
+  const base = path.join(root, HOLD);
+  let names: string[] = [];
+  try { names = readdirSync(base); } catch { return []; }
+  if (!names.length) return [];
+  return withLock(root, ROLES_FILE, () => withLock(root, REFERENCES_FILE, async () => underWriteLock(root, () => sweepNow(base))));
+}
+function sweepNow(base: string): string[] {
   let names: string[] = [];
   try { names = readdirSync(base); } catch { return []; }
   const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: string[] = [];

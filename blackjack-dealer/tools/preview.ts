@@ -21,7 +21,7 @@ import {UPLOAD_LIMIT} from '../studio/lib/media.ts';
 import {dealersOf} from '../src/clip-graph.ts';
 import {SLASK} from './slask.ts';
 import {handleCasino,stopWorkshops} from './casino-routes.ts';
-import {HOLD,sweep} from './set-aside.ts';
+import {sweep} from './set-aside.ts';
 const port=4319,origin=`http://127.0.0.1:${port}`,state='.runtime/preview.json';
 const args=process.argv.slice(2),has=(flag:string)=>args.includes(flag);
 // The same checkout, whatever case the shell wrote the drive letter in (Git Bash and PowerShell differ on Windows).
@@ -368,9 +368,9 @@ if(has('--restart')){
  // A hard deletion that a stop left half done is put right first (tools/set-aside.ts sweep: its texts from the step's log,
  // then its files), so that the thinning never takes a film that is only aside for a moment.
  // One that waits for a person or an agent (somebody wrote a register after the stop) is said here, at every start.
- try{for(const waiting of sweep(path.join(process.cwd(),HOLD)))console.error(`Väntar på ett beslut: ${waiting}`);}catch(error){console.error(`Raderingar åt sidan kunde inte rättas: ${(error as Error).message}`);}
- // And thin assets/ by the rule: what is not used and does not wait for Jakob goes to the trash (tools/media-thin.ts --auto).
- if(existsSync('assets'))spawn(process.execPath,['tools/media-thin.ts','--auto'],{cwd:process.cwd(),stdio:'ignore',windowsHide:true}).on('error',()=>{});
+ // And then thin assets/ by the rule: what is not used and does not wait for Jakob goes to the trash (tools/media-thin.ts --auto).
+ sweep(process.cwd()).then(notes=>{for(const waiting of notes)console.error(`Väntar på ett beslut: ${waiting}`);},error=>console.error(`Raderingar åt sidan kunde inte rättas: ${(error as Error).message}`))
+  .finally(()=>{if(existsSync('assets'))spawn(process.execPath,['tools/media-thin.ts','--auto'],{cwd:process.cwd(),stdio:'ignore',windowsHide:true}).on('error',()=>{});});
  console.log(origin);});
  process.on('SIGINT',()=>stop());process.on('SIGTERM',()=>stop());
 }

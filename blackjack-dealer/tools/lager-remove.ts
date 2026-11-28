@@ -336,6 +336,8 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
   // Raderingar åt sidan som svepet inte kunde rätta: de väntar på en människa eller en agent, och svaret säger det.
   const vantar = new Set<string>();
   try {
+  // Det tidigare raderingar lämnade åt sidan rättas först, under skrivarnas lås, innan raderingen tar sina egna.
+  try { for (const v of await sweep(bj)) vantar.add(v); } catch (error) { vantar.add(`Raderingar åt sidan kunde inte rättas nu: ${ord(error)}`); }
   const svar = await withLock(bj, ROLES_FILE, () => withLock(bj, REFERENSER_FIL, async (): Promise<Raderat> => {
     const {fraga: f, h, plan} = await prova(casino, id, now);
     if (f.niva === 'aldrig' || f.niva === 'vagras') return nej(f.vagras);
@@ -354,7 +356,6 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
 
     const why = `${vem[0].toUpperCase()}${vem.slice(1)} raderade: ${e.namn} (${id})`, base = path.join(bj, HOLD);
     const rattat = plan.andringar.map(a => a.gjort), raderat: string[] = [];
-    for (const v of sweep(base)) vantar.add(v);
     // (2) Det som tas här, åt sidan: en fil som hålls stoppar det, och de andra kommer tillbaka.
     const aside = delarBort.length ? setAside(casino, base, delarBort.flatMap(([d]) => filerAv(casino, d, git))) : null;
     // Ett fel före (4): registren är som förut, och filerna flyttas tillbaka. Ett steg som inte kunde läggas tillbaka helt
@@ -375,7 +376,6 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
       if (result.refused.length) { const vagrat = tillbaka(null); if (vagrat) throw vagrat; return nej(vagranOrd(result.refused[0].reason)); }
       raderat.push(...result.units.map(u => `${BJ}/${u}`)); bytes += result.done.reduce((s, d) => s + d.bytes, 0);
       if (result.error) fel.push(result.error);
-      for (const v of result.waiting ?? []) vantar.add(v);
     } else {
       // (3) Planens register och mappens märke, i ett steg (i mappens logg): allt eller inget.
       const steg = textStep(aside?.log);

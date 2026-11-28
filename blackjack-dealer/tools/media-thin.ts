@@ -43,7 +43,7 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {MOTIONS_TEXT, filmFiles, filmOf, motionRegister, type Removal} from './register-store.ts';
-import {HOLD, MARK_TEXT, heldAt, leftWords, setAside, sweep} from './set-aside.ts';
+import {HOLD, MARK_TEXT, heldAt, leftWords, setAside} from './set-aside.ts';
 import {HalfUndone, textOrNull} from './write-lock.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -600,9 +600,7 @@ export const WORD_POINTERS = ['data/media-roles.json', 'data/speech-patches.json
 /** A register a caller of removeOnWord takes its pointers out of: its path from the repo, the text read, the text after. */
 export type Pointer = {rel: string; before: string | null; after: string};
 export type WordReceipt = {tool: string; started: string; why: string; to: string; archive: boolean; units: string[]; posts: string[]; verdicts: number; jobs: number;
-  done: Done[]; refused: {unit: string; reason: string}[]; error: string | null;
-  /** Deletions aside that the sweep before this one could not put right: they wait for a person or an agent (tools/set-aside.ts). */
-  waiting?: string[]};
+  done: Done[]; refused: {unit: string; reason: string}[]; error: string | null};
 const ARCHIVE_KIND: Record<string, string> = {motions: 'filmer', anchors: 'ankare', tracking: 'kortspår', speech: 'tal', orders: 'beställningar', proofs: 'prov'};
 /** Where a file of a unit lies in an archive outside the checkout: under its kind (assets/<top>), named by the unit's id. A unit
  *  whose only file is source.<ext> or anchor.<ext> is that file under the id (filmer/<film>.mp4); any other keeps its folder (kortspår/<film>/…). */
@@ -694,10 +692,9 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
   if (o.hard) {
     // One refusal stops a hard removal as a whole: the caller's pointers belong to all of it.
     if (result.refused.length) return {receipt: null, result};
-    // (1) The files of what goes, checked again: something may have changed since the refusals were read.
+    // (1) The files of what goes, checked again: something may have changed since the refusals were read. (What earlier
+    // deletions left aside the caller has swept before it took its locks: tools/set-aside.ts sweep.)
     const base = path.join(o.repo, HOLD);
-    const waiting = sweep(base);
-    if (waiting.length) result.waiting = waiting;
     const files = going.flatMap(u => filesOf(u).filter(f => !o.only || o.only.test(f)));
     const odd = files.map(notPlain).find(Boolean);
     if (odd) throw new Error(odd);
