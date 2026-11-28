@@ -293,24 +293,30 @@ test('a holding folder that cannot be deleted: the receipt says where the files 
   } finally { b.t.done(); }
 });
 
+/** Where a deletion of giv-a in a process of its own is killed: the second file into the folder aside, or the step's third text (data/clip-jobs.json), after the verdict's row is written and the posts are out. */
+const STOPS = {aside: (from: string) => from.endsWith('/giv-a/source.mp4'), step: (from: string, to: string) => from.endsWith('.tmp') && to.endsWith('data/clip-jobs.json')};
+/** Deletes giv-a of the bank in a node process of its own, killed at the first rename `at` picks. */
+function killedAt(b: ReturnType<typeof bank>, at: (from: string, to: string) => boolean) {
+  const script = path.join(b.t.root, 'radera.mjs');
+  writeFileSync(script, [
+    "import fs from 'node:fs';", "import {syncBuiltinESMExports} from 'node:module';",
+    'const [remove, root, film] = process.argv.slice(2);',
+    `const at = ${at.toString()};`,
+    "const rename = fs.renameSync; fs.renameSync = (from, to) => { if (at(String(from).replace(/\\\\/g, '/'), String(to).replace(/\\\\/g, '/'))) process.kill(process.pid, 'SIGKILL'); return rename(from, to); };",
+    'syncBuiltinESMExports();',
+    "const {radera} = await import(remove);", "await radera(root, film, {andra: true, vem: 'en dödad process (lager.test)'});",
+  ].join('\n'));
+  spawnSync(process.execPath, [script, new URL('./lager-remove.ts', import.meta.url).href, b.t.root, b.film('giv-a')], {stdio: 'ignore'});
+}
+/** Where his verdict on a film stands: in its post (data/motions.jsonl), as a row of the removed, or both. */
+const verdictOf = (b: ReturnType<typeof bank>, id: string) => ['data/motions.jsonl', 'data/motions-removed.jsonl'].filter(f => b.t.there(`${b.bj}/${f}`) && readFileSync(path.join(b.t.root, b.bj, f), 'utf8').split('\n').some(l => l.includes(`"id":"${id}"`) && l.includes('för stel')));
+
 test('a deletion whose process is killed, while the files go aside or between two writes of the register step, is put right by the next sweep', async () => {
-  // The deletion in a node process of its own, killed at a rename: the second file into the folder aside, or the step's
-  // third text (data/clip-jobs.json), after the verdict's row is written and the posts are out.
-  const stops = {aside: (from: string) => from.endsWith('/giv-a/source.mp4'), step: (from: string, to: string) => from.endsWith('.tmp') && to.endsWith('data/clip-jobs.json')};
-  for (const [stop, at] of Object.entries(stops)) {
+  for (const [stop, at] of Object.entries(STOPS)) {
     const b = bank();
     try {
       const before = b.state();
-      const script = path.join(b.t.root, 'radera.mjs');
-      writeFileSync(script, [
-        "import fs from 'node:fs';", "import {syncBuiltinESMExports} from 'node:module';",
-        'const [remove, root, film, stop] = process.argv.slice(2);',
-        `const at = ${at.toString()};`,
-        "const rename = fs.renameSync; fs.renameSync = (from, to) => { if (at(String(from).replace(/\\\\/g, '/'), String(to).replace(/\\\\/g, '/'))) process.kill(process.pid, 'SIGKILL'); return rename(from, to); };",
-        'syncBuiltinESMExports();',
-        "const {radera} = await import(remove);", "await radera(root, film, {andra: true, vem: 'en dödad process (lager.test)'});",
-      ].join('\n'));
-      spawnSync(process.execPath, [script, new URL('./lager-remove.ts', import.meta.url).href, b.t.root, b.film('giv-a'), stop], {stdio: 'ignore'});
+      killedAt(b, at);
       assert.equal(b.aside().length, 1, `${stop}: the killed process left its folder aside: ${b.leftAside().join(', ')}`);
       if (stop === 'step') assert.notDeepEqual(b.state(), before, 'and the step had written some of the register');
       sweep(path.join(b.t.root, b.bj, HOLD));
@@ -319,6 +325,46 @@ test('a deletion whose process is killed, while the files go aside or between tw
       assert.deepEqual([b.receipts(), b.leftAside()], [[], []], `${stop}: no receipt, nothing left aside`);
     } finally { b.t.done(); }
   }
+});
+
+test('a register somebody wrote after the stop: the sweep puts nothing back, moves nothing back, and says so; his verdict stays in one place', async () => {
+  const b = bank();
+  try {
+    const base = path.join(b.t.root, b.bj, HOLD);
+    killedAt(b, STOPS.step); // the verdict's row is written, and data/motions.jsonl is without the post
+    assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions-removed.jsonl']);
+    // Before any sweep Jakob judges the other film in the studio: data/motions.jsonl gets a third text.
+    motionRegister(path.join(b.t.root, b.bj)).patch('giv-b', post => ({...post, review: {decision: 'ACCEPTED', userReview: 'Jakob 2026-11-28: bra', userAccepted: true}}));
+    const after = b.state(), [held] = b.aside();
+    const notes = sweep(base);
+    assert.equal(notes.length, 1, 'one folder waits for a decision');
+    assert.ok(notes[0].includes(held) && notes[0].includes('motions.jsonl') && /inget har lagts tillbaka/.test(notes[0]), `named plainly: ${notes[0]}`);
+    assert.deepEqual(b.state(), after, 'nothing was put back');
+    assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions-removed.jsonl'], 'his verdict in exactly one place');
+    assert.ok(!b.t.there(`${b.film('giv-a')}/source.mp4`) && b.aside().length === 1 && existsSync(path.join(base, held, 'steg.jsonl')), 'the files and the log stay aside');
+    // The next deletion that sweeps says it in its answer, too.
+    const r = await radera(b.t.root, b.film('giv-b'), {andra: true, vem: VEM});
+    assert.ok(r.vantar?.some(v => v.includes(held)), 'the deletion that swept names the folder');
+  } finally { b.t.done(); }
+});
+
+test('a sweep that can put a stopped step back only halfway moves no file back and keeps the log; the next one finishes it', async () => {
+  const b = bank();
+  try {
+    const base = path.join(b.t.root, b.bj, HOLD), before = b.state();
+    killedAt(b, STOPS.step);
+    const after = b.state();
+    // data/motions.jsonl cannot take its text back this time (a reader holds it): the replay stops there.
+    const notes = await heldWhile((from, to) => from.endsWith('.tmp') && to.endsWith('data/motions.jsonl'), async () => sweep(base));
+    assert.ok(notes.length === 1 && /delvis/.test(notes[0]), `said: ${notes[0]}`);
+    assert.deepEqual(b.state(), after, 'what the step wrote before the file stands');
+    assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions-removed.jsonl'], 'his verdict in exactly one place');
+    assert.ok(!b.t.there(`${b.film('giv-a')}/source.mp4`) && existsSync(path.join(base, b.aside()[0], 'steg.jsonl')), 'no file moved back, the log kept');
+    assert.deepEqual(sweep(base), [], 'the next sweep finishes');
+    assert.deepEqual(b.state(), before);
+    for (const f of b.files) assert.ok(b.t.there(f), `${f} is back`);
+    assert.deepEqual(b.leftAside(), []);
+  } finally { b.t.done(); }
 });
 
 test('a commit that fails, and an undo that cannot put a text back: the files come back only once the registers are whole', async () => {

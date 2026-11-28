@@ -52,7 +52,9 @@ export type Fraga = {
   rattas: string[];
 };
 /** fel: vad som gick fel efter att registren hade släppt det raderade (det står i kvittot också); inget flyttades tillbaka. */
-export type Raderat = {id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null; vem: string; fel?: string};
+export type Raderat = {id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null; vem: string; fel?: string;
+  /** Raderingar åt sidan som svepet före den här inte kunde rätta (tools/set-aside.ts): de väntar på ett beslut. */
+  vantar?: string[]};
 /** Vem som raderar, som kvittot säger det. Studions väg säger "Jakob i studion" eller "en agents sida i studion". */
 export const AGENT = 'en agent på kommandoraden';
 
@@ -331,7 +333,10 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
   // Låsen på de två registren i blackjack-dealer som andra också skriver: rollerna (studion, order-bring) och dockans filmer
   // (tools/doll-reference-put.ts), alltid i den ordningen.
   const bj = path.join(casino, BJ);
-  return withLock(bj, ROLES_FILE, () => withLock(bj, REFERENSER_FIL, async () => {
+  // Raderingar åt sidan som svepet inte kunde rätta: de väntar på en människa eller en agent, och svaret säger det.
+  const vantar = new Set<string>();
+  try {
+  const svar = await withLock(bj, ROLES_FILE, () => withLock(bj, REFERENSER_FIL, async (): Promise<Raderat> => {
     const {fraga: f, h, plan} = await prova(casino, id, now);
     if (f.niva === 'aldrig' || f.niva === 'vagras') return nej(f.vagras);
     if (f.niva === 'skyddad' && !o.andra) return nej('Det kräver ett andra klick.');
@@ -349,7 +354,7 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
 
     const why = `${vem[0].toUpperCase()}${vem.slice(1)} raderade: ${e.namn} (${id})`, base = path.join(bj, HOLD);
     const rattat = plan.andringar.map(a => a.gjort), raderat: string[] = [];
-    sweep(base);
+    for (const v of sweep(base)) vantar.add(v);
     // (2) Det som tas här, åt sidan: en fil som hålls stoppar det, och de andra kommer tillbaka.
     const aside = delarBort.length ? setAside(casino, base, delarBort.flatMap(([d]) => filerAv(casino, d, git))) : null;
     // Ett fel före (4): registren är som förut, och filerna flyttas tillbaka. Ett steg som inte kunde läggas tillbaka helt
@@ -370,6 +375,7 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
       if (result.refused.length) { const vagrat = tillbaka(null); if (vagrat) throw vagrat; return nej(vagranOrd(result.refused[0].reason)); }
       raderat.push(...result.units.map(u => `${BJ}/${u}`)); bytes += result.done.reduce((s, d) => s + d.bytes, 0);
       if (result.error) fel.push(result.error);
+      for (const v of result.waiting ?? []) vantar.add(v);
     } else {
       // (3) Planens register och mappens märke, i ett steg (i mappens logg): allt eller inget.
       const steg = textStep(aside?.log);
@@ -401,6 +407,11 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
     } catch (error) { fel.push(`Kvittot kunde inte skrivas: ${ord(error)}`); }
     return {id, raderat, bytes, rattat, vagrat: null, vem, ...(fel.length ? {fel: fel.join(' ')} : {})};
   }));
+  return vantar.size ? {...svar, vantar: [...vantar]} : svar;
+  } catch (error) {
+    if (vantar.size) throw new Error(`${ord(error)} Väntar på ett beslut: ${[...vantar].join(' ')}`, {cause: error});
+    throw error;
+  }
 }
 
 // ---- kommandoraden ----------------------------------------------------------------------------------------------
@@ -425,6 +436,7 @@ async function main(argv: string[]): Promise<number> {
   const r = await radera(CASINO, id, {andra: !argv.includes('--ett-klick'), vem});
   if (somJson) { console.log(JSON.stringify(r)); return 0; }
   console.log(r.vagrat ? `Inte raderad: ${r.vagrat}` : `Raderad av ${r.vem}: ${r.raderat.join(', ')} (${storlek(r.bytes)}).${r.rattat.length ? ' ' + r.rattat.join(' ') : ''}${r.fel ? ` Men: ${r.fel}` : ''}`);
+  for (const v of r.vantar ?? []) console.log(`Väntar på ett beslut: ${v}`);
   return r.vagrat ? 1 : 0;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then(code => { process.exitCode = code; }, e => { console.error(String(e instanceof Error ? e.message : e)); process.exitCode = 1; });
