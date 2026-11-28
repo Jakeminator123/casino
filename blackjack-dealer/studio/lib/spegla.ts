@@ -47,10 +47,14 @@ export function beskarning(film: Film): { width: string; height: string; left: s
   };
 }
 
-/** Givet adressen pekar på: ?giv=danilo-p4, eller ?docka=danilo&plats=4 som i Dockan; annars den första. */
+/**
+ * Givet adressen pekar på: ?giv=grund-p4-danilo, eller ?docka=grund&plats=4 som i Dockan (grunddockans giv dit, den första
+ * varianten när det finns en per källa); annars den första.
+ */
 export function valdGiv(givar: readonly Giv[], params: URLSearchParams): Giv | null {
   const giv = params.get("giv"), docka = params.get("docka"), plats = params.get("plats");
-  return givar.find((g) => g.id === giv) ?? givar.find((g) => docka && plats && g.id === `${docka}-p${plats}`) ?? givar.find((g) => docka && g.docka === docka) ?? givar[0] ?? null;
+  const tillPlatsen = (g: Giv) => !!docka && !!plats && (g.id === `${docka}-p${plats}` || g.id.startsWith(`${docka}-p${plats}-`));
+  return givar.find((g) => g.id === giv) ?? givar.find(tillPlatsen) ?? givar.find((g) => docka && g.docka === docka) ?? givar[0] ?? null;
 }
 
 /** Svensk decimal med tre siffror: 137.983 → "137,983". */

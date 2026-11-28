@@ -3,21 +3,20 @@ hållet ny dealer, som till allra största del är ett resultat av alla de röre
 Gratis och här på datorn; inga betalda anrop. De betalda stegen skrivs som färdiga anrop med sin kostnad, och läggs av
 den som får betala (blackjack-dealer/tools/runway-api.ts place).
 
-    python ny_dealer.py <person> [--stil kameran|bordet] [--namn <docka>] [--utseende "<text på engelska>"]
+    python ny_dealer.py <person> [--namn <docka>] [--utseende "<text på engelska>"]
                         [--plats 4] [--prov <provmapp>] [--omgang <v2>] [--aleph] [--ankarklipp [--rygg rod] [--om-klipp 1] [--efter-prov]]
                         [--steg 1-7] [--lage]
 
 <person> är mappen i input/ med bilderna (1-portratt, 2-helfigur, 3-halvfigur). Stegen, i ordning:
   1 matt     personens mått ur bilderna: SAM 3D Body och MediaPipe (steg/15-matt-ur-bilder/matt_ur_bilder.py) ->
              personer/<person>.json, och en ritning av mätningen över bilderna
-  2 docka    dockan efter måtten, byggd på den docka vars rörelser personen spelar (Danilos för kameran, Frasses för
-             bordet): Blender utan fönster, scen/bygg_docka.py --kon <docka> -> assets/docka/standarddocka_<docka>.glb
-             (under låset ../slask/blackjack-dealer/gpu-och-headless.lock)
+  2 docka    dockan efter måtten, grunddockan skalad efter personen: Blender utan fönster, scen/bygg_docka.py --kon <docka>
+             -> assets/docka/standarddocka_<docka>.glb (under låset ../slask/blackjack-dealer/gpu-och-headless.lock)
   3 system   dockan mätt på sin egen modell (blackjack-dealer/dealer3d/tools/docka-matt.ts --fil) och skriven i
              blackjack-dealer/dealer3d/src/persondockor.ts: då är den med i LIVE_DOLLS, i editorn och i verktygen
-  4 rorelser de lyfta rörelserna i stilen på dockan (dealer3d/tools/lyft-till-docka.ts --docka <docka>) och kontrollen
-             (dealer3d/tools/lyft-kolla.ts)
-  5 film     dockans giv till dagens plats --plats (förval 4, mittplatsen) genom livebordets kamera i nyckelutseendet,
+  4 rorelser grunddockans hela samling på dockan (dealer3d/tools/lyft-till-docka.ts --docka <docka>: varje rörelse ur
+             filmen från båda dealrarna, och samling-<docka>.json med förvalen) och kontrollen (dealer3d/tools/lyft-kolla.ts)
+  5 film     dockans giv till dagens plats --plats (förval 4, mittplatsen; samlingens förval där) genom livebordets kamera i nyckelutseendet,
              filmad med editorn (standarddocka/verktyg/titta.ts), och rutorna ur den: första och sista, och emellan
              rutorna vid rörelsens egna händelser (rutorna nedan), med en text per ruta om vad dockan gör och var kortet är,
              ur rörelsens egna tal
@@ -57,7 +56,7 @@ med "a woman …" skrivs texterna till modellerna om henne, med "a man …" om h
 (om_personen nedan; Amara var den första kvinnan, 2026-11-28). Kläder som har nyckelfärgens gröna går inte att skära
 ut: säg då andra kläder i --utseende ("… wearing … instead of the green top in the photos").
 Dockan heter efter personens förnamn; två personer med samma förnamn skiljs med --namn. Bara de platser som har en
-lyft giv i stilen går att filma (steg 5 säger vilka).
+lyft giv i samlingen går att filma (steg 5 säger vilka).
 """
 import argparse, json, math, os, re, shutil, subprocess, sys, time
 from pathlib import Path
@@ -76,7 +75,6 @@ KOSTNAD = {'start': 10, 'andring': 8, 'kling4_3s_1080p': 57, 'kling4_3s_1080p_ef
 
 ap = argparse.ArgumentParser(description='En ny dealer ur bilder av en person (se skriptets huvud).')
 ap.add_argument('person')
-ap.add_argument('--stil', choices=['kameran', 'bordet'], default=None, help='vilken dealers rörelser personen spelar (förval kameran, Danilos)')
 ap.add_argument('--namn', default=None, help='dockans namn (förval förnamnet ur mappens namn)')
 ap.add_argument('--utseende', default=None)
 ap.add_argument('--plats', type=int, default=4, help='dagens plats för filmens giv (förval 4, mittplatsen)')
@@ -100,9 +98,9 @@ if not IN.is_dir():
 PFIL = ROT / 'personer' / f'{a.person}.json'
 person = json.loads(PFIL.read_text(encoding='utf-8')) if PFIL.exists() else None
 NAMN = a.namn or (person or {}).get('docka', {}).get('namn') or re.split(r'[^a-z0-9]', a.person.lower())[0]
-STIL = a.stil or (person or {}).get('docka', {}).get('stil') or 'kameran'
 MODELL = ROT / 'assets' / 'docka' / f'standarddocka_{NAMN}.glb'
-GIV = f'lyft-{NAMN}-p{a.plats}'
+DATA = BJ / 'dealer3d' / 'data'
+SAMLING = DATA / f'samling-{NAMN}.json'   # dockans samling, som steg 4 skriver (lyft-till-docka.ts korSamling)
 BAS = (BJ / 'assets' / 'proofs' / a.prov / 'original') if a.prov else (ROT / 'output' / a.person / '16-dockfilm')
 if a.om_klipp and not re.fullmatch(r'\d(,\d)*', a.om_klipp):
     sys.exit('--om-klipp tar klippens nummer, till exempel 1 eller 1,3')
@@ -206,7 +204,7 @@ def skriv_anrop(fil, kropp, utseende):
 
 def steg_matt():
     ARB.mkdir(parents=True, exist_ok=True)
-    r = kor([PY_MP, '-I', ROT / 'steg' / '15-matt-ur-bilder' / 'matt_ur_bilder.py', a.person, '--stil', STIL, '--namn', NAMN,
+    r = kor([PY_MP, '-I', ROT / 'steg' / '15-matt-ur-bilder' / 'matt_ur_bilder.py', a.person, '--namn', NAMN,
              '--ritning', ARB / 'matning.png'], cwd=ROT)
     if r.returncode:
         sys.exit('steg 1 (måtten) föll')
@@ -266,13 +264,13 @@ def steg_system():
     d = json.loads(js)
     p = json.loads(PFIL.read_text(encoding='utf-8'))
     pl = d['place']
-    post = {'person': a.person, 'stil': STIL, 'model': MODELL.name, **({'kvinna': True} if vem(p.get('utseende')) == 'kvinna' else {}),
+    post = {'person': a.person, 'model': MODELL.name, **({'kvinna': True} if vem(p.get('utseende')) == 'kvinna' else {}),
             'shouldersApart': pl['shouldersApart'], 'head': pl['head'], 'headRadius': pl['headRadius'],
             'upperArm': d['upperArm'], 'forearm': d['forearm'], 'trunk': pl['trunk'], 'neck': pl['neck'], 'hand': d['hand'],
-            'about': {'all': f'{NAMN.capitalize()}: en persons docka ur sina egna bilder (avatar-auto-pipeline/personer/{a.person}.json, steg 15), byggd på '
-                             f'{p["docka"]["grund"].capitalize()}s docka (scen/bygg_docka.py --kon {NAMN}: {p["docka"]["grund"].capitalize()}s mått utom '
+            'about': {'all': f'{NAMN.capitalize()}: en persons docka ur sina egna bilder (avatar-auto-pipeline/personer/{a.person}.json, steg 15), '
+                             f'grunddockan skalad efter personen (scen/bygg_docka.py --kon {NAMN}: grunddockans mått utom '
                              f'{", ".join(p["docka"]["passa"]) or "inget"} ur mätningen) och mätt på modellen {rel(MODELL)} '
-                             f'(dealer3d/tools/docka-matt.ts --fil); sitter vid livebordet som den riktiga dealern med stilen {STIL}; ansiktet vårt eget',
+                             f'(dealer3d/tools/docka-matt.ts --fil); sitter vid livebordet där grunddockan sitter och spelar hennes hela samling; ansiktet vårt eget',
                       'upperArm': f'mätt på modellen: {d["upperArm"]} m', 'forearm': f'mätt på modellen: {d["forearm"]} m',
                       'hand': 'mätt på modellen: den gemensamma kroppens former (doll.ts KROPP) med modellens egna ben och toppar; lägena i hand.at är den gemensamma kroppens och gäller inte vid bordet',
                       'reach': 'armarnas summa gånger 0,972, som mannens'}}
@@ -286,9 +284,9 @@ def steg_system():
 
 def steg_rorelser():
     r = kor(['node', 'dealer3d/tools/lyft-till-docka.ts', '--docka', NAMN], cwd=BJ)
-    if r.returncode:
+    if r.returncode or not SAMLING.exists():
         sys.exit('steg 4: lyft-till-docka.ts föll')
-    filer = sorted(str(f.relative_to(BJ)).replace('\\', '/') for f in (BJ / 'dealer3d' / 'data').glob(f'lyft-{NAMN}-*.json'))
+    filer = sorted(str(f.relative_to(BJ)).replace('\\', '/') for f in DATA.glob(f'lyft-{NAMN}-*.json'))
     r = kor(['node', 'dealer3d/tools/lyft-kolla.ts', *filer], cwd=BJ, fanga=True)
     (ARB.parent / 'lyft-kolla.txt').write_text(r.stdout, encoding='utf-8')
     print('lyft-kolla:', 'inga spärrar' if r.returncode == 0 else 'SPÄRRAR (se ovan)', flush=True)
@@ -513,15 +511,29 @@ def klippets_fil(nr):
     return tagningar[-1][1] if tagningar else UT / 'ut' / f'klipp-{nr}.mp4'
 
 
+def forvalen():
+    """Samlingens förval för dockan (samling-<docka>.json, steg 4): rörelsen för varje kort namn (p4, vantan-1); tom utan samling."""
+    return json.loads(SAMLING.read_text(encoding='utf-8')).get('forval', {}) if SAMLING.exists() else {}
+
+
+def giv():
+    """Givens rörelse till dagens plats --plats: samlingens förval för platsens första kort, som editorn visar för platsen
+    (lyft-<docka>-p4-danilo); None när dockan inte har någon."""
+    return forvalen().get(f'p{a.plats}')
+
+
+def giv_fil():
+    return DATA / f'{giv()}.json'
+
+
 def filma_given():
     """Givens rörelse filmad med editorn genom livebordets kamera i nyckelutseendet, flyttad till omgångens mapp; och
     kamerans plats i linsvärlden (för vilken sida av kortet den ser)."""
-    giv = BJ / 'dealer3d' / 'data' / f'{GIV}.json'
-    if not giv.exists():   # (bara de platser som har en lyft giv i stilen går att filma)
-        finns = sorted(m_.group(1) for f in giv.parent.glob(f'lyft-{NAMN}-p*.json') if (m_ := re.fullmatch(r'lyft-.+-p(\d)\.json', f.name)))
-        sys.exit(f'steg 5: dockan {NAMN} har ingen lyft giv till dagens plats {a.plats}. Stilen {STIL} har givar till dagens plats '
+    if not giv() or not giv_fil().exists():   # (bara de platser som har en lyft giv i samlingen går att filma)
+        finns = sorted(k[1:] for k in forvalen() if re.fullmatch(r'p\d', k) and (DATA / f'{forvalen()[k]}.json').exists())
+        sys.exit(f'steg 5: dockan {NAMN} har ingen lyft giv till dagens plats {a.plats}. Samlingen har givar till dagens plats '
                  f'{", ".join(finns) or "ingen (kör steg 4 först)"}: välj en av dem med --plats')
-    rorelse = json.loads(giv.read_text(encoding='utf-8'))
+    rorelse = json.loads(giv_fil().read_text(encoding='utf-8'))
     r = kor(['node', 'standarddocka/verktyg/titta.ts', '--docka', NAMN, '--plats', a.plats, '--spela-in', 'hela',
              '--kamera', 'spel', '--utseende', 'nyckel', *(['--rygg', 'rod'] if a.rygg == 'rod' else [])], fanga=True)
     klipp = re.findall(r'(standarddocka/klipp/[^\s]+?\.mp4)', r.stdout.replace('\\', '/'))
@@ -530,8 +542,8 @@ def filma_given():
     UT.mkdir(parents=True, exist_ok=True)
     # Omgången behåller rörelsen den är filmad efter: efterarbetet (steg 7) ritar kortet ur den, också när lyftet har
     # ändrats sedan dess (nionde vändan på händerna började medan fjärde omgångens film låg hos domaren, 2026-11-27).
-    shutil.copyfile(BJ / 'dealer3d' / 'data' / f'{GIV}.json', UT / 'rorelse.json')
-    dockfilm = UT / f'dockfilm-{GIV}-nyckel.mp4'
+    shutil.copyfile(giv_fil(), UT / 'rorelse.json')
+    dockfilm = UT / f'dockfilm-{giv()}-nyckel.mp4'
     shutil.move(CASINO / klipp[-1], dockfilm)   # (vår egen inspelning: flyttas dit den visas, ingen kopia blir kvar i klipp/)
     antal = rakna(dockfilm)
     if antal != rorelse['frameCount']:
@@ -568,12 +580,12 @@ def steg_film():
         ut = ta_ruta(dockfilm, k)
         bilder.append({'fil': ut.name, 'ruta': k, **rutans_text(rorelse, min(k, n - 1), k == valda[-1], kamera)})
     (UT / 'dockans-rutor.json').write_text(json.dumps({
-        'om': f'Rutor ur {NAMN}s giv till dagens plats {a.plats} (blackjack-dealer/dealer3d/data/{GIV}.json, {n} rutor, {n / FPS:.1f} s vid {FPS} rutor/s), '
+        'om': f'Rutor ur {NAMN}s giv till dagens plats {a.plats} (blackjack-dealer/dealer3d/data/{giv()}.json, {n} rutor, {n / FPS:.1f} s vid {FPS} rutor/s), '
               f'genom livebordets kamera i editorns nyckelutseende (grön bakgrund, grönt bord utan tryck, gul kortrygg; kortets framsida vit), '
               f'1728 x 972, ur dockfilmen {dockfilm.name} (avatar-auto-pipeline/ny_dealer.py steg 5). Rutorna efter rörelsens egna händelser (made.times), '
               f'aldrig två där dockan står i samma ställning: {", ".join(map(str, valda))}. Texten säger vad dockan gör, ur händelserna, och var kortet är, ur '
               f'dockans egna tal (rörelsens card: höjden över filten, lutningen och sidan mot kameran).',
-        'giv': GIV, 'rutor': antal, 'fps': FPS, 'tider': T, 'kortrygg': {'nyckel': 'gul', 'vanlig': 'röd'}, 'bilder': bilder}, ensure_ascii=False, indent=1), encoding='utf-8')
+        'giv': giv(), 'rutor': antal, 'fps': FPS, 'tider': T, 'kortrygg': {'nyckel': 'gul', 'vanlig': 'röd'}, 'bilder': bilder}, ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'dockfilmen {rel(dockfilm)} ({antal} rutor), rutorna {valda}', flush=True)
 
 
@@ -626,8 +638,8 @@ def steg_anrop():
     ut = lambda namn: f'$file:{fran_bj(UT / "ut" / namn)}'
     fil = lambda b: f'$file:{fran_bj(UT / b["fil"])}'
     in_ = lambda namn: f'$file:{fran_bj(next(IN.glob(f"*{namn}*")))}'
-    vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (input/{p["person"]}), hans docka byggd på {p["docka"]["grund"].capitalize()}s '
-           f'(avatar-auto-pipeline/ny_dealer.py), gör given till dagens plats {a.plats} ({GIV}) vid livebordet i nyckelfärgerna.')
+    vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (input/{p["person"]}), dockan grunddockan skalad efter personen '
+           f'(avatar-auto-pipeline/ny_dealer.py), gör given till dagens plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna.')
     # Från och med att kortet ligger plant (plan) görs bilden som en ändring av SISTA bilden, så att kortet är samma
     # bildpunkter i varje bild efter landningen (första filmen av Kenjis giv: kortet sköts 18 bildpunkter och vreds 3,5
     # grader efter landningen, där bilderna hade det på lite olika ställen); före det som en ändring av startbilden.
@@ -847,11 +859,11 @@ def steg_film_ankare():
                      'gor': gor.format(bytet=bytet)})
     (UT / 'dockans-rutor.json').write_text(json.dumps({
         'lage': 'ankarklipp',
-        'om': f'{NAMN}s giv till dagens plats {a.plats} (blackjack-dealer/dealer3d/data/{GIV}.json, {n} rutor vid {FPS} rutor/s) som tre klipp mellan '
+        'om': f'{NAMN}s giv till dagens plats {a.plats} (blackjack-dealer/dealer3d/data/{giv()}.json, {n} rutor vid {FPS} rutor/s) som tre klipp mellan '
               f'rörelseschemats ankare, genom livebordets kamera i editorns nyckelutseende, ur dockfilmen {dockfilm.name} (avatar-auto-pipeline/ny_dealer.py '
               f'--ankarklipp). bilder: ankarrutorna, med texten om vad dockan gör och var kortet är ur rörelsens egna tal; steg: varje klipps '
               f'referensfilm, dockrutorna i steget och hur många stilla rutor som ligger före och efter (stillheten klipps bort efteråt).',
-        'giv': GIV, 'rutor': antal, 'fps': FPS, 'tider': T, 'rygg': a.rygg, 'kortrygg': {'nyckel': 'röd' if a.rygg == 'rod' else 'gul', 'vanlig': 'röd'}, 'bilder': bilder, 'steg': steg},
+        'giv': giv(), 'rutor': antal, 'fps': FPS, 'tider': T, 'rygg': a.rygg, 'kortrygg': {'nyckel': 'röd' if a.rygg == 'rod' else 'gul', 'vanlig': 'röd'}, 'bilder': bilder, 'steg': steg},
         ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'dockfilmen {rel(dockfilm)} ({antal} rutor); ankarna {", ".join(f"{b["ankare"]} ruta {b["ruta"]}" for b in ank)}; referensfilmerna '
           + ', '.join(f'{s["ref"]} (steget {s["rutor_i_steget"]} rutor, stilla {s["stilla_fore"]}+{s["stilla_efter"]})' for s in steg), flush=True)
@@ -904,15 +916,15 @@ def steg_anrop_ankare():
     bild = lambda b: gjord[b['ankare']] or UT / 'ut' / b['ut']
     kbild = lambda b: bild(b).with_name(k_namn(bild(b).name))
     a23, a2m, a3, a23k = ank
-    vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (input/{p["person"]}), dockan byggd på {p["docka"]["grund"].capitalize()}s '
-           f'(avatar-auto-pipeline/ny_dealer.py --ankarklipp), gör given till dagens plats {a.plats} ({GIV}) vid livebordet i nyckelfärgerna, som tre klipp mellan ankarbilder.')
+    vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (input/{p["person"]}), dockan grunddockan skalad efter personen '
+           f'(avatar-auto-pipeline/ny_dealer.py --ankarklipp), gör given till dagens plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna, som tre klipp mellan ankarbilder.')
     rest = ('Everything else stays exactly as in the first image: his face, hair and clothes, the dark red chair back, the clear card shoe at the same place, '
             f'size and angle with the {ryggord} deck in it, the small clear plate in front of the shoe, the flat green background and the plain green table '
             'with no print and no texture; only soft natural shadows of his arms and hands on the table. The same framing and camera; a photograph.')
     # Kortets utseende i ord, bara för de sidor kameran ser i bilden eller klippet (ur omgångens rörelse). Kenjis femte
     # omgång 2026-11-27: första klippets text beskrev också framsidan (vit, turkos ram, rosa märke), som aldrig syns där,
     # och Kling 4 ritade den som ett stort vitt kort liggande på filten genom hela klippet (rörelsens likhet 0,73 mot 0,97).
-    rorelse = json.loads(((UT / 'rorelse.json') if (UT / 'rorelse.json').exists() else BJ / 'dealer3d' / 'data' / f'{GIV}.json').read_text(encoding='utf-8'))
+    rorelse = json.loads(((UT / 'rorelse.json') if (UT / 'rorelse.json').exists() else giv_fil()).read_text(encoding='utf-8'))
     kamera = kamerans_plats()
     ryggen = ('Its back is plain deep red with a white border all around, like the back of a real playing card but with no pattern' if rod else
               'Its back is solid yellow with a thin cyan border and a small magenta mark')
@@ -1177,7 +1189,7 @@ def steg_efter(prov=False):
     for x in [bord, *E.glob('bord-*.mp4'), *E.glob('takt-*.json')]:   # (också det första sättets filer, ett klipp i taget)
         x.unlink(missing_ok=True)
     # (rörelsen omgången är filmad efter, rorelse.json; en omgång från före 2026-11-27 kväll har ingen egen och tar lyftet)
-    rorelse = UT / 'rorelse.json' if (UT / 'rorelse.json').exists() else BJ / 'dealer3d' / 'data' / f'{GIV}.json'
+    rorelse = UT / 'rorelse.json' if (UT / 'rorelse.json').exists() else giv_fil()
     r = kor(['node', 'standarddocka/verktyg/lagg-pa-bord.ts', rel(gron_hela), '--platta', rel(platta), '--egen-sko', rel(sko), '--sko-ruta', skoruta,
              '--docka', rel(rorelse), '--takt', rel(takt), *(['--rygg-ur-filmen'] if R.get('rygg') == 'rod' else []), '--ut', rel(bord)], fanga=True)
     fel = None if r.returncode == 0 and bord.exists() else (r.stdout.strip().splitlines() or ['föll'])[-1][:300]
@@ -1193,12 +1205,13 @@ def steg_efter(prov=False):
 # ------------------------------------------------------------------------------------------------ läget
 
 def lage():
-    rorelser = sorted(f.stem for f in (BJ / 'dealer3d' / 'data').glob(f'lyft-{NAMN}-*.json'))
+    rorelser = sorted(f.stem for f in DATA.glob(f'lyft-{NAMN}-*.json'))
     rader = [('personens mått', PFIL), ('ritningen av mätningen', ARB / 'matning.png'), ('dockan', MODELL),
              ('dockan i systemet', PERSONDOCKOR if NAMN in las_persondockor() else None),
-             ('rörelserna', BJ / 'dealer3d' / 'data' / f'{GIV}.json'), ('dockfilmen', next(UT.glob('dockfilm-*-nyckel.mp4'), None) if UT.exists() else None),
+             ('samlingen', SAMLING), ('givens rörelse', giv_fil() if giv() else None),
+             ('dockfilmen', next(UT.glob('dockfilm-*-nyckel.mp4'), None) if UT.exists() else None),
              ('rutorna', UT / 'dockans-rutor.json'), ('anropen', UT / 'anrop' / 'kostnad.json')]
-    print(f'\nLÄGET för {a.person} (dockan {NAMN}, stilen {STIL}):')
+    print(f'\nLÄGET för {a.person} (dockan {NAMN}, grunddockan skalad efter personen):')
     for vad, f in rader:
         print(f'  {"finns  " if f and Path(f).exists() else "SAKNAS "} {vad}' + (f': {rel(f)}' if f and Path(f).exists() else ''))
     if rorelser:

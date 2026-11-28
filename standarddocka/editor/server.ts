@@ -37,8 +37,7 @@ const FIXED: Record<string, string> = {
   '/vendor/addons/controls/OrbitControls.js': THREE + 'examples/jsm/controls/OrbitControls.js',
   '/vendor/addons/controls/TransformControls.js': THREE + 'examples/jsm/controls/TransformControls.js',
   '/vendor/addons/environments/RoomEnvironment.js': THREE + 'examples/jsm/environments/RoomEnvironment.js',
-  '/avatar-auto-pipeline/assets/docka/standarddocka_danilo.glb': 'avatar-auto-pipeline/assets/docka/standarddocka_danilo.glb',
-  '/avatar-auto-pipeline/assets/docka/standarddocka_frasse.glb': 'avatar-auto-pipeline/assets/docka/standarddocka_frasse.glb',
+  '/avatar-auto-pipeline/assets/docka/standarddocka_grund.glb': 'avatar-auto-pipeline/assets/docka/standarddocka_grund.glb',
   '/avatar-auto-pipeline/assets/bord/standardbord_live.glb': 'avatar-auto-pipeline/assets/bord/standardbord_live.glb',
   '/avatar-auto-pipeline/assets/stol/dealerstol.glb': 'avatar-auto-pipeline/assets/stol/dealerstol.glb',
   // Livebordets mått (dockornas mått i dealer3d/src/doll.ts läser dem), standarden som läser dem och rummets vektorer.

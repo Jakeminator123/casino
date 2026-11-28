@@ -26,6 +26,7 @@ test('every motion goes from an anchor to an anchor, every stage\'s home is one,
   }
   for (const s of katalog.stadier) assert.ok(ankareFor(s.hem, katalog.ankare), `${s.id}: home ${s.hem} is an anchor`);
   for (const x of [...katalog.rorelser, ...katalog.ankare]) for (const namn of x.lyfta ?? []) assert.ok(existsSync(path.join(CASINO, KALLOR.data, `${namn}.json`)), `${x.id}: ${namn} exists`);
+  assert.ok(katalog.samling && existsSync(path.join(CASINO, KALLOR.data, `${katalog.samling}.json`)), `the collection ${katalog.samling} exists`);
   assert.ok(rundansVag(katalog.begrepp.schemat).length > 2, 'the catalogue writes a round as a path');
 });
 
@@ -69,11 +70,22 @@ test('what the route says a doll has is files that exist, at a card place of the
     }
   }
   for (const a of s.ankaren) assert.ok(existsSync(path.join(CASINO, a.fil)) && dockor.has(a.docka), `${a.docka} ${a.ankare}: the pose exists`);
+  // Every file of the standard's doll is inside the catalogue: what stands outside it are leftovers of other dolls.
+  for (const d of s.dockor) {
+    const ute = s.avvikelser.filter(a => a.slag === 'fil-utanfor' && new RegExp(`(?:^|-)${d.id}(?:-|\\.json$)`).test(path.basename(a.fil ?? '')));
+    assert.deepEqual(ute.map(a => a.fil), [], `${d.id}: no file outside the catalogue`);
+  }
+  // A card place with a variant per source opens the collection's default without a motion in the address, the other with it.
+  const samling = JSON.parse(readFileSync(path.join(CASINO, KALLOR.data, `${katalog.samling}.json`), 'utf8')) as {docka: string; forval: Record<string, string>};
+  const vid4 = s.poster.filter(p => p.docka === samling.docka && p.slag === 'lyft' && p.plats === 'P4.C1' && p.rorelse === 'GIV-KORT-1');
+  assert.ok(vid4.length > 1, 'a variant per source at seat 4');
+  for (const p of vid4) assert.equal(new URLSearchParams(p.oppna!.split('?')[1]).get('giv'), path.basename(p.fil!, '.json') === samling.forval.p4 ? null : path.basename(p.fil!, '.json'), p.fil!);
   // The round: every step is a motion, and where a doll has every step lifted, Dockan plays it as one sequence of her lifts.
   for (const r of s.runda?.rorelser ?? []) assert.ok(r && rorelser.has(r), 'every step of the round is a motion');
   for (const [docka, adress] of Object.entries(s.runda?.sekvens ?? {})) if (adress) {
-    const q = new URLSearchParams(adress.split('?')[1]);
-    for (const del of q.get('sekvens')!.split(',')) assert.ok(existsSync(path.join(CASINO, KALLOR.data, `lyft-${docka}-${del}.json`)), `${docka}: lyft-${docka}-${del} exists`);
+    const q = new URLSearchParams(adress.split('?')[1]), delar = q.get('sekvens')!.split(',');
+    for (const del of delar) assert.ok(existsSync(path.join(CASINO, KALLOR.data, `lyft-${docka}-${del}.json`)), `${docka}: lyft-${docka}-${del} exists`);
+    if (docka === samling.docka) assert.ok(delar.includes(samling.forval.p4.slice(`lyft-${docka}-`.length)), `${docka}: the round deals the default variant to seat 4`);
   }
 });
 
@@ -82,6 +94,7 @@ test('an anchor or a motion the catalogue is given shows by itself, an unknown a
   try {
     const egen: Katalog = JSON.parse(JSON.stringify(katalog));
     for (const x of [...egen.rorelser, ...egen.ankare]) delete x.lyfta;
+    delete egen.samling;
     egen.ankare.push({id: 'A9', namn: 'Ett nytt ankare', status: 'förslag'});
     egen.rorelser.push({id: 'NY', stadium: egen.stadier[0].id, namn: 'En ny rörelse', fran: 'A9', till: 'A7', hander: 'båda', status: 'förslag', segment: null});
     mkdirSync(path.join(dir, path.dirname(KALLOR.katalog)), {recursive: true});

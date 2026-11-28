@@ -1,11 +1,12 @@
-"""Grunddockornas mått för steg 15 utan Blender: MATT ur scen/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
-som bara är tal och ordböcker), och vilken grund en stil har. bygg_docka.py går bara att köra i Blender, så det läses här
-som text, som vagar.py och live-bj/verktyg/lyft.py läser det.
+"""Grunddockans mått för steg 15 utan Blender: MATT ur scen/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
+som bara är tal, ordböcker och grunddockans medel ur ../live-bj/data/kroppar.json). bygg_docka.py går bara att köra i
+Blender, så det läses här som text, som vagar.py och live-bj/verktyg/lyft.py läser det.
 """
+import json
 from pathlib import Path
 
 ROT = Path(__file__).resolve().parents[2]
-GRUND_FOR_STIL = {'kameran': 'danilo', 'bordet': 'frasse'}   # en person byggs på dockan vars rörelser den spelar
+GRUND = 'grund'   # en persons docka är grunddockan skalad efter personen (Jakob 2026-11-28), och spelar hennes rörelser
 # Måtten en person får ta ur sina bilder i stället för grundens (bygg_docka.py PASS_TGT har dem): axellederna, armarna,
 # bålen och huvudet. Midjan, höften och benen syns inte vid bordet och är grundens. Handen är grundens: SAM:s hand är för
 # kort för att vara samma mått som dockans (handleden till långfingrets topp 0,14 m, med fingrarnas leder 0,16, där en
@@ -25,8 +26,10 @@ MANNENS_HUVUD_H = 0.2262
 def las_matt() -> dict:
     text = (ROT / 'scen' / 'bygg_docka.py').read_text(encoding='utf-8')
     block = text[text.index('\nMATT = {') + 1:text.index('\nPASS_TGT = {')]
-    rum: dict = {}
-    exec(compile(block, 'bygg_docka.py (MATT)', 'exec'), {}, rum)   # bara tal: ordböcker och en comprehension över MATT
+    # (bara tal: ordböcker, en comprehension över MATT och grunddockans medel, som läser kroppar.json bredvid repots
+    # avatar-auto-pipeline; ett och samma rum för blockets namn och dess funktioner)
+    rum: dict = {'ROOT': ROT, 'json': json}
+    exec(compile(block, 'bygg_docka.py (MATT)', 'exec'), rum)
     return rum['MATT']
 
 

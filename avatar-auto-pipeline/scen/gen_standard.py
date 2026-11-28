@@ -184,9 +184,9 @@ for nm, st in dl['styles'].items():
 w('')
 def hoft(m):  # höftleden: rakt under axlarnas mitt, i axlarnas plan bakom kanten
     return [m['x'], m['behindEdge'], FZ - m['hipBelowFelt']]
-w(f'dockor:  # Danilo och Frasse vid livebordet, efter var sin dealer i filmen. källa: {src["doll"]} (DANILO, FRASSE)')
+w(f'dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: {src["doll"]} (GRUND; blackjack-dealer/src/standard.ts dockor)')
 for nm, m in d['dolls'].items():
-    w(f'  {nm}:  # stilen {m["style"]}')
+    w(f'  {nm}:')
     w(f'    over_arm: {m["upperArm"]}')
     w(f'    underarm: {m["forearm"]}')
     w(f'    rackvidd: {m["reach"]}  # axel -> handled')

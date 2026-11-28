@@ -9,9 +9,8 @@ personens mått som en datafil som Git har, bara tal och inga bilder: personer/<
     fingrarnas längder ur SAM:s hand i meter.
   - Ansiktet: 478 punkter ur MediaPipe Face Landmarker på porträttet, och ansiktets mått (ögonen, kinderna, käken,
     hakan) i meter med irisen som skala.
-  - Dockan: vilken dealers rörelser personen spelar (--stil, förval kameran: Danilos) och de mått dockan byggs med:
-    grunddockans (Danilos eller Frasses, ur scen/bygg_docka.py MATT) utom där personen skiljer sig mer än mätningens
-    osäkerhet.
+  - Dockan: de mått personens docka byggs med, grunddockan skalad efter personen: grunddockans (scen/bygg_docka.py
+    MATT['grund']) utom där personen skiljer sig mer än mätningens osäkerhet. Dockan spelar grunddockans rörelser.
 Varje tal säger hur det är mätt och hur säkert det är: mätt (ur bilden, med osäkerheten), skattat (ur ett mätt tal och en
 regel) eller antaget (inget i bilden säger det). En framställd bild har ingen skala: metrarna är SAM:s egen kroppsform
 (dess skala och form för en människa som ser ut så), prövad mot mannens och Danilos kända mått, och irisen (11,7 mm) i
@@ -19,7 +18,7 @@ ansiktet.
 
 Körs med MediaPipes miljö (../blackjack-dealer/tools/python/.venv), från avatar-auto-pipeline/:
     ..\\blackjack-dealer\\tools\\python\\.venv\\Scripts\\python.exe -I steg/15-matt-ur-bilder/matt_ur_bilder.py <person>
-        [--namn <docka>] [--stil kameran|bordet] [--ritning <png>] [--facit <nyckel i MATT>]
+        [--namn <docka>] [--ritning <png>] [--facit <nyckel i MATT>]
 --namn är dockans namn (små bokstäver; förval förnamnet ur mappens namn), --ritning ritar mätningen över bilderna (skelettet,
 handens och ansiktets punkter), --facit jämför med ett mått i MATT som är mätt på annat sätt (tomasz_matt: hans 3D-figur).
 Arbetet (MediaPipes punkter och SAM:s svar med ytan) ligger i output/<person>/15-matt-ur-bilder/; SAM körs bara om
@@ -49,7 +48,6 @@ IRIS_M = 0.0117      # irisens synliga bredd hos en vuxen, 11,7 mm (spridning ±
 ap = argparse.ArgumentParser()
 ap.add_argument('person')
 ap.add_argument('--namn', default=None)
-ap.add_argument('--stil', choices=['kameran', 'bordet'], default='kameran')
 ap.add_argument('--ritning', default=None)
 ap.add_argument('--facit', default=None)
 ap.add_argument('--ut', default=None, help='personens datafil (förval personer/<person>.json)')
@@ -232,7 +230,7 @@ def medel(nyckel):
 matt = {}
 kalla_sam = ' och '.join(BILDER[k] for k in per_bild)
 sys.path.insert(0, str(Path(__file__).parent))
-from personmatt import GRUND_FOR_STIL, KALIBRERING, PASSAS, grundens_matt   # noqa: E402  (talen ur bygg_docka.py MATT, utan Blender)
+from personmatt import GRUND, KALIBRERING, PASSAS, grundens_matt   # noqa: E402  (talen ur bygg_docka.py MATT, utan Blender)
 osakerhet = lambda nyckel, minst, spridning: max(minst, spridning or 0, KALIBRERING['fel'].get(nyckel, 0))
 for nyckel, namn, osak_min in (('sw', 'axellederna isär', 0.01), ('ua', 'överarmen, axelled till armbågsled', 0.01),
                                ('fa', 'underarmen, armbågsled till handled', 0.012), ('hals', 'nacken (SAM:s punkt neck) över axellederna', 0.01),
@@ -308,7 +306,7 @@ if ak:
 
 # ---------------------------------------------------------------------------------------------------------- dockan
 
-grund = GRUND_FOR_STIL[a.stil]
+grund = GRUND
 gm = grundens_matt(grund)
 passa, jamfort = {}, {}
 for k in PASSAS:
@@ -322,9 +320,9 @@ for k in PASSAS:
                   'tas': 'personens' if tar else 'grundens (skillnaden inom osäkerheten)'}
     if tar:
         passa[k] = v
-docka = {'namn': NAMN, 'stil': a.stil, 'grund': grund, 'passa': passa, 'jamfort_med_grunden': jamfort,
+docka = {'namn': NAMN, 'grund': grund, 'passa': passa, 'jamfort_med_grunden': jamfort,
          'modell': f'standarddocka_{NAMN}.glb',
-         'om': f'{NAMN} byggs på {grund}s docka (stilen {a.stil}: {grund}s rörelser): {grund}s mått (scen/bygg_docka.py MATT) utom de '
+         'om': f'{NAMN} är grunddockan skalad efter personen och spelar hennes rörelser: grunddockans mått (scen/bygg_docka.py MATT[{grund!r}]) utom de '
                f'som skiljer sig mer än mätningens osäkerhet, som tas ur mätningen ovan. Ansiktet är dockans eget.'}
 
 # ---------------------------------------------------------------------------------------------------------- facit

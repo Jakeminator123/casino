@@ -19,7 +19,7 @@ export const arLivedocka = (namn: string | null | undefined): namn is Livedocka 
 export const FILMBILD = LIVE_CAMERA.film;
 
 // Rummet (bordet med skon, stolen under honom, golvet och ljuset) står i rum.ts.
-const MODELLER = {danilo: '/avatar-auto-pipeline/assets/docka/standarddocka_danilo.glb', frasse: '/avatar-auto-pipeline/assets/docka/standarddocka_frasse.glb',
+const MODELLER = {grund: '/avatar-auto-pipeline/assets/docka/standarddocka_grund.glb',
   bord: '/avatar-auto-pipeline/assets/bord/standardbord_live.glb', stol: '/avatar-auto-pipeline/assets/stol/dealerstol.glb'};
 
 /** Kameran från en av de sex andra platserna vid bordet; plats 4 är livebordets kamera, 'spel'. */

@@ -17,6 +17,8 @@ export type KatalogRorelse = {
 export type Katalog = {
   om: string; begrepp: Record<string, string>; lagen: KatalogLage[]; ankare: KatalogAnkare[]; stadier: KatalogStadium[];
   rorelser: KatalogRorelse[]; bryggor: { segment: string | null }[]; harmas_inte: { segment: string | null }[];
+  /** Dockans samling bland rörelserna (samling-grund): förvalet för varje kortplats och väntan, när en rörelse har en variant per dealer. */
+  samling?: string;
 };
 
 // ── Svaret ──────────────────────────────────────────────────────────────────
@@ -132,8 +134,8 @@ export const SLAG_ORD: Record<Slag, { kort: string }> = {
   klipp: { kort: "klipp" },
   film: { kort: "film" },
 };
-/** En docka i hans ord: namnet med stor bokstav (danilo → Danilo, frasse → Frasse). */
-export const dockNamn = (id: string): string => (id ? id[0].toUpperCase() + id.slice(1) : id);
+/** En docka eller en dealer i hans ord: grund → Grunddockan, annars namnet med stor bokstav (anna → Anna, danilo → Danilo). */
+export const dockNamn = (id: string): string => (id === "grund" ? "Grunddockan" : id ? id[0].toUpperCase() + id.slice(1) : id);
 /** En kortplats i hans ord: "plats 4, kort 1", "dealerns kort 2". */
 export function kortplatsOrd(id: string): string {
   const p = platsOchKort(id);

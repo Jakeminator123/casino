@@ -4,7 +4,7 @@
 // workshop's own page filling the rest. Opening the view starts the workshop's server if it does not answer yet (the
 // studio's server starts it without a window and stops it when it stops itself); one that already answers is used as it
 // is. The view's own words in the address (everything but dealer and robot) go on to the workshop's page, so that
-// /studio/dockan/?docka=frasse opens the editor with Frasse.
+// /studio/dockan/?docka=grund&plats=5 opens the editor with grunddockan's give to seat 5.
 import { ExternalLink, RotateCw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
