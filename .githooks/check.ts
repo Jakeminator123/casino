@@ -1,11 +1,11 @@
 // The push check of the whole casino repo: .githooks/pre-push runs it on every git push, "npm run check" in a project runs
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
-// user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the tests
-// that read what the commits touch (a deleted or renamed file too) run on the pushed commit: in the working tree when it
-// is that commit exactly, else in a clean copy of the commit in the system's temp folder, so that a push is never green
-// thanks to a file it does not send. Only file names are printed, never a value that matched. Tested in
-// .githooks/check.test.ts.
+// user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the
+// pushed commit is checked in a clean copy of it in the system's temp folder: MATT.md and VAGAR.md against the code, and
+// the tests that read what the commits touch (a deleted or renamed file too). Never in the shared working tree, which may
+// change meanwhile and may hold files the commit does not have, so a push is never green thanks to a file it does not
+// send. Only file names are printed, never a value that matched. Tested in .githooks/check.test.ts.
 //
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
@@ -13,7 +13,7 @@
 //   node .githooks/check.ts --install           core.hooksPath = .githooks, so that git push starts the hook
 //   node .githooks/check.ts --pre-push          the hook: Git's lines on stdin (<local ref> <local sha> <remote ref> <remote sha>)
 import {spawnSync} from 'node:child_process';
-import {existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -113,19 +113,36 @@ export function machinePaths(text: string, json = false): number[] {
   return [...out];
 }
 
-/** What stops (RED) or is worth a look (WARN) in one file; tools/knowledge.ts runs the bot's knowledge through it too. */
+/** A file's content read as UTF-16 by its byte-order mark (FF FE or FE FF), as ripgrep reads it; null without the mark,
+ * and for binary content behind it, which ripgrep knows by a zero in what it has read. */
+function utf16Of(bytes: Buffer): string | null {
+  const text = bytes[0] === 0xff && bytes[1] === 0xfe ? bytes.subarray(2).toString('utf16le')
+    : bytes[0] === 0xfe && bytes[1] === 0xff ? Buffer.from(bytes.subarray(2, bytes.length - (bytes.length % 2))).swap16().toString('utf16le') : null;
+  return text !== null && !text.slice(0, 4000).includes('\0') ? text : null;
+}
+
+/** A file's content as text, as ripgrep reads it: UTF-16 by its byte-order mark, else UTF-8; null for binary content (a
+ * zero byte in the first 8000). */
+export function textOf(bytes: Buffer): string | null {
+  return utf16Of(bytes) ?? (bytes.subarray(0, 8000).includes(0) ? null : bytes.toString('utf8'));
+}
+
+/** What stops (RED) or is worth a look (WARN) in one file; tools/knowledge.ts runs the bot's knowledge through it too. A
+ * file with a byte-order mark is read both as UTF-8 and as UTF-16: the second reading only adds findings, for the mark may
+ * stand before UTF-8 or binary bytes (Windows PowerShell 5.1 writes one, and another program appends). */
 export function inspectBlob(name: string, bytes: Buffer): Finding[] {
   const out: Finding[] = [], add = (level: Finding['level'], message: string) => out.push({level, path: name, message});
-  const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example', text = bytes.toString('utf8');
+  const text = bytes.toString('utf8'), wide = utf16Of(bytes), binary = bytes.subarray(0, 8000).includes(0);
+  const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example', json = /\.jsonl?$/i.test(base);
   const icon = ICON.test(name) && bytes.length <= ICON_LIMIT;
   if (/^\.env/i.test(base) && !example) add('RED', 'En miljöfil får inte publiceras; bara .env.example med tomma värden går in.');
   if (example && filled(text)) add('RED', '.env.example får bara ha tomma värden.');
   if (KEY_FILE.test(base)) add('RED', 'En nyckelfil får inte publiceras.');
   if (MEDIA.test(base) && !icon) add('RED', 'Media och binärer stannar utanför Git: repot är publikt.');
   if (bytes.length > LIMIT) add('RED', 'Filen är större än 5 MB.');
-  const secret = SECRETS.find(([, pattern]) => pattern.test(text));
+  const secret = SECRETS.find(([, pattern]) => pattern.test(text) || (wide !== null && pattern.test(wide)));
   if (secret) add('RED', `Ser ut som en hemlighet (${secret[0]}); utred utan att skriva ut värdet.`);
-  const binary = bytes.subarray(0, 8000).includes(0), places = MEDIA.test(base) || binary ? [] : machinePaths(text, /\.jsonl?$/i.test(base));
+  const places = MEDIA.test(base) ? [] : [...new Set([...binary ? [] : machinePaths(text, json), ...wide === null ? [] : machinePaths(wide, json)])].sort((a, b) => a - b);
   if (places.length) add('RED', `En sökväg till en viss dator (en disk, en användares mapp eller en server) på rad ${places.slice(0, 8).join(', ')}${places.length > 8 ? ` och ${places.length - 8} till` : ''}: repot ska gå att klona till valfri mapp på valfri dator. Skriv bara filens namn, eller sökvägen inom repot, och vad den var (till exempel "hans egen bild x.png"). Ett påhittat exempel i ett test använder användaren someone eller x, mappen exempel eller namnet Anna Berg.`);
   if (!out.length && !icon && binary) add('WARN', 'Binärt innehåll; hör filen hemma i Git?');
   return out;
@@ -199,18 +216,19 @@ export function scan(root: string, files: Change[]): Finding[] {
 // too; a file that only .gitignore hides counts as shown (none of those is in Git).
 const HEAVY = 300 * 1024, LONG_LINE = 20_000;
 /** What makes a text too heavy for the search ("412 kB", "en rad på 31207 tecken"), or '' when nothing does; media and
- * binary content are no text. */
+ * binary content are no text, UTF-16 with its byte-order mark is. */
 export function heaviness(name: string, bytes: Buffer): string {
-  if (MEDIA.test(path.posix.basename(name)) || bytes.subarray(0, 8000).includes(0)) return '';
+  if (MEDIA.test(path.posix.basename(name)) || textOf(bytes.subarray(0, 8000)) === null) return '';
   if (bytes.length > HEAVY) return `${Math.ceil(bytes.length / 1024)} kB`;
   if (bytes.length <= LONG_LINE) return '';
   let longest = 0;
-  for (const line of bytes.toString('utf8').split('\n')) longest = Math.max(longest, line.replace(/\r$/, '').length);
+  for (const line of textOf(bytes)!.split('\n')) longest = Math.max(longest, line.replace(/\r$/, '').length);
   return longest > LONG_LINE ? `en rad på ${longest} tecken` : '';
 }
 
 /** The paths that the patterns of a .ignore (its text) hide. Git reads them in an empty repo of its own, so that no
- * .gitignore or local exclude weighs in. */
+ * .gitignore or local exclude weighs in, and with case as ripgrep reads it: Rorelse.json is not rorelse.json, also on
+ * Windows, where Git by itself would read them as the same. */
 export function hiddenBy(ignore: string, paths: string[]): Set<string> {
   if (!paths.length) return new Set();
   const repo = mkdtempSync(path.join(tmpdir(), 'casino-ignore-'));
@@ -218,7 +236,7 @@ export function hiddenBy(ignore: string, paths: string[]): Set<string> {
     git(repo, ['init', '--quiet']);
     const patterns = path.join(repo, '.git', 'sokningen.ignore');
     writeFileSync(patterns, ignore);
-    const r = spawnSync('git', ['-c', `core.excludesFile=${patterns.replaceAll('\\', '/')}`, 'check-ignore', '--no-index', '--stdin', '-z'],
+    const r = spawnSync('git', ['-c', `core.excludesFile=${patterns.replaceAll('\\', '/')}`, '-c', 'core.ignoreCase=false', 'check-ignore', '--no-index', '--stdin', '-z'],
       {cwd: repo, env: cleanEnv(), input: paths.join('\0') + '\0'});
     if (r.error || (r.status !== 0 && r.status !== 1)) throw Error(`git check-ignore: ${r.error?.message ?? r.stderr.toString().trim()}`);
     return new Set(r.stdout.toString('utf8').split('\0').filter(Boolean));
@@ -233,12 +251,14 @@ export function heavyFiles(ignore: string, files: {path: string; bytes: Buffer}[
     message: `Stor text (${f.why}) som sökningen inte döljer, så varje sökning vadar igenom den. Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.`}));
 }
 
-/** The heavy texts among the touched paths as the commit `tip` has them (a deleted one is gone), against its .ignore. */
+/** The heavy texts among the touched paths as the commit `tip` has them (a deleted one is gone), against its .ignore. A
+ * push that changes .ignore can bring back into search what it hid, so then every file of the commit is weighed. */
 export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
-  const wanted = new Set(paths), entries = git(root, ['ls-tree', '-r', '-l', '-z', '--full-tree', tip]).toString('utf8').split('\0').filter(Boolean)
+  const every = paths.includes('.ignore'), wanted = new Set(paths);
+  const entries = git(root, ['ls-tree', '-r', '-l', '-z', '--full-tree', tip]).toString('utf8').split('\0').filter(Boolean)
     .map(entry => { const tab = entry.indexOf('\t'), [, type, blob, size] = entry.slice(0, tab).split(/ +/); return {path: entry.slice(tab + 1), type, blob, size: Number(size)}; })
     // A file of no more bytes than a long line has characters cannot hold one.
-    .filter(e => e.type === 'blob' && wanted.has(e.path) && e.size > LONG_LINE && e.size <= LIMIT);
+    .filter(e => e.type === 'blob' && (every || wanted.has(e.path)) && e.size > LONG_LINE && e.size <= LIMIT);
   if (!entries.length) return [];
   const bytes = readBlobs(root, entries.map(e => e.blob)), ignore = spawnSync('git', ['cat-file', 'blob', `${tip}:.ignore`], {cwd: root, env: cleanEnv()});
   return heavyFiles(ignore.status === 0 ? ignore.stdout.toString('utf8') : '', entries.map(e => ({path: e.path, bytes: bytes.get(e.blob)!})));
@@ -249,24 +269,26 @@ export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
 export type Run = {name: string; dir: string; command: string};
 // What blackjack-dealer's tests read besides their own folder: the projects whose contracts and data they hold
 // (standarddocka/, live-bj/, avatar-auto-pipeline/), the root's code (lager.ts, matt.ts, start.ts, tsconfig.json), the
-// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts) and this check (tools/knowledge.ts
-// takes inspectBlob from it). No test reads a document (*.md).
-const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
+// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts), this check (tools/knowledge.ts
+// takes inspectBlob from it) and .gitattributes, which decides how every file is checked out. No test reads a document
+// (*.md). The check's own tests read .gitattributes too.
+const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
 /** The tests the touched paths call for: .githooks/ its own, and blackjack-dealer's "npm test" for what its tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));
   return [
-    ...code.some(p => p.startsWith('.githooks/')) ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
+    ...code.some(p => p.startsWith('.githooks/') || p === '.gitattributes') ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
     ...code.some(p => DEALER_READS.test(p)) ? [{name: 'blackjack-dealer', dir: 'blackjack-dealer', command: 'npm test'}] : [],
   ];
 }
 
-/** Why the working tree at `root` is not the commit `tip` as a test would read it, or '' when it is: another commit is
- * checked out, or a tracked file is changed or deleted (in the index too), or a new file is there that Git does not ignore. */
+/** How the working tree at `root` differs from the commit `tip`, as a sentence for the output, or '' when it does not:
+ * another commit is checked out, or a tracked file is changed or deleted (in the index too), or a new file is there that
+ * Git does not ignore. Only said; the tests run in a clean copy either way. */
 export function differs(root: string, tip: string): string {
   let head = '';
   try { head = lines(git(root, ['rev-parse', '--verify', '--quiet', 'HEAD']))[0] ?? ''; } catch {}
-  if (head !== tip) return `commiten ${tip.slice(0, 7)} inte är den som är utcheckad här`;
+  if (head !== tip) return `Här är en annan commit än ${tip.slice(0, 7)} utcheckad.`;
   const changed: string[] = [], deleted: string[] = [], fresh: string[] = [];
   const status = git(root, ['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames']).toString('utf8');
   for (const entry of status.split('\0').filter(Boolean)) {
@@ -278,20 +300,23 @@ export function differs(root: string, tip: string): string {
   const kinds = ([[changed, 'ändrad fil', 'ändrade filer'], [deleted, 'borttagen fil', 'borttagna filer'], [fresh, 'ny fil', 'nya filer']] as const)
     .filter(([names]) => names.length).map(([names, one, many]) => count(names.length, one, many));
   const said = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} och ${kinds.at(-1)}` : kinds[0];
-  return `arbetsträdet har ändringar som inte följer med pushen: ${said} (${all.slice(0, 5).join(', ')}${all.length > 5 ? ` och ${all.length - 5} till` : ''})`;
+  return `Arbetsträdet har ändringar som inte följer med pushen och inte prövas: ${said} (${all.slice(0, 5).join(', ')}${all.length > 5 ? ` och ${all.length - 5} till` : ''}).`;
 }
 
 // What the tests load that Git does not have; a clean copy borrows it from the checkout by a link.
 const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
 const COPY = 'casino-kontrollen-', STALE = 2 * 60 * 60 * 1000;
 const isLink = (file: string) => { try { return lstatSync(file).isSymbolicLink(); } catch { return false; } };
+// The temp folder as the file system names it, whatever TEMP says (a short 8.3 name, a link on the way).
+const tempFolder = () => realpathSync.native(tmpdir());
+const named = (dir: string) => { let full = path.resolve(dir); try { full = realpathSync.native(full); } catch {} return process.platform === 'win32' ? full.toLowerCase() : full; };
 
 /** Runs `work` in a clean checkout of `commit` (a detached git worktree in the system's temp folder) with the dependencies
  * linked from the checkout at `root` (a junction on Windows), and removes the copy after: the links first, then the
- * checkout. A copy that a killed run left is removed first. */
+ * checkout. What earlier runs left is removed first. */
 export function inCleanCopy<T>(root: string, commit: string, work: (dir: string) => T, say: (line: string) => void = console.log): T {
-  for (const old of copies(root)) if (old.age > STALE) removeCopy(root, old.dir, say);
-  const dir = mkdtempSync(path.join(tmpdir(), COPY)), hold = () => {};
+  for (const old of leftovers(root)) if (old.age > STALE) removeCopy(root, old.dir, say);
+  const dir = mkdtempSync(path.join(tempFolder(), COPY)), hold = () => {};
   process.on('SIGINT', hold); // Ctrl+C stops the tests, not the removal after them.
   try {
     git(root, ['worktree', 'add', '--quiet', '--detach', dir, commit]);
@@ -306,39 +331,104 @@ export function inCleanCopy<T>(root: string, commit: string, work: (dir: string)
   }
 }
 
-/** The clean copies of this repo in the temp folder, with their age. */
-function copies(root: string): {dir: string; age: number}[] {
-  const temp = new Set([path.resolve(tmpdir()), realpathSync(tmpdir())].map(p => p.toLowerCase()));
-  return lines(git(root, ['worktree', 'list', '--porcelain'])).filter(l => l.startsWith('worktree ')).map(l => path.resolve(l.slice('worktree '.length)))
-    .filter(dir => path.basename(dir).startsWith(COPY) && temp.has(path.dirname(dir).toLowerCase()))
-    .map(dir => { let made = 0; try { made = statSync(path.join(dir, '.git')).mtimeMs; } catch {} return {dir, age: Date.now() - made}; });
-}
-
-/** Removes a clean copy: the links first (never what they point at), then the checkout. While a link is left the copy stays,
- * and the message says so. */
-function removeCopy(root: string, dir: string, say: (line: string) => void): void {
-  const links = DEPENDENCIES.map(dependency => path.join(dir, dependency));
-  for (const link of links.filter(isLink)) { try { unlinkSync(link); } catch { try { rmdirSync(link); } catch {} } }
-  const left = links.filter(isLink);
-  if (left.length) { say(`[VARNING] Den tillfälliga kopian ${dir} är kvar: länken ${left.join(' och ')} gick inte att ta bort. Ta bort länken först, inte det den pekar på, och sedan mappen.`); return; }
-  if (spawnSync('git', ['worktree', 'remove', '--force', dir], {cwd: root, env: cleanEnv()}).status !== 0) {
-    rmSync(dir, {recursive: true, force: true});
-    spawnSync('git', ['worktree', 'prune'], {cwd: root, env: cleanEnv()});
+/** What earlier runs left, with its age: every folder of a copy's name in the temp folder (also one Git has let go of, when
+ * its removal failed), and every copy Git still keeps, also one whose folder is gone or that a killed git worktree add left
+ * locked as initializing. The age is that of the copy's .git file, else of its folder; a copy without either is old. */
+function leftovers(root: string): {dir: string; age: number}[] {
+  const temp = tempFolder(), found = new Map<string, string>();
+  for (const name of readdirSync(temp)) if (name.startsWith(COPY)) found.set(named(path.join(temp, name)), path.join(temp, name));
+  for (const l of lines(git(root, ['worktree', 'list', '--porcelain']))) {
+    const dir = l.startsWith('worktree ') ? path.resolve(l.slice('worktree '.length)) : '';
+    if (dir && path.basename(dir).startsWith(COPY) && (!existsSync(dir) || named(path.dirname(dir)) === named(temp))) found.set(named(dir), dir);
   }
+  const made = (dir: string) => { for (const file of [path.join(dir, '.git'), dir]) { try { return statSync(file).mtimeMs; } catch {} } return 0; };
+  return [...found.values()].map(dir => ({dir, age: Date.now() - made(dir)}));
 }
 
-/** Runs the tests on the pushed commit `tip`: in the working tree when it is that commit exactly, else in a clean copy. */
-export function testAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
+const dropLink = (link: string) => { try { unlinkSync(link); } catch { rmdirSync(link); } };
+/** Why Git keeps the worktree at `dir` locked ('' for a lock without a reason), or null when it is not locked. */
+function lockOf(root: string, dir: string): string | null {
+  let at = false;
+  for (const l of lines(git(root, ['worktree', 'list', '--porcelain']))) {
+    if (l.startsWith('worktree ')) at = named(l.slice('worktree '.length)) === named(dir);
+    else if (at && (l === 'locked' || l.startsWith('locked '))) return l.slice('locked '.length);
+  }
+  return null;
+}
+
+/** Removes a clean copy: the links first (never what they point at), then the checkout and Git's note of it, also of one
+ * that a killed git worktree add left locked as initializing. Only the check's own copies, by name, and never one that
+ * somebody locked. Whether it went: while a link is left the copy stays, and a removal that fails is said; both are tried
+ * again the next time. `drop` removes one link. */
+export function removeCopy(root: string, dir: string, say: (line: string) => void, drop: (link: string) => void = dropLink): boolean {
+  if (!path.basename(dir).startsWith(COPY)) { say(`[VARNING] ${dir} är ingen av kontrollens kopior (de heter ${COPY}…) och rörs inte.`); return false; }
+  const lock = lockOf(root, dir);
+  if (lock !== null && lock !== 'initializing') { say(`[VARNING] Den tillfälliga kopian ${dir} är låst (${lock || 'utan skäl'}) och rörs inte: git worktree unlock släpper den.`); return false; }
+  const links = DEPENDENCIES.map(dependency => path.join(dir, dependency));
+  for (const link of links.filter(isLink)) { try { drop(link); } catch {} }
+  const left = links.filter(isLink);
+  if (left.length) { say(`[VARNING] Den tillfälliga kopian ${dir} är kvar: länken ${left.join(' och ')} gick inte att ta bort. Kontrollen försöker igen nästa gång; tar du bort den för hand, ta bort länken först, inte det den pekar på.`); return false; }
+  // Two --force remove one locked as initializing too; one Git does not know is left to the line after.
+  spawnSync('git', ['worktree', 'remove', '--force', '--force', dir], {cwd: root, env: cleanEnv()});
+  try { rmSync(dir, {recursive: true, force: true}); } catch (error) {
+    say(`[VARNING] Den tillfälliga kopian ${dir} kunde inte tas bort helt (${(error as Error).message}). Kontrollen försöker igen nästa gång.`);
+    return false;
+  }
+  return true;
+}
+
+/** The first of the commands that answers as Python ("Python 3.12.1"), or '' when none does; Windows' store alias answers
+ * with an offer to install it, not as Python. */
+export function pythonOnPath(names: string[]): string {
+  return names.find(name => {
+    const r = spawnSync(name, ['--version'], {env: cleanEnv(), encoding: 'utf8'});
+    return r.status === 0 && /^Python \d/.test(`${r.stdout ?? ''}${r.stderr ?? ''}`.trim());
+  }) ?? '';
+}
+
+/** The Python of the avatar pipeline: its .venv in this checkout or in the main one (a copy has none), else python3 or
+ * python on PATH; '' when there is none. */
+function python(root: string): string {
+  let main = root;
+  try { main = path.dirname(lines(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']))[0]); } catch {}
+  return [root, main].flatMap(top => ['.venv/Scripts/python.exe', '.venv/bin/python'].map(p => path.join(top, 'avatar-auto-pipeline', p))).find(existsSync)
+    ?? pythonOnPath(['python3', 'python']);
+}
+
+/** Whether the commit in the copy `dir` holds the printouts of its own code: MATT.md, which matt.ts writes from the measures
+ * where they stand in the code, and VAGAR.md, which vagar.py writes from vagar.json (itself checked against the code). The
+ * check never writes either: the copy goes away, and the shared working tree is not the commit. */
+function printouts(root: string, dir: string, short: string, say: (line: string) => void): boolean {
+  const told = (r: {stdout: string; stderr: string}) => { const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(); if (out) say(out); };
+  if (existsSync(path.join(dir, 'matt.ts'))) {
+    const r = spawnSync(process.execPath, ['matt.ts', '--kolla'], {cwd: dir, env: cleanEnv(), encoding: 'utf8'});
+    if (r.status !== 0) { told(r); say(`Rött: MATT.md i commiten ${short} stämmer inte med måtten i koden. Kör node matt.ts i roten, committa MATT.md och pusha igen.`); return false; }
+  }
+  const ways = path.join(dir, 'avatar-auto-pipeline');
+  if (existsSync(path.join(ways, 'vagar.py'))) {
+    const py = python(root), r = py ? spawnSync(py, ['-I', 'vagar.py', '--kolla'], {cwd: ways, env: cleanEnv(), encoding: 'utf8'}) : null;
+    if (!r) say('[VARNING] Avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte: här finns ingen Python, varken i avatar-auto-pipeline/.venv eller som python3 eller python.');
+    else if (r.error) say(`[VARNING] Avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte: Python (${py}) gick inte att starta.`);
+    else if (r.status !== 0) {
+      told(r);
+      say(`Rött: avatarvägarna i commiten ${short} stämmer inte (avatar-auto-pipeline/vagar.py --kolla; felet står ovan). Är det VAGAR.md som inte stämmer med vagar.json skriver python vagar.py i avatar-auto-pipeline/ om den: committa den och pusha igen. Annars: rätta vagar.json.`);
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Checks the pushed commit `tip` in a clean copy of it: its printouts (MATT.md, VAGAR.md), then the tests it calls for. How
+ * the working tree differs is only said. */
+export function checkAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
   const why = differs(root, tip), short = tip.slice(0, 7);
-  const run = (top: string) => runs.every(r => {
+  say(`Commiten ${short} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas.${why ? ` ${why}` : ''}`);
+  return inCleanCopy(root, tip, top => printouts(root, top, short, say) && runs.every(r => {
     say(`Testerna i ${r.name}: ${r.command}`);
     const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
     if (done.status !== 0) say(`Rött: testerna i ${r.name} gick inte igenom.`);
     return done.status === 0;
-  });
-  if (!why) { say(`Testerna körs i arbetsträdet, som är precis commiten ${short}.`); return run(root); }
-  say(`Testerna körs i en ren kopia av commiten ${short} i en tillfällig mapp, eftersom ${why}. Det som inte pushas testas inte.`);
-  return inCleanCopy(root, tip, run, say);
+  }), say);
 }
 
 function main(argv: string[]): number {
@@ -388,32 +478,13 @@ function main(argv: string[]): number {
   console.log(`Kontrollen: ${count(commits.size, 'commit', 'commits')} som rör ${count(paths.size, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);
   if (findings.some(f => f.level === 'RED')) { console.log('Rött: det här får inte pushas. Ta bort det röda ur commitarna; hoppa inte över kontrollen.'); return 1; }
-  // The measures' printout (MATT.md, written by matt.ts from the measures where they stand in the code) must be the
-  // code's. A stale one is not pushed: it is written anew here, and the push is made again with it committed.
-  if (existsSync(path.join(ROOT, 'matt.ts')) && spawnSync(process.execPath, ['matt.ts', '--kolla'], {cwd: ROOT, env: cleanEnv(), stdio: 'ignore'}).status !== 0) {
-    spawnSync(process.execPath, ['matt.ts'], {cwd: ROOT, env: cleanEnv(), stdio: 'inherit'});
-    console.log('Rött: MATT.md stämde inte med måtten i koden och är nu skriven om (node matt.ts). Committa MATT.md och pusha igen.');
-    return 1;
-  }
-  // The same for the ways of building a dealer doll (avatar-auto-pipeline/vagar.json is the source, checked against the
-  // code; VAGAR.md is its printout). A computer without Python skips it and says so.
-  const ways = path.join(ROOT, 'avatar-auto-pipeline');
-  if (existsSync(path.join(ways, 'vagar.py'))) {
-    const python = [path.join(ways, '.venv/Scripts/python.exe'), path.join(ways, '.venv/bin/python')].find(existsSync) ?? 'python';
-    const check = spawnSync(python, ['-I', 'vagar.py', '--kolla'], {cwd: ways, env: cleanEnv(), stdio: 'ignore'});
-    if (check.error) console.log('[VARNING] Python saknas: avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte.');
-    else if (check.status !== 0) {
-      spawnSync(python, ['-I', 'vagar.py'], {cwd: ways, env: cleanEnv(), stdio: 'inherit'});
-      console.log('Rött: avatarvägarna stämde inte (avatar-auto-pipeline/vagar.py). Stämmer vagar.json med koden är VAGAR.md nu skriven om: committa den och pusha igen. Annars står felet ovan: rätta vagar.json.');
-      return 1;
-    }
-  }
-  // Each pushed ref is tested as it ends; a ref that ends in the same commit as another is not tested twice.
-  const ran = new Set<string>(), done = new Set<string>();
-  for (const p of touched) {
-    const runs = testRuns(p.paths).filter(r => !done.has(`${p.tip} ${r.name}`));
-    if (runs.length && !testAt(ROOT, p.tip, runs)) return 1;
-    for (const r of runs) { ran.add(r.name); done.add(`${p.tip} ${r.name}`); }
+  // Each pushed ref is checked as it ends, once per commit it ends in, with the tests of all it touches.
+  const ends = new Map<string, string[]>(), ran = new Set<string>();
+  for (const p of touched) ends.set(p.tip, [...ends.get(p.tip) ?? [], ...p.paths]);
+  for (const [tip, touches] of ends) {
+    const runs = testRuns(touches);
+    if (!checkAt(ROOT, tip, runs)) return 1;
+    for (const r of runs) ran.add(r.name);
   }
   console.log(`Grönt: inget stoppar${ran.size ? `, och testerna i ${[...ran].join(' och ')} gick igenom` : '; inga tester berördes'}.`);
   return 0;
