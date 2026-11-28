@@ -210,7 +210,8 @@ export function heaviness(name: string, bytes: Buffer): string {
 }
 
 /** The paths that the patterns of a .ignore (its text) hide. Git reads them in an empty repo of its own, so that no
- * .gitignore or local exclude weighs in. */
+ * .gitignore or local exclude weighs in, and with case as ripgrep reads it: Rorelse.json is not rorelse.json, also on
+ * Windows, where Git by itself would read them as the same. */
 export function hiddenBy(ignore: string, paths: string[]): Set<string> {
   if (!paths.length) return new Set();
   const repo = mkdtempSync(path.join(tmpdir(), 'casino-ignore-'));
@@ -218,7 +219,7 @@ export function hiddenBy(ignore: string, paths: string[]): Set<string> {
     git(repo, ['init', '--quiet']);
     const patterns = path.join(repo, '.git', 'sokningen.ignore');
     writeFileSync(patterns, ignore);
-    const r = spawnSync('git', ['-c', `core.excludesFile=${patterns.replaceAll('\\', '/')}`, 'check-ignore', '--no-index', '--stdin', '-z'],
+    const r = spawnSync('git', ['-c', `core.excludesFile=${patterns.replaceAll('\\', '/')}`, '-c', 'core.ignoreCase=false', 'check-ignore', '--no-index', '--stdin', '-z'],
       {cwd: repo, env: cleanEnv(), input: paths.join('\0') + '\0'});
     if (r.error || (r.status !== 0 && r.status !== 1)) throw Error(`git check-ignore: ${r.error?.message ?? r.stderr.toString().trim()}`);
     return new Set(r.stdout.toString('utf8').split('\0').filter(Boolean));

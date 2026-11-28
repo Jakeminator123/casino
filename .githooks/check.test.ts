@@ -269,6 +269,9 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
   const ignore = '# Machine data\n/data/**\n!/data/**/\n!/data/**/*.md\n/live/spar/\n*.big\n';
   const paths = ['data/a/b.json', 'data/a/README.md', 'live/spar/x.json', 'live/stil.json', 'x/y.big', 'src/a.ts'];
   assert.deepEqual([...hiddenBy(ignore, paths)].sort(), ['data/a/b.json', 'live/spar/x.json', 'x/y.big']);
+  // Case counts as ripgrep counts it, on Windows too: a pattern in lower case hides only what is written so.
+  assert.deepEqual([...hiddenBy('/live/rorelse.json\n/data/\n', ['live/Rorelse.json', 'live/rorelse.json', 'data/x.JSON', 'Data/x.json'])].sort(),
+    ['data/x.JSON', 'live/rorelse.json'], 'Rorelse.json and Data/ are seen, data/x.JSON is hidden by its folder');
   const found = heavyFiles(ignore, paths.map(p => ({path: p, bytes: big})));
   assert.deepEqual(found.map(f => [f.level, f.path]), [['RED', 'data/a/README.md'], ['RED', 'live/stil.json'], ['RED', 'src/a.ts']]);
   assert.ok(found[0].message.includes('Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.'));
