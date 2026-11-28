@@ -7,8 +7,9 @@ description: Använd i casino när en ny dealer ska göras ur bilder av en perso
 
 `ny_dealer.py` i `avatar-auto-pipeline/` gör allt som är gratis, från personens bilder till färdiga anrop hos Runway.
 Läs skriptets huvud; mapparna och kommandona står i `avatar-auto-pipeline/README-SV.md`. Sökvägar räknas från
-casino-roten. Kenji Nakamura är den första personen (proven `kenji-*-20261127`) och Amara Okonkwo den andra
-(`amara-ny-dealer-20261128`). Läget står i `blackjack-dealer/STATUS.md`.
+casino-roten. Två personer har gått genom bandet (Kenji och Amara); deras prov, filmer och körningar är raderade på
+Jakobs ord 2026-11-28, och deras dockor tas bort när bandet har bytts till grunddockan. Läget och det bytet står i
+`blackjack-dealer/STATUS.md` (Nästa steg 2): tills det är gjort bygger skriptet personens docka på Danilos eller Frasses.
 
 ## Före
 
