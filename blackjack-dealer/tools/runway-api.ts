@@ -19,8 +19,8 @@
 //                                                        outside Beställ: { name, what, endpoint, body with "$file:<path>", expectCredits }
 //   node tools/runway-api.ts collect <name> <outFile>    waits for that call and saves its first output
 //   node tools/runway-api.ts task <name>                 a call's state (free), with no address
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +41,13 @@ type Ledger = { about: string; pot: string; orders: Entry[] };
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 const now = () => new Date().toISOString();
 const readJson = <T>(file: string, otherwise: T): T => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : otherwise);
-const save = (file: string, value: unknown) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(value, null, 2) + '\n'); };
+// Written whole to a file beside it and renamed into place, so that a reader outside the lock (another process, or a read
+// still under way) never sees half a ledger.
+const save = (file: string, value: unknown) => {
+  mkdirSync(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}-${randomUUID()}.tmp`;
+  writeFileSync(temporary, JSON.stringify(value, null, 2) + '\n'); renameSync(temporary, file);
+};
 const ledger = (root = '.'): Ledger => readJson<Ledger>(path.join(root, LEDGER), {
   about: 'Varje betalt anrop genom API-nyckeln, skrivet före anropet (tools/runway-api.ts). Beloppen rapporteras till huvudagenten.',
   pot: 'Runways utvecklarprojekt (API-nyckeln i .env.local), inte MCP-appens krediter.',
