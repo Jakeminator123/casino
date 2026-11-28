@@ -6,8 +6,11 @@
 // crash leaves no stale lock behind; a lock file with content (or a folder in its place) is damaged, and is made again.
 // The wait is asynchronous (the server answers other pages meanwhile); a lock not had within PATIENCE is refused (409) and
 // nothing is written. The lock is not re-entrant: work never takes the same lock again.
-// Under it: data/proof-notes.json (tools/proof-notes-store.ts, which tools/proof-notes.ts uses) and data/media-roles.json
-// (tools/media-roles.ts, tools/order-bring.ts, tools/lager-remove.ts).
+// Under it: data/proof-notes.json (tools/proof-notes-store.ts, which tools/proof-notes.ts uses), data/media-roles.json
+// (tools/media-roles.ts, tools/order-bring.ts, tools/lager-remove.ts), the orders data/orders/<id>.json (tools/order-store.ts
+// ORDERS_LOCK, which the server and the order tools use, and tools/order-put.ts amendSummary), each order's receipt
+// (tools/order-put.ts), and data/rendered-references.json (tools/doll-reference-put.ts, tools/lager-remove.ts). Where one
+// writer takes two, it takes them in that order.
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync, rmSync, statSync} from 'node:fs';
 import {mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';

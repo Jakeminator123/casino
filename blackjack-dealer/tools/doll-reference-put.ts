@@ -21,13 +21,23 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {STANDARD} from '../src/standard.ts';
+import {replaceText, withLock} from './write-lock.ts';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const id = flag('--id'), dry = args.includes('--dry'), person = flag('--person');
 const sha = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
-const register = 'data/rendered-references.json', reg = JSON.parse(readFileSync(register, 'utf8')) as {films: Record<string, unknown>[]};
-const write = () => writeFileSync(register, JSON.stringify(reg, null, 2) + '\n');
+type Films = {films: Record<string, unknown>[]};
+const register = 'data/rendered-references.json', reg = JSON.parse(readFileSync(register, 'utf8')) as Films;
+/**
+ * Changes the register as it lies at that moment, under the lock every writer of it takes (tools/write-lock.ts;
+ * tools/lager-remove.ts takes a row out when a film is deleted): what was read at the start is only for the checks.
+ */
+const write = (change: (now: Films) => void) => withLock(process.cwd(), register, async () => {
+  const text = readFileSync(register, 'utf8'), now = JSON.parse(text) as Films;
+  change(now);
+  if (!(await replaceText(register, JSON.stringify(now, null, 2) + '\n', text))) throw Error(`${register} ändrades under tiden; kör igen.`);
+});
 const sizeOf = (file: string) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', file], {encoding: 'utf8'})).streams[0] as {width: number; height: number};
 
 if (person) {
@@ -49,10 +59,14 @@ if (person) {
   mkdirSync(folder, {recursive: true});
   copyFileSync(picture, to);
   if (sha(to) !== styrbild.sha256) throw Error(`${to} blev inte bilden som lästes.`);
-  entry.styrbilder = {...(entry.styrbilder ?? {}), [person]: styrbild};
   const receiptFile = `${folder}/receipt.json`;
   if (existsSync(receiptFile)) { const receipt = JSON.parse(readFileSync(receiptFile, 'utf8')); receipt.files = {...(receipt.files ?? {}), [name]: {from: path.relative(process.cwd(), path.resolve(picture)).split(path.sep).join('/'), sha256: styrbild.sha256}}; writeFileSync(receiptFile, JSON.stringify(receipt, null, 2) + '\n'); }
-  write();
+  await write(now => {
+    const kept = now.films.find(f => f.id === id) as {styrbilder?: Record<string, unknown>} | undefined;
+    if (!kept) throw Error(`${id} togs bort ur ${register} under tiden.`);
+    if (kept.styrbilder?.[person]) throw Error(`${id} fick en styrbild för ${person} under tiden.`);
+    kept.styrbilder = {...(kept.styrbilder ?? {}), [person]: styrbild};
+  });
   console.log(JSON.stringify({written: true, film: id, person, styrbild}, null, 2));
   process.exit(0);
 }
@@ -94,6 +108,8 @@ if (dry) { console.log(JSON.stringify({written: false, entry, receipt}, null, 2)
 mkdirSync(to, {recursive: true});
 copyFileSync(film, path.join(to, 'source.mp4'));
 writeFileSync(path.join(to, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
-reg.films.push(entry);
-write();
+await write(now => {
+  if (now.films.some(f => f.id === id)) throw Error(`${id} kom in i ${register} under tiden: en film som görs om får ett nytt id.`);
+  now.films.push(entry);
+});
 console.log(JSON.stringify({written: true, entry}, null, 2));

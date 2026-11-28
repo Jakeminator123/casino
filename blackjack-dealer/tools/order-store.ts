@@ -5,7 +5,8 @@
 // A still (anchor 2.1 or 2.2) goes out with the dealer's own anchor and its text, nothing else. Nothing of another dealer
 // is shown as a stand-in: a picture that waits shows that it waits. The receipt beside the pictures (receipt.json) is
 // never written here: only tools/order-put.ts writes it. Same guards as tools/review-store.ts: the caller presents the
-// revision it read (If-Match), writes are queued, and a file is replaced through a temporary file renamed into place.
+// revision it read (If-Match), every write takes the checkout's lock on the orders (ORDERS_LOCK, tools/write-lock.ts: the
+// lab server and the order tools are different processes), and a file is replaced through a temporary file renamed into place.
 // Routes: tools/order-routes.ts.
 //
 // One straight line (2026-11-18): a draft says its dealer, its step and its card, and everything else comes from the step's
@@ -44,6 +45,7 @@ import { StoreError } from './placement-store.ts';
 import { MOTIONS_TEXT, motionRegister, postOfRemoved } from './register-store.ts';
 import { mediaRoles } from './media-roles.ts';
 import { readMandateBudget, withLedgerLock } from './order-mandate.ts';
+import { withLock } from './write-lock.ts';
 import {
   ANCHOR_NODE, ANCHOR_ROLE, CARD_SCALES, EXTRA_LIMIT, MODELS, FILE_NAME, FLIP_AXES, FLIP_LABEL, STYLE_LABEL, ORDER_ID, SEAT_TARGETS, SHORT_TWO_HAND_TURN_HELP, TAKES_MAX, scaleWords, shortTwoHandTurnProblem,
   LANDING_ROLE, bodyLine, canonical, takeStates, checkPolicy, costOf, crossesBody, cutFrameOf, cutFrameWords, cutIntoOf, tidyMotion, defaultFlip, defaultStyle, draftProblems, edgeOf, genitive, giveEndOf, hashInput, landingMissing, landingOf, a3Candidates, a3Name, openEndWords, archivedReferenceIds, isArchived, modelFor, modelsFor, paramsOf, plannedOf, readCutChecks, referenceCandidates, seatList, seatWords, secondsWords, shownOf, stepOf, stylesFor, summaryOf, twoHandDealSideProblem, twoHandDraftProblem, twoHandMotion, validateOrder, waitingOf,
@@ -273,13 +275,14 @@ export function ownerOf(picture: Picture, pictures: readonly Picture[], register
   return null;
 }
 
+/** The lock every writer of data/orders/<id>.json takes (withLock(root, ORDERS_LOCK, …)). */
+export const ORDERS_LOCK = 'data/orders';
 export type StoreOptions = { now?: () => Date; /** Another way to take a frame out of a film than FFmpeg (tests, whose films are not films). */ frame?: (source: { path: string; frame?: number }) => Promise<Buffer> };
 export function orderStore(root: string, options: StoreOptions = {}) {
   const now = options.now ?? (() => new Date());
   const dir = path.join(root, 'data/orders');
   const folderOf = (id: string) => `assets/orders/${id}`;
   const media = mediaRoles(root);
-  let queue: Promise<unknown> = Promise.resolve();
   let texture: { revision: string; value: Promise<Texture> } | null = null;
   const previews = new Map<string, { drafts: PreparedOrder[]; size: number; sources: SourceManifest; input: string }>();
   // A retry only needs the original input fingerprint and IDs, so the media can be released after saving.
@@ -299,7 +302,7 @@ export function orderStore(root: string, options: StoreOptions = {}) {
   const hashes = new Map<string, { stamp: string; sha256: string }>();
 
   const fileOf = (id: string) => { if (typeof id !== 'string' || !ORDER_ID.test(id) || id.length > 80) throw new StoreError(400, 'Ogiltigt beställnings-id.'); return path.join(dir, `${id}.json`); };
-  const serial = <T>(work: () => Promise<T>): Promise<T> => { const task = queue.then(work); queue = task.then(() => {}, () => {}); return task; };
+  const serial = <T>(work: () => Promise<T>): Promise<T> => withLock(root, ORDERS_LOCK, work);
 
   // Track identity, size and both clocks, including files absent when a fallback was chosen.
   async function sourceStamp(file: string): Promise<string | null> {

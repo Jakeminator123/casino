@@ -17,13 +17,14 @@
 //                                                            checked against this take's actual local bytes before writing
 //   node tools/order-put.ts show <id>                        the receipt
 // A take placed outside Beställ is recorded once with imported (tools/order-import.ts writes the order and calls it).
-import { readFile, writeFile, mkdir, rename, rm, open, realpath } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, realpath } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StoreError } from './placement-store.ts';
-import { orderHash, orderStore } from './order-store.ts';
+import { ORDERS_LOCK, orderHash, orderStore } from './order-store.ts';
 import { withStartLock } from './order-mandate.ts';
+import { withLock } from './write-lock.ts';
 import { parseReviewEvidence } from '../src/review-evidence.ts';
 import { TAKE_FLOW, approvalWords, requestOf, type Order, type Policy, type Receipt, type TakeStatus, type ReviewEvidence } from '../src/order-model.ts';
 
@@ -106,14 +107,13 @@ export function receipts(root: string, options: { now?: () => Date } = {}) {
     return { order, receipt: await read(id), files, policy };
   }
 
-  /** Changes the receipt under a lock file, so that two agents never write it at once. */
+  /** The lock on an order's receipt (tools/write-lock.ts): two agents never write it at once, and a crash leaves no lock behind. */
+  const receiptLock = <T>(id: string, work: () => Promise<T>) => withLock(root, `assets/orders/${id}/receipt.json`, work);
+  /** Changes the receipt under its lock, so that two agents never write it at once. */
   async function update(id: string, change: (receipt: Receipt, order: Order, policy: Policy) => Take | Promise<Take>): Promise<{ receipt: Receipt; take: Take }> {
     const { order, policy } = await check(id);
     await mkdir(folderOf(id), { recursive: true });
-    const lock = path.join(folderOf(id), '.receipt.lock');
-    let handle;
-    try { handle = await open(lock, 'wx'); } catch { throw new StoreError(409, `${id}: kvittot skrivs redan av någon annan (${lock}). Vänta, eller ta bort låset bara om ingen annan kör.`); }
-    try {
+    return receiptLock(id, async () => {
       const receipt: Receipt = (await read(id)) ?? { schemaVersion: 1, order: id, orderSha256: order.approval!.orderSha256, takes: [] };
       if (!receiptMatchesOrder(order, receipt.orderSha256)) throw new StoreError(409, `${id}: kvittot hör till en annan version av beställningen.`);
       const take = await change(receipt, order, policy);
@@ -122,10 +122,7 @@ export function receipts(root: string, options: { now?: () => Date } = {}) {
       await writeFile(temporary, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
       await rename(temporary, fileOf(id));
       return { receipt, take };
-    } finally {
-      await handle.close();
-      await rm(lock, { force: true });
-    }
+    });
   }
   const takeNumber = (order: Order, value: unknown) => {
     const n = Number(value);
@@ -253,11 +250,10 @@ export function receipts(root: string, options: { now?: () => Date } = {}) {
     if (!/^Gör .+/.test(summary) || summary.length > 500 || !reason.trim()) throw new StoreError(400, 'Rättningen kräver en kort Gör-beskrivning och en orsak.');
     const {order} = await check(id), receipt = await read(id);
     if (receipt && !receiptMatchesOrder(order, receipt.orderSha256)) throw new StoreError(409, 'Kvittot hör inte till beställningen.');
-    const folder = folderOf(id), lock = path.join(folder, '.receipt.lock');
+    const folder = folderOf(id);
     await mkdir(folder, {recursive: true});
-    let handle;
-    try { handle = await open(lock, 'wx'); } catch { throw new StoreError(409, 'Beställningen skrivs av någon annan.'); }
-    try {
+    // The receipt's lock, and inside it the lock every writer of the order's file takes (tools/order-store.ts writes it too).
+    return receiptLock(id, () => withLock(root, ORDERS_LOCK, async () => {
       const file = path.join(root, 'data/orders', `${id}.json`);
       const original = await readFile(file, 'utf8');
       if (orderHash(JSON.parse(original)) !== orderHash(order)) throw new StoreError(409, 'Beställningen ändrades under rättningen.');
@@ -274,7 +270,7 @@ export function receipts(root: string, options: { now?: () => Date } = {}) {
       await writeFile(temporary, JSON.stringify(next, null, 2) + '\n', {flag: 'wx'});
       await rename(temporary, file);
       return next;
-    } finally { await handle.close(); await rm(lock, {force: true}); }
+    }));
   }
   return { read, check, begin, placed, failed, advance, review, imported, amendSummary };
 }

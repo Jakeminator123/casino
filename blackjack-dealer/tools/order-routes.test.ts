@@ -113,6 +113,21 @@ async function lab(t: { after(fn: () => Promise<void> | void): void }, transport
   return { root, origin, call, request, files, frames };
 }
 
+test('one draft changed by two stores at once (the lab server and an order tool): one change holds, the other is refused, none is lost', async (t) => {
+  const { root, call } = await lab(t);
+  const made = await call('POST', '/api/orders', { body: { dealer: 'ada', step: 'VILA' } });
+  assert.equal(made.status, 201);
+  const id: string = made.json.order.id, server = orderStore(root), tool = orderStore(root);
+  for (let round = 0; round < 5; round++) {
+    const { revision } = await server.load(id);
+    const results = await Promise.allSettled([server.change(id, { title: `Studion ${round}` }, revision), tool.change(id, { title: `Verktyget ${round}` }, revision)]);
+    const held = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value.order.title] : []));
+    const refused = results.flatMap((r) => (r.status === 'rejected' ? [(r.reason as { status?: number }).status] : []));
+    assert.deepEqual([held.length, refused], [1, [409]], `round ${round}: one holds, the other is refused against the revision it read`);
+    assert.equal((await server.load(id)).order.title, held[0], `round ${round}: the file has the change that held`);
+  }
+});
+
 test('a stale studio or preview cannot write anything, and the current preview is stored byte for byte', async (t) => {
   const { root, request } = await lab(t);
   const input = [{ dealer: 'vera', step: 'INGANG-2.1' }, { dealer: 'vera', step: 'VILA' }];

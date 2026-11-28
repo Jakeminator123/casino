@@ -15,7 +15,8 @@
 // Rättat i samma steg: rollen i Material (data/media-roles.json), raden om en av dockans filmer
 // (data/rendered-references.json) och avatarernas vägars pekare på en modell eller ett prov (vagar.json, listorna `var`, på
 // en rad eller en rad per pekare). Pekarna tas bort före filerna, så att inget pekar på något som är borta; därför prövas allt
-// först, under låset på rollerna i Material (tools/write-lock.ts, studion skriver dem också): ett nej, eller ett fel innan
+// först, under låsen på rollerna i Material och på dockans filmer (tools/write-lock.ts; studion och
+// tools/doll-reference-put.ts skriver dem också): ett nej, eller ett fel innan
 // någon fil har gått, lämnar både filerna och registren som de var.
 // Spelets bank tas genom tools/media-thin.ts removeOnWord (hard: dess poster lämnar registret, hans domar står kvar som rader i
 // data/motions-removed.jsonl); allt annat med fs.rm, bara inom stället i kartan. Den automatiska gallringen (media-thin.ts
@@ -31,7 +32,8 @@ import {replaceText, withLock} from './write-lock.ts';
 
 export const CASINO = path.resolve(import.meta.dirname, '../..');
 const BJ = 'blackjack-dealer', AP = 'avatar-auto-pipeline';
-const ROLLER = `${BJ}/${ROLES_FILE}`, REFERENSER = `${BJ}/data/rendered-references.json`, VAGAR = `${AP}/vagar.json`;
+const REFERENSER_FIL = 'data/rendered-references.json';
+const ROLLER = `${BJ}/${ROLES_FILE}`, REFERENSER = `${BJ}/${REFERENSER_FIL}`, VAGAR = `${AP}/vagar.json`;
 const MEDIA = /\.(?:mp4|mov|webm|mkv|wav|mp3|m4a|png|jpe?g|webp|glb|tar)$/i;
 
 export type Niva = 'fri' | 'skyddad' | 'vagras' | 'aldrig';
@@ -333,14 +335,17 @@ const filerI = (casino: string, rel: string): string[] => {
 /**
  * Raderar enheten. andra: det andra klicket, som det skyddade kräver. vem: vem som raderar, som kvittot säger det ("Jakob i
  * studion", "en agents sida i studion", "en agent på kommandoraden (claude-x)"). Pekarna tas bort före filerna, så att inget
- * pekar på något som är borta; därför prövas allt först (prova, och taBorts egna skäl för varje del), allt under låset på
- * rollerna i Material. Ett nej ändrar inget; ett fel innan någon fil har gått lägger tillbaka registren: radera() sina egna,
+ * pekar på något som är borta; därför prövas allt först (prova, och taBorts egna skäl för varje del), allt under låsen på
+ * rollerna i Material och på dockans filmer. Ett nej ändrar inget; ett fel innan någon fil har gått lägger tillbaka registren: radera() sina egna,
  * removeOnWord filmregistret (data/motions.jsonl, data/motions-removed.jsonl, data/clip-jobs.json) och sitt kvitto.
  */
 export async function radera(casino: string, id: string, o: {andra?: boolean; now?: number; vem: string}): Promise<Raderat> {
   const now = o.now ?? Date.now(), vem = o.vem.trim() || AGENT;
   const nej = (vagrat: string | null): Raderat => ({id, raderat: [], bytes: 0, rattat: [], vagrat, vem});
-  return withLock(path.join(casino, BJ), ROLES_FILE, async () => {
+  // Låsen på de två registren i blackjack-dealer som andra också skriver: rollerna (studion, order-bring) och dockans filmer
+  // (tools/doll-reference-put.ts), alltid i den ordningen.
+  const bj = path.join(casino, BJ);
+  return withLock(bj, ROLES_FILE, () => withLock(bj, REFERENSER_FIL, async () => {
     const {fraga: f, h, plan} = await prova(casino, id, now);
     if (f.niva === 'aldrig' || f.niva === 'vagras') return nej(f.vagras);
     if (f.niva === 'skyddad' && !o.andra) return nej('Det kräver ett andra klick.');
@@ -385,7 +390,7 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
       if (fore.every(f => existsSync(path.join(casino, f)))) await tillbaka();
       throw error;
     }
-  });
+  }));
 }
 
 // ---- kommandoraden ----------------------------------------------------------------------------------------------
