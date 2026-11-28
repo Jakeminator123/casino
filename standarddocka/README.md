@@ -15,22 +15,24 @@ standarddocka/
   editor/              editorn i webbläsaren: Danilo eller Frasse vid livebordet genom dess kamera, en tidslinje att
                        spela, kameror (också från de sju platserna), uttrycken i ansiktet och inspelning av klipp
     server.ts          editorns egen server (bara den här datorn, port 4320): sidan, modellerna, rörelserna och listan
-                       över dem; gör film av inspelningens bilder (FFmpeg); three.js lånas ur ../blackjack-dealer/node_modules/
+                       över dem; three.js lånas ur ../blackjack-dealer/node_modules/
+    inspelning.ts      serverns inspelningar: film av inspelningens bilder (FFmpeg), en i taget per namn (testet
+                       ../blackjack-dealer/tools/editor-inspelning.test.ts)
     editor.ts          sidan: tidslinjen, kamerorna, uttrycken, Spela in
     dockval.ts         vilken docka sidan visar ur adressen, platsen och hela sekvensen (närmast skon först); ren kod
                        (testet ../blackjack-dealer/tools/editor-dockval.test.ts)
     scen.ts            scenen: dockan i rummet, kortet och kamerorna (livebordets och platsernas)
     rum.ts             rummet: livebordet ur Blender (avatar-auto-pipeline/assets/bord/standardbord_live.glb), stolen
                        under honom och ljuset
-    rorelse.ts         rörelsen: en lyft rörelse som den är (`ensam`), flera efter varandra med korten kvar
-                       (`sekvens`), takten och uttrycken i ansiktet (`UTTRYCK`, `medUttryck`)
+    rorelse.ts         rörelsen: en lyft rörelse som den är (`ensam`), flera efter varandra från ankare till ankare med
+                       korten kvar (`sekvens`; testet ../blackjack-dealer/tools/editor-sekvens.test.ts), takten och
+                       uttrycken i ansiktet (`UTTRYCK`, `medUttryck`)
     armar.ts, kropp.ts regeln att underarmarna går över bordets kant, och spärren som håller en ställning inom vad en
                        kropp kan
   verktyg/             för agenter, utan fönster (skillen granska-rorelse)
     titta.ts           stillbilder ur valda kameror vid valda tider, eller en inspelning; `--docka <docka>`, `--plats`,
                        `--giv`, `--sekvens`; kör editorn i ett headless Chrome under det delade låset
-    kropp.ts           modellens leder mot rörelsens punkter; skrivet för den förra standarden och går inte att köra
-                       förrän det är omskrivet
+    kropp.ts           modellens leder mot rörelsens punkter, 60 gånger per sekund genom titta.ts: var kroppen hoppar
     lagg-pa-bord.ts    lägger en dealer filmad i utseendet nyckel på vårt eget bord: dealern och stolen klipps ut ur
                        den gröna filmen, `--egen-sko` lägger vår sko, och `--docka` tar bort spårkortet och ritar vårt
                        eget kort där filmens kort ligger, efter dockans tal

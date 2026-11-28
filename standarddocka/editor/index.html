@@ -30,7 +30,6 @@
   button:disabled { opacity: .4; cursor: default; }
   button.vald { border-color: var(--accent); color: #fff; background: #24403b; }
   button.stor { padding: 8px 14px; font-weight: 600; }
-  button.spara { border-color: #3f6f64; }
   label.rad { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 13px; cursor: pointer; }
   input[type=range] { width: 100%; accent-color: var(--accent); }
   #varar-text { color: var(--text); }
@@ -52,8 +51,7 @@
   #lista li button { padding: 2px 8px; font-size: 12px; }
   #lista .tom { background: none; color: var(--dim); cursor: default; padding-left: 0; }
   #status { font-size: 13px; color: var(--dim); }
-  #status.osparat { color: var(--warn); }
-  #status.bra { color: var(--accent); }
+  #status.obs { color: var(--warn); }
   .tips { font-size: 12px; color: var(--dim); }
   .tips.bra { color: var(--accent); }
   .platser { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
@@ -107,16 +105,12 @@
   <section>
     <h2>Rörelsen består av</h2>
     <ol id="delar"></ol>
-    <p class="tips" id="delar-tips" style="margin-top:6px">Talet är hur många sekunder delen tar. Skriv ett nytt tal för att göra den fortare eller långsammare.</p>
-    <div class="platser" id="malplatser" title="Vilken plats kortet ges till. Varje plats har sin egen rörelse och sina egna ändringar.">
+    <p class="tips" style="margin-top:6px">Talet är hur många sekunder delen tar. Skriv ett nytt tal för att göra den fortare eller långsammare.</p>
+    <div class="platser" id="malplatser" title="Vilken plats kortet ges till. Varje plats har sin egen rörelse.">
       <span>Kortet ges till plats</span>
       <button data-plats="1">1</button><button data-plats="2">2</button><button data-plats="3">3</button><button data-plats="4">4</button><button data-plats="5">5</button><button data-plats="6">6</button><button data-plats="7">7</button>
       <button data-vantan="1" class="bred">Väntan 1</button><button data-vantan="2" class="bred">Väntan 2</button>
-      <button id="hela-sekvensen" class="bred" title="Väntan 1, alla givar som är lyfta ur filmen och väntan 2 efter varandra i en tagning, med korten kvar på bordet">Hela sekvensen</button>
-      <label class="bara-runda" title="Lägger in en kort stillhet vid skon före och efter varje kort. Så spelas tagningen in när den ska göras om till film av en person och sedan klippas: stillheten är där filmen klipps. Utan krysset går rundan i ett svep, som klippen sedan spelas."><input type="checkbox" id="stillhet"> Med stillhet vid skon (tagningen som ska bli film)</label>
-      <label class="bara-runda" title="Lägger liv i dockan utan att ändra given: i varje klipp andas dockan in en gång, väger över några millimeter och rör huvudet lätt, i några klipp blinkar den, och efter några kort ser den upp mot spelaren innan blicken går tillbaka till skon. Händerna och kortet rörs inte, och allt är borta i ankaren, så att klippen fortfarande möts i vilken ordning som helst."><input type="checkbox" id="rundliv"> Små egna rörelser och blinkning</label>
-      <button id="rundliv-slumpa" class="bred bara-runda" title="Samma slags små rörelser, på andra ställen: andra klipp blinkar, och blicken mot spelaren kommer efter andra kort">Slumpa om</button>
-      <p class="tips bara-runda" id="rundliv-om" style="flex:0 0 100%;margin:2px 0 0"></p>
+      <button id="hela-sekvensen" class="bred" title="Väntan 1, vägen till skon, alla givar som är lyfta ur filmen, vägen hem och väntan 2 efter varandra i en tagning, med korten kvar på bordet">Hela sekvensen</button>
     </div>
     <!-- En knapp per docka vid standarden som gäller (editor.ts): standarden väljs i studions meny, inte här. -->
     <div class="platser" id="dockor">
@@ -153,10 +147,9 @@
     </div>
     <div class="knappar" style="margin-top:8px"><button id="nara-ansiktet" title="Kameran nära ansiktet, rakt framifrån. Välj en kamera ovan för att gå tillbaka.">Nära ansiktet</button></div>
   </section>
-  <!-- bara-plats: det som hör till en plats i taget och inte visas i hela rundan (editor.ts RUNDA). -->
-  <section class="bara-plats">
+  <section>
     <h2>Ändra rörelsen</h2>
-    <p>Välj en del (eller klicka på en kula i bilden) och dra i pilarna. Ändringen görs där tidslinjen står och tonas in och ut mjukt. Höger och vänster är <span data-ord="hans">hans</span> egna.</p>
+    <p>Välj en del (eller klicka på en kula i bilden) och dra i pilarna. Ändringen görs där tidslinjen står och tonas in och ut mjukt. Den syns bara här och sparas inte. Höger och vänster är <span data-ord="hans">hans</span> egna.</p>
     <div class="knappar" id="leder">
       <button data-led="hogerHand">Höger hand</button>
       <button data-led="vansterHand">Vänster hand</button>
@@ -177,36 +170,33 @@
       <p class="tips" id="varar-om"></p>
     </div>
   </section>
-  <section class="bara-plats">
+  <section>
     <h2>Små egna rörelser</h2>
     <p>Lägger liv i <span data-ord="honom">honom</span> utan att ändra rörelsen. De tonar ut i varje dels början och slut, så att klippen fortfarande möts.</p>
     <div class="visa" id="liv">
       <label class="rad"><input type="checkbox" data-liv="andning"> <span data-ord="Han">Han</span> andas</label>
       <label class="rad"><input type="checkbox" data-liv="huvud"> Huvudet rör sig lätt</label>
-      <label class="rad"><input type="checkbox" data-liv="blick"> En blick mot en spelare</label>
       <label class="rad"><input type="checkbox" data-liv="hand"> Ett finger lyfter på en vilande hand</label>
       <label class="rad"><input type="checkbox" data-liv="kropp"> Kroppen väger över</label>
     </div>
     <div class="knappar" style="margin-top:8px"><button id="liv-slumpa" title="Samma slags rörelser, på andra ställen och i en annan takt">Slumpa om</button></div>
   </section>
-  <section class="bara-plats">
+  <section>
     <h2>Ändringar</h2>
     <ul id="lista"></ul>
   </section>
   <section>
-    <div class="knappar bara-plats">
+    <div class="knappar">
       <button id="angra">Ångra senaste</button>
-      <button id="spara" class="stor spara">Spara</button>
     </div>
     <p id="status" style="margin-top:8px"></p>
     <p class="tips">Mellanslag: spela och pausa · Pil vänster och höger: en bild i taget · Ctrl+Z: ångra · Esc: släpp vald del</p>
   </section>
-  <section class="bara-plats">
+  <section>
     <h2>Återställ</h2>
-    <p>Grundrörelsen kan du aldrig förstöra härifrån: det du ändrar läggs ovanpå den. Båda knapparna går att ångra, och inget skrivs förrän du trycker Spara.</p>
+    <p>Rörelsen kan du aldrig förstöra härifrån: det du ändrar läggs ovanpå den och sparas inte. Knappen går att ångra.</p>
     <div class="knappar">
-      <button id="till-sparat" title="Kastar det du har ändrat sedan du senast sparade">Tillbaka till det sparade</button>
-      <button id="till-grund" title="Tar bort alla ändringar, så att rörelsen är som den var från början">Återställ till grundrörelsen</button>
+      <button id="till-grund" title="Tar bort alla ändringar, farten du har satt och de små egna rörelserna, så att rörelsen är som den är lyft ur filmen">Återställ till rörelsen</button>
     </div>
   </section>
   <section>

@@ -7,10 +7,7 @@
 //   node standarddocka/verktyg/titta.ts --spela-in hela|given|<första>-<sista> [--plats 4] [--kamera spel,plats1,plats7]
 //        Filmar genom editorn (delarna räknas från 0; given är kortet ut och handen tillbaka): klippen hamnar i
 //        standarddocka/klipp/, och deras namn skrivs ut.
-//   Gemensamt: [--fart 0:1.5,1:1.2]  farten för en del, utan att spara     [--utan platser,stol,bord,docka,kort,sko]  dölj det
-//              [--spara]  som knappen Spara: skriver om rorelser/<namn>.json och dess .rutor.json ur det som står i
-//                         filen (efter att ändringar har skrivits in i den för hand), innan --fart, --liv och --andring
-//                         läggs på; stannar med ett fel om lagret har fel eller hör till en äldre rörelse
+//   Gemensamt: [--fart 0:1.5,1:1.2]  farten för en del     [--utan platser,stol,bord,docka,kort,sko]  dölj det
 //              [--kulor]  visa handtagen     [--panel]  hela fönstret med panelen     [--storlek 1600x1000]     [--port 4321]
 //              [--utseende nyckel]  rena färger på bakgrund, bord och kort (editor/scen.ts), för film där dealern ska skiljas ut
 //              [--rygg rod]         med --utseende nyckel: kortets rygg röd med vit kant i stället för spårkortets gula, så att
@@ -19,21 +16,24 @@
 //                         (spel är livebordets, 1728 x 972, och inspelningen görs i den storleken), med Danilo (förval),
 //                         Frasse eller grunddockan. Platsen väljer dockans lyfta giv dit (lyft-<docka>-p<plats>; grunddockan:
 //                         förvalet i dealer3d/data/samling-grund.json), --giv lyft-danilo-vantan-1 (lyft-grund-p4-frasse)
-//                         vilken lyft rörelse som helst; den spelas som den är, från vilan till
-//                         vilan i sin egen takt. Klippen heter live-<rörelsen>-<del>-<kamera>-<docka>
+//                         vilken lyft rörelse som helst; den spelas som den är, från ankare till
+//                         ankare i sin egen takt. Klippen heter live-<rörelsen>-<del>-<kamera>-<docka>
 //                         (kameran: kameran, sidan, uppifran, plats-N).
-//                         --sekvens vantan-1,p7,p4,p2,vantan-2 (namnen efter lyft-<docka>-, för grunddockan med dealern:
-//                         vantan-danilo-1,till-skon,p7-danilo,p5-frasse,hem,vantan-frasse-1; 1: väntan 1, alla dockans
-//                         lyfta givar närmast skon först och väntan 2, grunddockans förval) spelar dem efter varandra i en
-//                         tagning, med korten kvar på bordet (editor/rorelse.ts sekvens); klippet heter då
+//                         --sekvens vantan-1,till-skon,p7,p4,p2,hem,vantan-2 (namnen efter lyft-<docka>-, för grunddockan
+//                         med dealern: vantan-danilo-1,till-skon,p7-danilo,p5-frasse,hem,vantan-frasse-1; 1: väntan 1,
+//                         vägen till skon, alla dockans lyfta givar närmast skon först, vägen hem och väntan 2,
+//                         grunddockans förval) spelar dem efter varandra i en tagning, med korten kvar på bordet
+//                         (editor/rorelse.ts sekvens). Varje rörelse ska sluta i det ankare nästa börjar i: saknas vägen
+//                         till skon eller hem sätts den in (state().sekvens.broar säger var), och två halvor av en giv
+//                         från olika källor stannar editorn med ett fel. Klippet heter då
 //                         live-sekvens-<namnen>-hela-<kamera>-<docka> (ett namn över 80 tecken kortas och får ett kännetecken).
 //              [--utan-vridben]  underarmens vridning läggs på ForeArm som i en docka utan vridben (för att jämföra)
 //              [--bord <namn>] [--modell <namn>]  en modell på prov: standardbord_<namn>.glb eller standarddocka_<namn>.glb
 //                         ur avatar-auto-pipeline/assets, för den som bygger om bordet eller dockan
-//              [--liv andning,huvud,blick,hand,kropp] [--fro 1]  de små egna rörelserna på, med slumpens frö (utan att spara)
+//              [--liv andning,huvud,hand,kropp] [--fro 1]  de små egna rörelserna på, med slumpens frö
 //              [--andring '<json>']  en ändring som window.editor.addChange tar ({"led": "hogerArmbage", "tid": 1.2,
-//                         "flytt": [0.28, 0.05, 0.05]}; tid i filmens sekunder), lagd efter --spara och före bilderna, utan
-//                         att sparas; flera gånger för flera ändringar
+//                         "flytt": [0.28, 0.05, 0.05]}; tid i filmens sekunder), lagd före bilderna; flera gånger för
+//                         flera ändringar. Inget av det sparas: editorn spelar rörelserna som de är.
 //              [--kor "<uttryck>"]  räknar ett uttryck i sidan (window.editor …) efter att allt ovan är ställt, och skriver
 //                         svaret som JSON; går också utan --ut och --spela-in. Skriv det på en rad: i Windows klipps
 //                         argumentet vid första radbrytningen. Ett uttryck i ansiktet vid en tid, också i en inspelning:
@@ -68,12 +68,12 @@ const andringar = process.argv.flatMap((x, i) => x === '--andring' ? [JSON.parse
 if (andringar.some(a => !a || typeof a !== 'object' || typeof a.led !== 'string')) throw Error('--andring tar en ändring som JSON med minst "led".');
 const kor = arg('--kor'), naraFran = arg('--nara-fran')?.split(',').map(Number), NARA: Record<string, string> = {narahoger: 'hogerHand', naravanster: 'vansterHand', narakort: 'kort', naraansikte: 'ansikte'};
 if (!spelaIn && !ut && !kor) throw Error('Säg vart bilderna ska: --ut <mapp>, eller --spela-in hela|given|<första>-<sista>, eller --kor "<uttryck>".');
-if (spelaIn && !/^(?:hela|given|\d+-\d+)$/.test(spelaIn)) throw Error('--spela-in tar hela, given eller <första>-<sista>: vid livebordet spelas en lyft rörelse i taget, från vilan till vilan.');
+if (spelaIn && !/^(?:hela|given|\d+-\d+)$/.test(spelaIn)) throw Error('--spela-in tar hela, given eller <första>-<sista>: vid livebordet spelas en lyft rörelse i taget, från ankare till ankare.');
 /** Dockan (editorns ?docka=): Danilo, Frasse eller en persons docka vid livebordet (editor/dockval.ts dockorna), Danilo utan --docka. */
 const docka = arg('--docka') ?? 'danilo', LIVEDOCKOR = dockorna();
 if (!LIVEDOCKOR.includes(docka)) throw Error(`--docka tar ${LIVEDOCKOR.join(', ')}, fick ${docka}.`);
 const sekvens = arg('--sekvens');
-if (sekvens !== undefined && (!/^[a-z0-9][a-z0-9,-]*$/.test(sekvens) || arg('--giv'))) throw Error('--sekvens tar en lista av lyfta rörelser (vantan-1,p2,p4 eller 1), vid livebordet och utan --giv.');
+if (sekvens !== undefined && (!/^[a-z0-9][a-z0-9,-]*$/.test(sekvens) || arg('--giv'))) throw Error('--sekvens tar en lista av lyfta rörelser (vantan-1,till-skon,p2,p4,hem eller 1), vid livebordet och utan --giv.');
 if (naraFran && (naraFran.length !== 3 || !naraFran.every(Number.isFinite))) throw Error('--nara-fran tar tre tal: x,y,z i meter.');
 if (![PORT, plats, W, H, ...tider].every(Number.isFinite) || plats < 1 || plats > 7) throw Error('--plats tar 1–7, och --tider, --storlek och --port tar tal.');
 for (const namn of ['--giv', '--bord', '--modell']) { const v = arg(namn); if (v !== undefined && !/^[a-z0-9][a-z0-9_-]*$/.test(v)) throw Error(`${namn} tar ett namn (små bokstäver, siffror, - och _, utan filändelse), fick ${v}.`); }
@@ -106,8 +106,6 @@ try {
   await cdp('Page.enable'); await cdp('Runtime.enable');
   await cdp('Page.navigate', {url: `http://127.0.0.1:${PORT}/standarddocka/editor/?plats=${plats}&kamera=${kameror[0]}${flag('--kulor') ? '' : '&kulor=0'}${arg('--utseende') === 'nyckel' ? `&utseende=nyckel${arg('--rygg') === 'rod' ? '&rygg=rod' : ''}` : ''}&docka=${docka}${sekvens ? `&sekvens=${sekvens}` : ''}${arg('--giv') ? `&giv=${arg('--giv')}` : ''}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}${flag('--utan-vridben') ? '&vridben=0' : ''}`});
   for (let i = 0; ; i++) { await sleep(500); if (await kör('!!(window.editor && window.editor.ready)').catch(() => false)) break; if (i > 240) throw Error(`Editorn blev inte klar: ${await kör('document.querySelector("#fel").textContent').catch(() => '?')}`); }
-  // Spara först, ur filen som den står: farten, de små rörelserna och ändringarna nedan sparas aldrig.
-  if (flag('--spara')) console.log(`Sparat: ${JSON.stringify(await kör('window.editor.save()'))}`);
   for (const [del, ganger] of fart) await kör(`window.editor.fart(${del}, ${ganger})`);
   for (const vad of utan) await kör(`window.editor.visa(${JSON.stringify(vad)}, false)`);
   if (arg('--liv')) await kör(`window.editor.liv(${JSON.stringify(arg('--liv')!.split(',').filter(Boolean))}, ${Number(arg('--fro', '1'))})`);
@@ -127,7 +125,7 @@ try {
       const r = await kör('(() => { const r = document.querySelector("#yta").getBoundingClientRect(); return {x: r.left, y: r.top, width: r.width, height: r.height}; })()');
       const png = await cdp('Page.captureScreenshot', flag('--panel') ? {format: 'png'} : {format: 'png', clip: {...r, scale: 1}});
       await writeFile(path.join(ut!, `${k}-${t.toFixed(2)}${u ? `-${u}${styrka !== 1 ? `-${styrka}` : ''}` : ''}.png`), Buffer.from(png.data, 'base64'));
-      if (k === kameror[0] && u === uttrycken[0][0]) lage[t.toFixed(2)] = await kör('(() => { const s = window.editor.state(); delete s.platser; delete s.stol; delete s.skarv; return s; })()');
+      if (k === kameror[0] && u === uttrycken[0][0]) lage[t.toFixed(2)] = await kör('(() => { const s = window.editor.state(); delete s.platser; delete s.stol; return s; })()');
     }
     if (uttrycksval.length) await kör('window.editor.uttryck(null)');
     await writeFile(path.join(ut!, 'lage.json'), JSON.stringify(lage, null, 1));
