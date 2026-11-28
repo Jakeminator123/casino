@@ -2753,7 +2753,7 @@
      },
      {
       "flagga": "--matt",
-      "gor": "en fil med provmått som läggs över dockans egna (JSON {\"dockor\": {\"<docka>\": {\"passa\": {...}}}}, som ../live-bj/data/kroppar.json); bara med --namn",
+      "gor": "en fil med provmått som läggs över dockans egna (JSON {\"dockor\": {\"<docka>\": {\"passa\": {...}}}}; för grunddockan också en fil som ../live-bj/data/kroppar.json, vars dealrars medelvärde hon tar); bara med --namn",
       "i_guiden": true
      }
     ]

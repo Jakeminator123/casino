@@ -31,8 +31,8 @@
 // (--egen-sko), livebordet genom sin egen kamera i 1728 x 972. De görs om när bordet eller rummet ändras, båda i en
 // körning (på en rad): editorn filmar en stilla ruta utan docka, kort, sko och stol, visar skon och filmar en till,
 //   node standarddocka/verktyg/titta.ts --utan docka,kort,sko,stol --kor "(async () => [await window.editor.spelaIn(['spel'], 0, 0, {namn: 'platta-bord-ensamt', stilla: 0.04}), window.editor.visa('sko', true), await window.editor.spelaIn(['spel'], 0, 0, {namn: 'platta-bord-med-sko', stilla: 0.04})])()"
-// och för var och en av de två (standarddocka/klipp/<namn>-kameran-danilo.mp4) blir rutan plattan och filmen tas bort:
-//   ffmpeg -i standarddocka/klipp/<namn>-kameran-danilo.mp4 -frames:v 1 -y standarddocka/klipp/<namn>.png
+// och för var och en av de två (standarddocka/klipp/<namn>-kameran-grund.mp4) blir rutan plattan och filmen tas bort:
+//   ffmpeg -i standarddocka/klipp/<namn>-kameran-grund.mp4 -frames:v 1 -y standarddocka/klipp/<namn>.png
 // Arbetet görs i plattans storlek, och filmen skalas till den. Två knep är lånade ur
 // blackjack-dealer (src/scene3d-film.ts, src/film-after.ts):
 //  - Det gröna mäts i varje ruta för sig, på ett ställe på filten och ett i bakgrunden som ingenting går över i filmen

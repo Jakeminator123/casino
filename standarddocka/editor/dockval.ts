@@ -73,6 +73,14 @@ export function helaSekvensen(finns: ReadonlySet<string>, docka: string, samling
   // (givarna går från ankaret vid skon till ankaret vid skon, A2.3: vägen dit ur vilan och hem dit är egna rörelser)
   return ['vantan-1', 'till-skon', ...fransSkon(lyftaPlatser(finns, docka, samling)).map(p => `p${p}`), 'hem', 'vantan-2'].map(x => rorelseFor(docka, x, samling)).filter(x => finns.has(x)).map(x => x.slice(`lyft-${docka}-`.length));
 }
+/**
+ * Väntan `giv` som följer med när han byter från dockan `fran` till dockan `till`: hela delen efter lyft-<docka>-, med källan
+ * (vantan-<dealer>-<n>), när den andra dockan har den rörelsen; annars null (då följer platsen med).
+ */
+export function vantanTill(finns: ReadonlySet<string>, fran: string, giv: string | null | undefined, till: string): string | null {
+  const del = giv?.startsWith(`lyft-${fran}-vantan-`) ? giv.slice(`lyft-${fran}-`.length) : null;
+  return del && finns.has(`lyft-${till}-${del}`) ? `lyft-${till}-${del}` : null;
+}
 /** De riktiga dealrarnas namn (KALLORNA), som en variant i en samling bär sist: lyft-grund-p4-danilo. */
 const DEALRAR = KALLORNA.join('|');
 /** En rörelse i hans ord: en lyft giv är "given till plats N" (kort 2: lyft-<docka>-p<N>c2, "andra kortet till plats N"), en väntan "väntan N", med dealern efter när den är en variant ("given till plats 4 (Danilo)"); ett annat namn står som det är. */

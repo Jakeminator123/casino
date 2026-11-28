@@ -3,6 +3,7 @@
 // print-out), and what lies on disk for each person (GET /api/vagar, tools/casino-routes.ts). A map to read and click
 // through: nothing here starts a run, paid or free. Data and pure functions, no DOM.
 import { labUrl } from "./lab.ts";
+import { LIVE } from "../../src/table-live.ts";
 
 export type Status = "finns" | "provat" | "tankt" | "gar_inte";
 export type Cost = { krediter?: number | Record<string, number> | null; hos?: string; text?: string } | null;
@@ -61,7 +62,15 @@ export const firstPerson = (people: readonly Person[]): Person | null =>
 /** How a person's names read in the studio: "anna" → "Anna", "docka-standard" → "Docka standard". */
 export const personName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
 
-/** The models on disk in Swedish: what each finished file is, by its name. */
+/** The two real dealers in the film (LIVE.dealer.styles): the sources of every motion, no dolls. */
+const KALLOR: readonly string[] = Object.values(LIVE.dealer.styles).map((d) => d.name);
+
+/**
+ * The models on disk in Swedish: what each finished file is, by its name. A model named after one of the two real dealers is
+ * the old doll that was built after him before grunddockan carried every motion: no doll any more, left on disk for the proof
+ * Jakob judged Bra (avatar-auto-pipeline/vagar.json, danilo-frasse-kroppar-20261127; with a suffix an old trial doll), and
+ * never a person's doll.
+ */
 export function modelWord(m: Model): string {
   const base = m.name.replace(/\.glb$/, "");
   const known: Record<string, string> = {
@@ -69,6 +78,8 @@ export function modelWord(m: Model): string {
     standarddocka_grund: "Grunddockan, med alla rörelser",
   };
   if (known[base]) return known[base];
-  const who = /^standarddocka_([a-z]+)(?:_(.+))?$/.exec(base);
-  return who ? `${personName(who[1])}${who[2] ? ` (${who[2].replace(/_/g, " ")})` : ""}` : base.replace(/_/g, " ");
+  const who = /^standarddocka_([a-z]+)(?:_(.+))?$/.exec(base), extra = who?.[2] ? ` (${who[2].replace(/_/g, " ")})` : "";
+  if (who && KALLOR.includes(who[1])) return who[2] ? `${personName(who[1])}s gamla provdocka${extra}: han är en källa, ingen docka`
+    : `${personName(who[1])}s gamla docka: han är en källa, ingen docka, och modellen ligger kvar för provet Jakob dömde Bra`;
+  return who ? `${personName(who[1])}${extra}` : base.replace(/_/g, " ");
 }

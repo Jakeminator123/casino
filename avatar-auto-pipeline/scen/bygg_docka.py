@@ -115,14 +115,21 @@ _MANNENS = {k: MATT['man']['passa'][k] for k in ('ua', 'fa', 'hand', 'fot', 'fa_
 # 2026-11-28: "händerna i stort sett ska vara desamma"), och det filmen inte visar (höften, benen och bålens längd: hoft_h,
 # kna_h, ht och fot; höftens omkrets MPFB:s egen för mannen) är mannens. Axlarna är smalare än MPFB:s minsta (0,3485 m), så
 # reglagen får gå till dubbla (vikt_max), som för en provdocka med --matt. Längden följer av delarna (langd None).
+def _medel_av_dealrarna(fil):
+    """Dealrarna i en fil som ../live-bj/data/kroppar.json och medelvärdet av deras mått (dockor.<dealer>.passa; handen
+    är mannens): det grunddockan byggs med."""
+    with open(fil, encoding='utf-8') as f:  # (open och json: steg 15:s personmatt.py läser MATT-blocket med bara dem)
+        k = json.load(f)['dockor']
+    dealrar = sorted(k)
+    nycklar = [n for n in k[dealrar[0]]['passa'] if n != 'hand' and all(isinstance(k[d]['passa'].get(n), (int, float)) for d in dealrar)]
+    return dealrar, {n: round(sum(k[d]['passa'][n] for d in dealrar) / len(dealrar), 4) for n in nycklar}
+
+
 def _grunddockan():
     fil = ROOT.parent / 'live-bj' / 'data' / 'kroppar.json'
     if not fil.is_file():
         return None
-    k = json.loads(fil.read_text(encoding='utf-8'))['dockor']
-    dealrar = sorted(k)
-    nycklar = [n for n in k[dealrar[0]]['passa'] if n != 'hand' and all(isinstance(k[d]['passa'].get(n), (int, float)) for d in dealrar)]
-    medel = {n: round(sum(k[d]['passa'][n] for d in dealrar) / len(dealrar), 4) for n in nycklar}
+    dealrar, medel = _medel_av_dealrarna(fil)
     return {'grund': 'man', 'langd': None, 'vikt_max': 2.0, 'passa': {**_MANNENS, **medel},
             'kalla': f'medelvärdet av {" och ".join(dealrar)} mätta ur filmen (../live-bj/data/kroppar.json, passa): '
                      f'{", ".join(f"{n} {v}" for n, v in medel.items())}; händerna, höften, benen och bålens längd mannens'}
@@ -1074,15 +1081,24 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--kon', choices=[*MATT], help='dockan (en nyckel i MATT eller en person i personer/); utan den byggs inget')
 ap.add_argument('--namn', default='', help='skriver standarddocka_<docka>_<namn>.blend/.glb (och rapporten med samma namn) i stället '
                                           'för de modeller som används; små bokstäver, siffror och understreck')
-ap.add_argument('--matt', default='', help='en fil med provmått som läggs över dockans egna (JSON {"dockor": {"<docka>": {"passa": {...}, "kalla": "..."}}}, '
-                                          'som ../live-bj/data/kroppar.json); bara med --namn, så att modellen som används står kvar')
+ap.add_argument('--matt', default='', help='en fil med provmått som läggs över dockans egna (JSON {"dockor": {"<docka>": {"passa": {...}, "kalla": "..."}}}; '
+                                          'för grunddockan också en fil som ../live-bj/data/kroppar.json, vars dealrars medelvärde hon tar); bara med '
+                                          '--namn, så att modellen som används står kvar')
 args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 if args.namn and not re.fullmatch(r'[a-z0-9_]+', args.namn):
     raise SystemExit('--namn tar små bokstäver, siffror och understreck, till exempel naturlig')
-if args.matt:  # en provdocka: måtten i filen ersätter dockans (och hennes andelar av grunden för samma mått), resten är dockans
+if args.matt:  # en provdocka: måtten i filen ersätter dockans, resten är dockans
     if not (args.kon and args.namn):
         raise SystemExit('--matt bygger en provmodell: ge dockan (--kon) och provets namn (--namn)')
-    prov = json.loads(Path(args.matt).read_text(encoding='utf-8'))['dockor'][args.kon]
+    i_filen = json.loads(Path(args.matt).read_text(encoding='utf-8'))['dockor']
+    if args.kon in i_filen:
+        prov = i_filen[args.kon]
+    elif args.kon == 'grund':  # en ny mätning av dealrarna (som kroppar.json): grunddockan prövad på den, som hennes eget bygge tar den
+        dealrar, medel = _medel_av_dealrarna(args.matt)
+        prov = {'passa': medel, 'kalla': f'medelvärdet av {" och ".join(dealrar)}'}
+    else:
+        raise SystemExit(f'--matt: {Path(args.matt).name} har inga mått för {args.kon} (dockor i filen: {", ".join(i_filen) or "inga"}); '
+                         f'bara grunddockan (--kon grund) tar medelvärdet av dealrarna i en fil som kroppar.json')
     VIKT_MAX = 2.0
     MATT[args.kon] = {**MATT[args.kon], 'passa': {**MATT[args.kon]['passa'], **prov['passa']},
                       'kalla': f'{Path(args.matt).name}: {prov.get("kalla", "")}; resten som {args.kon} ({MATT[args.kon]["kalla"]})'}
