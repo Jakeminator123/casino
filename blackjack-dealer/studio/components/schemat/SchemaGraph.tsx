@@ -9,7 +9,7 @@
 import { useMemo, useState } from "react";
 import { cn } from "../ui";
 import { NODE, PLATS, schemaLayout, type LayoutMotion } from "./layout";
-import { finnsFor, platsOchKort, type Schema, type Status } from "@/lib/schemat";
+import { finnsFor, finnsSlag, platsOchKort, type Schema, type Status } from "@/lib/schemat";
 
 /** Words in lines of at most `max` characters, at most `rows` lines (the last cut with …). */
 export function wrap(text: string, max: number, rows: number): string[] {
@@ -28,10 +28,10 @@ export function wrap(text: string, max: number, rows: number): string[] {
 const LINE = 15, CHAR = 6.7, NAME_CHARS = 18, MIN_WIDTH = 620;
 const GROUP = "grupp:";
 
-/** The status a doll's motion is drawn with: hers when she has it (the catalogue's finns or delvis), else what it lacks. */
+/** The status a doll's motion is drawn with: hers when she has it (the catalogue's finns or delvis), else what it lacks. An order whose film is not fetched is not having it. */
 export function drawn(schema: Schema, docka: string, id: string): { has: boolean; status: Status; places: number } {
   const r = schema.rorelser.find((x) => x.id === id)!;
-  const { poster } = finnsFor(schema, docka, id);
+  const poster = finnsFor(schema, docka, id).poster.filter((p) => finnsSlag(p.slag));
   const places = new Set(poster.flatMap((p) => (p.plats ? [platsOchKort(p.plats)?.plats ?? ""] : []))).size;
   return { has: poster.length > 0, status: poster.length ? (r.status === "delvis" ? "delvis" : "finns") : r.status, places };
 }

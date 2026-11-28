@@ -2,15 +2,16 @@
 // (tools/schema-routes.ts). Varje rörelse går från ett ankare till ett ankare som finns (ett mönster som A3PnC1 räknas till
 // A3PnCm), varje stadiums hemankare finns, varje fil katalogen nämner finns, och det vägen säger finns för en docka är filer som
 // finns, för en docka vid standardens bord, på en kortplats vid det bordet, och öppnas i Dockan vid det bordet. Ett ankare eller
-// en rörelse som katalogen får av någon kommer med i bilden av sig själv. Behöver ingen media: klippen som finns räknas, och
-// inga klipp är också ett svar.
+// en rörelse som katalogen får av någon kommer med i bilden av sig själv. En beställning är ingen film: bara en hämtad tagning
+// ger en film på platsen; ett utkast eller en avbruten beställning utan tagning är en beställd film, som inte gör platsen till
+// en med film. Behöver ingen media: klippen som finns räknas, och inga klipp är också ett svar.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {STANDARD} from '../src/standard.ts';
-import {ankareFor, ar, kodAv, platsAv, rorelseFor, rundansVag, type Katalog} from '../studio/lib/schemat.ts';
+import {ankareFor, ar, finnsFor, finnsSlag, kodAv, platsAv, rorelseFor, rundansVag, type Katalog} from '../studio/lib/schemat.ts';
 import {KALLOR, schema} from './schema-routes.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
@@ -105,5 +106,38 @@ test('an anchor or a motion the catalogue is given shows by itself, an unknown a
     assert.ok(s.rorelser.some(r => r.id === 'NY' && r.franAnkare === 'A9' && r.tillAnkare === 'A7'), 'the new motion between them');
     assert.ok(s.fel.some(f => f.includes('A7')), 'and said');
     assert.deepEqual(s.poster, [], 'no files, nothing exists');
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+});
+
+test('an order is not a film: only a fetched take makes a film at the seat; a draft or a set-aside order without takes is an ordered film', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'schema-'));
+  try {
+    const egen: Katalog = JSON.parse(JSON.stringify(katalog));
+    for (const x of [...egen.rorelser, ...egen.ankare]) delete x.lyfta;
+    delete egen.samling;
+    const put = (rel: string, body: string) => { mkdirSync(path.join(dir, path.dirname(rel)), {recursive: true}); writeFileSync(path.join(dir, rel), body); };
+    put(KALLOR.katalog, JSON.stringify(egen));
+    const docka = STANDARD.dockor[0], order = (id: string, status: string, plats: string) => put(`${KALLOR.orders}/${id}.json`, JSON.stringify({id, status, step: {edge: `READY-C>${plats}`}, reference: {doll: docka}}));
+    order('utkast-p4', 'UTKAST', 'P4.C1');
+    order('avbruten-p5', 'AVBRUTEN', 'P5.C1');
+    // a fetched take: the receipt names its file, and the file is there
+    order('hamtad-p6', 'GODKÄND', 'P6.C1');
+    put(`${KALLOR.kvitton}/hamtad-p6/receipt.json`, JSON.stringify({takes: [{take: 1, status: 'HÄMTAD', file: 'assets/orders/hamtad-p6/take-1/source.mp4'}]}));
+    put(`${KALLOR.kvitton}/hamtad-p6/take-1/source.mp4`, 'film');
+    // an approved order whose receipt names a take that is not on the machine, and one placed but not fetched
+    order('borta-p7', 'GODKÄND', 'P7.C1');
+    put(`${KALLOR.kvitton}/borta-p7/receipt.json`, JSON.stringify({takes: [{take: 1, status: 'HÄMTAD', file: 'assets/orders/borta-p7/take-1/source.mp4'}]}));
+    order('lagd-p3', 'GODKÄND', 'P3.C1');
+    put(`${KALLOR.kvitton}/lagd-p3/receipt.json`, JSON.stringify({takes: [{take: 1, status: 'LAGD', file: null}]}));
+    const s = await schema(dir), vid = (plats: string) => s.poster.filter(p => p.docka === docka && p.plats === plats);
+    for (const [plats, slag] of [['P4.C1', 'bestalld'], ['P5.C1', 'bestalld'], ['P6.C1', 'film'], ['P7.C1', 'bestalld'], ['P3.C1', 'bestalld']] as const)
+      assert.deepEqual(vid(plats).map(p => p.slag), [slag], plats);
+    assert.match(vid('P4.C1')[0].text, /utkast/); assert.match(vid('P5.C1')[0].text, /avbruten/);
+    assert.equal(vid('P6.C1')[0].fil, `${KALLOR.kvitton}/hamtad-p6/take-1/source.mp4`, 'the film is the fetched take');
+    // the seat is marked as having a film only where a take is fetched (the rule PlatsGrid and the graph draw with)
+    const harFilm = (plats: string) => vid(plats).some(p => finnsSlag(p.slag));
+    assert.deepEqual(['P3.C1', 'P4.C1', 'P5.C1', 'P6.C1', 'P7.C1'].filter(harFilm), ['P6.C1']);
+    assert.deepEqual(finnsFor(s, docka, 'GIV-KORT-1').slag, ['film', 'bestalld']);
+    assert.ok(!s.avvikelser.some(a => a.slag === 'finns-utan-filer' && a.rorelse === 'GIV-KORT-1'), 'a fetched film is something that exists');
   } finally { rmSync(dir, {recursive: true, force: true}); }
 });

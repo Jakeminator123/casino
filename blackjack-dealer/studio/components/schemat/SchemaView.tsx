@@ -17,7 +17,7 @@ import { AnchorSheet, MotionSheet } from "./MotionSheet";
 import { PlatsGrid, cellsOf } from "./PlatsGrid";
 import { SchemaGraph, SchemaList, drawn } from "./SchemaGraph";
 
-import { SLAG_ORD, getSchema, platsAv, type Schema } from "@/lib/schemat";
+import { SLAG_ORD, finnsSlag, getSchema, platsAv, type Schema } from "@/lib/schemat";
 
 function useAddress() {
   const params = useSearchParams();
@@ -60,7 +60,7 @@ export function SchemaView() {
   const pick = useCallback((id: string) => set({ rorelse: id, ankare: null }), [set]);
   const pickAnchor = useCallback((id: string) => set({ ankare: id, rorelse: null }), [set]);
   const cells = useMemo(() => (schema && docka ? cellsOf(schema, docka) : null), [schema, docka]);
-  const filled = cells ? [...cells.values()].filter((c) => c.slag.length).length : 0;
+  const filled = cells ? [...cells.values()].filter((c) => c.slag.some(finnsSlag)).length : 0;
 
   return (
     <Page
@@ -143,7 +143,7 @@ function RoundPath({ schema, docka, onPick, onAnchor }: { schema: Schema; docka:
     const id = runda.rorelser[i], r = id ? schema.rorelser.find((x) => x.id === id) ?? null : null;
     const a = runda.steg[i].kod, b = runda.steg[i + 1].kod, place = platsAv(b) ?? platsAv(a);
     const mine = r ? schema.poster.filter((p) => p.docka === docka && p.rorelse === r.id && (!place || p.plats === place)) : [];
-    return { r, word: mine.length ? [...new Set(mine.map((p) => SLAG_ORD[p.slag].kort))].join(", ") : "saknas", has: mine.length > 0 };
+    return { r, word: mine.length ? [...new Set(mine.map((p) => SLAG_ORD[p.slag].kort))].join(", ") : "saknas", has: mine.some((p) => finnsSlag(p.slag)) };
   };
   return (
     <Panel
