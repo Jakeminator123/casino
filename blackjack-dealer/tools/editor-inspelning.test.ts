@@ -67,6 +67,20 @@ test('a recording the page left stands still: after a minute a new one with the 
   assert.equal(readFileSync(path.join(rot, 'klipp', `${namn}.mp4`), 'utf8'), 'hel');
 }));
 
+test('an abandoned recording found by a start that gets 409 for another, live one is still closed, with its half film', () => medRot(async rot => {
+  let nu = 0; const barn: ChildProcessByStdio<Writable, null, Readable>[] = [], rec = inspelningar(rot, {klipp: 'klipp/', gor: fastnar(barn), klocka: () => nu});
+  const lamnad = await rec.start('live-lyft-danilo-p2-hela-plats-2-danilo', 30), halv = `live-lyft-danilo-p2-hela-plats-2-danilo.mp4.${id(lamnad)}.tmp`;
+  for (let i = 0; i < 100 && !tmp(rot).includes(halv); i++) await new Promise(r => setTimeout(r, 30));
+  assert.ok(tmp(rot).includes(halv), 'den övergivna har skrivit en halv film');
+  nu = STILLA - 1000; const levande = await rec.start('live-lyft-danilo-p4-hela-kameran-danilo', 30); await rec.ruta(id(levande), Buffer.from('bild'));
+  nu = STILLA + 1000;
+  assert.equal((await rec.start('live-lyft-danilo-p4-hela-kameran-danilo', 30)).kod, 409, 'den levande med samma namn pågår');
+  assert.deepEqual(rec.pagaende().map(x => x.id), [id(levande)], 'den övergivna står inte kvar');
+  assert.ok(barn[0].exitCode !== null || barn[0].signalCode !== null, 'den övergivnas FFmpeg är stängt');
+  assert.ok(!tmp(rot).includes(halv), 'den övergivnas halva film är borta');
+  assert.equal((await rec.avbryt(id(levande))).kod, 200);
+}));
+
 test('a recording that is being finished is never taken over or aborted, however long it takes', () => medRot(async rot => {
   let nu = 0; const barn: ChildProcessByStdio<Writable, null, Readable>[] = [], rec = inspelningar(rot, {klipp: 'klipp/', gor: fastnar(barn), klocka: () => nu}), namn = 'live-lyft-danilo-p4-hela-kameran-danilo';
   const a = await rec.start(namn, 30); await rec.ruta(id(a), Buffer.from('bild'));
