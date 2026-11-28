@@ -105,6 +105,30 @@ export function savedState(state: SceneState, defaults: SceneState): Partial<Sce
   return kept as Partial<SceneState>;
 }
 
+// ── What a save sends (tools/scene-preset-store.ts, PUT /api/scene-presets/<name>) ──
+/** A look as Scenen lists it: its name, label and text, whether it ships with the studio, and the revision last read. */
+export type Listed = Pick<ScenePreset, "name" | "label" | "about"> & { shipped: boolean; revision: string | null };
+export type SaveRequest = { name: string; body: { label: string; about: string; state: Partial<SceneState> }; revision: string | null };
+
+/** Spara over one of his own looks: its own name, label and text, against the revision read, so the store refuses a stale one. */
+export function overRequest(look: Listed, state: SceneState, defaults: SceneState): SaveRequest {
+  return { name: look.name, body: { label: look.label, about: look.about, state: savedState(state, defaults) }, revision: look.revision };
+}
+
+/**
+ * Spara som under a new name: never a revision, so that the store refuses a name that is taken (rule 5 of the root AGENTS.md:
+ * what he has saved is not written over without his word). A name that is taken, also in another spelling ("Casino",
+ * "CASINO" and "casino!" are all casino), is answered with the look that has it; writing over it is a click of its own
+ * (overRequest), and a look that ships with the studio is never written over.
+ */
+export function asRequest(label: string, presets: readonly Listed[], state: SceneState, defaults: SceneState): { error: string } | { taken: Listed } | SaveRequest {
+  const title = label.trim(), name = slugOf(title);
+  if (!name) return { error: "Ge utseendet ett namn med bokstäver eller siffror." };
+  const taken = presets.find((p) => p.name === name);
+  if (taken) return { taken };
+  return { name, body: { label: title, about: "", state: savedState(state, defaults) }, revision: null };
+}
+
 /** The keys in which two looks differ, in the catalogue's order; format does not count. */
 export const lookDifferences = (a: SceneState, b: SceneState): SceneKey[] => SCENE_KEYS.filter((s) => s.key !== "format" && !sameValue(a[s.key], b[s.key])).map((s) => s.key);
 

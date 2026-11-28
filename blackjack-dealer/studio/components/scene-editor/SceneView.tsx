@@ -5,7 +5,8 @@
 // ska kunna klickas om till en ny färg". A saved look is chosen at the top and played in the frame (the 3D page reads the keys
 // from its address, lib/scene-presets.ts lookQuery); what he changes in the frame's controls is saved under a name with
 // "Spara som", or over his own look with "Spara" (tools/scene-preset-store.ts, against the revision read). The look is read
-// from the page in the frame itself (window.scene3d, same origin): its state and the scene's defaults. ?forval=<name> in the
+// from the page in the frame itself (window.scene3d, same origin): its state and the scene's defaults. Spara som never writes
+// over a look: a name that is taken is said in the dialog, and writing over it is a click of its own. ?forval=<name> in the
 // address chooses the look, so a look can be sent as a link.
 import { Plus, Save } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -13,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SceneState } from "../../../src/scene3d-view.ts";
 import { asApiError } from "../../lib/api.ts";
 import { useViewContext } from "../../lib/context.ts";
-import { BASE, LABEL_LIMIT, effective, lookDifferences, lookQuery, savedState, slugOf } from "../../lib/scene-presets.ts";
+import { BASE, LABEL_LIMIT, asRequest, effective, lookDifferences, lookQuery, overRequest, type Listed, type SaveRequest } from "../../lib/scene-presets.ts";
 import { Page } from "../shell";
 import { Button, Dialog, Select, Spinner, TextField, useToast } from "../ui";
 import { listPresets, savePreset, shipped, type Preset } from "./presetApi.ts";
@@ -67,16 +68,17 @@ export function SceneView() {
   };
   const [asking, setAsking] = useState(false);
   const [label, setLabel] = useState("");
+  // A name that is taken (lib/scene-presets.ts asRequest): the dialog says so, and only "Skriv över" writes over it.
+  const [taken, setTaken] = useState<Listed | null>(null);
   const [busy, setBusy] = useState(false);
-  const save = async (name: string, title: string, revision: string | null) => {
-    const now = lookIn(frame.current);
-    if (!now) return toast({ tone: "bad", title: "Scenen är inte inläst än" });
+  const send = async (request: SaveRequest) => {
     setBusy(true);
     try {
-      const kept = await savePreset(name, { label: title, about: "", state: savedState(now.state, now.defaults) }, revision);
+      const kept = await savePreset(request.name, request.body, request.revision);
       await reload();
       choose(kept.name);
       setAsking(false);
+      setTaken(null);
       toast({ tone: "ok", title: "Sparat", detail: kept.label });
     } catch (error) {
       toast({ tone: "bad", title: "Utseendet sparades inte", detail: asApiError(error).message });
@@ -84,10 +86,22 @@ export function SceneView() {
       setBusy(false);
     }
   };
+  const shown = () => {
+    const now = lookIn(frame.current);
+    if (!now) toast({ tone: "bad", title: "Scenen är inte inläst än" });
+    return now;
+  };
+  const saveOver = (look: Listed) => {
+    const now = shown();
+    if (now) void send(overRequest(look, now.state, now.defaults));
+  };
   const saveAs = () => {
-    const title = label.trim(), name = slugOf(title), same = presets.find((p) => p.name === name);
-    if (!name) return toast({ tone: "bad", title: "Ge utseendet ett namn" });
-    void save(name, title, same && !same.shipped ? same.revision : null);
+    const now = shown();
+    if (!now) return;
+    const request = asRequest(label, presets, now.state, now.defaults);
+    if ("error" in request) return toast({ tone: "bad", title: request.error });
+    if ("taken" in request) return setTaken(request.taken);
+    void send(request);
   };
 
   const options = useMemo(() => {
@@ -105,11 +119,11 @@ export function SceneView() {
         <>
           <Select size="sm" aria-label="Utseende" className="w-44" value={forval} options={options} onChange={choose} />
           {chosen && !chosen.shipped ? (
-            <Button size="sm" variant="secondary" icon={<Save />} loading={busy} disabled={!changed} onClick={() => void save(chosen.name, chosen.label, chosen.revision)}>
+            <Button size="sm" variant="secondary" icon={<Save />} loading={busy} disabled={!changed} onClick={() => saveOver(chosen)}>
               Spara
             </Button>
           ) : null}
-          <Button size="sm" variant="quiet" icon={<Plus />} onClick={() => (setLabel(""), setAsking(true))}>
+          <Button size="sm" variant="quiet" icon={<Plus />} onClick={() => (setLabel(""), setTaken(null), setAsking(true))}>
             Spara som
           </Button>
         </>
@@ -128,12 +142,26 @@ export function SceneView() {
         onOpenChange={setAsking}
         title="Spara utseendet"
         footer={
-          <Button variant="primary" loading={busy} onClick={saveAs}>
-            Spara
-          </Button>
+          taken && !taken.shipped ? (
+            <Button variant="danger" loading={busy} onClick={() => saveOver(taken)}>
+              Skriv över
+            </Button>
+          ) : (
+            <Button variant="primary" loading={busy} disabled={!!taken} onClick={saveAs}>
+              Spara
+            </Button>
+          )
         }
       >
-        <TextField label="Namn" value={label} maxLength={LABEL_LIMIT} autoFocus onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveAs()} />
+        <TextField
+          label="Namn"
+          value={label}
+          maxLength={LABEL_LIMIT}
+          autoFocus
+          error={taken ? (taken.shipped ? `Finns redan: ${taken.label} följer med studion och skrivs inte över` : `Finns redan: ${taken.label} skrivs över`) : undefined}
+          onChange={(e) => (setLabel(e.target.value), setTaken(null))}
+          onKeyDown={(e) => e.key === "Enter" && !taken && saveAs()}
+        />
       </Dialog>
     </Page>
   );

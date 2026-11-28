@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {scenePresetStore} from './scene-preset-store.ts';
 import {DEFAULTS} from '../src/scene3d-view.ts';
-import {SHIPPED, effective, lookQuery, matchPreset, savedState} from '../studio/lib/scene-presets.ts';
+import {SHIPPED, asRequest, effective, lookQuery, matchPreset, overRequest, savedState} from '../studio/lib/scene-presets.ts';
 
 const base = os.tmpdir();
 async function temp(t: {after(fn: () => Promise<void>): void}) {
@@ -30,6 +30,26 @@ test('his saved casino reads from the checkout, is saved only against its revisi
   assert.equal((await store.load('casino')).preset.state.cards, false);
   await assert.rejects(store.save('casino', mine, first.preset.revision), fails(409));
   await assert.rejects(store.remove('casino', second.preset.revision), fails(403));
+});
+
+test('Spara som never writes over his look: a taken name in any spelling is named, the store refuses it without a revision, and only Skriv över sends one, with the look\'s own text', async t => {
+  const root = await temp(t), store = scenePresetStore(root);
+  await copyFile('data/scene-presets/casino.json', path.join(root, 'data/scene-presets/casino.json'));
+  const listed = (await store.list()).presets, casino = listed.find(p => p.name === 'casino')!, shown = effective(DEFAULTS, {room: 'skog'});
+  for (const label of ['Casino', 'CASINO', ' casino! ']) assert.deepEqual(asRequest(label, listed, shown, DEFAULTS), {taken: casino}, label);
+  assert.equal((asRequest('Basgrund', listed, shown, DEFAULTS) as {taken: {shipped: boolean}}).taken.shipped, true, 'the shipped one is taken too, and never written over');
+  assert.ok('error' in asRequest(' !? ', listed, shown, DEFAULTS));
+  // what Spara som would have sent for the taken name: no revision, so the store asks before it writes over (428)
+  await assert.rejects(store.save('casino', {label: 'Casino', about: '', state: {room: 'skog'}}, undefined), fails(428));
+  assert.deepEqual(JSON.parse(await readFile(path.join(root, 'data/scene-presets/casino.json'), 'utf8')), JSON.parse(await readFile('data/scene-presets/casino.json', 'utf8')), 'his look stands as it was');
+  // a new name: no revision and no text of its own
+  assert.deepEqual(asRequest('Kväll i skogen', listed, shown, DEFAULTS), {name: 'kvall-i-skogen', body: {label: 'Kväll i skogen', about: '', state: {room: 'skog'}}, revision: null});
+  // Skriv över, and Spara over his own look: its name, label and text, against the revision read
+  const over = overRequest(casino, shown, DEFAULTS);
+  assert.deepEqual(over, {name: 'casino', body: {label: casino.label, about: casino.about, state: {room: 'skog'}}, revision: casino.revision});
+  assert.ok(casino.about.length > 0, 'his look has a text, and it is kept');
+  const kept = await store.save(over.name, over.body, over.revision ?? undefined);
+  assert.equal(kept.preset.about, casino.about); assert.deepEqual(kept.preset.state, {room: 'skog'});
 });
 
 test('basgrund ships with the lab, read-only, exactly as its file, and its room is the register\'s Las Vegas with its blur', async t => {
