@@ -1,7 +1,7 @@
 "use client";
 
 // The link to Spegla from Mått and Dockan: a quiet button in the header, carrying the doll and the seat the address names
-// (/studio/dockan/?docka=frasse&plats=4 leads to Frasse's give to seat 4 in Spegla). Inside Suspense: it reads the address.
+// (/studio/dockan/?docka=grund&plats=4 leads to grunddockan's give to seat 4 in Spegla). Inside Suspense: it reads the address.
 import { SquareSplitHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";

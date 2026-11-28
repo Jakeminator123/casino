@@ -5,7 +5,7 @@
 // mot filmens sekund för den rutan, som datan har den (lib/spegla.ts, tools/spegla-routes.ts). Reglagen: genomskinligheten
 // mellan Youtubefilmen och Vår vy, ett lodrätt drag över bilden som delar den (filmen till vänster om draget), Bredvid,
 // spela och paus, farten, en ruta i taget, slingan, och rutorna där handen är vid skon, bytet och kortet ligger. Adressen
-// väljer också: ?giv=danilo-p4 (eller ?docka=&plats= som i Dockan), ?var=, ?ruta=, ?lage=halv|delad|bredvid, ?fart=.
+// väljer också: ?giv=grund-p4-danilo (eller ?docka=&plats= som i Dockan), ?var=, ?ruta=, ?lage=halv|delad|bredvid, ?fart=.
 // Inget förklaras på sidan (blackjack-dealer/AGENTS.md, "Studion visar, den förklarar inte"); orden står i Ordlistan.
 import { ChevronLeft, ChevronRight, Columns2, Pause, Play, Repeat } from "lucide-react";
 import { useSearchParams } from "next/navigation";

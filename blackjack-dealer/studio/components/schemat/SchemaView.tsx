@@ -2,7 +2,7 @@
 
 // Karta, Schemat (?vy=schema): the dolls' motion scheme, from GET /api/schema (tools/schema-routes.ts, which reads
 // ../standarddocka/rorelsekatalog.json, the live film's segments and the files on disk each time). For the chosen doll (the
-// standard table's: Danilo, Frasse), first a round as a path, with what is missing in red and Dockan playing the whole round;
+// standard table's: grunddockan), first a round as a path, with what is missing in red and Dockan playing the whole round;
 // then the card places as a grid and seen from above; then the whole scheme as a picture, with the stages as a row over it
 // and what she lacks shown only on "Visa det som saknas". A click on a motion opens its box (MotionSheet), on an anchor the
 // anchor's. What is chosen lives in the address (?docka=…&stadium=…&rorelse=…&ankare=…&saknas=1). The page shows, it does
