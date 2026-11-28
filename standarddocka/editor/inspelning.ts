@@ -52,10 +52,12 @@ export function inspelningar(rot: string, {klipp = 'standarddocka/klipp/', gor =
       const file = `${klipp}${namn}.mp4`, full = path.join(rot, file);
       await mkdir(path.dirname(full), {recursive: true});
       // (från prövningen till att inspelningen står i listan väntas inget, så att två som börjar samtidigt inte båda kommer igenom)
-      // De övergivna (inga bilder på `stilla`, och inte på väg att bli klara) tas ur listan först och stängs nedan.
+      // De övergivna (inga bilder på `stilla`, och inte på väg att bli klara) tas ur listan först och stängs genast, vilket
+      // svar startet än får: ingen annan når dem sedan.
       const overgivna = [...pagar].filter(([, r]) => !r.blirKlar && klocka() - r.senast > stilla);
       for (const [id] of overgivna) pagar.delete(id);
-      if ([...pagar.values()].some(r => r.file === file)) return {kod: 409, text: `En inspelning som heter ${namn} pågår redan. Vänta tills den är klar, eller ge den här ett annat namn.`};
+      const stangda = Promise.all(overgivna.map(([, gammal]) => stang(gammal)));
+      if ([...pagar.values()].some(r => r.file === file)) { await stangda; return {kod: 409, text: `En inspelning som heter ${namn} pågår redan. Vänta tills den är klar, eller ge den här ett annat namn.`}; }
       // Det tillfälliga namnet bär inspelningens id: två inspelningar skriver aldrig samma fil.
       const id = randomBytes(5).toString('hex'), temp = `${full}.${id}.tmp`, child = gor(temp, fps);
       const r: Pagaende = {child, namn, file, temp, frames: 0, error: '', senast: klocka(), blirKlar: false, closed: new Promise<number>(resolve => {
@@ -63,7 +65,7 @@ export function inspelningar(rot: string, {klipp = 'standarddocka/klipp/', gor =
         child.on('close', code => resolve(code ?? -1)); })};
       child.stderr.on('data', d => { r.error += String(d); }); child.stdin.on('error', () => {}); // ett avbrutet FFmpeg stänger sin ingång; felet kommer med dess slut
       pagar.set(id, r);
-      await Promise.all(overgivna.map(([, gammal]) => stang(gammal)));
+      await stangda;
       return {kod: 200, data: {id, fil: file}};
     },
     async ruta(id: string, png: Buffer): Promise<Svar> {

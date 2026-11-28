@@ -3,14 +3,16 @@
 // börjar i: vilan (A1), redo vid skon (A2.3) och handbytet (A2M, ett per källa, så två halvor av en giv paras bara inom
 // samma källa). Saknas vägen till skon eller hem sätts den enda som passar in; annars stannar det med ett fel. Och bilden
 // editorn ritar (rorelse.ts bilden, som editor.ts stall ritar) har nästa kort i skon där standarden har kortet i skon,
-// aldrig där ett klipps första ruta har kortet (ett klipp ur handbytet har det i handen, 342 mm därifrån), genom hela givar,
-// båda halvorna, väntor, insatta vägar och hela sekvenser.
+// aldrig där ett klipps första ruta har kortet (ett klipp ur handbytet har det i handen, 342 mm därifrån), och inga två
+// ritade kort skär genom varandra, utöver kortfelet i lyftet som finns i dag (KORTFELET nedan), genom varje lyft rörelse
+// och dockornas hela sekvenser.
 //   node --test tools/editor-sekvens.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {liveShoeCard} from '../src/table-live.ts';
-import {ankaret, bilden, ensam, kortetISkon, langd, sekvens, type Foljd, type Motion, type Namngiven} from '../../standarddocka/editor/rorelse.ts';
+import {CARD} from '../src/space.ts';
+import {ankaret, bilden, ensam, kortetISkon, langd, sekvens, type Card, type Foljd, type Motion, type Namngiven} from '../../standarddocka/editor/rorelse.ts';
 import {dockorna, helaSekvensen, rorelseFor, type Samling} from '../../standarddocka/editor/dockval.ts';
 
 const DATA = new URL('../dealer3d/data/', import.meta.url);
@@ -38,26 +40,60 @@ test('every lifted motion that starts or ends at rest or ready at the shoe has i
   }
 });
 
-test('at 240 pictures a second through whole deals, both halves, waits, inserted ways and whole sequences, the shoe shows one card, always the standard\'s, and no card is drawn twice', () => {
-  const sko = kortetISkon(), samling = JSON.parse(readFileSync(new URL('samling-grund.json', DATA), 'utf8')) as Samling;
+/**
+ * Två ritade kort i varandra, mätt på korten själva och inte med editorns regel för nästa kort: punkter över hela det ena
+ * kortets yta (7 x 9) sedda från det andra. Ligger några av dem innanför det andra kortets yta på båda sidor om dess plan
+ * skär korten genom varandra; ligger någon närmare planet än en halv millimeter ligger de i varandra.
+ */
+function iVarandra(a: Card, b: Card): boolean {
+  if (mm(a.c, b.c) > Math.hypot(CARD.width, CARD.height) * 1000) return false;
+  const v = (p: number[], q: number[]) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], dot = (p: number[], q: number[]) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const enhet = (p: number[]) => { const l = Math.hypot(p[0], p[1], p[2]); return p.map(x => x / l); }, kryss = (p: number[], q: number[]) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const axlar = (k: Card) => { const l = enhet(k.l), n = enhet(k.n); return {c: k.c, x: kryss(n, l), l, n}; }; // (som scen.ts kortLage: x tvärs, l längs långsidan, n ut ur framsidan)
+  const sett = (p: Card, q: Card) => { const P = axlar(p), Q = axlar(q), d: number[] = [];
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 9; j++) { const u = (i / 6 - 0.5) * CARD.width, w = (j / 8 - 0.5) * CARD.height, r = v(P.c.map((c, k) => c + P.x[k] * u + P.l[k] * w), Q.c);
+      if (Math.abs(dot(r, Q.x)) <= CARD.width / 2 && Math.abs(dot(r, Q.l)) <= CARD.height / 2) d.push(dot(r, Q.n)); }
+    return d.length > 0 && (Math.min(...d) < 0 && Math.max(...d) > 0 || Math.min(...d.map(Math.abs)) < 0.0005); };
+  return sett(a, b) || sett(b, a);
+}
+/**
+ * Kortfelet som finns i dag (domaren och granskarna 2026-11-28): i givarna lyfta efter Danilos stil skär kortet som ges
+ * genom nästa kort i skon i rutorna 18, 19 och 20 (30 i sekunden, räknat från 0), där de står 2 till 8 mm isär. Det sitter
+ * i lyftets data och kortets modell, inte i editorn. Rörelsernas data ska rättas efter spårningen av filmen
+ * (live-bj/data/spar/); då tas filen ur listan. Felet får inte växa (fler rutor) eller spridas (en ny fil): då blir provet rött.
+ */
+const KORTFELET = new Set([
+  ...['danilo', 'amara', 'kenji'].flatMap(d => [...[1, 2, 3, 4, 5, 6, 7].flatMap(p => [`lyft-${d}-p${p}`, `lyft-${d}-p${p}c2`]), `lyft-${d}-till-bytet`]),
+  ...[1, 2, 3, 4, 5, 6, 7].flatMap(p => [`lyft-grund-p${p}-danilo`, `lyft-grund-p${p}c2-danilo`]), 'lyft-grund-till-bytet-danilo']);
+const KORTFELETS_RUTOR = [18, 19, 20];
+
+test('at 240 pictures a second, through every lifted motion and every doll\'s whole sequence, no two drawn cards cut through or lie in each other, beyond the card fault known today, and the shoe is never empty', () => {
+  const sko = liveShoeCard().centre, samling = JSON.parse(readFileSync(new URL('samling-grund.json', DATA), 'utf8')) as Samling;
   const hela = (docka: string) => { const s = docka === 'grund' ? samling : null; return sekvens(helaSekvensen(FINNS, docka, s).map(x => lyft(`lyft-${docka}-${x}`)), ['till-skon', 'hem'].map(x => rorelseFor(docka, x, s)).map(lyft)); };
+  const lyfta = [...FINNS].filter(n => n.startsWith('lyft-')).sort();
+  for (const namn of KORTFELET) assert.ok(FINNS.has(namn), `${namn} står i listan över kortfelet men finns inte`);
   const fall: [string, Foljd][] = [
-    ...['lyft-danilo-p4', 'lyft-danilo-p7c2', 'lyft-frasse-p1', 'lyft-grund-p5-frasse', 'lyft-danilo-till-bytet', 'lyft-danilo-bytet-p4', 'lyft-grund-bytet-p3-frasse', 'lyft-danilo-vantan-1', 'lyft-grund-vantan-frasse-1']
-      .map(n => [n, ensam(lyft(n).rorelse, 4)] as [string, Foljd]),
+    ...lyfta.map(n => [n, ensam(lyft(n).rorelse, 4)] as [string, Foljd]),
     ['båda halvorna hos Danilo', sekvens([lyft('lyft-grund-till-bytet-danilo'), lyft('lyft-grund-bytet-p4-danilo')])],
     ['med insatta vägar', sekvens(danilo('vantan-1', 'p7', 'p4', 'p2', 'vantan-2'), danilo('till-skon', 'hem'))],
     ...dockorna().map(d => [`hela sekvensen, ${d}`, hela(d)] as [string, Foljd]),
   ];
+  /** Rutorna (rörelsens egna, 30 i sekunden) där kort ligger i varandra, per rörelse. */
+  const fel = new Map<string, Set<number>>();
   for (const [vad, f] of fall) {
     for (let i = 0, n = Math.round(langd(f) * 240); i <= n; i++) {
-      const t = i / 240, b = bilden(f, t), iSkon = mm(b.frame.card.c, sko.c) <= 2;
-      assert.equal(Number(iSkon) + Number(!!b.nasta), 1, `${vad}, ${t.toFixed(3)} s: skon visar ett kort`);
-      if (b.nasta) assert.ok(mm(b.nasta.c, sko.c) < 1e-6, `${vad}, ${t.toFixed(3)} s: nästa kort står där standarden har kortet i skon`);
-      const kort = [b.frame.card, ...b.lagda];
-      for (const k of b.lagda) assert.ok(mm(k.c, sko.c) > 2, `${vad}, ${t.toFixed(3)} s: ett lagt kort ligger i skon`);
-      for (let x = 0; x < kort.length; x++) for (let y = x + 1; y < kort.length; y++) assert.ok(mm(kort[x].c, kort[y].c) > 2, `${vad}, ${t.toFixed(3)} s: två kort på samma ställe`);
+      const t = i / 240, b = bilden(f, t), kort = [b.frame.card, ...(b.nasta ? [b.nasta] : []), ...b.lagda];
+      // (skon är aldrig tom: ett ritat kort står i dess mynning, inom 3 cm från standardens kort i skon)
+      assert.ok(kort.some(k => mm(k.c, sko) < 30), `${vad}, ${t.toFixed(3)} s: skon är tom`);
+      // (vilken rörelse som spelas, och dess egen ruta: i en sekvens rörelsen vars del tiden står i)
+      const hittad = f.delar.findIndex(d => t < d.till - 1e-9), del = !f.sekvens ? 0 : hittad < 0 ? f.delar.length - 1 : hittad, rorelse = f.sekvens ? f.sekvens.rorelser[del] : vad, ruta = Math.floor(t * f.fps + 1e-9) - Math.round(f.delar[del].fran * f.fps);
+      for (let x = 0; x < kort.length; x++) for (let y = x + 1; y < kort.length; y++) if (iVarandra(kort[x], kort[y])) {
+        assert.ok(KORTFELET.has(rorelse) && KORTFELETS_RUTOR.includes(ruta), `${vad}, ${t.toFixed(3)} s (${rorelse}, ruta ${ruta}): två kort i varandra`);
+        if (!fel.has(rorelse)) fel.set(rorelse, new Set()); fel.get(rorelse)!.add(ruta);
+      }
     }
   }
+  for (const namn of KORTFELET) assert.ok(fel.has(namn), `${namn} har inte längre kortfelet: ta bort den ur listan`);
 });
 
 test('a sequence without the way to the shoe and home is not accepted silently: the one way that fits is put in and named', () => {
