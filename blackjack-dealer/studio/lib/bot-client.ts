@@ -21,9 +21,9 @@ export type Kalla = { id: string; titel: string };
 export type BotDone = { modell: string; niva: Niva; tokensIn: number; tokensUt: number; kallor: string[] };
 export type ServerFelKod = "tak" | "for_manga" | "modell" | "indata" | "ingen_nyckel";
 /** The server's own codes and the client's network, access and stream errors. */
-export type FelKod = ServerFelKod | "natverk" | "utloggad" | "spelbehorighet" | "saknas" | "for_stor" | "avbrutet" | "server";
+export type FelKod = ServerFelKod | "natverk" | "utloggad" | "saknas" | "for_stor" | "avbrutet" | "server";
 export type BotFel = { kod: FelKod; text: string };
-export type StudioAccess = "none" | "game" | "all";
+export type StudioAccess = "none" | "all";
 
 export type RequestKind = "fel" | "onskemal" | "fraga" | "ide";
 export type RequestStatus = "ny" | "sedd" | "planerad" | "pagar" | "klar" | "avbojd" | "fraga_tillbaka";
@@ -116,7 +116,6 @@ const FALLBACK: Record<FelKod, string> = {
   ingen_nyckel: "Boten är inte påslagen i den här kopian ännu.",
   natverk: "Kunde inte nå boten. Kontrollera nätet och försök igen.",
   utloggad: "Logga in med studions lösenord för att fortsätta.",
-  spelbehorighet: "Spellösenordet ger tillgång till spelet. Här krävs studions lösenord.",
   saknas: "Boten finns inte i den här kopian ännu.",
   for_stor: "Bilden är för stor. Ta en mindre bild och försök igen.",
   avbrutet: "Svaret bröts innan det var klart. Försök igen.",
@@ -135,8 +134,7 @@ export function readFel(value: unknown): BotFel | null {
 export function httpProblem(status: number, body: unknown): BotFel {
   const own = readFel(body);
   if (own) return own;
-  if (status === 401) return { kod: "utloggad", text: FALLBACK.utloggad };
-  if (status === 403) return { kod: "spelbehorighet", text: FALLBACK.spelbehorighet };
+  if (status === 401 || status === 403) return { kod: "utloggad", text: FALLBACK.utloggad };
   if (status === 404 || status === 405 || status === 501) return { kod: "saknas", text: FALLBACK.saknas };
   if (status === 413) return { kod: "for_stor", text: FALLBACK.for_stor };
   if (status === 429) return { kod: "for_manga", text: FALLBACK.for_manga };
@@ -556,7 +554,7 @@ export async function readRequestsSession(onAccess?: (access: StudioAccess) => v
   const value = await bodyOf(response);
   if (!response.ok) throw new BotError(httpProblem(response.status, value));
   const access = (value as { access?: unknown } | null)?.access;
-  if (access !== "all" && access !== "game" && access !== "none") throw new BotError(httpProblem(500, null));
+  if (access !== "all" && access !== "none") throw new BotError(httpProblem(500, null));
   onAccess?.(access);
   return { access, posts: access === "all" ? await listRequests() : null };
 }

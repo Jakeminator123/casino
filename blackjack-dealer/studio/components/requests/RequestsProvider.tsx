@@ -45,9 +45,9 @@ export function RequestsProvider({ enabled, children }: { enabled: boolean; chil
       setError(null);
     } catch (e) {
       const fel = e instanceof BotError ? e.fel : null;
-      if (fel?.kod === "utloggad" || fel?.kod === "spelbehorighet") {
+      if (fel?.kod === "utloggad") {
         // The session may have ended between the status check and the inbox request.
-        setAccess(fel.kod === "spelbehorighet" ? "game" : "none");
+        setAccess("none");
         setPosts(null);
         setError(null);
       } else {

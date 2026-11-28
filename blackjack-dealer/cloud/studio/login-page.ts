@@ -12,8 +12,7 @@ export function safeNext(value: string | null | undefined): string {
 export type LoginState = {next?: string; error?: 'wrong' | 'many' | 'closed'; wait?: number};
 
 export function loginPage({next = '/studio/', error, wait = 0}: LoginState = {}): string {
-  // On the way to the game alone the page says so: the visitor may never have heard of the studio.
-  const game = next.startsWith('/game.html'), title = game ? 'Blackjack' : 'Dealer Studio', about = game ? 'Skriv lösenordet för att spela.' : 'En kopia att titta i. Inget här går att ändra.';
+  const title = 'Dealer Studio', about = 'En kopia att titta i. Inget här går att ändra.';
   const minutes = Math.max(1, Math.ceil(wait / 60000));
   const message = error === 'wrong' ? 'Fel lösenord. Försök igen.'
     : error === 'many' ? `För många försök. Vänta ${minutes} ${minutes === 1 ? 'minut' : 'minuter'} och försök igen.`

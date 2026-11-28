@@ -15,9 +15,7 @@ export type Release = {
   variants: boolean;
   proofs: ReleaseProof[];
   paow: boolean;
-  /** Read and checked, and nothing goes up by it since the scene's presets went with the game (2026-11-28). */
-  presets: boolean;
-  /** Every take the game could play for these dealers goes up (pickTakes); the game itself went 2026-11-28. */
+  /** The dealers whose films go up: every take the bank plays for each (pickTakes). The game itself went 2026-11-28. */
   casino: {on: boolean; dealers: string[]};
   blocked: {folders: string[]; names: string[]};
   stills: {width: number; quality: number};
@@ -55,7 +53,7 @@ export function readRelease(json: unknown): Release {
     schemaVersion: 1,
     variants: flag(r.variants, 'variants'),
     proofs, paow,
-    presets: flag(r.presets, 'presets'), casino: {on, dealers: [...casino.dealers]},
+    casino: {on, dealers: [...casino.dealers]},
     blocked: {folders: list(blocked.folders, 'blocked.folders'), names: list(blocked.names, 'blocked.names')},
     stills: {width: count(stills.width, 'stills.width', 120, 1920), quality: count(stills.quality, 'stills.quality', 40, 100)},
     limits: {blobBytes: count(limits.blobBytes, 'limits.blobBytes', 1, 5e9), staticBytes: count(limits.staticBytes, 'limits.staticBytes', 1, 1e9)},

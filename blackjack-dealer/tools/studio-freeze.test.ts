@@ -215,10 +215,9 @@ test('a dealer tree that is not played sends no film up, though the game would p
   assert.ok(tatIds.every(id => (frozen.media![id]?.video ?? null) === null));
 });
 
-test('the presets and the game are switches of their own, and the game names only dealers the copy carries', () => {
+test('casino names only dealers the copy carries, and is a switch of its own', () => {
   for (const d of release.casino.dealers) assert.ok(releaseDealers(release).includes(d), `${d} is carried`);
   assert.ok(!releaseDealers({paow: false}).includes('paow'), 'a dealer switched off is not carried');
-  assert.throws(() => readRelease({...release, presets: 'ja'}));
   assert.throws(() => readRelease({...release, casino: {on: true, dealers: []}}));
   assert.throws(() => readRelease({...release, paow: false, casino: {on: true, dealers: ['paow']}}), /paow är avslagen/);
   assert.throws(() => readRelease({...release, casino: undefined}));

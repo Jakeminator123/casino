@@ -310,40 +310,6 @@ for (const relative of named) {
   if (relative.endsWith('.mp4')) await toBlob(relative, sceneGroup(relative)); else await copyStatic(relative, 'scenens filer');
 }
 
-// ── Her lines over the films: the mouth patches the game may lay ────────────
-// data/speech-patches.json names each patch by its record (assets/speech/<dealer>/patches/<id>/patch.json, src/speech-patch.ts),
-// and the record names its strip and sound in the same folder. They go up as static files, each checked against the sha256
-// the register and the record give. A patch of a dealer the Casino does not play, over a film that does not go up, or whose
-// files do not check, is left out of the copy's register; the game then says that line with its talk film, as without patches.
-const patchLeft: string[] = [];
-const PATCH_FOLDER = /^assets\/speech\/([a-z0-9]+)\/patches\/([a-z0-9]+(?:-[a-z0-9]+)*)\/patch\.json$/;
-const patchRegister = release.casino.on ? await localFile('data/speech-patches.json') : null;
-if (patchRegister) {
-  const register = JSON.parse(await readFile(patchRegister, 'utf8')) as {patches?: {id: string; dealer: string; film: string; path: string; sha256: string}[]} & Record<string, unknown>;
-  const kept: typeof register.patches = [];
-  for (const p of register.patches ?? []) {
-    const m = PATCH_FOLDER.exec(String(p.path));
-    if (!m || m[1] !== p.dealer || m[2] !== p.id) throw Error(`Oväntad sökväg till munlappen ${p.id}: ${p.path}`);
-    if (!release.casino.dealers.includes(p.dealer)) { patchLeft.push(`${p.id} (dealern spelas inte i Casino)`); continue; }
-    if (!blob.has(p.film)) { patchLeft.push(`${p.id} (filmen går inte upp)`); continue; }
-    const record = await localFile(p.path);
-    const recordBytes = record ? await readFile(record) : null;
-    if (!recordBytes || digest(recordBytes) !== p.sha256) { patchLeft.push(`${p.id} (posten saknas eller stämmer inte med registret)`); continue; }
-    const r = JSON.parse(recordBytes.toString('utf8')) as {strip?: {path?: string; sha256?: string}; sound?: {path?: string; sha256?: string}};
-    const folder = p.path.slice(0, -'patch.json'.length), parts: [string, Buffer][] = [];
-    for (const part of [r.strip, r.sound]) {
-      const relative = `${folder}${part?.path}`, file = /^(?:mouth\.(?:webp|png)|line\.wav)$/.test(String(part?.path)) ? await localFile(relative) : null;
-      const bytes = file ? await readFile(file) : null;
-      if (bytes && digest(bytes) === part!.sha256) parts.push([relative, bytes]);
-    }
-    if (parts.length !== 2) { patchLeft.push(`${p.id} (remsan eller ljudet saknas eller stämmer inte med posten)`); continue; }
-    if (blockedPath(p.path, release)) { patchLeft.push(`${p.id} (spärrad)`); continue; }
-    await emit(p.path, recordBytes, 'munlappar');
-    for (const [relative, bytes] of parts) await emit(relative, bytes, 'munlappar');
-    kept.push(p);
-  }
-  dataFiles['data/speech-patches.json'] = scrub({...register, patches: kept}, release);
-}
 // Other scene data the studio's code names (data/…json): only registers of the scene, scrubbed like the rest.
 const notInCopy: string[] = [];
 for (const name of asked) {
@@ -498,7 +464,7 @@ await writeFile(path.join(deploy, 'build.json'), JSON.stringify({builtAt: meta.b
   deployable: !trial && missing === 0, filmsWithoutUpload: missing, staticBytes, blobBytes, dealers: perDealer, casino: release.casino, static: written, blob: plan,
   bot: {knowledgeBytes: knowledgeReport.bytes, core: knowledgeReport.karna, searched: knowledgeReport.rest, views: knowledgeReport.vyer, missingSources: knowledgeReport.saknas, removed: knowledgeReport.borttaget,
     files: Object.fromEntries(Object.entries(botTexts).map(([name, text]) => [name, {bytes: Buffer.byteLength(text), sha256: digest(text)}]))},
-  leftOut: {takes: takes.left, proofs: proofs.left, notInCopy, named: namedLeft, patches: patchLeft}}, null, 2));
+  leftOut: {takes: takes.left, proofs: proofs.left, notInCopy, named: namedLeft}}, null, 2));
 
 // ── The table ───────────────────────────────────────────────────────────────
 const rows = new Map<string, {where: string; files: number; bytes: number}>();
@@ -517,7 +483,6 @@ console.log('\nLämnas utanför');
 console.log(`  tagningar: ${tally(takes.left) || 'inga'}`);
 console.log(`  prov: ${tally(proofs.left) || 'inga'}`);
 if (namedLeft.length) console.log(`  filer modulerna nämner: ${namedLeft.join(', ')}`);
-if (patchLeft.length) console.log(`  munlappar: ${patchLeft.join(', ')}`);
 if (notInCopy.length) console.log(`  studion frågar efter, finns inte i kopian: ${notInCopy.join(', ')}`);
 if (codeLeaks.length) console.log(`\nPROVBYGGE, får inte publiceras. I modulernas kod:\n  ${codeLeaks.join('\n  ')}`);
 console.log('\nBoten (functions/api/bot.func, kunskapen bara där)');
