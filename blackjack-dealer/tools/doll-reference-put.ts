@@ -1,6 +1,6 @@
 // Brings one film of a doll into the repo's media and the register of rendered reference films, so that an order can name it
 // (node tools/order-new.ts … --reference <id>), and a person's guidance picture made of its first frame beside it:
-//   node tools/doll-reference-put.ts <film.mp4> --id <id> --from READY-C --to P5.C1 [--shape ROUND_TRIP] [--doll danilo]
+//   node tools/doll-reference-put.ts <film.mp4> --id <id> --from READY-C --to P5.C1 [--shape ROUND_TRIP] [--doll grund]
 //                                    [--lays RH|LH] [--motion dealer3d/data/<file>.json] [--note "<text>"]
 //                                    [--kamera kameran|plats-7] [--dry]
 //   node tools/doll-reference-put.ts --id <id> --person <name> --styrbild <picture.png> --utseende "<his look in the text's words>"
@@ -21,6 +21,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {STANDARD} from '../src/standard.ts';
+import {PERSONDOCKOR} from '../dealer3d/src/persondockor.ts';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -59,11 +60,14 @@ if (person) {
 
 // ── A film ──────────────────────────────────────────────────────────────────
 const run = args[0], edge = flag('--from') && flag('--to') ? `${flag('--from')}>${flag('--to')}` : undefined, shape = flag('--shape'), doll = flag('--doll'), lays = flag('--lays') ?? 'RH', motion = flag('--motion'), note = flag('--note');
-if (!run || run.startsWith('--') || !id || !edge) throw Error('Använd: node tools/doll-reference-put.ts <film.mp4> --id <id> --from READY-C --to P5.C1 [--shape ROUND_TRIP] [--doll danilo] [--lays RH|LH] [--motion <fil>] [--note "<text>"] [--kamera kameran|plats-7] [--dry]');
+if (!run || run.startsWith('--') || !id || !edge) throw Error('Använd: node tools/doll-reference-put.ts <film.mp4> --id <id> --from READY-C --to P5.C1 [--shape ROUND_TRIP] [--doll grund] [--lays RH|LH] [--motion <fil>] [--note "<text>"] [--kamera kameran|plats-7] [--dry]');
 if (!/^docka-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw Error(`${id}: ett id börjar med docka- och har små bokstäver, siffror och bindestreck.`);
 if (shape && shape !== 'ROUND_TRIP') throw Error('--shape är ROUND_TRIP eller utelämnas.');
 const camera = flag('--kamera') ?? 'kameran';
 if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(camera)) throw Error(`--kamera ${camera}: ett ord som editorns (kameran, plats-7).`);
+// (--doll: en docka som finns, grunddockan eller en persons, innan något skrivs: en film på en docka som inte finns syns aldrig i Karta)
+const DOCKOR = [...STANDARD.dockor, ...Object.keys(PERSONDOCKOR)];
+if (doll !== undefined && !DOCKOR.includes(doll)) throw Error(`--doll ${doll}: ingen docka heter så. Dockorna är ${DOCKOR.join(', ')}.`);
 
 if (reg.films.some(f => f.id === id)) throw Error(`${id} finns redan i ${register}: en film som görs om får ett nytt id.`);
 const to = `assets/references/docka/${id}`;
