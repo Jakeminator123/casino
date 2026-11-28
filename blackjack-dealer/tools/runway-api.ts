@@ -76,8 +76,16 @@ function takeIn(root: string, book: Ledger): string[] {
   }
   return taken;
 }
-/** A call's task id: in its ledger entry, or in the answer that waits beside the ledger. */
-export const taskIdOf = (root: string, name: string): string | null => ledger(root).orders.find((c) => c.name === name)?.taskId ?? answerOf(root, name)?.taskId ?? null;
+/**
+ * A call's task id: in the answer that waits beside the ledger, read first (it is there while the ledger cannot take it,
+ * and another process's booking may be taking it in), else in its ledger entry. A ledger that cannot be read is no answer.
+ */
+export function taskIdOf(root: string, name: string): string | null {
+  const waiting = answerOf(root, name)?.taskId;
+  if (waiting) return waiting;
+  try { return ledger(root).orders.find((c) => c.name === name)?.taskId ?? answerOf(root, name)?.taskId ?? null; }
+  catch { return answerOf(root, name)?.taskId ?? null; }
+}
 /**
  * The ledger read, changed and written whole under its lock (tools/order-mandate.ts), so that no process drops another's
  * call; the answers that wait beside it are taken in on the way.
@@ -101,13 +109,21 @@ function key() {
   headers = { Authorization: `Bearer ${k}`, 'X-Runway-Version': VERSION, 'Content-Type': 'application/json' };
   return headers;
 }
+/** How long one question to Runway may take before it is given up (a call that hangs never holds a paid answer back). */
+const TIMEOUT = 60_000;
 async function api(method: string, route: string, body?: unknown) {
-  const res = await fetch(BASE + route, { method, headers: key(), body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await fetch(BASE + route, { method, headers: key(), body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT) });
   const text = await res.text();
   let json: any; try { json = JSON.parse(text); } catch { json = { raw: text.slice(0, 500) }; }
   return { ok: res.ok, status: res.status, json };
 }
-const balance = async () => { const r = await api('GET', '/v1/organization'); if (!r.ok) fail(`organization: ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`); return r.json.creditBalance as number; };
+/** The balance, asked through ask (the API; a test gives its own). A refusal (429, 5xx) is an error to catch, never an exit. */
+export const balanceVia = (ask: (method: string, route: string) => Promise<{ ok: boolean; status: number; json: any }>) => async (): Promise<number> => {
+  const r = await ask('GET', '/v1/organization');
+  if (!r.ok || typeof r.json?.creditBalance !== 'number') throw new Error(`organization: ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
+  return r.json.creditBalance as number;
+};
+const balance = balanceVia(api);
 
 /** A file's hosted address (runway://…), uploaded once per content and kept in .runtime for 20 hours. */
 async function upload(file: string): Promise<string> {
@@ -227,7 +243,7 @@ export async function send(call: Call, extra: Partial<Entry> = {}, root = '.', r
   const early = refusal(ledger(root));                                                   // before the uploads, which are free but slow
   if (early) throw new NotSent(early);
   const { body, files } = await runway.filled(call.body);
-  const before = await runway.balance();
+  const before = await runway.balance().catch((error: Error) => { throw new NotSent(`Saldot gick inte att fråga om: ${error.message}`); });
   // The floor holds for every paid call (data/order-policy.json), against the pot this call draws from, as it stands now.
   const floor = readJson<{ minBalance?: number }>(path.join(root, 'data/order-policy.json'), {}).minBalance;
   if (typeof floor === 'number' && before - call.expectCredits < floor) throw new NotSent(`Saldot ${before} minus ${call.expectCredits} går under golvet ${floor} (data/order-policy.json minBalance).`);
@@ -238,20 +254,23 @@ export async function send(call: Call, extra: Partial<Entry> = {}, root = '.', r
   }).catch((error: Error) => { throw error instanceof NotSent ? error : new NotSent(error.message); });
   const res = await runway.post(call.endpoint, body);
   const answer: Partial<Entry> = res.ok && res.json.id ? { taskId: res.json.id, status: 'LAGD' } : { error: `${res.status} ${JSON.stringify(res.json).slice(0, 900)}`, status: 'MISSLYCKAD' };
-  const balanceAfter = await runway.balance().catch(() => undefined);
-  try { return await booked(root, (book) => Object.assign(book.orders.find((c) => c.name === call.name)!, answer, { balanceAfter })); }
+  // The call has gone and is paid: its answer is written before anything else is asked of Runway, and is never lost.
+  let entry: Entry;
+  try { entry = await booked(root, (book) => Object.assign(book.orders.find((c) => c.name === call.name)!, answer)); }
   catch (error) {
-    // The call has gone and is paid: its answer is never lost. It waits beside the ledger (hamta finds it there, and the next
-    // booking takes it in), and the error carries it.
+    // It waits beside the ledger (hamta finds it there, and the next booking takes it in), and the error carries it.
     let where = '';
-    try {
-      mkdirSync(path.join(root, ANSWERS), { recursive: true });
-      writeFileSync(answerFile(root, call.name), JSON.stringify({ name: call.name, at: now(), ...answer, balanceAfter } satisfies Answer, null, 2) + '\n');
-      where = ` Svaret står i ${ANSWERS}/, där hamta hittar det, tills liggaren tar in det.`;
-    } catch { /* the error still carries it */ }
+    const keep = (more: Partial<Answer>) => writeFileSync(answerFile(root, call.name), JSON.stringify({ name: call.name, at: now(), ...answer, ...more } satisfies Answer, null, 2) + '\n');
+    try { mkdirSync(path.join(root, ANSWERS), { recursive: true }); keep({}); where = ` Svaret står i ${ANSWERS}/, där hamta hittar det, tills liggaren tar in det.`; } catch { /* the error still carries it */ }
+    const balanceAfter = await runway.balance().catch(() => undefined);
+    if (where && balanceAfter !== undefined) try { keep({ balanceAfter }); } catch { /* the answer is kept without it */ }
     const said = answer.taskId ? `med task ${answer.taskId}` : `utan task (${answer.error})`;
     throw new SentNotBooked(`Anropet gick och Runway svarade ${said}, saldot efter ${balanceAfter ?? 'okänt'}, men liggaren kunde inte ta in svaret: ${(error as Error).message}.${where}`, answer, balanceAfter);
   }
+  // Then the balance, quietly: a question that fails (429, 5xx, a timeout) leaves the entry as it is.
+  const balanceAfter = await runway.balance().catch(() => undefined);
+  if (balanceAfter === undefined) return entry;
+  return booked(root, (book) => Object.assign(book.orders.find((c) => c.name === call.name)!, { balanceAfter })).catch(() => entry);
 }
 
 /** Waits for a call's task (25 minutes at most); the task when it has ended, or null. */
@@ -268,10 +287,10 @@ async function ended(name: string) {
 }
 /** Writes what the task cost and how it ended into the ledger. */
 async function settle(name: string, task: any, more: Partial<Entry> = {}) {
-  const balanceAfter = await balance();
+  const balanceAfter = await balance().catch(() => undefined); // the task's end is written although the balance cannot be asked
   return orFail(booked('.', (book) => {
     const take = book.orders.find((c) => c.name === name)!;
-    Object.assign(take, more, { finishedAt: now(), balanceAfter });
+    Object.assign(take, more, { finishedAt: now() }, balanceAfter === undefined ? {} : { balanceAfter });
     if (task.status === 'SUCCEEDED') take.status = 'HÄMTAD';
     else { take.status = 'MISSLYCKAD'; take.failure = `${task.failureCode ?? ''} ${task.failure ?? ''}`.trim(); }
     take.cost = task.cost?.credits ?? task.estimatedCost?.credits ?? (take.balanceBefore !== undefined && take.balanceAfter !== undefined && task.status === 'SUCCEEDED' ? take.balanceBefore - take.balanceAfter : take.cost);

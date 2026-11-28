@@ -10,16 +10,21 @@
 // unmarked folder's log is put back first, all or nothing (a step that was stopped halfway, which may also have marked
 // another folder): if any logged file holds a text that is neither the step's nor its own from before, somebody has
 // written since the stop, and nothing is put back; then the files of every folder whose step is wholly put back go back
-// where they lay; only then, and only if every step was put back whole, is a marked folder (its registers let go) deleted.
+// where they lay; only then is a marked folder (its registers let go) deleted, unless a step that is not wholly put back
+// (one that waits for a decision, or one whose owner lives) wrote its mark.
 // A folder that could not be put back keeps its files and its log, and the sweep names it, for a person or an agent.
 import {DatabaseSync} from 'node:sqlite';
 import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {replaceFileSync, sha, textOrNull, type Logged} from './write-lock.ts';
+import {ROLES_FILE} from './media-roles.ts';
+import {underWriteLock} from './register-store.ts';
+import {replaceFileSync, sha, textOrNull, withLock, type Logged} from './write-lock.ts';
 
 /** Where the holding folders lie, from blackjack-dealer. */
 export const HOLD = '.runtime/raderas';
+/** The register of the doll's films, as its writers lock it (tools/doll-reference-put.ts, tools/lager-remove.ts). */
+const REFERENCES_FILE = 'data/rendered-references.json';
 const MARK = 'registren-har-slappt', WHO = 'vem.json', FILES = 'filer', LOG = 'steg.jsonl', OWNER = '.agare.sqlite';
 export const MARK_TEXT = 'Registren har släppt filerna: mappen raderas.\n';
 
@@ -65,11 +70,13 @@ function replay(log: string): Replayed {
     return {whole: false, refused: true, why: `${file} har skrivits av någon annan sedan raderingen stoppades`};
   }
   for (const l of [...lines].reverse()) {
-    try {
-      const now = textOrNull(l.file);
-      if (now === null || sha(now) !== l.after) continue; // not written yet, or already put back
-      if (l.before === null) rmSync(l.file, {force: true}); else replaceFileSync(l.file, l.before);
-    } catch (error) { return {whole: false, refused: false, why: `${l.file} kunde inte läggas tillbaka (${message(error)})`}; }
+    let now: string | null;
+    try { now = textOrNull(l.file); } catch (error) { return {whole: false, refused: false, why: `${l.file} går inte att läsa (${message(error)})`}; }
+    if (now === l.before && (now === null || sha(now) !== l.after)) continue; // never written, or already put back
+    // A file that holds neither of this entry's texts stops it: somebody wrote it after all.
+    if (now === null || sha(now) !== l.after) return {whole: false, refused: true, why: `${l.file} har skrivits av någon annan sedan raderingen stoppades`};
+    try { if (l.before === null) rmSync(l.file, {force: true}); else replaceFileSync(l.file, l.before); }
+    catch (error) { return {whole: false, refused: false, why: `${l.file} kunde inte läggas tillbaka (${message(error)})`}; }
   }
   return {whole: true};
 }
@@ -83,6 +90,13 @@ function claim(dir: string): DatabaseSync | null {
 }
 const letGo = (db: DatabaseSync, dir: string, end: boolean) => { try { db.close(); } catch { /* closed */ } if (end) rmSync(dir + OWNER, {force: true}); };
 
+/** The files a holding folder holds, by their paths from its root. */
+function filesIn(dir: string): string[] {
+  const rels: string[] = [];
+  const walk = (rel: string) => { for (const e of readdirSync(path.join(dir, FILES, rel), {withFileTypes: true})) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) walk(r); else rels.push(r); } };
+  walk('');
+  return rels;
+}
 /** Moves each file back from a holding folder to its place under root, where that place is free; the ones left are named. */
 function moveBack(dir: string, root: string, rels: readonly string[]): Left[] {
   const left: Left[] = [];
@@ -128,13 +142,32 @@ export function setAside(root: string, base: string, files: readonly string[]): 
 export const heldAt = (aside: Pick<Aside, 'dir'>, root: string, rel: string) => path.relative(root, path.join(aside.dir, FILES, rel)).replace(/\\/g, '/');
 
 /**
- * Puts right what deletions whose owner is gone left behind (see the head of this file); a deletion under way is left alone.
- * The answer names, in plain words, every folder that waits for a person or an agent to decide (and why).
+ * Puts right what deletions whose owner is gone left behind under root (blackjack-dealer; see the head of this file); a
+ * deletion under way is left alone. The replay rewrites registers other processes write, so it reads and writes under
+ * their locks, in the order every writer takes them: the roles in Material, the doll's films, then the register's own
+ * write lock (tools/register-store.ts underWriteLock). Call it holding none of them. The answer names, in plain words,
+ * every folder that waits for a person or an agent to decide (and why).
  */
-export function sweep(base: string): string[] {
+export async function sweep(root: string): Promise<string[]> {
+  const base = path.join(root, HOLD);
+  let names: string[] = [];
+  try { names = readdirSync(base); } catch { /* nothing aside */ }
+  const notes = names.length ? await withLock(root, ROLES_FILE, () => withLock(root, REFERENCES_FILE, async () => underWriteLock(root, () => sweepNow(base)))) : [];
+  // What waits is kept where the studio reads it (GET /api/lager), as this sweep found it.
+  try { if (notes.length) writeFileSync(path.join(root, WAITING), JSON.stringify({at: new Date().toISOString(), vantar: notes}, null, 2) + '\n'); else rmSync(path.join(root, WAITING), {force: true}); }
+  catch { /* said again by the next sweep */ }
+  return notes;
+}
+/** The folders that wait for a decision, as the last sweep found them (from blackjack-dealer): what the studio shows. */
+export const WAITING = '.runtime/raderas-vantar.json';
+export function waiting(root: string): string[] {
+  try { const kept = JSON.parse(readFileSync(path.join(root, WAITING), 'utf8')) as {vantar?: unknown}; return Array.isArray(kept.vantar) ? kept.vantar.filter((v): v is string => typeof v === 'string') : []; }
+  catch { return []; }
+}
+function sweepNow(base: string): string[] {
   let names: string[] = [];
   try { names = readdirSync(base); } catch { return []; }
-  const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: string[] = [];
+  const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: string[] = [], living: string[] = [];
   for (const name of names) {
     const dir = path.join(base, name);
     if (name.endsWith(OWNER)) { // a lock whose folder is gone
@@ -143,7 +176,7 @@ export function sweep(base: string): string[] {
     }
     try { if (!lstatSync(dir).isDirectory()) continue; } catch { continue; }
     const db = claim(dir);
-    if (!db) continue;
+    if (!db) { living.push(dir); continue; } // its owner lives: a deletion under way
     let root: string | null = null;
     try { root = (JSON.parse(readFileSync(path.join(dir, WHO), 'utf8')) as {root: string}).root; } catch { /* says nothing of its root */ }
     held.push({dir, db, root});
@@ -155,21 +188,31 @@ export function sweep(base: string): string[] {
     for (const h of held) {
       if (existsSync(path.join(h.dir, MARK))) continue;
       const r = replay(path.join(h.dir, LOG));
-      if (r.whole) continue;
+      if (r.whole) { rmSync(path.join(h.dir, LOG), {force: true}); continue; } // put back whole: a folder with no step, before its files move
       stuck.add(h.dir);
+      let what = 'filerna';
+      try { what = [...new Set(filesIn(h.dir).map(f => path.posix.dirname(f)))].join(', ') || what; } catch { /* named by the folder */ }
       notes.push(r.refused
-        ? `Raderingen i ${h.dir} stoppades mitt i registrets steg, och ${r.why}: inget har lagts tillbaka och filerna ligger kvar åt sidan. En människa eller en agent avgör: lägg tillbaka texterna ur ${path.join(h.dir, LOG)} för hand, eller låt raderingen gälla och ta bort mappen.`
-        : `Raderingen i ${h.dir} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan, och nästa svep försöker igen.`);
+        ? `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: rätta för hand bara det raderingen ändrade (raden om domen i data/motions-removed.jsonl, posten i data/motions.jsonl, rollen i Material) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`
+        : `Raderingen av ${what} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`);
     }
     // 2. Folders the registers never let go: their files back where they lay.
     for (const h of held) {
       if (existsSync(path.join(h.dir, MARK)) || !h.root || stuck.has(h.dir)) continue;
-      const rels: string[] = [];
-      const walk = (rel: string) => { for (const e of readdirSync(path.join(h.dir, FILES, rel), {withFileTypes: true})) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) walk(r); else rels.push(r); } };
-      try { walk(''); moveBack(h.dir, h.root, rels); } catch { /* left for the next sweep */ }
+      try { moveBack(h.dir, h.root, filesIn(h.dir)); } catch { /* left for the next sweep */ }
     }
-    // 3. Folders the registers let go: deleted, unless a step could not be put back whole this time.
-    if (!stuck.size) for (const h of held) if (existsSync(path.join(h.dir, MARK))) { try { rmSync(h.dir, {recursive: true, force: true}); } catch { /* the next sweep */ } }
+    // 3. Folders the registers let go: deleted, unless a step that is not wholly put back (one that waits, or one whose
+    // owner lives) wrote their mark: putting that step back would take the mark away, and the folder's files back.
+    const kept = new Set<string>();
+    let unread = false;
+    for (const dir of [...stuck, ...living.filter(d => !existsSync(path.join(d, MARK)))]) {
+      try { for (const line of (textOrNull(path.join(dir, LOG)) ?? '').split('\n')) { try { if (line) kept.add(path.resolve((JSON.parse(line) as Logged).file)); } catch { /* cut off: never written */ } } }
+      catch { unread = true; }
+    }
+    if (!unread) for (const h of held) {
+      const mark = path.join(h.dir, MARK);
+      if (existsSync(mark) && !kept.has(path.resolve(mark))) { try { rmSync(h.dir, {recursive: true, force: true}); } catch { /* the next sweep */ } }
+    }
   } finally {
     for (const h of held) letGo(h.db, h.dir, !existsSync(h.dir));
   }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { NotSent, SentNotBooked, send, taskIdOf, type Runway } from './runway-api.ts';
+import { NotSent, SentNotBooked, balanceVia, send, taskIdOf, type Runway } from './runway-api.ts';
 import { API_LEDGER, readLedger } from './order-mandate.ts';
 
 type Entry = { name: string; requestedAt?: string; taskId?: string; status?: string };
@@ -72,13 +72,12 @@ test('two calls at once never both fit in what is left of the agents\' day, the 
   assert.deepEqual(twice.posted, ['c']);
 });
 
-/** A Runway that answers at once; after the call has gone (the balance asked the second time), `meanwhile` runs. */
+/** A Runway that answers at once; as the call goes, before its answer is written, `meanwhile` runs. */
 function answering(meanwhile: () => Promise<void> | void): Runway {
-  let asked = 0;
   return {
     filled: async (body) => ({ body, files: {} }),
-    balance: async () => { if (++asked === 2) await meanwhile(); return 5000; },
-    post: async (_endpoint, body) => ({ ok: true, status: 200, json: { id: `task-${(body as { n: string }).n}` } }),
+    balance: async () => 5000,
+    post: async (_endpoint, body) => { await meanwhile(); return { ok: true, status: 200, json: { id: `task-${(body as { n: string }).n}` } }; },
   };
 }
 
@@ -102,6 +101,7 @@ test('an answer the ledger cannot take at all: the error carries the task id and
   assert.ok(error instanceof SentNotBooked, String(error));
   assert.deepEqual([error.taskId, error.balanceAfter], ['task-a', 5000]);
   assert.match(error.message, /task task-a/);
+  assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'found beside the ledger while the ledger still cannot be read');
   await writeFile(file, good); // the hand edit is put right
   assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'hamta finds the task id beside the ledger');
   // The next booking takes the answer into its entry, and the file beside the ledger goes.
@@ -109,4 +109,19 @@ test('an answer the ledger cannot take at all: the error carries the task id and
   const book = await ledgerOf(root);
   assert.deepEqual(book.map((e) => [e.name, e.status, e.taskId]).sort(), [['prov-a', 'LAGD', 'task-a'], ['prov-b', 'LAGD', 'task-b']]);
   assert.deepEqual(await readdir(path.join(root, '.runtime/runway-api/svar')), []);
+});
+
+test('Runway answers 200 to the call and 429 to the next question: the task id is in the ledger, and nothing ends the process', async (t) => {
+  const root = await folder(t, 2500);
+  // The balance asked the way the client asks it (balanceVia): the first time it answers, after the call it refuses.
+  let asked = 0;
+  const runway: Runway = {
+    filled: async (body) => ({ body, files: {} }),
+    balance: balanceVia(async () => (++asked === 1 ? { ok: true, status: 200, json: { creditBalance: 5000 } } : { ok: false, status: 429, json: { error: 'Too Many Requests' } })),
+    post: async () => ({ ok: true, status: 200, json: { id: 'task-a' } }),
+  };
+  const entry = await send(call('a', 300), {}, root, runway);
+  assert.equal(entry.taskId, 'task-a');
+  assert.deepEqual((await ledgerOf(root)).map((e) => [e.name, e.status, e.taskId]), [['prov-a', 'LAGD', 'task-a']]);
+  assert.equal(asked, 2, 'the balance was asked after the answer was written');
 });

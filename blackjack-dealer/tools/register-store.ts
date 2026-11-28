@@ -185,6 +185,15 @@ function read<T>(root: string, kinds: Kind[], work: (db: DatabaseSync) => T): T 
   try { for (const kind of kinds) follow(db, root, kind); return work(db); } finally { db.close(); }
 }
 /**
+ * Runs work under the register's write lock (BEGIN IMMEDIATE on this root's database), the one every writer of the register
+ * takes: what a deletion's replay (tools/set-aside.ts sweep) reads and writes of the texts is then one step for all of them.
+ * The tables follow the texts at their next open.
+ */
+export function underWriteLock<T>(root: string, work: () => T): T {
+  const db = open(root);
+  try { return transaction(db, work); } finally { db.close(); }
+}
+/**
  * One change: the tables follow their texts, the work is done, the texts named as changed are written in the order given,
  * then what the caller writes alongside, then the commit, all under the write lock and as one step (tools/write-lock.ts
  * textStep, its log in log when the caller keeps one): a failure anywhere, the commit's too, puts back every text written,

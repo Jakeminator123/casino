@@ -1,7 +1,8 @@
 // Biblioteket (studions sida /studio/bibliotek/): kartan över allt som lagras i repot (../../lager.ts), med enheterna i varje
 // ställe, och raderingen (tools/lager-remove.ts). Vägarna i tools/preview.ts:
 //   GET  /api/lager                    kartan; den senaste räknade, och en ny räknas i bakgrunden när den är äldre än en minut
-//                                      (?nytt=1: räknas om nu)
+//                                      (?nytt=1: räknas om nu); vantar: raderingar åt sidan som väntar på hans beslut
+//                                      (tools/set-aside.ts, som svepet senast fann dem)
 //   GET  /api/lager/fraga?id=<enhet>   vad en radering gör, i hans ord, och om den kräver ett andra klick
 //   POST /api/lager/radera             {id, andra, robot}: raderar enheten från disken (bara från studion på datorn)
 //   GET  /api/lager/fil?p=<fil>[&liten=1]  en bild, film eller modell; liten=1 ger en liten bild (en ruta ur en film), sparad i
@@ -17,6 +18,7 @@ import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {pipeline} from 'node:stream';
 import {platsFor, visasInte, type Karta} from '../../lager.ts';
+import {waiting} from './set-aside.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
 const BJ = path.join(CASINO, 'blackjack-dealer');
@@ -126,7 +128,8 @@ export async function handleLager(req: IncomingMessage, res: ServerResponse, url
   try {
     if (url.pathname === '/api/lager') {
       if (req.method !== 'GET') { res.writeHead(405).end(); return true; }
-      json(res, 200, await kartan(url.searchParams.get('nytt') === '1')); return true;
+      // With the map, what a stopped deletion left waiting for his decision (tools/set-aside.ts), so that the studio shows it.
+      json(res, 200, {...await kartan(url.searchParams.get('nytt') === '1'), vantar: waiting(BJ)}); return true;
     }
     if (url.pathname === '/api/lager/fil') {
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return true; }
