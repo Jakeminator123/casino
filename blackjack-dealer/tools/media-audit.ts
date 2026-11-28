@@ -113,7 +113,10 @@ export function playedTakes(data: BankData, dealers: string[]): Map<string, stri
       say(e.main, 'huvudtagning');
       for (const t of e.variants) say(t, 'variant');
       for (const t of e.takes.filter(t => t.hub)) say(t, 'variant-start');
-      if (e.id === 'IDLE>IDLE') for (const t of e.takes.filter(t => t.idle && (t.idle.weight > 0 || t.idle.onRequest))) say(t, t.motion?.speech ? `talfilm, repliken ${String((t.motion.speech as {line?: string}).line ?? '')}` : t.idle!.onRequest ? 'vila på begäran' : `vila med vikt ${t.idle!.weight}`);
+      if (e.id === 'IDLE>IDLE') for (const t of e.takes.filter(t => t.idle && (t.idle.weight > 0 || t.idle.onRequest))) {
+        const said = (t.motion as {speech?: {line?: string}} | null)?.speech;
+        say(t, said ? `talfilm, repliken ${String(said.line ?? '')}` : t.idle!.onRequest ? 'vila på begäran' : `vila med vikt ${t.idle!.weight}`);
+      }
     }
   }
   return out;

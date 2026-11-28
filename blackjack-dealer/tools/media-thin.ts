@@ -618,17 +618,20 @@ export function archivePath(file: string, unit: string, alone: boolean): string 
  * hard: a removal through tools/lager-remove.ts (his click in the studio, or an agent's --ja; Jakob 2026-11-27: "hårt radera ... direkt faktiskt
  * raderar saker på riktigt"): the files are deleted from the disk, no trash and no copy; the receipt says what went and, in why, who. dry: only
  * what would go and what is refused, nothing touched and no receipt. only: of a unit's files only those it matches go (an
- * order's films and pictures, its receipts stay).
+ * order's films and pictures, its receipts stay). texts (only with dry): registers as they will stand when the removal runs
+ * (path from the repo → text), read in place of the disk, so that a caller who takes its own pointers away first
+ * (tools/lager-remove.ts) learns every other refusal before it changes anything.
  */
-export async function removeOnWord(targets: readonly string[], o: {repo: string; why: string; trash: string; receiptDir: string; archive?: string; now?: number; hard?: boolean; dry?: boolean; only?: RegExp}): Promise<{receipt: string | null; result: WordReceipt}> {
+export async function removeOnWord(targets: readonly string[], o: {repo: string; why: string; trash: string; receiptDir: string; archive?: string; now?: number; hard?: boolean; dry?: boolean; only?: RegExp; texts?: Readonly<Record<string, string>>}): Promise<{receipt: string | null; result: WordReceipt}> {
   if (!o.why?.trim()) throw new Error('Säg vems ord och varför (--varfor "<text>").');
   if (o.hard && o.archive) throw new Error('Hårt raderat har inget arkiv.');
+  if (o.texts && !o.dry) throw new Error('texts gäller bara en prövning (dry).');
   const {pathsIn, idsNamed} = await import('./media-audit.ts');
   const now = o.now ?? Date.now(), day = new Date(now).toISOString().slice(0, 10), to = o.hard ? '' : o.archive ? path.resolve(o.archive) : path.join(o.trash, day);
   const outside = path.relative(path.resolve(o.repo), to);
   if (o.archive && !(outside.startsWith('..') || path.isAbsolute(outside))) throw new Error('Arkivet ska ligga utanför utcheckningen.');
   if (!o.hard && !o.dry && !o.archive && !existsSync(path.dirname(path.resolve(o.trash)))) throw new Error(`Korgen saknas: ${path.dirname(o.trash)} finns inte. Inget tas bort.`);
-  const read = (f: string) => { try { return readFileSync(path.join(o.repo, f), 'utf8'); } catch { return ''; } };
+  const read = (f: string) => { if (o.texts && Object.hasOwn(o.texts, f)) return o.texts[f]; try { return readFileSync(path.join(o.repo, f), 'utf8'); } catch { return ''; } };
   const list = (d: string) => existsSync(path.join(o.repo, d)) ? readdirSync(path.join(o.repo, d)) : [];
   const register = motionRegister(o.repo), speakers = list('assets/speech').filter(d => !d.includes('.'));
   // What each target takes: a film with its posts and its units, or one unit.

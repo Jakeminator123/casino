@@ -12,7 +12,7 @@ import path from 'node:path';
 import {motionRegister} from './register-store.ts';
 import {
   OPTIONAL_TARGETS, REVEAL_EDGE, SEATS, TARGETS, bankEdges, buildGraph, dealHub, dealersOf, filmCard, hubOf, parseEdge, parseNode, pickIdle,
-  resolveRound, returnFits, returnsOf, roundSequence, type BankData, type Graph, type MotionRecord, type Segment, type Take,
+  resolveRound, returnFits, returnsOf, roundSequence, type BankData, type Graph, type MotionRecord, type Segment,
 } from '../src/clip-graph.ts';
 import {SEAT_HUB, STAND_IN_FILM, hubChain, hubDeals, judgedBank, planBeats} from '../src/game-director.ts';
 import {ANCHOR_NODE, ANCHOR_ROLE, cutFrameOf, referenceCandidates, stepOf} from '../src/order-model.ts';
@@ -154,7 +154,7 @@ test('an archived take never plays, whatever it was: with every main take of tod
     for (const deal of Object.values(hubDeals(bank, dealer))) mains.add(deal.take);
     const motions = {...bank.motions};
     for (const id of mains) motions[id] = {...motions[id], review: {...motions[id]?.review, archived: {by: 'test', at: '2026-11-18', where: 'test'}}};
-    const archivedBank = {...bank, motions}, out = (t: Take | null | undefined) => !t || !mains.has(t.id);
+    const archivedBank = {...bank, motions}, out = (t: {id: string} | null | undefined) => !t || !mains.has(t.id);
     assert.ok([...(judgedBank(archivedBank).jobs ?? []), ...(judgedBank(archivedBank).derived ?? []), ...(judgedBank(archivedBank).edits ?? [])].every(out), `${dealer}: judgedBank keeps an archived take`);
     for (const g of [buildGraph(archivedBank, {dealer}), buildGraph(judgedBank(archivedBank), {dealer})]) {
       for (const e of [...g.edges, ...g.experiments]) assert.ok(out(e.main) && e.variants.every(out), `${dealer} ${e.id}: ${e.main?.id}`);

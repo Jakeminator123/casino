@@ -52,7 +52,7 @@
    "ögon: eye.L och eye.R (eyeL och eyeR i spelet)",
    "ansiktsformer: formerna (morph targets) med ARKit-namn"
   ],
-  "var_egen_kontroll": "headfront läses inte längre av spelet (sedan 2026-11-26), men bryggan (verktyg/dealer3d_till_blender.py, verktyg/blender_till_dealer3d.py) använder den, och exportens kontroll kräver den (steg 6 och gemensamt/riggverktyg.py KRAVDA_BEN).",
+  "var_egen_kontroll": "headfront läses inte längre av spelet (sedan 2026-11-26), men bryggan (verktyg/dealer3d_till_blender.py) använder den, och exportens kontroll kräver den (steg 6 och gemensamt/riggverktyg.py KRAVDA_BEN).",
   "belagt": {
    "regel": "kod",
    "kravs": "kod",

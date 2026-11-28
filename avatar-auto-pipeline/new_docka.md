@@ -180,8 +180,7 @@ Spelets tillåtna bållutning och bålvridning (`mostLean`, `mostTwist` i `doll.
 
 dealer3d (`figure-model.ts`) kräver exakt dessa namn, **utan** `mixamorig:`-prefix, och `Hips` ovanför båda axlarna:
 `Hips`, `RightArm`, `LeftArm`, `RightForeArm`, `LeftForeArm`, `RightHand`, `LeftHand`, `RightUpLeg`, `LeftUpLeg`,
-`RightLeg`, `LeftLeg`, `RightFoot`, `LeftFoot`, `neck`, `Head`. Bryggan (`verktyg/dealer3d_till_blender.py`,
-`verktyg/blender_till_dealer3d.py`) använder `headfront`, och exportens kontroll kräver den (`KRAVDA_BEN` i
+`RightLeg`, `LeftLeg`, `RightFoot`, `LeftFoot`, `neck`, `Head`. Bryggan (`verktyg/dealer3d_till_blender.py`) använder `headfront`, och exportens kontroll kräver den (`KRAVDA_BEN` i
 `gemensamt/riggverktyg.py`, steg 06). Vridben, fingrar för en hel hand, ögonen och ansiktsformerna används av spelet
 när de finns.
 

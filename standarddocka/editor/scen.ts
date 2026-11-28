@@ -95,8 +95,8 @@ export type Scen = {
   synlig(vad: Synligt, pa: boolean): void;
   /** Hur stolen ställdes: sänkt, flyttad, sitsens överkant i modellen och nu (över golvet), luften från hans rygg till ryggstödet och från sitsens framkant till vaderna, och hans höftled i vilan. */
   stol: {sank: number; flytt: V3; sitsUppe: number; sitsNu: number; ryggstod: number; knaveck: number; hoft: V3};
-  /** Ställer mannen i en ruta. `motKameran` läses inte längre (se pose nedan). */
-  pose(f: Frame, hip: number[], motKameran?: number): void;
+  /** Ställer dockan i en ruta. */
+  pose(f: Frame, hip: number[]): void;
   bone(name: string): T.Vector3;
   render(): void;
   setKamera(k: Kamera): void;
@@ -110,7 +110,7 @@ export type Scen = {
   kortet(): string;
   /** Korten som redan har lagts och ligger kvar på bordet (en sekvens vid livebordet, rorelse.ts sekvens): samma kort som delas, ett per läge. */
   lagda(kort: readonly Frame['card'][]): void;
-  /** Nästa kort i skons mynning (vid livebordet, när rörelsens eget kort har lämnat den): samma kort som delas, i det läge det står där; null döljer det. */
+  /** Nästa kort i skons mynning (när rörelsens eget kort har lämnat den; läget ur standarden, rorelse.ts nastaKortet): samma kort som delas; null döljer det. */
   nasta(kort: Frame['card'] | null): void;
 };
 
@@ -143,8 +143,8 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   const bone = (name: string) => { const b = figure.root.getObjectByName(name); if (!b) throw Error(`Dockan saknar leden ${name}.`); return b.getWorldPosition(new T.Vector3()); };
   const v = (p: number[]) => new T.Vector3(p[0], p[1], p[2]);
   /** En ruta på dockan: bålen ur axlarna och höften, armarna ur lederna, händerna ur sina 21 punkter, huvudet mot blicken. */
-  // Blicken: dockans kod riktar linjen mellan hans ögon mot rutans blickpunkt, i vågen (figure-model.ts), så i vilan ser
-  // han in i spelets kamera (Jakob 2026-11-26: "A1 [ska] alltid ha avataren som tittar mot kameran").
+  // Blicken: dockans kod riktar linjen mellan hans ögon mot rutans blickpunkt, i vågen (figure-model.ts): den riktiga
+  // dealerns blick ur filmen.
   function pose(f: Frame, h: number[]) {
     const s3 = (p: number[], q: number[]): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
     const hand = (p: number[][], side: 1 | -1) => { const n = cross(s3(p[5], p[0]), s3(p[17], p[0])), mid = [(p[9][0] + p[12][0]) / 2, (p[9][1] + p[12][1]) / 2, (p[9][2] + p[12][2]) / 2];

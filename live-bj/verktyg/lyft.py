@@ -273,8 +273,8 @@ FACE_NOTE = ('a is the face per frame: the shapes our own figure has, by ARKit\'
 
 def prov(folder, truth_file, sam_file=None, sam_lengths=False, out=None):
     """Our own figure's film lifted like a live deal, against the figure's true numbers."""
-    from docka import play_lens
-    cam, _ = play_lens()
+    from docka import live_camera
+    cam, _ = live_camera()
     truth = json.load(open(truth_file, encoding='utf-8'))
     raw = json.load(open(sorted(glob.glob(os.path.join(folder, 'rorelse-*.json')))[0], encoding='utf-8'))
     n = min(len(raw['frames']), len(truth['frames']))

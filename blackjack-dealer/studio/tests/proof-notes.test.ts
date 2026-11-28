@@ -5,7 +5,7 @@
 // Run from the repo root: node --test "studio/tests/proof-notes.test.ts"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -94,6 +94,29 @@ test("the store: only against the revision he read; a conflict is refused; the t
     assert.equal(gone.note, null);
     await writeFile(path.join(root, "data", "proof-notes.json"), "{");
     await assert.rejects(store.answer(), /inte giltig JSON/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("two writers at once, as the studio's server and the main agent's tool: his new word and the read mark both stay, every round", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "proof-notes-two-"));
+  try {
+    const rounds = 40, B = "prov-b";
+    // Notes on proof B the tool marks read, one per round; his new word goes on proof A.
+    await mkdir(path.join(root, "data"), { recursive: true });
+    await writeFile(path.join(root, "data", "proof-notes.json"), JSON.stringify(register(Array.from({ length: rounds }, (_, i) => note({ id: i + 1, proof: B, file: `b${i}.mp4`, choice: "inte-bra" }))), null, 2) + "\n");
+    const studio = proofNotesStore(root), tool = proofNotesStore(root);
+    for (let round = 0; round < rounds; round++) {
+      const word = { proof: "prov-a", file: `a${round}.mp4`, choice: "bra", text: `Runda ${round}` };
+      const [saved, read] = await Promise.allSettled([studio.save(word, NEW_REVISION), tool.markRead(round + 1)]);
+      const notes = (await tool.read()).register.notes;
+      // Each call either holds in the file or was refused out loud (409); none is lost in silence.
+      if (saved.status === "fulfilled") assert.ok(notes.some((n) => n.proof === "prov-a" && n.file === word.file && n.text === word.text), `round ${round}: his word is in the file`);
+      else assert.equal((saved.reason as { status?: number }).status, 409, `round ${round}: ${saved.reason}`);
+      if (read.status === "fulfilled") assert.ok(notes.find((n) => n.id === round + 1)?.read, `round ${round}: the read mark is in the file`);
+      else assert.equal((read.reason as { status?: number }).status, 409, `round ${round}: ${read.reason}`);
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -64,7 +64,7 @@ async function lab(t: { after(fn: () => Promise<void> | void): void }, transport
   const files: Record<string, Buffer> = {};
   for (const [name, colour] of [['ada-vila', [0, 237, 44]], ['vera-vila-ung-2', [0, 236, 45]], ['vera-vila-ung-1', [1, 235, 46]], ['vera-nyp-ny', [2, 234, 47]]] as const) {
     await mkdir(path.join(root, 'assets/anchors', name), { recursive: true });
-    files[name] = await picture(...colour);
+    files[name] = await picture(colour[0], colour[1], colour[2]);
     await writeFile(path.join(root, 'assets/anchors', name, 'anchor.png'), files[name]);
   }
   let origin = '';

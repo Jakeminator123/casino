@@ -94,10 +94,7 @@ blender -b --python-exit-code 1 --python verktyg/inspektera.py -- assets/docka/s
 
 | Verktyg (vanlig Python, Pillow och numpy) | Vad det visar |
 | --- | --- |
-| `verktyg/qc_kontroll_film.py <render.png> <ut.png>` | Spelets egna bildpunkter för kort och sko över en rendering: de ska ligga mitt i Blenders kort. |
-| `verktyg/qc_topp_matt.py qc/bord_topp.png qc/bord_topp_matt.png` | Måtten ritade på vyn uppifrån. |
 | `verktyg/qc_kort_matt.py` | Kortens verkliga mått i scenen (först i Blender, sedan på bilden; se filens huvud). |
-| `verktyg/qc_sida_vid_sida.py` | En rörelse ur blackjack-dealers docka bredvid samma rörelse på standarddockan. |
 | `verktyg/qc_ansikte.py` | Ansiktets uttryck. |
 
 ## Rörelser
@@ -107,7 +104,6 @@ Rörelseschemat står i `../standarddocka/rorelsekatalog.json`, och rörelserna 
 
 ```text
 blender -b assets/docka/standarddocka_danilo.blend --python-exit-code 1 --python verktyg/dealer3d_till_blender.py -- --in <rörelse.json> [--namn NAMN] [--spara fil.blend] [--naturlig-hand]
-blender -b <fil.blend> --python-exit-code 1 --python verktyg/blender_till_dealer3d.py -- --action NAMN --ut ut.json
 ```
 
 ## En ny dealer ur bilder
