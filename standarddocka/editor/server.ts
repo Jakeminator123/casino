@@ -43,14 +43,18 @@ const FIXED: Record<string, string> = {
   '/blackjack-dealer/src/space.ts': 'blackjack-dealer/src/space.ts',
 };
 const NAME = '[a-z0-9][a-z0-9-]*';
-/** Mönstren: sidans egna filer (inte serverns), dockans moduler (blackjack-dealer/dealer3d/src) och rörelserna (dealer3d/data, bara att läsa). */
+/**
+ * Mönstren: sidans egna filer (inte serverns), dockans moduler (blackjack-dealer/dealer3d/src) och rörelserna (dealer3d/data,
+ * bara att läsa). Bara små bokstäver, som filerna heter: Windows läser namnen utan skillnad på stora och små, så ett
+ * mönster som tog båda lämnade ut Server.ts och Inspelning.ts förbi undantaget.
+ */
 function fileFor(url: string): string | null {
   if (FIXED[url]) return FIXED[url];
   if (url === '/' + HERE || url === `/${HERE}index.html`) return HERE + 'index.html';
-  let m = url.match(new RegExp(`^/${HERE}(${NAME})\\.ts$`, 'i')); if (m && !['server', 'inspelning'].includes(m[1])) return `${HERE}${m[1]}.ts`;
+  let m = url.match(new RegExp(`^/${HERE}(${NAME})\\.ts$`)); if (m && !['server', 'inspelning'].includes(m[1])) return `${HERE}${m[1]}.ts`;
   // En bords- eller dockmodell på prov (editorns ?bord=<namn> och ?modell=<namn>): bara de två mapparna, bara de två namnens början.
   m = url.match(/^\/avatar-auto-pipeline\/assets\/(bord\/standardbord|docka\/standarddocka)_([a-z0-9_]+)\.glb$/); if (m) return `avatar-auto-pipeline/assets/${m[1]}_${m[2]}.glb`;
-  m = url.match(/^\/blackjack-dealer\/dealer3d\/src\/([a-z0-9-]+)\.ts$/i); if (m) return `blackjack-dealer/dealer3d/src/${m[1]}.ts`;
+  m = url.match(/^\/blackjack-dealer\/dealer3d\/src\/([a-z0-9-]+)\.ts$/); if (m) return `blackjack-dealer/dealer3d/src/${m[1]}.ts`;
   m = url.match(new RegExp(`^/${DATA}(${NAME})\\.json$`)); if (m) return `${DATA}${m[1]}.json`;
   return null;
 }
