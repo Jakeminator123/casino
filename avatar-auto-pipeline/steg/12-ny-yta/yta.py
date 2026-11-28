@@ -1,6 +1,6 @@
 """Steg 12 i Blender: en dockas yta som kopia att måla hos Meshy, och den målade bilden lagd på dockan själv.
 
-Dockan (Danilos, Frasses eller en annan standarddocka ur scen/bygg_docka.py) är en enda yta med ett material och en
+Dockan (grunddockan, en persons docka eller en annan standarddocka ur scen/bygg_docka.py) är en enda yta med ett material och en
 ytkarta (MPFB:s UVMap: bålen, huvudet, händerna och fötterna i var sin ö; tänderna en egen liten ö, ögongloberna och
 brynen har ingen egen plats och står alla i hörnet (0, 0)). Ansiktets färger är hörnfärger på det enda materialet
 (ANSIKTE i scen/bygg_docka.py). Därför:

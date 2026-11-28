@@ -12,7 +12,7 @@ ute. Därför gör yta.py kopia en kopia av bara ytan: utan skelett, former och 
 vyn, utan bryn och tänder (målningen hamnar på huden under brynen), och med en egen ö per ögonglob i kartans tomma hörn.
 Kartan är i övrigt dockans egen, så bilden passar dockan i vila.
 
-  .venv/Scripts/python.exe -I steg/12-ny-yta/meshy_ny_yta.py assets/docka/standarddocka_danilo.glb <mapp> \
+  .venv/Scripts/python.exe -I steg/12-ny-yta/meshy_ny_yta.py assets/docka/standarddocka_grund.glb <mapp> \
       --vy output/<namn>/01-vyer/vy-0.png --vy output/<namn>/01-vyer/vy-1.png [--dry-run] [--task-id ID]
 
 --dry-run gör kopian (gratis, Blender utan fönster) och skriver ut vad som skulle skickas, hur stort och vad det kostar,

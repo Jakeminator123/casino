@@ -1,4 +1,5 @@
-// Kontrollen av Danilos och Frasses rörelser (dealer3d/data/lyft-<docka>-*.json, skrivna av dealer3d/tools/lyft-till-docka.ts):
+// Kontrollen av dockornas rörelser (grunddockans och varje persons: dealer3d/data/lyft-<docka>-*.json, skrivna av
+// dealer3d/tools/lyft-till-docka.ts):
 // samma saker som standarddocka/verktyg/mat.ts prövar för standardens rörelser, på livebordet, och mot lyftet de är gjorda av.
 //   node dealer3d/tools/lyft-kolla.ts [--json] [<rörelse.json> ...]      (från blackjack-dealer/; utan filer: alla lyft-*.json)
 //   node dealer3d/tools/lyft-kolla.ts <rörelse.json> --ansikte <ansikte.json>   och huvudet som det syns: ansiktsnätet på dockans film

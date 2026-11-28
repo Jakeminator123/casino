@@ -66,7 +66,7 @@ export function modelWord(m: Model): string {
   const base = m.name.replace(/\.glb$/, "");
   const known: Record<string, string> = {
     standardbord_live: "Livebordet, vår klon", dealerstol: "Dealerns stol", standarddocka_man: "Mannen, dockornas grund",
-    standarddocka_grund: "Grunddockan, med alla rörelser", standarddocka_danilo: "Danilo (mätt på livebordet)", standarddocka_frasse: "Frasse (mätt på livebordet)",
+    standarddocka_grund: "Grunddockan, med alla rörelser",
   };
   if (known[base]) return known[base];
   const who = /^standarddocka_([a-z]+)(?:_(.+))?$/.exec(base);

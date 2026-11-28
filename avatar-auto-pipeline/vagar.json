@@ -153,7 +153,7 @@
     "assets/docka/standarddocka_danilo.glb",
     "assets/docka/standarddocka_frasse.glb"
    ],
-   "sa": "scen/bygg_docka.py --kon danilo och --kon frasse: mannens kropp med axellederna och huvudets höjd ur mätningen på film, vårt eget ansikte (81 ben, 30 ansiktsformer). Axlarna 2 och 3 cm smalare än mannens, Frasses huvud lite mindre, Danilo lite smalare om midjan och höften; halsen, armarna och händerna är mannens.",
+   "sa": "Byggda 2026-11-27 med scen/bygg_docka.py --kon danilo och --kon frasse, som inte finns längre (Danilo och Frasse är källorna, inga dockor; grunddockan bär rörelserna och har medelvärdet av deras kroppar): mannens kropp med axellederna och huvudets höjd ur mätningen på film, vårt eget ansikte (81 ben, 30 ansiktsformer). Axlarna 2 och 3 cm smalare än mannens, Frasses huvud lite mindre, Danilo lite smalare om midjan och höften; halsen, armarna och händerna är mannens.",
    "jakobs_ord": "Bra (hela provet, 2026-11-27)"
   },
   "meshy-provet-20261127": {
@@ -322,7 +322,7 @@
      "ger": [
       "längden 1,75 m",
       "armarnas längd och tjocklek, händerna, fötterna, benen och bålen efter ANSUR II",
-      "grunden som Danilo, Frasse och varje persons docka byggs på",
+      "grunden som grunddockan, och med henne varje persons docka, byggs på",
       "ingen likhet med en person"
      ],
      "gors_av": {
@@ -356,25 +356,24 @@
     },
     {
      "id": "matt-ur-film",
-     "namn": "En riktig dealers mått, mätta på film",
+     "namn": "De riktiga dealrarnas mått, mätta på film",
      "status": "finns",
      "kraver": [
-      "en mätning av dealern i live-bj/data/uppsattning.json (dealer.<stil>.body)",
-      "talen avskrivna i MATT i scen/bygg_docka.py (MATT['danilo'], MATT['frasse']); skriptet läser inte mätningen själv"
+      "dealrarnas kroppar mätta ur filmen i live-bj/data/kroppar.json (dockor.<dealer>.passa: live-bj/verktyg/kroppen.py, SAM 3D Body skalad mot filten)",
+      "scen/bygg_docka.py läser mätningen själv (_grunddockan)"
      ],
      "ger": [
-      "axellederna isär (Danilo 0,357 m, Frasse 0,348 m)",
-      "huvudets höjd, hakan till hjässan (0,228 och 0,210 m, skattad)",
-      "inte halsen: filmens haka över axlarna är hållning och synvinkel, så halsen är mannens",
-      "inte armarna, händerna, benen, midjan eller höfterna: de syns inte eller bara bakom bordet, så de är mannens (Danilos midja och höft 4 och 3 % smalare)"
+      "grunddockans kropp: medelvärdet av Danilos och Frasses mått ur filmen (axlarna, armarna och deras omkrets, bröstet, midjan, halsens omkrets, hakan och huvudet)",
+      "inte händerna, höften, benen och bålens längd: filmen visar dem inte, eller bara bakom bordet, så de är mannens",
+      "en persons docka är grunddockan skalad efter personen, så hennes kropp börjar också här"
      ],
      "gors_av": {
       "steg": null,
       "skript": [
        "scen/bygg_docka.py",
-       "../live-bj/data/uppsattning.json"
+       "../live-bj/data/kroppar.json"
       ],
-      "text": "--kon danilo eller --kon frasse: mannens kropp med de mätta axlarna och huvudet"
+      "text": "--kon grund: medelvärdet av dealrarnas kroppar ur filmen"
      },
      "kostnad": {
       "krediter": 0,
@@ -387,7 +386,7 @@
      },
      "provet": {
       "id": "danilo-frasse-kroppar-20261127",
-      "sa": "Danilo och Frasse bredvid mannen: axlarna 2 och 3 cm smalare, Frasses huvud lite mindre, Danilo lite smalare om midjan."
+      "sa": "Danilo och Frasse som var sin docka bredvid mannen (2026-11-27, innan grunddockan tog medelvärdet av dem): axlarna 2 och 3 cm smalare, Frasses huvud lite mindre, Danilo lite smalare om midjan."
      },
      "matt": {
       "dockor": {
@@ -1065,7 +1064,7 @@
      "status": "provat",
      "kraver": [
       "en riggad figur med Mixamo-ben och skjortärmar, med handen som egen del (Version 1: materialet Handpar)",
-      "en grunddocka med samma skelett (standarddocka_danilo eller _frasse)",
+      "en grunddocka med samma skelett (standarddocka_grund)",
       "förlagan ur steg 1 (en öppen högerhand bakifrån) och MediaPipe-miljön (som steg 09)"
      ],
      "ger": [
@@ -1955,7 +1954,7 @@
      ],
      "ger": [
       "givarna och vilan på dealern, genom spelets kamera",
-      "vid livebordet: Danilos lyfta rörelser, med modellen så stor att armen blir Danilos"
+      "vid livebordet: grunddockans lyfta rörelser (Danilos och Frasses), med modellen så stor att armen blir dockans"
      ],
      "gors_av": {
       "steg": null,
@@ -2666,157 +2665,6 @@
    "steg": []
   },
   {
-   "id": "matt-dealer",
-   "namn": "Docka efter en mätt dealer (Danilo, Frasse)",
-   "status": "finns",
-   "kan_koras": true,
-   "beskrivning": "En standarddocka med kroppens mått ur mätningen av en riktig dealer på film, vårt eget ansikte och rörelserna lyfta ur samma film. Inga foton och ingen Meshy.",
-   "dockor": [
-    {
-     "namn": "Danilo",
-     "stil": "kameran",
-     "kalla": "../live-bj/data/uppsattning.json dealer.kameran"
-    },
-    {
-     "namn": "Frasse",
-     "stil": "bordet",
-     "kalla": "../live-bj/data/uppsattning.json dealer.bordet"
-    }
-   ],
-   "val": {
-    "underlag": "matt-ur-film",
-    "kropp": "mpfb-kropp",
-    "huvud": "mpfb-huvud",
-    "hander": "mpfb-hander",
-    "rigg": "mpfb-rigg",
-    "fingrar": "mpfb-fingrar",
-    "vridben": "vridben-mpfb",
-    "ansiktsrigg": "mpfb-ansikte",
-    "yta": "mpfb-gra",
-    "export": "mpfb-glb",
-    "kontroll": "standardscenens-bilder",
-    "film": "rorelser-ur-film"
-   },
-   "last": [
-    "underlag",
-    "kropp",
-    "huvud",
-    "hander",
-    "rigg",
-    "fingrar",
-    "vridben",
-    "ansiktsrigg",
-    "export"
-   ],
-   "far_bytas": {
-    "yta": [
-     "mpfb-gra",
-     "separata-klader",
-     "meshy-ny-yta"
-    ],
-    "kontroll": [
-     "standardscenens-bilder",
-     "i-editorn"
-    ],
-    "film": [
-     "rorelser-ur-film",
-     "dockans-rorelser"
-    ]
-   },
-   "varfor_last": "Måtten ur filmen kan bara användas av en kropp som byggs efter mått, alltså standarddockans; resten följer med hennes bygge.",
-   "anm": "Byggd sedan 2026-11-27 (assets/docka/standarddocka_danilo.* och _frasse.*). Ur filmen tas bara axellederna och huvudets höjd, avskrivna i MATT i bygg_docka.py; halsen, armarna (ANSUR II, filmens var skattade och för korta), händerna, benen och bålen är mannens, och midjan och höften syns inte bakom bordet (Danilos 4 och 3 % smalare). Hur långt bakom kanten dealern sitter är en skattning (give or take 0,1 m).",
-   "kostnad": {
-    "krediter": {},
-    "text": "gratis"
-   },
-   "tid": {
-    "sekunder": null,
-    "text": "några minuter per docka (inte mätt)"
-   },
-   "provet": {
-    "id": "danilo-frasse-kroppar-20261127",
-    "sa": "Tre män med samma ansikte och några centimeters skillnad i axlar och huvud; domaren Bra, den externa Nja (för lika mannen). Jakob: Bra (2026-11-27)."
-   },
-   "belagt": {
-    "val": "kod",
-    "last": "kod",
-    "far_bytas": "bedomning",
-    "varfor_last": "kod",
-    "anm": "kod",
-    "kostnad": "kod",
-    "tid": "bedomning",
-    "dockor": "data"
-   },
-   "korning": {
-    "program": "scen/bygg_docka.py",
-    "kommando": "blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon danilo",
-    "jakob_startar": null,
-    "flaggor": [
-     {
-      "flagga": "--kon",
-      "gor": "danilo eller frasse",
-      "i_guiden": true
-     },
-     {
-      "flagga": "--namn",
-      "gor": "skriver standarddocka_<namn>_<N>.* (en provmodell) i stället för de modeller som används",
-      "i_guiden": true
-     },
-     {
-      "flagga": "--matt",
-      "gor": "en fil med provmått som läggs över dockans egna (../live-bj/data/kroppar.json: dealerns kropp ur filmen); bara med --namn",
-      "i_guiden": true
-     }
-    ]
-   },
-   "steg": [
-    {
-     "nr": "A",
-     "namn": "Måtten ur spelet",
-     "gor": "Läser spelets kod och skriver scen/standard.yaml, som bygget läser.",
-     "delar": [],
-     "kommando": ".\\.venv\\Scripts\\python.exe scen/gen_standard.py",
-     "skript": [
-      "scen/gen_standard.py",
-      "scen/las_spelet.ts"
-     ],
-     "hjalp": [
-      "gemensamt/standard.py"
-     ],
-     "betalt": null,
-     "tid_s": null
-    },
-    {
-     "nr": "B",
-     "namn": "Dockan",
-     "gor": "Mannens MPFB-kropp med dealerns mätta axlar och huvud (MATT danilo eller frasse), samma skelett, vridben, fingrar, ansiktsben, 30 ansiktsformer, ögon, bryn och mun som mannen.",
-     "delar": [
-      "underlag",
-      "kropp",
-      "huvud",
-      "hander",
-      "rigg",
-      "fingrar",
-      "vridben",
-      "ansiktsrigg",
-      "yta",
-      "export"
-     ],
-     "kommando": "blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon danilo",
-     "skript": [
-      "scen/bygg_docka.py"
-     ],
-     "hjalp": [
-      "scen/_bpy_hjalp.py",
-      "gemensamt/riggverktyg.py",
-      "gemensamt/standard.py"
-     ],
-     "betalt": null,
-     "tid_s": null
-    }
-   ]
-  },
-  {
    "id": "matt-person",
    "namn": "Docka efter en persons mått ur en figur",
    "status": "finns",
@@ -2901,6 +2749,11 @@
      {
       "flagga": "--namn",
       "gor": "skriver standarddocka_<namn>_<N>.* (en provmodell) i stället för de modeller som används",
+      "i_guiden": true
+     },
+     {
+      "flagga": "--matt",
+      "gor": "en fil med provmått som läggs över dockans egna (JSON {\"dockor\": {\"<docka>\": {\"passa\": {...}}}}, som ../live-bj/data/kroppar.json); bara med --namn",
       "i_guiden": true
      }
     ]
@@ -3233,7 +3086,7 @@
     "*"
    ],
    "villkor": "En dealer byggs på grunddockan, som bär alla rörelser: på hennes grund och skelett, med det som skiljer honom, inte med dockans rörelser skalade till hans egen kropp.",
-   "prova": "I editorn (?docka=danilo&modell=<namn>; verktyg/titta.ts skriver lage.json) står hans leder 0 mm från rörelsens punkter: fingrarFranPunkternaMm, handledFranPunktenMm, armbageFranPunktenMm och axelFranPunktenMm.",
+   "prova": "I editorn (?docka=grund&modell=<namn>; verktyg/titta.ts skriver lage.json) står hans leder 0 mm från rörelsens punkter: fingrarFranPunkternaMm, handledFranPunktenMm, armbageFranPunktenMm och axelFranPunktenMm.",
    "i_dag": "ny_dealer.py bygger personens docka på grunddockan med personens egna mått och lägger grunddockans hela samling på den (vägen En ny dealer ur bilder). Version 1 ger dealern sitt eget skelett, och editorn skalar honom efter armens längd: testpersonen missade rörelsens punkter med 40 mm i fingrarna, 11–25 mm i armbågarna och 17 mm i axlarna. En färdig figur formad om led för led till Danilos skelett stod på 0 mm men fick sträckta, trasiga händer (Jakob 2026-11-27: \"skitdåligt\"), och den vägen är borttagen.",
    "varfor": "Rörelserna är lyfta ur filmen och lösta för just dockans ben; en annan kropp som skalas efter armen får andra axlar, armbågar och fingrar, och greppet om kortet flyttar sig.",
    "belagt": {

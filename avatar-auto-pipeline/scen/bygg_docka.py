@@ -7,8 +7,6 @@ Bygger dockorna med 100 % identiskt skelett/bennamn så att alla rörelser kan �
 (MATT['man'] nedan: MPFB:s kropp för en man på 1,75 m, med armarna, händerna, fötterna, benen och bålen mot ANSUR II).
 Mannen är grunden, inte en docka: --kon man bygger honom (standarddocka_man.blend / .glb) bara som den figur verktyg/
 mat_figur.py mäter en person bredvid (underlaget Mått ur en figur i vagar.json). Med --kon <docka>:
-  - två dealrar i en film (MATT danilo och frasse: mannens kropp med de mätta axlarna, halsen och huvudet):
-    standarddocka_danilo.blend / .glb och standarddocka_frasse.blend / .glb;
   - grunddockan (MATT grund: medelvärdet av de två dealrarnas kroppar mätta ur filmen), som bär alla rörelser:
     standarddocka_grund.blend / .glb;
   - en person mätt ur sina egna bilder (steg 15, personer/<person>.json), grunddockan skalad efter personen, med
@@ -108,30 +106,8 @@ MATT = {
                      'akromion-trochanter 538,7, huvudets bredd 154,5 mm; armarnas omkrets avslappnad 290/170/320 mm '
                      '(underarm/handled/överarm); MPFB:s egen axelbredd (hud 418 mot 415 mm) behålls'},
 }
-# Danilo och Frasse (Jakob 2026-11-27): två dealrar ur en film, byggda som mannen med det som gick att mäta på dem genom
-# kameran (live-bj/data/uppsattning.json, dealer.kameran.body och dealer.bordet.body): axellederna isär (sw) och hakan till
-# hjässan (huvud_h, skattad: ansiktets höjd och en fjärdedel för skallen). Bara måtten: ansiktet är dockans eget, och inget
-# av deras utseende byggs in. Halsen är mannens (haka None: hakan lika högt över axellederna som hos honom), inte filmens:
-# hakan över axellinjen mättes på en sittande dealer genom en kamera som ser 18 grader nedåt, med händerna på bordet,
-# axlarna lyfta och huvudet framåt, så den är hållning och synvinkel och hör hemma i rörelsen (dockans huvud och axlar
-# ställs per ruta); byggd ur filmen (6,3 och 8,9 cm mot hans 13,3) såg båda ut att sakna hals. Allt annat är mannens: kroppen
-# börjar som hans (grund: samma makron och samma MPFB-kropp för hans längd), och armarna, händerna, fötterna, benen, bålen
-# och armarnas tjocklek passas till hans mått, så att rörelserna passar. Huvudets bredd är hans i samma förhållande som
-# höjden (huvud_b None; huvud_h tar höjden och djupet lika), så att ansiktet bara blir större eller mindre. Midjan och
-# höften syntes inte (bordet): hans, och Danilos lite smalare (Jakob: "yngre och smalare"): `som_grund` är målet som en
-# andel av måttet på grundens kropp före passningen. Längden (langd None) följer av delarna: höftleden och bålen som
-# mannens, halsen och huvudet som de mättes. Ögonen över axellinjen mättes också (Danilo 0,191, Frasse 0,204 m) men
-# passas inte: de följer av hakan och dockans eget ansikte, och rapporten skriver var de hamnade (ogon).
+# Mannens mått, som grunddockan tar där filmen inte mäter något (_grunddockan nedan).
 _MANNENS = {k: MATT['man']['passa'][k] for k in ('ua', 'fa', 'hand', 'fot', 'fa_omkr', 'handled_omkr', 'ua_omkr', 'hoft_h', 'kna_h', 'ht')}
-MATT['danilo'] = {'grund': 'man', 'langd': None, 'passa': {**_MANNENS, 'sw': 0.357, 'haka': None, 'huvud_h': 0.228, 'huvud_b': None,
-                                                            'midja_omkr': None, 'hoft_omkr': None},
-                  'som_grund': {'midja_omkr': 0.96, 'hoft_omkr': 0.97},
-                  'kalla': 'filmen (live-bj, dealer.kameran.body): axellederna 0,357 m isär, hakan till hjässan 0,228 m (skattad); '
-                           'halsen mannens (filmens är hållning); midja och höft dolda: mannens, 4 och 3 % smalare; resten mannens'}
-MATT['frasse'] = {'grund': 'man', 'langd': None, 'passa': {**_MANNENS, 'sw': 0.348, 'haka': None, 'huvud_h': 0.210, 'huvud_b': None},
-                  'kalla': 'filmen (live-bj, dealer.bordet.body): axellederna 0,348 m isär, hakan till hjässan 0,210 m (skattad); '
-                           'halsen mannens (filmens är hållning); midja och höft dolda: mannens; resten mannens'}
-
 
 # Grunddockan (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers"): en docka
 # för rörelserna från alla dealrar i filmen, med medelvärdet av deras kroppar mätta ur filmen (../live-bj/data/kroppar.json,
@@ -171,8 +147,8 @@ PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster 
     'ht': ['torso/measure-napetowaist-dist'],
     'hals': ['neck/measure-neck-height'],
     'huvud_b': ['head/head-scale-horiz'],
-    # Danilo och Frasse: hakan över axellinjen med halsens längd, som mannens hals; huvudets höjd och djup lika (bredden är
-    # huvud_b; höjden skalas kring ögonen, så hakan flyttas också), midjan och höften med MPFB:s måttband
+    # hakan över axellinjen med halsens längd; huvudets höjd och djup lika (bredden är huvud_b; höjden skalas kring ögonen,
+    # så hakan flyttas också), midjan och höften med MPFB:s måttband
     'haka': ['neck/measure-neck-height'],
     'huvud_h': ['head/head-scale-vert', 'head/head-scale-depth'],
     'huvud_d': ['head/head-scale-depth'],  # huvudets djup för sig (en provdocka efter filmens kropp, --matt), med huvud_h
@@ -215,7 +191,7 @@ def _personer():
         f, d = alla[0]
         g = MATT[d['grund']]
         MATT[namn] = {'grund': g.get('grund', d['grund']), 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
-                      **({'som_grund': g['som_grund']} if 'som_grund' in g else {}), **({'vikt_max': g['vikt_max']} if 'vikt_max' in g else {}),
+                      **({'vikt_max': g['vikt_max']} if 'vikt_max' in g else {}),
                       'kalla': f'personer/{f.name} (steg 15, mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
                                f'resten {d["grund"]}s ({g["kalla"]})'}
 
@@ -231,7 +207,7 @@ VRID_NOD = (0.0, 0.5, 1.0)
 # Vilan i Blender (sitt_vila) står som dockan sitter i editorn och studion, så att samma scen inte ställs med två tal.
 # Standardramen: meter, Y bakåt från spelets dealerkant, Z upp; höjderna här över filten. Talen ska följa spelet:
 # - axellederna: den förra standardens docka (MAN i blackjack-dealer/dealer3d/src/doll.ts, som inte finns kvar), rak bål
-#   under dem; varje docka vid livebordet sitter där doll.ts liveDoll ställer den (LIVE.dealer), och det är inte infört här än;
+#   under dem; varje docka vid livebordet sitter där doll.ts seatedDoll ställer den (LIVE.dealer), och det är inte infört här än;
 # - låren: LAR i blackjack-dealer/dealer3d/src/sitter.ts (larRiktning), med rörelsens höft (hoft_under_filt) som där;
 #   smalbenen som figure-model.ts ställer dem;
 # - handlederna: vilan (ankare 1) som editorn spelade den för den dockan, på filten framför markerbrickan.
@@ -584,7 +560,7 @@ def bygg_en(kon: str, suffix: str = ''):
     col = coll('standarddocka')
     grund = MATT[kon].get('grund', kon)  # kroppen dockan börjar som: mannens
     namn = f'{kon}_{suffix}' if suffix else kon
-    LANGD = MATT[kon]['langd']  # None: längden följer av delarna (Danilo och Frasse)
+    LANGD = MATT[kon]['langd']  # None: längden följer av delarna (grunddockan och personerna)
 
     # ---------------------------------------------------------------- 1. kropp + måttpassning + skelett
     macro = TargetService.get_default_macro_info_dict()
@@ -666,13 +642,6 @@ def bygg_en(kon: str, suffix: str = ''):
     if 'hals' in PASS and PASS['hals'] is None:  # halsen tar det benen och bålen lämnar, så att huvudet behåller sin storlek
         PASS['hals'] = LANGD - PASS['hoft_h'] - PASS['ht'] - m0['huvud'] * LANGD / m0['H']
     grund_m = {k: v * MATT[grund]['langd'] / m0['H'] for k, v in m0.items()}  # grundens kropp före passningen, i meter
-    for k, andel in MATT[kon].get('som_grund', {}).items():
-        PASS[k] = grund_m[k] * andel
-    if PASS.get('haka', 0) is None:  # mannens haka: där hans hals (hans regel ovan, med hans längd) ställer den
-        L = MATT[grund]['langd']; hals = L - PASS['hoft_h'] - PASS['ht'] - m0['huvud'] * L / m0['H']
-        PASS['haka'] = grund_m['haka'] + hals - grund_m['hals']  # (halsens längd flyttar huvudet helt, hakan med det)
-    if PASS.get('huvud_b', 0) is None:  # grundens huvudbredd i samma förhållande som höjden
-        PASS['huvud_b'] = MATT[grund]['passa']['huvud_b'] * PASS['huvud_h'] / grund_m['huvud_h']
     for k in nycklar:
         for d in ('incr', 'decr'):
             sks = [TargetService.load_target(body, str(tdir / f'{t}-{d}.target.gz'), weight=1.0, name=f'fit-{k}-{i}-{d}')
@@ -1116,7 +1085,6 @@ if args.matt:  # en provdocka: måtten i filen ersätter dockans (och hennes and
     prov = json.loads(Path(args.matt).read_text(encoding='utf-8'))['dockor'][args.kon]
     VIKT_MAX = 2.0
     MATT[args.kon] = {**MATT[args.kon], 'passa': {**MATT[args.kon]['passa'], **prov['passa']},
-                      'som_grund': {k: v for k, v in MATT[args.kon].get('som_grund', {}).items() if k not in prov['passa']},
                       'kalla': f'{Path(args.matt).name}: {prov.get("kalla", "")}; resten som {args.kon} ({MATT[args.kon]["kalla"]})'}
 if args.kon and MATT[args.kon].get('vikt_max'):  # en docka vars mått ligger utanför reglagen (grunddockan)
     VIKT_MAX = MATT[args.kon]['vikt_max']

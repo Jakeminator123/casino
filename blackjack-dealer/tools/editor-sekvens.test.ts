@@ -33,7 +33,7 @@ test('the editor\'s picture of a part clip that starts in the handover has the n
 test('every lifted motion that starts or ends at rest or ready at the shoe has its card where the standard has the shoe card', () => {
   const sko = kortetISkon(), dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const lyfta = [...FINNS].filter(n => n.startsWith('lyft-')).map(lyft);
-  assert.ok(lyfta.length > 100, 'de lyfta rörelserna finns');
+  assert.ok(lyfta.length > 50, 'de lyfta rörelserna finns');
   for (const {namn, rorelse: m} of lyfta) for (const [vid, kort] of [['borjan', m.frames[0].card], ['slut', m.frames[m.frames.length - 1].card]] as const) {
     const ankare = ankaret(m, vid).namn; if (ankare !== 'A1' && (ankare !== 'A2.3' || (vid === 'slut' && m.to))) continue; // (en giv slutar med sitt kort på platsen)
     assert.ok(mm(kort.c, sko.c) < 1, `${namn} ${vid} (${ankare}): kortet ligger ${mm(kort.c, sko.c).toFixed(2)} mm från standardens kort i skon`);
@@ -64,7 +64,6 @@ function iVarandra(a: Card, b: Card): boolean {
  * (live-bj/data/spar/); då tas filen ur listan. Felet får inte växa (fler rutor) eller spridas (en ny fil): då blir provet rött.
  */
 const KORTFELET = new Set([
-  ...[1, 2, 3, 4, 5, 6, 7].flatMap(p => [`lyft-danilo-p${p}`, `lyft-danilo-p${p}c2`]), 'lyft-danilo-till-bytet',
   ...[1, 2, 3, 4, 5, 6, 7].flatMap(p => [`lyft-grund-p${p}-danilo`, `lyft-grund-p${p}c2-danilo`]), 'lyft-grund-till-bytet-danilo']);
 const KORTFELETS_RUTOR = [18, 19, 20];
 
