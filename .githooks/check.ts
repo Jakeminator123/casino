@@ -1,9 +1,8 @@
 // The push check of the whole casino repo: .githooks/pre-push runs it on every git push, "npm run check" in a project runs
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
-// user's folder, a server) stops the push. Then each top folder
-// the commits touch runs its own "npm test" in the working tree as it is, and a change in .githooks/ runs its tests. Only
-// file names are printed, never a value that matched. Tested in .githooks/check.test.ts.
+// user's folder, a server) stops the push. Then the tests that read what the commits change run in the working tree as it
+// is. Only file names are printed, never a value that matched. Tested in .githooks/check.test.ts.
 //
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
@@ -32,6 +31,7 @@ function git(root: string, args: string[], input?: string): Buffer {
   return r.stdout;
 }
 const lines = (out: Buffer) => out.toString('utf8').split('\n').map(s => s.trim()).filter(Boolean);
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const revList = (root: string, args: string[]) => lines(git(root, ['rev-list', ...args]));
 
 // ── What stops ──────────────────────────────────────────────────────────────
@@ -179,17 +179,20 @@ export function scan(root: string, files: Change[]): Finding[] {
 }
 
 // ── The tests ───────────────────────────────────────────────────────────────
-type Run = {name: string; cwd: string; command: string};
-/** The tests the changed files call for: "npm test" of each top folder whose package.json has one, and .githooks/ its own. */
-export function testRuns(root: string, paths: string[]): Run[] {
-  const runs: Run[] = [];
-  for (const top of [...new Set(paths.filter(p => p.includes('/')).map(p => p.split('/')[0]))].sort()) {
-    if (top === '.githooks') { runs.push({name: top, cwd: root, command: 'node --test .githooks/*.test.ts'}); continue; }
-    let script: unknown;
-    try { script = JSON.parse(readFileSync(path.join(root, top, 'package.json'), 'utf8'))?.scripts?.test; } catch { continue; }
-    if (typeof script === 'string') runs.push({name: top, cwd: path.join(root, top), command: 'npm test'});
-  }
-  return runs;
+/** A test run: its name, the folder it runs in (from the checkout's root) and the command. */
+export type Run = {name: string; dir: string; command: string};
+// What blackjack-dealer's tests read besides their own folder: the projects whose contracts and data they hold
+// (standarddocka/, live-bj/, avatar-auto-pipeline/), the root's code (lager.ts, matt.ts, start.ts, tsconfig.json), the
+// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts) and this check (tools/knowledge.ts
+// takes inspectBlob from it). No test reads a document (*.md).
+const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
+/** The tests the touched paths call for: .githooks/ its own, and blackjack-dealer's "npm test" for what its tests read. */
+export function testRuns(paths: string[]): Run[] {
+  const code = paths.filter(p => !/\.md$/i.test(p));
+  return [
+    ...code.some(p => p.startsWith('.githooks/')) ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
+    ...code.some(p => DEALER_READS.test(p)) ? [{name: 'blackjack-dealer', dir: 'blackjack-dealer', command: 'npm test'}] : [],
+  ];
 }
 
 function main(argv: string[]): number {
@@ -224,7 +227,7 @@ function main(argv: string[]): number {
   }
   if (!commits.length) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
   const files = changes(ROOT, commits), findings = scan(ROOT, files);
-  console.log(`Kontrollen: ${commits.length} commits och ${files.length} filer (${what}).`);
+  console.log(`Kontrollen: ${count(commits.length, 'commit', 'commits')} och ${count(files.length, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);
   if (findings.some(f => f.level === 'RED')) { console.log('Rött: det här får inte pushas. Ta bort det röda ur commitarna; hoppa inte över kontrollen.'); return 1; }
   // The measures' printout (MATT.md, written by matt.ts from the measures where they stand in the code) must be the
@@ -247,12 +250,12 @@ function main(argv: string[]): number {
       return 1;
     }
   }
-  const runs = testRuns(ROOT, files.map(f => f.path));
+  const runs = testRuns(files.map(f => f.path));
   for (const run of runs) {
     const open = lines(git(ROOT, ['diff', '--name-only', 'HEAD', '--', run.name]));
     if (open.length) console.log(`[VARNING] ${run.name} har ocommittade ändringar (${open.slice(0, 5).join(', ')}${open.length > 5 ? ` och ${open.length - 5} till` : ''}); testerna körs ändå i arbetsträdet som det är.`);
     console.log(`Testerna i ${run.name}: ${run.command}`);
-    const r = spawnSync(run.command, {cwd: run.cwd, env: cleanEnv(), shell: true, stdio: 'inherit'});
+    const r = spawnSync(run.command, {cwd: path.join(ROOT, run.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
     if (r.status !== 0) { console.log(`Rött: testerna i ${run.name} gick inte igenom.`); return 1; }
   }
   console.log(`Grönt: inget stoppar${runs.length ? `, och testerna i ${runs.map(r => r.name).join(' och ')} gick igenom` : '; inga tester berördes'}.`);

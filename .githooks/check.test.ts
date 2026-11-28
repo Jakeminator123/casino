@@ -1,6 +1,7 @@
 // Skyddar: publiceringsskyddet – kontrollen före push stoppar nycklar, .env-filer, media, stora filer och sökvägar till en
-// viss dator.
-// The push check (.githooks/check.ts): what stops, what goes through, and which commits a push brings.
+// viss dator, och kör de tester som läser det som pushas.
+// The push check (.githooks/check.ts): what stops, what goes through, which commits a push brings and which tests they
+// call for.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -120,5 +121,15 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
   assert.deepEqual(files.map(f => f.path).sort(), ['a.ts', 'b.png']);
   rmSync(path.join(repo, 'b.png'));
   assert.deepEqual(scan(repo, files).map(f => f.path), ['b.png']);
-  assert.deepEqual(testRuns(repo, ['.githooks/check.ts', 'a.ts']).map(r => r.command), ['node --test .githooks/*.test.ts']);
+});
+
+test('the tests follow what they read: blackjack-dealer\'s for the code and data of every project and of the root, none for documentation', () => {
+  const runs = (...paths: string[]) => testRuns(paths).map(r => r.name);
+  for (const file of ['standarddocka/editor/rorelse.ts', 'standarddocka/rorelsekatalog.json', 'live-bj/verktyg/lyft.py', 'avatar-auto-pipeline/personer/x.json',
+    'blackjack-dealer/src/space.ts', 'lager.ts', 'matt.ts', 'start.ts', 'tsconfig.json', '.ignore', '.gitignore', 'slask/slask.ts']) assert.deepEqual(runs(file), ['blackjack-dealer'], file);
+  assert.deepEqual(runs('AGENTS.md', 'MATT.md', 'standarddocka/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
+  assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
+  assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'blackjack-dealer'], 'tools/knowledge.ts takes inspectBlob from the check');
+  assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
+  assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['blackjack-dealer', 'npm test']]);
 });
