@@ -1,7 +1,8 @@
 # standarddocka
 
-Dockornas arbetsbänk vid livebordet: Danilo och Frasse (efter de två riktiga dealrarna i filmen av livebordet) och
-persondockorna, editorn där deras lyfta rörelser spelas och filmas, och rörelseschemat. Reglerna och var måtten, dockorna
+Dockornas arbetsbänk vid livebordet: grunddockan, som bär rörelserna lyfta ur de två riktiga dealrarna i filmen av
+livebordet (Danilo och Frasse, källorna), och persondockorna, editorn där deras rörelser spelas och filmas, och
+rörelseschemat. Reglerna och var måtten, dockorna
 och rörelserna kommer ifrån står i `AGENTS.md`, Jakobs domar i `DOMAR.md`.
 
 ## Mappar
@@ -12,7 +13,7 @@ standarddocka/
   DOMAR.md             Jakobs domar om dockan, bordet, vyn, takten och rörelserna: måttet allt prövas mot
   rorelsekatalog.json  rörelseschemat: ankarena, stadierna och rörelserna, med vilka som finns och vilka som saknas;
                        visas i studion under Karta, Schemat
-  editor/              editorn i webbläsaren: Danilo eller Frasse vid livebordet genom dess kamera, en tidslinje att
+  editor/              editorn i webbläsaren: en docka vid livebordet genom dess kamera, en tidslinje att
                        spela, kameror (också från de sju platserna), uttrycken i ansiktet och inspelning av klipp
     server.ts          editorns egen server (bara den här datorn, port 4320): sidan, modellerna, rörelserna och listan
                        över dem; three.js lånas ur ../blackjack-dealer/node_modules/
@@ -46,11 +47,12 @@ standarddocka/
 ## Köra
 
 - Editorn: `node standarddocka/editor/server.ts --oppna` (Jakob: `STARTA editorn.cmd`), sidan
-  `http://127.0.0.1:4320/standarddocka/editor/?docka=danilo&plats=4`. Studions sida Dockan visar den.
+  `http://127.0.0.1:4320/standarddocka/editor/?docka=grund&plats=4`. Studions sida Dockan visar den.
 - Rörelserna görs om ur lyftet: `node dealer3d/tools/lyft-till-docka.ts --alla` och prövas med
   `node dealer3d/tools/lyft-kolla.ts` (från `../blackjack-dealer/`). Varje docka har kort 1 och kort 2 till dagens plats
-  1–7 (`lyft-<docka>-p<n>` och `-p<n>c2`), som skon till bytet (`-till-bytet`) och bytet till platsen (`-bytet-p<n>`)
+  1–7 från var dealer (`lyft-<docka>-p<n>-<dealer>` och `-p<n>c2-<dealer>`; `samling-<docka>.json` säger förvalet), som
+  skon till bytet (`-till-bytet-<dealer>`) och bytet till platsen (`-bytet-p<n>-<dealer>`)
   efter varandra; varifrån varje plats är gjord står i `rorelsekatalog.json` (GIV-KORT-1 och GIV-KORT-2, `kallor`).
   Andra kortet spelas med `?sekvens=p4,p4c2` eller `titta.ts --sekvens p4,p4c2`; hela sekvensen har kort 1 till alla
   sju platser.
-- Bilder att granska: `node standarddocka/verktyg/titta.ts --ut <mapp> --docka frasse --plats 4 --kamera spel,sida`.
+- Bilder att granska: `node standarddocka/verktyg/titta.ts --ut <mapp> --docka grund --plats 4 --kamera spel,sida`.

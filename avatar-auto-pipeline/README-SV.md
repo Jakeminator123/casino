@@ -3,7 +3,7 @@
 Tre saker i en mapp, med samma skelett i botten:
 
 1. **Standardscenen och dockorna** i Blender: livebordet (bordet, kameran, korten och skon mätta på filmen av ett
-   riktigt livebord) och dockorna Danilo, Frasse och persondockorna på samma skelett.
+   riktigt livebord) och dockorna, grunddockan och persondockorna, på samma skelett.
 2. **En ny dealer ur bilder** (`ny_dealer.py`): personens bilder blir en docka vid livebordet som spelar de lyfta
    rörelserna, med de betalda anropen för hans film färdiga.
 3. **En dealer från foton** (Version 1, `auto_avatar.py`): 1–8 foton till en riggad 3D-dealer i A-pose hos Meshy.
@@ -20,7 +20,7 @@ avatar-auto-pipeline/
   scen/                      standardscenen
     standard.yaml            alla mått, skrivna ur spelets kod av gen_standard.py (las_spelet.ts läser koden åt den)
     bygg_bord.py             livebordet, korten, skon och lådan för använda kort
-    bygg_docka.py            dockorna med MPFB: grunddockan, Danilo, Frasse och personerna i personer/
+    bygg_docka.py            dockorna med MPFB: grunddockan och personerna i personer/
     bygg_stol.py             stolen, skalad till måtten; meshy_stol.py beställer råfilen (betalt)
     qc_render.py             kontrollbilder genom de fasta kamerorna
   verktyg/                   bryggan mot blackjack-dealers docka, inspektion, kontrollbilder, mat_figur.py
@@ -57,14 +57,15 @@ blender -b --factory-startup --python-exit-code 1 --python scen/bygg_stol.py    
 - Livebordet är filten (en halvcirkel), rullen runt den och hyllan bakom kanten, skon, lådan, insatsmärkena och
   kortplatserna i vårt utseende, utan markerbricka. Talen står i spelets kod och kommer hit genom `standard.yaml`;
   ändras ett mått där körs `gen_standard.py` om och det som beror på det byggs om.
-- `--kon` tar `grund`, `danilo`, `frasse` eller en person i `personer/` (som `anna`); utan `--kon` säger skriptet
+- `--kon` tar `grund` eller en person i `personer/` (som `anna`); utan `--kon` säger skriptet
   vilka dockor som finns. `--namn N` skriver `standarddocka_<docka>_N.*` i stället för de modeller som används.
   `--kon man` bygger grunden bara som jämförelse för `verktyg/mat_figur.py`.
-- Danilo och Frasse med kroppen ur filmen (på prov, 2026-11-28): `../live-bj/verktyg/kroppen.py` mäter dealrarnas
-  kroppar ur livebordets film till `../live-bj/data/kroppar.json` (hur står i `../live-bj/README.md`), och
-  `bygg_docka.py -- --kon danilo --namn film --matt ../live-bj/data/kroppar.json` bygger en provdocka med de måtten över
-  dockans egna (`standarddocka_danilo_film.*`); dockan som används står kvar. En provdocka får dra MPFB:s reglage till
-  dubbla utslaget (`VIKT_MAX`), eftersom axlarna ur filmen är smalare än reglagets minsta.
+- Grunddockans kropp ur filmen: `../live-bj/verktyg/kroppen.py` mäter de två dealrarnas kroppar (Danilo och Frasse,
+  källorna) ur livebordets film till `../live-bj/data/kroppar.json` (hur står i `../live-bj/README.md`), och
+  `bygg_docka.py -- --kon grund` tar medelvärdet av dem. `--matt <fil> --namn N` bygger en provdocka med måtten i filen
+  (`{"dockor": {"<docka>": {"passa": {...}}}}`) över dockans egna; dockan som används står kvar. Grunddockan och en
+  provdocka får dra MPFB:s reglage till dubbla utslaget (`VIKT_MAX`), eftersom axlarna ur filmen är smalare än reglagets
+  minsta.
 - En docka efter en persons figur: figuren ur Version 1 och mannen mäts på samma sätt, och det som skiljer dem mer än
   mätningens osäkerhet skrivs av som en nyckel i `MATT` i `bygg_docka.py`:
 
@@ -88,8 +89,8 @@ Bilder genom de fasta kamerorna (`film` är livebordets kamera), och en textdump
 
 ```text
 blender -b --factory-startup --python-exit-code 1 --python scen/qc_render.py -- --bord assets/bord/standardbord_live.blend --kameror topp film --ut qc --tagg bord
-blender -b --factory-startup --python-exit-code 1 --python scen/qc_render.py -- --bord assets/bord/standardbord_live.blend --docka assets/docka/standarddocka_danilo.blend --extra assets/stol/dealerstol.blend --action sitt_vila --bildruta 1 --kameror film hel --tagg docka_danilo
-blender -b --python-exit-code 1 --python verktyg/inspektera.py -- assets/docka/standarddocka_danilo.glb
+blender -b --factory-startup --python-exit-code 1 --python scen/qc_render.py -- --bord assets/bord/standardbord_live.blend --docka assets/docka/standarddocka_grund.blend --extra assets/stol/dealerstol.blend --action sitt_vila --bildruta 1 --kameror film hel --tagg docka_danilo
+blender -b --python-exit-code 1 --python verktyg/inspektera.py -- assets/docka/standarddocka_grund.glb
 ```
 
 | Verktyg (vanlig Python, Pillow och numpy) | Vad det visar |
@@ -103,7 +104,7 @@ Rörelseschemat står i `../standarddocka/rorelsekatalog.json`, och rörelserna 
 `../blackjack-dealer/dealer3d/data/`. Bryggan för en rörelse till en Blender-Action på dockans skelett och tillbaka:
 
 ```text
-blender -b assets/docka/standarddocka_danilo.blend --python-exit-code 1 --python verktyg/dealer3d_till_blender.py -- --in <rörelse.json> [--namn NAMN] [--spara fil.blend] [--naturlig-hand]
+blender -b assets/docka/standarddocka_grund.blend --python-exit-code 1 --python verktyg/dealer3d_till_blender.py -- --in <rörelse.json> [--namn NAMN] [--spara fil.blend] [--naturlig-hand]
 ```
 
 ## En ny dealer ur bilder
@@ -145,7 +146,7 @@ renderar körs under låset `../slask/blackjack-dealer/gpu-och-headless.lock`.
   dockan själv (`yta.py lagg`), så att skelettet, fingrarna och ansiktsformerna står orörda.
 
   ```text
-  .venv\Scripts\python.exe -I steg/12-ny-yta/meshy_ny_yta.py assets/docka/standarddocka_danilo.glb output/<namn>/12-ny-yta --vy <fram.png> --vy <bak.png> [--dry-run]
+  .venv\Scripts\python.exe -I steg/12-ny-yta/meshy_ny_yta.py assets/docka/standarddocka_grund.glb output/<namn>/12-ny-yta --vy <fram.png> --vy <bak.png> [--dry-run]
   ```
 
 - **13, dockans huvud i personens form** (gratis): punkterna i tre vyer, en mjuk passning och en försiktig dragning mot
