@@ -252,9 +252,7 @@ export type TreeStep = MeasureStep & { name: string; state: StepState; take: str
  * tree of the dealer. A take seen from another seat is dropped also in its own tree: the game plays the straight camera.
  */
 export function cutTakes(home: string, takes: readonly Pick<TreeTake, 'id' | 'tree' | 'seat' | 'also'>[], shared = false): { own: string[]; drop: string[] } {
-  // shared: a way played alone (?trad=<way>, Karta) keeps the films its tree shares on A1 (TreeTake.also). A composition's cut
-  // (tools/dealer-composition.ts) asks without: there the tree itself brings them, and a film in two trees' own would be left
-  // out of both (src/composition.ts treeBank).
+  // shared: a way played alone (?trad=<way>, Karta) keeps the films its tree shares on A1 (TreeTake.also).
   const mine = (t: Pick<TreeTake, 'tree' | 'seat' | 'also'>) => (shared ? isOwn(home, t) : t.tree === home) && !fromSeat(t);
   return { own: takes.filter(mine).map((t) => t.id), drop: takes.filter((t) => t.tree !== null && !mine(t)).map((t) => t.id) };
 }

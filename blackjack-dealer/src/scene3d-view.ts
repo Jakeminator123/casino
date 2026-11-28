@@ -173,7 +173,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   let camera: FilmCamera = setupCamera(STANDARD), pitch = 0, edgeZ = -1, guides: T.Group | null = null, track: CardTrack | null = null;
   const under = () => tableUnder(state.tableSize);
   const cardsNow = () => setupSpots(STANDARD, camera), betsNow = () => setupBets(STANDARD, camera);
-  // The cards lying on the table while no film is on screen (players.still, from src/game-film.ts rest when no film is made yet).
+  // The cards lying on the table while no film is on screen (players.still, when no film is made yet).
   let still: Part['cards'] | null = null;
   Object.assign(players, {still(cards: Part['cards'] | null) { still = cards ?? null; }});
   // The look's lens as it is now (state.lins; Lins in src/card-plan.ts): Kortens storlek is a share of the plan's card under

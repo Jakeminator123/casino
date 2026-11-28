@@ -129,8 +129,8 @@ const COMPOSITE_FRAGMENT = 'uniform sampler2D sum; uniform vec2 size; void main(
 // "pålägg"), a page's words.
 type Choice = {rank: string; suit: string; scale: number; hand?: 'film' | 'standard'; back?: 'film' | 'dark'; face?: 'film' | 'paper'};
 type Placed = {quad: Pt[]; back: boolean; target?: string | null; shoeDraw?: number | null; gloss?: number};
-// carry: how the card the film carries is shown while it is in her hand (the page's choice, src/game-film.ts; where the page says
-// nothing, the game's line: carryOf): 'object' (the card object, except where the track does not hold the card in the hand, CardTrack.hand false, where the film's own card is
+// carry: how the card the film carries is shown while it is in her hand (the page's choice; where the page says
+// nothing, the line: carryOf): 'object' (the card object, except where the track does not hold the card in the hand, CardTrack.hand false, where the film's own card is
 // recoloured in place, the matte, until the object takes over EASE frames before it lies); 'matte' (the film's card recoloured
 // while carried for every take, the object from the same frame on); 'film' (the film's own card while carried, the object from
 // the frame it lies: "Bara liggande"). The cards already lying are objects whatever carry says.
@@ -550,7 +550,7 @@ export function createDealLayer(o: Options) {
       return false;
     },
     /**
-     * No film on screen (a set-up whose films are not made yet: src/game-film.ts rest): only the cards lying on the table, each as
+     * No film on screen (a set-up whose films are not made yet): only the cards lying on the table, each as
      * it lies (layOnTable), with nothing of a film's to key away or take light from.
      */
     still(choice: Choice, extraIn?: object | null): void {

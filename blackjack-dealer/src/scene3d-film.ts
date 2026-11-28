@@ -8,7 +8,13 @@ import {FAN_GLSL} from './scene3d-light.ts';
 import {FILM_CARD_GLSL, MATTE_GLSL} from './scene3d-matte.ts';
 import type {FilmEffect} from './clip-graph.ts';
 import type {CardTrack} from './card-overlay.ts';
-import type {GameCardOptions} from './game-film.ts';
+import type {OverlayOptions} from './card-overlay-view.ts';
+
+// The film card's own colours recoloured in its pixels (src/scene3d-deal.ts backOf, faceOf: lab trials, "pålägg" and
+// "underlägg"): the back dark, the face paper. Without a word the part says nothing and the card layer's line holds.
+export type CardWords = {back?: 'dark' | 'film'; face?: 'paper' | 'film'};
+/** What the drawn cards need for a part: the overlay's options and the card words. */
+export type PartCards = Partial<OverlayOptions> & CardWords;
 
 const VERTEX = `varying vec4 vFilm; varying vec3 vWorld; uniform mat4 filmVP;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.); vWorld = w.xyz; vFilm = filmVP * w; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -500,7 +506,7 @@ export function createFilmLayers(filmVP: T.Matrix4, light: Record<string, {value
 // end and every frame number of the part are counted in the film's own frames. Every film is muted. `model`: the generator that
 // made the film (its record's source.model), for the key filmEven; a part without it is drawn as it is. `rest`: a rest film, which
 // keeps its speed under the key filmTempo.
-export type Part = {path: string; start?: number; end?: number | null; rate?: number; absoluteRate?: boolean; track?: CardTrack | null; cards?: GameCardOptions | null; frame?: FilmFrame | null; fps?: number; model?: string; rest?: boolean; effect?: PartEffect | null};
+export type Part = {path: string; start?: number; end?: number | null; rate?: number; absoluteRate?: boolean; track?: CardTrack | null; cards?: PartCards | null; frame?: FilmFrame | null; fps?: number; model?: string; rest?: boolean; effect?: PartEffect | null};
 // A film's effect on the scene (a record's motion.effect, carried on the part). room-flash, lightning: for `seconds` of the film's
 // own time from `at` the room is another (`room`, an id of the register), and with `mono` the whole picture is black and white,
 // table, cards and dealer too. A white flash takes the picture there and a softer one takes it back (roomFlashAt).
