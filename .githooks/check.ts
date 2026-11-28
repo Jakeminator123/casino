@@ -113,10 +113,19 @@ export function machinePaths(text: string, json = false): number[] {
   return [...out];
 }
 
+/** A file's content as text, as ripgrep reads it: UTF-16 by its byte-order mark, else UTF-8; null for binary content (a
+ * zero byte in the first 8000). */
+export function textOf(bytes: Buffer): string | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString('utf16le');
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes.subarray(2, bytes.length - (bytes.length % 2))).swap16().toString('utf16le');
+  return bytes.subarray(0, 8000).includes(0) ? null : bytes.toString('utf8');
+}
+
 /** What stops (RED) or is worth a look (WARN) in one file; tools/knowledge.ts runs the bot's knowledge through it too. */
 export function inspectBlob(name: string, bytes: Buffer): Finding[] {
   const out: Finding[] = [], add = (level: Finding['level'], message: string) => out.push({level, path: name, message});
-  const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example', text = bytes.toString('utf8');
+  const decoded = textOf(bytes), binary = decoded === null, text = decoded ?? bytes.toString('utf8');
+  const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example';
   const icon = ICON.test(name) && bytes.length <= ICON_LIMIT;
   if (/^\.env/i.test(base) && !example) add('RED', 'En miljöfil får inte publiceras; bara .env.example med tomma värden går in.');
   if (example && filled(text)) add('RED', '.env.example får bara ha tomma värden.');
@@ -125,7 +134,7 @@ export function inspectBlob(name: string, bytes: Buffer): Finding[] {
   if (bytes.length > LIMIT) add('RED', 'Filen är större än 5 MB.');
   const secret = SECRETS.find(([, pattern]) => pattern.test(text));
   if (secret) add('RED', `Ser ut som en hemlighet (${secret[0]}); utred utan att skriva ut värdet.`);
-  const binary = bytes.subarray(0, 8000).includes(0), places = MEDIA.test(base) || binary ? [] : machinePaths(text, /\.jsonl?$/i.test(base));
+  const places = MEDIA.test(base) || binary ? [] : machinePaths(text, /\.jsonl?$/i.test(base));
   if (places.length) add('RED', `En sökväg till en viss dator (en disk, en användares mapp eller en server) på rad ${places.slice(0, 8).join(', ')}${places.length > 8 ? ` och ${places.length - 8} till` : ''}: repot ska gå att klona till valfri mapp på valfri dator. Skriv bara filens namn, eller sökvägen inom repot, och vad den var (till exempel "hans egen bild x.png"). Ett påhittat exempel i ett test använder användaren someone eller x, mappen exempel eller namnet Anna Berg.`);
   if (!out.length && !icon && binary) add('WARN', 'Binärt innehåll; hör filen hemma i Git?');
   return out;
@@ -199,13 +208,13 @@ export function scan(root: string, files: Change[]): Finding[] {
 // too; a file that only .gitignore hides counts as shown (none of those is in Git).
 const HEAVY = 300 * 1024, LONG_LINE = 20_000;
 /** What makes a text too heavy for the search ("412 kB", "en rad på 31207 tecken"), or '' when nothing does; media and
- * binary content are no text. */
+ * binary content are no text, UTF-16 with its byte-order mark is. */
 export function heaviness(name: string, bytes: Buffer): string {
-  if (MEDIA.test(path.posix.basename(name)) || bytes.subarray(0, 8000).includes(0)) return '';
+  if (MEDIA.test(path.posix.basename(name)) || textOf(bytes.subarray(0, 8000)) === null) return '';
   if (bytes.length > HEAVY) return `${Math.ceil(bytes.length / 1024)} kB`;
   if (bytes.length <= LONG_LINE) return '';
   let longest = 0;
-  for (const line of bytes.toString('utf8').split('\n')) longest = Math.max(longest, line.replace(/\r$/, '').length);
+  for (const line of textOf(bytes)!.split('\n')) longest = Math.max(longest, line.replace(/\r$/, '').length);
   return longest > LONG_LINE ? `en rad på ${longest} tecken` : '';
 }
 

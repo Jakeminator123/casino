@@ -265,6 +265,14 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
   assert.equal(heaviness('data/a.json', Buffer.from(('x'.repeat(20_000) + '\r\n').repeat(10))), '', 'a line of 20 000 characters is fine');
   assert.equal(heaviness('a/x.png', big), '', 'media is judged as media');
   assert.equal(heaviness('a/x.dat', Buffer.alloc(400 * 1024)), '', 'binary content is no text');
+  // UTF-16 with its byte-order mark is text to ripgrep, though half its bytes are zero.
+  const utf16 = (text: string, big = false) => big ? Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(text, 'utf16le').swap16()]) : Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]);
+  assert.equal(heaviness('data/a.txt', utf16('a'.repeat(160 * 1024))), '321 kB');
+  assert.equal(heaviness('data/a.txt', utf16('x'.repeat(20_001) + '\r\nkort\r\n')), 'en rad på 20001 tecken');
+  assert.equal(heaviness('data/a.txt', utf16('x'.repeat(20_001) + '\n', true)), 'en rad på 20001 tecken', 'big-endian too');
+  assert.equal(heaviness('data/a.txt', utf16('x'.repeat(5_000) + '\n'.repeat(5))), '');
+  assert.deepEqual(red('data/a.txt', utf16(`token = "${'t'.repeat(30)}"\n`)).map(f => f.message.slice(0, 22)), ['Ser ut som en hemlighe'], 'a key in UTF-16 is seen');
+  assert.deepEqual(inspectBlob('data/a.txt', utf16('vanlig text\n')), [], 'UTF-16 text is no binary content');
 
   const ignore = '# Machine data\n/data/**\n!/data/**/\n!/data/**/*.md\n/live/spar/\n*.big\n';
   const paths = ['data/a/b.json', 'data/a/README.md', 'live/spar/x.json', 'live/stil.json', 'x/y.big', 'src/a.ts'];
@@ -276,15 +284,19 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
   assert.deepEqual(found.map(f => [f.level, f.path]), [['RED', 'data/a/README.md'], ['RED', 'live/stil.json'], ['RED', 'src/a.ts']]);
   assert.ok(found[0].message.includes('Lägg in filen i .ignore i roten med en rad om vad den är, eller gör den mindre.'));
 
-  // In a push: the file as the pushed commit has it, against the .ignore of that commit; a deleted file is not read.
+  // In a push: the file as the pushed commit has it, against the .ignore of that commit; a deleted file is not read. Every
+  // commit is made first, so that the working tree is none of the first three.
   const {repo, commit} = tempRepo(t);
-  const first = commit({'.ignore': '/live/spar/\n', 'live/spar/x.json': big, 'live/stil.json': big, 'live/liten.json': '{}\n'});
-  assert.deepEqual(heavyAt(repo, first, ['live/spar/x.json', 'live/stil.json', 'live/liten.json']).map(f => f.path), ['live/stil.json']);
+  const line = Buffer.from('[' + '1,'.repeat(15_000) + '1]\n');
+  const first = commit({'.ignore': '/live/spar/\n', 'live/spar/x.json': big, 'live/stil.json': big, 'live/rad.json': line, 'live/liten.json': '{}\n'});
   const second = commit({'.ignore': '/live/spar/\n# The style, one long line\n/live/stil.json\n'});
-  assert.deepEqual(heavyAt(repo, second, ['live/stil.json', '.ignore']), [], 'hidden in the same push');
   const third = commit({'live/stil.json': null, 'live/ny.json': big});
+  const shown = commit({'.ignore': '# Nothing hidden\n'});
+  assert.deepEqual(heavyAt(repo, first, ['live/spar/x.json', 'live/stil.json', 'live/liten.json']).map(f => f.path), ['live/stil.json']);
+  assert.deepEqual(heavyAt(repo, first, ['live/rad.json']).map(f => f.path), ['live/rad.json'], 'a long line under 300 kB');
+  assert.deepEqual(heavyAt(repo, first, ['live/liten.json']), [], 'only the touched files are weighed');
+  assert.deepEqual(heavyAt(repo, second, ['live/stil.json', '.ignore']).map(f => f.path), ['live/rad.json'], 'hidden in the same push; a changed .ignore weighs the rest');
   assert.deepEqual(heavyAt(repo, third, ['live/stil.json', 'live/ny.json']).map(f => f.path), ['live/ny.json']);
   // A push that only changes .ignore weighs every file of the commit: what it brings back into search is red.
-  const shown = commit({'.ignore': '# Nothing hidden\n'});
-  assert.deepEqual(heavyAt(repo, shown, ['.ignore']).map(f => f.path), ['live/ny.json', 'live/spar/x.json']);
+  assert.deepEqual(heavyAt(repo, shown, ['.ignore']).map(f => f.path), ['live/ny.json', 'live/rad.json', 'live/spar/x.json']);
 });
