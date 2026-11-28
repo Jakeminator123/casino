@@ -145,9 +145,7 @@
    "namn": "Ett ansikte som rör sig på Tomasz Meshy-huvud",
    "slag": "prov",
    "datum": "2026-11-27",
-   "var": [
-    "assets/docka/standarddocka_tomasz_ansikte.glb"
-   ],
+   "var": [],
    "sa": "Standarddockans 30 ansiktsformer fördes över till Tomasz Meshy-huvud (steg 09, gratis): han blinkar, sänker locken, flyttar blicken, ler, lyfter och sänker brynen och öppnar munnen, och likheten i vila står kvar. Ögonen är en glob per öga på nya ögonleder med hans egen målade iris, och munnen är uppskuren med en mörk munhåla. Inga tänder, och käkleden rör hakan svagt.",
    "jakobs_ord": null
   },
@@ -176,11 +174,7 @@
    "namn": "Tomasz-dockan på hans egna mått, bredvid Danilos",
    "slag": "prov",
    "datum": "2026-11-27",
-   "var": [
-    "../blackjack-dealer/assets/proofs/tomasz-dockan-pa-hans-matt-20261127/",
-    "assets/docka/standarddocka_tomasz_matt.glb",
-    "assets/docka/standarddocka_tomasz_matt_form.glb"
-   ],
+   "var": [],
    "sa": "scen/bygg_docka.py --kon tomasz_matt (gratis): mannens kropp med Tomasz mått, mätta på hans Meshy-figur och bilder med verktyg/mat_figur.py bredvid mannen, kläder och hår avdragna. Mot Danilo: axellederna 39 cm isär mot 35,7, bröstet 101 cm mot 91 i omkrets, midjan 86 mot 72 (målet 93 nåddes inte), halsen 40 mot 38, huvudet 24,1 cm högt mot 22,8 och 15,8 brett mot 14,7, käken bredare; armarna, händerna och bålens längd lika (Tomasz mättes inom osäkerheten). Med Danilos lutning når han samma handleder (högst 8 mm skillnad), från samma sits; magen har 5,7 cm till kanten mot Danilos 9,0. Steg 13 (gratis) gav dockans huvud hans ansiktes form med ansiktsformerna kvar: blinkningen sluter ögat och munnen öppnar och stänger som förut; ögonspringan, öronen och håret är dockans.",
    "jakobs_ord": null
   },
@@ -188,10 +182,7 @@
    "namn": "Tomasz figur med dockans händer insatta i ärmen",
    "slag": "prov",
    "datum": "2026-11-27",
-   "var": [
-    "../blackjack-dealer/assets/proofs/tomasz-med-dockans-hander-20261127/",
-    "assets/docka/standarddocka_tomasz_dockhander.glb"
-   ],
+   "var": [],
    "sa": "Steg 14 (gratis): Tomasz figur ur Version 1 fick Danilos händer i manschetten. Den knöt handen som Danilos och höll kortet med topparna 0,4 mm isär; handleden 8 mm utanför manschetten, inga hörn genom ärmen vid böjning och vridning. I Danilos giv hamnar fingrarna högst 11 mm från rörelsens punkter (förut 32–41), armbågarna 5–21 mm och axlarna 16 mm, eftersom det är hans kropp i Danilos rörelse.",
    "jakobs_ord": null
   },
