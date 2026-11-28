@@ -5,7 +5,7 @@ description: Använd i casino när ett resultat ska visas för Jakob som något 
 
 # Döma i Jakobs ställe
 
-Regeln står i rotens `AGENTS.md` ("En oberoende domare när han är borta") och hans domar i `standarddocka/DOMAR.md`;
+Regeln står i rotens `AGENTS.md` ("En oberoende domare dömer först") och hans domar i `standarddocka/DOMAR.md`;
 här står hur det går till. Kommandon körs från `blackjack-dealer/`; sökvägar räknas från casino-roten.
 
 ## Vem som dömer
@@ -79,8 +79,8 @@ node tools/extern-domare.ts <provmapp> [--bilder a.png,b.png] [--torr]
 
 ## Trohet mot förlagan
 
-- Dockornas rörelser (Danilos, Frasses och persondockornas) är lyfta ur filmen av riktiga dealrar och döms bredvid
-  förlagan: gör dockan, och filmen av den, det den riktiga dealern gör?
+- Dockans rörelser (grunddockans, och persondockornas som ärver dem) är lyfta ur filmen av källorna, de riktiga
+  dealrarna Danilo och Frasse, och döms bredvid förlagan: gör dockan, och filmen av den, det den riktiga dealern gör?
 - Den riktiga dealern ses bara på den här datorn. Jämförelsefilmerna ligger i `live-bj/rutor/jamfor/`; underlag ur dem
   görs med `--ut` inne i `live-bj/rutor/` (Git har inte den mappen), och verktyget vägrar annars. Rutor ur det riktiga
   klippet hamnar aldrig i ett prov, i `assets/`, i Git, hos en tjänst eller hos den externa domaren, så troheten döms

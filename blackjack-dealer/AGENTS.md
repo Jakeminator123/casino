@@ -1,7 +1,7 @@
 # blackjack-dealer
 
-En filmad dealer till Jakobs blackjackspel: korta filmklipp mellan fasta ankare, spelade i studion, i 3D-scenen och i
-spelet. Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för den här mappen. Läget och det som
+Studion som framställer dealrar: grunddockans rörelser mellan fasta ankare, filmade genom livebordets kamera och gjorda
+om till film av en person. Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för den här mappen. Läget och det som
 väntar på Jakob står i [STATUS.md](STATUS.md), kartan och kommandona i [README.md](README.md), kontrakten och
 standardens mått i [docs/SYSTEM.md](docs/SYSTEM.md), och arbetsmomenten som skills i `../.claude/skills/`.
 
@@ -25,15 +25,16 @@ standardens mått i [docs/SYSTEM.md](docs/SYSTEM.md), och arbetsmomenten som ski
 - **Personer.** Hans foto som förlaga (`private/referenser/`) går bara till bildmodellen. En riktig dealers film
   eller en YouTube-referens mäts bara och går aldrig in i Git, `assets/` eller ett prov. Signerade adresser från
   Runway skrivs aldrig i repot.
-- **Gallringen** (`node tools/media-thin.ts`, som servern kör när den startar) tar aldrig det spelet spelar, det som
-  har en roll, original, referenser, det som väntar i Granska eller Beslut, ett provs original, eller något yngre än tre
+- **Gallringen** (`node tools/media-thin.ts`, som servern kör när den startar) tar aldrig det som spelas (en tagning i
+  klippbanken, en fil 3D-scenen läser), det som har en roll, original, referenser, det som väntar i Granska eller Beslut, ett provs original, eller något yngre än tre
   dygn. Den raderar utan hans klick, så det den tar går till papperskorgen `.runtime/papperskorg/` och ligger där i 14
   dygn.
 - **Radera på riktigt, ett verktyg** (Jakob 2026-11-27: "direkt faktiskt raderar saker på riktigt"):
   `tools/lager-remove.ts`, som rotens `AGENTS.md` beskriver. En agent raderar själv det som är underkänt, ersatt eller
   oanvänt, också betalt (2026-11-28: "Betald media får visst raderas ... det som används och är bra [ska] inte
-  raderas"); det som används och är bra bara på hans ord. Hans klick går genom `/api/lager/radera`, och kvittot ligger i `.runtime/cleanup/`. Det spelet spelar, det som har en roll, det betalda och det som väntar på hans dom
-  kräver hans andra klick. Aldrig erbjudet: det Git har (också inne i en mapp med media), hans domar och anteckningar,
+  raderas"); det som används och är bra bara på hans ord. Hans klick går genom `/api/lager/radera`, och kvittot ligger
+  i `.runtime/cleanup/`. Det som spelas, det som har en roll, det betalda och det som väntar på hans dom kräver hans
+  andra klick. Aldrig erbjudet: det Git har (också inne i en mapp med media), hans domar och anteckningar,
   Beslut, kortplanen, hans sparade val, liggarna, indata till ett bygge och livebordets film. Ett obesvarat kort i
   Beslut, ett träd (`data/dealer-trees.json`), en munlapp, en beställning som pågår eller ett lås vägrar raderingen.
   Att flytta ut något ur repot till ett arkiv på hans ord är något annat: `node tools/media-thin.ts --ta-bort <id>
@@ -46,7 +47,7 @@ standardens mått i [docs/SYSTEM.md](docs/SYSTEM.md), och arbetsmomenten som ski
 - **En standard i botten, utseendet ovanpå** (2026-11-25): livebordets mått (`docs/SYSTEM.md`, Standarden) är det
   dockan, inspelningen och varje beställd film utgår från; bakgrund, duk, ljus och kortens utseende läggs ovanpå i
   3D-scenen och ändrar aldrig måtten.
-- **Studion först** (2026-11-11): prov och effekter görs i studion; spelet får bara det han har godkänt där.
+- **Studion först** (2026-11-11): prov och effekter görs i studion, och bara det han har godkänt där lämnar den.
 - **Filmerna först** (2026-11-17): "filmerna är det vi först måste få rätt".
 - **Vanlig svenska i studion** (2026-11-25): filnamn och verktygsnamn visas inte för honom. Orden för studions delar
   står i dess Ordlista (`studio/lib/words.ts`).

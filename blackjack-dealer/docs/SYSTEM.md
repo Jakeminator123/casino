@@ -9,7 +9,7 @@ rubriken du behöver.
 | --- | --- | --- |
 | Standardens bild (dockfilm, stillbild, beställning, efterarbete) | 1728 × 972 | `bild` i `src/standard.ts` (`LIVE_CAMERA.film` i `src/table-live.ts`) |
 | Klippbankens och kortplanens bild | bankens 1764 × 1174, planens 1762 × 1174; film-x = plan-x × 1763/1761 | `FILM` i `src/plan-lens.ts`; `VIEWS.native` i `src/placement-model.ts`; `planToFilm` i `src/card-plan.ts`; `readRgb` i `tools/order-images.ts` vägrar annan storlek |
-| Bildfrekvens | dockornas rörelser och editorns filmer 30/s; WAN 3 30/s, Kling 24/s; banken behåller varje films takt | `fps` i rörelsen; `source.fps`, `fpsOf` i `src/scene3d-ui.ts` |
+| Bildfrekvens | dockans rörelser och editorns filmer 30/s; WAN 3 30/s, Kling 24/s; banken behåller varje films takt | `fps` i rörelsen; `source.fps`, `fpsOf` i `src/scene3d-ui.ts` |
 | Bordskanten | vid livebordet dealerkantens mitt (`LIVE.edge`), i bilden den rad där kameran ser den; i bankens bild rad 831,5 | `setupCamera` i `src/scene3d-geometry.ts`; `data/scene-contract.json`, `edgeCheck` i `src/film-after.ts` |
 | Grönt | ingen fast färg: nyckeln läser varje rutas hörn | shadern i `src/scene3d-film.ts`; `../standarddocka/verktyg/lagg-pa-bord.ts` |
 | Order-id, klipp-id | `<dealer>-<steg>-<plats>-<nn>`; klipp `<order-id>-<tagning>` | `nextId` i `tools/order-store.ts`; `clipIdOf` i `tools/register-order.ts` |
@@ -35,11 +35,11 @@ den kopierar inga mått. Varje tal säger hur säkert det är (mätt, skattat, s
 | Kortplatserna | där korten först låg stilla, i meter med sin vinkel; dagens platser räknas från bildens vänster | `LIVE.cards`; `STANDARD.kortplatser()`, `liveCardHeading` |
 | Insatserna | de mätta insatsmärkena, och våra ringar kring dem | `LIVE.betMarks`; `BET` i `src/standard.ts` |
 | Skon, lådan och den lösa biten | en klar sko, en klar låda för använda kort vid dealerns höger och en lös klar bit framför skon; ingen markerbricka | `LIVE.shoe`, `liveShoePose`, `liveShoeCard`; `LIVE.box`, `liveBox`; `LIVE.clearPiece` |
-| Dealern | hur de två riktiga dealrarna sitter (axlarna, axelbredden, ögonens höjd), en per stil | `LIVE.dealer` |
-| Dockorna | Danilo (stilen `kameran`), Frasse (`bordet`) och persondockorna | `LIVE_DOLLS` i `dealer3d/src/doll.ts`; `STANDARD.dockor` |
+| Dealern | hur de två källorna sitter (axlarna, axelbredden, ögonens höjd), en per stil | `LIVE.dealer` |
+| Dockan | grunddockan, och persondockorna som är den skalad efter en person | `GRUND` och `LIVE_DOLLS` i `dealer3d/src/doll.ts`; `STANDARD.dockor` |
 
-**Vem följer den:** dockornas rörelser och editorn i `../standarddocka/`, inspelningen och varje beställning, bordet i
-Blender (`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur den här filen), 3D-scenen (kameran `setupCamera` i
+**Vem följer den:** dockans rörelser och editorn i `../standarddocka/`, inspelningen och varje beställning, bordet i
+Blender (`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur måtten av `scen/gen_standard.py`), 3D-scenen (kameran `setupCamera` i
 `src/scene3d-geometry.ts`, bordet `tableUnder` i `src/scene3d-table.ts`, kortplatserna och ringarna `setupSpots` och
 `setupBets`, skon och lådan `liveProps` i `src/scene3d-props.ts`) och bankens liggande kort (`createLayout` i
 `src/game-table.ts`: korten på de mätta platserna genom kameran).
@@ -97,8 +97,8 @@ under `src/` skrivs först in i `SCRIPTS` i `tools/lab-routes.ts`, sedan omstart
   med vit kant med `--rygg rod`) och vit framsida med turkos ram och ett märke, så att filmmodellen ser det och
   efterarbetet hittar det. Efterarbetet tar bort det och ritar vårt eget kort ur dockans tal genom livebordets kamera,
   slätt och lika stort hela filmen (`../standarddocka/verktyg/lagg-pa-bord.ts --docka`; Jakob 2026-11-27: inget "rött
-  överlägg", ryggen "ska i och för sig vara mönstrat röd"). Kortet är rent tills efterarbetet; valören ritas när
-  rundan spelas.
+  överlägg", ryggen "ska i och för sig vara mönstrat röd"). Kortet är rent tills efterarbetet, som ritar valören
+  (`--valor H7`).
 - **En linje för korten** (Jakob 2026-11-13): ritade kort hela vägen, en storlek (`cardScale` 1,2 = ett verkligt kort),
   en brytare (`cards`). Överlägg i handen (`cardInHand`) är av i grunden (2026-11-19, 2026-11-24).
 - **Klippbankens filmer** har ett kort utan valör, gul rygg och blå framsida med märken (`CARD_RGB` och `CARD_MARK` i
@@ -116,11 +116,11 @@ geometri per `native`/`portrait` (bara `native` läses); `angle` grader medurs; 
 `DRAG` (A2.2), `turnAt` `AIR` eller `PLACE`; de övriga fälten i `intent` läses bara av receptets text
 (`tools/order-store.ts`). Kortets form är inte planens, och en fil med de äldre fälten `perspective`, `shoe` och
 `reviewed` läses och sparas utan dem. Kortplatserna vid livebordet är de mätta (`LIVE.cards`), inte planens.
-`node tools/media-audit.ts --fit --write` mäter bilder och filmer mot planen (`data/media-fit.json`).
 
 ## Klippbank och nodnotation
 
-Rundor räknas av `resolveRound` i `src/clip-graph.ts` och spelas likadant i studion och 3D-scenen. Noderna är ankarposer: `IDLE` (A1), `READY`
+Kvar av den äldre dealerns flöde (`STATUS.md`). Rundor räknas av `resolveRound` i `src/clip-graph.ts` och spelas i
+3D-scenen. Noderna är ankarposer: `IDLE` (A1), `READY`
 (A2.1), `READY-B` (A2.2), `READY-C` (A2.3), ett landningsankare per kort (`P4.C1`, `D.C2`), `AWAY` (utan dealer),
 `REVEAL(D.C1)`. Varje klipp är en kant `A>B`; en runda är kanter i följd:
 
@@ -144,8 +144,7 @@ IDLE>READY | READY>P1.C1 | P1.C1>READY | READY>D.C1 | D.C1>READY | READY>P1.C2 |
 - **Det banken spelar** (`judgedBank` i `src/game-director.ts`): bara tagningar med dom, utan `review.labOnly` och inte
   arkiverade; utan `?trad=` bara träd med läget `spelas`. Det är också vad nätkopian tar med (`pickTakes` i
   `tools/studio-freeze.ts`).
-- **Träd** (den äldre dealerns, kvar i koden tills de tas bort med bankens register; `STATUS.md`):
-  ett träd (`data/dealer-trees.json`, `src/dealer-trees.ts`) är en uppsättning händer, ankare med en A1;
+- **Träd:** ett träd (`data/dealer-trees.json`, `src/dealer-trees.ts`) är en uppsättning händer, ankare med en A1;
   `tools/dealer-tree.ts` lägger varje film i trädet vars ankare är dess första och sista bild. Ett träds A1 kan
   förgrena sig till flera ankare vid skon (`ways`, var och en spelbar som ett träd med `?trad=<id>`), och Gör primär
   sänker bara det samma träd spelar (`primaryMates`). Omkring tre namngivna träd per dealer, resten löst material
@@ -162,6 +161,11 @@ IDLE>READY | READY>P1.C1 | P1.C1>READY | READY>D.C1 | D.C1>READY | READY>P1.C2 |
 - **Bildregistret** `data/media-roles.json` ger varje bild av en dealer en roll och ett tillstånd (`gäller`,
   `kandidat`, `ersatt`, `arkiverad`), som bara Jakob väljer (2026-11-18); varje ändring får en rad i `stateBy`
   (`tools/media-roles.ts`, `GET /api/media`). Klipp byggda på en äldre bild märks (`studio/lib/lineage.ts`).
+- **Låset mellan processerna** (`tools/write-lock.ts`): hans ord i Prov (`data/proof-notes.json`), rollerna
+  (`data/media-roles.json`), beställningarna (`data/orders/<id>.json`) och deras kvitton, och dockans filmer
+  (`data/rendered-references.json`) skrivs bara under det, så att servern och ett verktyg aldrig skriver samtidigt;
+  filmregistret har sitt eget lås i SQLite. En radering (`tools/lager-remove.ts`) flyttar först filerna åt sidan
+  (`.runtime/raderas/`, `tools/set-aside.ts`), skriver alla register i ett steg och raderar sist.
 
 ## Beställningen: vad som skickas
 
@@ -193,27 +197,32 @@ expectCredits}`, där en fil i `body` skrivs `"$file:<sökväg>"`. Anropet står
 
 ## Dockan
 
-Dockorna i `dealer3d/` sitter vid livebordet: Danilo och Frasse, byggda efter de två riktiga dealrarna i filmen
-(stilarna `kameran` och `bordet`), och persondockorna, byggda på deras grund ur en persons bilder
-(`dealer3d/src/persondockor.ts`, skriven av `../avatar-auto-pipeline/ny_dealer.py`). Alla har samma skelett, med de
-bennamn `dealer3d/src/figure-model.ts` letar efter; måtten står i `dealer3d/src/doll.ts` (`LIVE_DOLLS`) och mäts på
-modellen med `dealer3d/tools/docka-matt.ts`.
+Grunddockan (`grund`, `GRUND` i `dealer3d/src/doll.ts`) är den enda dockan: ett skelett, en kropp och hela
+rörelsesamlingen, vid livebordet. Danilo och Frasse är källorna, de riktiga dealrarna i filmen, inga dockor. En
+persondocka är grunddockan skalad efter en person (`dealer3d/src/persondockor.ts`, skriven av
+`../avatar-auto-pipeline/ny_dealer.py`) och får hela samlingen (`dealer3d/tools/lyft-till-docka.ts --docka <namn>`).
+Alla har samma skelett, med de bennamn `dealer3d/src/figure-model.ts` letar efter; måtten står i `dealer3d/src/doll.ts`
+(`LIVE_DOLLS`) och mäts på modellen med `dealer3d/tools/docka-matt.ts`.
 
-- **Rörelserna** är lyfta ur filmen av livebordet: `dealer3d/tools/lyft-till-docka.ts` lägger lyften i
-  `../live-bj/data/lyft/` på varje docka i dess stil, i livebordets linsvärld. I `dealer3d/data/` är
-  `lyft-<docka>-till-bytet.json` givens gemensamma första halva (A2.3 till handbytet A2M, `ankare-byte-<docka>.json`),
-  `lyft-<docka>-bytet-p<n>.json` och `-bytet-p<n>c2.json` den andra halvan per plats och kort (till kortplatsen och hem
-  till A2.3), och `lyft-<docka>-p<n>.json` och `-p<n>c2.json` hela given; `lyft-<docka>-vantan-<n>.json` är en väntan i
-  vilan, `-till-skon` och `-hem` vägen mellan vilan och skon, och `ankare-vila-<docka>.json` (A1) och
-  `ankare-skon-<docka>.json` (A2.3) ankarena. Det råa lyftet är sanningen om var händerna är; det som är vårt eget står
-  i verktygets huvud och i rörelsens `made`, som också säger vilken av filmens givar rörelsen kommer ur. Filerna skrivs
-  aldrig för hand. Kontrollen är `dealer3d/tools/lyft-kolla.ts` och testet `dealer3d/tests/lyft-till-docka.test.ts`.
+- **Rörelserna** är lyfta ur filmen av livebordet: `dealer3d/tools/lyft-till-docka.ts --alla` lägger lyften i
+  `../live-bj/data/lyft/` på grunddockan och varje persondocka, i livebordets linsvärld, med källan sist i namnet
+  (`danilo` eller `frasse`). I `dealer3d/data/` är `lyft-grund-till-bytet-<källa>.json` givens första halva (A2.3 till
+  handbytet A2M, `ankare-byte-grund-<källa>.json`, ett per källa), `lyft-grund-bytet-p<n>-<källa>.json` och
+  `-bytet-p<n>c2-<källa>.json` den andra halvan per plats och kort (till kortplatsen och hem till A2.3), och
+  `lyft-grund-p<n>-<källa>.json` och `-p<n>c2-<källa>.json` hela given; `lyft-grund-vantan-<källa>-<n>.json` är en väntan
+  i vilan. Utan källa: `lyft-grund-till-skon.json` och `lyft-grund-hem.json`, vägen mellan vilan och skon (vårt eget),
+  och ankarena `ankare-vila-grund.json` (A1) och `ankare-skon-grund.json` (A2.3). `samling-grund.json` säger vilken
+  källa som är förvald för varje kortplats och väntan. En persondockas filer heter likadant med hennes namn i stället för
+  `grund`. Det råa lyftet är sanningen om var händerna är; det som är vårt eget står i verktygets huvud och i rörelsens
+  `made`, som också säger vilken av filmens givar rörelsen kommer ur. Filerna skrivs aldrig för hand. Kontrollen är
+  `dealer3d/tools/lyft-kolla.ts` och testet `dealer3d/tests/lyft-till-docka.test.ts`.
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
   normal `n`); rörelsen bär `fps`, `frameCount`, `hip`, `ankare` och i `made.times` händelsernas rutor.
 - **Rörelseschemat** står i `../standarddocka/rorelsekatalog.json` och visas i Karta.
 - **Editorn** (`../standarddocka/editor/`) spelar rörelserna som de är och filmar dem genom livebordets kamera eller en
-  plats kamera (`../standarddocka/verktyg/titta.ts`). En dockfilm förs in i `data/rendered-references.json` av
+  plats kamera (`../standarddocka/verktyg/titta.ts`). En sekvens fogas bara där ankarena passar: vägen till skon och hem
+  sätts in där den saknas, och två halvor av en giv från olika källor vägras. En dockfilm förs in i `data/rendered-references.json` av
   huvudagenten, med nytt id varje gång (`tools/doll-reference-put.ts`, läst där klippet ligger i
   `../standarddocka/klipp/`, med `--kamera`).
 
@@ -239,12 +248,10 @@ den (Jakob 2026-11-17).
 | `TAKE`, `PASS`, `TURN`, `LAND`, `RELEASE` | Ta kortet, handbyte, vända, landning, släpp: olika händelser och rutor. |
 
 Dagens plats 1 är bildens vänster (dealerns höger), plats = Scouts box + 1; given börjar på dagens plats 7 och går mot
-plats 1, sedan dealern. Bytet till plats 1 närmast skon är beslutat men inte gjort (rotens `AGENTS.md`). Spelet, med
-Scoutgamings regler, slump, kortvärden och händelser, görs av ett annat projekt (Jakob 2026-11-28); ingen spelmotor
-skrivs här. `P4.C2` är ingen körtids-id: vid split krävs hand-id, och Scout behåller kortets id (dragnumret).
+plats 1, sedan dealern. Bytet till plats 1 närmast skon är beslutat men inte gjort (rotens `AGENTS.md`). Spelet ingår
+inte, och ingen spelmotor skrivs här.
 
 ## Återbruk
 
 Görans material (Jakobs fristående blackjack-studio) används inte: grundbilden är gjord ur ett foto utan noterat
-tillstånd. Fritt att återbruka därifrån: regelmotorn, pengar, spelare, möbler, panoramarummen och Poly Havens texturer
-(CC0). En fil som hämtas från en läsreferens registreras i `data/manifest.json` med hash och ursprung.
+tillstånd. Fritt att återbruka därifrån: möbler, panoramarummen och Poly Havens texturer (CC0). En fil som hämtas från en läsreferens registreras i `data/manifest.json` med hash och ursprung.
