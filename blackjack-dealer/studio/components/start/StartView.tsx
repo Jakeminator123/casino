@@ -5,7 +5,7 @@
 // with the workshops that do each step, the workshops themselves (one tile each: a name, a count, a dot for a workshop's
 // own server). Names only: what each is for is in the glossary (blackjack-dealer/
 // AGENTS.md, "Studion visar, den förklarar inte").
-import { Archive, ArrowRight, Clapperboard, Images, ListChecks, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow, type LucideIcon } from "lucide-react";
+import { Archive, ArrowRight, Box, Clapperboard, Images, ListChecks, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Page } from "../shell";
@@ -23,7 +23,7 @@ import { getProofs } from "../../lib/api.ts";
 import { getProofNotes } from "../../lib/proof-notes.ts";
 import { hisWord } from "../../lib/proof-areas.ts";
 
-const ICONS: Record<Tile["icon"], LucideIcon> = { users: Users, doll: PersonStanding, film: Clapperboard, review: ScanEye, map: Workflow, images: Images, ruler: Ruler, live: SquareSplitHorizontal, decisions: ListChecks, library: Archive };
+const ICONS: Record<Tile["icon"], LucideIcon> = { users: Users, doll: PersonStanding, film: Clapperboard, review: ScanEye, map: Workflow, images: Images, ruler: Ruler, scene: Box, live: SquareSplitHorizontal, decisions: ListChecks, library: Archive };
 
 /** A workshop's tile: its icon, its name, a count where something waits, and whether its own server runs. */
 function TileCard({ tile, dealer, count, workshop }: { tile: Tile; dealer: string; count?: number; workshop?: WorkshopState }) {

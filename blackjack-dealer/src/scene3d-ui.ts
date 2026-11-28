@@ -206,5 +206,6 @@ new ResizeObserver(() => scene.resize()).observe(stage);
 if (!bare) build();
 scene.rebuild(); scene.start();
 const ready = first ? scene.players.load(partsOf(first)).then(() => true, error => fail((error as Error).message)) : Promise.resolve(true);
-// For the proof recorder and for debugging from the console; not an interface for other pages.
-Object.assign(window, {scene3d: {scene, ready, clips, rounds}});
+// For the proof recorder, for debugging from the console, and for the studio's view Scenen, which reads the look shown here
+// (the state and the scene's defaults) to save it.
+Object.assign(window, {scene3d: {scene, ready, clips, rounds, defaults: DEFAULTS}});

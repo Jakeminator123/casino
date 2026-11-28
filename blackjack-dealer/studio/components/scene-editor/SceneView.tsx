@@ -1,0 +1,140 @@
+"use client";
+
+// Scenen (/scenen/): the 3D scene of the live table (table, shoe, cards, room and light) with the 3D page's own controls, in a
+// frame (/scene3d.html, src/scene3d-ui.ts). Jakob: "jag vill att bordet och bakgrunden ska vara i 3d så att t.ex. bordets färg
+// ska kunna klickas om till en ny färg". A saved look is chosen at the top and played in the frame (the 3D page reads the keys
+// from its address, lib/scene-presets.ts lookQuery); what he changes in the frame's controls is saved under a name with
+// "Spara som", or over his own look with "Spara" (tools/scene-preset-store.ts, against the revision read). The look is read
+// from the page in the frame itself (window.scene3d, same origin): its state and the scene's defaults. ?forval=<name> in the
+// address chooses the look, so a look can be sent as a link.
+import { Plus, Save } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SceneState } from "../../../src/scene3d-view.ts";
+import { asApiError } from "../../lib/api.ts";
+import { useViewContext } from "../../lib/context.ts";
+import { BASE, LABEL_LIMIT, effective, lookDifferences, lookQuery, savedState, slugOf } from "../../lib/scene-presets.ts";
+import { Page } from "../shell";
+import { Button, Dialog, Select, Spinner, TextField, useToast } from "../ui";
+import { listPresets, savePreset, shipped, type Preset } from "./presetApi.ts";
+
+/** What the 3D page in the frame lays on its window (src/scene3d-ui.ts). */
+type Framed = { scene3d?: { scene: { state: SceneState }; defaults: SceneState } };
+const lookIn = (frame: HTMLIFrameElement | null) => {
+  try {
+    const s = (frame?.contentWindow as unknown as Framed | null)?.scene3d;
+    return s ? { state: { ...s.scene.state }, defaults: s.defaults } : null;
+  } catch {
+    return null;
+  }
+};
+const writeAddress = (forval: string) => window.history.replaceState(null, "", `${window.location.pathname}?${new URLSearchParams({ forval })}`);
+
+export function SceneView() {
+  const params = useSearchParams();
+  const toast = useToast();
+  const [presets, setPresets] = useState<Preset[]>(shipped);
+  const [forval, setForval] = useState(() => params.get("forval") || BASE);
+  const chosen = presets.find((p) => p.name === forval) ?? null;
+  const reload = useCallback(
+    () =>
+      listPresets().then(
+        (answer) => setPresets(answer.presets),
+        (error) => toast({ tone: "bad", title: "Utseendena kunde inte läsas", detail: asApiError(error).message }),
+      ),
+    [toast],
+  );
+  useEffect(() => void reload(), [reload]);
+
+  // The frame plays the chosen look from the 3D page's address; another look is another page in the frame.
+  const src = `/scene3d.html${chosen && Object.keys(chosen.state).length ? `?${lookQuery(chosen.state)}` : ""}`;
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  // How many controls in the frame differ from the chosen look, read off the page every second and a half.
+  const [changed, setChanged] = useState(0);
+  useEffect(() => {
+    const read = () => {
+      const now = lookIn(frame.current);
+      setChanged(now && chosen ? lookDifferences(now.state, effective(now.defaults, chosen.state)).length : 0);
+    };
+    const timer = setInterval(read, 1500);
+    return () => clearInterval(timer);
+  }, [chosen]);
+
+  const choose = (name: string) => {
+    setForval(name);
+    writeAddress(name);
+  };
+  const [asking, setAsking] = useState(false);
+  const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async (name: string, title: string, revision: string | null) => {
+    const now = lookIn(frame.current);
+    if (!now) return toast({ tone: "bad", title: "Scenen är inte inläst än" });
+    setBusy(true);
+    try {
+      const kept = await savePreset(name, { label: title, about: "", state: savedState(now.state, now.defaults) }, revision);
+      await reload();
+      choose(kept.name);
+      setAsking(false);
+      toast({ tone: "ok", title: "Sparat", detail: kept.label });
+    } catch (error) {
+      toast({ tone: "bad", title: "Utseendet sparades inte", detail: asApiError(error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveAs = () => {
+    const title = label.trim(), name = slugOf(title), same = presets.find((p) => p.name === name);
+    if (!name) return toast({ tone: "bad", title: "Ge utseendet ett namn" });
+    void save(name, title, same && !same.shipped ? same.revision : null);
+  };
+
+  const options = useMemo(() => {
+    const list = presets.map((p) => ({ value: p.name, label: p.label, hint: p.shipped ? undefined : "eget" }));
+    return list.some((o) => o.value === forval) ? list : [...list, { value: forval, label: forval, hint: "finns inte" }];
+  }, [presets, forval]);
+  useViewContext({ vy: "Scenen", val: { forval, ändrat: String(changed) } });
+
+  return (
+    <Page
+      title="Scenen"
+      full
+      status={<span className={changed ? "text-brass-hi" : undefined}>{changed ? `${chosen?.label ?? forval} · ${changed} ändrade` : (chosen?.label ?? forval)}</span>}
+      actions={
+        <>
+          <Select size="sm" aria-label="Utseende" className="w-44" value={forval} options={options} onChange={choose} />
+          {chosen && !chosen.shipped ? (
+            <Button size="sm" variant="secondary" icon={<Save />} loading={busy} disabled={!changed} onClick={() => void save(chosen.name, chosen.label, chosen.revision)}>
+              Spara
+            </Button>
+          ) : null}
+          <Button size="sm" variant="quiet" icon={<Plus />} onClick={() => (setLabel(""), setAsking(true))}>
+            Spara som
+          </Button>
+        </>
+      }
+    >
+      <div className="absolute inset-0 bg-well">
+        <iframe key={src} ref={frame} src={src} title="Scenen" onLoad={() => setLoaded(src)} className="absolute inset-0 size-full border-0" />
+        {loaded !== src ? (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center bg-well">
+            <Spinner size="sm" label="Bygger scenen" />
+          </div>
+        ) : null}
+      </div>
+      <Dialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Spara utseendet"
+        footer={
+          <Button variant="primary" loading={busy} onClick={saveAs}>
+            Spara
+          </Button>
+        }
+      >
+        <TextField label="Namn" value={label} maxLength={LABEL_LIMIT} autoFocus onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveAs()} />
+      </Dialog>
+    </Page>
+  );
+}

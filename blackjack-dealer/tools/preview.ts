@@ -9,6 +9,8 @@ import {reviewStore} from './review-store.ts';
 import {motionRegister} from './register-store.ts';
 import {decisionStore,ANSWER_BYTES} from './decision-store.ts';
 import {proofNotesStore,NOTE_BYTES} from './proof-notes-store.ts';
+import {scenePresetStore} from './scene-preset-store.ts';
+import {PRESET_BYTES} from '../studio/lib/scene-presets.ts';
 import {tabRegistry,localPath,openAddress,type Tab,type Reason} from './tab-registry.ts';
 import {resolveStudio,sendFile} from './studio-files.ts';
 import {SCRIPTS as scripts,VENDOR as vendor,PAGES as pages,SCENE_FILES as sceneFiles,forBrowser,studioAddress} from './lab-routes.ts';
@@ -95,7 +97,7 @@ if(has('--restart')){
  // build of the online copy reads too (tools/build-studio-snapshot.ts), so that the copy serves exactly what this server serves.
  // Table props made by tools/prop-glb.ts: assets/props/<id>.glb, and only where the file really lies in that folder.
  const propFile=async(file:string)=>{const m=/^assets\/props\/([a-z0-9]+(?:-[a-z0-9]+)*\.glb)$/.exec(file);if(!m)return false;try{return await realpath(file)===path.join(await realpath('assets/props'),m[1]);}catch{return false;}};
- const placements=placementStore(process.cwd()),reviews=reviewStore(process.cwd()),media=mediaRoles(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());
+ const placements=placementStore(process.cwd()),reviews=reviewStore(process.cwd()),presets=scenePresetStore(process.cwd()),media=mediaRoles(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());
  // Read-only clip bank for the lab: the tracked jobs and review decisions plus a fixed, non-secret
  // projection of each local receipt. Task ids, balances and credentials never leave this process.
  const clipId=/^[a-z0-9]+(?:-[a-z0-9]+)*$/,clipMedia=/^assets\/motions\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(source\.mp4|source-reversed\.mp4|first\.png|last\.png)$/;
@@ -209,6 +211,25 @@ if(has('--restart')){
      const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
      const result=await placements.save(value,typeof req.headers['if-match']==='string'?req.headers['if-match']:undefined);
      res.end(JSON.stringify(result));
+    }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
+   }
+   // Saved looks of the 3D scene for the studio's view Scenen (tools/scene-preset-store.ts, data/scene-presets/<name>.json). Any
+   // page of the lab reads them; Jakob's own are written and taken away from this lab only, against the revision last read.
+   // basgrund, which ships with the lab, is read-only.
+   if(url.pathname==='/api/scene-presets'||url.pathname.startsWith('/api/scene-presets/')){
+    res.setHeader('Content-Type','application/json; charset=utf-8');
+    try{
+     if(url.pathname==='/api/scene-presets'){if(req.method!=='GET'){res.writeHead(405).end();return;}res.end(JSON.stringify(await presets.list()));return;}
+     const name=decodeURIComponent(url.pathname.slice('/api/scene-presets/'.length)),expected=typeof req.headers['if-match']==='string'?req.headers['if-match']:undefined;
+     if(req.method==='GET'){res.end(JSON.stringify(await presets.load(name)));return;}
+     if(req.method!=='PUT'&&req.method!=='DELETE'){res.writeHead(405).end();return;}
+     if(req.headers.origin!==origin){res.writeHead(403).end(JSON.stringify({error:'Spara från studion på datorn.'}));return;}
+     if(req.method==='DELETE'){res.end(JSON.stringify(await presets.remove(name,expected)));return;}
+     if(!req.headers['content-type']?.startsWith('application/json')){res.writeHead(415).end(JSON.stringify({error:'JSON krävs.'}));return;}
+     if(Number(req.headers['content-length']??0)>PRESET_BYTES){res.writeHead(413).end(JSON.stringify({error:'Förvalet är för stort.'}));return;}
+     let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>PRESET_BYTES)throw new StoreError(413,'Förvalet är för stort.');chunks.push(chunk);}
+     let body:unknown;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new StoreError(400,'Förvalet är inte giltig JSON.');}
+     res.end(JSON.stringify(await presets.save(name,body,expected)));
     }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
    }
    if(url.pathname==='/api/clip-bank'&&req.method==='GET'){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(await clipBank()));return;}

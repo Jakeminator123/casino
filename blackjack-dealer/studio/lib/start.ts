@@ -7,7 +7,7 @@ import type { WorkshopId } from "./workshops.ts";
 export type Tile = {
   name: string;
   href: string;
-  icon: "users" | "doll" | "film" | "review" | "map" | "images" | "ruler" | "live" | "decisions" | "library";
+  icon: "users" | "doll" | "film" | "review" | "map" | "images" | "ruler" | "scene" | "live" | "decisions" | "library";
   /** A workshop with a server of its own, started when its page opens. */
   workshop?: WorkshopId;
   /** Not in the online copy (it needs this computer). */
@@ -38,6 +38,7 @@ export const START_TILES: readonly Tile[] = [
   { name: "Granska", href: "/granska/", icon: "review" },
   { name: "Karta", href: "/karta/", icon: "map" },
   { name: "Mått", href: "/matt/", icon: "ruler", localOnly: true },
+  { name: "Scenen", href: "/scenen/", icon: "scene", localOnly: true },
   { name: "Spegla", href: "/spegla/", icon: "live", localOnly: true },
   { name: "Biblioteket", href: "/bibliotek/", icon: "library", localOnly: true },
 ];
