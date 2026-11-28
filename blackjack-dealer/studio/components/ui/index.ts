@@ -6,7 +6,7 @@
 //   no scroll): put the scene or the node map in it with "h-full" or "absolute inset-0".
 // - Data: const {bank, graph, status, error, reload} = useBank() from "@/lib/bank" (one provider in the shell, read every
 //   4 s while the tab is visible, same objects while nothing changed). After a write call await reload().
-//   Reads and the one write are in "@/lib/api" (getProofs, getPlacements, getContract, getRooms, putDecision; ApiError).
+//   Reads and the one write are in "@/lib/api" (getProofs, getPlacements, putDecision; ApiError).
 // - Names: "@/lib/names" (nodeName, edgeName, takeName, parseJakob, formatJakob, takeFacts); verdicts: "@/lib/verdict".
 // - Takes: "@/components/takes": TakeCard, TakeThumb, VerdictChip/TakeChip/ProofChip, DecisionBar (the only thing that
 //   writes a decision; nothing is written without Jakob's click).

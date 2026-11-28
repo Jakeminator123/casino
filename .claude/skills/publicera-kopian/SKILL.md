@@ -26,9 +26,9 @@ Kopian står på `c9d006d` från 2026-11-20; `/meta.json` säger vilken commit d
   och kvittot med varje films adress (`blackjack-dealer/.runtime/studio-blob/`) går aldrig in i Git, eftersom adresserna
   öppnar filmerna utan lösenord. Låset hämtar filmerna åt besökaren (`blackjack-dealer/cloud/studio/gate.ts`).
 - **Vad som går upp** (2026-11-21): bara det banken spelar för varje dealer i `casino.dealers` i
-  `blackjack-dealer/data/studio-release.json` och scenens egna filmer. Urvalet görs i
-  `blackjack-dealer/tools/studio-freeze.ts`; trailerproven hålls ute (2026-11-12), och taket för
-  Blob är `limits.blobBytes`.
+  `blackjack-dealer/data/studio-release.json`; kopian har ingen 3D-sida, så scenen, rummen och deras filmer stannar på
+  datorn. Urvalet görs i `blackjack-dealer/tools/studio-freeze.ts`; trailerproven hålls ute (2026-11-12), och taket
+  för Blob är `limits.blobBytes`.
 
 ## Låset
 

@@ -6,11 +6,11 @@
 //   node tools/build-studio-snapshot.ts --prov    a trial build, in .runtime/studio-deploy/prov/.vercel/output
 //
 // With the lab server running on 127.0.0.1:4319 it freezes what the studio reads there: the clip bank, the proofs, the
-// placement plan (every cost and private field taken out, tools/studio-freeze.ts), the 3D scene's modules exactly as the
-// server serves them, and the files they name. What goes up is decided by
-// data/studio-release.json and the game (tools/studio-freeze.ts pickTakes): for each dealer of casino.dealers the films the game
-// plays, her talk films among them, and with variants on also the variants it never chooses itself; the scene's own films
-// (rooms, the film before the game) as its modules name them, and the proofs the register names. Every other take is listed
+// placement plan (every cost and private field taken out, tools/studio-freeze.ts), and the modules the studio loads from the
+// lab (labModule) exactly as the server serves them, with the files they name; none today, since the copy has no 3D page,
+// so no scene, room or room film goes up. What goes up is decided by data/studio-release.json and the bank
+// (tools/studio-freeze.ts pickTakes): for each dealer of casino.dealers the films the bank plays, her talk films among them,
+// and with variants on also the variants it never chooses itself; and the proofs the register names. Every other take is listed
 // without a film, so that the map, Granska and Material show it as on the lab. It builds the studio in snapshot mode
 // (studio/scripts/build.mjs --snapshot), writes stills as small WebP, and adds the lock: the Routing Middleware of
 // cloud/studio/, with the map from each film's address to its object in Vercel Blob. Films and proof files go to Blob,
@@ -239,7 +239,8 @@ const studioSource = async function* (dir: string): AsyncGenerator<string> {
     else if (/\.(?:ts|tsx)$/.test(entry.name)) yield await readFile(full, 'utf8');
   }
 };
-const roots = new Set(['/scene3d-view.js', '/scene3d-room.js']);
+// The modules the studio's own code loads from the lab (labModule): none since the copy has no 3D page (Scenen is the lab's only).
+const roots = new Set<string>();
 const asked = new Set<string>();
 for (const folder of ['app', 'components', 'lib']) for await (const text of studioSource(path.join(root, 'studio', folder))) {
   for (const m of text.matchAll(/labModule(?:<[^>]*>)?\(\s*["']([a-z0-9-]+)(?:\.js)?["']/g)) roots.add(`/${m[1]}.js`);
@@ -275,13 +276,17 @@ const frozenJson = async (relative: string, transform: (value: any) => unknown =
   const file = await localFile(relative); if (!file) throw Error(`Saknas: ${relative}`);
   return scrub(transform(JSON.parse(await readFile(file, 'utf8'))), release);
 };
-const rooms = await frozenJson('data/scene-rooms.json', register => ({...register, rooms: register.rooms.map(({source, ...room}: Record<string, unknown>) => room)}));
-const dataFiles: Record<string, unknown> = {'data/scene-contract.json': await frozenJson('data/scene-contract.json'), 'data/scene-rooms.json': rooms};
-for (const relative of SCENE_FILES) if (!(relative in dataFiles)) await copyStatic(relative, 'scenens filer');
-for (const room of (rooms as {rooms: {id: string; file: string}[]}).rooms) {
-  if (!SCENE_FILES.includes(room.file)) await copyStatic(room.file, 'scenens filer');
-  const thumb = `assets/scene/thumbs/room-${room.id}.jpg`;
-  if (!SCENE_FILES.includes(thumb) && await localFile(thumb)) await copyStatic(thumb, 'scenens filer');
+// The scene's own files go up only with a module of the scene, and no module goes up today.
+const dataFiles: Record<string, unknown> = {};
+if (moduleFiles.size) {
+  const rooms = await frozenJson('data/scene-rooms.json', register => ({...register, rooms: register.rooms.map(({source, ...room}: Record<string, unknown>) => room)}));
+  Object.assign(dataFiles, {'data/scene-contract.json': await frozenJson('data/scene-contract.json'), 'data/scene-rooms.json': rooms});
+  for (const relative of SCENE_FILES) if (!(relative in dataFiles)) await copyStatic(relative, 'scenens filer');
+  for (const room of (rooms as {rooms: {id: string; file: string}[]}).rooms) {
+    if (!SCENE_FILES.includes(room.file)) await copyStatic(room.file, 'scenens filer');
+    const thumb = `assets/scene/thumbs/room-${room.id}.jpg`;
+    if (!SCENE_FILES.includes(thumb) && await localFile(thumb)) await copyStatic(thumb, 'scenens filer');
+  }
 }
 // The files the modules name by their own path (V6's cloth, a room's live film, the trays, a dealer's picture in the game's
 // menu): what the lab server hands out goes up, a film to Blob and the rest as a static file; what it does not hand out (a

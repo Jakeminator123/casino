@@ -2,9 +2,7 @@
 // a short Swedish message for the page, its HTTP status (0 when the server did not answer) and a kind to branch on.
 import type { BankData, BankJob, DerivedTake, EditTake, Media, MotionRecord, Receipt } from "../../src/clip-graph.ts";
 import type { PlacementPlan } from "../../src/placement-model.ts";
-import type { RegisterRoom } from "../../src/scene3d-room.ts";
-import type { SceneData } from "../../src/scene3d-view.ts";
-import { labModule, labUrl } from "./lab.ts";
+import { labUrl } from "./lab.ts";
 import { isSnapshot } from "./mode.ts";
 
 // ── Shapes ──────────────────────────────────────────────────────────────────
@@ -54,8 +52,6 @@ export type Proof = {
 export type ProofList = { schemaVersion: 1; proofs: Proof[] };
 
 export type Placements = { plan: PlacementPlan; revision: string };
-export type SceneContract = SceneData["contract"];
-export type Rooms = { rooms: RegisterRoom[]; problems: string[] };
 
 /** The decisions the studio writes. MAIN = Primär, PENDING = Återställ (his word is taken away; the take waits again). */
 export type Decision = "MAIN" | "ACCEPTED" | "VARIANT" | "REJECTED" | "PENDING";
@@ -141,20 +137,6 @@ export async function readBank(): Promise<{ text: string; data: ClipBankResponse
 /** Jakob's placement plan and its revision (GET /api/placements). */
 export const getPlacements = (): Promise<Placements> => read<Placements>("api/placements", "Placeringsplanen");
 
-/** The scene contract (data/scene-contract.json): camera, film and table, as createScene wants it. */
-export const getContract = (): Promise<SceneContract> => read<SceneContract>("data/scene-contract.json", "Scenkontraktet");
-
-/**
- * The rooms of the 3D scene (data/scene-rooms.json) read through the lab's own readRegister (src/scene3d-room.ts). That
- * module is loaded from the lab server at run time and brings three.js with it, so call this where the scene is used.
- */
-export async function getRooms(): Promise<Rooms> {
-  const json = await read<unknown>("data/scene-rooms.json", "Rumsregistret");
-  const { readRegister } = await labModule<typeof import("../../src/scene3d-room.ts")>("scene3d-room").catch(() => {
-    throw new ApiError("Rumsmodulen kunde inte läsas från servern.", 0, "network");
-  });
-  return readRegister(json);
-}
 
 /** Every proof under assets/proofs/ (GET /api/proofs). */
 export const getProofs = (): Promise<ProofList> => read<ProofList>("api/proofs", "Proven");
