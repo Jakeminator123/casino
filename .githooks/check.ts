@@ -2,10 +2,10 @@
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
 // user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the tests
-// that read what the commits touch (a deleted or renamed file too) run on the pushed commit: in the working tree when it
-// is that commit exactly, else in a clean copy of the commit in the system's temp folder, so that a push is never green
-// thanks to a file it does not send. Only file names are printed, never a value that matched. Tested in
-// .githooks/check.test.ts.
+// that read what the commits touch (a deleted or renamed file too) run on the pushed commit, always in a clean copy of it
+// in the system's temp folder: the shared working tree may change while they run, and may hold files the commit does not
+// have, so a push is never green thanks to a file it does not send. Only file names are printed, never a value that
+// matched. Tested in .githooks/check.test.ts.
 //
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
@@ -261,12 +261,13 @@ export function testRuns(paths: string[]): Run[] {
   ];
 }
 
-/** Why the working tree at `root` is not the commit `tip` as a test would read it, or '' when it is: another commit is
- * checked out, or a tracked file is changed or deleted (in the index too), or a new file is there that Git does not ignore. */
+/** How the working tree at `root` differs from the commit `tip`, as a sentence for the output, or '' when it does not:
+ * another commit is checked out, or a tracked file is changed or deleted (in the index too), or a new file is there that
+ * Git does not ignore. Only said; the tests run in a clean copy either way. */
 export function differs(root: string, tip: string): string {
   let head = '';
   try { head = lines(git(root, ['rev-parse', '--verify', '--quiet', 'HEAD']))[0] ?? ''; } catch {}
-  if (head !== tip) return `commiten ${tip.slice(0, 7)} inte är den som är utcheckad här`;
+  if (head !== tip) return `Här är en annan commit än ${tip.slice(0, 7)} utcheckad.`;
   const changed: string[] = [], deleted: string[] = [], fresh: string[] = [];
   const status = git(root, ['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames']).toString('utf8');
   for (const entry of status.split('\0').filter(Boolean)) {
@@ -278,7 +279,7 @@ export function differs(root: string, tip: string): string {
   const kinds = ([[changed, 'ändrad fil', 'ändrade filer'], [deleted, 'borttagen fil', 'borttagna filer'], [fresh, 'ny fil', 'nya filer']] as const)
     .filter(([names]) => names.length).map(([names, one, many]) => count(names.length, one, many));
   const said = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} och ${kinds.at(-1)}` : kinds[0];
-  return `arbetsträdet har ändringar som inte följer med pushen: ${said} (${all.slice(0, 5).join(', ')}${all.length > 5 ? ` och ${all.length - 5} till` : ''})`;
+  return `Arbetsträdet har ändringar som inte följer med pushen och inte prövas: ${said} (${all.slice(0, 5).join(', ')}${all.length > 5 ? ` och ${all.length - 5} till` : ''}).`;
 }
 
 // What the tests load that Git does not have; a clean copy borrows it from the checkout by a link.
@@ -327,18 +328,16 @@ function removeCopy(root: string, dir: string, say: (line: string) => void): voi
   }
 }
 
-/** Runs the tests on the pushed commit `tip`: in the working tree when it is that commit exactly, else in a clean copy. */
+/** Runs the tests on the pushed commit `tip`, in a clean copy of it; how the working tree differs is only said. */
 export function testAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
-  const why = differs(root, tip), short = tip.slice(0, 7);
-  const run = (top: string) => runs.every(r => {
+  const why = differs(root, tip);
+  say(`Testerna körs i en ren kopia av commiten ${tip.slice(0, 7)} i en tillfällig mapp: bara det som pushas testas.${why ? ` ${why}` : ''}`);
+  return inCleanCopy(root, tip, top => runs.every(r => {
     say(`Testerna i ${r.name}: ${r.command}`);
     const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
     if (done.status !== 0) say(`Rött: testerna i ${r.name} gick inte igenom.`);
     return done.status === 0;
-  });
-  if (!why) { say(`Testerna körs i arbetsträdet, som är precis commiten ${short}.`); return run(root); }
-  say(`Testerna körs i en ren kopia av commiten ${short} i en tillfällig mapp, eftersom ${why}. Det som inte pushas testas inte.`);
-  return inCleanCopy(root, tip, run, say);
+  }), say);
 }
 
 function main(argv: string[]): number {

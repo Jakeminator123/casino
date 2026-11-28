@@ -164,7 +164,7 @@ process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export con
 `;
 const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
 
-test('the tests run on what is pushed: in the working tree when it is the commit, else in a clean copy that borrows the dependencies by a link and goes after', t => {
+test('the tests run on what is pushed, always in a clean copy that borrows the dependencies by a link and goes after', t => {
   const {repo, git, put, commit} = tempRepo(t);
   const old = commit({'.gitignore': 'node_modules/\n', 'blackjack-dealer/x.ts': 'export const x = 1;\n', 'blackjack-dealer/studio/y.ts': 'export const y = 1;\n', 'blackjack-dealer/probe.mjs': PROBE});
   for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
@@ -174,13 +174,13 @@ test('the tests run on what is pushed: in the working tree when it is the commit
 
   assert.equal(differs(repo, tip), '', 'a clean tree; what Git ignores does not count');
   assert.equal(testAt(repo, tip, probe, say), true);
-  assert.deepEqual(said, ['Testerna körs i arbetsträdet, som är precis commiten ' + tip.slice(0, 7) + '.', 'Testerna i prov: node probe.mjs']);
-  assert.match(differs(repo, old), /^commiten \w{7} inte är den som är utcheckad här$/);
+  assert.deepEqual(said, [`Testerna körs i en ren kopia av commiten ${tip.slice(0, 7)} i en tillfällig mapp: bara det som pushas testas.`, 'Testerna i prov: node probe.mjs'], 'a clean tree too');
+  assert.equal(differs(repo, old), `Här är en annan commit än ${old.slice(0, 7)} utcheckad.`);
 
   put('blackjack-dealer/x.ts', 'export const x = 3;\n');
   put('blackjack-dealer/ny.ts', 'export const n = 1;\n');
   rmSync(path.join(repo, 'blackjack-dealer/studio/y.ts'));
-  assert.equal(differs(repo, tip), 'arbetsträdet har ändringar som inte följer med pushen: 1 ändrad fil, 1 borttagen fil och 1 ny fil (blackjack-dealer/x.ts, blackjack-dealer/studio/y.ts, blackjack-dealer/ny.ts)');
+  assert.equal(differs(repo, tip), 'Arbetsträdet har ändringar som inte följer med pushen och inte prövas: 1 ändrad fil, 1 borttagen fil och 1 ny fil (blackjack-dealer/x.ts, blackjack-dealer/studio/y.ts, blackjack-dealer/ny.ts).');
   git('add', 'blackjack-dealer/ny.ts');
   assert.match(differs(repo, tip), /1 ny fil/, 'a file in the index only is new as well');
 
@@ -206,8 +206,17 @@ test('the tests run on what is pushed: in the working tree when it is the commit
 
   said.length = 0;
   assert.equal(testAt(repo, tip, probe, say), true, 'the probe sees neither the changed nor the new file');
-  assert.match(said[0], /^Testerna körs i en ren kopia av commiten \w{7} i en tillfällig mapp, eftersom arbetsträdet har ändringar som inte följer med pushen: .+ Det som inte pushas testas inte\.$/);
+  assert.match(said[0], /^Testerna körs i en ren kopia av commiten \w{7} i en tillfällig mapp: bara det som pushas testas\. Arbetsträdet har ändringar .+\)\.$/);
   assert.equal(testAt(repo, old, probe, () => {}), false, 'an older commit is tested as it is, and its x.ts is red');
+  assert.equal(worktrees(), 1);
+
+  // A file the commit takes out of Git but that lies on, ignored: the tree looks clean, and the commit is red all the same.
+  git('reset', '-q'); rmSync(path.join(repo, 'blackjack-dealer/ny.ts')); git('checkout', '--', '.');
+  git('rm', '-q', '--cached', 'blackjack-dealer/x.ts');
+  const untracked = commit({'.gitignore': 'node_modules/\nblackjack-dealer/x.ts\n'});
+  assert.equal(differs(repo, untracked), '');
+  assert.ok(existsSync(path.join(repo, 'blackjack-dealer/x.ts')));
+  assert.equal(testAt(repo, untracked, probe, () => {}), false, 'the copy has no x.ts');
   assert.equal(worktrees(), 1);
 });
 
