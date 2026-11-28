@@ -149,7 +149,7 @@ renderar körs under låset `../slask/blackjack-dealer/gpu-och-headless.lock`.
   ```
 
 - **13, dockans huvud i personens form** (gratis): punkterna i tre vyer, en mjuk passning och en försiktig dragning mot
-  hans yta, med ansiktsformerna, lederna och ytkartan kvar. Provet är `docka-pa-personens-matt-20261127`.
+  hans yta, med ansiktsformerna, lederna och ytkartan kvar. Provet är `tomasz-dockan-pa-hans-matt-20261127`.
 
   ```text
   blender -b --python-exit-code 1 --python steg/13-form-ur-figur/form.py -- assets/docka/standarddocka_<docka>.blend assets/docka/standarddocka_<namn>.glb assets/docka/standarddocka_<docka>_form.glb
