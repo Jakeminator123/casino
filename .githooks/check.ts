@@ -2,8 +2,9 @@
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
 // user's folder, a server) stops the push. Then the tests that read what the commits touch (a deleted or renamed file too)
-// run in the working tree as it is. Only file names are printed, never a value that matched. Tested in
-// .githooks/check.test.ts.
+// run on the pushed commit: in the working tree when it is that commit exactly, else in a clean copy of the commit in the
+// system's temp folder, so that a push is never green thanks to a file it does not send. Only file names are printed,
+// never a value that matched. Tested in .githooks/check.test.ts.
 //
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
@@ -11,7 +12,8 @@
 //   node .githooks/check.ts --install           core.hooksPath = .githooks, so that git push starts the hook
 //   node .githooks/check.ts --pre-push          the hook: Git's lines on stdin (<local ref> <local sha> <remote ref> <remote sha>)
 import {spawnSync} from 'node:child_process';
-import {existsSync, readFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -129,18 +131,21 @@ export function inspectBlob(name: string, bytes: Buffer): Finding[] {
 }
 
 // ── What a push brings ──────────────────────────────────────────────────────
-/** The commits a push brings that the remote lacks, from Git's lines on stdin; a deleted ref brings none. */
-export function outgoing(root: string, stdin: string): string[] {
-  const commits = new Set<string>();
+/** A pushed ref: the commit it ends in, and the commits it brings that the remote lacks. */
+export type Push = {tip: string; commits: string[]};
+/** What a push brings, from Git's lines on stdin; a deleted ref, or one that brings no commit, is left out. */
+export function outgoing(root: string, stdin: string): Push[] {
+  const pushes: Push[] = [];
   for (const line of stdin.split(/\r?\n/).map(s => s.trim()).filter(Boolean)) {
     const [, local = '', , remote = ''] = line.split(/\s+/);
     if (!OID.test(local) || !OID.test(remote)) throw Error(`Oväntad rad från Git: ${line}`);
     if (ZERO.test(local)) continue;
     // The remote's commit, when it is here, is where the push starts; a new branch is measured against every remote.
     const known = !ZERO.test(remote) && spawnSync('git', ['cat-file', '-e', `${remote}^{commit}`], {cwd: root, env: cleanEnv()}).status === 0;
-    for (const commit of revList(root, known ? [`${remote}..${local}`] : [local, '--not', '--remotes'])) commits.add(commit);
+    const commits = revList(root, known ? [`${remote}..${local}`] : [local, '--not', '--remotes']);
+    if (commits.length) pushes.push({tip: lines(git(root, ['rev-parse', '--verify', `${local}^{commit}`]))[0], commits});
   }
-  return [...commits];
+  return pushes;
 }
 
 /** What the commits touch: every path they add, change or delete (a rename as both), and the files they bring, each name
@@ -198,6 +203,86 @@ export function testRuns(paths: string[]): Run[] {
   ];
 }
 
+/** Why the working tree at `root` is not the commit `tip` as a test would read it, or '' when it is: another commit is
+ * checked out, or a tracked file is changed or deleted (in the index too), or a new file is there that Git does not ignore. */
+export function differs(root: string, tip: string): string {
+  let head = '';
+  try { head = lines(git(root, ['rev-parse', '--verify', '--quiet', 'HEAD']))[0] ?? ''; } catch {}
+  if (head !== tip) return `commiten ${tip.slice(0, 7)} inte är den som är utcheckad här`;
+  const changed: string[] = [], deleted: string[] = [], fresh: string[] = [];
+  const status = git(root, ['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames']).toString('utf8');
+  for (const entry of status.split('\0').filter(Boolean)) {
+    const xy = entry.slice(0, 2), name = entry.slice(3);
+    (xy === '??' || xy[0] === 'A' ? fresh : xy.includes('D') ? deleted : changed).push(name);
+  }
+  const all = [...changed, ...deleted, ...fresh];
+  if (!all.length) return '';
+  const kinds = ([[changed, 'ändrad fil', 'ändrade filer'], [deleted, 'borttagen fil', 'borttagna filer'], [fresh, 'ny fil', 'nya filer']] as const)
+    .filter(([names]) => names.length).map(([names, one, many]) => count(names.length, one, many));
+  const said = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} och ${kinds.at(-1)}` : kinds[0];
+  return `arbetsträdet har ändringar som inte följer med pushen: ${said} (${all.slice(0, 5).join(', ')}${all.length > 5 ? ` och ${all.length - 5} till` : ''})`;
+}
+
+// What the tests load that Git does not have; a clean copy borrows it from the checkout by a link.
+const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
+const COPY = 'casino-kontrollen-', STALE = 2 * 60 * 60 * 1000;
+const isLink = (file: string) => { try { return lstatSync(file).isSymbolicLink(); } catch { return false; } };
+
+/** Runs `work` in a clean checkout of `commit` (a detached git worktree in the system's temp folder) with the dependencies
+ * linked from the checkout at `root` (a junction on Windows), and removes the copy after: the links first, then the
+ * checkout. A copy that a killed run left is removed first. */
+export function inCleanCopy<T>(root: string, commit: string, work: (dir: string) => T, say: (line: string) => void = console.log): T {
+  for (const old of copies(root)) if (old.age > STALE) removeCopy(root, old.dir, say);
+  const dir = mkdtempSync(path.join(tmpdir(), COPY)), hold = () => {};
+  process.on('SIGINT', hold); // Ctrl+C stops the tests, not the removal after them.
+  try {
+    git(root, ['worktree', 'add', '--quiet', '--detach', dir, commit]);
+    for (const dependency of DEPENDENCIES) {
+      const from = path.join(root, dependency), link = path.join(dir, dependency);
+      if (existsSync(from) && existsSync(path.dirname(link)) && !existsSync(link)) symlinkSync(realpathSync(from), link, process.platform === 'win32' ? 'junction' : 'dir');
+    }
+    return work(dir);
+  } finally {
+    removeCopy(root, dir, say);
+    process.off('SIGINT', hold);
+  }
+}
+
+/** The clean copies of this repo in the temp folder, with their age. */
+function copies(root: string): {dir: string; age: number}[] {
+  const temp = new Set([path.resolve(tmpdir()), realpathSync(tmpdir())].map(p => p.toLowerCase()));
+  return lines(git(root, ['worktree', 'list', '--porcelain'])).filter(l => l.startsWith('worktree ')).map(l => path.resolve(l.slice('worktree '.length)))
+    .filter(dir => path.basename(dir).startsWith(COPY) && temp.has(path.dirname(dir).toLowerCase()))
+    .map(dir => { let made = 0; try { made = statSync(path.join(dir, '.git')).mtimeMs; } catch {} return {dir, age: Date.now() - made}; });
+}
+
+/** Removes a clean copy: the links first (never what they point at), then the checkout. While a link is left the copy stays,
+ * and the message says so. */
+function removeCopy(root: string, dir: string, say: (line: string) => void): void {
+  const links = DEPENDENCIES.map(dependency => path.join(dir, dependency));
+  for (const link of links.filter(isLink)) { try { unlinkSync(link); } catch { try { rmdirSync(link); } catch {} } }
+  const left = links.filter(isLink);
+  if (left.length) { say(`[VARNING] Den tillfälliga kopian ${dir} är kvar: länken ${left.join(' och ')} gick inte att ta bort. Ta bort länken först, inte det den pekar på, och sedan mappen.`); return; }
+  if (spawnSync('git', ['worktree', 'remove', '--force', dir], {cwd: root, env: cleanEnv()}).status !== 0) {
+    rmSync(dir, {recursive: true, force: true});
+    spawnSync('git', ['worktree', 'prune'], {cwd: root, env: cleanEnv()});
+  }
+}
+
+/** Runs the tests on the pushed commit `tip`: in the working tree when it is that commit exactly, else in a clean copy. */
+export function testAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
+  const why = differs(root, tip), short = tip.slice(0, 7);
+  const run = (top: string) => runs.every(r => {
+    say(`Testerna i ${r.name}: ${r.command}`);
+    const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
+    if (done.status !== 0) say(`Rött: testerna i ${r.name} gick inte igenom.`);
+    return done.status === 0;
+  });
+  if (!why) { say(`Testerna körs i arbetsträdet, som är precis commiten ${short}.`); return run(root); }
+  say(`Testerna körs i en ren kopia av commiten ${short} i en tillfällig mapp, eftersom ${why}. Det som inte pushas testas inte.`);
+  return inCleanCopy(root, tip, run, say);
+}
+
 function main(argv: string[]): number {
   if (argv.includes('--install')) {
     let before = '';
@@ -221,16 +306,21 @@ function main(argv: string[]): number {
     console.log(findings.length ? `Rött: ${findings.length} fynd. Rätta orsaken i filerna ovan.` : 'Grönt: inget stoppar.');
     return findings.length ? 1 : 0;
   }
-  let commits: string[], what: string;
-  if (argv.includes('--pre-push')) [commits, what] = [outgoing(ROOT, readFileSync(0, 'utf8')), 'pushen'];
+  let pushes: Push[], what: string;
+  if (argv.includes('--pre-push')) [pushes, what] = [outgoing(ROOT, readFileSync(0, 'utf8')), 'pushen'];
   else {
     const at = argv.indexOf('--range'), range = at >= 0 ? argv[at + 1] ?? '' : 'origin/main..HEAD';
     if (!range || range.startsWith('-')) throw Error('Använd: node .githooks/check.ts [--range <a>..<b>]');
-    [commits, what] = [revList(ROOT, [range]), range];
+    // The commit the range ends in is the one that would be pushed (a..b ends in b, a.. in HEAD).
+    const commits = revList(ROOT, [range]), end = range.includes('..') ? range.slice(range.lastIndexOf('..') + 2) || 'HEAD' : range;
+    [pushes, what] = [commits.length ? [{tip: lines(git(ROOT, ['rev-parse', '--verify', `${end}^{commit}`]))[0], commits}] : [], range];
   }
-  if (!commits.length) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
-  const {paths, files} = changes(ROOT, commits), findings = scan(ROOT, files);
-  console.log(`Kontrollen: ${count(commits.length, 'commit', 'commits')} som rör ${count(paths.length, 'fil', 'filer')} (${what}).`);
+  const touched = pushes.map(p => ({...p, ...changes(ROOT, p.commits)}));
+  const commits = new Set(touched.flatMap(p => p.commits)), paths = new Set(touched.flatMap(p => p.paths));
+  if (!commits.size) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
+  const files = [...new Map(touched.flatMap(p => p.files).map(f => [`${f.blob} ${f.path}`, f])).values()];
+  const findings = scan(ROOT, files);
+  console.log(`Kontrollen: ${count(commits.size, 'commit', 'commits')} som rör ${count(paths.size, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);
   if (findings.some(f => f.level === 'RED')) { console.log('Rött: det här får inte pushas. Ta bort det röda ur commitarna; hoppa inte över kontrollen.'); return 1; }
   // The measures' printout (MATT.md, written by matt.ts from the measures where they stand in the code) must be the
@@ -253,15 +343,14 @@ function main(argv: string[]): number {
       return 1;
     }
   }
-  const runs = testRuns(paths);
-  for (const run of runs) {
-    const open = lines(git(ROOT, ['diff', '--name-only', 'HEAD', '--', run.name]));
-    if (open.length) console.log(`[VARNING] ${run.name} har ocommittade ändringar (${open.slice(0, 5).join(', ')}${open.length > 5 ? ` och ${open.length - 5} till` : ''}); testerna körs ändå i arbetsträdet som det är.`);
-    console.log(`Testerna i ${run.name}: ${run.command}`);
-    const r = spawnSync(run.command, {cwd: path.join(ROOT, run.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
-    if (r.status !== 0) { console.log(`Rött: testerna i ${run.name} gick inte igenom.`); return 1; }
+  // Each pushed ref is tested as it ends; a ref that ends in the same commit as another is not tested twice.
+  const ran = new Set<string>(), done = new Set<string>();
+  for (const p of touched) {
+    const runs = testRuns(p.paths).filter(r => !done.has(`${p.tip} ${r.name}`));
+    if (runs.length && !testAt(ROOT, p.tip, runs)) return 1;
+    for (const r of runs) { ran.add(r.name); done.add(`${p.tip} ${r.name}`); }
   }
-  console.log(`Grönt: inget stoppar${runs.length ? `, och testerna i ${runs.map(r => r.name).join(' och ')} gick igenom` : '; inga tester berördes'}.`);
+  console.log(`Grönt: inget stoppar${ran.size ? `, och testerna i ${[...ran].join(' och ')} gick igenom` : '; inga tester berördes'}.`);
   return 0;
 }
 

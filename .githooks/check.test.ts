@@ -1,14 +1,14 @@
 // Skyddar: publiceringsskyddet – kontrollen före push stoppar nycklar, .env-filer, media, stora filer och sökvägar till en
-// viss dator, och kör de tester som läser det som pushas.
-// The push check (.githooks/check.ts): what stops, what goes through, which commits a push brings and which tests they
-// call for.
+// viss dator, och kör de tester som läser det som pushas, på det som pushas.
+// The push check (.githooks/check.ts): what stops, what goes through, which commits a push brings, which tests they call
+// for and where those run.
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {changes, inspectBlob, machinePaths, outgoing, scan, testRuns} from './check.ts';
+import {changes, differs, inCleanCopy, inspectBlob, machinePaths, outgoing, scan, testAt, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -121,13 +121,15 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
   const first = commit({'a.ts': 'export const a = 1;\n'}), second = commit({'b.png': 'x'});
   const zero = '0'.repeat(40);
 
-  const commits = outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${zero}\nrefs/heads/gammal ${zero} refs/heads/gammal ${pushed}\n`);
-  assert.deepEqual(new Set(commits), new Set([first, second]), 'the commit on origin/main and the deleted ref bring nothing');
-  assert.deepEqual(outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${first}\n`), [second], 'from a known remote commit');
+  const pushes = outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${zero}\nrefs/heads/gammal ${zero} refs/heads/gammal ${pushed}\n`);
+  assert.deepEqual(pushes.map(p => p.tip), [second], 'the deleted ref brings nothing');
+  assert.deepEqual(new Set(pushes[0].commits), new Set([first, second]), 'nor does the commit on origin/main');
+  assert.deepEqual(outgoing(repo, `refs/heads/ny ${second} refs/heads/ny ${first}\n`), [{tip: second, commits: [second]}], 'from a known remote commit');
+  assert.deepEqual(outgoing(repo, `refs/heads/ny ${pushed} refs/heads/ny ${second}\n`), [], 'a ref moved back brings nothing');
   assert.deepEqual(outgoing(repo, ''), []);
   assert.throws(() => outgoing(repo, 'refs/heads/ny HEAD refs/heads/ny HEAD\n'), /Oväntad rad/);
 
-  const {files} = changes(repo, commits);
+  const {files} = changes(repo, pushes[0].commits);
   assert.deepEqual(files.map(f => f.path).sort(), ['a.ts', 'b.png']);
   rmSync(path.join(repo, 'b.png'));
   assert.deepEqual(scan(repo, files).map(f => f.path), ['b.png']);
@@ -154,4 +156,57 @@ test('a deletion and a rename choose the tests as well, and only a file that is 
   assert.deepEqual(rename.paths.sort(), ['live-bj/verktyg/lyft.py', 'live-bj/verktyg/lyft2.py']);
   assert.deepEqual(rename.files.map(f => f.path), ['live-bj/verktyg/lyft2.py']);
   assert.deepEqual(scan(repo, rename.files), []);
+});
+
+// The probe of a test run: red when it sees what is not pushed, or misses a dependency or what is.
+const PROBE = `import {existsSync, readFileSync} from 'node:fs';
+process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export const x = 2;\\n' || !existsSync('node_modules/dep/index.js') || !existsSync('studio/node_modules/dep/index.js') ? 1 : 0);
+`;
+const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
+
+test('the tests run on what is pushed: in the working tree when it is the commit, else in a clean copy that borrows the dependencies by a link and goes after', t => {
+  const {repo, git, put, commit} = tempRepo(t);
+  const old = commit({'.gitignore': 'node_modules/\n', 'blackjack-dealer/x.ts': 'export const x = 1;\n', 'blackjack-dealer/studio/y.ts': 'export const y = 1;\n', 'blackjack-dealer/probe.mjs': PROBE});
+  for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
+  const tip = commit({'blackjack-dealer/x.ts': 'export const x = 2;\n'});
+  const probe = [{name: 'prov', dir: 'blackjack-dealer', command: 'node probe.mjs'}], said: string[] = [], say = (line: string) => said.push(line);
+  const worktrees = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).length;
+
+  assert.equal(differs(repo, tip), '', 'a clean tree; what Git ignores does not count');
+  assert.equal(testAt(repo, tip, probe, say), true);
+  assert.deepEqual(said, ['Testerna körs i arbetsträdet, som är precis commiten ' + tip.slice(0, 7) + '.', 'Testerna i prov: node probe.mjs']);
+  assert.match(differs(repo, old), /^commiten \w{7} inte är den som är utcheckad här$/);
+
+  put('blackjack-dealer/x.ts', 'export const x = 3;\n');
+  put('blackjack-dealer/ny.ts', 'export const n = 1;\n');
+  rmSync(path.join(repo, 'blackjack-dealer/studio/y.ts'));
+  assert.equal(differs(repo, tip), 'arbetsträdet har ändringar som inte följer med pushen: 1 ändrad fil, 1 borttagen fil och 1 ny fil (blackjack-dealer/x.ts, blackjack-dealer/studio/y.ts, blackjack-dealer/ny.ts)');
+  git('add', 'blackjack-dealer/ny.ts');
+  assert.match(differs(repo, tip), /1 ny fil/, 'a file in the index only is new as well');
+
+  let copy = '';
+  assert.equal(inCleanCopy(repo, tip, dir => {
+    copy = dir;
+    assert.equal(readFileSync(path.join(dir, 'blackjack-dealer/x.ts'), 'utf8'), 'export const x = 2;\n', 'the commit, not the working tree');
+    assert.ok(!existsSync(path.join(dir, 'blackjack-dealer/ny.ts')) && existsSync(path.join(dir, 'blackjack-dealer/studio/y.ts')));
+    for (const dependency of DEPENDENCIES) {
+      assert.ok(lstatSync(path.join(dir, dependency)).isSymbolicLink(), dependency);
+      assert.equal(realpathSync(path.join(dir, dependency)), realpathSync(path.join(repo, dependency)));
+    }
+    return 'klart';
+  }, say), 'klart');
+  const gone = () => {
+    assert.ok(!existsSync(copy), 'the copy is gone');
+    for (const dependency of DEPENDENCIES) assert.ok(existsSync(path.join(repo, dependency, 'dep/index.js')), 'what a link pointed at stays');
+    assert.equal(worktrees(), 1);
+  };
+  gone();
+  assert.throws(() => inCleanCopy(repo, tip, dir => { copy = dir; throw Error('rött i testerna'); }, say), /rött i testerna/);
+  gone();
+
+  said.length = 0;
+  assert.equal(testAt(repo, tip, probe, say), true, 'the probe sees neither the changed nor the new file');
+  assert.match(said[0], /^Testerna körs i en ren kopia av commiten \w{7} i en tillfällig mapp, eftersom arbetsträdet har ändringar som inte följer med pushen: .+ Det som inte pushas testas inte\.$/);
+  assert.equal(testAt(repo, old, probe, () => {}), false, 'an older commit is tested as it is, and its x.ts is red');
+  assert.equal(worktrees(), 1);
 });
