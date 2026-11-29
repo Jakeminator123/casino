@@ -72,8 +72,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    `?sekvens=`, där korta namn som `p1` och `p1c2` är samlingens förval) och en länk från Dockan till Karta (Karta
    länkar redan till Dockan). Dockan byter rörelse utan att ladda om sidan (i dag laddas bordet och dockan om vid
    varje val), och får ett visningsläge som streckgubbe: lederna och handens 21 punkter som streck, som i spårningens
-   ark (hans ord 2026-11-29).
-3. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: vänsterns fingrar i bytet, Frasses
+   ark (hans ord 2026-11-29). Karta räknar bara hela givar: kort 3–7, som bara har givens andra halva, står som
+   tomma (14 av 56).
+3. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
+   böjs 110° i ruta 36 av given till plats 4, där en tumme klarar cirka 80°, och slår tillbaka 100° på tre rutor:
+   det är knölen han ser; benen är rätt till antal och längd, 32, 38 och 24 mm), vänsterns fingrar i bytet, Frasses
    låga byte, landningen (handen står på fingertopparna med handleden 7 cm upp, lyftet har den 2–3 cm), höger axel,
    högerarmen in i bålen (fler rutor i Frasses givar sedan de tar rätt handbyte), väntornas händer och ansikte.
    Stolen tas ur dockans film. Först därefter får grunddockans film en oberoende blick och visas för Jakob.

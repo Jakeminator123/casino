@@ -7,7 +7,9 @@ står i [README.md](README.md), läget i [../STATUS.md](../STATUS.md).
 
 - **Servern lämnar ut arbetsträdet,** så en halvfärdig fil syns genast i Jakobs flik: lämna trädet fungerande efter
   varje ändring. Den startas och stoppas med `npm start` och `npm run stop` från repots rot, aldrig via processnamn
-  eller port. En ändring i `studion/server/` gäller efter `node studion/server/server.ts --restart`. En agents egen
+  eller port. En ändring i `studion/server/`, eller i kod servern läser in när den startar (måtten i `standarden/`, schemat), gäller
+  efter `node studion/server/server.ts --restart`: utan omstart visar Karta och Mått det gamla medan Dockan, som läser
+  filerna själv, visar det nya. En agents egen
   sida öppnas med `?robot=1`.
 - **Servern står i repots rot, bredvid nycklarna och liggaren.** Den lämnar bara ut det som står adress för adress i
   `server/adresser.ts`; en ny adress skrivs in där, aldrig som "allt under en mapp", och det som ska vägras står i
