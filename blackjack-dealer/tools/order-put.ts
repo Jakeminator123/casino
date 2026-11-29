@@ -23,10 +23,9 @@ import { readFile, writeFile, mkdir, rename, realpath, rm } from 'node:fs/promis
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { StoreError } from './placement-store.ts';
 import { ORDERS_LOCK, orderHash, orderStore } from './order-store.ts';
 import { readLedger, withStartLock } from './order-mandate.ts';
-import { withLock } from './write-lock.ts';
+import { StoreError, withLock } from './write-lock.ts';
 import { parseReviewEvidence } from '../src/review-evidence.ts';
 import { TAKE_FLOW, approvalWords, requestOf, type Order, type Policy, type Receipt, type TakeStatus, type ReviewEvidence } from '../src/order-model.ts';
 

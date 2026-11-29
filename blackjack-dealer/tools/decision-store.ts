@@ -9,7 +9,7 @@
 import {appendFile, mkdir, readFile, readdir, realpath, rename, unlink, writeFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {StoreError} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 import {ID, REGISTER_FILE, applyAnswer, entryRevision, formatRegister, pickShown, readRegister, validateAnswer, type Decision, type Register} from './decision-register.ts';
 
 /** The largest answer the server takes (a note of NOTE_LIMIT characters and some room). */

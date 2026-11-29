@@ -25,8 +25,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, rmSync} from 'node:fs';
 import path from 'node:path';
-import {StoreError} from './placement-store.ts';
-import {replaceFileSync, textStep, type TextStep} from './write-lock.ts';
+import {StoreError, replaceFileSync, textStep, type TextStep} from './write-lock.ts';
 
 export type Post = Record<string, unknown>;
 export type Entry = {id: string; post: Post; revision: string};

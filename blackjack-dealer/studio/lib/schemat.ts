@@ -4,6 +4,7 @@
 // båda sidor delar: vilket ankare ett id i en rörelse menar (A3P4C1 och A3PnC1 är A3PnCm), vilken rörelse ett steg från ett
 // ankare till ett annat är, och de få ord sidan visar (förklaringarna står i Ordlistan, lib/words.ts). Ren kod, ingen DOM.
 import { labUrl } from "./lab.ts";
+import { ANCHOR_WORDS } from "./words.ts";
 
 // ── Katalogens former ───────────────────────────────────────────────────────
 export type Status = "finns" | "delvis" | "saknas" | "förslag";
@@ -116,6 +117,11 @@ export function kodAv(plats: string): string | null {
   const d = /^D\.C(\d+)$/.exec(plats);
   return d ? `A3DC${d[1]}` : null;
 }
+/**
+ * En nod i ett beställt steg (order.step.edge, READY-C>P4.C1) som han skriver den: IDLE → A1, READY-C → A2.3, P4.C1 →
+ * A3P4C1, D.C1 → A3DC1, REVEAL(D.C1) → DC1 upp, och ett annat ord som det står. Sedd från en plats: S2-A2.2.
+ */
+export const nodeCode = (node: string, seat?: number): string => `${seat ? `S${seat}-` : ""}${(ANCHOR_WORDS as Record<string, { code: string }>)[node]?.code ?? kodAv(node) ?? node}`;
 /** Platsens nummer och kortet ur en kortplats: P4.C1 → {plats: "4", kort: 1}, D.C2 → {plats: "D", kort: 2}. */
 export function platsOchKort(id: string): { plats: string; kort: number } | null {
   const m = /^(P(\d+)|D)\.C(\d+)$/.exec(id);

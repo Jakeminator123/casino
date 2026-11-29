@@ -8,7 +8,7 @@
 import {readFile, readdir, writeFile, mkdir, rename, unlink} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {StoreError} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 import {BUILT_ROOMS} from '../studio/lib/scene-keys.ts';
 import {KEPT, OWN_LIMIT, PRESET_NAME, NAME_LIMIT, SHIPPED_NAMES, isShipped, validatePreset, type ScenePreset} from '../studio/lib/scene-presets.ts';
 

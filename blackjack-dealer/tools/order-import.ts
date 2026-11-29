@@ -31,7 +31,7 @@ import {existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {StoreError} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 import {receipts} from './order-put.ts';
 import {readWhole} from './order-mandate.ts';
 import {probe} from './film-fix.ts';

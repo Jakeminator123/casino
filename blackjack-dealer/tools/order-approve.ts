@@ -11,7 +11,7 @@
 //   node tools/order-approve.ts <id> --set-aside "<why>"                    set a draft aside
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { StoreError } from './placement-store.ts';
+import { StoreError } from './write-lock.ts';
 import { orderStore } from './order-store.ts';
 import { credits } from '../src/order-model.ts';
 import { wayAnswer } from '../src/order-ways.ts';

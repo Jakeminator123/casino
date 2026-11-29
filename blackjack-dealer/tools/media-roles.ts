@@ -11,8 +11,7 @@ import {createReadStream, type Stats} from 'node:fs';
 import {readFile, open, stat, realpath, mkdir, writeFile, rm, readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
-import {StoreError} from './placement-store.ts';
-import {replaceText, withLock} from './write-lock.ts';
+import {StoreError, replaceText, withLock} from './write-lock.ts';
 import {parseEdge, nodeName, formatEdge} from '../src/clip-graph.ts';
 import {
  entryKey, isInside, isState, isUploadRole, kindOfPath, uploadTarget, unassigned, usesOf, validateRegister,

@@ -1,6 +1,7 @@
 // Jakob's names for what the clip bank holds: anchors (nodes), films between them (edges), single takes, and his way of
 // writing a round ("A2.1 - A3P4C1 - A2.1 - A3P4C2 - A2.1"). Pure: no DOM, no network; tested through studio/tests/archive.test.ts and tools/chain-consistency.test.ts.
 import { OLDER_REVEAL_EDGE, REVEAL_NODE, parseEdge, parseNode, parseSequence, type EdgeKind, type Step, type Take } from "../../src/clip-graph.ts";
+import { nodeCode } from "./schemat.ts";
 import { ANCHOR_WORDS } from "./words.ts";
 
 // ── Anchors ─────────────────────────────────────────────────────────────────
@@ -27,13 +28,8 @@ export function cardCode(node: string): string | null {
   return card ? `${card[1]}C${card[2]}` : null;
 }
 
-/** The short code of a node: IDLE → "A1", READY → "A2.1", READY-B → "A2.2", P4.C1 → "A3P4C1", D.C1 → "A3DC1", REVEAL(D.C1) → "DC1 upp". */
-export function nodeCode(node: string): string {
-  const known = ANCHORS[node];
-  if (known) return known.code;
-  const card = cardCode(node);
-  return card ? `A3${card}` : node; // an experiment's own pose ("DRAWN") as the graph wrote it
-}
+/** The short code of a node (IDLE → "A1", P4.C1 → "A3P4C1"): the one notation, lib/schemat.ts nodeCode. */
+export { nodeCode };
 
 /** A node on its own: IDLE → "A1 vila", READY → "A2.1 nyp", READY-B → "A2.2 hand över"; cards as their code. */
 export const nodeName = (node: string): string => ANCHORS[node]?.name ?? nodeCode(node);

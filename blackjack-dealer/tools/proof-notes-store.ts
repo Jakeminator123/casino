@@ -7,8 +7,7 @@
 // .runtime/proof-notes.jsonl, outside Git, so that a word an agent's edit lost can be found again.
 import {appendFile, mkdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {StoreError} from './placement-store.ts';
-import {replaceText, withLock} from './write-lock.ts';
+import {StoreError, replaceText, withLock} from './write-lock.ts';
 import {NOTES_FILE, applyAgent, applyChange, emptyNotes, formatNotes, noteRevision, readNotes, readPlace, validateChange, NEW_REVISION, type Note, type NotesRegister} from './proof-notes-register.ts';
 
 /** The largest word the server takes (a text of TEXT_LIMIT characters and some room). */

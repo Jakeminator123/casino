@@ -33,6 +33,7 @@
 // holds in Material (TreeNode.films names the one the films stand on).
 import { HOLE_CARD, REVEAL_NODE, buildGraph, dealHub, parseEdge, resolveRound, type BankData, type Graph, type Segment } from './clip-graph.ts';
 import { SEAT_HUB, hubChain, judgedBank } from './game-director.ts';
+import { nodeCode } from '../studio/lib/schemat.ts';
 
 // ── The register ────────────────────────────────────────────────────────────
 export type TreeState = 'spelas' | 'byggs' | 'vilar';
@@ -98,10 +99,8 @@ const CARD = /^(P[1-7]|D)\.C[1-3]$/;
 export const isCard = (node: string): boolean => CARD.test(node);
 const HUBS = new Set(['IDLE', 'READY', 'READY-B', 'READY-C']);
 export const isAnchorAtShoe = (node: string): boolean => node === 'READY' || node === 'READY-B' || node === 'READY-C';
-// The same short codes as the studio's words (studio/lib/words.ts ANCHOR_WORDS, studio/lib/names.ts nodeCode).
-const CODE: Record<string, string> = { IDLE: 'A1', READY: 'A2.1', 'READY-B': 'A2.2', 'READY-C': 'A2.3', AWAY: 'Borta', [REVEAL_NODE]: 'DC1 upp' };
-/** A node as he writes it: A1, A2.1, A2.3, A3P4C1, A3DC1, Borta, DC1 upp; seen from a seat, S2-A2.2. */
-export const nodeCode = (node: string, seat?: number): string => `${seat ? `S${seat}-` : ''}${CODE[node] ?? (isCard(node) ? `A3${node.replace('.', '')}` : node)}`;
+/** A node as he writes it: A1, A2.1, A2.3, A3P4C1, A3DC1, Borta, DC1 upp; seen from a seat, S2-A2.2 (studio/lib/schemat.ts). */
+export { nodeCode };
 /** A step in his words: "A2.3 → A3P4C2". */
 export const stepName = (from: string, to: string): string => `${nodeCode(from)} → ${nodeCode(to)}`;
 /** The take's two nodes, with the anchor variant the graph stores under READY put back (take.hub). */
