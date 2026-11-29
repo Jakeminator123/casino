@@ -1,3 +1,5 @@
+// No page of the studio reads this: it stands here for the server (tools/order-ledger.ts, order-bring.ts,
+// dealer-tree.ts), and goes with the order queue.
 // The order protocol (Protokoll, /protokoll/; node tools/order-ledger.ts): one row per take of every order, joined from
 // the three places that already hold it and that nothing else joins. What was sent: data/orders/<id>.json (model, length,
 // the exact text and its template, the deal's choices, the pictures, a reference film, the cost). What happened to the
@@ -10,7 +12,7 @@
 // Pure: no fs, no network; it reads whatever it is given and never fails on a missing or half-written part. The reading is
 // tools/order-ledger.ts (the command and GET /api/orders/ledger), the view studio/components/ledger/.
 import { FLIP_LABEL, MODELS, SHOWN_LABEL } from "../../src/order-model.ts";
-import { SAID_WITHOUT_NOTE, type Verdict } from "./verdict.ts";
+import { SAID_WITHOUT_NOTE, type Verdict } from "./bank-verdict.ts";
 
 // ── Input ───────────────────────────────────────────────────────────────────
 /** A picture of the register (data/media-roles.json) with what its receipt says it was made from. */
@@ -269,12 +271,12 @@ const SAID = /^\S+ \d{4}-\d{2}-\d{2}: /;
 export function jakobWords(review: Obj): { words: string | null; stamp: string | null } {
   const text = str(review.userReview);
   if (!text) return { words: null, stamp: null };
-  // The store's words for a decision made without a note (lib/verdict.ts) are not his.
+  // The store's words for a decision made without a note (lib/bank-verdict.ts) are not his.
   const words = text.replace(SAID, "").trim();
   return { words: words && !SAID_WITHOUT_NOTE.includes(words) ? words : null, stamp: /^(\S+ \d{4}-\d{2}-\d{2}):/.exec(text)?.[1] ?? null };
 }
 
-/** The verdict a bank record's review stands for, as the views show it (lib/verdict.ts verdictOf, from the record alone). */
+/** The verdict a bank record's review stands for, as the views show it (lib/bank-verdict.ts verdictOf, from the record alone). */
 export function recordVerdict(review: Obj): { verdict: Verdict; byJakob: boolean; detail: string | null } {
   const said = !!str(review.userReview), accepted = review.userAccepted === true;
   const decision = str(review.decision) ?? "PENDING";

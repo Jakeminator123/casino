@@ -217,7 +217,7 @@ export function treeNodes(tree: TreeDef, entries: ReadonlyMap<string, TreeEntry>
 }
 
 // ── The steps' state ────────────────────────────────────────────────────────
-/** The five verdicts as studio/lib/verdict.ts verdictOf says them (a failed take counts as underkand here). */
+/** The five verdicts as studio/lib/bank-verdict.ts verdictOf says them (a failed take counts as underkand here). */
 export type Verdict = 'primar' | 'godkand' | 'variant' | 'vantar' | 'underkand';
 export const GOOD: readonly Verdict[] = ['primar', 'godkand', 'variant'];
 const RANK: Record<Verdict, number> = { primar: 4, godkand: 3, variant: 2, vantar: 1, underkand: 0 };
@@ -467,7 +467,7 @@ export function cutBank<B extends CutBank>(bank: B, cut: Pick<TreeCut, 'hub' | '
 }
 
 /**
- * Whose Primär a Primär of `take` lowers on its step (studio/lib/decide.ts), by the trees' cuts (TreeView.cut, GET /api/trees):
+ * Whose Primär a Primär of `take` lowers on its step, by the trees' cuts (TreeView.cut, GET /api/trees):
  * the films every tree or way the take is one of plays beside it, its own and the films of no tree, as Karta's "Gör primär"
  * lowers them over the tree's cut (cutBank). Another tree's or way's Primär is never touched (Jakob 2026-11-26). A film of no
  * tree, or seen from another seat, lowers only films placed as it is; without trees every film is one bank, as before.

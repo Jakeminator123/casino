@@ -438,7 +438,7 @@ export const stepOf = (key: string): StepDef | null => STEPS.find((s) => s.key =
  * The step a film between two of the graph's nodes is ordered as, and its card: "READY-C" → "P4.C2" is GIV-2.3 to P4.C2 (the
  * anchor chooses the step), "P4.C2" → "READY-C" RETUR-2.3, "P4.C2" → "IDLE" RETUR-1, "IDLE" → "READY-C" INGANG-2.3,
  * "READY-C" → "IDLE" UTGANG-2.3, "IDLE" → "IDLE" VILA, "IDLE" → "REVEAL(D.C1)" HALKORT. Null where no step makes it. For
- * his notation ("A2.3 - A3P4C2", read by parseJakob in studio/lib/names.ts) in tools/order-new.ts.
+ * his notation ("A2.3 - A3P4C2", read by parseJakob in studio/lib/bank-names.ts) in tools/order-new.ts.
  */
 export function stepOfEdge(from: string, to: string): { step: StepKey; target: string | null } | null {
   const isCard = (n: string) => /^(?:P[1-7]|D)\.C[1-3]$/.test(n);

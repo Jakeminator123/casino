@@ -1,3 +1,5 @@
+// No page of the studio reads this: it stands here for the server (tools/media-roles.ts), and goes with
+// Material's register.
 // What builds on what: every take of the bank and the anchor pictures it was made from (its first and last picture), and
 // whether the picture it was built on is still the one that holds in its role. Pure: no DOM, no network, no fs; the lab
 // server (tools/media-roles.ts answer) traces, the page (Karta, Material) reads.

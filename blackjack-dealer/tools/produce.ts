@@ -1,6 +1,6 @@
 // The production list: for one dealer, every step the clip bank's graph needs (src/clip-graph.ts, seat mode, the hole card
 // closed: the 33 films the studio's Karta and Primära count), what exists (what plays now, by the same function as Karta:
-// studio/lib/edge-stats.ts playing, with the verdict of studio/lib/verdict.ts), what is in flight (drafts and approved
+// studio/lib/edge-stats.ts playing, with the verdict of studio/lib/bank-verdict.ts), what is in flight (drafts and approved
 // orders of Beställ for that step), whether a round needs it (the round src/clip-graph.ts roundSequence plays: every
 // player two cards, the dealer two and the hole card turned, with the rest between), what it needs before it can be
 // ordered (the anchors that must hold in Material, the seat's end picture for a deal bara dit; never a reference film,
@@ -28,7 +28,7 @@ import { ANCHOR_NODE, ANCHOR_ROLE, LANDING_ROLE, MODELS, SHOWN_LABEL, giveEndOf,
 import { methodFor, readMethods, recipeFor, recipeHands, recipeWords, referenceAbsent, referenceByRule, type Method, type MethodRegister } from '../src/order-methods.ts';
 import { bankSummary, hubAnchor, playing, type Hubs, type Summary } from '../studio/lib/edge-stats.ts';
 import { hubDeals } from '../src/game-director.ts';
-import { VERDICT_LABEL, verdictOf, verdictPhrase, type Verdict } from '../studio/lib/verdict.ts';
+import { VERDICT_LABEL, verdictOf, verdictPhrase, type Verdict } from '../studio/lib/bank-verdict.ts';
 import { isStanding, type Entry } from '../studio/lib/media.ts';
 import { mediaRoles } from './media-roles.ts';
 import { orderStore, type NewOrder } from './order-store.ts';

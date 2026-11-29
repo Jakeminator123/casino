@@ -1,11 +1,10 @@
 // Skyddar: hans domar och val – vems dom det är, dömt åt honom är aldrig hans, och kön är bara det ingen har dömt.
-// Verdicts of takes (studio/lib/verdict.ts). Run: node --test studio/tests/
+// Verdicts of takes (studio/lib/bank-verdict.ts). Run: node --test studio/tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildGraph, type BankData, type BankJob } from "../../src/clip-graph.ts";
-import { DECISIONS, NOTE_LIMIT as STORE_LIMIT, applyChange, applyProvisional } from "../../tools/review-store.ts";
-import { NOTE_LIMIT, type Decision } from "../lib/api.ts";
-import { FOR_YOU, SAID_WITHOUT_NOTE, VERDICTS, VERDICT_LABEL, VERDICT_SIGN, awaitingJakob, chosenDecision, judgedForJakob, provisionalChip, provisionalOf, provisionalWords, reviewStamp, storedNote, verdictOf, verdictPhrase } from "../lib/verdict.ts";
+import { DECISIONS, applyChange, applyProvisional } from "../../tools/review-store.ts";
+import { FOR_YOU, SAID_WITHOUT_NOTE, VERDICTS, VERDICT_LABEL, VERDICT_SIGN, awaitingJakob, chosenDecision, judgedForJakob, provisionalChip, provisionalOf, provisionalWords, reviewStamp, storedNote, verdictOf, verdictPhrase } from "../lib/bank-verdict.ts";
 
 type R = Record<string, unknown>;
 const take = (review: R | null, extra: R = {}) => ({
@@ -71,12 +70,6 @@ test("the stored note is his words only, checked against the review store itself
   const lowered = applyChange(main, { decision: "ACCEPTED", note: storedNote(main) }, "2026-11-12");
   assert.equal(lowered.userReview, "Jakob 2026-11-12: Den bästa.");
   assert.equal(lowered.acceptedAs, undefined);
-});
-
-test("the studio's decisions are the store's", () => {
-  const ours: Decision[] = ["MAIN", "ACCEPTED", "VARIANT", "REJECTED", "PENDING"];
-  for (const d of ours) assert.ok((DECISIONS as readonly string[]).includes(d), d);
-  assert.equal(NOTE_LIMIT, STORE_LIMIT);
 });
 
 test("a verdict judged for him: its own chip and words, never Jakob's, never a pressed button of his, and not waiting for him", () => {

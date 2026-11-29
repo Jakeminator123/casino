@@ -8,7 +8,7 @@
 //                           [--extra-efter "<mening>"]   (--extra replaces the recipe's own addition; --extra-efter comes after it)
 //                           [--reference <id> | --no-reference] [--end <A3-kandidat> | --no-end] [--tur-retur]
 //                           [--sekunder <n>] [--base <post>] [--continues <order>] [--trad <träd>] [--docka <namn>] [--dry]
-//   node tools/order-new.ts paow "A2.3 - A3P4C2" --dry      (his notation, studio/lib/names.ts parseJakob: one film,
+//   node tools/order-new.ts paow "A2.3 - A3P4C2" --dry      (his notation, studio/lib/bank-names.ts parseJakob: one film,
 //                                                           its step chosen by the anchor, GIV-2.3 here; "A2.3 - A1" is UTGANG-2.3)
 //
 // The pictures are the ones Bordet's row would take: the dealer's anchors that hold. --trad <id> (data/dealer-trees.json)
@@ -35,7 +35,7 @@ import { StoreError } from './write-lock.ts';
 import { orderStore, type NewOrder, type StoreOptions } from './order-store.ts';
 import { STEPS, edgeOf, personOf, stepOfEdge, type Order, type RenderedReference, type StepKey } from '../src/order-model.ts';
 import { STANDARD } from '../../standarden/standard.ts';
-import { parseJakob } from '../studio/lib/names.ts';
+import { parseJakob } from '../studio/lib/bank-names.ts';
 
 const VALUED = ['--mall', '--takes', '--title', '--extra', '--extra-efter', '--reference', '--end', '--base', '--continues', '--trad', '--docka', '--sekunder', '--person'];
 const ALONE = ['--no-reference', '--no-end', '--tur-retur', '--dry'];
