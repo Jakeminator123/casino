@@ -102,6 +102,48 @@
         "at": "2026-11-29T14:44:35.485Z"
       },
       "read": "2026-11-29T14:44:35.485Z"
+    },
+    {
+      "id": 236,
+      "proof": "scenens-bord-mot-plattan-20261129",
+      "file": "1-plattans-kanter-over-scenens-bord.png",
+      "choice": null,
+      "text": "Bra, dock är kortens placeringar lite konstiga då de kortplaceringarnaoch framförallt för 5 ser knstigt ut samt för dealerns placeringar av kort också",
+      "at": "2026-11-29T17:42:47.564Z",
+      "answer": {
+        "text": "Du har rätt, och orsaken är mätningen. Plats 5 vilar på bara tre kort i filmen (plats 3 på sex), och de låg spridda: platsens mitt hamnade cirka 6 cm in mot mitten jämfört med spegelbilden av plats 3, och plats 5:s andra kort är inte mätt alls. Plats 6:s två kort ligger nästan på varandra (tre och två kort i filmen). Dealerns andra kort är ett medel av 18 kort som spretar 9 cm. Rättningen: där filmen har för få kort tar platsen sitt läge från spegelplatsen, och dealerns kort prövas källa för källa. Görs före nästa film av dockan.",
+        "at": "2026-11-29T17:49:48.787Z"
+      },
+      "read": "2026-11-29T17:49:48.787Z"
+    },
+    {
+      "id": 237,
+      "proof": "scenens-bord-mot-plattan-20261129",
+      "file": "2-scenens-bord.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T17:42:57.115Z"
+    },
+    {
+      "id": 238,
+      "proof": "scenens-bord-mot-plattan-20261129",
+      "file": "3-editorns-platta.png",
+      "choice": null,
+      "text": "Konstigt extrabord till höger om dockan som inte överensstämmer, Eller? Den är altså till högerfrån dealern och bakom slasken (från kameravyn)",
+      "at": "2026-11-29T17:43:47.939Z",
+      "answer": {
+        "text": "Den finns på riktiga bordet: i filmen står en inramad hylla bakom dealerns kant vid hans höger, bakom lådan, med en klar ask i (mätt 2026-11-27 på 1-2 cm). Det är Scenens bord som saknar den, inte dockans bord som har en för mycket. Scenen får den.",
+        "at": "2026-11-29T17:49:48.956Z"
+      },
+      "read": "2026-11-29T17:49:48.956Z"
+    },
+    {
+      "id": 239,
+      "proof": "platserna-20261129",
+      "file": null,
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T17:45:00.985Z"
     }
   ]
 }

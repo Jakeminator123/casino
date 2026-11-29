@@ -52,7 +52,8 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 
 1. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
-2. **Rörelsernas fel rättas efter spårningen** i `dockan/verktyg/lyft-till-docka.ts`: kortet plant till högerns
+2. **Rörelsernas fel rättas efter spårningen** (först kortplatserna vid plats 5 och 6 och dealerns, under Kända
+   brister, eftersom givarna dit riktas om mot dem) i `dockan/verktyg/lyft-till-docka.ts`: kortet plant till högerns
    fingertoppar, rest bara i bytet, tummen på kortets kant på platsen, vänstern rakt tillbaka till skon. Sedan höger
    axel, Frasses omväg, väntornas händer och ansikte. Stolen tas ur dockans film. Först därefter får grunddockans
    film en oberoende blick och visas för Jakob.
@@ -71,13 +72,13 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 ## Väntar på Jakob
 
 - **Prov:** `ny-dealer-fri-korning-20261129` (en ny dealer ur tre bilder, hela den fria vägen på de nya platserna;
-  agentens läsning, ingen domare; rörelsen döms inte där), `platserna-20261129` (plats 1 närmast skon; en granskare
-  säger Bra, han har inte dömt),
-  `hela-filmen-indelad-20261127` (granskarens Bra, inte hans), `visning-for-chefen-20261127` (inte dömt). Hans eget
-  Bra har `livebordet-klonat-20261127`, `danilo-frasse-kroppar-20261127` och, sedan 2026-11-29, tre av bilderna i
-  `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem).
-  `scenens-bord-mot-plattan-20261129` har hans ord i chatten 2026-11-29: "Ja de rosa grejjerna är där" (kanterna ur
-  dockans bord ligger på scenens bord); klicket i Granska är hans eget.
+  agentens läsning, ingen domare; rörelsen döms inte där), `hela-filmen-indelad-20261127` (granskarens Bra, inte
+  hans) och `visning-for-chefen-20261127` (inte dömt). De två första behöver inte hans öga (en körning och ett ark
+  med tal, vars slutsats står i `DOMAR.md`) och tas bort på hans ord; raderingen stoppades av agentens behörighet.
+  Hans eget Bra har `livebordet-klonat-20261127`, `danilo-frasse-kroppar-20261127`, tre av bilderna i
+  `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem) och, sedan 2026-11-29,
+  `platserna-20261129` och `scenens-bord-mot-plattan-20261129` (med två anteckningar: kortplatserna vid plats 5 och
+  dealerns ser konstiga ut, och "extrabordet" bakom lådan; svaren står under dem).
 - **Frågor:** de fem öppna i `DOMAR.md` (främst om dealrarna står eller sitter, och två ark som bara hans öga
   avgör); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande); om visningsfilmen ska
   raderas; och ett namn som står kvar i Git-historien (skrivs om på hans ord, eller så görs repot privat).
@@ -174,5 +175,11 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 - Scenen har ingen dealer: filmlagret väntar på en utskuren film, och efterarbetet skriver ingen än.
 - Beställ visar varje anrops egen beskrivning som den skrevs när anropet lades, med filnamn och verktygsnamn i.
 - Scenen ritar ännu kortplatsernas ramar (filtens tryck, nyckeln `marks`), fast de inte finns på filmens bord.
+- **Kortplatserna vid dealerns höger är tunt mätta** (Jakob såg det 2026-11-29): P5.C1 vilar på tre kort som spretar
+  3–5 cm och ligger cirka 6 cm närmare mitten än spegelbilden av P3.C1; P5.C2 är inte mätt; P6.C2 ligger 1 cm framför
+  P6.C1 (två och tre kort). Dealerns D.C2 är medlet av 18 kort som spretar 9 cm i sidled. Rättningen: en plats med
+  för få kort tar läget (inte bara vridningen) från spegelplatsen, och dealerns kort prövas källa för källa; sedan
+  `MATT.md`, bordets platta och de omriktade givarna till plats 5 och 6.
+- Scenens bord saknar hyllan bakom dealerns kant vid hans höger (`LIVE.shelf`, mätt; i filmen står en klar ask i den).
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare.
 - Kopian hos Vercel visar ännu den äldre dealern, och ingen kod i repot kan göra om den; den tas ned på hans ord.
