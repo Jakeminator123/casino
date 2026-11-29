@@ -36,7 +36,7 @@ import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';
 import {buildGraph, type BankData, type Graph} from '../src/clip-graph.ts';
 import {type GameCut} from '../src/dealer-trees.ts';
-import {SCRIPTS, VENDOR, SCENE_FILES, forBrowser} from './lab-routes.ts';
+import {VENDOR, SCENE_FILES, forBrowser, moduleFile} from './lab-routes.ts';
 import {STUDIO_TYPES} from './studio-files.ts';
 import {readRelease, releaseDealers, pickTakes, freezeBank, pickProofs, pickNotes, graphShape, scrub, findLeaks, findTextLeaks, blockedPath, safeRelative, prefetchAlias, objectName, namedAssets, MEDIA_TYPES, type Proof, type Left, type Picked} from './studio-freeze.ts';
 import type {MediaMap} from '../cloud/studio/gate.ts';
@@ -258,8 +258,8 @@ while (queue.length) {
   const address = queue.shift()!;
   if (moduleFiles.has(address)) continue;
   let expected: string;
-  if (SCRIPTS[address]) expected = forBrowser(await readFile(path.join(root, SCRIPTS[address]), 'utf8'));
-  else if (VENDOR[address]) expected = await readFile(path.join(root, VENDOR[address]), 'utf8');
+  const file = moduleFile(address);
+  if (file) { const text = await readFile(path.resolve(root, file), 'utf8'); expected = VENDOR[address] ? text : forBrowser(text); }
   else throw Error(`Modulen ${address} hör inte till labbservern (tools/lab-routes.ts).`);
   const served = (await lab(address)).toString('utf8');
   if (served !== expected) throw Error(`Labbservern serverar ${address} annorlunda än tools/lab-routes.ts gör: kartorna har glidit isär.`);

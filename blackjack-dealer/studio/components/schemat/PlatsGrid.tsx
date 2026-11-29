@@ -1,6 +1,6 @@
 "use client";
 
-// Schemat's card places (SchemaView.tsx): every card place of the doll's table (src/standard.ts kortplatser, through
+// Schemat's card places (SchemaView.tsx): every card place of the doll's table (standarden/standard.ts kortplatser, through
 // /api/schema) as a grid, the seats as the source numbers them in the order they lie in the picture (plats 1 by the shoe at
 // the picture's right, as the editor's buttons and the map beside it have them) and the dealer's own last, card 1, 2, 3 …
 // down; a cell is filled where the doll has the deal there, with how (lyft, klipp, film). An order whose film is not fetched

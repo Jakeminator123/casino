@@ -24,7 +24,7 @@ räknas från casino-roten.
 
 1. **Måtten** ur bilderna, till `personer/<person>.json` (bara tal).
 2. **Dockan:** grunddockan skalad efter personen, byggd i Blender utan fönster under det delade låset.
-3. **Systemet:** dockan skrivs in i `blackjack-dealer/dealer3d/src/persondockor.ts`.
+3. **Systemet:** dockan skrivs in i `dockan/kropp/persondockor.ts`.
 4. **Rörelserna:** grunddockans hela samling på dockan, och kontrollen `lyft-kolla.ts`.
 5. **Dockfilmen** av given till `--plats` (förval 4) genom livebordets kamera, de fyra ankarrutorna (A2.3, A2M, A3PnC1,
    A2.3 med kortet) och dockans film av varje steg som referensfilm.

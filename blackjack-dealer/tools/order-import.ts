@@ -11,7 +11,7 @@
 // A call to /v1/video_to_video (the model as editor: the film it made over is the order's reference film, and a picture sent
 // as references is named in the notes) is read like one from pictures; Aleph 2's (aleph2) keyframes become the order's
 // guidance pictures (keyframe.png, goesAs keyframe, with their seconds); the film it made over must be the standard's picture
-// (src/standard.ts bild). --person: the film is of a person who is not
+// (standarden/standard.ts bild). --person: the film is of a person who is not
 // a dealer yet: the order names him and no dealer, and tools/register-order.ts brings it into no bank until he is one. --first: the first picture IS that picture of Material
 // (the same bytes, or the picture its receipt says it was made from; checked), so that the film stands on it in the dealer's
 // tree (a seat's anchor). --word: the call was placed on that word and not on the main agent's approval; the order says so
@@ -36,7 +36,7 @@ import {receipts} from './order-put.ts';
 import {readWhole} from './order-mandate.ts';
 import {probe} from './film-fix.ts';
 import {ANCHOR_NODE, MODELS, ORDER_ID, cutIntoOf, hashInput, seatWords, stepOf, validateOrder, type Order, type Shape} from '../src/order-model.ts';
-import {STANDARD} from '../src/standard.ts';
+import {STANDARD} from '../../standarden/standard.ts';
 
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 type Named = {file: string; sha256: string; assetId?: string; what?: string};

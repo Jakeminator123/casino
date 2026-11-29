@@ -34,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { StoreError } from './placement-store.ts';
 import { orderStore, type NewOrder, type StoreOptions } from './order-store.ts';
 import { STEPS, edgeOf, personOf, stepOfEdge, type Order, type RenderedReference, type StepKey } from '../src/order-model.ts';
-import { STANDARD } from '../src/standard.ts';
+import { STANDARD } from '../../standarden/standard.ts';
 import { parseJakob } from '../studio/lib/names.ts';
 
 const VALUED = ['--mall', '--takes', '--title', '--extra', '--extra-efter', '--reference', '--end', '--base', '--continues', '--trad', '--docka', '--sekunder', '--person'];

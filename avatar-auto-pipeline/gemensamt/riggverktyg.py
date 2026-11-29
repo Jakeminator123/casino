@@ -1,7 +1,7 @@
-"""Gemensamma rigg-funktioner (bpy) för standarddockan och bryggorna mot dealer3d.
+"""Gemensamma rigg-funktioner (bpy) för standarddockan och bryggorna mot dockans kod (dockan/kropp).
 
 Standardramen (scen/standard.yaml): meter, Z upp, origo på golvet under dealerkanten, spelarna på -Y.
-dealer3d (blackjack-dealer) räknar i filmlinsens värld: three.js y upp, filmkameran i (0, h, 0) tittar mot -z.
+Dockans kod (dockan/kropp) räknar i filmlinsens värld: three.js y upp, filmkameran i (0, h, 0) tittar mot -z.
 """
 import math
 from mathutils import Vector, Matrix, Quaternion
@@ -26,7 +26,7 @@ class Ram:
 
 
 def hand_axlar(p0, p5, p9, p17, sign=1.0):
-    """Samma ram som dealer3d/src/hand-pose.ts axesOf: framåt = p9-p0, handflata = (p5-p0)x(p17-p0) ortogonaliserad."""
+    """Samma ram som dockan/kropp/hand-pose.ts axesOf: framåt = p9-p0, handflata = (p5-p0)x(p17-p0) ortogonaliserad."""
     fwd = (p9 - p0).normalized(); raw = (p5 - p0).cross(p17 - p0).normalized() * sign
     palm = (raw - fwd * raw.dot(fwd)).normalized(); across = palm.cross(fwd)
     return Matrix((fwd, palm, across)).transposed()  # kolumner = axlar

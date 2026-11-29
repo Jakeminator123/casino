@@ -13,10 +13,10 @@ import {scenePresetStore} from './scene-preset-store.ts';
 import {PRESET_BYTES} from '../studio/lib/scene-presets.ts';
 import {tabRegistry,localPath,openAddress,type Tab,type Reason} from './tab-registry.ts';
 import {resolveStudio,sendFile} from './studio-files.ts';
-import {SCRIPTS as scripts,VENDOR as vendor,PAGES as pages,SCENE_FILES as sceneFiles,forBrowser,studioAddress} from './lab-routes.ts';
+import {VENDOR as vendor,PAGES as pages,SCENE_FILES as sceneFiles,forBrowser,moduleFile,studioAddress} from './lab-routes.ts';
 import {mediaRoles} from './media-roles.ts';
 import {handleOrders} from './order-routes.ts';
-import {handleDollLab} from '../dealer3d/page/server.ts';
+
 import {UPLOAD_LIMIT} from '../studio/lib/media.ts';
 import {dealersOf} from '../src/clip-graph.ts';
 import {SLASK} from './slask.ts';
@@ -194,11 +194,11 @@ if(has('--restart')){
    // Film orders and the state of a candidate picture (tools/order-routes.ts): answered there when the address is theirs.
    if(url.pathname==='/api/orders/ledger'){await (await import('./order-ledger.ts')).serveLedger(req,res);return;} // Protokoll (tools/order-ledger.ts), before the orders' own routes, which would take "ledger" for an order id.
    if(await handleOrders(req,res,url))return;
-   if(await handleCasino(req,res,url,origin))return; // The rest of casino (tools/casino-routes.ts): the workshops' servers, the measures (matt.ts) and the avatars' paths.
+   if(await handleCasino(req,res,url,origin))return; // The rest of casino (tools/casino-routes.ts): the workshops' servers, the measures (standarden/matt.ts) and the avatars' paths.
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,origin);return;} // Biblioteket (tools/lager-routes.ts): the map of all that is stored (../lager.ts), and his hard removal (tools/lager-remove.ts), Prov's "Ta bort provet" among it.
-   if(url.pathname==='/api/schema'){await (await import('./schema-routes.ts')).handleSchema(req,res,url);return;} // Karta, Schemat (tools/schema-routes.ts): the motion scheme (../standarddocka/rorelsekatalog.json) with what exists for each doll on disk and how often each motion is in the live film, read each time.
+   if(url.pathname==='/api/schema'){await (await import('./schema-routes.ts')).handleSchema(req,res,url);return;} // Karta, Schemat (tools/schema-routes.ts): the motion scheme (../dockan/rorelsekatalog.json) with what exists for each doll on disk and how often each motion is in the live film, read each time.
    if(url.pathname==='/api/spegla'||url.pathname.startsWith('/api/spegla/')){await (await import('./spegla-routes.ts')).handleSpegla(req,res,url);return;} // Spegla (tools/spegla-routes.ts): Youtubefilmen streamed where it lies, the doll's recordings and the time of each frame, on this computer's server only.
-   if(await handleDollLab(req,res,url))return; // Docklabbet (dealer3d/page/server.ts): /dealer3d/docka, its modules, motions and models, read only.
+
    if(url.pathname==='/api/trees'){await (await import('./dealer-tree.ts')).serveTrees(req,res,url);return;} // Karta's trees: nodes, 36 steps and number per tree (tools/dealer-tree.ts)
    if(url.pathname==='/api/placements'){
     res.setHeader('Content-Type','application/json; charset=utf-8');
@@ -315,9 +315,11 @@ if(has('--restart')){
     }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
    }
    if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
-   if(scripts[url.pathname]||vendor[url.pathname]){
-    let source:string;try{source=await readFile(scripts[url.pathname]??vendor[url.pathname],'utf8');}catch{res.writeHead(404).end();return;}
-    res.setHeader('Content-Type','text/javascript; charset=utf-8');res.end(scripts[url.pathname]?forBrowser(source):source);return;
+   // The lab's modules (tools/lab-routes.ts moduleFile): those of src/, the standard's three under /standarden/, and three.js.
+   const moduleAt=moduleFile(url.pathname);
+   if(moduleAt){
+    let source:string;try{source=await readFile(moduleAt,'utf8');}catch{res.writeHead(404).end();return;}
+    res.setHeader('Content-Type','text/javascript; charset=utf-8');res.end(vendor[url.pathname]?source:forBrowser(source));return;
    }
    // The studio (studio/, built to static files): everything under /studio/ is read from studio/out/ (tools/studio-files.ts).
    // It is a client of this server like the lab's own pages: same origin, same routes, same single tab.

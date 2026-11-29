@@ -1,4 +1,4 @@
-"""Brygga dealer3d -> Blender: läser en rörelse-JSON ur blackjack-dealer/dealer3d (ledpunkter i meter per bildruta,
+"""Brygga dockans kod -> Blender: läser en rörelse-JSON ur dockan/rorelser (ledpunkter i meter per bildruta,
 filmlinsens värld) och lägger den på standarddockans rigg som en Blender Action.
 
 Kör:
@@ -11,7 +11,7 @@ Förbättrad retargeting (dockans egna benlängder behålls):
   * bål (s)        -> Spine/Spine1/Spine2 riktas direkt mot källans axelmitt och axellinje (lutning + vridning + rull)
   * huvud (h, g)   -> neck/Head följer källans huvudposition och blickriktning
   * handled (w)    -> IK-mål, absolut läge på bordet
-  * armbåge (e)    -> direkt poltarget från dealer3d (med liten axelkompensation och bål/filt-rensning)
+  * armbåge (e)    -> direkt poltarget från rörelsen (med liten axelkompensation och bål/filt-rensning)
   * underarm       -> ~55 % av handledens vridning (pronation/supination) fördelas mjukt längs ForeArm
   * hand (p, 21p)  -> handram med korrekt tecken (R=+1, L=-1); med --naturlig-hand vrids nedsläppet så handflatan
                       pekar nedåt och kortet hålls naturligt mellan tumme och fingrar istället för pekfinger rakt ned.

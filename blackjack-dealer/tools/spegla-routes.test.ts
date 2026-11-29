@@ -9,7 +9,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {handleSpegla, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from './spegla-routes.ts';
 import {safeRelative} from './studio-freeze.ts';
-import {PAGES, SCENE_FILES, SCRIPTS, VENDOR} from './lab-routes.ts';
+import {PAGES, SCENE_FILES, SCRIPTS, STANDARD_FILES, STANDARD_ROOT, VENDOR} from './lab-routes.ts';
 import {START_CHAIN, START_TILES} from '../studio/lib/start.ts';
 import {valdGiv} from '../studio/lib/spegla.ts';
 
@@ -29,10 +29,10 @@ put('live-bj/video/kalla.mp4', FILM);
 put('live-bj/data/kalla.json', JSON.stringify({width: 1920, height: 1080, fps: 60, crop: {x: 96, y: 71, width: 1728, height: 972}}));
 put('live-bj/data/lyft/danilo-mitten-plats-4.json', JSON.stringify({dealer: 'danilo', frames: Array.from({length: 10}, (_, i) => ({t: Math.round((10 + i / 30) * 1000) / 1000}))}));
 const rorelse = (docka: string) => JSON.stringify({fps: 30, frameCount: 6, doll: docka, made: {lift: 'live-bj/data/lyft/danilo-mitten-plats-4.json', liftFrom: 6, times: {arrive: 1, meet: 3, ligger: 4}}});
-put('blackjack-dealer/dealer3d/data/lyft-grund-p4-danilo.json', rorelse('grund'), T);
-put('blackjack-dealer/dealer3d/data/lyft-anna-p4-danilo.json', rorelse('anna'), T);
-put('blackjack-dealer/dealer3d/data/samling-grund.json', JSON.stringify({docka: 'grund', forval: {p4: 'lyft-grund-p4-danilo'}}));
-put('standarddocka/klipp/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4', 'docka', T + 60);
+put('dockan/rorelser/lyft-grund-p4-danilo.json', rorelse('grund'), T);
+put('dockan/rorelser/lyft-anna-p4-danilo.json', rorelse('anna'), T);
+put('dockan/rorelser/samling-grund.json', JSON.stringify({docka: 'grund', forval: {p4: 'lyft-grund-p4-danilo'}}));
+put('dockan/inspelningar/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4', 'docka', T + 60);
 put('blackjack-dealer/assets/proofs/prov-a/original/dockfilm-lyft-anna-p4-danilo-nyckel.mp4', 'nyckel');
 for (const name of ['03-dockfilmen-given.mp4', '05-anna-ger.mp4', '06-samma-i-halv-fart.mp4']) put(`blackjack-dealer/assets/proofs/prov-a/${name}`, name);
 // (ett prov vars omgång ligger en mapp ned, där ny_dealer.py --omgang lägger dockfilmen)
@@ -131,7 +131,7 @@ test("our frame k is shown against the film's second the lift has for it, and on
   assert.deepEqual(tiderForDelar([{lift: 'a', rutor: [0, 2], lyftetsRutor: [1, 2, 3]}, {lift: 'b', rutor: [2, 4], lyftetsRutor: null}], 5, tiderAv), {tider: [2, 3, 4, 4, 4], lyftetTill: 2});
 
   // A recording older than the motion is not offered; a give with nothing to show is not listed.
-  utimesSync(path.join(root, 'standarddocka/klipp/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4'), T - 60, T - 60);
+  utimesSync(path.join(root, 'dockan/inspelningar/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4'), T - 60, T - 60);
   assert.deepEqual((await list()).givar[0].var.map(v => v.id), ['prov-a/05-anna-ger.mp4', 'prov-b/01-anna-tre-klipp.mp4']);   // (prov-a är det senare gjorda)
   for (const [prov, fil] of [['prov-a', '05-anna-ger.mp4'], ['prov-b', '01-anna-tre-klipp.mp4']]) {
     PROBES[fil] = {width: 1728, height: 972, fps: 30, frames: 12};   // (dubbelt så lång som rörelsen)
@@ -153,8 +153,13 @@ const sources = (dir: string, ext = /\.(?:ts|tsx|mjs|js)$/): string[] => readdir
 test('the online copy can never carry Youtubefilmen, frames of it or the routes to it', () => {
   // The copy takes files only inside blackjack-dealer/ (studio-freeze safeRelative, build-studio-snapshot localFile): the film lies outside.
   for (const p of ['../live-bj/video/kalla.mp4', 'assets/../../live-bj/video/kalla.mp4', '..\\live-bj\\video\\kalla.mp4']) assert.equal(safeRelative(p), false, p);
-  const served = [...Object.values(SCRIPTS), ...Object.values(VENDOR), ...Object.values(PAGES), ...SCENE_FILES];
+  const served = [...Object.values(SCRIPTS), ...Object.values(PAGES), ...SCENE_FILES];
   for (const p of served) assert.ok(safeRelative(p) && !/live-bj|spegla/i.test(p), `the copy's own files: ${p}`);
+  // Two tables reach outside the folder, each to one fixed place and by plain file names: the standard's three measure files
+  // (../standarden/, never matt.ts or a test) and three.js (paths inside the package).
+  assert.equal(STANDARD_ROOT, '../standarden');
+  assert.deepEqual(Object.values(STANDARD_FILES).sort(), ['space.ts', 'standard.ts', 'table-live.ts']);
+  for (const p of Object.values(VENDOR)) assert.ok(safeRelative(p) && /^(?:build|examples\/jsm)\//.test(p), `three.js: ${p}`);
   // The build, the media upload and the lock never ask for Spegla or name the film.
   const FILM_OR_ROUTE = /\/api\/spegla|live-bj[\\/]+(?:video|rutor|matt)|kalla\.mp4/i;
   for (const file of [path.join(BJ, 'tools/build-studio-snapshot.ts'), path.join(BJ, 'tools/studio-freeze.ts'), path.join(BJ, 'tools/sync-studio-media.ts'), ...sources('cloud')])

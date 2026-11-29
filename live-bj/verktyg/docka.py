@@ -2,10 +2,10 @@
 # real dealers can be laid number against number: the right hand's speed through the carry and how often it nearly
 # stops, when the trunk and the head set off against the hand, blinks, and what the other hand does.
 #   python -I live-bj/verktyg/docka.py <the film's measures, a folder written by mat.py --ensam> <ut.json> [<the figure's own numbers per frame>]
-# With the figure's own numbers (blackjack-dealer/dealer3d/data/lyft-*.json, metres in the live table's lens world) it
+# With the figure's own numbers (dockan/rorelser/lyft-*.json, metres in the live table's lens world) it
 # also says how well this folder's way of measuring finds what is known: the wrist's place in the picture, and its speed in
 # metres laid on a plane over the felt, against the true speed. That is the test of how far the live film's metres hold.
-# Our figure is filmed through the live table's camera (blackjack-dealer/src/table-live.ts LIVE_CAMERA, copied from
+# Our figure is filmed through the live table's camera (standarden/table-live.ts LIVE_CAMERA, copied from
 # data/scen.json), so the camera is read from data/scen.json, not written here.
 import sys, json, os, glob
 import numpy as np

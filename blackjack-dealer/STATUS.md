@@ -1,15 +1,15 @@
 # Status
 
 Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre gäller; historien står i Git. Målet står i
-`../PROJEKTET.md`, hur han vill att det ska se ut i `../standarddocka/DOMAR.md`.
+`../PROJEKTET.md`, hur han vill att det ska se ut i `../domen/DOMAR.md`.
 
 ## Läget (2026-11-29)
 
-- **Standarden är livebordet,** mätt ur filmen: kameran, bordet, skon, korten och kortplatserna (`src/table-live.ts`,
-  `src/space.ts`, `src/standard.ts`; `../MATT.md`). Antaget och inte mätt: bordets höjd över golvet, vridningen på 7
+- **Standarden är livebordet,** mätt ur filmen: kameran, bordet, skon, korten och kortplatserna (`../standarden/table-live.ts`,
+  `space.ts`, `standard.ts`; `../standarden/MATT.md`). Antaget och inte mätt: bordets höjd över golvet, vridningen på 7
   av 20 kortplatser (speglade) och kortplatsen P5.C2 (härledd). Plats 1 är närmast skon sedan 2026-11-29.
 - **Grunddockan finns** (`grund`): kroppen är källornas medel (`../live-bj/data/kroppar.json`), och samlingen
-  (`dealer3d/data/samling-grund.json`) har 28 givar (kort 1 och 2 till plats 1–7, en variant per källa; 12 är äkta,
+  (`../dockan/rorelser/samling-grund.json`) har 28 givar (kort 1 och 2 till plats 1–7, en variant per källa; 12 är äkta,
   resten riktade om från närmaste plats), fyra väntor, till skon och hem. Alla börjar och slutar i samma A1 och A2.3;
   handbytet A2M är ett per källa, så en givs halvor paras bara inom samma källa. En persondocka får hela samlingen.
 - **Rörelserna är inte rätt än, och ingen film av grunddockan är dömd av honom.** En granskare fällde sekvensen:
@@ -17,15 +17,15 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   omväg (Jakob såg det själv, och att kortet då landar ungefär där platsens kort 2 ska ligga), händerna står på
   fingertopparna i väntorna, ansiktet blundar och ler, och kortet reses lodrätt i bytet. Bålen lutar mer än
   källornas, och högern når inte i tre rutor till P4.C2. I Danilos givar skär det dragna kortet genom nästa kort i
-  skon (rutorna 18–20; `KORTFELET` i `tools/editor-sekvens.test.ts` håller felet synligt).
+  skon (rutorna 18–20; `KORTFELET` i `../dockan/tester/editor-sekvens.test.ts` håller felet synligt).
 - **Spårningen av kort och händer** är gjord för två givar, Danilos och Frasses kort 1 till plats 4
   (`../live-bj/verktyg/spar.py`, `../live-bj/data/spar/`). Den visar två fel i vår modell: dockan reser kortet i
   vänsterns grepp före bytet (källorna skjuter det plant till högern), och den håller kortet på platsen med pekfingret
   (källorna med tummen). Vändningen syns inte i filmen. Lyftet `frasse-mitten-plats-4.json` tar fel korts tid ur skon.
-- **Rörelseschemat** (`../standarddocka/rorelsekatalog.json`, studions Karta): 7 ankare, 8 stadier och 22 rörelser,
+- **Rörelseschemat** (`../dockan/rorelsekatalog.json`, studions Karta): 7 ankare, 8 stadier och 22 rörelser,
   varav 5 finns, 5 delvis och 11 saknas. Saknas: givarna där vänstern ger ensam (alla dealerns egna kort), korten in i
   lådan, svepet och väntan under insatserna. Filmen har inte det dolda kortets vändning eller markerna.
-- **Editorn** (`../standarddocka/editor/`, studions Dockan) spelar en rörelse eller en sekvens och filmar genom sju
+- **Editorn** (`../dockan/editor/`, studions Dockan) spelar en rörelse eller en sekvens och filmar genom sju
   kameror: livebordets är mätt, de sex andra räknade ur den.
 - **En ny dealer ur bilder:** `python ny_dealer.py <person>` (skillen `ny-dealer`) går utan handpåläggning fram till
   de färdiga anropen. Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
@@ -42,11 +42,12 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 
 1. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `../live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
-2. **Rörelsernas fel rättas efter spårningen** i `dealer3d/tools/lyft-till-docka.ts`: kortet plant till högerns
+2. **Rörelsernas fel rättas efter spårningen** i `../dockan/verktyg/lyft-till-docka.ts`: kortet plant till högerns
    fingertoppar, rest bara i bytet, tummen på kortets kant på platsen, vänstern rakt tillbaka till skon. Sedan höger
    axel, Frasses omväg, väntornas händer och ansikte. Stolen tas ur dockans film. Först därefter får grunddockans
    film en oberoende blick och visas för Jakob.
-3. **Mapparna:** först `dockan/` och `standarden/`, sedan resten (tabellen i `../PROJEKTET.md`).
+3. **Mapparna:** den första flytten är gjord (`../standarden/`, `../dockan/`, och de första filerna i `../filmen/` och
+   `../domen/`). Sedan resten, en i taget (tabellen i `../PROJEKTET.md`).
 4. **Det sista av den äldre dealern bort:** 3D-scenen byggs om på livebordets mått; sedan går kortplanen, träden,
    klippbanken, kortöverlägget och talet. Nätkopians kod, Meshy-vägen och vägväljaren går också, och ett filmregister
    ersätter fyra tomma. Det ändrar vad Scenen visar och måste ses i bild.
@@ -93,7 +94,13 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 18. Nätkopians kod (`cloud/` och publiceringsverktygen) tas bort; kopian hos Vercel står kvar tills han säger till.
 19. Meshy-vägen (Version 1) och vägväljaren (`vagar.json`, `vagar.py`, `VAGAR.md`) tas bort: det finns en väg.
 20. Ett filmregister i klartext ersätter fyra tomma.
-21. Mapparnas egna regler i `standarddocka/` och `live-bj/` är borta; det som gällde står i mappens README.
+21. Mapparnas egna regler i `standarddocka/` (nu `dockan/`) och `live-bj/` är borta; det som gällde står i mappens README.
+22. Första mappflytten: `standarden/` har måtten, kamerorna, `matt.ts`, `MATT.md` och testerna som håller dem;
+    `dockan/` har kroppen, rörelserna, schemat, editorn och verktygen; `DOMAR.md` ligger i `domen/` och filmens
+    efterarbete i `filmen/efterarbete/`, så att inget flyttas två gånger. Paketen (three.js, sharp) installeras i
+    repots rot, och `npm test` där kör alla tester. Docklabbets egen server är borta (ingen sida läste den), och
+    bordets två plattor har en egen mapp skild från inspelningarna. Editorn heter Dockans editor och nås på
+    `/dockan/editor/`; en egen genväg till `standarddocka\STARTA editorn.cmd` pekas om till `dockan\STARTA editorn.cmd`.
 
 ## Kända brister
 

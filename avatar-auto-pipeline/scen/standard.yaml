@@ -1,7 +1,7 @@
 # STANDARD – en enda sanning för bord, platser, sko, kort, dockor och kameror: livebordet, mätt på film.
-# Skriven av scen/gen_standard.py ur spelets egen kod (casino/blackjack-dealer, som scen/las_spelet.ts läser).
-# Ändra aldrig för hand: ändra i spelet eller i gen_standard.py och kör python scen/gen_standard.py.
-# Varje värde har sin källa eller "antaget" med motivering. Spelet vinner över allt annat.
+# Skriven av scen/gen_standard.py ur måttens egen kod (casino/standarden och casino/dockan/kropp, som scen/las_spelet.ts läser).
+# Ändra aldrig för hand: ändra i standarden/ eller i gen_standard.py och kör python scen/gen_standard.py.
+# Varje värde har sin källa eller "antaget" med motivering. Standarden vinner över allt annat.
 # mätt = mätt på filmen; skattat = mätt men svagt; slutlett = härlett ur andra mått, inte sett; antaget = vårt, tills det mäts.
 #
 # KOORDINATER (Blender, Z upp, meter, högerhänt):
@@ -15,9 +15,9 @@
 
 enhet: m
 format_version: 2
-filt_z: 0.9500  # slutlett, inte mätt (golvet syns aldrig): ur dealrarnas ögon när de står, ±0.1 m; blackjack-dealer/src/table-live.ts LIVE.floor
+filt_z: 0.9500  # slutlett, inte mätt (golvet syns aldrig): ur dealrarnas ögon när de står, ±0.1 m; standarden/table-live.ts LIVE.floor
 
-lins:  # livebordets kamera, mätt ur 29 kort på filten (0,54 bildpunkter per hörn); ärlig osäkerhet 5 % på brännvidden, 2-3 cm på höjden, 0,3 grader på lutningen. källa: blackjack-dealer/src/table-live.ts LIVE.camera, liveFrame()
+lins:  # livebordets kamera, mätt ur 29 kort på filten (0,54 bildpunkter per hörn); ärlig osäkerhet 5 % på brännvidden, 2-3 cm på höjden, 0,3 grader på lutningen. källa: standarden/table-live.ts LIVE.camera, liveFrame()
   focal_px: 1290.3
   bild_px: [1728, 972]
   mitt_px: [863.5, 485.5]  # där den optiska axeln möter bilden (bildens mitt)
@@ -32,7 +32,7 @@ lins:  # livebordets kamera, mätt ur 29 kort på filten (0,54 bildpunkter per h
   hoger: [0.999996, 0.000869, 0.002654]  # bildens höger (med rullningen)
   upp: [-0.002793, 0.311173, 0.950349]  # bildens upp (med rullningen)
 
-bord:  # mätt: en halvcirkel med rak kant mot dealern (bågen en cirkel inom 1,8 mm över 1234 punkter); sarg, ben, färger och texturer är vårt utseende. källa: blackjack-dealer/src/table-live.ts LIVE.felt, LIVE.rail
+bord:  # mätt: en halvcirkel med rak kant mot dealern (bågen en cirkel inom 1,8 mm över 1234 punkter); sarg, ben, färger och texturer är vårt utseende. källa: standarden/table-live.ts LIVE.felt, LIVE.rail
   typ: halvcirkel
   mitt: [0.0020, 0.0156]  # bågens mitt, 1.56 cm bakom kanten
   radie: 0.7295
@@ -67,16 +67,16 @@ bord:  # mätt: en halvcirkel med rak kant mot dealern (bågen en cirkel inom 1,
     lader: [0.4, 0.4]  # brunt läder
 
 kort:
-  bredd: 0.063  # källa: blackjack-dealer/src/space.ts (CARD)
-  langd: 0.088  # källa: blackjack-dealer/src/space.ts (CARD)
-  tjocklek: 0.0003  # källa: blackjack-dealer/src/space.ts (CARD)
-  hornradie: 0.0035  # källa: blackjack-dealer/src/space.ts (CARD)
+  bredd: 0.063  # källa: standarden/space.ts (CARD)
+  langd: 0.088  # källa: standarden/space.ts (CARD)
+  tjocklek: 0.0003  # källa: standarden/space.ts (CARD)
+  hornradie: 0.0035  # källa: standarden/space.ts (CARD)
   lekar_i_skon: 8  # antaget: vanlig kasinosko 6–8 lekar
   markering:  # kortplatsernas guldram på filten
     marginal: 0.004  # antaget: 4 mm runt kortet så kortet syns inne i ramen
     linjebredd: 0.003  # antaget: tunn tryckt linje
 
-platser:  # mätt: där korten först låg stilla, kortets mitt; yaw_kort = långsidans vridning i grader moturs uppifrån (0 = rakt mot spelaren). källa: blackjack-dealer/src/table-live.ts LIVE.cards
+platser:  # mätt: där korten först låg stilla, kortets mitt; yaw_kort = långsidans vridning i grader moturs uppifrån (0 = rakt mot spelaren). källa: standarden/table-live.ts LIVE.cards
   # vinkel: mätt där landningarna är eniga om den, annars spegelbilden av samma kort på den speglade platsen (LIVE.cards[id].turnFrom)
   # P1 närmast skon, vid dealerns vänster (bildens höger), och platserna medurs sett uppifrån till P7 vid hans höger; D är dealerns egen plats
   D.C1: {pos: [-0.0272, -0.1774, 0.9500], yaw_kort: 4.80, landningar: 18, vinkel: "mätt"}
@@ -100,10 +100,10 @@ platser:  # mätt: där korten först låg stilla, kortets mitt; yaw_kort = lån
   P7.C2: {pos: [-0.3732, -0.3218, 0.9500], yaw_kort: -44.00, landningar: 5, vinkel: "mätt"}
   P7.C3: {pos: [-0.3701, -0.3210, 0.9500], yaw_kort: -55.10, landningar: 3, vinkel: "spegel av P1.C3"}
 
-bet_ringar:  # våra insatsringar kring livebordets insatsmärken. källa: blackjack-dealer/src/standard.ts (BET)
+bet_ringar:  # våra insatsringar kring livebordets insatsmärken. källa: standarden/standard.ts (BET)
   radie: 0.027
   linjebredd: 0.003  # antaget: samma tryckbredd som kortmarkeringen
-  platser:  # mätt: mitten av spelets platsknappar, plats 1 närmast skon (dealerns vänster, bildens höger). källa: blackjack-dealer/src/table-live.ts LIVE.betMarks
+  platser:  # mätt: mitten av spelets platsknappar, plats 1 närmast skon (dealerns vänster, bildens höger). källa: standarden/table-live.ts LIVE.betMarks
     P1: [0.4991, -0.3983, 0.9500]
     P2: [0.3363, -0.5362, 0.9500]
     P3: [0.1730, -0.6080, 0.9500]
@@ -112,7 +112,7 @@ bet_ringar:  # våra insatsringar kring livebordets insatsmärken. källa: black
     P6: [-0.3347, -0.5397, 0.9500]
     P7: [-0.4967, -0.4040, 0.9500]
 
-sko:  # en lång genomskinlig låda, öppen upptill: fronten är en klar ram som lutar bakåt från fotens två främre hörn, med ett fönster där nästa kort syns; kortleken ligger på en bädd som stiger bakåt, varje kort lutat som fronten med långsidan tvärs skon. källa: blackjack-dealer/src/table-live.ts LIVE.shoe, liveShoePose(), liveShoeCard()
+sko:  # en lång genomskinlig låda, öppen upptill: fronten är en klar ram som lutar bakåt från fotens två främre hörn, med ett fönster där nästa kort syns; kortleken ligger på en bädd som stiger bakåt, varje kort lutat som fronten med långsidan tvärs skon. källa: standarden/table-live.ts LIVE.shoe, liveShoePose(), liveShoeCard()
   genomskinlig: true
   fot_fram: [0.4521, -0.1531, 0.9500]  # mätt: fotens främre hörn mot spelarna (hörnen lästa för ögat, 1-2 cm)
   fot_horn: [[0.4270, -0.0533, 0.9500], [0.4521, -0.1531, 0.9500], [0.7162, -0.0798, 0.9500]]  # mätt: främre vid dealern, främre mot spelarna, bakre mot spelarna
@@ -158,7 +158,7 @@ dealer:  # mätt: han sitter, på en hög stol. Djupet är antaget (0.2 m bakom 
   danilo: {axlar_mitt: [0.0330, 0.2005, 1.2680], axelbredd: 0.357, ogon_over_filt: 0.509, bakom_kant_skattat: 0.065}
   frasse: {axlar_mitt: [0.0460, 0.2005, 1.2600], axelbredd: 0.348, ogon_over_filt: 0.514, bakom_kant_skattat: 0.158}
 
-dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: blackjack-dealer/dealer3d/src/doll.ts (GRUND; blackjack-dealer/src/standard.ts dockor)
+dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: dockan/kropp/doll.ts (GRUND; standarden/standard.ts dockor)
   grund:
     over_arm: 0.27
     underarm: 0.261
@@ -173,7 +173,7 @@ docka:  # dockan scen/bygg_docka.py ställer vid bordet: grunds plats och mått 
   hoft: [0.0395, 0.2000, 0.8315]
   mest_lutning_rad: 0.4363323129985824
   axlar_bakom_kant: 0.2
-  benamning:  # exportnamn som dealer3d kräver; källa: blackjack-dealer/dealer3d/src/figure-model.ts
+  benamning:  # exportnamn som dockans kod kräver; källa: dockan/kropp/figure-model.ts
     kravs: ["RightArm", "LeftArm", "RightForeArm", "LeftForeArm", "RightHand", "LeftHand", "RightUpLeg", "LeftUpLeg", "RightLeg", "LeftLeg", "RightFoot", "LeftFoot", "neck", "Head", "headfront"]
     prefix: ""  # inga mixamorig:-prefix
 
@@ -192,7 +192,7 @@ kameror:  # sensor 36 mm horisontellt, upplösning lins.bild_px; mål = där opt
     pos: [0.0000, -1.5375, 1.5675]
     mal: [0.0000, 0.3484, 0.9500]
     brannvidd_mm: 26.8812
-    kalla: "blackjack-dealer/src/table-live.ts LIVE_CAMERA, liveFrame(): livebordets kamera; rullningen (-0.16 grader) tas inte med"
+    kalla: "standarden/table-live.ts LIVE_CAMERA, liveFrame(): livebordets kamera; rullningen (-0.16 grader) tas inte med"
   dealer_ogon:
     typ: perspektiv
     pos: [0.0330, 0.1105, 1.4590]

@@ -6,19 +6,19 @@
 // The pinhole itself is the one in src/scene-geometry.ts (table millimetres, Y away from the camera); this file only changes frame.
 import {applyH, cameraHomography, cameraProject, inv3, type Camera} from './scene-geometry.ts';
 import {FILM} from './plan-lens.ts';
-import {BET, type Standard} from './standard.ts';
+import {BET, type Standard} from '../../standarden/standard.ts';
 
 /** The contract's picture (the bank's frame, src/plan-lens.ts), which the room's camera is composed for. A film camera carries its own (FilmCamera frame). */
 export {FILM};
 /**
  * A film camera. `frame`: the picture its films are in, pixels (the live table's own 1728 x 972; the contract's 1764 x 1174 for the
  * room's camera); the optical axis meets it in its middle. `roll`: how the picture is turned about its middle
- * (radians, as src/table-live.ts liveFrame has it: the live table's -0.16 degrees lowers the picture's right), 0 but for the live
+ * (radians, as standarden/table-live.ts liveFrame has it: the live table's -0.16 degrees lowers the picture's right), 0 but for the live
  * table. Rows and the edge row are counted in the picture as it would be without the roll (unrolled, below).
  */
 export type FilmCamera = {focalPx: number; horizonRow: number; edgeRow: number; heightM: number; scale: number; source: 'contract' | 'lens'; frame: {width: number; height: number}; roll: number};
 export type TablePoint = {x: number; z: number};
-/** dealer metres: x across the table, s from the dealer-side edge toward the players; turn: a card place's lie where it has one (radians, as src/space.ts cardCorners takes a heading: positive turns its far end toward the picture's right). */
+/** dealer metres: x across the table, s from the dealer-side edge toward the players; turn: a card place's lie where it has one (radians, as standarden/space.ts cardCorners takes a heading: positive turns its far end toward the picture's right). */
 export type Spot = {id: string; x: number; s: number; turn?: number};
 /** The middle of a camera's picture, where its optical axis meets it. */
 const middleOf = (c: Pick<FilmCamera, 'frame'>) => ({x: (c.frame.width - 1) / 2, y: (c.frame.height - 1) / 2});
@@ -44,7 +44,7 @@ export function cameraFromContract(contract: {keyFigures?: Record<string, Figure
   return {focalPx, horizonRow: middleOf({frame: FILM}).y - focalPx * Math.tan(tilt), edgeRow: figure(k, 'dealerEdgeImageRow'), heightM: figure(k, 'heightAboveFeltMm') / 1000, scale: typeof body === 'number' && body > 0 ? body : 1, source: 'contract', frame: FILM, roll: 0};
 }
 /**
- * The standard's camera (src/standard.ts) as the scene's film camera: the live table's, in real metres (scale 1, source 'lens'),
+ * The standard's camera (standarden/standard.ts) as the scene's film camera: the live table's, in real metres (scale 1, source 'lens'),
  * with its own picture and roll. Its world is the live table's lens world itself: the camera over the origin, and the dealer's
  * edge where the live table has it (the edge row is the row that edge has in the unrolled picture).
  */
@@ -166,14 +166,14 @@ export function cloudLevel(seconds: number, every: number, strength: number): nu
 }
 
 // Bet rings: one per player seat, round the live table's measured bet marks (setupBets). The felt prints them from this and a
-// game reads the same list, so print and game cannot drift apart. Dealer metres, seats in order from seat 1 at the shoe. The ring's size: src/standard.ts BET.
+// game reads the same list, so print and game cannot drift apart. Dealer metres, seats in order from seat 1 at the shoe. The ring's size: standarden/standard.ts BET.
 export {BET};
 export type BetSpot = {id: string; x: number; s: number; radius: number};
 /** A point of the live table's lens world on the felt as dealer metres under its camera (setupCamera): x across, s from its edge. */
 const setupSpot = (c: FilmCamera, at: readonly number[]) => ({x: at[0] / c.scale, s: (at[2] + solveCamera(c).edgeDistance) / c.scale});
-/** The standard's card places (src/standard.ts kortplatser: metres with their lie) as the scene's spots under its camera. */
+/** The standard's card places (standarden/standard.ts kortplatser: metres with their lie) as the scene's spots under its camera. */
 export const setupSpots = (u: Pick<Standard, 'kortplatser'>, c: FilmCamera): Spot[] => u.kortplatser().map(p => ({id: p.id, ...setupSpot(c, p.at), turn: p.heading}));
-/** The standard's bet marks (src/standard.ts insatser, measured on the live table) as the scene's bet rings, seat 1 nearest the shoe at the dealer's left (the picture's right) to seat 7 at his right. */
+/** The standard's bet marks (standarden/standard.ts insatser, measured on the live table) as the scene's bet rings, seat 1 nearest the shoe at the dealer's left (the picture's right) to seat 7 at his right. */
 export const setupBets = (u: Pick<Standard, 'insatser'>, c: FilmCamera): BetSpot[] => u.insatser().map(b => ({id: `P${b.seat}`, ...setupSpot(c, b.at), radius: BET.radius}));
 // A point in dealer metres (x across the table, s from the dealer-side edge toward the players, y above the felt) as a
 // scene position.

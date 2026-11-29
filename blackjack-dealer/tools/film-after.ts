@@ -2,7 +2,7 @@
 //   node tools/film-after.ts <order id> <take> [flags]
 // Reads data/orders/<id>.json (the model, its first picture, last.png) and the delivery assets/orders/<id>/take-<n>/source.mp4,
 // which is only read. Writes beside it, never over anything:
-//   after.mp4   the standard's picture (src/standard.ts bild, 1728 × 972) at the delivery's own rate, no sound; H.264 CRF 12,
+//   after.mp4   the standard's picture (standarden/standard.ts bild, 1728 × 972) at the delivery's own rate, no sound; H.264 CRF 12,
 //               preset slow, 4:2:0, encoded by FFmpeg from BGR frames
 //   after.json  the receipt: the treatment and why, every flag, the frames cut, the scaling, the tone lock's gain and lift, the
 //               pictures with their SHA-256, the original's SHA-256 before and after (unchanged), and every measure: slutkoll
@@ -28,7 +28,7 @@ import sharp from 'sharp';
 import {probe, sha256File, type Probe} from './film-fix.ts';
 import {orderTake, OrderError} from './order-collect.ts';
 import {TREATMENTS, resizeCubic, toneLock, NO_TONE, endCheck, stillAnchorTail, filmMeasure, seam, round, type Tone} from '../src/film-after.ts';
-import {STANDARD} from '../src/standard.ts';
+import {STANDARD} from '../../standarden/standard.ts';
 
 const ROOT = process.cwd();
 const childEnv = () => {

@@ -1,0 +1,114 @@
+# Så vill Jakob att det ser ut, och vad filmen visar
+
+En rad per sak som består, med datum och hans ord där orden bär det. Två mått: **vad dealern gör** avgörs av källan
+där den är mätt (`../live-bj/data/`, `../standarden/MATT.md`), **hur det ska se ut** av raderna här. Hans nya ord ersätter en
+rad; en agent som finner att en rad låser fel ändrar den öppet och säger det i `../blackjack-dealer/STATUS.md`.
+
+## Målet
+
+- Alla rörelser ur filmen och givar till alla platser: "När vi har modellen för detta så kan vi skapa vilken dealer som
+  helst" (2026-11-28).
+- Gjorda dealrar räddas inte; målet är en generisk metod för nya (2026-11-28).
+- En ny dealer ur några bilder: skelett, punkter för hand och ansikte, och alla rörelser ärvda (2026-11-27).
+- Filmer görs med ett skäl: först hitta "the magic sauce", sedan massproducera (2026-11-27).
+
+## Standarden och bordet
+
+- Livebordet är standarden överallt: vy, vinkel, riktningar och storlekar ur filmen. Utseendet runt bordet är vårt
+  eget och neutralt (2026-11-27).
+- Vår bild ska gå att spegla mot filmen, och en jämförelse visar filmens ruta från samma ögonblick bredvid, under
+  schemats namn för ögonblicket (2026-11-27, 2026-11-28).
+- Editorns bild ska gå att läsa: handens leder syns, zoomen blir inte vidvinkel, korten är en aning böjliga
+  (2026-11-28).
+- Vid dealerns kant finns ingen remsa filt: hyllan är bordets gräns mot hans mage, som på livebordet (2026-11-26).
+- Kortplatsernas ramar finns inte på filmens bord och syns aldrig i en inspelning, i Scenen eller i en film
+  (2026-11-28, agentens läsning).
+
+## Dockan
+
+- En grunddocka bär alla rörelser, plockade från olika dealrar; persondockan ärver dem, och utseendet är ett lager
+  ovanpå. Alla dockor har samma leder och punkter; bara måtten skiljer (2026-11-28).
+- Kroppen är dealrarnas, inte en medelmans; en klumpig docka är fel. Bara det filmen inte visar (höften, benen,
+  bålens längd) får vara en medelmans (2026-11-27, 2026-11-28).
+- En persondocka har grunddockans händer: "händerna i stort sett ska vara desamma" (2026-11-28).
+- Dockans egna leder och händer, inget lager ovanpå. En omformad figur med sträckta händer var "skitdåligt", en
+  påsatt hand Inte bra (2026-11-27).
+- Det en kropp inte kan ska inte gå: ingen arm genom bålen eller bordet, ingen led bortom sitt läge (2026-11-26).
+- Ansiktet: blinkningar som i filmen och ögonlock som följer blicken. Inga miner medan han ger (källorna gör inga),
+  och neutralt i ett klipps första och sista ruta (önskan 2026-11-26, mätt).
+
+## Rörelserna
+
+- De är de riktiga dealrarnas, också på vägarna vi gör själva. En hand lyft framför bröstet är "en rörelse som
+  youtubedealern inte gör" (2026-11-27).
+- Varje rörelse går mellan två ankare, och skarven syns inte: samma ställning och samma fart på båda sidor
+  (2026-11-26). Källorna fryser aldrig, de bromsar bara i handbytet; stilla är rätt bara i ankare de delar (A1, A2.3).
+- En giv går rakt till sin plats, utan omväg mot en annan först och utan skak (2026-11-28).
+- Varianter: på sikt runt fem äkta givar per plats, med egna små rörelser. En omriktad giv är ingen variant, och en
+  variant bär ett märke (2026-11-26).
+- Kortet läggs plant med framsidan upp, som i filmen (268 av 273 kort).
+- Upp till sju kort per plats; platserna för de senare korten räknas fram ur de mätta (2026-11-26).
+- Händerna har var sin tid: vänstern är på väg med nästa kort medan högern lägger det förra. Det är det vanliga i
+  filmen (Danilo 17 av 26, Frasse 35 av 56), så det görs (2026-11-27, mätt).
+- In ska också korten till lådan, svepet över bordet, och bryggor som väntar in nästa liknande start i stället för att
+  härma en oväntad gest (2026-11-27).
+- Källorna pekar nästan aldrig. Väntan är grundklippet; en pekning med hela handen är ett sällsynt klipp
+  (2026-11-27, mätt).
+
+## Händerna och handbytet
+
+- Händerna vilar på filten, inte i den, och underarmarna går över bordets kant, aldrig genom den (2026-11-26).
+- Vilan är avslappnad: armbågarna inte utsträckta, handen i underarmens riktning (2026-11-26).
+- Vid skon är handen redo, varken slapp eller lyft och spänd. Ingen ställning hålls: vänstern går lågt och rakt
+  tillbaka på 0,25–0,37 s och tar nästa kort (2026-11-26, mätt).
+- Handen som bär kortet är en lös näve, inte spänd, och det syns vad varje hand gör (2026-11-26).
+- Handbytet som i filmen: kortet glider plant med ryggen upp under vänsterns fingrar till högerns fingertoppar och
+  lyfts först i bytet (Danilos nästan på högkant en tiondels sekund, Frasses knappt). Högern tar det nedifrån med
+  tummen, utan att handleden vrids i maxläge, bär det under handen, lägger det plant 6–8 cm före platsen och skjuter
+  det dit med tummen (2026-11-26, 2026-11-27, mätt i två givar).
+- Vändningen är ett halvt varv kring långsidan, dolt i högerns hand, medan armen förs mot platsen. Den går fort,
+  utan inbromsning, och aldrig slarvigt (2026-11-26, 2026-11-27).
+- Tummarna håller och skjuter kortet, inte lill- och pekfingret (2026-11-27, 2026-11-28).
+- Händerna når kortet och ligger platt på det. Avståndet till kanten (källornas axlar är 17–21 cm bakom den) prövas
+  före armarnas längd (2026-11-27).
+
+## Kortet och skon
+
+- Ett kort överallt: "Våra kort som används i 'standarddocka'-mappens editor är det som ska användas som standard"
+  (2026-11-26). Det är det mätta, 63 × 88 mm med vit kant och mönstrad röd rygg, och görs aldrig större.
+- En kortrygg per film: röd i en film som visas, gul bara i en inspelning som ska skäras ut (2026-11-27).
+- Inget överlägg som syns, på kortet eller vid händerna (2026-11-27).
+- Kortet sitter i en hand hela vägen, finns på ett ställe och flyttas bara av handen; det läggs aldrig till rätta av
+  sig självt (2026-11-26, 2026-11-27).
+- Skons kort ligger, som i filmen, och det syns tydligt vad som är ett kort (2026-11-26, 2026-11-27).
+
+## Blicken och takten
+
+- A1 ser in i livebordets kamera, inte ovanför den, och A2.3 mot skons mynning. Däremellan och i väntorna är blicken
+  källans; en blick på kortet under given är rätt (2026-11-26, 2026-11-27, mätt).
+- Takten är källans. "Att ge ett kort ska ta 1.2 sek och återgången 0.8" (2026-11-27) är Danilos; Frasse 1,04 och
+  0,6 s, och från vilan till skon 0,63 och 0,57 s. Säg "Danilos takt", inte "dockans"; våra egna vägar går i Danilos,
+  och en film av en person går i dockans takt.
+- Inga småryck, värst i huvudet, och inga hack: dockan följer dealerns rörelse, inte mätningens brus, och fingrarna
+  är på rätt sida av kortet från början (2026-11-26, 2026-11-27).
+- Dockans fel syns i filmen, så en film av en person görs först när rörelsen är ren (2026-11-26).
+
+## Filmerna och det han dömer
+
+- Samma person hela filmen: utseendet glider inte, minst av allt efter handbytet (2026-11-27).
+- Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
+- För varje film ska kortets storlek, kameran, bordet och vilken docka och rörelse som spelar kunna visas med tal
+  (2026-11-27).
+- Det han dömer visar det som används nu. Gammalt material förvirrar och raderas (2026-11-28).
+
+## Öppna frågor
+
+1. **Står eller sitter dealrarna?** Han säger att de står (2026-11-28, 2026-11-29). Mätningen sluter sig till en hög
+   stol (ögonen 0,15 m lägre när de ger än när de står; `../live-bj/data/uppsattning.json`), men golvet syns aldrig.
+   Dockan sitter tills han har sagt hur det ska vara.
+2. **Åt vilket håll vänds kortet?** "kortet vänds åt fel håll" (2026-11-26). Filmen visar inte vändningen; hans öga på
+   arket `3-vandningen.png` i `../live-bj/rutor/spar/` avgör.
+3. **Viker vänsterns tumme upp kortet?** (2026-11-27) Spårningen lutar åt att fingrarna lyfter det; arket
+   `2-handbytet.png` avgör.
+4. **Ett handbyte för alla källor?** (2026-11-27) I dag har varje källa sitt A2M.
+5. **Mer film** med andra dealrar och vinklar (2026-11-28): hjälper för det filmen saknar; hur står i `STATUS.md`.

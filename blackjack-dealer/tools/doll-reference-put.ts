@@ -1,14 +1,14 @@
 // Brings one film of a doll into the repo's media and the register of rendered reference films, so that an order can name it
 // (node tools/order-new.ts … --reference <id>), and a person's guidance picture made of its first frame beside it:
 //   node tools/doll-reference-put.ts <film.mp4> --id <id> --from READY-C --to P5.C1 [--shape ROUND_TRIP] [--doll grund]
-//                                    [--lays RH|LH] [--motion dealer3d/data/<file>.json] [--note "<text>"]
+//                                    [--lays RH|LH] [--motion ../dockan/rorelser/<file>.json] [--note "<text>"]
 //                                    [--kamera kameran|plats-1] [--dry]
 //   node tools/doll-reference-put.ts --id <id> --person <name> --styrbild <picture.png> --utseende "<his look in the text's words>"
 //                                    [--om "<how the picture was made>"] [--dry]
-// A film is read where it lies, such as the editor's recording in ../standarddocka/klipp/ (its receipt is the editor's state,
+// A film is read where it lies, such as the editor's recording in ../dockan/inspelningar/ (its receipt is the editor's state,
 // which says the doll). It is copied to assets/references/docka/<id>/source.mp4 with a receipt.json of its hash, and the film
 // gets one entry in data/rendered-references.json. An id is never used twice: a film made again gets a new id. The film is
-// the standard's picture (src/standard.ts bild, 1728 × 972). --kamera: which of the standard's cameras it is taken through
+// the standard's picture (standarden/standard.ts bild, 1728 × 972). --kamera: which of the standard's cameras it is taken through
 // (its own, "kameran", the default, or a seat's, "plats-1" for the seat nearest the shoe).
 // --person: a guidance picture for a person (a styrbild: the film's first frame made into him, in the film's picture), copied
 // beside the film as styrbild-<person>.png and named in its entry with his look in the words the text says it with
@@ -20,9 +20,9 @@ import {copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSy
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
-import {STANDARD} from '../src/standard.ts';
+import {STANDARD} from '../../standarden/standard.ts';
 import {replaceText, withLock} from './write-lock.ts';
-import {PERSONDOCKOR} from '../dealer3d/src/persondockor.ts';
+import {PERSONDOCKOR} from '../../dockan/kropp/persondockor.ts';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };

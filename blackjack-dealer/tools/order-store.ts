@@ -19,7 +19,7 @@
 // made from the film's last frame), and one with no reference film either says that only the first picture and the text
 // tell where the card goes. A dealer's draft is made in the bank's frame of her anchors (tools/order-images.ts BANK_FRAME),
 // and a person's trial (personDraft: no dealer, Aleph 2 over a doll's film with his guidance picture) in the standard's
-// picture (src/standard.ts).
+// picture (standarden/standard.ts).
 // A deal's choices (which hand, handbyte, how the card lands and turns) come with the new draft and default to what the
 // plan says for the card; the last picture draws the card closed or open as chosen. "Alla sju" makes one draft per seat
 // sharing a group (createMany). A draft follows Jakob's choice in Material: when another anchor of the same role holds
@@ -52,7 +52,7 @@ import {
   personOf,
   type Anchor, type BankFacts, type CutFrame, type Drawn, type GiveEnd, type FlipAxis, type Motion, type Order, type OrderAnswer, type OrdersAnswer, type Owner, type Picture, type PlanAnswer, type Policy, type Receipt, type RefCandidate, type Reference, type RenderedReference, type SeatPlan, type Shape, type StepDef, type StepKey, type TextStyle, type Waits,
 } from '../src/order-model.ts';
-import { STANDARD } from '../src/standard.ts';
+import { STANDARD } from '../../standarden/standard.ts';
 import { readMethods, recipeFor, recipeHands, referenceAbsent, referenceByRule, secondsOf, triedWords, type MethodRegister } from '../src/order-methods.ts';
 import { dollWayAnswer, filmVerdicts, wayAnswer, wayBook, type WayAnswer, type WayRow } from '../src/order-ways.ts';
 import { PERSON_TEXT_LIMIT, TEMPLATE_CHOICES, TEMPLATE_CHOICES_WORDS, TEMPLATE_VERSION, handsIn, orderPrompt, personPrompt } from '../src/order-prompts.ts';

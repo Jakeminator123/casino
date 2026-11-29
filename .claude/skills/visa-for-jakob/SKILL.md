@@ -20,7 +20,7 @@ Kommandon körs från `blackjack-dealer/`.
   ett kort i Beslut (`data/decisions.json`), som tas ut när svaret är utfört. Teknik frågas inte: bestäm, och säg det.
 - **Hans ord:** läs anteckningarna i Prov före ett svar (`node tools/proof-notes.ts`; `--answer <nr> "<text>"` svarar,
   `--read <nr>` markerar läst) och fältet `answer` på korten i Beslut. Bara sidan skriver hans ord. Det som består i en
-  anteckning får sin rad i `standarddocka/DOMAR.md` innan provet raderas; raderna om ett raderat prov tas då bort.
+  anteckning får sin rad i `domen/DOMAR.md` innan provet raderas; raderna om ett raderat prov tas då bort.
 - **Svaret:** svenska, slutsatsen först, vanliga ord och kort. Säg vad som är kontrollerat och vad som är skattat, vad
   en granskare sa (märkt som inte hans ord), och vilka beslut som togs i hans ställe.
 - Ett fel på hans telefon läses med hans skärmbild; en headless-inspelning visar inte vad en telefon gör.

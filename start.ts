@@ -24,11 +24,12 @@ if (word === 'stoppa' || word === 'stop') process.exit(tool('--stop'));
 if (word === 'status') process.exit(tool('--status'));
 if (word) { console.error(`Okänt ord: ${word}. Skriv node start.ts, node start.ts stoppa eller node start.ts status.`); process.exit(1); }
 
-// three.js and the server's other packages (the studio's own are installed by the server's first start).
-if (!existsSync(path.join(DEALER, 'node_modules'))) {
+// three.js and the repo's other packages, installed once at the root, where every folder finds them (the studio's own
+// are installed by the server's first start).
+if (!existsSync(path.join(import.meta.dirname, 'node_modules'))) {
   console.log('Installerar paketen (en gång).');
   // npm is a .cmd on Windows and runs only through the shell there; the words are fixed.
-  const r = process.platform === 'win32' ? spawnSync('npm ci', {cwd: DEALER, stdio: 'inherit', shell: true}) : spawnSync('npm', ['ci'], {cwd: DEALER, stdio: 'inherit'});
-  if (r.status !== 0) { console.error('npm ci misslyckades i blackjack-dealer.'); process.exit(1); }
+  const r = process.platform === 'win32' ? spawnSync('npm ci', {cwd: import.meta.dirname, stdio: 'inherit', shell: true}) : spawnSync('npm', ['ci'], {cwd: import.meta.dirname, stdio: 'inherit'});
+  if (r.status !== 0) { console.error('npm ci misslyckades i repots rot.'); process.exit(1); }
 }
 process.exit(tool('--open', '/studio/'));

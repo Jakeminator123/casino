@@ -1,4 +1,4 @@
-// Dockan (/dockan/): standarddockans editor inside the studio (components/workshop), started when the view opens. Only in
+// Dockan (/dockan/): dockans editor (../../../../dockan/editor/, its own server on 4320) inside the studio (components/workshop), started when the view opens. Only in
 // the studio on his computer: the online copy has no editor behind it.
 import { Page } from "@/components/shell";
 import { SpeglaLank } from "@/components/spegla/SpeglaLank";

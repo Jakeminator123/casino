@@ -1,16 +1,16 @@
 ---
 name: granska-rorelse
-description: Använd i casino när en av grunddockans lyfta rörelser ska granskas eller rättas - en giv till en plats, handbytet, vägen till skon och hem, en väntan - om fingrarna och kortet hänger ihop, om händer, armar, huvud och blick följer källan. Verktygen lyft-kolla.ts och lyft-till-docka.ts i blackjack-dealer/dealer3d/tools/, och titta.ts och kropp.ts i standarddocka/verktyg/.
+description: Använd i casino när en av grunddockans lyfta rörelser ska granskas eller rättas - en giv till en plats, handbytet, vägen till skon och hem, en väntan - om fingrarna och kortet hänger ihop, om händer, armar, huvud och blick följer källan. Verktygen lyft-kolla.ts, lyft-till-docka.ts, titta.ts och kropp-kolla.ts i dockan/verktyg/.
 ---
 
 # Granska en av dockans rörelser
 
-Två mått: vad dockan gör prövas mot källan i samma ögonblick, hur det ser ut mot `standarddocka/DOMAR.md`. Sökvägar
-räknas från casino-roten; verktygens huvud säger varje flagga.
+Två mått: vad dockan gör prövas mot källan i samma ögonblick, hur det ser ut mot `domen/DOMAR.md`. Sökvägar
+räknas från casino-roten, och kommandona körs därifrån; verktygens huvud säger varje flagga.
 
 ## Rörelserna
 
-En fil per rörelse i `blackjack-dealer/dealer3d/data/`, med källan sist i namnet (`danilo`, `frasse`). En persondocka
+En fil per rörelse i `dockan/rorelser/`, med källan sist i namnet (`danilo`, `frasse`). En persondocka
 har samma filer med sitt namn i stället för `grund`.
 
 | Fil | Rörelsen | Ankarena |
@@ -22,16 +22,15 @@ har samma filer med sitt namn i stället för `grund`.
 | `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan | A1 |
 
 `samling-grund.json` säger förvald källa per kortplats, och `made` i filen hur rörelsen är gjord. Filerna skrivs
-aldrig för hand: `blackjack-dealer/dealer3d/tools/lyft-till-docka.ts` gör dem ur lyften i `live-bj/data/lyft/`. Ett
+aldrig för hand: `dockan/verktyg/lyft-till-docka.ts` gör dem ur lyften i `live-bj/data/lyft/`. Ett
 fel rättas där eller i lyftet (`live-bj/verktyg/lyft.py`), och rörelserna görs om med `node
-dealer3d/tools/lyft-till-docka.ts --alla` från `blackjack-dealer/`. Den som gör om dem är ensam om det.
+dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör om dem är ensam om det.
 
 ## Gången
 
-1. **Mät:** `node dealer3d/tools/lyft-kolla.ts dealer3d/data/<rörelse>.json` (från `blackjack-dealer/`; utan filer
-   alla). Raden SPÄRR säger det som inte får finnas. Kroppen: `node standarddocka/verktyg/kropp.ts --plats <n>` säger
+1. **Mät:** `node dockan/verktyg/lyft-kolla.ts dockan/rorelser/<rörelse>.json` (utan filer alla). Raden SPÄRR säger det som inte får finnas. Kroppen: `node dockan/verktyg/kropp-kolla.ts --plats <n>` säger
    var modellens axlar, armbågar och handleder hoppar.
-2. **Titta:** `node standarddocka/verktyg/titta.ts --plats <n> --ut slask/standarddocka/granska-<rörelse> --kamera
+2. **Titta:** `node dockan/verktyg/titta.ts --plats <n> --ut slask/dockan/granska-<rörelse> --kamera
    spel,sida --tider <sekunder>` (`--giv <rörelse>` för en annan än platsens förval, `--sekvens` för flera efter
    varandra). Fingrarna och greppet syns bara i närbild: kamerorna `narahoger`, `naravanster`, `narakort` och
    `naraansikte`. Högst ett dussin bilder per körning: verktyget väntar på det delade låset.

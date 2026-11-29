@@ -17,7 +17,7 @@ avatar-auto-pipeline/
     bygg_stol.py             stolen, skalad till måtten; meshy_stol.py beställer råfilen (betalt)
     qc_render.py             kontrollbilder genom de fasta kamerorna
   verktyg/                   bryggan mot blackjack-dealers docka, inspektion, kontrollbilder, mat_figur.py
-  gemensamt/                 delad kod (riggverktyg.py: dealer3d ↔ Blender; standardmatt.py, blenderstudio.py: Version 1)
+  gemensamt/                 delad kod (riggverktyg.py: dockans kod ↔ Blender; standardmatt.py, blenderstudio.py: Version 1)
   metod/                     grundfunktioner för mesh och GLB
   ny_dealer.py               en ny dealer ur bilder, en rad
   personer/<namn>.json       en persons mått ur bilderna, bara tal (i Git)
@@ -79,8 +79,8 @@ uttryck) körs med vanlig Python, Pillow och numpy.
 
 ## Rörelser
 
-Rörelseschemat står i `../standarddocka/rorelsekatalog.json`, och rörelserna själva (lyfta ur filmen) i
-`../blackjack-dealer/dealer3d/data/`. Bryggan för en rörelse till en Blender-Action på dockans skelett och tillbaka:
+Rörelseschemat står i `../dockan/rorelsekatalog.json`, och rörelserna själva (lyfta ur filmen) i
+`../dockan/rorelser/`. Bryggan för en rörelse till en Blender-Action på dockans skelett och tillbaka:
 
 ```text
 blender -b assets/docka/standarddocka_grund.blend --python-exit-code 1 --python verktyg/dealer3d_till_blender.py -- --in <rörelse.json> [--namn NAMN] [--spara fil.blend] [--naturlig-hand]
@@ -96,7 +96,7 @@ Gratis och lokalt. Personens tre bilder i `input/<person>/` (`1-portratt`, `2-he
 
 Stegen (`--steg 1-7`; `--lage` säger bara vad som finns och vad som saknas): 1 måtten ur bilderna (steg 15) till
 `personer/<person>.json`; 2 dockan, grunddockan skalad efter personen; 3 dockan skriven i
-`../blackjack-dealer/dealer3d/src/persondockor.ts`; 4 grunddockans hela samling på dockan och kontrollen; 5 givens
+`../dockan/kropp/persondockor.ts`; 4 grunddockans hela samling på dockan och kontrollen; 5 givens
 dockfilm genom livebordets kamera och rutorna ur den; 6 anropen hos Runway, färdiga men inte lagda, med kostnaden; 7
 efterarbetet när klippen ligger (med `--ankarklipp`). Hela gången står i skillen `ny-dealer` och i skriptets huvud, och
 mätningens fel i `steg/15-matt-ur-bilder/personmatt.py`.

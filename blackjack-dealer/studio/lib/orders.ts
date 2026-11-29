@@ -13,7 +13,7 @@ import {
   type Anchor, type FlipAxis, type HandChoice, type Order, type OrderAnswer, type OrdersAnswer, type Owner, type Picture, type PlanAnswer, type Shape, type Shown, type StepDef, type StepKey, type TextStyle,
 } from "../../src/order-model.ts";
 import { orderPrompt, wordCount, type Choice, type Part } from "../../src/order-prompts.ts";
-import { STANDARD } from "../../src/standard.ts";
+import { STANDARD } from "../../../standarden/standard.ts";
 import { dealPose } from "../../src/game-director.ts";
 
 export type { Order, OrderAnswer, OrdersAnswer, Picture, Shown, FlipAxis, StepKey, HandChoice, Owner, Part, Choice, Shape, TextStyle };
@@ -83,7 +83,7 @@ export function whoseName(order: Pick<Order, "dealer" | "person">, names?: Reado
   const named = names instanceof Map ? names.get(order.dealer) : (names as Record<string, string> | undefined)?.[order.dealer];
   return named ?? order.dealer ?? "okänd";
 }
-/** A picture's shape: its own width and height where the order wrote them, else the standard's picture (src/standard.ts bild). */
+/** A picture's shape: its own width and height where the order wrote them, else the standard's picture (standarden/standard.ts bild). */
 export function shapeOf(_order: unknown, picture?: { width?: number | null; height?: number | null } | null): { width: number; height: number } {
   const w = picture?.width, h = picture?.height;
   return typeof w === "number" && typeof h === "number" && w > 0 && h > 0 ? { width: w, height: h } : STANDARD.bild;

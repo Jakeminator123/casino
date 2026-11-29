@@ -2,7 +2,7 @@
 // behövs startas smartare"): the routes of tools/preview.ts that reach the folders beside blackjack-dealer.
 //   GET  /api/verkstader          the workshops with servers of their own, and whether each answers
 //   POST /api/verkstader/<id>     starts that workshop's server if it does not answer yet, and waits until it does
-//   GET  /api/matt                every measure, as `node matt.ts --json` writes them now (the same source as MATT.md)
+//   GET  /api/matt                every measure, as `node standarden/matt.ts --json` writes them now (the same source as standarden/MATT.md)
 //   GET  /api/vagar               avatar-auto-pipeline/vagar.json, and what lies on disk for each person in input/ and output/
 // A workshop is started the first time the studio's page for it is opened, as a child of this server, without a window,
 // and stopped with it (stopWorkshops). One that already answers (started by its own start file, or by another chat) is
@@ -26,7 +26,7 @@ export type Workshop = {
 };
 
 export const WORKSHOPS: readonly Workshop[] = [
-  {id: 'editorn', name: 'Dockans editor', dir: 'standarddocka', script: 'editor/server.ts', port: 4320, page: '/standarddocka/editor/', who: 'standarddockans editor'},
+  {id: 'editorn', name: 'Dockans editor', dir: 'dockan', script: 'editor/server.ts', port: 4320, page: '/dockan/editor/', who: 'dockans editor'},
 ];
 
 const started = new Map<string, ChildProcess>();
@@ -68,10 +68,10 @@ export function stopWorkshops() {
   started.clear();
 }
 
-/** `node matt.ts --json` from the casino root: the measures as the code has them right now. */
+/** `node standarden/matt.ts --json` from the casino root: the measures as the code has them right now. */
 function measures(): Promise<{status: number; body: string}> {
   return new Promise(done => {
-    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'matt.ts', '--json'], {cwd: CASINO, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
+    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'standarden/matt.ts', '--json'], {cwd: CASINO, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
     const out: Buffer[] = []; let err = '';
     const timer = setTimeout(() => child.kill(), 60_000);
     child.stdout.on('data', (b: Buffer) => out.push(b)); child.stderr.on('data', (b: Buffer) => { err += b.toString('utf8'); });

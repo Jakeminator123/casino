@@ -21,7 +21,7 @@ export const TAKE_PARAMS = ["tagning", "a", "b"] as const;
 export const DEALER_MEMORY = "studio.dealer.3";
 
 /**
- * The studio without a dealer: the dolls' own motions (dealer3d/src/doll.ts), with no films, trees, pictures or voice of their
+ * The studio without a dealer: the dolls' own motions (dockan/kropp/doll.ts), with no films, trees, pictures or voice of their
  * own, and nothing ordered for them. It is what every view shows when no dealer is chosen or there is none (Karta opens the
  * schema, and Beställ leaves out the production of a dealer's films). It is the studio's, not data/dealers.json's (the dealers films are
  * ordered for, each with her anchors), and not in the online copy (no doll lab). Which doll is chosen in Dockan, not here.

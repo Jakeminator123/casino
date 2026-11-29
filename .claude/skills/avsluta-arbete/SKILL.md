@@ -7,7 +7,8 @@ description: Använd i casino när ett arbete är färdigt och ska in i Git - te
 
 ## Huvudagenten
 
-1. **Kontrollera:** kör de berörda testfilerna (`node --test <fil>` från `blackjack-dealer/`). Ett rött test som
+1. **Kontrollera:** kör de berörda testfilerna (`node --test <fil>`: studions och serverns från `blackjack-dealer/`,
+   dockans och standardens från roten; `npm test` i roten kör alla). Ett rött test som
    skyddar något som ska bestå betyder att orsaken rättas; annars tas testet bort och nämns i svaret.
 2. **Städa:** ta bort det ändringen gjorde överflödigt, egna mappar i slasken och det producerade som blev underkänt
    eller ersatt (`node tools/lager-remove.ts <sak>`).
@@ -16,10 +17,10 @@ description: Använd i casino när ett arbete är färdigt och ska in i Git - te
 4. **Commit:** `node inbox/inbox.ts` först; stagea egna filer med namn (aldrig `git add -A` när andra arbetar), med
    ett kort meddelande om vad och varför.
 5. **Push:** `git push`. Kontrollen före push läser varje fil som de utgående commitarna ändrar, och prövar sedan den
-   pushade commiten i en ren kopia: `MATT.md` och `VAGAR.md` mot koden och `npm test`. En rättelse i en senare commit
+   pushade commiten i en ren kopia: `standarden/MATT.md` och `VAGAR.md` mot koden och `npm test` i roten. En rättelse i en senare commit
    räcker därför inte för en fil den stoppar: gör om den commit som aldrig har pushats. `node .githooks/check.ts
    --alla` prövar hela trädet i förväg, utan tester.
-6. Säger kontrollen att `MATT.md` inte stämmer: kör `node matt.ts` i roten och committa den. "Try running Pull first"
+6. Säger kontrollen att `standarden/MATT.md` inte stämmer: kör `node standarden/matt.ts` och committa den. "Try running Pull first"
    i Cursor betyder att kontrollen blev röd: läs varför i stället för att dra.
 
 ## En underagent eller en annan chatt

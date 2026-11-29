@@ -8,7 +8,8 @@ import {spawnSync} from 'node:child_process';
 import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, pythonOnPath, removeCopy, scan, testRuns} from './check.ts';
+import {fileURLToPath} from 'node:url';
+import {DEPENDENCIES, MATT, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, pythonOnPath, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -135,24 +136,32 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
   assert.deepEqual(scan(repo, files).map(f => f.path), ['b.png']);
 });
 
-test('the tests follow what they read: blackjack-dealer\'s for the code and data of every project and of the root, none for documentation', () => {
+test('the tests follow what they read: the repo\'s for the code and data of every folder and of the root, none for documentation', () => {
   const runs = (...paths: string[]) => testRuns(paths).map(r => r.name);
-  for (const file of ['standarddocka/editor/rorelse.ts', 'standarddocka/rorelsekatalog.json', 'live-bj/verktyg/lyft.py', 'avatar-auto-pipeline/personer/x.json',
-    'blackjack-dealer/src/space.ts', 'lager.ts', 'matt.ts', 'start.ts', 'tsconfig.json', '.ignore', '.gitignore', 'slask/slask.ts']) assert.deepEqual(runs(file), ['blackjack-dealer'], file);
-  assert.deepEqual(runs('AGENTS.md', 'MATT.md', 'standarddocka/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
+  for (const file of ['dockan/editor/rorelse.ts', 'dockan/rorelsekatalog.json', 'dockan/rorelser/samling-grund.json', 'standarden/space.ts', 'standarden/matt.ts', 'filmen/efterarbete/lagg-pa-bord.ts',
+    'blackjack-dealer/tools/preview.ts', 'live-bj/verktyg/lyft.py', 'avatar-auto-pipeline/personer/x.json', 'lager.ts', 'start.ts', 'tsconfig.json', 'package.json', 'package-lock.json', '.ignore', '.gitignore', 'slask/slask.ts'])
+    assert.deepEqual(runs(file), ['repot'], file);
+  assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['.', 'npm test']], 'the root\'s npm test runs every folder\'s tests');
+  assert.deepEqual(runs('AGENTS.md', 'standarden/MATT.md', 'domen/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
   assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
-  assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'blackjack-dealer'], 'tools/knowledge.ts takes inspectBlob from the check');
-  assert.deepEqual(runs('.gitattributes'), ['.githooks', 'blackjack-dealer'], 'how every file is checked out');
+  assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'repot'], 'tools/knowledge.ts takes inspectBlob from the check');
+  assert.deepEqual(runs('.gitattributes'), ['.githooks', 'repot'], 'how every file is checked out');
   assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
-  assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['blackjack-dealer', 'npm test']]);
+});
+
+test('the root\'s npm test names test files that exist, and the measures\' tool and printout lie where the check looks', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url)), script = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.test as string;
+  for (const glob of script.match(/[\w./-]+\/\*\.test\.ts/g) ?? []) assert.ok(readdirSync(path.join(root, path.dirname(glob))).some(f => f.endsWith('.test.ts')), `${glob} finds tests`);
+  assert.match(script, /dockan\/tester\/\*\.test\.ts/); assert.match(script, /standarden\/tester\/\*\.test\.ts/); assert.match(script, /npm test --prefix blackjack-dealer/);
+  for (const file of [MATT.tool, MATT.printout]) assert.ok(existsSync(path.join(root, file)), file);
 });
 
 test('a deletion and a rename choose the tests as well, and only a file that is there is read', t => {
   const {repo, commit} = tempRepo(t);
-  commit({'standarddocka/editor/rorelse.ts': 'export const a = 1;\n', 'live-bj/verktyg/lyft.py': 'x = 1\n'});
-  const deletion = changes(repo, [commit({'standarddocka/editor/rorelse.ts': null})]);
-  assert.deepEqual(deletion, {paths: ['standarddocka/editor/rorelse.ts'], files: []});
-  assert.deepEqual(testRuns(deletion.paths).map(r => r.name), ['blackjack-dealer'], 'a commit that only deletes can break an import');
+  commit({'dockan/editor/rorelse.ts': 'export const a = 1;\n', 'live-bj/verktyg/lyft.py': 'x = 1\n'});
+  const deletion = changes(repo, [commit({'dockan/editor/rorelse.ts': null})]);
+  assert.deepEqual(deletion, {paths: ['dockan/editor/rorelse.ts'], files: []});
+  assert.deepEqual(testRuns(deletion.paths).map(r => r.name), ['repot'], 'a commit that only deletes can break an import');
   const rename = changes(repo, [commit({'live-bj/verktyg/lyft.py': null, 'live-bj/verktyg/lyft2.py': 'x = 1\n'})]);
   assert.deepEqual(rename.paths.sort(), ['live-bj/verktyg/lyft.py', 'live-bj/verktyg/lyft2.py']);
   assert.deepEqual(rename.files.map(f => f.path), ['live-bj/verktyg/lyft2.py']);
@@ -161,9 +170,8 @@ test('a deletion and a rename choose the tests as well, and only a file that is 
 
 // The probe of a test run: red when it sees what is not pushed, or misses a dependency or what is.
 const PROBE = `import {existsSync, readFileSync} from 'node:fs';
-process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export const x = 2;\\n' || !existsSync('node_modules/dep/index.js') || !existsSync('studio/node_modules/dep/index.js') ? 1 : 0);
+process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export const x = 2;\\n' || !existsSync('../node_modules/dep/index.js') || !existsSync('node_modules/dep/index.js') || !existsSync('studio/node_modules/dep/index.js') ? 1 : 0);
 `;
-const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
 
 test('the tests run on what is pushed, always in a clean copy that borrows the dependencies by a link and goes after', t => {
   const {repo, git, put, commit} = tempRepo(t);
@@ -293,10 +301,10 @@ test('the clean-up finds what earlier runs left and removes it, the links first,
 });
 
 // A matt.ts and a vagar.py of their own: --kolla is green when the printout says "ratt"; without --kolla they write it, which
-// the check must never do.
-const MATT = `import {readFileSync, writeFileSync} from 'node:fs';
-if (!process.argv.includes('--kolla')) writeFileSync('MATT.md', 'skriven\\n');
-else if (readFileSync('MATT.md', 'utf8') !== 'ratt\\n') { console.log('MATT.md stämmer inte med källorna.'); process.exit(1); }
+// the check must never do. (matt.ts is run from the copy's root, as the check runs the real one.)
+const MATT_TOOL = `import {readFileSync, writeFileSync} from 'node:fs';
+if (!process.argv.includes('--kolla')) writeFileSync('standarden/MATT.md', 'skriven\\n');
+else if (readFileSync('standarden/MATT.md', 'utf8') !== 'ratt\\n') { console.log('MATT.md stämmer inte med källorna.'); process.exit(1); }
 `;
 const VAGAR = `import sys
 if '--kolla' not in sys.argv: open('VAGAR.md', 'w').write('skriven\\n')
@@ -313,20 +321,23 @@ test('MATT.md and VAGAR.md are checked as the pushed commit has them, in the cle
   const {repo, put, commit} = tempRepo(t);
   const read = (file: string) => readFileSync(path.join(repo, file), 'utf8');
   const said: string[] = [], say = (line: string) => said.push(line);
-  const stale = commit({'matt.ts': MATT, 'MATT.md': 'fel\n'});
-  put('MATT.md', 'ratt\n');
+  const lone = commit({'standarden/MATT.md': 'ratt\n'});
+  assert.equal(checkAt(repo, lone, [], say), false, 'a printout without the tool that writes it is red, not skipped');
+  assert.match(said.at(-1)!, /^Rött: commiten \w{7} har standarden\/MATT\.md men inte standarden\/matt\.ts som skriver den/);
+  const stale = commit({'standarden/matt.ts': MATT_TOOL, 'standarden/MATT.md': 'fel\n'});
+  put('standarden/MATT.md', 'ratt\n');
   assert.equal(checkAt(repo, stale, [], say), false, 'the commit is stale, though the working tree is right');
-  assert.equal(read('MATT.md'), 'ratt\n', 'not written over');
+  assert.equal(read('standarden/MATT.md'), 'ratt\n', 'not written over');
   assert.ok(said.includes('MATT.md stämmer inte med källorna.'), 'what matt.ts said');
-  assert.equal(said.at(-1), `Rött: MATT.md i commiten ${stale.slice(0, 7)} stämmer inte med måtten i koden. Kör node matt.ts i roten, committa MATT.md och pusha igen.`);
-  const right = commit({'MATT.md': 'ratt\n'});
-  put('MATT.md', 'fel\n');
+  assert.equal(said.at(-1), `Rött: standarden/MATT.md i commiten ${stale.slice(0, 7)} stämmer inte med måtten i koden. Kör node standarden/matt.ts, committa standarden/MATT.md och pusha igen.`);
+  const right = commit({'standarden/MATT.md': 'ratt\n'});
+  put('standarden/MATT.md', 'fel\n');
   assert.equal(checkAt(repo, right, [], () => {}), true, 'the commit is right, though the working tree is stale');
-  assert.equal(read('MATT.md'), 'fel\n');
+  assert.equal(read('standarden/MATT.md'), 'fel\n');
 
   if (!hasPython) return t.skip('Python saknas');
   said.length = 0;
-  put('MATT.md', 'ratt\n');
+  put('standarden/MATT.md', 'ratt\n');
   const ways = commit({'avatar-auto-pipeline/vagar.py': VAGAR, 'avatar-auto-pipeline/VAGAR.md': 'fel\n'});
   put('avatar-auto-pipeline/VAGAR.md', 'ratt\n');
   assert.equal(checkAt(repo, ways, [], say), false);
@@ -338,10 +349,10 @@ test('MATT.md and VAGAR.md are checked as the pushed commit has them, in the cle
 test('MATT.md and VAGAR.md stay LF in every checkout, also where Git writes CRLF (core.autocrlf=true)', t => {
   const {repo, git, commit} = tempRepo(t);
   git('config', 'core.autocrlf', 'true');
-  const bare = commit({'matt.ts': MATT, 'MATT.md': 'ratt\n'});
+  const bare = commit({'standarden/matt.ts': MATT_TOOL, 'standarden/MATT.md': 'ratt\n'});
   assert.equal(checkAt(repo, bare, [], () => {}), false, 'without the attributes the copy has MATT.md with CRLF, and no command makes it right');
   const pinned = commit({'.gitattributes': readFileSync(new URL('../.gitattributes', import.meta.url), 'utf8')});
-  assert.deepEqual(git('check-attr', 'eol', '--', 'MATT.md', 'avatar-auto-pipeline/VAGAR.md').split('\n'), ['MATT.md: eol: lf', 'avatar-auto-pipeline/VAGAR.md: eol: lf']);
+  assert.deepEqual(git('check-attr', 'eol', '--', 'standarden/MATT.md', 'avatar-auto-pipeline/VAGAR.md').split('\n'), ['standarden/MATT.md: eol: lf', 'avatar-auto-pipeline/VAGAR.md: eol: lf']);
   assert.equal(checkAt(repo, pinned, [], () => {}), true, 'the root .gitattributes keeps them LF');
 });
 

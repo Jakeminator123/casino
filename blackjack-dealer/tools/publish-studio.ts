@@ -107,8 +107,8 @@ if (run) {
   if (!lstatSync(assets).isSymbolicLink() && !sameDir(realpathSync(assets), path.join(home, 'assets'))) throw Error(`${assets} är inte kopplingen till ${home}\\assets.`);
   if (!sameDir(realpathSync(assets), realpathSync(path.join(home, 'assets')))) throw Error(`${assets} pekar inte på ${home}\\assets.`);
   if (git(WORKTREE, 'status', '--porcelain')) throw Error('Kopplingen till media syns i Git; avbryter.');
-  // Packages as the commit's lock files say; again only when a lock file changed.
-  for (const dir of ['.', 'studio']) {
+  // Packages as the commit's lock files say (the repo root's, one folder up, and the studio's); again only when a lock file changed.
+  for (const dir of ['..', 'studio']) {
     const lock = path.join(WORKTREE, dir, 'package-lock.json'), stamp = path.join(WORKTREE, dir, 'node_modules', '.publish-lock-sha256');
     const sha = createHash('sha256').update(readFileSync(lock)).digest('hex');
     if (existsSync(stamp) && readFileSync(stamp, 'utf8') === sha) continue;

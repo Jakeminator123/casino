@@ -1,15 +1,15 @@
 // Spegla (studions sida /studio/spegla/, studio/components/spegla/): Youtubefilmen som allt är mätt ur och vår vy av samma
 // giv, i samma bild och i samma takt. Vägarna i tools/preview.ts, bara på den här datorns server:
 //   GET /api/spegla              vad som går att spegla: filmens bordsbild (rutan i ../live-bj/data/kalla.json), och för
-//                                varje lyft giv grunddockan har (src/standard.ts dockor; kort 1 och väntorna, en variant per
+//                                varje lyft giv grunddockan har (standarden/standard.ts dockor; kort 1 och väntorna, en variant per
 //                                källa) dockans rutor med filmens sekund för varje ruta och vår vy: dockans inspelning
 //                                genom livebordets kamera och filmer av en person i ett prov
 //   GET /api/spegla/film         Youtubefilmen själv (../live-bj/video/kalla.mp4), med byte-intervall så att sidan kan hoppa
 //                                i tiden; den strömmas där den ligger och kopieras aldrig
-//   GET /api/spegla/klipp/<namn> en inspelning ur ../standarddocka/klipp/
+//   GET /api/spegla/klipp/<namn> en inspelning ur ../dockan/inspelningar/
 //
 // Sambandet mellan dockans ruta och filmens tid står i datan, inte här: dockans ruta k är lyftets ruta made.liftFrom + k,
-// efter lyftets sista ruta dess sista (dealer3d/tools/lyft-till-docka.ts, made.liftFrames); en giv i två delar (made.delar:
+// efter lyftets sista ruta dess sista (dockan/verktyg/lyft-till-docka.ts, made.liftFrames); en giv i två delar (made.delar:
 // skon till bytet ur en giv, bytet till platsen ur en annan) säger för varje ruta i varje del vilken ruta i delens lyft den
 // är gjord av (lyftetsRutor), också en del som är riktad om (riktadOm): där rutan i lyftet den är riktad ur, med bråk där
 // tiden är sträckt. Lyftets ruta i har filmens sekund frames[i].t (live-bj/verktyg/lyft.py). Vår
@@ -27,8 +27,8 @@ import {readdir, readFile, realpath, stat} from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {pipeline} from 'node:stream';
-import {LIVE, LIVE_CAMERA} from '../src/table-live.ts';
-import {STANDARD} from '../src/standard.ts';
+import {LIVE, LIVE_CAMERA} from '../../standarden/table-live.ts';
+import {STANDARD} from '../../standarden/standard.ts';
 import {dockNamn} from '../studio/lib/schemat.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
@@ -38,11 +38,11 @@ export const KALLOR = {
   film: 'live-bj/video/kalla.mp4',
   ruta: 'live-bj/data/kalla.json',
   lyften: 'live-bj/data/lyft',
-  dockorna: 'blackjack-dealer/dealer3d/data',
-  klipp: 'standarddocka/klipp',
+  dockorna: 'dockan/rorelser',
+  klipp: 'dockan/inspelningar',
   prov: 'blackjack-dealer/assets/proofs',
 } as const;
-/** Bildens storlek genom livebordets kamera (src/table-live.ts LIVE_CAMERA): inspelningarna och personernas filmer. */
+/** Bildens storlek genom livebordets kamera (standarden/table-live.ts LIVE_CAMERA): inspelningarna och personernas filmer. */
 export const VAR_STORLEK = {bredd: LIVE_CAMERA.film.width, hojd: LIVE_CAMERA.film.height} as const;
 
 export type Probe = {width: number; height: number; fps: number; frames: number};
@@ -55,7 +55,7 @@ export type Giv = {
   lyftetTill: number;
   /** Rutorna att hoppa till: vänsterhanden vid skon, handbytet och kortet som ligger (made.times). */
   marken: {skon?: number; bytet?: number; ligger?: number};
-  /** Givet är dockans samlings förval för sin plats (dealer3d/data/samling-<docka>.json forval), det Dockan visar för platsen. */
+  /** Givet är dockans samlings förval för sin plats (dockan/rorelser/samling-<docka>.json forval), det Dockan visar för platsen. */
   forval: boolean;
   var: VarVy[];
 };

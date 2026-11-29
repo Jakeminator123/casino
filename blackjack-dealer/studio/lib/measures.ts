@@ -1,5 +1,5 @@
-// The measures for the view Mått: MATT.md's own text, as the repo's matt.ts writes it out of the code at this moment
-// (GET /api/matt → `node matt.ts --json`, tools/casino-routes.ts), cut into headings, paragraphs, lists and tables. Not a
+// The measures for the view Mått: standarden/MATT.md's own text, as standarden/matt.ts writes it out of the code at this moment
+// (GET /api/matt → `node standarden/matt.ts --json`, tools/casino-routes.ts), cut into headings, paragraphs, lists and tables. Not a
 // second source: the page shows what MATT.md says, read anew each time. What is written for the one who changes a
 // measure (which file holds it, which command writes the file) is left out here, since the studio names no files
 // (blackjack-dealer/AGENTS.md, "Vanlig svenska i studion"): the columns Källa, the part Källorna and the file names in

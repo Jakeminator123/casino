@@ -1,10 +1,11 @@
-"""Skriver scen/standard.yaml ur spelets egna mått: ett kommando, och den enda vägen att ändra måttfilen.
+"""Skriver scen/standard.yaml ur standardens mått: ett kommando, och den enda vägen att ändra måttfilen.
 
     python scen/gen_standard.py
 
-Läser blackjack-dealers kod med scen/las_spelet.ts (Node), räknar om till Blenders koordinater och skriver varje rad
-med sin källa. Standarden är livebordet (blackjack-dealer/src/table-live.ts, mätt på filmen av ett riktigt livebord).
-Spelet vinner alltid: ändras ett mått där, körs det här om och bord, dockor och stol byggs om.
+Läser standardens och dockans kod (../standarden/, ../dockan/kropp/) med scen/las_spelet.ts (Node), räknar om till
+Blenders koordinater och skriver varje rad med sin källa. Standarden är livebordet (standarden/table-live.ts, mätt på
+filmen av ett riktigt livebord). Standarden vinner alltid: ändras ett mått där, körs det här om och bord, dockor och
+stol byggs om.
 """
 import math, sys
 from pathlib import Path
@@ -22,16 +23,16 @@ def Bdir(v):
 fmt = lambda v, n=4: '[' + ', '.join(f'{a:.{n}f}' for a in v) + ']'
 deg = math.degrees
 
-ls = 'blackjack-dealer/src/table-live.ts'
+ls = 'standarden/table-live.ts'
 src = {
- 'card': 'blackjack-dealer/src/space.ts (CARD)', 'bet': 'blackjack-dealer/src/standard.ts (BET)',
- 'doll': 'blackjack-dealer/dealer3d/src/doll.ts', 'figure': 'blackjack-dealer/dealer3d/src/figure-model.ts',
+ 'card': 'standarden/space.ts (CARD)', 'bet': 'standarden/standard.ts (BET)',
+ 'doll': 'dockan/kropp/doll.ts', 'figure': 'dockan/kropp/figure-model.ts',
 }
 L = []; w = L.append
 w('# STANDARD – en enda sanning för bord, platser, sko, kort, dockor och kameror: livebordet, mätt på film.')
-w('# Skriven av scen/gen_standard.py ur spelets egen kod (casino/blackjack-dealer, som scen/las_spelet.ts läser).')
-w('# Ändra aldrig för hand: ändra i spelet eller i gen_standard.py och kör python scen/gen_standard.py.')
-w('# Varje värde har sin källa eller "antaget" med motivering. Spelet vinner över allt annat.')
+w('# Skriven av scen/gen_standard.py ur måttens egen kod (casino/standarden och casino/dockan/kropp, som scen/las_spelet.ts läser).')
+w('# Ändra aldrig för hand: ändra i standarden/ eller i gen_standard.py och kör python scen/gen_standard.py.')
+w('# Varje värde har sin källa eller "antaget" med motivering. Standarden vinner över allt annat.')
 w('# mätt = mätt på filmen; skattat = mätt men svagt; slutlett = härlett ur andra mått, inte sett; antaget = vårt, tills det mäts.')
 w('#')
 w('# KOORDINATER (Blender, Z upp, meter, högerhänt):')
@@ -183,7 +184,7 @@ for nm, st in dl['styles'].items():
 w('')
 def hoft(m):  # höftleden: rakt under axlarnas mitt, i axlarnas plan bakom kanten
     return [m['x'], m['behindEdge'], FZ - m['hipBelowFelt']]
-w(f'dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: {src["doll"]} (GRUND; blackjack-dealer/src/standard.ts dockor)')
+w(f'dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: {src["doll"]} (GRUND; standarden/standard.ts dockor)')
 for nm, m in d['dolls'].items():
     w(f'  {nm}:')
     w(f'    over_arm: {m["upperArm"]}')
@@ -200,7 +201,7 @@ w(f'docka:  # dockan scen/bygg_docka.py ställer vid bordet: {first}s plats och 
 w(f'  hoft: {fmt(h0)}')
 w(f'  mest_lutning_rad: {m0["mostLean"]}')
 w(f'  axlar_bakom_kant: {m0["behindEdge"]}')
-w('  benamning:  # exportnamn som dealer3d kräver; källa: ' + src['figure'])
+w('  benamning:  # exportnamn som dockans kod kräver; källa: ' + src['figure'])
 w('    kravs: [' + ', '.join(f'"{n}"' for n in ['RightArm','LeftArm','RightForeArm','LeftForeArm','RightHand','LeftHand','RightUpLeg','LeftUpLeg','RightLeg','LeftLeg','RightFoot','LeftFoot','neck','Head','headfront']) + ']')
 w('    prefix: ""  # inga mixamorig:-prefix')
 w('')

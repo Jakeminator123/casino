@@ -59,7 +59,7 @@ lc = coll('qc_ljus')
 for name, loc, size, energy in (('tak', (0, -0.3, 2.6), 2.0, 260), ('fyll', (0, -2.2, 1.9), 1.5, 70), ('bak', (0, 1.5, 2.2), 1.5, 60)):
     ld = bpy.data.lights.new(name, 'AREA'); ld.size = size; ld.energy = energy
     ob = bpy.data.objects.new('ljus_' + name, ld); lc.objects.link(ob); ob.location = loc; look_at(ob, (0, -0.3, 0.95))
-# golvet går ut i världens mörker som editorns (standarddocka/editor/rum.ts GOLVET): helt till INNE meter från rummets
+# golvet går ut i världens mörker som editorns (dockan/editor/rum.ts GOLVET): helt till INNE meter från rummets
 # mitt (0,38 m framför dealerns axlar), sedan allt mer genomskinligt, borta vid UTE; så syns ingen golvkant i bilden
 INNE, UTE = 2.5, 10.0
 golv = bpy.data.meshes.new('golv'); bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=UTE); bm.to_mesh(golv); bm.free()

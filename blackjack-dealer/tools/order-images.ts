@@ -21,7 +21,7 @@ import { scaleQuad, type Drawn } from '../src/order-model.ts';
 /**
  * The bank's frame: the picture a dealer's anchors and films are made in when her draft is made from her anchors
  * (tools/order-store.ts prepare). Every card drawn here is drawn on it, by the card plan (placements/default.json), the
- * texture and the shoe's window; the standard's card places are its own (src/table-live.ts) and nothing is drawn on its
+ * texture and the shoe's window; the standard's card places are its own (standarden/table-live.ts) and nothing is drawn on its
  * pictures.
  */
 export const BANK_FRAME = { width: 1764, height: 1174 };

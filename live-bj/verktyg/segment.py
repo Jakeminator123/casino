@@ -1,6 +1,6 @@
 # Cuts the whole live film into pieces per dealer and PER HAND: each hand has its own track (the dealer's own right and
 # left), and the head and the eyes a third. Every piece gets a category from the motion schema
-# (standarddocka/rorelsekatalog.json), the seat and card where that can be told, the hand's state (lage) at its start
+# (dockan/rorelsekatalog.json), the seat and card where that can be told, the hand's state (lage) at its start
 # and end, and how sure the cut is. Then: how often each category comes and how long it lasts, where each hand gathers
 # when it is still (its states), how often each state follows each other, how often the hands go out of step (the left
 # fetching the next card before the right is home), and which pieces are best to lift, with the bridges they need.
@@ -682,7 +682,7 @@ def summarize(result, d, lifted, data_dir):
                  'dealerns vänster (bildens höger), medurs sett uppifrån till plats 7, och D är dealerns egen plats, '
                  'kort är kortets nummer på platsen i rundan (C1, C2 ...). ruta är filmens egen ruta, 60 i sekunden; s är filmens sekunder. lage är handens läge: ett ankare (A1, A2.3, A3PnCm) är ett läge per hand '
                  '(lagen nedan). syns är andelen rutor där handen hittades; saker är hog (minst 0,8), mellan, lag, eller kant där stycket börjar eller slutar vid ett partis kant (början eller slutet okänt). '
-                 'Bara de rena partierna är mätta (data/kalla.json), och dealerbytet 474–500 s är inte med. Kategorierna och lägena står i ../standarddocka/rorelsekatalog.json.')
+                 'Bara de rena partierna är mätta (data/kalla.json), och dealerbytet 474–500 s är inte med. Kategorierna och lägena står i ../dockan/rorelsekatalog.json.')
     out['begrepp'] = {
         'stycke': 'en bit av en hands spår: från ett läge till ett läge (en rörelse), eller handen stilla i ett läge (VILA, VANTA, STOPP)',
         'lage': 'var en hand är när ett stycke börjar eller slutar; ett ankare är ett läge för varje hand',

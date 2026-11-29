@@ -7,7 +7,7 @@
 #   python -I live-bj/verktyg/reling.py live-bj/data/scen.json live-bj/data/reling.json [--ark live-bj/rutor/kontroll/reling.jpg]
 # Reads the empty table pictures matt/bord-A.png and bord-B.png (scen.py writes them; they show the film, so they stay
 # outside Git), and writes data/reling.json (numbers only). --ark draws the film's rail outline and the measured one over
-# the empty table. Frame: the live table's lens world as blackjack-dealer/src/table-live.ts has it: metres, x to the
+# the empty table. Frame: the live table's lens world as standarden/table-live.ts has it: metres, x to the
 # picture's right (the dealer's left), y up from the felt, z toward the camera, the camera straight over the origin.
 import sys, os, json
 import numpy as np, cv2

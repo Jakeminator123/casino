@@ -2,7 +2,7 @@
 // annat ... Vi ska ju inte bara ansamla massa skit, men vill inte ta bort bra saker"). Mapparna ligger kvar där de är;
 // här står, för varje ställe i repot där något lagras: mappen, slaget, projektet, om Git har det, vilket register som
 // pekar på det, vem som läser det, och om det går att göra om gratis. Studions sida Biblioteket och verktygen läser den
-// härifrån (blackjack-dealer/tools/lager-routes.ts, och raderingen i tools/lager-remove.ts), som MATT.md läses ur matt.ts.
+// härifrån (blackjack-dealer/tools/lager-routes.ts, och raderingen i tools/lager-remove.ts), som standarden/MATT.md läses ur standarden/matt.ts.
 //   node lager.ts           översikten: storlek per ställe och slag, vad inget pekar på, och vad registren pekar på som saknas
 //   node lager.ts --json    samma som data, på en rad
 // Inget här skriver eller raderar. Storleken mäts ställe för ställe och enhet för enhet, en mapp i taget, aldrig hela trädet
@@ -85,7 +85,7 @@ export type Plats = {
   listas?: string;
 };
 
-const BJ = 'blackjack-dealer', AP = 'avatar-auto-pipeline', SD = 'standarddocka', LB = 'live-bj';
+const BJ = 'blackjack-dealer', AP = 'avatar-auto-pipeline', DK = 'dockan', FI = 'filmen', LB = 'live-bj';
 const BANK = `/${BJ}/**/assets/`;
 const GIT = 'Git har den: kod och register raderas inte från studion.';
 
@@ -106,20 +106,22 @@ export const PLATSER: readonly Plats[] = [
   {id: 'matmodeller', mapp: `${BJ}/tools/python/models`, namn: 'Mätverktygens modeller', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/tools/python/models/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'hämtas igen enligt verktygens beskrivning', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ett program som verktygen behöver.'},
   {id: 'studion', mapp: `${BJ}/studio/out`, namn: 'Studion, byggd', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/studio/out/`, register: [], lasare: ['studion'], gratis: true, hur: 'byggs om', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Det är studion själv.'},
   {id: 'ditt-foto', mapp: `${BJ}/private`, namn: 'Ditt foto som förlaga', slag: 'personer', projekt: BJ, git: false, ignore: 'private/', register: [], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ditt foto rörs bara av dig.'},
-  {id: 'dockans-rorelser', mapp: `${BJ}/dealer3d/data`, namn: 'Dockans rörelser som tal, lyfta ur filmen', slag: 'rorelser', projekt: BJ, git: true, ignore: null, register: [`${SD}/rorelsekatalog.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
+  {id: 'dockans-rorelser', mapp: `${DK}/rorelser`, namn: 'Dockans rörelser som tal, lyfta ur filmen', slag: 'rorelser', projekt: DK, git: true, ignore: null, register: [`${DK}/rorelsekatalog.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
   // ── avatar-auto-pipeline: personerna, figurerna och föremålen ──
   {id: 'personer', listas: 'Avatarer visar den', mapp: `${AP}/input`, namn: 'Bilderna av personerna', slag: 'personer', projekt: AP, git: false, ignore: `/${AP}/input/`, register: [`${AP}/vagar.json`], lasare: ['studion', 'verktyg'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
   {id: 'korningar', listas: 'Avatarer visar den', mapp: `${AP}/output`, namn: 'Körningarna: en persons figur steg för steg', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/output/`, register: [`${AP}/vagar.json`], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'barnbarn', visas: 'media', radera: 'ja'},
-  {id: 'dockor', mapp: `${AP}/assets/docka`, namn: 'Dockorna och personernas figurer', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/assets/docka/*.json`, register: [`${BJ}/dealer3d/src/doll.ts`, `${AP}/vagar.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
-  {id: 'bord', mapp: `${AP}/assets/bord`, namn: 'Borden', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${BJ}/dealer3d/page/server.ts`, `${SD}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: false, hur: 'byggs om av bordets skript', delning: 'barn', stam: true, utom: ['kort', 'texturer'], visas: 'media', radera: 'ja'},
+  {id: 'dockor', mapp: `${AP}/assets/docka`, namn: 'Dockorna och personernas figurer', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/assets/docka/*.json`, register: [`${DK}/kropp/doll.ts`, `${AP}/vagar.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  {id: 'bord', mapp: `${AP}/assets/bord`, namn: 'Borden', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: false, hur: 'byggs om av bordets skript', delning: 'barn', stam: true, utom: ['kort', 'texturer'], visas: 'media', radera: 'ja'},
   // Indata till bordets bygge (avatar-auto-pipeline/scen/bygg_bord.py läser mapparna): inte gjort av bygget, så inte gratis att göra om.
   {id: 'kortens-bilder', mapp: `${AP}/assets/bord/kort`, namn: 'Kortens bilder till bordets bygge', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${AP}/assets/bord/kort/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
   {id: 'bordets-texturer', mapp: `${AP}/assets/bord/texturer`, namn: 'Filtens, trämassans och läderkantens texturer till bordets bygge', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${AP}/assets/bord/texturer/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
-  {id: 'stol', mapp: `${AP}/assets/stol`, namn: 'Dealerns stol', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${BJ}/dealer3d/page/server.ts`], lasare: ['dockan', 'studion'], gratis: true, hur: 'byggs om av stolens skript', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  {id: 'stol', mapp: `${AP}/assets/stol`, namn: 'Dealerns stol', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: true, hur: 'byggs om av stolens skript', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
   {id: 'meshy', mapp: `${AP}/assets/meshy`, namn: 'Stolen som Meshy gjorde', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [], lasare: ['verktyg'], gratis: false, betald: true, delning: 'barn', stam: true, visas: 'media', radera: 'aldrig', aldrig: 'Indata till stolens bygge (scen/bygg_stol.py läser den), och betald.'},
   {id: 'kontrollbilder', mapp: `${AP}/qc`, namn: 'Kontrollbilderna från Blender-skripten', slag: 'tillfalligt', projekt: AP, git: false, ignore: `/${AP}/**/qc/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'skripten gör dem igen vid nästa bygge', delning: 'barn', visas: 'media', radera: 'ja'},
-  // ── standarddocka: dockans editor. Inspelningarna heter efter lyftet de är gjorda av (lyftetFor nedan). ──
-  {id: 'inspelningar', mapp: `${SD}/klipp`, namn: 'Dockans inspelningar i editorn', slag: 'dockfilmer', projekt: SD, git: false, ignore: `/${SD}/**/klipp/`, register: [`${BJ}/dealer3d/data/lyft-*.json`], lasare: ['dockan', 'studion'], gratis: true, hur: 'editorn filmar rörelsen igen', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  // ── dockan: dockans editor. Inspelningarna heter efter lyftet de är gjorda av (lyftetFor nedan). ──
+  {id: 'inspelningar', mapp: `${DK}/inspelningar`, namn: 'Dockans inspelningar i editorn', slag: 'dockfilmer', projekt: DK, git: false, ignore: `/${DK}/inspelningar/`, register: [`${DK}/rorelser/lyft-*.json`], lasare: ['dockan', 'studion'], gratis: true, hur: 'editorn filmar rörelsen igen', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  // ── filmen: efterarbetet. Plattorna är bordet ensamt och bordet med skon genom livebordets kamera: indata, inga inspelningar. ──
+  {id: 'plattor', mapp: `${FI}/efterarbete/plattor`, namn: 'Bordets plattor till filmens efterarbete', slag: 'foremal', projekt: FI, git: false, ignore: `/${FI}/efterarbete/plattor/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'editorn filmar bordet igen (receptet står i filmen/efterarbete/lagg-pa-bord.ts)', delning: 'barn', visas: 'media', radera: 'aldrig', aldrig: 'Indata till filmens efterarbete: varje film läggs på dem.'},
   // ── live-bj: mätningen av livebordet. Film av riktiga dealrar: visas aldrig, bara storlek och antal. ──
   {id: 'livefilmen', mapp: `${LB}/video`, namn: 'Filmen från livebordet', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/video/`, register: [], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Film av riktiga dealrar: den mäts bara, och sköts i livebordets mätning.'},
   {id: 'liverutor', mapp: `${LB}/rutor`, namn: 'Rutorna ur livefilmen', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/rutor/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'skärs ur filmen igen', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Bilder av riktiga dealrar: de sköts i livebordets mätning.'},
@@ -144,17 +146,16 @@ const ROTTER = [`${BJ}/assets`, `${AP}/assets`];
 /** Filerna som pekar på det som lagras, med vad de är. En `*` står för en post i mappen. Läses som text; i koden (kod) utan
  *  kommentarer, så att en kommentar som nämner en modell inte räknas som att koden läser den. */
 export const PEKARE: readonly {fil: string; ord: string; en: string; flera: string; kod?: boolean}[] = [
-  {fil: `${BJ}/dealer3d/src/doll.ts`, ord: 'Dockornas mått i koden', en: 'Dockornas kod nämner den', flera: '', kod: true},
-  {fil: `${BJ}/dealer3d/src/persondockor.ts`, ord: 'Persondockorna i koden', en: 'Persondockornas register nämner den', flera: '', kod: true},
-  {fil: `${BJ}/dealer3d/page/server.ts`, ord: 'Dockans sida i studion', en: 'Dockans sida i studion laddar den', flera: '', kod: true},
-
-  {fil: `${SD}/editor/server.ts`, ord: 'Dockans editor', en: 'Dockans editor laddar den', flera: '', kod: true},
-  {fil: `${SD}/editor/scen.ts`, ord: 'Dockans editor', en: 'Dockans editor laddar den', flera: '', kod: true},
+  {fil: `${DK}/kropp/doll.ts`, ord: 'Dockornas mått i koden', en: 'Dockornas kod nämner den', flera: '', kod: true},
+  {fil: `${DK}/kropp/persondockor.ts`, ord: 'Persondockorna i koden', en: 'Persondockornas register nämner den', flera: '', kod: true},
+  {fil: `${DK}/editor/server.ts`, ord: 'Dockans editor', en: 'Dockans editor laddar den', flera: '', kod: true},
+  {fil: `${DK}/editor/scen.ts`, ord: 'Dockans editor', en: 'Dockans editor laddar den', flera: '', kod: true},
+  {fil: `${FI}/efterarbete/lagg-pa-bord.ts`, ord: 'Filmens efterarbete', en: 'Filmens efterarbete läser den', flera: '', kod: true},
   {fil: `${AP}/ny_dealer.py`, ord: 'En ny dealer ur bilder', en: 'En ny dealer ur bilder läser den', flera: '', kod: true},
   {fil: `${AP}/scen/bygg_stol.py`, ord: 'Stolens bygge', en: 'Stolens bygge läser den', flera: '', kod: true},
   {fil: `${AP}/steg/09-ansikte/ansikte.py`, ord: 'Ansiktssteget', en: 'Ansiktssteget lånar den', flera: '', kod: true},
   {fil: `${AP}/vagar.json`, ord: 'Avatarernas vägar', en: 'Avatarernas vägar pekar på den', flera: ''},
-  {fil: `${SD}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
+  {fil: `${DK}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
   {fil: `${BJ}/data/rendered-references.json`, ord: 'Dockans filmer för beställningarna', en: 'Beställningarna tar den som dockans film', flera: ''},
   {fil: `${BJ}/data/orders/*`, ord: 'Beställningarna', en: 'En beställning pekar på den', flera: 'beställningar pekar på den'},
   {fil: `${BJ}/assets/proofs/*/proof.json`, ord: 'Proven', en: 'Ett prov pekar på den', flera: 'prov pekar på den'},
@@ -262,7 +263,7 @@ export const personNamn = (mapp: string) => mapp.split(/[-_]+/).filter(Boolean).
  *  mannen, grunden) och livebordet (scen/bygg_bord.py, också med markerbrickan). */
 const BYGGS: Record<string, RegExp> = {dockor: /^standarddocka_(?:man|grund)$/, bord: /^standardbord_live(?:_bricka)?$/};
 /** Lyftet en inspelning i editorn är gjord av, ur namnet (live-lyft-<lyftet>-…, live-sekvens-…-<delen>-…-<docka>), som Spegla
- *  (blackjack-dealer/tools/spegla-routes.ts) och Schemat (tools/schema-routes.ts) hittar den; lyften är dealer3d/data/lyft-*. */
+ *  (blackjack-dealer/tools/spegla-routes.ts) och Schemat (tools/schema-routes.ts) hittar den; lyften är dockan/rorelser/lyft-*. */
 export function lyftetFor(namn: string, lyften: readonly string[]): string | null {
   if (namn.startsWith('live-lyft-')) return [...lyften].sort((a, b) => b.length - a.length).find(l => `lyft-${namn.slice('live-lyft-'.length)}`.startsWith(`${l}-`)) ?? null;
   if (!namn.startsWith('live-sekvens-')) return null;
@@ -422,7 +423,7 @@ export function platsMatt(casino: string, p: Plats, ctx: Las): PlatsMatt {
         anvands: anvandningAv(id, ctx.texter), gratis: p.gratis, ...(p.id === 'prov' ? {dom: hisWord(namn, ctx.ord.cards, ctx.ord.notes)} : {}), bank: {use: i.use, why: i.why, what: i.what, judged: i.judged ?? null}});
     }
   } else if (ctx.enheter !== false && p.delning !== 'ingen') {
-    const lyften = p.id === 'inspelningar' ? (() => { try { return readdirSync(path.join(casino, BJ, 'dealer3d/data')).filter(f => /^lyft-.*\.json$/.test(f)).map(f => f.slice(0, -5)); } catch { return []; } })() : null;
+    const lyften = p.id === 'inspelningar' ? (() => { try { return readdirSync(path.join(casino, DK, 'rorelser')).filter(f => /^lyft-.*\.json$/.test(f)).map(f => f.slice(0, -5)); } catch { return []; } })() : null;
     for (const mapp of mappar) for (const r of poster(casino, p, mapp, ctx.git)) {
       const mm = r.filer.length ? r.filer.map(f => mat(path.join(casino, f))).reduce((a, b) => ({bytes: a.bytes + b.bytes, files: a.files + b.files, newest: Math.max(a.newest, b.newest)}), {bytes: 0, files: 0, newest: 0}) : mat(path.join(casino, r.rel), [], avGit);
       const git = r.filer.length ? 0 : [...ctx.git].filter(g => g.startsWith(`${r.rel}/`)).length;
@@ -508,7 +509,7 @@ export const REGISTER: readonly {fil: string; bas: string; bara?: string}[] = [
   {fil: `${AP}/vagar.json`, bas: AP, bara: 'var'},
 ];
 // En pekare börjar där sökvägen börjar: inte inuti en längre ("runs/…/scene-assets/x.png", "tools/room-study/assets/…").
-const PEKAR = /(?<![A-Za-z0-9_.\/-])(?:\.\.\/[a-z-]+\/)?(?:assets|output|input|klipp)\/[A-Za-z0-9_.\-/]+\.[A-Za-z0-9]{2,5}(?![A-Za-z0-9_/-])/g;
+const PEKAR = /(?<![A-Za-z0-9_.\/-])(?:\.\.\/[a-z-]+\/)?(?:assets|output|input|inspelningar)\/[A-Za-z0-9_.\-/]+\.[A-Za-z0-9]{2,5}(?![A-Za-z0-9_/-])/g;
 /** Filerna ett register pekar på som inte finns här. I vagar.json räknas bara listorna `var` (resten är beskrivning). */
 export function saknas(casino: string): {register: string; sokvag: string}[] {
   const ut: {register: string; sokvag: string}[] = [], sett = new Set<string>();

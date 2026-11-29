@@ -1,7 +1,7 @@
 """Standarddockan: MPFB2 (CC0-kropp) + Mixamo-namngivet skelett (52 kropps-/handben + 16 ansiktsben under Head, och två
 vridben i varje underarm), ARKit-kompatibla shape keys för ansiktsuttryck, ett ansikte som går att läsa (ögonglober med
 iris och pupill, ögonbryn, läppar och en mörk munhåla med tänder; ANSIKTE nedan), egna IK-kontroller, ledgränser och
-exportnamn som dealer3d kräver.
+exportnamn som dockans kod kräver (../dockan/kropp/figure-model.ts).
 
 Bygger dockorna med 100 % identiskt skelett/bennamn så att alla rörelser kan återanvändas, alla på samma grund: mannen
 (MATT['man'] nedan: MPFB:s kropp för en man på 1,75 m, med armarna, händerna, fötterna, benen och bålen mot ANSUR II).
@@ -213,9 +213,9 @@ VRID_NOD = (0.0, 0.5, 1.0)
 
 # Vilan i Blender (sitt_vila) står som dockan sitter i editorn och studion, så att samma scen inte ställs med två tal.
 # Standardramen: meter, Y bakåt från spelets dealerkant, Z upp; höjderna här över filten. Talen ska följa spelet:
-# - axellederna: den förra standardens docka (MAN i blackjack-dealer/dealer3d/src/doll.ts, som inte finns kvar), rak bål
+# - axellederna: den förra standardens docka (MAN i dockan/kropp/doll.ts, som inte finns kvar), rak bål
 #   under dem; varje docka vid livebordet sitter där doll.ts seatedDoll ställer den (LIVE.dealer), och det är inte infört här än;
-# - låren: LAR i blackjack-dealer/dealer3d/src/sitter.ts (larRiktning), med rörelsens höft (hoft_under_filt) som där;
+# - låren: LAR i dockan/kropp/sitter.ts (larRiktning), med rörelsens höft (hoft_under_filt) som där;
 #   smalbenen som figure-model.ts ställer dem;
 # - handlederna: vilan (ankare 1) som editorn spelade den för den dockan, på filten framför markerbrickan.
 SITT = {'axlar_over_filt': 0.31, 'axlar_bakom_kant': 0.38, 'x': -0.0159, 'hoft_under_filt': 0.162,
@@ -224,7 +224,7 @@ SITT = {'axlar_over_filt': 0.31, 'axlar_bakom_kant': 0.38, 'x': -0.0159, 'hoft_u
 
 # Ansiktet (Jakob 2026-11-27: dockan ska kunna titta på spelaren, le och lyfta brynen, och det ska synas i spelets vy).
 # Färgerna är hörnfärger (färgattributet 'farg', ett värde per ythörn så att kanterna blir skarpa) på dockans enda
-# material, så att modellen förblir en mesh med ett material, i glTF en enda primitiv: dealer3d/tools/modell.ts läser
+# material, så att modellen förblir en mesh med ett material, i glTF en enda primitiv: dockan/verktyg/modell.ts läser
 # den första primitiven och figure-model.ts huden som en mesh. Färgerna är linjära; huden är dockans neutrala grå.
 # - Ögonen: en glob per öga på ögonbenet (eye.L/eye.R, vikt 1), med mitten i benets huvud och MPFB:s egen ögonradie (dess
 #   hjälpklot, som ögonlocken är formade efter), polen rakt fram (dit figure-model.ts räknar att ögat ser i vila) och

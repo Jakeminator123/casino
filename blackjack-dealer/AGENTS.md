@@ -9,7 +9,8 @@ Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för 
   varje ändring. Den startas och stoppas med `npm start` och `npm run stop`, aldrig via processnamn eller port. En
   ändring i `tools/` gäller efter `node tools/preview.ts --restart`. En agents egen sida öppnas med `?robot=1`.
 - **Studion byggs på plats** med `npm --prefix studio run build`, efter en typkontroll
-  (`studio/node_modules/.bin/tsc --noEmit -p studio`). Ett bygge och en omstart stör andra chattar: säg det i
+  (`studio/node_modules/.bin/tsc --noEmit -p studio`; koden utanför studion prövas från repots rot med
+  `blackjack-dealer/studio/node_modules/.bin/tsc --noEmit -p tsconfig.json`). Ett bygge och en omstart stör andra chattar: säg det i
   inkorgen först.
 - **Kod:** TypeScript (Node 24); undantaget är `tools/python/`. Testerna är gröna utan media på datorn, och de täcker
   inte filmerna, som bedöms med ögat.

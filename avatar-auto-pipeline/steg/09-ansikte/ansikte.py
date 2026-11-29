@@ -25,7 +25,7 @@ Likheten kommer från dealerns eget huvud (form och yta), rörligheten från sta
    Bara huvudets vikt delas med jaw; alla andra ben, namn, vikter, UV och texturer är orörda.
 
 Allt nytt (globerna, munhålan, insidorna) sitter i hans huvudmaterial, så att modellen har lika många primitiver som
-förut (figure-model.ts tar fingrarna ur den sista, och dealer3d/tools/modell.ts läser den första).
+förut (figure-model.ts tar fingrarna ur den sista, och dockan/verktyg/modell.ts läser den första).
 
     blender -b --python-exit-code 1 --python steg/09-ansikte/ansikte.py -- dealer.glb ut.glb
         [--docka assets/docka/standarddocka_grund.glb] [--ogon glob|yta] [--arbete <mapp>]

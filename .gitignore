@@ -95,5 +95,9 @@ next-env.d.ts
 /live-bj/rutor/
 /live-bj/matt/
 
-# standarddocka: the editor's recordings; the next run overwrites them
-/standarddocka/**/klipp/
+# dockan: the editor's recordings; the next run overwrites them
+/dockan/inspelningar/
+
+# filmen: the two plates of the table (the table alone, and with the shoe, through the live table's camera) that the
+# after-work lays every film on; kept inputs, made again with the recipe in filmen/efterarbete/lagg-pa-bord.ts
+/filmen/efterarbete/plattor/

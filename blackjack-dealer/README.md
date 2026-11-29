@@ -1,7 +1,8 @@
 # blackjack-dealer
 
-Studion där blackjackdealrar framställs: grunddockan i `dealer3d/` spelar rörelser lyfta ur filmen av ett riktigt
-livebord, filmas genom livebordets kamera, och filmen görs om till en person hos Runway. Spelet ingår inte.
+Studion där blackjackdealrar framställs: grunddockan i `../dockan/` spelar rörelser lyfta ur filmen av ett riktigt
+livebord, filmas genom livebordets kamera, och filmen görs om till en person hos Runway. Spelet ingår inte. Måtten
+står i `../standarden/`.
 
 Reglerna står i [AGENTS.md](AGENTS.md), läget i [STATUS.md](STATUS.md), kontrakten i [docs/SYSTEM.md](docs/SYSTEM.md)
 och arbetsmomenten som skills i `../.claude/skills/`.
@@ -13,8 +14,7 @@ AGENTS.md STATUS.md README.md   regler, läge, karta
 docs/SYSTEM.md  kontrakten: format, standarden, scenen, korten, register, beställningen, dockan
 studio/         studion: Jakobs arbetsyta i webbläsaren (Next.js), byggd till studio/out/
 pages/          3D-sidan (scene3d.html), som studions Scenen visar
-src/            den delade motorn: standarden (livebordet), 3D-scen, kort, beställningar
-dealer3d/       dockan: grunddockans och persondockornas mått (src/), rörelsesamlingen (data/) och verktygen (tools/)
+src/            den delade motorn: 3D-scen, kort, beställningar (måtten läser den ur ../standarden/)
 tools/          kommandon, servern (preview.ts), Python-skripten (tools/python/) och testerna (*.test.ts)
 cloud/          studions låsta kopia på nätet: låset och boten
 data/           registren (nedan)
@@ -27,15 +27,16 @@ Tillfälligt arbete ligger i `../slask/blackjack-dealer/`.
 
 ## Köra
 
-Alla `npm`- och `node`-kommandon körs från den här mappen. Node 24.22.3 (Volta; `package.json` kräver `>=24.22.3 <25`);
-`npm ci` om beroenden saknas, och `npm --prefix studio ci` för studion.
+Alla `npm`- och `node`-kommandon körs från den här mappen. Node 24.22.3 (Volta; `package.json` kräver `>=24.22.3 <25`).
+Paketen (three.js, sharp) står i rotens `package.json`: `npm ci` i repots rot om de saknas, och
+`npm --prefix studio ci` för studion.
 
 | Kommando | Gör |
 | --- | --- |
 | `npm start` | startar servern på `http://127.0.0.1:4319` utan fönster och visar studion i en flik; bygger studion om den saknas (rotens `node start.ts` gör samma sak) |
 | `npm run status`, `npm run stop` | frågar och stoppar servern; `node tools/preview.ts --open "<sida>"` visar en sida i den nyaste öppna fliken, `--restart` byter server |
 | `npm --prefix studio run build` | bygger studion till `studio/out/` |
-| `npm test` | kärnans tester, offline och utan media |
+| `npm test` | studions och serverns tester, offline och utan media; `npm test` i repots rot kör dem med dockans och standardens |
 | `npm run hooks:install`, `npm run check` | installerar kontrollen före push för hela casino-repot; kör den på de commits som ska ut |
 | `npm run verify` | jämför registrerade filer med sin hash i `data/manifest.json` (kräver media) |
 | `npm run stada` | raderar projektets del av slasken som inte har ändrats på tre timmar, utom `granska/` (`-- --torr` listar bara) |
@@ -60,14 +61,14 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
 - **Avatarer** (`studio/components/avatars/`, `studio/lib/avatars.ts`, `GET /api/vagar`): vägarna i
   `../avatar-auto-pipeline/vagar.json` med steg, kostnad och vad som finns per person, och de färdiga modellerna i 3D.
   Startar ingen körning.
-- **Dockan**: editorn ur `../standarddocka/` i en ram; ord i adressen går vidare (`/studio/dockan/?plats=5`,
+- **Dockan**: editorn ur `../dockan/` i en ram; ord i adressen går vidare (`/studio/dockan/?plats=5`,
   `?giv=lyft-grund-p4-frasse`, `?sekvens=1`).
-- **Karta**: rörelseschemat ur `../standarddocka/rorelsekatalog.json`, med det som saknas i rött
+- **Karta**: rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött
   (`studio/lib/schemat.ts`; `node tools/schema-routes.ts` skriver ut där katalogen och filerna inte säger samma sak).
 - **Beställ** (`studio/components/order/`): beställningarna hos Runway, kön, och en order att godkänna och skicka.
 - **Granska**: Filmer (Jakobs domar) och Prov (`assets/proofs/<mapp>/`, `?prov=<mapp>`). Ett prov visar den oberoende
   domarens dom skild från hans egen (`domare` i `proof.json`, `studio/components/proofs/DomarePanel.tsx`).
-- **Mått**: `../MATT.md`:s tal, lästa ur koden varje gång (`studio/lib/measures.ts`).
+- **Mått**: `../standarden/MATT.md`:s tal, lästa ur koden varje gång (`studio/lib/measures.ts`).
 - **Scenen** (`studio/components/scene-editor/`): 3D-sidan (`pages/scene3d.html`, `src/scene3d-ui.ts`) i en ram med
   sina reglage. Ett utseende sparas under ett namn (`/api/scene-presets`, `tools/scene-preset-store.ts`,
   `studio/lib/scene-presets.ts`, nycklarna i `studio/lib/scene-keys.ts`); `?forval=<namn>` i adressen väljer.
@@ -89,8 +90,8 @@ stället för Beslut Önskemål och boten (skillen `publicera-kopian`).
 - `data/decisions.json`: korten i Beslut; bara sidan skriver hans svar (`tools/decision-store.ts`).
 - `data/proof-notes.json`: hans ord om proven (`node tools/proof-notes.ts`).
 - `data/rendered-references.json`: dockans filmer, med kamera och styrbild per person (`tools/doll-reference-put.ts`).
-- `dealer3d/data/`: grunddockans rörelsesamling, ankarena och förvalen (`samling-grund.json`), skrivna av
-  `dealer3d/tools/lyft-till-docka.ts` (`docs/SYSTEM.md`, Dockan); persondockorna i `dealer3d/src/persondockor.ts`.
+- `../dockan/rorelser/`: grunddockans rörelsesamling, ankarena och förvalen (`samling-grund.json`), skrivna av
+  `../dockan/verktyg/lyft-till-docka.ts` (`docs/SYSTEM.md`, Dockan); persondockorna i `../dockan/kropp/persondockor.ts`.
 - `data/manifest.json`: filernas ursprung och SHA-256.
 - `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` skrivs aldrig över och `casino` är hans.
 - Kvar av den äldre dealerns flöde, på väg bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),

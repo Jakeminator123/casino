@@ -34,7 +34,7 @@ export type PlacementPlan = { schemaVersion: 1; id: 'kortplan'; space: 'image-no
 const PLANE_HEADINGS=[-90,-45,-15,0,15,45,90] as const;
 export const VIEWS = { native: { width: 1762, height: 1174, label: 'Dator' }, portrait: { width: 1080, height: 1920, label: 'Mobil' } } as const;
 // Inspelning has no picture of its own under the cards: the studio shows the plan's cards on the doll's 3D table
-// (dealer3d/page/docka.html in a frame; Jakob 2026-11-25: one picture, all of it in 3D).
+// (the doll's page of that time in a frame; Jakob 2026-11-25: one picture, all of it in 3D).
 export const INITIAL_TARGETS = [...Array.from({length:7},(_,i)=>`P${i+1}`),'D'].flatMap(p=>[`${p}.C1`,`${p}.C2`]);
 export const TARGETS = [...INITIAL_TARGETS, 'D.C3'];
 // Older files did not store this slot. Preserve its former film-pixel position when upgrading them.

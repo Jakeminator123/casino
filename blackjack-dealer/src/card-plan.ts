@@ -16,7 +16,7 @@
 // Pure; tests in tools/card-plan.test.ts.
 import { flatQuad, planQuad, quad, toPixels, type Geometry, type PlacementPlan, type View } from './placement-model.ts';
 import { FILM, TABLE_LENS, pixelToFelt, realCardQuad, type Lens } from './plan-lens.ts';
-import type { Pixel } from './space.ts';
+import type { Pixel } from '../../standarden/space.ts';
 
 /**
  * Efterarbete's "Kortens storlek" as a share of the rule's card. The setting is written against the contract's card, of which

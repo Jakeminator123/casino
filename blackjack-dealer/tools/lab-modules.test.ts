@@ -1,6 +1,6 @@
 // Skyddar: kontrakten, publiceringsskyddet – varje modul en sida importerar lämnas ut, och ingen bär en sökväg på datorn.
-// The lab server hands out the modules in SCRIPTS (tools/lab-routes.ts) and it serves the working tree. A module that imports a
-// neighbour in src/ which the list does not name therefore loads in no browser: the import answers 404 and the whole page, the
+// The lab server hands out the modules in SCRIPTS and the standard's in STANDARD_FILES (tools/lab-routes.ts) and it serves the
+// working tree. A module that imports a neighbour which the lists do not name therefore loads in no browser: the import answers 404 and the whole page, the
 // game and the scene with it, stays dead until the list is changed and the server restarted. That happened twice on 2026-11-13.
 // This test reads every listed module as the browser gets it and says which neighbour is missing, so the fault shows before a
 // page is loaded:   node --test tools/lab-modules.test.ts
@@ -9,10 +9,12 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {SCRIPTS, VENDOR, forBrowser} from './lab-routes.ts';
+import {SCRIPTS, STANDARD_FILES, STANDARD_ROOT, VENDOR, forBrowser} from './lab-routes.ts';
 import {PRIVATE_PATH} from './studio-freeze.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+/** Every module of our own that the lab hands out: address → file, from the server's folder. */
+const MODULES: Record<string, string> = {...SCRIPTS, ...Object.fromEntries(Object.entries(STANDARD_FILES).map(([address, file]) => [address, `${STANDARD_ROOT}/${file}`]))};
 /** The relative module addresses a browser module asks for: static and dynamic imports and re-exports, comments left out. */
 export function importsOf(code: string): string[] {
   const bare = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -24,7 +26,7 @@ export function importsOf(code: string): string[] {
 export const asked = (from: string, spec: string) => new URL(spec, `http://lab${from}`).pathname;
 /** Whether the server has something to answer with: a listed module or vendor file, or, outside the root, a file of the checkout. */
 function handedOut(address: string): boolean {
-  if (address in SCRIPTS || address in VENDOR) return true;
+  if (address in MODULES || address in VENDOR) return true;
   if (/^\/[^/]+$/.test(address) || address.startsWith('/vendor/')) return false; // a neighbour in src/, or three.js: the lists decide
   const file = path.join(repo, address);
   return existsSync(file) || existsSync(file.replace(/\.js$/, '.ts'));
@@ -34,15 +36,15 @@ test('importsOf reads static, dynamic and re-exported neighbours as the browser 
   const source = "import {a} from './a.ts';\nimport type {B} from './b.ts';\nexport {c} from \"./c.js\";\nconst d = await import('./d.ts');\nimport './e.ts';\n// import {x} from './not.ts';\n/* from './nor.ts' */\nimport * as T from 'three';\nexport const n: number = 1;\n";
   assert.deepEqual(importsOf(forBrowser(source)).sort(), ['./a.js', './c.js', './d.js', './e.js'], 'a type-only import is gone before the browser sees the module');
   assert.equal(asked('/scene3d-ui.js', './scene3d-film.js'), '/scene3d-film.js');
-  assert.equal(asked('/scene3d-ui.js', '../dealer3d/doll.js'), '/dealer3d/doll.js');
+  assert.equal(asked('/scene3d-geometry.js', '../../standarden/standard.js'), '/standarden/standard.js', 'above the root there is nothing: the standard is asked for under /standarden/');
   assert.equal(asked('/scene3d-deal.js', './card-material.js?v=1'), '/card-material.js');
 });
 
 test('every neighbour that a module of the lab server imports is handed out too', () => {
   const missing: string[] = [];
-  for (const [address, file] of Object.entries(SCRIPTS)) {
+  for (const [address, file] of Object.entries(MODULES)) {
     // A listed module that has not been written answers 404 and stops the page that imports it.
-    if (!existsSync(path.join(repo, file))) { missing.push(`${file} is listed in SCRIPTS (tools/lab-routes.ts) but is not written`); continue; }
+    if (!existsSync(path.join(repo, file))) { missing.push(`${file} is listed in tools/lab-routes.ts but is not written`); continue; }
     for (const spec of importsOf(forBrowser(readFileSync(path.join(repo, file), 'utf8')))) {
       const want = asked(address, spec);
       if (!handedOut(want)) missing.push(`${file} imports ${spec}, and the server has nothing at ${want}: add the module to SCRIPTS in tools/lab-routes.ts and restart the lab server`);
@@ -55,7 +57,7 @@ test('every neighbour that a module of the lab server imports is handed out too'
 // built the studio: on 2026-11-13 a publish stopped ten minutes in on one comment line. The same rule here, in seconds.
 test('no module the lab server hands out carries a machine path', () => {
   const pattern = new RegExp(PRIVATE_PATH.source), found: string[] = [];
-  for (const file of Object.values(SCRIPTS)) {
+  for (const file of Object.values(MODULES)) {
     if (!existsSync(path.join(repo, file))) continue;
     forBrowser(readFileSync(path.join(repo, file), 'utf8')).split('\n').forEach((line, i) => { if (pattern.test(line)) found.push(`${file}:${i + 1}: ${line.trim().slice(0, 100)}`); });
   }

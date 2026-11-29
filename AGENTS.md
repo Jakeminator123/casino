@@ -7,7 +7,7 @@ inte programmerare: svara på svenska, slutsatsen först, och förklara val i va
 Filen gäller i hela repot och i alla verktyg (`CLAUDE.md` importerar den bara); skicka med den i ett anrop direkt mot
 en modells API. Läs `PROJEKTET.md` (vad projektet är till för) och `blackjack-dealer/STATUS.md` (läget, nästa steg och
 det som väntar på honom) innan du börjar. En sak står på ett ställe: reglerna här, hur han vill att det ska se ut i
-`standarddocka/DOMAR.md`, ett arbetsmoment i sin skill (`.claude/skills/`), en mapps karta och kommandon i dess README.
+`domen/DOMAR.md`, ett arbetsmoment i sin skill (`.claude/skills/`), en mapps karta och kommandon i dess README.
 
 ## Orden
 
@@ -36,8 +36,11 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 
 | Mapp | Vad det är |
 | --- | --- |
-| `blackjack-dealer/` | Studion i webbläsaren (ingången till allt), måtten, 3D-scenen, dockans rörelser (`dealer3d/`) och filmens väg från beställning till dom. |
-| `standarddocka/` | Editorn där dockan spelar och filmas, efterarbetet, rörelseschemat (`rorelsekatalog.json`) och `DOMAR.md`. |
+| `blackjack-dealer/` | Studion i webbläsaren (ingången till allt), 3D-scenen och filmens väg från beställning till dom. |
+| `standarden/` | Måtten som allt annat läser: livebordet, kortet, kortplatserna och kamerorna, med utskriften `MATT.md`. |
+| `dockan/` | Grunddockan: kroppen i kod (`kropp/`), rörelserna (`rorelser/`), rörelseschemat (`rorelsekatalog.json`), editorn där hon spelar och filmas, och verktygen. |
+| `filmen/` | Filmens efterarbete (`efterarbete/`). Resten av filmens väg ligger ännu i `blackjack-dealer/`. |
+| `domen/` | `DOMAR.md`: hur han vill att det ska se ut. Proven ligger ännu i `blackjack-dealer/`. |
 | `avatar-auto-pipeline/` | Blender-skripten som bygger dockan, bordet och stolen, och vägen från bilder till en persondocka (`ny_dealer.py`). |
 | `live-bj/` | Mätningen av källorna ur filmen. Bara talen (`data/`) och verktygen går in i Git. |
 
@@ -68,14 +71,14 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 - **Rätta orsaken** där felet uppstår, inte med en lapp ovanpå, en ny spärr eller en ny regel.
 - **Titta själv, och visa honom i bild.** Ett mått som går igenom är ingen dom: se på resultatet i närbild. En film
   eller figur som han ska döma får först en oberoende blick (skillen `doma`), märkt som inte hans ord. Vad dealern
-  gör avgörs av källan där den är mätt, hur det ska se ut av `standarddocka/DOMAR.md`.
-- **Måtten har en källa, koden** (`src/table-live.ts`, `src/space.ts` och `dealer3d/src/doll.ts` i
-  `blackjack-dealer/`). Livebordet är den enda standarden; utseende läggs ovanpå. `MATT.md` skrivs av `node matt.ts`
+  gör avgörs av källan där den är mätt, hur det ska se ut av `domen/DOMAR.md`.
+- **Måtten har en källa, koden** (`standarden/table-live.ts`, `standarden/space.ts` och `dockan/kropp/doll.ts`).
+  Livebordet är den enda standarden; utseende läggs ovanpå. `standarden/MATT.md` skrivs av `node standarden/matt.ts`
   och `avatar-auto-pipeline/VAGAR.md` av `python vagar.py`, aldrig för hand.
 - **Git sköter agenten:** committa dina egna filer med vad och varför, och pusha till `main`; ingen force-push och
   ingen `--no-verify`. Kontrollen före push (`node .githooks/check.ts`, `--install` en gång per utcheckning) stoppar
-  hemligheter, media, tung text och sökvägar till en viss dator, prövar utskrifterna och kör testerna på en ren
-  kopia; är den röd rättas orsaken.
+  hemligheter, media, tung text och sökvägar till en viss dator, prövar utskrifterna och kör testerna (`npm test` i
+  roten) på en ren kopia; är den röd rättas orsaken.
   Media går in i Git först när den används och är bra; det köpta kortspelspaketet aldrig.
 - **Tester** skrivs för det som ska bestå (publiceringsskyddet, registren, beställningarna, kontrakten mellan
   mapparna). Ett rött test som inte skyddar något sådant tas bort; säg vilket.

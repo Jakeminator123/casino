@@ -17,7 +17,7 @@ PASSAS = ('sw', 'ua', 'fa', 'ht', 'huvud_h', 'huvud_b')
 # sig från grundens mindre än så tas inte ur bilderna. SAM gav två personers axlar nästan lika (0,373 och 0,368 m) fast
 # den andra var den större: axelbredden är SAM:s minst säkra mått.
 KALIBRERING = {'fel': {'sw': 0.022, 'ua': 0.008, 'fa': 0.006, 'ht': 0.024, 'huvud_h': 0.005, 'huvud_b': 0.005}}
-# Mannens huvud på hans egen modell (hjässan till hakan, huden på Head, som blackjack-dealer/dealer3d/tools/docka-matt.ts mäter
+# Mannens huvud på hans egen modell (hjässan till hakan, huden på Head, som dockan/verktyg/docka-matt.ts mäter
 # den på assets/docka/standarddocka_man.glb, 2 x headRadius): en grund med huvud_b None har mannens bredd i samma förhållande som höjden
 # (bygg_docka.py bygg_en).
 MANNENS_HUVUD_H = 0.2262
@@ -51,7 +51,7 @@ def grundens_matt(grund: str) -> dict:
 
 
 # Namnen en persons docka aldrig får: mannen och grunddockan, och de riktiga dealrarna i filmen, källorna (Danilo och Frasse,
-# blackjack-dealer/src/table-live.ts LIVE.dealer.styles), också när de inte längre är dockor; och varje annan nyckel i MATT.
+# standarden/table-live.ts LIVE.dealer.styles), också när de inte längre är dockor; och varje annan nyckel i MATT.
 RESERVERADE = ('man', GRUND, 'danilo', 'frasse')
 # Formen ett dockans namn ska ha: små bokstäver och siffror, först en bokstav (filnamnen standarddocka_<namn>.glb,
 # lyft-<namn>-*.json och samling-<namn>.json bygger på det).
@@ -62,7 +62,7 @@ def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | 
     """Varför dockans namn `namn` inte går att ge personen `person` (mappen i input/), i vanliga ord; None när det är ledigt
     eller redan hennes eget. Prövas innan något skrivs (ny_dealer.py före steg 1, matt_ur_bilder.py före personfilen): mot
     RESERVERADE, MATT i scen/bygg_docka.py, varje annan persons fil i personer/ och `andra` (dockans namn -> personen, som
-    blackjack-dealer/dealer3d/src/persondockor.ts har dem), utan hänsyn till stora och små bokstäver (Grund är grunddockans
+    dockan/kropp/persondockor.ts har dem), utan hänsyn till stora och små bokstäver (Grund är grunddockans
     namn). En personfil som inte går att läsa hoppas över."""
     n = namn.lower()
     vems = {GRUND: 'grunddockans namn', 'man': 'mannens namn', 'danilo': 'namnet på en av de riktiga dealrarna i filmen', 'frasse': 'namnet på en av de riktiga dealrarna i filmen'}
@@ -79,5 +79,5 @@ def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | 
             return f'dockan {namn} hör redan till {f.stem} (personer/{f.name})'
     annan = {str(k).lower(): v for k, v in (andra or {}).items()}.get(n)
     if annan and annan != person:
-        return f'dockan {namn} finns redan och hör till {annan} (blackjack-dealer/dealer3d/src/persondockor.ts)'
+        return f'dockan {namn} finns redan och hör till {annan} (dockan/kropp/persondockor.ts)'
     return None

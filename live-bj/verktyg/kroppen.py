@@ -8,7 +8,7 @@ dealer's outline stay under rutor/ and are deleted when the numbers are written.
       (the camera, a box round the dealer, the piece and the second in it, so that our figure can be shown the same).
   PY live-bj/verktyg/kroppen.py docka <lista.json> <dockans bildmapp> <ut-lista.json>
       The same list for our figure, grunddockan, playing each dealer's own waits through the live table's camera: the
-      picture <bildmapp>/lyft-grund-vantan-<dealer>-<n>/spel-<sekunden i stycket>.png (standarddocka/verktyg/titta.ts
+      picture <bildmapp>/lyft-grund-vantan-<dealer>-<n>/spel-<sekunden i stycket>.png (dockan/verktyg/titta.ts
       --docka grund --giv lyft-grund-vantan-<dealer>-<n> --kamera spel --storlek 2086x1135: the picture is then the
       film's, 1728 x 972).
   SAMPY live-bj/verktyg/sam_runpod.py las <sam-mapp> <lista.json> --yta <yta-mapp>

@@ -1,6 +1,6 @@
 "use client";
 
-// Mått (/matt/): every measure in one place, as the repo's MATT.md has it, read anew from the code each time the view opens
+// Mått (/matt/): every measure in one place, as standarden/MATT.md has it, read anew from the code each time the view opens
 // (lib/measures.ts): the camera, the table and what stands on it, where the cards land, the dolls, the motions and the
 // motion catalogue, each beside what was measured at the live table. The parts of the text are a row of buttons at the top.
 import { RotateCw } from "lucide-react";

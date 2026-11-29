@@ -1,7 +1,7 @@
 # Projektet: målet, kedjan och dit vi går
 
 Vad casino-repot är till för och hur delarna hänger ihop. Reglerna och orden står i [`AGENTS.md`](AGENTS.md), måtten i
-[`MATT.md`](MATT.md) och läget i [`blackjack-dealer/STATUS.md`](blackjack-dealer/STATUS.md).
+[`standarden/MATT.md`](standarden/MATT.md) och läget i [`blackjack-dealer/STATUS.md`](blackjack-dealer/STATUS.md).
 
 ## Målet
 
@@ -45,11 +45,11 @@ klonas ur filmen är mått och rörelse, aldrig en verklig persons utseende.
 | --- | --- | --- |
 | 1. Personen | Tre bilder av en person (porträtt, helfigur, halvfigur); de i `input/` är framställda. | `avatar-auto-pipeline/` |
 | 2. Persondockan | Personen mäts ur bilderna och får grunddockan skalad efter måtten. | `avatar-auto-pipeline/` |
-| 3. Rörelsen | Dockan får rörelserna som är lyfta ur filmen av källorna. | `blackjack-dealer/dealer3d/`, `live-bj/` |
-| 4. Inspelningen | Dockan filmas vid livebordet genom en kamera, i färger som går att skära ut. | `standarddocka/` |
+| 3. Rörelsen | Dockan får rörelserna som är lyfta ur filmen av källorna. | `dockan/`, `live-bj/` |
+| 4. Inspelningen | Dockan filmas vid livebordet genom en kamera, i färger som går att skära ut. | `dockan/` |
 | 5. Ankarbilderna | Rutor ur inspelningen görs om till personen av en bildmodell. Betalt. | `avatar-auto-pipeline/` |
 | 6. Filmen | En filmmodell gör filmen mellan bilderna, med inspelningen som referens. Betalt. | `blackjack-dealer/` |
-| 7. Efterarbetet | Personen skärs ut och läggs på vårt bord med vår sko, och kortet ritas ur dockans tal. | `standarddocka/` |
+| 7. Efterarbetet | Personen skärs ut och läggs på vårt bord med vår sko, och kortet ritas ur dockans tal. | `filmen/efterarbete/` |
 | 8. Domen | En oberoende blick först, sedan Jakob. Det han godkänner blir kvar; resten raderas. | studion |
 | 9. Miljön | Den utskurna dealern sätts in vid bordet i 3D-scenen, där bord, sko och bakgrund byts. | `blackjack-dealer/` |
 
@@ -62,18 +62,20 @@ Steg 2 till 5 och anropen för steg 6 körs med `python ny_dealer.py <person>` (
    korten in i lådan, svepet, väntorna och en ordnare som spelar en runda. Två källor i dag, fler ur mer film.
 2. **Det sista av den äldre dealerns flöde bort,** och 3D-scenen byggd på livebordets mått.
 3. **En av varje:** ett filmregister, ett ställe där något väntar på hans dom (provet), ett sätt att radera.
-4. **En mapp per uppgift.** Flyttarna görs en i taget, och till dess gäller dagens mappar. Planen med sina steg ligger
-   i arkivet bredvid repot (`casino-arkiv-paow-och-forra/underlag-stadningen-20261129/slutstrukturen/plan.md`).
+4. **En mapp per uppgift.** Flyttarna görs en i taget, och till dess gäller dagens mappar. Den första är gjord
+   (2026-11-29): `standarden/` och `dockan/` finns, och `filmen/` och `domen/` har fått sina första filer. Planen med
+   sina steg ligger i arkivet bredvid repot
+   (`casino-arkiv-paow-och-forra/underlag-stadningen-20261129/slutstrukturen/plan.md`).
 
-| Mapp | Uppgift | Tar över från |
+| Mapp | Uppgift | Har i dag, och tar över |
 | --- | --- | --- |
 | `live-bj/` | mätningen av filmen | sig själv; namnet står kvar, eftersom filmen inte får flyttas |
-| `standarden/` | måtten som allt läser | `blackjack-dealer/src/table-live.ts`, `space.ts`, `standard.ts`, `matt.ts`, `MATT.md` |
-| `dockan/` | grunddockan, rörelserna, schemat och editorn | `standarddocka/`, `blackjack-dealer/dealer3d/`, dockans bygge i Blender |
+| `standarden/` | måtten som allt läser | finns: måttfilerna, kamerorna, `matt.ts`, `MATT.md` och testerna som håller dem |
+| `dockan/` | grunddockan, rörelserna, schemat och editorn | finns: kroppen, rörelserna, schemat, editorn och verktygen; tar över dockans bygge i Blender ur `avatar-auto-pipeline/` |
 | `personen/` | från bilder till en persondocka | `avatar-auto-pipeline/` (måtten ur bilderna, `ny_dealer.py` steg 1–4) |
-| `filmen/` | från inspelning till film av personen: anropen till Runway, liggaren, efterarbetet och filmregistret | `ny_dealer.py` steg 5–7, `blackjack-dealer/tools/runway-api.ts`, efterarbetet i `standarddocka/verktyg/` |
+| `filmen/` | från inspelning till film av personen: anropen till Runway, liggaren, efterarbetet och filmregistret | har efterarbetet (`filmen/efterarbete/`); tar över `ny_dealer.py` steg 5–7 och `blackjack-dealer/tools/runway-api.ts` |
 | `scenen/` | bordet i 3D, där allt byts | 3D-scenen i `blackjack-dealer/` |
-| `domen/` | hans domar, proven och anteckningarna | `standarddocka/DOMAR.md`, `blackjack-dealer/assets/proofs/`, `data/proof-notes.json` |
+| `domen/` | hans domar, proven och anteckningarna | har `DOMAR.md`; tar över `blackjack-dealer/assets/proofs/` och `data/proof-notes.json` |
 | `studion/` | sidorna och servern | `blackjack-dealer/studio/`, `tools/preview.ts` |
 
 ## Det proven har visat

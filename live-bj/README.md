@@ -57,7 +57,7 @@ och de andra läser bara `matt/` och `data/` och tar sekunder. Ändras ett verkt
 | Spåra kortet och händerna i en giv | `PY live-bj/verktyg/spar.py mat <källa>-plats-<n>-kort-<m> <första ruta> <sista ruta>`, sedan `spar.py rita <samma namn>` (filmens rutor, 60 i sekunden; givens sekunder står i `data/rorelser.json`) | `data/spar/<giv>.json`: per ruta kortets hörn i bilden och läge i rummet med hur säkert, båda händernas 21 punkter, vilka fingrar som rör kortet, och givens händelser. `rutor/spar/<giv>/`: ett ark per övergång och `hela-given-langsamt.mp4`. Två till fem minuter per giv. |
 | Kroppens mått | `kroppen.py rutor`, `kroppen.py docka`, `SAMPY live-bj/verktyg/sam_runpod.py las ... --yta <yta-mapp>` för dealrarna och för grunddockan, sedan `kroppen.py matt` (hela raderna överst i `verktyg/kroppen.py`) | `data/kroppar.json`: Danilos och Frasses kroppar ur SAM 3D Body i väntorna, kalibrerade mot samma läsning av grunddockan; `passa` är det `../avatar-auto-pipeline/scen/bygg_docka.py --kon grund` tar medelvärdet av. Höften, benen och bålens längd är dolda. Rutorna i `rutor/kropp/` raderas när talen är skrivna. |
 | Djup ur SAM 3D Body | `PY live-bj/verktyg/sam_runpod.py rutor ...`, sedan `SAMPY live-bj/verktyg/sam_runpod.py las ...` (nedan) | Lederna i meter i nyckelrutorna av de lyfta styckena; rutorna raderas efteråt. Tar timmar. |
-| Lägg lyften på dockan | `node dealer3d/tools/lyft-till-docka.ts --alla`, sedan `node dealer3d/tools/lyft-kolla.ts` (båda från `blackjack-dealer/`) | Grunddockans samling och varje persons dockas, `../blackjack-dealer/dealer3d/data/lyft-<docka>-*.json` och ankarena, med källan sist i namnet. Filerna, hur kortet följer händerna och vad kontrollen mäter står överst i `lyft-till-docka.ts`; granskningen i skillen `granska-rorelse`. Görs om när ett lyft eller skon ändras. |
+| Lägg lyften på dockan | `node dockan/verktyg/lyft-till-docka.ts --alla`, sedan `node dockan/verktyg/lyft-kolla.ts` (båda från repots rot) | Grunddockans samling och varje persons dockas, `../dockan/rorelser/lyft-<docka>-*.json` och ankarena, med källan sist i namnet. Filerna, hur kortet följer händerna och vad kontrollen mäter står överst i `lyft-till-docka.ts`; granskningen i skillen `granska-rorelse`. Görs om när ett lyft eller skon ändras. |
 | Mät dockan | `PY live-bj/verktyg/mat.py <dockans film> <dess källfil> <mapp> --steg 1 --ensam`, sedan `PY live-bj/verktyg/docka.py <mapp> <ut.json> [<dockans egna tal per ruta>]` | Dockans film mätt på samma sätt och mot dockans egna tal: hur väl mätningen hittar det som är känt. Källfilen är som `data/kalla.json`, med ett parti för hela filmen. Körs i slasken. |
 | Lägg vårt bord över deras | `PY live-bj/verktyg/overlagg.py <stillbild> <vårt bord genom deras kamera, med alfa> <punkter.json> live-bj/data/scen.json <ut.jpg> [live-bj/data/mot-vart-bord.json]` | Vårt bord och vår docka halvgenomskinliga över en stillbild ur filmen, och skillnaderna i tal. Bilden och `punkter.json` ritas av editorn eller en rendering av livebordets Blender-modell, i slasken. |
 | Titta på måtten | `PY live-bj/verktyg/titta.py live-bj/video/kalla.mp4 live-bj/data/kalla.json live-bj/matt live-bj/rutor/kontroll/<namn>.jpg <sekund> ...` | Ett ark med måtten ritade över filmens rutor. |
@@ -152,7 +152,7 @@ liggaren i ut-mappen håller alla körningar under 90 minuter och 3 USD sammanla
 ## Det som är uppmätt, i korthet
 
 Talen står i `data/` (medianer i `monster.json`, meter och hur säkra de är i `stil-*.json`) och, bredvid koden, i
-`../MATT.md`.
+`../standarden/MATT.md`.
 
 - **Två dealers:** A (404 s mätta) är Danilo (söker kameran, lutar bålen mot skon), B (446 s) Frasse (snabbare,
   stilla bål, blicken på bordet). De är källor, inga dockor, och heter `danilo` och `frasse` i datan; A och B är filmens
@@ -176,7 +176,7 @@ Talen står i `data/` (medianer i `monster.json`, meter och hur säkra de är i 
 - **Bordet och kameran:** kameran är räknad ur 29 ensamma kort (0,54 bildpunkters fel per hörn) och kontrollerad mot
   filtens rundade kant (1,8 mm fel över 1234 punkter); korten är pokerkort (63,5 × 88,9 mm).
 - **`segment.json`** delar hela filmen per dealer och per hand (höger, vänster, och huvudet med blicken), i filmens
-  rutor, med kategorin ur rörelseschemat (`../standarddocka/rorelsekatalog.json`; reglerna i `verktyg/segment.py`),
+  rutor, med kategorin ur rörelseschemat (`../dockan/rorelsekatalog.json`; reglerna i `verktyg/segment.py`),
   plats och kort där det går att säga (D är dealern), handens läge i början och slutet, och hur säker indelningen är
   (`syns`, `saker`; 84–90 % av styckena är säkra). `lagen`, `bada_stilla` och `overgangar` ger lägena per hand,
   `for_ritade_rorelser` delarna av en giv med handbyte, och `att_lyfta` och `basta` det en hel runda behöver, i ordning,

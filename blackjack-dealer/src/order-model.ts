@@ -10,7 +10,7 @@
 // Tests: tools/order-model.test.ts.
 import { UNNAMED, dealersOf, parseEdge } from './clip-graph.ts';
 import type {ReviewEvidence} from './review-evidence.ts';
-import { STANDARD } from './standard.ts';
+import { STANDARD } from '../../standarden/standard.ts';
 
 // ── Words ───────────────────────────────────────────────────────────────────
 export const ORDER_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -303,7 +303,7 @@ export type Order = {
    * every order for a dealer.
    */
   person?: { id: string; name: string } | null;
-  /** Written by orders made while there were two set-ups ('live'); read as nothing, never written (src/standard.ts is the one). */
+  /** Written by orders made while there were two set-ups ('live'); read as nothing, never written (standarden/standard.ts is the one). */
   uppsattning?: 'live';
   kind: Kind;
   /**
@@ -350,7 +350,7 @@ export const approvalWords = (a: Pick<Approval, 'by' | 'mandate'>) =>
   a.by === 'huvudagent' ? 'Godkänd av huvudagenten på Jakobs uppdrag' : a.mandate ? 'Godkänd av Jakob i chatten' : 'Godkänd av Jakob';
 
 // ── The picture ─────────────────────────────────────────────────────────────
-/** The picture an order's pictures and films are made in: the standard's (src/standard.ts, the live table's 1728 × 972). */
+/** The picture an order's pictures and films are made in: the standard's (standarden/standard.ts, the live table's 1728 × 972). */
 export const ORDER_PICTURE: { width: number; height: number } = STANDARD.bild;
 /** The person of an order (a trial for someone who is not a dealer yet), or null. */
 export const personOf = (o: { person?: Order['person'] } | null | undefined) => (o?.person && typeof o.person.id === 'string' ? o.person : null);

@@ -5,7 +5,7 @@
 import * as T from 'three';
 import {aimCorrection, cameraFromContract, cardFocusPixel, cardPixel, cloudLevel, filmToScene, flickerLevel, setupBets, setupCamera, setupSpots, solveCamera, viewFovDeg, type CardTrack, type FilmCamera} from './scene3d-geometry.ts';
 import {CARD_TAPER, cardGrow, type Lins} from './card-plan.ts';
-import {STANDARD} from './standard.ts';
+import {STANDARD} from '../../standarden/standard.ts';
 import {EVEN, createFilmLayers, createPlayers, evenFor, frameAt, lightOnDealer, matchLeft, roomFlashAt, roomGlow, toneMatch, toneOf, toneUnder, type FilmTone, type Part, type PlayOptions, type RoomGlow, type ToneMatch} from './scene3d-film.ts';
 import {createFanLight} from './scene3d-light.ts';
 import {createRooms, type Panorama, type RoomId} from './scene3d-room.ts';
@@ -72,7 +72,7 @@ export const DEFAULTS: SceneState = {
   smoke: 0,
 };
 // rooms: the panorama rooms of the register (data/scene-rooms.json, readRegister in scene3d-room.ts); without it the first three, at urls.
-// The scene is built at the live table (src/standard.ts): its own camera, picture, table, card places and bet marks, and no tray.
+// The scene is built at the live table (standarden/standard.ts): its own camera, picture, table, card places and bet marks, and no tray.
 // contract: data/scene-contract.json, whose camera the room's pictures were composed for. plan: the card plan, read by the drawn cards.
 export type SceneData = {contract: Parameters<typeof cameraFromContract>[0]; plan: unknown; urls: {plate: string; panorama: string; la: string; skog: string}; rooms?: Panorama[]; onChange: () => void; onMissingRoom: (room: RoomId) => void};
 

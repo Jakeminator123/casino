@@ -60,7 +60,7 @@ efter den; 68 per klipp i `auto_1080p`.
   samma upplösning.
 - **Kortets rygg är röd med vit kant redan i dockans film;** det gula spårkortet gick inte att byta ut rent i farten.
 - **Nyckelfärger:** grönt överallt håller genom Kling 4 och Aleph 2; blått ligger för nära blå kläder. Dealern skärs
-  ut och läggs på vårt bord med `standarddocka/verktyg/lagg-pa-bord.ts` (`--egen-sko`; `--hall` håller en felritad ruta).
+  ut och läggs på vårt bord med `filmen/efterarbete/lagg-pa-bord.ts` (`--egen-sko`; `--hall` håller en felritad ruta).
 - **Kling 4 ger 24 bilder/s.** Filmen sätts ihop av klippens egna rutor (filmruta j är dockans ruta j × 1,25); att
   upprepa rutor till 30 gav ett jämnt hack, och att snabba upp hela klipp gav ryck.
 - **Dockans fel blir filmens,** också det dockan gör otydligt (vändningen syns inte i filmen förrän dockan gör den

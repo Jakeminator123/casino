@@ -1,7 +1,7 @@
 # new_docka – dockorna
 
 Dockorna som de byggs i dag. Reglerna står i `AGENTS.md`, mapparna och kommandona i `README-SV.md`, och varje väg att
-bygga en docka i `VAGAR.md`. Måtten har en källa, koden i `../blackjack-dealer`; `scen/standard.yaml` är de talen i
+bygga en docka i `VAGAR.md`. Måtten har en källa, koden i `../standarden` och `../dockan/kropp`; `scen/standard.yaml` är de talen i
 Blenders koordinater. Avsnittens nummer står kvar, eftersom koden och `vagar.json` hänvisar till dem.
 
 ## 1–3. Syfte, mappar och vägar
@@ -18,7 +18,7 @@ Allt i Blender och i `standard.yaml` är **meter, Z upp, högerhänt**:
 
 | | Värde |
 | --- | --- |
-| Origo | Golvet rakt under dealerkantens mitt (`LIVE.edge` i `src/table-live.ts`) |
+| Origo | Golvet rakt under dealerkantens mitt (`LIVE.edge` i `standarden/table-live.ts`) |
 | +X | Dealerns vänster = bildens höger sett från spelarna (samma x som livebordets linsvärld) |
 | +Y | Bakåt, från spelarna mot dealerns rygg; spelarna står på −Y, och Blenders Front-vy ser dealern framifrån |
 | +Z | Upp; filten på 0,95 m (`LIVE.floor`, slutlett) |
@@ -33,7 +33,7 @@ och riktningar `(x, −z, y)`. Koden är `gemensamt/riggverktyg.py` (`Ram`).
 ## 5. Mått och standarder
 
 Varje tal i `scen/standard.yaml` har `# källa: fil (namn)` eller `# antaget:` med motivering, och **koden vinner**;
-talen står bredvid det som är mätt på filmen i `../MATT.md`. Det Blender lägger till som är vårt eget och antaget
+talen står bredvid det som är mätt på filmen i `../standarden/MATT.md`. Det Blender lägger till som är vårt eget och antaget
 (sargen, benen, färgerna, vår markerbricka som livebordet inte har, stolen, kamerorna utöver `film`) står i
 `gen_standard.py`.
 
@@ -68,7 +68,7 @@ underarm (7.1b). Längderna nedan är mannens, ur bygget.
 | rot | – | – | Rot; IK-kontrollerna hänger här. Deformerar inte. |
 | Hips | rot | 0,090 | Höft |
 | Spine, Spine1, Spine2 | Hips → … | 0,107 / 0,140 / 0,223 | Ryggrad till axelgördel |
-| neck | Spine2 | 0,062 | Nacke (`neck` med litet n, som dealer3d) |
+| neck | Spine2 | 0,062 | Nacke (`neck` med litet n, som dockans kod) |
 | Head | neck | 0,214 | Huvud |
 | Left-/RightShoulder | Spine2 | 0,142 / 0,137 | Nyckelben |
 | Left-/RightArm | Shoulder | 0,279 | Överarm |
@@ -95,7 +95,7 @@ Länk 1 har förälder `*Hand`, sedan kedjan 1 → 2 → 3. Längder (m): `*Hand
 
 ### 7.3 Ansiktsben under Head (16 st, inklusive headfront)
 
-Alla har `Head` som förälder. `headfront` (en referens framåt på huvudet) läses inte av dealer3d, men bryggan och
+Alla har `Head` som förälder. `headfront` (en referens framåt på huvudet) läses inte av dockans kod, men bryggan och
 exportens kontroll använder den (7.6). De övriga 15 är MPFB:s ansiktsben för minen: `jaw` (käken), `eye.L`/`eye.R`
 (blicken), `oculi01/02.L/R` (ögonlock), `orbicularis03/04.L/R` (ögats ringmuskel), `oris01`, `oris05` (munnen) och
 `risorius03.L/R` (mungiporna).
@@ -104,7 +104,7 @@ exportens kontroll använder den (7.6). De övriga 15 är MPFB:s ansiktsben för
 
 `IK_hand.L/R`, `pol_armbage.L/R`, `IK_fot.L/R`, `pol_kna.L/R`. Arm-IK: kedja 2 på `ForeArm`, poltarget `pol_armbage`,
 handen `COPY_ROTATION` från `IK_hand`; ben-IK: kedja 2 på `Leg`, poltarget `pol_kna`. **IK står på 0 (av)**, så att
-dealer3d-retargeting och inbakade Actions inte slåss med den; slå på den när du poserar för hand.
+retargeting ur dockans kod och inbakade Actions inte slåss med den; slå på den när du poserar för hand.
 
 ### 7.5 Ledgränser
 
@@ -122,15 +122,15 @@ Lokala `LIMIT_ROTATION`-constraints (`ledgrans`) och IK-gångjärn, i grader, sy
 | jaw | ±35 | ±5 | ±10 | |
 | eye.L / eye.R | ±30 | ±5 | ±35 | |
 
-Dockans tillåtna bållutning och bålvridning (`mostLean`, `mostTwist` i `doll.ts`) är dealer3d:s, inte Blenders.
+Dockans tillåtna bållutning och bålvridning (`mostLean`, `mostTwist` i `../dockan/kropp/doll.ts`) är dockans egna, inte Blenders.
 
-### 7.6 Bennamn mot dealer3d
+### 7.6 Bennamn mot dockans kod
 
-dealer3d (`figure-model.ts`) kräver exakt dessa namn, **utan** `mixamorig:`-prefix, och `Hips` ovanför båda axlarna:
+Dockans kod (`../dockan/kropp/figure-model.ts`) kräver exakt dessa namn, **utan** `mixamorig:`-prefix, och `Hips` ovanför båda axlarna:
 `Hips`, `RightArm`, `LeftArm`, `RightForeArm`, `LeftForeArm`, `RightHand`, `LeftHand`, `RightUpLeg`, `LeftUpLeg`,
 `RightLeg`, `LeftLeg`, `RightFoot`, `LeftFoot`, `neck`, `Head`. Bryggan (`verktyg/dealer3d_till_blender.py`) använder
 `headfront`, och exportens kontroll kräver den (`KRAVDA_BEN` i `gemensamt/riggverktyg.py`). Vridben, fingrar, ögonen
-och ansiktsformerna används av dealer3d när de finns.
+och ansiktsformerna används av dockans kod när de finns.
 
 ### 7.7 30 ARKit shape keys – och vad som saknas
 
@@ -149,7 +149,7 @@ trut och käke, men inte för tal eller kinder som lyfts.
 Allt står i `ANSIKTE` i `scen/bygg_docka.py`.
 
 - **Färgerna är hörnfärger** (attributet `farg`) på dockans enda material, i glTF en primitiv med `COLOR_0`: flera
-  material hade blivit flera primitiver, och `dealer3d/tools/modell.ts` läser bara den första.
+  material hade blivit flera primitiver, och `dockan/verktyg/modell.ts` läser bara den första.
 - **Ögonen:** en glob per öga med vikt 1 på `eye.L`/`eye.R`. Irisen och pupillen är ringar kring polen rakt fram, dit
   `figure-model.ts` räknar att ögat ser i vila, så de följer benet när blicken vrids.
 - **Brynen:** en tunn yta strax utanför huden över varje öga, bunden till huden under sig, så att brynet följer
@@ -158,9 +158,9 @@ Allt står i `ANSIKTE` i `scen/bygg_docka.py`.
 
 ---
 
-## 8. Bryggan dealer3d ↔ Blender
+## 8. Bryggan dockans kod ↔ Blender
 
-dealer3d sparar rörelser som JSON (till exempel `dealer3d/data/lyft-grund-p4-danilo.json`) i **livebordets linsvärld**:
+Dockans kod sparar rörelser som JSON (till exempel `../dockan/rorelser/lyft-grund-p4-danilo.json`) i **livebordets linsvärld**:
 
 | Fält | Innehåll |
 | --- | --- |
@@ -199,7 +199,7 @@ Grundregeln: **samma skelett, byt det som syns**. Då fungerar alla rörelser ut
 4. **Hår och tillbehör:** egna objekt, på samma rig eller med child-of mot ett ben (`Head`, `RightHand` …).
 5. **Rörelser:** samma för alla. Når en giv inte kortplatsen rättas det i skript, aldrig genom att skriva över en
    godkänd rörelse.
-6. **Export till dealer3d:** samma GLB-kontrakt (bennamnen i 7.6). Pröva en känd rörelse tur och retur med bryggan.
+6. **Export till dockans kod:** samma GLB-kontrakt (bennamnen i 7.6). Pröva en känd rörelse tur och retur med bryggan.
 
 ---
 
@@ -207,7 +207,7 @@ Grundregeln: **samma skelett, byt det som syns**. Då fungerar alla rörelser ut
 
 - **Bordet, korten, skon och brickan byggs i skript**, inte hos Meshy: en millimeter fel på ett kort syns i filmen.
   Stolen, där formen är organisk och måtten lösa, är det enda Meshy-objektet.
-- **MPFB 2 med Mixamo-ben**, inte Rigify eller Meshys rigg: dealer3d väntar sig Mixamos namn, och MPFB ger mätbara
+- **MPFB 2 med Mixamo-ben**, inte Rigify eller Meshys rigg: dockans kod väntar sig Mixamos namn, och MPFB ger mätbara
   proportioner och en CC0-kropp. Ett skelett för alla dockor: en dealer är mått och yta, inte en ny rigg.
 - **Rörelserna lyfts ur filmen av livebordet**, inte ur text eller regler, så kameran, kortplatserna och skon måste vara
   filmens. Filmmodellen kommer efter 3D (skillen `runway`).
@@ -252,5 +252,5 @@ inget när råfilen finns och kräver `--betala`.
 - Sargen, benen, hyllans botten, stolen och kamerorna utöver `film` är antagna, rullens höjd är bara svagt mätt, och
   golvets och sitsens höjd är slutledda.
 - Skon är byggd efter måtten på livebordets sko, inte en fotograferad modell.
-- Bryggan från blackjack-dealers docka är grov: den sätter handleden över kortets mitt, medan dealer3d:s docka når
+- Bryggan från dockans kod är grov: den sätter handleden över kortets mitt, medan dockan där når
   kortet med fingrarna, så armen sträcks, bålen lutar och fingrarna pekar ned (`--naturlig-hand` vänder handflatan).

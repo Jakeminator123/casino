@@ -9,13 +9,13 @@
 // roll's leather and the room's light from the table's group (userData.rail).
 import * as T from 'three';
 import {BET, spotToScene, tableToFilm, type BetSpot, type FilmCamera, type Spot} from './scene3d-geometry.ts';
-import {STANDARD} from './standard.ts';
-import {LIVE} from './table-live.ts';
+import {STANDARD} from '../../standarden/standard.ts';
+import {LIVE} from '../../standarden/table-live.ts';
 
 export const FELTS: Record<string, [string, string]> = {green: ['#134232', '#0a2a20'], blue: ['#16325e', '#0b1c38'], vin: ['#571a26', '#330d15'], svart: ['#23272a', '#101214']};
 // The drawn table's own oval, which a size multiplies and the legs and the smoke are laid against: half width, depth toward the
 // players and rail width (the live table's, LIVE.rail). The table that stands is the live table's (tableUnder, STANDARD.bord in
-// src/standard.ts) in its place.
+// standarden/standard.ts) in its place.
 export const TABLE = {a: 0.95, b: 0.6, rail: LIVE.rail.width};
 // The serving shelf behind the dealer's edge at her right hand (state shelf; a lab trial of 2026-11-13, off from the start). The film
 // in which she takes a champagne glass from beside the table has her arm go down behind a table top that reaches further back
@@ -30,7 +30,7 @@ export const SHELF = {deep: 0.4, inner: 0.27, thick: 0.035};
 export const TABLE_SIZE = {min: 0.9, max: 1.4};
 /** The felt's half width and depth at a size (held within TABLE_SIZE; anything that is no number is 1). */
 // A size is one number for the whole oval, or the oval's width and depth each by itself, in real metres. `base`: another table's
-// half width and depth in TABLE's place (the live table's half circle, STANDARD.bord in src/standard.ts), which the size then
+// half width and depth in TABLE's place (the live table's half circle, STANDARD.bord in standarden/standard.ts), which the size then
 // multiplies as it multiplies TABLE.
 export type TableSize = number | {wide: number; deep: number; base?: {a: number; b: number}};
 export function sized(size: TableSize = 1): {a: number; b: number} {
@@ -254,7 +254,7 @@ export function section(points: number[][], shade: (o: number, y: number) => num
   return {points, v, length, shade: (at: number) => { let i = 1; while (i < v.length - 1 && v[i] < at) i++; const f = Math.min(1, Math.max(0, (at - v[i - 1]) / (v[i] - v[i - 1] || 1)));
     return shade(points[i - 1][0] + (points[i][0] - points[i - 1][0]) * f, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * f); }};
 }
-// The leather roll: the live table's (LIVE.rail in src/table-live.ts, measured on the film), two half ellipses round CORE: the roll's
+// The leather roll: the live table's (LIVE.rail in standarden/table-live.ts, measured on the film), two half ellipses round CORE: the roll's
 // middle width/2 out from the felt edge at the felt's level, rising `above` over the felt and turning in `below` under it, with a
 // shallow groove on each shoulder where the top panel is sewn to the sides. Sampled densely at the seams and sparsely on the underside
 // that nothing sees. The points run from the middle of the underside up the inner face, over the top and back round, so the faces

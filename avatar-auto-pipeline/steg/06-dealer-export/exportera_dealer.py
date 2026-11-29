@@ -1,4 +1,4 @@
-"""Gör en dealer-redo GLB: bennamn utan 'mixamorig:' och 'Neck' -> 'neck' (dealer3d/src/figure-model.ts letar efter
+"""Gör en dealer-redo GLB: bennamn utan 'mixamorig:' och 'Neck' -> 'neck' (dockan/kropp/figure-model.ts letar efter
 RightArm, RightForeArm, RightHand, RightUpLeg, RightLeg, RightFoot (+Left), neck, Head, headfront), och två vridben i
 varje underarm som standarddockorna (vridben.py, new_docka.md 7.1b; huden i vila mäts oförändrad).
 blender -b --python steg/06-dealer-export/exportera_dealer.py -- avatar-rigg.glb namn-dealer-apose.glb [--utan-vridben]"""

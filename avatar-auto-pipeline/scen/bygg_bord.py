@@ -3,7 +3,7 @@
 Kör:  blender -b --python-exit-code 1 --python scen/bygg_bord.py [-- --med-bricka]
 Ut:   assets/bord/standardbord_live.blend och assets/bord/standardbord_live.glb
       (med --med-bricka assets/bord/standardbord_live_bricka.blend/.glb)
-Allt mått kommer ur standard.yaml (ur spelets LIVE i ../blackjack-dealer/src/table-live.ts) – ändra där, inte här.
+Allt mått kommer ur standard.yaml (ur spelets LIVE i ../standarden/table-live.ts) – ändra där, inte här.
 
 Filten är livebordets halvcirkel. Rullen är livebordets (mätt: en låg läderrulle som står på filtens kant) och går runt
 bågen och rakt längs kanten mot dealern; bakom kanten vid dealerns högra sida ramar den in en hylla, som livebordets.
@@ -317,7 +317,7 @@ def sko(c_sko, m_card, back_cell):
 
     # kortleken: de fem främsta korten som egna objekt (dragbara), resten som en bunt längs bädden. Kortets kortsida
     # (meshens X) uppför fronten och långsidan (Y) tvärs skon, ryggen utåt. Egen mesh med ryggen på båda sidor: den heter
-    # inte kort_*, eftersom editorn (standarddocka/editor/scen.ts) döljer bordets lösa kort med det namnet.
+    # inte kort_*, eftersom editorn (dockan/editor/scen.ts) döljer bordets lösa kort med det namnet.
     mes = card_mesh('sko_kortrygg', back_cell, back_cell); mes.materials.append(m_card); mes.materials.append(m_rand)
     ac = Vector(sk['fonsterkort_kortsida']).normalized(); lg = Vector(sk['fonsterkort_langsida']).normalized()
     nrm = ac.cross(lg)

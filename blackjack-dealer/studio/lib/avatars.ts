@@ -3,7 +3,7 @@
 // print-out), and what lies on disk for each person (GET /api/vagar, tools/casino-routes.ts). A map to read and click
 // through: nothing here starts a run, paid or free. Data and pure functions, no DOM.
 import { labUrl } from "./lab.ts";
-import { LIVE } from "../../src/table-live.ts";
+import { LIVE } from "../../../standarden/table-live.ts";
 
 export type Status = "finns" | "provat" | "tankt" | "gar_inte";
 export type Cost = { krediter?: number | Record<string, number> | null; hos?: string; text?: string } | null;

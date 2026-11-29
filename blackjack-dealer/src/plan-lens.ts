@@ -1,11 +1,11 @@
 // The card plan's picture and lens: the camera that Jakob's card plan (placements/default.json, the bank's picture 1764 x 1174)
 // and the checks of the bank's films (src/deal-check.ts) are read through. It is what is left of the former standard's camera
 // while the card plan and those checks are: nothing records, orders or shows through it (the standard is the live table,
-// src/standard.ts). Pure, no I/O.
+// standarden/standard.ts). Pure, no I/O.
 //
 // World frame: x toward the picture's right, y up, z toward the camera; the felt is y = 0 and the camera stands at
 // (0, height, 0) looking along -z, pitched down. Real metres. Pixels are pixel centres of the plan's picture, origin top left.
-import {add, cardCorners, cross, dot, mul, sub, unit, type Pixel, type Vec3} from './space.ts';
+import {add, cardCorners, cross, dot, mul, sub, unit, type Pixel, type Vec3} from '../../standarden/space.ts';
 
 /** The plan's picture: the bank's frame, in pixels. */
 export const FILM = {width: 1764, height: 1174};

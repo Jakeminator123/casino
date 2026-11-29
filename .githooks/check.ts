@@ -267,18 +267,19 @@ export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
 // ── The tests ───────────────────────────────────────────────────────────────
 /** A test run: its name, the folder it runs in (from the checkout's root) and the command. */
 export type Run = {name: string; dir: string; command: string};
-// What blackjack-dealer's tests read besides their own folder: the projects whose contracts and data they hold
-// (standarddocka/, live-bj/, avatar-auto-pipeline/), the root's code (lager.ts, matt.ts, start.ts, tsconfig.json), the
-// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts), this check (tools/knowledge.ts
+// What the repo's tests (the root's "npm test": dockan/tester/, standarden/tester/ and blackjack-dealer's) read: the folders
+// whose code, contracts and data they hold (blackjack-dealer/, dockan/, standarden/, filmen/, live-bj/,
+// avatar-auto-pipeline/), the root's code and package files (lager.ts, start.ts, tsconfig.json, package.json and its lock),
+// the ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts), this check (tools/knowledge.ts
 // takes inspectBlob from it) and .gitattributes, which decides how every file is checked out. No test reads a document
 // (*.md). The check's own tests read .gitattributes too.
-const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
-/** The tests the touched paths call for: .githooks/ its own, and blackjack-dealer's "npm test" for what its tests read. */
+const TESTS_READ = /^(?:(?:blackjack-dealer|dockan|standarden|filmen|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|start\.ts|tsconfig\.json|package\.json|package-lock\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
+/** The tests the touched paths call for: .githooks/ its own, and the root's "npm test" for what the repo's tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));
   return [
     ...code.some(p => p.startsWith('.githooks/') || p === '.gitattributes') ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
-    ...code.some(p => DEALER_READS.test(p)) ? [{name: 'blackjack-dealer', dir: 'blackjack-dealer', command: 'npm test'}] : [],
+    ...code.some(p => TESTS_READ.test(p)) ? [{name: 'repot', dir: '.', command: 'npm test'}] : [],
   ];
 }
 
@@ -303,8 +304,10 @@ export function differs(root: string, tip: string): string {
   return `Arbetsträdet har ändringar som inte följer med pushen och inte prövas: ${said} (${all.slice(0, 5).join(', ')}${all.length > 5 ? ` och ${all.length - 5} till` : ''}).`;
 }
 
-// What the tests load that Git does not have; a clean copy borrows it from the checkout by a link.
-const DEPENDENCIES = ['blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
+// What the tests load that Git does not have; a clean copy borrows what the checkout has of it by a link: the repo's
+// packages (the root's package.json: three, sharp) and the studio's. blackjack-dealer/node_modules is where the repo's
+// packages lay before 2026-11-29: borrowed too while a checkout still has them there, and the line goes when none has.
+export const DEPENDENCIES = ['node_modules', 'blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
 const COPY = 'casino-kontrollen-', STALE = 2 * 60 * 60 * 1000;
 const isLink = (file: string) => { try { return lstatSync(file).isSymbolicLink(); } catch { return false; } };
 // The temp folder as the file system names it, whatever TEMP says (a short 8.3 name, a link on the way).
@@ -395,14 +398,19 @@ function python(root: string): string {
     ?? pythonOnPath(['python3', 'python']);
 }
 
+/** Where the measures' printout and the tool that writes it lie, from the repo's root. */
+export const MATT = {tool: 'standarden/matt.ts', printout: 'standarden/MATT.md'};
 /** Whether the commit in the copy `dir` holds the printouts of its own code: MATT.md, which matt.ts writes from the measures
  * where they stand in the code, and VAGAR.md, which vagar.py writes from vagar.json (itself checked against the code). The
- * check never writes either: the copy goes away, and the shared working tree is not the commit. */
+ * check never writes either: the copy goes away, and the shared working tree is not the commit. A printout whose tool is
+ * gone is red, not skipped: a later move of the tool then shows here. */
 function printouts(root: string, dir: string, short: string, say: (line: string) => void): boolean {
   const told = (r: {stdout: string; stderr: string}) => { const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(); if (out) say(out); };
-  if (existsSync(path.join(dir, 'matt.ts'))) {
-    const r = spawnSync(process.execPath, ['matt.ts', '--kolla'], {cwd: dir, env: cleanEnv(), encoding: 'utf8'});
-    if (r.status !== 0) { told(r); say(`Rött: MATT.md i commiten ${short} stämmer inte med måtten i koden. Kör node matt.ts i roten, committa MATT.md och pusha igen.`); return false; }
+  if (existsSync(path.join(dir, MATT.tool))) {
+    const r = spawnSync(process.execPath, [MATT.tool, '--kolla'], {cwd: dir, env: cleanEnv(), encoding: 'utf8'});
+    if (r.status !== 0) { told(r); say(`Rött: ${MATT.printout} i commiten ${short} stämmer inte med måtten i koden. Kör node ${MATT.tool}, committa ${MATT.printout} och pusha igen.`); return false; }
+  } else if (existsSync(path.join(dir, MATT.printout))) {
+    say(`Rött: commiten ${short} har ${MATT.printout} men inte ${MATT.tool} som skriver den: utskriften kan inte prövas. Har verktyget flyttat ska vägen i .githooks/check.ts (MATT) följa med.`); return false;
   }
   const ways = path.join(dir, 'avatar-auto-pipeline');
   if (existsSync(path.join(ways, 'vagar.py'))) {
@@ -418,7 +426,7 @@ function printouts(root: string, dir: string, short: string, say: (line: string)
   return true;
 }
 
-/** Checks the pushed commit `tip` in a clean copy of it: its printouts (MATT.md, VAGAR.md), then the tests it calls for. How
+/** Checks the pushed commit `tip` in a clean copy of it: its printouts (standarden/MATT.md, VAGAR.md), then the tests it calls for. How
  * the working tree differs is only said. */
 export function checkAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
   const why = differs(root, tip), short = tip.slice(0, 7);

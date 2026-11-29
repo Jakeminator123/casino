@@ -23,7 +23,7 @@ En regels styrka: **måste** går inte att ändra: så fungerar delarna; **i dag
 
 Skelettet är alltid vårt. En docka byter kropp, ansikte, hud och kläder, aldrig skelett eller bennamn, så att varje rörelse fungerar på varje docka. Vilken väg dockan än byggs, ska den färdiga modellen ha benen som spelet letar efter. _(kod)_
 
-Spelet (`blackjack-dealer/dealer3d/src/figure-model.ts`) kräver: `Hips`, `neck`, `Head`, `RightArm`, `LeftArm`, `RightForeArm`, `LeftForeArm`, `RightHand`, `LeftHand`, `RightUpLeg`, `LeftUpLeg`, `RightLeg`, `LeftLeg`, `RightFoot`, `LeftFoot`. _(kod)_
+Spelet (`dockan/kropp/figure-model.ts`) kräver: `Hips`, `neck`, `Head`, `RightArm`, `LeftArm`, `RightForeArm`, `LeftForeArm`, `RightHand`, `LeftHand`, `RightUpLeg`, `LeftUpLeg`, `RightLeg`, `LeftLeg`, `RightFoot`, `LeftFoot`. _(kod)_
 
 Används när de finns: vridben: <Sida>ForeArmTwist1 och 2; fingrar: <Sida>Hand<Finger>1–3, för en hel hand; ögon: eye.L och eye.R (eyeL och eyeR i spelet); ansiktsformer: formerna (morph targets) med ARKit-namn. _(kod)_
 
@@ -199,10 +199,10 @@ _Hur ser man att dockan blev rätt?_
 | --- | --- | --- | --- | --- | --- | --- |
 | **Kontrollblad i vila (steg 7)** (`qc-blad`) | finns _(kod)_ | dealer-GLB:n ur steg 6; A-posebilden ur steg 1 _(kod)_ | helkroppen framifrån och snett, ansiktet och båda handlederna, bredvid referensbilden _(kod)_ | steg 7; `steg/07-qc/qc_oversikt.py`; Cycles i Blender _(kod)_ | gratis _(kod)_ | cirka 2,5 minuter _(körning)_ |
 | **Bilder genom spelets kameror i standardscenen** (`standardscenens-bilder`) | finns _(kod)_ | dockan som .blend; bordet byggt (scen/bygg_bord.py) _(kod)_ | dockan vid bordet genom spelets kamera och de fasta kamerorna; ansiktets uttryck i närbild; en textdump av ben, mått och rörelser som en agent kan läsa _(kod)_ | `scen/qc_render.py`, `verktyg/qc_ansikte.py`, `verktyg/inspektera.py`; kommandona står i README-SV.md (Kontroll) _(kod)_ | gratis _(kod)_ | några minuter (inte mätt) _(bedömning)_ |
-| **Dockans rörelser i standarddockans editor** (`i-editorn`) | finns _(kod)_ | GLB:n som assets/docka/standarddocka_<namn>.glb (bygg_docka.py skriver den där; en figur ur Version 1 kopieras dit för hand); vårt skelett _(kod)_ | givarna och vilan på dealern, genom spelets kamera; vid livebordet: grunddockans lyfta rörelser (Danilos och Frasses), med modellen så stor att armen blir dockans _(prov)_ | `../standarddocka/editor/scen.ts`, `../standarddocka/verktyg/titta.ts`; öppnas med ?modell=<namn>; titta.ts --modell <namn> tar stillbilder utan fönster _(kod)_ | gratis _(kod)_ | sekunder _(bedömning)_ |
+| **Dockans rörelser i dockans editor** (`i-editorn`) | finns _(kod)_ | GLB:n som assets/docka/standarddocka_<namn>.glb (bygg_docka.py skriver den där; en figur ur Version 1 kopieras dit för hand); vårt skelett _(kod)_ | givarna och vilan på dealern, genom spelets kamera; vid livebordet: grunddockans lyfta rörelser (Danilos och Frasses), med modellen så stor att armen blir dockans _(prov)_ | `../dockan/editor/scen.ts`, `../dockan/verktyg/titta.ts`; öppnas med ?modell=<namn>; titta.ts --modell <namn> tar stillbilder utan fönster _(kod)_ | gratis _(kod)_ | sekunder _(bedömning)_ |
 
 - Kontrollblad i vila (steg 7): körningen `tomasz-20261126`: Kontrollbladet ur Version 1:s första körning är raderat med körningen (Jakob 2026-11-28). _(körning)_
-- Dockans rörelser i standarddockans editor: provet `kling-tider-20261127`: Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 före bytet, plats 1 nu (tomasz-dockan-pa-hans-matt-20261127). _(prov)_
+- Dockans rörelser i dockans editor: provet `kling-tider-20261127`: Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 före bytet, plats 1 nu (tomasz-dockan-pa-hans-matt-20261127). _(prov)_
 
 ### 12. Rörelserna och filmen
 
@@ -212,7 +212,7 @@ _Vilka rörelser spelar dockan, och blir det en film?_
 | --- | --- | --- | --- | --- | --- | --- |
 | **En sittande rörelse vid ett eget bord (steg 8)** (`steg8-film`) | finns _(kod)_ | dealer-GLB:n ur steg 6 _(kod)_ | en film i 1280 × 720 och 24 bilder per sekund; dealern med bakad rörelse, bord, pall och kort som en GLB; ett eget bord, inte standardscenen _(kod)_ | steg 8; `steg/08-film/animera_dealer.py`; Cycles i Blender _(kod)_ | gratis _(kod)_ | inte mätt; laptopen tar 20–30 sekunder per bild i Cycles (new_docka.md 9), så 6 sekunders film kan ta en timme _(bedömning)_ |
 | **Ingen film** (`ingen-film`) | finns _(kod)_ | inget _(kod)_ | dockan utan film _(kod)_ | auto_avatar.py --no-video _(kod)_ | gratis _(kod)_ | ingen _(kod)_ |
-| **Standarddockans egna rörelser** (`dockans-rorelser`) | finns _(kod)_ | vårt skelett _(kod)_ | givarna till alla sju platser, vilan och återgången, som Jakob har dömt dem _(prov)_ | `../standarddocka/editor/rorelse.ts`, `verktyg/dealer3d_till_blender.py`; i editorn, och i Blender genom bryggan _(kod)_ | gratis _(kod)_ | sekunder i editorn _(bedömning)_ |
+| **Standarddockans egna rörelser** (`dockans-rorelser`) | finns _(kod)_ | vårt skelett _(kod)_ | givarna till alla sju platser, vilan och återgången, som Jakob har dömt dem _(prov)_ | `../dockan/editor/rorelse.ts`, `verktyg/dealer3d_till_blender.py`; i editorn, och i Blender genom bryggan _(kod)_ | gratis _(kod)_ | sekunder i editorn _(bedömning)_ |
 | **Rörelser lyfta ur en riktig dealers film** (`rorelser-ur-film`) | finns _(data)_ | vårt skelett; en lyft giv i live-bj/data/lyft/ _(data)_ | givar som de riktiga dealrarna gör dem: tre per dealer, i dockans eget rörelseformat; djupet är en skattning: varje led 4–11 cm fel i median, mest i djupled _(data)_ | `../live-bj/data/lyft/`; lyfta med live-bj/verktyg/lyft.py _(data)_ | gratis _(kod)_ | sekunder _(bedömning)_ |
 | **Dockans film görs om till personen hos Runway (Aleph 2, Kling 4, WAN 3)** (`runway-person`) | prövat _(prov)_ | en film av dockan; foton eller en bild av personen _(prov)_ | en filmad person som gör dockans rörelser _(prov)_ | `../blackjack-dealer/tools/order-new.ts`; en beställning i blackjack-dealer (skillen bestalla-film) _(kod)_ | efter filmens längd och modell; hela provet tomasz-runda-20261126 kostade 1 758 krediter (Runway) _(prov)_ | minuter per tagning _(bedömning)_ |
 
@@ -304,7 +304,7 @@ Standarddockan som grund, så att allt rör sig, och personen ovanpå: huvudet f
 | Ansiktets rörelser | Standarddockans ansikte: ansiktsformer, käke och ögonleder | låst |
 | Kläderna och ytan | Personens hud och ansikte som textur på standarddockan | låst |
 | Exporten | Standarddockans .blend och .glb | låst |
-| Kontrollen | Bilder genom spelets kameror i standardscenen | får bytas: Dockans rörelser i standarddockans editor |
+| Kontrollen | Bilder genom spelets kameror i standardscenen | får bytas: Dockans rörelser i dockans editor |
 | Rörelserna och filmen | Standarddockans egna rörelser | får bytas: Rörelser lyfta ur en riktig dealers film, Dockans film görs om till personen hos Runway (Aleph 2, Kling 4, WAN 3) |
 
 Varför de är låsta: Ansiktsformerna och ögonlederna finns bara på standarddockans huvud, så huvudet måste vara hennes och formas om, inte bytas ut; kroppen, skelettet och ansiktet hör ihop i hennes bygge. _(kod)_
@@ -339,7 +339,7 @@ En standarddocka med personens kroppsmått, mätta på hans egen figur ur Versio
 | Ansiktets rörelser | Standarddockans ansikte: ansiktsformer, käke och ögonleder | låst |
 | Kläderna och ytan | Standarddockans neutrala grå hud, utan kläder | får bytas: Kläder som egna delar på samma skelett, Personens utseende som ny yta på vår egen docka (Meshy, och närbilden på ansiktet) |
 | Exporten | Standarddockans .blend och .glb | låst |
-| Kontrollen | Dockans rörelser i standarddockans editor | får bytas: Bilder genom spelets kameror i standardscenen |
+| Kontrollen | Dockans rörelser i dockans editor | får bytas: Bilder genom spelets kameror i standardscenen |
 | Rörelserna och filmen | Rörelser lyfta ur en riktig dealers film | får bytas: Standarddockans egna rörelser |
 
 Varför de är låsta: Måtten kan bara användas av en kropp som byggs efter mått, alltså standarddockans; resten följer med hennes bygge. _(kod)_
@@ -383,7 +383,7 @@ En persons mått ur sina egna bilder (SAM 3D Body och MediaPipe), en docka som �
 | Ansiktets rörelser | Standarddockans ansikte: ansiktsformer, käke och ögonleder | låst |
 | Kläderna och ytan | Standarddockans neutrala grå hud, utan kläder | får bytas: Kläder som egna delar på samma skelett, Personens utseende som ny yta på vår egen docka (Meshy, och närbilden på ansiktet) |
 | Exporten | Standarddockans .blend och .glb | låst |
-| Kontrollen | Dockans rörelser i standarddockans editor | får bytas: Bilder genom spelets kameror i standardscenen |
+| Kontrollen | Dockans rörelser i dockans editor | får bytas: Bilder genom spelets kameror i standardscenen |
 | Rörelserna och filmen | Rörelser lyfta ur en riktig dealers film | får bytas: Standarddockans egna rörelser |
 
 Varför de är låsta: Måtten kan bara användas av en kropp som byggs efter mått, alltså standarddockans; resten följer med hennes bygge. _(kod)_
@@ -396,7 +396,7 @@ Steg för steg:
 | --- | --- | --- | --- | --- | --- |
 | 1 Måtten ur bilderna | SAM 3D Body på helfiguren och halvfiguren, MediaPipe på alla tre (kroppen, händerna, ansiktet): personer/<person>.json och en ritning av mätningen. `python ny_dealer.py <person> --steg 1` | `steg/15-matt-ur-bilder/matt_ur_bilder.py`, `steg/15-matt-ur-bilder/sam_bild.py`; med `steg/15-matt-ur-bilder/personmatt.py` | gratis |  | 700 s _(körning)_ |
 | 2 Dockan | Grunddockan skalad efter personen: grunddockans mått med det personen skiljer sig i, samma skelett, vridben, fingrar och ansiktsrigg som mannen. `blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon <docka>` | `scen/bygg_docka.py`; med `scen/_bpy_hjalp.py`, `gemensamt/riggverktyg.py`, `gemensamt/standard.py` | gratis |  | inte mätt |
-| 3 I systemet | Dockan mätt på sin modell och skriven i blackjack-dealer/dealer3d/src/persondockor.ts: med i LIVE_DOLLS, editorn och verktygen. `python ny_dealer.py <person> --steg 3` |  | gratis |  | inte mätt |
+| 3 I systemet | Dockan mätt på sin modell och skriven i dockan/kropp/persondockor.ts: med i LIVE_DOLLS, editorn och verktygen. `python ny_dealer.py <person> --steg 3` |  | gratis |  | inte mätt |
 | 4 Rörelserna | Grunddockans hela samling lagd på dockan (lyft-till-docka.ts --docka: varje rörelse från båda dealrarna i filmen, och samling-<docka>.json med förvalen) och kontrollen (lyft-kolla.ts). `python ny_dealer.py <person> --steg 4` |  | gratis |  | inte mätt |
 | 5 Dockfilmen | Givens dockfilm genom livebordets kamera i nyckelutseendet, och var åttonde ruta och första och sista ur den. `python ny_dealer.py <person> --steg 5` |  | gratis |  | inte mätt |
 | 6 Anropen | Stillbilderna (GPT Image 2.6) och filmen (Kling 4 med bilderna; Aleph 2 över dockfilmen med --aleph), färdiga men inte lagda, med kostnaden. Med --ankarklipp: fyra ankarbilder och tre klipp i Kling 4 med dockans film av varje steg som referensfilm. `python ny_dealer.py <person> --steg 6` |  | gratis |  | inte mätt |
@@ -458,7 +458,7 @@ De prövas på modellen, inte på valen. En princip är Jakobs regel för hur va
 - Prövas: Steg 6 (exportera_dealer.py) och bygg_docka.py räknar upp de ben som saknas; spelet stannar med "The model has no bone …" (figure-model.ts). _(kod)_
 - I dag: Version 1 och standarddockan klarar det; testpersonen saknade inget ben. _(körning)_
 - Varför: Annars fungerar inga rörelser: varje rörelse är skriven för de bennamnen. _(kod)_
-- Källa: AGENTS.md (Skelettet är ett); ../blackjack-dealer/dealer3d/src/figure-model.ts
+- Källa: AGENTS.md (Skelettet är ett); ../dockan/kropp/figure-model.ts
 
 **Princip: En dealer byggs på grunddockan, som bär alla rörelser: på hennes grund och skelett, med det som skiljer honom, inte med dockans rörelser skalade till hans egen kropp. _(Jakob)_** (`dealern-byggs-pa-dockan-han-ska-spela`; gäller alla vägar)
 

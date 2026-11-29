@@ -1,5 +1,5 @@
 // Karta, Schemat (studions sida /studio/karta/?vy=schema, studio/components/schemat/): rörelseschemat ur
-// ../standarddocka/rorelsekatalog.json, med det som finns för standardens docka (src/standard.ts dockor: grunddockan vid
+// ../dockan/rorelsekatalog.json, med det som finns för standardens docka (standarden/standard.ts dockor: grunddockan vid
 // livebordet, med rörelserna från båda de riktiga dealrarna). Vägen i tools/preview.ts:
 //   GET /api/schema   ankarena, stadierna och rörelserna; för varje docka bordets kortplatser och det som finns per rörelse och
 //                     plats (lyft, inspelat i dockans editor, en film med en hämtad tagning, eller en beställning vars film
@@ -8,9 +8,9 @@
 //                     hela rundan; och det katalogen säger som inte stämmer med filerna (fel, avvikelser: för agenterna, inte
 //                     för sidan).
 //   node tools/schema-routes.ts   skriver ut felen och avvikelserna.
-// Läser varje gång: katalogen, segment.json, dockans rörelser (dealer3d/data/, bara huvudet före rutorna), editorns klipp
-// (../standarddocka/klipp/, bara namnen) och beställningarna (data/orders/, med kvittona i assets/orders/<id>/receipt.json);
-// kortplatserna är livebordets (src/standard.ts).
+// Läser varje gång: katalogen, segment.json, dockans rörelser (dockan/rorelser/, bara huvudet före rutorna), editorns klipp
+// (../dockan/inspelningar/, bara namnen) och beställningarna (data/orders/, med kvittona i assets/orders/<id>/receipt.json);
+// kortplatserna är livebordets (standarden/standard.ts).
 // Lagrar ingenting och skriver ingenting. De rena reglerna (vilket ankare ett id menar, vilken rörelse ett steg är, orden) står
 // i studio/lib/schemat.ts. Provet: tools/schema-routes.test.ts.
 //
@@ -25,7 +25,7 @@ import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {nodeCode} from '../src/dealer-trees.ts';
-import {STANDARD} from '../src/standard.ts';
+import {STANDARD} from '../../standarden/standard.ts';
 import {
   ankareFor, dockNamn, finnsSlag, kodAv, kortplatsOrd, platsAv, platsOchKort, rorelseFor, rundansVag,
   type Ankare, type Avvikelse, type Docka, type FilmRad, type FilmTal, type Katalog, type Post, type Schema, type Slag,
@@ -33,10 +33,10 @@ import {
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
 export const KALLOR = {
-  katalog: 'standarddocka/rorelsekatalog.json',
+  katalog: 'dockan/rorelsekatalog.json',
   segment: 'live-bj/data/segment.json',
-  data: 'blackjack-dealer/dealer3d/data',
-  klipp: 'standarddocka/klipp',
+  data: 'dockan/rorelser',
+  klipp: 'dockan/inspelningar',
   orders: 'blackjack-dealer/data/orders',
   /** Beställningarnas kvitton (tools/order-put.ts): assets/orders/<id>/receipt.json, med varje hämtad tagnings fil. */
   kvitton: 'blackjack-dealer/assets/orders',
@@ -228,7 +228,7 @@ export async function schema(casino = CASINO): Promise<Schema> {
   for (const r of kat.rorelser) if (!kat.stadier.some(s => s.id === r.stadium)) fel.push(`${r.namn} (${r.id}) hör till stadiet ${r.stadium}, som inte finns.`);
   const rorelser = kat.rorelser.map(r => ({...r, franAnkare: ankareFor(r.fran, ankare), tillAnkare: ankareFor(r.till, ankare), kategori: (r.segment && seg?.kategorier?.[r.segment]?.vad) || null}));
 
-  // Dockorna: de vid standardens bord, med bordets kortplatser (källan: src/standard.ts), och katalogens samling.
+  // Dockorna: de vid standardens bord, med bordets kortplatser (källan: standarden/standard.ts), och katalogens samling.
   const platser: Docka['platser'] = STANDARD.kortplatser().flatMap(p => { const pk = platsOchKort(p.id); return pk ? [{id: p.id, ...pk, x: p.at[0], z: p.at[2], vinkel: p.heading}] : []; });
   const dockor: Docka[] = STANDARD.dockor.map(id => ({id, namn: dockNamn(id), bord: STANDARD.namn, platser}));
   const samling = kat.samling ? await lasJson<Samling>(casino, `${KALLOR.data}/${kat.samling}.json`) : null;

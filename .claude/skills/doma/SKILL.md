@@ -6,7 +6,7 @@ description: Använd i casino när en film, en figur, en rörelse eller en bild 
 # En oberoende blick före Jakobs dom
 
 En granskare som inte har gjort resultatet ser på det med ögat, strängt, och får resultatet och
-`standarddocka/DOMAR.md` men inte tillverkarens rapport. En räcker. Det den säger är märkt som inte hans ord, och hans
+`domen/DOMAR.md` men inte tillverkarens rapport. En räcker. Det den säger är märkt som inte hans ord, och hans
 dom ersätter det. Kommandon körs från `blackjack-dealer/`.
 
 - **Underlaget:** `node tools/domare-underlag.ts <provmapp | film.mp4 | bild.png>` skriver blad, närbilder av ansikte

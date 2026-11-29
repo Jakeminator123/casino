@@ -1,0 +1,23 @@
+{
+  "name": "casino",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.22.3 <25"
+  },
+  "volta": {
+    "node": "24.22.3"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=4 dockan/tester/*.test.ts standarden/tester/*.test.ts && npm test --prefix blackjack-dealer"
+  },
+  "dependencies": {
+    "meshoptimizer": "1.3.0",
+    "sharp": "0.35.5",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0"
+  }
+}

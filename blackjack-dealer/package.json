@@ -7,10 +7,10 @@
     "node": ">=24.22.3 <25"
   },
   "volta": {
-    "node": "24.22.3"
+    "extends": "../package.json"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=4 tools/*.test.ts studio/tests/*.test.ts dealer3d/tests/*.test.ts",
+    "test": "node --test --test-concurrency=4 tools/*.test.ts studio/tests/*.test.ts",
     "check": "node ../.githooks/check.ts",
     "hooks:install": "node ../.githooks/check.ts --install",
     "verify": "node tools/verify.ts",
@@ -19,13 +19,5 @@
     "stop": "node --disable-warning=ExperimentalWarning tools/preview.ts --stop",
     "stada": "node tools/scratch-clean.ts",
     "gallra": "node tools/media-thin.ts"
-  },
-  "dependencies": {
-    "meshoptimizer": "1.3.0",
-    "sharp": "0.35.5",
-    "three": "0.180.0"
-  },
-  "devDependencies": {
-    "@types/three": "0.180.0"
   }
 }

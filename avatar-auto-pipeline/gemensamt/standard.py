@@ -80,7 +80,7 @@ def load(path: str | Path | None = None) -> dict:
 
 
 def spelets_dump(nytt: bool = False) -> dict:
-    """Spelets egna tal, lästa ur blackjack-dealers kod av scen/las_spelet.ts (Node): {'spelet': ..., 'bord': ...}.
+    """Standardens och dockans tal, lästa ur koden (../standarden/, ../dockan/kropp/) av scen/las_spelet.ts (Node): {'spelet': ..., 'bord': ...}.
 
     Dumpen ligger i slasken och görs om när den saknas eller när `nytt` är sant. scen/gen_standard.py gör
     standard.yaml av den; QC-verktygen ritar spelets egna bildpunkter ur den.

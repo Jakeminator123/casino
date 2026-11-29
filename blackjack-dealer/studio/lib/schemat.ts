@@ -1,4 +1,4 @@
-// Schemat (Karta, ?vy=schema; components/schemat/): rörelseschemat ur ../../standarddocka/rorelsekatalog.json, med det som
+// Schemat (Karta, ?vy=schema; components/schemat/): rörelseschemat ur ../../../dockan/rorelsekatalog.json, med det som
 // finns för standardens dockor. Formerna här är svaret från GET /api/schema (tools/schema-routes.ts), som läser katalogen,
 // livefilmens indelning (../../live-bj/data/segment.json) och filerna på disken varje gång; här står också de rena reglerna
 // båda sidor delar: vilket ankare ett id i en rörelse menar (A3P4C1 och A3PnC1 är A3PnCm), vilken rörelse ett steg från ett
@@ -37,7 +37,7 @@ export type Ankare = KatalogAnkare & { okand?: boolean };
 /** En docka vid standardens bord, och bordets kortplatser ur källan. */
 export type Docka = {
   id: string; namn: string; bord: string;
-  /** Bordets kortplatser (src/standard.ts kortplatser): id som P4.C1 eller D.C1, platsens nummer ur id:t, kortet, och läget på filten i meter (x åt bildens höger, z mot spelaren). */
+  /** Bordets kortplatser (standarden/standard.ts kortplatser): id som P4.C1 eller D.C1, platsens nummer ur id:t, kortet, och läget på filten i meter (x åt bildens höger, z mot spelaren). */
   platser: { id: string; plats: string; kort: number; x: number; z: number; vinkel: number }[];
 };
 /** Något som finns för en docka och en rörelse. fil: filen det är (för provet; visas aldrig), oppna: sidan i studion där det öppnas. */

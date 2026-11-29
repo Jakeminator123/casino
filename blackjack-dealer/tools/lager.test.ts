@@ -56,7 +56,7 @@ test('no path leaves the map, and live-bj\'s film and his photo are never handed
   assert.equal(platsFor('blackjack-dealer/.runtime/papperskorg/2026-11-25')?.plats.id, 'papperskorgen');
   for (const p of ['live-bj/video/film.mp4', 'live-bj/rutor/r-0001.png', 'live-bj/matt/x.png', 'blackjack-dealer/private/referenser/jakob.jpg', 'avatar-auto-pipeline/input/anna/1-portratt.jpg', 'blackjack-dealer/assets/tracking/x/a.png', 'blackjack-dealer/.env.png'])
     assert.ok(visasInte(p), `${p} is never shown`);
-  for (const p of ['avatar-auto-pipeline/assets/docka/standarddocka_man.glb', 'standarddocka/klipp/a.mp4', 'blackjack-dealer/assets/proofs/x/a.png'])
+  for (const p of ['avatar-auto-pipeline/assets/docka/standarddocka_man.glb', 'dockan/inspelningar/a.mp4', 'blackjack-dealer/assets/proofs/x/a.png'])
     assert.equal(visasInte(p), null, `${p} is shown as a miniature`);
 });
 
@@ -545,13 +545,13 @@ test('an order whose film has come is not under way; his word counts one way; a 
     // Originals in the slask bearing a proof's name wait only while he has not said his word on that proof.
     t.put(`${bj}/assets/proofs/domt/a.png`, 'a still'); t.put('slask/blackjack-dealer/granska/domt/a.mp4', 'an original');
     t.put('slask/blackjack-dealer/granska/utan/b.mp4', 'another'); t.put(`${bj}/assets/proofs/utan/b.png`, 'a still');
-    t.put('slask/standarddocka/granska/inget-prov/c.mp4', 'no proof shows it');
+    t.put('slask/dockan/granska/inget-prov/c.mp4', 'no proof shows it');
     t.put(`${bj}/data/decisions.json`, JSON.stringify({decisions: [{id: 'k', proof: 'domt', answer: {choice: 'bra'}}]}));
     const k = await karta(t.root), unit = (id: string) => k.platser.flatMap(p => p.enheter).find(e => e.id === id);
     assert.equal(unit('slask/blackjack-dealer/granska/domt')?.dom, 'domt', 'an answered card is his word');
     assert.equal(unit(`${bj}/assets/proofs/domt`)?.dom, 'domt');
     assert.equal(unit('slask/blackjack-dealer/granska/utan')?.dom, 'utan');
-    assert.equal(unit('slask/standarddocka/granska/inget-prov')?.utanProv, true);
+    assert.equal(unit('slask/dockan/granska/inget-prov')?.utanProv, true);
     assert.equal(k.totalt.vantar, 3, 'what waits: the proof utan, its originals and the folder no proof shows');
     assert.deepEqual(namnFor(`${bj}/.runtime/papperskorg/2026-11-26`), [], 'a date names nothing');
     t.put(`${bj}/data/manifest.json`, JSON.stringify({files: [{source: 'runs/a/scene-assets/x.png', path: 'assets/finns-inte.png'}]}));
@@ -562,9 +562,9 @@ test('an order whose film has come is not under way; his word counts one way; a 
 test('a removal takes the unit out of the last map without counting it again', async () => {
   const t = sandbox();
   try {
-    t.put('standarddocka/klipp/a.mp4', 'a recording'); t.put('standarddocka/klipp/b.mp4', 'another one');
+    t.put('dockan/inspelningar/a.mp4', 'a recording'); t.put('dockan/inspelningar/b.mp4', 'another one');
     const k = await karta(t.root), fore = k.totalt.bytes, plats = k.platser.find(p => p.id === 'inspelningar')!;
-    utan(k, 'standarddocka/klipp/a.mp4');
-    assert.deepEqual([k.totalt.bytes, plats.enheter.map(e => e.id)], [fore - 'a recording'.length, ['standarddocka/klipp/b.mp4']]);
+    utan(k, 'dockan/inspelningar/a.mp4');
+    assert.deepEqual([k.totalt.bytes, plats.enheter.map(e => e.id)], [fore - 'a recording'.length, ['dockan/inspelningar/b.mp4']]);
   } finally { t.done(); }
 });

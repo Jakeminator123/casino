@@ -1,5 +1,5 @@
 // Skyddar: beställningarnas förlaga – en dockas film förs bara in på en docka som finns (tools/doll-reference-put.ts --doll:
-// grunddockan eller en persons docka, src/standard.ts dockor och dealer3d/src/persondockor.ts), och prövas innan något
+// grunddockan eller en persons docka, standarden/standard.ts dockor och dockan/kropp/persondockor.ts), och prövas innan något
 // skrivs: en film på en docka som inte finns syns aldrig i Karta.
 //   node --test tools/doll-reference-put.test.ts
 import test from 'node:test';

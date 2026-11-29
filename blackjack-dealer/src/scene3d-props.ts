@@ -1,14 +1,14 @@
 // The live table's own props in the 3D scene: its shoe, its discard box and the cards in them, drawn from the measures
-// (src/table-live.ts), laid on the table as a prop of the scene ({group, build(edgeZ, scale)}, dealer metres).
+// (standarden/table-live.ts), laid on the table as a prop of the scene ({group, build(edgeZ, scale)}, dealer metres).
 import * as T from 'three';
 import {roomReflection} from './scene3d-table.ts';
-import {CARD, type Vec3} from './space.ts';
-import {LIVE, liveBox, liveShoeCard, liveShoePose, type LiveSetup} from './table-live.ts';
+import {CARD, type Vec3} from '../../standarden/space.ts';
+import {LIVE, liveBox, liveShoeCard, liveShoePose, type LiveSetup} from '../../standarden/table-live.ts';
 
 type Scene = {lit<M extends T.Material>(material: M): M};
 
 /**
- * The live table's clear shoe and its clear discard box at the dealer's right, drawn from their measures (src/table-live.ts LIVE:
+ * The live table's clear shoe and its clear discard box at the dealer's right, drawn from their measures (standarden/table-live.ts LIVE:
  * the shoe's foot, its heights and its front leaning back, open at the top; inside, the bed rising toward the back and the deck
  * lying on it, every card leaning as the front with its long side across the shoe, the next one's back in the front; the clear
  * piece lying before it; the box's

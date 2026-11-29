@@ -33,8 +33,9 @@ const nextConfig: NextConfig = {
       }
     : { output: "export" as const, ...(snapshot ? { distDir: SNAPSHOT_OUT } : {}) }),
   turbopack: {
-    // The repo, not this folder: the studio imports the lab's own modules from ../src.
-    root: path.join(__dirname, ".."),
+    // The whole casino repo, not this folder: the studio imports the lab's own modules from ../src, and they import the
+    // standard's measures from ../../standarden.
+    root: path.join(__dirname, "..", ".."),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

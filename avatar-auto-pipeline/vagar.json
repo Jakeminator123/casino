@@ -28,7 +28,7 @@
  },
  "skelettet": {
   "regel": "Skelettet är alltid vårt. En docka byter kropp, ansikte, hud och kläder, aldrig skelett eller bennamn, så att varje rörelse fungerar på varje docka. Vilken väg dockan än byggs, ska den färdiga modellen ha benen som spelet letar efter.",
-  "kalla": "../blackjack-dealer/dealer3d/src/figure-model.ts",
+  "kalla": "../dockan/kropp/figure-model.ts",
   "kravs": [
    "Hips",
    "neck",
@@ -1946,7 +1946,7 @@
     },
     {
      "id": "i-editorn",
-     "namn": "Dockans rörelser i standarddockans editor",
+     "namn": "Dockans rörelser i dockans editor",
      "status": "finns",
      "kraver": [
       "GLB:n som assets/docka/standarddocka_<namn>.glb (bygg_docka.py skriver den där; en figur ur Version 1 kopieras dit för hand)",
@@ -1959,8 +1959,8 @@
      "gors_av": {
       "steg": null,
       "skript": [
-       "../standarddocka/editor/scen.ts",
-       "../standarddocka/verktyg/titta.ts"
+       "../dockan/editor/scen.ts",
+       "../dockan/verktyg/titta.ts"
       ],
       "text": "öppnas med ?modell=<namn>; titta.ts --modell <namn> tar stillbilder utan fönster"
      },
@@ -2082,7 +2082,7 @@
      "gors_av": {
       "steg": null,
       "skript": [
-       "../standarddocka/editor/rorelse.ts",
+       "../dockan/editor/rorelse.ts",
        "verktyg/dealer3d_till_blender.py"
       ],
       "text": "i editorn, och i Blender genom bryggan"
@@ -2992,7 +2992,7 @@
     {
      "nr": "3",
      "namn": "I systemet",
-     "gor": "Dockan mätt på sin modell och skriven i blackjack-dealer/dealer3d/src/persondockor.ts: med i LIVE_DOLLS, editorn och verktygen.",
+     "gor": "Dockan mätt på sin modell och skriven i dockan/kropp/persondockor.ts: med i LIVE_DOLLS, editorn och verktygen.",
      "delar": [
       "kontroll"
      ],
@@ -3076,7 +3076,7 @@
     "i_dag": "korning",
     "varfor": "kod"
    },
-   "kalla": "AGENTS.md (Skelettet är ett); ../blackjack-dealer/dealer3d/src/figure-model.ts"
+   "kalla": "AGENTS.md (Skelettet är ett); ../dockan/kropp/figure-model.ts"
   },
   {
    "id": "dealern-byggs-pa-dockan-han-ska-spela",

@@ -1,7 +1,11 @@
+# Every file is checked out with the bytes Git has, whatever core.autocrlf says (Git for Windows sets it to true): the
+# motions carry a hash of the measures' file (dockan/rorelser/*.json, made.sources), so a line ending changed at checkout
+# would make the next run rewrite every motion. The lines below it name the files whose line endings are pinned.
+* -text
 # The push check's hook is a shell script: with Windows line endings sh cannot run it, so it stays LF on every machine.
 .githooks/* text eol=lf
 # The printouts that matt.ts and vagar.py write with LF and the push check holds against their sources in a clean copy:
 # LF in every checkout, also where Git writes CRLF (core.autocrlf=true, the default of Git for Windows), so that a
 # checkout is never stale by its line endings alone.
-MATT.md text eol=lf
+standarden/MATT.md text eol=lf
 avatar-auto-pipeline/VAGAR.md text eol=lf

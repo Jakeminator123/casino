@@ -1,4 +1,4 @@
-// Skyddar: kontraktet mellan rörelseschemat (../standarddocka/rorelsekatalog.json) och det Schemat i Karta visar
+// Skyddar: kontraktet mellan rörelseschemat (../dockan/rorelsekatalog.json) och det Schemat i Karta visar
 // (tools/schema-routes.ts). Varje rörelse går från ett ankare till ett ankare som finns (ett mönster som A3PnC1 räknas till
 // A3PnCm), varje stadiums hemankare finns, varje fil katalogen nämner finns och ingen rörelsefil står utanför den (utom en
 // persons dockas, som spelar grunddockans samling under sitt namn), och det vägen säger finns för en docka är filer som
@@ -11,8 +11,8 @@ import assert from 'node:assert/strict';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {STANDARD} from '../src/standard.ts';
-import {PERSONDOCKOR} from '../dealer3d/src/persondockor.ts';
+import {STANDARD} from '../../standarden/standard.ts';
+import {PERSONDOCKOR} from '../../dockan/kropp/persondockor.ts';
 import {ankareFor, ar, finnsFor, finnsSlag, kodAv, platsAv, rorelseFor, rundansVag, type Katalog} from '../studio/lib/schemat.ts';
 import {KALLOR, schema} from './schema-routes.ts';
 
@@ -73,8 +73,8 @@ test('what the route says a doll has is files that exist, at a card place of the
     }
   }
   for (const a of s.ankaren) assert.ok(existsSync(path.join(CASINO, a.fil)) && dockor.has(a.docka), `${a.docka} ${a.ankare}: the pose exists`);
-  // No file in dealer3d/data stands outside the catalogue: every motion is grunddockan's, and the real dealers are its sources,
-  // not dolls. Only a person's doll (dealer3d/src/persondockor.ts), which plays grunddockan's collection under her own name, may.
+  // No file in dockan/rorelser stands outside the catalogue: every motion is grunddockan's, and the real dealers are its sources,
+  // not dolls. Only a person's doll (dockan/kropp/persondockor.ts), which plays grunddockan's collection under her own name, may.
   const personens = (fil: string) => Object.keys(PERSONDOCKOR).some(p => new RegExp(`(?:^|-)${p}(?:-|\\.json$)`).test(path.basename(fil)));
   assert.deepEqual(s.avvikelser.filter(a => a.slag === 'fil-utanfor' && !personens(a.fil ?? '')).map(a => a.fil), [], 'no file outside the catalogue');
   // A card place with a variant per source opens the collection's default without a motion in the address, the other with it.

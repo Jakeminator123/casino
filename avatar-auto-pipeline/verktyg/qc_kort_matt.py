@@ -1,5 +1,5 @@
 """Verifierar i Blender att alla kort och guldramar i livebordet (standardbord_live.blend) har världsstorlek (kortet
-63 x 88 mm, CARD i blackjack-dealer/src/space.ts, och ramen 4 mm runt det; scen/standard.yaml kort).
+63 x 88 mm, CARD i standarden/space.ts, och ramen 4 mm runt det; scen/standard.yaml kort).
 Steg 1 (Blender): blender -b --factory-startup --python-exit-code 1 --python verktyg/qc_kort_matt.py
 Steg 2 (Python+Pillow): python verktyg/qc_kort_matt.py qc/bord_topp.png qc/kort_topp_matt.png
 """
