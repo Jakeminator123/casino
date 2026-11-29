@@ -3,7 +3,7 @@
 // studio uses for it (his most settled word where he has one), one line of what it is and where he sees it, the other words
 // he himself uses for the same thing (sager, shown as "Säger också"), and the names it has in code, files and documents
 // (aven, "Kallas också"). Every name leads to one entry only (kept by hand: no test holds it). The anchors' settled words are
-// Jakob's own and docs/SYSTEM.md "Ordlista och gräns mot Scout"; the rest is checked against the code and
+// Jakob's own and the table of words in dockan/README.md; the rest is checked against the code and
 // registers it names. The words for the studio itself (Studion, Ramen, Menyn, Vy, Bildytan, Servern) are his of 2026-11-25:
 // "labbet" is no longer a word of its own, it is one of the names that lead to Studion. The table says what holds now
 // (2026-11-29: the words of the film bank, its verdicts, the trees, Material and the order queue are out with them): a
@@ -111,7 +111,7 @@ export const WORDS: readonly Word[] = [
   { grupp: "Studion och vyerna", ord: "Placering", betyder: "Var korten ligger på bordet: livebordets kortplatser, mätta ur Youtubefilmen, som dockan, Scenen och Mått läser. Den förra dealerns kortplan är borta.", sager: [], aven: ["placeringsplanen", "kortplanen"] },
   { grupp: "Studion och vyerna", ord: "Beställ", betyder: "Vyn med de betalda anropen hos Runway: varje anrop med vad det var till för, pris och dag, det som är lagt och väntar på att hämtas, senast kända saldo och vad som är kvar av agenternas dag. Vyn visar bara: inget läggs, godkänns eller betalas därifrån.", sager: ["beställningarna"], aven: [] },
   { grupp: "Studion och vyerna", ord: "Betalt anrop", betyder: "En beställning hos Runway av en bild, en film eller en 3D-modell, betald i krediter. Varje anrop skrivs i liggaren innan det går, med vad det är till för och vad det får kosta, och står sedan i Beställ. Ett anrop som är lagt väntar på att hämtas tills filen ligger på datorn.", sager: ["beställning", "order", "anrop"], aven: ["liggaren", "ledger", "krediter"] },
-  { grupp: "Studion och vyerna", ord: "Fullmakten", betyder: "Det agenterna får lägga själva utan att fråga: ett anrop upp till ett tak, och sammanlagt ett tak per dygn; större frågar dig. Beställ visar vad som är kvar av dygnet. Anrop du själv har sagt ja till räknas inte dit.", sager: ["agenternas dag", "taket"], aven: ["mandatet", "order-policy"] },
+  { grupp: "Studion och vyerna", ord: "Fullmakten", betyder: "Det agenterna får lägga själva utan att fråga: ett anrop upp till ett tak, och sammanlagt ett tak per dygn; större frågar dig. Beställ visar vad som är kvar av dygnet. Anrop du själv har sagt ja till räknas inte dit.", sager: ["agenternas dag", "taket"], aven: ["mandatet", "fullmakt.json"] },
   { grupp: "Studion och vyerna", ord: "Beslut", betyder: "Det som väntar på Jakobs svar: ett kort per sak med en bild; han svarar med en knapp och en anteckning.", sager: [], aven: ["domen/beslut.json"] },
 ];
 
