@@ -19,7 +19,7 @@ tools/          kommandon, servern (preview.ts), Python-skripten (tools/python/)
 data/           registren (nedan)
 placements/     Jakobs kortplan
 assets/         lokal media, inte i Git
-.runtime/       verktygens eget på datorn (databaser, liggare, loggar, papperskorgen), inte i Git
+.runtime/       verktygens eget på datorn (databaser, liggare, loggar, kvitton över raderingar), inte i Git
 ```
 
 Tillfälligt arbete ligger i `../slask/blackjack-dealer/`.
@@ -39,9 +39,8 @@ Paketen (three.js, sharp) står i rotens `package.json`: `npm ci` i repots rot o
 | `npm run hooks:install`, `npm run check` | installerar kontrollen före push för hela casino-repot; kör den på de commits som ska ut |
 | `npm run verify` | jämför registrerade filer med sin hash i `data/manifest.json` (kräver media) |
 | `npm run stada` | raderar projektets del av slasken som inte har ändrats på tre timmar, utom `granska/` (`-- --torr` listar bara) |
-| `npm run gallra` | plan för vad i `assets/` som är oanvänt; inget körs av sig självt, och verktyget är på väg bort |
 | `node ../lager.ts` | kartan över allt som lagras i casino-repot, vad inget pekar på och vad registren pekar på som saknas (`--json`) |
-| `node tools/lager-remove.ts <sak> [--ja --vem <namn>]` | frågan före en radering och följden; `--ja` raderar från disken. Samma verktyg som Radera i Biblioteket och Prov |
+| `node tools/lager-remove.ts <sak> [--ja --vem <namn>]` | det enda sättet att radera media: frågan före en radering och följden; `--ja` raderar från disken. Samma verktyg som Radera i Biblioteket och Prov. Inget raderas av sig självt |
 
 Serverns adresser står i `tools/lab-routes.ts`, och vägarna till resten av casino-repot (verkstädernas servrar, måtten,
 avatarernas vägar) i `tools/casino-routes.ts`. Utan media på datorn visar studion inga filmer.
@@ -95,10 +94,9 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
 - `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` skrivs aldrig över och `casino` är hans.
   Rummen står i `data/scene-rooms.json` och bordets materialkartor i `data/scene-materials.json`.
 - Kvar av den äldre dealerns flöde, på väg bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
-  `data/dealers.json` och `data/media-roles.json` (tomma på dealrar), `data/dealer-trees.json` (träden),
-  `placements/default.json` (kortplanen), `data/speech.json` (talet) och `data/manifest.json` (ursprungsregistret,
-  tomt). Studions sidor och 3D-sidan läser inget av det; serverns verktyg gör det ännu, och det de lånar av studions
-  kod ligger i filer som ingen sida når (`studio/lib/bank-verdict.ts`, `bank-names.ts`, `primaries.ts`,
-  `tree-talk.ts`, `edge-stats.ts`, `ledger.ts`, `media.ts`, `lineage.ts`, `studio/components/material/state.ts`).
+  `data/dealers.json` och `data/media-roles.json` (tomma på dealrar), `placements/default.json` (kortplanen) och
+  `data/manifest.json` (ursprungsregistret, tomt). Studions sidor och 3D-sidan läser inget av det; serverns verktyg
+  gör det ännu, och det de lånar av studions kod ligger i filer som ingen sida når (`studio/lib/bank-verdict.ts`,
+  `bank-names.ts`, `edge-stats.ts`, `ledger.ts`, `media.ts`, `lineage.ts`, `studio/components/material/state.ts`).
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.

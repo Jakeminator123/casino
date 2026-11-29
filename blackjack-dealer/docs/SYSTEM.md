@@ -96,8 +96,6 @@ Kvar eftersom något ännu läser det, och på väg bort (`STATUS.md`).
 - **Bankens domar** i tagningens `review` (Primär `acceptedAs: "MAIN"`, Godkänd, Variant, Underkänd, anteckning):
   ingen sida i studion skriver dem längre (Granska är proven); serverns väg står kvar (`tools/review-store.ts`,
   `If-Match`). En preliminär dom (`node tools/review-put.ts`) är aldrig `MAIN` och har `userAccepted: false`.
-- **Träden** (`data/dealer-trees.json`, `src/dealer-trees.ts`) och **talet** (`src/speech-lines.ts`,
-  `data/speech.json`; studion spelar varje film utan ljud).
 
 ## Register
 
@@ -111,8 +109,11 @@ Kvar eftersom något ännu läser det, och på väg bort (`STATUS.md`).
   tillstånd, som bara Jakob väljer; i dag står ingen dealer där.
 - **Låset mellan processerna** (`tools/write-lock.ts`): hans ord i Prov (`data/proof-notes.json`), rollerna,
   beställningarna och deras kvitton, och dockans filmer (`data/rendered-references.json`) skrivs bara under det;
-  filmregistret har sitt eget lås i SQLite. En radering (`tools/lager-remove.ts`) flyttar först filerna åt sidan
-  (`.runtime/raderas/`, `tools/set-aside.ts`), skriver alla register i ett steg och raderar sist.
+  filmregistret har sitt eget lås i SQLite.
+- **Lagret:** kartan `../lager.ts` räknar varje ställe ur sin egen mapp, och filerna som nämner en sak säger var den
+  används (`PEKARE`). Media raderas bara med `tools/lager-remove.ts`, aldrig av sig självt: frågan säger följden och
+  om den kräver ett andra klick, filerna flyttas först åt sidan (`.runtime/raderas/`, `tools/set-aside.ts`),
+  registren som pekar på dem skrivs i ett steg, och sist raderas de. Kvittot står i `.runtime/cleanup/`.
 
 ## Beställningen: vad som skickas
 

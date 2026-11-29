@@ -31,9 +31,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   de färdiga anropen. Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
   Sättet för filmen: fyra ankarbilder och tre klipp i Kling 4 med dockans film som referens (skillen `runway`).
 - **Den äldre dealerns flöde är delvis kvar,** eftersom serverns verktyg ännu läser det (studions sidor och
-  3D-scenen gör det inte längre): kortplanen (`placements/default.json`, `src/card-plan.ts`), träden
-  (`src/dealer-trees.ts`), klippbanken och talet. Spelet är borta; allt äldre står i Git under märket
-  `fore-stadningen-20261128`, och hans kortplan och sparade utseenden också i arkivet `casino-arkiv-paow-och-forra`.
+  3D-scenen gör det inte längre): kortplanen (`placements/default.json`, `src/card-plan.ts`), klippbanken och
+  beställningskön. Spelet är borta; allt äldre står i Git under märket `fore-stadningen-20261128`, och hans kortplan
+  och sparade utseenden också i arkivet `casino-arkiv-paow-och-forra`.
+- **Media** står i kartan `../lager.ts` (studions Biblioteket), varje ställe räknat ur sin egen mapp, och raderas på
+  ett sätt, `tools/lager-remove.ts`. Inget raderas av sig självt.
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ (de betalda anropen ur
   liggaren, bara läsning), Granska (proven), Mått, Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta
   för ruta), Biblioteket och Beslut. Beslut är tomt.
@@ -50,12 +52,14 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 3. **Mapparna:** den första flytten är gjord (`../standarden/`, `../dockan/`, och de första filerna i `../filmen/` och
    `../domen/`). Sedan resten, en i taget (tabellen i `../PROJEKTET.md`).
 4. **Det sista av den äldre dealern bort.** Gjort: nätkopians kod, studions sidor (Granska är proven, Beställ visar de
-   betalda anropen) och 3D-scenen läser inget av den längre. Kvar, i den här ordningen, ett steg i taget i en egen
-   arbetskopia: (a) kartan över media och raderingen utan bankens platser, och gallringen, träden och talet bort;
-   (b) beställningarna ned till en klient, en liggare och en fullmakt; (c) kortplanen, klippbanken och bankens
-   register; (d) flyttarna till `filmen/`, `scenen/`, `domen/`, `personen/` och sist `studion/`; (e) Meshy-vägen och
-   vägväljaren; (f) ett filmregister i stället för fyra tomma. Planen med kartor och invändningar ligger bredvid
-   repot: `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/slutstrukturen/plan.md` (steg 5, 6, 9 och framåt).
+   betalda anropen) och 3D-scenen läser inget av den längre, och kartan över media och raderingen står utan bankens
+   platser (den automatiska rensningen av media, träden och talet är borta). Kvar, i den här ordningen, ett steg i
+   taget i en egen arbetskopia: (a) beställningarna ned till en klient, en liggare och en fullmakt, och med dem
+   Material, dockans filmer för beställningarna och det raderingen ännu rättar i dem; (b) kortplanen, klippbanken och
+   bankens register; (c) flyttarna till `filmen/`, `scenen/`, `domen/`, `personen/` och sist `studion/`; (d)
+   Meshy-vägen och vägväljaren; (e) ett filmregister i stället för fyra tomma. Planen med kartor och invändningar
+   ligger bredvid repot: `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/slutstrukturen/plan.md` (steg 6, 9
+   och framåt).
    Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
    måste ses i bild.
 5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
@@ -92,13 +96,15 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 10. En oberoende blick räcker före hans dom; den betalda externa granskaren är ett val, inte ett krav.
 11. "Två källor i dag, fler ur mer film" i stället för "bara två dealrar".
 12. Kortplanen är numrerad om med platserna (kopian före ligger i arkivet), och den går när inget läser den (3D-scenen
-    gör det inte längre, serverns beställningsverktyg gör det), liksom träden och klippbanken.
+    gör det inte längre, serverns beställningsverktyg gör det), liksom klippbanken.
 13. De ersatta arken under `../live-bj/rutor/` är raderade (på hans order), och ritade om under de nya namnen.
 14. Modellerna av Kenjis och Amaras dockor är raderade.
 15. Sju gamla prov utan hans dom är raderade: `lyftet-troget-filmen`, `livebordet-i-spelet`, `studion-i-roten`,
     `biblioteket`, `scen-ratt-film`, `studion-mindre-text` och `kartan-over-schemat` (alla `-20261127`).
 16. Hans 27 anteckningar om sju raderade prov är borta ur registret; det bestående i dem står i `DOMAR.md`.
-17. Servern gallrar inte längre media när den startar; den som gör något raderar själv det underkända.
+17. Inget rensar media av sig självt: verktyget för det är borta, liksom den äldre dealerns träd och tal. Den som
+    gör något raderar själv det underkända. Scenens filer och skon och lådan från Meshy kräver nu ett andra klick,
+    och det ett kort i Beslut nämner raderas inte förrän kortet är borta, var det än ligger.
 18. Nätkopians kod (`cloud/`, publiceringsverktygen, boten och Önskemål) är borta; kopian hos Vercel står kvar tills
     han säger till.
 19. Meshy-vägen (Version 1) och vägväljaren (`vagar.json`, `vagar.py`, `VAGAR.md`) tas bort: det finns en väg.
