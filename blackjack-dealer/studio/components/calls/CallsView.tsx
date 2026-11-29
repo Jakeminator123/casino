@@ -37,7 +37,7 @@ function CallRow({ call }: { call: PaidCall }) {
       </div>
       {call.state === "hamtad" ? <span /> : <Badge tone={STATE_TONE[call.state]}>{STATE_WORD[call.state]}</Badge>}
       <span
-        title={call.settled ? undefined : "Priset anropet lades för; Runways eget tal kommer när det hämtas."}
+        title={call.settled ? undefined : "Priset anropet lades för; Runways eget tal är inte känt än."}
         className={cn("w-16 text-right text-sm tabular-nums", call.settled ? "text-ink" : "text-dim")}
       >
         {credits(call.credits)}
