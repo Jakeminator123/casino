@@ -170,7 +170,7 @@ test('a deletion and a rename choose the tests as well, and only a file that is 
 
 // The probe of a test run: red when it sees what is not pushed, or misses a dependency or what is.
 const PROBE = `import {existsSync, readFileSync} from 'node:fs';
-process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export const x = 2;\\n' || !existsSync('../node_modules/dep/index.js') || !existsSync('node_modules/dep/index.js') || !existsSync('studio/node_modules/dep/index.js') ? 1 : 0);
+process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export const x = 2;\\n' || !existsSync('../node_modules/dep/index.js') || !existsSync('studio/node_modules/dep/index.js') ? 1 : 0);
 `;
 
 test('the tests run on what is pushed, always in a clean copy that borrows the dependencies by a link and goes after', t => {

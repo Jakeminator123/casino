@@ -305,9 +305,8 @@ export function differs(root: string, tip: string): string {
 }
 
 // What the tests load that Git does not have; a clean copy borrows what the checkout has of it by a link: the repo's
-// packages (the root's package.json: three, sharp) and the studio's. blackjack-dealer/node_modules is where the repo's
-// packages lay before 2026-11-29: borrowed too while a checkout still has them there, and the line goes when none has.
-export const DEPENDENCIES = ['node_modules', 'blackjack-dealer/node_modules', 'blackjack-dealer/studio/node_modules'];
+// packages (the root's package.json: three, sharp) and the studio's.
+export const DEPENDENCIES = ['node_modules', 'blackjack-dealer/studio/node_modules'];
 const COPY = 'casino-kontrollen-', STALE = 2 * 60 * 60 * 1000;
 const isLink = (file: string) => { try { return lstatSync(file).isSymbolicLink(); } catch { return false; } };
 // The temp folder as the file system names it, whatever TEMP says (a short 8.3 name, a link on the way).
