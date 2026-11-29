@@ -99,9 +99,9 @@ function referensRader(casino: string, filer: string[]): string[] {
 }
 
 // ---- det som håller en enhet kvar tills pekaren är borta: ett kort i Beslut, ett utkast till en beställning ---------
-/** Varje text i ett JSON-värde, var för sig (en fil som inte är JSON läses som en enda text). */
+/** Varje text i ett JSON-värde, var för sig, nycklarna också (en fil som inte är JSON läses som en enda text). */
 function texterI(text: string): string[] {
-  const ut: string[] = [], ga = (v: unknown): void => { if (typeof v === 'string') ut.push(v); else if (Array.isArray(v)) v.forEach(ga); else if (v && typeof v === 'object') Object.values(v).forEach(ga); };
+  const ut: string[] = [], ga = (v: unknown): void => { if (typeof v === 'string') ut.push(v); else if (Array.isArray(v)) v.forEach(ga); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { ut.push(k); ga(x); } };
   try { ga(JSON.parse(text)); } catch { return text ? [text] : []; }
   return ut;
 }
@@ -208,13 +208,19 @@ function hitta(casino: string, id: string): Hittad {
 /** Filerna och mapparna enheten är, från repots rot. */
 const delarAv = (e: Enhet) => e.filer.length ? e.filer : [e.id];
 
-/** Varför en del inte tas (en osäker väg, det Git har, en länk, något utanför stället), eller null. */
+/**
+ * Varför en del inte tas (en osäker väg, det Git har, en länk, något utanför stället), eller null. Ingen mapp på vägen dit
+ * får vara en länk, ända upp till diskens rot: det som raderas ska ligga där sökvägen säger, i den här utcheckningen.
+ */
 function hinderFor(casino: string, rel: string, mapp: string, git: ReadonlySet<string>): string | null {
   const fel = osakerSokvag(rel); if (fel) return fel;
   if (git.has(rel)) return `${rel}: Git har den.`;
   try {
-    const abs = path.join(casino, rel), rot = realpathSync(path.join(casino, mapp));
-    if (lstatSync(abs).isSymbolicLink()) return `${rel} är en länk: den raderas inte härifrån.`;
+    const abs = path.resolve(casino, rel), rot = realpathSync(path.join(casino, mapp));
+    for (let p = abs; ; p = path.dirname(p)) {
+      if (lstatSync(p).isSymbolicLink()) return p === abs ? `${rel} är en länk: den raderas inte härifrån.` : `${rel} nås genom en länk (${p}): den raderas inte härifrån.`;
+      if (p === path.dirname(p)) break;
+    }
     const r = path.relative(rot, realpathSync(abs));
     if (!r || r.startsWith('..') || path.isAbsolute(r)) return `${rel} ligger inte i stället.`;
   } catch (error) { return `${rel}: ${ord(error)}`; }
@@ -243,7 +249,7 @@ function detSomTas(casino: string, h: Hittad): Tas {
   if (p.id === 'prov') for (const d of slaskenAv(casino, e.id.split('/').at(-1)!)) delar.push([d, d.split('/').slice(0, 3).join('/')]);
   const andra = [...new Set(delar.map(([, mapp]) => mapp))].filter(m => !h.pm!.mappar.includes(m));
   const git = andra.length ? new Set([...h.git, ...gitHar(casino, andra)]) : h.git;
-  for (const [d, mapp] of delar) { const fel = hinderFor(casino, d, mapp, git); if (fel) return {delar, filer: [], fel, lank: /är en länk/.test(fel)}; }
+  for (const [d, mapp] of delar) { const fel = hinderFor(casino, d, mapp, git); if (fel) return {delar, filer: [], fel, lank: /en länk/.test(fel)}; }
   const filer: string[] = [];
   for (const [d, mapp] of delar) for (const f of filerAv(casino, d, git)) {
     if (p.baraMedia && !MEDIA.test(f)) continue;
@@ -303,7 +309,6 @@ function prova(casino: string, id: string, now: number): {fraga: Fraga; h: Hitta
   if (p.id === 'arbete' && minuter < 60) skydda(`En chatt kan arbeta i den just nu (ändrad för ${minuterOrd(minuter)} sedan).`);
   if (p.id === 'personer') skydda('Bilderna av en person går inte att göra om.');
   if (p.id === 'korningar') skydda('Körningen kan ha kostat (Meshy, Runway): den går inte att göra om gratis.');
-  if (p.id.startsWith('okand-')) skydda('Kartan känner inte mappen: titta först.');
   const kod = [...new Set(e.anvands.filter(a => a.kod).map(a => a.ord))];
   if (kod.length) skydda(`${kod.length === 1 ? kod[0] : `${kod.slice(0, -1).join(', ')} och ${kod.at(-1)!.toLowerCase()}`} laddar den: den saknas där tills den ${fritt ? 'byggs igen' : 'görs om, och det går inte gratis'}.`.replace(/(, |och )([A-ZÅÄÖ])/g, (_, a, b) => a + b.toLowerCase()));
   // Ett register som raderingen rättar (planen säger vad); annars står pekaren kvar och skyddar. Att Granska visar ett prov är

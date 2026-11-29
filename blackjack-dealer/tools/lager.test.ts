@@ -156,7 +156,7 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
   } finally { t.done(); }
 });
 
-test('the scene: each file is a thing of its own, named by what points at it; a room by its path, its miniature by the room\'s id', () => {
+test('the scene: each file is a thing of its own, named by what points at it; a folder the map does not know is never offered', async () => {
   const t = sandbox();
   try {
     t.put(`${BJ}/data/scene-rooms.json`, JSON.stringify({rooms: [{id: 'monaco', file: 'assets/scene/rooms/monaco.jpg'}]}));
@@ -174,6 +174,17 @@ test('the scene: each file is a thing of its own, named by what points at it; a 
     // A folder of the scene is no thing: its files are deleted one at a time.
     assert.equal(fraga(t.root, `${BJ}/assets/scene/rooms`).niva, 'vagras');
     assert.equal(fraga(t.root, `${BJ}/assets/scene`).niva, 'vagras');
+    // The last file of a folder one level down takes the emptied folder with it; the scene's own folder always stays.
+    for (const f of ['materials/wood_table-diffuse.webp', 'panorama-la.jpg']) assert.equal((await radera(t.root, `${BJ}/assets/scene/${f}`, {andra: true, vem: VEM})).vagrat, null, f);
+    assert.ok(!t.there(`${BJ}/assets/scene/materials`) && t.there(`${BJ}/assets/scene/rooms/monaco.jpg`) && t.there(`${BJ}/assets/scene`));
+    // A folder the map does not know is shown, and nothing in it is ever offered: no register is known to be put right.
+    const film = t.put(`${BJ}/assets/motions/film-1/source.mp4`, 'a film of the older bank'), other = t.put(`${AP}/assets/nytt/x.glb`, 'a model');
+    assert.deepEqual(karta(t.root).platser.filter(p => p.okand).map(p => [p.mapp, p.radera, p.files]).sort(), [[`${AP}/assets/nytt`, 'aldrig', 1], [`${BJ}/assets/motions`, 'aldrig', 1]]);
+    for (const id of [film, `${BJ}/assets/motions/film-1`, `${BJ}/assets/motions`, other]) {
+      assert.equal(fraga(t.root, id).niva, 'aldrig', id);
+      assert.match((await radera(t.root, id, {andra: true, vem: VEM})).vagrat ?? '', /Kartan känner inte mappen/);
+    }
+    assert.ok(t.there(film) && t.there(other));
   } finally { t.done(); }
 });
 
@@ -292,6 +303,15 @@ test('a refused deletion changes nothing: the files, the row about the doll\'s f
     for (const f of b.files) assert.ok(b.t.there(f), `${f} stays`);
     assert.ok(b.t.there('annat/kvar.txt'), 'and nothing was reached through the link');
     assert.deepEqual([b.receipts(), b.leftAside()], [[], []], 'no receipt, and nothing set aside');
+    // A place that is itself reached through a link: nothing under it is deleted, whatever his word on it is.
+    b.t.put('ute/proofs/x-prov/a.png', 'a still outside'); b.t.put(`${BJ}/data/proof-notes.json`, JSON.stringify({notes: [{id: 1, proof: 'x-prov', file: 'a.png', choice: 'inte-bra'}]}));
+    symlinkSync(path.join(b.t.root, 'ute/proofs'), path.join(b.t.root, BJ, 'assets/proofs'), 'junction');
+    assert.equal(fraga(b.t.root, `${BJ}/assets/proofs/x-prov`).niva, 'vagras');
+    assert.match((await radera(b.t.root, `${BJ}/assets/proofs/x-prov`, {andra: true, vem: VEM})).vagrat ?? '', /länk/);
+    assert.ok(b.t.there('ute/proofs/x-prov/a.png'), 'what lies outside stays');
+    // A card that names a thing as a key counts as well.
+    b.t.put(`${BJ}/data/decisions.json`, JSON.stringify({decisions: [{id: 'k', answer: {val: {'giv-a': 'ja'}}}]}));
+    assert.match(fraga(b.t.root, b.film('giv-a')).vagras ?? '', /Beslut/);
     // A card that names a thing by its name alone refuses too, in any place of the map; a plain short word does not.
     assert.ok(namner(['Ska giv-a gälla?'], [b.film('giv-a')]) && namner(['Se ../blackjack-dealer/assets/references/docka/giv-a/film.mp4.'], [b.film('giv-a')]));
     assert.ok(!namner(['Ska giv-a-2 gälla, eller film?'], [b.film('giv-a'), `${b.film('giv-a')}/film`]), 'not inside a longer name, and not a plain word');
@@ -594,6 +614,9 @@ test('his word counts one way; a date and a note are no pointer', () => {
     assert.deepEqual(unit(`${BJ}/assets/proofs/utan`)?.anvands.map(a => a.text), ['Granska visar det'], 'and Granska shows every proof');
     assert.equal(unit('slask/dockan/granska/inget-prov')?.utanProv, true);
     assert.equal(k.totalt.vantar, 3, 'what waits: the proof utan, its originals and the folder no proof shows');
+    // Originals that wait, and a person's pictures, ask for his second click.
+    const person = t.put(`${AP}/input/anna/1-portratt.jpg`, 'a person');
+    for (const id of ['slask/blackjack-dealer/granska/utan', 'slask/dockan/granska/inget-prov', path.posix.dirname(person)]) assert.equal(fraga(t.root, id).niva, 'skyddad', id);
     assert.deepEqual(namnFor('slask/dockan/2026-11-26'), [], 'a date names nothing');
     t.put(`${BJ}/data/manifest.json`, JSON.stringify({files: [{source: 'runs/a/scene-assets/x.png', path: 'assets/finns-inte.png'}]}));
     assert.deepEqual(saknas(t.root).map(s => s.sokvag), [`${BJ}/assets/finns-inte.png`], 'a path inside a longer one is no pointer');

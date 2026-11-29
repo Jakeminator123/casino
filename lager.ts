@@ -145,13 +145,11 @@ const ROTTER = [`${BJ}/assets`, `${AP}/assets`];
 /** Rummen i scenens register (data/scene-rooms.json) har var sin miniatyr i menyn, som koden bygger namnet på: room-<id>. */
 const rummensMiniatyrer = (text: string): string[] => { try { return ((JSON.parse(text) as {rooms?: {id?: unknown}[]}).rooms ?? []).filter(r => typeof r?.id === 'string').map(r => `room-${r.id}`); } catch { return []; } };
 
-/** Filerna som pekar på det som lagras, med vad de är. En `*` står för en post i mappen. Läses som text; i koden (kod) utan
+/** Filerna som pekar på det som lagras, med vad de är. En `*` står för en mapp i ledet, eller för en del av filens namn. Läses som text; i koden (kod) utan
  *  kommentarer, så att en kommentar som nämner en modell inte räknas som att koden läser den. bygger: namn som filen står för
  *  utan att skriva ut dem (koden sätter ihop dem ur det filen säger). */
 export const PEKARE: readonly {fil: string; ord: string; en: string; flera: string; kod?: boolean; bygger?: (text: string) => string[]}[] = [
-  {fil: `${BJ}/src/scene3d-room.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
-  {fil: `${BJ}/src/scene3d-ui.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
-  {fil: `${BJ}/src/scene3d-table.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
+  {fil: `${BJ}/src/scene3d-*.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
   {fil: `${BJ}/tools/lab-routes.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
   {fil: `${BJ}/studio/components/avatars/AvatarsView.tsx`, ord: 'Avatarer', en: 'Avatarer laddar den', flera: '', kod: true},
   {fil: `${BJ}/data/scene-rooms.json`, ord: 'Scenens rum', en: 'Scenens rumsregister nämner den', flera: '', bygger: rummensMiniatyrer},
@@ -167,7 +165,7 @@ export const PEKARE: readonly {fil: string; ord: string; en: string; flera: stri
   {fil: `${AP}/vagar.json`, ord: 'Avatarernas vägar', en: 'Avatarernas vägar pekar på den', flera: ''},
   {fil: `${DK}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
   {fil: `${BJ}/data/rendered-references.json`, ord: 'Dockans filmer för beställningarna', en: 'Beställningarna tar den som dockans film', flera: ''},
-  {fil: `${BJ}/data/orders/*`, ord: 'Beställningarna', en: 'En beställning pekar på den', flera: 'beställningar pekar på den'},
+  {fil: `${BJ}/data/orders/*.json`, ord: 'Beställningarna', en: 'En beställning pekar på den', flera: 'beställningar pekar på den'},
   {fil: `${BJ}/assets/proofs/*/proof.json`, ord: 'Proven', en: 'Ett prov pekar på den', flera: 'prov pekar på den'},
 ];
 
@@ -323,7 +321,7 @@ const utanKommentarer = (fil: string, text: string) => text.split('\n').filter(l
 export function pekarTexter(casino: string): {fil: string; text: string; def: (typeof PEKARE)[number]}[] {
   const ut: {fil: string; text: string; def: (typeof PEKARE)[number]}[] = [];
   for (const def of PEKARE) {
-    const filer = def.fil.includes('*') ? mapparAv(casino, {mapp: def.fil.replace(/\/[^/]*$/, '')}).flatMap(d => { const sista = def.fil.split('/').at(-1)!; if (sista === '*') { try { return readdirSync(path.join(casino, d)).filter(f => f.endsWith('.json')).map(f => `${d}/${f}`); } catch { return []; } } return [`${d}/${sista}`]; }) : [def.fil];
+    const filer = def.fil.includes('*') ? mapparAv(casino, {mapp: def.fil.replace(/\/[^/]*$/, '')}).flatMap(d => { const sista = def.fil.split('/').at(-1)!; if (!sista.includes('*')) return [`${d}/${sista}`]; const [fore, efter] = sista.split('*'); try { return readdirSync(path.join(casino, d)).filter(f => f.startsWith(fore) && f.endsWith(efter) && f.length >= fore.length + efter.length).sort().map(f => `${d}/${f}`); } catch { return []; } }) : [def.fil];
     for (const fil of filer) { try { const text = readFileSync(path.join(casino, fil), 'utf8'), last = def.kod ? utanKommentarer(fil, text) : text; ut.push({fil, text: def.bygger ? [last, ...def.bygger(text)].join('\n') : last, def}); } catch { /* finns inte här */ } }
   }
   return ut;
@@ -365,10 +363,11 @@ export type Karta = {
   prov: Record<string, ProvInfo>;
 };
 
-/** Okända mappar under rötterna: visas ändå, så att inget kan komma till utan att synas. */
+/** Okända mappar under rötterna: visas ändå, så att inget kan komma till utan att synas. Inget i dem raderas härifrån förrän
+ *  mappen står i kartan: först då är det sagt vad den är och vilka register som pekar på den. */
 export function okanda(casino: string): Plats[] {
   const kanda = new Set(PLATSER.map(p => p.mapp)), extra: Plats[] = [];
-  for (const rot of ROTTER) { let list; try { list = readdirSync(path.join(casino, rot), {withFileTypes: true}); } catch { continue; } for (const e of list) if (e.isDirectory() && !kanda.has(`${rot}/${e.name}`)) extra.push({id: `okand-${slash(`${rot}/${e.name}`).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`, mapp: `${rot}/${e.name}`, namn: `En mapp som kartan inte känner (${e.name})`, slag: 'tillfalligt', projekt: rot.split('/')[0], git: false, ignore: null, register: [], lasare: ['ingen'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja'}); }
+  for (const rot of ROTTER) { let list; try { list = readdirSync(path.join(casino, rot), {withFileTypes: true}); } catch { continue; } for (const e of list) if (e.isDirectory() && !kanda.has(`${rot}/${e.name}`)) extra.push({id: `okand-${slash(`${rot}/${e.name}`).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`, mapp: `${rot}/${e.name}`, namn: `En mapp som kartan inte känner (${e.name})`, slag: 'tillfalligt', projekt: rot.split('/')[0], git: false, ignore: null, register: [], lasare: ['ingen'], gratis: false, delning: 'barn', visas: 'media', radera: 'aldrig', aldrig: 'Kartan känner inte mappen: skriv in den i lager.ts, så går det i den att radera.'}); }
   return extra;
 }
 
