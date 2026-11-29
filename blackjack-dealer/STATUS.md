@@ -59,7 +59,8 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 
 ## Väntar på Jakob
 
-- **Prov:** `platserna-20261129` (plats 1 närmast skon; en granskare säger Bra, han har inte dömt),
+- **Prov:** `scenens-bord-mot-plattan-20261129` (scenens bord ligger på samma bildpunkter som dockans bord; agentens
+  läsning, ingen domare), `platserna-20261129` (plats 1 närmast skon; en granskare säger Bra, han har inte dömt),
   `skon-med-liggande-kort-20261127` och `hela-filmen-indelad-20261127` (granskarens Bra, inte hans),
   `visning-for-chefen-20261127` (inte dömt). Hans eget Bra har `livebordet-klonat-20261127` och
   `danilo-frasse-kroppar-20261127`.
@@ -113,5 +114,3 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 - Scenens rum bakom bordet räknar ännu i bankens bild.
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare.
 - Kopian hos Vercel visar ännu den äldre dealern, och ingen kod i repot kan göra om den; den tas ned på hans ord.
-- Kontrollarket `../live-bj/rutor/kontroll/kort-scen.jpg` har de gamla platsnumren inbrända tills det ritas om med
-  `scen.py`.

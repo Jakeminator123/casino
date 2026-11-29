@@ -46,7 +46,7 @@ ordningen ovan med rutor. Märk varje påstående [M] mätt eller [S] sett. Fler
 
 Lagbart med `node tools/film-fix.ts <film> fixes.json`, till exempel `[{"op": "trim", "end": 2, "why": "..."}]`:
 några rutor i början eller slutet, en övertoning, en liten lapp (gränserna står i `LIMITS` i `src/film-fix.ts`). En
-enda felritad ruta i en film på vårt bord hålls med rutan före (`lagg-pa-bord.ts --hall`). Inte lagbart: en hands
+enda felritad ruta i en film på vårt bord hålls med rutan före (`../filmen/efterarbete/lagg-pa-bord.ts --hall`). Inte lagbart: en hands
 eller kropps rörelse, ett kort som byter storlek, fingrar genom kortet, ansiktet som glider. Den lagade kopian är en
 egen film och granskas på nytt; originalet ändras aldrig.
 

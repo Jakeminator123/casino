@@ -43,7 +43,7 @@ Sidan `/studio/bestall/` och `data/orders/<id>.json` visar exakt den text och de
 3. **Lägg och hämta:** `node tools/runway-api.ts lagg <id>` och `hamta <id>` (Kling 4 och WAN 3). Originalet
    `take-<n>/source.*` ändras aldrig.
 4. **Efterarbeta:** `node tools/film-after.ts <id> <n>` skalar filmen till standardens bild. En film i nyckelfärger
-   får dockans takt och läggs på vårt bord med `../filmen/efterarbete/i-dockans-takt.ts` och `lagg-pa-bord.ts`
+   får dockans takt och läggs på vårt bord med `../filmen/efterarbete/i-dockans-takt.ts` och `../filmen/efterarbete/lagg-pa-bord.ts`
    (verktygens huvud säger hur).
 5. **Granska** (skillen `granska-film`) och visa det som ett prov (skillen `visa-for-jakob`).
 
