@@ -67,11 +67,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 
 ## Väntar på Jakob
 
-- **Prov:** `scenens-bord-mot-plattan-20261129` (scenens bord ligger på samma bildpunkter som dockans bord; agentens
-  läsning, ingen domare), `platserna-20261129` (plats 1 närmast skon; en granskare säger Bra, han har inte dömt),
+- **Prov:** `platserna-20261129` (plats 1 närmast skon; en granskare säger Bra, han har inte dömt),
   `skon-med-liggande-kort-20261127` och `hela-filmen-indelad-20261127` (granskarens Bra, inte hans),
   `visning-for-chefen-20261127` (inte dömt). Hans eget Bra har `livebordet-klonat-20261127` och
-  `danilo-frasse-kroppar-20261127`.
+  `danilo-frasse-kroppar-20261127`. `scenens-bord-mot-plattan-20261129` har hans ord i chatten 2026-11-29: "Ja de
+  rosa grejjerna är där" (kanterna ur dockans bord ligger på scenens bord); klicket i Granska är hans eget.
 - **Frågor:** de fem öppna i `DOMAR.md` (främst om dealrarna står eller sitter, och två ark som bara hans öga
   avgör); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande); om visningsfilmen ska
   raderas; om modellerna av de förra dockorna Danilo och Frasse får tas bort fast provet med dem fick hans Bra; och
