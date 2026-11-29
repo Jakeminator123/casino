@@ -102,7 +102,8 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
     `biblioteket`, `scen-ratt-film`, `studion-mindre-text` och `kartan-over-schemat` (alla `-20261127`).
 16. Hans 27 anteckningar om sju raderade prov är borta ur registret; det bestående i dem står i `DOMAR.md`.
 17. Inget rensar media av sig självt: verktyget för det är borta, liksom den äldre dealerns träd och tal. Den som
-    gör något raderar själv det underkända. Scenens filer och skon och lådan från Meshy kräver nu ett andra klick,
+    gör något raderar själv det underkända. Scenens filer kräver nu ett andra klick (skon och lådan från Meshy är
+    raderade, och deras plats i kartan är borta),
     det ett kort i Beslut nämner raderas inte förrän kortet är borta, och inget raderas ur en mapp kartan inte känner.
 18. Nätkopians kod (`cloud/`, publiceringsverktygen, boten och Önskemål) är borta; kopian hos Vercel står kvar tills
     han säger till.
