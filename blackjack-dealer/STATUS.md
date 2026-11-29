@@ -182,9 +182,13 @@ han inte säger annat.
   finns än.
 - Inget av städningen 2026-11-28 är dömt i bild av Jakob. Scenen och Dockan är sedda av agenten efter ombygget:
   bordet, skon och grunddockan visas, och Casino är borta ur menyn.
-- `../live-bj/verktyg/kroppen.py` (`docka`, `matt`) räknar ännu med dealrarnas egna dockor: att mäta kropparna på nytt
-  kräver att kalibreringen flyttas till grunddockan.
 - `media-thin.ts --ta-bort` (arkiv och papperskorg, inte studions radering) ändrar ännu registret före filerna.
+- Betalda anrop: ett 429 eller 5xx på saldofrågan före anropet förbrukar en godkänd tagning fast inget skickades
+  (`tools/runway-api.ts`; så var det före städningen).
+- Småfel i koden som dokumentgenomgången fann 2026-11-28 och som inte är rättade: inget skriver `data/media-fit.json`
+  fast två filer läser den; `lager-remove.ts` och `media-thin.ts` säger ännu "Spelet spelar den" i sina texter;
+  `studio/lib/rounds.ts` läses bara av ett test; `lyft-kolla.ts` och `lyft-till-docka.ts` nämner verktyg som inte finns
+  (`mat.ts`, `koreo-giv.ts`, `ren-giv.ts`); `data/speech-patches.json` pekar på filer som inte finns.
 - Hans anteckningar om raderade prov står kvar i `data/proof-notes.json`.
 - Kling 4 ger 24 bilder per sekund, minst 3 sekunder, och kan göra en enstaka ruta där hela bilden skalas (`--hall`).
 - Den externa domaren ser inte det riktiga klippet, så den fäller det den riktiga dealern faktiskt gör.
