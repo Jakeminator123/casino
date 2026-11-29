@@ -107,5 +107,5 @@ export function askedDay(day: string): string {
   return moment ? moment.replace(/\s\d{2}:\d{2}$/, "") : day;
 }
 
-/** Where a proof opens: Granska's part Prov, on the file shown (lib/proofs.ts proofHref, the one way). */
+/** Where a proof opens: Granska, on the file shown (lib/proofs.ts proofHref, the one way). */
 export const proofHref = (proof: string, file?: string | null): string => proofAt(proof, file);

@@ -1,5 +1,5 @@
 // The proofs' areas (Jakob 2026-11-27: "kategoriseras och får organisation"): the field `area` of a proof.json, one of a
-// few fixed words, by which Granska's part Prov groups the proofs (components/proofs/ProofGrid.tsx). And what each proof
+// few fixed words, by which Granska groups the proofs (components/proofs/ProofGrid.tsx). And what each proof
 // stands at for him (standing, below), how much room it takes, and what tells two proofs with the same title apart. Data
 // and pure functions, no DOM.
 import type { Proof } from "./api.ts";
