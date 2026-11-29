@@ -1,28 +1,13 @@
-"""Gemensamma rigg-funktioner (bpy) för standarddockan och bryggorna mot dockans kod (dockan/kropp).
+"""Rigg-funktionerna (bpy) som standarddockans bygge (scen/bygg_docka.py) ställer skelettet med.
 
 Standardramen (scen/standard.yaml): meter, Z upp, origo på golvet under dealerkanten, spelarna på -Y.
-Dockans kod (dockan/kropp) räknar i filmlinsens värld: three.js y upp, filmkameran i (0, h, 0) tittar mot -z.
 """
 import math
-from mathutils import Vector, Matrix, Quaternion
+from mathutils import Vector, Matrix
 
 SIDOR = {'R': 'Right', 'L': 'Left'}
-FINGRAR = [('Thumb', (1, 2, 3, 4)), ('Index', (5, 6, 7, 8)), ('Middle', (9, 10, 11, 12)), ('Ring', (13, 14, 15, 16)), ('Pinky', (17, 18, 19, 20))]
 KRAVDA_BEN = ['RightArm', 'LeftArm', 'RightForeArm', 'LeftForeArm', 'RightHand', 'LeftHand', 'RightUpLeg', 'LeftUpLeg',
               'RightLeg', 'LeftLeg', 'RightFoot', 'LeftFoot', 'neck', 'Head', 'headfront']
-
-
-class Ram:
-    """Omräkning lins-värld <-> standard. filt_z och dealerkantens z ur standard.yaml / spelet."""
-    def __init__(self, std):
-        self.fz = std['filt_z']
-        self.ze = std['lins']['dealerkant_lins_z']
-
-    def till_std(self, p):
-        x, y, z = p; return Vector((x, -(z - self.ze), y + self.fz))
-
-    def till_lins(self, v):
-        return [float(v.x), float(v.z - self.fz), float(-v.y + self.ze)]
 
 
 def hand_axlar(p0, p5, p9, p17, sign=1.0):

@@ -75,7 +75,7 @@ export function dollFrame(doll: Doll): Frame {
 
 /**
  * The common body every doll starts from (the same skeleton): measured on the rigged model of the standard doll's man
- * (avatar-auto-pipeline's standarddocka_man.glb, its joints in rest pose and its fingertips on the skin), his arms, his hand's
+ * (a model that is no longer built; its joints in rest pose and its fingertips on the skin), his arms, his hand's
  * shapes bent on his own bones (anchor 2.3, the grip, the rest, the natural left hand), the poles his elbows bend toward and
  * the white figure's shapes. A doll's own model (OwnModel) gives what differs: its arms, and with them its reach (their sum
  * times 0.972), its trunk, neck and head, and for a person's doll her own hand's shapes (persondockor.ts hand). The

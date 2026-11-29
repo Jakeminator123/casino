@@ -5,8 +5,7 @@ exportnamn som dockans kod kräver (../dockan/kropp/figure-model.ts).
 
 Bygger dockorna med 100 % identiskt skelett/bennamn så att alla rörelser kan återanvändas, alla på samma grund: mannen
 (MATT['man'] nedan: MPFB:s kropp för en man på 1,75 m, med armarna, händerna, fötterna, benen och bålen mot ANSUR II).
-Mannen är grunden, inte en docka: --kon man bygger honom (standarddocka_man.blend / .glb) bara som den figur verktyg/
-mat_figur.py mäter en person bredvid. Med --kon <docka>:
+Mannen är grunden, inte en docka: han byggs inte för sig. Med --kon <docka>:
   - grunddockan (MATT grund: medelvärdet av de två dealrarnas kroppar mätta ur filmen), som bär alla rörelser:
     standarddocka_grund.blend / .glb;
   - en person mätt ur sina egna bilder (steg 15, personer/<person>.json), grunddockan skalad efter personen, med
@@ -96,7 +95,8 @@ ARKIT_KARTA = [
 #   3,5 cm för långa), bålen höftled-axelled (ANSUR akromion-trochanter 539 - akromion över axelleden 56) och huvudets
 #   bredd (ANSUR 155 [146-164]; hans var 147). Det benen lämnar går till bålen och halsen (hals None: resten, så att
 #   huvudet behåller MPFB:s egen storlek och längden står kvar; hans axelleder låg 18 mm högre än ANSUR:s).
-# Varje docka nedan har en grund (`grund`); mannen är bara grunden.
+# Varje docka nedan har en grund (`grund`); mannen är bara grunden och byggs inte för sig (hals och huvud_b är hans egna
+# mått, som ingen docka passas mot här).
 MATT = {
     'man': {'langd': 1.75, 'passa': {'ua': 0.279, 'fa': 0.272, 'hand': 0.193, 'fot': 0.271,
                                      'fa_omkr': 0.290, 'handled_omkr': 0.170, 'ua_omkr': 0.320,
@@ -174,7 +174,7 @@ PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster 
 # för en helt och hållet ny dealer"): en nyckel i MATT per fil, dockans namn ur filen (docka.namn). Personens docka är
 # grunddockan skalad efter personen (docka.grund: grund; Jakob 2026-11-28): grunddockans mått, utom de som mätningen
 # skiljer från hennes mer än sin osäkerhet (docka.passa, skrivna av steg 15, inte för hand), och hennes reglage (vikt_max).
-# Ingen rad här per person: en ny person är en ny fil. En fil som inte går att läsa, vars grund inte finns, eller vars
+# Ingen rad här per person: en ny person är en ny fil. En fil som inte går att läsa, vars grund inte är en docka, eller vars
 # dockas namn redan är taget (en docka här i MATT, eller samma namn i en annan persons fil) hoppas över med en rad om
 # varför: den stoppar aldrig bygget av någon annan docka. ny_dealer.py prövar namnet innan personens fil skrivs.
 def _personer():
@@ -182,8 +182,8 @@ def _personer():
     for f in sorted((ROOT / 'personer').glob('*.json')):
         try:
             d = json.loads(f.read_text(encoding='utf-8'))['docka']
-            if not (isinstance(d['namn'], str) and d['grund'] in MATT and isinstance(d['passa'], dict)):
-                raise ValueError(f'grunden {d["grund"]} finns inte' if d.get('grund') not in MATT else 'namnet eller måtten saknas')
+            if not (isinstance(d['namn'], str) and 'grund' in MATT.get(d['grund'], {}) and isinstance(d['passa'], dict)):
+                raise ValueError(f'grunden {d["grund"]} är ingen docka' if 'grund' not in MATT.get(d['grund'], {}) else 'namnet eller måtten saknas')
         except (OSError, ValueError, KeyError, TypeError) as e:
             print(f'personer/{f.name} hoppas över: filen går inte att läsa som en persons docka ({e})')
             continue
@@ -197,7 +197,7 @@ def _personer():
             continue
         f, d = alla[0]
         g = MATT[d['grund']]
-        MATT[namn] = {'grund': g.get('grund', d['grund']), 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
+        MATT[namn] = {'grund': g['grund'], 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
                       **({'vikt_max': g['vikt_max']} if 'vikt_max' in g else {}),
                       'kalla': f'personer/{f.name} (steg 15, mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
                                f'resten {d["grund"]}s ({g["kalla"]})'}
@@ -565,9 +565,8 @@ def bygg_en(kon: str, suffix: str = ''):
     _rensa()
     sc = bpy.context.scene
     col = coll('standarddocka')
-    grund = MATT[kon].get('grund', kon)  # kroppen dockan börjar som: mannens
+    grund = MATT[kon]['grund']  # kroppen dockan börjar som: mannens
     namn = f'{kon}_{suffix}' if suffix else kon
-    LANGD = MATT[kon]['langd']  # None: längden följer av delarna (grunddockan och personerna)
 
     # ---------------------------------------------------------------- 1. kropp + måttpassning + skelett
     macro = TargetService.get_default_macro_info_dict()
@@ -640,20 +639,18 @@ def bygg_en(kon: str, suffix: str = ''):
         return {k: float(v) for k, v in m.items()}
 
     # Passningen: varje mått har sina targets med en vikt (incr eller decr). Måtten rör varandra (handleden följer
-    # underarmen, höften knät, och allt följer skalningen till längden), så de passas tillsammans: F_j = m_j x längden -
-    # mål_j x H = 0 för alla j (måttet efter skalningen lika med målet), med Newtons metod och verkan av varje target mätt
-    # en gång vid vikten 1.
+    # underarmen, höften knät), så de passas tillsammans, i meter med grundens skala s0: F_j = m_j x s0 - mål_j = 0 för
+    # alla j, med Newtons metod och verkan av varje target mätt en gång vid vikten 1. Längden följer av delarna
+    # (höftleden, bålen, hakan och huvudet passas alla, och de är tillsammans hela höjden).
     tdir = Path(LocationService.get_mpfb_data('targets'))
     PASS = dict(MATT[kon]['passa']); nycklar = list(PASS)
     m0 = matt(); eff = {}
-    if 'hals' in PASS and PASS['hals'] is None:  # halsen tar det benen och bålen lämnar, så att huvudet behåller sin storlek
-        PASS['hals'] = LANGD - PASS['hoft_h'] - PASS['ht'] - m0['huvud'] * LANGD / m0['H']
     grund_m = {k: v * MATT[grund]['langd'] / m0['H'] for k, v in m0.items()}  # grundens kropp före passningen, i meter
     for k in nycklar:
         for d in ('incr', 'decr'):
             sks = [TargetService.load_target(body, str(tdir / f'{t}-{d}.target.gz'), weight=1.0, name=f'fit-{k}-{i}-{d}')
                    for i, t in enumerate(PASS_TGT[k])]
-            m = matt(); eff[(k, d)] = {j: m[j] - m0[j] for j in nycklar + ['H']}
+            m = matt(); eff[(k, d)] = {j: m[j] - m0[j] for j in nycklar}
             for sk in sks:
                 sk.value = 0.0; sk.slider_max = VIKT_MAX
     # (riktningen ur målet och grundens kropp skalad till grundens längd; den egna längden kommer av passningen)
@@ -669,28 +666,17 @@ def bygg_en(kon: str, suffix: str = ''):
                 for d in ('incr', 'decr'):
                     body.data.shape_keys.key_blocks[f'fit-{k}-{i}-{d}'].value = w[k] if d == riktning[k] else 0.0
 
-    # Följer längden av delarna (langd None: höftleden, bålen, hakan och huvudet passas alla, och de är tillsammans hela
-    # höjden) passas måtten i stället i meter med grundens skala s0, F_j = m_j x s0 - mål_j: med längden som villkor
-    # också vore ett av villkoren detsamma som de andra (summan av de fyra delarnas F är alltid 0).
-    fast = MATT[kon]['langd'] is None; s0 = MATT[grund]['langd'] / m0['H']
+    s0 = MATT[grund]['langd'] / m0['H']
 
     def jacobi():
-        if fast:
-            return np.array([[s0 * eff[(k, riktning[k])][j] for k in nycklar] for j in nycklar])
-        return np.array([[LANGD * eff[(k, riktning[k])][j] - PASS[j] * eff[(k, riktning[k])]['H'] for k in nycklar] for j in nycklar])
+        return np.array([[s0 * eff[(k, riktning[k])][j] for k in nycklar] for j in nycklar])
 
     w = {k: 0.0 for k in nycklar}; J = jacobi(); fel = None
-    for varv in range(12 if not fast else 20):
+    for varv in range(20):
         satt(w); m1 = matt()
-        if fast:
-            F = np.array([m1[j] * s0 - PASS[j] for j in nycklar]); fel = {j: round(float(F[i]) * 1000, 2) for i, j in enumerate(nycklar)}
-            if np.abs(F).max() < 2e-4:
-                break
-        else:
-            F = np.array([m1[j] * LANGD - PASS[j] * m1['H'] for j in nycklar])
-            fel = {j: round(float(F[i] / m1['H']) * 1000, 2) for i, j in enumerate(nycklar)}  # mm efter skalningen
-            if np.abs(F).max() / m1['H'] < 2e-4:
-                break
+        F = np.array([m1[j] * s0 - PASS[j] for j in nycklar]); fel = {j: round(float(F[i]) * 1000, 2) for i, j in enumerate(nycklar)}
+        if np.abs(F).max() < 2e-4:
+            break
         dw = np.linalg.solve(J, -F); vand = False
         for i, k in enumerate(nycklar):
             nw = w[k] + float(dw[i])
@@ -701,7 +687,7 @@ def bygg_en(kon: str, suffix: str = ''):
             J = jacobi()
     satt(w); m1 = matt()
     vikter = {f'{t}-{riktning[k]}': round(w[k], 3) for k in nycklar for t in PASS_TGT[k]}
-    sk_m = s0 if fast else LANGD / float(m1['H'])
+    sk_m = s0
     print(f'MPFB EGEN ({namn})', {k: round(v, 4) for k, v in grund_m.items()},
           '-> PASSAD', {k: round(v * sk_m, 4) for k, v in m1.items()}, 'FEL mm', fel, vikter)
 
@@ -1078,7 +1064,7 @@ def bygg_en(kon: str, suffix: str = ''):
 
 DOCKOR = [k for k, m in MATT.items() if 'grund' in m]  # mannen är grunden, inte en docka
 ap = argparse.ArgumentParser()
-ap.add_argument('--kon', choices=[*MATT], help='dockan (en nyckel i MATT eller en person i personer/); utan den byggs inget')
+ap.add_argument('--kon', choices=DOCKOR, help='dockan (grund eller en person i personer/); utan den byggs inget')
 ap.add_argument('--namn', default='', help='skriver standarddocka_<docka>_<namn>.blend/.glb (och rapporten med samma namn) i stället '
                                           'för de modeller som används; små bokstäver, siffror och understreck')
 ap.add_argument('--matt', default='', help='en fil med provmått som läggs över dockans egna (JSON {"dockor": {"<docka>": {"passa": {...}, "kalla": "..."}}}; '
@@ -1107,5 +1093,4 @@ if args.kon and MATT[args.kon].get('vikt_max'):  # en docka vars mått ligger ut
 if args.kon:
     bygg_en(args.kon, args.namn)
 else:
-    print(f'Dockorna: {", ".join(DOCKOR)}. Bygg en med -- --kon <docka> (och --namn N för en provmodell). '
-          f'Grunden, man, byggs med --kon man bara som jämförelse för verktyg/mat_figur.py.')
+    print(f'Dockorna: {", ".join(DOCKOR)}. Bygg en med -- --kon <docka> (och --namn N för en provmodell).')

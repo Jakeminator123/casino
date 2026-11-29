@@ -153,7 +153,6 @@ export const PEKARE: readonly {fil: string; ord: string; en: string; flera: stri
   {fil: `${FI}/efterarbete/lagg-pa-bord.ts`, ord: 'Filmens efterarbete', en: 'Filmens efterarbete läser den', flera: '', kod: true},
   {fil: `${AP}/ny_dealer.py`, ord: 'En ny dealer ur bilder', en: 'En ny dealer ur bilder läser den', flera: '', kod: true},
   {fil: `${AP}/scen/bygg_stol.py`, ord: 'Stolens bygge', en: 'Stolens bygge läser den', flera: '', kod: true},
-  {fil: `${AP}/steg/09-ansikte/ansikte.py`, ord: 'Ansiktssteget', en: 'Ansiktssteget lånar den', flera: '', kod: true},
   {fil: `${DK}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
   {fil: `${BJ}/data/rendered-references.json`, ord: 'Dockans filmer för beställningarna', en: 'Beställningarna tar den som dockans film', flera: ''},
   {fil: `${BJ}/data/orders/*`, ord: 'Beställningarna', en: 'En beställning pekar på den', flera: 'beställningar pekar på den'},
@@ -258,9 +257,9 @@ export function namnAv(namn: string): string {
 }
 /** En persons namn: stor bokstav i varje del ("Anna Berg"). */
 export const personNamn = (mapp: string) => mapp.split(/[-_]+/).filter(Boolean).map(stor).join(' ');
-/** Det som byggs av sitt skript ur koden går att göra om gratis: standarddockorna (avatar-auto-pipeline/scen/bygg_docka.py, och
- *  mannen, grunden) och livebordet (scen/bygg_bord.py, också med markerbrickan). */
-const BYGGS: Record<string, RegExp> = {dockor: /^standarddocka_(?:man|grund)$/, bord: /^standardbord_live(?:_bricka)?$/};
+/** Det som byggs av sitt skript ur koden går att göra om gratis: grunddockan (avatar-auto-pipeline/scen/bygg_docka.py)
+ *  och livebordet (scen/bygg_bord.py, också med markerbrickan). */
+const BYGGS: Record<string, RegExp> = {dockor: /^standarddocka_grund$/, bord: /^standardbord_live(?:_bricka)?$/};
 /** Lyftet en inspelning i editorn är gjord av, ur namnet (live-lyft-<lyftet>-…, live-sekvens-…-<delen>-…-<docka>), som Spegla
  *  (blackjack-dealer/tools/spegla-routes.ts) och Schemat (tools/schema-routes.ts) hittar den; lyften är dockan/rorelser/lyft-*. */
 export function lyftetFor(namn: string, lyften: readonly string[]): string | null {
