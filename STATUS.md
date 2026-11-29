@@ -75,7 +75,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ (de betalda anropen ur
   liggaren, bara läsning), Granska (proven), Mått, Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta
   för ruta), Biblioteket och Beslut. Beslut är tomt.
-- **Pengar:** Runway 4 040 krediter (51 använda 2026-11-29, Camilas ankarbilder), Meshy 363. Ramarna står i rotens `AGENTS.md`.
+- **Pengar:** Runway 3 927 krediter (164 använda 2026-11-29: Camilas ankarbilder 51 och första film 113), Meshy 363. Ramarna står i rotens `AGENTS.md`.
 
 ## Nästa steg
 
@@ -114,10 +114,13 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
-- **Hans ja till Camilas klipp** (betalt): ankarbilderna är gjorda och ligger i provet
-  `camila-fran-vilan-20261129`, som han ville se först. Fem klipp där dockans film styr rörelsen kostar 425
-  krediter, filmen genom bara ankarbilderna 118 och halv fart 425 till; saldot är 4 040. Han sa "nu kör vi" om
-  bilderna och filmen, men klippen läggs först när han har sett bilderna och sagt ja.
+- **Camilas första film** ligger i provet `camila-fran-vilan-20261129` (film 8) och väntar på hans dom: hela sekvensen i
+  en film på 5 s, dockans film som referens och sex ankarbilder, 113 krediter. Han sa 2026-11-29 att flera stadier ska
+  ligga i en film på cirka 5 s, inte fem klipp på 3 s var. En oberoende granskare säger Nja (inte hans ord): takten och
+  ansiktet håller, men handbytet fäller (ruta 42–46), delvis dockans fel och delvis filmmodellens. Förberedda och inte
+  lagda, på hans uttryckliga ja: filmen genom bara ankarbilderna 118, dockans film gjord om med hennes foton som
+  referensbilder 141 (Kling 4, `/v1/video_to_video`), Act Two med dockan som den som spelar 25, och det målade rummet
+  661 (`original/malat-rum/`). Saldot är 3 927.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
   ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
   svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning
