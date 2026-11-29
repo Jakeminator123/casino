@@ -5,7 +5,7 @@ den som får betala (filmen/runway-api.ts place).
 
     python personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<text på engelska>"]
                         [--plats 4] [--prov <provmapp>] [--omgang <v2>] [--aleph] [--ankarklipp [--rygg rod] [--om-klipp 1] [--efter-prov]
-                        [--fran-vilan] [--fart 0.5] [--bara-ankarbilder]] [--steg 1-7] [--lage]
+                        [--fran-vilan] [--fart 0.5] [--en-film | --bara-ankarbilder]] [--steg 1-7] [--lage]
 
 <person> är mappen i personen/bilder/ med bilderna (1-portratt, 2-helfigur, 3-halvfigur). Stegen, i ordning:
   1 matt     personens mått ur bilderna: SAM 3D Body och MediaPipe (personen/matt-ur-bilder/matt_ur_bilder.py) ->
@@ -50,6 +50,13 @@ porträttet som tredje bild eftersom ansiktet där syns framifrån, och A1 med k
 så att referensfilmen har en egen ruta för varje ögonblick och ingen upprepas. Ankarrutorna är samma ställningar som i hel
 fart, så ankarbilderna tas ur omgången i hel fart (--omgang nedan). Ett steg som blir längre än 3 s ger en längre
 referensfilm och ett lika långt klipp, i hela sekunder, och kostar därefter (pristabellen: per sekund ut plus per sekund in).
+--en-film (med --ankarklipp) gör en enda film med alla stadier i stället för klippen (Jakob 2026-11-29: "flera sekvenser
+bildas samman så att det upptar kanske 5 sekunder, men innehåller flera stadium"): Kling 4 med hela dockfilmen som
+referensfilm (i hela sekunder och minst 3 s, fylld med stillhet i första och sista ankaret när den är kortare) och
+ankarbilderna som första bild, mellanbilder och sista bild. Takten är dockans och priset en tredjedel av klippens. Kling 4
+håller första och sista bilden hårt men mellanbilderna löst när en referensfilm är med (Camilas film 2026-11-29: handen
+3 cm från ankarbilden vid skon), så filmen går att klippa där den börjar och slutar och när kortet ligger, inte vid skon.
+Efterarbetet (steg 7) är skrivet för klippen och finns inte för den.
 --bara-ankarbilder (med --ankarklipp) gör en enda film i stället för klippen: Kling 4 med första ankarbilden som första bild,
 de mellanliggande som mellanbilder och den sista som sista bild, utan referensfilm, i sekvensens längd i hela sekunder. Takten
 är då filmmodellens egen; efterarbetet (steg 7) finns inte för den.
@@ -142,11 +149,14 @@ ap.add_argument('--om-klipp', default=None, help='med --ankarklipp --steg 6: bar
 ap.add_argument('--fran-vilan', action='store_true', help='med --ankarklipp: hela sekvensen från vilan till vilan i stället för bara given (ur vilan till skon, given, hem till vilan): sex ankarbilder och fem klipp')
 ap.add_argument('--fart', type=float, choices=[1, 0.5, 0.25], default=1, help='med --ankarklipp: dockans fart i referensfilmerna. 0.5 är halv fart: dockan spelar varje steg långsamt, med en egen ruta för varje ögonblick; ankarbilderna är desamma som i hel fart')
 ap.add_argument('--bara-ankarbilder', action='store_true', help='med --ankarklipp: en enda film genom ankarbilderna (första bild, mellanbilder, sista bild) utan referensfilm, i stället för klippen')
+ap.add_argument('--en-film', action='store_true', help='med --ankarklipp: en enda film med alla stadier i stället för klippen: hela dockfilmen som referensfilm och ankarbilderna som första bild, mellanbilder och sista bild')
 ap.add_argument('--steg', default='1-6')
 ap.add_argument('--lage', action='store_true')
 a = ap.parse_args()
-if (a.fran_vilan or a.fart != 1 or a.bara_ankarbilder) and not a.ankarklipp:
-    sys.exit('--fran-vilan, --fart och --bara-ankarbilder hör till --ankarklipp')
+if (a.fran_vilan or a.fart != 1 or a.bara_ankarbilder or a.en_film) and not a.ankarklipp:
+    sys.exit('--fran-vilan, --fart, --en-film och --bara-ankarbilder hör till --ankarklipp')
+if a.en_film and (a.bara_ankarbilder or a.om_klipp or a.efter_prov):
+    sys.exit('--en-film gör en enda film med dockfilmen som referensfilm: --bara-ankarbilder är filmen utan referensfilm, och --om-klipp och --efter-prov gäller klippen')
 if a.bara_ankarbilder and (a.fart != 1 or a.om_klipp or a.efter_prov):
     sys.exit('--bara-ankarbilder gör en film utan referensfilm: --fart, --om-klipp och --efter-prov gäller klippen med referensfilm')
 SAKTA = round(1 / a.fart)   # dockfilmens rutor per ruta i rörelsen (1 i hel fart, 2 i halv): ankarna ligger då på hela rutor
@@ -999,7 +1009,7 @@ def steg_film_ankare():
     for nr, (namn, fran, till, gor, *eget) in enumerate(stegen(), 1):
         r0, r1 = av[fran]['ruta'], av[till]['ruta']
         s = {'nr': nr, 'namn': namn, 'fran': av[fran]['ankare'], 'till': av[till]['ankare'], 'dockrutor': [r0, r1]}
-        if not a.bara_ankarbilder:
+        if not (a.bara_ankarbilder or a.en_film):
             f0, f1 = r0 * SAKTA, r1 * SAKTA          # stegets rutor i dockfilmen
             L = f1 - f0 + 1
             # Referensfilmen är minst 3 s, och klippet lika långt som den, i hela sekunder (Kling 4 tar duration som heltal):
@@ -1022,6 +1032,23 @@ def steg_film_ankare():
         for e in eget:   # (vilans steg: vad huvudet gör och vad som syns av korten)
             s.update({k: v.format(plats=a.plats) for k, v in e.items()})
         steg.append(s)
+    hela = None
+    if a.en_film:
+        # Hela dockfilmen som en enda referensfilm: i hela sekunder (Kling 4 tar duration som heltal) och minst 3 s, fylld med
+        # stillhet i första och sista ankaret. En dockfilm som redan är så lång är själv referensfilmen.
+        tot = max(N, math.ceil(antal / FPS - 1e-9) * FPS)
+        fore = (tot - antal) // 2
+        efter = tot - antal - fore
+        ref = dockfilm
+        if tot != antal:
+            ref = UT / 'ref-hela.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(dockfilm), '-vf',
+                            f'tpad=start_mode=clone:start_duration={fore / FPS:.6f}:stop_mode=clone:stop_duration={efter / FPS:.6f}',
+                            '-r', str(FPS), '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', str(ref)], check=True)
+            fick = rakna(ref)
+            if fick != tot:
+                sys.exit(f'{ref.name}: {fick} rutor, väntade {tot}')
+        hela = {'ref': ref.name, 'ref_rutor': tot, 'ref_s': round(tot / FPS, 3), 'stilla_fore': fore, 'stilla_efter': efter}
     hur = (f'sekvens från vilan till vilan ({", ".join(rorelse["sekvens"]["rorelser"])}, {n} rutor vid {FPS} rutor/s) som fem klipp' if a.fran_vilan else
            f'giv till plats {a.plats} (dockan/rorelser/{giv()}.json, {n} rutor vid {FPS} rutor/s) som tre klipp')
     (UT / 'dockans-rutor.json').write_text(json.dumps({
@@ -1031,13 +1058,16 @@ def steg_film_ankare():
               f'--ankarklipp). bilder: ankarrutorna, med texten om vad dockan gör och var kortet är ur rörelsens egna tal; steg: varje klipps '
               f'referensfilm, dockrutorna i steget och hur många stilla rutor som ligger före och efter (stillheten klipps bort efteråt).'
               + (f' Dockan spelar i farten {a.fart:g}: dockfilmens ruta är rörelsens ruta gånger {SAKTA} (filmruta, filmrutor), och ruta och dockrutor är rörelsens.' if SAKTA != 1 else '')
-              + (' En enda film genom ankarbilderna, utan referensfilm (--bara-ankarbilder): stegen har ingen referensfilm.' if a.bara_ankarbilder else ''),
+              + (' En enda film genom ankarbilderna, utan referensfilm (--bara-ankarbilder): stegen har ingen referensfilm.' if a.bara_ankarbilder else '')
+              + (' En enda film med alla stadier (--en-film): hela dockfilmen är referensfilmen (en_film: filen, och hur många stilla rutor som '
+                 'ligger före och efter), och stegen har ingen egen.' if hela else ''),
         'giv': giv(), **({'sekvens': rorelse['sekvens']} if a.fran_vilan else {}), **({'fart': a.fart, 'rorelsens_rutor': n} if SAKTA != 1 else {}),
-        **({'bara_ankarbilder': True} if a.bara_ankarbilder else {}),
+        **({'bara_ankarbilder': True} if a.bara_ankarbilder else {}), **({'en_film': hela} if hela else {}),
         'rutor': antal, 'fps': FPS, 'tider': T, 'rygg': a.rygg, 'kortrygg': {'nyckel': 'röd' if a.rygg == 'rod' else 'gul', 'vanlig': 'röd'}, 'bilder': bilder, 'steg': steg},
         ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'dockfilmen {rel(dockfilm)} ({antal} rutor); ankarna {", ".join(f"{b["ankare"]} ruta {b["ruta"]}" for b in ank)}'
-          + ('; en film genom ankarbilderna, ingen referensfilm' if a.bara_ankarbilder else '; referensfilmerna '
+          + ('; en film genom ankarbilderna, ingen referensfilm' if a.bara_ankarbilder else
+             f'; en film med alla stadier, referensfilmen {hela["ref"]} ({hela["ref_s"]:g} s, stilla {hela["stilla_fore"]}+{hela["stilla_efter"]})' if hela else '; referensfilmerna '
              + ', '.join(f'{s["ref"]} (steget {s["rutor_i_steget"]} rutor, stilla {s["stilla_fore"]}+{s["stilla_efter"]})' for s in steg)), flush=True)
     for b in bilder:
         if b.get('varning'):
@@ -1104,12 +1134,15 @@ def steg_anrop_ankare():
     kbild = lambda b: bild(b).with_name(k_namn(bild(b).name))
     # (omgångens val när den filmades, inte kommandots nu: sekvensen från vilan, farten, och en film utan referensfilm)
     fran_vilan, bara, fart = bool(R.get('sekvens')), bool(R.get('bara_ankarbilder')), R.get('fart', 1)
+    hela = R.get('en_film')        # en enda film med hela dockfilmen som referensfilm (--en-film): filen och dess längd
+    film = bara or bool(hela)      # omgången är en enda film genom ankarbilderna, utan klipp
     av = {('A3' if b['ankare'].startswith('A3') else b['ankare']): b for b in ank}
     a23, a2m, a3, a23k, a1, a1k = (av.get(x) for x in ('A2.3', 'A2M', 'A3', 'A2.3 med kortet', 'A1', 'A1 med kortet'))
     hur = (f'gör sekvensen från vilan till vilan med given till plats {a.plats} ({", ".join(R["sekvens"]["rorelser"])})' if fran_vilan else
            f'gör given till plats {a.plats} ({giv()})')
     som = (f'som en film genom {len(ank)} ankarbilder, utan referensfilm' if bara else
-           f'som {"fem" if fran_vilan else "tre"} klipp mellan ankarbilder' + (f', med dockan i farten {fart:g}' if fart != 1 else ''))
+           f'som en film med alla stadier, med hela dockfilmen som referensfilm och {len(ank)} ankarbilder' + (f', med dockan i farten {fart:g}' if fart != 1 else '') if hela else
+           f'som{"fem" if fran_vilan else "tre"} klipp mellan ankarbilder' + (f', med dockan i farten {fart:g}' if fart != 1 else ''))
     vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (personen/bilder/{p["person"]}), dockan grunddockan skalad efter personen '
            f'(personen/ny_dealer.py --ankarklipp), {hur} vid livebordet i nyckelfärgerna, {som}.')
     rest = ('Everything else stays exactly as in the first image: his face, hair and clothes, the dark red chair back, the clear card shoe at the same place, '
@@ -1253,35 +1286,52 @@ def steg_anrop_ankare():
             'efter': (f'klippet sparas som {rel(ut)}; steg 7 (--ankarklipp --steg 7) klipper ut steget, lägger dealern på vårt bord och sätter ihop klippen')}
 
     def filmanrop():
-        """En enda film genom ankarbilderna, utan referensfilm (--bara-ankarbilder): Kling 4 /v1/image_to_video med den första
-        ankarbilden som första bild, de mellanliggande som mellanbilder i ordning och den sista som sista bild (promptImage:
-        exakt en first, högst 8 middle i listans ordning och en valfri last; Runways assets/inputs.md, läst 2026-11-29), i
-        rörelsens längd i hela sekunder. Mellanbilderna har ingen tid: takten är filmmodellens egen."""
-        sek = max(KLIPP_S, math.ceil((R.get('rorelsens_rutor', R['rutor']) - 1) / FPS - 1e-9))
+        """En enda film genom ankarbilderna: Kling 4 /v1/image_to_video med den första ankarbilden som första bild, de
+        mellanliggande som mellanbilder i ordning och den sista som sista bild (promptImage: exakt en first, högst 8 middle i
+        listans ordning och en valfri last; Runways assets/inputs.md, läst 2026-11-29). Utan referensfilm
+        (--bara-ankarbilder) är den rörelsens längd i hela sekunder, och takten är filmmodellens egen: mellanbilderna har
+        ingen tid. Med hela dockfilmen som referensfilm (--en-film) är den lika lång som referensfilmen och takten dockans;
+        priset hänger då på referensfilmens längd, som anropet säger (inputSeconds)."""
+        sek = max(KLIPP_S, math.ceil((hela['ref_s'] if hela else (R.get('rorelsens_rutor', R['rutor']) - 1) / FPS) - 1e-9))
         ut = UT / 'ut' / 'film.mp4'
-        if len(ank) - 2 > 8:
-            sys.exit(f'--bara-ankarbilder: Kling 4 tar högst 8 mellanbilder, ankarna är {len(ank)}')
+        mellan = len(ank) - 2
+        if mellan > 8:
+            sys.exit(f'{"--en-film" if hela else "--bara-ankarbilder"}: Kling 4 tar högst 8 mellanbilder, ankarna är {len(ank)}')
+        # Rörelsen: med referensfilmen är den dockans, ögonblick för ögonblick, och mellanbilderna säger var hon är när
+        # dockan står så; utan den går filmen genom bilderna i sin egen takt.
+        rorelsen = ('The man in the first frame makes exactly the movement of the reference video, in its timing, moment by moment, and ends exactly as '
+                    'the last frame shows him. The reference video shows a white mannequin: take only its movement, its timing and where its hands and '
+                    'the card are from it, never its look; his face, hair, clothes and hands come from the frames. The middle frames show him at '
+                    f'{("no", "one", "two", "three", "four", "five", "six", "seven", "eight")[mellan]} moments of that same movement, in order: he is in '
+                    f'each of them at the moment the mannequin is in that pose, and he does not stop there.{sakta}' if hela else
+                    'The man in the first frame makes one continuous movement and ends exactly as the last frame shows him. The middle frames show him '
+                    'on the way, in order: he passes through each of them in turn, without stopping there. He moves like a practised dealer, with soft, '
+                    'relaxed arms and hands, at an even, unhurried pace.')
         huvud = ('He looks straight into the camera at the start and at the end, as the first and last frames show him; in between his head is bowed '
                  'toward the table and his eyes follow the card.' if fran_vilan else
                  'His head stays bowed toward the table as in the frames and his eyes follow the card; he does not look up at the camera.')
         return {
             'name': f'{NAMN}-ny-dealer-{OMG}film',
             'what': (f'{vad} Filmen: Kling 4, 1080p, {sek} s, {ank[0]["ankare"]} som första bild, {", ".join(b["ankare"] for b in ank[1:-1])} som mellanbilder '
-                     f'i ordning och {ank[-1]["ankare"]} som sista bild. Ingen referensfilm: takten är filmmodellens egen.'),
-            'endpoint': '/v1/image_to_video', 'expectCredits': anropets_pris({**KLING, 'duration': sek}), 'ut': rel(ut),
+                     f'i ordning och {ank[-1]["ankare"]} som sista bild. '
+                     + (f'Hela dockfilmen som referensfilm ({hela["ref"]}, {hela["ref_rutor"]} rutor, {hela["ref_s"]:g} s'
+                        + (f', med {hela["stilla_fore"]} och {hela["stilla_efter"]} stilla rutor före och efter' if hela['stilla_fore'] or hela['stilla_efter'] else '')
+                        + '): takten är dockans.' if hela else 'Ingen referensfilm: takten är filmmodellens egen.')),
+            'endpoint': '/v1/image_to_video', 'ut': rel(ut),
+            **({'expectCredits': kling_med_ref(sek, hela['ref_s']), 'inputSeconds': hela['ref_s']} if hela else {'expectCredits': anropets_pris({**KLING, 'duration': sek})}),
             'body': {'model': 'kling_4', 'promptImage': [{'uri': fj(kbild(ank[0])), 'position': 'first'}, *[{'uri': fj(kbild(b)), 'position': 'middle'} for b in ank[1:-1]],
                                                           {'uri': fj(kbild(ank[-1])), 'position': 'last'}],
-                     'promptText': ('Locked camera, one continuous shot. The man in the first frame makes one continuous movement and ends exactly as the last '
-                                    'frame shows him. The middle frames show him on the way, in order: he passes through each of them in turn, without stopping '
-                                    'there. He moves like a practised dealer, with soft, relaxed arms and hands, at an even, unhurried pace. In order: '
+                     **({'referenceVideos': [{'uri': fj(UT / hela['ref'])}]} if hela else {}),
+                     'promptText': (f'Locked camera, one continuous shot. {rorelsen} In order: '
                                     + ' '.join(x['gor'] for x in steg) + f' {huvud} The card keeps its size all the way; it is never lifted high in the air. '
                                     f'{kortets_utseende(ank[0]["ruta"], ank[-1]["ruta"])} {ett_kort} A {ryggord} card shows in the mouth of the shoe all the time. '
                                     'The background and the table are plain, even green with no print. He has exactly two hands, natural hands with five '
                                     'fingers. No text, no music, no speech.'),
                      'duration': sek, 'ratio': 'auto_1080p'},
-            'efter': f'filmen sparas som {rel(ut)}; den har filmmodellens egen takt, och efterarbetet (steg 7) finns inte för den'}
+            'efter': (f'filmen sparas som {rel(ut)}; ' + ('den följer dockfilmen i tiden; efterarbetet (steg 7) är skrivet för klippen och finns inte för den' if hela else
+                                                         'den har filmmodellens egen takt, och efterarbetet (steg 7) finns inte för den'))}
 
-    if a.om_klipp and bara:
+    if a.om_klipp and film:
         sys.exit('--om-klipp: omgången är en film genom ankarbilderna, utan klipp')
     if a.om_klipp:
         # Bara nya tagningar av de valda klippen: ankarbilderna, de andra klippens anrop och kostnad.json rörs inte.
@@ -1295,7 +1345,7 @@ def steg_anrop_ankare():
             skriv_anrop(fil, kropp, p.get('utseende'))
             print(f'klipp {nr}, tagning {forra + 1}: {rel(fil)}, {kropp["expectCredits"]} krediter; sparas som {kropp["ut"]}', flush=True)
         return
-    for s in ([] if bara else steg):
+    for s in ([] if film else steg):
         f_ut = 24   # Kling 4 levererar 24 bilder/s (sjunde, åttonde och elfte provet)
         s['levererat'] = {'bilder_per_s': f_ut, 'rutor': max(KLIPP_S, math.ceil(s['ref_s'] - 1e-9)) * f_ut,
                           'steget_i_klippet': [math.ceil(s['stilla_fore'] / FPS * f_ut - 1e-9), math.floor((s['stilla_fore'] + s['rutor_i_steget'] - 1) / FPS * f_ut + 1e-9)],
@@ -1309,7 +1359,7 @@ def steg_anrop_ankare():
                                  + 'Filmmodellen gör rörelsen '
                                  f'något senare än referensfilmen (Kling 4 cirka 0,1 s): steg 7 mäter hur mycket i det levererade klippet och klipper där.')}
         anrop[f'klipp-{s["nr"]}'] = klippanrop(s)
-    if bara:
+    if film:
         anrop['film'] = filmanrop()
     for f in A.glob('*.json'):
         f.unlink()
@@ -1321,6 +1371,7 @@ def steg_anrop_ankare():
     summa = {'ankarbilder': bilderna, 'stillbilder': bilderna, 'klipp': klippen, 'A_kling4': klippen, 'A_alla': bilderna + klippen}
     antal = {3: 'tre', 5: 'fem'}.get(len(filmer), str(len(filmer)))
     per_klipp = (f'filmen {klippen} ({anrop["film"]["body"]["duration"]} s, ingen referensfilm)' if bara else
+                 f'filmen {klippen} ({anrop["film"]["body"]["duration"]} s, hela dockfilmen {hela["ref_s"]:g} s som referensfilm)' if hela else
                  ', '.join(f'klipp {s["nr"]} {anrop["klipp-%d" % s["nr"]]["expectCredits"]} (referensfilmen {s["ref_s"]} s)' for s in steg))
     # Ankarbildernas anrop först och för sig: en ankarbild ska vara sedd innan den används i ett betalt klipp.
     bildordning = ('a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-kort')   # (var och en är en ändring av en tidigare i raden)
@@ -1333,6 +1384,8 @@ def steg_anrop_ankare():
                f'{kostnad("andring")} styck' + (f', A1 med porträttet som tredje bild {anropets_pris({**BILD, "referenceImages": [None] * 3})}' if a1 else '') + ', en gång per person och kamera; de som är gjorda eller beställda i en tidigare omgång och har samma dockruta tas därifrån. '
                + (f'En film genom ankarbilderna: Kling 4, 1080p, utan referensfilm: {per_klipp}. Det är listpriset (per sekund, avrundat uppåt; '
                   f'pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer.' if bara else
+                  f'En film med alla stadier: Kling 4, 1080p, lika lång som referensfilmen, som är hela dockfilmen: {per_klipp}. Det är listpriset (per sekund ut plus '
+                  f'per sekund av det längre av infilm och utfilm, avrundat uppåt; pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer.' if hela else
                   f'Varje klipp: Kling 4, 1080p, lika långt som stegets egen referensfilm (minst {KLIPP_S} s): {per_klipp}. Det är listpriset (per sekund ut plus per sekund av det längre av '
                   f'infilm och utfilm, avrundat uppåt; pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer. {"Sekvensen från vilan till vilan" if fran_vilan else "En giv"}: {antal} klipp, '
                   f'{klippen} krediter, och första gången ankarbilderna.')),
@@ -1348,9 +1401,10 @@ def steg_anrop_ankare():
                  + (f', efter ankarbildernas anrop i den tidigare omgången ({", ".join(forst)})' if forst else '') + '; varje '
                  f'bild sparas där anropets "ut" säger, och skalad till 1728 x 972 som k-<namn>.png bredvid (som elfte provet); varje klipp där dess "ut" säger. '
                  + ('Efterarbetet (steg 7) finns inte för en film utan referensfilm.' if bara else
+                    'Efterarbetet (steg 7) är skrivet för klippen och finns inte för en enda film.' if hela else
                     f'Sedan, gratis: python personen/ny_dealer.py {a.person} --ankarklipp --steg 7 {"--prov " + a.prov if a.prov else ""} {"--omgang " + a.omgang if a.omgang else ""}'.strip()))},
         ensure_ascii=False, indent=1), encoding='utf-8')
-    print(f'anropen i {rel(A)}: ankarbilderna {bilderna}, ' + ('en film genom ankarbilderna' if bara else f'{antal} klipp') + f' {klippen} ({per_klipp}), allt {bilderna + klippen} krediter', flush=True)
+    print(f'anropen i {rel(A)}: ankarbilderna {bilderna}, ' + ('en film genom ankarbilderna' if bara else 'en film med alla stadier' if hela else f'{antal} klipp') + f' {klippen} ({per_klipp}), allt {bilderna + klippen} krediter', flush=True)
     for anropet in forst:
         print(f'  läggs först (ankarbild i en tidigare omgång, inte gjord än): {anropet}', flush=True)
     for vad_, j in JAMFORT.items():
@@ -1414,6 +1468,8 @@ def steg_efter(prov=False):
         sys.exit('steg 7: omgångens rutor är inte gjorda med --ankarklipp')
     if R.get('bara_ankarbilder'):
         sys.exit('steg 7: omgången är en film genom ankarbilderna utan referensfilm; den har filmmodellens egen takt, och efterarbetet finns inte för den')
+    if R.get('en_film'):
+        sys.exit('steg 7: omgången är en enda film med alla stadier; efterarbetet är skrivet för klippen och finns inte för den')
     fart = R.get('fart', 1)                                    # dockans fart i dockfilmen (omgångens, inte kommandots)
     i_filmen = lambda s_: s_.get('filmrutor', s_['dockrutor'])   # stegets rutor i dockfilmen
     E = UT / ('efter-prov' if prov else 'efter')

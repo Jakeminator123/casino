@@ -49,11 +49,14 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   (grunddockan med hennes huvud, 22,9 × 15,8 cm; allt annat inom mätningens osäkerhet), raden i
   `dockan/kropp/persondockor.ts` och hela samlingen. `ny_dealer.py --ankarklipp` tar nu också sekvensen från vilan
   till vilan (`--fran-vilan`: A1, A2.3, A2M, A3P4C1, A2.3 med kortet, A1 med kortet; sex ankarbilder och fem klipp),
-  dockan i halv fart (`--fart 0.5`) och en enda film genom ankarbilderna utan referensfilm (`--bara-ankarbilder`).
+  dockan i halv fart (`--fart 0.5`), en enda film med alla stadier och hela dockfilmen som referensfilm (`--en-film`)
+  och en enda film genom ankarbilderna utan referensfilm (`--bara-ankarbilder`).
   Anropen för alla tre är skrivna i `domen/prov/camila-fran-vilan-20261129/original/`. De sex ankarbilderna är
   lagda och hämtade 2026-11-29 på hans ord (51 krediter; agentens läsning: samma kvinna i alla sex, och bordet läses
   som ett bord). Klippen är inte lagda: fem i hel fart 425, fem i halv fart 425, en film genom bara ankarbilderna
-  118, efter listpriset. Efterarbetet är prövat gratis på sekvensen med dockans film i klippens ställe.
+  118, efter listpriset. Den första filmen är gjord som `--en-film` skriver den (113 krediter) och har hans Bra
+  (2026-11-30: "bra om än inte perfekt"); dockans egen film av sekvensen fick Inte bra, och han ser att hon har väldigt
+  stora händer (grunddockans hand är en mans, 19,1 cm från handled till långfingrets topp). Efterarbetet är prövat gratis på sekvensen med dockans film i klippens ställe.
 - **Det målade rummet är förberett och oprövat** (2026-11-29): molnsessionens sätt med vår docka som ställning.
   Camilas sex gröna ankarbilder görs om med Nano Banana 2.1 till en bild med bord, kasinorum och rummets ljus
   (grundbilden först, de fem andra med den som rum; 36 krediter), och mellan dem fem klipp där MiniMax H3 Max hittar
@@ -79,9 +82,15 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 
 ## Nästa steg
 
-1. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
+1. **Handen och handbytet för hand** (hans ord 2026-11-30): persondockans hand får personens storlek (grunddockans är en
+   mans, 19,1 cm; mätningen av Camilas bilder säger cirka 14, inte kontrollerat att de mäts lika), med kortet fäst i handens
+   kontaktpunkter; handbytets få rutor görs som handställningar satta för hand som rörelsen går mellan, i stället för ur
+   mätningen och regler; och en varning för den levererade filmen där kortet skiljer sig från dockans i samma ruta
+   (fingrar genom kortet). Hans påpekanden går in där: kortet mellan högerns pekfinger och tumme, inga utsträckta
+   vänsterfingrar och buktningen åt andra hållet.
+2. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
-2. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
+3. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
    inspelningarna); det som är kvar står under Läget. Sedan plats 1:s
    rad (hans dom ovan), och Dockans ord mot schemat: delarna säger sina ankare (A2.3 → A2M), "Väntan" heter som
    schemats varianter i vila (A1 → A1), kort 2 sägs i en sekvens, en knapp för en hel runda (i dag bara med adressen
@@ -90,23 +99,23 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    varje val), och får ett visningsläge som streckgubbe: lederna och handens 21 punkter som streck, som i spårningens
    ark (hans ord 2026-11-29). Karta räknar bara hela givar: kort 3–7, som bara har givens andra halva, står som
    tomma (14 av 56).
-3. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
+4. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
    böjs 110° i ruta 36 av given till plats 4, där en tumme klarar cirka 80°, och slår tillbaka 100° på tre rutor:
    det är knölen han ser; benen är rätt till antal och längd, 32, 38 och 24 mm), vänsterns fingrar i bytet, Frasses
    låga byte, landningen (handen står på fingertopparna med handleden 7 cm upp, lyftet har den 2–3 cm), höger axel,
    högerarmen in i bålen (fler rutor i Frasses givar sedan de tar rätt handbyte), väntornas händer och ansikte.
    Stolen tas ur dockans film. Först därefter får grunddockans film en oberoende blick och visas för Jakob.
-4. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
+5. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
-5. **Vänstern som ger ensam** (dealerns egna kort: i filmen får han ett kort med framsidan upp i given och sitt andra
+6. **Vänstern som ger ensam** (dealerns egna kort: i filmen får han ett kort med framsidan upp i given och sitt andra
    först när spelarna är klara, utan dolt kort; sett i ett ark och i talen, 41 av 43 kort landar med framsidan upp), korten in i lådan, svepet, väntorna och en ordnare för en runda.
-6. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
+7. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
    `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge
    och zoomen. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
-7. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
+8. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
    dockan, med det varje steg producerar (hans ord 2026-11-29).
-8. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
-9. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
+9. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
+10. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
    första filmen skrivs filmregistret, en rad per film som finns (i dag finns ingen film att föra in).
 
 Ombyggnaden av repot är gjord (2026-11-29): den äldre dealern är borta och varje mapp har en uppgift. Planerna, kartorna,
@@ -114,13 +123,11 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
-- **Camilas första film** ligger i provet `camila-fran-vilan-20261129` (film 8) och väntar på hans dom: hela sekvensen i
-  en film på 5 s, dockans film som referens och sex ankarbilder, 113 krediter. Han sa 2026-11-29 att flera stadier ska
-  ligga i en film på cirka 5 s, inte fem klipp på 3 s var. En oberoende granskare säger Nja (inte hans ord): takten och
-  ansiktet håller, men handbytet fäller (ruta 42–46), delvis dockans fel och delvis filmmodellens. Förberedda och inte
-  lagda, på hans uttryckliga ja: filmen genom bara ankarbilderna 118, dockans film gjord om med hennes foton som
+- **Hans ja till fler filmer av Camila.** Den första (film 8 i provet `camila-fran-vilan-20261129`) har hans Bra. Förberedda
+  och inte lagda, på hans uttryckliga ja: filmen genom bara ankarbilderna 118, dockans film gjord om med hennes foton som
   referensbilder 141 (Kling 4, `/v1/video_to_video`), Act Two med dockan som den som spelar 25, och det målade rummet
-  661 (`original/malat-rum/`). Saldot är 3 927.
+  661 (`original/malat-rum/`). En ny film där dockan styr (141) görs först när handbytet och handens storlek är rättade i
+  dockan. Saldot är 3 927.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
   ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
   svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning

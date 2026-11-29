@@ -1,7 +1,8 @@
 // Skyddar: hans pengar i de anrop personen/ny_dealer.py --ankarklipp skriver (steg 6). Given ensam skrivs som förut (fyra
 // ankarbilder och tre klipp); sekvensen från vilan till vilan (--fran-vilan) ger sex ankarbilder och fem klipp; ett steg
 // över 3 s ger ett längre klipp som kostar därefter; en omgång i en annan fart (--fart) beställer inte ankarbilderna en
-// gång till; och filmen genom bara ankarbilderna (--bara-ankarbilder) är ett enda anrop utan referensfilm. Varje anrop
+// gång till; filmen genom bara ankarbilderna (--bara-ankarbilder) är ett enda anrop utan referensfilm; och filmen med alla
+// stadier (--en-film) är ett enda anrop med hela dockfilmen som referensfilm, prissatt efter dess längd. Varje anrop
 // säger priset som filmen/fullmakt.ts räknar ur pristabellen, och ankarbildernas anrop ligger först i ordningen.
 // Kör steg 6 i en tillfällig mapp mot en omgång skriven här (steg 5 behöver editorn och Chrome); ingenting frågas av
 // Runway. Utan Python hoppas testerna över och säger det; jämförelsen av dockans rutor mellan omgångar behöver OpenCV.
@@ -62,9 +63,9 @@ const REST = [['vilan-till-skon', 'A1', 'A2.3'], ...GIV, ['skon-till-vilan', 'A2
 /**
  * A round as steg 5 leaves it (dockans-rutor.json, the motion and the doll's frames): the deal alone, or the sequence from
  * rest to rest; `slow` is the doll's speed, `seconds` the reference film's length per step, `only` a film through the anchor
- * pictures alone.
+ * pictures alone, `one` a single film with the doll's whole film as its reference film, that many seconds long.
  */
-function round(t: ReturnType<typeof sandbox>, dir: string, o: {rest?: boolean; slow?: number; seconds?: number[]; only?: boolean} = {}) {
+function round(t: ReturnType<typeof sandbox>, dir: string, o: {rest?: boolean; slow?: number; seconds?: number[]; only?: boolean; one?: number} = {}) {
   const off = o.rest ? 25 : 0, n = o.rest ? 150 : 82, k = 1 / (o.slow ?? 1);
   const anchors = [...(o.rest ? [['A1', 0, 'a1.png']] : []), ['A2.3', off, 'start.png'], ['A2M', off + 29, 'a2m.png'], ['A3P4C1', off + 43, 'a3p4c1.png'], ['A2.3 med kortet', off + 81, 'sista.png'],
     ...(o.rest ? [['A1 med kortet', n - 1, 'a1-kort.png']] : [])] as [string, number, string][];
@@ -73,11 +74,11 @@ function round(t: ReturnType<typeof sandbox>, dir: string, o: {rest?: boolean; s
   t.put(`${dir}/rorelse.json`, JSON.stringify({frameCount: n, frames: Array.from({length: n}, () => ({card: {c: [0, 0.05, -1], l: [0, 0, 1], n: [0, 0.6, 0.8]}}))}));
   t.put(`${dir}/dockans-rutor.json`, JSON.stringify({lage: 'ankarklipp', giv: 'lyft-vera-p4-danilo', rutor: (n - 1) * k + 1, fps: 30, rygg: 'rod', tider: {meet: off + 29, ligger: off + 43},
     ...(o.rest ? {sekvens: {rorelser: ['lyft-vera-till-skon', 'lyft-vera-p4-danilo', 'lyft-vera-hem'], borjar: [0, 25, 106]}} : {}),
-    ...(k !== 1 ? {fart: o.slow, rorelsens_rutor: n} : {}), ...(o.only ? {bara_ankarbilder: true} : {}),
+    ...(k !== 1 ? {fart: o.slow, rorelsens_rutor: n} : {}), ...(o.only ? {bara_ankarbilder: true} : {}), ...(o.one ? {en_film: {ref: 'dockfilm.mp4', ref_rutor: o.one * 30, ref_s: o.one, stilla_fore: 0, stilla_efter: o.one * 30 - ((n - 1) * k + 1)}} : {}),
     bilder: anchors.map(([ankare, ruta, ut]) => ({ankare, ruta, ut, fil: `docka-ruta-${String(ruta * k).padStart(2, '0')}.png`, text: `Pose ${ankare}.`, kortet: 'The card.'})),
     steg: (o.rest ? REST : GIV).map(([namn, fran, till], i) => { const s = o.seconds?.[i] ?? 3;
       return {nr: i + 1, namn, fran, till, dockrutor: [at[fran], at[till]], gor: `Step ${namn}.`,
-        ...(o.only ? {} : {...(k !== 1 ? {filmrutor: [at[fran] * k, at[till] * k]} : {}), rutor_i_steget: (at[till] - at[fran]) * k + 1, ref: `ref-${i + 1}-${namn}.mp4`, ref_rutor: s * 30, ref_s: s, stilla_fore: 5, stilla_efter: 5}),
+        ...(o.only || o.one ? {} : {...(k !== 1 ? {filmrutor: [at[fran] * k, at[till] * k]} : {}), rutor_i_steget: (at[till] - at[fran]) * k + 1, ref: `ref-${i + 1}-${namn}.mp4`, ref_rutor: s * 30, ref_s: s, stilla_fore: 5, stilla_efter: 5}),
         ...(namn.includes('vilan') ? {huvud: 'He looks up.', kortet: 'No card is drawn.'} : {})}; })}));
 }
 /** Every call says the price the client holds it to (filmen/fullmakt.ts priceOf): a call that says less is refused when it is placed. */
@@ -172,5 +173,32 @@ test('the film through the anchor pictures alone is one call: first, middle and 
     assert.deepEqual(Object.keys(film.body).sort(), ['duration', 'model', 'promptImage', 'promptText', 'ratio'], 'only the fields Runway documents for kling_4 image_to_video');
     for (const [namn] of REST) assert.match(film.body.promptText, new RegExp(`Step ${namn}\\.`));
     assert.deepEqual([cost.krediter.A_alla, cost.anrop.map(x => x.sort), cost.laggs_forst?.length], [118, ['film'], 6]);
+  } finally { t.done(); }
+});
+
+test('one film with every stage is one call: the whole film of the doll as the reference film, priced by its length, and the anchor pictures as first, middle and last', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND, {rest: true}); t.run();
+    round(t, `${ROUND}/en`, {rest: true, one: 5}); t.run('--omgang', 'en');
+    const {all, cost} = t.calls(`${ROUND}/en`);
+    priced(all);
+    assert.deepEqual(Object.keys(all), ['film']);
+    const film = all.film;
+    assert.deepEqual([film.endpoint, film.body.model, film.body.duration, film.expectCredits, film.inputSeconds], ['/v1/image_to_video', 'kling_4', 5, 141, 5]);
+    assert.deepEqual(film.body.referenceVideos, [{uri: `$file:${ROUND}/en/dockfilm.mp4`}]);
+    assert.deepEqual(film.body.promptImage?.map(p => [p.position, path.basename(p.uri)]), [['first', 'k-a1.png'], ['middle', 'k-start.png'], ['middle', 'k-a2m.png'], ['middle', 'k-a3p4c1.png'], ['middle', 'k-sista.png'], ['last', 'k-a1-kort.png']]);
+    assert.deepEqual(Object.keys(film.body).sort(), ['duration', 'model', 'promptImage', 'promptText', 'ratio', 'referenceVideos'], 'only the fields Runway documents for kling_4 image_to_video');
+    assert.match(film.body.promptText, /The woman in the first frame makes exactly the movement of the reference video, in its timing, moment by moment/);
+    assert.match(film.body.promptText, /The middle frames show her at four moments of that same movement, in order: she is in each of them/);
+    assert.doesNotMatch(film.body.promptText, /slow/);
+    for (const [namn] of REST) assert.match(film.body.promptText, new RegExp(`Step ${namn}\\.`));
+    assert.deepEqual([cost.krediter.A_alla, cost.anrop.map(x => x.sort), cost.laggs_forst?.length], [141, ['film'], 6]);
+    // At half speed the doll's film is twice as long, and so are the film and its price.
+    round(t, `${ROUND}/en-halv`, {rest: true, slow: 0.5, one: 10}); t.run('--omgang', 'en-halv');
+    const slow = t.calls(`${ROUND}/en-halv`).all;
+    priced(slow);
+    assert.deepEqual([Object.keys(slow), slow.film.body.duration, slow.film.inputSeconds, slow.film.expectCredits], [['film'], 10, 10, 282]);
+    assert.match(slow.film.body.promptText, /The whole movement is slow, exactly as slow and even as in the reference video/);
   } finally { t.done(); }
 });

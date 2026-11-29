@@ -32,7 +32,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   bålens längd) får vara en medelmans (2026-11-27, 2026-11-28).
 - Dealrarna står vid bordet, och dockan ska stå: "dealern står upp, men dockan sitter ju" (2026-11-28, bekräftat
   2026-11-29). Att ögonen är 0,15 m lägre när de ger är då lutningen över bordet, inte en stol.
-- En persondocka har grunddockans händer: "händerna i stort sett ska vara desamma" (2026-11-28).
+- En persondocka har grunddockans hand till formen och där kortet tar i handen, men i personens storlek: med
+  grunddockans hand (en mans, 19 cm) fick Camila "väldigt stora händer" i sin film. Förut: "händerna i stort sett ska
+  vara desamma" (2026-11-28, 2026-11-30).
 - Dockans egna leder och händer, inget lager ovanpå. En omformad figur med sträckta händer var "skitdåligt", en
   påsatt hand Inte bra (2026-11-27).
 - Det en kropp inte kan ska inte gå: ingen arm genom bålen eller bordet, ingen led bortom sitt läge (2026-11-26).
@@ -60,6 +62,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 
 ## Händerna och handbytet
 
+- De få rutor där händerna är svåra får göras för hand på dockan ("lite mera handkurerad"); ur dem ska alla klipp
+  kunna bli bra. Går kortet genom handen ska det varnas (2026-11-30).
 - Händerna vilar på filten, inte i den, och underarmarna går över bordets kant, aldrig genom den (2026-11-26).
 - Vilan är avslappnad: armbågarna inte utsträckta, handen i underarmens riktning (2026-11-26).
 - Vid skon är handen redo, varken slapp eller lyft och spänd. Ingen ställning hålls: vänstern går lågt och rakt
@@ -101,6 +105,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 ## Filmerna och det han dömer
 
 - Samma person hela filmen: utseendet glider inte, minst av allt efter handbytet (2026-11-27).
+- Camilas första film, hela sekvensen från vilan till vilan i en tagning på 5 s där dockans film styr: Bra, "bra om
+  än inte perfekt". Dockans egen film av samma sekvens: Inte bra (2026-11-30).
 - Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
 - Molnsessionens filmer 2026-11-27, gjorda för hand i Runways app (personen, bordet och kasinot målade i en bild,
   rörelsen filmmodellens egen mellan ankarbilderna), var "så vansinnigt snyggt och bra" och naturligare än

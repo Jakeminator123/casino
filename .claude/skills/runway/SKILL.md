@@ -78,11 +78,12 @@ en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
 - **Dockans fel blir filmens,** också det dockan gör otydligt (vändningen syns inte i filmen förrän dockan gör den
   tydligt). Vem som spelar förlagan betyder lite: den neutrala dockan räcker.
 - **Andra kameror:** ankarbilder från den platsen och samma referenssätt gav samma giv i samma takt.
-- **En hel sekvens i en film** (2026-11-29, Camila, 5 s från vilan till vilan, 141 efter listpriset mot 425 för fem klipp):
+- **En hel sekvens i en film** (`ny_dealer.py --en-film`; 2026-11-29, Camila, 5 s från vilan till vilan, 141 efter listpriset mot 425 för fem klipp):
   Kling 4 med hela dockfilmen som referensfilm och sex ankarbilder som första bild, mellanbilder och sista bild. Takten
   blev dockans (likhet 0,98, 0,05 s efter) och ansiktet höll. Första och sista bilden hålls hårt, mellanbilderna löst:
   filmen nådde aldrig ankarbilderna vid skon och i handbytet (handen 3 cm fel), så den går att klippa i vilan och när
   kortet ligger, inte vid skon. Granskaren: Nja, för handbytet (fingrar genom kortet i en ruta, greppet visas aldrig).
+  Jakob: Bra, "bra om än inte perfekt" (2026-11-30); han ser att hon har väldigt stora händer (dockans hand är en mans).
 
 ## Det som är prövat och föll
 

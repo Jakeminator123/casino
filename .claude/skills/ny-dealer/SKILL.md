@@ -36,7 +36,7 @@ räknas från casino-roten.
    och dealern läggs på vårt bord med vår sko och vårt kort. Under likheten 0,85 mot dockan varnar skriptet: se då på
    klippet innan det används.
 
-Tre val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
+Fyra val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
 
 - **`--fran-vilan`:** hela sekvensen från vilan till vilan i stället för bara given (`titta.ts --sekvens
   till-skon,p<plats>,hem`): sex ankarbilder (A1, A2.3, A2M, A3PnC1, A2.3 med kortet, A1 med kortet) och fem klipp.
@@ -45,6 +45,10 @@ Tre val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`,
 - **`--fart 0.5`:** dockan spelar varje steg i halv fart, med en egen ruta för varje ögonblick. Ankarbilderna tas ur
   omgången i hel fart. Ett steg över 3 s ger en längre referensfilm och ett lika långt klipp, i hela sekunder (4 s
   kostar 113 i stället för 85).
+- **`--en-film`:** en enda film med alla stadier i stället för klippen: hela dockfilmen som referensfilm och
+  ankarbilderna som första bild, mellanbilder och sista bild (5 s från vilan till vilan: 141 mot 425 för fem klipp).
+  Takten är dockans. Mellanbilderna hålls löst, så filmen går att klippa i vilan och när kortet ligger, inte vid
+  skon, och steg 7 finns inte för den. Camilas film gjord så fick hans Bra, "bra om än inte perfekt" (2026-11-30).
 - **`--bara-ankarbilder`:** en enda film i Kling 4 genom ankarbilderna (första bild, mellanbilder, sista bild) utan
   referensfilm, i rörelsens längd. Takten är filmmodellens egen, och steg 7 finns inte för den.
 

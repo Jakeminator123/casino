@@ -247,8 +247,13 @@
       "proof": "handbytet-som-filmen-20261129",
       "file": "1-motet.png",
       "choice": "bra",
-      "text": "",
-      "at": "2026-11-29T20:15:33.747Z"
+      "text": "Hm ändrar mig kanske hä.. kanske böjs kortet mot fel håll?",
+      "at": "2026-11-29T23:21:36.285Z",
+      "answer": {
+        "text": "Buktningen vänds, samma som på bild 3 och 5. Mötet ses om i nästa prov av handbytet, med en film.",
+        "at": "2026-11-29T23:43:39.614Z"
+      },
+      "read": "2026-11-29T23:43:39.614Z"
     },
     {
       "id": 250,
@@ -309,6 +314,45 @@
         "at": "2026-11-29T20:26:05.612Z"
       },
       "read": "2026-11-29T20:26:05.612Z"
+    },
+    {
+      "id": 255,
+      "proof": "camila-fran-vilan-20261129",
+      "file": "2-dockans-sekvens-hel-fart.mp4",
+      "choice": "inte-bra",
+      "text": "",
+      "at": "2026-11-29T23:26:56.976Z",
+      "answer": {
+        "text": "Infört: Inte bra. Ingen text, så jag läser det som handbytet och de stora händerna (min tolkning). Det rättas först.",
+        "at": "2026-11-29T23:43:39.371Z"
+      },
+      "read": "2026-11-29T23:43:39.371Z"
+    },
+    {
+      "id": 256,
+      "proof": "camila-fran-vilan-20261129",
+      "file": "8-camila-en-film-dockan-styr.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T23:31:22.476Z",
+      "answer": {
+        "text": "Infört: Bra. Nästa film där dockan styr görs när handen har hennes storlek och handbytet är rättat i dockan.",
+        "at": "2026-11-29T23:43:39.160Z"
+      },
+      "read": "2026-11-29T23:43:39.160Z"
+    },
+    {
+      "id": 257,
+      "proof": "camila-fran-vilan-20261129",
+      "file": null,
+      "choice": "bra",
+      "text": "Den här tyvksr jag är bra om än inte perfekt",
+      "at": "2026-11-29T23:34:32.221Z",
+      "answer": {
+        "text": "Infört: Bra. Din dom gäller före granskarens Nja. Sättet med en film som har alla stadier är nu ett val i kommandot (--en-film).",
+        "at": "2026-11-29T23:43:38.952Z"
+      },
+      "read": "2026-11-29T23:43:38.952Z"
     }
   ]
 }
