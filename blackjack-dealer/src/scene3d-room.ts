@@ -13,7 +13,8 @@ import {clockAngles} from './scene3d-geometry.ts';
 // second camera of the table: the film of the live table measures nothing behind the dealers, and every room's picture was chosen
 // and tuned (blur, exposure, turn, where its horizon falls) for a view that looks almost level, so that the horizon crosses the
 // picture near its middle. Through the table's own camera, which looks 18 degrees down, a room would be its floor, with the
-// horizon 63 rows from the picture's top. The view stands over the same point as the table's camera and turns, moves and zooms with the scene's view.
+// horizon 63 rows from the picture's top. The view stands over the same point as the table's camera and turns, moves and
+// zooms with the scene's view.
 // height: over the felt. pitch: radians below the horizontal (2.5 degrees). edge: the ground distance from under the view to the
 // dealer's edge, where the built rooms, the clock and the air stand. unit: how many of the view's lengths a metre of a built room
 // is. wide, tall: the tangent of half the view's field across and upward at zoom 1.

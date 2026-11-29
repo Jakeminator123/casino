@@ -50,7 +50,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    `../domen/`). Sedan resten, en i taget (tabellen i `../PROJEKTET.md`).
 4. **Det sista av den äldre dealern bort:** 3D-scenen är skuren fri (kontraktet, kortlagren, kortöverlägget och
    filmens nyckel är borta, och rummets vy är scenens egna tal). Kvar: kortplanen, träden, klippbanken och talet, som
-   Beställ och serverns verktyg läser; Meshy-vägen och vägväljaren; och ett filmregister i stället för fyra tomma.
+   serverns verktyg läser; Meshy-vägen och vägväljaren; och ett filmregister i stället för fyra tomma.
    Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
    måste ses i bild.
 5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
@@ -87,7 +87,7 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 10. En oberoende blick räcker före hans dom; den betalda externa granskaren är ett val, inte ett krav.
 11. "Två källor i dag, fler ur mer film" i stället för "bara två dealrar".
 12. Kortplanen är numrerad om med platserna (kopian före ligger i arkivet), och den går när inget läser den (3D-scenen
-    gör det inte längre, Beställ gör det), liksom träden och klippbanken.
+    gör det inte längre, serverns beställningsverktyg gör det), liksom träden och klippbanken.
 13. De ersatta arken under `../live-bj/rutor/` är raderade (på hans order), och ritade om under de nya namnen.
 14. Modellerna av Kenjis och Amaras dockor är raderade.
 15. Sju gamla prov utan hans dom är raderade: `lyftet-troget-filmen`, `livebordet-i-spelet`, `studion-i-roten`,
