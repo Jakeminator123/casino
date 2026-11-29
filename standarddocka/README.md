@@ -1,15 +1,16 @@
 # standarddocka
 
 Dockans arbetsbänk vid livebordet: editorn där grunddockan (eller en persondocka) spelar rörelserna lyfta ur filmen
-av livebordet och filmas, verktygen för agenter, rörelseschemat och Jakobs domar. Reglerna och var måtten, dockan och
-rörelserna kommer ifrån står i `AGENTS.md`.
+av livebordet och filmas, verktygen för agenter, rörelseschemat och Jakobs domar. Mappen lånar och kopierar inte:
+måtten kommer ur `../blackjack-dealer/src/standard.ts`, dockan ur `../blackjack-dealer/dealer3d/src/doll.ts` och
+modellerna ur `../avatar-auto-pipeline/`. Editorn spelar rörelserna som de är och sparar inget; de görs och rättas i
+`../blackjack-dealer/dealer3d/tools/lyft-till-docka.ts` (skillen `granska-rorelse`).
 
 ## Mappar
 
 ```
 standarddocka/
-  AGENTS.md            regler
-  DOMAR.md             Jakobs domar: måttet allt prövas mot
+  DOMAR.md             hur Jakob vill att det ska se ut, och vad filmen visar
   rorelsekatalog.json  rörelseschemat: ankarena, stadierna och rörelserna, med vilka som finns och vilka som saknas
                        (studions Karta)
   editor/              editorn i webbläsaren: en docka vid livebordet genom dess kamera, tidslinjen, kamerorna

@@ -1,14 +1,20 @@
 # live-bj
 
 En riktig dealers arbete vid ett livebord, mätt ur en film: händerna, kroppen, huvudet, blicken, korten och kameran.
-Talen är förlaga för dockans rörelser och kropp och för livebordet i koden. Reglerna för mappen står i [AGENTS.md](AGENTS.md).
+Talen är förlaga för dockans rörelser och kropp och för livebordet i koden.
 
 Filmen är `https://www.youtube.com/watch?v=OKSnPf75PeU` (17 min 20 s, 1920×1080, 60 rutor i sekunden): en
 skärminspelning av ett bord med en fast kamera och två dealers efter varandra (bytet sker vid 474–500 s).
 
 **Det som aldrig lämnar datorn:** filmen (`video/`), rutor, ark och filmer ur den (`rutor/`) och måtten per ruta med
 bilderna av det tomma bordet (`matt/`). SAM 3D Body läser livefilmens rutor här på processorn; den hyrda maskinen hos
-RunPod tar bara vår egen dockfilm och vägrar en lista tagen ur livefilmen.
+RunPod tar bara vår egen dockfilm och vägrar en lista tagen ur livefilmen. Personerna i filmen är riktiga människor:
+det vi tar med oss är rörelsen i tal, aldrig deras utseende.
+
+**Arbeta här:** läs filmen rakt igenom (att hoppa ruta för ruta tar tio gånger så lång tid; ett verktyg som bara
+behöver en remsa av bilden låter `ffmpeg` skära ut den, som `verktyg/faser.py`). Mät bara de rena partierna:
+`data/kalla.json` säger vilka sekunder som är orörda av streamarens zoom och överlägg. Ett mått som ska användas ritas
+först över filmens rutor (`verktyg/titta.py`) eller som streckfigur bredvid filmen (`verktyg/streck.py`).
 
 ## Kartan
 
