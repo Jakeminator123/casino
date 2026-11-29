@@ -30,12 +30,13 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **En ny dealer ur bilder:** `python ny_dealer.py <person>` (skillen `ny-dealer`) går utan handpåläggning fram till
   de färdiga anropen. Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
   Sättet för filmen: fyra ankarbilder och tre klipp i Kling 4 med dockans film som referens (skillen `runway`).
-- **Den äldre dealerns flöde är delvis kvar,** eftersom Beställ och serverns verktyg ännu läser det: kortplanen
-  (`placements/default.json`, `src/card-plan.ts`), träden (`src/dealer-trees.ts`), klippbanken och talet.
-  3D-scenen läser inget av det längre. Spelet är borta; allt äldre står i Git under märket
+- **Den äldre dealerns flöde är delvis kvar,** eftersom serverns verktyg ännu läser det (studions sidor och
+  3D-scenen gör det inte längre): kortplanen (`placements/default.json`, `src/card-plan.ts`), träden
+  (`src/dealer-trees.ts`), klippbanken och talet. Spelet är borta; allt äldre står i Git under märket
   `fore-stadningen-20261128`, och hans kortplan och sparade utseenden också i arkivet `casino-arkiv-paow-och-forra`.
-- **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ, Granska med Prov, Mått,
-  Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta för ruta), Biblioteket och Beslut. Beslut är tomt.
+- **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ (de betalda anropen ur
+  liggaren, bara läsning), Granska (proven), Mått, Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta
+  för ruta), Biblioteket och Beslut. Beslut är tomt.
 - **Pengar:** Runway 4 091 krediter, Meshy 363, inget använt sedan 2026-11-27. Ramarna står i rotens `AGENTS.md`.
 
 ## Nästa steg

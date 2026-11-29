@@ -72,12 +72,8 @@ export const KIND_WORD: Record<Kind, string> = { beslut: "Beslut", gora: "Att g�
 /** The view's header: "Inget väntar på dig", "1 väntar på dig". */
 export const waitingLine = (n: number): string => (n === 0 ? "Inget väntar på dig" : `${n} väntar på dig`);
 
-/** The button for an entry's page of the lab: the game, a view of the studio, or any other page. */
-export function openWord(page: string): string {
-  if (/^game\.html(?:\?|$)/.test(page)) return "Öppna spelet";
-  if (/^studio(?:\/|$)/.test(page)) return "Öppna i studion";
-  return "Öppna sidan";
-}
+/** The button for an entry's page of the lab: a view of the studio, or any other page. */
+export const openWord = (page: string): string => (/^studio(?:\/|$)/.test(page) ? "Öppna i studion" : "Öppna sidan");
 
 /** The address of an entry's page, from the lab server's root. */
 export const pageHref = (page: string): string => labUrl(page);
@@ -111,5 +107,5 @@ export function askedDay(day: string): string {
   return moment ? moment.replace(/\s\d{2}:\d{2}$/, "") : day;
 }
 
-/** Where a proof opens: Granska's part Prov, on the file shown (lib/proofs.ts proofHref, the one way). */
+/** Where a proof opens: Granska, on the file shown (lib/proofs.ts proofHref, the one way). */
 export const proofHref = (proof: string, file?: string | null): string => proofAt(proof, file);

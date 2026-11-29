@@ -1,12 +1,13 @@
-// Karta's films per step: for every step (an edge between two anchors) Jakob's Primär and beside it the takes approved
+// The older film bank's films per step. No page of the studio reads it: it stands here for the server's
+// trees (tools/dealer-tree.ts, GET /api/trees) and goes with them. For every step (an edge between two anchors) Jakob's
+// Primär and beside it the takes approved
 // (Godkänd, Variant) that are not Primär, the secondary films, each with how the game uses it. The use is read from the
 // game's own rules, never guessed: the bank as the game reads it (judgedBank: judged takes only, a replaced stopgap left
 // out), the chains a round plays the step in (resolveRound: a deal before its return to A2.1 or to A1, a return after its
 // deal), the rest loop's pool and weights (pickIdle's rules), and the seats dealt from anchor 2.2 (SEAT_HUB, hubChain).
-// Rejected, unjudged and replaced takes are not among them: they are in Granska. Pure: no DOM; the one write (makePrimary,
-// from lib/decide.ts) takes its writer as an argument. Tests in studio/tests/primaries.test.ts.
+// Rejected, unjudged and replaced takes are not among them. Pure: no DOM. Tests in studio/tests/primaries.test.ts.
 //
-// Nothing here decides anything: it reads and proposes. Primär is Jakob's decision, written only by his click (makePrimary).
+// Nothing here decides anything: it reads and proposes.
 import {
   SEATS,
   buildGraph,
@@ -25,8 +26,8 @@ import {
 } from "../../src/clip-graph.ts";
 import { SEAT_HUB, hubChain, judgedBank } from "../../src/game-director.ts";
 import { isOutright, isSecondary, playing, primaryOf, type Hubs, type Playing } from "./edge-stats.ts";
-import { edgeName, nodeCode, takeName } from "./names.ts";
-import { VERDICT_LABEL, verdictOf, verdictPhrase } from "./verdict.ts";
+import { edgeName, nodeCode, takeName } from "./bank-names.ts";
+import { VERDICT_LABEL, verdictOf, verdictPhrase } from "./bank-verdict.ts";
 
 const REST = "IDLE>IDLE";
 
@@ -287,8 +288,3 @@ export function stepFilms(bank: BankData, graph: Graph, game: Graph, edgeId: str
   const primary = main ? { ...film(main, false), seam: seamNow(edge, now, main) } : null;
   return { edge, role: roleOf(edge), now, primary, secondaries, proposal, elsewhere: edge.takes.filter((t) => !t.archived).length - secondaries.length - (primary ? 1 : 0) };
 }
-
-// ── The one write ───────────────────────────────────────────────────────────
-// Makes one take Primär with Jakob's own note kept and lowers an earlier Primär on the same edge: the rule lives once, in
-// lib/decide.ts, which DecisionBar calls too. Called only from his click.
-export { makePrimary, type Put } from "./decide.ts";

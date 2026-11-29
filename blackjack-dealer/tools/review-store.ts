@@ -3,7 +3,7 @@
 // register changes the post only while it is still that one.
 // A provisional verdict (applyProvisional, tools/review-put.ts) is one the reviewer and the main agent gave for Jakob on
 // his hand-over ("dömd åt dig"): it plays as its decision says, never carries his words (userReview) or his acceptance
-// (userAccepted), does not wait in his queue (studio/lib/verdict.ts awaitingJakob), and his next decision through
+// (userAccepted), does not wait in his queue (studio/lib/bank-verdict.ts awaitingJakob), and his next decision through
 // applyChange, a reset included, replaces it.
 // Archiving a take by hand (applyArchive, from Karta) sets or removes review.archived and touches nothing else.
 import {writeFile, mkdir} from 'node:fs/promises';

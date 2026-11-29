@@ -1,6 +1,6 @@
 "use client";
 
-// <ProofGrid proofs={list} named={named} notes={notes} cards={cards} onRemoved={read} />: the proof folders as cards, in
+// <ProofGrid proofs={list} notes={notes} cards={cards} onRemoved={read} />: the proof folders as cards, in
 // groups by area (lib/proof-areas.ts: Rörelser, Ansikte och händer, Filmer, Bord och kamera, Avatarer, Studion, and those
 // without one last), newest first within a group, and a search field. Over them how many proofs there are, how many are
 // without his verdict, how many a card in Beslut asks about, and how much room they take. A card: a still, the title (with
@@ -20,7 +20,6 @@ import { notesOn, type ShownNote } from "../../lib/proof-notes.ts";
 import { byArea, domOf, domTone, externOf, oense, proofBytes, proofsLine, sizeWord, hisWord, STANDING_WORD, telling, type Standing } from "../../lib/proof-areas.ts";
 import { Badge, EmptyState, IconButton, TextField, cn } from "../ui";
 import { ProofStill } from "./ProofStill";
-import { waitingIn, type NamedTakes } from "./ProofTakes";
 
 const TALLY: { verdict: ProofVerdict; sign: string; tone: string }[] = [
   { verdict: "ok", sign: "✓", tone: "text-[#6cc595]" },
@@ -32,7 +31,7 @@ const STANDING_TONE: Record<Standing, string> = { vantar: "bg-brass/90 text-bras
 
 type Card = { proof?: string; answer: unknown };
 
-function ProofCard({ proof, waiting, said, stand, shared, onRemove }: { proof: Proof; waiting: number; said: number; stand: Standing; shared: boolean; onRemove: (p: Proof) => void }) {
+function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; said: number; stand: Standing; shared: boolean; onRemove: (p: Proof) => void }) {
   const cover = coverOf(proof);
   const films = proof.files.filter((f) => f.kind === "video").length;
   const tally = verdictTally(proof);
@@ -50,7 +49,7 @@ function ProofCard({ proof, waiting, said, stand, shared, onRemove }: { proof: P
         <div className="relative">
           <ProofStill cover={cover} fps={proof.fps} className="aspect-16/10 transition-[filter] duration-200 group-hover:brightness-110" />
           <span className={cn("pointer-events-none absolute left-2 top-2 rounded-xs px-1.5 py-0.5 text-2xs font-medium backdrop-blur-sm", STANDING_TONE[stand])}>
-            {stand !== "domt" && waiting ? (waiting === 1 ? "1 tagning väntar på dig" : `${waiting} tagningar väntar på dig`) : STANDING_WORD[stand]}
+            {STANDING_WORD[stand]}
           </span>
           <span className="pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-xs bg-black/65 px-1.5 py-0.5 text-2xs font-medium text-ink backdrop-blur-sm">
             {films ? <><Film className="size-3" /> {films} ·</> : null} {sizeWord(proofBytes(proof))}
@@ -96,7 +95,7 @@ function ProofCard({ proof, waiting, said, stand, shared, onRemove }: { proof: P
   );
 }
 
-export function ProofGrid({ proofs, named, notes, cards, onRemoved }: { proofs: readonly Proof[]; named: NamedTakes; notes: readonly ShownNote[]; cards: readonly Card[]; onRemoved: () => void }) {
+export function ProofGrid({ proofs, notes, cards, onRemoved }: { proofs: readonly Proof[]; notes: readonly ShownNote[]; cards: readonly Card[]; onRemoved: () => void }) {
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState<Proof | null>(null);
   const sorted = useMemo(() => sortProofs(proofs), [proofs]);
@@ -134,7 +133,7 @@ export function ProofGrid({ proofs, named, notes, cards, onRemoved }: { proofs: 
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
               {group.proofs.map((p) => (
                 <li key={p.id}>
-                  <ProofCard proof={p} waiting={waitingIn(p, named)} said={notesOn(notes, p.id)} stand={standOf(p)} shared={(titles.get(splitLabel(proofTitle(p)).name) ?? 0) > 1} onRemove={setAsking} />
+                  <ProofCard proof={p} said={notesOn(notes, p.id)} stand={standOf(p)} shared={(titles.get(splitLabel(proofTitle(p)).name) ?? 0) > 1} onRemove={setAsking} />
                 </li>
               ))}
             </ul>

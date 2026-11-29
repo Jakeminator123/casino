@@ -1,9 +1,8 @@
 "use client";
 
-// Granska's part Prov (/granska/?vy=prov, /granska/?prov=<folder>&fil=<file>). Without a proof: the folders as cards,
-// newest first, searchable. With one: the proof open (ProofRoom); fil names the film playing or the picture open in the
-// viewer. The proofs are read from /api/proofs when the part opens and again when its tab comes back into view; the takes
-// a proof names are looked up in every dealer's bank (useNamedTakes), so a card says how many of them wait for Jakob.
+// Granska (/granska/, /granska/?prov=<folder>&fil=<file>). Without a proof: the folders as cards, newest first,
+// searchable. With one: the proof open (ProofRoom); fil names the film playing or the picture open in the viewer. The
+// proofs are read from /api/proofs when the view opens and again when its tab comes back into view.
 // Must be inside <Suspense> (useSearchParams).
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -17,7 +16,7 @@ import { EmptyState, ErrorState, Skeleton, buttonClasses } from "../ui";
 import { ProofGrid } from "./ProofGrid";
 import { ProofRoom } from "./ProofRoom";
 import { useProofNotes } from "./NoteBar";
-import { useNamedTakes } from "./ProofTakes";
+import { refreshProofsWaiting } from "./useProofsWaiting";
 import { useDecisions } from "../decisions/useDecisions";
 
 type State = { status: "loading" } | { status: "ready"; proofs: Proof[] } | { status: "error"; error: ApiError };
@@ -27,7 +26,6 @@ export function ProofsView() {
   const id = params.get("prov");
   const file = params.get("fil");
   const [state, setState] = useState<State>({ status: "loading" });
-  const named = useNamedTakes();
   const notes = useProofNotes();
   const decisions = useDecisions();
 
@@ -57,7 +55,7 @@ export function ProofsView() {
 
   if (state.status === "loading")
     return (
-      <GranskaFrame part="prov">
+      <GranskaFrame>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4 pt-12">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="h-52 rounded-lg" />
@@ -67,22 +65,22 @@ export function ProofsView() {
     );
   if (state.status === "error")
     return (
-      <GranskaFrame part="prov">
+      <GranskaFrame>
         <ErrorState error={state.error} onRetry={() => void read()} />
       </GranskaFrame>
     );
 
   if (!id)
     return (
-      <GranskaFrame part="prov" status={`${state.proofs.length} prov`}>
-        {state.proofs.length ? <ProofGrid proofs={state.proofs} named={named} notes={notes.notes} cards={decisions.answer?.decisions ?? []} onRemoved={() => void read()} /> : <EmptyState title="Inga prov ännu">Prov läggs under assets/proofs/.</EmptyState>}
+      <GranskaFrame status={`${state.proofs.length} prov`}>
+        {state.proofs.length ? <ProofGrid proofs={state.proofs} notes={notes.notes} cards={decisions.answer?.decisions ?? []} onRemoved={() => { void read(); void refreshProofsWaiting(); }} /> : <EmptyState title="Inga prov ännu">Prov läggs under assets/proofs/.</EmptyState>}
       </GranskaFrame>
     );
 
   const proof = state.proofs.find((p) => p.id === id);
   if (!proof)
     return (
-      <GranskaFrame part="prov" actions={back}>
+      <GranskaFrame actions={back}>
         <EmptyState title="Provet finns inte" action={back}>
           Ingen provmapp heter {id}.
         </EmptyState>
@@ -90,8 +88,8 @@ export function ProofsView() {
     );
 
   return (
-    <GranskaFrame part="prov" status={splitLabel(proofTitle(proof)).name} actions={back}>
-      <ProofRoom key={proof.id} proof={proof} file={file} named={named} notes={notes} onFile={(name) => replaceParams({ fil: name })} />
+    <GranskaFrame status={splitLabel(proofTitle(proof)).name} actions={back}>
+      <ProofRoom key={proof.id} proof={proof} file={file} notes={notes} onFile={(name) => replaceParams({ fil: name })} />
     </GranskaFrame>
   );
 }

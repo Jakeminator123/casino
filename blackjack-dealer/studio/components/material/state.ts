@@ -1,3 +1,5 @@
+// No page of the studio reads this: it stands here for the server (tools/media-roles.ts), and goes with
+// Material's register.
 // Jakob's choice of picture in Material, by hand (2026-11-18: "Jag vill också kunna manuellt ändra typ ankare och klipp så
 // jag får välja de som är primära eller radera eller arkivera"): any picture of a place can be made the one that holds, also
 // one set aside before; one that holds or a candidate can be set aside; any can be archived (out of the lists, kept in the

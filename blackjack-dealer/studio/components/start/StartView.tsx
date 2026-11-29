@@ -7,25 +7,20 @@
 // AGENTS.md, "Studion visar, den förklarar inte").
 import { Archive, ArrowRight, Box, Clapperboard, Images, ListChecks, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Page } from "../shell";
 import { Badge } from "../ui";
 import { cn } from "../ui/cn";
 import { useDecisions } from "../decisions/useDecisions";
-import { useBank } from "../../lib/bank.ts";
-import { dealerHref } from "../../lib/dealer.ts";
+import { useProofsWaiting } from "../proofs/useProofsWaiting";
 import { waitingCount } from "../../lib/decisions.ts";
-import { awaitingJakob } from "../../lib/verdict.ts";
 import { workshopStates, type WorkshopId, type WorkshopState } from "../../lib/workshops.ts";
 import { START_CHAIN, START_TILES, type Tile } from "../../lib/start.ts";
-import { getProofs } from "../../lib/api.ts";
-import { getProofNotes } from "../../lib/proof-notes.ts";
-import { hisWord } from "../../lib/proof-areas.ts";
 
 const ICONS: Record<Tile["icon"], LucideIcon> = { users: Users, doll: PersonStanding, film: Clapperboard, review: ScanEye, map: Workflow, images: Images, ruler: Ruler, scene: Box, live: SquareSplitHorizontal, decisions: ListChecks, library: Archive };
 
 /** A workshop's tile: its icon, its name, a count where something waits, and whether its own server runs. */
-function TileCard({ tile, dealer, count, workshop }: { tile: Tile; dealer: string; count?: number; workshop?: WorkshopState }) {
+function TileCard({ tile, count, workshop }: { tile: Tile; count?: number; workshop?: WorkshopState }) {
   const Icon = ICONS[tile.icon];
   const inside = (
     <>
@@ -37,11 +32,10 @@ function TileCard({ tile, dealer, count, workshop }: { tile: Tile; dealer: strin
     </>
   );
   const classes = "group flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-inset transition-colors hover:border-line-strong hover:bg-raised/50";
-  return <Link href={dealerHref(tile.href, dealer)} className={classes}>{inside}</Link>;
+  return <Link href={tile.href} className={classes}>{inside}</Link>;
 }
 
 export function StartView() {
-  const { graph, dealer } = useBank();
   const decisions = useDecisions();
   const [workshops, setWorkshops] = useState<WorkshopState[]>([]);
   useEffect(() => {
@@ -51,29 +45,21 @@ export function StartView() {
     const timer = setInterval(read, 8000);
     return () => { live = false; clearInterval(timer); };
   }, []);
-  const waiting = useMemo(() => (graph ? awaitingJakob(graph).length : 0), [graph]);
   const cards = decisions.answer ? waitingCount(decisions.answer.decisions) : 0;
-  // The proofs he has not said his word on (hisWord, the one answer Prov and Biblioteket read too).
-  const [proofsRead, setProofsRead] = useState<{ ids: string[]; notes: { proof?: string }[] } | null>(null);
-  useEffect(() => {
-    let live = true;
-    Promise.all([getProofs(), getProofNotes()]).then(([p, n]) => { if (live) setProofsRead({ ids: p.proofs.map((x) => x.id), notes: n.notes }); }, () => {});
-    return () => { live = false; };
-  }, []);
-  const proofsWaiting = proofsRead ? proofsRead.ids.filter((id) => hisWord(id, decisions.answer?.decisions ?? [], proofsRead.notes) !== "domt").length : 0;
-  const counts: Record<string, number> = { "/granska/": waiting, "/beslut/": cards };
+  // The proofs he has not said his word on (the one count, the menu's too).
+  const proofsWaiting = useProofsWaiting();
+  const counts: Record<string, number> = { "/granska/": proofsWaiting };
   const workshopOf = (id?: WorkshopId) => (id ? workshops.find((w) => w.id === id) : undefined);
 
   return (
     <Page title="Start">
       <div className="flex flex-col gap-8">
-        {waiting > 0 || cards > 0 || proofsWaiting > 0 ? (
+        {cards > 0 || proofsWaiting > 0 ? (
           <section className="flex flex-col gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-widest text-faint">Väntar på dig</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {waiting > 0 ? <TileCard tile={{ name: "Granska", href: "/granska/", icon: "review" }} dealer={dealer} count={waiting} /> : null}
-              {cards > 0 ? <TileCard tile={{ name: "Beslut", href: "/beslut/", icon: "decisions" }} dealer={dealer} count={cards} /> : null}
-              {proofsWaiting > 0 ? <TileCard tile={{ name: "Prov", href: "/granska/?vy=prov", icon: "review" }} dealer={dealer} count={proofsWaiting} /> : null}
+              {proofsWaiting > 0 ? <TileCard tile={{ name: "Granska", href: "/granska/", icon: "review" }} count={proofsWaiting} /> : null}
+              {cards > 0 ? <TileCard tile={{ name: "Beslut", href: "/beslut/", icon: "decisions" }} count={cards} /> : null}
             </div>
           </section>
         ) : null}
@@ -89,7 +75,7 @@ export function StartView() {
                 </div>
                 <div className="mt-auto flex flex-wrap gap-1 pt-1">
                   {step.where.map((w) => (
-                    <Link key={w.href} href={dealerHref(w.href, dealer)} className="rounded-full bg-raised px-2 py-0.5 text-2xs text-soft transition-colors hover:bg-overlay hover:text-ink">
+                    <Link key={w.href} href={w.href} className="rounded-full bg-raised px-2 py-0.5 text-2xs text-soft transition-colors hover:bg-overlay hover:text-ink">
                       {w.name}
                     </Link>
                   ))}
@@ -102,7 +88,7 @@ export function StartView() {
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-faint">Verkstäderna</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {START_TILES.map((t) => <TileCard key={t.href} tile={t} dealer={dealer} count={counts[t.href]} workshop={workshopOf(t.workshop)} />)}
+            {START_TILES.map((t) => <TileCard key={t.href} tile={t} count={counts[t.href]} workshop={workshopOf(t.workshop)} />)}
           </div>
         </section>
       </div>

@@ -29,7 +29,7 @@
 //   okopplad     no edge at all (a whole round, a sequence), or a film folder under assets/ that no register names.
 // Whether the game plays a take is the game's own answer: gameTakes (below) over the bank the lab serves
 // (GET /api/clip-bank, with each record's speech) cut as the game without a tree word cuts it (gameCut), and usesOf (studio/lib/primaries.ts) for how often. Verdicts are
-// verdictOf (studio/lib/verdict.ts). Sizes are stat sizes, each file once (a hard link is counted where it is first met);
+// verdictOf (studio/lib/bank-verdict.ts). Sizes are stat sizes, each file once (a hard link is counted where it is first met);
 // no media file is opened. A kept collection (assets/noir/, Jakob 2026-11-21) is named but never loose material.
 import {existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
 import type {IncomingMessage, ServerResponse} from 'node:http';
@@ -44,7 +44,7 @@ import {GAME_VOICE, PHASE_LINE, spokenFilms, spokenLine, type SpeechTake} from '
 import {reviewerNote} from '../studio/lib/ledger.ts';
 import {gameGraph, usesOf, type Use} from '../studio/lib/primaries.ts';
 import {treeTalk, type TalkRegister, type TreeTalk} from '../studio/lib/tree-talk.ts';
-import {verdictOf} from '../studio/lib/verdict.ts';
+import {verdictOf} from '../studio/lib/bank-verdict.ts';
 import {audit} from './media-audit.ts';
 import {readBank} from './produce.ts';
 import {motionRegister} from './register-store.ts';

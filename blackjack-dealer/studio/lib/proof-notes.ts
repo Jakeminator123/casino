@@ -1,5 +1,5 @@
 // Jakob's own word on the proofs (data/proof-notes.json through tools/proof-notes-store.ts): the calls to the lab server and
-// the pure words Granska's part Prov shows. Only his click writes (putProofNote).
+// the pure words Granska shows. Only his click writes (putProofNote).
 // Tests: studio/tests/proof-notes.test.ts.
 import type { Choice, Note } from "../../tools/proof-notes-register.ts";
 import type { NotesAnswer, SavedNote, ShownNote } from "../../tools/proof-notes-store.ts";

@@ -1,4 +1,4 @@
-// <Page title="Granska" status={<BankStatus />} actions={<Button…/>}>…</Page>: one view: a slim header and the area below.
+// <Page title="Granska" status="12 prov" actions={<Button…/>}>…</Page>: one view: a slim header and the area below.
 // Default: the area scrolls and has the page padding. full: the area is exactly the rest of the window, no padding, no
 // scroll (the scene, the node map): fill it with h-full / absolute inset-0.
 import type { ReactNode } from "react";
@@ -14,7 +14,7 @@ export function Page({
   children,
 }: {
   title: ReactNode;
-  /** A short state beside the title: counts, what is playing, <BankStatus />. */
+  /** A short state beside the title: counts, what is open. */
   status?: ReactNode;
   /** Buttons at the right end of the header. */
   actions?: ReactNode;

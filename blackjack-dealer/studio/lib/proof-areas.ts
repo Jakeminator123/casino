@@ -1,5 +1,5 @@
 // The proofs' areas (Jakob 2026-11-27: "kategoriseras och får organisation"): the field `area` of a proof.json, one of a
-// few fixed words, by which Granska's part Prov groups the proofs (components/proofs/ProofGrid.tsx). And what each proof
+// few fixed words, by which Granska groups the proofs (components/proofs/ProofGrid.tsx). And what each proof
 // stands at for him (standing, below), how much room it takes, and what tells two proofs with the same title apart. Data
 // and pure functions, no DOM.
 import type { Proof } from "./api.ts";
@@ -64,6 +64,10 @@ export function standing(id: string, cards: readonly { proof?: string; answer: u
  */
 export const hisWord = (id: string, cards: readonly { proof?: string; answer: unknown }[], notes: readonly { proof?: string }[]): Standing =>
   standing(id, cards, notes.filter((n) => n.proof === id).length);
+
+/** How many of these proofs he has not said his word on: the count beside Granska in the menu and on the start page. */
+export const withoutHisWord = (ids: readonly string[], cards: readonly { proof?: string; answer: unknown }[], notes: readonly { proof?: string }[]): number =>
+  ids.filter((id) => hisWord(id, cards, notes) !== "domt").length;
 
 /** The line over the proofs: how many, how many without his verdict, how many asked in Beslut, how many the judge failed (and where the two judges disagree), and their room. */
 export function proofsLine(stands: readonly Standing[], bytes: number, judge: { falld: number; oense: number } = { falld: 0, oense: 0 }): string {

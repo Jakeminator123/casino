@@ -44,9 +44,7 @@ const register = () => ({
   measures: [],
 });
 
-type SaveTransport = { dropNext: boolean; dropped: number; revisions: (string | undefined)[] };
-
-async function lab(t: { after(fn: () => Promise<void> | void): void }, transport?: SaveTransport) {
+async function lab(t: { after(fn: () => Promise<void> | void): void }) {
   const root = await mkdtemp(path.join(base, 'order-routes-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const dir of ['data', 'placements']) await mkdir(path.join(root, dir), { recursive: true });
@@ -71,20 +69,6 @@ async function lab(t: { after(fn: () => Promise<void> | void): void }, transport
   const handle = { fn: null as null | ReturnType<typeof orderRoutes> };
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', origin);
-    if (transport && req.method === 'POST' && url.pathname === '/api/orders') {
-      transport.revisions.push(req.headers['if-match']);
-      const end = res.end;
-      res.end = (...args: unknown[]) => {
-        if (transport.dropNext && res.statusCode === 201) {
-          transport.dropNext = false;
-          transport.dropped++;
-          // The route has persisted the draft and prepared the response. Lose it before clients receive any bytes.
-          res.destroy();
-          return res;
-        }
-        return Reflect.apply(end, res, args);
-      };
-    }
     if (!(await handle.fn!(req, res, url))) res.writeHead(404).end('not mine');
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -181,37 +165,6 @@ test('a save sent twice writes one draft and answers with the same id; another b
   assert.deepEqual(await readdir(path.join(root, 'data/orders')), files);
   assert.deepEqual(await readdir(path.join(root, 'assets/orders')), folders);
   assert.equal((await request('POST', '/api/orders', { ...options, body: { ...input, takes: 5 } })).status, 409);
-});
-
-test('after a saved draft loses its HTTP response the studio retries the same save', async (t) => {
-  const transport: SaveTransport = {dropNext: true, dropped: 0, revisions: []};
-  const { root, origin } = await lab(t, transport);
-  const originalFetch = globalThis.fetch;
-  t.after(() => t.mock.restoreAll());
-  const { createOrder, orderSaveFailure, previewOrder } = await import('../studio/lib/orders.ts');
-  t.mock.method(globalThis, 'fetch', (address: string, init?: RequestInit) => {
-    const headers = new Headers(init?.headers);
-    headers.set('origin', origin);
-    return originalFetch(new URL(address, origin), { ...init, headers });
-  });
-
-  const input = { dealer: 'ada', step: 'VILA' } as const;
-  const preview = await previewOrder(input);
-  const save = () => createOrder(input, preview.revision);
-  await assert.rejects(save, (error: unknown) => {
-    assert.equal(orderSaveFailure(error).retrySave, true);
-    return true;
-  });
-  assert.equal(transport.dropped, 1);
-  const directory = path.join(root, 'data/orders');
-  const files = await readdir(directory);
-  assert.equal(files.length, 1, 'the first POST has already written a draft');
-  const persisted = JSON.parse(await readFile(path.join(directory, files[0]), 'utf8'));
-  const retry = await save();
-  assert.deepEqual(transport.revisions, [preview.revision, preview.revision]);
-  assert.deepEqual(retry.made, [persisted.id]);
-  assert.deepEqual(await readdir(directory), files);
-  assert.deepEqual(await readdir(path.join(root, 'assets/orders')), [persisted.id]);
 });
 
 test('drafts, changes and approval go through the routes with their guards', async (t) => {

@@ -1,25 +1,10 @@
-// Typed reads from the lab server and its one write the studio makes: a review decision. Every error is an ApiError with
-// a short Swedish message for the page, its HTTP status (0 when the server did not answer) and a kind to branch on.
-import type { BankData, BankJob, DerivedTake, EditTake, Media, MotionRecord, Receipt } from "../../src/clip-graph.ts";
-import type { PlacementPlan } from "../../src/placement-model.ts";
+// Typed reads from the lab server: the proofs and the paid calls. (A view's own reads and writes are in its file under
+// lib/: decisions.ts, proof-notes.ts, scene-presets.ts and the others.) Every error is an ApiError with a short Swedish
+// message for the page, its HTTP status (0 when the server did not answer) and a kind to branch on.
+import type { PaidCalls } from "../../tools/paid-calls.ts";
 import { labUrl } from "./lab.ts";
 
 // ── Shapes ──────────────────────────────────────────────────────────────────
-/** GET /api/clip-bank (tools/preview.ts clipBank). It is a BankData: hand it to buildGraph as it is. */
-export type ClipBankResponse = BankData & {
-  schemaVersion: 1;
-  readable: boolean;
-  budget: { maximumCredits?: number } | null;
-  jobs: BankJob[];
-  derived: DerivedTake[];
-  edits: EditTake[];
-  motions: Record<string, MotionRecord>;
-  receipts: Record<string, Receipt>;
-  media: Record<string, Media>;
-  /** '"<sha256>"' of each take's post in the register; sent back as If-Match with a decision. */
-  revisions: Record<string, string>;
-};
-
 export type ProofFile = { name: string; path: string; kind: "video" | "image"; bytes: number };
 /** A reason of the judge: a sentence, or (the external voice) a sentence with the file and frames it is seen in. */
 export type DomarSkal = string | { vad?: string; fil?: string; ruta?: string };
@@ -50,13 +35,6 @@ export type Proof = {
 };
 export type ProofList = { schemaVersion: 1; proofs: Proof[] };
 
-export type Placements = { plan: PlacementPlan; revision: string };
-
-/** The decisions the studio writes. MAIN = Primär, PENDING = Återställ (his word is taken away; the take waits again). */
-export type Decision = "MAIN" | "ACCEPTED" | "VARIANT" | "REJECTED" | "PENDING";
-export const NOTE_LIMIT = 1500;
-export type DecisionResult = { id: string; review: NonNullable<MotionRecord["review"]>; revision: string };
-
 // ── Errors ──────────────────────────────────────────────────────────────────
 export type ApiErrorKind = "network" | "conflict" | "missing" | "precondition" | "refused" | "invalid" | "server";
 
@@ -79,7 +57,7 @@ const DEFAULT_TEXT: Record<ApiErrorKind, string> = {
   network: "Servern svarar inte. Starta den med npm start.",
   conflict: "Posten har ändrats sedan den lästes.",
   missing: "Finns inte.",
-  precondition: "Läs klippbanken innan du sparar.",
+  precondition: "Läs om sidan innan du sparar.",
   refused: "Servern tog inte emot det här.",
   invalid: "Servern förstod inte frågan.",
   server: "Något gick fel i servern.",
@@ -89,10 +67,10 @@ const DEFAULT_TEXT: Record<ApiErrorKind, string> = {
 export const asApiError = (error: unknown, what = "Det"): ApiError =>
   error instanceof ApiError ? error : new ApiError(`${what} gick inte: ${(error as Error)?.message ?? String(error)}`, 0, "server");
 
-async function send(path: string, what: string, init?: RequestInit): Promise<string> {
+async function read<T>(path: string, what: string): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(labUrl(path), { cache: "no-store", ...init });
+    response = await fetch(labUrl(path), { cache: "no-store" });
   } catch {
     throw new ApiError(`${what}: ${DEFAULT_TEXT.network}`, 0, "network");
   }
@@ -105,11 +83,6 @@ async function send(path: string, what: string, init?: RequestInit): Promise<str
     const kind = kindOf(response.status);
     throw new ApiError(said || `${what}: ${DEFAULT_TEXT[kind]}`, response.status, kind);
   }
-  return text;
-}
-
-async function read<T>(path: string, what: string, init?: RequestInit): Promise<T> {
-  const text = await send(path, what, init);
   try {
     return JSON.parse(text) as T;
   } catch {
@@ -118,59 +91,14 @@ async function read<T>(path: string, what: string, init?: RequestInit): Promise<
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────────
-/** The clip bank and its raw text (the bank hook compares the text to see whether anything changed). */
-export async function readBank(): Promise<{ text: string; data: ClipBankResponse }> {
-  const text = await send("api/clip-bank", "Klippbanken");
-  try {
-    return { text, data: JSON.parse(text) as ClipBankResponse };
-  } catch {
-    throw new ApiError("Klippbanken gick inte att läsa (inte JSON).", 200, "server");
-  }
-}
-
-/** Jakob's placement plan and its revision (GET /api/placements). */
-export const getPlacements = (): Promise<Placements> => read<Placements>("api/placements", "Placeringsplanen");
-
-
 /** Every proof under assets/proofs/ (GET /api/proofs). */
 export const getProofs = (): Promise<ProofList> => read<ProofList>("api/proofs", "Proven");
 
-// ── The write ───────────────────────────────────────────────────────────────
-/**
- * Saves one review decision for one take (PUT /api/clip-bank/review/<id>). revision is the take's revision from the bank
- * (take.revision); a 409 means the record changed since: read the bank again and let Jakob choose again. Only call this
- * from his click.
- */
-export async function putDecision(id: string, decision: Decision, note: string, revision: string): Promise<DecisionResult> {
-  if (note.length > NOTE_LIMIT) throw new ApiError(`Anteckningen får vara högst ${NOTE_LIMIT} tecken.`, 400, "invalid");
-  if (!revision) throw new ApiError("Tagningen har ingen post i registret ännu, så beslutet kan inte sparas.", 428, "precondition");
-  const text = await send(`api/clip-bank/review/${encodeURIComponent(id)}`, "Beslutet", {
-    method: "PUT",
-    headers: { "content-type": "application/json", "if-match": revision },
-    body: JSON.stringify({ decision, note }),
+/** The paid calls in the API key's ledger, the last balance known and the agents' day (GET /api/anrop, tools/paid-calls.ts). */
+export const getPaidCalls = (): Promise<PaidCalls> =>
+  read<PaidCalls>("api/anrop", "De betalda anropen").catch((error: unknown) => {
+    // A server started before the route existed answers 404 for it.
+    if (error instanceof ApiError && error.status === 404) throw new ApiError("Servern känner inte de betalda anropen än: den behöver startas om.", 404, "missing");
+    throw error;
   });
-  try {
-    return JSON.parse(text) as DecisionResult;
-  } catch {
-    throw new ApiError("Beslutet sparades men svaret gick inte att läsa. Läs om klippbanken.", 200, "server");
-  }
-}
-
-/**
- * Archives a take or takes it back (PUT /api/clip-bank/archive/<id>), against the take's revision like a decision. The lab
- * writes it as Jakob's, from Karta. Only call this from his click.
- */
-export async function putArchive(id: string, archived: boolean, revision: string): Promise<DecisionResult> {
-  if (!revision) throw new ApiError("Tagningen har ingen post i registret ännu, så den kan inte arkiveras.", 428, "precondition");
-  const text = await send(`api/clip-bank/archive/${encodeURIComponent(id)}`, archived ? "Arkiveringen" : "Ta tillbaka", {
-    method: "PUT",
-    headers: { "content-type": "application/json", "if-match": revision },
-    body: JSON.stringify({ archived }),
-  });
-  try {
-    return JSON.parse(text) as DecisionResult;
-  } catch {
-    throw new ApiError("Det sparades men svaret gick inte att läsa. Läs om klippbanken.", 200, "server");
-  }
-}
 

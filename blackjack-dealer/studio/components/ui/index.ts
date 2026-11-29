@@ -4,12 +4,10 @@
 // - A view is a page under app/ that returns <Page title="…" status={…} actions={…}> from "@/components/shell". The area
 //   under the header scrolls and has the page padding; <Page full> gives the whole rest of the window instead (no padding,
 //   no scroll): put the scene or the node map in it with "h-full" or "absolute inset-0".
-// - Data: const {bank, graph, status, error, reload} = useBank() from "@/lib/bank" (one provider in the shell, read every
-//   4 s while the tab is visible, same objects while nothing changed). After a write call await reload().
-//   Reads and the one write are in "@/lib/api" (getProofs, getPlacements, putDecision; ApiError).
-// - Names: "@/lib/names" (nodeName, edgeName, takeName, parseJakob, formatJakob, takeFacts); verdicts: "@/lib/verdict".
-// - Takes: "@/components/takes": TakeCard, TakeThumb, VerdictChip/TakeChip/ProofChip, DecisionBar (the only thing that
-//   writes a decision; nothing is written without Jakob's click).
+// - Data: each view reads its own from the lab server, when it opens and when its tab is shown again; the reads are in
+//   "@/lib/api" (getProofs, getPaidCalls; ApiError) and in the view's own file under "@/lib". Nothing is written without
+//   Jakob's click.
+// - Proofs: "@/components/proofs" (ProofChip for a reviewer's verdict on a file); a file's verdict: "@/lib/verdict".
 // - Side panel: <Sheet open onOpenChange title subtitle width={460}> slides over the right edge and leaves the page usable
 //   (modal for a dimmed one). Centred question: <Dialog>. Short notes: const toast = useToast(); toast({tone, title}).
 // - Look: tokens in app/globals.css (bg-canvas/surface/raised/overlay, border-line, text-ink/dim/faint, brass, the verdict

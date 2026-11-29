@@ -1,3 +1,5 @@
+// No page of the studio reads this: it stands here for the server (tools/media-roles.ts, order-store.ts,
+// order-bring.ts, produce.ts, preview.ts), and goes with Material's register.
 // Material (/material/): what is what per dealer. The register data/media-roles.json gives a role to a file, to one frame
 // of a film or to a pattern of files; the lab server (tools/media-roles.ts, GET /api/media) adds what it finds on disk and
 // which films of the bank start or end on each picture. This module is the shared, pure part: the shapes, the roles in

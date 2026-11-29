@@ -13,7 +13,7 @@ import {applyChange, applyProvisional, reviewStore} from './review-store.ts';
 import {buildGraph, type BankData, type BankJob} from '../src/clip-graph.ts';
 import {verdictOf, referenceCandidates, stepOf} from '../src/order-model.ts';
 import {printList, productionList} from './produce.ts';
-import {awaitingJakob} from '../studio/lib/verdict.ts';
+import {awaitingJakob} from '../studio/lib/bank-verdict.ts';
 
 const base = os.tmpdir();
 const id = 'paow-test-01-deal';

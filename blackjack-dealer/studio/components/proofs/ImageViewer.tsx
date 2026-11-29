@@ -9,7 +9,7 @@ import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from "lucide-react
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { labUrl } from "../../lib/lab.ts";
 import { formatBytes, type ProofEntry } from "../../lib/proofs.ts";
-import { ProofChip } from "../takes";
+import { ProofChip } from "./ProofChip";
 import { IconButton, Kbd, cn } from "../ui";
 
 const PAD = 24;

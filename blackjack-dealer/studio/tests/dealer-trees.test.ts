@@ -37,7 +37,7 @@ import {
   type TreeEntry,
   type TreeTake,
 } from "../../src/dealer-trees.ts";
-import { verdictOf } from "../lib/verdict.ts";
+import { verdictOf } from "../lib/bank-verdict.ts";
 import { buildGraph, resolveRound, returnFits, type BankData } from "../../src/clip-graph.ts";
 import { nodesOf, treePlay } from "../../src/dealer-trees.ts";
 import { hubChain, judgedBank } from "../../src/game-director.ts";

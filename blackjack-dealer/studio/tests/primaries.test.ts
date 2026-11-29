@@ -1,12 +1,10 @@
-// Skyddar: hans domar och val – hans Primär visas som hans, Gör primär sänker den förra med hans ord kvar, och en Primär i ett träd rörs aldrig av ett val i ett annat.
-// Karta's films per step (studio/lib/primaries.ts): Primär and its secondary films, what the game plays instead of a Primär,
-// and the one write (studio/lib/decide.ts, also Granska's). Run: node --test "studio/tests/primaries.test.ts"
+// Skyddar: hans domar och val – hans Primär visas som hans, och det spelet spelar i stället för en Primär sägs som det är.
+// The films per step of the older film bank (studio/lib/primaries.ts): Primär and its secondary films, and what the game
+// plays instead of a Primär. Run: node --test "studio/tests/primaries.test.ts"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildGraph, type BankData, type BankJob, type ImageRef, type MotionRecord } from "../../src/clip-graph.ts";
-import type { Decision } from "../lib/api.ts";
-import { decide, type Trees } from "../lib/decide.ts";
-import { gameGraph, makePrimary, stepFilms, withPrimary } from "../lib/primaries.ts";
+import { gameGraph, stepFilms, withPrimary } from "../lib/primaries.ts";
 
 // ── A small bank: no media files, only the records the graph reads ──
 type Review = NonNullable<MotionRecord["review"]>;
@@ -83,62 +81,4 @@ test("what a Primär would be: the bank changed in memory only", () => {
   assert.equal(changed.motions!["paow-p1-c1-plan-deal-01"].review?.acceptedAs, undefined, "the earlier Primär is lowered");
   assert.equal(changed.motions!["paow-p1-c1-plan-deal-01"].review?.decision, "ACCEPTED");
   assert.equal(data.motions!["paow-p1-c1-plan-deal-01"].review?.acceptedAs, "MAIN", "the bank itself is untouched");
-});
-
-test("Gör primär: one write for the take, then an earlier Primär on the edge is lowered with its note kept", async () => {
-  const calls: [string, Decision, string, string][] = [];
-  const put = async (id: string, decision: Decision, note: string, revision: string) => {
-    calls.push([id, decision, note, revision]);
-    return { id, review: {}, revision };
-  };
-  const result = await makePrimary(graph.takes["paow-p1-c1-plan-deal-02"], graph, put);
-  assert.deepEqual(calls, [
-    ["paow-p1-c1-plan-deal-02", "MAIN", "bra.", '"paow-p1-c1-plan-deal-02"'],
-    ["paow-p1-c1-plan-deal-01", "ACCEPTED", "bra.", '"paow-p1-c1-plan-deal-01"'],
-  ]);
-  assert.deepEqual(result, { lowered: ["Giv 01"], failed: [] });
-  // Nothing else is written; a failed lowering is reported, not hidden.
-  const failing = async (id: string, decision: Decision, note: string, revision: string) => {
-    if (decision === "ACCEPTED") throw new Error("409");
-    return { id, review: {}, revision };
-  };
-  assert.deepEqual(await makePrimary(graph.takes["paow-p1-c1-plan-deal-02"], graph, failing), { lowered: [], failed: ["Giv 01"] });
-  const once: string[] = [];
-  await makePrimary(graph.takes["paow-p5-c1-plan-return-ready-01"], graph, async (id, decision, note, revision) => {
-    once.push(id);
-    return { id, review: {}, revision };
-  });
-  assert.deepEqual(once, ["paow-p5-c1-plan-return-ready-01"]);
-});
-
-test("Primär in Granska lowers only its own tree's Primär on the step: another tree's is never touched (Jakob 2026-11-26)", async () => {
-  // Every anchor at the shoe is a take of A2.1's edge, so the Casino's A2.1 deal and Tatuerad's A2.3 deals share READY>P4.C1.
-  const trees = bank([
-    ["paow-giv-p4-casino", "READY", "P4.C1", "DEAL", jakob({ acceptedAs: "MAIN" }), {}, file("C4")],
-    ["paow-giv-2-3-p4-01", "READY-C", "P4.C1", "DEAL", jakob({ acceptedAs: "MAIN" }), {}, file("T4")],
-    ["paow-giv-2-3-p4-02", "READY-C", "P4.C1", "DEAL", jakob(), {}, file("T4b")],
-    ["paow-giv-p4-borta", "READY", "P4.C1", "DEAL", jakob({ acceptedAs: "MAIN" }), {}, file("B4")],
-  ]);
-  const whole = buildGraph(trees);
-  const views: Trees = [
-    { tree: { id: "casino", name: "Casino", state: "vilar", root: "a1", anchors: [] }, cut: { own: ["paow-giv-p4-casino"], drop: ["paow-giv-2-3-p4-01", "paow-giv-2-3-p4-02"] } },
-    { tree: { id: "tatuerad", name: "Tatuerad", state: "spelas", root: "a1t", anchors: [] }, cut: { own: ["paow-giv-2-3-p4-01", "paow-giv-2-3-p4-02"], drop: ["paow-giv-p4-casino"] } },
-  ];
-  const written = async (id: string, given: Trees | null | undefined) => {
-    const calls: [string, Decision][] = [];
-    await decide(whole.takes[id], "MAIN", "", whole, async (to, decision, _note, revision) => (calls.push([to, decision]), { id: to, review: {}, revision }), given);
-    return calls;
-  };
-  // Tatuerad's new Primär lowers Tatuerad's earlier one (and the film of no tree it plays beside), never the Casino's.
-  assert.deepEqual(await written("paow-giv-2-3-p4-02", views), [
-    ["paow-giv-2-3-p4-02", "MAIN"],
-    ["paow-giv-2-3-p4-01", "ACCEPTED"],
-    ["paow-giv-p4-borta", "ACCEPTED"],
-  ]);
-  // A film of no tree lowers only films of no tree; the trees' Primär stay.
-  assert.deepEqual(await written("paow-giv-p4-borta", views), [["paow-giv-p4-borta", "MAIN"]]);
-  // The trees not read yet: nothing is lowered rather than another tree's.
-  assert.deepEqual(await written("paow-giv-2-3-p4-02", null), [["paow-giv-2-3-p4-02", "MAIN"]]);
-  // A dealer without trees is one bank, as before.
-  assert.equal((await written("paow-giv-2-3-p4-02", [])).length, 4);
 });

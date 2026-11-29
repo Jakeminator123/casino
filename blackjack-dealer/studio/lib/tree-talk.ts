@@ -1,3 +1,5 @@
+// No page of the studio reads this: it stands here for the server's trees (tools/dealer-tree.ts), and goes
+// with them.
 // A tree's talk (Jakob 2026-11-23: "de där talfilmerna, vart syns dem? De ska väl rimligen in i nodträdet också"): the
 // dealer's fixed lines (data/speech.json, `lines` and `chat`) and, per line, the talk film the game plays in the tree, or
 // none. A talk film is a rest take with sound laid on a rest film (src/speech-lines.ts; its record's speech.restFilm), and
