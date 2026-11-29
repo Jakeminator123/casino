@@ -125,6 +125,6 @@ stället för Beslut Önskemål och boten (skillen `publicera-kopian`).
 - Kvar av den äldre dealerns flöde, eftersom något läser det (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
   `data/scene-contract.json` (bankens bild), `data/dealers.json` och `data/media-roles.json` (dealrarna och deras
   bilder), `data/dealer-trees.json` (träden, `?trad=`), `placements/default.json` (Jakobs kortplan, läst genom
-  `src/plan-lens.ts`), och `data/speech.json` med den tomma `data/speech-patches.json`.
+  `src/plan-lens.ts`) och `data/speech.json` (talet).
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.

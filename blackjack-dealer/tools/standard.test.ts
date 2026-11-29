@@ -1,18 +1,16 @@
-// Skyddar: kontrakten – standarden (livebordet) har allt spelet, editorn och beställningarna läser, pekar på måtten i
-// src/table-live.ts utan att kopiera dem, och spelets kort, kortplatser och insatsringar ligger där mätningen har dem.
-// src/standard.ts against the measures it points at (src/table-live.ts) and the scene's camera built from it.
+// Skyddar: kontrakten – standarden (livebordet) har allt scenen, editorn och beställningarna läser, pekar på måtten i
+// src/table-live.ts utan att kopiera dem, och scenens kamera, kortplatser och insatsringar ligger där mätningen har dem.
+// src/standard.ts against the measures it points at (src/table-live.ts) and the scene's camera built from it. Which seat
+// is which (seat 1 at the shoe, the bet mark in front of its card, the card plan) is held by tools/platserna.test.ts.
 //   node --test tools/standard.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {BET, STANDARD} from '../src/standard.ts';
 import {LIVE, LIVE_CAMERA, liveSee} from '../src/table-live.ts';
 import {cardCorners} from '../src/space.ts';
 import {filmPixel, filmToScene, filmToTable, setupBets, setupCamera, setupSpots, solveCamera, tableToFilm} from '../src/scene3d-geometry.ts';
-import {createLayout, type Slot} from '../src/game-table.ts';
 import {GRUND} from '../dealer3d/src/doll.ts';
 
-const plan = (() => { const f = JSON.parse(readFileSync(new URL('../placements/default.json', import.meta.url), 'utf8')); return f.plan ?? f; })();
 const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} mot ${b}`);
 
 test('the standard has everything the scene reads: picture, camera, edge, card places with their lie, bet marks, shoe, table and dolls', () => {
@@ -31,12 +29,7 @@ test('the standard has everything the scene reads: picture, camera, edge, card p
     const px = u.see(c.at)!; assert.ok(px.x > 0 && px.x < u.bild.width && px.y > 0 && px.y < u.bild.height, `${c.id} i bilden`);
     const back = u.onFelt(px)!; near(back[0], c.at[0], 1e-9, `${c.id} x`); near(back[2], c.at[2], 1e-9, `${c.id} z`);
   }
-  const bets = u.insatser();
-  assert.deepEqual(bets.map(b => b.seat), [1, 2, 3, 4, 5, 6, 7]);
-  // seat 1 at the dealer's left nearest the shoe (the picture's right), and every mark nearer the players than its seat's
-  // first card (tools/platserna.test.ts holds the seats against the shoe)
-  for (let i = 1; i < 7; i++) assert.ok(bets[i].at[0] < bets[i - 1].at[0], `plats ${i + 1}`);
-  for (const b of bets) assert.ok(b.at[2] > cards.find(c => c.id === `P${b.seat}.C1`)!.at[2], `insats ${b.seat}`);
+  assert.equal(u.insatser().length, 7, 'ett insatsmärke per plats');
   assert.ok(u.sko.footLength > 0.05 && u.sko.front[2] > edge[2]);
   assert.ok(u.bord.halfWidth > 0.5 && u.bord.depth > 0.5 && u.bord.rail > 0);
 });
@@ -68,23 +61,9 @@ test('the scene\'s film camera is the measured camera, roll and picture included
   assert.ok(edgeOfPicture.y - middle.y > 1.5 && edgeOfPicture.y - middle.y < 3, `rullningen: ${edgeOfPicture.y - middle.y}`);
 });
 
-test('the card places, bet rings and the game\'s lying cards lie where the measurement has them', () => {
+test('the scene\'s card places and bet rings lie where the measurement has them', () => {
   const c = setupCamera(STANDARD), edge = LIVE.edge[2], spots = setupSpots(STANDARD, c), bets = setupBets(STANDARD, c);
   for (const s of spots) { const card = LIVE.cards[s.id]; near(s.x, card.at[0], 1e-9, s.id); near(s.s, card.at[2] - edge, 1e-6, s.id); assert.ok(Number.isFinite(s.turn), s.id); }
   assert.deepEqual(bets.map(b => b.id), ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7']);
   bets.forEach((b, i) => { near(b.x, LIVE.betMarks[i][0], 1e-9, b.id); near(b.s, LIVE.betMarks[i][2] - edge, 1e-6, b.id); near(b.radius, BET.radius, 1e-12, b.id); });
-  // each card the game lays at a measured place is a real card there, drawn through the live camera: laid back on the felt by the
-  // scene's camera its corners are the card's own
-  const layout = createLayout(plan), slot = (owner: 'P' | 'D', seat: number, index: number, hand = 0, hands = 1): Slot => ({owner, seat, hand, hands, index});
-  const slots = [...[1, 2, 3, 4, 5, 6, 7].flatMap(seat => [slot('P', seat, 0), slot('P', seat, 1)]), slot('D', 0, 0), slot('D', 0, 1)];
-  for (const sl of slots) {
-    const id = `${sl.owner === 'D' ? 'D' : `P${sl.seat}`}.C${sl.index + 1}`, card = LIVE.cards[id], q = layout.quad(sl);
-    assert.equal(q.length, 4, id);
-    if (!card) continue; // a seat's second card the measurement lacks: the mirrored seat's step (createLayout)
-    const corners = cardCorners(card.at, -(card.turn > 90 ? card.turn - 180 : card.turn) * Math.PI / 180);
-    q.forEach((p, i) => { const felt = filmToTable(c, p.x, p.y)!; near(felt.x, corners[i][0], 1e-9, `${id} hörn ${i}`); near(felt.z, corners[i][2], 1e-9, `${id} hörn ${i}`); });
-  }
-  // a third card and a split hand step on in metres from the first two
-  const third = layout.centre(slot('P', 4, 2)), second = layout.centre(slot('P', 4, 1)), split = layout.centre(slot('P', 4, 0, 1, 2)), first = layout.centre(slot('P', 4, 0));
-  assert.ok(Math.hypot(third.x - second.x, third.y - second.y) > 5, 'tredje kortet'); assert.ok(split.y < first.y, 'delad hand mot dealern');
 });

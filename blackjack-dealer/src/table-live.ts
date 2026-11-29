@@ -194,7 +194,7 @@ export const LIVE: LiveSetup = {
     'P4.C2': card(0.044, -1.0648, 179.0, 'mätt', 9, [0.008, 0.012]),
     'P5.C1': card(-0.0938, -1.0974, 166.1, 'spegel av P3.C1', 3, [0.035, 0.054]),
     // (härlett, inte mätt: filmen har färre än två kort 2 till plats 5, så platsen är P5.C1 med steget från P3.C1 till P3.C2
-    // speglat, och P3.C2:s läge speglat; som src/game-table.ts createLayout räknar en plats som mätningen saknar)
+    // speglat, och P3.C2:s läge speglat)
     'P5.C2': card(-0.1167, -1.1411, 167.6, 'spegel av P3.C2, läget P5.C1 och steget från P3.C1 speglat', 0, [0, 0]),
     'P6.C1': card(-0.2964, -1.1272, 150.0, 'spegel av P2.C1', 3, [0.043, 0.021]),
     'P6.C2': card(-0.2987, -1.1171, 149.9, 'spegel av P2.C2', 2, [0.001, 0.009]),

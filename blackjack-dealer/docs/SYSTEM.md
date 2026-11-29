@@ -39,10 +39,9 @@ den kopierar inga mått. Varje tal säger hur säkert det är (mätt, skattat, s
 | Dockan | grunddockan, och persondockorna som är den skalad efter en person | `GRUND` och `LIVE_DOLLS` i `dealer3d/src/doll.ts`; `STANDARD.dockor` |
 
 **Vem följer den:** dockans rörelser och editorn i `../standarddocka/`, inspelningen och varje beställning, bordet i
-Blender (`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur måtten av `scen/gen_standard.py`), 3D-scenen (kameran `setupCamera` i
-`src/scene3d-geometry.ts`, bordet `tableUnder` i `src/scene3d-table.ts`, kortplatserna och ringarna `setupSpots` och
-`setupBets`, skon och lådan `liveProps` i `src/scene3d-props.ts`) och bankens liggande kort (`createLayout` i
-`src/game-table.ts`: korten på de mätta platserna genom kameran).
+Blender (`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur måtten av `scen/gen_standard.py`) och 3D-scenen (kameran
+`setupCamera` i `src/scene3d-geometry.ts`, bordet `tableUnder` i `src/scene3d-table.ts`, kortplatserna och ringarna
+`setupSpots` och `setupBets`, skon och lådan `liveProps` i `src/scene3d-props.ts`).
 
 Två lager (Jakob 2026-11-25: "grunden måste vara densamma"):
 

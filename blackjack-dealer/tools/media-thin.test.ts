@@ -1,4 +1,4 @@
-// Skyddar: hans domar och val – det han godkänt och det spelet har raderas aldrig av sig självt, bara på hans ord; original aldrig; bara via papperskorgen eller ett arkiv.
+// Skyddar: hans domar och val – det han godkänt och det som gäller i sitt steg raderas aldrig av sig självt, bara på hans ord; original aldrig; bara via papperskorgen eller ett arkiv.
 // The thinning tool's hard parts (tools/media-thin.ts): the guard that nothing gets past, the rule of what goes without more
 // words, and the execution against a temporary folder (moved to a trash with RADERAD.txt and a receipt, linked, refused
 // when guarded, young or changed, the trash emptied after 14 days). Needs no media: the "films" are a few bytes of text.
@@ -31,11 +31,11 @@ test('the guard: kept collections, V6, originals, references, outside assets/, y
     'private/recovery/x.mp4', 'output/v6/a.png', 'assets/../private/x.mp4', 'assets/motions/../../x.mp4', 'data/motions.jsonl']) assert.ok(blocked(fact(p), s), p);
   assert.match(blocked(fact('assets/motions/old-01/source.mp4', now - DAY), s) ?? '', /tre dygn/);
   assert.equal(blocked(fact('assets/motions/old-01/source.mp4'), s), null);
-  protect(s, 'assets/motions/good-01', 'spelet har good-01', unitOf);
+  protect(s, 'assets/motions/good-01', 'good-01 gäller i sitt steg', unitOf);
   protect(s, 'assets/anchors/a1/anchor.png', 'roll i Material', unitOf);
   protect(s, 'assets/motions', 'a register naming the whole top folder', unitOf);   // too wide: guards nothing
   protect(s, 'assets/speech/paow', 'a register naming a dealer', unitOf);          // too wide as well
-  assert.match(blocked(fact('assets/motions/good-01/source.mp4'), s) ?? '', /spelet har/);
+  assert.match(blocked(fact('assets/motions/good-01/source.mp4'), s) ?? '', /gäller i sitt steg/);
   assert.match(blocked(fact('assets/anchors/a1/anchor.png'), s) ?? '', /Material/);
   assert.equal(blocked(fact('assets/anchors/a1/other.png'), s), null);
   assert.equal(blocked(fact('assets/motions/bad-01/source.mp4'), s), null);
@@ -99,7 +99,7 @@ test('carrying out: moved to the trash after both SHA-256 agree, RADERAD.txt wri
     const register = motionRegister(t.repo), post = (id: string, clip: string, review?: unknown) => ({id, dealer: 'paow', source: {path: `assets/motions/${clip}/source.mp4`}, ...(review ? {review} : {})});
     register.putAll([post('bad-01', 'bad-01'), post('bad-01-deal', 'bad-01', {decision: 'REJECTED', userAccepted: false, userReview: 'Jakob 2026-11-20: Inte bra.'}), post('good-01', 'good-01')]);
     const shield = emptyShield();
-    protect(shield, 'assets/motions/good-01', 'spelet har good-01', unitOf);
+    protect(shield, 'assets/motions/good-01', 'good-01 gäller i sitt steg', unitOf);
     guardKeys(shield, [factOf(path.join(t.repo, noir), noir)]);
     const trash = path.join(t.root, 'scratch', 'papperskorg'); mkdirSync(path.dirname(trash), {recursive: true});
     const {receipt, result} = await carryOut(planOf([{name: 'g', units}]), ['g'], {repo: t.repo, trash, shield, receiptDir: path.join(t.repo, '.runtime/cleanup')});
@@ -116,7 +116,7 @@ test('carrying out: moved to the trash after both SHA-256 agree, RADERAD.txt wri
     assert.deepEqual(result.skipped.map(s => s.unit), ['trailer', 'new-01', 'good-01', 'p9', 'private']);
     assert.match(result.skipped[0].reason, /samma fil som assets\/noir/);
     assert.match(result.skipped[1].reason, /tre dygn/);
-    assert.match(result.skipped[2].reason, /spelet har/);
+    assert.match(result.skipped[2].reason, /gäller i sitt steg/);
     assert.match(result.skipped[3].reason, /ändrats/);
     assert.match(result.skipped[4].reason, /utanför assets/);
     assert.ok(receipt, 'a run that removed files leaves a receipt');
@@ -148,7 +148,7 @@ test('linking: identical bytes become one file with both names, with no trash ne
   } finally { t.done(); }
 });
 
-test('on his word: a film the game plays goes with its posts, to an archive outside or the trash; a pointer, noir and references stay', async () => {
+test('on his word: a film that holds in its step goes with its posts, to an archive outside or the trash; a pointer, noir and references stay', async () => {
   const t = sandbox();
   try {
     // Made today and played with his Primär: the automatic thinning keeps both (the guard above); his word takes it.

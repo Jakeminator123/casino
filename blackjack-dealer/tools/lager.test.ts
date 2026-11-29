@@ -1,6 +1,6 @@
 // Skyddar: publiceringsskyddet och hans data – kartan över allt som lagras (../../lager.ts) har varje mapp som .gitignore
 // håller tillbaka som media eller producerat, så att en ny mapp inte kan komma till utan att synas; och raderingen på hans
-// klick (tools/lager-remove.ts) håller sina spärrar: det spelet spelar, det som har en roll och det som väntar på hans dom
+// klick (tools/lager-remove.ts) håller sina spärrar: det som används, det som har en roll och det som väntar på hans dom
 // kräver hans andra klick, ett kort i Beslut vägrar, hans anteckningar, kortplanen, hans val och livebordets film erbjuds
 // aldrig, ingen sökväg går utanför kartan, och live-bj:s film lämnas aldrig ut. Raderat är borta från disken, ingen korg.
 // Det Git har erbjuds aldrig, inte heller som en del av en enhet; indata till ett bygge är inte gratis att göra om; kvittot
@@ -68,8 +68,8 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     const bj = 'blackjack-dealer';
     for (const d of ['src', 'data/orders', 'placements']) mkdirSync(path.join(root, bj, d), {recursive: true});
     put(`${bj}/data/clip-jobs.json`, '{}');
-    // The game's code loads a room: the bank says the game plays it.
-    put(`${bj}/src/game-rum.ts`, "export const ROOM = 'assets/scene/rooms/hall.jpg';\n");
+    // The scene's code loads a room: the bank says it is in use (use 'spelas'; the game itself is gone).
+    put(`${bj}/src/scene3d-rum.ts`, "export const ROOM = 'assets/scene/rooms/hall.jpg';\n");
     const room = put(`${bj}/assets/scene/rooms/hall.jpg`, 'a room');
     // An anchor with a role in Material.
     const anchor = put(`${bj}/assets/anchors/vila-a/anchor.png`, 'an anchor');
@@ -97,9 +97,9 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     assert.equal((await fraga(root, film)).niva, 'aldrig');
     for (const p of [plan, look, film, ledger, lock]) assert.ok(there(p), `${p} stays`);
 
-    // What the game plays asks for his second click, and goes with it.
+    // What is in use asks for his second click, and goes with it; the question says what reads it today.
     const playing = await fraga(root, `${bj}/assets/scene/rooms/hall.jpg`);
-    assert.equal(playing.niva, 'skyddad'); assert.match(playing.orsaker.map(o => o.text).join(' '), /Spelet laddar den/);
+    assert.equal(playing.niva, 'skyddad'); assert.match(playing.orsaker.map(o => o.text).join(' '), /3D-scenen laddar den \(src\/scene3d-rum\.ts\): den saknas i vyn Scenen\./);
     assert.match((await radera(root, room, {vem: VEM})).vagrat ?? '', /andra klick/); assert.ok(there(room));
     assert.equal((await radera(root, room, {andra: true, vem: VEM})).vagrat, null); assert.ok(!there(room));
 

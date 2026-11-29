@@ -21,7 +21,7 @@
 //                                                                     LYFT_KALLOR=1 skriver där också varje källas hela giv, lyft-<docka>-kalla-<giv>)
 //
 // DET RÅA LYFTET ÄR SANNINGEN OM VAR HÄNDERNA ÄR (Jakob 2026-11-27, om vänsterhanden i bytet: "en kvarleva från gamla dockan
-// eller förra standarddockans rörelsemönster"). Inget här kommer ur standarddockans koreografi (koreo-giv.ts): inga egna
+// eller förra standarddockans rörelsemönster"). Inget här kommer ur den förra standarddockans koreografi (borttagen 2026-11-28): inga egna
 // nyckellägen; kortet på högkant med ryggen mot kameran i bytet och nypet i högern är den riktiga dealerns (filmen ruta 48–52). Den riktiga dealerns, ruta för ruta: handledernas
 // väg (lyftets, jämnad lugnt där handen är stilla och lätt där den rör sig, se lugna), händernas vinkel (lyftets, med de
 // rutor där MediaPipe vänder handen bort och jämnad likadant), fingrarnas form (lyftets riktningar på dockans ben, inom
@@ -37,7 +37,7 @@
 // i början och slutet (en mjuk rörelse i stilens fart, rörelsens made.faser säger var); den knutna högerhanden med tummen på
 // kortet (tumhand: fingrarnas och tummens form och handens vinkel, där lyftet är osäkert); handledens djup
 // längs synlinjen (en jämn kurva); rättningar vid en kontakt, högst KONTAKT (2 cm) och bara i de rutorna; bålens lutning där
-// armen inte når (ren-giv.ts rackvidd och bal, jämnad); blicken (ett mål per stycke ur lyftets fält blick, blickMal);
+// armen inte når (src/lyft.ts rackvidd och bal, jämnad); blicken (ett mål per stycke ur lyftets fält blick, blickMal);
 // armbågen (body.ts arm, mot lyftets sida om linjen axel–handled, vriden så att handen står nära underarmens linje och
 // underarmen går över bordets kant); högerns väg böjd mot där den riktiga dealerns kort låg (kortetIFilmen, siktat). Kortet
 // läggs aldrig till rätta: det ligger där handen lägger det, i den vinkel det kom. Det rättningarna inte når står i made.chosen
@@ -452,11 +452,11 @@ const stod = (k: Kort, hs: Hand[]) => { const horn = kortHorn(k); if (horn.every
   return (w.some(x => x > 0) && w.some(x => x < 0)) || (Math.min(...horn.map(p => p[1])) < 0.004 && w.length > 0); };
 /** Hur djupt handens fingrar går i kortet (hand-rule.ts handFaults 'kortet', millimeter sammanlagt, plus en per fel). */
 const iKortet = (h: Hand, k: Kort, sign: number) => handFaults(punkter(h), sign, null, k).filter(f => f.kind === 'kortet').reduce((s, f) => s + f.by + 1, 0);
-/** Handens lägsta del över filten: handleden 18,5 mm (som mat.ts räknar handflatan), fingrarnas kulor 1,5 mm. */
+/** Handens lägsta del över filten: handleden 18,5 mm (handflatans tjocklek under handleden), fingrarnas kulor 1,5 mm. */
 const overFilten = (h: Hand) => Math.min(h.w[1] - 0.0185, ...punkter(h).map((p, k) => p[1] - BALL(k) - 0.0015));
 
 // ---- armen, armbågen och handleden ---------------------------------------------------------------------------------------
-/** Underarmens radie i tio delar, armbågen till handleden (dockans form), för luften över bordets kant (ren-giv.ts underarmLuft: underarmens undersida över filtens kantlinje, 4 mm). */
+/** Underarmens radie i tio delar, armbågen till handleden (dockans form), för luften över bordets kant (src/lyft.ts underarmLuft: underarmens undersida över filtens kantlinje, 4 mm). */
 const kantFor = (doll: Doll): Kant => ({z: LIVE.edge[2], y: 0, radie: Array.from({length: 10}, (_, i) => doll.shape.forearmRadius[0] + (doll.shape.forearmRadius[1] - doll.shape.forearmRadius[0]) * i / 9), luft: 0.004, handen: 0.3});
 /** Hur mycket handen står från underarmen (grader). */
 const handled = (e: Vec3, h: Hand) => grad(vinkel(sub(h.w, e), sub(punkter(h)[9], h.w)));
@@ -1146,7 +1146,7 @@ export function bygg(b: Bygg) {
     for (const [s] of SIDOR) { const brist = hander[s].map(h => Math.max(0, -overFilten(h))); kvitto.ur[s] = Math.round(Math.max(0, ...brist) * 1000); ratta(s, x => [0, brist[x], 0]); }
   }
 
-  // ---- kroppen: bålen lutar mot den hand som inte når (ren-giv.ts rackvidd), jämnat; armbågarna ----------------------
+  // ---- kroppen: bålen lutar mot den hand som inte når (src/lyft.ts rackvidd), jämnat; armbågarna ----------------------
   // (kroppen följer lyftet där båda händerna gör det och tonas mot ankaret medan en hand är i vilan eller i en brygga: så
   // gungar inte bålen in i en arm som vilar)
   const tHem = Math.min(bryggor.R.t2, bryggor.L.t2), vidHem = giv ? Math.min(vikt.R[tHem], vikt.L[tHem]) : 1;

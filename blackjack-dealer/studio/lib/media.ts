@@ -226,39 +226,8 @@ export type Found = {
   count: number | null;
   /** The jobs of the bank that start or end on this picture. edge: the graph's edge id, for a link to the map. */
   usedBy: (Use & { edge: string })[];
-  /** How the picture fits today's card plan and standard, measured by tools/media-audit.ts (data/media-fit.json); null when not measured. */
-  fit?: Fit | null;
 };
 
-// ── Fit with today's plan (data/media-fit.json, written by tools/media-audit.ts) ──
-export const FIT_VERDICTS = ["stämmer", "äldre plan", "annan kamera", "går inte att mäta", "avviker"] as const;
-export type FitVerdict = (typeof FIT_VERDICTS)[number];
-/** What a reference is a reference for: the look, the movement, or a check (V6 recreated byte for byte). */
-export const FIT_FOR = ["utseende", "rörelse", "kontroll"] as const;
-export type FitFor = (typeof FIT_FOR)[number];
-/** One entry's fit: the verdict, the numbers in words, what a reference is for, and what uses it today ([] = nothing). */
-export type Fit = { verdict: FitVerdict; words: string; for: FitFor | null; usedBy: string[] };
-
-/** Reads one entry of data/media-fit.json; anything that is not a fit is null. */
-export function readFit(value: unknown): Fit | null {
-  const v = value as Partial<Record<keyof Fit, unknown>> | null;
-  if (!v || typeof v !== "object" || !(FIT_VERDICTS as readonly unknown[]).includes(v.verdict)) return null;
-  return {
-    verdict: v.verdict as FitVerdict,
-    words: typeof v.words === "string" ? v.words : "",
-    for: (FIT_FOR as readonly unknown[]).includes(v.for) ? (v.for as FitFor) : null,
-    usedBy: Array.isArray(v.usedBy) ? v.usedBy.filter((s): s is string => typeof s === "string") : [],
-  };
-}
-
-/** The chip a tile shows for its fit: nothing when it fits or was not measured, else the verdict in a word or two. */
-export const fitChip = (fit: Fit | null | undefined): string | null => (!fit || fit.verdict === "stämmer" ? null : fit.verdict);
-
-/** The chips of a reference: what it is a reference for, and "används inte" when nothing uses it today. */
-export function referenceChips(fit: Fit | null | undefined): string[] {
-  if (!fit) return [];
-  return [...(fit.for ? [fit.for] : []), ...(fit.usedBy.length ? [] : ["används inte"])];
-}
 /** An entry with what was found; fps is the film's own as read from the file, else the register's. */
 export type EntryAnswer = Omit<Entry, "fps"> & Found;
 export type DealerAnswer = Omit<Dealer, "entries"> & { id: string; entries: EntryAnswer[]; bank: { jobs: number; derived: number; edits: number } };
