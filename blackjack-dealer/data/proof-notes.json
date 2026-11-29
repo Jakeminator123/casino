@@ -49,6 +49,59 @@
       "choice": "bra",
       "text": "",
       "at": "2026-11-27T02:29:05.721Z"
+    },
+    {
+      "id": 231,
+      "proof": "skon-med-liggande-kort-20261127",
+      "file": "01-genom-livebordets-kamera.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T14:29:13.439Z",
+      "read": "2026-11-29T14:44:35.715Z"
+    },
+    {
+      "id": 232,
+      "proof": "skon-med-liggande-kort-20261127",
+      "file": "02-fran-sidan.png",
+      "choice": null,
+      "text": "vaddå spelarens sida. Vem är \"Spelaren\"? Det är beroende på seat, men om det är för spelare 4 så vet jag inte.. kanske bra kanske inte",
+      "at": "2026-11-29T14:30:03.303Z",
+      "answer": {
+        "text": "Ingen särskild spelare: bilden är tagen med en fri kamera nära skon, från bordets framsida, bara för att visa hur kortleken ligger. Den är inte en av de sju platsernas kameror (de kom den 29 november). Etiketten är rättad till det.",
+        "at": "2026-11-29T14:44:35.275Z"
+      },
+      "read": "2026-11-29T14:44:35.275Z"
+    },
+    {
+      "id": 233,
+      "proof": "skon-med-liggande-kort-20261127",
+      "file": "03-nara-framifran.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T14:30:14.723Z",
+      "read": "2026-11-29T14:44:35.914Z"
+    },
+    {
+      "id": 234,
+      "proof": "skon-med-liggande-kort-20261127",
+      "file": "07-editorn-och-spelet.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T14:30:50.761Z",
+      "read": "2026-11-29T14:44:36.109Z"
+    },
+    {
+      "id": 235,
+      "proof": "skon-med-liggande-kort-20261127",
+      "file": "06-benen-under-bordet.png",
+      "choice": null,
+      "text": "SÄkert bra, ingen aning",
+      "at": "2026-11-29T14:31:14.850Z",
+      "answer": {
+        "text": "Den bilden gäller bara att benen får plats under bordets sarg (2–3 cm luft). Du behöver inte döma den.",
+        "at": "2026-11-29T14:44:35.485Z"
+      },
+      "read": "2026-11-29T14:44:35.485Z"
     }
   ]
 }
