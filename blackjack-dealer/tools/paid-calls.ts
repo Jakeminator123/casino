@@ -8,7 +8,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { callsOf, dayOf, mandateBudgetOf, type DirectCall, type Policy } from './order-policy.ts';
+import { callsOf, dayOf, mandateBudgetOf, rulesProblem, type DirectCall, type Policy } from './order-policy.ts';
 import { readLedger } from './order-mandate.ts';
 
 /** What a call makes, by the address it was sent to. */
@@ -35,9 +35,10 @@ export type PaidCall = {
 };
 /**
  * The agents' day against the standing mandate, as the paying tool counts it (tools/order-policy.ts mandateBudgetOf over
- * callsOf: the ledger alone). off: the policy's enabled is not true, so every paid call is refused whatever the day
- * holds. unreadable also when one row of the ledger is no call: the paying tool then places nothing on the agents' own
- * word (tools/order-policy.ts capRefusal), so the page never says there is room left.
+ * callsOf: the ledger alone). off: the policy's switch is off, so every paid call is refused whatever the day holds.
+ * unreadable: the rules cannot be read the way the paying tool reads them (tools/order-policy.ts rulesProblem: no file,
+ * a cap or a floor that is no number, a time zone that is none), or one row of the ledger is no call. The paying tool
+ * then places nothing, so the page never says there is room left: left is the day's room only when the status is active.
  */
 export type PaidDay = { status: 'active' | 'missing' | 'unreadable' | 'off'; day: string; askAbove: number | null; perDay: number | null; spent: number; left: number };
 export type PaidCalls = {
@@ -90,8 +91,10 @@ const isRecord = (v: unknown): boolean => !!v && typeof v === 'object' && !Array
 
 /** Everything Beställ shows, read from the checkout at root; `at` is the moment the agents' day is counted for. */
 export async function paidCalls(root: string, at = new Date().toISOString()): Promise<PaidCalls> {
-  const policy = (await readJson(path.join(root, 'data', 'order-policy.json'))) as Partial<Policy> | null;
-  const timeZone = typeof policy?.timeZone === 'string' ? policy.timeZone : 'Europe/Stockholm';
+  const policy = await readJson(path.join(root, 'data', 'order-policy.json'));
+  // The rules as the paying tool reads them; with a problem it refuses every call, and the page shows no room.
+  const rules = rulesProblem(policy) === null ? (policy as Policy) : null;
+  const timeZone = rules?.timeZone ?? 'Europe/Stockholm';
   // The rows that can be shown, and the calls the day is counted from: the tool's own reading (callsOf), which is none
   // at all when one row is no call.
   let entries: Entry[] | null, counted: DirectCall[] | null;
@@ -101,15 +104,15 @@ export async function paidCalls(root: string, at = new Date().toISOString()): Pr
     entries = rows && (rows.filter(isRecord) as Entry[]);
     counted = callsOf(book);
   } catch { entries = null; counted = null; }
-  const budget = mandateBudgetOf(policy?.mandate, counted, at, timeZone);
-  const off = policy?.enabled !== true && budget.status === 'active';
+  const budget = mandateBudgetOf(isRecord(policy) ? (policy as { mandate?: unknown }).mandate : undefined, rules ? counted : null, at, timeZone);
+  const status: PaidDay['status'] = !rules ? 'unreadable' : !rules.enabled && budget.status === 'active' ? 'off' : budget.status;
   const calls = (entries ?? []).map((e) => callOf(e, timeZone)).sort((a, b) => b.at.localeCompare(a.at));
   return {
     schemaVersion: 1,
     readable: entries !== null,
     calls,
     balance: ledgerBalance(entries ?? []),
-    mandate: { status: off ? 'off' : budget.status, day: dayOf(at, timeZone), askAbove: budget.mandate?.askAbove ?? null, perDay: budget.mandate?.perDayCredits ?? null, spent: budget.spentToday, left: off ? 0 : budget.available },
+    mandate: { status, day: dayOf(at, timeZone), askAbove: budget.mandate?.askAbove ?? null, perDay: budget.mandate?.perDayCredits ?? null, spent: budget.spentToday, left: status === 'active' ? budget.available : 0 },
   };
 }
 

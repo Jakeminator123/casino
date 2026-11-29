@@ -29,9 +29,13 @@ node tools/runway-api.ts collect <namn> <fil>     väntar och sparar det leverer
 ```
 
 - **Priset** står i pristabellen i `data/order-policy.json` (`prices`: en rad per modell, format och kvalitet, med
-  källan). `expectCredits` är minst tabellens pris: ett anrop som säger mindre, eller vars modell saknar rad, vägras
-  innan något skickas. En ny modell eller ett nytt format: läs Runways prislista (skillen `runway`) och skriv in raden
-  först.
+  källan). Det är listpriset, och en film som görs om räknas per påbörjad sekund: `expectCredits` är minst tabellens
+  pris, så anropet får säga mer än Runway till slut drar, aldrig mindre. Ett anrop som säger mindre, eller vars modell
+  saknar rad, vägras innan något skickas. En ny modell eller ett nytt format: läs Runways prislista (skillen `runway`)
+  och skriv in raden först.
+- **En film som skickas med** (`videoUri`, `referenceVideos`) är en del av priset. Är den en fil (`$file:`) mäter
+  verktyget längden med ffprobe innan något laddas upp. Är den en adress skriver anropsfilen filmernas längd i
+  sekunder i `inputSeconds`, bredvid `expectCredits`. Utan känd längd vägras anropet: inget läggs på ett lägsta pris.
 - **Taken** står i samma fil och hålls av verktyget (`tools/order-policy.ts`): strömbrytaren `enabled`, högst
   `maxPerOrder` per anrop och saldots golv `minBalance` gäller alla. En agent lägger själv högst `askAbove` och inom
   agenternas `perDayCredits` per dygn, räknat ur liggaren; ett större anrop går med `--jakob` och hans ord.

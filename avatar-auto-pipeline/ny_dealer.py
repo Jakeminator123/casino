@@ -77,41 +77,41 @@ BILD = {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'hig
 KLING = {'model': 'kling_4', 'ratio': 'auto_1080p'}                                    # klippens
 
 
-def anropets_pris(kropp, in_s=None, rabatt=None):
-    """Vad ett anrop med den kroppen kostar ur pristabellen, räknat som blackjack-dealer/tools/order-policy.ts priceOf: per
-    bild plus per referensbild; per sekund film, och med en film skickad med (referenceVideos, videoUri) per sekund ut plus
-    per sekund av det längre av infilm och utfilm; eller per hel sekund av filmen som görs om. Avrundat uppåt, rabatten
-    (till och med radens dag, UTC) på det avrundade och avrundat uppåt igen, och aldrig under radens minsta pris. in_s är
-    infilmens längd; utan den räknas infilmen som lika lång som utfilmen, det minsta anropet kan kosta. rabatt=False ger
-    priset efter rabatten."""
+def anropets_pris(kropp, in_s=None):
+    """Vad ett anrop med den kroppen kostar som mest ur pristabellen, räknat som blackjack-dealer/tools/order-policy.ts
+    priceOf: per bild plus per referensbild; per sekund film, och med en film skickad med (referenceVideos, videoUri) per
+    sekund ut plus per sekund av det längre av infilm och utfilm; eller per påbörjad sekund av filmen som görs om.
+    Avrundat uppåt, och aldrig under radens minsta pris. Tabellen har listpriset, så Runway kan dra mindre, aldrig mer.
+    in_s är längden på filmen som skickas med: ett anrop som skickar en film prissätts aldrig utan den."""
     upp = lambda x: math.ceil(x - 1e-9)
     rad = next((p for p in json.loads(PRISFIL.read_text(encoding='utf-8'))['prices'] if p['model'] == kropp.get('model')
                 and p.get('ratio') in (None, kropp.get('ratio')) and p.get('quality') in (None, kropp.get('quality'))), None)
     if rad is None:
         sys.exit(f'pristabellen ({rel(PRISFIL)}, prices) har inget pris för {kropp.get("model")} {kropp.get("ratio") or ""}: skriv in det där med sin källa')
+    film = bool(kropp.get('referenceVideos')) or 'videoUri' in kropp
+    if film and not in_s and ('perStartedInputSecond' in rad or 'withInputFilm' in rad or not kropp.get('duration')):
+        sys.exit(f'{kropp.get("model")}: anropet skickar en film, och priset hänger på dess längd: den måste sägas (inputSeconds)')
     if 'perImage' in rad:
-        lista = upp(rad['perImage'] + rad.get('perReferenceImage', 0) * len(kropp.get('referenceImages', [])))
+        pris = upp(rad['perImage'] + rad.get('perReferenceImage', 0) * len(kropp.get('referenceImages', [])))
     elif 'perCall' in rad:
-        lista = upp(rad['perCall'])
-    elif 'perWholeInputSecond' in rad:
-        lista = upp(rad['perWholeInputSecond'] * int(in_s or 0))
+        pris = upp(rad['perCall'])
+    elif 'perStartedInputSecond' in rad:
+        pris = upp(rad['perStartedInputSecond'] * upp(in_s))
     else:
-        film = bool(kropp.get('referenceVideos')) or 'videoUri' in kropp
-        s_ut = kropp.get('duration') or (in_s if film and in_s else rad['minSeconds'])
+        s_ut = kropp.get('duration') or (in_s if film else None)
+        if not s_ut:
+            sys.exit(f'{kropp.get("model")}: anropet säger inte hur lång filmen blir (duration)')
         med = rad.get('withInputFilm') if film else None
-        lista = upp(med['perSecond'] * s_ut + med['perInputSecond'] * max(in_s or s_ut, s_ut)) if med else upp(rad['perSecond'] * s_ut)
-    if rabatt is None:
-        rabatt = time.strftime('%Y-%m-%d', time.gmtime()) <= rad.get('discount', {}).get('through', '')
-    return max(rad.get('minimum', 0), upp(lista * rad['discount']['factor']) if rabatt and 'discount' in rad else lista)
+        pris = upp(med['perSecond'] * s_ut + med['perInputSecond'] * max(in_s, s_ut)) if med else upp(rad['perSecond'] * s_ut)
+    return max(rad.get('minimum', 0), pris)
 
 
 def kostnad(vad):
     """Priset på de anrop som alltid har samma form: startbilden (dockans ruta och personens tre bilder), en ändring av en
-    bild (bilden och dockans ruta), och film A (Kling 4, 3 s, utan referensfilm), nu och efter rabatten."""
+    bild (bilden och dockans ruta), och film A (Kling 4, 3 s, utan referensfilm)."""
     return {'start': lambda: anropets_pris({**BILD, 'referenceImages': [None] * 4}),
             'andring': lambda: anropets_pris({**BILD, 'referenceImages': [None] * 2}),
-            'kling4_3s_1080p': lambda: anropets_pris({**KLING, 'duration': 3}),
-            'kling4_3s_1080p_efter_rabatten': lambda: anropets_pris({**KLING, 'duration': 3}, rabatt=False)}[vad]()
+            'kling4_3s_1080p': lambda: anropets_pris({**KLING, 'duration': 3})}[vad]()
 
 ap = argparse.ArgumentParser(description='En ny dealer ur bilder av en person (se skriptets huvud).')
 ap.add_argument('person')
@@ -239,12 +239,12 @@ def om_personen(text, utseende):
 
 
 def skriv_anrop(fil, kropp, utseende):
-    """Skriver ett färdigt anrop, med textens ord om personen efter vem det är. Ett anrop som säger mindre än pristabellen
-    skrivs inte: tools/runway-api.ts skulle vägra det."""
+    """Skriver ett färdigt anrop, med textens ord om personen efter vem det är. Ett anrop som säger mindre än pristabellen,
+    eller som skickar en film utan att säga dess längd (inputSeconds), skrivs inte: tools/runway-api.ts skulle vägra det."""
     kropp['body']['promptText'] = om_personen(kropp['body']['promptText'], utseende)
-    minst = anropets_pris(kropp['body'])
-    if kropp['expectCredits'] < minst:
-        sys.exit(f'{fil.name}: anropet säger {kropp["expectCredits"]} krediter, men pristabellen ({rel(PRISFIL)}) säger minst {minst}')
+    priset = anropets_pris(kropp['body'], kropp.get('inputSeconds'))
+    if kropp['expectCredits'] < priset:
+        sys.exit(f'{fil.name}: anropet säger {kropp["expectCredits"]} krediter, men pristabellen ({rel(PRISFIL)}) säger {priset}')
     fil.write_text(json.dumps(kropp, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
@@ -787,12 +787,12 @@ def steg_anrop():
                                 'and his eyes follow the card; he does not look up at the camera. No text, no music, no speech.'),
                  'duration': 3, 'ratio': 'auto_1080p'},
         'efter': 'k-*.png är bilderna i ut/ skalade till 1728 x 972 (som elfte provet); filmen sträcks till dockans längd med setpts efteråt'}
-    aleph = anropets_pris({'model': 'aleph2', 'videoUri': ''}, in_s=sek) if a.aleph else 0
+    aleph = anropets_pris({'model': 'aleph2', 'videoUri': ''}, in_s=round(sek, 3)) if a.aleph else 0
     # Film B bara med --aleph: i den första filmen av en persons giv försvann kortet när det stod på kant mot kameran i bytet,
     # och ansiktet blev yngre mot slutet (domaren 2026-11-27: Inte bra)
     if a.aleph: anrop['film-b-aleph2'] = {
         'name': f'{NAMN}-ny-dealer-{OMG}b-aleph2', 'what': f'{vad} Film B: Aleph 2 över dockfilmen i nyckelutseendet ({n} rutor, {sek:.1f} s), med startbilden som styrbild vid sekund 0 (receptet från tionde provet).',
-        'endpoint': '/v1/video_to_video', 'expectCredits': aleph,
+        'endpoint': '/v1/video_to_video', 'expectCredits': aleph, 'inputSeconds': round(sek, 3),
         'body': {'model': 'aleph2', 'videoUri': f'$file:{fran_bj(next(UT.glob("dockfilm-*-nyckel.mp4")))}',
                  'promptText': ('Turn the white mannequin into the real man in the reference picture, with the same face, hair and shirt all through the film. Keep the '
                                 'mannequin\'s movement exactly, frame by frame: the hands, the fingers, the head and the card. The background and the table stay plain, even '
@@ -800,7 +800,7 @@ def steg_anrop():
                                 'border, its face plain white with a thin cyan border and a small magenta mark; it is not a printed playing card. Natural skin and natural '
                                 'hands with five fingers; a photograph.'),
                  'keyframes': [{'uri': ut_bas('start.png'), 'seconds': 0}]},
-        'kostnad': f'per hel sekund av infilmen ({sek:.2f} s), med ett minsta pris: pristabellen i {rel(PRISFIL)}'}
+        'kostnad': f'per påbörjad sekund av infilmen ({sek:.2f} s), med ett minsta pris: pristabellen i {rel(PRISFIL)}'}
     for f in A.glob('*.json'):   # (en omkörning: inget anrop från förra körningen av samma omgång står kvar)
         f.unlink()
     for namn, kropp in anrop.items():
@@ -813,8 +813,8 @@ def steg_anrop():
     (A / 'kostnad.json').write_text(json.dumps({'krediter': summa, 'om': (f'Runways krediter (0,01 dollar styck). Stillbilderna: '
                                                + (f'{" och ".join(tagna)} ur förra omgången ({rel(FORRA / "ut")}: dockans ruta är densamma), ' if tagna else '')
                                                + ('' if ater_start else f'start {kostnad("start")}, ') + ('' if ater_sista else f'sista {kostnad("andring")}, ')
-                                               + f'{len(mellan)} mellanbilder {kostnad("andring")} styck. Kling 4 3 s 1080p {kostnad("kling4_3s_1080p")} (rabatt till 2026-11-30, sedan '
-                                               f'{kostnad("kling4_3s_1080p_efter_rabatten")}).' + (f' Aleph 2 {aleph}; B behöver bara startbilden.' if a.aleph else '')),
+                                               + f'{len(mellan)} mellanbilder {kostnad("andring")} styck. Kling 4 3 s 1080p {kostnad("kling4_3s_1080p")} '
+                                               f'(listpriset; Runway kan dra mindre, aldrig mer).' + (f' Aleph 2 {aleph}; B behöver bara startbilden.' if a.aleph else '')),
                                                'forra_omgangen': ({'mapp': rel(FORRA), **jamfort} if jamfort else None),
                                                'ordning': [*([] if ater_start else ['start']), *([] if ater_sista else ['sista']), *[f'mellan-{b["ruta"]:02d}' for b in mellan],
                                                            'film-a-kling4', *(['film-b-aleph2'] if a.aleph else [])],
@@ -840,10 +840,10 @@ REF_MINST = 3.0   # s: Kling 4 tar en referensfilm på 3–31 s, 24–60 bilder/
 KLIPP_S = 3       # s: klippets längd, lika med referensfilmens, så att klippet följer den i tiden
 
 
-def kling_med_ref(s_ut, s_in, rabatt=None):
-    """Kling 4 i 1080p med en referensfilm, ur pristabellen (anropets_pris): per sekund ut plus per sekund av det längre av
-    infilm och utfilm. Utan val räknas rabatten bara medan den gäller, så att anropets pris stämmer också efter den."""
-    return anropets_pris({**KLING, 'duration': s_ut, 'referenceVideos': [None]}, in_s=s_in, rabatt=rabatt)
+def kling_med_ref(s_ut, s_in):
+    """Kling 4 i 1080p med en referensfilm på s_in sekunder, ur pristabellen (anropets_pris): listpriset per sekund ut plus
+    per sekund av det längre av infilm och utfilm."""
+    return anropets_pris({**KLING, 'duration': s_ut, 'referenceVideos': [None]}, in_s=s_in)
 
 
 def ankarna(rorelse):
@@ -1042,10 +1042,9 @@ def steg_anrop_ankare():
                                                 f'angle of the mannequin\'s card. {a2m["kortet"]} {kortets_utseende(a2m["ruta"], a2m["ruta"])} Take nothing else from the second image: not its white '
                                                 f'skin, its bald head or its face. {rest}'),
                                  'referenceImages': [{'uri': fj(bild(a23)), 'tag': 'edit'}, {'uri': fj(UT / a2m['fil']), 'tag': 'pose'}]}}
-    pris = kling_med_ref(KLIPP_S, steg[0]['ref_s']), kling_med_ref(KLIPP_S, steg[0]['ref_s'], rabatt=False)
-
     def klippanrop(s, tagning=1):
-        """Anropet för klipp s: Kling 4 med stegets två ankarbilder som första och sista bild och dess referensfilm. En tagning
+        """Anropet för klipp s: Kling 4 med stegets två ankarbilder som första och sista bild och dess referensfilm. Priset
+        är klippets eget: det hänger på stegets egen referensfilms längd, som anropet säger (inputSeconds). En tagning
         över 1 är en ny tagning av samma klipp (--om-klipp), med eget namn i liggaren och egen fil."""
         fran, till = ank[STEGEN[s['nr'] - 1][1]], ank[STEGEN[s['nr'] - 1][2]]
         t = f'-t{tagning}' if tagning > 1 else ''
@@ -1055,7 +1054,7 @@ def steg_anrop_ankare():
             'what': (f'{vad} Klipp {s["nr"]}, {s["fran"]} till {s["till"]}: Kling 4, 1080p, {KLIPP_S} s, ankarbilderna som första och sista bild och dockans film '
                      f'av samma steg som referensfilm ({s["ref"]}: dockrutorna {s["dockrutor"][0]}–{s["dockrutor"][1]}, med {s["stilla_fore"]} och {s["stilla_efter"]} '
                      f'stilla rutor före och efter till {s["ref_s"]} s).' + (f' Tagning {tagning}.' if tagning > 1 else '')),
-            'endpoint': '/v1/image_to_video', 'expectCredits': pris[0], 'ut': rel(ut),
+            'endpoint': '/v1/image_to_video', 'expectCredits': kling_med_ref(KLIPP_S, s['ref_s']), 'inputSeconds': s['ref_s'], 'ut': rel(ut),
             'body': {'model': 'kling_4', 'promptImage': [{'uri': fj(kbild(fran)), 'position': 'first'}, {'uri': fj(kbild(till)), 'position': 'last'}],
                      'referenceVideos': [{'uri': fj(UT / s['ref'])}],
                      'promptText': ('Locked camera, one continuous shot. The man in the first frame makes exactly the movement of the reference video, in its '
@@ -1098,14 +1097,14 @@ def steg_anrop_ankare():
         skriv_anrop(A / f'{namn}.json', kropp, p.get('utseende'))
     bilderna =sum(k['expectCredits'] for n_, k in anrop.items() if not n_.startswith('klipp'))
     klippen = sum(k['expectCredits'] for n_, k in anrop.items() if n_.startswith('klipp'))
-    summa = {'ankarbilder': bilderna, 'stillbilder': bilderna, 'klipp': klippen, 'A_kling4': klippen, 'A_alla': bilderna + klippen,
-             'klipp_efter_rabatten': pris[1] * len(steg)}
+    summa = {'ankarbilder': bilderna, 'stillbilder': bilderna, 'klipp': klippen, 'A_kling4': klippen, 'A_alla': bilderna + klippen}
+    per_klipp = ', '.join(f'klipp {s["nr"]} {anrop["klipp-%d" % s["nr"]]["expectCredits"]} (referensfilmen {s["ref_s"]} s)' for s in steg)
     (A / 'kostnad.json').write_text(json.dumps({
         'krediter': summa,
         'om': (f'Runways krediter (0,01 dollar styck). Ankarbilderna (GPT Image 2.6 Sunburst, 2560:1440): A2.3 {kostnad("start")}, de andra '
                f'{kostnad("andring")} styck, en gång per person och kamera; de som är gjorda i förra omgången och har samma dockruta tas därifrån. Varje klipp: Kling 4, '
-               f'1080p, {KLIPP_S} s med en referensfilm på {steg[0]["ref_s"]} s, {pris[0]} krediter till och med 2026-11-30 UTC och {pris[1]} efter (listpriset 14,1 per '
-               f'sekund ut plus 14,1 per sekund av det längre av infilm och utfilm, avrundat uppåt; guides/pricing.md 2026-11-27). En giv: tre klipp, '
+               f'1080p, {KLIPP_S} s med stegets egen referensfilm: {per_klipp}. Det är listpriset (per sekund ut plus per sekund av det längre av '
+               f'infilm och utfilm, avrundat uppåt; pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer. En giv: tre klipp, '
                f'{klippen} krediter, och första gången ankarbilderna.'),
         'forra_omgangen': ({'mapp': rel(FORRA), **JAMFORT} if JAMFORT else None),
         'ankarbilder': {b['ankare']: {'dockruta': b['ruta'], 'bild': rel(bild(b)), 'gjord': bool(gjord[b['ankare']])} for b in ank},
@@ -1115,7 +1114,7 @@ def steg_anrop_ankare():
                  f'bild sparas där anropets "ut" säger, och skalad till 1728 x 972 som k-<namn>.png bredvid (som elfte provet); varje klipp där dess "ut" säger. '
                  f'Sedan, gratis: python ny_dealer.py {a.person} --ankarklipp --steg 7 {"--prov " + a.prov if a.prov else ""} {"--omgang " + a.omgang if a.omgang else ""}'.strip())},
         ensure_ascii=False, indent=1), encoding='utf-8')
-    print(f'anropen i {rel(A)}: ankarbilderna {bilderna}, tre klipp {klippen} ({pris[0]} styck, {pris[1]} efter rabatten), allt {bilderna + klippen} krediter', flush=True)
+    print(f'anropen i {rel(A)}: ankarbilderna {bilderna}, tre klipp {klippen} ({per_klipp}), allt {bilderna + klippen} krediter', flush=True)
     for vad_, j in JAMFORT.items():
         print(f'  {vad_}: {j}', flush=True)
 
