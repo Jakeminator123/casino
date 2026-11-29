@@ -10,6 +10,7 @@ import {CARD} from '../../blackjack-dealer/src/space.ts';
 import {RUMMETS_Z, loadTable, roomLight, seatStool} from './rum.ts';
 import {cross, type Frame, type V3} from './rorelse.ts';
 import {dockorna} from './dockval.ts';
+import {kameransPlats, platsensKamera, type Kamera} from './platskameror.ts';
 
 /** Dockorna vid livebordet (dealer3d/src/doll.ts LIVE_DOLLS): grunddockan och en persons docka ur sina bilder (dockval.ts dockorna). */
 export type Livedocka = string;
@@ -22,43 +23,19 @@ export const FILMBILD = LIVE_CAMERA.film;
 const MODELLER = {grund: '/avatar-auto-pipeline/assets/docka/standarddocka_grund.glb',
   bord: '/avatar-auto-pipeline/assets/bord/standardbord_live.glb', stol: '/avatar-auto-pipeline/assets/stol/dealerstol.glb'};
 
-/** Kameran från en av de sex andra platserna vid bordet; plats 4 är livebordets kamera, 'spel'. */
-export type Platskamera = 'plats1' | 'plats2' | 'plats3' | 'plats5' | 'plats6' | 'plats7';
-/** Kamerorna. 'spel' är livebordets kamera (mätt i filmen); de andra platsernas räknas ur den. */
-export type Kamera = 'spel' | 'sida' | 'topp' | 'fri' | Platskamera;
-const KAMEROR: readonly string[] = ['spel', 'sida', 'topp', 'fri', 'plats1', 'plats2', 'plats3', 'plats5', 'plats6', 'plats7'];
-/** En kamera ur ett namn i en adress eller ett verktyg; 'plats4' är livebordets kamera. */
-export const somKamera = (namn: string | null | undefined): Kamera | null => namn === 'plats4' ? 'spel' : KAMEROR.includes(namn ?? '') ? namn as Kamera : null;
-/** Kameran för en plats 1–7 vid bordet. */
-export const platskamera = (plats: number): Kamera => plats === 4 ? 'spel' : `plats${plats}` as Platskamera;
-/** Platsen (1–7) en kamera står på, eller null för de kameror som inte är en spelares. */
-export const kameransPlats = (k: Kamera): number | null => k === 'spel' ? 4 : k.startsWith('plats') ? Number(k.slice(5)) : null;
+// Kamerornas namn och platsernas kameror står i platskameror.ts (rent, så att ett test räknar dem likadant).
+export {kameransPlats, platskamera, somKamera, type Kamera, type Platskamera} from './platskameror.ts';
 /** Sidokameran: bildens bredd (meter, som Blenders 'sida') och hur många gånger längre bort än Blenders den står (kameraVy). */
 const SIDA = {bredd: 2.5, langre: 8};
-type Oga = {position: V3; forward: V3};
-/** Ögat flyttat runt den lodräta linjen genom `pivot`; en positiv vinkel (radianer) för det mot bildens höger. */
-function runt(e: Oga, pivot: V3, vinkel: number): Oga {
-  const c = Math.cos(vinkel), s = Math.sin(vinkel), vrid = (v: V3): V3 => [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
-  const t = vrid([e.position[0] - pivot[0], e.position[1] - pivot[1], e.position[2] - pivot[2]]);
-  return {position: [pivot[0] + t[0], pivot[1] + t[1], pivot[2] + t[2]], forward: vrid(e.forward)};
-}
-/** Ögat för en annan plats: det står till platsens punkt (`egen`) som `vy` står till plats 4:s (`fyra`), vridet runt bordet så mycket som vinkeln mellan de två punkterna sedd från `pivot`. */
-function platsensOga(vy: Oga, egen: V3, fyra: V3, pivot: V3): Oga {
-  const baring = (p: V3) => Math.atan2(p[0] - pivot[0], p[2] - pivot[2]), t = runt(vy, fyra, baring(egen) - baring(fyra));
-  return {...t, position: [t.position[0] + egen[0] - fyra[0], t.position[1], t.position[2] + egen[2] - fyra[2]]};
-}
 /**
  * De fasta kamerorna: läge, punkten de ser mot och lodrät bildvinkel i grader. 'spel' är livebordets kamera (LIVE_CAMERA,
  * mätt i filmen): ögat 0,6175 m över filten rakt över origo, 18,13 grader ned, rullad som filmen (liveFrame), med
  * bildvinkeln ur brännvidden i sin egen bild (1728 x 972). En plats kamera är en spelares vy från sin insatsruta
- * (LIVE.betMarks; Jakob 2026-11-27: "en vinkel från ... insatsplaceringssymboler"): livebordets kamera vriden kring
- * lodlinjen genom mitten av livebordets kant så mycket som platsens insatsruta ligger vid sidan av plats 4:s, sett därifrån,
- * och flyttad så att den står till sin ruta som livebordets kamera står till plats 4:s: lika högt, lika långt, lika brant och
- * med samma lins, utan rullningen (-0,16 grader). Från sidan och uppifrån räknade från RUMMETS_Z (rum.ts).
+ * (platskameror.ts platsensKamera). Från sidan och uppifrån räknade från RUMMETS_Z (rum.ts).
  */
 export function kameraVy(k: Exclude<Kamera, 'fri'>): {pos: V3; mot: V3; fov: number; upp?: V3} {
   const film = LIVE_CAMERA.film, fov = 2 * Math.atan(film.height / 2 / LIVE_CAMERA.focalPx) * 180 / Math.PI, z = RUMMETS_Z, lf = liveFrame();
-  const oga = (e: Oga) => ({pos: e.position, mot: [e.position[0] + e.forward[0] * 2, e.position[1] + e.forward[1] * 2, e.position[2] + e.forward[2] * 2] as V3, fov});
+  const oga = (e: {position: V3; forward: V3}) => ({pos: e.position, mot: [e.position[0] + e.forward[0] * 2, e.position[1] + e.forward[1] * 2, e.position[2] + e.forward[2] * 2] as V3, fov});
   // Från hans högra sida: Blenders kamera 'sida' (ortografisk, bilden 2,5 m bred, från X -3,0 m, 0,05 m bakom
   // och 1,20 m över golvet, mot X 0 och 0,80 m över golvet). Den här kameran har perspektiv, så den står SIDA.langre gånger
   // längre bort längs samma siktlinje med en så smal vinkel att bilden blir lika stor.
@@ -67,7 +44,7 @@ export function kameraVy(k: Exclude<Kamera, 'fri'>): {pos: V3; mot: V3; fov: num
   if (k === 'topp') return {pos: [0.06, 2.15, z + 0.32], mot: [0.06, 0, z + 0.1], fov: 42}; // uppifrån, han överst i bilden
   const plats = kameransPlats(k);
   if (!plats || plats === 4) return {...oga(lf), upp: lf.up};
-  return oga(platsensOga({position: lf.position, forward: lf.forward}, LIVE.betMarks[plats - 1] as V3, LIVE.betMarks[3] as V3, LIVE.edge as V3));
+  return oga(platsensKamera(plats));
 }
 
 /**

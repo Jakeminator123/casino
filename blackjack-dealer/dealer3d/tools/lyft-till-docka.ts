@@ -68,7 +68,9 @@ export type Limb = {s: Vec3; e: Vec3; w: Vec3; k: number; p: Vec3[]};
 export type Frame = {card: Kort & {id: number}; R: Limb; L: Limb; h: Vec3; g: Vec3; hv?: Vec3; ht?: number; a: Record<string, number>};
 type LyftLimb = {s: Vec3; e: Vec3; w: Vec3; p: Vec3[] | null};
 export type LyftRuta = {t: number; blick?: string; R: LyftLimb; L: LyftLimb; h: Vec3 | null; g: Vec3 | null; hv?: Vec3 | null; huvud?: Vec3 | null; ansikte?: Vec3 | null; a: Record<string, number> | null; card?: {c: Vec3 | null; l: Vec3 | null; n: Vec3 | null; seen: boolean} | null};
-export type Lyft = {style: 'kameran' | 'bordet'; docka: string; to?: string; kind?: string; left_at?: string; right_at?: string; film_seconds: number[]; fps: number; frameCount: number; leavesShoe?: number; rests?: number; hands?: string; frames: LyftRuta[]};
+/** En av de riktiga dealrarna i filmen, källorna, vid namn (LIVE.dealer.styles): danilo eller frasse. Ett lyft heter efter honom (live-bj/data/lyft/<källa>-…). */
+export type Kallnamn = keyof typeof LIVE.dealer.styles;
+export type Lyft = {style: Kallnamn; docka: string; to?: string; kind?: string; left_at?: string; right_at?: string; film_seconds: number[]; fps: number; frameCount: number; leavesShoe?: number; rests?: number; hands?: string; frames: LyftRuta[]};
 type Stil = {face: {shapes: Record<string, {verdict: string; usual: number}>}; speed: Record<string, {top_m_s?: {best?: {median: number}}}>};
 type Sida = 'R' | 'L';
 /** Vad en hand gör i en ruta, i rörelsens made.hand: v vilan (ankaret), b en brygga mellan ankaret och lyftet, l lyftet, k lyftet med en kontakträttning. */
@@ -101,7 +103,7 @@ const huvudMot = (h: Vec3, v: Vec3): Vec3 => { const c = sub(KAMERA, h), a = Mat
 /** En ton 0–1 med jämn fart i mitten (en fjärdedel upp i fart, en fjärdedel ned): högsta farten är 4/3 av medelfarten. */
 const jamnTon = (u: number) => { const x = clamp01(u), a = 0.25, v = 1 / (1 - a); return x < a ? v * x * x / (2 * a) : x > 1 - a ? 1 - v * (1 - x) ** 2 / (2 * a) : v * (a / 2 + x - a); };
 const r1 = (x: number) => Math.round(x * 10) / 10;
-/** En riktnings höjd (upp positivt) och sida (mot bildens höger positivt) i grader, och riktningen ur dem. */
+/** En riktnings höjd (upp positivt) och sida (mot bildens höger, dealerns vänster, positivt) i grader, och riktningen ur dem. */
 const hojdSida = (d: Vec3): [number, number] => { const u = unit(d); return [grad(Math.asin(clamp(u[1], -1, 1))), grad(Math.atan2(u[0], u[2]))]; };
 const ritningAv = (hojd: number, sida: number): Vec3 => [Math.cos(rad(hojd)) * Math.sin(rad(sida)), Math.sin(rad(hojd)), Math.cos(rad(hojd)) * Math.cos(rad(sida))];
 /** Hur riktningen a ligger mot riktningen b: höjd och sida i grader (sidan inom ±180), som en Vec3 med noll sist. */
@@ -269,10 +271,10 @@ const lyftVid = (ti: Vandtid, x: number) => x >= ti.plan ? 0 : KORT_LYFT * smoot
 // rullar det framåt, bort från dealern, kring den kortsidan medan handen går ut lågt (33–57), så att framsidan kommer upp
 // (58), och lägger det plant med tummen i kortets bortre hörn till höger i bilden och handen knuten intill (59–76), där
 // tummen ligger tills handen lyfter (77–79). Här: kortet står i bytet på sin bortre kortsida (den som blir bortre på platsen)
-// med framsidan mot dealern, tummen på framsidan 12 mm från den kortsidan och VAND_V från den högra långsidan, och vrids
+// med framsidan mot dealern, tummen på framsidan 12 mm från den kortsidan och VAND_V från långsidan åt dealerns vänster, och vrids
 // ett kvarts varv kring en vågrät axel tvärs bordet till sitt läge plant på platsen (ramen S). Tummen ligger hela tiden på
 // framsidan på samma ställe: kortet glider aldrig under den.
-/** Var tummen håller kortet i sidled, från kortets mitt mot dess högra långsida (dealerns vänster när kortet ligger): 18 mm in. */
+/** Var tummen håller kortet i sidled, från kortets mitt mot långsidan åt dealerns vänster när kortet ligger: 18 mm in. */
 const VAND_V = CARD.width / 2 - 0.018;
 /** Kortets ram: långsidan l och framsidans normal n. */
 export type Ram = {l: Vec3; n: Vec3};
@@ -289,7 +291,7 @@ function vridning(A: Ram, B: Ram): {ax: Vec3; v: number} {
 /**
  * Kortet i högern: ramen M (bytet) vriden mot ramen S (plant på platsen) till andelen `s`, den kortaste vägen (`vag` 1) eller
  * andra hållet om (-1), med tumtoppen `tipp` an mot framsidan på samma ställe hela tiden (VAND_U från den bortre kortsidan,
- * VAND_V mot den högra långsidan).
+ * VAND_V mot långsidan åt dealerns vänster).
  */
 function kortIHogern(tipp: Vec3, M: Ram, S: Ram, s: number, vag: number): Kort {
   const {ax, v} = vridning(M, S), vinkel = vag > 0 ? v * s : -(2 * Math.PI - v) * s, m = ramMed(M);
@@ -398,14 +400,14 @@ export function kortPaPlats(id: string): Kort {
  * KORTET DÄR DEN RIKTIGA DEALERN LADE DET (Jakob 2026-11-27: kortet "ska inte automatiskt läggas i rätt vinkel bara för det
  * inte kom exakt rätt"): lyftets kort när det först syns liggande på filten (live-bj/verktyg/kort.py, kortets hörn i
  * filmens bild lagda på filten), medianen av läget och långsidans vinkel över de åtta första rutorna, med långsidan som
- * kortPaPlats har den (mot spelaren); null om lyftet aldrig ser det ligga. Danilos giv till dagens plats 4: 0,0114 / -1,0225
+ * kortPaPlats har den (mot spelaren); null om lyftet aldrig ser det ligga. Danilos giv till plats 4: 0,0114 / -1,0225
  * och 174,4°, 5 mm och 3,3° från kortplatsen P4.C1, som själv ligger inom 2 mm och 1° från medianen av de åtta kort till
  * plats 4 som filmen ser lämna skon.
  */
 export function kortetIFilmen(lyft: Lyft): Kort | null {
   // (bara kortet som landar i just den här given: live-bj/data/givar.json har varje kort som landade, med sekunden och
   // stället. Ligger ett kort redan på platsen ser kortsökningen det i stället för det nya (domaren 2026-11-27, Danilos giv
-  // till dagens plats 2: spader nio i stället för hjärter sju, 110 bildpunkter fel), så lyftets syn räknas bara inom 4 cm
+  // till plats 6, som då hette plats 2: spader nio i stället för hjärter sju, 110 bildpunkter fel), så lyftets syn räknas bara inom 4 cm
   // från givens landning; ser lyftet det aldrig där ligger kortet där givar.json har det, långsidan som platsens)
   const landat = givensKort(lyft), nara = (c: Vec3) => !landat || Math.hypot(c[0] - landat[0], c[2] - landat[2]) < 0.04;
   const sedd = lyft.frames.flatMap(f => f.card?.seen && f.card.c && f.card.l && nara(f.card.c) ? [{c: f.card.c, l: f.card.l}] : []).slice(0, 8);
@@ -517,9 +519,9 @@ function last(lyft: Lyft, zAxlar: number) {
   const a = fyll(f.map(x => x.a), (x, y, t) => Object.fromEntries(Object.keys(x).map(k => [k, x[k] + ((y[k] ?? x[k]) - x[k]) * t])));
   // (huvudets egna vinklar, utan ögonen: lyftets huvud, live-bj/verktyg/lyft.py huvud; saknas de, huvudet i vila)
   // (nicken ur ansiktsnätets egen vinkel mot kameran (lyftets ansikte), omräknad till dockans genom NICK_NAT: så läser nätet
-  // samma nick på dockan som på dealern i samma ruta; vridning och tippning som lyftets huvud. Bara stilen kameran (Danilos
-  // lyft): NICK_NAT är mätt med huvudet i hans ankare vid skon, som dockornas ankare är; Frasses nick är lyftets huvud)
-  const huvudV = f.some(x => x.huvud) ? fyll(f.map(x => x.huvud ? (x.ansikte && lyft.style === "kameran" ? [nickFranNat(x.ansikte[0]), x.huvud[1], x.huvud[2]] as Vec3 : x.huvud) : null), lerp) : f.map((): Vec3 => [0, 0, 0]);
+  // samma nick på dockan som på dealern i samma ruta; vridning och tippning som lyftets huvud. Bara Danilos
+  // lyft: NICK_NAT är mätt med huvudet i hans ankare vid skon, som dockornas ankare är; Frasses nick är lyftets huvud)
+  const huvudV = f.some(x => x.huvud) ? fyll(f.map(x => x.huvud ? (x.ansikte && lyft.style === 'danilo' ? [nickFranNat(x.ansikte[0]), x.huvud[1], x.huvud[2]] as Vec3 : x.huvud) : null), lerp) : f.map((): Vec3 => [0, 0, 0]);
   // (ögonen mot huvudet: dealerns blick (h mot g) mot hans huvud (h mot hv), höjd och sida i grader; en ruta där de skiljer
   // mer än 25° är brus och fylls från grannarna; hårt jämnad (1 Hz) och högst ±10°, som ögon kan)
   const ogon0 = f.map(x => { if (!x.h || !x.g || !x.hv) return null; const d = vinkelSkillnad(sub(x.g, x.h), sub(x.hv, x.h)); return Math.abs(d[0]) > 25 || Math.abs(d[1]) > 25 ? null : d; });
@@ -530,13 +532,14 @@ type Last = ReturnType<typeof last>;
 const axelMitt = (L: Last, t: number) => mitt(L.R.s[t], L.L.s[t]);
 
 /**
- * Stilens medel för axlarnas mitt och huvudet mot axlarna, över stilens väntor och de tre givar som lyftes först (till mitten
- * och till bildens två yttersta platser, `<stil>-mitten|vanster|hoger-plats-<n>`): rörelsen räknas mot dem. Givarna till de
- * andra kortplatserna (`<stil>-plats-<n>-kort-<m>`) räknas inte, så att dealerns hållning i de givar han redan har sett
+ * Stilens medel (dealerns, källans) för axlarnas mitt och huvudet mot axlarna, över hans väntor och de tre givar som lyftes
+ * först (till mitten och till de två yttersta platserna, `<källa>-mitten|vanster|hoger-plats-<n>`, där vanster och hoger är
+ * dealerns egna sidor: vanster vid skon): rörelsen räknas mot dem. Givarna till de
+ * andra kortplatserna (`<källa>-plats-<n>-kort-<m>`) räknas inte, så att dealerns hållning i de givar han redan har sett
  * inte flyttas av att fler lyft kommer till. Huvudet ligger på sin synlinje i dockans huvuds djup (`zHuvud`): där bilden
  * har det, så att dealerns hållning följer med i rörelsen.
  */
-function stilensMedel(stil: string, zAxlar: number, zHuvud: number, dir = LYFT) {
+function stilensMedel(stil: Kallnamn, zAxlar: number, zHuvud: number, dir = LYFT) {
   const filer = readdirSync(dir).filter(f => new RegExp(`^${stil}-(mitten|vanster|hoger|vantan)-.*\\.json$`).test(f));
   const mitten: Vec3[] = [], huvud: Vec3[] = [], bredd: number[] = [];
   for (const fil of filer) { const ly = JSON.parse(readFileSync(path.join(dir, fil), 'utf8')) as Lyft;
@@ -562,7 +565,7 @@ function vilform(bas: Vec3[]): Vec3[] {
  * böjda och samlade (vilform), lutad så att handloven och fingertopparna ligger lika lågt, och flyttad i höjd så att dess
  * lägsta del är 1,5 mm över filten (hur mycket står i about); blicken mot kameran; kortet i skon.
  */
-export function ankaret(doll: Doll, stil: 'kameran' | 'bordet', vantan: Lyft, vantanNamn: string, dir = LYFT) {
+export function ankaret(doll: Doll, stil: Kallnamn, vantan: Lyft, vantanNamn: string, dir = LYFT) {
   const fr = dollFrame(doll), H = doll.hand!, kant = kantFor(doll), nar = doll.upperArm + doll.forearm - REN.naturlig;
   const limb = (side: Sida) => {
     const sign = side === 'R' ? 1 : -1, s = side === 'R' ? fr.shoulders[0] : fr.shoulders[1], fr2 = vantan.frames.filter(f => f[side].p);
@@ -585,7 +588,7 @@ export function ankaret(doll: Doll, stil: 'kameran' | 'bordet', vantan: Lyft, va
   const huvud = add(mitt(fr.shoulders[0], fr.shoulders[1]), stilensMedel(stil, fr.shoulders[0][2], fr.head[2], dir).huvud);
   const frame: Frame = {card: {c: r4(k.c), l: r4(k.l), n: r4(k.n), id: 0}, R: R.limb, L: L.limb, h: r4(huvud), g: [0, LIVE_CAMERA.height, 0], a: {}};
   const mm = (x: number) => Math.round(x * 1000);
-  const about = `Vilan vid livebordet för dockan ${doll.name} (stilen ${stil}): ankaret som dockans alla rörelser (dealer3d/data/lyft-${doll.name}-*.json) börjar och slutar exakt i. Axlarna där doll.ts har dem (LIVE.dealer.styles.${stil}). Handlederna där dealerns väntan i ${vantanNamn} har dem (medianen), händerna plant på filten med handflatan nedåt i den riktning väntans hand pekar, fingrarna lätt böjda och samlade, och flyttade i höjd så att handens lägsta del är 1,5 mm över filten: höger ${mm(R.hojd)} mm, vänster ${mm(L.hojd)} mm${R.flytt || L.flytt ? `; flyttad mot axeln så att armen når utan att bålen lutar: höger ${mm(R.flytt)} mm, vänster ${mm(L.flytt)} mm` : ''}. Huvudet där dealern brukar hålla det mot axlarna (medel över stilens lyft, i modellens huvuds djup), blicken mot livebordets kamera, kortet i skons front (liveShoeCard), minen i vila.`;
+  const about = `Vilan vid livebordet för dockan ${doll.name} (${namnFor(stil)}s): ankaret som dockans alla rörelser (dealer3d/data/lyft-${doll.name}-*.json) börjar och slutar exakt i. Axlarna där doll.ts har dem (LIVE.dealer.styles.${stil}). Handlederna där dealerns väntan i ${vantanNamn} har dem (medianen), händerna plant på filten med handflatan nedåt i den riktning väntans hand pekar, fingrarna lätt böjda och samlade, och flyttade i höjd så att handens lägsta del är 1,5 mm över filten: höger ${mm(R.hojd)} mm, vänster ${mm(L.hojd)} mm${R.flytt || L.flytt ? `; flyttad mot axeln så att armen når utan att bålen lutar: höger ${mm(R.flytt)} mm, vänster ${mm(L.flytt)} mm` : ''}. Huvudet där dealern brukar hålla det mot axlarna (medel över stilens lyft, i modellens huvuds djup), blicken mot livebordets kamera, kortet i skons front (liveShoeCard), minen i vila.`;
   return {namn: 'A1' as const, about, doll: doll.name, style: stil, hip: r4(fr.hip), frame, fran: {R: R.fran, L: L.fran}};
 }
 
@@ -671,7 +674,7 @@ export type Ankare = {namn: 'A1' | 'A2.3'; about: string; doll: string; style: s
  * det (siktat nedan). mal: kortplatsen och kortet där handen ska lägga det (malet nedan); utan det kortplatsen närmast där
  * lyftets kort lades, och kortet där den riktiga dealerns kort låg.
  */
-type Bygg = {doll: Doll; stil: 'kameran' | 'bordet'; stilFil: Stil; lyft: Lyft; ank: Ankare; minen: ReturnType<typeof minen>; dir?: string; sikte?: Vec3; mal?: Mal};
+type Bygg = {doll: Doll; stil: Kallnamn; stilFil: Stil; lyft: Lyft; ank: Ankare; minen: ReturnType<typeof minen>; dir?: string; sikte?: Vec3; mal?: Mal};
 /** Var en giv lägger kortet: kortplatsen (LIVE.cards), kortet plant där, och om det är där den riktiga dealerns kort låg (lyftet) eller kortplatsen själv. */
 export type Mal = {plats: string; kort: Kort; kalla: 'lyftet' | 'platsen'};
 
@@ -1279,7 +1282,7 @@ type Byggd = ReturnType<typeof bygg>;
 // rörelse (franBytet), vänstern går lugnt tillbaka till skon och ligger där (A3PnCm: vänstern vid skon), och högern går hem.
 // Hela given är de två efter varandra, ruta för ruta.
 
-/** Kortplatserna en giv görs till: kort 1 och kort 2 på dagens plats 1–7 (LIVE.cards). */
+/** Kortplatserna en giv görs till: kort 1 och kort 2 på plats 1–7 (LIVE.cards; plats 1 närmast skon, vid dealerns vänster). */
 export const KORTPLATSER = [1, 2, 3, 4, 5, 6, 7].flatMap(p => [`P${p}.C1`, `P${p}.C2`]).filter(id => LIVE.cards[id]);
 /** Rörelsens namn för en kortplats: p<n> för kort 1, p<n>c2 för kort 2. */
 export const givNamn = (id: string) => { const [, p, c] = /^P(\d)\.C(\d)$/.exec(id)!; return c === '1' ? `p${p}` : `p${p}c${c}`; };
@@ -1425,7 +1428,7 @@ const skriv = (fil: string, data: unknown) => writeFileSync(fil, JSON.stringify(
 const rel = (fil: string) => path.relative(CASINO, fil).split(path.sep).join('/');
 
 /** Stilens giv till mitten (plats 4): ankaret vid skon tas ur den. */
-const MITTEN: Record<string, string> = {kameran: 'kameran-mitten-plats-4.json', bordet: 'bordet-mitten-plats-4.json'};
+const MITTEN: Record<Kallnamn, string> = {danilo: 'danilo-mitten-plats-4.json', frasse: 'frasse-mitten-plats-4.json'};
 const stilFor = (lyft: Lyft) => las<Stil>(path.join(CASINO, `live-bj/data/stil-${lyft.style}.json`));
 /**
  * Ankaret vid skon (A2.3, rörelseschemats "Redo vid skon": vänstern vid skons mynning, högern redo) för dockan, ur filmen:
@@ -1434,7 +1437,7 @@ const stilFor = (lyft: Lyft) => las<Stil>(path.join(CASINO, `live-bj/data/stil-$
  * på skon), högerhanden där givens är när den först är filmens. Givarna börjar och slutar här, och rörelserna till-skon och
  * hem går mellan det och vilan.
  */
-export function ankaretVidSkon(doll: Doll, stil: 'kameran' | 'bordet', a1: Ankare): Ankare {
+export function ankaretVidSkon(doll: Doll, stil: Kallnamn, a1: Ankare): Ankare {
   const lyftFil = path.join(lyftDir, MITTEN[stil]), fr = dollFrame(doll), zA = fr.shoulders[0][2], lyft = franSkon(las<Lyft>(lyftFil), zA), stilFil = stilFor(lyft);
   // (rutan: vänstern vid skon och båda händerna i lyftet, så att kroppen är dealerns hållning och inte vilans)
   const ut0 = bygg({doll, stil, stilFil, lyft, ank: a1, minen: minen(last(lyft, zA), stilFil), dir: lyftDir}), ut = ut0, B0 = ut0.bryggor, ti0 = ut0.tider!;
@@ -1453,7 +1456,7 @@ export function ankaretVidSkon(doll: Doll, stil: 'kameran' | 'bordet', a1: Ankar
     h: r4(h), g: r4(blickAv(h, hvA, O)), hv: r4(hvA), ...(V[2] ? {ht: V[2]} : {}), a: {}};
   // (lyftets axlar där ankaret är taget, så att en giv lägger dealerns hållning på samma sätt som från vilan)
   const axelRef = add(stilensMedel(stil, zA, fr.head[2], lyftDir).mitt, sub(mitt(S[0], S[1]), mitt(a1.frame.R.s, a1.frame.L.s)));
-  const about = `Redo vid skon (A2.3) för dockan ${doll.name} (stilen ${stil}): ankaret som dockans givar börjar och slutar i. Kroppen och vänsterhanden där dealerns giv till mitten (${rel(lyftFil)}) har dem i rutan ${t}, när vänsterhanden är vid skon och båda händerna är dealerns: framåtlutad, huvudet lätt böjt, vänstern vid skons mynning. Högerhanden en lös knytnäve på filten där givens högerhand är när den först är filmens. Huvudet och blicken är dealerns egna i samma ruta: huvudet nick ${V[0]}°, vridning ${V[1]}°, tippning ${V[2]}° från kameran (huvudVinklar), ögonen ${r1(O[0])}° i höjd och ${r1(O[1])}° i sidled från huvudets håll. Kortet i skons front.`;
+  const about = `Redo vid skon (A2.3) för dockan ${doll.name} (${namnFor(stil)}s): ankaret som dockans givar börjar och slutar i. Kroppen och vänsterhanden där dealerns giv till mitten (${rel(lyftFil)}) har dem i rutan ${t}, när vänsterhanden är vid skon och båda händerna är dealerns: framåtlutad, huvudet lätt böjt, vänstern vid skons mynning. Högerhanden en lös knytnäve på filten där givens högerhand är när den först är filmens. Huvudet och blicken är dealerns egna i samma ruta: huvudet nick ${V[0]}°, vridning ${V[1]}°, tippning ${V[2]}° från kameran (huvudVinklar), ögonen ${r1(O[0])}° i höjd och ${r1(O[1])}° i sidled från huvudets håll. Kortet i skons front.`;
   return {namn: 'A2.3', about, doll: doll.name, style: stil, hip: a1.hip, frame, axelRef: r4(axelRef), huvudVinklar: V};
 }
 /** Ankarena för dockan: vilan, och (lat) ankaret vid skon. */
@@ -1463,19 +1466,19 @@ const ANKARE = new Map<Doll, {a1: Ankare; a23?: Ankare}>();
  * vilan ur stilens första väntan, redo vid skon ur stilens giv till mitten.
  */
 export function ankaretFor(doll: Doll) {
-  const stil: 'kameran' | 'bordet' = GRUND_ANKARE, vantan = `${stil}-vantan-1`, vantanFil = path.join(lyftDir, `${vantan}.json`);
+  const stil: Kallnamn = GRUND_ANKARE, vantan = `${stil}-vantan-1`, vantanFil = path.join(lyftDir, `${vantan}.json`);
   if (!ANKARE.has(doll)) ANKARE.set(doll, {a1: ankaret(doll, stil, las<Lyft>(vantanFil), vantan, lyftDir)});
   const a = ANKARE.get(doll)!, vidSkon = () => a.a23 ??= ankaretVidSkon(doll, stil, a.a1);
   return {doll, stil, ank: a.a1, vidSkon, vantanFil};
 }
 const AXELREF = new Map<Doll, Map<string, Vec3>>();
 /**
- * Ankaret vid skon för en giv av dealern med stilen `stil` på dockan: dockans eget (samma ställning), och är givens dealer en
+ * Ankaret vid skon för en giv av dealern `stil` (källan) på dockan: dockans eget (samma ställning), och är givens dealer en
  * annan än ankarets (grunddockan: Frasses givar, ankaret Danilos) räknas kroppen från hans egen hållning vid skon, axlarnas
  * läge i hans giv till mitten i rutan där ankaret tas (ankaretVidSkon, axelRef). Så rör sig hans bål från ankaret som hans
  * rörde sig från hans, och inte med skillnaden mellan var de två satt i filmen.
  */
-function ankaretVidSkonFor(doll: Doll, stil: 'kameran' | 'bordet'): Ankare {
+function ankaretVidSkonFor(doll: Doll, stil: Kallnamn): Ankare {
   const {stil: egen, ank, vidSkon} = ankaretFor(doll), a23 = vidSkon(); if (stil === egen) return a23;
   const refs = AXELREF.get(doll) ?? new Map<string, Vec3>(), nyckel = `${stil}|${lyftDir}`; AXELREF.set(doll, refs);
   if (!refs.has(nyckel)) refs.set(nyckel, ankaretVidSkon(doll, stil, ank).axelRef!);
@@ -1511,7 +1514,7 @@ const FILTER = `handlederna, händernas vinkel, axlarna och huvudet: Butterworth
 /** En giv i filmen som en annan giv kan göras ur: lyftet från skon, var den riktiga dealerns kort låg, och den kortplats på hans plats (kort 1 eller 2) det låg närmast. */
 type Kallgiv = {fil: string; lyft: Lyft & {fran: number}; kort: Kort | null; egen: string | null; franEgenMm: number};
 const KORT_I = new Map<string, Kallgiv[]>();
-function givarnaI(stil: string, zA: number): Kallgiv[] {
+function givarnaI(stil: Kallnamn, zA: number): Kallgiv[] {
   const nyckel = `${lyftDir}|${stil}|${zA}`; if (KORT_I.has(nyckel)) return KORT_I.get(nyckel)!;
   const ut = readdirSync(lyftDir).filter(f => f.startsWith(`${stil}-`) && f.endsWith('.json')).sort().flatMap(f => { const fil = path.join(lyftDir, f), lyft0 = las<Lyft>(fil); if (lyft0.leavesShoe === undefined) return [];
     const lyft = franSkon(lyft0, zA), kort = kortetIFilmen(lyft), seat = /seat (\d)/.exec(lyft.to ?? '')?.[1];
@@ -1523,12 +1526,13 @@ const mmMellan = (a: Vec3, b: Vec3) => Math.round(Math.hypot(a[0] - b[0], a[2] -
 /**
  * Källan till given till kortplatsen `id`: dealerns egen giv dit (den giv vars kort låg närmast just den kortplatsen), annars
  * den giv vars egen kortplats ligger närmast: avståndet mellan kortplatserna, plus hur långt den givens kort låg från sin
- * egen kortplats (så att en giv som själv lade kortet rätt går före en lika nära som inte gjorde det).
+ * egen kortplats (så att en giv som själv lade kortet rätt går före en lika nära som inte gjorde det). Lika långt: den giv
+ * som kom först i filmen, så att ordningen hänger på lägena och tiden och aldrig på lyftens filnamn.
  */
 function kallorFor(kallor: Kallgiv[], id: string): {kalla: Kallgiv; egen: boolean}[] {
-  const at = LIVE.cards[id].at, med = kallor.filter(k => k.kort && k.egen);
-  const egna = med.filter(k => k.egen === id).sort((a, b) => mmMellan(a.kort!.c, at) - mmMellan(b.kort!.c, at));
-  const varde = (k: Kallgiv) => mmMellan(LIVE.cards[k.egen!].at, at) + k.franEgenMm, nara = med.filter(k => k.egen !== id).sort((a, b) => varde(a) - varde(b));
+  const at = LIVE.cards[id].at, med = kallor.filter(k => k.kort && k.egen), forst = (a: Kallgiv, b: Kallgiv) => a.lyft.film_seconds[0] - b.lyft.film_seconds[0];
+  const egna = med.filter(k => k.egen === id).sort((a, b) => mmMellan(a.kort!.c, at) - mmMellan(b.kort!.c, at) || forst(a, b));
+  const varde = (k: Kallgiv) => mmMellan(LIVE.cards[k.egen!].at, at) + k.franEgenMm, nara = med.filter(k => k.egen !== id).sort((a, b) => varde(a) - varde(b) || forst(a, b));
   if (!med.length) throw Error(`Ingen giv i filmen att göra given till ${id} ur.`);
   return [...egna.map(kalla => ({kalla, egen: true})), ...nara.map(kalla => ({kalla, egen: false}))];
 }
@@ -1576,7 +1580,7 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir) {
   const kallaA = {[rel(mittFil)]: sha(mittFil), [rel(vantanFil)]: sha(vantanFil), 'blackjack-dealer/src/table-live.ts': sha(tabell)};
   // (källan i varje fil, dealern och hans lyft)
   const kallaHalva = {kalla: {dealer: kallan.dealer, stil, slag: 'dealerns giv till mitten fram till bytet', lyft: rel(mittFil), filmensSekunder: mitt.lyft.film_seconds}};
-  skriv(bytFil, {namn: 'A2M', about: `Handbytet (A2M) för dockan ${namn} (stilen ${stil}, ${kallan.namn}s): ankaret där skon till bytet slutar och bytet till varje plats börjar. Givens ruta ${m} i ${rel(mittFil)} (${rel(forsta)}, sista rutan): kortet på kant mellan händerna, vänstern på dess övre kortsida och högerns tumme nära dess nedre; kroppen, huvudet och blicken som dealerns i samma ruta. Samma ställning vart kortet än ska. Ett ankare i rörelse och ett per dealer: skon till bytet och bytet till platsen paras bara med samma dealers (${path.basename(forsta, '.json')} och lyft-${namn}-bytet-p<plats>${sfx}).`,
+  skriv(bytFil, {namn: 'A2M', about: `Handbytet (A2M) för dockan ${namn} (${kallan.namn}s): ankaret där skon till bytet slutar och bytet till varje plats börjar. Givens ruta ${m} i ${rel(mittFil)} (${rel(forsta)}, sista rutan): kortet på kant mellan händerna, vänstern på dess övre kortsida och högerns tumme nära dess nedre; kroppen, huvudet och blicken som dealerns i samma ruta. Samma ställning vart kortet än ska. Ett ankare i rörelse och ett per dealer: skon till bytet och bytet till platsen paras bara med samma dealers (${path.basename(forsta, '.json')} och lyft-${namn}-bytet-p<plats>${sfx}).`,
     doll: namn, style: stil, hip: ank.hip, frame: fA, made: {tool: 'dealer3d/tools/lyft-till-docka.ts', give: rel(mittFil), frame: m, sources: kallaA, ...kallaHalva}});
   skriv(forsta, {fps: FPS, frameCount: m + 1, ankare: {borjan: 'A2.3', slut: 'A2M'}, leavesShoe: tA.leaves, hip: ank.hip, doll: namn, marke: {kalla: kallan.namn},
     about: `Dockan ${namn} drar ett kort ur skon och för det till handbytet: från ankaret vid skon (A2.3, ${rel(ankFil)}) till handbytet (A2M, ${rel(bytFil)}). ${kallan.namn}s giv till mitten (${rel(mittFil)}, filmens sekunder ${mitt.lyft.film_seconds.join('–')}) fram till rutan där kortet byter hand, lyft ruta för ruta: samma för alla platser. Vänstern går ur ankaret in i lyftet på ${T1} rutor. Nästa klipp är bytet till platsen (lyft-${namn}-bytet-p<plats>${sfx}).`,
@@ -1682,15 +1686,15 @@ function korOvergangar(doll: Doll, ut = utDir) {
 // skalad efter personen) får samma samling på samma sätt, på sin egen kropp. Rörelsernas kända fel (vänstern efter bytet,
 // kortet som reses lodrätt, omvägen i Frasses givar till de mittersta platserna, väntornas händer) rättas i lyftet eller i
 // bygget för alla.
-/** Stilen samlingens ankaren tas ur: Danilos (Jakobs domar: i vilan ser han in i kameran, vid skon på bordet). */
-const GRUND_ANKARE = 'kameran' as const;
-/** En källa i samlingen: en av de riktiga dealrarna i filmen (LIVE.dealer.styles), hans namn och stilen hans lyft heter efter. */
-type Kallan = {dealer: string; namn: string; stil: 'kameran' | 'bordet'};
+/** Källan samlingens ankaren tas ur: Danilo (Jakobs domar: i vilan ser han in i kameran, vid skon på bordet). */
+const GRUND_ANKARE: Kallnamn = 'danilo';
+/** En källa i samlingen: en av de riktiga dealrarna i filmen (LIVE.dealer.styles), hans namn och nyckeln hans lyft heter efter. */
+type Kallan = {dealer: string; namn: string; stil: Kallnamn};
 const stort = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const namnFor = (stil: string) => stort(LIVE.dealer.styles[stil as 'kameran' | 'bordet'].name);
-const KALLORNA = (): Kallan[] => (Object.entries(LIVE.dealer.styles) as ['kameran' | 'bordet', {name: string}][]).map(([stil, d]) => ({dealer: d.name, namn: stort(d.name), stil}));
-/** En kortplats i ord, räknad som dagens plats (från bildens vänster): "dagens plats 6", kort 2 "dagens plats 6, kort 2". */
-const kortplatsOrd = (id: string) => { const [, p, c] = /^P(\d)\.C(\d)$/.exec(id)!; return `dagens plats ${p}${c === '1' ? '' : `, kort ${c}`}`; };
+const namnFor = (stil: Kallnamn) => stort(LIVE.dealer.styles[stil].name);
+const KALLORNA = (): Kallan[] => (Object.entries(LIVE.dealer.styles) as [Kallnamn, {name: string}][]).map(([stil, d]) => ({dealer: d.name, namn: stort(d.name), stil}));
+/** En kortplats i ord (plats 1 närmast skon): "plats 6", kort 2 "plats 6, kort 2". */
+const kortplatsOrd = (id: string) => { const [, p, c] = /^P(\d)\.C(\d)$/.exec(id)!; return `plats ${p}${c === '1' ? '' : `, kort ${c}`}`; };
 /** En variant av en giv i samlingen: kortplatsen, dealern, äkta (hans egen giv dit) eller riktad om från en annan kortplats och hur långt, hela given och dess andra halva, och märket som syns. */
 type Variant = {kortplats: string; kalla: string; akta: boolean; riktadFran: string | null; flyttMm: number; hela: string; bytet: string; marke: string; lyft: string; rutor: number};
 /**

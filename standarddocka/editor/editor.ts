@@ -2,7 +2,7 @@
 // de sju platserna) och inspelning av ett klipp, i standarddocka/klipp/. Rörelserna spelas som de är; inget sparas här.
 //   Utan ord: grunddockan, given till plats 4 (se LYFT nedan).
 //   [?docka=<docka>][&plats=<1–7>|&giv=<namn>]   dockan (dockval.ts) och hennes eller hans rörelser lyfta ur filmen, var
-//   och en spelad som den är; &sekvens=vantan-1,till-skon,p7,p4,p2,hem,vantan-2 (eller 1) flera efter varandra i en
+//   och en spelad som den är; &sekvens=vantan-1,till-skon,p1,p4,p6,hem,vantan-2 (eller 1) flera efter varandra i en
 //   tagning, med korten kvar (se SEKVENS nedan); &t=<sekunder>&kamera=<spel|plats1…plats7|sida|topp|fri>[&kulor=0][&utseende=nyckel]
 // window.editor (för kontrollen och verktyget ../verktyg/titta.ts): ready, setTime(t), setKamera(k), nara(vad, från), state(), addChange({...}),
 // slapp(id), removeChange(id), undo(), kula(led), visa(vad, på), tillGrund(), fart(del, gånger),
@@ -50,7 +50,7 @@ const provFel: string[] = [];
 const VALDGIV = (() => { const namn = query.get('giv'); if (!namn) return null;
   if (!/^[a-z0-9][a-z0-9-]*$/.test(namn) || !FINNS.has(namn)) { provFel.push(`Det finns ingen rörelse som heter ${namn}: inget visas i stället för fel rörelse.`); return null; } return namn; })();
 /**
- * Vid livebordet en hel sekvens i en tagning (?sekvens=vantan-1,till-skon,p7,p4,p2,hem,vantan-2, namnen efter lyft-<docka>-;
+ * Vid livebordet en hel sekvens i en tagning (?sekvens=vantan-1,till-skon,p1,p4,p6,hem,vantan-2, namnen efter lyft-<docka>-;
  * rorelse.ts sekvens): rörelserna efter varandra från ankare till ankare, och korten som har lagts ligger kvar. Saknas
  * vägen till skon eller hem mellan två sätts den in (och sägs i statusraden); passar två inte ihop på något sätt (två
  * halvor av en giv från olika källor) stannar sidan med ett fel som säger vilka. ?sekvens=1 är väntan 1, vägen till skon,
@@ -59,7 +59,7 @@ const VALDGIV = (() => { const namn = query.get('giv'); if (!namn) return null;
 const SEKVENS: string[] | null = (() => { const text = query.get('sekvens'); if (!text) return null;
   if (text === '1') return helaSekvensen(FINNS, DOCKA, SAMLING);
   const lista = text.split(',').filter(Boolean), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
-  if (!lista.length || saknas.length) { provFel.push(`Sekvensen tar ${ORD.namn}s rörelser lyfta ur filmen, som vantan-1,till-skon,p7,p4,hem: ${saknas.join(', ') || 'listan är tom'} finns inte.`); return null; } return lista; })();
+  if (!lista.length || saknas.length) { provFel.push(`Sekvensen tar ${ORD.namn}s rörelser lyfta ur filmen, som vantan-1,till-skon,p1,p4,hem: ${saknas.join(', ') || 'listan är tom'} finns inte.`); return null; } return lista; })();
 /** Platsen han bad om (?plats=), förval 4. */
 const ONSKAD = [1, 2, 3, 4, 5, 6, 7].includes(Number(query.get('plats'))) ? Number(query.get('plats')) : 4;
 /** Platsen vars lyfta giv visas, den han bad om eller den närmaste dockan har (dockval.ts lyftPlats). */

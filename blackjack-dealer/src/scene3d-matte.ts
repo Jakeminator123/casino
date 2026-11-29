@@ -14,7 +14,7 @@ import {inv3} from './scene-geometry.ts';
 export const MATTE = {
   thin: 2,       // the card's body: what is thinner than 2·thin + 1 px (a glint on the shoe window's gold frame) is no card
   keep: 2,       // ... and the body's own outline is kept to within this of what is left after that
-  near: 24,      // a shadowed or darker card pixel counts only this close to the card's own lit colour (P1's seated card in the shoe: 23 px)
+  near: 24,      // a shadowed or darker card pixel counts only this close to the card's own lit colour (the seated card in the shoe in Paow's deal to P1, a name that counts the seats as before 2026-11-29: 23 px)
   rim: 2,        // the film card's pale rim, outside its colour, covered this far (px)
   shoeRim: 1,    // ... but in the shoe window only one pixel: there the card lies behind the gold frame, which stays
   shoeRoom: 10,  // the shoe window box grown by this for that rule
@@ -42,11 +42,11 @@ export const SHOE_BOX = [1242, 754, 1339, 855];
 // shade: its yellow back in finger shadow. dimBack/dimFace:
 // the same colours below the tracker's brightness (a finger's shadow on the card); those two and shade count only near the card's
 // own colour, so the shoe's tan frame, a knuckle or a dark sleeve are not taken for card. pale: the face as some films wash it out
-// (light lavender instead of blue: Paow at seat 1, paow-giv-2-1-p1-06-01 frames 74-81, mean 192-215/193-219/239-246); it counts only
+// (light lavender instead of blue: Paow at seat 7, paow-giv-2-1-p1-06-01 (a name that counts the seats as before 2026-11-29) frames 74-81, mean 192-215/193-219/239-246); it counts only
 // inside the zone where the card was in the frames before (paleZone) and only while the track shows the face. Skin is red-led, her
 // blouse cream, so neither passes; across every tracked Paow take it fires nowhere else (the main agent's scratch check palecheck.mjs, not kept).
 // In the turn (card-overlay.ts turnOf) the film's card is a blur of its two sides, the felt's screen and the jacket behind it, and
-// inside the turn's zone (turnZone) these count too: paleBack, the back washed light (248/241/112 at seat 7, paow-giv-2-1-p7-06-01);
+// inside the turn's zone (turnZone) these count too: paleBack, the back washed light (248/241/112 at seat 1, paow-giv-2-1-p7-06-01, a name that counts the seats as before 2026-11-29);
 // turnBack, the back washed dull and light (178/159/91 at seat 4, paow-giv-2-1-p4-04-01 frame 45): more green to red than skin has, and
 // further from grey than skin, her cream top, her hair or skin blurred into the screen at the hand's edge (blue at least 0.6 of
 // red and green there); turnFace, the face blurred with the screen into teal (14/98/104 to 51/101/106,
@@ -283,7 +283,7 @@ export function meanLinear(rgba: ArrayLike<number>): [number, number, number] {
 // card a looser rule takes the film card's pale rim and the blend of its edge with the screen; where the card is blurred over a finger,
 // the pixel is split into the card, skin and white instead, and only the card's part goes dark. Prototyped on the film's own frames
 // before it was a shader (Prov kort-palagg): a fixed yellow with white beside it held where a two-colour split with the frame's own
-// yellow left a pale card yellow-green (seat 7 frame 26) and the turn olive (the dealer's first card, frame 140).
+// yellow left a pale card yellow-green (the take to seat 7, frame 26; seats as the takes' names count them, before 2026-11-29) and the turn olive (the dealer's first card, frame 140).
 export const DARK_BACK = {
   card: [0.91, 0.82, 0.02], finger: [0.96, 0.64, 0.52], // the film card's yellow back lit, and skin in the film's light
   share: 0.15,                                // a pixel is card from this share of the card's colour in it
@@ -314,7 +314,8 @@ const v3 = (v: number[]) => `vec3(${v.map(x => x.toFixed(4)).join(', ')})`, f = 
 // card-overlay.ts FACE), the same way as the back: the face's blue, the screen and white split every pixel, and the card's part
 // becomes paper in the pixel's own light. The blue has about half the yellow's brightness (lying flat 0.44 against 0.835), so the light
 // is taken against that and smoothed over the pixels round it (the doubling would show the video's noise); the face washed out to
-// lilac (seat 1) has five times as much white as blue, which the back's rule would have left. No print: the drawn card's print comes
+// lilac (the take to seat 1, a name that counts the seats as before 2026-11-29; seats below as in the takes' names) has five times
+// as much white as blue, which the back's rule would have left. No print: the drawn card's print comes
 // in with the hand-over at rest (restFade).
 export const PAPER_FACE = {
   card: [0, 0.475, 0.89],                     // the film card's blue face lit (scene3d-deal.ts COLOUR.FRONT)
@@ -333,7 +334,7 @@ export const PAPER_FACE = {
   finger: false,                              // no split with skin: on the face skin and white are the same light colours, and the finger's
                                               // blend with the blue went white (paper for the white share) under her fingertips
   // Plain paper in the film's values, lit as the card lying flat: the drawn face's paper as the scene shows it (225/222/216 on screen at
-  // seats 4 and 7, the hole card's turn 231/227/219; Prov kort-palagg), so that the paper and the drawn face are one colour when the
+  // seats 4 and 7 as the takes' names count them, the hole card's turn 231/227/219; Prov kort-palagg), so that the paper and the drawn face are one colour when the
   // print comes in at rest.
   field: [0.916, 0.902, 0.877],
 };

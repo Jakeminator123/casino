@@ -22,7 +22,7 @@ def camera(scen):
     s, k, cr, sr = np.sin(p), np.cos(p), np.cos(r), np.sin(r)
     up0 = np.array([0, k, -s])
     return {'f': c['focalPx'], 'c': np.array(c['principalPoint'], float), 'pos': np.array([0, c['heightM'], 0]), 'fw': np.array([0, -s, -k]),
-            'right': np.array([cr, -up0[1] * sr, -up0[2] * sr]), 'up': np.array([sr, up0[1] * cr, up0[2] * cr])}
+            'right': np.array([cr, -up0[1] * sr, -up0[2] * sr]), 'up': np.array([sr, up0[1] * cr, up0[2] * cr])}   # (the picture's right and up)
 
 
 def see(cam, P):
@@ -127,9 +127,10 @@ def straight(cam, shape, x, z, out):
 
 
 # Read by eye off the empty table pictures with a 10-pixel grid, as scen.py's FIXED: the tray behind the dealer's edge at
-# his right, framed by the rail. Its right side's outer edge (a line toward the dealer, two points), its back's far edge
-# (the top of the frame against the dark behind it, at the tray's middle).
-TRAY = {'right_side': [[600, 480], [559, 545]], 'back_top': [575, 480], 'left_side': [[360, 480], [290, 545]]}
+# his right (the picture's left), framed by the rail. Its left side's outer edge, toward the table's middle (the picture's
+# right; a line toward the dealer, two points), its back's far edge (the top of the frame against the dark behind it, at
+# the tray's middle) and its right side, near the arc's end. Left and right are the dealer's own.
+TRAY = {'left_side': [[600, 480], [559, 545]], 'back_top': [575, 480], 'right_side': [[360, 480], [290, 545]]}
 EDGE_COLUMNS = list(range(620, 761, 10)) + list(range(1000, 1181, 10))   # where the bar along the dealer's edge stands free in both eras
 
 
@@ -181,13 +182,13 @@ def main(argv):
     top_miss = np.array([c[1] - c[2] for c in cols]); foot_miss = np.array([c[3] - c[4] for c in cols])
     print(f'dealer\'s edge: the same rail\'s top {np.mean(top_miss):+.1f} px (rms {np.sqrt(np.mean(top_miss ** 2)):.1f}) from the film\'s over {len(cols)} columns; its foot {np.mean(foot_miss):+.1f} px', flush=True)
 
-    # The tray: its right side's outer edge and its back's far edge, found as the same rail whose outline falls on the reads.
-    rs = np.array(TRAY['right_side'], float); mid = rs.mean(0); zr = on_plane(cam, mid, best['above'] / 2)[2]
-    right = min(np.arange(-0.5, -0.3, 0.001), key=lambda xo: abs(straight(cam, best, xo - best['width'], zr, (1, 0))[:, 0].max() - mid[0]))
+    # The tray: its left side's outer edge and its back's far edge, found as the same rail whose outline falls on the reads.
+    ls = np.array(TRAY['left_side'], float); mid = ls.mean(0); zl = on_plane(cam, mid, best['above'] / 2)[2]
+    left = min(np.arange(-0.5, -0.3, 0.001), key=lambda xo: abs(straight(cam, best, xo - best['width'], zl, (1, 0))[:, 0].max() - mid[0]))
     bt = TRAY['back_top']; xb = on_plane(cam, bt, best['above'])[0]
     back = min(np.arange(0.2, 0.45, 0.001), key=lambda b: abs(straight(cam, best, xb, edge - (b - best['width']), (0, -1))[:, 1].min() - bt[1]))
-    ls = np.array(TRAY['left_side'], float); left = float(np.mean([on_plane(cam, p, best['above'] / 2)[0] for p in ls]))
-    print(f'tray: right side out to x {right:.3f}, back {back:.3f} m behind the dealer\'s edge; left side near x {left:.3f}', flush=True)
+    rs = np.array(TRAY['right_side'], float); right = float(np.mean([on_plane(cam, p, best['above'] / 2)[0] for p in rs]))
+    print(f'tray: left side out to x {left:.3f}, back {back:.3f} m behind the dealer\'s edge; right side near x {right:.3f}', flush=True)
 
     result = {
         'about': 'The live table\'s padded rail and the tray behind the dealer\'s edge, measured through the camera of scen.json on the empty table '
@@ -206,9 +207,9 @@ def main(argv):
                                  'film\'s, per column x: the film\'s top, the rail\'s top, the film\'s foot, the felt\'s edge (pixels)',
                         'columns': cols, 'topMissPx': round(float(np.mean(top_miss)), 1), 'footMissPx': round(float(np.mean(foot_miss)), 1)},
         'tray': {'about': 'a tray behind the dealer\'s edge at his right (the picture\'s left), framed by the same rail; its floor is dark like the felt. '
-                          'right: the outer edge of its right side (x); back: the outer edge of its back, metres behind the dealer\'s edge; left: its '
-                          'left side, near the arc\'s end (x). Read by eye (TRAY in reling.py), 1 to 2 cm.',
-                 'readPx': TRAY, 'right': round(float(right), 3), 'back': round(float(back), 3), 'left': round(left, 3)},
+                          'left: the outer edge of its left side, toward the table\'s middle (x); back: the outer edge of its back, metres behind the dealer\'s edge; '
+                          'right: its right side, near the arc\'s end (x). Left and right are the dealer\'s own. Read by eye (TRAY in reling.py), 1 to 2 cm.',
+                 'readPx': TRAY, 'left': round(float(left), 3), 'back': round(float(back), 3), 'right': round(right, 3)},
     }
     with open(out_path, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(result, f, ensure_ascii=False, indent=1)

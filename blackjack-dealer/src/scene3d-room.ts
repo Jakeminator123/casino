@@ -28,7 +28,7 @@ const FLOOR = -0.92, CEILING = 3.15; // dealer metres relative to the felt
 // What the scene reads of an entry. file: the picture, an equirectangular 2:1 JPEG. blur: the page's "Oskärpa längst bort"
 // for the room. exposure: how bright the room is shown. turn: degrees beyond the scene's common panoramaTurn (90 from the
 // start, which puts the middle of the picture behind the dealer), the way three turns things: a positive turn brings what
-// stood to her right in the picture behind her. mirror: a sphere seen from inside shows its picture mirrored, and the first
+// stood at the picture's right (by her left) behind her. mirror: a sphere seen from inside shows its picture mirrored, and the first
 // three rooms have always been shown so (seen with a test picture with writing in it, 2026-11-11); a photograph is shown the
 // right way round (false), or its writing reads backwards. air: what floats in it, dust or leaves, and the dust's tint behind
 // the dealer (linear, may exceed 1) and in front of her (as shown). light: its event in the light, a neon tube that flickers
@@ -216,22 +216,22 @@ function buildSalon() {
   // ceiling downlights and pendants at different depths
   for (let x = -8; x <= 8; x += 2) for (let z = -5; z <= 3; z += 2) { const d = new T.Mesh(new T.CircleGeometry(0.06, 16), glow(6, 4.2, 2.2)); d.rotation.x = Math.PI / 2; d.position.set(x + (random() - 0.5) * 0.2, CEILING - 0.01, z); g.add(d); }
   for (const [x, y, z] of [[-2.3, 1.9, -2.9], [2.3, 1.9, -2.9], [-4.9, 1.7, -2.2], [4.9, 1.7, -2.2], [0, 2.3, -4.4]]) { const s = new T.Mesh(new T.SphereGeometry(0.085, 20, 14), glow(7, 4.0, 1.6)); s.position.set(x, y, z); g.add(s); box(0.008, CEILING - y, 0.008, brass, x, (CEILING + y) / 2, z); lamps.push({material: s.material as T.MeshBasicMaterial, light: light(0xffc27a, 3, 6, x, y - 0.1, z)}); }
-  // bar, far left
+  // bar, far to the picture's left (the dealer's right)
   box(3.4, 1.06, 0.62, walnut, -5.9, FLOOR + 0.53, -4.5); box(3.5, 0.04, 0.7, brass, -5.9, FLOOR + 1.08, -4.5);
   for (let r = 0; r < 3; r++) { box(3.3, 0.03, 0.2, brass, -5.9, FLOOR + 1.34 + r * 0.42, -5.42);
     for (let i = 0; i < 26; i++) { const c = random(); box(0.055, 0.17 + random() * 0.1, 0.055, c < 0.7 ? glow(0.5 + random() * 0.5, 0.2 + random() * 0.15, 0.03) : c < 0.88 ? glow(0.03, 0.25, 0.32) : glow(0.45, 0.04, 0.16), -7.45 + i * 0.125, FLOOR + 1.47 + r * 0.42, -5.42); } }
-  // lounge, far right: two armchairs, a small table and a candle
+  // lounge, far to the picture's right (the dealer's left): two armchairs, a small table and a candle
   const velvet = std(0x3b2b25, 0.9);
   for (const [x, z, turn] of [[4.6, -4.2, -0.35], [6.0, -3.6, -1.1]]) { const chair = new T.Group(); chair.position.set(x, FLOOR, z); chair.rotation.y = turn; g.add(chair);
     for (const [w, h, d, px, py, pz] of [[0.8, 0.4, 0.75, 0, 0.25, 0], [0.8, 0.55, 0.16, 0, 0.7, -0.3], [0.14, 0.3, 0.7, -0.4, 0.55, 0], [0.14, 0.3, 0.7, 0.4, 0.55, 0]]) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), velvet); m.position.set(px, py, pz); chair.add(m); } }
   { const top = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.03, 32), brass); top.position.set(5.35, FLOOR + 0.55, -4.25); g.add(top); box(0.03, 0.54, 0.03, brass, 5.35, FLOOR + 0.27, -4.25);
     const candle = new T.Mesh(new T.SphereGeometry(0.035, 12, 10), glow(8, 4.5, 1.5)); candle.position.set(5.35, FLOOR + 0.63, -4.25); g.add(candle); light(0xffa850, 1.2, 3, 5.35, FLOOR + 0.7, -4.25); }
-  // palm, left of the dealer as in the V6 plate
+  // palm, at the dealer's right (the picture's left) as in the V6 plate
   { const pot = new T.Mesh(new T.CylinderGeometry(0.23, 0.2, 0.62, 28), brass); pot.position.set(-2.35, FLOOR + 0.31, -4.3); g.add(pot); const leaf = std(0x2f6b2c, 0.8); leaf.side = T.DoubleSide;
     for (let i = 0; i < 40; i++) { const m = new T.Mesh(new T.PlaneGeometry(0.06, 1.3 + random() * 0.7), leaf); m.geometry.translate(0, 0.9, 0); m.position.set(-2.35, FLOOR + 0.6, -4.3); m.rotation.set((0.25 + random() * 0.75) * (random() > 0.5 ? 1 : -1), random() * Math.PI * 2, (random() - 0.5) * 0.8, 'YXZ'); g.add(m); }
     light(0xffc890, 1.4, 3.5, -2.1, FLOOR + 0.9, -3.7); }
   g.add(new T.AmbientLight(0xffd9b0, 0.42), new T.HemisphereLight(0x3a2a20, 0x120a06, 0.8));
-  return {group: g, lamp: lamps[1]}; // the pendant to the right of the dealer is the one that may flicker
+  return {group: g, lamp: lamps[1]}; // the pendant at the dealer's left (the picture's right) is the one that may flicker
 }
 
 // `onMissing` is told when an image cannot be read, so the page can say so instead of showing a black room.

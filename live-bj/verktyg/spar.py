@@ -3,15 +3,16 @@
 # middle, long side, the face's normal, height over the felt, how sure, and whether it bends), the 21 points of each
 # hand, which fingers touch the card and where, and the moments of the deal (the left at the shoe, the card out of the
 # mouth, the handover, the turn, the card at its place, pushed, let go, the left hand's way back).
-#   python -I live-bj/verktyg/spar.py mat <stil>-plats-<n>-kort-<m> <första ruta> <sista ruta> [--om-hander]
-#   python -I live-bj/verktyg/spar.py rita <stil>-plats-<n>-kort-<m>
+#   python -I live-bj/verktyg/spar.py mat <dealer>-plats-<n>-kort-<m> <första ruta> <sista ruta> [--om-hander]
+#   python -I live-bj/verktyg/spar.py rita <dealer>-plats-<n>-kort-<m>
 # mat reads the film straight through from the start of the clean stretch the deal lies in (data/kalla.json) and writes
 # data/spar/<namn>.json (numbers only); the hands are measured once with MediaPipe into matt/spar-<namn>-hander.json and
 # read from there the next time (--om-hander measures them again). rita draws the result over the film's frames into
 # rutor/spar/<namn>/: one sheet per transition (1-ur-skon.png, 2-handbytet.png, 3-vandningen.png, 4-nedlaggningen.png),
 # every frame enlarged three times round the hands, and the whole deal at an eighth of the speed
-# (hela-given-langsamt.mp4). The frames are the film's own (60 a second, f = round(second * 60)), as in matt/. Places are
-# today's numbering, seat 1 at the picture's left. Needs data/scen.json, matt/bord-<era>.png and matt/kort-<start>.json
+# (hela-given-langsamt.mp4). The frames are the film's own (60 a second, f = round(second * 60)), as in matt/. <dealer>
+# is danilo or frasse; seat 1 is nearest the shoe at the dealer's left, clockwise seen from above to seat 7, as in
+# matt/kort-*.json. Needs data/scen.json, matt/bord-<era>.png and matt/kort-<start>.json
 # (verktyg/scen.py and verktyg/kort.py). Everything that shows the film stays in rutor/ and matt/, outside Git.
 #
 # How. The camera is known (data/scen.json) and the card is a stiff rectangle of 63.5 x 88.9 mm, so a pose in the room
@@ -53,7 +54,6 @@ FELT, BACK, WHITE, HAND, SLEEVE, OTHER, UNKNOWN = range(7)
 FINGER_TIPS = {'tumme': 4, 'pekfinger': 8, 'långfinger': 12, 'ringfinger': 16, 'lillfinger': 20}
 FINGERS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20], [5, 9, 13, 17]]
 CONTACT_PX = 6.0
-STYLE = {'kameran': 'danilo', 'bordet': 'frasse'}
 
 
 def path(*p):
@@ -1249,10 +1249,10 @@ def write(name, style, seat, cardno, first, last, cam, scen, frames, hands, chos
                     '(kortet skymmer fingret) eller kant; sida = vilken sida av kortet fingret rör; kant = närmaste kant eller hörn räknat från dealerns kropp. '
                     'L_handled_m och R_handled_m är handleden i rummet ur lyftet (data/lyft/, fältet lyft; 30 i sekunden, dragen rakt till 60; djupet ur SAM 3D '
                     'Body eller armens längd, några cm osäkert). upprepad: rutan visar samma bild som rutan före (filmen är en skärminspelning i 60 '
-                    'rutor i sekunden av en sändning med ungefär 25 bilder i sekunden, så varannan till var tredje ruta upprepas). Platsen räknas som i dag '
-                    'från bildens vänster.',
+                    'rutor i sekunden av en sändning med ungefär 25 bilder i sekunden, så varannan till var tredje ruta upprepas). Plats 1 är närmast skon, '
+                    'vid dealerns vänster (bildens höger), och platserna går medurs sett uppifrån till plats 7.',
            'lyft': lift_name,
-           'namn': name, 'stil': style, 'docka': STYLE.get(style), 'plats_dagens': seat, 'kort': cardno,
+           'namn': name, 'stil': style, 'docka': style, 'plats': seat, 'kort': cardno,
            'rutor': [first, last], 'sekunder': [round(first / FPS, 3), round(last / FPS, 3)], 'fps': FPS,
            'kortet_mm': [W * 1000, L * 1000], 'kort_py_id': kcard['id'], 'ligger_still_ruta': rest_f,
            'antal': {'rutor': len(rows), 'egna_bilder': sum(1 for r in rows if not r.get('upprepad')),

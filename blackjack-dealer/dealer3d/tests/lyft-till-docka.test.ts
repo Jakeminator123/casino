@@ -22,7 +22,7 @@ test('lyft-till-docka.ts tar ingenting ur den förra standarddockans koreografi 
 });
 
 test('i grunddockans giv till plats 4 ur Danilos lyft står handlederna där lyftet har dem', () => {
-  const fil = path.join(LYFT, 'kameran-mitten-plats-4.json'), lyft = JSON.parse(readFileSync(fil, 'utf8')) as Lyft, ut = pa(fil);
+  const fil = path.join(LYFT, 'danilo-mitten-plats-4.json'), lyft = JSON.parse(readFileSync(fil, 'utf8')) as Lyft, ut = pa(fil);
   for (const s of ['R', 'L'] as const) {
     const jamnad = lugna(lyft.frames.map(f => f[s].w)), kod = ut.handen[s];
     let lyftets = 0;

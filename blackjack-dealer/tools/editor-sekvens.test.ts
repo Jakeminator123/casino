@@ -76,7 +76,7 @@ test('at 240 pictures a second, through every lifted motion and every doll\'s wh
   const fall: [string, Foljd][] = [
     ...lyfta.map(n => [n, ensam(lyft(n).rorelse, 4)] as [string, Foljd]),
     ['båda halvorna hos Danilo', sekvens([lyft('lyft-grund-till-bytet-danilo'), lyft('lyft-grund-bytet-p4-danilo')])],
-    ['med insatta vägar', sekvens(grund('vantan-danilo-1', 'p7-danilo', 'p4-danilo', 'p2-danilo', 'vantan-danilo-2'), grund('till-skon', 'hem'))],
+    ['med insatta vägar', sekvens(grund('vantan-danilo-1', 'p1-danilo', 'p4-danilo', 'p6-danilo', 'vantan-danilo-2'), grund('till-skon', 'hem'))],
     ...dockor.map(d => [`hela sekvensen, ${d}`, hela(d)] as [string, Foljd]),
   ];
   /** Rutorna (rörelsens egna, 30 i sekunden) där kort ligger i varandra, per rörelse. */
@@ -98,17 +98,17 @@ test('at 240 pictures a second, through every lifted motion and every doll\'s wh
 });
 
 test('a sequence without the way to the shoe and home is not accepted silently: the one way that fits is put in and named', () => {
-  const utan = grund('vantan-danilo-1', 'p7-danilo', 'p4-danilo', 'p2-danilo', 'vantan-danilo-2');
-  assert.throws(() => sekvens(utan), (e: Error) => /lyft-grund-vantan-danilo-1 slutar i vilan \(A1\), men lyft-grund-p7-danilo börjar i redo vid skon \(A2\.3\)/.test(e.message), 'utan vägar att sätta in stannar det');
+  const utan = grund('vantan-danilo-1', 'p1-danilo', 'p4-danilo', 'p6-danilo', 'vantan-danilo-2');
+  assert.throws(() => sekvens(utan), (e: Error) => /lyft-grund-vantan-danilo-1 slutar i vilan \(A1\), men lyft-grund-p1-danilo börjar i redo vid skon \(A2\.3\)/.test(e.message), 'utan vägar att sätta in stannar det');
   const f = sekvens(utan, grund('till-skon', 'hem'));
-  assert.deepEqual(f.sekvens!.rorelser, ['vantan-danilo-1', 'till-skon', 'p7-danilo', 'p4-danilo', 'p2-danilo', 'hem', 'vantan-danilo-2'].map(x => `lyft-grund-${x}`));
-  assert.deepEqual(f.sekvens!.broar, [{namn: 'lyft-grund-till-skon', efter: 'lyft-grund-vantan-danilo-1', fore: 'lyft-grund-p7-danilo'}, {namn: 'lyft-grund-hem', efter: 'lyft-grund-p2-danilo', fore: 'lyft-grund-vantan-danilo-2'}]);
+  assert.deepEqual(f.sekvens!.rorelser, ['vantan-danilo-1', 'till-skon', 'p1-danilo', 'p4-danilo', 'p6-danilo', 'hem', 'vantan-danilo-2'].map(x => `lyft-grund-${x}`));
+  assert.deepEqual(f.sekvens!.broar, [{namn: 'lyft-grund-till-skon', efter: 'lyft-grund-vantan-danilo-1', fore: 'lyft-grund-p1-danilo'}, {namn: 'lyft-grund-hem', efter: 'lyft-grund-p6-danilo', fore: 'lyft-grund-vantan-danilo-2'}]);
   assert.ok(f.delar.filter(d => d.namn.endsWith('(insatt)')).length === 2, 'de insatta vägarna säger det i delens namn');
   assert.deepEqual(f.sekvens!.skarvar.map(x => x.mm), [0, 0, 0, 0, 0, 0]);
 });
 
 test('the same sequence with the way to the shoe and home written out joins with 0 mm, and nothing is put in', () => {
-  const f = sekvens(grund('vantan-danilo-1', 'till-skon', 'p7-danilo', 'p4-danilo', 'p2-danilo', 'hem', 'vantan-danilo-2'), grund('till-skon', 'hem'));
+  const f = sekvens(grund('vantan-danilo-1', 'till-skon', 'p1-danilo', 'p4-danilo', 'p6-danilo', 'hem', 'vantan-danilo-2'), grund('till-skon', 'hem'));
   assert.deepEqual(f.sekvens!.broar, []);
   assert.deepEqual(f.sekvens!.skarvar.map(x => x.mm), [0, 0, 0, 0, 0, 0]);
   // (korten: ett lagt per giv, och ett nytt kort i skon i rörelsen efter varje giv; inte där kortet redan står i skon)

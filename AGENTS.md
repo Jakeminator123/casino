@@ -21,7 +21,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | persondocka | Grunddockan skalad efter en persons mått. Den ärver alla rörelser. | personens utseende |
 | rörelse | Ett förlopp mellan två ankare: händerna, huvudet och kortet över bordet. Filen säger vilken källa den kommer från och om den är äkta eller riktad om. | en kamera eller en film |
 | ankare | En ställning som klipp börjar och slutar i: A1 (vilan), A2.3 (vid skon), A2M (handbytet, ett per källa), A3PnCm (kort m på plats n). | en led i kroppen |
-| kamera | Ett läge, en riktning och en lins. Livebordets kamera är mätt; de sex vid spelarnas platser är räknade ur den. | stilen `kameran` |
+| kamera | Ett läge, en riktning och en lins. Livebordets kamera är mätt; de sex vid spelarnas platser är räknade ur den. | |
 | inspelning | Dockans egen film av en rörelse genom en kamera. | en film av en person |
 | film | En framställd film av en person, gjord efter en inspelning. | en beställning |
 | prov | Det som väntar på hans dom, med sina original (`blackjack-dealer/assets/proofs/<namn>/`). | |
@@ -32,9 +32,9 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
   spelarna, upp är från filten (i koden +x dealerns vänster, +y upp, +z fram). Handen har handrygg och handflata.
   Kortet har framsida och rygg, långkanter och kortkanter, och ligger plant eller står på högkant.
 - **Platserna: 0 är dealern, 1 är närmast skon,** sedan medurs sett uppifrån till plats 7 vid hans höger. Given går 1
-  till 7 och sist dealern. Bytet är inte gjort i kod och data än, där dagens plats 7 är närmast skon: skriv "dagens
-  plats n" eller "nya plats n" när platsen inte är 4. Stilarna `kameran` (Danilo) och `bordet` (Frasse) i kod och
-  filnamn är källornas gamla namn och byts i samma steg.
+  till 7 och sist dealern. Dealern heter `D` i kod och data (`D.C1`), aldrig `P0`. Det som skrevs före bytet 2026-11-29 och
+  står kvar (hans domar och anteckningar, äldre prov, namn på filmer och tagningar) räknar platserna från bildens
+  vänster: plats n där är plats 8 − n nu, och plats 4 är densamma.
 
 ## Mapparna
 

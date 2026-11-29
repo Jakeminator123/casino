@@ -44,9 +44,9 @@ bord:  # mätt: en halvcirkel med rak kant mot dealern (bågen en cirkel inom 1,
     bredd: 0.065  # mätt: hur långt ut från filtens kant (säker på 1 mm)
     over_filt: 0.021  # mätt svagt: rullens topp över filten (0,009-0,024 passar lika bra)
     under_filt: 0.015  # mätt svagt: hur långt under filtens nivå dess yttre sida går innan den vänder in under bordet
-  hylla:  # mätt: en grund hylla bakom kanten mot dealern, vid hans högra sida (bildens vänster), inramad av samma rulle; botten i filtens nivå (antaget). källa: LIVE.shelf
-    vanster_inre: -0.7273  # härlett: den vänstra sidan är bågens ände som går rakt bakåt (filtens vänstra hörn)
-    hoger_yttre: -0.403  # mätt: den högra sidans ytterkant (X)
+  hylla:  # mätt: en grund hylla bakom kanten mot dealern, vid hans högra sida (bildens vänster), inramad av samma rulle; botten i filtens nivå (antaget). Höger och vänster är dealerns egna. källa: LIVE.shelf
+    hoger_inre: -0.7273  # härlett: den högra sidan (åt dealerns höger) är bågens ände som går rakt bakåt (filtens hörn vid dealerns höger)
+    vanster_yttre: -0.403  # mätt: den vänstra sidans ytterkant, mot bordets mitt (X)
     bak_yttre: 0.332  # mätt: bakre sidans ytterkant, bakom kanten mot dealern (Y)
   sarg:  # antaget (vår): valnötssarg under rullens överhäng, höjder relativt filten
     underkant: -0.16
@@ -78,39 +78,39 @@ kort:
 
 platser:  # mätt: där korten först låg stilla, kortets mitt; yaw_kort = långsidans vridning i grader moturs uppifrån (0 = rakt mot spelaren). källa: blackjack-dealer/src/table-live.ts LIVE.cards
   # vinkel: mätt där landningarna är eniga om den, annars spegelbilden av samma kort på den speglade platsen (LIVE.cards[id].turnFrom)
-  # platserna räknas ännu från bildens vänster: P1 längst till vänster i bilden (dealerns höger), P7 närmast skon
+  # P1 närmast skon, vid dealerns vänster (bildens höger), och platserna medurs sett uppifrån till P7 vid hans höger; D är dealerns egen plats
   D.C1: {pos: [-0.0272, -0.1774, 0.9500], yaw_kort: 4.80, landningar: 18, vinkel: "mätt"}
   D.C2: {pos: [0.0243, -0.1928, 0.9500], yaw_kort: -2.30, landningar: 18, vinkel: "mätt"}
   D.C3: {pos: [-0.0269, -0.1808, 0.9500], yaw_kort: 3.50, landningar: 11, vinkel: "mätt"}
-  P1.C1: {pos: [-0.4206, -0.3190, 0.9500], yaw_kort: -51.30, landningar: 6, vinkel: "spegel av P7.C1"}
-  P1.C2: {pos: [-0.3732, -0.3218, 0.9500], yaw_kort: -44.00, landningar: 5, vinkel: "mätt"}
-  P1.C3: {pos: [-0.3701, -0.3210, 0.9500], yaw_kort: -55.10, landningar: 3, vinkel: "spegel av P7.C3"}
-  P2.C1: {pos: [-0.2964, -0.4103, 0.9500], yaw_kort: -30.00, landningar: 3, vinkel: "spegel av P6.C1"}
-  P2.C2: {pos: [-0.2987, -0.4204, 0.9500], yaw_kort: -30.10, landningar: 2, vinkel: "spegel av P6.C2"}
-  P3.C1: {pos: [-0.0938, -0.4401, 0.9500], yaw_kort: -13.90, landningar: 3, vinkel: "spegel av P5.C1"}
-  P3.C2: {pos: [-0.1167, -0.3964, 0.9500], yaw_kort: -12.40, landningar: 0, vinkel: "spegel av P5.C2, läget P3.C1 och steget från P5.C1 speglat"}
+  P1.C1: {pos: [0.4265, -0.3069, 0.9500], yaw_kort: 51.30, landningar: 14, vinkel: "mätt"}
+  P1.C2: {pos: [0.4156, -0.2613, 0.9500], yaw_kort: 44.00, landningar: 11, vinkel: "spegel av P7.C2"}
+  P1.C3: {pos: [0.4612, -0.2636, 0.9500], yaw_kort: 55.10, landningar: 5, vinkel: "mätt"}
+  P2.C1: {pos: [0.2922, -0.4331, 0.9500], yaw_kort: 30.00, landningar: 14, vinkel: "mätt"}
+  P2.C2: {pos: [0.2974, -0.3866, 0.9500], yaw_kort: 30.10, landningar: 11, vinkel: "mätt"}
+  P2.C3: {pos: [0.2949, -0.3773, 0.9500], yaw_kort: 30.00, landningar: 3, vinkel: "som P2.C1"}
+  P3.C1: {pos: [0.1575, -0.4973, 0.9500], yaw_kort: 13.90, landningar: 6, vinkel: "mätt"}
+  P3.C2: {pos: [0.1804, -0.4536, 0.9500], yaw_kort: 12.40, landningar: 4, vinkel: "mätt"}
   P4.C1: {pos: [0.0155, -0.5124, 0.9500], yaw_kort: -2.30, landningar: 11, vinkel: "mätt"}
   P4.C2: {pos: [0.0440, -0.4727, 0.9500], yaw_kort: -1.00, landningar: 9, vinkel: "mätt"}
-  P5.C1: {pos: [0.1575, -0.4973, 0.9500], yaw_kort: 13.90, landningar: 6, vinkel: "mätt"}
-  P5.C2: {pos: [0.1804, -0.4536, 0.9500], yaw_kort: 12.40, landningar: 4, vinkel: "mätt"}
-  P6.C1: {pos: [0.2922, -0.4331, 0.9500], yaw_kort: 30.00, landningar: 14, vinkel: "mätt"}
-  P6.C2: {pos: [0.2974, -0.3866, 0.9500], yaw_kort: 30.10, landningar: 11, vinkel: "mätt"}
-  P6.C3: {pos: [0.2949, -0.3773, 0.9500], yaw_kort: 30.00, landningar: 3, vinkel: "som P6.C1"}
-  P7.C1: {pos: [0.4265, -0.3069, 0.9500], yaw_kort: 51.30, landningar: 14, vinkel: "mätt"}
-  P7.C2: {pos: [0.4156, -0.2613, 0.9500], yaw_kort: 44.00, landningar: 11, vinkel: "spegel av P1.C2"}
-  P7.C3: {pos: [0.4612, -0.2636, 0.9500], yaw_kort: 55.10, landningar: 5, vinkel: "mätt"}
+  P5.C1: {pos: [-0.0938, -0.4401, 0.9500], yaw_kort: -13.90, landningar: 3, vinkel: "spegel av P3.C1"}
+  P5.C2: {pos: [-0.1167, -0.3964, 0.9500], yaw_kort: -12.40, landningar: 0, vinkel: "spegel av P3.C2, läget P5.C1 och steget från P3.C1 speglat"}
+  P6.C1: {pos: [-0.2964, -0.4103, 0.9500], yaw_kort: -30.00, landningar: 3, vinkel: "spegel av P2.C1"}
+  P6.C2: {pos: [-0.2987, -0.4204, 0.9500], yaw_kort: -30.10, landningar: 2, vinkel: "spegel av P2.C2"}
+  P7.C1: {pos: [-0.4206, -0.3190, 0.9500], yaw_kort: -51.30, landningar: 6, vinkel: "spegel av P1.C1"}
+  P7.C2: {pos: [-0.3732, -0.3218, 0.9500], yaw_kort: -44.00, landningar: 5, vinkel: "mätt"}
+  P7.C3: {pos: [-0.3701, -0.3210, 0.9500], yaw_kort: -55.10, landningar: 3, vinkel: "spegel av P1.C3"}
 
 bet_ringar:  # våra insatsringar kring livebordets insatsmärken. källa: blackjack-dealer/src/standard.ts (BET)
   radie: 0.027
   linjebredd: 0.003  # antaget: samma tryckbredd som kortmarkeringen
-  platser:  # mätt: mitten av spelets platsknappar, plats 1 till vänster i bilden (dealerns höger). källa: blackjack-dealer/src/table-live.ts LIVE.betMarks
-    P1: [-0.4967, -0.4040, 0.9500]
-    P2: [-0.3347, -0.5397, 0.9500]
-    P3: [-0.1711, -0.6096, 0.9500]
+  platser:  # mätt: mitten av spelets platsknappar, plats 1 närmast skon (dealerns vänster, bildens höger). källa: blackjack-dealer/src/table-live.ts LIVE.betMarks
+    P1: [0.4991, -0.3983, 0.9500]
+    P2: [0.3363, -0.5362, 0.9500]
+    P3: [0.1730, -0.6080, 0.9500]
     P4: [0.0004, -0.6301, 0.9500]
-    P5: [0.1730, -0.6080, 0.9500]
-    P6: [0.3363, -0.5362, 0.9500]
-    P7: [0.4991, -0.3983, 0.9500]
+    P5: [-0.1711, -0.6096, 0.9500]
+    P6: [-0.3347, -0.5397, 0.9500]
+    P7: [-0.4967, -0.4040, 0.9500]
 
 sko:  # en lång genomskinlig låda, öppen upptill: fronten är en klar ram som lutar bakåt från fotens två främre hörn, med ett fönster där nästa kort syns; kortleken ligger på en bädd som stiger bakåt, varje kort lutat som fronten med långsidan tvärs skon. källa: blackjack-dealer/src/table-live.ts LIVE.shoe, liveShoePose(), liveShoeCard()
   genomskinlig: true
@@ -155,8 +155,8 @@ markerbricka:  # mätt: livebordet har ingen (markerna är spelets grafik). Det 
 
 dealer:  # mätt: han sitter, på en hög stol. Djupet är antaget (0.2 m bakom kanten); armarna går inte att mäta (dockans egna används). källa: LIVE.dealer
   bakom_kant: 0.2  # antaget
-  kameran: {docka: "danilo", axlar_mitt: [0.0330, 0.2005, 1.2680], axelbredd: 0.357, ogon_over_filt: 0.509, bakom_kant_skattat: 0.065}
-  bordet: {docka: "frasse", axlar_mitt: [0.0460, 0.2005, 1.2600], axelbredd: 0.348, ogon_over_filt: 0.514, bakom_kant_skattat: 0.158}
+  danilo: {docka: "danilo", axlar_mitt: [0.0330, 0.2005, 1.2680], axelbredd: 0.357, ogon_over_filt: 0.509, bakom_kant_skattat: 0.065}
+  frasse: {docka: "frasse", axlar_mitt: [0.0460, 0.2005, 1.2600], axelbredd: 0.348, ogon_over_filt: 0.514, bakom_kant_skattat: 0.158}
 
 dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: blackjack-dealer/dealer3d/src/doll.ts (GRUND; blackjack-dealer/src/standard.ts dockor)
   grund:

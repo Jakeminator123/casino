@@ -390,8 +390,8 @@
      },
      "matt": {
       "dockor": {
-       "kameran": "danilo",
-       "bordet": "frasse"
+       "danilo": "danilo",
+       "frasse": "frasse"
       }
      },
      "belagt": {
@@ -1975,7 +1975,7 @@
      },
      "provet": {
       "id": "kling-tider-20261127",
-      "sa": "Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 (tomasz-dockan-pa-hans-matt-20261127)."
+      "sa": "Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 före bytet, plats 1 nu (tomasz-dockan-pa-hans-matt-20261127)."
      },
      "belagt": {
       "kraver": "kod",
@@ -2118,7 +2118,7 @@
       "en lyft giv i live-bj/data/lyft/"
      ],
      "ger": [
-      "givar som de riktiga dealrarna gör dem: tre per stil, i dockans eget rörelseformat",
+      "givar som de riktiga dealrarna gör dem: tre per dealer, i dockans eget rörelseformat",
       "djupet är en skattning: varje led 4–11 cm fel i median, mest i djupled"
      ],
      "gors_av": {
@@ -2892,7 +2892,7 @@
      },
      {
       "flagga": "--plats",
-      "gor": "dagens plats för filmens giv (förval 4)",
+      "gor": "platsen för filmens giv (förval 4; plats 1 närmast skon, vid dealerns vänster)",
       "i_guiden": true
      },
      {

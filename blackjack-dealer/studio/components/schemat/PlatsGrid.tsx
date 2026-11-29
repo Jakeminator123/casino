@@ -1,10 +1,11 @@
 "use client";
 
 // Schemat's card places (SchemaView.tsx): every card place of the doll's table (src/standard.ts kortplatser, through
-// /api/schema) as a grid, the seats as the source numbers them in the order they lie in the picture and the dealer's own
-// last, card 1, 2, 3 … down; a cell is filled where the doll has the deal there, with how (lyft, klipp, film). An order whose
-// film is not fetched (beställd) is no film: it is named in the cell, which stays unfilled (lib/schemat.ts finnsSlag). Beside
-// it the same places seen from above, where they lie on the felt. A click opens the deal's motion. No number is written here:
+// /api/schema) as a grid, the seats as the source numbers them in the order they lie in the picture (plats 1 by the shoe at
+// the picture's right, as the editor's buttons and the map beside it have them) and the dealer's own last, card 1, 2, 3 …
+// down; a cell is filled where the doll has the deal there, with how (lyft, klipp, film). An order whose film is not fetched
+// (beställd) is no film: it is named in the cell, which stays unfilled (lib/schemat.ts finnsSlag). Beside it the same places
+// seen from above as in the picture, where they lie on the felt. A click opens the deal's motion. No number is written here:
 // the seats' numbers and places are the source's.
 import { cn } from "../ui";
 import { SLAGEN, SLAG_ORD, ar, finnsSlag, kodAv, rorelseFor, type Docka, type Post, type Schema, type Slag } from "@/lib/schemat";
@@ -26,7 +27,8 @@ export function cellsOf(schema: Schema, docka: Docka): Map<string, Cell> {
 }
 
 export function PlatsGrid({ schema, docka, cells, onPick }: { schema: Schema; docka: Docka; cells: Map<string, Cell>; onPick: (rorelse: string, plats: string) => void }) {
-  // The seats in the order they lie in the picture (mean x of their places), the dealer's own last.
+  // The seats in the order they lie in the picture, by the mean x of their places (x toward the picture's right, the
+  // dealer's left, where the shoe and plats 1 are), the dealer's own last.
   const seats = [...new Set(docka.platser.map((p) => p.plats))];
   const meanX = (s: string) => {
     const xs = docka.platser.filter((p) => p.plats === s).map((p) => p.x);
@@ -110,7 +112,7 @@ export function PlatsGrid({ schema, docka, cells, onPick }: { schema: Schema; do
   );
 }
 
-/** The same places seen from above: where each lies on the felt (the dealer's at the top, the players' toward the bottom). */
+/** The same places seen from above as in the picture: where each lies on the felt (the dealer's at the top, the players' toward the bottom, plats 1 at the right). */
 function PlatsKarta({ docka, cells, onPick }: { docka: Docka; cells: Map<string, Cell>; onPick: (rorelse: string, plats: string) => void }) {
   if (!docka.platser.length) return null;
   const W = 400, H = 200, M = 24;
@@ -120,7 +122,7 @@ function PlatsKarta({ docka, cells, onPick }: { docka: Docka; cells: Map<string,
   const px = (x: number) => W / 2 + (x - (x0 + x1) / 2) * s, pz = (z: number) => H / 2 + (z - (z0 + z1) / 2) * s;
   const first = docka.platser.filter((p) => p.kort === 1);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full rounded-lg border border-line bg-well" role="img" aria-label={`Kortplatserna vid ${docka.bord}, sedda uppifrån`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full rounded-lg border border-line bg-well" role="img" aria-label={`Kortplatserna vid ${docka.bord}, sedda uppifrån som i bilden`}>
       {docka.platser.map((p) => {
         const c = cells.get(p.id), full = !!c?.slag.some(finnsSlag);
         return (

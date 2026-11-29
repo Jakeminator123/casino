@@ -164,7 +164,7 @@ givarna) står i Git. Läget står i `../blackjack-dealer/STATUS.md`.
   skjuter kortet plant fram till högerns fingertoppar och reser det på kant med tummen, så att det buktar en aning;
   högern tar det nedifrån och bär det under handflatan. På platsen håller dealern kortet med tummen och handen platt och
   lågt, inte med ett pekande finger, och vänsterhanden ligger på skons kort. Mätt ur filmen 2026-11-28
-  (`../live-bj/data/spar/`, Danilos och Frasses giv till dagens plats 4; arken i `../live-bj/rutor/spar/`): kortet
+  (`../live-bj/data/spar/`, Danilos och Frasses giv till plats 4; arken i `../live-bj/rutor/spar/`): kortet
   glider plant med ryggen upp under vänsterns fingrar ända fram till högerns fingertoppar; det reses på högkant med
   ryggen mot kameran först i själva bytet, i en tiondels sekund; det vänds dolt under högerns knutna hand; det läggs
   plant 6–8 cm före sin plats och skjuts dit med tummen på kortets kant mot dealern; och vänstern går rakt tillbaka

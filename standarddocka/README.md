@@ -49,7 +49,7 @@ standarddocka/
 - Editorn: `node standarddocka/editor/server.ts --oppna` (Jakob: `STARTA editorn.cmd`), sidan
   `http://127.0.0.1:4320/standarddocka/editor/?docka=grund&plats=4`. Studions sida Dockan visar den.
 - Rörelserna görs om ur lyftet: `node dealer3d/tools/lyft-till-docka.ts --alla` och prövas med
-  `node dealer3d/tools/lyft-kolla.ts` (från `../blackjack-dealer/`). Grunddockan har kort 1 och kort 2 till dagens
+  `node dealer3d/tools/lyft-kolla.ts` (från `../blackjack-dealer/`). Grunddockan har kort 1 och kort 2 till
   plats 1–7 från var källa (`lyft-grund-p<n>-<källa>` och `-p<n>c2-<källa>`; `samling-grund.json` säger förvalet), som
   skon till bytet (`-till-bytet-<källa>`) och bytet till platsen (`-bytet-p<n>-<källa>`) efter varandra; varifrån varje
   plats är gjord står i `rorelsekatalog.json` (GIV-KORT-1 och GIV-KORT-2, `kallor`). En persondocka ärver samlingen.

@@ -1,9 +1,10 @@
 # Lifts a deal out of a film into the room, in the form our own figure's moves have: per frame both arms (shoulder,
 # elbow, wrist and the hand's 21 points), the head, where he looks and the card, in metres of the lens world.
-#   python -I live-bj/verktyg/lyft.py giv live-bj/data live-bj/matt live-bj/data/lyft [--sam <sam.json>] [--fri]     the deals of each style where the left pulls and the right lays: first
-#        the middle seat, far left and far right (<style>-mitten|vanster|hoger-plats-<n>.json, left and right as the picture shows them), then one
-#        for each other card place (the first and second card of a seat) the film has a clean deal to (<style>-plats-<n>-kort-<m>.json); the field
-#        landed says where the card landed and which card place's it is
+#   python -I live-bj/verktyg/lyft.py giv live-bj/data live-bj/matt live-bj/data/lyft [--sam <sam.json>] [--fri]     the deals of each dealer where the left pulls and the right lays: first
+#        the middle seat and the outermost seat at the dealer's own left and right (<dealer>-mitten|vanster|hoger-plats-<n>.json, dealer danilo or
+#        frasse; vanster is the seat nearest the shoe), then one for each other card place (the first and second card of a seat) the film has a clean
+#        deal to (<dealer>-plats-<n>-kort-<m>.json); the field landed says where the card landed and which card place's it is. Seat 1 is nearest the
+#        shoe, at the dealer's left, and the seats run clockwise seen from above to seat 7 at his right
 #   python -I live-bj/verktyg/lyft.py huvud live-bj/data live-bj/matt live-bj/data/lyft     the head's own turn (without the eyes) into the lifted pieces: fields huvud and hv
 #   python -I live-bj/verktyg/lyft.py dockhuvud <a film of our own doll through the live camera> <ut.json>     the doll's head as the face mesh sees it, the dealer's way (the one film this reads, and it is ours)
 #        (--fri holds no wrist to a known height, to see with kanda what the depth alone gives; written elsewhere, never to data/lyft)
@@ -34,7 +35,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from monster import Stretch, smooth, SWAP        # noqa: E402
-from stil import Camera, NAMES, DOLLS, EYE_FULL   # noqa: E402
+from stil import Camera, NAMES, EYE_FULL   # noqa: E402
 
 UPPER, FORE = 0.30, 0.26     # metres: a grown man's upper arm and forearm, joint to joint (assumed for the live dealers)
 HAND_AT_SHOE, HAND_AT_CARD = 0.10, 0.06   # metres over the felt of the wrist as the fingers take the card on the shoe's front, and as they set a card down on the felt
@@ -180,7 +181,7 @@ def eyes_at_rest(files, faser, dealer):
     """The eyes' own look (degrees sideways and down, as lift() counts them) in the betting phases, where both dealers
     mostly look into the camera (README) and where the head's rest is taken (monster.py): taken away like the head's, so
     that a dealer who looks into the camera is lifted looking into it. MediaPipe scores a dealer's resting eyes as partly
-    looking down (bordet: 18 degrees)."""
+    looking down (Frasse: 18 degrees)."""
     spans = [(s['from'], s['to']) for s in faser['spans'] if s['sign'] in ('place your bets', 'last bets', 'bets accepted')]
     side, down = [], []
     for raw in files.values():
@@ -350,8 +351,8 @@ def rita(lift_file, setup_file, out):
     deal, setup = json.load(open(lift_file, encoding='utf-8')), json.load(open(setup_file, encoding='utf-8'))
     scale, w, top_h, side_h = 900, 1500, 800, 330
     pic = np.full((top_h + side_h, w, 3), 26, np.uint8)
-    top = lambda p: (int(w / 2 + p[0] * scale), int(60 + (p[2] + 1.85) * scale))          # x to the right, the dealer at the top, the player at the bottom
-    side = lambda p: (int(120 + (p[2] + 1.85) * scale * 1.4), int(top_h + side_h - 40 - p[1] * scale * 1.4))   # the dealer at the left, up is up
+    top = lambda p: (int(w / 2 + p[0] * scale), int(60 + (p[2] + 1.85) * scale))          # x (the dealer's left) to the picture's right, the dealer at the top, the player at the bottom
+    side = lambda p: (int(120 + (p[2] + 1.85) * scale * 1.4), int(top_h + side_h - 40 - p[1] * scale * 1.4))   # the dealer at the picture's left, up is up
     line = lambda pts, colour, width=1, closed=False, view=top: cv2.polylines(pic, [np.array([view(p) for p in pts], np.int32).reshape(-1, 1, 2)], closed, colour, width, cv2.LINE_AA)
     line(setup['felt']['outline'], (150, 60, 110), 2, True)
     line(setup['shoe']['foot'], (255, 255, 0), 2, True)
@@ -378,7 +379,7 @@ def rita(lift_file, setup_file, out):
     if seen:
         cv2.drawMarker(pic, top(seen[-1]), (0, 220, 255), cv2.MARKER_SQUARE, 18, 2, cv2.LINE_AA)
     for k, (text, colour) in enumerate(((f"{deal['style']}, {deal['to']}: {deal['frameCount']} rutor, kortet ur skon i ruta {deal['leavesShoe']}, ligger i ruta {deal['rests']}", (230, 230, 230)),
-                                        ('Uppifran (dealern upptill) och fran sidan (dealern till vanster). Vanster handled bla, hoger gron, armbagar morkare; kortets landning gul ruta.', (170, 170, 170)))):
+                                        ('Uppifran (dealern upptill) och fran sidan (dealern till vanster i bilden). Vanster handled bla, hoger gron, armbagar morkare; kortets landning gul ruta.', (170, 170, 170)))):
         cv2.putText(pic, text, (16, 26 + 24 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.58, colour, 1, cv2.LINE_AA)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     cv2.imwrite(out, pic)
@@ -541,9 +542,9 @@ def main():
                             'L': {j: to_lens(g['L'][j]) for j in 'sew'} | {'p': [to_lens(q) for q in g['L']['p']] if g['L']['p'] is not None else None},
                             'h': to_lens(g['h']), 'g': to_lens(g['g']), 'a': expression[k], 'card': None} for k, g in enumerate(got)])
             shoulders = np.mean([[f['R']['s'], f['L']['s']] for f in frames], axis=(0, 1))
-            result = {'about': f'A wait by a real dealer of the style {style} (both hands lying still on the felt), lifted out of the live table\'s film by verktyg/lyft.py into the lens world of data/uppsattning.json. '
+            result = {'about': f'A wait by the real dealer {style.capitalize()} (both hands lying still on the felt), lifted out of the live table\'s film by verktyg/lyft.py into the lens world of data/uppsattning.json. '
                                'The same fields as the lifted deals, without a card. Both wrists are held 0.04 m over the felt.' + (f' The arms are held to {arms}.' + (SAM_NOTE if use else ' The depth is MediaPipe\'s: SAM has not read this piece.') if sam else '') + ' ' + GAZE_NOTE + ' ' + FACE_NOTE,
-                      'style': style, 'docka': DOLLS[style], 'kind': 'waiting', 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': armar, 'left_at': piece['left_at'], 'right_at': piece['right_at'], 'film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': raw['fps'], 'frameCount': len(frames),
+                      'style': style, 'docka': style, 'kind': 'waiting', 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': armar, 'left_at': piece['left_at'], 'right_at': piece['right_at'], 'film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': raw['fps'], 'frameCount': len(frames),
                       'hip': [round(float(shoulders[0]), 4), round(float(shoulders[1]) - 0.47, 4), round(float(shoulders[2]), 4)], 'hip_note': 'assumed: 0.47 m under the shoulders\' middle; the hips are hidden behind the table', 'frames': frames}
             name = os.path.join(out_dir, f'{style}-vantan-{number}.json')
             with open(name, 'w', encoding='utf-8') as f:
@@ -568,10 +569,10 @@ def main():
             typical = float(np.median([p['seconds'] for p in group]))
             usual = [p for p in group if abs(p['seconds'] - typical) < 0.6] or group
             return min(usual, key=lambda p: apart(p, target))
-        # The three deals lifted first (the middle seat, and the picture's two outermost seats), then a deal for each card place
-        # the film has a clean deal to (CARD_PLACES: the first and second card of each seat), unless one of the three already
-        # is that card place's: the card is the one whose place it landed nearest (card_landed).
-        wanted = {'mitten': min(seats, key=lambda s: abs(s - 4)), 'vanster': min(seats), 'hoger': max(seats)}   # as the picture shows them: left is the dealer's right
+        # The three deals lifted first (the middle seat, and the two outermost seats), then a deal for each card place the film
+        # has a clean deal to (CARD_PLACES: the first and second card of each seat), unless one of the three already is that
+        # card place's: the card is the one whose place it landed nearest (card_landed).
+        wanted = {'mitten': min(seats, key=lambda s: abs(s - 4)), 'vanster': min(seats), 'hoger': max(seats)}   # the dealer's own sides: the lowest seat is nearest the shoe, at his left
         chosen = [(f'{style}-{label}-plats-{seat}.json', seat, choose([p for p in deals if p['to'] == f'seat {seat}'], piece_target(setup, seat))) for label, seat in wanted.items()]
         lifted = {card_landed(setup, cards_landed, p) for _, _, p in chosen} - {None}
         by_place = {}
@@ -622,14 +623,14 @@ def main():
             frames = look(frames)
             index = lambda second: int(np.argmin([abs(f['t'] - second) for f in frames]))
             shoulders = np.mean([[f['R']['s'], f['L']['s']] for f in frames], axis=(0, 1))
-            result = {'about': f'A deal by a real dealer of the style {style}, lifted out of the live table\'s film by verktyg/lyft.py into the lens world of data/uppsattning.json (metres: x to the picture\'s right, y up with the felt at 0, '
+            result = {'about': f'A deal by the real dealer {style.capitalize()}, lifted out of the live table\'s film by verktyg/lyft.py into the lens world of data/uppsattning.json (metres: x to the picture\'s right, y up with the felt at 0, '
                                'z toward the player). The same fields as our own figure\'s moves: per frame R and L (the dealer\'s own right and left) with s shoulder, e elbow, w wrist and p the hand\'s 21 points in MediaPipe\'s order '
                                '(null where the hand was not found), h the head\'s middle, g the point he looks at (null where the face was not found), card with its middle c, its long side l and its normal n. '
                                'The card is seen only where it lies on the felt (seen true); before that c is the grip of the hand taken to hold it and l and n are null. '
                                f'One camera gives no depth: the shoulders are put {behind} m behind the felt\'s edge (estimated), the arms are held to {arms}, and the hip is assumed.'
                                + ((SAM_NOTE + ' The left wrist is not held at the shoe.') if use else (' The depth is MediaPipe\'s: SAM has not read this piece.' if sam else '')) + ' '
                                'verktyg/lyft.py prov says how far such a lift lies from the truth on our own figure\'s film. ' + GAZE_NOTE + ' ' + FACE_NOTE,
-                      'style': style, 'docka': DOLLS[style], 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': armar, 'to': f'seat {seat}', 'seat_note': 'seats are 1 to 7 from the picture\'s left, the dealer\'s right', 'film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': raw['fps'], 'frameCount': len(frames),
+                      'style': style, 'docka': style, 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': armar, 'to': f'seat {seat}', 'seat_note': 'seats are 1 to 7 from the shoe at the dealer\'s left (the picture\'s right), clockwise seen from above','film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': raw['fps'], 'frameCount': len(frames),
                       'leavesShoe': index(piece['card']['out_of_the_mouth']), 'rests': index(piece['card']['lies_still']), 'hands': piece['hands'],
                       'landed': landed_note(setup, cards_landed, piece),
                       'hip': [round(float(shoulders[0]), 4), round(float(shoulders[1]) - 0.47, 4), round(float(shoulders[2]), 4)], 'hip_note': 'assumed: 0.47 m under the shoulders\' middle; the hips are hidden behind the table',

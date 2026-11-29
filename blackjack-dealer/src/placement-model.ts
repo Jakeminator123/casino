@@ -188,10 +188,15 @@ export function editIntent<K extends keyof Intent>(plan: PlacementPlan, id: stri
  else if (key === 'startSide' || key === 'endSide') i.turn = i.startSide !== i.endSide;
  return next;
 }
+/**
+ * A plan with every card at a first place. column: the seat's place counted from the picture's left, 0 to 6: seat 7 (at the
+ * dealer's right) is 0 and seat 1, nearest the shoe at the picture's right, is 6, as the seats are counted since the change of
+ * 2026-11-29 (placements/default.json was renumbered the same way that day).
+ */
 export function defaultPlan(): PlacementPlan {
  const targets: Record<string,Target>={};
- for(const id of INITIAL_TARGETS){const dealer=id[0]==='D',seat=dealer?3:Number(id[1])-1,second=id.endsWith('2'),v=.08+Math.abs(seat-3)*.025,closed=(dealer&&second)||id==='P4.C2';
-  targets[id]={geometry:{native:{u:dealer?.5+(second?.027:0):.13+seat*.12+(second?.025:0),v:dealer?.21:v+(second?.008:0),width:.041,height:.051,angle:0,taper:.9},portrait:{u:dealer?.47+(second?.048:0):.10+seat*.125+(second?.035:0),v:dealer?.49:.16+Math.abs(seat-3)*.055+(second?.005:0),width:.06,height:.04,angle:0,taper:.9}},intent:{takeHand:'LH',startSide:'BACK',endSide:closed?'BACK':'FRONT',pass:false,turn:!closed,...INTENT_DEFAULTS},material:{bend:.07,gloss:.35}};
+ for(const id of INITIAL_TARGETS){const dealer=id[0]==='D',column=dealer?3:7-Number(id[1]),second=id.endsWith('2'),v=.08+Math.abs(column-3)*.025,closed=(dealer&&second)||id==='P4.C2';
+  targets[id]={geometry:{native:{u:dealer?.5+(second?.027:0):.13+column*.12+(second?.025:0),v:dealer?.21:v+(second?.008:0),width:.041,height:.051,angle:0,taper:.9},portrait:{u:dealer?.47+(second?.048:0):.10+column*.125+(second?.035:0),v:dealer?.49:.16+Math.abs(column-3)*.055+(second?.005:0),width:.06,height:.04,angle:0,taper:.9}},intent:{takeHand:'LH',startSide:'BACK',endSide:closed?'BACK':'FRONT',pass:false,turn:!closed,...INTENT_DEFAULTS},material:{bend:.07,gloss:.35}};
  }
  targets['D.C3']=dealerThirdTarget(targets);
  return {schemaVersion:1,id:'kortplan',space:'image-normalized-bottom-up',updatedAt:null,targets,tableProjection:{mode:'flat',heading:0}};

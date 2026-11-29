@@ -96,7 +96,7 @@ const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const KALLA = Object.values(LIVE.dealer.styles).map(d => d.name).join('|');
 /** Rörelsen i ett filnamn: kort 1 till en plats eller en väntan, med eller utan källan (p4, p4-danilo, vantan-1, vantan-frasse-1). */
 const RORELSE = `p[1-7](?:-(?:${KALLA}))?|vantan-(?:(?:${KALLA})-)?\\d`;
-/** Rörelsens namn i studion, med platsen som Schemat skriver den (dagens plats), och källan efter: "plats 4 (Danilo)". */
+/** Rörelsens namn i studion, med platsen som Schemat skriver den (plats 1 närmast skon), och källan efter: "plats 4 (Danilo)". */
 const rorelseOrd = (r: string) => {
   const m = new RegExp(`^(?:p(\\d)(?:-(${KALLA}))?|vantan-(?:(${KALLA})-)?(\\d))$`).exec(r); if (!m) return r;
   const kalla = m[2] ?? m[3];

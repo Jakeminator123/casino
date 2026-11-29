@@ -11,7 +11,7 @@ import {LIVE, LIVE_CAMERA, liveCardHeading, liveOnFelt, liveSee, liveShoePose} f
 
 /** A card place: where its middle lies on the felt, and its heading as src/space.ts cardCorners takes it (radians, positive turns the card's far end toward the picture's right). */
 export type Plats = {id: string; at: Vec3; heading: number};
-/** A bet mark: the middle of seat 1–7's ring or button on the felt (seat 1 at the picture's left, the dealer's right). */
+/** A bet mark: the middle of seat 1–7's ring or button on the felt (seat 1 nearest the shoe at the dealer's left, the picture's right; LIVE.betMarks is in seat order). */
 export type Insats = {seat: number; at: Vec3};
 /** The bet ring drawn round each measured bet mark (LIVE.betMarks): its radius, and the felt it keeps clear. */
 export const BET = {radius: 0.027, clear: 0.012};

@@ -17,7 +17,7 @@
     "P1.C1": {
       "geometry": {
         "native": {
-          "u": 0.13428801143717062,
+          "u": 0.8441119750941837,
           "v": 0.16444325374119795,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -26,11 +26,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.1,
+          "u": 0.85,
           "v": 0.325,
           "width": 0.06,
           "height": 0.04,
-          "angle": 21,
+          "angle": -21,
           "taper": 0.9,
           "reviewed": false
         }
@@ -39,7 +39,7 @@
         "takeHand": "LH",
         "startSide": "BACK",
         "endSide": "FRONT",
-        "pass": false,
+        "pass": true,
         "turn": true,
         "grip": "PINCH",
         "turnAt": "AIR",
@@ -53,7 +53,7 @@
     "P1.C2": {
       "geometry": {
         "native": {
-          "u": 0.15588802490581632,
+          "u": 0.8657119885628294,
           "v": 0.1714476243491686,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -62,11 +62,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.135,
+          "u": 0.885,
           "v": 0.33,
           "width": 0.06,
           "height": 0.04,
-          "angle": 21,
+          "angle": -21,
           "taper": 0.9,
           "reviewed": false
         }
@@ -89,20 +89,20 @@
     "P2.C1": {
       "geometry": {
         "native": {
-          "u": 0.2478903994788163,
-          "v": 0.12998427842468396,
-          "width": 0.0492,
-          "height": 0.06119999999999999,
+          "u": 0.73,
+          "v": 0.13,
+          "width": 0.041,
+          "height": 0.051,
           "angle": 0,
-          "taper": 0.87,
+          "taper": 0.9,
           "reviewed": false
         },
         "portrait": {
-          "u": 0.225,
+          "u": 0.725,
           "v": 0.27,
           "width": 0.06,
           "height": 0.04,
-          "angle": 14,
+          "angle": -14,
           "taper": 0.9,
           "reviewed": false
         }
@@ -125,7 +125,7 @@
     "P2.C2": {
       "geometry": {
         "native": {
-          "u": 0.2717007419181173,
+          "u": 0.7521096005211837,
           "v": 0.1377054061447961,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -134,11 +134,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.26,
+          "u": 0.76,
           "v": 0.275,
           "width": 0.06,
           "height": 0.04,
-          "angle": 14,
+          "angle": -14,
           "taper": 0.9,
           "reviewed": false
         }
@@ -161,7 +161,7 @@
     "P3.C1": {
       "geometry": {
         "native": {
-          "u": 0.36501045899454837,
+          "u": 0.609189902492561,
           "v": 0.09897120063982123,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -170,11 +170,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.35,
+          "u": 0.6,
           "v": 0.215,
           "width": 0.06,
           "height": 0.04,
-          "angle": 7,
+          "angle": -7,
           "taper": 0.9,
           "reviewed": false
         }
@@ -197,7 +197,7 @@
     "P3.C2": {
       "geometry": {
         "native": {
-          "u": 0.3908100975074391,
+          "u": 0.6349895410054516,
           "v": 0.1073374097608607,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -206,11 +206,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.385,
+          "u": 0.635,
           "v": 0.22,
           "width": 0.06,
           "height": 0.04,
-          "angle": 7,
+          "angle": -7,
           "taper": 0.9,
           "reviewed": false
         }
@@ -305,7 +305,7 @@
     "P5.C1": {
       "geometry": {
         "native": {
-          "u": 0.609189902492561,
+          "u": 0.36501045899454837,
           "v": 0.09897120063982123,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -314,11 +314,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.6,
+          "u": 0.35,
           "v": 0.215,
           "width": 0.06,
           "height": 0.04,
-          "angle": -7,
+          "angle": 7,
           "taper": 0.9,
           "reviewed": false
         }
@@ -341,7 +341,7 @@
     "P5.C2": {
       "geometry": {
         "native": {
-          "u": 0.6349895410054516,
+          "u": 0.3908100975074391,
           "v": 0.1073374097608607,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -350,11 +350,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.635,
+          "u": 0.385,
           "v": 0.22,
           "width": 0.06,
           "height": 0.04,
-          "angle": -7,
+          "angle": 7,
           "taper": 0.9,
           "reviewed": false
         }
@@ -377,20 +377,20 @@
     "P6.C1": {
       "geometry": {
         "native": {
-          "u": 0.73,
-          "v": 0.13,
-          "width": 0.041,
-          "height": 0.051,
+          "u": 0.2478903994788163,
+          "v": 0.12998427842468396,
+          "width": 0.0492,
+          "height": 0.06119999999999999,
           "angle": 0,
-          "taper": 0.9,
+          "taper": 0.87,
           "reviewed": false
         },
         "portrait": {
-          "u": 0.725,
+          "u": 0.225,
           "v": 0.27,
           "width": 0.06,
           "height": 0.04,
-          "angle": -14,
+          "angle": 14,
           "taper": 0.9,
           "reviewed": false
         }
@@ -413,7 +413,7 @@
     "P6.C2": {
       "geometry": {
         "native": {
-          "u": 0.7521096005211837,
+          "u": 0.2717007419181173,
           "v": 0.1377054061447961,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -422,11 +422,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.76,
+          "u": 0.26,
           "v": 0.275,
           "width": 0.06,
           "height": 0.04,
-          "angle": -14,
+          "angle": 14,
           "taper": 0.9,
           "reviewed": false
         }
@@ -449,7 +449,7 @@
     "P7.C1": {
       "geometry": {
         "native": {
-          "u": 0.8441119750941837,
+          "u": 0.13428801143717062,
           "v": 0.16444325374119795,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -458,11 +458,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.85,
+          "u": 0.1,
           "v": 0.325,
           "width": 0.06,
           "height": 0.04,
-          "angle": -21,
+          "angle": 21,
           "taper": 0.9,
           "reviewed": false
         }
@@ -471,7 +471,7 @@
         "takeHand": "LH",
         "startSide": "BACK",
         "endSide": "FRONT",
-        "pass": true,
+        "pass": false,
         "turn": true,
         "grip": "PINCH",
         "turnAt": "AIR",
@@ -485,7 +485,7 @@
     "P7.C2": {
       "geometry": {
         "native": {
-          "u": 0.8657119885628294,
+          "u": 0.15588802490581632,
           "v": 0.1714476243491686,
           "width": 0.0492,
           "height": 0.06119999999999999,
@@ -494,11 +494,11 @@
           "reviewed": false
         },
         "portrait": {
-          "u": 0.885,
+          "u": 0.135,
           "v": 0.33,
           "width": 0.06,
           "height": 0.04,
-          "angle": -21,
+          "angle": 21,
           "taper": 0.9,
           "reviewed": false
         }

@@ -97,7 +97,7 @@ function solve(A: number[][], b: number[]): number[] {
  * turn at all, with the shoulders' miss weighed far above the turning, so that the same pose always bends the same way.
  * A step is taken only as far as it lowers what is being made small (the miss and the turning together), halved until it
  * does: in a deep lean the turns are far from small, a whole step overshot, and the steps never settled, so that for a few
- * frames the chest came out turned half round (the standard woman's deal to seat 5, 2026-11-26, as the card was laid).
+ * frames the chest came out turned half round (the standard woman's deal to seat 3, then numbered seat 5, 2026-11-26, as the card was laid).
  */
 function bendSpine(joints: Vec3[], shoulders: Vec3[], want: Vec3[], stiff: readonly (readonly number[])[]): Q4[] {
   const n = joints.length, steps = joints.slice(1).map((j, k) => sub3(j, joints[k])), ends = shoulders.map(s => sub3(s, joints[n - 1]));

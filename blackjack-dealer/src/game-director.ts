@@ -50,7 +50,7 @@ export const revealStep = (label: string): Step | null => { const to = revealNod
 export const STAND_IN_FILM: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
 
 // The cards a dealer deals from another pose at the shoe than READY (anchor 2.1, the pinch), by the seat's first card: its second
-// card and every later card that plays the seat's film go the same way. No dealer has such a seat now: Paow's seat 6 was dealt
+// card and every later card that plays the seat's film go the same way. No dealer has such a seat now: Paow's seat 2 (seat 6 in her films' names, which count the seats as before 2026-11-29) was dealt
 // from READY-B (anchor 2.2, her hand over the card in the shoe's window) in the tree Casino, which went with its films on Jakob's
 // word 2026-11-26. A seat named here is dealt that way only where the dealer's bank can play the four films it needs, the entry
 // IDLE>READY-B, the deal from READY-B, the return to READY-B and the exit READY-B>IDLE, each with a verdict (the game's bank, judgedBank
@@ -74,8 +74,8 @@ export function hubChain(graph: Graph, hub: string, film: string, places?: Recor
   const chain = resolveRound(graph, hubSteps(hub, film), {places});
   return chain.every(s => !!s.video) ? chain : null;
 }
-// What the game deals from another pose, by the edge of the model it stands in for: the deal READY>P6.C1 and the return P6.C1>READY
-// are played as READY-B>P6.C1 and P6.C1>READY-B. take: the take the game plays (an id of the bank); why: why it plays.
+// What the game deals from another pose, by the edge of the model it stands in for: the deal READY>P2.C1 and the return P2.C1>READY
+// are played as READY-B>P2.C1 and P2.C1>READY-B. take: the take the game plays (an id of the bank); why: why it plays.
 export type HubDeal = {hub: string; take: string; why: Why};
 /** For a dealer, the seats her round deals from another pose as the game decides it (SEAT_HUB, judgedBank, hubChain). Empty without a map or without the films. */
 export function hubDeals(bank: BankData, dealer: string): Readonly<Record<string, HubDeal>> {
@@ -131,7 +131,7 @@ export function planBeats(table: TableCards, lying: number[], signals: FilmSigna
     const {film, hub} = deals[i]!, last = !filmed(i + 1) || deals[i + 1]!.hub !== hub;
     if (at !== hub) beats.push({kind: 'ENTRY', step: {from: 'IDLE', to: hub}, own: null, lying: [...rest]});
     beats.push({kind: 'DEAL', step: {from: hub, to: film}, own, lying: others()});
-    // From another pose the hand always goes back to that pose and from there to rest: a return straight to rest (P6.C1>IDLE) is
+    // From another pose the hand always goes back to that pose and from there to rest: a return straight to rest (P2.C1>IDLE) is
     // written without a pose, so it never plays a film made after a deal from that pose.
     const viaShoe = last && (hub !== 'READY' || !toRest(film));
     beats.push({kind: 'RETURN', step: {from: film, to: last && !viaShoe ? 'IDLE' : hub}, own, lying: others()});

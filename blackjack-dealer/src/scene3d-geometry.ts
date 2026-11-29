@@ -166,14 +166,14 @@ export function cloudLevel(seconds: number, every: number, strength: number): nu
 }
 
 // Bet rings: one per player seat, round the live table's measured bet marks (setupBets). The felt prints them from this and a
-// game reads the same list, so print and game cannot drift apart. Dealer metres, seats in order. The ring's size: src/standard.ts BET.
+// game reads the same list, so print and game cannot drift apart. Dealer metres, seats in order from seat 1 at the shoe. The ring's size: src/standard.ts BET.
 export {BET};
 export type BetSpot = {id: string; x: number; s: number; radius: number};
 /** A point of the live table's lens world on the felt as dealer metres under its camera (setupCamera): x across, s from its edge. */
 const setupSpot = (c: FilmCamera, at: readonly number[]) => ({x: at[0] / c.scale, s: (at[2] + solveCamera(c).edgeDistance) / c.scale});
 /** The standard's card places (src/standard.ts kortplatser: metres with their lie) as the scene's spots under its camera. */
 export const setupSpots = (u: Pick<Standard, 'kortplatser'>, c: FilmCamera): Spot[] => u.kortplatser().map(p => ({id: p.id, ...setupSpot(c, p.at), turn: p.heading}));
-/** The standard's bet marks (src/standard.ts insatser, measured on the live table) as the scene's bet rings, seat 1 at the picture's left. */
+/** The standard's bet marks (src/standard.ts insatser, measured on the live table) as the scene's bet rings, seat 1 nearest the shoe at the dealer's left (the picture's right) to seat 7 at his right. */
 export const setupBets = (u: Pick<Standard, 'insatser'>, c: FilmCamera): BetSpot[] => u.insatser().map(b => ({id: `P${b.seat}`, ...setupSpot(c, b.at), radius: BET.radius}));
 // A point in dealer metres (x across the table, s from the dealer-side edge toward the players, y above the felt) as a
 // scene position.

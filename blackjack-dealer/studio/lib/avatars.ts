@@ -62,8 +62,8 @@ export const firstPerson = (people: readonly Person[]): Person | null =>
 /** How a person's names read in the studio: "anna" → "Anna", "docka-standard" → "Docka standard". */
 export const personName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
 
-/** The two real dealers in the film (LIVE.dealer.styles): the sources of every motion, no dolls. */
-const KALLOR: readonly string[] = Object.values(LIVE.dealer.styles).map((d) => d.name);
+/** The two real dealers in the film, by their keys in LIVE.dealer.styles (danilo, frasse): the sources of every motion, no dolls. */
+const KALLOR: readonly string[] = Object.keys(LIVE.dealer.styles);
 
 /**
  * The models on disk in Swedish: what each finished file is, by its name. A model named after one of the two real dealers is

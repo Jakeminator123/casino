@@ -36,8 +36,12 @@ FIXED = {
     'slaskbox': {'about': 'the clear box for used cards, standing on the felt at the dealer\'s right: its outline and its foot on the felt',
                  'outline': [[315, 470], [349, 449], [404, 449], [418, 565], [395, 593], [332, 594]], 'foot': [[332, 594], [395, 593], [418, 565]]},
 }
-SEATS_UI = [[358, 722], [484, 797], [657, 843], [863, 858], [1070, 843], [1242, 797], [1368, 722]]   # the game's round seat and bet rings, seat 1 at the picture's left
-TEMPLATES = {'sko': (1150, 470, 1480, 640), 'slaskbox': (290, 430, 440, 610), 'filt-text': (600, 590, 860, 700), 'rail-left': (170, 640, 330, 900), 'rail-right': (1420, 640, 1580, 900)}
+# The game's round seat and bet rings, seat 1 first: seat 1 nearest the shoe at the dealer's left (the picture's right),
+# clockwise seen from above to seat 7 at his right (the picture's left).
+SEATS_UI = [[1368, 722], [1242, 797], [1070, 843], [863, 858], [657, 843], [484, 797], [358, 722]]
+# The patches that should not move; the rails by the dealer's own sides: rail-right by the box (the picture's left),
+# rail-left by the shoe (the picture's right).
+TEMPLATES = {'sko': (1150, 470, 1480, 640), 'slaskbox': (290, 430, 440, 610), 'filt-text': (600, 590, 860, 700), 'rail-right': (170, 640, 330, 900), 'rail-left': (1420, 640, 1580, 900)}
 
 
 def picture(full, crop):
@@ -70,7 +74,8 @@ def era_of(t):
 # ---- the camera -------------------------------------------------------------------------------------------------------
 
 def rotation(tilt, roll):
-    """Rows: the camera's x (right), y (down) and z (forward) in table coordinates (x right, y away, z up)."""
+    """Rows: the camera's x (the picture's right), y (down) and z (forward) in table coordinates (x to the picture's
+    right, the dealer's left; y away; z up)."""
     x = np.array([1.0, 0, 0])
     z = np.array([0, np.cos(tilt), -np.sin(tilt)])
     y = np.cross(z, x)

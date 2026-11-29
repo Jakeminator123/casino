@@ -141,7 +141,7 @@ const se = (p: Vec3): [number, number] => { const d = sub(p, RAM.position), z = 
 const {felt, rail, shelf} = LIVE, SKIVA = new Uint8Array(WH), BORD = new Uint8Array(WH);
 /** Ligger punkten p på skivan, med relingen ut till w från filtens kant? */
 const paSkivan = (p: Vec3, w: number) => (Math.hypot(p[0] - felt.centre[0], p[2] - felt.centre[2]) <= felt.radius + w && p[2] >= felt.edgeZ - w)
-  || (p[0] >= felt.centre[0] - felt.radius - rail.width && p[0] <= shelf.right && p[2] <= felt.edgeZ && p[2] >= felt.edgeZ - shelf.back);
+  || (p[0] >= felt.centre[0] - felt.radius - rail.width && p[0] <= shelf.left && p[2] <= felt.edgeZ && p[2] >= felt.edgeZ - shelf.back);
 /** Var strålen genom bildpunkten (x, y) når höjden h över filten, eller null. */
 const nar = (x: number, y: number, h: number): Vec3 | null => { const d = add(RAM.forward, add(mul(RAM.right, (x - CX) / FOK), mul(RAM.up, -(y - CY) / FOK))), t = (h - RAM.position[1]) / d[1]; return t > 0 ? add(RAM.position, mul(d, t)) : null; };
 for (let x = 0; x < W; x++) { let ovan = H;

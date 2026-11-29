@@ -6,7 +6,7 @@
 // frame out of the film with FFmpeg and write last.png.
 import { cardBlobs, dilate, gaussianBlur } from './film-after.ts';
 
-/** The shoe's box in the bank's frame (trial 2A): wide enough for the shoe and its window, right of the dealer's arms. */
+/** The shoe's box in the bank's frame (trial 2A): wide enough for the shoe and its window, right of the dealer's arms in the picture. */
 export const SHOE_BOX: [number, number, number, number] = [1195, 680, 1764, 1010];
 const green = (d: Uint8Array, i: number) => d[i + 1] > 150 && d[i + 1] > d[i] * 1.6 && d[i + 1] > d[i + 2] * 1.6;
 const toBgr = (rgb: Uint8Array) => { const out = new Uint8Array(rgb.length); for (let i = 0; i < rgb.length; i += 3) { out[i] = rgb[i + 2]; out[i + 1] = rgb[i + 1]; out[i + 2] = rgb[i]; } return out; };

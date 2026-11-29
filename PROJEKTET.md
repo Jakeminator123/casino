@@ -107,8 +107,7 @@ Steg 2 till 5 och anropen för steg 6 körs med ett kommando, `python ny_dealer.
   skalad efter personen, med samma händer. Alla figurer delar ett skelett. Ordningen är tre lager: grunddockan med alla
   rörelser, personens docka som ärver dem, och utseendet ovanpå (i dag i filmen, som Runway ritar efter dockans film).
 - **Platser och riktningar** (Jakob 2026-11-27): plats 0 är dealern, plats 1 den närmast skon vid hans vänster, sedan
-  runt till plats 7; höger och vänster är dealerns egna. Regeln, och att bytet inte är gjort i koden än, står i
-  `AGENTS.md`.
+  runt till plats 7; höger och vänster är dealerns egna. Regeln står i `AGENTS.md`.
 - **Jakob dömer med ögat.** Kontrollerna säger var det är värt att titta; de avgör inte om något är bra. En oberoende
   domare dömer före honom.
 
@@ -121,15 +120,13 @@ Riktningen; läget står i `STATUS.md`.
    egna kort, korten in i lådan, svepet, väntan under insatserna och en ordnare som spelar en runda i spelets ordning.
    Grunddockan (`grund`) bär sedan 2026-11-28 båda dealrarnas givar och väntor i en samling, där varje rörelse säger
    vilken källa den kommer från, och allt läser den.
-2. **Platserna och namnen rättas i ett steg:** plats 1 närmast skon, stilarna `kameran` och `bordet` efter källorna,
-   och höger och vänster som dealerns överallt. Kartlagt och planerat 2026-11-28 (`STATUS.md`, Nästa steg).
-3. **Det sista av den äldre dealerns flöde bort:** 3D-scenen byggs om på livebordets mått, och sedan går kortplanens
+2. **Det sista av den äldre dealerns flöde bort:** 3D-scenen byggs om på livebordets mått, och sedan går kortplanens
    värld, träden, bankens bild och de delar av beställningarna som bara var hennes. Spelet är borta sedan 2026-11-28.
-4. **En av varje:** ett filmregister (vilken rörelse, kamera och person, och hans dom), ett ställe där något väntar på
+3. **En av varje:** ett filmregister (vilken rörelse, kamera och person, och hans dom), ett ställe där något väntar på
    hans dom (provet, med sina original), och ett sätt att radera (`lager-remove.ts`, som säger följden först).
-5. **Studion visar saken** (bild, film, docka, karta; orden i Ordlistan): Granska, Prov, Dockan och Biblioteket gås
+4. **Studion visar saken** (bild, film, docka, karta; orden i Ordlistan): Granska, Prov, Dockan och Biblioteket gås
    igenom.
-6. **Verkstäderna,** var och en med en uppgift, och måtten för sig. Först `dockan/` och `standarden/`:
+5. **Verkstäderna,** var och en med en uppgift, och måtten för sig. Först `dockan/` och `standarden/`:
 
 | Verkstad | Uppgift | Tar över från |
 | --- | --- | --- |

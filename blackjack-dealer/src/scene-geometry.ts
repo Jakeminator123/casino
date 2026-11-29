@@ -7,7 +7,7 @@ export type Mat3 = number[];
 export type Size = {width: number; height: number};
 export type CardPose = {x: number; y: number; heading: number}; // centre in mm; heading in degrees, counter-clockwise seen from above
 export type Segment = {a: Pt; b: Pt};
-export type CardObservation = {id: string; corners: Pt[]; use?: boolean[]; sides?: (Segment | null)[]}; // corners: far-left, far-right, near-right, near-left; sides: far, right, near, left
+export type CardObservation = {id: string; corners: Pt[]; use?: boolean[]; sides?: (Segment | null)[]}; // corners as the picture shows them: far-left, far-right, near-right, near-left; sides: far, right, near, left (the picture's)
 export type Camera = {focalPx: number; cx: number; cy: number; pitchDeg: number; rollDeg: number; yawDeg: number; heightMm: number; x: number; y: number};
 export const CARD_MM: Size = {width: 63, height: 88};
 const RAD = Math.PI / 180;
@@ -89,7 +89,7 @@ export function levenbergMarquardt(residuals: (p: number[]) => number[], start: 
 
 const rms = (values: number[]) => values.length ? Math.sqrt(values.reduce((s, v) => s + v * v, 0) / values.length) : 0;
 // Residuals of one observed card against a projected quad, in pixels. With measured side segments
-// (far, right, near, left; null where hidden) each segment end is held to the projected side line,
+// (far, right, near, left in the picture; null where hidden) each segment end is held to the projected side line,
 // so a partly hidden card still counts for what was seen. Without them the corners are compared.
 export function cardResiduals(projected: Pt[], card: CardObservation): number[] {
   if (!card.sides) return projected.flatMap((q, i) => (card.use?.[i] ?? true) ? [q.x - card.corners[i].x, q.y - card.corners[i].y] : []);
@@ -137,7 +137,7 @@ export function reframe(H: Mat3, origin: Pt, rotationDeg: number): Mat3 { const 
 export function reframePose(pose: CardPose, origin: Pt, rotationDeg: number): CardPose { const c = Math.cos(rotationDeg * RAD), s = Math.sin(rotationDeg * RAD), dx = pose.x - origin.x, dy = pose.y - origin.y; return {x: c * dx + s * dy, y: -s * dx + c * dy, heading: pose.heading - rotationDeg}; }
 
 // Synthetic pinhole: camera at (x, y, heightMm) in table millimetres, yaw 0 looks along +Y,
-// pitch is degrees below the horizontal, roll turns the image clockwise.
+// pitch is degrees below the horizontal, roll turns the image clockwise. Its axes are the picture's: right, down, forward.
 function cameraAxes(cam: Camera) {
   const t = cam.pitchDeg * RAD, y = cam.yawDeg * RAD, r = cam.rollDeg * RAD, turn = (v: number[]) => [v[0] * Math.cos(y) + v[1] * Math.sin(y), -v[0] * Math.sin(y) + v[1] * Math.cos(y), v[2]];
   const right0 = turn([1, 0, 0]), down0 = turn([0, -Math.sin(t), -Math.cos(t)]), forward = turn([0, Math.cos(t), -Math.sin(t)]);

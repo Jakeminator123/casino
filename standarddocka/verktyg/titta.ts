@@ -19,8 +19,8 @@
 //                         vilken lyft rörelse som helst; den spelas som den är, från ankare till
 //                         ankare i sin egen takt. Klippen heter live-<rörelsen>-<del>-<kamera>-<docka>
 //                         (kameran: kameran, sidan, uppifran, plats-N).
-//                         --sekvens vantan-1,till-skon,p7,p4,p2,hem,vantan-2 (namnen efter lyft-<docka>-, för grunddockan
-//                         med dealern: vantan-danilo-1,till-skon,p7-danilo,p5-frasse,hem,vantan-frasse-1; 1: väntan 1,
+//                         --sekvens vantan-1,till-skon,p1,p4,p6,hem,vantan-2 (namnen efter lyft-<docka>-, för grunddockan
+//                         med dealern: vantan-danilo-1,till-skon,p1-danilo,p3-frasse,hem,vantan-frasse-1; 1: väntan 1,
 //                         vägen till skon, alla dockans lyfta givar närmast skon först, vägen hem och väntan 2,
 //                         grunddockans förval) spelar dem efter varandra i en tagning, med korten kvar på bordet
 //                         (editor/rorelse.ts sekvens). Varje rörelse ska sluta i det ankare nästa börjar i: saknas vägen
@@ -40,7 +40,7 @@
 //                         --kor "window.editor.uttryck('koncentrerad', 1, {fran: 1.1, till: 2.2})"
 //              [--uttryck leende,rynkad-panna:0.5|alla]  stillbilder av ansiktsuttryck (editor/rorelse.ts UTTRYCK, med
 //                         styrka efter kolon, förval 1): en bild per uttryck, kamera och tid, <kamera>-<sekunder>-<uttryck>.png
-//   Kameror: spel (livebordets kamera, plats 4), plats1 … plats7 (samma vy från de andra platserna), sida och topp.
+//   Kameror: spel (livebordets kamera, plats 4), plats1 … plats7 (samma vy från de andra platserna; plats 1 vid skon), sida och topp.
 //   Tider är filmens sekunder.
 //   Nära en hand eller kortet, för fingrarna: narahoger, naravanster, narakort. Kameran står då --nara-fran x,y,z meter
 //   från handens mitt i varje bild (förval 0,0.2,0.36: snett uppifrån spelarnas sida; -0.3,0.1,0 är från hans högra sida).

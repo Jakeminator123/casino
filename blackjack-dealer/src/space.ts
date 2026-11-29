@@ -18,10 +18,10 @@ export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2
 export const length = (a: Vec3) => Math.hypot(a[0], a[1], a[2]);
 export const unit = (a: Vec3): Vec3 => mul(a, 1 / (length(a) || 1));
 
-/** The four corners of a card lying flat at `centre`: far left, far right, near right, near left for heading 0. `grow` enlarges the card about its middle. Heading in radians, positive turns the card's far end toward the picture's right. */
+/** The four corners of a card lying flat at `centre`, as the picture shows them for heading 0: far end at the picture's left, far end at its right, near end at its right, near end at its left (far is away from the camera, toward the dealer; the picture's right is the dealer's left). `grow` enlarges the card about its middle. Heading in radians, positive turns the card's far end toward the picture's right. */
 export function cardCorners(centre: Vec3, heading = 0, grow = 1): Vec3[] {
-  const c = Math.cos(heading), s = Math.sin(heading), right: Vec3 = [c, 0, s], away: Vec3 = [s, 0, -c], hw = CARD.width * grow / 2, hh = CARD.height * grow / 2;
-  return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => add(centre, add(mul(right, a * hw), mul(away, b * hh))));
+  const c = Math.cos(heading), s = Math.sin(heading), across: Vec3 = [c, 0, s], away: Vec3 = [s, 0, -c], hw = CARD.width * grow / 2, hh = CARD.height * grow / 2;
+  return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => add(centre, add(mul(across, a * hw), mul(away, b * hh))));
 }
 /** A card in space from its centre and the directions of its long and short sides: the two corners at the long side's far end first, then the other two, going round. */
 export function cardInSpace(centre: Vec3, up: Vec3, across: Vec3, grow = 1): Vec3[] {

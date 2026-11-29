@@ -33,8 +33,9 @@ test('the standard has everything the scene reads: picture, camera, edge, card p
   }
   const bets = u.insatser();
   assert.deepEqual(bets.map(b => b.seat), [1, 2, 3, 4, 5, 6, 7]);
-  // seat 1 at the picture's left (the dealer's right), and every mark nearer the players than its seat's first card
-  for (let i = 1; i < 7; i++) assert.ok(bets[i].at[0] > bets[i - 1].at[0], `plats ${i + 1}`);
+  // seat 1 at the dealer's left nearest the shoe (the picture's right), and every mark nearer the players than its seat's
+  // first card (tools/platserna.test.ts holds the seats against the shoe)
+  for (let i = 1; i < 7; i++) assert.ok(bets[i].at[0] < bets[i - 1].at[0], `plats ${i + 1}`);
   for (const b of bets) assert.ok(b.at[2] > cards.find(c => c.id === `P${b.seat}.C1`)!.at[2], `insats ${b.seat}`);
   assert.ok(u.sko.footLength > 0.05 && u.sko.front[2] > edge[2]);
   assert.ok(u.bord.halfWidth > 0.5 && u.bord.depth > 0.5 && u.bord.rail > 0);

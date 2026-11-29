@@ -77,10 +77,10 @@ w('  vadderad_kant:  # mätt: en låg läderrulle som står på filtens kant, ru
 w(f'    bredd: {rl["width"]}  # mätt: hur långt ut från filtens kant (säker på 1 mm)')
 w(f'    over_filt: {rl["above"]}  # mätt svagt: rullens topp över filten (0,009-0,024 passar lika bra)')
 w(f'    under_filt: {rl["below"]}  # mätt svagt: hur långt under filtens nivå dess yttre sida går innan den vänder in under bordet')
-sh = LV['shelf']; xv = fc[0] - hb
-w(f'  hylla:  # mätt: en grund hylla bakom kanten mot dealern, vid hans högra sida (bildens vänster), inramad av samma rulle; botten i filtens nivå (antaget). källa: LIVE.shelf')
-w(f'    vanster_inre: {xv:.4f}  # härlett: den vänstra sidan är bågens ände som går rakt bakåt (filtens vänstra hörn)')
-w(f'    hoger_yttre: {sh["right"]}  # mätt: den högra sidans ytterkant (X)')
+sh = LV['shelf']; xh = fc[0] - hb
+w(f'  hylla:  # mätt: en grund hylla bakom kanten mot dealern, vid hans högra sida (bildens vänster), inramad av samma rulle; botten i filtens nivå (antaget). Höger och vänster är dealerns egna. källa: LIVE.shelf')
+w(f'    hoger_inre: {xh:.4f}  # härlett: den högra sidan (åt dealerns höger) är bågens ände som går rakt bakåt (filtens hörn vid dealerns höger)')
+w(f'    vanster_yttre: {sh["left"]}  # mätt: den vänstra sidans ytterkant, mot bordets mitt (X)')
 w(f'    bak_yttre: {sh["back"]}  # mätt: bakre sidans ytterkant, bakom kanten mot dealern (Y)')
 w('  sarg:  # antaget (vår): valnötssarg under rullens överhäng, höjder relativt filten')
 w('    underkant: -0.16')
@@ -115,7 +115,7 @@ w('')
 # ---------------- PLATSER & INSATSMÄRKEN
 w(f'platser:  # mätt: där korten först låg stilla, kortets mitt; yaw_kort = långsidans vridning i grader moturs uppifrån (0 = rakt mot spelaren). källa: {ls} LIVE.cards')
 w('  # vinkel: mätt där landningarna är eniga om den, annars spegelbilden av samma kort på den speglade platsen (LIVE.cards[id].turnFrom)')
-w('  # platserna räknas ännu från bildens vänster: P1 längst till vänster i bilden (dealerns höger), P7 närmast skon')
+w('  # P1 närmast skon, vid dealerns vänster (bildens höger), och platserna medurs sett uppifrån till P7 vid hans höger; D är dealerns egen plats')
 for pid, k in LV['cards'].items():
     t = k['turn'] - 180 if k['turn'] > 90 else k['turn']
     w(f'  {pid}: {{pos: {fmt(B(k["at"]))}, yaw_kort: {t:.2f}, landningar: {k["landings"]}, vinkel: "{k["turnFrom"]}"}}')
@@ -124,7 +124,7 @@ bet = d['BET']
 w(f'bet_ringar:  # våra insatsringar kring livebordets insatsmärken. källa: {src["bet"]}')
 w(f'  radie: {bet["radius"]}')
 w('  linjebredd: 0.003  # antaget: samma tryckbredd som kortmarkeringen')
-w(f'  platser:  # mätt: mitten av spelets platsknappar, plats 1 till vänster i bilden (dealerns höger). källa: {ls} LIVE.betMarks')
+w(f'  platser:  # mätt: mitten av spelets platsknappar, plats 1 närmast skon (dealerns vänster, bildens höger). källa: {ls} LIVE.betMarks')
 for i, p in enumerate(LV['betMarks']):
     w(f'    P{i + 1}: {fmt(B(p))}')
 w('')
@@ -226,7 +226,7 @@ def cam_line(name, pos, tgt, lens, note, typ='perspektiv'):
 pos = B(LF['position']); fw = Bdir(LF['forward']); t = (pos[2] - FZ) / -fw[2]
 w(f'kameror:  # sensor 36 mm horisontellt, upplösning lins.bild_px; mål = där optiska axeln möter filten (scen/_bpy_hjalp.py make_cameras siktar utan rullning)')
 cam_line('film', pos, [pos[i] + fw[i] * t for i in range(3)], cam['focalPx'] / cam['film']['width'] * sens, f'{ls} LIVE_CAMERA, liveFrame(): livebordets kamera; rullningen ({deg(cam["roll"]):.2f} grader) tas inte med')
-dk = next(iter(dl['styles'].values())); eye = B(dk['shouldersMiddle'])
+dk = dl['styles']['danilo']; eye = B(dk['shouldersMiddle'])   # (Danilos ögon, valda med namnet)
 p4 = B(LV['cards']['P4.C1']['at']) if 'P4.C1' in LV['cards'] else [0.0, -0.4, FZ]
 cam_line('dealer_ogon', [eye[0], eye[1] - 0.09, FZ + dk['eyesOverFelt']], p4, 24.0, f'antaget: {dk["name"]}s ögon 9 cm framför axlarnas plan, i den mätta höjden; tittar på plats 4; 24 mm vidvinkel')
 cam_line('hander', [0.0, -1.05, FZ + 0.40], [0.12, -0.10, FZ + 0.02], 85.0, 'antaget: närbild händer/sko/kort från spelarsidan')

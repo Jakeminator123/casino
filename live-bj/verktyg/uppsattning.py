@@ -11,7 +11,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from monster import Stretch, smooth, runs, stats, SWAP   # noqa: E402
-from stil import Camera, NAMES, DOLLS, BEHIND_EDGE, EYE_FULL   # noqa: E402
+from stil import Camera, NAMES, BEHIND_EDGE, EYE_FULL   # noqa: E402
 
 WRIST_ON_FELT = 0.04   # metres over the felt of the wrist's middle when the hand lies flat on it
 
@@ -96,7 +96,8 @@ def main():
     if 'skarkort' in things:
         result['cut_card'] = {'how': 'measured in the 8 keyframes where it lies out, before the box.', 'middle': lens(things['skarkort']['m']), 'size_mm': things['skarkort']['sizeMm']}
     result['chip_tray'] = {'how': 'measured: there is none. The chips are the game\'s graphics.'}
-    result['bet_marks'] = {'how': 'measured: the middle of the game\'s seat buttons, seat 1 at the picture\'s left (the dealer\'s right).', 'seats': [lens(p) for p in scene['seatsUiM']]}
+    result['bet_marks'] = {'how': 'measured: the middle of the game\'s seat buttons, seat 1 nearest the shoe at the dealer\'s left (the picture\'s right), clockwise seen from above to seat 7 at his right.',
+                           'seats': [lens(p) for p in scene['seatsUiM']]}   # (scen.json lists them in that order)
 
     # Where the cards land: per place, the first, second and third card of a round, from the cards' own tracks.
     tracks = {}
@@ -139,9 +140,9 @@ def main():
             places['himself' if place == 'dealer' else 'seat ' + place[4:]] = entry
     result['card_places'] = {'how': 'measured: where each card first lay still (data/givar.json), counted per place from the first card of a round. long_side_degrees is the long side\'s lie on the felt as verktyg/kort.py gives it '
                                     '(turnM), 0 to 180; long_side_agreement says how well the landings agree on it (1: all the same, under 0.5: do not use it, as where cards overlap in a row). '
-                                    'Places with fewer than two landings of an order are left out. Seat 1 is at the picture\'s left.', **places}
+                                    'Places with fewer than two landings of an order are left out. Seat 1 is nearest the shoe, at the dealer\'s left (the picture\'s right).', **places}
 
-    # The dealer: how he sits and where his hands rest, per style.
+    # The dealer: how he sits and where his hands rest, per measured dealer (Danilo, Frasse).
     stretches = []
     for name in sorted(glob.glob(os.path.join(measures, 'rorelse-*.json'))):
         raw = json.load(open(name, encoding='utf-8'))
@@ -227,7 +228,7 @@ def main():
             near = origin + float((grip_place - origin) @ d) * d
             lifted = round(float(near[2]), 3)
         result['dealer'][style] = {
-            'docka': DOLLS[style], 'sits': True, 'body': body,
+            'docka': style, 'sits': True, 'body': body,
             'trunk': {'how': 'the heights and the width are measured through the camera with the trunk taken ' + f'{BEHIND_EDGE} m behind the felt\'s edge (assumed); behind_edge_estimated is an estimate of that distance from the '
                              'frames where a hand lies still on the felt: the wrist\'s place is then known, and MediaPipe\'s own metres of the body give the step from the wrist to the shoulder. Its depth is the weakest part of it: read it as give or take 0.1 m.',
                       'shoulders_middle': [round(sh_x, 3), posture['shoulders_over_felt_m'], round(-(edge + BEHIND_EDGE), 3)], 'shoulder_width': posture['shoulder_width_m'], 'eyes_over_felt': posture['eyes_over_felt_m'],

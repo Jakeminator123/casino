@@ -315,7 +315,7 @@ def outline(picture, box, pixels, names, depth, f_px):
 def edge_away():
     """How far from the camera, along the floor, the felt's edge toward the dealer is (data/uppsattning.json: the trunk's
     middle and how far behind the edge it was taken)."""
-    trunk = json.load(open(os.path.join(HERE, '..', 'data', 'uppsattning.json'), encoding='utf-8'))['dealer']['kameran']['trunk']
+    trunk = json.load(open(os.path.join(HERE, '..', 'data', 'uppsattning.json'), encoding='utf-8'))['dealer']['danilo']['trunk']
     return -trunk['shoulders_middle'][2] - trunk['behind_edge_assumed']
 
 

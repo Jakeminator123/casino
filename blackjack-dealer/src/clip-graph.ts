@@ -68,6 +68,8 @@ export function dealersOf(data: Pick<BankData, 'jobs' | 'derived' | 'edits'> | n
 /** The bank's first dealer: whose its first take is (jobs, derived takes, edits in that order), or null for a bank without takes. */
 export const firstDealer = (data: Pick<BankData, 'jobs' | 'derived' | 'edits'> | null | undefined): string | null => Object.values(dealersOf(data))[0] ?? null;
 
+// The players' seats in dealing order: seat 1 nearest the shoe, at the dealer's left, clockwise seen from above to seat 7 at
+// his right (the dealer's own place is D).
 export const SEATS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
 // Same 16 placement keys as src/placement-model.ts; D.C3 is the optional third dealer card.
 export const TARGETS = [...SEATS, 'D'].flatMap(p => [`${p}.C1`, `${p}.C2`]);
@@ -506,7 +508,7 @@ export function effectOf(motion: MotionRecord | null | undefined): FilmEffect | 
 }
 
 // ── Round ───────────────────────────────────────────────────────────────────
-// hubs: the cards dealt from another pose at the shoe than READY, by card ({'P6.C1': 'READY-B'}). A seat's first card stands for
+// hubs: the cards dealt from another pose at the shoe than READY, by card ({'P2.C1': 'READY-B'}). A seat's first card stands for
 // the cards that play its film (filmCard: its second card too); a value that is not a READY variant is ignored.
 export type RoundOptions = {seats: string[]; dealer?: boolean; cards?: number; reveal?: boolean; thirdDealerCard?: boolean; hubs?: Readonly<Record<string, string>>};
 /** The pose at the shoe a card is dealt from: its own or its film card's entry in hubs when that is a READY variant, else READY. */
@@ -514,7 +516,7 @@ export function dealHub(target: string, hubs: Readonly<Record<string, string>> |
   const hub = hubs?.[target] ?? hubs?.[filmCard(target)];
   return typeof hub === 'string' && HUB_VARIANT.test(hub) ? hub : 'READY';
 }
-// Standard initial deal in table order: one card to each seat and the dealer, then the second.
+// Standard initial deal in table order, from seat 1 at the shoe: one card to each seat and the dealer, then the second.
 // Every deal returns to READY except the last, which returns to IDLE. The hole card is turned and a
 // third dealer card is drawn after the players have acted, so both start again from IDLE.
 // A card dealt from a READY variant (hubs) is reached through rest, as there is no edge between two READY poses: the deal before it
@@ -682,24 +684,3 @@ export function resolveRound(graph: Graph, steps: Step[], options: {holeCardDown
   return out;
 }
 
-// ── Tree layout ─────────────────────────────────────────────────────────────
-// Schematic table: seats left to right as in the placement plan, the arc keeps the plan's
-// depth order, the dealer's cards sit above. Input is each card's image-pixel centre.
-export const TREE = {width: 1000, height: 600, nodeWidth: 50, nodeHeight: 58, readyBus: 300, idleBus: 566, idleRail: 124, idleTrunk: 40, readyTrunk: 960, dealerY: 205};
-export type TreePoint = {x: number; y: number};
-export function tableLayout(points?: Record<string, TreePoint> | null): Record<string, TreePoint> {
-  const centre = (seat: string) => { const a = points?.[`${seat}.C1`], b = points?.[`${seat}.C2`]; return a && b && [a.x, a.y, b.x, b.y].every(Number.isFinite) ? {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, flip: b.x < a.x} : null; };
-  const measured = [...SEATS, 'D'].map(centre), usable = measured.every(Boolean);
-  const raw = usable ? measured.slice(0, 7).map(p => p!) : SEATS.map((_, i) => ({x: i, y: -Math.abs(i - 3), flip: false}));
-  const xs = raw.map(p => p.x), ys = raw.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const X = (x: number) => x1 > x0 ? 124 + (x - x0) / (x1 - x0) * 766 : 500, Y = (y: number) => y1 > y0 ? 392 + (y - y0) / (y1 - y0) * 96 : 440;
-  const seats = SEATS.map((seat, i) => ({seat, x: X(raw[i].x), y: Y(raw[i].y), flip: raw[i].flip})).sort((a, b) => a.x - b.x);
-  for (let i = 1; i < seats.length; i++) seats[i].x = Math.max(seats[i].x, seats[i - 1].x + 114); // pairs never overlap
-  seats[seats.length - 1].x = Math.min(seats[seats.length - 1].x, 890);
-  for (let i = seats.length - 2; i >= 0; i--) seats[i].x = Math.min(seats[i].x, seats[i + 1].x - 114);
-  const out: Record<string, TreePoint> = {IDLE: {x: 96, y: 70}, READY: {x: 904, y: 70}};
-  for (const s of seats) { out[`${s.seat}.C1`] = {x: s.x + (s.flip ? 28 : -28), y: s.y}; out[`${s.seat}.C2`] = {x: s.x + (s.flip ? -28 : 28), y: s.y}; }
-  const d = usable ? Math.max(180, Math.min(760, X(measured[7]!.x))) : 500;
-  out['D.C1'] = {x: d - 28, y: TREE.dealerY}; out['D.C2'] = {x: d + 28, y: TREE.dealerY}; out['D.C3'] = {x: d + 84, y: TREE.dealerY};
-  return out;
-}

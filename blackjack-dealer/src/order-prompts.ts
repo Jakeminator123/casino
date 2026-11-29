@@ -123,10 +123,10 @@ export const TEMPLATE_VERSION = 12;
  * has no face. Two: the entry to anchor 2.3 says where her other hand ends in the anchor now used as last picture
  * (paow-ankare-2-3-c), flat on the felt in front of her (SAY.v14.reach23); 12 says both hands go to the shoe and the other
  * one waits close beside it, against that picture. Not today's template (TEMPLATE_VERSION), but since 2026-11-23 the one
- * the recipes of the deal from 2.3 and the entry to it are written with (data/order-methods.json, whose evidence carries
+ * the recipes of the deal from 2.3 and the entry to it were written with (data/order-methods.json, whose evidence carries
  * Jakob's verdicts of that day on one deal and one entry written with it).
  * 15 (2026-11-23): 14 word for word but for the deal with two hands tur och retur (SAY.v15; fifteen chooses), after the
- * trial to seat 5 (paow-giv-2-3-p5-04) and Jakob's verdict on it, "hennes högerhand inte är så vriden vid nedsläpp": the hand
+ * trial to seat 3 (paow-giv-2-3-p5-04, a name that counts the seats as before 2026-11-29) and Jakob's verdict on it, "hennes högerhand inte är så vriden vid nedsläpp": the hand
  * that lays the card is flat with a relaxed wrist, it goes back to where the first frame has it (the felt in front of her,
  * not the shoe, which 14 says against the picture), and a yellow card shows in the shoe's window all through (the window
  * stood empty for 42 frames). A choice per order (--mall 15) until a trial shows it holds; the recipe stays 14.
@@ -140,8 +140,14 @@ export const TEMPLATE_VERSION = 12;
  * the other hand lays its fingertips on the card and slides it on flat along the felt, stops it and lifts off it, goes back
  * to rest in front of her, a yellow card shows in the window all through, and the card is blank yellow. A choice per order
  * (--mall 16); an open card is written as 15 writes it.
+ * 17 (2026-11-29): 12 word for word but for one clause of the short still (SAY.v17; fromSeventeen chooses): the shoe stands
+ * "at the right of the picture", where 12 says "at the right". That day the repo's seats and sides were renamed (bytet
+ * 2026-11-29): a right or left that does not say the picture's is the dealer's own, and the shoe stands at his left. Every
+ * film is written as 12 writes it. Untried: no still has been made with it, so the recipes stay on the templates they were
+ * tried with, and the still's own recipes on 17 are untried ones (data/order-methods.json, status oprövad). A choice per
+ * order (--mall 17), for a still in the short text.
  */
-export const TEMPLATE_CHOICES: readonly number[] = [TEMPLATE_VERSION, 13, 14, 15, 16];
+export const TEMPLATE_CHOICES: readonly number[] = [TEMPLATE_VERSION, 13, 14, 15, 16, 17];
 /** The choices as the words of a Swedish message: "12, 13 eller 14". */
 export const TEMPLATE_CHOICES_WORDS = new Intl.ListFormat('sv', { type: 'disjunction' }).format(TEMPLATE_CHOICES.map(String));
 /** The version of the long text (template 3, 2026-11-13); Utförlig writes it unchanged. */
@@ -251,6 +257,10 @@ export const SAY = {
     // The pose picture's sentence, which every still had until a still went out with its anchor alone (2026-11-23); the
     // stills stored with it are all of template 11 or older.
     stillPose: '@pose is a cut-out on plain green that shows only a forearm and hand at the same window shoe; take from it only where the hand is and how the wrist and fingers hold the card. Her own sleeve, skin and hand stay as in @anchor, and her forearm continues up to her own elbow and shoulder.',
+  },
+  // Template 17 (TEMPLATE_CHOICES' note), the short still: the shoe "at the right of the picture", where 12 says "at the right".
+  v17: {
+    stillKeep: "Keep everything in @anchor exactly as it is: the framing and camera, the flat chroma-green background and table, the black card shoe at the right of the picture with the yellow card in its window, and the woman's face, hair, clothes, build and her hand at the left of the picture, lying flat on the felt.",
   },
   // A deal: take and carry.
   pinchOut: 'draws the yellow card out of the window',
@@ -535,7 +545,7 @@ function stillText(input: PromptInput): Prompt {
     // The short still: what is there, positively; nothing of her look (@anchor shows her) and no list of bans.
     const parts: Part[] = [
       { text: SAY.stillEdit, from: [] },
-      { text: SAY.stillKeep, from: [] },
+      { text: fromSeventeen(input) ? SAY.v17.stillKeep : SAY.stillKeep, from: [] },
       { text: (fromTwelve(input) ? SAY.stillChange : SAY.v11.stillChange)[input.step === 'ANKARE-2.2' ? 'ANKARE-2.2' : 'ANKARE-2.1'], from: [] },
       // No pose picture goes out (2026-11-23); a still stored before said what to take from it.
       ...(fromTwelve(input) ? [] : [{ text: SAY.v11.stillPose, from: [] }]),
@@ -595,6 +605,8 @@ const fromTen = (input: PromptInput) => (input.version ?? TEMPLATE_VERSION) >= 1
 const fromEleven = (input: PromptInput) => (input.version ?? TEMPLATE_VERSION) >= 11;
 /** From template 12 no clause says again what another has said (TEMPLATE_VERSION's note); the words before it are SAY.v11. */
 const fromTwelve = (input: PromptInput) => (input.version ?? TEMPLATE_VERSION) >= 12;
+/** Template 17 (TEMPLATE_CHOICES' note): a still says the shoe stands at the right of the picture (SAY.v17). */
+const fromSeventeen = (input: PromptInput) => (input.version ?? TEMPLATE_VERSION) >= 17;
 /** The card's colours in Minimal, and "Only one card moves" with them in Kort: plain from template 9, before as templates 4 to 8 said them. */
 /**
  * The card's look where a picture carries the blue side's marks (Jakob 2026-11-20: a small pink cross and a small red

@@ -10,7 +10,7 @@ import numpy as np, cv2
 STEP = 0.25      # seconds between the frames that are looked at
 MARGIN = 0.5     # seconds taken off both ends of a stretch, since a zoom glides in and out
 SHORTEST = 4.0   # a shorter stretch is not kept
-BOXES = {'left': (300, 900, 20, 80), 'right': (300, 900, 1840, 1900), 'under': (1050, 1076, 300, 800)}   # y0, y1, x0, x1 in the film
+BOXES = {'left': (300, 900, 20, 80), 'right': (300, 900, 1840, 1900), 'under': (1050, 1076, 300, 800)}   # y0, y1, x0, x1 in the film; left and right of the screen as it is seen
 
 
 def main():

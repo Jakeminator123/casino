@@ -16,7 +16,7 @@ den som får betala (blackjack-dealer/tools/runway-api.ts place).
              blackjack-dealer/dealer3d/src/persondockor.ts: då är den med i LIVE_DOLLS, i editorn och i verktygen
   4 rorelser grunddockans hela samling på dockan (dealer3d/tools/lyft-till-docka.ts --docka <docka>: varje rörelse ur
              filmen från båda dealrarna, och samling-<docka>.json med förvalen) och kontrollen (dealer3d/tools/lyft-kolla.ts)
-  5 film     dockans giv till dagens plats --plats (förval 4, mittplatsen; samlingens förval där) genom livebordets kamera i nyckelutseendet,
+  5 film     dockans giv till plats --plats (förval 4, mittplatsen; plats 1 närmast skon; samlingens förval där) genom livebordets kamera i nyckelutseendet,
              filmad med editorn (standarddocka/verktyg/titta.ts), och rutorna ur den: första och sista, och emellan
              rutorna vid rörelsens egna händelser (rutorna nedan), med en text per ruta om vad dockan gör och var kortet är,
              ur rörelsens egna tal
@@ -78,7 +78,7 @@ ap = argparse.ArgumentParser(description='En ny dealer ur bilder av en person (s
 ap.add_argument('person')
 ap.add_argument('--namn', default=None, help='dockans namn (förval förnamnet ur mappens namn)')
 ap.add_argument('--utseende', default=None)
-ap.add_argument('--plats', type=int, default=4, help='dagens plats för filmens giv (förval 4, mittplatsen)')
+ap.add_argument('--plats', type=int, default=4, help='platsen för filmens giv (förval 4, mittplatsen; plats 1 närmast skon, vid dealerns vänster)')
 ap.add_argument('--prov', default=None)
 ap.add_argument('--omgang', default=None, help='en ny omgång av filmen och anropen i en egen undermapp (till exempel v2), bredvid den förra')
 ap.add_argument('--aleph', action='store_true', help='förbered också film B, Aleph 2 över dockfilmen')
@@ -524,7 +524,7 @@ def forvalen():
 
 
 def giv():
-    """Givens rörelse till dagens plats --plats: samlingens förval för platsens första kort, som editorn visar för platsen
+    """Givens rörelse till plats --plats: samlingens förval för platsens första kort, som editorn visar för platsen
     (lyft-<docka>-p4-danilo); None när dockan inte har någon."""
     return forvalen().get(f'p{a.plats}')
 
@@ -538,7 +538,7 @@ def filma_given():
     kamerans plats i linsvärlden (för vilken sida av kortet den ser)."""
     if not giv() or not giv_fil().exists():   # (bara de platser som har en lyft giv i samlingen går att filma)
         finns = sorted(k[1:] for k in forvalen() if re.fullmatch(r'p\d', k) and (DATA / f'{forvalen()[k]}.json').exists())
-        sys.exit(f'steg 5: dockan {NAMN} har ingen lyft giv till dagens plats {a.plats}. Samlingen har givar till dagens plats '
+        sys.exit(f'steg 5: dockan {NAMN} har ingen lyft giv till plats {a.plats}. Samlingen har givar till plats '
                  f'{", ".join(finns) or "ingen (kör steg 4 först)"}: välj en av dem med --plats')
     rorelse = json.loads(giv_fil().read_text(encoding='utf-8'))
     r = kor(['node', 'standarddocka/verktyg/titta.ts', '--docka', NAMN, '--plats', a.plats, '--spela-in', 'hela',
@@ -587,7 +587,7 @@ def steg_film():
         ut = ta_ruta(dockfilm, k)
         bilder.append({'fil': ut.name, 'ruta': k, **rutans_text(rorelse, min(k, n - 1), k == valda[-1], kamera)})
     (UT / 'dockans-rutor.json').write_text(json.dumps({
-        'om': f'Rutor ur {NAMN}s giv till dagens plats {a.plats} (blackjack-dealer/dealer3d/data/{giv()}.json, {n} rutor, {n / FPS:.1f} s vid {FPS} rutor/s), '
+        'om': f'Rutor ur {NAMN}s giv till plats {a.plats} (blackjack-dealer/dealer3d/data/{giv()}.json, {n} rutor, {n / FPS:.1f} s vid {FPS} rutor/s), '
               f'genom livebordets kamera i editorns nyckelutseende (grön bakgrund, grönt bord utan tryck, gul kortrygg; kortets framsida vit), '
               f'1728 x 972, ur dockfilmen {dockfilm.name} (avatar-auto-pipeline/ny_dealer.py steg 5). Rutorna efter rörelsens egna händelser (made.times), '
               f'aldrig två där dockan står i samma ställning: {", ".join(map(str, valda))}. Texten säger vad dockan gör, ur händelserna, och var kortet är, ur '
@@ -646,7 +646,7 @@ def steg_anrop():
     fil = lambda b: f'$file:{fran_bj(UT / b["fil"])}'
     in_ = lambda namn: f'$file:{fran_bj(next(IN.glob(f"*{namn}*")))}'
     vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (input/{p["person"]}), dockan grunddockan skalad efter personen '
-           f'(avatar-auto-pipeline/ny_dealer.py), gör given till dagens plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna.')
+           f'(avatar-auto-pipeline/ny_dealer.py), gör given till plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna.')
     # Från och med att kortet ligger plant (plan) görs bilden som en ändring av SISTA bilden, så att kortet är samma
     # bildpunkter i varje bild efter landningen (första filmen av en persons giv: kortet sköts 18 bildpunkter och vreds 3,5
     # grader efter landningen, där bilderna hade det på lite olika ställen); före det som en ändring av startbilden.
@@ -866,7 +866,7 @@ def steg_film_ankare():
                      'gor': gor.format(bytet=bytet)})
     (UT / 'dockans-rutor.json').write_text(json.dumps({
         'lage': 'ankarklipp',
-        'om': f'{NAMN}s giv till dagens plats {a.plats} (blackjack-dealer/dealer3d/data/{giv()}.json, {n} rutor vid {FPS} rutor/s) som tre klipp mellan '
+        'om': f'{NAMN}s giv till plats {a.plats} (blackjack-dealer/dealer3d/data/{giv()}.json, {n} rutor vid {FPS} rutor/s) som tre klipp mellan '
               f'rörelseschemats ankare, genom livebordets kamera i editorns nyckelutseende, ur dockfilmen {dockfilm.name} (avatar-auto-pipeline/ny_dealer.py '
               f'--ankarklipp). bilder: ankarrutorna, med texten om vad dockan gör och var kortet är ur rörelsens egna tal; steg: varje klipps '
               f'referensfilm, dockrutorna i steget och hur många stilla rutor som ligger före och efter (stillheten klipps bort efteråt).',
@@ -924,7 +924,7 @@ def steg_anrop_ankare():
     kbild = lambda b: bild(b).with_name(k_namn(bild(b).name))
     a23, a2m, a3, a23k = ank
     vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (input/{p["person"]}), dockan grunddockan skalad efter personen '
-           f'(avatar-auto-pipeline/ny_dealer.py --ankarklipp), gör given till dagens plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna, som tre klipp mellan ankarbilder.')
+           f'(avatar-auto-pipeline/ny_dealer.py --ankarklipp), gör given till plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna, som tre klipp mellan ankarbilder.')
     rest = ('Everything else stays exactly as in the first image: his face, hair and clothes, the dark red chair back, the clear card shoe at the same place, '
             f'size and angle with the {ryggord} deck in it, the small clear plate in front of the shoe, the flat green background and the plain green table '
             'with no print and no texture; only soft natural shadows of his arms and hands on the table. The same framing and camera; a photograph.')

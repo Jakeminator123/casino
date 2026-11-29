@@ -598,12 +598,13 @@ export function orderStore(root: string, options: StoreOptions = {}) {
     const style = input.style ?? recipe?.style ?? defaultStyle(step.kind);
     if (!stylesFor(step.kind, step).includes(style)) throw new StoreError(400, step.styles ? `${step.label} skrivs ${step.styles.join(' eller ')}.` : step.kind === 'STILL' ? 'En bild skrivs KORT.' : 'Texten är KORT eller MINIMAL; den långa texten (UTFÖRLIG) skrivs inte längre för en ny beställning.');
     // The template: the order's own choice (TEMPLATE_CHOICES), else the recipe's, written into the draft's prompt so that the
-    // text keeps it when written again (orderPrompt). Templates 13 and 14 are short texts only, so a film in another style
+    // text keeps it when written again (orderPrompt). Templates 13 to 17 are short texts only, so a film in another style
     // that names no template is written with today's, and the draft's notes say so (the exceptions below): Bordet's row
     // offers the minimal text beside the short one, also where the recipe's template is 14 (the deal from 2.3 since 2026-11-23).
-    const mall = input.template ?? (step.kind === 'FILM' && style === 'KORT' ? recipe?.template : null) ?? TEMPLATE_VERSION;
+    // A still is short text too, and 17 is the one template with words of its own for it (src/order-prompts.ts SAY.v17).
+    const mall = input.template ?? (style === 'KORT' ? recipe?.template : null) ?? TEMPLATE_VERSION;
     if (!TEMPLATE_CHOICES.includes(mall)) throw new StoreError(400, `Mallen är ${TEMPLATE_CHOICES_WORDS}.`);
-    if (mall !== TEMPLATE_VERSION && (step.kind !== 'FILM' || style !== 'KORT')) throw new StoreError(400, `Mall ${mall} skrivs bara för en film i den korta texten (KORT).`);
+    if (mall !== TEMPLATE_VERSION && style !== 'KORT') throw new StoreError(400, `Mall ${mall} skrivs bara i den korta texten (KORT).`);
     const returnStart = return23 ? await frozenReturnStart(register, dealer.id, target!, input, watch) : null;
     // Other returns start on the seat's landing picture that holds, for the hand that laid the card (with handbyte the right
     // hand's): the one Bordet's row looks for (lib/bordet.ts), and the hand the motion below comes out with.

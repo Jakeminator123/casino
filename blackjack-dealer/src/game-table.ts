@@ -4,7 +4,7 @@
 // card: a slot (seat, hand, number in the hand), the placement key whose films deal a card there, and the card's quad in film
 // pixels. The live table has two places per player (C1, C2) and its dealer's. Extra player cards follow C1/C2: a third, fourth
 // and fifth card continue the line C1 → C2 in short steps, and split hands lie one behind the other toward the dealer. Seats are
-// 1–7, seat 1 at camera left; nothing here knows the engine's zero-based boxes.
+// 1–7, seat 1 nearest the shoe at the dealer's left (the picture's right) to seat 7 at his right; nothing here knows the engine's zero-based boxes.
 //
 // A card lies by its measured place: a real card at its place in metres with its lie (LIVE.cards in src/table-live.ts), drawn
 // through the live table's camera into its own picture (1728 x 972, rolled), so the scene lays it back on exactly that place.
@@ -49,14 +49,14 @@ export type Layout = {quad(slot: Slot): Pt[]; centre(slot: Slot): Pt; material(s
 /**
  * The live table's steps in metres, first values to be judged in motion: a third and later card continue
  * the line from the first card to the second LIVE_FAN apart, and a split hand lies LIVE_SPLIT behind the one before it, toward the
- * dealer. The measurement's third places are not used: there the third card first lay still on the second (seat 1 within 3 mm,
+ * dealer. The measurement's third places are not used: there the third card first lay still on the second (seat 7 within 3 mm,
  * the dealer's on his first within 4 mm), and on a table that shows every card it would hide one.
  */
 export const LIVE_FAN = 0.02, LIVE_SPLIT = 0.05;
 /**
  * The game's cards at the live table: each slot's place on the felt (a measured first and second card, LIVE.cards; a seat whose
- * second card the measurement lacks, seat 3's, takes the mirrored seat's step from its first, mirrored), the card's four corners
- * there (src/space.ts cardCorners: far left, far right, near right, near left, the plan's corner order) through the live table's
+ * second card the measurement lacks, seat 5's, takes the mirrored seat's step from its first, mirrored), the card's four corners
+ * there (src/space.ts cardCorners: far left, far right, near right, near left as the picture shows them, the plan's corner order) through the live table's
  * camera, in its picture. fan: one step in metres for every seat instead of LIVE_FAN (the page's ?fan=, for trying values).
  */
 export function createLayout(plan: PlacementPlan, fan: number | null = null): Layout {

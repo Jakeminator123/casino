@@ -264,8 +264,8 @@ elfte `sju-bilder-vid-livebordet-20261127` och trettonde de tre `kenji-*-2026112
 - **Aleph 2 från två kameror:** samma man, och samma händelse i samma ruta i båda. Styrbilden för den andra kameran
   gjordes av den kamerans första ruta, med den första styrbilden, arket och porträttet som referenser
   (`tomasz-gor-danilos-giv-20261127`).
-- **Kling 4 med livekamerans klipp som referensfilm och ankarbilder från dagens plats 5** gav samma giv i samma takt,
-  med samma fel (fjortonde provet).
+- **Kling 4 med livekamerans klipp som referensfilm och ankarbilder från plats 5 (räknat från bildens vänster)** gav
+  samma giv i samma takt, med samma fel (fjortonde provet).
 - Vid den förra standarden fick Kling 4 som redigerare, med dockans film från stolens öga och stolens ankare som första
   bild, Jakobs "Bra" (2026-11-18, 2026-11-24).
 
@@ -312,11 +312,11 @@ Bland appens tillgångar, i uppdragens id:
   `0b74287a-f543-4c7d-898c-72a6b2e921e7`, A3P4C1 `dca613fb-7329-4bda-8a81-93070812d553`, klippen
   `11f6fd1f-8e1c-42d1-a91f-890abbdf58e8`, `d436e55d-08e1-472f-9305-e3bc06a639b8`,
   `8d1d194d-92cf-49c2-a82a-9f3305f3df11`, pratklippet `728aa504-1498-4800-ac63-5d4f00d1ce86`.
-- Fjortonde provet, den nya personen från dagens plats 5: A2.3 `901e5090-bce3-44ba-b288-ecc22bd36e65`, A3P4C1
-  `aade1ca6-381d-4b23-8558-bfbbe04192da`, given `452ec68b-0839-4c13-bea0-fe0faa7cda9d`, handen hem
-  `0ae2eced-9ea5-4cfa-9e83-c49d596f2447`.
-- Fjortonde provet, Tomasz från dagens plats 5: A2.3 `869fc36f-e69e-4c53-b1f9-60bbaac18c72`, A3P4C1
-  `ff79f0b2-1933-47fd-ab3a-ea5965abc79a`, given `21f58f76-ab03-46cd-9e36-723a0999faec`, handen hem
+- Fjortonde provet, den nya personen från plats 5 (räknat från bildens vänster): A2.3
+  `901e5090-bce3-44ba-b288-ecc22bd36e65`, A3P4C1 `aade1ca6-381d-4b23-8558-bfbbe04192da`, given
+  `452ec68b-0839-4c13-bea0-fe0faa7cda9d`, handen hem `0ae2eced-9ea5-4cfa-9e83-c49d596f2447`.
+- Fjortonde provet, Tomasz från plats 5 (räknat från bildens vänster): A2.3 `869fc36f-e69e-4c53-b1f9-60bbaac18c72`,
+  A3P4C1 `ff79f0b2-1933-47fd-ab3a-ea5965abc79a`, given `21f58f76-ab03-46cd-9e36-723a0999faec`, handen hem
   `8ce28f01-9c19-4e92-9aaf-28b54837cf67`.
 
 ## Kopplingar för kodagenter
