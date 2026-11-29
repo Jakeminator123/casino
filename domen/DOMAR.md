@@ -102,6 +102,10 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 
 - Samma person hela filmen: utseendet glider inte, minst av allt efter handbytet (2026-11-27).
 - Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
+- Molnsessionens filmer 2026-11-27, gjorda för hand i Runways app (personen, bordet och kasinot målade i en bild,
+  rörelsen filmmodellens egen mellan ankarbilderna), var "så vansinnigt snyggt och bra" och naturligare än
+  projektets, men utan grund: bakgrunden var något slumpat. Han vill ha ett rörelseschema där en sådan giv är en av
+  cirka 40 rörelser, och kunna byta bakgrund, bord och dealer (2026-11-29).
 - För varje film ska kortets storlek, kameran, bordet och vilken docka och rörelse som spelar kunna visas med tal
   (2026-11-27).
 - Det han dömer visar det som används nu. Gammalt material förvirrar och raderas (2026-11-28).
