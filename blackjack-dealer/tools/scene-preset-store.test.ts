@@ -136,7 +136,7 @@ test('every key is checked against the catalogue: unknown keys, values out of ra
   await refused({...mine, extra: 1}, /okänt fält extra/);
   await refused({...mine, name: 'annat'}, /namnet i förvalet och i adressen skiljer sig/);
   await refused(mine, /a–z/, 'Stora-Bokstäver');
-  await assert.rejects(store.load('../placements/default'), fails(400));
+  await assert.rejects(store.load('../order-policy'), fails(400));
   // what the scene has: built rooms, register rooms, marks as a list; a key that has been retired (a look's own scale and
   // camera, the game's chips and lines, the drawn cards, the film's key, the shelf) is left out of what is kept, without an
   // error, so a look saved with one still reads

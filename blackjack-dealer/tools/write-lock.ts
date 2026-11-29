@@ -10,8 +10,7 @@
 // not re-entrant: work never takes the same lock again.
 // Under it: data/proof-notes.json (tools/proof-notes-store.ts, which tools/proof-notes.ts uses), and the deletion's own
 // lock (tools/set-aside.ts DELETION_LOCK: one hard deletion or sweep at a time, tools/lager-remove.ts). No writer takes
-// two of them. The ledger of paid calls has a lock of its own (tools/order-mandate.ts), and so has the film register
-// (tools/register-store.ts, SQLite).
+// two of them. The ledger of paid calls has a lock of its own (tools/order-mandate.ts).
 import {DatabaseSync} from 'node:sqlite';
 import {appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
 import {mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';

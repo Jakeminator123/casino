@@ -1,6 +1,6 @@
 "use client";
 
-// <FilmPlayer src="assets/motions/x/source.mp4" fps={30} frames={120} range={take.segment} speed={take.speed} keys
+// <FilmPlayer src="assets/proofs/x/film.mp4" fps={30} frames={120} range={take.segment} speed={take.speed} keys
 //   marks={[{frame: 105, label: "Landning", kind: "landing"}]} ref={player} className="h-full" />
 // One flat film, frame-exact: the picture as large as its box allows (at the film's own aspect), and under it play/pause,
 // ±1 frame, the scrub bar, "ruta 88 / 120", speed 0,25 / 0,5 / 1 and loop. A derived take is frames A–B of a longer film:
@@ -43,7 +43,7 @@ export type FilmPlayerHandle = {
 };
 
 export type FilmPlayerProps = {
-  /** The film as the lab names it ("assets/motions/x/source.mp4"); null: nothing to play. */
+  /** The film as the lab names it ("assets/proofs/x/film.mp4"); null: nothing to play. */
   src: string | null;
   fps?: number | null;
   /** Frames in the file, when known (else read from its length). */

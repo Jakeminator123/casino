@@ -13,13 +13,10 @@ import path from 'node:path';
  */
 export function studioAddress(pathname: string, params: URLSearchParams): string | null {
   if (pathname !== '/' && pathname !== '/lab.html') return null;
-  const out = new URLSearchParams(), dealer = params.get('dealer');
-  if (dealer && /^[a-z0-9]+$/.test(dealer)) out.set('dealer', dealer);
-  const tab = params.get('tab');
+  const out = new URLSearchParams(), tab = params.get('tab');
   let view = '';
   if (tab === 'prov') { view = 'granska/'; const proof = params.get('proof'), file = params.get('file'); if (proof) out.set('prov', proof); if (proof && file) out.set('fil', file); }
-  else if (tab === 'granska') { view = 'granska/'; const take = params.get('take'); if (take) out.set('tagning', take); }
-  else if (tab === 'klippbank') view = 'karta/';
+  else if (tab === 'granska') view = 'granska/';
   const query = out.toString();
   return `/studio/${view}${query ? `?${query}` : ''}`;
 }
@@ -59,8 +56,7 @@ export const forBrowser = (source: string) => stripTypeScriptTypes(source).repla
  * The 3D scene's own files, as the lab server allows them by name (tools/preview.ts `allowed`): the room register, the
  * three built-in panoramas, the room menu's pictures and the table's material maps (data/scene-materials.json: the wood of
  * the base, the Runway felts and leathers, and the denim whose relief is the felt's weave).
- * Rooms of the register (assets/scene/rooms/*.jpg) and table props (assets/props/*.glb) are named by the register and the
- * modules, not here.
+ * Rooms of the register (assets/scene/rooms/*.jpg) are named by the register, not here.
  */
 export const SCENE_FILES: readonly string[] = ['data/scene-rooms.json', 'assets/scene/panorama-vegas.jpg', 'assets/scene/panorama-la.jpg', 'assets/scene/panorama-skog.jpg',
   ...['room-panorama', 'room-la', 'room-skog', 'room-hall', 'room-salong'].map(name => `assets/scene/thumbs/${name}.jpg`),

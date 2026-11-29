@@ -1,7 +1,7 @@
 // Skyddar: regeln om platserna (rotens AGENTS.md: plats 0 är dealern, plats 1 är närmast skon vid dealerns vänster och
 // platserna går medurs sett uppifrån till plats 7 vid hans höger), sidorna (dealerns egna) och källornas namn (de heter
 // danilo och frasse), i standarden (standarden/table-live.ts, standarden/standard.ts, Blenders avatar-auto-pipeline/scen/standard.yaml),
-// i hans kortplan (placements/default.json), i platsernas kameror (kameror.ts), i den mätta datan
+// i platsernas kameror (kameror.ts), i den mätta datan
 // (live-bj/data: kortplatserna, lyften, segment.json, rorelser.json, spåren, monster.json, reling.json och
 // mot-vart-bord.json) och i grunddockans rörelser (dockan/rorelser). Varje prov håller ett namn mot ett läge (ett kort,
 // en ring, en hand, skon) och jämför platser vars lägen skiljer 0,85 m mellan plats 1 och plats 7, så att en speglad eller
@@ -12,7 +12,6 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {STANDARD} from '../standard.ts';
 import {LIVE, liveShoeCard} from '../table-live.ts';
-import {defaultPlan, type PlacementPlan} from '../../blackjack-dealer/src/placement-model.ts';
 import {platsensKamera} from '../kameror.ts';
 import type {Vec3} from '../space.ts';
 
@@ -237,27 +236,6 @@ test('the källa is said once: one field `dealer` where a file needs it, the key
     if (r.made?.kalla) dubbla(r.made.kalla, `${fil} made.kalla`);
     for (const k of r.kallor ?? []) dubbla(k, `${fil} kallor`);
   }
-});
-
-// ---- hans kortplan (blackjack-dealer/placements/default.json) ----
-// (the plan still carries the shoe's old place, a field placement-model.ts reads past: the shoe in the plan's own picture)
-const PLAN = las(new URL('../../blackjack-dealer/placements/', import.meta.url), 'default.json') as PlacementPlan & {shoe: {native: {u: number; v: number}}};
-
-test('the card plan counts the seats as the standard: its P1.C1 lies on the shoe\'s side in its own picture, every seat on the side the standard has it', () => {
-  const u = (id: string) => PLAN.targets[id].geometry.native.u, mitt = (u('D.C1') + u('D.C2')) / 2, bredd = PLAN.targets['P4.C1'].geometry.native.width;
-  assert.ok(PLAN.shoe.native.u > mitt, 'skon till höger i planens bild, vid dealerns vänster');
-  assert.ok(u('P1.C1') > mitt && u('P7.C1') < mitt, 'P1.C1 på skons sida, P7.C1 på den andra');
-  for (let n = 2; n <= 7; n++) assert.ok(u(`P${n}.C1`) < u(`P${n - 1}.C1`), `P${n}.C1 till vänster i bilden om P${n - 1}.C1`);
-  // (planen i bildens u, standarden i meter med +x åt dealerns vänster: samma sida om bordets mitt, dealerns egna kort)
-  const x = (id: string) => LIVE.cards[id].at[0], mittS = (x('D.C1') + x('D.C2')) / 2;
-  for (const n of SEATS) for (const k of [1, 2]) {
-    const id = `P${n}.C${k}`, a = u(id) - mitt, b = x(id) - mittS;
-    if (n === 4) { assert.ok(Math.abs(a) < bredd && Math.abs(b) < 0.063, `${id} framför dealern i båda`); continue; }
-    assert.equal(Math.sign(a), Math.sign(b), `${id}: planen ${a > 0 ? 'till höger' : 'till vänster'} om mitten i bilden, standarden vid dealerns ${b > 0 ? 'vänster' : 'höger'}`);
-  }
-  // a plan made anew (placement-model.ts defaultPlan) counts the same way
-  const ny = defaultPlan().targets;
-  assert.ok(ny['P1.C1'].geometry.native.u > 0.5 && ny['P7.C1'].geometry.native.u < 0.5, 'defaultPlan: P1.C1 till höger i bilden');
 });
 
 // ---- live-bj/data: varje plats i ett namn mot läget i filmen (ringarna i scen.json, kortens landning i givar.json) ----

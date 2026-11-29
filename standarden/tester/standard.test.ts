@@ -1,7 +1,7 @@
-// Skyddar: kontrakten – standarden (livebordet) har allt scenen, editorn och beställningarna läser, pekar på måtten i
+// Skyddar: kontrakten – standarden (livebordet) har allt scenen och editorn läser, pekar på måtten i
 // standarden/table-live.ts utan att kopiera dem, och scenens kamera, kortplatser och insatsringar ligger där mätningen har dem.
 // standarden/standard.ts against the measures it points at (standarden/table-live.ts) and the scene's camera built from it. Which seat
-// is which (seat 1 at the shoe, the bet mark in front of its card, the card plan) is held by standarden/tester/platserna.test.ts.
+// is which (seat 1 at the shoe, the bet mark in front of its card) is held by standarden/tester/platserna.test.ts.
 //   node --test standarden/tester/standard.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';

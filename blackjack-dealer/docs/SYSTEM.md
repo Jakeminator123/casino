@@ -8,8 +8,7 @@ rubriken du behöver.
 | Vad | Värde | Källa |
 | --- | --- | --- |
 | Standardens bild (dockfilm, stillbild, efterarbete) | 1728 × 972 | `bild` i `../standarden/standard.ts` (`LIVE_CAMERA.film` i `../standarden/table-live.ts`) |
-| Klippbankens och kortplanens bild (den äldre dealerns) | 1764 × 1174 och 1762 × 1174 | `FILM` i `src/plan-lens.ts`, `planToFilm` i `src/card-plan.ts` |
-| Bildfrekvens | dockans rörelser och editorns filmer 30/s; Kling 24/s; banken behåller varje films takt | `fps` i rörelsen; `Part.fps` i `src/scene3d-film.ts` |
+| Bildfrekvens | dockans rörelser och editorns filmer 30/s; Kling 24/s | `fps` i rörelsen; `Part.fps` i `src/scene3d-film.ts` |
 | Bordskanten | dealerkantens mitt (`LIVE.edge`), i bilden den rad där kameran ser den | `setupCamera` i `src/scene3d-geometry.ts` |
 | Grönt | ingen fast färg: efterarbetet mäter det gröna i varje ruta; scenen nycklar ingenting | `../filmen/efterarbete/lagg-pa-bord.ts` |
 
@@ -70,8 +69,7 @@ i `SCRIPTS` i `tools/lab-routes.ts`, sedan omstart, sist importen (`tools/lab-mo
 - **Rummets vy** (`ROOM_VIEW` i `src/scene3d-room.ts`) är ett utseende med egna tal, inte en andra kamera för bordet:
   filmen mäter ingenting bakom dealrarna, och rummens bilder är valda för en nästan vågrät vy (2,5° nedåt, där bordets
   kamera lutar 18°). Den vrids, flyttas och zoomas med scenens vy.
-- **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps`). Jakobs äldre modeller från Meshy står
-  med SHA-256 i `data/props.json`; originalen ligger inte i repot.
+- **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps`).
 
 ## Ritade kort
 
@@ -81,28 +79,12 @@ Kortet är ett verkligt kort (`CARD` i `../standarden/space.ts`), med rygg och f
 Efterarbetet byter det mot vårt eget kort ur dockans tal genom livebordets kamera, med valören
 (`../filmen/efterarbete/lagg-pa-bord.ts --docka`, `--valor H7`).
 
-## Den äldre dealerns flöde
-
-Kvar eftersom något ännu läser det, och på väg bort (`STATUS.md`).
-
-- **Kortplanen** `placements/default.json`: Jakobs plan, i bankens bild (`src/plan-lens.ts`, `validatePlan` i
-  `src/placement-model.ts`), med plats 1 vid skon. Den skrivs bara av honom (`tools/placement-store.ts`, `If-Match`).
-  Kortplatserna vid livebordet är de mätta (`LIVE.cards`), inte planens.
-- **Klippbanken** (`data/clip-jobs.json` och filmregistret, utan dealer): rundor räknas av `resolveRound` i
-  `src/clip-graph.ts` ur klipp som kanter mellan ankare (`IDLE>READY`, `READY>P4.C1`; `@<klipp-id>` låser en tagning).
-  Banken spelar bara tagningar med dom (`judgedBank` i `src/game-director.ts`). Inget skriver en dom i banken längre.
-
 ## Register
 
-- **Filmregistret** är ensam källa för en films klassning och Jakobs beslut: en post per film och tagning i
-  `data/motions.jsonl`, läst och skriven bara genom `tools/register-store.ts`, med arbetskopian i SQLite under
-  `.runtime/register/`. En skrivning mot äldre revision nekas (409). En film som tas bort tar sina poster med sig;
-  domen står kvar i `data/motions-removed.jsonl`, och `sweep --dry` visar poster vars film saknas. Okänt är
-  `null`/`UNKNOWN`. Original ligger i `assets/motions/<klipp>/source.mp4`; en rättad version har egen hash och pekar på
-  originalet.
-- **Låset mellan processerna** (`tools/write-lock.ts`): hans ord i Prov (`data/proof-notes.json`) skrivs bara
-  under det, och en radering eller ett svep i taget går under raderingens; liggaren över betalda anrop och
-  filmregistret har sina egna lås.
+- **Hans ord:** korten i Beslut (`data/decisions.json`, `tools/decision-store.ts`) och hans ord om proven
+  (`data/proof-notes.json`, `tools/proof-notes-store.ts`) skrivs bara av hans klick, mot den revision sidan läste.
+- **Låset mellan processerna** (`tools/write-lock.ts`): hans ord i Prov skrivs bara under det, och en radering eller
+  ett svep i taget går under raderingens; liggaren över betalda anrop har sitt eget lås.
 - **Lagret:** kartan `../lager.ts` räknar varje ställe ur sin egen mapp, och filerna som nämner en sak säger var den
   används (`PEKARE`). Media raderas bara med `tools/lager-remove.ts`, aldrig av sig självt: frågan säger följden och
   om den kräver ett andra klick, filerna flyttas först åt sidan (`.runtime/raderas/`, `tools/set-aside.ts`),
@@ -158,7 +140,7 @@ Orden Jakob ser står i studions ordlista (`studio/lib/words.ts`); sidornas ord 
 | Ord | Betydelse |
 | --- | --- |
 | Ankare | En ställning som klipp börjar och slutar i (rörelseschemat `../dockan/rorelsekatalog.json`). |
-| A1, A2.1, A2.2, A2.3, A2M, A3PnCm | Vila (`IDLE`); nyp i skons fönster (`READY`, `PINCH`); handen över kortet, släp (`READY-B`, `DRAG`); båda händerna vid skon (`READY-C`); handbytet, kortet på kant mellan händerna; där kortet har landat, plats n, kort m. Alltid A och numret, aldrig en bokstav efter. |
+| A1, A2.3, A2M, A3PnCm | Vila; högern vilar och vänstern är vid skon; handbytet, kortet på kant mellan händerna; där kortet har landat, plats n, kort m. A2.1 (nyp) och A2.2 (släp) var den förra dealerns lägen vid skon. Alltid A och numret, aldrig en bokstav efter. |
 | `LH`, `RH` | Dealerns anatomiska vänster och höger. |
 | `BACK`, `EDGE`, `FRONT` | Observerad kortsida mot kameran; `CLOSED`/`OPEN` är bara etiketter. |
 | `TAKE`, `PASS`, `TURN`, `LAND`, `RELEASE` | Ta kortet, handbyte, vända, landning, släpp: olika händelser och rutor. |
@@ -167,4 +149,4 @@ Spelet ingår inte, och ingen spelmotor skrivs här. Görs ett tal igen: Scoutga
 vi inte går förbi, och munnen görs av en egen körare ur öppen källkod, aldrig med en köpt läppmodell.
 
 Görans material (Jakobs fristående blackjack-studio) används inte, utom möbler, panoramarummen och Poly Havens texturer
-(CC0). En fil som hämtas från en läsreferens registreras i `data/manifest.json` med hash och ursprung.
+(CC0).

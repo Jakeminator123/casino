@@ -50,7 +50,6 @@ test('no path leaves the map, and live-bj\'s film and his photo are never handed
   for (const bad of ['../x', 'blackjack-dealer/assets/../data/proof-notes.json', 'blackjack-dealer\\assets\\x', '/etc/passwd', 'C:/x', 'slask/./x', 'a//b', ''])
     assert.ok(osakerSokvag(bad), bad);
   assert.equal(platsFor('blackjack-dealer/data/proof-notes.json'), null, 'his notes are not in the map');
-  assert.equal(platsFor('blackjack-dealer/placements/default.json'), null, 'the card plan is not in the map');
   assert.equal(platsFor('blackjack-dealer/data/scene-presets/casino.json'), null, 'his saved looks are not in the map');
   assert.equal(platsFor('slask/blackjack-dealer/granska/x/a.mp4')?.plats.id, 'vantar', 'the most precise place first');
   assert.equal(platsFor('blackjack-dealer/.runtime/runway-api/liggare.jsonl')?.plats.radera, 'aldrig', 'the ledgers lie in a place that is never offered');
@@ -78,20 +77,20 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
       {id: 4, proof: 'delvis', file: 'f.png', choice: 'inte-bra', text: ''}, {id: 5, proof: 'bara-text', file: null, choice: null, text: 'osäker'},
       {id: 6, proof: 'aterta', file: 'f.png', choice: null, text: 'tog tillbaka mitt Bra'}, {id: 7, proof: 'bra-och-fallt', file: null, choice: 'inte-bra', text: ''}, {id: 8, proof: 'bra-och-fallt', file: 'g.png', choice: 'bra', text: ''}]}));
     const notesText = t.text(notes);
-    // A doll, a check picture, live-bj's film, his card plan and his saved look.
+    // A doll, a check picture, live-bj's film and his saved look.
     const doll = [put('avatar-auto-pipeline/assets/docka/standarddocka_x.glb', 'a doll'), put('avatar-auto-pipeline/assets/docka/standarddocka_x.blend', 'its source')];
     const check = put('avatar-auto-pipeline/qc/bord_topp.png', 'a check picture');
     const film = put('live-bj/video/livebordet.mp4', 'a real dealer');
-    const plan = put(`${BJ}/placements/default.json`, '{"his": "plan"}'), look = put(`${BJ}/data/scene-presets/casino.json`, '{}'), ledger = put(`${BJ}/.runtime/runway-api/liggare.jsonl`, '{}');
+    const look = put(`${BJ}/data/scene-presets/casino.json`, '{}'), ledger = put(`${BJ}/.runtime/runway-api/liggare.jsonl`, '{}');
     const lock = put('slask/blackjack-dealer/gpu-och-headless.lock', 'en körning');
 
-    // Never offered: his card plan, his saved look, the ledgers, live-bj's film, a run's lock; no path out of the map.
-    for (const id of [plan, look, film, lock, ledger, `${BJ}/.runtime/runway-api`, 'avatar-auto-pipeline/qc/../../blackjack-dealer/data', `${BJ}/data/proof-notes.json`, `${BJ}/data/decisions.json`]) {
+    // Never offered: his saved look, the ledgers, live-bj's film, a run's lock; no path out of the map.
+    for (const id of [look, film, lock, ledger, `${BJ}/.runtime/runway-api`, 'avatar-auto-pipeline/qc/../../blackjack-dealer/data', `${BJ}/data/proof-notes.json`, `${BJ}/data/decisions.json`]) {
       const r = await radera(root, id, {andra: true, vem: VEM});
       assert.ok(r.vagrat && !r.raderat.length, `${id} is refused`);
     }
     for (const id of [film, ledger]) assert.equal(fraga(root, id).niva, 'aldrig', id);
-    for (const p of [plan, look, film, ledger, lock]) assert.ok(there(p), `${p} stays`);
+    for (const p of [look, film, ledger, lock]) assert.ok(there(p), `${p} stays`);
 
     // What the scene's code loads asks for his second click, and goes with it; the question says what reads it.
     const loaded = fraga(root, room);
@@ -173,9 +172,9 @@ test('the scene: each file is a thing of its own, named by what points at it; a 
     assert.ok(!t.there(`${BJ}/assets/scene/materials`) && t.there(`${BJ}/assets/scene/rooms/monaco.jpg`) && t.there(`${BJ}/assets/scene`));
     // A folder the map does not know is shown, and nothing in it is ever offered: no register is known to be put right.
     // (The older order system's folders are such ones now: a paid film left in assets/orders is shown and never offered.)
-    const film = t.put(`${BJ}/assets/motions/film-1/source.mp4`, 'a film of the older bank'), other = t.put(`${AP}/assets/nytt/x.glb`, 'a model'), paid = t.put(`${BJ}/assets/orders/klar-01/take-1/source.mp4`, 'a paid film');
-    assert.deepEqual(karta(t.root).platser.filter(p => p.okand).map(p => [p.mapp, p.radera, p.files]).sort(), [[`${AP}/assets/nytt`, 'aldrig', 1], [`${BJ}/assets/motions`, 'aldrig', 1], [`${BJ}/assets/orders`, 'aldrig', 1]]);
-    for (const id of [film, `${BJ}/assets/motions/film-1`, `${BJ}/assets/motions`, other, paid, `${BJ}/assets/orders/klar-01`]) {
+    const film = t.put(`${BJ}/assets/gammalt/film-1/source.mp4`, 'a film from before'), other = t.put(`${AP}/assets/nytt/x.glb`, 'a model'), paid = t.put(`${BJ}/assets/orders/klar-01/take-1/source.mp4`, 'a paid film');
+    assert.deepEqual(karta(t.root).platser.filter(p => p.okand).map(p => [p.mapp, p.radera, p.files]).sort(), [[`${AP}/assets/nytt`, 'aldrig', 1], [`${BJ}/assets/gammalt`, 'aldrig', 1], [`${BJ}/assets/orders`, 'aldrig', 1]]);
+    for (const id of [film, `${BJ}/assets/gammalt/film-1`, `${BJ}/assets/gammalt`, other, paid, `${BJ}/assets/orders/klar-01`]) {
       assert.equal(fraga(t.root, id).niva, 'aldrig', id);
       assert.match((await radera(t.root, id, {andra: true, vem: VEM})).vagrat ?? '', /Kartan känner inte mappen/);
     }
@@ -592,7 +591,7 @@ test('his word counts one way; a date and a note are no pointer', () => {
     const person = t.put(`${AP}/input/anna/1-portratt.jpg`, 'a person');
     for (const id of ['slask/blackjack-dealer/granska/utan', 'slask/dockan/granska/inget-prov', path.posix.dirname(person)]) assert.equal(fraga(t.root, id).niva, 'skyddad', id);
     assert.deepEqual(namnFor('slask/dockan/2026-11-26'), [], 'a date names nothing');
-    t.put(`${BJ}/data/manifest.json`, JSON.stringify({files: [{source: 'runs/a/scene-assets/x.png', path: 'assets/finns-inte.png'}]}));
+    t.put(`${BJ}/data/scene-rooms.json`, JSON.stringify({rooms: [{id: 'x', source: 'runs/a/scene-assets/x.png', file: 'assets/finns-inte.png'}]}));
     assert.deepEqual(saknas(t.root).map(s => s.sokvag), [`${BJ}/assets/finns-inte.png`], 'a path inside a longer one is no pointer');
   } finally { t.done(); }
 });

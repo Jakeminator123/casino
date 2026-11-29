@@ -14,12 +14,11 @@ AGENTS.md STATUS.md README.md   regler, läge, karta
 docs/SYSTEM.md  kontrakten: format, standarden, scenen, korten, register, det betalda anropet, dockan
 studio/         studion: Jakobs arbetsyta i webbläsaren (Next.js), byggd till studio/out/
 pages/          3D-sidan (scene3d.html), som studions Scenen visar
-src/            3D-scenens moduler (måtten läser de ur ../standarden/), och det som är kvar av den äldre dealern
+src/            3D-scenens moduler (måtten läser de ur ../standarden/) och flikens modul
 tools/          kommandon, servern (preview.ts), Python-skripten (tools/python/) och testerna (*.test.ts)
 data/           registren (nedan)
-placements/     Jakobs kortplan
 assets/         lokal media, inte i Git
-.runtime/       verktygens eget på datorn (databaser, liggare, loggar, kvitton över raderingar), inte i Git
+.runtime/       verktygens eget på datorn (liggare, lås, loggar, kvitton över raderingar), inte i Git
 ```
 
 Tillfälligt arbete ligger i `../slask/blackjack-dealer/`.
@@ -37,7 +36,6 @@ Paketen (three.js, sharp) står i rotens `package.json`: `npm ci` i repots rot o
 | `npm --prefix studio run build` | bygger studion till `studio/out/` |
 | `npm test` | studions och serverns tester, offline och utan media; `npm test` i repots rot kör dem med dockans och standardens |
 | `npm run hooks:install`, `npm run check` | installerar kontrollen före push för hela casino-repot; kör den på de commits som ska ut |
-| `npm run verify` | jämför registrerade filer med sin hash i `data/manifest.json` (kräver media) |
 | `npm run stada` | raderar projektets del av slasken som inte har ändrats på tre timmar, utom `granska/` (`-- --torr` listar bara) |
 | `node ../lager.ts` | kartan över allt som lagras i casino-repot, vad inget pekar på och vad registren pekar på som saknas (`--json`) |
 | `node tools/lager-remove.ts <sak> [--ja --vem <namn>]` | det enda sättet att radera media: frågan före en radering och följden; `--ja` raderar från disken. Samma verktyg som Radera i Biblioteket och Prov. Inget raderas av sig självt |
@@ -81,8 +79,6 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
 
 ## Var fakta ligger
 
-- `data/motions.jsonl`: filmregistret, en post per film och tagning med Jakobs dom, genom `tools/register-store.ts`
-  (`node tools/register.ts get <id>`).
 - `data/order-policy.json`: taken, fullmakten och pristabellen för betalda anrop (`tools/order-policy.ts`). Varje
   betalt anrop genom API-nyckeln står i liggaren `.runtime/runway-api/ledger.json`, som Beställ visar.
 - `data/decisions.json`: korten i Beslut; bara sidan skriver hans svar (`tools/decision-store.ts`).
@@ -91,8 +87,5 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
   `../dockan/verktyg/lyft-till-docka.ts` (`docs/SYSTEM.md`, Dockan); persondockorna i `../dockan/kropp/persondockor.ts`.
 - `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` skrivs aldrig över och `casino` är hans.
   Rummen står i `data/scene-rooms.json` och bordets materialkartor i `data/scene-materials.json`.
-- Kvar av den äldre dealerns flöde, på väg bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
-  `data/dealers.json` (tom på dealrar), `placements/default.json` (kortplanen) och `data/manifest.json`
-  (ursprungsregistret, tomt). Studions sidor och 3D-sidan läser inget av det; servern gör det ännu.
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.

@@ -1,6 +1,6 @@
 // Saved looks of the 3D scene for the studio's view Scenen: data/scene-presets/<name>.json, one look each
 // (studio/lib/scene-presets.ts says what a look is, studio/lib/scene-keys.ts what every key may hold). The lab server
-// (tools/preview.ts, /api/scene-presets) reads them and writes Jakob's own on his click. Like the placement store: every
+// (tools/preview.ts, /api/scene-presets) reads them and writes Jakob's own on his click. Every
 // write is checked against the catalogue, made against the revision the page last read (If-Match), queued, and written to a
 // temporary file that is renamed into place. The one that ships with the lab (basgrund) is read-only here, and his own
 // saved look casino (KEPT) is never taken away. A room must be one the scene has: a built room or an entry of

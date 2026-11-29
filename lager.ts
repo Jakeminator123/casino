@@ -95,8 +95,8 @@ export const PLATSER: readonly Plats[] = [
   {id: 'prov', listas: {sida: 'Granska', text: 'Granska visar det'}, mapp: `${BJ}/assets/proofs`, namn: 'Proven i Granska', slag: 'prov', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/assets/proofs/*/proof.json`, `${BJ}/data/proof-notes.json`, `${BJ}/data/decisions.json`], lasare: ['studion'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja'},
   // Scenens minsta enhet är filen: en rumsbild, en film i ett rum, en miniatyr, en materialkarta. Registren nämner dem en och en.
   {id: 'scenen', mapp: `${BJ}/assets/scene`, namn: '3D-scenens rum, bilder och bordsmaterial', slag: 'foremal', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/scene-rooms.json`, `${BJ}/data/scene-materials.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barnbarn', under: {rooms: 'Rum', thumbs: 'Miniatyr', materials: 'Material'}, visas: 'media', radera: 'ja'},
-  {id: 'sko-och-lada', mapp: `${BJ}/assets/props`, namn: 'Skon och markerlådan som Meshy gjorde', slag: 'foremal', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/props.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja'},
-  {id: 'verktygens-eget', mapp: `${BJ}/.runtime`, namn: 'Verktygens eget: registren, liggarna över betalda anrop och loggarna', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/**/.runtime/`, register: [], lasare: ['verktyg', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Liggarna över betalda anrop och registren raderas aldrig.'},
+  {id: 'sko-och-lada', mapp: `${BJ}/assets/props`, namn: 'Skon och markerlådan som Meshy gjorde', slag: 'foremal', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja'},
+  {id: 'verktygens-eget', mapp: `${BJ}/.runtime`, namn: 'Verktygens eget: liggarna över betalda anrop, kvittona över raderingar och loggarna', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/**/.runtime/`, register: [], lasare: ['verktyg', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Liggarna över betalda anrop och kvittona över raderingar raderas aldrig.'},
   {id: 'matmodeller', mapp: `${BJ}/tools/python/models`, namn: 'Mätverktygens modeller', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/tools/python/models/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'hämtas igen enligt verktygens beskrivning', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ett program som verktygen behöver.'},
   {id: 'studion', mapp: `${BJ}/studio/out`, namn: 'Studion, byggd', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/studio/out/`, register: [], lasare: ['studion'], gratis: true, hur: 'byggs om', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Det är studion själv.'},
   {id: 'ditt-foto', mapp: `${BJ}/private`, namn: 'Ditt foto som förlaga', slag: 'personer', projekt: BJ, git: false, ignore: 'private/', register: [], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ditt foto rörs bara av dig.'},
@@ -485,10 +485,7 @@ export function karta(casino = CASINO, o: {enheter?: boolean} = {}): Karta {
 // ---- det registren pekar på som saknas -------------------------------------------------------------------------
 /** Registren vars filpekare ska finnas på datorn: projektets mapp som sökvägarna räknas från, och filen. */
 export const REGISTER: readonly {fil: string; bas: string}[] = [
-  {fil: `${BJ}/data/clip-jobs.json`, bas: BJ},
-  {fil: `${BJ}/data/manifest.json`, bas: BJ},
   {fil: `${BJ}/data/scene-rooms.json`, bas: BJ},
-  {fil: `${BJ}/data/props.json`, bas: BJ},
 ];
 // En pekare börjar där sökvägen börjar: inte inuti en längre ("runs/…/scene-assets/x.png", "tools/room-study/assets/…").
 const PEKAR = /(?<![A-Za-z0-9_.\/-])(?:\.\.\/[a-z-]+\/)?(?:assets|output|input|inspelningar)\/[A-Za-z0-9_.\-/]+\.[A-Za-z0-9]{2,5}(?![A-Za-z0-9_/-])/g;

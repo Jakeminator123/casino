@@ -60,7 +60,8 @@ Steg 2 till 5 och anropen för steg 6 körs med `python ny_dealer.py <person>` (
 1. **Alla rörelser ur filmen** (Jakob 2026-11-28: "huvudsaken är ju att vi kan få in alla rörelser hämtade ur
    Youtubefilmerna"). Givarna till alla sju platser finns. Kvar: givarna där vänstern ger ensam, dealerns egna kort,
    korten in i lådan, svepet, väntorna och en ordnare som spelar en runda. Två källor i dag, fler ur mer film.
-2. **Det sista av den äldre dealerns flöde bort,** och 3D-scenen byggd på livebordets mått.
+2. **3D-scenen byggd på livebordets mått,** med dealerns utskurna film och korten ur dockans tal. Den äldre dealerns
+   flöde är borta.
 3. **En av varje:** ett filmregister, ett ställe där något väntar på hans dom (provet), ett sätt att radera.
 4. **En mapp per uppgift.** Flyttarna görs en i taget, och till dess gäller dagens mappar. Den första är gjord
    (2026-11-29): `standarden/` och `dockan/` finns, och `filmen/` och `domen/` har fått sina första filer. Planen med

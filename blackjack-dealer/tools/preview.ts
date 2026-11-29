@@ -4,9 +4,7 @@ import {existsSync} from 'node:fs';
 import {spawn,spawnSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {placementStore} from './placement-store.ts';
 import {StoreError} from './write-lock.ts';
-import {motionRegister} from './register-store.ts';
 import {decisionStore,ANSWER_BYTES} from './decision-store.ts';
 import {proofNotesStore,NOTE_BYTES} from './proof-notes-store.ts';
 import {scenePresetStore} from './scene-preset-store.ts';
@@ -14,7 +12,6 @@ import {PRESET_BYTES} from '../studio/lib/scene-presets.ts';
 import {tabRegistry,localPath,openAddress,type Tab,type Reason} from './tab-registry.ts';
 import {resolveStudio,sendFile} from './studio-files.ts';
 import {VENDOR as vendor,PAGES as pages,SCENE_FILES as sceneFiles,forBrowser,moduleFile,studioAddress} from './lab-routes.ts';
-import {dealersOf} from '../src/clip-graph.ts';
 import {SLASK} from './slask.ts';
 import {handleCasino,stopWorkshops} from './casino-routes.ts';
 import {sweep} from './set-aside.ts';
@@ -87,30 +84,13 @@ if(has('--restart')){
   spawn(command,list,{detached:true,stdio:'ignore'}).unref();console.log(`Öppnade en flik: ${origin}${target}`);
  }
 }else{
- const manifest=JSON.parse(await readFile('data/manifest.json','utf8'));
  // The page itself (pages/scene3d.html) is served at its root address through PAGES (tools/lab-routes.ts), below.
- const allowed=new Set(['data/props.json','data/dealers.json','data/scene-rooms.json',...sceneFiles,...manifest.files.map((f:{path:string})=>f.path).filter((p:string)=>p.startsWith('assets/'))]);
+ const allowed=new Set(sceneFiles);
  // The modules and vendor files the pages ask for, and how a module is made ready for the browser: tools/lab-routes.ts.
- // Table props made by tools/prop-glb.ts: assets/props/<id>.glb, and only where the file really lies in that folder.
- const propFile=async(file:string)=>{const m=/^assets\/props\/([a-z0-9]+(?:-[a-z0-9]+)*\.glb)$/.exec(file);if(!m)return false;try{return await realpath(file)===path.join(await realpath('assets/props'),m[1]);}catch{return false;}};
- const placements=placementStore(process.cwd()),presets=scenePresetStore(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());
- // Read-only clip bank for the lab: the tracked jobs and the register's posts plus a fixed, non-secret
- // projection of each local receipt. Task ids, balances and credentials never leave this process.
- const clipId=/^[a-z0-9]+(?:-[a-z0-9]+)*$/,clipMedia=/^assets\/motions\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(source\.mp4|source-reversed\.mp4|first\.png|last\.png)$/;
+ const presets=scenePresetStore(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());
+ /** A name as a proof's folder and its area are written: small letters and digits, with single hyphens. */
+ const plainId=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  const readJson=async(file:string)=>{try{return JSON.parse(await readFile(file,'utf8'));}catch{return null;}};
- // derived: an edge take that is frames A–B of an existing clip ("derived": [{id, kind, from, to, clip, frames: [A, B]}] in the job file).
- const clipJobs=async()=>{const file=await readJson('data/clip-jobs.json'),named=(list:unknown)=>(Array.isArray(list)?list:[]).filter((item:{id?:unknown})=>typeof item?.id==='string'&&clipId.test(item.id));
-  // edits: corrected copies of a clip ("edits": [{id, source: {clip}, …}]); their films lie in assets/motions/<edit id>/ like any other clip.
-  const jobs=named(file?.jobs) as {id:string}[],edits=named(file?.edits).filter((e:{source?:{clip?:unknown}})=>typeof e.source?.clip==='string') as {id:string}[];
-  return {file,jobs,edits,clips:[...jobs,...edits],derived:named(file?.derived).filter((d:{clip?:unknown})=>typeof d.clip==='string'&&clipId.test(d.clip)) as {id:string;clip:string}[]};};
- // Only source.mp4, source-reversed.mp4, first.png and last.png of a clip named in data/clip-jobs.json, and only where the file really lies in that folder.
- const confined=async(id:string,name:string)=>{try{return await realpath(`assets/motions/${id}/${name}`)===path.join(await realpath('assets/motions'),id,name);}catch{return false;}};
- const clipFile=async(file:string)=>{const m=clipMedia.exec(file);if(!m)return false;const {clips,derived}=await clipJobs();return (clips.some(job=>job.id===m[1])||derived.some(d=>d.clip===m[1]))&&await confined(m[1],m[2]);};
- // Card tracks and hand-written occlusion overrides, for the same clips and with the same confinement.
- const trackMedia=/^assets\/tracking\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(card-track\.json|receipt\.json|overrides\.json)$/;
- const tracked=async(id:string,name:string)=>{try{return await realpath(`assets/tracking/${id}/${name}`)===path.join(await realpath('assets/tracking'),id,name);}catch{return false;}};
- const trackFile=async(file:string)=>{const m=trackMedia.exec(file);if(!m)return false;const {clips,derived}=await clipJobs();return (clips.some(job=>job.id===m[1])||derived.some(d=>d.clip===m[1]))&&await tracked(m[1],m[2]);};
- const tracking=async(id:string)=>({track:await tracked(id,'card-track.json')?`assets/tracking/${id}/card-track.json`:null,overrides:await tracked(id,'overrides.json')?`assets/tracking/${id}/overrides.json`:null});
  // Proofs: finished comparison films and contact sheets under assets/proofs/<id>/. Read-only, and only mp4, png, jpg and json.
  // Rooms for the 3D scene: panoramas under assets/scene/rooms/ and the menu's pictures under assets/scene/thumbs/ (local media, listed in data/scene-rooms.json). Read-only, jpg only.
  // Rooms and thumbs by name, and the table's generated material maps (one per version, made by a tool that is gone) by pattern.
@@ -125,39 +105,17 @@ if(has('--restart')){
  const proofs=async()=>{
   const list:unknown[]=[];
   for(const dir of await readdir('assets/proofs',{withFileTypes:true}).catch(()=>[])){
-   if(!dir.isDirectory()||!clipId.test(dir.name))continue;
+   if(!dir.isDirectory()||!plainId.test(dir.name))continue;
    const base=`assets/proofs/${dir.name}`,info=await readJson(`${base}/proof.json`),files:unknown[]=[];let changed=0;
    for(const entry of await readdir(base,{withFileTypes:true}).catch(()=>[])){const file=`${base}/${entry.name}`;if(entry.isFile()&&/\.(?:mp4|png|jpg)$/.test(entry.name)&&await proofPath(file)){const s=await stat(file);changed=Math.max(changed,s.mtimeMs);files.push({name:entry.name,path:file,kind:entry.name.endsWith('.mp4')?'video':'image',bytes:s.size});}}
    // area: the part of the work the proof belongs to (studio/lib/proof-areas.ts), by which Prov groups them. domare: the independent judge's verdict (skill doma), never his.
-   list.push({id:dir.name,bytes:await folderBytes(base),area:typeof info?.area==='string'&&clipId.test(info.area)?info.area:null,title:typeof info?.title==='string'?info.title:null,description:typeof info?.description==='string'?info.description:null,labels:info?.labels&&typeof info.labels==='object'?info.labels:null,verdicts:info?.verdicts&&typeof info.verdicts==='object'?info.verdicts:null,domare:info?.domare&&typeof info.domare==='object'&&!Array.isArray(info.domare)?info.domare:null,takes:proofTakes(info?.takes),updatedAt:Math.round(changed)||null,chapters:Array.isArray(info?.chapters)?info.chapters:null,fps:Number(info?.film?.fps)||30,files});
+   list.push({id:dir.name,bytes:await folderBytes(base),area:typeof info?.area==='string'&&plainId.test(info.area)?info.area:null,title:typeof info?.title==='string'?info.title:null,description:typeof info?.description==='string'?info.description:null,labels:info?.labels&&typeof info.labels==='object'?info.labels:null,verdicts:info?.verdicts&&typeof info.verdicts==='object'?info.verdicts:null,domare:info?.domare&&typeof info.domare==='object'&&!Array.isArray(info.domare)?info.domare:null,takes:proofTakes(info?.takes),updatedAt:Math.round(changed)||null,chapters:Array.isArray(info?.chapters)?info.chapters:null,fps:Number(info?.film?.fps)||30,files});
   }
   return {schemaVersion:1,proofs:list};
  };
- const clipBank=async()=>{
-  const {file,jobs,edits,clips,derived}=await clipJobs(),motions:Record<string,unknown>={},receipts:Record<string,unknown>={},media:Record<string,unknown>={},revisions:Record<string,string>={};
-  // The register, read once (tools/register-store.ts), each post with its revision.
-  const posts=new Map(motionRegister(process.cwd()).list().map(entry=>[entry.id,entry]));
-  const motionOf=(id:string)=>{const entry=posts.get(id);if(!entry)return null;revisions[id]=entry.revision;return entry.post as Record<string,any>;};
-  // A derived take borrows its film, film facts and card track from the clip it is cut from; a review of its own may stand in its own post.
-  await Promise.all(derived.map(async take=>{
-   const own=motionOf(take.id),clip=posts.get(take.clip)?.post as Record<string,any>|undefined;
-   // speech: a talk film's line and where its sound starts and ends.
-   motions[take.id]={source:clip?.source,motion:own?.motion,review:own?.review,speech:own?.speech};
-   media[take.id]={video:await confined(take.clip,'source.mp4')?`assets/motions/${take.clip}/source.mp4`:null,first:null,last:null,...await tracking(take.clip)};
-  }));
-  await Promise.all(clips.map(async job=>{
-   const dir=`assets/motions/${job.id}`,motion=await motionOf(job.id),receipt=await readJson(`${dir}/generation.json`);
-   if(motion)motions[job.id]={source:motion.source,motion:motion.motion,review:motion.review,speech:motion.speech};
-   if(receipt)receipts[job.id]={status:receipt.status,estimatedCredits:receipt.estimatedCredits,requestedAt:receipt.requestedAt,completedAt:receipt.completedAt,output:receipt.output?{bytes:receipt.output.bytes,fps:receipt.output.fps,frames:receipt.output.frames,width:receipt.output.width,height:receipt.output.height}:null};
-   const present=async(name:string)=>await confined(job.id,name)?`${dir}/${name}`:null;
-   media[job.id]={video:await present('source.mp4'),reversed:await present('source-reversed.mp4'),first:await present('first.png'),last:await present('last.png'),...await tracking(job.id)};
-  }));
-  // dealers: whose each take is (absent in the job file = the first dealer's, DEALER in src/clip-graph.ts), by the same rule buildGraph keeps one dealer's takes with.
-  return {schemaVersion:1,readable:!!file,budget:file?.budget??null,jobs,derived,edits,motions,receipts,media,revisions,dealers:dealersOf({jobs,derived,edits} as never)};
- };
  // The lab's pages: one tab at a time (tools/tab-registry.ts). A page with a stream keeps the server up for as long as it is open.
  const token=randomUUID(),tabs=tabRegistry();
- const types:Record<string,string>={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mp4':'video/mp4','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.glb':'model/gltf-binary','.webp':'image/webp','.wav':'audio/wav'};
+ const types:Record<string,string>={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mp4':'video/mp4','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.webp':'image/webp'};
  // Streams and films in flight would hold the server open: the lab tab is told first, and what is still connected after half a second is cut.
  const stop=(reason:Reason='stop')=>{tabs.retire(reason);stopWorkshops();server.close();setTimeout(()=>server.closeAllConnections(),500).unref();};
  const server=http.createServer(async(req,res)=>{
@@ -190,20 +148,6 @@ if(has('--restart')){
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,origin);return;} // Biblioteket (tools/lager-routes.ts): the map of all that is stored (../lager.ts), and his hard removal (tools/lager-remove.ts), Prov's "Ta bort provet" among it.
    if(url.pathname==='/api/schema'){await (await import('./schema-routes.ts')).handleSchema(req,res,url);return;} // Karta, Schemat (tools/schema-routes.ts): the motion scheme (../dockan/rorelsekatalog.json) with what exists for each doll on disk and how often each motion is in the live film, read each time.
    if(url.pathname==='/api/spegla'||url.pathname.startsWith('/api/spegla/')){await (await import('./spegla-routes.ts')).handleSpegla(req,res,url);return;} // Spegla (tools/spegla-routes.ts): Youtubefilmen streamed where it lies, the doll's recordings and the time of each frame, on this computer's server only.
-   if(url.pathname==='/api/placements'){
-    res.setHeader('Content-Type','application/json; charset=utf-8');
-    if(req.method==='GET'){res.end(JSON.stringify(await placements.load()));return;}
-    if(req.method!=='PUT'){res.writeHead(405).end();return;}
-    if(req.headers.origin!==origin){res.writeHead(403).end(JSON.stringify({error:'Spara från studion på datorn.'}));return;}
-    if(!req.headers['content-type']?.startsWith('application/json')){res.writeHead(415).end(JSON.stringify({error:'JSON krävs.'}));return;}
-    if(Number(req.headers['content-length']??0)>65536){res.writeHead(413).end(JSON.stringify({error:'Placeringsfilen är för stor.'}));return;}
-    try{
-     let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>65536)throw new StoreError(413,'Placeringsfilen är för stor.');chunks.push(chunk);}
-     const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-     const result=await placements.save(value,typeof req.headers['if-match']==='string'?req.headers['if-match']:undefined);
-     res.end(JSON.stringify(result));
-    }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
-   }
    // Saved looks of the 3D scene for the studio's view Scenen (tools/scene-preset-store.ts, data/scene-presets/<name>.json). Any
    // page of the lab reads them; Jakob's own are written and taken away from this lab only, against the revision last read.
    // basgrund, which ships with the lab, is read-only.
@@ -223,7 +167,6 @@ if(has('--restart')){
      res.end(JSON.stringify(await presets.save(name,body,expected)));
     }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
    }
-   if(url.pathname==='/api/clip-bank'&&req.method==='GET'){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(await clipBank()));return;}
    if(url.pathname==='/api/proofs'&&req.method==='GET'){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(await proofs()));return;}
    // Jakob's own word on the proofs (data/proof-notes.json, tools/proof-notes-store.ts) for Granska, part Prov. Any page
    // reads it; his word is written from this lab only, one note at a time, against that note's revision.
@@ -279,7 +222,7 @@ if(has('--restart')){
     // A page (the 3D page): its root address maps to its file in pages/.
     const name=decodeURIComponent(url.pathname.slice(1)),page=pages[`/${name}`];
     file=page??name;
-    if(!page&&!allowed.has(file)&&!await clipFile(file)&&!await trackFile(file)&&!await proofPath(file)&&!await sceneFile(file)&&!await propFile(file)){res.writeHead(404).end();return;}
+    if(!page&&!allowed.has(file)&&!await proofPath(file)&&!await sceneFile(file)){res.writeHead(404).end();return;}
     type=types[file.slice(file.lastIndexOf('.'))]??'application/octet-stream';
    }
    const size=await stat(file).then(s=>s.isFile()?s.size:-1,()=>-1);
