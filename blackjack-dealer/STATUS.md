@@ -50,11 +50,12 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 3. **Mapparna:** den första flytten är gjord (`../standarden/`, `../dockan/`, och de första filerna i `../filmen/` och
    `../domen/`). Sedan resten, en i taget (tabellen i `../PROJEKTET.md`).
 4. **Det sista av den äldre dealern bort.** Gjort: nätkopians kod, studions sidor (Granska är proven, Beställ visar de
-   betalda anropen) och 3D-scenen läser inget av den längre. Kvar, i den här ordningen, ett steg i taget i en egen
+   betalda anropen), 3D-scenen läser inget av den längre, och Meshy-vägen med vägväljaren är borta (Avatarer visar
+   personerna). Kvar, i den här ordningen, ett steg i taget i en egen
    arbetskopia: (a) kartan över media och raderingen utan bankens platser, och gallringen, träden och talet bort;
    (b) beställningarna ned till en klient, en liggare och en fullmakt; (c) kortplanen, klippbanken och bankens
-   register; (d) flyttarna till `filmen/`, `scenen/`, `domen/`, `personen/` och sist `studion/`; (e) Meshy-vägen och
-   vägväljaren; (f) ett filmregister i stället för fyra tomma. Planen med kartor och invändningar ligger bredvid
+   register; (d) flyttarna till `filmen/`, `scenen/`, `domen/`, `personen/` och sist `studion/`; (e) ett filmregister
+   i stället för fyra tomma. Planen med kartor och invändningar ligger bredvid
    repot: `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/slutstrukturen/plan.md` (steg 5, 6, 9 och framåt).
    Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
    måste ses i bild.
@@ -101,7 +102,9 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 17. Servern gallrar inte längre media när den startar; den som gör något raderar själv det underkända.
 18. Nätkopians kod (`cloud/`, publiceringsverktygen, boten och Önskemål) är borta; kopian hos Vercel står kvar tills
     han säger till.
-19. Meshy-vägen (Version 1) och vägväljaren (`vagar.json`, `vagar.py`, `VAGAR.md`) tas bort: det finns en väg.
+19. Meshy-vägen (från foton till en riggad figur), de fyra proven på en färdig figur, måtten ur en figur och
+    vägväljaren är borta: det finns en väg, `ny_dealer.py`. Avatarer visar personerna med sina bilder, och delen
+    Föremål och material gick med vägarna (modellerna visas i Biblioteket).
 20. Ett filmregister i klartext ersätter fyra tomma.
 21. Mapparnas egna regler i `standarddocka/` (nu `dockan/`) och `live-bj/` är borta; det som gällde står i mappens README.
 22. Första mappflytten: `standarden/` har måtten, kamerorna, `matt.ts`, `MATT.md` och testerna som håller dem;
