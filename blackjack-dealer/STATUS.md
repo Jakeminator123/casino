@@ -30,9 +30,9 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **En ny dealer ur bilder:** `python ny_dealer.py <person>` (skillen `ny-dealer`) går utan handpåläggning fram till
   de färdiga anropen. Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
   Sättet för filmen: fyra ankarbilder och tre klipp i Kling 4 med dockans film som referens (skillen `runway`).
-- **Den äldre dealerns flöde är delvis kvar,** eftersom 3D-scenen och Beställ ännu läser det: kortplanen
-  (`placements/default.json`, `src/card-plan.ts`), träden (`src/dealer-trees.ts`), bankens bild
-  (`data/scene-contract.json`), kortöverlägget och talet. Spelet är borta; allt äldre står i Git under märket
+- **Den äldre dealerns flöde är delvis kvar,** eftersom Beställ och serverns verktyg ännu läser det: kortplanen
+  (`placements/default.json`, `src/card-plan.ts`), träden (`src/dealer-trees.ts`), klippbanken och talet.
+  3D-scenen läser inget av det längre. Spelet är borta; allt äldre står i Git under märket
   `fore-stadningen-20261128`, och hans kortplan och sparade utseenden också i arkivet `casino-arkiv-paow-och-forra`.
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ, Granska med Prov, Mått,
   Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta för ruta), Biblioteket och Beslut. Beslut är tomt.
@@ -48,9 +48,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    film en oberoende blick och visas för Jakob.
 3. **Mapparna:** den första flytten är gjord (`../standarden/`, `../dockan/`, och de första filerna i `../filmen/` och
    `../domen/`). Sedan resten, en i taget (tabellen i `../PROJEKTET.md`).
-4. **Det sista av den äldre dealern bort:** 3D-scenen byggs om på livebordets mått; sedan går kortplanen, träden,
-   klippbanken, kortöverlägget och talet. Meshy-vägen och vägväljaren går också, och ett filmregister
-   ersätter fyra tomma. Det ändrar vad Scenen visar och måste ses i bild.
+4. **Det sista av den äldre dealern bort:** 3D-scenen är skuren fri (kontraktet, kortlagren, kortöverlägget och
+   filmens nyckel är borta, och rummets vy är scenens egna tal). Kvar: kortplanen, träden, klippbanken och talet, som
+   Beställ och serverns verktyg läser; Meshy-vägen och vägväljaren; och ett filmregister i stället för fyra tomma.
+   Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
+   måste ses i bild.
 5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
 6. **Dockan och editorn:** händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
    zoomen och böjliga kort.
@@ -84,8 +86,8 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 9. En tagning per klipp, och en ny bara av det som föll (förr två).
 10. En oberoende blick räcker före hans dom; den betalda externa granskaren är ett val, inte ett krav.
 11. "Två källor i dag, fler ur mer film" i stället för "bara två dealrar".
-12. Kortplanen är numrerad om med platserna (kopian före ligger i arkivet), och den går när 3D-scenen inte läser den,
-    liksom träden och klippbanken.
+12. Kortplanen är numrerad om med platserna (kopian före ligger i arkivet), och den går när inget läser den (3D-scenen
+    gör det inte längre, Beställ gör det), liksom träden och klippbanken.
 13. De ersatta arken under `../live-bj/rutor/` är raderade (på hans order), och ritade om under de nya namnen.
 14. Modellerna av Kenjis och Amaras dockor är raderade.
 15. Sju gamla prov utan hans dom är raderade: `lyftet-troget-filmen`, `livebordet-i-spelet`, `studion-i-roten`,
@@ -103,6 +105,9 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
     repots rot, och `npm test` där kör alla tester. Docklabbets egen server är borta (ingen sida läste den), och
     bordets två plattor har en egen mapp skild från inspelningarna. Editorn heter Dockans editor och nås på
     `/dockan/editor/`; en egen genväg till `standarddocka\STARTA editorn.cmd` pekas om till `dockan\STARTA editorn.cmd`.
+23. Scenen är skuren fri från den äldre dealern: valen V6-duken, rummen Kuliss och V6-plåt, de ritade korten över
+    filmens kort, filmens gröna nyckel, skärpan som följde kortet och hyllan vid dealern är borta. Hans sparade
+    utseende `casino` står orört och läses utan linsen, brickan och korten; rum, skimmer, oskärpa och duk är hans.
 
 ## Kända brister
 
@@ -111,6 +116,6 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 - Kortets väg i handen är en modell skriven efter en enda giv, inte en mätning.
 - Danilos huvud är kalibrerat mot ansiktsnätet, Frasses räknat från vilan. De nya lyften har MediaPipes djup; SAM
   har bara läst 70 nyckelrutor.
-- Scenens rum bakom bordet räknar ännu i bankens bild.
+- Scenen har ingen dealer: filmlagret väntar på en utskuren film, och efterarbetet skriver ingen än.
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare.
 - Kopian hos Vercel visar ännu den äldre dealern, och ingen kod i repot kan göra om den; den tas ned på hans ord.

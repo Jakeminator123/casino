@@ -88,10 +88,10 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
 - `data/rendered-references.json`: dockans filmer, med kamera och styrbild per person (`tools/doll-reference-put.ts`).
 - `../dockan/rorelser/`: grunddockans rörelsesamling, ankarena och förvalen (`samling-grund.json`), skrivna av
   `../dockan/verktyg/lyft-till-docka.ts` (`docs/SYSTEM.md`, Dockan); persondockorna i `../dockan/kropp/persondockor.ts`.
-- `data/manifest.json`: filernas ursprung och SHA-256.
 - `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` skrivs aldrig över och `casino` är hans.
+  Rummen står i `data/scene-rooms.json` och bordets materialkartor i `data/scene-materials.json`.
 - Kvar av den äldre dealerns flöde, på väg bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
-  `data/scene-contract.json` (bankens bild), `data/dealers.json` och `data/media-roles.json` (tomma på dealrar),
-  `data/dealer-trees.json` (träden), `placements/default.json` (kortplanen) och `data/speech.json` (talet).
+  `data/dealers.json` och `data/media-roles.json` (tomma på dealrar), `data/dealer-trees.json` (träden),
+  `placements/default.json` (kortplanen), `data/speech.json` (talet) och `data/manifest.json` (ursprungsregistret, tomt).
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.

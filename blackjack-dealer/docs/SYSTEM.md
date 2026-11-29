@@ -9,9 +9,9 @@ rubriken du behöver.
 | --- | --- | --- |
 | Standardens bild (dockfilm, stillbild, beställning, efterarbete) | 1728 × 972 | `bild` i `../standarden/standard.ts` (`LIVE_CAMERA.film` i `../standarden/table-live.ts`) |
 | Klippbankens och kortplanens bild (den äldre dealerns) | 1764 × 1174 och 1762 × 1174 | `FILM` i `src/plan-lens.ts`, `planToFilm` i `src/card-plan.ts` |
-| Bildfrekvens | dockans rörelser och editorns filmer 30/s; Kling 24/s; banken behåller varje films takt | `fps` i rörelsen; `fpsOf` i `src/scene3d-ui.ts` |
+| Bildfrekvens | dockans rörelser och editorns filmer 30/s; Kling 24/s; banken behåller varje films takt | `fps` i rörelsen; `Part.fps` i `src/scene3d-film.ts` |
 | Bordskanten | dealerkantens mitt (`LIVE.edge`), i bilden den rad där kameran ser den | `setupCamera` i `src/scene3d-geometry.ts`; `edgeCheck` i `src/film-after.ts` |
-| Grönt | ingen fast färg: nyckeln läser varje rutas hörn | shadern i `src/scene3d-film.ts`; `../filmen/efterarbete/lagg-pa-bord.ts` |
+| Grönt | ingen fast färg: efterarbetet mäter det gröna i varje ruta; scenen nycklar ingenting | `../filmen/efterarbete/lagg-pa-bord.ts` |
 | Order-id, klipp-id | `<dealer>-<steg>-<plats>-<nn>`; klipp `<order-id>-<tagning>` | `nextId` i `tools/order-store.ts`; `clipIdOf` i `tools/register-order.ts` |
 
 Bildpixlar räknas från övre vänstra hörnet med y nedåt; normaliserad bildrymd har `u` åt höger och `v` uppåt i `[0,1]`.
@@ -43,15 +43,16 @@ Blender (`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur måtten av `sc
 (`src/scene3d-geometry.ts`, `-table.ts` och `-props.ts`).
 
 Två lager: **standarden** är de fasta måtten ovan, som dockan, inspelningen, scenens grund och varje beställd film utgår
-från; **utseendet** (rum, duk och filtfärg, bordets storlek, ljuset, hur korten ritas, kamerans flytt) läggs ovanpå och
+från; **utseendet** (rum, duk och filtfärg, bordets storlek, ljuset, kamerans flytt) läggs ovanpå och
 sparas under ett namn i studions Scenen (`data/scene-presets/`, `tools/scene-preset-store.ts`). `basgrund` följer med
 studion och skrivs aldrig över, `casino` är hans sparade och tas aldrig bort.
 
 Lagren, sist vinner: scenens grund (`DEFAULTS` i `src/scene3d-view.ts`) → utseendets nycklar (`effective` i
 `studio/lib/scene-presets.ts`) → adressens nycklar. Ett utseende sparar bara det som skiljer sig från grunden
 (`savedState`), med reglagen och gränserna i `studio/lib/scene-keys.ts`. Det ändrar aldrig standardens mått och har
-ingen egen kamera: scenens kamera är alltid livebordets, i verkliga meter. `lins` och `cardTaper` ändrar bara scenens
-ritade kort (`src/card-plan.ts`); inspelningen och beställningarna har alltid ett verkligt kort.
+ingen egen kamera: scenens kamera är alltid livebordets, i verkliga meter. En nyckel som har gått (`RETIRED_KEYS`) läses
+förbi utan ett ord, och ett val som har gått (`RETIRED_VALUES`) läses som det som står i dess ställe, så att ett sparat
+utseende och en gammal adress håller.
 
 ## 3D-scenen
 
@@ -59,17 +60,19 @@ Fristående TypeScript-moduler som webbläsaren läser direkt (typavskalade av s
 importkartan, ingen bundler; studions Scenen visar `/scene3d.html` i en ram. En ny modul under `src/` skrivs först in
 i `SCRIPTS` i `tools/lab-routes.ts`, sedan omstart, sist importen (`tools/lab-modules.test.ts`).
 
-- **Lagren**, bakifrån: rummet (`data/scene-rooms.json`), bordet och rekvisitan, filmen (nycklad mot rutans egen gröna
-  och projicerad från filmkameran, `src/scene3d-film.ts`), de ritade korten och ljuset. Ljuset kommer ur rummet, inga
-  målade sken.
+- **Lagren**, bakifrån: rummet (`data/scene-rooms.json`), bordet och rekvisitan, filmlagret och ljuset. Ljuset kommer
+  ur rummet, inga målade sken. Filmlagret (`src/scene3d-film.ts`) projicerar en redan utskuren film från filmkameran
+  på en upprätt yta vid dealerkanten och på filten; efterarbetet skriver ingen sådan film än, så bordet står utan dealer.
 - **Läget** är `SceneState` (`scene.set({...})`, samma ord i adressen), förvalen i `DEFAULTS` i `src/scene3d-view.ts`.
   Varje nyckel står som data i `studio/lib/scene-keys.ts`, märkt D (utseendet) eller U (utvecklarens kalibrering).
-- **Gränssnittet** är `createScene`; rekvisita läggs med `addProp` i dealermeter (x tvärs bordet, s från dealerkanten,
-  y upp). 3D-sidan lägger sitt läge och scenens grund på `window.scene3d`, som Scenen läser när den sparar.
-- **Filmkameran** är livebordets (`setupCamera`); rummets bilder är ännu komponerade för bankens kamera
-  (`cameraFromContract`, `data/scene-contract.json`). Filmens bildmått och rullning hör till kameran (`FilmCamera`).
-- **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps`); utan film i banken står bordet utan dealer.
-  Jakobs äldre modeller från Meshy står med SHA-256 i `data/props.json`; originalen ligger inte i repot.
+- **Gränssnittet** är `createScene`; rekvisita läggs med `addProp` och byggs vid dealerkanten. 3D-sidan lägger sitt
+  läge och scenens grund på `window.scene3d`, som Scenen läser när den sparar.
+- **Filmkameran** är livebordets (`setupCamera`); filmens bildmått och rullning hör till kameran (`FilmCamera`).
+- **Rummets vy** (`ROOM_VIEW` i `src/scene3d-room.ts`) är ett utseende med egna tal, inte en andra kamera för bordet:
+  filmen mäter ingenting bakom dealrarna, och rummens bilder är valda för en nästan vågrät vy (2,5° nedåt, där bordets
+  kamera lutar 18°). Den vrids, flyttas och zoomas med scenens vy.
+- **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps`). Jakobs äldre modeller från Meshy står
+  med SHA-256 i `data/props.json`; originalen ligger inte i repot.
 
 ## Ritade kort
 

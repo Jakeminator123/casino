@@ -33,8 +33,8 @@
 //   node dockan/verktyg/titta.ts --utan docka,kort,sko,stol --kor "(async () => [await window.editor.spelaIn(['spel'], 0, 0, {namn: 'platta-bord-ensamt', stilla: 0.04}), window.editor.visa('sko', true), await window.editor.spelaIn(['spel'], 0, 0, {namn: 'platta-bord-med-sko', stilla: 0.04})])()"
 // och för var och en av de två (dockan/inspelningar/<namn>-kameran-grund.mp4) blir rutan plattan och filmen tas bort:
 //   ffmpeg -i dockan/inspelningar/<namn>-kameran-grund.mp4 -frames:v 1 -y filmen/efterarbete/plattor/<namn>.png
-// Arbetet görs i plattans storlek, och filmen skalas till den. Två knep är lånade ur
-// blackjack-dealer (src/scene3d-film.ts, src/film-after.ts):
+// Arbetet görs i plattans storlek, och filmen skalas till den. Två knep är lånade ur den äldre dealerns
+// efterarbete (blackjack-dealer/src/film-after.ts):
 //  - Det gröna mäts i varje ruta för sig, på ett ställe på filten och ett i bakgrunden som ingenting går över i filmen
 //    (bordet läses ur table-live.ts LIVE genom livebordets kamera), och varje bildpunkts grönhet räknas mot bordets eller
 //    bakgrundens. Utklippet följer då med när filmmodellen låter det gröna glida i ton under en lång tagning.
