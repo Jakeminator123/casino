@@ -277,7 +277,7 @@ def outline(picture, box, pixels, names, depth, f_px):
     import cv2
     import mediapipe as mp
     from mediapipe.tasks.python import BaseOptions, vision
-    models = os.path.join(HERE, '..', '..', 'blackjack-dealer', 'tools', 'python', 'models')
+    models = os.path.join(HERE, '..', 'python', 'models')
     img = cv2.imread(picture, cv2.IMREAD_COLOR)
     hgt, wid = img.shape[:2]
     x0, y0, x1, y1 = box

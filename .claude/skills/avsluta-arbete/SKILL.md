@@ -7,13 +7,14 @@ description: Använd i casino när ett arbete är färdigt och ska in i Git - te
 
 ## Huvudagenten
 
-1. **Kontrollera:** kör de berörda testfilerna (`node --test <fil>`: studions och serverns från `blackjack-dealer/`,
-   dockans och standardens från roten; `npm test` i roten kör alla). Ett rött test som
+1. **Kontrollera:** kör de berörda testfilerna från repots rot (`node --test <mapp>/tester/<fil>`; `npm test` i
+   roten kör alla), och typkontrollerna när kod är ändrad (`studion/sidor/node_modules/.bin/tsc --noEmit -p
+   tsconfig.json`, och `-p studion/sidor` för studions sidor). Ett rött test som
    skyddar något som ska bestå betyder att orsaken rättas; annars tas testet bort och nämns i svaret.
 2. **Städa:** ta bort det ändringen gjorde överflödigt, egna mappar i slasken och det producerade som blev underkänt
-   eller ersatt (`node tools/lager-remove.ts <sak>`).
-3. **Dokumenten:** rätta det ändringen gjorde fel, där saken står: mappens README för en karta eller ett kommando,
-   `docs/SYSTEM.md` för ett kontrakt, `STATUS.md` för läget. Ersätt, lägg inte till.
+   eller ersatt (`node lagret/radera.ts <sak>`).
+3. **Dokumenten:** rätta det ändringen gjorde fel, där saken står: mappens README för en karta, ett kommando
+   eller ett kontrakt, `STATUS.md` för läget. Ersätt, lägg inte till.
 4. **Commit:** `node inbox/inbox.ts` först; stagea egna filer med namn (aldrig `git add -A` när andra arbetar), med
    ett kort meddelande om vad och varför.
 5. **Push:** `git push`. Kontrollen före push läser varje fil som de utgående commitarna ändrar, och prövar sedan den

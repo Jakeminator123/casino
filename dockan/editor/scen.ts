@@ -53,7 +53,7 @@ export function kameraVy(k: Exclude<Kamera, 'fri'>): {pos: V3; mot: V3; fov: num
  * kasseringslådan borta, och korten i spårfärger (framsidan vit innanför en ram med ett märke i ett hörn; ryggen gul
  * med ram, ett märke i mitten och ett vid ena kortsidan), så att sidan och hörnen går att känna igen. Allt omkring
  * dealern är grönt (Jakob 2026-11-26: "Ska inte också typ bordet och allt omkring bli grönt … Så gör väl 'dealer'"),
- * som i blackjack-dealers filmer, där spelets urklippning bara mäter grönt; bakgrunden var först blå, men blått ligger
+ * som i filmerna, där efterarbetets urklippning bara mäter grönt; bakgrunden var först blå, men blått ligger
  * för nära en blå skjorta. Bordet blir ljusare än bakgrunden i bilden, eftersom det är belyst. Färgerna ligger långt
  * från hud och från skons svarta.
  */

@@ -1,0 +1,32 @@
+# lagret
+
+Kartan över allt som lagras i repot, och det enda sättet att radera något av det. Studions sida Biblioteket visar
+kartan och kör raderingen (`../studion/server/lager-routes.ts`).
+
+```
+lagret/
+  karta.ts        kartan: varje ställe där något lagras, vad Git har, vilka register som pekar på det och vem som läser det
+  radera.ts       raderingen, för hans klick i studion och för en agent
+  set-aside.ts    raderingens steg åt sidan, så att ett fel aldrig lämnar något halvt
+  write-lock.ts   låset mellan processerna, som alla register skrivs under
+  tester/         lager.test.ts (kartan mot .gitignore, raderingens spärrar), write-lock.test.ts
+```
+
+Kommandona körs från repots rot.
+
+| Kommando | Gör |
+| --- | --- |
+| `node lagret/karta.ts` | storlek per ställe och slag, vad inget pekar på, och vad registren pekar på som saknas (`--json` ger samma som data) |
+| `node lagret/radera.ts <sak>` | frågan: vad som raderas, följden i hans ord, och om den kräver ett andra klick |
+| `node lagret/radera.ts <sak> --ja --vem <namn>` | raderar från disken, för gott |
+
+- **Kartan** räknar varje ställe ur sin egen mapp, och filerna som nämner en sak säger var den används (`PEKARE`).
+  En ny mapp med media skrivs in i `PLATSER` och i `.gitignore` i samma steg (testet håller dem mot varandra).
+- **Raderingen** sker aldrig av sig själv. Frågan säger följden; det som inte går att göra om gratis, det betalda, det
+  koden laddar eller ett register nämner och det som väntar på hans dom kräver ett andra klick. Det Git har, hans
+  anteckningar och Beslut, hans sparade utseenden, liggarna över betalda anrop och livebordets film erbjuds aldrig.
+  Filerna flyttas först åt sidan (`.runtime/raderas/`), mappens märke skrivs sist i ett steg, och sedan raderas de.
+  Ingen radering rättar ett register i dag: ett register som nämner det raderade kräver det andra klicket. Kvittot
+  står i `.runtime/cleanup/` och säger vem som raderade.
+- **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det, och en radering
+  eller ett svep i taget går under raderingens; liggaren över betalda anrop har sitt eget lås (`../filmen/liggare.ts`).

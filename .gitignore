@@ -76,15 +76,23 @@ next-env.d.ts
 /avatar-auto-pipeline/**/_*.txt
 /avatar-auto-pipeline/assets/docka/*.json
 
-# blackjack-dealer: media (the proofs, the scene's files; where each lies is in lager.ts), run data, the models of
-# tools/python/ (its README says how to make them), and the studio's build
-/blackjack-dealer/**/assets/
-/blackjack-dealer/**/.runtime/
-/blackjack-dealer/tools/python/models/
-/blackjack-dealer/studio/out/
-/blackjack-dealer/studio/build
-/blackjack-dealer/studio/coverage
-/blackjack-dealer/studio/.next-build.lock/
+# The tools' own on this computer: the ledger of paid calls, the receipts of deletions, logs and locks
+/.runtime/
+
+# domen: the proofs (one folder each, with its originals); where every stored thing lies is in lagret/karta.ts
+/domen/prov/
+
+# scenen: the 3D scene's media (rooms, the room menu's pictures, the table's material maps)
+/scenen/media/
+
+# studion: the studio's build, and the lock held while it is built
+/studion/sidor/out/
+/studion/sidor/build
+/studion/sidor/coverage
+/studion/sidor/.next-build.lock/
+
+# live-bj: the models of the measuring tools (live-bj/python/README.md says how to fetch them)
+/live-bj/python/models/
 
 # live-bj: the downloaded film of a real dealer and the frames cut from it (a person's face, and someone else's film:
 # measured only, never in Git), whatever the files are called, and the measures per frame that live-bj/verktyg/mat.py

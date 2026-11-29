@@ -1,16 +1,16 @@
 ---
 name: bestalla-film
-description: Använd i blackjack-dealer när en film eller stillbild ska beställas hos Runway - att skriva, lägga och hämta ett betalt anrop (runway-api place, collect, task, org), priset och fullmakten (data/order-policy.json), efterarbetet och provet - eller när ett anrop som vägrades eller föll ska förklaras. Inte granskningen (granska-film) eller en hel ny dealer ur bilder (ny-dealer).
+description: Använd i casino när en film eller stillbild ska beställas hos Runway - att skriva, lägga och hämta ett betalt anrop (runway-api place, collect, task, org), priset och fullmakten (filmen/fullmakt.json), efterarbetet och provet - eller när ett anrop som vägrades eller föll ska förklaras. Inte granskningen (granska-film) eller en hel ny dealer ur bilder (ny-dealer).
 ---
 
 # Beställa en film eller stillbild
 
-Kommandon körs från `blackjack-dealer/`. Vilken modell, vilka fält och vad proven har visat: skillen `runway`.
+Kommandon körs från repots rot. Vilken modell, vilka fält och vad proven har visat: skillen `runway`.
 
 ## Ramarna
 
 - **Betalt** är regel 1 i rotens `AGENTS.md`: förbered anropen, säg kostnaden och vänta på hans ja i chatten.
-  Huvudagenten lägger dem. Läs saldot först (`node tools/runway-api.ts org`, gratis).
+  Huvudagenten lägger dem. Läs saldot först (`node filmen/runway-api.ts org`, gratis).
 - **En tagning per klipp,** och en ny bara av det som föll. Ett oprövat sätt prövas med ett anrop innan fler görs.
 - **Det som återanvänds i ett betalt anrop** (en ankarbild, en styrbild) är först sett och godkänt.
 - **Ett anrop som inte svarade är OSÄKERT och läggs aldrig om:** det kan ha gått och kostat. Läs läget med `task`.
@@ -23,16 +23,16 @@ Kommandon körs från `blackjack-dealer/`. Vilken modell, vilka fält och vad pr
 enda gång.
 
 ```text
-node tools/runway-api.ts place <anrop.json> [--jakob "<hans ord och datum>"]
-node tools/runway-api.ts task <namn>              läget, gratis
-node tools/runway-api.ts collect <namn> <fil>     väntar och sparar det levererade
+node filmen/runway-api.ts place <anrop.json> [--jakob "<hans ord och datum>"]
+node filmen/runway-api.ts task <namn>              läget, gratis
+node filmen/runway-api.ts collect <namn> <fil>     väntar och sparar det levererade
 ```
 
-- **Priset** står i pristabellen i `data/order-policy.json` (`prices`: en rad per modell, format och kvalitet, med
+- **Priset** står i pristabellen i `filmen/fullmakt.json` (`prices`: en rad per modell, format och kvalitet, med
   källan). `expectCredits` är minst tabellens pris: ett anrop som säger mindre, eller vars modell saknar rad, vägras
   innan något skickas. En ny modell eller ett nytt format: läs Runways prislista (skillen `runway`) och skriv in raden
   först.
-- **Taken** står i samma fil och hålls av verktyget (`tools/order-policy.ts`): strömbrytaren `enabled`, högst
+- **Taken** står i samma fil och hålls av verktyget (`filmen/fullmakt.ts`): strömbrytaren `enabled`, högst
   `maxPerOrder` per anrop och saldots golv `minBalance` gäller alla. En agent lägger själv högst `askAbove` och inom
   agenternas `perDayCredits` per dygn, räknat ur liggaren; ett större anrop går med `--jakob` och hans ord.
 - **Liggaren** (`.runtime/runway-api/ledger.json`) har anropet innan det skickas. Ett anrop som vägras före
@@ -43,7 +43,7 @@ node tools/runway-api.ts collect <namn> <fil>     väntar och sparar det leverer
 
 1. **Originalet** sparas där anropets `ut` säger (i en körnings eller ett provs `original/`) och ändras aldrig.
 2. **Efterarbetet:** en film i nyckelfärger får dockans takt och läggs på vårt bord med
-   `../filmen/efterarbete/i-dockans-takt.ts` och `../filmen/efterarbete/lagg-pa-bord.ts` (verktygens huvud säger hur;
+   `filmen/efterarbete/i-dockans-takt.ts` och `filmen/efterarbete/lagg-pa-bord.ts` (verktygens huvud säger hur;
    `ny_dealer.py --steg 7` gör det för en giv).
 3. **Granska** (skillen `granska-film`) och visa det som ett prov (skillen `visa-for-jakob`). Den som gjorde en
    underkänd tagning tar bort filen.

@@ -29,7 +29,7 @@ test('a key, an environment file, a filled example, media, a key file and a larg
     assert.ok(found[0].message.includes('hemlighet') && !found[0].message.includes(key), 'the finding names the kind, never the value');
   }
   assert.equal(red('docs/x.txt', 'RUNWAY_API_KEY=' + 'r'.repeat(30) + '\n').length, 1, 'a filled line of an environment');
-  for (const name of ['.env', 'blackjack-dealer/.env.local', 'avatar-auto-pipeline/.ENV.production']) assert.equal(red(name, '').length, 1, name);
+  for (const name of ['.env', 'filmen/.env.local', 'avatar-auto-pipeline/.ENV.production']) assert.equal(red(name, '').length, 1, name);
   assert.equal(red('avatar-auto-pipeline/.env.example', 'OPENAI_API_KEY=\nMESHY_API_KEY=abc\n').length, 1, 'an example with a value');
   for (const name of ['assets/a.mp4', 'output/dealer.glb', 'x/photo.JPG', 'models/hand.task', 'tools/blender.zip', 'cert.pem']) assert.equal(red(name, 'x').length, 1, name);
   assert.equal(red('studio/app/favicon.ico', Buffer.alloc(200 * 1024)).length, 1, 'an icon over the icon limit is media');
@@ -82,7 +82,7 @@ test('the made-up names of the tests, Windows\' own folders, a variable and what
     '\\\\wsl$\\Ubuntu\\home\\x', '\\\\?\\c:\\x', '\\\\exempel\\media', 'c:\\\\Users\\\\someone\\\\x',
     'C:/Windows/Fonts/segoeui.ttf', 'C:\\Program Files\\Blender Foundation\\', 'C:/Program Files (x86)/x', 'C:/ProgramData/x',
     '%USERPROFILE%\\AppData\\Local', '$HOME/.config/x', '~/.claude/x', 'C:\\Users\\…', '/c/Users, /d/…',
-    'https://example.com/a/b', 'git@github.com:x/y.git', 'kl. 21:40', 'assets/x/y.png', '../a/b', 'blackjack-dealer\\assets\\x', '/studio/karta/',
+    'https://example.com/a/b', 'git@github.com:x/y.git', 'kl. 21:40', 'assets/x/y.png', '../a/b', 'scenen\\media\\x', '/studio/karta/',
     '/^(\\d{4})T\\d\\d:\\d\\d$/', 'new RegExp(`const\\\\s+\\\\{[\\\\s\\\\S]*?\\\\}`)', "new RegExp('\\\\bword\\\\b')", 'e?s=i:/höjd/i.test(a)', 'new URL(e,"x:/")',
   ]) assert.deepEqual(red('docs/x.md', `Se ${fine} här.\n`), [], fine);
   assert.deepEqual(red('data/notes.json', '{"text": "Film B:' + '\\nbra, A:' + '\\tx"}'), [], 'in JSON a lone backslash is an escape, not a path');
@@ -138,11 +138,11 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
 
 test('the tests follow what they read: the repo\'s for the code and data of every folder and of the root, none for documentation', () => {
   const runs = (...paths: string[]) => testRuns(paths).map(r => r.name);
-  for (const file of ['dockan/editor/rorelse.ts', 'dockan/rorelsekatalog.json', 'dockan/rorelser/samling-grund.json', 'standarden/space.ts', 'standarden/matt.ts', 'filmen/efterarbete/lagg-pa-bord.ts',
-    'blackjack-dealer/tools/preview.ts', 'live-bj/verktyg/lyft.py', 'avatar-auto-pipeline/personer/x.json', 'lager.ts', 'start.ts', 'tsconfig.json', 'package.json', 'package-lock.json', '.ignore', '.gitignore', 'slask/slask.ts'])
+  for (const file of ['dockan/editor/rorelse.ts', 'dockan/rorelsekatalog.json', 'dockan/rorelser/samling-grund.json', 'standarden/space.ts', 'standarden/matt.ts', 'filmen/efterarbete/lagg-pa-bord.ts', 'filmen/fullmakt.json',
+    'studion/server/server.ts', 'studion/sidor/lib/proof-areas.ts', 'scenen/rum.json', 'domen/beslut.json', 'lagret/radera.ts', 'live-bj/verktyg/lyft.py', 'avatar-auto-pipeline/personer/x.json', 'lagret/karta.ts', 'start.ts', 'tsconfig.json', 'package.json', 'package-lock.json', '.ignore', '.gitignore', 'slask/slask.ts'])
     assert.deepEqual(runs(file), ['repot'], file);
-  assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['.', 'npm test']], 'the root\'s npm test runs every folder\'s tests');
-  assert.deepEqual(runs('AGENTS.md', 'standarden/MATT.md', 'domen/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
+  assert.deepEqual(testRuns(['.githooks/pre-push', 'lagret/karta.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['.', 'npm test']], 'the root\'s npm test runs every folder\'s tests');
+  assert.deepEqual(runs('AGENTS.md', 'standarden/MATT.md', 'domen/DOMAR.md', 'studion/README.md', 'STATUS.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
   assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
   assert.deepEqual(runs('.githooks/check.ts'), ['.githooks'], 'no test of the repo reads the check');
   assert.deepEqual(runs('.gitattributes'), ['.githooks', 'repot'], 'how every file is checked out');
@@ -152,7 +152,7 @@ test('the tests follow what they read: the repo\'s for the code and data of ever
 test('the root\'s npm test names test files that exist, and the measures\' tool and printout lie where the check looks', () => {
   const root = fileURLToPath(new URL('../', import.meta.url)), script = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.test as string;
   for (const glob of script.match(/[\w./-]+\/\*\.test\.ts/g) ?? []) assert.ok(readdirSync(path.join(root, path.dirname(glob))).some(f => f.endsWith('.test.ts')), `${glob} finds tests`);
-  assert.match(script, /dockan\/tester\/\*\.test\.ts/); assert.match(script, /standarden\/tester\/\*\.test\.ts/); assert.match(script, /npm test --prefix blackjack-dealer/);
+  for (const folder of ['dockan', 'standarden', 'filmen', 'scenen', 'domen', 'lagret', 'studion']) assert.ok(script.includes(`${folder}/tester/*.test.ts`), `${folder}: its tests are in the root's npm test`);
   for (const file of [MATT.tool, MATT.printout]) assert.ok(existsSync(path.join(root, file)), file);
 });
 
@@ -170,15 +170,15 @@ test('a deletion and a rename choose the tests as well, and only a file that is 
 
 // The probe of a test run: red when it sees what is not pushed, or misses a dependency or what is.
 const PROBE = `import {existsSync, readFileSync} from 'node:fs';
-process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export const x = 2;\\n' || !existsSync('../node_modules/dep/index.js') || !existsSync('studio/node_modules/dep/index.js') ? 1 : 0);
+process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export const x = 2;\\n' || !existsSync('../node_modules/dep/index.js') || !existsSync('sidor/node_modules/dep/index.js') ? 1 : 0);
 `;
 
 test('the tests run on what is pushed, always in a clean copy that borrows the dependencies by a link and goes after', t => {
   const {repo, git, put, commit} = tempRepo(t);
-  const old = commit({'.gitignore': 'node_modules/\n', 'blackjack-dealer/x.ts': 'export const x = 1;\n', 'blackjack-dealer/studio/y.ts': 'export const y = 1;\n', 'blackjack-dealer/probe.mjs': PROBE});
+  const old = commit({'.gitignore': 'node_modules/\n', 'studion/x.ts': 'export const x = 1;\n', 'studion/sidor/y.ts': 'export const y = 1;\n', 'studion/probe.mjs': PROBE});
   for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
-  const tip = commit({'blackjack-dealer/x.ts': 'export const x = 2;\n'});
-  const probe = [{name: 'prov', dir: 'blackjack-dealer', command: 'node probe.mjs'}], said: string[] = [], say = (line: string) => said.push(line);
+  const tip = commit({'studion/x.ts': 'export const x = 2;\n'});
+  const probe = [{name: 'prov', dir: 'studion', command: 'node probe.mjs'}], said: string[] = [], say = (line: string) => said.push(line);
   const worktrees = () => git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).length;
 
   assert.equal(differs(repo, tip), '', 'a clean tree; what Git ignores does not count');
@@ -186,18 +186,18 @@ test('the tests run on what is pushed, always in a clean copy that borrows the d
   assert.deepEqual(said, [`Commiten ${tip.slice(0, 7)} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas.`, 'Testerna i prov: node probe.mjs'], 'a clean tree too');
   assert.equal(differs(repo, old), `Här är en annan commit än ${old.slice(0, 7)} utcheckad.`);
 
-  put('blackjack-dealer/x.ts', 'export const x = 3;\n');
-  put('blackjack-dealer/ny.ts', 'export const n = 1;\n');
-  rmSync(path.join(repo, 'blackjack-dealer/studio/y.ts'));
-  assert.equal(differs(repo, tip), 'Arbetsträdet har ändringar som inte följer med pushen och inte prövas: 1 ändrad fil, 1 borttagen fil och 1 ny fil (blackjack-dealer/x.ts, blackjack-dealer/studio/y.ts, blackjack-dealer/ny.ts).');
-  git('add', 'blackjack-dealer/ny.ts');
+  put('studion/x.ts', 'export const x = 3;\n');
+  put('studion/ny.ts', 'export const n = 1;\n');
+  rmSync(path.join(repo, 'studion/sidor/y.ts'));
+  assert.equal(differs(repo, tip), 'Arbetsträdet har ändringar som inte följer med pushen och inte prövas: 1 ändrad fil, 1 borttagen fil och 1 ny fil (studion/x.ts, studion/sidor/y.ts, studion/ny.ts).');
+  git('add', 'studion/ny.ts');
   assert.match(differs(repo, tip), /1 ny fil/, 'a file in the index only is new as well');
 
   let copy = '';
   assert.equal(inCleanCopy(repo, tip, dir => {
     copy = dir;
-    assert.equal(readFileSync(path.join(dir, 'blackjack-dealer/x.ts'), 'utf8'), 'export const x = 2;\n', 'the commit, not the working tree');
-    assert.ok(!existsSync(path.join(dir, 'blackjack-dealer/ny.ts')) && existsSync(path.join(dir, 'blackjack-dealer/studio/y.ts')));
+    assert.equal(readFileSync(path.join(dir, 'studion/x.ts'), 'utf8'), 'export const x = 2;\n', 'the commit, not the working tree');
+    assert.ok(!existsSync(path.join(dir, 'studion/ny.ts')) && existsSync(path.join(dir, 'studion/sidor/y.ts')));
     for (const dependency of DEPENDENCIES) {
       assert.ok(lstatSync(path.join(dir, dependency)).isSymbolicLink(), dependency);
       assert.equal(realpathSync(path.join(dir, dependency)), realpathSync(path.join(repo, dependency)));
@@ -220,18 +220,18 @@ test('the tests run on what is pushed, always in a clean copy that borrows the d
   assert.equal(worktrees(), 1);
 
   // A file the commit takes out of Git but that lies on, ignored: the tree looks clean, and the commit is red all the same.
-  git('reset', '-q'); rmSync(path.join(repo, 'blackjack-dealer/ny.ts')); git('checkout', '--', '.');
-  git('rm', '-q', '--cached', 'blackjack-dealer/x.ts');
-  const untracked = commit({'.gitignore': 'node_modules/\nblackjack-dealer/x.ts\n'});
+  git('reset', '-q'); rmSync(path.join(repo, 'studion/ny.ts')); git('checkout', '--', '.');
+  git('rm', '-q', '--cached', 'studion/x.ts');
+  const untracked = commit({'.gitignore': 'node_modules/\nstudion/x.ts\n'});
   assert.equal(differs(repo, untracked), '');
-  assert.ok(existsSync(path.join(repo, 'blackjack-dealer/x.ts')));
+  assert.ok(existsSync(path.join(repo, 'studion/x.ts')));
   assert.equal(checkAt(repo, untracked, probe, () => {}), false, 'the copy has no x.ts');
   assert.equal(worktrees(), 1);
 });
 
 test('the clean-up finds what earlier runs left and removes it, the links first, and leaves a copy whose link will not go', t => {
   const {repo, git, put, commit} = tempRepo(t);
-  const tip = commit({'.gitignore': 'node_modules/\n', 'blackjack-dealer/studio/y.ts': 'export const y = 1;\n'});
+  const tip = commit({'.gitignore': 'node_modules/\n', 'studion/sidor/y.ts': 'export const y = 1;\n'});
   for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
   // A temp folder of its own, named through a link as a short 8.3 name or a linked folder names it, so that the test
   // meets neither the copies of real runs nor the spelling Git keeps.
@@ -259,7 +259,7 @@ test('the clean-up finds what earlier runs left and removes it, the links first,
   // A link that will not go: the copy is left, said, and goes the next time.
   const stuck = made('fast', false), said: string[] = [];
   assert.equal(removeCopy(repo, stuck, line => said.push(line), () => { throw Error('upptagen'); }), false);
-  assert.ok(lstatSync(path.join(stuck, DEPENDENCIES[0])).isSymbolicLink() && existsSync(path.join(stuck, 'blackjack-dealer/studio/y.ts')), 'the copy and its link are left');
+  assert.ok(lstatSync(path.join(stuck, DEPENDENCIES[0])).isSymbolicLink() && existsSync(path.join(stuck, 'studion/sidor/y.ts')), 'the copy and its link are left');
   assert.match(said[0], /^\[VARNING\] Den tillfälliga kopian .+ är kvar: länken .+ gick inte att ta bort\. Kontrollen försöker igen nästa gång/);
   kept();
   assert.equal(removeCopy(repo, stuck, () => {}), true);

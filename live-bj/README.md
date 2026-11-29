@@ -29,8 +29,8 @@ först över filmens rutor (`verktyg/titta.py`) eller som streckfigur bredvid fi
 
 ## Körningen
 
-Allt körs från repots rot. `PY` är `blackjack-dealer/tools/python/.venv/Scripts/python.exe -I` (miljön och
-modellfilerna: `../blackjack-dealer/tools/python/README.md`), och `SAMPY` är `../sam-3d-body/.venv/Scripts/python.exe -I`.
+Allt körs från repots rot. `PY` är `live-bj/python/.venv/Scripts/python.exe -I` (miljön och
+modellfilerna: `python/README.md`), och `SAMPY` är `../sam-3d-body/.venv/Scripts/python.exe -I`.
 
 **Att göra om allt från filmen**, i den här ordningen: hämta filmen, `ram.py`, `faser.py`, `mat.py` (fem körningar), `scen.py`,
 `kort.py` (per parti, sedan `samla`), `scen.py` en gång till med `--givar` så att kortplatserna kommer med, `reling.py`,

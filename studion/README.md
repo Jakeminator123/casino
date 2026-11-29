@@ -1,0 +1,67 @@
+# studion
+
+Jakobs arbetsyta i webbläsaren och ingången till hela repot: sidorna, servern som lämnar ut dem, och verktygen som
+ser på dem. Reglerna för arbete här står i [AGENTS.md](AGENTS.md), läget i [../STATUS.md](../STATUS.md).
+
+```
+studion/
+  sidor/      studion själv (Next.js, React, Tailwind): app/, components/, lib/, scripts/; byggs till sidor/out/
+  server/     servern på http://127.0.0.1:4319
+    server.ts          startar, stoppar och svarar; står i repots rot, så en adress är filens väg i repot
+    adresser.ts        varje adress som lämnas ut och filen bakom den, en och en (inget lämnas ut för att det ligger i en mapp)
+    studio-files.ts    den byggda studion under /studio/
+    flik-sidan.ts      flikens modul i webbläsaren; tab-registry.ts är serverns bok över öppna flikar
+    casino-routes.ts   dockans editor (startas härifrån), måtten och personerna; personer.ts läser personernas bilder och läge
+    lager-routes.ts    Biblioteket: kartan och raderingen ur ../lagret/
+    schema-routes.ts   Karta: rörelseschemat mot filerna på disken
+    spegla-routes.ts   Spegla: livefilmen strömmad där den ligger, bara på den här datorn
+    slask.ts           var studions slask ligger (slask/studion)
+  verktyg/    se-sidor.ts (sidor i headless Chrome, under låset slask/studion/gpu-och-headless.lock), stada.ts
+  tester/     adresserna (också det som ska vägras), vägarna, personerna, docknamnen, städningen
+```
+
+## Köra
+
+Kommandona körs från repots rot. Node 24.22.3 (Volta). Paketen (three.js, sharp) står i rotens `package.json`
+(`npm ci` i roten), studions egna i `sidor/` (`npm --prefix studion/sidor ci`).
+
+| Kommando | Gör |
+| --- | --- |
+| `npm start` (`node start.ts`) | startar servern utan fönster och visar studion i en flik; bygger studion om den saknas |
+| `npm run status`, `npm run stop` | frågar och stoppar servern |
+| `node studion/server/server.ts --open "<sida>"` | visar en sida i den nyaste öppna fliken; `--ensure` startar utan att röra en flik, `--restart` byter server |
+| `node studion/server/server.ts --port 4331` | en server på en annan port, för att pröva i en arbetskopia medan hans egen går |
+| `npm --prefix studion/sidor run build` | bygger studion till `studion/sidor/out/` |
+| `npm test` | alla tester i repot, offline och utan media |
+| `npm run check`, `npm run hooks:install` | kontrollen före push, och dess installation |
+| `npm run stada` | raderar studions del av slasken som inte har ändrats på tre timmar, utom `granska/` (`-- --torr` listar bara) |
+
+Utan media på datorn visar studion inga filmer.
+
+## Adresserna
+
+`/studio/…` är den byggda studion, `/api/…` vägarna, `/scenen/` 3D-sidan med sina moduler (`/scenen/<modul>.js`),
+`/scenen/media/…` scenens bilder, `/domen/prov/<namn>/<fil>` ett provs filer, `/standarden/<fil>.js` de tre
+måttfilerna och `/vendor/…` three.js. Allt annat svarar 404: nycklarna, liggaren, fullmakten, hans anteckningar och
+Beslut. Testet `tester/scenens-adresser.test.ts` håller listan över det som ska vägras. En ny modul under `scenen/`
+skrivs först in i `SCRIPTS` i `server/adresser.ts`, sedan startas servern om, sist görs importen.
+
+## Sidorna
+
+Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut och Ordlista (`sidor/lib/words.ts`).
+
+- **Start**: det som väntar på hans dom och kedjan med verkstaden för varje steg.
+- **Avatarer** (`GET /api/personer`): personerna med sina tre bilder, måtten ur bilderna och hur långt en ny dealer
+  har kommit, samma som `ny_dealer.py --lage` säger. Startar ingen körning.
+- **Dockan**: editorn ur `../dockan/` i en ram, med sin egen server som studion startar; ord i adressen går vidare
+  (`/studio/dockan/?plats=5`, `?giv=lyft-grund-p4-frasse`, `?sekvens=1`).
+- **Karta** (`GET /api/schema`): rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött
+  (`node studion/server/schema-routes.ts` skriver ut där katalogen och filerna inte säger samma sak).
+- **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren. Sidan läser bara.
+- **Granska** (`GET /api/proofs`): proven i `../domen/prov/` (`?prov=<mapp>`); talet i menyn är proven utan hans ord.
+- **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.
+- **Scenen**: 3D-sidan (`../scenen/`) i en ram; ett utseende sparas under ett namn (`/api/scene-presets`), och
+  `?forval=<namn>` väljer.
+- **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt.
+- **Biblioteket** (`GET /api/lager`): allt som lagras i repot ur `../lagret/karta.ts`, med små bilder i
+  `.runtime/miniatyrer/`, och raderingen.

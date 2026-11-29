@@ -2,7 +2,7 @@
   // For the editor only (Cursor, VS Code): where the type descriptions of Node are, for the TypeScript that lies outside
   // the studio (the push check, the inbox, the slask's tool, the projects' own tools and browser modules). Without it
   // an editor marks every `node:` import and `process` as unknown, though the code runs: Node runs these files itself
-  // and reads no tsconfig. Nothing is built from this file. The studio has its own (blackjack-dealer/studio/).
+  // and reads no tsconfig. Nothing is built from this file. The studio has its own (studion/sidor/).
   "compilerOptions": {
     "target": "esnext",
     "module": "esnext",
@@ -14,20 +14,24 @@
     "lib": ["esnext", "dom", "dom.iterable"],
     // Node's own type descriptions are borrowed from the studio's packages. three.js and its type descriptions are
     // installed once, at the root (package.json), where every folder finds them without being told.
-    "typeRoots": ["blackjack-dealer/studio/node_modules/@types"],
+    "typeRoots": ["studion/sidor/node_modules/@types"],
     "types": ["node"]
   },
   "include": [
     ".githooks/**/*.ts",
     "inbox/**/*.ts",
     "slask/slask.ts",
-    "lager.ts",
     "start.ts",
     "standarden/**/*.ts",
     "filmen/**/*.ts",
+    "scenen/**/*.ts",
+    "domen/**/*.ts",
+    "lagret/**/*.ts",
+    "studion/server/**/*.ts",
+    "studion/verktyg/**/*.ts",
+    "studion/tester/**/*.ts",
     "avatar-auto-pipeline/scen/**/*.ts",
-    "dockan/**/*.ts",
-    "blackjack-dealer/**/*.ts"
+    "dockan/**/*.ts"
   ],
-  "exclude": ["**/node_modules", "blackjack-dealer/studio", "blackjack-dealer/.runtime"]
+  "exclude": ["**/node_modules", "studion/sidor", "**/.runtime"]
 }

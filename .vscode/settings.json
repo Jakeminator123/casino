@@ -5,9 +5,9 @@
     "**/.next": true,
     "**/__pycache__": true,
     "**/.venv": true,
-    "blackjack-dealer/studio/out": true,
-    "blackjack-dealer/studio/tsconfig.tsbuildinfo": true,
-    "blackjack-dealer/studio/next-env.d.ts": true
+    "studion/sidor/out": true,
+    "studion/sidor/tsconfig.tsbuildinfo": true,
+    "studion/sidor/next-env.d.ts": true
   },
   "search.exclude": {
     "**/node_modules": true,
@@ -15,7 +15,7 @@
     "**/.next": true,
     "**/__pycache__": true,
     "**/.venv": true,
-    "blackjack-dealer/studio/out": true,
+    "studion/sidor/out": true,
     "avatar-auto-pipeline/tools": true,
     "avatar-auto-pipeline/output": true,
     "slask/*/*": true

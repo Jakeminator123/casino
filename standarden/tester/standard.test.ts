@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {BET, STANDARD} from '../standard.ts';
 import {LIVE, LIVE_CAMERA, liveSee} from '../table-live.ts';
 import {cardCorners} from '../space.ts';
-import {filmPixel, filmToScene, filmToTable, setupBets, setupCamera, setupSpots, solveCamera, tableToFilm} from '../../blackjack-dealer/src/scene3d-geometry.ts';
+import {filmPixel, filmToScene, filmToTable, setupBets, setupCamera, setupSpots, solveCamera, tableToFilm} from '../../scenen/geometri.ts';
 import {GRUND} from '../../dockan/kropp/doll.ts';
 
 const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} mot ${b}`);

@@ -484,7 +484,7 @@ def measure_hands(first, last):
     round it (the hand is small in the picture; the tight square gives the fingers more pixels)."""
     import mediapipe as mp
     from mediapipe.tasks.python import vision, BaseOptions
-    models = os.environ.get('DEALER_MODELS') or os.path.join(ROOT, '..', 'blackjack-dealer', 'tools', 'python', 'models')
+    models = os.environ.get('DEALER_MODELS') or os.path.join(ROOT, 'python', 'models')
     opt = lambda name: BaseOptions(model_asset_path=os.path.join(models, name))
     behind = [(0.0, 0.0, 0.324, 0.355), (0.747, 0.0, 1.0, 0.34)]
     img = lambda bgr: mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)))

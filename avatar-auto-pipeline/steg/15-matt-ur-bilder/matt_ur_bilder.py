@@ -16,8 +16,8 @@ regel) eller antaget (inget i bilden säger det). En framställd bild har ingen 
 (dess skala och form för en människa som ser ut så), prövad mot mannens och Danilos kända mått, och irisen (11,7 mm) i
 ansiktet.
 
-Körs med MediaPipes miljö (../blackjack-dealer/tools/python/.venv), från avatar-auto-pipeline/:
-    ..\\blackjack-dealer\\tools\\python\\.venv\\Scripts\\python.exe -I steg/15-matt-ur-bilder/matt_ur_bilder.py <person>
+Körs med MediaPipes miljö (../live-bj/python/.venv), från avatar-auto-pipeline/:
+    ..\\live-bj\\python\\.venv\\Scripts\\python.exe -I steg/15-matt-ur-bilder/matt_ur_bilder.py <person>
         [--namn <docka>] [--ritning <png>]
 --namn är dockans namn (små bokstäver; förval förnamnet ur mappens namn), --ritning ritar mätningen över bilderna (skelettet,
 handens och ansiktets punkter).
@@ -34,7 +34,7 @@ from mediapipe.tasks.python import BaseOptions, vision
 
 ROT = Path(__file__).resolve().parents[2]          # avatar-auto-pipeline
 CASINO = ROT.parent
-MODELLER = Path(os.environ.get('DEALER_MODELS') or CASINO / 'blackjack-dealer' / 'tools' / 'python' / 'models')
+MODELLER = Path(os.environ.get('DEALER_MODELS') or CASINO / 'live-bj' / 'python' / 'models')
 SAM = Path(os.environ.get('SAM_3D_BODY') or CASINO.parent / 'sam-3d-body').resolve()
 SAMPY = SAM / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 BILDER = {'portratt': 'porträttet', 'helfigur': 'helfiguren', 'halvfigur': 'halvfiguren'}

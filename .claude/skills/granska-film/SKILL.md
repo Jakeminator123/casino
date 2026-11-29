@@ -1,11 +1,11 @@
 ---
 name: granska-film
-description: Använd i blackjack-dealer när en levererad film eller stillbild från Runway ska granskas innan Jakob dömer den, eller när granskarens dom ska föras in i provets proof.json. Gäller rutgranskningen, rapporten och fellistan.
+description: Använd i casino när en levererad film eller stillbild från Runway ska granskas innan Jakob dömer den, eller när granskarens dom ska föras in i provets proof.json. Gäller rutgranskningen, rapporten och fellistan.
 ---
 
 # Granska en levererad film
 
-Kommandon körs från `blackjack-dealer/`. Granskaren är en underagent som inte beställde filmen. Bedöm bara det du ser
+Kommandon körs från repots rot. Granskaren är en underagent som inte beställde filmen. Bedöm bara det du ser
 och mäter i rutorna, och var inte generös: kontaktark har kallat filmer lovande som rutorna sedan fällde. Vad Jakob
 fäller på och hur domen förs in står i skillen `doma`. Ändra inget i repot: arbeta i en mapp i slasken och ta bort
 den efteråt.
@@ -14,7 +14,7 @@ den efteråt.
 
 - **Ett anrop ur `ny_dealer.py`:** i provets `original/` ligger anropen (texten och bilderna som gick), dockfilmen och
   `dockans-rutor.json` (vad dockan gör och hur kortet står i varje ruta).
-- `node tools/domare-underlag.ts <film>` ger blad, närbilder och mått på skak, ansikte och händer.
+- `node domen/domare/underlag.ts <film>` ger blad, närbilder och mått på skak, ansikte och händer.
 - Rutor räknas från 0. Kortets rygg är röd med vit kant (`--rygg rod`) eller spårkortets gula.
 
 ## Metoden
@@ -43,7 +43,7 @@ ordningen ovan med rutor. Märk varje påstående [M] mätt eller [S] sett. Fler
 ## Laga
 
 Lagbart: en enda felritad ruta i en film på vårt bord hålls med rutan före
-(`../filmen/efterarbete/lagg-pa-bord.ts --hall`), och några rutor i början eller slutet klipps bort med ffmpeg. Inte
+(`filmen/efterarbete/lagg-pa-bord.ts --hall`), och några rutor i början eller slutet klipps bort med ffmpeg. Inte
 lagbart: en hands eller kropps rörelse, ett kort som byter storlek, fingrar genom kortet, ansiktet som glider: då görs
 en ny tagning. Den lagade kopian är en egen film och granskas på nytt; originalet ändras aldrig.
 

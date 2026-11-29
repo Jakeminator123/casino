@@ -267,13 +267,13 @@ export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
 // ── The tests ───────────────────────────────────────────────────────────────
 /** A test run: its name, the folder it runs in (from the checkout's root) and the command. */
 export type Run = {name: string; dir: string; command: string};
-// What the repo's tests (the root's "npm test": dockan/tester/, standarden/tester/ and blackjack-dealer's) read: the folders
-// whose code, contracts and data they hold (blackjack-dealer/, dockan/, standarden/, filmen/, live-bj/,
-// avatar-auto-pipeline/), the root's code and package files (lager.ts, start.ts, tsconfig.json, package.json and its lock),
-// the ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts)
+// What the repo's tests (the root's "npm test": every folder's tester/) read: the folders whose code, contracts and
+// data they hold (dockan/, standarden/, filmen/, scenen/, domen/, lagret/, studion/, live-bj/, avatar-auto-pipeline/),
+// the root's code and package files (start.ts, tsconfig.json, package.json and its lock), the ignore files that
+// lagret/karta.ts is held against, slask.ts (studion/tester/stada.test.ts)
 // and .gitattributes, which decides how every file is checked out. No test reads a document
 // (*.md). The check's own tests read .gitattributes too.
-const TESTS_READ = /^(?:(?:blackjack-dealer|dockan|standarden|filmen|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|start\.ts|tsconfig\.json|package\.json|package-lock\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts)$)/;
+const TESTS_READ = /^(?:(?:dockan|standarden|filmen|scenen|domen|lagret|studion|live-bj|avatar-auto-pipeline)\/.|(?:start\.ts|tsconfig\.json|package\.json|package-lock\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts)$)/;
 /** The tests the touched paths call for: .githooks/ its own, and the root's "npm test" for what the repo's tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));
@@ -306,7 +306,7 @@ export function differs(root: string, tip: string): string {
 
 // What the tests load that Git does not have; a clean copy borrows what the checkout has of it by a link: the repo's
 // packages (the root's package.json: three, sharp) and the studio's.
-export const DEPENDENCIES = ['node_modules', 'blackjack-dealer/studio/node_modules'];
+export const DEPENDENCIES = ['node_modules', 'studion/sidor/node_modules'];
 const COPY = 'casino-kontrollen-', STALE = 2 * 60 * 60 * 1000;
 const isLink = (file: string) => { try { return lstatSync(file).isSymbolicLink(); } catch { return false; } };
 // The temp folder as the file system names it, whatever TEMP says (a short 8.3 name, a link on the way).

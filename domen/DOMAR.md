@@ -2,7 +2,7 @@
 
 En rad per sak som består, med datum och hans ord där orden bär det. Två mått: **vad dealern gör** avgörs av källan
 där den är mätt (`../live-bj/data/`, `../standarden/MATT.md`), **hur det ska se ut** av raderna här. Hans nya ord ersätter en
-rad; en agent som finner att en rad låser fel ändrar den öppet och säger det i `../blackjack-dealer/STATUS.md`.
+rad; en agent som finner att en rad låser fel ändrar den öppet och säger det i `../STATUS.md`.
 
 ## Målet
 

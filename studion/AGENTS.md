@@ -1,0 +1,29 @@
+# studion
+
+Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för den här mappen. Kartan och kommandona
+står i [README.md](README.md), läget i [../STATUS.md](../STATUS.md).
+
+## Arbeta här
+
+- **Servern lämnar ut arbetsträdet,** så en halvfärdig fil syns genast i Jakobs flik: lämna trädet fungerande efter
+  varje ändring. Den startas och stoppas med `npm start` och `npm run stop` från repots rot, aldrig via processnamn
+  eller port. En ändring i `studion/server/` gäller efter `node studion/server/server.ts --restart`. En agents egen
+  sida öppnas med `?robot=1`.
+- **Servern står i repots rot, bredvid nycklarna och liggaren.** Den lämnar bara ut det som står adress för adress i
+  `server/adresser.ts`; en ny adress skrivs in där, aldrig som "allt under en mapp", och det som ska vägras står i
+  `tester/scenens-adresser.test.ts`.
+- **Studion byggs på plats** med `npm --prefix studion/sidor run build`, efter en typkontroll
+  (`studion/sidor/node_modules/.bin/tsc --noEmit -p studion/sidor`; koden utanför sidorna prövas från repots rot med
+  `studion/sidor/node_modules/.bin/tsc --noEmit -p tsconfig.json`). Ett bygge och en omstart stör andra chattar: säg
+  det i inkorgen först.
+- **Kod:** TypeScript (Node 24). Testerna är gröna utan media på datorn, och de täcker inte filmerna, som bedöms med
+  ögat.
+
+## Studion, som han vill ha den
+
+- **Vanlig svenska i studion:** filnamn och verktygsnamn visas inte för honom. Orden för studions delar står i dess
+  Ordlista (`sidor/lib/words.ts`).
+- **Studion visar, den förklarar inte** (2026-11-27: "inte så fruktansvärt mycket text"): en sida leder med saken
+  själv, bilden, filmen, dockan eller kartan. En rubrik och högst en rad under; förklaringar står i Ordlistan.
+- **En väg för varje sak, färre val** (2026-11-24: "det är för mycket val, för komplicerat i onödan"): det som finns
+  dubbelt blir en sak.

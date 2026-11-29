@@ -409,7 +409,7 @@ def dockhuvud(film, out):
     import cv2
     import mediapipe as mp
     from mediapipe.tasks.python import vision, BaseOptions
-    models = os.environ.get('DEALER_MODELS') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'blackjack-dealer', 'tools', 'python', 'models')
+    models = os.environ.get('DEALER_MODELS') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'python', 'models')
     opt = vision.FaceLandmarkerOptions(base_options=BaseOptions(model_asset_path=os.path.join(models, 'face_landmarker.task')), running_mode=vision.RunningMode.IMAGE,
                                        num_faces=1, output_facial_transformation_matrixes=True)
     cap, raw = cv2.VideoCapture(film), []

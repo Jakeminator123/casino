@@ -37,7 +37,7 @@ figure's film on a hired machine at RunPod (sam_runpod.ts hires it and sends thi
       carrying the run's own secret in the header X-Sam-Prov: GET /status, PUT /in/<name>, POST /job {"cmd": [...]},
       GET /job/<id>?from=<byte>, GET /out/<path>. SAM_PROV_WORK moves its /work, to try it on this computer.
 
-PY is blackjack-dealer/tools/python/.venv/Scripts/python.exe -I; SAMPY is ../sam-3d-body/.venv/Scripts/python.exe -I.
+PY is live-bj/python/.venv/Scripts/python.exe -I; SAMPY is ../sam-3d-body/.venv/Scripts/python.exe -I.
 The camera's frame is SAM's: metres, x to the picture's right, y down, z into the picture, the camera at 0. Our
 figure's own numbers are in the lens world (x to the picture's right, y up with the felt at 0, z toward the player).
 """

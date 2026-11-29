@@ -1,7 +1,7 @@
 """En ny dealer ur bilder av en person, en rad (Jakob 2026-11-27: "ett generiskt sätt att få en pipeline för en helt och
 hållet ny dealer, som till allra största del är ett resultat av alla de rörelsesekvenser som vi nu har tagit in").
 Gratis och här på datorn; inga betalda anrop. De betalda stegen skrivs som färdiga anrop med sin kostnad, och läggs av
-den som får betala (blackjack-dealer/tools/runway-api.ts place).
+den som får betala (filmen/runway-api.ts place).
 
     python ny_dealer.py <person> [--namn <docka>] [--utseende "<text på engelska>"]
                         [--plats 4] [--prov <provmapp>] [--omgang <v2>] [--aleph] [--ankarklipp [--rygg rod] [--om-klipp 1] [--efter-prov]]
@@ -11,7 +11,7 @@ den som får betala (blackjack-dealer/tools/runway-api.ts place).
   1 matt     personens mått ur bilderna: SAM 3D Body och MediaPipe (steg/15-matt-ur-bilder/matt_ur_bilder.py) ->
              personer/<person>.json, och en ritning av mätningen över bilderna
   2 docka    dockan efter måtten, grunddockan skalad efter personen: Blender utan fönster, scen/bygg_docka.py --kon <docka>
-             -> assets/docka/standarddocka_<docka>.glb (under låset ../slask/blackjack-dealer/gpu-och-headless.lock)
+             -> assets/docka/standarddocka_<docka>.glb (under låset ../slask/studion/gpu-och-headless.lock)
   3 system   dockan mätt på sin egen modell (dockan/verktyg/docka-matt.ts --fil) och skriven i
              dockan/kropp/persondockor.ts: då är den med i LIVE_DOLLS, i editorn och i verktygen
   4 rorelser grunddockans hela samling på dockan (dockan/verktyg/lyft-till-docka.ts --docka <docka>: varje rörelse ur
@@ -48,7 +48,7 @@ närmaste där kortets yta syns (rutorna).
 Utan --steg körs alla; --steg 3-6 börjar om efter dockan, --steg 5 filmar om. SAM 3D Body körs bara om dess svar saknas i
 output/<person>/15-matt-ur-bilder/ (radera det där för att läsa om bilderna). --lage säger bara vad som finns och vad
 som saknas.
---prov lägger filmen, rutorna och anropen i blackjack-dealer/assets/proofs/<provmapp>/original/ i stället för
+--prov lägger filmen, rutorna och anropen i domen/prov/<provmapp>/original/ i stället för
 output/<person>/16-dockfilm/, så att de visas för Jakob som ett prov.
 --utseende är personens utseende i ord för bildmodellen (sparas i personfilen vilket steg som än körs, och står kvar);
 utan det säger anropen bara "samma ansikte, hår och kläder som i bilderna". Det säger också vem personen är: börjar det
@@ -64,21 +64,20 @@ from pathlib import Path
 
 ROT = Path(__file__).resolve().parent              # avatar-auto-pipeline
 CASINO = ROT.parent
-BJ = CASINO / 'blackjack-dealer'
-PY_MP = BJ / 'tools' / 'python' / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
-LAS = CASINO / 'slask' / 'blackjack-dealer' / 'gpu-och-headless.lock'
+PY_MP = CASINO / 'live-bj' / 'python' / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+LAS = CASINO / 'slask' / 'studion' / 'gpu-och-headless.lock'   # samma lås som studion/verktyg/se-sidor.ts LOCK
 PERSONDOCKOR = CASINO / 'dockan' / 'kropp' / 'persondockor.ts'
 STEG = {1: 'matt', 2: 'docka', 3: 'system', 4: 'rorelser', 5: 'film', 6: 'anrop', 7: 'efter'}
 FPS = 30
-# Priserna (Runways krediter, 0,01 dollar styck) står på ett ställe: pristabellen i blackjack-dealer/data/order-policy.json
-# (prices), som tools/runway-api.ts prövar varje anrop mot innan det läggs. Anropen här prissätts ur samma rader.
-PRISFIL = BJ / 'data' / 'order-policy.json'
+# Priserna (Runways krediter, 0,01 dollar styck) står på ett ställe: pristabellen i filmen/fullmakt.json
+# (prices), som filmen/runway-api.ts prövar varje anrop mot innan det läggs. Anropen här prissätts ur samma rader.
+PRISFIL = CASINO / 'filmen' / 'fullmakt.json'
 BILD = {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high'}   # ankar- och stillbildernas modell
 KLING = {'model': 'kling_4', 'ratio': 'auto_1080p'}                                    # klippens
 
 
 def anropets_pris(kropp, in_s=None, rabatt=None):
-    """Vad ett anrop med den kroppen kostar ur pristabellen, räknat som blackjack-dealer/tools/order-policy.ts priceOf: per
+    """Vad ett anrop med den kroppen kostar ur pristabellen, räknat som filmen/fullmakt.ts priceOf: per
     bild plus per referensbild; per sekund film, och med en film skickad med (referenceVideos, videoUri) per sekund ut plus
     per sekund av det längre av infilm och utfilm; eller per hel sekund av filmen som görs om. Avrundat uppåt, rabatten
     (till och med radens dag, UTC) på det avrundade och avrundat uppåt igen, och aldrig under radens minsta pris. in_s är
@@ -145,7 +144,7 @@ if not IN.is_dir():
 MODELL = ROT / 'assets' / 'docka' / f'standarddocka_{NAMN}.glb'
 DATA = CASINO / 'dockan' / 'rorelser'
 SAMLING = DATA / f'samling-{NAMN}.json'   # dockans samling, som steg 4 skriver (lyft-till-docka.ts korSamling)
-BAS = (BJ / 'assets' / 'proofs' / a.prov / 'original') if a.prov else (ROT / 'output' / a.person / '16-dockfilm')
+BAS = (CASINO / 'domen' / 'prov' / a.prov / 'original') if a.prov else (ROT / 'output' / a.person / '16-dockfilm')
 if a.om_klipp and not re.fullmatch(r'\d(,\d)*', a.om_klipp):
     sys.exit('--om-klipp tar klippens nummer, till exempel 1 eller 1,3')
 if a.omgang and not re.fullmatch(r'[a-z0-9-]+', a.omgang):
@@ -159,8 +158,7 @@ FORRA = max(_omg, key=lambda d: (d / 'dockans-rutor.json').stat().st_mtime) if _
 OMG = f'{a.omgang}-' if a.omgang else ''       # i anropens namn: liggaren tar ett namn en enda gång, så varje omgång har egna
 ARB = ROT / 'output' / a.person / '15-matt-ur-bilder'
 RYGGORD = 'red' if a.rygg == 'rod' else 'yellow'   # kortryggens färg i ord för bildmodellen (steg 5; steg 6 läser omgångens val)
-rel = lambda p: os.path.relpath(p, CASINO).replace('\\', '/')
-fran_bj = lambda p: os.path.relpath(p, BJ).replace('\\', '/')
+rel = lambda p: os.path.relpath(p, CASINO).replace('\\', '/')   # från repots rot: så räknar också anropens "$file:"
 
 
 def kor(cmd, cwd=CASINO, fanga=False):
@@ -184,7 +182,7 @@ def blender():
 
 
 def ta_last(vem):
-    """Det delade låset för Blender och headless Chrome (som blackjack-dealer/tools/lab-look.ts takeLock): skapas bara om
+    """Det delade låset för Blender och headless Chrome (som studion/verktyg/se-sidor.ts takeLock): skapas bara om
     det inte finns, väntar högst 20 minuter, och ett lås äldre än 20 minuter är kvar efter en körning som dog."""
     rad = f'{vem} {time.strftime("%Y-%m-%dT%H:%M:%S")} pid {os.getpid()}'
     LAS.parent.mkdir(parents=True, exist_ok=True)
@@ -240,7 +238,7 @@ def om_personen(text, utseende):
 
 def skriv_anrop(fil, kropp, utseende):
     """Skriver ett färdigt anrop, med textens ord om personen efter vem det är. Ett anrop som säger mindre än pristabellen
-    skrivs inte: tools/runway-api.ts skulle vägra det."""
+    skrivs inte: filmen/runway-api.ts skulle vägra det."""
     kropp['body']['promptText'] = om_personen(kropp['body']['promptText'], utseende)
     minst = anropets_pris(kropp['body'])
     if kropp['expectCredits'] < minst:
@@ -685,9 +683,9 @@ def steg_anrop():
     utseende = p.get('utseende') or 'the same face, age, hair and clothes as in those images'
     A = UT / 'anrop'
     A.mkdir(parents=True, exist_ok=True)
-    ut = lambda namn: f'$file:{fran_bj(UT / "ut" / namn)}'
-    fil = lambda b: f'$file:{fran_bj(UT / b["fil"])}'
-    in_ = lambda namn: f'$file:{fran_bj(next(IN.glob(f"*{namn}*")))}'
+    ut = lambda namn: f'$file:{rel(UT / "ut" / namn)}'
+    fil = lambda b: f'$file:{rel(UT / b["fil"])}'
+    in_ = lambda namn: f'$file:{rel(next(IN.glob(f"*{namn}*")))}'
     vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (input/{p["person"]}), dockan grunddockan skalad efter personen '
            f'(avatar-auto-pipeline/ny_dealer.py), gör given till plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna.')
     # Från och med att kortet ligger plant (plan) görs bilden som en ändring av SISTA bilden, så att kortet är samma
@@ -703,7 +701,7 @@ def steg_anrop():
     ater_start = bool(a.omgang) and samma_ruta(forsta, 0) and finns('start.png', 'k-start.png')
     ater_sista = bool(a.omgang) and samma_ruta(sista, -1) and finns('sista.png', 'k-sista.png')
     bas = {'start': FORRA / 'ut' if ater_start else UT / 'ut', 'sista': FORRA / 'ut' if ater_sista else UT / 'ut'}
-    ut_bas = lambda namn: f'$file:{fran_bj(bas["sista" if "sista" in namn else "start"] / namn)}'
+    ut_bas = lambda namn: f'$file:{rel(bas["sista" if "sista" in namn else "start"] / namn)}'
     gemensamt = ('Everything else stays exactly as in the first image: his face, hair and shirt, the dark red chair back, the clear card shoe at the same '
                  'place, size and angle with the yellow deck in it, the small clear plate in front of the shoe, the flat green background and the plain '
                  'green table with no print and no texture; only soft natural shadows of his arms and hands on the table. The same framing and camera; a photograph.')
@@ -793,7 +791,7 @@ def steg_anrop():
     if a.aleph: anrop['film-b-aleph2'] = {
         'name': f'{NAMN}-ny-dealer-{OMG}b-aleph2', 'what': f'{vad} Film B: Aleph 2 över dockfilmen i nyckelutseendet ({n} rutor, {sek:.1f} s), med startbilden som styrbild vid sekund 0 (receptet från tionde provet).',
         'endpoint': '/v1/video_to_video', 'expectCredits': aleph,
-        'body': {'model': 'aleph2', 'videoUri': f'$file:{fran_bj(next(UT.glob("dockfilm-*-nyckel.mp4")))}',
+        'body': {'model': 'aleph2', 'videoUri': f'$file:{rel(next(UT.glob("dockfilm-*-nyckel.mp4")))}',
                  'promptText': ('Turn the white mannequin into the real man in the reference picture, with the same face, hair and shirt all through the film. Keep the '
                                 'mannequin\'s movement exactly, frame by frame: the hands, the fingers, the head and the card. The background and the table stay plain, even '
                                 'green with no print; the card shoe, the yellow deck and the clear plate stay as they are. The card\'s back is solid yellow with a thin cyan '
@@ -818,7 +816,7 @@ def steg_anrop():
                                                'forra_omgangen': ({'mapp': rel(FORRA), **jamfort} if jamfort else None),
                                                'ordning': [*([] if ater_start else ['start']), *([] if ater_sista else ['sista']), *[f'mellan-{b["ruta"]:02d}' for b in mellan],
                                                            'film-a-kling4', *(['film-b-aleph2'] if a.aleph else [])],
-                                               'lagg': f'node tools/runway-api.ts place <anrop.json> från blackjack-dealer/ (inom fullmakten i data/order-policy.json), i ordningen ovan: '
+                                               'lagg': f'node filmen/runway-api.ts place <anrop.json> från repots rot (inom fullmakten i filmen/fullmakt.json), i ordningen ovan: '
                                                        f'varje bild sparas i {rel(UT / "ut")}/ med det namn nästa anrop väntar sig (start.png, sista.png, mellan-NN.png), och för film A '
                                                        f'skalade till 1728 x 972 som k-NN.png, k-start.png och k-sista.png'
                                                        + (f' ({", ".join(f"{n}.png och k-{n}.png" for n in tagna)} finns redan i {rel(FORRA / "ut")}/)' if tagna else '') + ' (som elfte provet)'},
@@ -955,7 +953,7 @@ def steg_anrop_ankare():
     utseende = p.get('utseende') or 'the same face, age, hair and clothes as in those images'
     A = UT / 'anrop'
     A.mkdir(parents=True, exist_ok=True)
-    fj = lambda f: f'$file:{fran_bj(f)}'
+    fj = lambda f: f'$file:{rel(f)}'
     in_ = lambda namn: fj(next(IN.glob(f'*{namn}*')))
     JAMFORT.clear()
     gjord = {b['ankare']: tidigare_bild(b) for b in ank}   # en bild ur förra omgången, eller None: görs nu
@@ -1111,7 +1109,7 @@ def steg_anrop_ankare():
         'ankarbilder': {b['ankare']: {'dockruta': b['ruta'], 'bild': rel(bild(b)), 'gjord': bool(gjord[b['ankare']])} for b in ank},
         'ordning': [*(x for x in ('a23', 'a23-kort', 'a3', 'a2m') if x in anrop), *(f'klipp-{s["nr"]}' for s in steg)],
         'klippen': steg,
-        'lagg': (f'node tools/runway-api.ts place <anrop.json> från blackjack-dealer/ (inom fullmakten i data/order-policy.json), i ordningen ovan; varje '
+        'lagg': (f'node filmen/runway-api.ts place <anrop.json> från repots rot (inom fullmakten i filmen/fullmakt.json), i ordningen ovan; varje '
                  f'bild sparas där anropets "ut" säger, och skalad till 1728 x 972 som k-<namn>.png bredvid (som elfte provet); varje klipp där dess "ut" säger. '
                  f'Sedan, gratis: python ny_dealer.py {a.person} --ankarklipp --steg 7 {"--prov " + a.prov if a.prov else ""} {"--omgang " + a.omgang if a.omgang else ""}'.strip())},
         ensure_ascii=False, indent=1), encoding='utf-8')
@@ -1282,7 +1280,7 @@ def lage():
               f'({s["A_alla"] / 100:.2f} dollar)' + (f'; eller B (Aleph 2) {s["B_aleph2"]}, båda {s["bada"]}' if 'B_aleph2' in s else '')
               + (f'. {len(med_ut) - len(kvar)} av {len(med_ut)} anrop har sitt resultat på plats'
                  + (f'; kvar att lägga: {sum(x["expectCredits"] for x in kvar)} krediter.' if kvar else ': inget är kvar att lägga.') if med_ut else
-                 '. Vad som är lagt står i liggaren (blackjack-dealer/.runtime/runway-api/ledger.json).'))
+                 '. Vad som är lagt står i liggaren (.runtime/runway-api/ledger.json).'))
 
 
 if not a.lage:

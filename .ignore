@@ -23,18 +23,18 @@ package-lock.json
 # (assets/bord/kort/kallor.json, assets/bord/texturer/kallor.json)
 /avatar-auto-pipeline/assets/**/kallor.json
 
-# blackjack-dealer: Git holds back assets/, but its small text (receipts, proof descriptions, generation records, prompts)
-# should be searchable and its media not. So: bring the folder back, hide all in it, bring back only text.
-!/blackjack-dealer/assets/
-/blackjack-dealer/assets/**
-!/blackjack-dealer/assets/**/
-!/blackjack-dealer/assets/**/*.json
-!/blackjack-dealer/assets/**/*.txt
-!/blackjack-dealer/assets/**/*.md
+# domen: Git holds back the proofs, but their small text (proof descriptions, generation records, prompts) should be
+# searchable and their media not. So: bring the folder back, hide all in it, bring back only text.
+!/domen/prov/
+/domen/prov/**
+!/domen/prov/**/
+!/domen/prov/**/*.json
+!/domen/prov/**/*.txt
+!/domen/prov/**/*.md
 # A proof's own machine data, each written as one long line (0.1 to 0.8 MB): the motion a dealer's film was made from
 # and the measurement per frame. The proof's description (proof.json) and its calls stay searchable.
-/blackjack-dealer/assets/**/rorelse.json
-/blackjack-dealer/assets/**/matning-per-ruta.json
+/domen/prov/**/rorelse.json
+/domen/prov/**/matning-per-ruta.json
 
 # dockan: the doll's motions (numbers per frame, up to 0.4 MB each), written only by dockan/verktyg/lyft-till-docka.ts; read by
 # path, for example dockan/rorelser/lyft-grund-p4-danilo.json

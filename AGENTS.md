@@ -5,7 +5,7 @@ dealrar, filmas, och blir film av en person. Publikt på `github.com/Jakeminator
 inte programmerare: svara på svenska, slutsatsen först, och förklara val i vanliga ord.
 
 Filen gäller i hela repot och i alla verktyg (`CLAUDE.md` importerar den bara); skicka med den i ett anrop direkt mot
-en modells API. Läs `PROJEKTET.md` (vad projektet är till för) och `blackjack-dealer/STATUS.md` (läget, nästa steg och
+en modells API. Läs `PROJEKTET.md` (vad projektet är till för) och `STATUS.md` (läget, nästa steg och
 det som väntar på honom) innan du börjar. En sak står på ett ställe: reglerna här, hur han vill att det ska se ut i
 `domen/DOMAR.md`, ett arbetsmoment i sin skill (`.claude/skills/`), en mapps karta och kommandon i dess README.
 
@@ -23,7 +23,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | kamera | Ett läge, en riktning och en lins. Livebordets är mätt, de sex vid spelarnas platser räknade ur den. |
 | inspelning | Dockans egen film av en rörelse genom en kamera. |
 | film | En framställd film av en person, gjord efter en inspelning. Ett lagt anrop är ingen film. |
-| prov | Det som väntar på hans dom, med sina original (`blackjack-dealer/assets/proofs/<namn>/`). |
+| prov | Det som väntar på hans dom, med sina original (`domen/prov/<namn>/`). |
 | dom | Hans ord om ett prov eller en film. En granskares ord är märkt som inte hans. |
 
 - **Höger och vänster är dealerns egna:** skon står vid hans vänster, och i bilden från spelarnas sida är hans vänster
@@ -36,15 +36,19 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 
 | Mapp | Vad det är |
 | --- | --- |
-| `blackjack-dealer/` | Studion i webbläsaren (ingången till allt), 3D-scenen och filmens väg från beställning till dom. |
+| `studion/` | Studion i webbläsaren, ingången till allt: sidorna (`sidor/`) och servern (`server/`). |
+| `scenen/` | 3D-scenen: bordet, skon och rummet i 3D, där duk, rum och ljus byts, och hans sparade utseenden. |
 | `standarden/` | Måtten som allt annat läser: livebordet, kortet, kortplatserna och kamerorna, med utskriften `MATT.md`. |
 | `dockan/` | Grunddockan: kroppen i kod (`kropp/`), rörelserna (`rorelser/`), rörelseschemat (`rorelsekatalog.json`), editorn där hon spelar och filmas, och verktygen. |
-| `filmen/` | Filmens efterarbete (`efterarbete/`). Resten av filmens väg ligger ännu i `blackjack-dealer/`. |
-| `domen/` | `DOMAR.md`: hur han vill att det ska se ut. Proven ligger ännu i `blackjack-dealer/`. |
+| `filmen/` | Det betalda anropet till Runway (`runway-api.ts`), liggaren, fullmakten (`fullmakt.json`) och efterarbetet (`efterarbete/`). |
+| `domen/` | `DOMAR.md` (hur han vill att det ska se ut), proven (`prov/`), hans anteckningar, Beslut och domarens verktyg. |
+| `lagret/` | Kartan över allt som lagras (`karta.ts`) och det enda sättet att radera (`radera.ts`). |
 | `avatar-auto-pipeline/` | Blender-skripten som bygger dockan, bordet och stolen, och vägen från bilder till en persondocka (`ny_dealer.py`). |
-| `live-bj/` | Mätningen av källorna ur filmen. Bara talen (`data/`) och verktygen går in i Git. |
+| `live-bj/` | Mätningen av källorna ur filmen, och Python-miljön (`python/`). Bara talen (`data/`) och verktygen går in i Git. |
 
-Varje mapp har en README; en mapps egen `AGENTS.md` har bara det som gäller där.
+Varje mapp har en README; en mapps egen `AGENTS.md` har bara det som gäller där (`studion/`: servern och bygget,
+`filmen/`: pengarna, `avatar-auto-pipeline/`). Verktygens eget på datorn (liggare, kvitton, loggar, lås) ligger i
+`.runtime/` i repots rot, utanför Git.
 
 ## Fyra hårda regler
 
@@ -52,8 +56,8 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 
 1. **Pengar och nätet.** Inget betalt anrop (Runway, Meshy, OpenAI, RunPod) utan hans ja i chatten: förbered anropen,
    säg kostnaden och vänta. Ramarna säger hur långt ett ja räcker och ersätter det inte: fullmakten för anropen till
-   Runway i `blackjack-dealer/data/order-policy.json`, den externa granskaren högst 5 USD per tolv timmar
-   (`blackjack-dealer/tools/extern-domare.ts`), RunPod högst 50 USD per dygn. Ingen deploy, uppladdning eller radering
+   Runway (`filmen/AGENTS.md`, talen i `filmen/fullmakt.json`), den externa granskaren högst 5 USD per tolv timmar
+   (`domen/domare/extern-domare.ts`), RunPod högst 50 USD per dygn. Ingen deploy, uppladdning eller radering
    hos Vercel utan hans ord, ett ja per gång. Push till GitHub är ingen sådan publicering.
 2. **Hemligheter.** Nycklar står bara i en `.env` som Git ignorerar. En agent läser dem inte, skriver aldrig ut dem
    och lägger dem aldrig i en annan fil.
@@ -86,7 +90,7 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   beskriver det som gäller nu; historien står i Git. Ett register pekar bara på det som finns.
 - **Tillfälligt och producerat:** arbetsfiler ligger i `slask/<mapp>/<uppgift>/` (orört i tre timmar raderas av sig
   självt). Det som produceras raderas som regel; kvar blir det som väntar på hans dom, i ett prov, och det som
-  används. Radera med `node blackjack-dealer/tools/lager-remove.ts <sak>`.
+  används. Radera med `node lagret/radera.ts <sak>`.
 - **Sökningen:** `.ignore` döljer maskindata som Git har, så en tom sökträff betyder inte att filen saknas.
 
 ## Flera chattar och underagenter
@@ -96,6 +100,6 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 - Ett större arbete och varje underagent som skriver får en egen arbetskopia (`git worktree add ../casino-wt-<namn>`):
   studion visar arbetsträdet, så ett halvfärdigt träd syns i hans flik. Huvudagenten läser ändringen och slår ihop.
 - Blender (`blender -b`) och headless Chrome körs en i taget, under låset
-  `slask/blackjack-dealer/gpu-och-headless.lock`. Rör aldrig ett Blender-fönster som redan är öppet.
+  `slask/studion/gpu-och-headless.lock`. Rör aldrig ett Blender-fönster som redan är öppet.
 - En underagent får målet, filerna, kontrollen och vad som ska rapporteras. Parallella underagenter får skilda filer,
   och bara en skriver i en genererad samling (rörelsefilerna).

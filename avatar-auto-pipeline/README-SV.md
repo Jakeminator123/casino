@@ -8,7 +8,7 @@ dealer (`ny_dealer.py`). Reglerna står i `AGENTS.md`.
 ```
 avatar-auto-pipeline/
   scen/                      standardscenen
-    standard.yaml            alla mått, skrivna ur blackjack-dealers kod av gen_standard.py (las_spelet.ts läser den)
+    standard.yaml            alla mått, skrivna ur standardens kod (../standarden/) av gen_standard.py (las_spelet.ts läser den)
     bygg_bord.py             livebordet, korten, skon och lådan för använda kort
     bygg_docka.py            dockorna med MPFB: grunddockan och personerna i personer/
     bygg_stol.py             stolen, skalad till måtten; meshy_stol.py beställer råfilen (betalt)
@@ -39,7 +39,7 @@ blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon <docka>    
 blender -b --factory-startup --python-exit-code 1 --python scen/bygg_stol.py                       stolen
 ```
 
-- Ändras ett mått i blackjack-dealers kod körs `gen_standard.py` om och det som beror på det byggs om.
+- Ändras ett mått i `../standarden/` körs `gen_standard.py` om och det som beror på det byggs om.
 - `--kon` tar `grund` eller en person i `personer/`; utan `--kon` säger skriptet vilka dockor som finns. `--namn N`
   skriver `standarddocka_<docka>_N.*` i stället för de modeller som används.
 - Grunddockans kropp är medelvärdet av de två dealrarnas, mätta ur filmen till `../live-bj/data/kroppar.json` (hur står
@@ -98,7 +98,7 @@ blender -b --python-exit-code 1 --python verktyg/inspektera.py -- assets/docka/s
 Gratis och lokalt. Personens tre bilder i `input/<person>/` (`1-portratt`, `2-helfigur`, `3-halvfigur`):
 
 ```text
-..\blackjack-dealer\tools\python\.venv\Scripts\python.exe -I ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp]
+..\live-bj\python\.venv\Scripts\python.exe -I ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp]
 ```
 
 Stegen (`--steg 1-7`; `--lage` säger bara vad som finns och vad som saknas): 1 måtten ur bilderna (steg 15) till

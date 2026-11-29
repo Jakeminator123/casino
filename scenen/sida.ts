@@ -1,0 +1,119 @@
+// Page code of index.html: reads the room register, builds the control panel and wires mouse and keyboard to the
+// scene. Everything is read only; nothing here saves anything.
+import {createScene, DEFAULTS, type SceneState} from './scen.ts';
+import {readRegister, type RoomId} from './rum.ts';
+import {FELT_MARKS, NATURES, RUNWAY_CLOTHS, TABLE_SIZE, feltMarks, marksText, type FeltMark, type Nature, type RunwayCloth} from './bord.ts';
+
+const query = new URLSearchParams(location.search), bare = query.get('ui') === '0';
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => { const n = document.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
+const $ = (id: string) => document.getElementById(id)!;
+const panel = $('panel'), hudBox = $('hud'), canvas = $('view') as HTMLCanvasElement, stage = $('stage');
+if (bare) document.body.classList.add('noui');
+const fail = (message: string) => { panel.append(el('p', {className: 'error', textContent: message})); hudBox.replaceChildren(el('span', {className: 'chip warn', textContent: message})); throw Error(message); };
+const read = async (url: string, what: string) => { const res = await fetch(url).catch(() => null); if (!res?.ok) fail(`${what} kunde inte läsas (${url}). Sidan gissar inga värden.`); return res!.json(); };
+
+// The 360-degree rooms: every room of the register.
+const {rooms: panoramas, problems: roomProblems} = readRegister(await read('rum.json', 'Rumsregistret'));
+const missing = new Set<RoomId>(), setters: Partial<Record<keyof SceneState, (value: never) => void>> = {};
+// The table stands without a dealer: the room, the table, its shoe and its box (liveProps, below).
+const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, onChange: () => { sync(); hud(); }, onMissingRoom: room => { missing.add(room); hud(); }});
+const state = scene.state;
+for (const [key, value] of query) if (key in DEFAULTS) { const k = key as keyof SceneState, base = DEFAULTS[k]; (state as Record<string, unknown>)[k] = typeof base === 'number' ? Number(value) : typeof base === 'boolean' ? value === '1' : value; }
+if (bare) state.format = 'fill';
+
+// ---- heads-up line ---------------------------------------------------------------------------------
+const decimal = (v: number, digits = 2) => v.toFixed(digits).replace('.', ',');
+function hud() {
+  const s = scene.status(), chip = (text: string, tone = '') => el('span', {className: `chip ${tone}`, textContent: text});
+  hudBox.replaceChildren(
+    ...(s.view === 'moved' ? [chip('Kameran är flyttad: filmen stämmer inte längre', 'warn')] : []),
+    ...(s.focus ? [chip(`Skärpan ligger på ${s.focus.what}${Number.isFinite(s.focus.distance) ? ` · ${decimal(s.focus.distance)} m` : ''}`)] : []),
+    ...(missing.has(state.room) ? [chip('Miljöns bild saknas på servern', 'warn')] : []),
+    ...(roomProblems.length ? [chip(`Rumsregistret utelämnar: ${roomProblems.join('; ')}`, 'warn')] : []));
+}
+
+// ---- control panel ---------------------------------------------------------------------------------
+function sync() { for (const [key, set] of Object.entries(setters)) (set as (v: unknown) => void)(state[key as keyof SceneState]); }
+function build() {
+  const group = (title: string, ...kids: Node[]) => panel.append(el('fieldset', {}, el('legend', {textContent: title}), ...kids));
+  const slider = (label: string, key: keyof SceneState, min: number, max: number, step: number, unit = '', then: () => void = () => scene.apply()) => {
+    const out = el('output'), input = el('input', {type: 'range', min: String(min), max: String(max), step: String(step)}), show = (v: number) => `${decimal(v, step < 0.01 ? 3 : step < 1 ? 2 : 0)}${unit}`;
+    input.addEventListener('input', () => { (state as Record<string, unknown>)[key] = Number(input.value); out.textContent = show(Number(input.value)); then(); });
+    setters[key] = ((v: number) => { input.value = String(v); out.textContent = show(v); }) as never; return el('label', {className: 'row'}, el('span', {textContent: label}), input, out);
+  };
+  const check = (label: string, key: keyof SceneState) => { const input = el('input', {type: 'checkbox'}); input.addEventListener('change', () => scene.set({[key]: input.checked}));
+    setters[key] = ((v: boolean) => { input.checked = v; }) as never; return el('label', {className: 'check'}, input, el('span', {textContent: label})); };
+  const choice = <K extends keyof SceneState>(key: K, options: [SceneState[K], string][], then: (value: SceneState[K]) => void = value => scene.set({[key]: value} as Partial<SceneState>), rows = false) => {
+    const box = el('div', {className: rows ? 'seg rows' : 'seg'}), buttons = options.map(([value, text]) => { const b = el('button', {type: 'button', textContent: text}); b.addEventListener('click', () => then(value)); box.append(b); return [value, b] as const; });
+    setters[key] = ((v: SceneState[K]) => buttons.forEach(([value, b]) => b.setAttribute('aria-pressed', String(value === v)))) as never; return box;
+  };
+  const button = (text: string, onclick: () => void) => el('button', {type: 'button', textContent: text, onclick});
+  const live = () => hud();
+
+  // The change of room: a cut, or the shimmer. The state holds a word, so the checkbox has a wiring of its own.
+  const shimmerBox = el('input', {type: 'checkbox'}), shimmer = el('label', {className: 'check'}, shimmerBox, el('span', {textContent: 'Skimmer vid miljöbyte'}));
+  shimmerBox.addEventListener('change', () => scene.set({roomShift: shimmerBox.checked ? 'shimmer' : 'cut'})); setters.roomShift = ((v: SceneState['roomShift']) => { shimmerBox.checked = v === 'shimmer'; }) as never;
+
+  // Each room with the blur that suits it: a 360-degree room's from its entry in the register; the built rooms' is 11.
+  const blurOf = (room: RoomId) => panoramas.find(r => r.id === room)?.blur ?? 11;
+  group('Miljö', choice('room', [['salong', '3D-salong'], ...panoramas.map(r => [r.id, r.label] as [RoomId, string]), ['hall', 'Spelhall']], room => scene.set({room, blur: blurOf(room)}), true),
+    slider('Oskärpa längst bort', 'blur', 0, 30, 0.5, ' px', live), check('Djuposkärpa', 'depthBlur'), slider('Full oskärpa efter', 'dofRange', 0.5, 12, 0.1, ' m', live),
+    shimmer, slider('Skimrets längd', 'roomShiftSeconds', 1, 5, 0.1, ' s', live));
+  const logo = el('input', {type: 'text', value: state.logo, maxLength: 28}); logo.addEventListener('input', () => scene.set({logo: logo.value})); setters.logo = ((v: string) => { if (document.activeElement !== logo) logo.value = v; }) as never;
+  // The felt's marks: one box per kind, all held by the state's one word (bord.ts feltMarks).
+  const MARK_NAMES: Record<FeltMark, string> = {trim: 'Dealerkantens list', arc: 'Bågen', text: 'BLACKJACK PAYS 3 TO 2', logo: 'Loggan', boxes: 'Kortrutor', rings: 'Insatsringar', numbers: 'Platsnummer'};
+  const marks = FELT_MARKS.map(mark => { const input = el('input', {type: 'checkbox'});
+    input.addEventListener('change', () => { const now = feltMarks(state.marks); if (input.checked) now.add(mark); else now.delete(mark); scene.set({marks: marksText(now)}); });
+    return {mark, input, row: el('label', {className: 'check'}, input, el('span', {textContent: MARK_NAMES[mark]}))}; });
+  setters.marks = ((v: string) => { const now = feltMarks(v); for (const m of marks) m.input.checked = now.has(m.mark); }) as never;
+  // the table's size rebuilds the table, a moment after the slider rests
+  let sizeTimer = 0; const tableSize = slider('Bordets storlek', 'tableSize', TABLE_SIZE.min, TABLE_SIZE.max, 0.05, '×', () => { clearTimeout(sizeTimer); sizeTimer = window.setTimeout(() => scene.rebuild(), 120); });
+  group('Bord', choice('felt', [['green', 'Grön'], ['blue', 'Blå'], ['vin', 'Vinröd'], ['svart', 'Svart']]),
+    el('label', {className: 'row two'}, el('span', {textContent: 'Duk'}), choice('cloth', [['print', 'Kodens filt'], ...(Object.keys(RUNWAY_CLOTHS) as RunwayCloth[]).map(id => [id, RUNWAY_CLOTHS[id].name] as [RunwayCloth, string])])),
+    el('label', {className: 'row two'}, el('span', {textContent: 'Yta'}), choice('surface', [['painted', 'Målad'], ['photo', 'Fotomaterial'], ...(Object.keys(NATURES) as Nature[]).map(id => [id, NATURES[id].name] as [Nature, string])])),
+    el('label', {className: 'row two'}, el('span', {textContent: 'Underrede'}), choice('base', [['column', 'Pelare'], ['legs', 'Två ben']])),
+    tableSize, el('label', {className: 'row two'}, el('span', {textContent: 'Logotext'}), logo),
+    ...marks.map(m => m.row), el('div', {className: 'btns'}, button('Alla markeringar', () => scene.set({marks: 'all'})), button('Inga', () => scene.set({marks: 'none'}))),
+    check('Mugghållare i relingen', 'cups'));
+  group('Ljus', slider('Ljus i rummet', 'exposure', 0.3, 2, 0.05, '', live), slider('Rummets ljus på bordet', 'roomLight', 0, 2.5, 0.05, '', live), slider('Lampa över dealern', 'lamp', 0, 1, 0.05),
+    slider('Dealerns ljusstyrka', 'filmBright', 0.6, 1.4, 0.01), slider('Dealerns värme', 'filmWarm', -0.2, 0.2, 0.005), slider('Rummets ljus runt dealern', 'wrap', 0, 1.5, 0.05, '', live), slider('Rummets ljus på dealern', 'dealerRoom', 0, 1, 0.05, '', live),
+    slider('Dealerns skugga på filten', 'shadow', 0, 1.6, 0.05),
+    check('Fläktskugga', 'fan'), slider('Fläktens styrka', 'fanStrength', 0, 0.4, 0.01, '', live), slider('Sekunder per blad', 'fanPeriod', 2, 12, 0.5, ' s', live));
+  group('Rörelser i rummet', check('Klocka', 'clock'), slider('Damm i luften', 'dust', 0, 1, 0.01, '', live),
+    check('Ljusskifte', 'flicker'), slider('Ungefär var', 'flickerEvery', 4, 90, 1, ' s', live), slider('Skiftets djup', 'flickerStrength', 0, 1, 0.01, '', live),
+    el('div', {className: 'btns'}, button('Alla tre på', () => scene.set({clock: true, dust: 0.7, flicker: true})), button('Alla tre av', () => scene.set({clock: false, dust: 0, flicker: false}))),
+    check('Rörelse i rummet', 'roomLife'), slider('Rök över bordet', 'smoke', 0, 1, 0.05, '', live));
+  group('Fokus', choice('focus', [['off', 'Av'], ['dealer', 'Dealern'], ['manual', 'Eget']]),
+    slider('Eget avstånd', 'focusDistance', 0.3, 12, 0.01, ' m', live), slider('Skärpedjup', 'tolerance', 0, 0.8, 0.01, '', live));
+  group('Kamera', choice('mode', [['look', 'Titta runt'], ['lean', 'Luta / flytta']]), slider('Vrid sidled', 'yaw', -60, 60, 0.5, '°', live), slider('Vrid höjdled', 'pitch', -35, 25, 0.5, '°', live), slider('Zoom', 'zoom', 0.45, 2.5, 0.01, '×', live),
+    slider('Flytta sidled', 'dx', -0.9, 0.9, 0.005, ' m', live), slider('Flytta höjd', 'dy', -0.3, 0.5, 0.005, ' m', live), slider('Flytta djup', 'dz', -0.5, 1.6, 0.005, ' m', live),
+    check('Håll blicken på dealern', 'aim'), check('Gunga kameran', 'sway'), check('Hjälplinjer', 'guides'),
+    el('div', {className: 'btns'}, button('Hemvy', () => scene.home()), button('Mobilvy', () => { scene.home(); scene.set({format: 'mob', pitch: -9, zoom: 1}); }), button('Hela bordet', () => { scene.home(); scene.set({mode: 'lean', dz: 1.14, dy: 0.26, pitch: -5.5, zoom: 0.9}); }), button('Grannstol', () => { scene.home(); scene.set({mode: 'lean', dx: 0.55}); })));
+  group('Format', choice('format', [['desk', 'Dator 1728×972'], ['mob', 'Mobil 9:16'], ['fill', 'Fyll fönstret']]));
+}
+
+// The live table has no tray (LIVE.tray): its clear shoe and discard box are drawn from its measures (sko-och-lada.ts liveProps).
+void import('./sko-och-lada.ts').then(m => { scene.addProp(m.liveProps(scene)); }).catch(() => {});
+
+// ---- mouse and keyboard ------------------------------------------------------------------------------
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+let drag: {x: number; y: number; from: SceneState} | null = null;
+canvas.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, from: {...state}}; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y, perPixel = 45 / canvas.clientHeight;
+  if (state.mode === 'look') { state.yaw = clamp(drag.from.yaw + dx * perPixel, -60, 60); state.pitch = clamp(drag.from.pitch + dy * perPixel, -35, 25); }
+  else { state.dx = clamp(drag.from.dx - dx * 0.0016, -0.9, 0.9); state.dy = clamp(drag.from.dy + dy * 0.0016, -0.3, 0.5); }
+  sync(); hud(); });
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { drag = null; });
+canvas.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); state.zoom = clamp(state.zoom * Math.exp(-e.deltaY * 0.0012), 0.45, 2.5); sync(); hud(); }, {passive: false});
+canvas.addEventListener('dblclick', () => scene.home());
+// a film on screen (scene.players): space pauses it, the arrows step a frame
+addEventListener('keydown', e => { if (e.target instanceof HTMLInputElement && e.target.type === 'text' || e.target instanceof HTMLSelectElement) return;
+  if (e.code === 'Space') { e.preventDefault(); scene.players.toggle(); } else if (e.code === 'ArrowRight') void scene.players.step(1); else if (e.code === 'ArrowLeft') void scene.players.step(-1); });
+new ResizeObserver(() => scene.resize()).observe(stage);
+
+// ---- start ---------------------------------------------------------------------------------------------
+if (!bare) build();
+scene.rebuild(); scene.start();
+// For debugging from the console, and for the studio's view Scenen, which reads the look shown here (the state and the
+// scene's defaults) to save it.
+Object.assign(window, {scene3d: {scene, defaults: DEFAULTS}});

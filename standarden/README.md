@@ -7,7 +7,7 @@ i en mapp som läser det.
 standarden/
   table-live.ts   livebordet: kameran, filten, sargen, skon, lådan, kortplatserna, insatsmärkena och källornas stilar
   space.ts        kortet (63 × 88 mm) och vektorerna
-  standard.ts     STANDARD: det som allt som spelar in, beställer, redigerar och visar läser; kopierar inga mått
+  standard.ts     STANDARD: det som allt som spelar in, redigerar och visar läser; kopierar inga mått
   kameror.ts      kamerorna: livebordets (mätt) och de sex vid spelarnas platser, räknade ur den
   matt.ts         skriver MATT.md ur källorna; `--kolla` säger om den stämmer, `--json` ger samma text som data
   MATT.md         utskriften av alla mått bredvid det som är mätt; ändras aldrig för hand
@@ -24,3 +24,44 @@ dockan (`../dockan/`), mätningen (`../live-bj/data/`), domarna (`../domen/DOMAR
 
 Hit kommer senare inget mer än det som är ett mått. Blenders utskrift `standard.yaml` hör hemma här när
 `avatar-auto-pipeline/` löses upp.
+
+## Format och koordinater
+
+| Vad | Värde | Källa |
+| --- | --- | --- |
+| Standardens bild (dockfilm, stillbild, efterarbete) | 1728 × 972 | `bild` i `standard.ts` (`LIVE_CAMERA.film` i `table-live.ts`) |
+| Bildfrekvens | dockans rörelser och editorns filmer 30/s; Kling 24/s | `fps` i rörelsen; `Part.fps` i `../scenen/film.ts` |
+| Bordskanten | dealerkantens mitt (`LIVE.edge`), i bilden den rad där kameran ser den | `setupCamera` i `../scenen/geometri.ts` |
+| Grönt | ingen fast färg: efterarbetet mäter det gröna i varje ruta; scenen nycklar ingenting | `../filmen/efterarbete/lagg-pa-bord.ts` |
+
+Bildpixlar räknas från övre vänstra hörnet med y nedåt; normaliserad bildrymd har `u` åt höger och `v` uppåt i `[0,1]`.
+Originalmätningar och referenshashar bevaras; en adapter konverterar vid en uttrycklig systemgräns. Rutor räknas från
+0, ark och filnamn från 1.
+
+## Livebordet
+
+Ett riktigt livebord mätt på film i `../live-bj/` och kopierat hit, så att inget läser `../live-bj/` när det körs.
+Måtten står i `table-live.ts` (`LIVE`, `LIVE_CAMERA`), kortet och vektorerna i `space.ts`, och `STANDARD` i
+`standard.ts` är det som allt som spelar in, redigerar och visar läser; den kopierar inga mått. Varje tal säger hur
+säkert det är (mätt, skattat, slutlett, antaget). Talen står utskrivna i `MATT.md`, och `tester/standard.test.ts`
+håller dem.
+
+| Del | Vad | Källa |
+| --- | --- | --- |
+| Världen | livebordets linsvärld i meter: x mot bildens höger (dealerns vänster), y upp med filten på 0, z mot spelarna, kameran rakt över origo | `table-live.ts` |
+| Kameran | brännvidd, lutning nedåt, rullning och höjd över filten, mätta ur korten på filten; bilden 1728 × 972 | `LIVE_CAMERA`, `liveFrame`, `liveSee`, `liveOnFelt` |
+| Bordet | en halvcirkel med rak kant mot dealern; rullen runt bågen och längs kanten mot dealern, och hyllan bakom kanten vid dealerns höger | `LIVE.felt`, `LIVE.rail`, `LIVE.shelf`; `STANDARD.bord` |
+| Kortet | ett verkligt kort, 63 × 88 mm, 0,3 mm tjockt, hörn 3,5 mm | `CARD` i `space.ts` |
+| Kortplatserna | där korten först låg stilla, i meter med sin vinkel; plats 1 närmast skon (dealerns vänster, bildens höger) och medurs till plats 7 | `LIVE.cards`; `STANDARD.kortplatser()`, `liveCardHeading` |
+| Insatserna | de mätta insatsmärkena, och våra ringar kring dem | `LIVE.betMarks`; `BET` i `standard.ts` |
+| Skon, lådan och den lösa biten | en klar sko, en klar låda för använda kort vid dealerns höger och en lös klar bit framför skon; ingen markerbricka | `LIVE.shoe`, `liveShoePose`, `liveShoeCard`; `LIVE.box`, `liveBox`; `LIVE.clearPiece` |
+| Dealern | hur de två källorna sitter (axlarna, axelbredden, ögonens höjd), en per källa (`danilo`, `frasse`) | `LIVE.dealer` |
+| Dockan | grunddockan, och persondockorna som är den skalad efter en person | `GRUND` och `LIVE_DOLLS` i `../dockan/kropp/doll.ts`; `STANDARD.dockor` |
+
+**Vem följer den:** dockans rörelser och editorn i `../dockan/`, inspelningen och varje film, bordet i Blender
+(`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur måtten av `scen/gen_standard.py`) och 3D-scenen
+(`../scenen/geometri.ts`, `bord.ts` och `sko-och-lada.ts`).
+
+Två lager: **standarden** är de fasta måtten ovan, som dockan, inspelningen, scenens grund och varje film utgår från;
+**utseendet** (rum, duk och filtfärg, bordets storlek, ljuset, kamerans flytt) läggs ovanpå i `../scenen/` och ändrar
+aldrig måtten.

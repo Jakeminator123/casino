@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {DATA, FIXED, HERE, KROPP, VEM, VENDOR, fileFor, threeFolder} from '../editor/server.ts';
 import {INSPELNINGAR} from '../editor/inspelning.ts';
-import {WORKSHOPS} from '../../blackjack-dealer/tools/casino-routes.ts';
+import {WORKSHOPS} from '../../studion/server/casino-routes.ts';
 
 const CASINO = fileURLToPath(new URL('../../', import.meta.url));
 const las = (rel: string) => readFileSync(path.join(CASINO, rel), 'utf8');
@@ -64,7 +64,7 @@ test('the page fetches the motions where the server lists them, and the models i
 test('nothing else is handed out: the server\'s own files, tools, tests, recordings, documents and the measures\' printout', () => {
   for (const a of [`/${HERE}server.ts`, `/${HERE}inspelning.ts`, `/${HERE}Server.ts`, `/${HERE}../verktyg/titta.ts`, '/dockan/verktyg/titta.ts', '/dockan/tester/editor-adresser.test.ts', '/dockan/README.md',
     '/dockan/rorelsekatalog.json', `/${INSPELNINGAR}live-lyft-grund-p4-danilo-hela-kameran-grund.mp4`, '/standarden/matt.ts', '/standarden/MATT.md', '/standarden/tester/standard.test.ts', '/domen/DOMAR.md',
-    '/filmen/efterarbete/lagg-pa-bord.ts', '/package.json', '/blackjack-dealer/tools/preview.ts', '/avatar-auto-pipeline/assets/docka/annan.glb', '/standarddocka/editor/', '/blackjack-dealer/src/table-live.ts', `/${KROPP}../../.env`])
+    '/filmen/efterarbete/lagg-pa-bord.ts', '/package.json', '/studion/server/server.ts', '/filmen/fullmakt.json', '/filmen/runway-api.ts', '/.runtime/runway-api/ledger.json', '/.env.local', '/domen/beslut.json', '/avatar-auto-pipeline/assets/docka/annan.glb', '/standarddocka/editor/', '/scenen/bord.ts', `/${KROPP}../../.env`])
     assert.ok(fileFor(a) === null && !VENDOR[a], a);
 });
 

@@ -49,8 +49,8 @@ Kommandona körs från repots rot.
 - Editorn: `node dockan/editor/server.ts --oppna` (Jakob: `STARTA editorn.cmd`), sidan
   `http://127.0.0.1:4320/dockan/editor/?docka=grund&plats=4`. Studions sida Dockan visar den.
 - Rörelserna görs om ur lyftet med `node dockan/verktyg/lyft-till-docka.ts --alla` och prövas med
-  `node dockan/verktyg/lyft-kolla.ts`. Filernas namn står i `../blackjack-dealer/docs/SYSTEM.md` (Dockan); varifrån
-  varje plats är gjord står i `rorelsekatalog.json` (`kallor`).
+  `node dockan/verktyg/lyft-kolla.ts`. Filernas namn står under Rörelserna nedan; varifrån varje plats är gjord står
+  i `rorelsekatalog.json` (`kallor`).
 - En sekvens spelas med `?sekvens=p4-danilo,p4c2-danilo` eller `titta.ts --sekvens p4-danilo,p4c2-danilo` (namnen
   efter `lyft-grund-`): vägen till skon och hem sätts in där den saknas, och två halvor av en giv från olika källor
   vägras. `?sekvens=1` är kort 1 till alla sju platser.
@@ -58,3 +58,35 @@ Kommandona körs från repots rot.
   förvald; `--docka <namn>` för en persondocka, `--giv` för en giv).
 - Testerna: `npm test` i repots rot kör dem med standardens och studions; bara dockans:
   `node --test dockan/tester/*.test.ts`.
+
+## Dockan och rörelserna
+
+Grunddockan (`grund`, `GRUND` i `kropp/doll.ts`) är den enda dockan: ett skelett, en kropp och hela
+rörelsesamlingen, vid livebordet. Danilo och Frasse är källorna, de riktiga dealrarna i filmen. En persondocka är
+grunddockan skalad efter en person (`kropp/persondockor.ts`, skriven av `../avatar-auto-pipeline/ny_dealer.py`) och
+får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samma skelett, med de bennamn
+`kropp/figure-model.ts` letar efter; måtten står i `LIVE_DOLLS` och mäts på modellen med `verktyg/docka-matt.ts`.
+
+- **Rörelserna** är lyfta ur filmen av livebordet: `verktyg/lyft-till-docka.ts --alla` lägger lyften i
+  `../live-bj/data/lyft/` på grunddockan och varje persondocka, i livebordets linsvärld, med källan sist i namnet
+  (`danilo` eller `frasse`). I `rorelser/`: `lyft-grund-p<n>-<källa>.json` och `-p<n>c2-<källa>.json` är hela given
+  till plats n, kort 1 och 2, delad i `-till-bytet-<källa>` (A2.3 till handbytet A2M) och `-bytet-p<n>-<källa>` (till
+  kortplatsen och hem till A2.3); `-vantan-<källa>-<n>` är en väntan i vilan. Vårt eget, utan källa: `-till-skon` och
+  `-hem` (mellan vilan och skon) och ankarena `ankare-vila-grund.json` (A1), `ankare-skon-grund.json` (A2.3) och
+  `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger förvald källa per kortplats och väntan. En
+  persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
+  händerna är; det som är vårt eget står i verktygets huvud och i rörelsens `made`. Filerna skrivs aldrig för hand.
+  Kontrollen är `verktyg/lyft-kolla.ts` och testet `tester/lyft-till-docka.test.ts`.
+- **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
+  huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
+  normal `n`); rörelsen bär `fps`, `frameCount`, `hip`, `ankare` och i `made.times` händelsernas rutor.
+- **Editorn** (`editor/`) spelar rörelserna som de är och filmar dem genom livebordets kamera eller en plats kamera
+  (`verktyg/titta.ts`); inspelningarna ligger i `inspelningar/`.
+
+| Ord | Betydelse |
+| --- | --- |
+| Ankare | En ställning som klipp börjar och slutar i (rörelseschemat `rorelsekatalog.json`). |
+| A1, A2.3, A2M, A3PnCm | Vila; högern vilar och vänstern är vid skon; handbytet, kortet på kant mellan händerna; där kortet har landat, plats n, kort m. A2.1 (nyp) och A2.2 (släp) var den förra dealerns lägen vid skon. Alltid A och numret, aldrig en bokstav efter. |
+| `LH`, `RH` | Dealerns anatomiska vänster och höger. |
+| `BACK`, `EDGE`, `FRONT` | Observerad kortsida mot kameran; `CLOSED`/`OPEN` är bara etiketter. |
+| `TAKE`, `PASS`, `TURN`, `LAND`, `RELEASE` | Ta kortet, handbyte, vända, landning, släpp: olika händelser och rutor. |

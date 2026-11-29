@@ -5,7 +5,7 @@
 # one stretch by its start; --ensam is for a film with nobody behind the dealer (our own figure's films, each with a
 # small file like data/kalla.json that gives its size, its frames a second and one stretch for the whole film).
 # Writes one file per stretch, matt/rorelse-<start>.json. Reads the film only, saves no picture.
-# The model files are those of blackjack-dealer/tools/python/models (its README says where they come from).
+# The model files are those of live-bj/python/models (its README says where they come from).
 #
 # How the dealer is told from the two dealers at the tables behind him: their corners of the picture are painted over
 # before the body is looked for. Hands are small in the picture, so each hand is looked for in a square around the
@@ -16,7 +16,7 @@ import mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODELS = os.environ.get('DEALER_MODELS') or os.path.join(HERE, '..', '..', 'blackjack-dealer', 'tools', 'python', 'models')
+MODELS = os.environ.get('DEALER_MODELS') or os.path.join(HERE, '..', 'python', 'models')
 BEHIND = [(0.0, 0.0, 0.324, 0.355), (0.747, 0.0, 1.0, 0.34)]   # the dealers behind: x0, y0, x1, y1 as shares of the picture
 ALONE = '--ensam' in sys.argv                                   # a film with nobody behind the dealer (our own figure): nothing is painted over
 HAND_BOX = 0.19     # side of the square around a wrist, as a share of the picture's width

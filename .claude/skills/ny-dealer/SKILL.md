@@ -17,7 +17,7 @@ räknas från casino-roten.
   `avatar-auto-pipeline/`:
 
   ```text
-  ..\blackjack-dealer\tools\python\.venv\Scripts\python.exe -I ny_dealer.py <person> --ankarklipp --rygg rod [--prov <provmapp>]
+  ..\live-bj\python\.venv\Scripts\python.exe -I ny_dealer.py <person> --ankarklipp --rygg rod [--prov <provmapp>]
   ```
 
 ## Stegen
@@ -55,15 +55,15 @@ Utan `--ankarklipp` görs en film mellan stillbilder utan referensfilm; det sät
 ## Det betalda
 
 Regel 1 i rotens `AGENTS.md`: säg kostnaden ur `kostnad.json` och vänta på hans ja. Priserna tas ur pristabellen
-`blackjack-dealer/data/order-policy.json`; efter ett prisbyte skrivs anropen igen med `--steg 6`, annars vägrar
+`filmen/fullmakt.json`; efter ett prisbyte skrivs anropen igen med `--steg 6`, annars vägrar
 klienten dem. Huvudagenten lägger anropen från
-`blackjack-dealer/`, i ordningen i `kostnad.json`: `node tools/runway-api.ts place <anrop.json>`, sedan
-`node tools/runway-api.ts collect <anropets namn> <fil>`, med resultatet i omgångens `ut/` under det namn nästa anrop
+repots rot, i ordningen i `kostnad.json`: `node filmen/runway-api.ts place <anrop.json>`, sedan
+`node filmen/runway-api.ts collect <anropets namn> <fil>`, med resultatet i omgångens `ut/` under det namn nästa anrop
 väntar sig. Den som gjorde en underkänd tagning tar bort filen. Modeller, priser och vad proven visat: skillen
 `runway`.
 
 ## Provet
 
-Med `--prov <provmapp>` hamnar filmen, rutorna och anropen i `blackjack-dealer/assets/proofs/<provmapp>/original/`.
+Med `--prov <provmapp>` hamnar filmen, rutorna och anropen i `domen/prov/<provmapp>/original/`.
 Provet får en `proof.json` (`area: "avatarer"`) och en stillbild bredvid varje film (skillen `visa-for-jakob`), och en
 oberoende blick före honom (skillen `doma`).

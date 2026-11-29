@@ -1,0 +1,131 @@
+// The studio server's addresses and the files behind them. The server stands in the repo root, and an address is the
+// file's path in the repo (/scenen/bord.js is scenen/bord.ts, /domen/prov/<namn>/<fil> is that file), as in the doll's
+// editor. Beside the server's files in the root lie the keys, the ledger of paid calls and the mandate file, so nothing
+// is handed out for lying in a folder: every address is named here, one by one or by a shape anchored at both ends. The
+// 3D page, its modules, the standard's three measure files under /standarden/, three.js under /vendor/, the scene's
+// media and the proofs' files; and how a module is made ready for the browser. studion/server/server.ts serves these.
+// Test: studion/tester/scenens-adresser.test.ts (every import of a module is handed out, and what must be refused is).
+import {stripTypeScriptTypes} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+
+/** The server's port: 4319, or the one after --port (a trial server in a worktree, while his own runs). */
+export const PORT = 4319;
+export function portOf(args: readonly string[]): number {
+  const at = args.indexOf('--port');
+  if (at < 0) return PORT;
+  const port = Number(args[at + 1]);
+  if (!/^\d{4,5}$/.test(args[at + 1] ?? '') || port < 1024 || port > 65535) throw new Error('Ange porten efter --port, ett tal mellan 1024 och 65535, till exempel --port 4331.');
+  return port;
+}
+
+/**
+ * The studio is the lab (Jakob 2026-11-13: "vi har ju bytt skalet till det mer moderna"): "/" and /lab.html, the address
+ * of the first lab page, lead to the studio view that does what the tab asked for did, with what was chosen carried over,
+ * so that old links and bookmarks still work (also /lab.html?gamla=1). Returns the address to send the browser to, or null
+ * when the address is not one of these two.
+ */
+export function studioAddress(pathname: string, params: URLSearchParams): string | null {
+  if (pathname !== '/' && pathname !== '/lab.html') return null;
+  const out = new URLSearchParams(), tab = params.get('tab');
+  let view = '';
+  if (tab === 'prov') { view = 'granska/'; const proof = params.get('proof'), file = params.get('file'); if (proof) out.set('prov', proof); if (proof && file) out.set('fil', file); }
+  else if (tab === 'granska') view = 'granska/';
+  const query = out.toString();
+  return `/studio/${view}${query ? `?${query}` : ''}`;
+}
+
+// The 3D page: its folder's address, so that every relative reference inside it (src="sida.js", fetch('rum.json'),
+// 'media/rooms/x.jpg') resolves to the file's own path under scenen/.
+export const SCENE_PAGE = '/scenen/';
+export const PAGES: Record<string, string> = {[SCENE_PAGE]: 'scenen/index.html'};
+/** The 3D page's address until 2026-11-29 and its folder without the closing slash lead to it (302, the query kept). */
+export const movedAddress = (pathname: string): string | null => pathname === '/scene3d.html' || pathname === '/scenen' ? SCENE_PAGE : null;
+
+// The page's own modules, one line each: the tabs' module and the 3D scene's twelve. Nothing else of scenen/ or
+// studion/server/ is a module of the page (not the registers' rules, not the store, not the server).
+export const SCRIPTS: Record<string, string> = {
+  '/studion/server/flik-sidan.js': 'studion/server/flik-sidan.ts',
+  '/scenen/sida.js': 'scenen/sida.ts',
+  '/scenen/scen.js': 'scenen/scen.ts',
+  '/scenen/bord.js': 'scenen/bord.ts',
+  '/scenen/mugghallare.js': 'scenen/mugghallare.ts',
+  '/scenen/sko-och-lada.js': 'scenen/sko-och-lada.ts',
+  '/scenen/rum.js': 'scenen/rum.ts',
+  '/scenen/spelhall.js': 'scenen/spelhall.ts',
+  '/scenen/rumsbyte.js': 'scenen/rumsbyte.ts',
+  '/scenen/rok.js': 'scenen/rok.ts',
+  '/scenen/ljus.js': 'scenen/ljus.ts',
+  '/scenen/film.js': 'scenen/film.ts',
+  '/scenen/geometri.js': 'scenen/geometri.ts',
+};
+
+// The standard's measures (standarden/): the three pure files the scene's modules import, at the address the browser
+// resolves '../standarden/<name>.ts' to from a module under /scenen/. Named one by one, as file names in
+// STANDARD_ROOT: nothing else of that folder is handed out (not matt.ts, not a test).
+export const STANDARD_ROOT = 'standarden';
+export const STANDARD_FILES: Record<string, string> = {'/standarden/space.js': 'space.ts', '/standarden/table-live.js': 'table-live.ts', '/standarden/standard.js': 'standard.ts'};
+
+// three.js for the 3D scene, as paths inside the package: the module build's two files, the GLB reader with its one helper,
+// and the model lab's controls. The package lies where Node finds it from here (threeFolder: the repo root's node_modules).
+export const VENDOR: Record<string, string> = {'/vendor/three.module.js': 'build/three.module.js', '/vendor/three.core.js': 'build/three.core.js',
+  '/vendor/loaders/GLTFLoader.js': 'examples/jsm/loaders/GLTFLoader.js', '/vendor/utils/BufferGeometryUtils.js': 'examples/jsm/utils/BufferGeometryUtils.js',
+  '/vendor/controls/OrbitControls.js': 'examples/jsm/controls/OrbitControls.js', '/vendor/environments/RoomEnvironment.js': 'examples/jsm/environments/RoomEnvironment.js'};
+/** The folder of the package three, as Node resolves it from this file, or null where the packages are not installed (npm ci in the repo's root). */
+export const threeFolder = (): string | null => { try { return path.join(path.dirname(fileURLToPath(import.meta.resolve('three'))), '..'); } catch { return null; } };
+/** The file behind a module address (from the repo root, or absolute), or null: a module of the page, one of the standard's, or a three.js file. */
+export function moduleFile(address: string): string | null {
+  if (Object.hasOwn(SCRIPTS, address)) return SCRIPTS[address];
+  if (Object.hasOwn(STANDARD_FILES, address)) return path.join(STANDARD_ROOT, STANDARD_FILES[address]);
+  const three = Object.hasOwn(VENDOR, address) ? threeFolder() : null;
+  return three ? path.join(three, VENDOR[address]) : null;
+}
+
+/** Modules that are also run by Node name their neighbours with .ts; the browser asks for the same file as .js. */
+export const forBrowser = (source: string) => stripTypeScriptTypes(source).replace(/((?:from|import)\s*\(?\s*)(['"])([^'"\n]+)\.ts\2/g, '$1$2$3.js$2');
+
+/**
+ * The 3D scene's own files that are handed out by name: the room register, the three built-in panoramas, the room
+ * menu's pictures and the table's material maps (scenen/material.json: the wood of the base, the Runway felts and
+ * leathers, and the denim whose relief is the felt's weave). Rooms of the register (scenen/media/rooms/*.jpg) are named
+ * by the register, not here: they go by the shape SCENE_MEDIA.
+ */
+export const SCENE_FILES: readonly string[] = ['scenen/rum.json', 'scenen/media/panorama-vegas.jpg', 'scenen/media/panorama-la.jpg', 'scenen/media/panorama-skog.jpg',
+  ...['room-panorama', 'room-la', 'room-skog', 'room-hall', 'room-salong'].map(name => `scenen/media/thumbs/${name}.jpg`),
+  ...['wood_table-diffuse', 'wood_table-nor_gl', 'wood_table-rough', 'runway_felt-diffuse', 'runway_leather-diffuse', 'runway_felt_2-diffuse', 'runway_felt_3-diffuse', 'runway_leather_2-diffuse', 'denim_fabric-nor_gl', 'denim_fabric-rough'].map(name => `scenen/media/materials/${name}.webp`)];
+
+// The two shapes, each anchored at both ends. The scene's media: rooms and thumbs by name (jpg, and a room's life film),
+// and the table's generated material maps (one per version, made by a tool that is gone). The proofs: finished films,
+// pictures and descriptions under domen/prov/<namn>/, read-only, and only mp4, png, jpg and json. No part of a name
+// begins with a dot, so neither shape reaches a folder above or a hidden file.
+export const SCENE_MEDIA_ROOT = 'scenen/media', PROOF_ROOT = 'domen/prov';
+const SCENE_MEDIA = /^scenen\/media\/(rooms|thumbs|materials)\/([a-z0-9][a-z0-9_-]*\.(?:jpg|mp4)|runway_[a-z0-9_-]+-diffuse\.webp)$/;
+const PROOF_FILE = /^domen\/prov\/((?:[a-z0-9][a-z0-9._-]*\/)+[a-z0-9][a-z0-9._-]*\.(?:mp4|png|jpg|json))$/;
+
+/**
+ * A file handed out as it lies. root and parts: for a file found by its shape, the folder it must really lie in and its
+ * path there, which the server holds against the disk before it sends anything (a link never leads out of the folder).
+ */
+export type StaticFile = {file: string; root: string | null; parts: string[]};
+/**
+ * The file behind a plain address, from the repo root, or null: a page, one of the scene's named files, or a file of
+ * one of the two shapes. Pure: it reads no disk. Everything else in the repo answers 404: the keys (.env.local), the
+ * ledger (.runtime/), the mandate file, his notes and Beslut, the registers that are not the page's, every other module.
+ */
+export function staticFile(pathname: string): StaticFile | null {
+  let name: string;
+  try { name = decodeURIComponent(pathname.slice(1)); } catch { return null; }
+  if (!pathname.startsWith('/') || name.includes('\\') || name.includes('\0')) return null;
+  if (Object.hasOwn(PAGES, `/${name}`)) return {file: PAGES[`/${name}`], root: null, parts: []};
+  if (SCENE_FILES.includes(name)) return {file: name, root: null, parts: []};
+  const media = SCENE_MEDIA.exec(name);
+  if (media) return {file: name, root: SCENE_MEDIA_ROOT, parts: [media[1], media[2]]};
+  const proof = PROOF_FILE.exec(name);
+  if (proof) return {file: name, root: PROOF_ROOT, parts: proof[1].split('/')};
+  return null;
+}
+/**
+ * What a GET of a plain address is answered from (a module, a three.js file or a file as it lies), or null: refused.
+ * The studio's built pages (/studio/…, studion/server/studio-files.ts) and the routes (/api/…) are answered elsewhere.
+ */
+export const handedOut = (pathname: string): string | null => moduleFile(pathname) ?? staticFile(pathname)?.file ?? null;

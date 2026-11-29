@@ -14,10 +14,10 @@
 // a project's folder whose newest file is older than N hours (3) is deleted, whole;
 // granska/ never, however old, and nothing that lies beside this file. A file counts from the later of its last write and
 // its last change, so one copied or moved in with an old write time counts from when it arrived. Links and junctions are
-// never followed: one is judged by its own date and removed as a link, whatever it points at. blackjack-dealer's
-// npm run stada (tools/scratch-clean.ts) is this rule on its own part of the slask, or on
-// the folder DEALER_SLASK names; its server runs the rule at start and every third hour while it is up (tools/preview.ts:
-// on every project, or on that folder). The register sees only this folder. Tested in blackjack-dealer/tools/scratch-clean.test.ts.
+// never followed: one is judged by its own date and removed as a link, whatever it points at. The studio's
+// npm run stada (studion/verktyg/stada.ts) is this rule on its own part of the slask (slask/studion), or on the folder
+// DEALER_SLASK names; its server runs the rule at start and every third hour while it is up (studion/server/server.ts:
+// on every project, or on that folder). The register sees only this folder. Tested in studion/tester/stada.test.ts.
 import {existsSync, lstatSync, readdirSync, rmdirSync, unlinkSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';

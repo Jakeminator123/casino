@@ -47,7 +47,7 @@
 //   Nära ansiktet, för en blinkning eller en min: naraansikte (förval rakt framifrån, lite underifrån).
 //
 // Startar en egen editorserver för körningen och ett headless Chrome under det delade låset för grafikkortet
-// (../slask/blackjack-dealer/gpu-och-headless.lock, som blackjack-dealer/tools/lab-look.ts takeLock tar det: väntar högst
+// (slask/studion/gpu-och-headless.lock, studion/verktyg/se-sidor.ts LOCK, som takeLock där tar det: väntar högst
 // tre minuter, och ett lås som är äldre än 20 minuter är kvar efter en körning som dog och tas över), och stänger allt
 // efter sig.
 import {spawn} from 'node:child_process';
@@ -55,13 +55,13 @@ import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {chromePath, releaseLock, takeLock} from '../../blackjack-dealer/tools/lab-look.ts';
+import {LOCK, chromePath, releaseLock, takeLock} from '../../studion/verktyg/se-sidor.ts';
 import {dockorna} from '../editor/dockval.ts';
 import {HERE, VEM} from '../editor/server.ts';
 
 const arg = (name: string, fallback?: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
 const flag = (name: string) => process.argv.includes(name);
-const ROOT = fileURLToPath(new URL('../../', import.meta.url)), LOCK = path.join(ROOT, 'slask/blackjack-dealer/gpu-och-headless.lock');
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(arg('--port', '4321')), plats = Number(arg('--plats', '4')), [W, H] = arg('--storlek', '1600x1000')!.split('x').map(Number);
 const kameror = arg('--kamera', 'spel')!.split(',').filter(Boolean), tider = arg('--tider', '0')!.split(',').map(Number), ut = arg('--ut'), spelaIn = arg('--spela-in');
 const fart = (arg('--fart', '') ?? '').split(',').filter(Boolean).map(x => x.split(':').map(Number)), utan = (arg('--utan', '') ?? '').split(',').filter(Boolean);
@@ -85,7 +85,7 @@ if (uttrycksval.length && !ut) throw Error('--uttryck är för stillbilder (med 
 if (spelaIn && kameror.some(k => NARA[k])) throw Error('Närbilderna (narahoger, naravanster, narakort, naraansikte) är stillbilder: de spelas inte in. Välj en vanlig kamera för --spela-in.');
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-// Låset: som blackjack-dealer/tools/lab-look.ts tar det (väntar på den som har det, tar över ett som har legat i 20 minuter).
+// Låset: som studion/verktyg/se-sidor.ts tar det (väntar på den som har det, tar över ett som har legat i 20 minuter).
 const LASRAD = `dockan/verktyg/titta.ts, plats ${plats}, ${new Date().toISOString()}, pid ${process.pid}`;
 if (!await takeLock(LOCK, LASRAD, {maxWaitMs: 3 * 60 * 1000, say: rad => console.error(rad)})) throw Error(`Låset ${LOCK} är upptaget: ${await readFile(LOCK, 'utf8').catch(() => '?')}`);
 const server = spawn(process.execPath, [path.join(ROOT, 'dockan/editor/server.ts'), '--port', String(PORT)], {stdio: 'ignore', windowsHide: true});

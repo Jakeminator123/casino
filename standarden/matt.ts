@@ -9,7 +9,7 @@
 //   node standarden/matt.ts            skriver standarden/MATT.md
 //   node standarden/matt.ts --kolla    skriver inget; slutar med kod 1 och visar raderna om MATT.md inte stämmer med källorna
 //   node standarden/matt.ts --json     skriver inget; samma text som MATT.md, delad i rubriker, stycken, listor och tabeller, på en
-//                           rad JSON (studions sida Mått läser den genom servern: blackjack-dealer/tools/casino-routes.ts)
+//                           rad JSON (studions sida Mått läser den genom servern: studion/server/casino-routes.ts)
 import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
