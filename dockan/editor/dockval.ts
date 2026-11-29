@@ -83,6 +83,13 @@ export function helaSekvensen(finns: ReadonlySet<string>, docka: string, samling
   return ['vantan-1', 'till-skon', ...fransSkon(lyftaPlatser(finns, docka, samling)).map(p => `p${p}`), 'hem', 'vantan-2'].map(x => rorelseFor(docka, x, samling)).filter(x => finns.has(x)).map(x => x.slice(`lyft-${docka}-`.length));
 }
 /**
+ * Ett namn i en sekvens (?sekvens=…) som dockans rörelse efter lyft-<docka>-: namnet som det står när dockan har den
+ * rörelsen, annars samlingens förval för det korta namnet (p4, p4c2, vantan-1), så att samma adress gäller för grunddockan,
+ * vars rörelser bär sin källa (p4-danilo), som för en persons docka.
+ */
+export const sekvensNamn = (finns: ReadonlySet<string>, docka: string, namn: string, samling?: Samling | null): string =>
+  finns.has(`lyft-${docka}-${namn}`) ? namn : rorelseFor(docka, namn, samling).slice(`lyft-${docka}-`.length);
+/**
  * Väntan `giv` som följer med när han byter från dockan `fran` till dockan `till`: hela delen efter lyft-<docka>-, med källan
  * (vantan-<dealer>-<n>), när den andra dockan har den rörelsen; annars null (då följer platsen med).
  */

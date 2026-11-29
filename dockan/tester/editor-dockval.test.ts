@@ -4,7 +4,7 @@
 //   node --test dockan/tester/editor-dockval.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dockord, dockorna, dockval, fransSkon, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, vantanTill} from '../editor/dockval.ts';
+import {dockord, dockorna, dockval, fransSkon, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, sekvensNamn, vantanTill} from '../editor/dockval.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {GRUND} from '../kropp/doll.ts';
 import {LIVE} from '../../standarden/table-live.ts';
@@ -58,6 +58,9 @@ test('grunddockan plays the default variant of her collection for a seat, and he
   assert.equal(rorelseFor('grund', 'p5', samling), 'lyft-grund-p5-frasse'); assert.equal(rorelseFor('prov', 'p5'), 'lyft-prov-p5');
   assert.deepEqual(lyftPlats(finns, 'grund', 6, true, samling), {plats: 5, rad: 'Grunddockan har ingen giv till plats 6 lyft ur filmen än. Här visas given till plats 5.'});
   assert.deepEqual(helaSekvensen(finns, 'grund', samling), ['vantan-danilo-1', 'till-skon', 'p4-danilo', 'p5-frasse', 'hem', 'vantan-frasse-1']);
+  // (a short name in ?sekvens= is the collection's default for it; a full name, and a name she has as it stands, stay; a doll without a collection keeps its names)
+  assert.deepEqual(['vantan-1', 'till-skon', 'p4', 'p5', 'p4-frasse', 'hem', 'p9'].map(x => sekvensNamn(finns, 'grund', x, samling)), ['vantan-danilo-1', 'till-skon', 'p4-danilo', 'p5-frasse', 'p4-frasse', 'hem', 'p9']);
+  assert.equal(sekvensNamn(new Set(['lyft-prov-p4']), 'prov', 'p4'), 'p4');
   assert.deepEqual([rorelsensOrd('lyft-grund-p4-danilo'), rorelsensOrd('lyft-grund-p2c2-frasse'), rorelsensOrd('lyft-grund-vantan-frasse-1')], ['given till plats 4 (Danilo)', 'andra kortet till plats 2 (Frasse)', 'väntan 1 (Frasse)']);
 });
 

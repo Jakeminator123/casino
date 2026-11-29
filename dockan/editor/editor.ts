@@ -15,7 +15,7 @@ import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, t
 import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, markeText, platsFor, grundensBrott, somDenBlev, stallning, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
 import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../standarden/standard.ts';
-import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, vantanTill, type Samling} from './dockval.ts';
+import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, sekvensNamn, vantanTill, type Samling} from './dockval.ts';
 import {lyftArmar, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kroppens-granser.ts';
@@ -58,7 +58,7 @@ const VALDGIV = (() => { const namn = query.get('giv'); if (!namn) return null;
  */
 const SEKVENS: string[] | null = (() => { const text = query.get('sekvens'); if (!text) return null;
   if (text === '1') return helaSekvensen(FINNS, DOCKA, SAMLING);
-  const lista = text.split(',').filter(Boolean), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
+  const lista = text.split(',').filter(Boolean).map(x => sekvensNamn(FINNS, DOCKA, x, SAMLING)), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
   if (!lista.length || saknas.length) { provFel.push(`Sekvensen tar ${ORD.namn}s rörelser lyfta ur filmen, som vantan-1,till-skon,p1,p4,hem: ${saknas.join(', ') || 'listan är tom'} finns inte.`); return null; } return lista; })();
 /** Platsen han bad om (?plats=), förval 4. */
 const ONSKAD = [1, 2, 3, 4, 5, 6, 7].includes(Number(query.get('plats'))) ? Number(query.get('plats')) : 4;
