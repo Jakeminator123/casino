@@ -1,15 +1,13 @@
 # Avatar Auto-Pipeline
 
 Kartan och kommandona: standardscenen och dockorna i Blender, en ny dealer ur bilder (`ny_dealer.py`), och den äldre
-Version 1 från foton hos Meshy (`auto_avatar.py`, ingen förlaga för nytt arbete). Reglerna står i `AGENTS.md`,
-dockorna, skelettet och lederna i `new_docka.md`, och varje väg del för del i `VAGAR.md`.
+Version 1 från foton hos Meshy (`auto_avatar.py`, ingen förlaga för nytt arbete). Reglerna står i `AGENTS.md`, och
+dockorna, skelettet och lederna i `new_docka.md`.
 
 ## Mappar
 
 ```
 avatar-auto-pipeline/
-  vagar.json                 vägarna att bygga en docka, del för del (källan; ändras för hand)
-  vagar.py, VAGAR.md         vagar.py kontrollerar vagar.json mot koden och skriver VAGAR.md
   scen/                      standardscenen
     standard.yaml            alla mått, skrivna ur blackjack-dealers kod av gen_standard.py (las_spelet.ts läser den)
     bygg_bord.py             livebordet, korten, skon och lådan för använda kort

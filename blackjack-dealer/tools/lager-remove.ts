@@ -12,15 +12,14 @@
 // över betalda anrop, programmen, indata till ett bygge och livebordets film. Vägrat ('vagras'): det ett register håller som
 // inte kan rättas här (ett kort i Beslut som inte är besvarat, ett träd i Karta, en beställning som pågår,
 // ett lås för en körning): pekaren tas bort först, där den står.
-// Rättat i samma steg: rollen i Material (data/media-roles.json), raden om en av dockans filmer
-// (data/rendered-references.json) och avatarernas vägars pekare på en modell eller ett prov (vagar.json, listorna `var`, på
-// en rad eller en rad per pekare). Allt under låsen på rollerna i Material och på dockans filmer (tools/write-lock.ts; studion
+// Rättat i samma steg: rollen i Material (data/media-roles.json) och raden om en av dockans filmer
+// (data/rendered-references.json). Allt under låsen på rollerna i Material och på dockans filmer (tools/write-lock.ts; studion
 // och tools/doll-reference-put.ts skriver dem också), i en ordning där ett fel aldrig behöver lägga tillbaka ett register:
 // allt prövas först; filerna flyttas åt sidan (tools/set-aside.ts), och en som hålls stoppar det innan något register rörs;
 // registren skrivs i ett steg, allt eller inget, och faller det flyttas filerna tillbaka; först sist raderas de (radera).
 // Filmbanken (den äldre dealerns filmer, ankare och det runt dem; spelet som spelade dem är borta sedan 2026-11-28) tas
 // genom tools/media-thin.ts removeOnWord (hard: dess poster lämnar registret, hans domar står kvar som rader i
-// data/motions-removed.jsonl, i samma steg som rollerna och vägarna här), allt annat här, bara inom stället i kartan. Den
+// data/motions-removed.jsonl, i samma steg som rollerna här), allt annat här, bara inom stället i kartan. Den
 // automatiska gallringen (media-thin.ts --auto) är en annan sak: den raderar utan hans klick och behåller sin papperskorg.
 import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
@@ -33,9 +32,9 @@ import {HOLD, MARK_TEXT, leftWords, setAside, sweep, type Waiting} from './set-a
 import {HalfUndone, textOrNull, textStep, withLock} from './write-lock.ts';
 
 export const CASINO = path.resolve(import.meta.dirname, '../..');
-const BJ = 'blackjack-dealer', AP = 'avatar-auto-pipeline';
+const BJ = 'blackjack-dealer';
 const REFERENSER_FIL = 'data/rendered-references.json';
-const ROLLER = `${BJ}/${ROLES_FILE}`, REFERENSER = `${BJ}/${REFERENSER_FIL}`, VAGAR = `${AP}/vagar.json`;
+const ROLLER = `${BJ}/${ROLES_FILE}`, REFERENSER = `${BJ}/${REFERENSER_FIL}`;
 const MEDIA = /\.(?:mp4|mov|webm|mkv|wav|mp3|m4a|png|jpe?g|webp|glb|tar)$/i;
 
 export type Niva = 'fri' | 'skyddad' | 'vagras' | 'aldrig';
@@ -116,43 +115,11 @@ function referensRader(casino: string, filer: string[]): string[] {
   return (reg?.films ?? []).filter(f => typeof f.path === 'string' && filer.some(u => inne(`${BJ}/${f.path}`, u))).map(f => f.id);
 }
 
-/** Var listan som börjar med [ vid start slutar (dess ]), med strängarna i den överhoppade; -1 utan slut. */
-function listansSlut(text: string, start: number): number {
-  let djup = 0, iStrang = false;
-  for (let i = start; i < text.length; i++) {
-    const c = text[i];
-    if (iStrang) { if (c === '\\') i++; else if (c === '"') iStrang = false; continue; }
-    if (c === '"') iStrang = true; else if (c === '[') djup++; else if (c === ']' && --djup === 0) return i;
-  }
-  return -1;
-}
-/** Listan kvar på samma form som den stod: på en rad, eller en rad per pekare med samma indrag och radslut. */
-function sammaForm(lista: string, kvar: unknown[]): string {
-  if (!kvar.length) return '[]';
-  if (!lista.includes('\n')) return JSON.stringify(kvar).replace(/","/g, '", "');
-  const nl = lista.includes('\r\n') ? '\r\n' : '\n', indrag = /\n([ \t]*)[^\s\]]/.exec(lista)?.[1] ?? '', stang = /\n([ \t]*)\]$/.exec(lista);
-  return `[${nl}${kvar.map(x => indrag + JSON.stringify(x)).join(`,${nl}`)}${stang ? nl + stang[1] : ''}]`;
-}
-/** vagar.json utan pekarna i listorna `var`: bara listorna skrivs om, resten av filen står kvar tecken för tecken. */
-export function utanPekare(text: string, pekar: (x: unknown) => boolean): string {
-  let ut = '', fran = 0;
-  for (const m of text.matchAll(/"var"\s*:\s*\[/g)) {
-    const start = m.index + m[0].length - 1, slut = start < fran ? -1 : listansSlut(text, start);
-    if (slut < 0) continue;
-    let lista: unknown; try { lista = JSON.parse(text.slice(start, slut + 1)); } catch { continue; }
-    if (!Array.isArray(lista)) continue;
-    const kvar = lista.filter(x => !pekar(x));
-    if (kvar.length === lista.length) continue;
-    ut += text.slice(fran, start) + sammaForm(text.slice(start, slut + 1), kvar); fran = slut + 1;
-  }
-  return ut + text.slice(fran);
-}
-
 /** En ändring i ett register som pekar på det som raderas: texten före och efter, och vad den gör i hans ord. */
 type Andring = {fil: string; fore: string; efter: string; ska: string; gjort: string};
 type Plan = {andringar: Andring[]; hinder: string | null};
 /**
- * Hur pekarna på det som raderas rättas: rollerna i Material, raderna om dockans filmer och vägarnas listor `var`. Skriver
+ * Hur pekarna på det som raderas rättas: rollerna i Material och raderna om dockans filmer. Skriver
  * inget; en ändring finns bara där något verkligen ändras. hinder: en pekare som inte går att ta bort här.
  */
 function planera(casino: string, delar: string[]): Plan {
@@ -168,15 +135,6 @@ function planera(casino: string, delar: string[]): Plan {
     const fore = las(casino, REFERENSER), reg = JSON.parse(fore) as {films: {id: string}[]};
     reg.films = reg.films.filter(f => !refs.includes(f.id));
     andringar.push({fil: REFERENSER, fore, efter: JSON.stringify(reg, null, 2) + '\n', ska: 'Raden om den i dockans filmer för beställningarna tas bort.', gjort: 'Raden om den i dockans filmer för beställningarna är borttagen.'});
-  }
-  // Vägarnas pekare räknas från avatar-auto-pipeline. Det omskrivna ska vara samma JSON som filen med pekarna bortfiltrerade.
-  const vagar = las(casino, VAGAR), pekar = (x: unknown) => typeof x === 'string' && delar.some(f => inne(path.posix.normalize(`${AP}/${x}`).replace(/\/$/, ''), f));
-  const som = (text: string, utan: boolean) => { try { return JSON.stringify(JSON.parse(text, utan ? (k, v) => (k === 'var' && Array.isArray(v) ? v.filter(x => !pekar(x)) : v) : undefined)); } catch { return null; } };
-  const malet = vagar ? som(vagar, true) : null;
-  if (malet !== null && malet !== som(vagar, false)) {
-    const efter = utanPekare(vagar, pekar);
-    if (som(efter, false) !== malet) return {andringar, hinder: 'Avatarernas vägar pekar på den på ett sätt som inte går att rätta här: ta bort pekaren i avatar-auto-pipeline/vagar.json först.'};
-    andringar.push({fil: VAGAR, fore: vagar, efter, ska: 'Avatarernas vägar slutar peka på den.', gjort: 'Avatarernas vägar pekar inte längre på den.'});
   }
   return {andringar, hinder: null};
 }
@@ -290,7 +248,7 @@ async function prova(casino: string, id: string, now: number): Promise<{fraga: F
     }
     if (p.id === 'arbete' && minuter < 60) skydda(`En chatt kan arbeta i den just nu (ändrad för ${minuterOrd(minuter)} sedan).`);
     if (p.id === 'personer') skydda('Bilderna av en person går inte att göra om.');
-    if (p.id === 'korningar') skydda('Körningen kan ha kostat (Meshy, Runway): den går inte att göra om gratis.');
+    if (p.id === 'korningar') skydda('Körningen kan ha kostat (Runway): den går inte att göra om gratis.');
     if (p.id === 'papperskorgen') saga('Det som ligger i papperskorgen raderas för gott.');
     if (p.id.startsWith('okand-')) skydda('Kartan känner inte mappen: titta först.');
     const kod = [...new Set(e.anvands.filter(a => a.kod).map(a => a.ord))];
@@ -298,7 +256,6 @@ async function prova(casino: string, id: string, now: number): Promise<{fraga: F
     // Ett register som raderingen rättar (planen säger vad); annars står pekaren kvar och skyddar.
     const rattar = (fil: string) => plan.andringar.some(x => x.fil === fil);
     for (const a of e.anvands.filter(a => !a.kod)) {
-      if (a.ord === 'Avatarernas vägar') { if (!rattar(VAGAR)) saga('Avatarernas vägar nämner den i en beskrivning.'); continue; }
       if (a.ord === 'Dockans filmer för beställningarna' && rattar(REFERENSER)) continue;
       skydda(`${a.text}.`);
     }

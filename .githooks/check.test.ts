@@ -9,7 +9,7 @@ import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DEPENDENCIES, MATT, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, pythonOnPath, removeCopy, scan, testRuns} from './check.ts';
+import {DEPENDENCIES, MATT, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -300,24 +300,14 @@ test('the clean-up finds what earlier runs left and removes it, the links first,
   assert.deepEqual(readdirSync(real), []);
 });
 
-// A matt.ts and a vagar.py of their own: --kolla is green when the printout says "ratt"; without --kolla they write it, which
-// the check must never do. (matt.ts is run from the copy's root, as the check runs the real one.)
+// A matt.ts of its own: --kolla is green when the printout says "ratt"; without --kolla it writes it, which the check
+// must never do. (matt.ts is run from the copy's root, as the check runs the real one.)
 const MATT_TOOL = `import {readFileSync, writeFileSync} from 'node:fs';
 if (!process.argv.includes('--kolla')) writeFileSync('standarden/MATT.md', 'skriven\\n');
 else if (readFileSync('standarden/MATT.md', 'utf8') !== 'ratt\\n') { console.log('MATT.md stämmer inte med källorna.'); process.exit(1); }
 `;
-const VAGAR = `import sys
-if '--kolla' not in sys.argv: open('VAGAR.md', 'w').write('skriven\\n')
-elif open('VAGAR.md').read() != 'ratt\\n': print('VAGAR.md stammer inte.'); sys.exit(1)
-`;
-const hasPython = pythonOnPath(['python3', 'python']) !== '';
 
-test('Python is python3 or python on PATH that answers as Python, and none is said plainly', () => {
-  assert.equal(pythonOnPath(['finns-inte-xyz', process.execPath]), '', 'a command that answers, but not as Python (as the store alias of Windows)');
-  if (hasPython) assert.ok(['python3', 'python'].includes(pythonOnPath(['finns-inte-xyz', 'python3', 'python'])));
-});
-
-test('MATT.md and VAGAR.md are checked as the pushed commit has them, in the clean copy, and the shared tree is never written', t => {
+test('MATT.md is checked as the pushed commit has it, in the clean copy, and the shared tree is never written', t => {
   const {repo, put, commit} = tempRepo(t);
   const read = (file: string) => readFileSync(path.join(repo, file), 'utf8');
   const said: string[] = [], say = (line: string) => said.push(line);
@@ -334,26 +324,16 @@ test('MATT.md and VAGAR.md are checked as the pushed commit has them, in the cle
   put('standarden/MATT.md', 'fel\n');
   assert.equal(checkAt(repo, right, [], () => {}), true, 'the commit is right, though the working tree is stale');
   assert.equal(read('standarden/MATT.md'), 'fel\n');
-
-  if (!hasPython) return t.skip('Python saknas');
-  said.length = 0;
-  put('standarden/MATT.md', 'ratt\n');
-  const ways = commit({'avatar-auto-pipeline/vagar.py': VAGAR, 'avatar-auto-pipeline/VAGAR.md': 'fel\n'});
-  put('avatar-auto-pipeline/VAGAR.md', 'ratt\n');
-  assert.equal(checkAt(repo, ways, [], say), false);
-  assert.equal(read('avatar-auto-pipeline/VAGAR.md'), 'ratt\n', 'not written over');
-  assert.match(said.at(-1)!, /^Rött: avatarvägarna i commiten \w{7} stämmer inte .+python vagar\.py i avatar-auto-pipeline\/ om den/);
-  assert.equal(checkAt(repo, commit({'avatar-auto-pipeline/VAGAR.md': 'ratt\n'}), [], () => {}), true);
 });
 
-test('MATT.md and VAGAR.md stay LF in every checkout, also where Git writes CRLF (core.autocrlf=true)', t => {
+test('MATT.md stays LF in every checkout, also where Git writes CRLF (core.autocrlf=true)', t => {
   const {repo, git, commit} = tempRepo(t);
   git('config', 'core.autocrlf', 'true');
   const bare = commit({'standarden/matt.ts': MATT_TOOL, 'standarden/MATT.md': 'ratt\n'});
   assert.equal(checkAt(repo, bare, [], () => {}), false, 'without the attributes the copy has MATT.md with CRLF, and no command makes it right');
   const pinned = commit({'.gitattributes': readFileSync(new URL('../.gitattributes', import.meta.url), 'utf8')});
-  assert.deepEqual(git('check-attr', 'eol', '--', 'standarden/MATT.md', 'avatar-auto-pipeline/VAGAR.md').split('\n'), ['standarden/MATT.md: eol: lf', 'avatar-auto-pipeline/VAGAR.md: eol: lf']);
-  assert.equal(checkAt(repo, pinned, [], () => {}), true, 'the root .gitattributes keeps them LF');
+  assert.equal(git('check-attr', 'eol', '--', 'standarden/MATT.md'), 'standarden/MATT.md: eol: lf');
+  assert.equal(checkAt(repo, pinned, [], () => {}), true, 'the root .gitattributes keeps it LF');
 });
 
 test('a large text that the root .ignore does not hide stops; the .ignore decides as Git reads it, negations too', t => {

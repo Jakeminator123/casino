@@ -1,6 +1,6 @@
 """Grunddockans mått för steg 15 utan Blender: MATT ur scen/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
 som bara är tal, ordböcker och grunddockans medel ur ../live-bj/data/kroppar.json). bygg_docka.py går bara att köra i
-Blender, så det läses här som text, som vagar.py och live-bj/verktyg/lyft.py läser det.
+Blender, så det läses här som text, som live-bj/verktyg/lyft.py läser det.
 """
 import json
 from pathlib import Path

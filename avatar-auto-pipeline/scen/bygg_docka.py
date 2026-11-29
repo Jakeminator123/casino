@@ -6,7 +6,7 @@ exportnamn som dockans kod kräver (../dockan/kropp/figure-model.ts).
 Bygger dockorna med 100 % identiskt skelett/bennamn så att alla rörelser kan återanvändas, alla på samma grund: mannen
 (MATT['man'] nedan: MPFB:s kropp för en man på 1,75 m, med armarna, händerna, fötterna, benen och bålen mot ANSUR II).
 Mannen är grunden, inte en docka: --kon man bygger honom (standarddocka_man.blend / .glb) bara som den figur verktyg/
-mat_figur.py mäter en person bredvid (underlaget Mått ur en figur i vagar.json). Med --kon <docka>:
+mat_figur.py mäter en person bredvid. Med --kon <docka>:
   - grunddockan (MATT grund: medelvärdet av de två dealrarnas kroppar mätta ur filmen), som bär alla rörelser:
     standarddocka_grund.blend / .glb;
   - en person mätt ur sina egna bilder (steg 15, personer/<person>.json), grunddockan skalad efter personen, med

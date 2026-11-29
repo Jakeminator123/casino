@@ -3,14 +3,17 @@
 //   GET  /api/verkstader          the workshops with servers of their own, and whether each answers
 //   POST /api/verkstader/<id>     starts that workshop's server if it does not answer yet, and waits until it does
 //   GET  /api/matt                every measure, as `node standarden/matt.ts --json` writes them now (the same source as standarden/MATT.md)
-//   GET  /api/vagar               avatar-auto-pipeline/vagar.json, and what lies on disk for each person in input/ and output/
+//   GET  /api/personer            everyone with pictures in avatar-auto-pipeline/input/, and how far a new dealer of each has come (tools/personer.ts)
+//   GET  /api/personer/bild       one of a person's three pictures (?person=<mapp>&bild=portratt|helfigur|halvfigur)
 // A workshop is started the first time the studio's page for it is opened, as a child of this server, without a window,
 // and stopped with it (stopWorkshops). One that already answers (started by its own start file, or by another chat) is
 // left alone and never started twice: its server answers /vem with its own name. Nothing here costs money or writes.
 import {spawn, type ChildProcess} from 'node:child_process';
-import {readdir, readFile, stat} from 'node:fs/promises';
+import {createReadStream, statSync} from 'node:fs';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
+import {pipeline} from 'node:stream';
+import {persons, pictureFile} from './personer.ts';
 
 /** The casino folder, found from this file's own place (blackjack-dealer/tools/): no machine's path. */
 export const CASINO = path.resolve(import.meta.dirname, '../..');
@@ -81,30 +84,8 @@ function measures(): Promise<{status: number; body: string}> {
   });
 }
 
-const AVATAR = path.join(CASINO, 'avatar-auto-pipeline');
-const NAME = /^[a-z0-9][a-z0-9-]*$/;
-/** What lies on disk for one person: the number of pictures in input/<name>/ and, per step folder of output/<name>/, how many files it holds. */
-async function person(name: string) {
-  const pictures = (await readdir(path.join(AVATAR, 'input', name)).catch(() => [])).filter(f => /\.(?:jpe?g|png|webp)$/i.test(f)).length;
-  const steps: Record<string, {files: number; names: string[]}> = {};
-  for (const dir of await readdir(path.join(AVATAR, 'output', name), {withFileTypes: true}).catch(() => [])) {
-    if (!dir.isDirectory() || !/^\d\d-/.test(dir.name)) continue;
-    const names = (await readdir(path.join(AVATAR, 'output', name, dir.name), {recursive: true, withFileTypes: true}).catch(() => [])).filter(e => e.isFile()).map(e => path.relative(path.join(AVATAR, 'output', name, dir.name), path.join(e.parentPath, e.name)).replaceAll('\\', '/'));
-    steps[dir.name] = {files: names.length, names: names.slice(0, 200)};
-  }
-  return {name, pictures, steps};
-}
-async function paths() {
-  const vagar = JSON.parse(await readFile(path.join(AVATAR, 'vagar.json'), 'utf8'));
-  const names = new Set<string>();
-  for (const top of ['input', 'output']) for (const dir of await readdir(path.join(AVATAR, top), {withFileTypes: true}).catch(() => [])) if (dir.isDirectory() && NAME.test(dir.name)) names.add(dir.name);
-  // The finished models the studio and the editor read (assets/docka, bord, stol): name and size, never the file itself.
-  const models: {folder: string; name: string; bytes: number}[] = [];
-  for (const folder of ['docka', 'bord', 'stol']) for (const f of await readdir(path.join(AVATAR, 'assets', folder)).catch(() => [])) if (f.endsWith('.glb')) models.push({folder, name: f, bytes: (await stat(path.join(AVATAR, 'assets', folder, f))).size});
-  return {vagar, people: await Promise.all([...names].sort().map(person)), models};
-}
-
 const json = (res: ServerResponse, status: number, body: unknown) => { res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8'}).end(typeof body === 'string' ? body : JSON.stringify(body)); };
+const PICTURE_TYPES: Record<string, string> = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'};
 
 /** The casino routes; true when the address was one of them. */
 export async function handleCasino(req: IncomingMessage, res: ServerResponse, url: URL, origin: string): Promise<boolean> {
@@ -124,9 +105,17 @@ export async function handleCasino(req: IncomingMessage, res: ServerResponse, ur
     if (req.method !== 'GET') { res.writeHead(405).end(); return true; }
     const r = await measures(); json(res, r.status, r.body); return true;
   }
-  if (url.pathname === '/api/vagar') {
+  if (url.pathname === '/api/personer') {
     if (req.method !== 'GET') { res.writeHead(405).end(); return true; }
-    try { json(res, 200, await paths()); } catch (e) { json(res, 500, {error: (e as Error).message}); }
+    try { json(res, 200, {persons: persons(CASINO)}); } catch (e) { json(res, 500, {error: (e as Error).message}); }
+    return true;
+  }
+  if (url.pathname === '/api/personer/bild') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return true; }
+    const file = pictureFile(CASINO, url.searchParams.get('person') ?? '', url.searchParams.get('bild') ?? '');
+    if (!file) { json(res, 404, {error: 'Bilden finns inte på den här datorn.'}); return true; }
+    res.writeHead(200, {'Content-Type': PICTURE_TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Content-Length': statSync(file).size, 'Cache-Control': 'no-cache'});
+    if (req.method === 'HEAD') res.end(); else pipeline(createReadStream(file), res, () => {});
     return true;
   }
   return false;

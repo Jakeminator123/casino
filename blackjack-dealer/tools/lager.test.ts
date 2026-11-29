@@ -7,7 +7,7 @@
 // säger vem som raderade; en beställning vars film har kommit pågår inte; hans ord räknas på ett sätt (hisWord). En vägrad
 // radering ändrar inget, inte heller registren; en fil som hålls stoppar raderingen innan något register rörs, och filerna
 // som redan flyttats åt sidan kommer tillbaka; ett register som inte går att skriva flyttar tillbaka filerna, och hans dom
-// står alltid på exakt ett ställe; vägarnas pekare tas bort i båda formerna av en lista, och sägs bara då.
+// står alltid på exakt ett ställe.
 // Behöver ingen media: "filmerna" är några byte text i en tillfällig mapp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {CASINO, PLATSER, UTANFOR, karta, namnFor, osakerSokvag, platsFor, saknas, visasInte} from '../../lager.ts';
-import {bestallningPagar, fraga, radera, utanPekare} from './lager-remove.ts';
+import {bestallningPagar, fraga, radera} from './lager-remove.ts';
 import {utan} from './lager-routes.ts';
 import {motionRegister} from './register-store.ts';
 import {HOLD, MARK_TEXT, setAside, sweep, waiting} from './set-aside.ts';
@@ -81,9 +81,8 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     put(`${bj}/data/decisions.json`, JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', proof: 'med-kort', question: 'Bra?'}]}));
     const notes = put(`${bj}/data/proof-notes.json`, JSON.stringify({schemaVersion: 1, notes: [{id: 1, proof: 'gammalt-prov', file: 'b.mp4', choice: 'inte-bra', text: 'Nej'}]}));
     const notesText = readFileSync(path.join(root, notes), 'utf8');
-    // A doll the ways point at, a check picture, live-bj's film, his card plan and his saved look.
+    // A doll, a check picture, live-bj's film, his card plan and his saved look.
     const doll = [put('avatar-auto-pipeline/assets/docka/standarddocka_x.glb', 'a doll'), put('avatar-auto-pipeline/assets/docka/standarddocka_x.blend', 'its source')];
-    put('avatar-auto-pipeline/vagar.json', '{\n "prov": [\n  {\n   "id": "x",\n   "var": ["../blackjack-dealer/assets/proofs/gammalt-prov/", "assets/docka/standarddocka_x.glb"],\n   "sa": "standarddocka_x i ord"\n  }\n ]\n}\n');
     const check = put('avatar-auto-pipeline/qc/bord_topp.png', 'a check picture');
     const film = put('live-bj/video/livebordet.mp4', 'a real dealer');
     const plan = put(`${bj}/placements/default.json`, '{"his": "plan"}'), look = put(`${bj}/data/scene-presets/casino.json`, '{}'), ledger = put(`${bj}/.runtime/runway-api/liggare.jsonl`, '{}');
@@ -122,13 +121,9 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     assert.equal(readFileSync(path.join(root, notes), 'utf8'), notesText, 'his notes are never touched');
     assert.ok(!existsSync(path.join(root, bj, '.runtime/papperskorg')), 'no trash: gone from the disk');
 
-    // A doll: its files go together, and the ways stop pointing at it (the rest of the file stays as it was).
-    const dollAsk = await fraga(root, 'avatar-auto-pipeline/assets/docka/standarddocka_x');
-    assert.ok(dollAsk.rattas.some(t => /vägar/.test(t)));
+    // A doll: its files go together.
     assert.equal((await radera(root, 'avatar-auto-pipeline/assets/docka/standarddocka_x', {andra: true, vem: VEM})).vagrat, null);
     for (const d of doll) assert.ok(!there(d));
-    const ways = readFileSync(path.join(root, 'avatar-auto-pipeline/vagar.json'), 'utf8');
-    assert.match(ways, /"var": \[\],/); assert.match(ways, /"sa": "standarddocka_x i ord"/);
 
     // What can be made again for free goes with one click.
     const free = await fraga(root, check);
@@ -167,20 +162,19 @@ test('what Git has is never offered, also inside a unit; a build\'s input is nev
   } finally { t.done(); }
 });
 
-test('a refused deletion changes nothing: the files, the role in Material and the ways stay byte for byte', async () => {
+test('a refused deletion changes nothing: the files and the role in Material stay byte for byte', async () => {
   const t = sandbox();
   try {
     const bj = 'blackjack-dealer', png = '\x89PNG\r\n\x1a\n en syntetisk bild';
     const git = (...a: string[]) => execFileSync('git', a, {cwd: t.root, stdio: 'ignore'});
-    // Two anchors with a role in Material and a pointer in the ways: one has a README Git has, a card in Beslut names the other.
+    // Two anchors with a role in Material: one has a README Git has, a card in Beslut names the other.
     const files = [t.put(`${bj}/assets/anchors/vila-b/anchor.png`, png), t.put(`${bj}/assets/anchors/vila-b/README.md`, 'om ankaret'), t.put(`${bj}/assets/anchors/vila-c/anchor.png`, png)];
     t.put(`${bj}/data/media-roles.json`, JSON.stringify({schemaVersion: 1, dealers: {paow: {entries: [
       {id: 'vila-b', role: 'ankare-1', state: 'gäller', path: 'assets/anchors/vila-b/anchor.png'},
       {id: 'vila-c', role: 'ankare-2.1', state: 'kandidat', path: 'assets/anchors/vila-c/anchor.png'}]}}}, null, 2) + '\n');
     t.put(`${bj}/data/decisions.json`, JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', question: 'Ska assets/anchors/vila-c/anchor.png gälla?', answer: {choice: 'ja'}}]}));
-    t.put('avatar-auto-pipeline/vagar.json', '{\n "prov": [\n  {\n   "id": "b",\n   "var": [\n    "../blackjack-dealer/assets/anchors/vila-b/",\n    "../blackjack-dealer/assets/anchors/vila-c/"\n   ]\n  }\n ]\n}\n');
     git('init', '-q'); git('add', files[1]);
-    const registers = [`${bj}/data/media-roles.json`, `${bj}/data/decisions.json`, 'avatar-auto-pipeline/vagar.json'];
+    const registers = [`${bj}/data/media-roles.json`, `${bj}/data/decisions.json`];
     const bytes = () => registers.map(f => readFileSync(path.join(t.root, f)));
     const before = bytes();
     for (const [unit, why] of [['vila-b', /Git har en fil i den/], ['vila-c', /Beslut/]] as const) {
@@ -507,29 +501,6 @@ test('a folder aside whose owner is gone is put right although its process id li
     await sweep(path.join(t.root, 'blackjack-dealer'));
     assert.ok(t.there(file), 'the lock, not the process id, tells that the owner is gone: the file is back');
     assert.deepEqual(readdirSync(base), []);
-  } finally { t.done(); }
-});
-
-test('the ways stop pointing at what goes, a list `var` on one line or one pointer per line; said only when it changed', async () => {
-  const t = sandbox();
-  try {
-    const ap = 'avatar-auto-pipeline', doll = `${ap}/assets/docka/standarddocka_y`, other = `${ap}/assets/docka/standarddocka_z`;
-    for (const d of [doll, other]) { t.put(`${d}.glb`, 'a doll'); t.put(`${d}.blend`, 'its source'); }
-    const ways = '{\n "prov": [\n  {\n   "id": "y",\n   "var": [\n    "assets/docka/standarddocka_y.glb",\n    "assets/docka/standarddocka_w.glb"\n   ],\n   "sa": "standarddocka_z i ord"\n  },\n  {\n   "id": "y2",\n   "var": [\n    "assets/docka/standarddocka_y.glb"\n   ],\n   "sa": "x"\n  }\n ]\n}\n';
-    t.put(`${ap}/vagar.json`, ways);
-    assert.deepEqual((await fraga(t.root, doll)).rattas, ['Avatarernas vägar slutar peka på den.']);
-    const gone = await radera(t.root, doll, {andra: true, vem: VEM});
-    assert.deepEqual([gone.vagrat, gone.rattat], [null, ['Avatarernas vägar pekar inte längre på den.']]);
-    const after = readFileSync(path.join(t.root, `${ap}/vagar.json`), 'utf8');
-    assert.equal(after, ways.replace('    "assets/docka/standarddocka_y.glb",\n', '').replace('"var": [\n    "assets/docka/standarddocka_y.glb"\n   ]', '"var": []'), 'each line kept as it stood');
-    // A doll the ways only name in their words: nothing is said to be fixed, and the file stays as it was.
-    const named = await radera(t.root, other, {andra: true, vem: VEM});
-    assert.deepEqual([named.vagrat, named.rattat], [null, []]);
-    assert.equal(readFileSync(path.join(t.root, `${ap}/vagar.json`), 'utf8'), after);
-    // The rewrite itself: one line stays one line, line ends stay, and a ] or a quote inside a pointer does not end the list.
-    const a = (x: unknown) => x === 'a';
-    assert.equal(utanPekare('{"var": ["a", "x]y", "z\\"]"], "sa": "a"}', a), '{"var": ["x]y", "z\\"]"], "sa": "a"}');
-    assert.equal(utanPekare('{\r\n "var": [\r\n  "a",\r\n  "b"\r\n ]\r\n}\r\n', a), '{\r\n "var": [\r\n  "b"\r\n ]\r\n}\r\n');
   } finally { t.done(); }
 });
 

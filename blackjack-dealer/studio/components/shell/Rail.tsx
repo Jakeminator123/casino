@@ -26,7 +26,7 @@ type View = { href: string; label: string; hint: string; icon: Icon; group?: str
 // made from it and judged, and the measures everything stands on. The game is not part of the studio (Jakob 2026-11-28).
 export const VIEWS: readonly View[] = [
   { href: "/", label: "Start", hint: "Kedjan från bild till film och alla verkstäder, och det som väntar på dig", icon: House },
-  { href: "/avatarer/", label: "Avatarer", hint: "Från bilder av en person till en docka på vårt skelett: vägarna steg för steg, och föremålen vid bordet", icon: Users, group: "Förlagan" },
+  { href: "/avatarer/", label: "Avatarer", hint: "Personerna: bilderna av var och en, måtten ur dem och hur långt en ny dealer har kommit", icon: Users, group: "Förlagan" },
   { href: "/dockan/", label: "Dockan", hint: "Dockans editor: grunddockans rörelser spelas, justeras och filmas", icon: PersonStanding },
   // Karta is Schemat: the dolls' anchors, stages and motions with what exists for each.
   { href: "/karta/", label: "Karta", hint: "Rörelseschemat: ankarena, rörelserna och vad som finns för varje docka", icon: Workflow },

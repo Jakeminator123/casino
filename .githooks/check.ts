@@ -2,7 +2,7 @@
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
 // has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
 // user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the
-// pushed commit is checked in a clean copy of it in the system's temp folder: MATT.md and VAGAR.md against the code, and
+// pushed commit is checked in a clean copy of it in the system's temp folder: MATT.md against the code, and
 // the tests that read what the commits touch (a deleted or renamed file too). Never in the shared working tree, which may
 // change meanwhile and may hold files the commit does not have, so a push is never green thanks to a file it does not
 // send. Only file names are printed, never a value that matched. Tested in .githooks/check.test.ts.
@@ -379,31 +379,12 @@ export function removeCopy(root: string, dir: string, say: (line: string) => voi
   return true;
 }
 
-/** The first of the commands that answers as Python ("Python 3.12.1"), or '' when none does; Windows' store alias answers
- * with an offer to install it, not as Python. */
-export function pythonOnPath(names: string[]): string {
-  return names.find(name => {
-    const r = spawnSync(name, ['--version'], {env: cleanEnv(), encoding: 'utf8'});
-    return r.status === 0 && /^Python \d/.test(`${r.stdout ?? ''}${r.stderr ?? ''}`.trim());
-  }) ?? '';
-}
-
-/** The Python of the avatar pipeline: its .venv in this checkout or in the main one (a copy has none), else python3 or
- * python on PATH; '' when there is none. */
-function python(root: string): string {
-  let main = root;
-  try { main = path.dirname(lines(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']))[0]); } catch {}
-  return [root, main].flatMap(top => ['.venv/Scripts/python.exe', '.venv/bin/python'].map(p => path.join(top, 'avatar-auto-pipeline', p))).find(existsSync)
-    ?? pythonOnPath(['python3', 'python']);
-}
-
 /** Where the measures' printout and the tool that writes it lie, from the repo's root. */
 export const MATT = {tool: 'standarden/matt.ts', printout: 'standarden/MATT.md'};
-/** Whether the commit in the copy `dir` holds the printouts of its own code: MATT.md, which matt.ts writes from the measures
- * where they stand in the code, and VAGAR.md, which vagar.py writes from vagar.json (itself checked against the code). The
- * check never writes either: the copy goes away, and the shared working tree is not the commit. A printout whose tool is
- * gone is red, not skipped: a later move of the tool then shows here. */
-function printouts(root: string, dir: string, short: string, say: (line: string) => void): boolean {
+/** Whether the commit in the copy `dir` holds the printout of its own code: MATT.md, which matt.ts writes from the measures
+ * where they stand in the code. The check never writes it: the copy goes away, and the shared working tree is not the
+ * commit. A printout whose tool is gone is red, not skipped: a later move of the tool then shows here. */
+function printout(dir: string, short: string, say: (line: string) => void): boolean {
   const told = (r: {stdout: string; stderr: string}) => { const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(); if (out) say(out); };
   if (existsSync(path.join(dir, MATT.tool))) {
     const r = spawnSync(process.execPath, [MATT.tool, '--kolla'], {cwd: dir, env: cleanEnv(), encoding: 'utf8'});
@@ -411,26 +392,15 @@ function printouts(root: string, dir: string, short: string, say: (line: string)
   } else if (existsSync(path.join(dir, MATT.printout))) {
     say(`Rött: commiten ${short} har ${MATT.printout} men inte ${MATT.tool} som skriver den: utskriften kan inte prövas. Har verktyget flyttat ska vägen i .githooks/check.ts (MATT) följa med.`); return false;
   }
-  const ways = path.join(dir, 'avatar-auto-pipeline');
-  if (existsSync(path.join(ways, 'vagar.py'))) {
-    const py = python(root), r = py ? spawnSync(py, ['-I', 'vagar.py', '--kolla'], {cwd: ways, env: cleanEnv(), encoding: 'utf8'}) : null;
-    if (!r) say('[VARNING] Avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte: här finns ingen Python, varken i avatar-auto-pipeline/.venv eller som python3 eller python.');
-    else if (r.error) say(`[VARNING] Avatarvägarna (avatar-auto-pipeline/vagar.py --kolla) kontrollerades inte: Python (${py}) gick inte att starta.`);
-    else if (r.status !== 0) {
-      told(r);
-      say(`Rött: avatarvägarna i commiten ${short} stämmer inte (avatar-auto-pipeline/vagar.py --kolla; felet står ovan). Är det VAGAR.md som inte stämmer med vagar.json skriver python vagar.py i avatar-auto-pipeline/ om den: committa den och pusha igen. Annars: rätta vagar.json.`);
-      return false;
-    }
-  }
   return true;
 }
 
-/** Checks the pushed commit `tip` in a clean copy of it: its printouts (standarden/MATT.md, VAGAR.md), then the tests it calls for. How
+/** Checks the pushed commit `tip` in a clean copy of it: its printout (standarden/MATT.md), then the tests it calls for. How
  * the working tree differs is only said. */
 export function checkAt(root: string, tip: string, runs: Run[], say: (line: string) => void = console.log): boolean {
   const why = differs(root, tip), short = tip.slice(0, 7);
   say(`Commiten ${short} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas.${why ? ` ${why}` : ''}`);
-  return inCleanCopy(root, tip, top => printouts(root, top, short, say) && runs.every(r => {
+  return inCleanCopy(root, tip, top => printout(top, short, say) && runs.every(r => {
     say(`Testerna i ${r.name}: ${r.command}`);
     const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
     if (done.status !== 0) say(`Rött: testerna i ${r.name} gick inte igenom.`);

@@ -1,8 +1,8 @@
 # new_docka – dockorna
 
-Dockorna som de byggs i dag. Reglerna står i `AGENTS.md`, mapparna och kommandona i `README-SV.md`, och varje väg att
-bygga en docka i `VAGAR.md`. Måtten har en källa, koden i `../standarden` och `../dockan/kropp`; `scen/standard.yaml` är de talen i
-Blenders koordinater. Avsnittens nummer står kvar, eftersom koden och `vagar.json` hänvisar till dem.
+Dockorna som de byggs i dag. Reglerna står i `AGENTS.md`, och mapparna och kommandona i `README-SV.md`. Måtten har en
+källa, koden i `../standarden` och `../dockan/kropp`; `scen/standard.yaml` är de talen i Blenders koordinater.
+Avsnittens nummer står kvar, eftersom koden hänvisar till dem.
 
 ## 1–3. Syfte, mappar och vägar
 

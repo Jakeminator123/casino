@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Page } from "../shell";
 import { Button, EmptyState, ErrorState, IconButton, Sheet, Skeleton, Spinner, TextField, Tooltip, cn } from "../ui";
-import { ModelView } from "../avatars/ModelView";
+import { ModelView } from "./ModelView";
 import { RaderaFraga } from "./RaderaFraga";
 import { DOM_ORD, anvandsOrd, filUrl, getLager, sokbar, sortAv, storlek, type Enhet, type Lager, type Plats } from "../../lib/bibliotek.ts";
 

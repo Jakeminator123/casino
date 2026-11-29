@@ -73,11 +73,11 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   eller figur som han ska döma får först en oberoende blick (skillen `doma`), märkt som inte hans ord. Vad dealern
   gör avgörs av källan där den är mätt, hur det ska se ut av `domen/DOMAR.md`.
 - **Måtten har en källa, koden** (`standarden/table-live.ts`, `standarden/space.ts` och `dockan/kropp/doll.ts`).
-  Livebordet är den enda standarden; utseende läggs ovanpå. `standarden/MATT.md` skrivs av `node standarden/matt.ts`
-  och `avatar-auto-pipeline/VAGAR.md` av `python vagar.py`, aldrig för hand.
+  Livebordet är den enda standarden; utseende läggs ovanpå. `standarden/MATT.md` skrivs av `node standarden/matt.ts`,
+  aldrig för hand.
 - **Git sköter agenten:** committa dina egna filer med vad och varför, och pusha till `main`; ingen force-push och
   ingen `--no-verify`. Kontrollen före push (`node .githooks/check.ts`, `--install` en gång per utcheckning) stoppar
-  hemligheter, media, tung text och sökvägar till en viss dator, prövar utskrifterna och kör testerna (`npm test` i
+  hemligheter, media, tung text och sökvägar till en viss dator, prövar utskriften `MATT.md` och kör testerna (`npm test` i
   roten) på en ren kopia; är den röd rättas orsaken.
   Media går in i Git först när den används och är bra; det köpta kortspelspaketet aldrig.
 - **Tester** skrivs för det som ska bestå (publiceringsskyddet, registren, beställningarna, kontrakten mellan
