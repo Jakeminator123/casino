@@ -43,11 +43,15 @@ export const STANDARD_FILES: Record<string, string> = {'/standarden/space.js': '
 export const VENDOR: Record<string, string> = {'/vendor/three.module.js': 'build/three.module.js', '/vendor/three.core.js': 'build/three.core.js',
   '/vendor/loaders/GLTFLoader.js': 'examples/jsm/loaders/GLTFLoader.js', '/vendor/utils/BufferGeometryUtils.js': 'examples/jsm/utils/BufferGeometryUtils.js',
   '/vendor/controls/OrbitControls.js': 'examples/jsm/controls/OrbitControls.js', '/vendor/environments/RoomEnvironment.js': 'examples/jsm/environments/RoomEnvironment.js'};
-/** The folder of the package three, as Node resolves it from this file. */
-export const threeFolder = () => path.join(path.dirname(fileURLToPath(import.meta.resolve('three'))), '..');
+/** The folder of the package three, as Node resolves it from this file, or null where the packages are not installed (npm ci in the repo's root). */
+export const threeFolder = (): string | null => { try { return path.join(path.dirname(fileURLToPath(import.meta.resolve('three'))), '..'); } catch { return null; } };
 /** The file behind a module address of the lab (from the server's folder, blackjack-dealer/, or absolute), or null: a module of src/, one of the standard's, or a three.js file. */
-export const moduleFile = (address: string): string | null =>
-  SCRIPTS[address] ?? (STANDARD_FILES[address] ? path.join(STANDARD_ROOT, STANDARD_FILES[address]) : VENDOR[address] ? path.join(threeFolder(), VENDOR[address]) : null);
+export function moduleFile(address: string): string | null {
+  if (SCRIPTS[address]) return SCRIPTS[address];
+  if (STANDARD_FILES[address]) return path.join(STANDARD_ROOT, STANDARD_FILES[address]);
+  const three = VENDOR[address] ? threeFolder() : null;
+  return three ? path.join(three, VENDOR[address]) : null;
+}
 
 /** Modules that are also run by Node name their neighbours with .ts; the browser asks for the same file as .js. */
 export const forBrowser = (source: string) => stripTypeScriptTypes(source).replace(/((?:from|import)\s*\(?\s*)(['"])([^'"\n]+)\.ts\2/g, '$1$2$3.js$2');

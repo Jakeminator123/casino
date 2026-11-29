@@ -1134,7 +1134,8 @@ def steg_efter(prov=False):
         sys.exit('steg 7: omgångens rutor är inte gjorda med --ankarklipp')
     E = UT / ('efter-prov' if prov else 'efter')
     E.mkdir(parents=True, exist_ok=True)
-    platta, sko = (CASINO / 'filmen' / 'efterarbete' / 'plattor' / f'platta-bord-{x}.png' for x in ('ensamt', 'med-sko'))
+    PLATTOR = CASINO / 'filmen' / 'efterarbete' / 'plattor'
+    platta, sko = PLATTOR / 'platta-bord-ensamt.png', PLATTOR / 'platta-bord-med-sko.png'
     steg = R['steg']
     klippen = [UT / s['ref'] if prov else klippets_fil(s['nr']) for s in steg]
     saknas = [rel(k) for k in klippen if not k.exists()]
