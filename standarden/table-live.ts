@@ -96,7 +96,7 @@ export type LiveSetup = {
    * camera, its outline against the film's on the empty table along 90 rays round the arc (1.4 pixels rms, at most 3.6).
    * The width is sure to 1 mm (0.065 to 0.066); the height weakly (`above` 0.009 to 0.024, `below` 0.006 to 0.015 fit as
    * well), and the same rail along the dealer's edge falls on the film's there (its top 0.0 pixels off over 31 columns).
-   * The Blender build (avatar-auto-pipeline/scen/bygg_bord.py) and the scene's 3D table (blackjack-dealer/src/scene3d-table.ts) draw it so.
+   * The Blender build (avatar-auto-pipeline/scen/bygg_bord.py) and the scene's 3D table (scenen/bord.ts) draw it so.
    */
   rail: {width: number; above: number; below: number};
   /**
