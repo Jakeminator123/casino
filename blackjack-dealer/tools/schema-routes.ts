@@ -24,10 +24,9 @@ import {open, readFile, readdir, stat} from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {nodeCode} from '../src/dealer-trees.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {
-  ankareFor, dockNamn, finnsSlag, kodAv, kortplatsOrd, platsAv, platsOchKort, rorelseFor, rundansVag,
+  ankareFor, dockNamn, finnsSlag, kodAv, kortplatsOrd, nodeCode, platsAv, platsOchKort, rorelseFor, rundansVag,
   type Ankare, type Avvikelse, type Docka, type FilmRad, type FilmTal, type Katalog, type Post, type Schema, type Slag,
 } from '../studio/lib/schemat.ts';
 

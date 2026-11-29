@@ -18,9 +18,8 @@
 // original/), personens docka (grunddockan skalad efter personen) har samma giv ur samma lyft från samma ruta, och filmen
 // har vår bilds storlek och rörelsens längd (i sin egen bildtakt: en film ur Kling 4 går i 24 bilder/s).
 //
-// Filmen och vägarna finns bara här: kopian på nätet har ingen server, dess bygge (tools/build-studio-snapshot.ts) tar inget
-// utanför blackjack-dealer/ och frågar aldrig efter de här vägarna, och studions sida får filmens adress ur svaret, inte ur
-// koden. Provet: tools/spegla-routes.test.ts. Lagrar ingenting och skriver ingenting.
+// Filmen och vägarna finns bara här, och studions sida får filmens adress ur svaret, inte ur koden. Provet:
+// tools/spegla-routes.test.ts. Lagrar ingenting och skriver ingenting.
 import {execFile} from 'node:child_process';
 import {createReadStream} from 'node:fs';
 import {readdir, readFile, realpath, stat} from 'node:fs/promises';

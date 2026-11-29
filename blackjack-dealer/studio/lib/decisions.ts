@@ -1,12 +1,10 @@
 // Beslut (/beslut/): what waits for Jakob (data/decisions.json, read and written through tools/decision-store.ts) and his
-// answers. The view's calls to the lab server and the pure words and order it shows. Only in the lab: the online copy reads
-// and writes nothing here (app/beslut/page.tsx shows a word instead, the rail leaves the view out).
+// answers. The view's calls to the lab server and the pure words and order it shows.
 import { proofHref as proofAt } from "./proofs.ts";
 import type { Answer, Chip, Kind } from "../../tools/decision-register.ts";
 import type { DecisionsAnswer, Saved, Shown, ShownDecision } from "../../tools/decision-store.ts";
-import { ApiError, SNAPSHOT_REFUSAL } from "./api.ts";
+import { ApiError } from "./api.ts";
 import { labUrl } from "./lab.ts";
-import { isSnapshot, swedishMoment } from "./mode.ts";
 
 export type { Answer, Chip, Kind, DecisionsAnswer, Saved, Shown, ShownDecision };
 /** As tools/decision-register.ts NOTE_LIMIT: the longest note the lab takes. */
@@ -26,7 +24,6 @@ async function errorOf(response: Response, what: string): Promise<ApiError> {
 
 /** Every entry of the register, the most urgent first (GET /api/decisions). */
 export async function getDecisions(): Promise<DecisionsAnswer> {
-  if (isSnapshot) throw new ApiError("Beslut finns inte i kopian.", 403, "refused");
   let response: Response;
   try {
     response = await fetch(labUrl("api/decisions"), { cache: "no-store" });
@@ -40,7 +37,6 @@ export async function getDecisions(): Promise<DecisionsAnswer> {
 
 /** Jakob's answer to one entry, on his press only: a chip's value, or null to take the answer back (PUT /api/decisions/<id>). */
 export async function putAnswer(id: string, value: string | null, note: string, revision: string): Promise<Saved> {
-  if (isSnapshot) throw new ApiError(SNAPSHOT_REFUSAL, 403, "refused");
   if (note.length > NOTE_LIMIT) throw new ApiError(`Anteckningen får vara högst ${NOTE_LIMIT} tecken.`, 400, "invalid");
   let response: Response;
   try {
@@ -91,6 +87,20 @@ export const linkHref = (link: string): string => (/^https:\/\//.test(link) ? li
 
 /** The chosen chip's text, or null when nothing is answered (or the answer names no chip). */
 export const chosenLabel = (d: Pick<ShownDecision, "answer" | "chips">): string | null => (d.answer ? (d.chips.find((c) => c.value === d.answer!.value)?.label ?? null) : null);
+
+const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+
+/** "12 nov 21:40": a moment in Swedish time; null when the text is no time. */
+export function swedishMoment(iso: string): string | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value]),
+  );
+  return `${Number(parts.day)} ${MONTHS[Number(parts.month) - 1]} ${parts.hour}:${parts.minute}`;
+}
 
 /** "17 nov 14:05": when he answered, in Swedish time. */
 export const answeredAt = (iso: string): string => swedishMoment(iso) ?? iso;

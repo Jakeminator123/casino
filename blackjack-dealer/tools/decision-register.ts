@@ -7,7 +7,7 @@
 // This is the strict reader: every problem of the file is named at once, and a file with any problem is not used.
 // Pure: no files, no network. Tests: tools/decision-register.test.ts.
 import {createHash} from 'node:crypto';
-import {StoreError} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 
 export const REGISTER_FILE = 'data/decisions.json';
 export const KINDS = ['beslut', 'gora'] as const;

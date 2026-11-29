@@ -20,7 +20,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { StoreError } from './placement-store.ts';
+import { StoreError } from './write-lock.ts';
 import { sendFile } from './studio-files.ts';
 import { mediaRoles } from './media-roles.ts';
 import { orderStore, type NewOrder, type StoreOptions } from './order-store.ts';

@@ -127,7 +127,7 @@ export function textOf(bytes: Buffer): string | null {
   return utf16Of(bytes) ?? (bytes.subarray(0, 8000).includes(0) ? null : bytes.toString('utf8'));
 }
 
-/** What stops (RED) or is worth a look (WARN) in one file; tools/knowledge.ts runs the bot's knowledge through it too. A
+/** What stops (RED) or is worth a look (WARN) in one file. A
  * file with a byte-order mark is read both as UTF-8 and as UTF-16: the second reading only adds findings, for the mark may
  * stand before UTF-8 or binary bytes (Windows PowerShell 5.1 writes one, and another program appends). */
 export function inspectBlob(name: string, bytes: Buffer): Finding[] {
@@ -270,10 +270,10 @@ export type Run = {name: string; dir: string; command: string};
 // What the repo's tests (the root's "npm test": dockan/tester/, standarden/tester/ and blackjack-dealer's) read: the folders
 // whose code, contracts and data they hold (blackjack-dealer/, dockan/, standarden/, filmen/, live-bj/,
 // avatar-auto-pipeline/), the root's code and package files (lager.ts, start.ts, tsconfig.json, package.json and its lock),
-// the ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts), this check (tools/knowledge.ts
-// takes inspectBlob from it) and .gitattributes, which decides how every file is checked out. No test reads a document
+// the ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts)
+// and .gitattributes, which decides how every file is checked out. No test reads a document
 // (*.md). The check's own tests read .gitattributes too.
-const TESTS_READ = /^(?:(?:blackjack-dealer|dockan|standarden|filmen|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|start\.ts|tsconfig\.json|package\.json|package-lock\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
+const TESTS_READ = /^(?:(?:blackjack-dealer|dockan|standarden|filmen|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|start\.ts|tsconfig\.json|package\.json|package-lock\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts)$)/;
 /** The tests the touched paths call for: .githooks/ its own, and the root's "npm test" for what the repo's tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));

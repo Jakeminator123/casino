@@ -4,7 +4,8 @@ import {existsSync} from 'node:fs';
 import {spawn,spawnSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {placementStore,StoreError} from './placement-store.ts';
+import {placementStore} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 import {reviewStore} from './review-store.ts';
 import {motionRegister} from './register-store.ts';
 import {decisionStore,ANSWER_BYTES} from './decision-store.ts';
@@ -93,8 +94,7 @@ if(has('--restart')){
  const manifest=JSON.parse(await readFile('data/manifest.json','utf8'));
  // The page itself (pages/scene3d.html) is served at its root address through PAGES (tools/lab-routes.ts), below.
  const allowed=new Set(['data/props.json','data/dealers.json','data/scene-contract.json','data/scene-rooms.json',...sceneFiles,...manifest.files.map((f:{path:string})=>f.path).filter((p:string)=>p.startsWith('assets/'))]);
- // The modules and vendor files the pages ask for, and how a module is made ready for the browser: tools/lab-routes.ts, which the
- // build of the online copy reads too (tools/build-studio-snapshot.ts), so that the copy serves exactly what this server serves.
+ // The modules and vendor files the pages ask for, and how a module is made ready for the browser: tools/lab-routes.ts.
  // Table props made by tools/prop-glb.ts: assets/props/<id>.glb, and only where the file really lies in that folder.
  const propFile=async(file:string)=>{const m=/^assets\/props\/([a-z0-9]+(?:-[a-z0-9]+)*\.glb)$/.exec(file);if(!m)return false;try{return await realpath(file)===path.join(await realpath('assets/props'),m[1]);}catch{return false;}};
  const placements=placementStore(process.cwd()),reviews=reviewStore(process.cwd()),presets=scenePresetStore(process.cwd()),media=mediaRoles(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());

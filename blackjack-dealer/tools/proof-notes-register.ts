@@ -6,7 +6,7 @@
 // The register lies in the public repo: it holds proof folder, file name, his choice, his text and times, nothing else, and
 // a text with a path of this machine or an e-mail address is refused. Pure: no files; tests in studio/tests/proof-notes.test.ts.
 import {createHash} from 'node:crypto';
-import {StoreError} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 import {privateIn} from './decision-register.ts';
 
 export const NOTES_FILE = 'data/proof-notes.json';

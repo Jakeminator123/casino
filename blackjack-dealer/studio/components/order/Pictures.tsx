@@ -8,7 +8,7 @@ import * as RD from "@radix-ui/react-dialog";
 import { Clock, Maximize2, Minimize2, X } from "lucide-react";
 import { useState } from "react";
 import { labUrl } from "../../lib/lab.ts";
-import { swedishMoment } from "../../lib/mode.ts";
+import { swedishMoment } from "../../lib/decisions.ts";
 import { cardCode } from "../../lib/names.ts";
 import { SHOWN_CHIP, aspectOf, offsetWords, ownerWords, shapeOf, shownWords, type OrderAnswer, type Owner, type Picture } from "../../lib/orders.ts";
 import type { Drawn } from "../../../src/order-model.ts";

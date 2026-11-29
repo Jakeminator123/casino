@@ -8,7 +8,7 @@
 // Archiving a take by hand (applyArchive, from Karta) sets or removes review.archived and touches nothing else.
 import {writeFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
-import {StoreError} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 import {motionRegister} from './register-store.ts';
 
 export const DECISIONS = ['MAIN', 'ACCEPTED', 'VARIANT', 'SECONDARY', 'REJECTED', 'PENDING'] as const;

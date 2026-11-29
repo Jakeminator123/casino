@@ -1,4 +1,4 @@
-// Skyddar: kontrakten, publiceringsskyddet – varje modul en sida importerar lämnas ut, och ingen bär en sökväg på datorn.
+// Skyddar: kontrakten – varje modul en sida importerar lämnas ut.
 // The lab server hands out the modules in SCRIPTS and the standard's in STANDARD_FILES (tools/lab-routes.ts) and it serves the
 // working tree. A module that imports a neighbour which the lists do not name therefore loads in no browser: the import answers 404 and the whole page, the
 // game and the scene with it, stays dead until the list is changed and the server restarted. That happened twice on 2026-11-13.
@@ -10,7 +10,6 @@ import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {SCRIPTS, STANDARD_FILES, STANDARD_ROOT, VENDOR, forBrowser} from './lab-routes.ts';
-import {PRIVATE_PATH} from './studio-freeze.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Every module of our own that the lab hands out: address → file, from the server's folder. */
@@ -53,13 +52,10 @@ test('every neighbour that a module of the lab server imports is handed out too'
   assert.deepEqual(missing, []);
 });
 
-// The locked copy's build refuses a module that carries a machine path (tools/studio-freeze.ts), and says so only after it has
-// built the studio: on 2026-11-13 a publish stopped ten minutes in on one comment line. The same rule here, in seconds.
-test('no module the lab server hands out carries a machine path', () => {
-  const pattern = new RegExp(PRIVATE_PATH.source), found: string[] = [];
-  for (const file of Object.values(MODULES)) {
-    if (!existsSync(path.join(repo, file))) continue;
-    forBrowser(readFileSync(path.join(repo, file), 'utf8')).split('\n').forEach((line, i) => { if (pattern.test(line)) found.push(`${file}:${i + 1}: ${line.trim().slice(0, 100)}`); });
-  }
-  assert.deepEqual(found, [], 'the copy for Jakob\'s boss cannot be built with these lines; say where the thing came from in the register or a document instead');
+// The standard's files lie outside the server's folder: the table reaches one fixed place and names the three pure measure
+// files by plain file names, so that nothing else of that folder (matt.ts, a test) is ever handed out.
+test('the standard\'s table hands out exactly the three measure files of ../standarden/', () => {
+  assert.equal(STANDARD_ROOT, '../standarden');
+  assert.deepEqual(Object.entries(STANDARD_FILES).sort(), [['/standarden/space.js', 'space.ts'], ['/standarden/standard.js', 'standard.ts'], ['/standarden/table-live.js', 'table-live.ts']]);
+  for (const p of Object.values(VENDOR)) assert.match(p, /^(?:build|examples\/jsm)\/[\w./-]+$/, `three.js, inside the package: ${p}`);
 });

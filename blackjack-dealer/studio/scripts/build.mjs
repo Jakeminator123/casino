@@ -2,9 +2,7 @@
 // builds in the same folder at the same moment destroy each other. The Next process owns a lock directory until it exits.
 // A second caller waits its turn. Only an identified owner that has exited permits automatic recovery.
 //
-// node scripts/build.mjs: the local studio (out/, served by the lab server). node scripts/build.mjs --snapshot: the locked
-// online copy (lib/mode.ts), exported to ../.runtime/studio-snapshot/out (next.config.ts) for tools/build-studio-snapshot.ts.
-// The mode is set here and nowhere else: a plain build always clears it, so a stray variable never turns the lab into a copy.
+// node scripts/build.mjs: the studio (out/, served by the lab server).
 import {randomUUID} from 'node:crypto';
 import {lstatSync, mkdirSync, readdirSync, rmdirSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -13,7 +11,6 @@ import {pathToFileURL} from 'node:url';
 
 const lock = resolve('.next-build.lock'), wait = ms => new Promise(done => setTimeout(done, ms));
 const owner = `owner-${process.pid}-${randomUUID()}`;
-const snapshot = process.argv.includes('--snapshot');
 const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
 
 function release(entry) {
@@ -53,13 +50,10 @@ try { writeFileSync(join(lock, owner), '', {flag: 'wx'}); }
 catch (error) { rmdirSync(lock); throw error; }
 process.once('exit', () => release(owner));
 
-if (snapshot) process.env.NEXT_PUBLIC_DEALER_MODE = 'snapshot';
-else delete process.env.NEXT_PUBLIC_DEALER_MODE;
 // At most four workers (AGENTS: the machine is shared with the lab server and other sessions). Next 16 takes its default
 // worker count, when next.config.ts sets no experimental.cpus, as CIRCLE_NODE_TOTAL − 1 (else the cores − 1, 15 here), and
 // reads that variable for nothing else (next/dist/server/config-shared.js).
 process.env.CIRCLE_NODE_TOTAL = '5';
-if (snapshot) console.log('Bygger kopian för nätet (NEXT_PUBLIC_DEALER_MODE=snapshot).');
 // The route types Next generated last time name every page that existed then: after a page is removed they point at a file
 // that is gone and fail the type check ("Cannot find module '../../../app/<sida>/page.js'"). They are written again by this
 // build, so the old ones are cleared first.

@@ -8,7 +8,6 @@
 // tooltip. A click chooses the dealer for every view (lib/bank.ts setDealer: the address and the memory follow).
 // Without a dealer the switch is not there at all: the dolls are no dealers, and which doll is chosen in Dockan.
 import { useBank } from "../../lib/bank.ts";
-import { isSnapshot } from "../../lib/mode.ts";
 import { cn } from "../ui/cn";
 import { Tooltip } from "../ui/Tooltip";
 
@@ -25,7 +24,6 @@ const LABEL = "text-center text-[9.5px] font-semibold uppercase leading-3 tracki
 
 export function DealerSwitch() {
   const { dealer, dealers, setDealer } = useBank();
-  const who = isSnapshot ? "Jakob" : "dig";
   const shown = dealers.filter((d) => !d.doll && (!d.paused || d.id === dealer));
   if (!shown.length) return null;
   return (
@@ -37,7 +35,7 @@ export function DealerSwitch() {
         const tip = (
           <span className="flex max-w-64 flex-col gap-0.5">
             <span>
-              {d.name} · {d.takes} {d.takes === 1 ? "tagning" : "tagningar"} · {d.waiting ? `${d.waiting} väntar på ${who}` : `inget väntar på ${who}`}
+              {d.name} · {d.takes} {d.takes === 1 ? "tagning" : "tagningar"} · {d.waiting ? `${d.waiting} väntar på dig` : "inget väntar på dig"}
             </span>
             {d.paused ? <span className="text-dim">Pausad: {d.paused}</span> : null}
           </span>

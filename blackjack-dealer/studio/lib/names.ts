@@ -1,6 +1,7 @@
 // Jakob's names for what the clip bank holds: anchors (nodes), films between them (edges), single takes, and his way of
 // writing a round ("A2.1 - A3P4C1 - A2.1 - A3P4C2 - A2.1"). Pure: no DOM, no network; tested through studio/tests/archive.test.ts and tools/chain-consistency.test.ts.
 import { OLDER_REVEAL_EDGE, REVEAL_NODE, parseEdge, parseNode, parseSequence, type EdgeKind, type Step, type Take } from "../../src/clip-graph.ts";
+import { nodeCode } from "./schemat.ts";
 import { ANCHOR_WORDS } from "./words.ts";
 
 // ── Anchors ─────────────────────────────────────────────────────────────────
@@ -8,7 +9,7 @@ import { ANCHOR_WORDS } from "./words.ts";
 // the shoe's mouth. code is the short form used inside an edge ("A2.1 → A3P4C1"); name is the form used on its own.
 // 2026-11-21: "'A3P2C1' är t.ex. 'Ankare 3, Player 2, card 1'": the anchor where a card has landed is written together with
 // the player and the card. The card's place on the table, without a dealer in the picture, stays "P4C1" (cardCode).
-// The words themselves live in lib/words.ts, the studio's one table of words (the rail's Ordlista and the bot read it too).
+// The words themselves live in lib/words.ts, the studio's one table of words (the rail's Ordlista reads it too).
 // The node of the older films that turn the card at D.C2 (made before 2026-11-24, when the hole card lay there).
 const OLDER_TURN = OLDER_REVEAL_EDGE.slice(OLDER_REVEAL_EDGE.indexOf(">") + 1);
 const ANCHORS: Record<string, { code: string; name: string }> = {
@@ -27,13 +28,8 @@ export function cardCode(node: string): string | null {
   return card ? `${card[1]}C${card[2]}` : null;
 }
 
-/** The short code of a node: IDLE → "A1", READY → "A2.1", READY-B → "A2.2", P4.C1 → "A3P4C1", D.C1 → "A3DC1", REVEAL(D.C1) → "DC1 upp". */
-export function nodeCode(node: string): string {
-  const known = ANCHORS[node];
-  if (known) return known.code;
-  const card = cardCode(node);
-  return card ? `A3${card}` : node; // an experiment's own pose ("DRAWN") as the graph wrote it
-}
+/** The short code of a node (IDLE → "A1", P4.C1 → "A3P4C1"): the one notation, lib/schemat.ts nodeCode. */
+export { nodeCode };
 
 /** A node on its own: IDLE → "A1 vila", READY → "A2.1 nyp", READY-B → "A2.2 hand över"; cards as their code. */
 export const nodeName = (node: string): string => ANCHORS[node]?.name ?? nodeCode(node);

@@ -2,7 +2,6 @@
 // pair a comparison starts from and the facts that differ, and the filters of the list of every take.
 // Pure: no DOM, no network.
 import { hubOf, playable, type Edge, type Graph, type Take } from "../../src/clip-graph.ts";
-import { isSnapshot } from "./mode.ts";
 import { formatSeconds, takeFacts } from "./names.ts";
 import { awaitingJakob, verdictOf, VERDICTS, type Verdict } from "./verdict.ts";
 
@@ -202,8 +201,8 @@ export const plainWords = (text: string) =>
  * What the record says about a take beside its verdict (review.basis, review.limitations), when it says anything, as a
  * person reads it (plainWords). A take brought in from an order carries two sentences from its intake, "Inte granskad av
  * Jakob: förd in från beställningen …" and "I inkorgen: …" (tools/register-order.ts). While it waits they are said in
- * plain words: that nobody has reviewed it and which order it came from, and where it plays until he decides (in the
- * studio "du", in the online copy "Jakob"). His verdict takes the take out of the inbox but leaves those words in the
+ * plain words: that nobody has reviewed it and which order it came from, and where it plays until he decides.
+ * His verdict takes the take out of the inbox but leaves those words in the
  * record, where they are then untrue (81 takes on 2026-11-13). The record is his and is not rewritten: the words are left
  * out here instead, and what a reviewer wrote after them stays. A verdict given for him takes the take out of the inbox
  * too (the store removes the flag), so its intake words are left out the same way.
@@ -221,7 +220,7 @@ export function reviewerNotes(take: Pick<Take, "motion">): { label: string; text
       { label: "Granskaren", text: sentence(basis.replace(intake, "")) },
       { label: "Begränsning", text: inbox.test(limitations) ? "" : limitations },
     ].filter((n) => n.text);
-  const until = isSnapshot ? "tills Jakob dömer den" : "tills du dömer den";
+  const until = "tills du dömer den";
   return [
     intake.test(basis) ? { label: "Inte granskad", text: `Filmen kom från ${basis.replace(intake, "")}` } : { label: "Granskaren", text: basis },
     inbox.test(limitations)

@@ -2,8 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { lstat, mkdir, open, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { mandateBudgetOf, type DirectCall, type MandateBudget, type Order, type Policy } from '../src/order-model.ts';
-import { StoreError } from './placement-store.ts';
-import { replaceFileSync } from './write-lock.ts';
+import { StoreError, replaceFileSync } from './write-lock.ts';
 
 /** The API key's ledger (tools/runway-api.ts), outside Git: every direct call, written before it is sent. */
 export const API_LEDGER = '.runtime/runway-api/ledger.json';

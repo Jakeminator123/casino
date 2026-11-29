@@ -17,7 +17,7 @@ import {
 import {SEAT_HUB, STAND_IN_FILM, hubChain, hubDeals, judgedBank, planBeats} from '../src/game-director.ts';
 import {ANCHOR_NODE, ANCHOR_ROLE, cutFrameOf, referenceCandidates, stepOf} from '../src/order-model.ts';
 
-// ── The registers as the lab server reads them (tools/build-knowledge.ts localBank), without media ──
+// ── The registers as the lab server reads them, without media ──
 const json = (rel: string) => JSON.parse(readFileSync(rel, 'utf8'));
 const maybe = (rel: string) => { try { return json(rel); } catch { return null; } };
 const posts = motionRegister(process.cwd()).posts() as Map<string, any>, post = (id: string) => posts.get(id) ?? null;

@@ -14,7 +14,7 @@
 // PENDING without a provisional block); an earlier verdict judged for him may be replaced. Tests: tools/review-put.test.ts.
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {StoreError} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 import {applyProvisional, refusesProvisional, reviewStore, validateProvisional} from './review-store.ts';
 
 const USAGE = 'Använd: node tools/review-put.ts <klipp-id> <ACCEPTED|VARIANT|REJECTED> --by "<vem>" --mandate "<Jakobs ord och datum>" --note "<varför>" [--dry] [--root <mapp>]';

@@ -77,7 +77,7 @@ next-env.d.ts
 /avatar-auto-pipeline/assets/docka/*.json
 
 # blackjack-dealer: media (its role is in data/media-roles.json), renders, run data, the models of tools/python/ (its
-# README says how to make them), the studio's build, and the online copy's requests that tools/onskemal.ts fetches
+# README says how to make them), and the studio's build
 /blackjack-dealer/**/assets/
 /blackjack-dealer/**/output/
 /blackjack-dealer/**/.runtime/
@@ -86,7 +86,6 @@ next-env.d.ts
 /blackjack-dealer/studio/build
 /blackjack-dealer/studio/coverage
 /blackjack-dealer/studio/.next-build.lock/
-/blackjack-dealer/**/ONSKEMAL.md
 
 # live-bj: the downloaded film of a real dealer and the frames cut from it (a person's face, and someone else's film:
 # measured only, never in Git), whatever the files are called, and the measures per frame that live-bj/verktyg/mat.py

@@ -32,7 +32,7 @@ import { VERDICT_LABEL, verdictOf, verdictPhrase, type Verdict } from '../studio
 import { isStanding, type Entry } from '../studio/lib/media.ts';
 import { mediaRoles } from './media-roles.ts';
 import { orderStore, type NewOrder } from './order-store.ts';
-import { StoreError } from './placement-store.ts';
+import { StoreError } from './write-lock.ts';
 import { motionRegister } from './register-store.ts';
 
 // ── Words ───────────────────────────────────────────────────────────────────

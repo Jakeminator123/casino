@@ -31,7 +31,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { StoreError } from './placement-store.ts';
+import { StoreError } from './write-lock.ts';
 import { orderStore, type NewOrder, type StoreOptions } from './order-store.ts';
 import { STEPS, edgeOf, personOf, stepOfEdge, type Order, type RenderedReference, type StepKey } from '../src/order-model.ts';
 import { STANDARD } from '../../standarden/standard.ts';

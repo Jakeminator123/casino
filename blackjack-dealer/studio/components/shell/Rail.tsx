@@ -8,23 +8,15 @@
 //
 // One row is drawn in two ways (app/globals.css, --breakpoint-rail): in a window wide enough, an icon and a word on a line
 // with the count at its right end; in a narrow window or on a phone, the icon with a small word under it.
-//
-// In the online copy (lib/mode.ts) the workshops of this computer and Beslut are not there, so they are not drawn; instead
-// the bot is there: the view Önskemål (with the answers from Jakob not yet seen) and "Fråga", which opens and closes the
-// panel (components/bot).
-import { Archive, BookOpen, Box, Clapperboard, House, Inbox, ListChecks, MessageCircleQuestion, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow } from "lucide-react";
+import { Archive, BookOpen, Box, Clapperboard, House, ListChecks, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState, type ComponentType } from "react";
 import { useBank } from "../../lib/bank.ts";
 import { dealerHref } from "../../lib/dealer.ts";
-import { isSnapshot } from "../../lib/mode.ts";
 import { waitingCount } from "../../lib/decisions.ts";
 import { awaitingJakob } from "../../lib/verdict.ts";
-import { useBot } from "../bot/BotProvider";
 import { useDecisions } from "../decisions/useDecisions";
-
-import { useRequests } from "../requests/RequestsProvider";
 import { cn } from "../ui/cn";
 import { Tooltip } from "../ui/Tooltip";
 import { DealerSwitch } from "./DealerSwitch";
@@ -54,19 +46,10 @@ export const VIEWS: readonly View[] = [
   { href: "/bibliotek/", label: "Biblioteket", hint: "Allt som lagras: filmer, figurer, bilder, prov och resten, med storlek och var det används; radera på riktigt", icon: Archive },
 ];
 
-/**
- * The views the menu shows: the same list in the studio and in the online copy, minus what the copy lacks: the editor and
- * the measures and the 3D page need this computer.
- */
-const LOCAL_ONLY: readonly string[] = ["/avatarer/", "/dockan/", "/bestall/", "/matt/", "/scenen/", "/spegla/", "/bibliotek/"];
-const SHOWN: readonly View[] = isSnapshot ? VIEWS.filter((view) => !LOCAL_ONLY.includes(view.href)) : VIEWS;
 /** Where the mark at the top leads: the start page. */
 const HOME = "/";
 
-/** The view of requests to Jakob: only where the bot is (the online copy). */
-export const REQUESTS_VIEW: View = { href: "/onskemal/", label: "Önskemål", hint: "Önskemål till Jakob, med status och hans svar", icon: Inbox };
-
-/** What waits for Jakob's answer: only in the studio on his computer (the online copy has no Beslut). */
+/** What waits for Jakob's answer. */
 export const DECISIONS_VIEW: View = { href: "/beslut/", label: "Beslut", hint: "Det som väntar på ditt svar: ett kort per sak", icon: ListChecks };
 
 const trim = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);
@@ -129,27 +112,11 @@ function ViewRow({ view, href, active, note, count, tone }: { view: View; href?:
   );
 }
 
-/** "Fråga": opens and closes the bot's panel. A row like a view's; marked while the panel is open. */
-function AskButton() {
-  const bot = useBot();
-  if (!bot?.enabled) return null;
-  return (
-    <Tooltip content={bot.open ? "Stäng Fråga" : "Fråga om dealern, eller tyck till"} side="right">
-      <button type="button" aria-pressed={bot.open} onClick={() => bot.setOpen(!bot.open)} className={cn(row(bot.open), "w-auto")}>
-        <RowBody icon={MessageCircleQuestion} label="Fråga" on={bot.open} />
-      </button>
-    </Tooltip>
-  );
-}
-
 const Rule = () => <div aria-hidden className="mx-4 my-2 h-px shrink-0 bg-line rail:mx-5" />;
 
 export function Rail() {
   const pathname = usePathname();
   const active = activeView(pathname);
-  const bot = useBot();
-  const requests = useRequests();
-  const onRequests = trim(pathname ?? "/") === trim(REQUESTS_VIEW.href);
   const onDecisions = trim(pathname ?? "/") === trim(DECISIONS_VIEW.href);
   const decisions = useDecisions();
   const waitingDecisions = decisions.answer ? waitingCount(decisions.answer.decisions) : 0;
@@ -157,8 +124,7 @@ export function Rail() {
   const { graph, status, error, dealer } = useBank();
   const counts = useMemo(() => (graph ? { waiting: awaitingJakob(graph).length } : null), [graph]);
   const offline = !!error;
-  const who = isSnapshot ? "Kopian" : "Servern";
-  const answers = status === "loading" ? "Läser klippbanken…" : offline ? `${who} svarar inte` : `${who} svarar`;
+  const answers = status === "loading" ? "Läser klippbanken…" : offline ? "Servern svarar inte" : "Servern svarar";
 
   return (
     // min-h-0, and the list scrolls: in a window too low for the menu (a phone) the list scrolls instead of making the whole
@@ -176,7 +142,7 @@ export function Rail() {
       <Rule />
       {/* The views scroll when the window is low; the thin scrollbar (app/globals.css) shows that there is more. */}
       <ul className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
-        {SHOWN.map((view) => (
+        {VIEWS.map((view) => (
           <li key={view.href}>
             {view.group ? (
               <>
@@ -194,37 +160,24 @@ export function Rail() {
             />
           </li>
         ))}
-        {bot?.enabled ? (
-          <>
-            <li aria-hidden className="mx-4 my-2 h-px shrink-0 bg-line rail:mx-5" />
-            <li>
-              <ViewRow view={REQUESTS_VIEW} active={onRequests} count={requests.unseen > 0 ? String(requests.unseen) : null} tone="brass" />
-            </li>
-          </>
-        ) : null}
       </ul>
       {/* The foot never scrolls: Beslut's count stays in sight in any window, and no view moves. */}
       <div className="mt-auto flex shrink-0 flex-col gap-0.5 pb-2 pt-2">
-        {isSnapshot ? null : (
-          <ViewRow view={DECISIONS_VIEW} href={dealerHref(DECISIONS_VIEW.href, dealer)} active={onDecisions} count={waitingDecisions > 0 ? String(waitingDecisions) : null} tone="brass" />
-        )}
+        <ViewRow view={DECISIONS_VIEW} href={dealerHref(DECISIONS_VIEW.href, dealer)} active={onDecisions} count={waitingDecisions > 0 ? String(waitingDecisions) : null} tone="brass" />
         <Tooltip content="Ordlista: studions ord och deras andra namn" side="right">
           <button type="button" onClick={() => setGlossary(true)} aria-haspopup="dialog" className={cn(row(false), "w-auto")}>
             <RowBody icon={BookOpen} label="Ordlista" />
           </button>
         </Tooltip>
         <Glossary open={glossary} onOpenChange={setGlossary} />
-        <AskButton />
         <Rule />
         <Tooltip
           content={
             status === "loading"
               ? "Läser klippbanken…"
               : offline
-                ? `${who} svarar inte: ${error?.message}`
-                : isSnapshot
-                  ? "Kopian svarar · klippbanken är fryst som den var när kopian gjordes"
-                  : "Servern svarar · klippbanken läses var 4:e sekund"
+                ? `Servern svarar inte: ${error?.message}`
+                : "Servern svarar · klippbanken läses var 4:e sekund"
           }
           side="right"
         >

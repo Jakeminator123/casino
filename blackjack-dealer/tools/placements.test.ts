@@ -5,7 +5,8 @@ import {mkdtemp,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {defaultPlan,validatePlan,toPixels,fromPixels,quad,flatQuad,constrain,TARGETS} from '../src/placement-model.ts';
-import {placementStore,StoreError} from './placement-store.ts';
+import {placementStore} from './placement-store.ts';
+import {StoreError} from './write-lock.ts';
 
 test('pixel-centre transforms are invertible at both image edges and interior',()=>{
  for(const view of ['native','portrait'] as const)for(const point of [{u:0,v:0},{u:1,v:1},{u:.5,v:.5},{u:.234,v:.892}]){

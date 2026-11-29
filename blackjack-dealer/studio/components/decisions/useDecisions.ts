@@ -4,11 +4,9 @@
 // every part of the studio that shows it (the rail's count, the start page's entry and the view Beslut). It is read when the
 // first of them is on screen, every 20 s while the tab is visible, at once when the tab is shown again, and after an answer.
 // An answer the view saved (applySaved) is shown at once; a read that started before it is not let over it.
-// In the online copy nothing is read: the state stays empty.
 import { useSyncExternalStore } from "react";
 import { asApiError, type ApiError } from "../../lib/api.ts";
 import { getDecisions, replaceEntry, type DecisionsAnswer, type ShownDecision } from "../../lib/decisions.ts";
-import { isSnapshot } from "../../lib/mode.ts";
 
 export type DecisionsState = { answer: DecisionsAnswer | null; error: ApiError | null; status: "idle" | "loading" | "ready" | "error" };
 
@@ -27,7 +25,6 @@ function set(next: Partial<DecisionsState>) {
 
 /** Reads the register again; the state changes only when something did. */
 export function refreshDecisions(): Promise<void> {
-  if (isSnapshot) return Promise.resolve();
   if (reading && reading.at === writes) return reading.promise;
   const at = writes;
   if (state.status === "idle") set({ status: "loading" });
@@ -63,7 +60,7 @@ const onShow = () => {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  if (listeners.size === 1 && !isSnapshot) {
+  if (listeners.size === 1) {
     void Promise.resolve().then(refreshDecisions);
     timer = window.setInterval(onShow, EVERY);
     document.addEventListener("visibilitychange", onShow);

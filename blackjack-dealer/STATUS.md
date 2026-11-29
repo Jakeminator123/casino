@@ -49,7 +49,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 3. **Mapparna:** den första flytten är gjord (`../standarden/`, `../dockan/`, och de första filerna i `../filmen/` och
    `../domen/`). Sedan resten, en i taget (tabellen i `../PROJEKTET.md`).
 4. **Det sista av den äldre dealern bort:** 3D-scenen byggs om på livebordets mått; sedan går kortplanen, träden,
-   klippbanken, kortöverlägget och talet. Nätkopians kod, Meshy-vägen och vägväljaren går också, och ett filmregister
+   klippbanken, kortöverlägget och talet. Meshy-vägen och vägväljaren går också, och ett filmregister
    ersätter fyra tomma. Det ändrar vad Scenen visar och måste ses i bild.
 5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
 6. **Dockan och editorn:** händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
@@ -91,7 +91,8 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
     `biblioteket`, `scen-ratt-film`, `studion-mindre-text` och `kartan-over-schemat` (alla `-20261127`).
 16. Hans 27 anteckningar om sju raderade prov är borta ur registret; det bestående i dem står i `DOMAR.md`.
 17. Servern gallrar inte längre media när den startar; den som gör något raderar själv det underkända.
-18. Nätkopians kod (`cloud/` och publiceringsverktygen) tas bort; kopian hos Vercel står kvar tills han säger till.
+18. Nätkopians kod (`cloud/`, publiceringsverktygen, boten och Önskemål) är borta; kopian hos Vercel står kvar tills
+    han säger till.
 19. Meshy-vägen (Version 1) och vägväljaren (`vagar.json`, `vagar.py`, `VAGAR.md`) tas bort: det finns en väg.
 20. Ett filmregister i klartext ersätter fyra tomma.
 21. Mapparnas egna regler i `standarddocka/` (nu `dockan/`) och `live-bj/` är borta; det som gällde står i mappens README.
@@ -111,5 +112,6 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
   har bara läst 70 nyckelrutor.
 - Scenens rum bakom bordet räknar ännu i bankens bild.
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare.
+- Kopian hos Vercel visar ännu den äldre dealern, och ingen kod i repot kan göra om den; den tas ned på hans ord.
 - Kontrollarket `../live-bj/rutor/kontroll/kort-scen.jpg` har de gamla platsnumren inbrända tills det ritas om med
   `scen.py`.

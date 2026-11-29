@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { defaultPlan, validatePlan } from '../src/placement-model.ts';
-export class StoreError extends Error { status: number; constructor(status:number,message:string){super(message);this.status=status;} }
+import { StoreError } from './write-lock.ts';
 export function placementStore(root: string) {
  const file=path.join(root,'placements/default.json');let queue=Promise.resolve();
  const revision=(text:string)=>'"'+createHash('sha256').update(text).digest('hex')+'"';

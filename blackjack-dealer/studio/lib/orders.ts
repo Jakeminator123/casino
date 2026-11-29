@@ -3,10 +3,9 @@
 // text and its marks come from ../../src/order-prompts.ts, the same function the store writes a draft's text with. A new
 // order can be asked for by address (presetOf); whose each picture is is said in words
 // (ownerWords); what an order makes in Jakob's notation, "A2.2 → A3P3C2 → A2.2", with one plain sentence (routeOf).
-// In the online copy nothing is asked for or written. Tests: tools/order-routes.test.ts (the calls) and studio/tests/line-same.test.ts.
+// Tests: tools/order-routes.test.ts (the calls) and studio/tests/line-same.test.ts.
 import { ApiError, asApiError } from "./api.ts";
 import { labUrl } from "./lab.ts";
-import { isSnapshot } from "./mode.ts";
 import { nodeCode } from "./names.ts";
 import {
   ANCHOR_NODE, ANCHOR_ROLE, personOf, FLIP_LABEL, HAND_LABEL, mandateWords, LANDS_LABEL, STYLE_LABEL, genitive, MODELS, SEAT_TARGETS, SHOWN_LABEL, credits, cutIntoOf, edgeOf, handChoiceOf, seatList, seatWords, stepOf, styleOf, summaryOf, waitWords,
@@ -22,8 +21,6 @@ export type { Order, OrderAnswer, OrdersAnswer, Picture, Shown, FlipAxis, StepKe
 const kind = (status: number) => (status === 409 ? "conflict" : status === 404 ? "missing" : status === 428 ? "precondition" : status === 403 || status === 413 || status === 415 ? "refused" : status >= 500 ? "server" : "invalid");
 
 async function call<T>(path: string, what: string, init?: RequestInit): Promise<T> {
-  // The online copy neither reads nor writes orders: refused before anything leaves the page.
-  if (isSnapshot) throw new ApiError("Beställ finns inte i kopian.", 403, "refused");
   let response: Response;
   try {
     response = await fetch(labUrl(path), { cache: "no-store", ...init });

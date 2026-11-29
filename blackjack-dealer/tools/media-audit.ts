@@ -9,8 +9,8 @@
 //                     idle take with weight or said on request (speech), or a file the code of the 3D scene loads
 //                     (src/scene3d-*.ts; src/game-*.ts counts the same)
 //   visas             the lab shows it as living work: an anchor, keystone or landing that holds or is a candidate in Material
-//                     (data/media-roles.json), an order's folder (data/orders/<id>.json), anything named by its exact id in Beslut,
-//                     data/studio-release.json or a document or instruction, a proof changed today, the card track a
+//                     (data/media-roles.json), an order's folder (data/orders/<id>.json), anything named by its exact id in Beslut
+//                     or a document or instruction, a proof changed today, the card track a
 //                     played film needs, the scene's rooms, table and
 //                     props (data/scene-*.json, data/props.json)
 //   referens          kept by the rules: data/manifest.json, a reference in Material, and the first or last picture of a
@@ -211,9 +211,9 @@ export function audit(repo: string): {items: Item[]; judged: Map<string, string>
   // The rules' references: the manifest.
   for (const p of pathsIn(read('data/manifest.json'))) claims.push({path: p, use: 'referens', why: 'data/manifest.json'});
   const list2 = (dir: string, test: (f: string) => boolean) => { try { return readdirSync(path.join(repo, dir)).filter(test).map(f => `${dir}/${f}`); } catch { return []; } };
-  // Anything Beslut, the release, a document or an instruction names by its exact id is living work; a proof also when it changed today.
+  // Anything Beslut, a document or an instruction names by its exact id is living work; a proof also when it changed today.
   const skills = list2('../.claude/skills', () => true).map(d => `${d}/SKILL.md`).filter(f => existsSync(path.join(repo, f)));
-  const docNames = ['data/decisions.json', 'data/studio-release.json', 'AGENTS.md', 'README.md', 'STATUS.md', ...list2('docs', f => f.endsWith('.md')), ...skills];
+  const docNames = ['data/decisions.json', 'AGENTS.md', 'README.md', 'STATUS.md', ...list2('docs', f => f.endsWith('.md')), ...skills];
   const byId = new Map<string, string[]>();
   for (const u of units) { const id = u.path.split('/').at(-1)!; byId.set(id, [...(byId.get(id) ?? []), u.path]); }
   for (const name of docNames) { const text = read(name); if (!text) continue;

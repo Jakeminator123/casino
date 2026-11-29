@@ -19,7 +19,9 @@ import {appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, u
 import {mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {StoreError} from './placement-store.ts';
+
+/** A refusal with the HTTP status the server answers with (409 someone else wrote first, 428 read before you write, …): what every store and tool throws. */
+export class StoreError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 
 export const LOCKS = '.runtime/locks';
 const PATIENCE = 15_000;

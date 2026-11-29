@@ -144,7 +144,7 @@ test('the tests follow what they read: the repo\'s for the code and data of ever
   assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['.', 'npm test']], 'the root\'s npm test runs every folder\'s tests');
   assert.deepEqual(runs('AGENTS.md', 'standarden/MATT.md', 'domen/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
   assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
-  assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'repot'], 'tools/knowledge.ts takes inspectBlob from the check');
+  assert.deepEqual(runs('.githooks/check.ts'), ['.githooks'], 'no test of the repo reads the check');
   assert.deepEqual(runs('.gitattributes'), ['.githooks', 'repot'], 'how every file is checked out');
   assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
 });

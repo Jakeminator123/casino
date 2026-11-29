@@ -1,8 +1,6 @@
 // The lab server's addresses and the files behind them: which page (pages/: the 3D page) is handed out at which root
 // address, which TypeScript file in src/ as which browser module, which of the standard's files (../standarden/) under
-// /standarden/, which three.js files under /vendor/, and how a module is made ready for the browser. tools/preview.ts serves these;
-// tools/build-studio-snapshot.ts freezes the same modules for the studio's online copy. The snapshot build checks every
-// module it takes against the running server's own answer byte for byte.
+// /standarden/, which three.js files under /vendor/, and how a module is made ready for the browser. tools/preview.ts serves these.
 import {stripTypeScriptTypes} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -30,7 +28,7 @@ export function studioAddress(pathname: string, params: URLSearchParams): string
 // (src="preview-ui.js", fetch('data/…')) resolves as before.
 export const PAGES: Record<string, string> = {'/scene3d.html': 'pages/scene3d.html'};
 
-export const SCRIPTS: Record<string, string> = {'/preview-ui.js': 'src/preview-ui.ts', '/placement-model.js': 'src/placement-model.ts', '/plan-lens.js': 'src/plan-lens.ts', '/card-plan.js': 'src/card-plan.ts', '/clip-graph.js': 'src/clip-graph.ts', '/dealer-trees.js': 'src/dealer-trees.ts', '/card-track.js': 'src/card-track.ts', '/card-overlay.js': 'src/card-overlay.ts', '/card-overlay-view.js': 'src/card-overlay-view.ts', '/scene-geometry.js': 'src/scene-geometry.ts', ...Object.fromEntries(['geometry', 'film', 'light', 'table', 'rail', 'cards', 'deal', 'matte', 'room', 'hall', 'shift', 'smoke', 'props', 'view', 'ui'].map(name => [`/scene3d-${name}.js`, `src/scene3d-${name}.ts`])), ...Object.fromEntries(['director', 'table'].map(name => [`/game-${name}.js`, `src/game-${name}.ts`])), '/card-material.js': 'src/card-material.ts'};
+export const SCRIPTS: Record<string, string> = {'/preview-ui.js': 'src/preview-ui.ts', '/placement-model.js': 'src/placement-model.ts', '/plan-lens.js': 'src/plan-lens.ts', '/card-plan.js': 'src/card-plan.ts', '/clip-graph.js': 'src/clip-graph.ts', '/card-track.js': 'src/card-track.ts', '/card-overlay.js': 'src/card-overlay.ts', '/card-overlay-view.js': 'src/card-overlay-view.ts', '/scene-geometry.js': 'src/scene-geometry.ts', ...Object.fromEntries(['geometry', 'film', 'light', 'table', 'rail', 'cards', 'deal', 'matte', 'room', 'hall', 'shift', 'smoke', 'props', 'view', 'ui'].map(name => [`/scene3d-${name}.js`, `src/scene3d-${name}.ts`])), ...Object.fromEntries(['director', 'table'].map(name => [`/game-${name}.js`, `src/game-${name}.ts`])), '/card-material.js': 'src/card-material.ts'};
 
 // The standard's measures, which lie outside this folder (../standarden/): the three pure files the scene's modules import,
 // at the address the browser resolves '../../standarden/<name>.ts' to from a module at the root. Named one by one, as
@@ -60,7 +58,7 @@ export const forBrowser = (source: string) => stripTypeScriptTypes(source).repla
  * The 3D scene's own files, as the lab server allows them by name (tools/preview.ts `allowed`): the scene contract and
  * room register, the room plate and the three built-in panoramas, the table's material maps and the room menu's pictures.
  * Rooms of the register (assets/scene/rooms/*.jpg) and table props (assets/props/*.glb) are named by the register and the
- * modules and are added by the snapshot build from them.
+ * modules, not here.
  */
 export const SCENE_FILES: readonly string[] = ['data/scene-contract.json', 'data/scene-rooms.json', 'assets/scene/room.png', 'assets/scene/panorama-vegas.jpg', 'assets/scene/panorama-la.jpg', 'assets/scene/panorama-skog.jpg',
   ...['room-panorama', 'room-la', 'room-skog', 'room-hall', 'room-salong'].map(name => `assets/scene/thumbs/${name}.jpg`),
