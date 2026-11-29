@@ -32,7 +32,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
   spelarna, upp är från filten (i koden +x dealerns vänster, +y upp, +z fram). Handen har handrygg och handflata.
   Kortet har framsida och rygg, långkanter och kortkanter, och ligger plant eller står på högkant.
 - **Platserna: 0 är dealern, 1 är närmast skon,** sedan medurs sett uppifrån till plats 7 vid hans höger. Given går 1
-  till 7 och sist dealern. Dealern heter `D` i kod och data (`D.C1`), aldrig `P0`. Det som skrevs före 2026-11-29 och
+  till 7 och sist dealern. Dealern heter `D` i kod och data (`D.C1`), aldrig `P0`. Det som skrevs före bytet 2026-11-29 och
   står kvar (hans domar och anteckningar, äldre prov, namn på filmer och tagningar) räknar platserna från bildens
   vänster: plats n där är plats 8 − n nu, och plats 4 är densamma.
 

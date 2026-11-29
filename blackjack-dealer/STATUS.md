@@ -120,27 +120,56 @@ han inte säger annat.
    `../live-bj/data/rorelser.json` och `givar.json` (cirka 90 givar, fem timmar på processorn), med paret giv och kort
    kontrollerat (felet i Läget), och pröva givarna med vänstern ensam. En hyrd maskin skulle följa kortet bättre när det
    är skymt, men ingen modell ser vändningen; pröva först en liten segmenteringsmodell på processorn.
-2. **Platsbytet är gjort i Git (2026-11-29); resten görs i huvudträdet** (Jakob 2026-11-28: "i alla fall måste
+2. **Platsbytet är gjort i Git (bytet 2026-11-29); resten görs i huvudträdet** (Jakob 2026-11-28: "i alla fall måste
    platsnumren bli så här ändå"). Plats 1 är närmast skon, källorna heter `danilo` och `frasse` i kod, data och
-   filnamn, och höger och vänster är dealerns. Samma kort ligger på samma ställe på filten före och efter, och varje
-   rörelse har samma rutor under sitt nya namn (`tools/platserna.test.ts` prövar det vid ytterplatserna). Underlaget
-   (planen, kartorna, bilden före och skripten) ligger i arbetskopian `../casino-wt-platserna/slask/casino/platserna/`.
-   Kvar, i den här ordningen, när huvudträdet har dragit in bytet:
-   - De filer som bara finns på datorn byts med `byt-data.py lokalt`, först med `--prova`: kortfilerna i
-     `../live-bj/matt/`, händerna i de två spåren och rutorna ur lyften och spåren i `../live-bj/rutor/`.
-   - Studion byggs och servern startas om, och den gamla sekvensfilmen i `../standarddocka/klipp/` (namnet räknar som
-     före bytet) tas bort med `lager-remove.ts`.
-   - Livebordet byggs om i Blender (`standardbord_live.glb`), så att markeringen för P1.C1 ligger vid skon (x +0,43);
-     sedan spelas sekvensfilmen in igen.
-   - Provens texter (`proof.json` i `hela-filmen-indelad`, `livebordet-klonat`, `livebordet-i-spelet`,
-     `kartan-over-schemat` och `lyftet-troget-filmen`) får "(plats n före bytet, plats 8 − n nu)" där agenten har
-     skrivit en plats; hans domar rörs inte. Nästa försök med `lyftet-troget-filmen` tar kameran `plats1` för vyn vid
-     skon.
-   - Jakob ser filten med siffrorna och plats 1 vid skon och Dockans knappar i bildens ordning, dömda först av en
-     oberoende domare (skillen `doma`). En sparad adress med plats 7 visar nu platsen längst från skon.
-   - Nästa commit tar bort fälten som har blivit dubbla (`style` bredvid `docka`, `made.kalla.stil`, `kallor[].stil`,
-     `LiveDealer.name`), gör om rörelserna och jämför dem med samma bild före. Sedan tas skripten, underlaget och
-     arbetskopian bort.
+   filnamn, och höger och vänster är dealerns. Hans kortplan (`placements/default.json`) är numrerad om på samma sätt,
+   med samma kort på samma ställe (kopian före bytet ligger i arkivet `casino-arkiv-paow-och-forra`), så Beställ, en
+   beställning och standarden menar samma plats med P1.C1. Ingen text till en betald modell ändrades: recepten står
+   kvar på mallen de prövades med, och stillbildens nya ord om skon ("at the right of the picture") är mall 17 med två
+   oprövade recept. Samma kort ligger på samma ställe på filten före och efter, och varje rörelse har samma rutor under
+   sitt nya namn (`tools/platserna.test.ts` håller varje namn mot ett läge). Studion bygger med den nya koden (prövat i
+   arbetskopian med `next build --webpack`; Turbopack bygger inte där, eftersom `node_modules` är en länk). Underlaget
+   ligger i `../casino-wt-platserna/slask/casino/platserna/`. Kvar, i den här ordningen, när huvudträdet har dragit in
+   bytet (kommandona från huvudträdets rot):
+   - **Direkt efter sammanslagningen, utan bygge:** den gamla sekvensfilmen, vars namn räknar platserna som före
+     bytet, tas bort: `node blackjack-dealer/tools/lager-remove.ts
+     standarddocka/klipp/live-sekvens-vantan-danilo-1-till-skon-p7-danilo-p6-danilo-p5-frasse-p4-2fd6545b-kameran-grund.mp4`
+     visar följden, och samma kommando med `--ja --vem <namn>` raderar (den görs om gratis nedan). Provens texter
+     (`proof.json` i `blackjack-dealer/assets/proofs/` `hela-filmen-indelad-20261127`, `livebordet-klonat-20261127`,
+     `livebordet-i-spelet-20261127`, `kartan-over-schemat-20261127` och `lyftet-troget-filmen-20261127`) får "(plats n
+     före bytet, plats 8 − n nu)" där en agent har skrivit en annan plats än 4; i `kartan-over-schemat-20261127` byts
+     "(dagens numrering, där plats 7 är närmast skon)" mot "(numreringen före bytet 2026-11-29, då plats 7 var närmast
+     skon)", eftersom "dagens" annars betyder den nya. Hans domar rörs inte. Nästa försök med `lyftet-troget-filmen`
+     tar kameran `plats1` för vyn vid skon.
+   - **Studion och servern** (huvudagentens; säg till i inkorgen först), från `blackjack-dealer/`:
+     `./studio/node_modules/.bin/tsc --noEmit -p studio`, `npm --prefix studio run build` och
+     `node tools/preview.ts --restart`.
+   - **Livebordet i Blender** direkt efter omstarten, under låset `slask/blackjack-dealer/gpu-och-headless.lock`, från
+     `avatar-auto-pipeline/`: `blender -b --factory-startup --python-exit-code 1 --python scen/bygg_bord.py`.
+     `markering_P1C1` ska ligga vid x ≈ +0,43, bredvid skon.
+   - **Filerna som bara finns på datorn:** `blackjack-dealer/tools/python/.venv/Scripts/python.exe -I
+     ../casino-wt-platserna/slask/casino/platserna/byt-data.py lokalt . --prova`, och är den grön samma utan
+     `--prova`. Den byter platserna i kortfilerna i `live-bj/matt/` och namnen på händerna i de två spåren
+     (`matt/spar-<spår>-hander.json`). Allt prövas innan något skrivs, och faller något gör en körning till klart det
+     som återstår. Inget under `live-bj/rutor/` flyttas, eftersom där ligger en film av den riktiga dealern; arken ritas
+     i stället om gratis under de nya namnen med kommandona skriptet skriver ut: `lyft.py rita
+     live-bj/data/lyft/<nytt namn>.json live-bj/data/uppsattning.json live-bj/rutor/lyft/<nytt namn>.png` för de sex
+     lyften, `spar.py rita danilo-plats-4-kort-1` och `spar.py rita frasse-plats-4-kort-1`, och `segment.py blad
+     live-bj/data live-bj/matt live-bj/video/kalla.mp4 live-bj/rutor/segment` (arken och tidslinjen har platserna
+     inbrända), alla med `blackjack-dealer/tools/python/.venv/Scripts/python.exe -I live-bj/verktyg/…`. De gamla står
+     kvar för hans ord (Väntar på Jakob).
+   - **Sekvensfilmen spelas in igen** under låset: `node standarddocka/verktyg/titta.ts --spela-in hela --sekvens 1
+     --kamera spel`.
+   - **Jakob ser** filten med siffrorna, plats 1 vid skon och Dockans knappar i bildens ordning, dömda först av en
+     oberoende domare (skillen `doma`). Säg att en sparad adress med plats 7 nu visar platsen längst från skon.
+   - **Nästa commit görs i arbetskopian,** eftersom `fore-efter.ts` bara jämför där: `git -C ../casino-wt-platserna
+     merge --ff-only main`, sedan bort med fälten som har blivit dubbla (`style` bredvid `docka`, `made.kalla.stil`,
+     `kallor[].stil`, `LiveDealer.name`, `dealer.*.docka` i `uppsattning.json` och de fälten i `vagar.py`), rörelserna
+     gjorda om med `node dealer3d/tools/lyft-till-docka.ts --docka grund --ut <tom mapp>` och jämförda, `node
+     slask/casino/platserna/fore-efter.ts --efter .` i arbetskopian mot samma `fore.json`, `lyft-kolla`, och en andra
+     sammanslagning i main. Sist `git worktree remove ../casino-wt-platserna`: den lämnar mappen med länkarna
+     `blackjack-dealer\node_modules` och `blackjack-dealer\studio\node_modules` kvar, så de tas bort med `cmd /c rmdir
+     <länk>` (utan `/s`, så att huvudträdets `node_modules` står), sedan den tomma mappen och grenen `wt/platserna`.
 3. **Mapparna:** allt om dockan till `dockan/` (dagens `../standarddocka/` och `dealer3d/`) och måttens källa till
    `standarden/` (`src/table-live.ts`, `space.ts`, `standard.ts`, `../matt.ts`, `../MATT.md`). Kartlagt samma dag;
    underlaget ligger i samma arbetskopia under `slask/casino/mappflytten/`. Efter punkt 2, inte samtidigt.
@@ -180,10 +209,11 @@ han inte säger annat.
   `lyftet-troget-filmen-20261127`; domaren Nja på `studion-mindre-text-20261127`; inte dömda: `biblioteket-20261127`,
   `scen-ratt-film-20261127`, `livebordet-i-spelet-20261127` och `visning-for-chefen-20261127`. De som visar gårdagens
   dockor och rörelser är gamla och kan raderas med samma ord; säg till.
-- **Kortplanen och platserna.** Hans kortplan (`placements/default.json`) räknar platserna som före bytet: dess P1.C1
-  ligger längst från skon, vid bildens vänster, och en beställning till P1.C1 ritar kortet där. Den skrivs inte om utan
-  hans ord: ett ja numrerar om dess nycklar n → 8 − n (samma kort på samma ställe), annars går den med kortplanens värld
-  (Nästa steg 4).
+- **Gamla bilder med de gamla platserna under `../live-bj/rutor/`:** de sex lyftarken i `rutor/lyft/` (`kameran-…` och
+  `bordet-…`, som säger stilen och den gamla platsen i bilden), spårmapparna `rutor/spar/kameran-plats-4-kort-1/` och
+  `bordet-plats-4-kort-1/` (med en film av den riktiga dealern) och 42 bilder från 2026-11-27 i `rutor/spegla/las/` och
+  `nara/`, som inget läser och inget verktyg ritar. Nya ritas under de nya namnen (Nästa steg 2); de gamla står kvar
+  tills han säger om de ska bort (`lager-remove.ts` raderar inget under `live-bj/rutor/`).
 - **Dömda av honom, står kvar som prov:** `livebordet-klonat-20261127` och `danilo-frasse-kroppar-20261127` Bra.
 - **Blicken vid skon.** Hans dom 2026-11-26 säger att blicken vid skon är på skon. Danilo ser mot bordets mitt när
   han drar kortet, och Frasse vrider huvudet 29° mot skon; dockorna följer de riktiga.

@@ -714,8 +714,8 @@ export function bodyLine(centres: Readonly<Record<string, readonly [number, numb
 }
 /**
  * The left hand comes from the shoe at the right of the picture. A card that lands left of her midline in the picture (on her
- * right side) by more than half a card makes it reach across her body (P5–P7, the plan of 2026-11-11's P1–P3 as it counted
- * the seats; P4 lies in front of her). A fact about the seat,
+ * right side) by more than half a card makes it reach across her body: in the card plan P5.C1–P7.C2, the seats at her right
+ * (the plan's keys are counted from the shoe since the change of 2026-11-29; P4 lies in front of her). A fact about the seat,
  * shown where a seat is chosen; nothing is set or suggested by it (a handbyte fell in its trials and is no default).
  */
 export const crossesBody = (x: number, line: { midline: number; halfCard: number }) => x < line.midline - line.halfCard;

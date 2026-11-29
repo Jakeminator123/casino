@@ -94,11 +94,13 @@ def main():
     our_width = abs(line['dealerkant']['lins_m'][0][0] - line['dealerkant']['lins_m'][-1][0])
     mouth_theirs = np.mean(scene['things']['sko']['footMetres'][:2], axis=0)   # the foot of the shoe's front plate, where the card comes out
     mouth_ours = np.mean([lens('sko_mynning_nere_nara'), lens('sko_mynning_nere_bortre')], axis=0)
-    seats_theirs = [scene['places'][f'seat{k}']['m'] for k in range(1, 8) if f'seat{k}' in scene['places']]
     r = lambda v, n=3: round(float(v), n)
+    # where their cards land sideways at a seat (the mean of its landings), for seat 1 and seat 7 as the three lists beside it
+    landed_x = lambda k: r(scene['places'][f'seat{k}']['m'][0]) if f'seat{k}' in scene['places'] else None
     result = {
         'about': 'The live table against our own, written by verktyg/overlagg.py from data/scen.json and the editor\'s points of our table. Metres. from_dealers_edge is how far in front of the edge toward the dealer a thing '
-                 'lies on the felt; sideways is to the picture\'s right, the dealer\'s left. The cameras are compared as they stand; the tables edge against edge.',
+                 'lies on the felt; sideways is to the picture\'s right, the dealer\'s left. seats_spread_sideways gives each pair in seat order: seat 1 (nearest the shoe) first, seat 7 last. '
+                 'The cameras are compared as they stand; the tables edge against edge.',
         'camera': {'theirs': {'height_over_felt': cam['heightM'], 'tilt_down_degrees': cam['tiltDeg'], 'field_of_view_sideways_degrees': cam['fovDeg']['horizontal'], 'to_dealers_edge_along_felt': r(edge_theirs)},
                    'our_play_view': {'height_over_felt': our_cam['heightM'], 'tilt_down_degrees': our_cam['pitchDeg'], 'field_of_view_sideways_degrees': r(2 * math.degrees(math.atan(our_cam['width'] / 2 / our_cam['focalPx'])), 1),
                                      'to_dealers_edge_along_felt': r(edge_ours)}},
@@ -108,7 +110,7 @@ def main():
         'players_cards_middle_seat': {'theirs_from_dealers_edge': r(edge_theirs - scene['places']['seat4']['m'][1]) if 'seat4' in scene['places'] else None, 'ours_from_dealers_edge': r(edge_ours + lens('kortplats_P4.C1')[2])},
         'bet_marks_middle_seat': {'theirs_from_dealers_edge': r(edge_theirs - scene['seatsUiM'][3][1]), 'ours_from_dealers_edge': r(edge_ours + lens('insatsring_P4_mitt')[2])},
         'seats_spread_sideways': {'theirs_bet_marks': [r(scene['seatsUiM'][0][0]), r(scene['seatsUiM'][-1][0])], 'ours_bet_rings': [r(lens('insatsring_P1_mitt')[0]), r(lens('insatsring_P7_mitt')[0])],
-                                  'theirs_cards_land': [r(min(s[0] for s in seats_theirs)), r(max(s[0] for s in seats_theirs))], 'ours_card_places': [r(lens('kortplats_P1.C1')[0]), r(lens('kortplats_P7.C1')[0])]},
+                                  'theirs_cards_land': [landed_x(1), landed_x(7)], 'ours_card_places': [r(lens('kortplats_P1.C1')[0]), r(lens('kortplats_P7.C1')[0])]},
         'shoe_front': {'theirs': {'sideways': r(mouth_theirs[0]), 'from_dealers_edge': r(edge_theirs - mouth_theirs[1])}, 'ours': {'sideways': r(mouth_ours[0]), 'from_dealers_edge': r(edge_ours + mouth_ours[2])},
                        'theirs_foot': {'length': scene['things']['sko']['footLength'], 'width': scene['things']['sko']['footWidth']}},
         'figure': {'ours': {'eyes_over_felt': r(lens('docka_ogon_mitt')[1]), 'eyes_behind_dealers_edge': r(-lens('docka_ogon_mitt')[2] - edge_ours),

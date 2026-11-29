@@ -34,7 +34,7 @@ export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Fr
   to?: string | string[];
   /**
    * Givens märke (blackjack-dealer/dealer3d/src/koreo-giv.ts GivMarke): vilken hand som ger, hur kortet vänds och hur det sätts
-   * ned; i grunddockans rörelser också källan som syns (`kalla`: "Danilo", "Frasse, omriktad från plats 6"), som en
+   * ned; i grunddockans rörelser också källan som syns (`kalla`: "Danilo", "Frasse, omriktad från plats 2"), som en
    * väntan bär ensam.
    */
   marke?: {hander?: 'tva' | 'vanster'; vands?: 'pa-vagen' | 'vid-platsen' | 'ande-over-ande'; satts?: 'langsida' | 'kortsida' | 'plant'; kalla?: string}};

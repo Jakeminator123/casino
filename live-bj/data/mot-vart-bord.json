@@ -1,5 +1,5 @@
 {
- "about": "The live table against our own, written by verktyg/overlagg.py from data/scen.json and the editor's points of our table. Metres. from_dealers_edge is how far in front of the edge toward the dealer a thing lies on the felt; sideways is to the picture's right, the dealer's left. The cameras are compared as they stand; the tables edge against edge.",
+ "about": "The live table against our own, written by verktyg/overlagg.py from data/scen.json and the editor's points of our table. Metres. from_dealers_edge is how far in front of the edge toward the dealer a thing lies on the felt; sideways is to the picture's right, the dealer's left. seats_spread_sideways gives each pair in seat order: seat 1 (nearest the shoe) first, seat 7 last. The cameras are compared as they stand; the tables edge against edge.",
  "camera": {
   "theirs": {
    "height_over_felt": 0.6175,
@@ -48,8 +48,8 @@
    -0.532
   ],
   "theirs_cards_land": [
-   -0.393,
-   0.426
+   0.426,
+   -0.393
   ],
   "ours_card_places": [
    0.501,

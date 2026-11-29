@@ -111,7 +111,9 @@ under `src/` skrivs först in i `SCRIPTS` i `tools/lab-routes.ts`, sedan omstart
 
 Kvar av den äldre dealerns värld (`STATUS.md`). `placements/default.json` är Jakobs plan: 16 kort (P1–P7 och D, två var) och D.C3, i klippbankens bild och läst genom
 bankens kamera (`src/plan-lens.ts`), som ingenting spelar in, beställer eller visar genom. Den skrivs bara av honom
-(`tools/placement-store.ts`, `If-Match` mot revisionen). Formen och `validatePlan` i `src/placement-model.ts`:
+(`tools/placement-store.ts`, `If-Match` mot revisionen). Nycklarna räknar platserna som standarden, plats 1 vid skon:
+de numrerades om vid bytet 2026-11-29 (n → 8 − n, samma kort på samma ställe), och planen före bytet ligger orörd i
+arkivet `casino-arkiv-paow-och-forra` bredvid repot. Formen och `validatePlan` i `src/placement-model.ts`:
 geometri per `native`/`portrait` (bara `native` läses); `angle` grader medurs; `intent.grip` `PINCH` (A2.1) eller
 `DRAG` (A2.2), `turnAt` `AIR` eller `PLACE`; de övriga fälten i `intent` läses bara av receptets text
 (`tools/order-store.ts`). Kortets form är inte planens, och en fil med de äldre fälten `perspective`, `shoe` och

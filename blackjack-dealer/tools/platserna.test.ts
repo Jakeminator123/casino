@@ -1,7 +1,10 @@
 // Skyddar: regeln om platserna (rotens AGENTS.md: plats 0 är dealern, plats 1 är närmast skon vid dealerns vänster och
-// platserna går medurs sett uppifrån till plats 7 vid hans höger) och stilnamnen (källorna heter danilo och frasse), i
-// standarden (src/table-live.ts, src/standard.ts), i den mätta datan (live-bj/data) och i grunddockans rörelser
-// (dealer3d/data). Varje prov jämför platser vars lägen skiljer 0,85 m mellan plats 1 och plats 7, så att en speglad eller
+// platserna går medurs sett uppifrån till plats 7 vid hans höger), sidorna (dealerns egna) och stilnamnen (källorna heter
+// danilo och frasse), i standarden (src/table-live.ts, src/standard.ts, Blenders avatar-auto-pipeline/scen/standard.yaml),
+// i hans kortplan (placements/default.json, som beställningarna läser), i editorns platskameror, i den mätta datan
+// (live-bj/data: kortplatserna, lyften, segment.json, rorelser.json, spåren, monster.json, reling.json och
+// mot-vart-bord.json) och i grunddockans rörelser (dealer3d/data). Varje prov håller ett namn mot ett läge (ett kort,
+// en ring, en hand, skon) och jämför platser vars lägen skiljer 0,85 m mellan plats 1 och plats 7, så att en speglad eller
 // halvt bytt numrering faller vid ytterplatserna och inte bara vid plats 4, som är densamma åt båda hållen.
 //   node --test tools/platserna.test.ts
 import test from 'node:test';
@@ -9,6 +12,9 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {STANDARD} from '../src/standard.ts';
 import {LIVE, liveShoeCard} from '../src/table-live.ts';
+import {defaultPlan, type PlacementPlan} from '../src/placement-model.ts';
+import {planAnswerOf} from './order-store.ts';
+import {platsensKamera} from '../../standarddocka/editor/platskameror.ts';
 import type {Vec3} from '../src/space.ts';
 
 const LIVEBJ = new URL('../../live-bj/data/', import.meta.url), D3 = new URL('../dealer3d/data/', import.meta.url);
@@ -211,4 +217,152 @@ test('the style keys are the two real dealers, danilo and frasse, everywhere a s
     const r = las(D3, fil);
     for (const v of [r.style, r.made?.kalla?.stil]) if (v !== undefined) assert.ok(STILAR.includes(v), `${fil}: stilen ${v}`);
   }
+});
+
+// ---- hans kortplan, som Beställ och beställningarna läser (tools/order-store.ts planAnswerOf, tools/order-images.ts planQuad) ----
+// (the plan still carries the shoe's old place, a field placement-model.ts reads past: the shoe in the plan's own picture)
+const PLAN = las(new URL('../placements/', import.meta.url), 'default.json') as PlacementPlan & {shoe: {native: {u: number; v: number}}};
+
+test('the card plan counts the seats as the standard: its P1.C1 lies on the shoe\'s side in its own picture, every seat on the side the standard has it', () => {
+  const u = (id: string) => PLAN.targets[id].geometry.native.u, mitt = (u('D.C1') + u('D.C2')) / 2, bredd = PLAN.targets['P4.C1'].geometry.native.width;
+  assert.ok(PLAN.shoe.native.u > mitt, 'skon till höger i planens bild, vid dealerns vänster');
+  assert.ok(u('P1.C1') > mitt && u('P7.C1') < mitt, 'P1.C1 på skons sida, P7.C1 på den andra');
+  for (let n = 2; n <= 7; n++) assert.ok(u(`P${n}.C1`) < u(`P${n - 1}.C1`), `P${n}.C1 till vänster i bilden om P${n - 1}.C1`);
+  // (planen i bildens u, standarden i meter med +x åt dealerns vänster: samma sida om bordets mitt, dealerns egna kort)
+  const x = (id: string) => LIVE.cards[id].at[0], mittS = (x('D.C1') + x('D.C2')) / 2;
+  for (const n of SEATS) for (const k of [1, 2]) {
+    const id = `P${n}.C${k}`, a = u(id) - mitt, b = x(id) - mittS;
+    if (n === 4) { assert.ok(Math.abs(a) < bredd && Math.abs(b) < 0.063, `${id} framför dealern i båda`); continue; }
+    assert.equal(Math.sign(a), Math.sign(b), `${id}: planen ${a > 0 ? 'till höger' : 'till vänster'} om mitten i bilden, standarden vid dealerns ${b > 0 ? 'vänster' : 'höger'}`);
+  }
+  // the seats whose card the left hand from the shoe lays across her body are the ones at her right, P5–P7 (order-model.ts crossesBody)
+  const svar = planAnswerOf(PLAN, {path: 'placements/default.json', sha256: ''});
+  assert.deepEqual(Object.values(svar.seats).filter(s => s.crosses).map(s => s.target).sort(), ['P5.C1', 'P5.C2', 'P6.C1', 'P6.C2', 'P7.C1', 'P7.C2']);
+  // a plan made anew (placement-model.ts defaultPlan) counts the same way
+  const ny = defaultPlan().targets;
+  assert.ok(ny['P1.C1'].geometry.native.u > 0.5 && ny['P7.C1'].geometry.native.u < 0.5, 'defaultPlan: P1.C1 till höger i bilden');
+});
+
+// ---- live-bj/data: varje plats i ett namn mot läget i filmen (ringarna i scen.json, kortens landning i givar.json) ----
+const SCEN = las(LIVEBJ, 'scen.json'), GIVAR = las(LIVEBJ, 'givar.json');
+const xzS = (m: readonly number[]) => [m[0], 0, -m[1]], RINGAR = (SCEN.seatsUiM as number[][]).map(xzS), MITTEN = xzS(SCEN.table.arc.centreM);
+/** Platsen vars ring ligger närmast i vinkel kring bågens mitt, för en punkt i scen.json:s meter ([x, bort från kameran]). */
+const ringen = (m: readonly number[]) => narmastIVinkel(xzS(m), RINGAR, MITTEN) + 1;
+type Landning = {landed: number; to: {place: string; m: number[]}};
+const LANDAR = (GIVAR.cards as {landed: number; to?: {place: string; m: number[]}}[]).filter((k): k is Landning => /^seat\d$/.test(k.to?.place ?? ''));
+/** Kortet i givar.json som kommer att ligga stilla i sekund `t` (inom en tredjedels ruta), eller null. */
+const landning = (t: number) => { const k = LANDAR.filter(k => Math.abs(k.landed - t) < 0.02); return k.length === 1 ? k[0] : null; };
+
+test('segment.json: every piece, pose, count and row at a seat names the seat its card lands at or its hand lies at', () => {
+  const seg = las(LIVEBJ, 'segment.json');
+  type Stycke = {id: string; kat: string; plats?: number | string | null; kort?: number | null; punkt?: number[]; kortet_ligger_s?: number; till_lage?: string | null};
+  const alla: (Stycke & {dealer: string; hand: string})[] = [];
+  for (const [dealer, d] of Object.entries(seg.stycken as Record<string, Record<string, Stycke[]>>)) for (const [hand, lista] of Object.entries(d)) for (const s of lista) alla.push({...s, dealer, hand});
+  let givar = 0, vid = 0;
+  for (const s of alla) {
+    if (typeof s.plats !== 'number') continue;
+    const k = s.kat === 'GIV' && typeof s.kortet_ligger_s === 'number' ? landning(s.kortet_ligger_s) : null;
+    if (k) { assert.equal(ringen(k.to.m), s.plats, `${s.id}: given till plats ${s.plats}, kortet landar vid ${k.to.place}`); givar++; }
+    if (s.punkt) { assert.equal(ringen(s.punkt), s.plats, `${s.id} (${s.kat}): handen vid plats ${s.plats}`); vid++; }
+    const lage = /^[HV]3P(\d)$/.exec(s.till_lage ?? '');
+    if (lage) assert.equal(Number(lage[1]), s.plats, `${s.id}: ${s.till_lage} och plats ${s.plats}`);
+  }
+  assert.ok(givar >= 90 && vid >= 25, `${givar} givar och ${vid} händer vid en plats`);
+  type Dealer = {lagen: Record<string, {mitt_m: number[]}>; kategorier: Record<string, {per_plats?: Record<string, number>}>; basta?: {id?: string; plats?: unknown; kort?: unknown}[]};
+  const dealrar = seg.dealrar as Record<string, Dealer>, hander: Record<string, string> = {höger: 'hoger', vänster: 'vanster'};
+  for (const [dealer, d] of Object.entries(dealrar)) {
+    // (lägena vid en plats ligger vid platsens ring)
+    for (const [lage, v] of Object.entries(d.lagen)) { const m = /^[HV]3P(\d)$/.exec(lage); if (m) assert.equal(ringen(v.mitt_m), Number(m[1]), `${dealer} ${lage} vid ${v.mitt_m}`); }
+    // (räkningen per plats är styckenas egen)
+    for (const [namn, v] of Object.entries(d.kategorier)) {
+      if (!v.per_plats) continue;
+      const [kat, hand] = namn.split(' '), egen: Record<string, number> = {};
+      for (const s of alla) if (s.dealer === dealer && s.hand === hander[hand] && s.kat === kat && s.plats != null) egen[String(s.plats)] = (egen[String(s.plats)] ?? 0) + 1;
+      assert.deepEqual(v.per_plats, egen, `${dealer} ${namn} per_plats`);
+    }
+  }
+  // (raderna att lyfta och de bästa styckena säger samma plats och kort som sitt stycke)
+  const stycke = new Map(alla.map(s => [s.id, s]));
+  let rader = 0;
+  for (const r of [...seg.att_lyfta as {id?: string; plats?: unknown; kort?: unknown}[], ...Object.values(dealrar).flatMap(d => d.basta ?? [])]) {
+    const s = r.id ? stycke.get(r.id) : undefined; if (!s) continue;
+    assert.deepEqual([r.plats ?? null, r.kort ?? null], [s.plats ?? null, s.kort ?? null], `${r.id}: raden och stycket`); rader++;
+  }
+  assert.ok(rader >= 150, `${rader} rader`);
+});
+
+test('rorelser.json: a deal to "seat n" is the card that lands at seat n, and the counts per seat and per hand are the pieces\' own', () => {
+  type Bit = {kind: string; to?: string; card?: {lies_still?: number}; left_at?: string; right_at?: string; begins?: string};
+  type Stil = {pieces: Bit[]; kinds: Record<string, {per_seat?: Record<string, {count: number}>; hands_at?: Record<string, number>; begins?: Record<string, number>}>};
+  let givar = 0;
+  for (const [stil, s] of Object.entries(las(LIVEBJ, 'rorelser.json').styles as Record<string, Stil>)) {
+    for (const p of s.pieces) {
+      const m = /^seat (\d)$/.exec(p.to ?? ''), k = m && typeof p.card?.lies_still === 'number' ? landning(p.card.lies_still) : null;
+      if (k) { assert.equal(ringen(k.to.m), Number(m![1]), `${stil}: ${p.kind} till ${p.to}, kortet landar vid ${k.to.place}`); givar++; }
+    }
+    const raknat = (bitar: Bit[], nyckel: (p: Bit) => string | undefined) => { const n: Record<string, number> = {}; for (const p of bitar) { const k = nyckel(p); if (k) n[k] = (n[k] ?? 0) + 1; } return n; };
+    const tillPlats = s.pieces.filter(p => p.kind === 'card from the shoe' && /^seat \d$/.test(p.to ?? ''));
+    const kind = s.kinds['card from the shoe to a seat'];
+    assert.deepEqual(Object.fromEntries(Object.entries(kind.per_seat ?? {}).map(([k, v]) => [k, v.count])), raknat(tillPlats, p => p.to), `${stil} per_seat`);
+    assert.deepEqual(kind.begins, raknat(tillPlats, p => p.begins), `${stil} begins`);
+    assert.deepEqual(s.kinds.waiting.hands_at, raknat(s.pieces.filter(p => p.kind === 'waiting'), p => `L ${p.left_at} | R ${p.right_at}`), `${stil} hands_at`);
+  }
+  assert.ok(givar >= 60, `${givar} givar`);
+});
+
+test('the two tracks (live-bj/data/spar) lie at their own seat: the card at rest, the lift and the name say the same', () => {
+  const dir = new URL('spar/', LIVEBJ);
+  for (const f of readdirSync(dir)) {
+    const s = las(dir, f), vila = (s.rutor_per_ruta as {f: number; kort?: {mitt_m?: number[]}}[]).find(r => r.f === s.ligger_still_ruta)?.kort?.mitt_m;
+    assert.equal(f, `${s.namn}.json`); assert.equal(s.namn, `${s.stil}-plats-${s.plats}-kort-${s.kort}`);
+    assert.ok(vila, `${f}: kortet när det ligger still`); assert.equal(ringen(vila!), s.plats, `${f}: kortet ligger vid plats ${s.plats}`);
+    assert.equal(las(new URL('lyft/', LIVEBJ), s.lyft).to, `seat ${s.plats}`, `${f}: lyftet ${s.lyft}`);
+  }
+});
+
+test('the sides in live-bj/data are the dealer\'s own: the head turns toward the shoe at his left, the tray lies at his right, and every pair runs from seat 1', () => {
+  // monster.json: a plus turn of the head is toward the side head_turn_plus names; the head follows his left hand, so when it
+  // reaches to the picture's right (the shoe, his left) the turn grows
+  for (const [dealer, d] of Object.entries(las(LIVEBJ, 'monster.json').dealers as Record<string, {head_turn_plus: string; rest: {wrist_L_px: number[]; wrist_R_px: number[]}; reach: {L: Record<string, {head_turn: number}>}}>)) {
+    const bins = Object.entries(d.reach.L).map(([k, v]) => ({lo: parseFloat(k), turn: v.head_turn})).sort((a, b) => a.lo - b.lo);
+    const vrid = bins.at(-1)!.turn - bins[0].turn;
+    assert.ok(Math.abs(vrid) > 10, `${dealer}: huvudet följer vänsterhanden (${vrid}°)`);
+    assert.equal(d.head_turn_plus, vrid > 0 ? 'left' : 'right', `${dealer}: plus är mot den sida huvudet vrids när vänsterhanden når mot skon`);
+    assert.ok(d.rest.wrist_L_px[0] > d.rest.wrist_R_px[0], `${dealer}: vänsterhanden till höger i bilden`);
+  }
+  // reling.json: the tray behind his edge at his right (the box's side, −x), its left side toward the table's middle
+  const tray = las(LIVEBJ, 'reling.json').tray, mean = (pts: number[][]) => pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  near(tray.left, LIVE.shelf.left, 1e-9, 'brickans vänstra sida och LIVE.shelf.left'); near(tray.back, LIVE.shelf.back, 1e-9, 'brickans bakkant');
+  assert.ok(tray.right < tray.left && tray.left < 0 && LIVE.box.foot[0][0] < 0, 'brickan vid dealerns höger, dess vänstra sida mot mitten');
+  assert.ok(mean(tray.readPx.left_side) > mean(tray.readPx.right_side), 'dealerns vänster är till höger i bilden');
+  // mot-vart-bord.json: each pair is seat 1, then seat 7 (overlagg.py)
+  const par = las(LIVEBJ, 'mot-vart-bord.json').seats_spread_sideways as Record<string, [number, number]>;
+  for (const [namn, [ett, sju]] of Object.entries(par)) assert.ok(ett > 0 && sju < 0, `${namn}: plats 1 (${ett}) vid skon, plats 7 (${sju}) vid andra änden`);
+  near(par.theirs_bet_marks[0], SCEN.seatsUiM[0][0], 6e-4, 'insatsmärke 1'); near(par.theirs_bet_marks[1], SCEN.seatsUiM[6][0], 6e-4, 'insatsmärke 7');
+  near(par.theirs_cards_land[0], SCEN.places.seat1.m[0], 6e-4, 'plats 1:s kort'); near(par.theirs_cards_land[1], SCEN.places.seat7.m[0], 6e-4, 'plats 7:s kort');
+});
+
+test('Blender\'s standard (avatar-auto-pipeline/scen/standard.yaml) has every card place and bet ring where the standard has it, under the same name', () => {
+  const yaml = readFileSync(new URL('../../avatar-auto-pipeline/scen/standard.yaml', import.meta.url), 'utf8');
+  const kant = Number(/dealerkant_lins_z: (-?[\d.]+)/.exec(yaml)![1]), bakat = (at: readonly number[]) => -(at[2] - kant); // (Y = -(z - kanten), X = x)
+  const kort = [...yaml.matchAll(/^ {2}(P\d\.C\d|D\.C\d): \{pos: \[(-?[\d.]+), (-?[\d.]+), /gm)];
+  assert.ok(kort.length >= 20, `${kort.length} kortplatser`);
+  for (const [, id, X, Y] of kort) {
+    const c = LIVE.cards[id]; assert.ok(c, `${id} finns i standarden`);
+    near(Number(X), c.at[0], 1e-4, `${id} X`); near(Number(Y), bakat(c.at), 1e-4, `${id} Y`);
+  }
+  const ringar = [...yaml.split(/^bet_ringar:/m)[1].split(/^\S/m)[0].matchAll(/^ {4}P(\d): \[(-?[\d.]+), (-?[\d.]+), /gm)];
+  assert.deepEqual(ringar.map(r => Number(r[1])), SEATS, 'ringarna P1–P7');
+  for (const [, n, X, Y] of ringar) { const b = LIVE.betMarks[Number(n) - 1]; near(Number(X), b[0], 1e-4, `ring P${n} X`); near(Number(Y), bakat(b), 1e-4, `ring P${n} Y`); }
+  assert.ok(Number(/fot_horn: \[\[(-?[\d.]+)/.exec(yaml)![1]) > 0.4, 'skon vid dealerns vänster, +X');
+});
+
+test('the editor\'s seat cameras (standarddocka/editor/platskameror.ts) stand behind their own bet mark: plats1 at the shoe\'s side', () => {
+  const bets = STANDARD.insatser().map(b => b.at);
+  for (const n of [1, 2, 3, 5, 6, 7]) {
+    const p = platsensKamera(n).position;
+    assert.equal(narmastIVinkel(p, bets) + 1, n, `plats${n}: kameran vid ${p.map(v => v.toFixed(2))}`);
+  }
+  for (let n = 2; n <= 7; n++) if (n !== 4 && n !== 5) assert.ok(platsensKamera(n).position[0] < platsensKamera(n - 1).position[0], `plats${n} till vänster om plats${n - 1} (dealerns)`);
+  assert.ok(platsensKamera(1).position[0] > 0.3 && platsensKamera(7).position[0] < -0.3, 'plats1 vid skon, plats7 vid andra änden');
 });

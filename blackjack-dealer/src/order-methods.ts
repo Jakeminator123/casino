@@ -1,7 +1,7 @@
 // The method of record (data/order-methods.json): per kind of step, and per class of seat where the evidence differs, the ONE
 // recipe a film or still is ordered with (model, resolution, seconds, takes, text style and template, shape, turn, reference
 // film rule, where the last picture comes from, Jakob's addition) and whether that is settled (gäller), still being tried
-// (prov) or not known (saknas). Nothing else in the repo says how a step is ordered: the steps (src/order-model.ts STEPS) only
+// (prov) or not known (saknas); beside it a recipe for a text nobody has tried yet (oprövad, METHOD_STATUSES). Nothing else in the repo says how a step is ordered: the steps (src/order-model.ts STEPS) only
 // say what a film is between, and the store, Bordet and the production list all take their defaults from recipeFor here.
 // A recipe gives defaults and tells what has been tried: neither its status nor its reference film rule stops an order
 // (Jakob 2026-11-23: rensa bort regler och låsningar som blockerar; every status was set by an agent).
@@ -13,7 +13,13 @@
 import { FLIP_AXES, FLIP_LABEL, MODELS, STEPS, TAKES_MAX, a3Name, lengthFor, lengthOfReference, modelFor, referenceCandidates, stepOf, stylesFor, type BankFacts, type FlipAxis, type ModelDef, type RefCandidate, type Shape, type StepDef, type StepKey, type TextStyle } from './order-model.ts';
 import { TEMPLATE_CHOICES, TEMPLATE_CHOICES_WORDS, TEMPLATE_VERSION } from './order-prompts.ts';
 
-export const METHOD_STATUSES = ['gäller', 'prov', 'saknas'] as const;
+/**
+ * gäller, prov and saknas are the step's method of record (one per step and class of seat). oprövad: a recipe written for a
+ * text no take has been made with, beside the step's method of record (bytet 2026-11-29 wrote one per still, template 17): it
+ * carries no evidence, so that no verdict stands on a text nobody has seen a result of, and is never a default (methodFor
+ * passes it by); an order takes it by naming its template. Once tried it becomes the step's prov, with the trial as evidence.
+ */
+export const METHOD_STATUSES = ['gäller', 'prov', 'saknas', 'oprövad'] as const;
 export type MethodStatus = (typeof METHOD_STATUSES)[number];
 /** In the recipe's place for a step without one: the one who orders then chooses the model and the length. */
 export const NO_RECIPE = 'inget sätt är prövat än';
@@ -144,12 +150,12 @@ export function readMethods(value: unknown): { register: MethodRegister | null; 
     if (!step) return void errors.push(`${at}: steget ${String(m.step)} finns inte (${STEPS.map((s) => s.key).join(', ')}).`);
     if (m.seats !== null && !(SEAT_CLASSES as readonly unknown[]).includes(m.seats)) errors.push(`${at}: seats ska vara null eller ${SEAT_CLASSES.join(', ')}.`);
     if (m.seats && !step.card) errors.push(`${at}: ${step.key} har ingen plats att dela på.`);
-    const slot = `${step.key}|${m.seats ?? '*'}`;
-    if (slots.has(slot)) errors.push(`${at}: två metoder för ${step.key}${m.seats ? ` (${m.seats})` : ''}.`);
+    const untried = m.status === 'oprövad', slot = `${step.key}|${m.seats ?? '*'}${untried ? '|oprövad' : ''}`;
+    if (slots.has(slot)) errors.push(`${at}: två ${untried ? 'oprövade recept' : 'metoder'} för ${step.key}${m.seats ? ` (${m.seats})` : ''}.`);
     slots.add(slot);
     if (!(METHOD_STATUSES as readonly unknown[]).includes(m.status)) errors.push(`${at}: status ska vara ${METHOD_STATUSES.join(', ')}.`);
     if (!(REFERENCE_RULES as readonly unknown[]).includes(m.reference)) errors.push(`${at}: reference ska vara ${REFERENCE_RULES.join(' eller ')}.`);
-    const whole = m.status === 'gäller' || m.status === 'prov';
+    const whole = m.status === 'gäller' || m.status === 'prov' || untried;
     if (m.model !== null && m.model !== undefined) {
       const model = modelFor(step, String(m.model));
       if (!model) errors.push(`${at}: modellen ${String(m.model)} finns inte eller kan inte göra ${step.label}.`);
@@ -163,14 +169,14 @@ export function readMethods(value: unknown): { register: MethodRegister | null; 
     if (step.kind === 'STILL' && m.resolution !== null && m.resolution !== undefined) errors.push(`${at}: en bild har ingen upplösning här (stegets storlek gäller).`);
     if (m.style !== null && m.style !== undefined && !stylesFor(step.kind, step).includes(m.style)) errors.push(`${at}: stilen ${String(m.style)} finns inte för ${step.label}.`);
     else if ((m.style === null || m.style === undefined) && whole) errors.push(`${at}: ${m.status} kräver en stil.`);
-    // A recipe is written with one of the templates a draft can choose (TEMPLATE_CHOICES: today's 17, 13 since the review of
-    // 2026-11-21, which the return to 2.3 is tried with, 14 since 2026-11-23, 15 and 16).
+    // A recipe is written with one of the templates a draft can choose (TEMPLATE_CHOICES: today's 12, 13 since the review of
+    // 2026-11-21, which the return to 2.3 is tried with, 14 since 2026-11-23, 15, 16 and the still's 17).
     if (whole && !TEMPLATE_CHOICES.includes(m.template as number)) errors.push(`${at}: receptet säger mall ${String(m.template)}; texten skrivs med mall ${TEMPLATE_CHOICES_WORDS}. Ett recept gäller den mall det är prövat med: pröva om eller skriv om det.`);
     if (step.kind === 'FILM' && whole && !(typeof m.seconds === 'number' && m.seconds > 0)) errors.push(`${at}: en film kräver sekunder.`);
     if (step.kind === 'STILL' && m.seconds !== null && m.seconds !== undefined) errors.push(`${at}: en bild har inga sekunder.`);
     if (m.takes !== null && m.takes !== undefined && !(Number.isInteger(m.takes) && m.takes >= 1 && m.takes <= TAKES_MAX)) errors.push(`${at}: takes ska vara 1–${TAKES_MAX}.`);
     else if ((m.takes === null || m.takes === undefined) && whole) errors.push(`${at}: ${m.status} kräver antal tagningar.`);
-    else if (m.status === 'prov' && m.takes !== 1) errors.push(`${at}: ett prov är en tagning (takes 1); två tagningar per klipp först när metoden gäller.`);
+    else if ((m.status === 'prov' || untried) && m.takes !== 1) errors.push(`${at}: ett prov är en tagning (takes 1); två tagningar per klipp först när metoden gäller.`);
     if (m.turn !== null && m.turn !== undefined && m.turn !== 'plan' && !FLIP_AXES.includes(m.turn as FlipAxis)) errors.push(`${at}: turn ska vara plan, ${FLIP_AXES.join(', ')} eller null.`);
     if (m.turn && !step.card) errors.push(`${at}: ${step.key} vänder inget kort som väljs.`);
     if (m.hand !== null && m.hand !== undefined && !['plan', 'LH', 'RH'].includes(m.hand)) errors.push(`${at}: hand ska vara plan, LH, RH eller null.`);
@@ -184,6 +190,7 @@ export function readMethods(value: unknown): { register: MethodRegister | null; 
     const e = m.evidence as Method['evidence'] | undefined;
     if (!isObject(e) || !Array.isArray(e.orders) || !Array.isArray(e.reviewer) || !Array.isArray(e.owner) || typeof e.note !== 'string') errors.push(`${at}: evidence ska ha orders, reviewer, owner och note.`);
     else if (e.owner.some((o) => !isObject(o) || typeof o.take !== 'string' || typeof o.words !== 'string' || !/^\S+ \d{4}-\d{2}-\d{2}: /.test(o.words))) errors.push(`${at}: Jakobs ord citeras som de står i review.userReview ("Jakob 2026-11-13: …"), med tagningen.`);
+    else if (untried && (e.orders.length || e.reviewer.length || e.owner.length)) errors.push(`${at}: ett oprövat recept har inga belägg: ingen tagning är gjord med det (ett prövat är prov).`);
     if (typeof m.setBy !== 'string' || !m.setBy.trim() || typeof m.setAt !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(m.setAt)) errors.push(`${at}: setBy och setAt (vem och när) krävs.`);
   });
   if (value.beslut !== undefined && !Array.isArray(value.beslut)) errors.push('beslut ska vara en lista.');
@@ -199,9 +206,12 @@ export function readMethods(value: unknown): { register: MethodRegister | null; 
   return { register: errors.length ? null : (value as unknown as MethodRegister), errors };
 }
 
-/** The method for a step and a seat: the one for its class of seat, else the one for every seat; null when none is written. */
+/**
+ * The method for a step and a seat: the one for its class of seat, else the one for every seat; null when none is written.
+ * An untried recipe (oprövad) is never the method.
+ */
 export function methodFor(register: Pick<MethodRegister, 'methods'> | null, step: StepKey, target: string | null = null): Method | null {
-  const list = register?.methods.filter((m) => m.step === step) ?? [];
+  const list = register?.methods.filter((m) => m.step === step && m.status !== 'oprövad') ?? [];
   const cls = seatClass(target);
   return list.find((m) => m.seats !== null && m.seats === cls) ?? list.find((m) => m.seats === null) ?? null;
 }

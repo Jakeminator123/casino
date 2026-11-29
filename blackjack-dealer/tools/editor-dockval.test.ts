@@ -30,6 +30,9 @@ test('a seat without a lifted deal shows the nearest one, and only says so when 
   assert.deepEqual(lyftPlats(finns, 'prov', 4, true), {plats: 4, rad: ''});
   assert.deepEqual(lyftPlats(finns, 'prov', 2, true), {plats: 1, rad: 'Prov har ingen giv till plats 2 lyft ur filmen än. Här visas given till plats 1.'});
   assert.deepEqual(lyftPlats(finns, 'prov', 6, false), {plats: 7, rad: ''});
+  // between two seats equally far off by number, the one farther from the shoe, by where it lies (as before the change of 2026-11-29)
+  assert.equal(lyftPlats(new Set(['lyft-prov-p1', 'lyft-prov-p3']), 'prov', 2, false)?.plats, 3);
+  assert.equal(lyftPlats(new Set(['lyft-prov-p5', 'lyft-prov-p7']), 'prov', 6, false)?.plats, 7);
   assert.equal(lyftPlats(finns, 'nisse', 4, true), null);
   assert.deepEqual([rorelsensOrd('lyft-prov-p4'), rorelsensOrd('lyft-prov-p2c2'), rorelsensOrd('lyft-prov-vantan-2'), rorelsensOrd('lyft-prov-p4-troget3')], ['given till plats 4', 'andra kortet till plats 2', 'väntan 2', 'lyft-prov-p4-troget3']);
 });

@@ -71,7 +71,7 @@ vec4 keyCard(vec4 o, vec2 px, vec3 c, vec3 key, vec2 zoneQ[4], vec2 coreQ[4], ve
   float bg = 1. - smoothstep(.12, .22, min(back > .5 ? offBack : 9., face > .5 ? offFace : 9.));
   // the card's own colour family however light or dark (its rim, blurred over the felt): bluish for the face; for the back
   // yellowish, green well over blue without skin's red over green, and its cream rim, light with blue well under green and red
-  // at most a little over green (skin keeps blue at about 0.8 of green, or, warm in strong light (P7's knuckles), at 0.67 with
+  // at most a little over green (skin keeps blue at about 0.8 of green, or, warm in strong light (the knuckles in the deal to P1, a name that counts the seats as before 2026-11-29), at 0.67 with
   // red 0.2 over green; the tan frame of the shoe window is darker); and a light, neutral smear of the white edge while the card
   // moves fast (the blouse is warmer)
   float cream = (1. - smoothstep(.62, .74, c.b / max(c.g, .01))) * (1. - smoothstep(.12, .18, c.r - c.g)) * smoothstep(.55, .65, c.g);

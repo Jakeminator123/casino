@@ -46,24 +46,32 @@ export const rorelseFor = (docka: string, del: string, samling?: Samling | null)
 /** Platserna dockan har en lyft giv till, i nummerordning. */
 export const lyftaPlatser = (finns: ReadonlySet<string>, docka: string, samling?: Samling | null): number[] => PLATSNR.filter(p => finns.has(rorelseFor(docka, `p${p}`, samling)));
 /**
- * Platsen vars lyfta giv visas när han ber om `onskad`: den själv om dockan har en giv dit, annars den närmaste dockan har (den
- * lägre vid lika långt, alltså den närmare skon), och `rad` säger det när han själv bad om platsen (`sagd`). null när dockan
- * inte har någon lyft giv.
+ * Hur långt en plats ligger från skon: från kortplatsens första kort (P<plats>.C1) till skons front, i meter på filten
+ * (Infinity för en plats utan kortplats). Räknat ur läget och inte ur numret, så att det som väljs efter det står sig när
+ * platserna numreras om.
+ */
+function franSkon(): (plats: number) => number {
+  const kort = new Map(STANDARD.kortplatser().map(k => [k.id, k.at])), [sx, , sz] = STANDARD.sko.front;
+  return (p: number) => { const at = kort.get(`P${p}.C1`); return at ? Math.hypot(at[0] - sx, at[2] - sz) : Infinity; };
+}
+/**
+ * Platsen vars lyfta giv visas när han ber om `onskad`: den själv om dockan har en giv dit, annars den närmaste dockan har (vid
+ * lika långt den som ligger längre från skon, franSkon, som editorn valde före bytet 2026-11-29), och `rad` säger det när han
+ * själv bad om platsen (`sagd`). null när dockan inte har någon lyft giv.
  */
 export function lyftPlats(finns: ReadonlySet<string>, docka: string, onskad: number, sagd: boolean, samling?: Samling | null): {plats: number; rad: string} | null {
   const har = lyftaPlatser(finns, docka, samling); if (!har.length) return null;
   if (har.includes(onskad)) return {plats: onskad, rad: ''};
-  const plats = har.reduce((a, b) => Math.abs(b - onskad) < Math.abs(a - onskad) ? b : a);
+  const avstand = franSkon(), steg = (p: number) => Math.abs(p - onskad);
+  const plats = har.reduce((a, b) => steg(b) < steg(a) || (steg(b) === steg(a) && avstand(b) > avstand(a)) ? b : a);
   return {plats, rad: sagd ? `${dockord(docka).namn} har ingen giv till plats ${onskad} lyft ur filmen än. Här visas given till plats ${plats}.` : ''};
 }
 /**
  * Platserna ordnade som en dealer ger dem: närmast skon först (i filmen av livebordet börjar varje giv där, 10 av 10), räknat ur
- * läget, avståndet från kortplatsens första kort (P<plats>.C1) till skons front, och inte ur numret, så att ordningen står sig
- * när platserna numreras om.
+ * läget (franSkon) och inte ur numret, så att ordningen står sig när platserna numreras om.
  */
 export function fransSkon(platser: readonly number[]): number[] {
-  const kort = new Map(STANDARD.kortplatser().map(k => [k.id, k.at])), [sx, , sz] = STANDARD.sko.front;
-  const avstand = (p: number) => { const at = kort.get(`P${p}.C1`); return at ? Math.hypot(at[0] - sx, at[2] - sz) : Infinity; };
+  const avstand = franSkon();
   return [...platser].sort((a, b) => avstand(a) - avstand(b) || a - b);
 }
 /**
