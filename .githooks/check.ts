@@ -69,7 +69,7 @@ const filled = (text: string) => text.split(/\r?\n/).some(line => {
 });
 
 // ── Paths of one computer ───────────────────────────────────────────────────
-// The repo is cloned to any folder on any computer (AGENTS.md, "Ingen viss dator"), so no text names a disk, a user's
+// The repo is cloned to any folder on any computer (AGENTS.md, "Git sköter agenten"), so no text names a disk, a user's
 // folder or a server: a drive (C:/, D:\, c:\\ as a string in code writes it, file:///E:/), the drive of Git Bash or WSL
 // (/c/…, /mnt/d/…), a user's folder on a Mac or in Linux (/Users/…, /home/…) and a share (\\server\…). A variable
 // (%USERPROFILE%, $HOME, ~/) names no computer and goes through. Let through by name, in every file: Windows' own folders,

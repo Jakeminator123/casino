@@ -503,7 +503,6 @@ export const REGISTER: readonly {fil: string; bas: string; bara?: string}[] = [
   {fil: `${BJ}/data/rendered-references.json`, bas: BJ},
   {fil: `${BJ}/data/clip-jobs.json`, bas: BJ},
   {fil: `${BJ}/data/manifest.json`, bas: BJ},
-  {fil: `${BJ}/data/speech-patches.json`, bas: BJ},
   {fil: `${BJ}/data/scene-rooms.json`, bas: BJ},
   {fil: `${BJ}/data/props.json`, bas: BJ},
   {fil: `${AP}/vagar.json`, bas: AP, bara: 'var'},

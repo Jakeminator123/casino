@@ -1,6 +1,6 @@
 // Kontrollen av dockornas rörelser (grunddockans och varje persons: dealer3d/data/lyft-<docka>-*.json, skrivna av
 // dealer3d/tools/lyft-till-docka.ts):
-// samma saker som standarddocka/verktyg/mat.ts prövar för standardens rörelser, på livebordet, och mot lyftet de är gjorda av.
+// varje rörelse prövas ruta för ruta på livebordet, mot dockans egna mått och mot lyftet den är gjord av.
 //   node dealer3d/tools/lyft-kolla.ts [--json] [<rörelse.json> ...]      (från blackjack-dealer/; utan filer: alla lyft-*.json)
 //   node dealer3d/tools/lyft-kolla.ts <rörelse.json> --ansikte <ansikte.json>   och huvudet som det syns: ansiktsnätet på dockans film
 //        (titta.ts --giv <rörelsen> --spela-in hela --kamera spel, sedan live-bj/verktyg/lyft.py dockhuvud <filmen> <ansikte.json>)
@@ -8,17 +8,17 @@
 //        prövas de också för varje docka med en samling (dealer3d/data/samling-<docka>.json: grunddockan, rörelser från flera dealrar)
 // Slutkoden är 1 om någon rörelse eller skarv har en spärr.
 //
-// Spärrar (som mat.ts): ett ben som ändrar längd (armen mot dockans ben, fingrarna mot ankaret, högst 1 mm); handleden bortom
+// Spärrar: ett ben som ändrar längd (armen mot dockans ben, fingrarna mot ankaret, högst 1 mm); handleden bortom
 // armens räckvidd (benen minus 2 mm); handen mer än 50 grader från underarmen; en led bortom vad ett finger kan, ett finger i
 // filten eller i eller genom kortet (hand-rule.ts handFaults, också medan kortet står i skon); handflatan i filten; ett hörn
 // av kortet under filten; en arm mer än 5 mm in i bålen (armIBalen); kortet ute ur skon utan stöd (varken hållet mellan fingrar på var sin sida, tryckt mot filten av
-// ett finger, eller liggande); kortet som vänds eller vrids mer än 40 grader på en ruta; ett hopp eller ryck (mat.ts HACK:
+// ett finger, eller liggande); kortet som vänds eller vrids mer än 40 grader på en ruta; ett hopp eller ryck (HACK nedan:
 // ett steg 15 mm längre än rutorna bredvid, farten som byter 25 mm per ruta mer än bredvid; huvudet 5 och 15 mm; blicken
 // 5 grader); första och sista rutan mer än 0,5 mm från ankaret; kortet landat mer än 3 mm eller 2° från sitt mål (där den
 // riktiga dealerns kort låg, made.chosen.landning), inte plant, inte med framsidan upp, eller rörligt efteråt; kortet som
 // vrids eller glider under tummen medan det ligger på filten (läggs till rätta); kortet i handen efter bytet längre ut än handen
 // räcker utan ett finger på sig, som glider mer än 20 mm på en ruta i handen, eller som står mer än TUM_OVER över tumtoppen
-// medan tummen vänder det. Fingrar i varandra räknas men spärrar inte (som mat.ts).
+// medan tummen vänder det. Fingrar i varandra räknas men spärrar inte.
 // HANDEN MOT LYFTET (spärr): varje handled ruta för ruta mot lyftets, jämnat som verktyget jämnar det (lyft-till-docka.ts
 // lugna): i de rutor där handen är lyftets (made.hand l) får den inte stå mer än 1 mm därifrån, och där en kontakt har
 // rättat den (k) högst KONTAKT (2 cm). Bryggorna och vilan (b, v) räknas inte, men står i talen. En rörelse utan made.hand
@@ -57,7 +57,7 @@ const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b), m = s.
 const KAMERAN: Vec3 = [0, LIVE_CAMERA.height, 0];
 const add3 = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul2 = (a: Vec3): Vec3 => [2 * a[0], 2 * a[1], 2 * a[2]];
 const horn = (c: Kort) => { const s = cross(c.n, c.l); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [0, 1, 2].map(k => c.c[k] + c.l[k] * a * CARD.height / 2 + s[k] * b * CARD.width / 2) as Vec3); };
-/** Var en punkt är mot kortet, ut ur framsidan; null om den inte rör det (inom 1 cm från kanten och 16 mm från ytan): mat.ts mot. */
+/** Var en punkt är mot kortet, ut ur framsidan; null om den inte rör det (inom 1 cm från kanten och 16 mm från ytan). */
 const mot = (c: Kort, p: Vec3) => { const d = sub(p, c.c), u = dot(d, c.l), v = dot(d, cross(c.n, c.l)), w = dot(d, c.n); return Math.abs(u) < CARD.height / 2 + 0.01 && Math.abs(v) < CARD.width / 2 + 0.01 && Math.abs(w) < 0.016 ? w : null; };
 const FINGRAR = [2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15, 16, 18, 19, 20];
 const HANDFLATA: [number, number, number][] = [[0, 0, 0.02], [0, 1, 0.012], [0, 5, 0.0078], [0, 9, 0.0078], [0, 13, 0.0078], [0, 17, 0.0078], [5, 9, 0.0078], [9, 13, 0.0078], [13, 17, 0.0078]];
@@ -105,7 +105,7 @@ export function kolla(fil: string) {
   const not = (vad: string, by: number, text: string, t: number) => { const s = samla.get(vad) ?? {rutor: 0, varst: -Infinity, text: '', vid: t, senast: NaN}; if (s.senast !== t) { s.rutor++; s.senast = t; } if (by > s.varst) { s.varst = by; s.text = text; s.vid = t; } samla.set(vad, s); };
   // ankaret
   // (skarven: första och sista rutan är ankaret i alla handens punkter, armarna och huvudet; kortet i första rutan är ankarets,
-  // och i en giv ligger det givna kortet kvar på sin kortplats i sista rutan (landningen nedan), som mat.ts gör)
+  // och i en giv ligger det givna kortet kvar på sin kortplats i sista rutan (landningen nedan))
   const skillnad = (a: Frame, b: Frame, medKort: boolean) => Math.max(length(sub(a.h, b.h)), medKort ? length(sub(a.card.c, b.card.c)) : 0, ...SIDOR.flatMap(([s]) => [length(sub(a[s].s, b[s].s)), length(sub(a[s].e, b[s].e)), length(sub(a[s].w, b[s].w)), ...a[s].p.map((p, k) => length(sub(p, b[s].p[k])))]));
   for (const [vad, t] of [['första rutan är inte ankaret', 0], ['sista rutan är inte ankaret', n - 1]] as const) { const d = skillnad(f[t], t === 0 ? ank : ankSlut, t === 0); if (d > ANKARE) not(vad, d, `${mm1(d)} mm`, t); }
   const benAnk = {R: boneLengths(ank.R.p), L: boneLengths(ank.L.p)}, rackvidd = doll.upperArm + doll.forearm - 0.002;
@@ -286,7 +286,7 @@ export function kolla(fil: string) {
   const blickSam = (v: ({grader: number; upp: number} | null)[]) => { const x = v.filter(Boolean) as {grader: number; upp: number}[]; return x.length ? {rutor: x.length, grader: Math.round(median(x.map(y => y.grader)) * 10) / 10, upp: Math.round(median(x.map(y => y.upp)) * 10) / 10} : null; };
   const blicken = {dockan: blickSam(f.map((x, t) => t > 0 && t < n - 1 && vilar(t) ? blickMot(x.h, x.g) : null)), lyftet: ti ? null : blickSam(L.map((y, t) => vilar(t) ? blickMot(y.h, y.g) : null)), ankaret: blickSam([blickMot(ank.h, ank.g)])};
   // farten
-  const stil = JSON.parse(readFileSync(path.join(CASINO, `live-bj/data/stil-${lyft.style}.json`), 'utf8')) as Stil;
+  const stil = JSON.parse(readFileSync(path.join(CASINO, `live-bj/data/stil-${lyft.dealer}.json`), 'utf8')) as Stil;
   const fD = {R: fartLangsFilten(f.map(x => x.R.w)), L: fartLangsFilten(f.map(x => x.L.w))}, fL = {R: fartLangsFilten(jamna(L.map(y => y.R.w))), L: fartLangsFilten(jamna(L.map(y => y.L.w)))};
   const farten: Record<string, unknown> = {};
   if (ti) {

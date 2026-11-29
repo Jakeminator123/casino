@@ -40,7 +40,7 @@ säger hur säkert det är (mätt, skattat, slutlett, antaget). Talen står utsk
 
 **Vem följer den:** dockans rörelser och editorn i `../standarddocka/`, inspelningen och varje beställning, bordet i
 Blender (`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur måtten av `scen/gen_standard.py`) och 3D-scenen
-(`src/scene3d-geometry.ts`, `-table.ts`, `-props.ts`, och bankens liggande kort i `src/game-table.ts`).
+(`src/scene3d-geometry.ts`, `-table.ts` och `-props.ts`).
 
 Två lager: **standarden** är de fasta måtten ovan, som dockan, inspelningen, scenens grund och varje beställd film utgår
 från; **utseendet** (rum, duk och filtfärg, bordets storlek, ljuset, hur korten ritas, kamerans flytt) läggs ovanpå och

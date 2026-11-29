@@ -95,8 +95,7 @@
  },
  "dealrar": {
   "A": {
-   "stil": "danilo",
-   "docka": "danilo",
+   "dealer": "danilo",
    "sekunder": 404.2,
    "kategorier": {
     "ANNAT höger": {
@@ -3399,8 +3398,7 @@
    ]
   },
   "B": {
-   "stil": "frasse",
-   "docka": "frasse",
+   "dealer": "frasse",
    "sekunder": 446.5,
    "kategorier": {
     "ANNAT höger": {
@@ -6512,7 +6510,7 @@
   {
    "kat": "GIV",
    "varfor": "första kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 2,
    "kort": 1,
    "hand": "höger",
@@ -6536,7 +6534,7 @@
   {
    "kat": "GIV",
    "varfor": "första kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 3,
    "kort": 1,
    "hand": "höger",
@@ -6574,7 +6572,7 @@
   {
    "kat": "GIV-EGET",
    "varfor": "dealerns första kort",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": "D",
    "kort": 1,
    "hand": "höger",
@@ -6601,7 +6599,7 @@
   {
    "kat": "GIV-EGET",
    "varfor": "dealerns första kort",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": "D",
    "kort": 1,
    "hand": "höger",
@@ -6626,7 +6624,7 @@
   {
    "kat": "GIV",
    "varfor": "andra kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 1,
    "kort": 2,
    "hand": "höger",
@@ -6654,7 +6652,7 @@
   {
    "kat": "GIV",
    "varfor": "andra kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 2,
    "kort": 2,
    "hand": "höger",
@@ -6680,7 +6678,7 @@
   {
    "kat": "GIV",
    "varfor": "andra kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 3,
    "kort": 2,
    "hand": "höger",
@@ -6706,7 +6704,7 @@
   {
    "kat": "GIV",
    "varfor": "andra kortet till varje plats",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": 4,
    "kort": 2,
    "hand": "höger",
@@ -6734,7 +6732,7 @@
   {
    "kat": "GIV",
    "varfor": "andra kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 5,
    "kort": 2,
    "hand": "höger",
@@ -6758,7 +6756,7 @@
   {
    "kat": "GIV",
    "varfor": "andra kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 7,
    "kort": 2,
    "hand": "höger",
@@ -6796,7 +6794,7 @@
   {
    "kat": "GIV-EGET",
    "varfor": "dealerns andra kort",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": "D",
    "kort": 2,
    "hand": "höger",
@@ -6823,7 +6821,7 @@
   {
    "kat": "GIV-EGET",
    "varfor": "dealerns andra kort",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": "D",
    "kort": 2,
    "hand": "vänster",
@@ -6845,7 +6843,7 @@
   {
    "kat": "VANTA",
    "varfor": "väntan med båda händerna stilla medan spelarna väljer, och medan insatserna läggs",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": null,
@@ -6863,7 +6861,7 @@
   {
    "kat": "VANTA",
    "varfor": "väntan med båda händerna stilla medan spelarna väljer, och medan insatserna läggs",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": null,
@@ -6881,7 +6879,7 @@
   {
    "kat": "VANTA",
    "varfor": "väntan med båda händerna stilla medan spelarna väljer, och medan insatserna läggs",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": null,
    "kort": null,
    "hand": null,
@@ -6899,7 +6897,7 @@
   {
    "kat": "VANTA",
    "varfor": "väntan med båda händerna stilla medan spelarna väljer, och medan insatserna läggs",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": null,
    "kort": null,
    "hand": null,
@@ -6917,7 +6915,7 @@
   {
    "kat": "PEKA",
    "varfor": "visa spelaren som ska agera",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": 4,
    "kort": null,
    "hand": "höger",
@@ -6939,7 +6937,7 @@
   {
    "kat": "SVEP",
    "varfor": "svepet över bordet innan given",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": "höger",
@@ -6961,7 +6959,7 @@
   {
    "kat": "SVEP",
    "varfor": "svepet över bordet innan given",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": "höger",
@@ -6983,7 +6981,7 @@
   {
    "kat": "KORT-IN",
    "varfor": "korten in i lådan efter rundan",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": "höger",
@@ -7005,7 +7003,7 @@
   {
    "kat": "KORT-IN",
    "varfor": "korten in i lådan efter rundan",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": null,
    "kort": null,
    "hand": "höger",
@@ -7027,7 +7025,7 @@
   {
    "kat": "HEM",
    "varfor": "högern hem efter sista kortet, medan vänstern redan är vid skon",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": "höger",
@@ -7049,7 +7047,7 @@
   {
    "kat": "HEM",
    "varfor": "högern hem efter sista kortet, medan vänstern redan är vid skon",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": "höger",
@@ -7071,7 +7069,7 @@
   {
    "kat": "TILL-SKON",
    "varfor": "vänstern från vilan till skon",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": "vänster",
@@ -7093,7 +7091,7 @@
   {
    "kat": "TILL-SKON",
    "varfor": "vänstern från vilan till skon",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": null,
    "kort": null,
    "hand": "vänster",
@@ -7115,7 +7113,7 @@
   {
    "kat": "GIV",
    "varfor": "tredje kortet (spelaren tar ett kort till)",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 2,
    "kort": 3,
    "hand": "höger",
@@ -7141,7 +7139,7 @@
   {
    "kat": "GIV",
    "varfor": "tredje kortet (spelaren tar ett kort till)",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": 4,
    "kort": 3,
    "hand": "höger",
@@ -7169,7 +7167,7 @@
   {
    "kat": "GIV",
    "varfor": "tredje kortet (spelaren tar ett kort till)",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 5,
    "kort": 3,
    "hand": "höger",
@@ -7197,7 +7195,7 @@
   {
    "kat": "GIV",
    "varfor": "tredje kortet (spelaren tar ett kort till)",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 7,
    "kort": 3,
    "hand": "höger",
@@ -7237,7 +7235,7 @@
   {
    "kat": "GIV",
    "varfor": "första kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 1,
    "kort": 1,
    "hand": "höger",
@@ -7266,7 +7264,7 @@
   {
    "kat": "GIV",
    "varfor": "första kortet till varje plats",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": 4,
    "kort": 1,
    "hand": "höger",
@@ -7297,7 +7295,7 @@
   {
    "kat": "GIV",
    "varfor": "första kortet till varje plats",
-   "docka": "danilo",
+   "dealer": "danilo",
    "plats": 6,
    "kort": 1,
    "hand": "höger",
@@ -7326,7 +7324,7 @@
   {
    "kat": "GIV",
    "varfor": "första kortet till varje plats",
-   "docka": "frasse",
+   "dealer": "frasse",
    "plats": 7,
    "kort": 1,
    "hand": "höger",

@@ -71,7 +71,7 @@ def rutor(film, source_file, measured, lift_dir, out, per=2):
             if len(chosen) == per:
                 break
         for f in chosen:
-            wanted.append({'t': f['t'], 'piece': name, 'piece_t': round(f['t'] - t0, 3), 'docka': piece['docka'], 'stil': piece['style'], 'ansikte': f['ansikte']})
+            wanted.append({'t': f['t'], 'piece': name, 'piece_t': round(f['t'] - t0, 3), 'dealer': piece['dealer'], 'ansikte': f['ansikte']})
     os.makedirs(out, exist_ok=True)
     size = (crop['width'], crop['height'])
     plan = []
@@ -98,14 +98,14 @@ def rutor(film, source_file, measured, lift_dir, out, per=2):
                 ms = int(round(frame['t'] * 1000))
                 name = f't{ms:07d}.png'
                 cv2.imwrite(os.path.join(out, name), full[crop['y']:crop['y'] + crop['height'], crop['x']:crop['x'] + crop['width']])
-                plan.append({'picture': name, 't': frame['t'], 'box': box_of(frame, *size), **{k2: w[k2] for k2 in ('piece', 'piece_t', 'docka', 'stil', 'ansikte')}})
+                plan.append({'picture': name, 't': frame['t'], 'box': box_of(frame, *size), **{k2: w[k2] for k2 in ('piece', 'piece_t', 'dealer', 'ansikte')}})
             index += 1
     cap.release()
     plan.sort(key=lambda p: p['t'])
     with open(os.path.join(out, 'lista.json'), 'w', encoding='utf-8') as f:
         json.dump({'about': 'Key frames in the waits for the body\'s measures (kroppen.py rutor): the picture, its time in the film, the box round the dealer, the wait piece and the second in it.',
                    'film': os.path.basename(film), 'camera': camera_of(os.path.join(HERE, '..', 'data', 'scen.json'), size), 'pictures': plan}, f, indent=1)
-    print(f'{len(plan)} key frames in {out}: ' + ', '.join(f"{p['docka']} {p['t']:.2f} s" for p in plan))
+    print(f'{len(plan)} key frames in {out}: ' + ', '.join(f"{p['dealer']} {p['t']:.2f} s" for p in plan))
 
 
 def docka(listing, pictures, out):
@@ -114,8 +114,8 @@ def docka(listing, pictures, out):
     entries = []
     for p in plan['pictures']:
         # (grunddockan in the dealer's own wait: lyft-grund-vantan-<dealer>-<n>, as lyft-till-docka.ts names it; the
-        # entry keeps the dealer in `docka`, the field the lift has)
-        giv = f"lyft-grund-vantan-{p['docka']}-{p['piece'].rsplit('-', 1)[1]}"
+        # entry keeps the dealer in `dealer`, the field the lift has)
+        giv = f"lyft-grund-vantan-{p['dealer']}-{p['piece'].rsplit('-', 1)[1]}"
         name = os.path.join(pictures, giv, f"spel-{p['piece_t']:.2f}.png")
         if not os.path.exists(name):
             sys.exit(f'{name}: missing (titta.ts --docka grund --giv {giv} --kamera spel --tider {p["piece_t"]:.2f} --ut {os.path.join(pictures, giv)})')
@@ -339,7 +339,7 @@ def read_side(listing, sam_dir, surface_dir, cam, with_outline=True):
         shoulders = (kp[names.index('left-shoulder')] + kp[names.index('right-shoulder')]) / 2
         yr = -math.sin(cam.roll) * shoulders[0] + math.cos(cam.roll) * shoulders[1]
         away, over = -yr * math.sin(cam.t) + shoulders[2] * math.cos(cam.t), cam.h - yr * math.cos(cam.t) - shoulders[2] * math.sin(cam.t)
-        row = {'picture': entry['picture'], 't': entry['t'], 'docka': entry['docka'], 'skala': round(k, 4), 'skala_per_handled': per_wrist,
+        row = {'picture': entry['picture'], 't': entry['t'], 'dealer': entry['dealer'], 'skala': round(k, 4), 'skala_per_handled': per_wrist,
                'sam_avstand_m': round(float(np.linalg.norm(np.asarray(p['keypoints'])[names.index('neck')])), 3), 'axlarnas_djup_m': round(float(shoulders[2]), 4),
                'axlarna_bakom_kanten_m': round(float(away - edge_away()), 3), 'axlarna_over_filten_m': round(float(over), 3), 'staende': st}
         if with_outline:
@@ -357,14 +357,14 @@ def deals_sam():
     fix = json.load(open(os.path.join(HERE, '..', 'data', 'sam-prov', 'jamforelse.json'), encoding='utf-8'))['benlangder_m']['rattelse']
     names = [n.lower().replace('_', '-') for n in s['keypointNames']]
     out = {}
-    for docka, frames in (('danilo', [p for p in s['pictures'] if p['t'] < 474]), ('frasse', [p for p in s['pictures'] if p['t'] > 500])):
+    for kalla, frames in (('danilo', [p for p in s['pictures'] if p['t'] < 474]), ('frasse', [p for p in s['pictures'] if p['t'] > 500])):
         if not frames:
             continue
         P = np.array([p['keypoints'] for p in frames])
         d = lambda a, b: np.linalg.norm(P[:, names.index(a)] - P[:, names.index(b)], axis=1)
         both = lambda a, b: (d(f'left-{a}', f'left-{b}') + d(f'right-{a}', f'right-{b}')) / 2
         med = lambda v: round(float(np.median(v)), 4)
-        out[docka] = {'rutor': len(frames), 'sw': med(d('left-shoulder', 'right-shoulder')), 'ua': med(both('shoulder', 'elbow')), 'fa': med(both('elbow', 'wrist')),
+        out[kalla] = {'rutor': len(frames), 'sw': med(d('left-shoulder', 'right-shoulder')), 'ua': med(both('shoulder', 'elbow')), 'fa': med(both('elbow', 'wrist')),
                       'hand': med(both('wrist', 'middle-tip')), 'ua_med_rattelsen': round(med(both('shoulder', 'elbow')) + fix['overarm'], 4),
                       'fa_med_rattelsen': round(med(both('elbow', 'wrist')) + fix['underarm'], 4),
                       'avstand_till_halsen_m': med(np.linalg.norm(P[:, names.index('neck')], axis=1))}
@@ -393,9 +393,9 @@ def matt(listing, sam_dir, surface_dir, doll_listing, doll_sam, doll_surface, re
         c = np.array([(truth[key] - x['staende'][key]) if key in diff_keys else truth[key] / x['staende'][key] for x in dolls])
         calib[key] = (float(np.mean(c)), float(np.std(c)))
     result['kalibrering'] = {k: {'medel': r4(v[0]), 'spridning': r4(v[1]), 'slag': 'steg (m)' if k in diff_keys else 'faktor'} for k, v in calib.items()}
-    for docka in sorted({d['docka'] for d in dealers}):
-        D = [d for d in dealers if d['docka'] == docka]
-        F = [d for d in dolls if d['docka'] == docka]   # (grunddockan in this dealer's waits)
+    for kalla in sorted({d['dealer'] for d in dealers}):
+        D = [d for d in dealers if d['dealer'] == kalla]
+        F = [d for d in dolls if d['dealer'] == kalla]   # (grunddockan in this dealer's waits)
         rep = truth
         rows = {}
         for key in ratio_keys + diff_keys:
@@ -420,7 +420,7 @@ def matt(listing, sam_dir, surface_dir, doll_listing, doll_sam, doll_surface, re
             d = [x['kontur'][key] for x in D if x.get('kontur') and x['kontur'][key]]; f = [x['kontur'][key] for x in F if x.get('kontur') and x['kontur'][key]]
             contour[key] = {'dealern': r4(np.mean(d)) if d else None, 'dockan': r4(np.mean(f)) if f else None, 'kvot': r4(np.mean(d) / np.mean(f)) if d and f else None}
         per_frame = ('t', 'skala', 'skala_per_handled', 'sam_avstand_m', 'axlarnas_djup_m', 'axlarna_bakom_kanten_m', 'axlarna_over_filten_m')
-        result['dockor'][docka] = {'passa': {k: rows[k]['filmen'] for k in PASSA},
+        result['dockor'][kalla] = {'passa': {k: rows[k]['filmen'] for k in PASSA},
                                    'kalla': f'live-bj/data/kroppar.json (kroppen.py matt): SAM 3D Body på {len(D)} rutor i väntorna, skalad mot filten och '
                                             f'räknad mot samma läsning av dockan i samma väntor; {", ".join(PASSA)} ur filmen; höften, benen och bålens längd '
                                             'dolda bakom bordet: dockans',
@@ -429,8 +429,8 @@ def matt(listing, sam_dir, surface_dir, doll_listing, doll_sam, doll_surface, re
     with open(out_file, 'w', encoding='utf-8') as f:
         json.dump(result, f, ensure_ascii=False, indent=1)
     print('kalibrering', json.dumps({k: (v['medel'], v['spridning']) for k, v in result['kalibrering'].items()}))
-    for docka, r in result['dockor'].items():
-        print(docka, json.dumps({k: (v['idag'], v['filmen'], v['osaker']) for k, v in r['matt'].items() if 'filmen' in v}, ensure_ascii=False))
+    for kalla, r in result['dockor'].items():
+        print(kalla, json.dumps({k: (v['idag'], v['filmen'], v['osaker']) for k, v in r['matt'].items() if 'filmen' in v}, ensure_ascii=False))
         print(' kontur', json.dumps({k: v['kvot'] for k, v in r['kontur'].items()}))
         print(' skala', [x['skala'] for x in r['rutor']], 'dockan', [x['skala'] for x in r['dockans_rutor']])
     print(out_file)

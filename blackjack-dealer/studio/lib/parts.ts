@@ -60,8 +60,6 @@ export const playable = (part: PlayPart | undefined): part is PlayPart & { path:
 export const lastFrame = (part: PlayPart) => Math.max(part.start, part.end - 1);
 /** Seconds a part is on screen at speed 1: its frames at its own speed, or the gap card. */
 export const partSeconds = (part: PlayPart) => (playable(part) ? (part.end - part.start) / part.fps / part.speed : GAP_SECONDS);
-/** The films' time of the round (gap cards left out). */
-export const roundSeconds = (parts: readonly PlayPart[]) => parts.filter(playable).reduce((sum, p) => sum + partSeconds(p), 0);
 /** A key that changes only when what is played changes (not when a note or a verdict does). */
 export const partsKey = (parts: readonly PlayPart[]) => parts.map((p) => `${p.path ?? p.gap}:${p.start}-${p.end}x${p.speed}@${p.fps}${p.cards ? `#${JSON.stringify(p.cards)}` : ""}`).join("|");
 

@@ -44,7 +44,7 @@ export type Docka = {
 export type Post = { docka: string; rorelse: string; slag: Slag; plats: string | null; text: string; fil: string | null; oppna: string | null; oppnaOrd: string | null };
 /** Hur ofta något finns i livefilmen för en dealer, per hand eller som ett mått. */
 export type FilmRad = { vad: string; antal: number | null; median: number | null; p10: number | null; p90: number | null };
-export type FilmTal = { dealer: string; docka: string; namn: string; rader: FilmRad[]; perPlats: Record<string, number> | null; perKort: Record<string, number> | null };
+export type FilmTal = { dealer: string; namn: string; rader: FilmRad[]; perPlats: Record<string, number> | null; perKort: Record<string, number> | null };
 /** En runda som en väg: ankarena i ordning, rörelserna emellan, och per docka Dockans adress som spelar hela vägen (null: något saknas). */
 export type Runda = { text: string; steg: { kod: string; ankare: string | null }[]; rorelser: (string | null)[]; sekvens: Record<string, string | null> };
 /** Det katalogen säger som inte stämmer med filerna på disken: för agenterna (node tools/schema-routes.ts), inte för sidan. */

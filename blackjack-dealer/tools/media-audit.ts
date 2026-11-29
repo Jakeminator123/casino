@@ -4,9 +4,10 @@
 // media (the default is this one). A unit is the folder that is one thing: one film, one anchor, one order, one proof (UNIT_DEPTH).
 //
 // Each unit gets one use, the strongest that holds, with the file and field that say so:
-//   spelas            the game or the bank plays it: a take that buildGraph (src/clip-graph.ts) makes the main take of a step, a
-//                     playable variant or variant start, an idle take with weight or said on request (speech), a mouth patch in
-//                     data/speech-patches.json, or a file the game's own code loads (src/game-*.ts, src/scene3d-*.ts)
+//   spelas            in use (the word is from when the game played the bank; the game is gone since 2026-11-28): a take that
+//                     buildGraph (src/clip-graph.ts) makes the main take of a step, a playable variant or variant start, an
+//                     idle take with weight or said on request (speech), or a file the code of the 3D scene loads
+//                     (src/scene3d-*.ts; src/game-*.ts counts the same)
 //   visas             the lab shows it as living work: an anchor, keystone or landing that holds or is a candidate in Material
 //                     (data/media-roles.json), an order's folder (data/orders/<id>.json), anything named by its exact id in Beslut,
 //                     data/studio-release.json or a document or instruction, a proof changed today, the card track a
@@ -193,10 +194,7 @@ export function audit(repo: string): {items: Item[]; judged: Map<string, string>
   }
   for (const t of [...jobs, ...edits, ...derived]) if (!played.has(t.id)) claims.push({path: `assets/motions/${t.clip ?? t.id}`, use: 'bara registrerad', why: `data/clip-jobs.json ${t.id} (${String((motions[t.id] as {review?: {decision?: string}} | undefined)?.review?.decision ?? 'ingen dom')}, spelas inte)`});
   for (const [id, m] of posts) for (const p of pathsIn(JSON.stringify(m))) claims.push({path: p, use: 'bara registrerad', why: `${MOTIONS_TEXT} ${id}`});
-  // Mouth patches the game lays on its films.
-  for (const p of list(json('data/speech-patches.json')?.patches) as {path?: string; film?: string; id: string}[]) if (p.path && p.film && playedClips.has(/assets\/motions\/([^/]+)\//.exec(p.film)?.[1] ?? '')) claims.push({path: p.path, use: 'spelas', why: `data/speech-patches.json ${p.id}`});
-  else if (p.path) claims.push({path: p.path, use: 'bara registrerad', why: `data/speech-patches.json ${p.id} (filmen spelas inte)`});
-  // What the game's own code loads.
+  // What the code of the 3D scene loads (the game's own code is gone; a file left under its name counts the same).
   for (const f of readdirSync(path.join(repo, 'src')).filter(f => /^(game|scene3d)[-a-z0-9]*\.ts$/.test(f) && !f.includes('test'))) for (const p of pathsIn(read(`src/${f}`))) if (!p.includes('$')) claims.push({path: p, use: 'spelas', why: `src/${f} laddar den`});
   // Material.
   claims.push(...roleClaims(json('data/media-roles.json'), playedClips));

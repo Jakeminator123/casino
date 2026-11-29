@@ -13,6 +13,8 @@ import { orderStore } from './order-store.ts';
 import { committedText } from './committed.ts';
 import { placedFromCommand, receiptMatchesOrder, receipts, reviewFromCommand } from './order-put.ts';
 import { placedThrough } from './register-order.ts';
+import { NotSent, balanceVia, sendTake, type Runway } from './runway-api.ts';
+import { readLedger } from './order-mandate.ts';
 import {orderHash} from './order-store.ts';
 import { approvalWords, type Approval } from '../src/order-model.ts';
 
@@ -174,6 +176,58 @@ test('requestedAt before, task id after, and a begun take is never begun again',
   const receipt = JSON.parse(await readFile(path.join(root, 'assets/orders/prov-ett/receipt.json'), 'utf8'));
   assert.deepEqual(receipt.takes.map((x: { take: number; status: string }) => [x.take, x.status]), [[1, 'HÄMTAD'], [2, 'MISSLYCKAD']]);
   assert.deepEqual(receipt.takes[0].history.map((h: { status: string }) => h.status), ['OSÄKER', 'LAGD', 'HÄMTAD']);
+});
+
+test('a refusal before anything was sent leaves the take as it was: Runway answers 429 or 503 to the balance question, and the same approved take is laid again', async (t) => {
+  const { root, r } = await approved(t);
+  // A Runway that charges nothing (as tools/runway-api.test.ts has it): the balance is asked the way the client asks it.
+  let balanceAnswers = { ok: false, status: 429, json: { error: 'Too Many Requests' } as unknown }, posted = 0, postFalls = false;
+  const runway: Runway = {
+    filled: async (body) => ({ body, files: {} }),
+    balance: balanceVia(async () => balanceAnswers),
+    post: async () => { posted++; if (postFalls) throw new Error('socket hang up'); return { ok: true, status: 200, json: { id: 'b90b9362-7a13-4b80-b498-c324f02c41f8' } }; },
+  };
+  const call = (n: number) => ({ name: `prov-ett-take-${n}`, what: 'prov', endpoint: '/v1/image_to_video', body: { n }, expectCredits: 300 });
+  const inLedger = async () => (((await readLedger(root)) as { orders?: { name: string }[] } | null)?.orders ?? []).map((c) => c.name);
+  const receiptFile = path.join(root, 'assets/orders/prov-ett/receipt.json');
+
+  for (const status of [429, 503]) {
+    balanceAnswers = { ok: false, status, json: { error: 'nej' } };
+    assert.equal((await r.begin('prov-ett', 1)).take.status, 'OSÄKER');
+    await assert.rejects(sendTake('prov-ett', 1, call(1), root, runway), (error: Error) => error instanceof NotSent && new RegExp(`Saldot gick inte att fråga om: organization: ${status}`).test(error.message) && /Inget skickades: tagningen står kvar som godkänd och kan läggas igen\./.test(error.message));
+    assert.equal(posted, 0, 'nothing was sent');
+    assert.deepEqual(await inLedger(), [], 'and the ledger has no call');
+    assert.equal(await r.read('prov-ett'), null, 'the receipt is as it was before begin: there is none');
+    assert.deepEqual((await r.check('prov-ett')).receipt, null);
+  }
+  // The same approved take, laid again when the balance answers: it goes, once.
+  balanceAnswers = { ok: true, status: 200, json: { creditBalance: 5000 } };
+  const again = await r.begin('prov-ett', 1);
+  assert.equal(again.take.requestedAt, '2026-11-12T22:00:00.000Z');
+  const entry = await sendTake('prov-ett', 1, call(1), root, runway);
+  assert.deepEqual([entry.taskId, entry.status, posted], ['b90b9362-7a13-4b80-b498-c324f02c41f8', 'LAGD', 1]);
+  assert.equal((await r.placed('prov-ett', 1, entry.taskId!, 4700, 'api')).take.status, 'LAGD');
+  await assert.rejects(r.begin('prov-ett', 1), /aldrig igen/);
+  await assert.rejects(r.notSent('prov-ett', 1), /bara en begärd tagning utan task-id kan tas tillbaka/);
+  // A refusal for take 2 beside a take that is placed: only take 2 leaves the receipt.
+  balanceAnswers = { ok: false, status: 429, json: { error: 'Too Many Requests' } };
+  await r.begin('prov-ett', 2);
+  await assert.rejects(sendTake('prov-ett', 2, call(2), root, runway), NotSent);
+  assert.deepEqual(JSON.parse(await readFile(receiptFile, 'utf8')).takes.map((x: { take: number; status: string }) => [x.take, x.status]), [[1, 'LAGD']]);
+  // A call that stands in the ledger may have gone: an error after the entry was written is not a refusal, the take stays
+  // OSÄKER, and it is never taken back or begun again.
+  balanceAnswers = { ok: true, status: 200, json: { creditBalance: 4700 } }; postFalls = true;
+  await r.begin('prov-ett', 2);
+  await assert.rejects(sendTake('prov-ett', 2, call(2), root, runway), (error: Error) => !(error instanceof NotSent) && /socket hang up/.test(error.message));
+  assert.deepEqual(await inLedger(), ['prov-ett-take-1', 'prov-ett-take-2']);
+  await assert.rejects(r.notSent('prov-ett', 2), /står i liggaren över anrop genom API-nyckeln, så det kan ha gått/);
+  await assert.rejects(r.notSent('prov-ett', 3), /1–2/);
+  assert.deepEqual(JSON.parse(await readFile(receiptFile, 'utf8')).takes.map((x: { take: number; status: string }) => [x.take, x.status]), [[1, 'LAGD'], [2, 'OSÄKER']]);
+  await assert.rejects(r.begin('prov-ett', 2), /aldrig igen/);
+  // The same name is never sent twice: a new try of take 2 is refused by the ledger before anything goes, and stays OSÄKER.
+  postFalls = false;
+  await assert.rejects(sendTake('prov-ett', 2, call(2), root, runway), (error: Error) => error instanceof NotSent && /står redan i liggaren/.test(error.message) && /den står som OSÄKER/.test(error.message));
+  assert.equal(posted, 2, 'take 1 once and the call that fell once');
 });
 
 test('placed rejects invalid balances before changing the receipt', async (t) => {

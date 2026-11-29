@@ -95,6 +95,6 @@ stället för Beslut Önskemål och boten (skillen `publicera-kopian`).
 - `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` skrivs aldrig över och `casino` är hans.
 - Kvar av den äldre dealerns flöde, på väg bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
   `data/scene-contract.json` (bankens bild), `data/dealers.json` och `data/media-roles.json` (tomma på dealrar),
-  `data/dealer-trees.json` (träden), `placements/default.json` (kortplanen) och `data/speech*.json` (talet).
+  `data/dealer-trees.json` (träden), `placements/default.json` (kortplanen) och `data/speech.json` (talet).
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.

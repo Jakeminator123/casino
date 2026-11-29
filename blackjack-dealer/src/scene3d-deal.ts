@@ -146,8 +146,8 @@ const faceOf = (choice: Choice, extra: Extra, carry: Carry): 'film' | 'paper' =>
 type FilmLayers = {shared: {map: {value: T.Texture | null}; grade: {value: T.Vector3}; FILM_PX: {value: T.Vector2}}; setCards(key: CardKey | null): void; setMatte(m: MatteKey | null): void; setBack(b: BackKey | null): void};
 // renderer and view: for the motion samples, drawn into a target of their own before the frame; pixels: screen pixels per film pixel.
 // way: 'scene' (the card an object under the film) or 'matte' (the film's own card drawn over in place).
-// The cards lie as the layout gives them, a real card at its place (the live table's card places are metres with their lie,
-// src/game-table.ts createLayout), with no plan or contract rule over them. plan: the card plan, read for each card's bend and gloss.
+// The cards lie as real cards at their places (the live table's card places are metres with their lie, src/table-live.ts
+// LIVE.cards), with no plan or contract rule over them. plan: the card plan, read for each card's bend and gloss.
 type Options = {contract: unknown; plan: unknown; film: FilmLayers; light: Record<string, {value: unknown}>; camera: () => FilmCamera; edgeZ: () => number; renderer: T.WebGLRenderer; view: () => T.Camera; pixels: () => number; way?: 'scene' | 'matte'};
 // Motion blur: the film's own card edges are soft over about a quarter of the distance it moves in a frame (2-4 px on the P4
 // deal; the hand smears more), so the card is drawn along its path over 0.25 of a frame, in as many samples as keep them about

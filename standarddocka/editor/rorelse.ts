@@ -33,7 +33,7 @@ export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Fr
   /** Kortplatsen given går till (P<plats>.C<kort>), i de lyfta rörelserna vid livebordet en lista med en. */
   to?: string | string[];
   /**
-   * Givens märke (blackjack-dealer/dealer3d/src/koreo-giv.ts GivMarke): vilken hand som ger, hur kortet vänds och hur det sätts
+   * Givens märke (skrivet av blackjack-dealer/dealer3d/tools/lyft-till-docka.ts, fältet marke): vilken hand som ger, hur kortet vänds och hur det sätts
    * ned; i grunddockans rörelser också källan som syns (`kalla`: "Danilo", "Frasse, omriktad från plats 2"), som en
    * väntan bär ensam.
    */

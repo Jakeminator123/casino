@@ -19,7 +19,7 @@ export const PRESET_BYTES = 16384;
 /** Presets of his own the server keeps at most. */
 export const OWN_LIMIT = 100;
 export const BASE = "basgrund";
-/** His own saved looks that the store never takes away (rule 5 of the root AGENTS.md: what he has chosen stays). */
+/** His own saved looks that the store never takes away (rule 4 of the root AGENTS.md: what he has chosen stays). */
 export const KEPT: readonly string[] = ["casino"];
 
 /** The one that ships with the lab. data/scene-presets/basgrund.json holds the same (tools/scene-preset-store.test.ts compares). */
@@ -123,7 +123,7 @@ export function overRequest(look: Listed, state: SceneState, defaults: SceneStat
 }
 
 /**
- * Spara som under a new name: never a revision, so that the store refuses a name that is taken (rule 5 of the root AGENTS.md:
+ * Spara som under a new name: never a revision, so that the store refuses a name that is taken (rule 4 of the root AGENTS.md:
  * what he has saved is not written over without his word). A name that is taken, also in another spelling ("Casino",
  * "CASINO" and "casino!" are all casino), is answered with the look that has it; writing over it is a click of its own
  * (overRequest), and a look that ships with the studio is never written over.

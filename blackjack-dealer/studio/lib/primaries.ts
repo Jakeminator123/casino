@@ -243,7 +243,7 @@ export type Film = { take: Take; use: Use; seam: Seam | null; proposal: boolean 
  * outright, when no Primär is chosen), then those the game plays, his own before a reviewer's, the newest last; the page
  * shows three and folds the rest. elsewhere: how many of the step's takes are not on this page (rejected, waiting,
  * replaced): they are in Granska. A take he has archived is none of these: it is neither Primär nor secondary (playable
- * says no), and the panel folds it under Arkiverade (lib/archive.ts) instead of counting it elsewhere.
+ * says no), and it is not counted elsewhere.
  */
 export type StepFilms = { edge: Edge; role: Role; now: Playing; primary: Film | null; secondaries: Film[]; proposal: Take | null; elsewhere: number };
 export const SHOWN = 3;

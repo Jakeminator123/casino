@@ -1,6 +1,6 @@
 // Keeps assets/ light (Jakob 2026-11-21: "kan du inte bara fixa upp något bra ang detta?"): a plan of what can go, in three levels,
 // and the execution of one level or group only when asked. Built on tools/dealer-tree.ts (every film against the trees, its verdict
-// and whether the game holds it) and tools/media-audit.ts (what every folder is used for). What is produced is deleted as a rule
+// and whether it holds in its step of the film bank: gameTakes; the game that played the bank is gone since 2026-11-28) and tools/media-audit.ts (what every folder is used for). What is produced is deleted as a rule
 // (Jakob 2026-11-25, AGENTS "Det som skyddar Jakob"): kept is what he approved and what waits for his verdict.
 //   node tools/media-thin.ts                        the report only: .runtime/gallring/LASMIG.md and plan.json (every file, why,
 //                                                   bytes and number of hard links)
@@ -9,9 +9,9 @@
 //   node tools/media-thin.ts --tom-korgen           deletes the trash days older than 14 days
 //   node tools/media-thin.ts --auto                 all three in turn: the report, the safe level, the trash (the lab server's start)
 //   node tools/media-thin.ts --ta-bort <id>[,<id>…] [--fran <fil>] --varfor "<text>" [--arkiv <mapp>]
-//                                                   on Jakob's word only (removeOnWord): the films and units named go although the game
-//                                                   plays them; to the trash, or copied to an archive outside the repo and removed here
-// The guard below is the automatic thinning's: what runs without anyone's word never takes what the game plays. On his word
+//                                                   on Jakob's word only (removeOnWord): the films and units named go although they hold
+//                                                   in their steps; to the trash, or copied to an archive outside the repo and removed here
+// The guard below is the automatic thinning's: what runs without anyone's word never takes a film that holds in its step. On his word
 // (Jakob 2026-11-26: "rensa så att 'spelande filmer inte kan raderas' faktiskt kan raderas") --ta-bort takes a played film too.
 // Levels:
 //   säkert   what the rule decides alone (Jakob 2026-11-25: what is not used and does not wait for him goes): the films of a
@@ -19,7 +19,7 @@
 //            without it; loose films (half or not linked to a tree) not judged good and not
 //            waiting for his verdict; older talk films and mouth patches where a newer one is played; order deliveries that
 //            never became a record; proofs without an open card and without a note of his in 14 days; Runway's raw delivery
-//            of every take that goes. Each only when the game does not hold it, no open order (a draft UTKAST among them) or
+//            of every take that goes. Each only when it does not hold in a step, no open order (a draft UTKAST among them) or
 //            card in Beslut points to it (then an agent has the task to rework it), no other register points to it and it is
 //            older than three days. A film's posts leave the register with it (tools/register-store.ts: the verdict stays as
 //            one row in data/motions-removed.jsonl, and the folders get RADERAD.txt). Also: what can provably be made again
@@ -29,9 +29,9 @@
 //            keep a take as a fallback, not a rejection), and after-work copies that a recorded command can make again once proven.
 //   blob     prepared, nothing done: the files of the release's list (.runtime/ny-blob/filer.json) that could live only on Blob.
 // The guard (blocked) is a hard stop, checked when the plan is made and again for every file just before it is touched: Primär,
-// Godkänd and Variant (his or given for him); everything the game holds (gameTakes, usesOf); everything with a role in
+// Godkänd and Variant (his or given for him); everything that holds in a step of the film bank (gameTakes, usesOf); everything with a role in
 // data/media-roles.json that is not a rejected take; V6, originals and references (data/manifest.json); assets/noir/ and
-// every file sharing a file with it; assets/films/intro/; the scene the game uses; anything an entry in
+// every file sharing a file with it; assets/films/intro/; the files the 3D scene uses; anything an entry in
 // Beslut or an order still under way names; files younger than three days; anything outside assets/ (private/ among it). A file that
 // shares its bytes (a hard link) with a guarded file is guarded too.
 // Moving: copied to .runtime/papperskorg/<date>/<path> (on the same disk as assets/, so that two names of one file stay one file
@@ -155,17 +155,17 @@ export type Plan = {schemaVersion: 1; about: string; made: string; trash: string
   notes: string[]};
 const mb = (bytes: number) => Math.round(bytes / 1e5) / 10;
 const GROUPS: {name: string; level: Level; title: string; rule: string}[] = [
-  {name: 'underkand', level: 'säkert', title: 'Underkänd av honom eller åt honom', rule: 'Filmen till en tagning som Jakob dömt Inte bra, eller som huvudagenten och en granskare dömt Inte bra åt honom (inte sekundär), som spelet inte har, som ingen öppen beställning (ett utkast bland dem) eller inget kort i Beslut pekar på (då har en agent uppgiften att arbeta om den), som inget annat register pekar på och som är äldre än tre dygn; samma fil i dess egen beställningsmapp går med. Filmens poster lämnar registret med filmen (domen står kvar som en rad i data/motions-removed.jsonl) och mappen får RADERAD.txt.'},
+  {name: 'underkand', level: 'säkert', title: 'Underkänd av honom eller åt honom', rule: 'Filmen till en tagning som Jakob dömt Inte bra, eller som huvudagenten och en granskare dömt Inte bra åt honom (inte sekundär), som inte gäller i något steg, som ingen öppen beställning (ett utkast bland dem) eller inget kort i Beslut pekar på (då har en agent uppgiften att arbeta om den), som inget annat register pekar på och som är äldre än tre dygn; samma fil i dess egen beställningsmapp går med. Filmens poster lämnar registret med filmen (domen står kvar som en rad i data/motions-removed.jsonl) och mappen får RADERAD.txt.'},
   {name: 'underkand-leverans', level: 'säkert', title: 'Leveransen till en underkänd tagning', rule: 'Runways egen leverans (source.mp4) i beställningsmappen till en tagning vars film går i underkand; kvittona står kvar och mappen får RADERAD.txt.'},
   {name: 'aterskapbart', level: 'säkert', title: 'Går att göra igen ur en bevarad fil', rule: 'Det ett register visar är gjort ur en bevarad fil med ett kommando, och där en körning har visat samma SHA-256.'},
   {name: 'dubbletter', level: 'säkert', title: 'Byteidentiska filer blir en fil', rule: 'Filer under assets/ med samma SHA-256 som inte redan delar fil görs till hårda länkar; båda namnen finns kvar. Talets filer, V6, original, referenser och noir-samlingen delar aldrig fil.'},
   {name: 'underkand-granskare', level: 'säkert', title: 'Inte bra av en granskare utan hans uppdrag', rule: 'Som underkand, men domen är en granskares utan hans uppdrag.'},
-  {name: 'tal-aldre', level: 'säkert', title: 'Äldre talfilmer och munlappar', rule: 'En talfilm med ett lägre nummer än den som spelet har för samma replik, och munlappar som är ersatta eller som registret inte längre nämner. Talets mapp går helt (så att numret inte tas upp igen), bankens film får RADERAD.txt.'},
-  {name: 'lost', level: 'säkert', title: 'Löst, inte dömt bra', rule: 'Halv- eller okopplade filmer (tools/dealer-tree.ts) som inte är dömda bra, som spelet inte har och som inte väntar på Jakobs dom.'},
+  {name: 'tal-aldre', level: 'säkert', title: 'Äldre talfilmer och munlappar', rule: 'En talfilm med ett lägre nummer än den som gäller för samma replik, och munlapparna (inget register nämner dem längre, och inget lägger dem på en film). Talets mapp går helt (så att numret inte tas upp igen), bankens film får RADERAD.txt.'},
+  {name: 'lost', level: 'säkert', title: 'Löst, inte dömt bra', rule: 'Halv- eller okopplade filmer (tools/dealer-tree.ts) som inte är dömda bra, som inte gäller i något steg och som inte väntar på Jakobs dom.'},
   {name: 'original-forkastade', level: 'säkert', title: 'Råleveranser till borttagna tagningar', rule: 'Runways egen leverans (source.mp4) i beställningsmappen till en tagning vars film går i en av grupperna ovan.'},
   {name: 'bestallningar-utan-post', level: 'säkert', title: 'Leveranser som aldrig blev en post', rule: 'En beställd tagning som stannade före INFÖRD och som ingen post i registret har; bilderna och filmerna går, kvittona står kvar.'},
   {name: 'prov-utan-kort', level: 'säkert', title: 'Prov utan kort', rule: 'Prov i assets/proofs/ utan kort i Beslut, utan anteckning från honom de senaste 14 dygnen och som inget dokument eller utgåvan nämner.'},
-  {name: 'sekundar', level: 'förslag', title: 'Hans sekundära alternativ', rule: 'En film där han har satt en tagning som sekundär (spelas bara när inget bättre finns) och resten Inte bra, som spelet inte har nu; med Runways leverans till den. Hans val att ha den som reserv, inte en underkänning: bara på hans ord.'},
+  {name: 'sekundar', level: 'förslag', title: 'Hans sekundära alternativ', rule: 'En film där han har satt en tagning som sekundär (spelas bara när inget bättre finns) och resten Inte bra, som inte gäller i något steg nu; med Runways leverans till den. Hans val att ha den som reserv, inte en underkänning: bara på hans ord.'},
   {name: 'efterarbete-kopior', level: 'förslag', title: 'Efterarbetets kopior', rule: 'after.mp4 vars after.json säger hur den gjordes ur leveransen; går att göra igen med kommandot, men ingen körning har ännu visat samma SHA-256.'},
 ];
 /** The level of a group: säkert goes by itself when the server starts, förslag only on his word. */
@@ -224,13 +224,12 @@ export async function makePlan(repo = ROOT, now = Date.now()): Promise<{plan: Pl
   const guard = (p: string, why: string) => protect(shield, p, why, unitOf);
   for (const r of rows) {
     if (!goodRow(r) && !heldRow(r)) continue;
-    const why = heldRow(r) ? `spelet har ${r.id}` : `${r.id} är dömd ${r.verdict.split(',')[0]}`, f = folderOf(r.id);
+    const why = heldRow(r) ? `${r.id} gäller i sitt steg` : `${r.id} är dömd ${r.verdict.split(',')[0]}`, f = folderOf(r.id);
     guard(`assets/motions/${f}`, why); guard(`assets/tracking/${f}`, why);
     for (const d of dealersDirs) { guard(`assets/speech/${d}/${r.id}`, why); guard(`assets/speech/${d}/bank-${r.id}`, why); }
   }
   // A folder whose takes are all judged Inte bra (a source film cut into takes has no verdict of its own: they decide).
   const rejectedFolder = (f: string) => { const own = rows.filter(r => folderOf(r.id) === f && !(r.kind === 'källfilm' && !r.judge)); return own.length > 0 && own.every(r => r.judge?.verdict === 'underkand'); };
-  for (const p of json<{patches?: {path?: string}[]}>('data/speech-patches.json')?.patches ?? []) if (p.path) guard(path.posix.dirname(p.path), 'munlapp i data/speech-patches.json');
   const roles = json<{dealers?: Record<string, {entries?: Record<string, unknown>[]}>}>('data/media-roles.json');
   for (const [dealer, d] of Object.entries(roles?.dealers ?? {})) for (const e of d.entries ?? []) {
     const main = typeof e.path === 'string' ? e.path : null, clip = main ? /^assets\/motions\/([^/]+)\//.exec(main)?.[1] : null;
@@ -283,7 +282,6 @@ export async function makePlan(repo = ROOT, now = Date.now()): Promise<{plan: Pl
   for (const [id, r] of records) scan(r, postOf(id));
   const perEntry: Record<string, (v: Record<string, unknown>) => [string, unknown][]> = {
     'clip-jobs.json': v => ['jobs', 'derived', 'edits'].flatMap(k => ((v[k] ?? []) as {id: string}[]).map(e => [e.id, e] as [string, unknown])),
-    'speech-patches.json': v => ((v.patches ?? []) as {id: string}[]).map(e => [e.id, e] as [string, unknown]),
     'media-roles.json': v => Object.values((v.dealers ?? {}) as Record<string, {entries?: {id: string}[]}>).flatMap(d => (d.entries ?? []).map(e => [e.id, e] as [string, unknown])),
     'decisions.json': v => ((v.decisions ?? []) as {id: string}[]).map(e => [e.id, e] as [string, unknown]),
   };
@@ -315,8 +313,8 @@ export async function makePlan(repo = ROOT, now = Date.now()): Promise<{plan: Pl
   const short = (s: string): string => {
     const twin = /^samma fil som \S+ \((.*)\)$/.exec(s); if (twin) return `delar fil med en skyddad fil: ${short(twin[1])}`;
     const use = /^(visas|spelas|referens): (.*)$/.exec(s); if (use) return `${use[1]}: ${source(use[2])}`;
-    return s.replace(/^spelet har .*$/, 'spelet har den').replace(/^\S+ är dömd .*$/, 'dömd bra').replace(/^(roll i Material|kort i Beslut):.*$/, '$1').replace(/^utgåvan .*$/, 'utgåvan')
-      .replace(/^beställningen .*$/, 'beställning under arbete').replace(/^munlapp i .*$/, 'munlapp i data/speech-patches.json').replace(/^V6, original eller referens \((.*)\)$/, (_, f: string) => `V6, original eller referens: ${source(f)}`).slice(0, 80);
+    return s.replace(/^\S+ gäller i sitt steg$/, 'gäller i sitt steg').replace(/^\S+ är dömd .*$/, 'dömd bra').replace(/^(roll i Material|kort i Beslut):.*$/, '$1').replace(/^utgåvan .*$/, 'utgåvan')
+      .replace(/^beställningen .*$/, 'beställning under arbete').replace(/^V6, original eller referens \((.*)\)$/, (_, f: string) => `V6, original eller referens: ${source(f)}`).slice(0, 80);
   };
   const outWord = (from: string) => `pekas ut av ${from.replace(/#.*$/, '').replace(/^assets\/([^/]+)\/.*$/, 'assets/$1/…').replace(/^(data\/orders|placements)\/.*/, '$1/…')}`;
   /** A unit enters its group only when every file passes the guard and nothing outside it points at it (out: who does);
@@ -359,13 +357,13 @@ export async function makePlan(repo = ROOT, now = Date.now()): Promise<{plan: Pl
     const out = foreign(dir, from => isOwn(from) || (g === 'underkand' && finishedOrder(from, openOrders)));
     const twins = films.flatMap(x => (names.get(x.key) ?? []).filter(n => n !== x.path && [...ids].some(id => { const t = orderTakeDir(id); return t && n.startsWith(`${t}/`); })).map(n => files.get(n)!));
     const verdicts = [...new Set(own.map(r => r.verdict.split(',')[0]))].join(', ');
-    const reason = g === 'tal-aldre' ? `äldre än ${olderTalk(own[0].id)}, som spelet har; ${verdicts}` : g === 'lost' ? `${own[0].group}; ${verdicts}` : verdicts;
+    const reason = g === 'tal-aldre' ? `äldre än ${olderTalk(own[0].id)}, som gäller; ${verdicts}` : g === 'lost' ? `${own[0].group}; ${verdicts}` : verdicts;
     const ok = take(g, {id: f, reason, marker: dir, files: [...films, ...twins].map(x => ({...x, action: 'flytta'}))}, out);
     if (ok) forFolder.set(f, g);
   }
 
-  // Older talk films' own speech folders, and replaced or unregistered mouth patches.
-  const registered = new Set((json<{patches?: {path?: string}[]}>('data/speech-patches.json')?.patches ?? []).map(p => p.path ? path.posix.dirname(p.path) : ''));
+  // Older talk films' own speech folders, and the mouth patches (no register names one any more: the tool that laid them on
+  // a film went with the game).
   for (const d of dealersDirs) {
     const base = `assets/speech/${d}`;
     for (const name of readdirSync(path.join(repo, base))) {
@@ -376,14 +374,14 @@ export async function makePlan(repo = ROOT, now = Date.now()): Promise<{plan: Pl
       const film = videosIn(`assets/motions/${folderOf(name)}`), went = forFolder.get(folderOf(name));
       if (film.some(x => !planned.has(x.path)) || (went && levelOf(went) !== 'säkert')) { skip('tal-aldre', 'talets mapp går bara med filmen, som står kvar i banken', dir, all.reduce((n, x) => n + x.bytes, 0)); continue; }
       const out = foreign(dir, from => from === postOf(name) || from === `data/clip-jobs.json#${name}` || from.startsWith(`assets/motions/${name}/`));
-      take('tal-aldre', {id: dir, reason: `talets mapp; ${name} är äldre än ${newer}, som spelet har`, marker: null, removeEmpty: dir, files: all.map(x => ({...x, action: 'flytta'}))}, out);
+      take('tal-aldre', {id: dir, reason: `talets mapp; ${name} är äldre än ${newer}, som gäller`, marker: null, removeEmpty: dir, files: all.map(x => ({...x, action: 'flytta'}))}, out);
     }
     for (const sub of ['patches', 'patches-ersatta']) {
       const at = `${base}/${sub}`; if (!existsSync(path.join(repo, at))) continue;
       for (const name of readdirSync(path.join(repo, at))) {
-        const dir = `${at}/${name}`; if (registered.has(dir)) continue;
+        const dir = `${at}/${name}`;
         const all = [...files.values()].filter(f => f.path.startsWith(`${dir}/`)); if (!all.length) continue;
-        take('tal-aldre', {id: dir, reason: sub === 'patches-ersatta' ? 'munlapp ersatt av en nyare' : 'munlapp som data/speech-patches.json inte nämner', marker: null, removeEmpty: dir, files: all.map(x => ({...x, action: 'flytta'}))}, foreign(dir, () => false));
+        take('tal-aldre', {id: dir, reason: sub === 'patches-ersatta' ? 'munlapp ersatt av en nyare' : 'munlapp som inget register nämner', marker: null, removeEmpty: dir, files: all.map(x => ({...x, action: 'flytta'}))}, foreign(dir, () => false));
       }
     }
   }
@@ -501,10 +499,10 @@ export function lasmig(p: Plan): string {
   L.push('## Valt bort', '', 'Det spärren eller en regel håller kvar (de största först):', '', '| Grupp | Skäl | Antal | MB | Exempel |', '|---|---|---|---|---|');
   for (const s of p.skipped.slice(0, 30)) L.push(`| ${s.group} | ${s.reason.replace(/\|/g, '/')} | ${s.count} | ${fmt(s.mb)} | ${s.examples.map(e => `\`${e}\``).join(', ')} |`);
   L.push('', ...p.notes.map(n => `- ${n}`), '');
-  L.push('## Spärren', '', 'Gallringen rör aldrig av sig själv, oavsett grupp (på Jakobs uttryckliga ord tar `--ta-bort` också det spelet har, se Köra): Primär, Godkänd och Variant (hans eller givna åt honom); allt spelet har (`gameTakes`, `usesOf`); allt med roll i Material som inte är en förkastad tagning; V6, original och referenser; `assets/noir/` och filer som delar fil med den; `assets/films/intro/`; scenen spelet använder; allt ett kort i Beslut, utgåvan eller en beställning under arbete nämner; filer yngre än tre dygn; allt utanför assets/. En fil som delar bytes med en skyddad fil är skyddad.', '');
+  L.push('## Spärren', '', 'Gallringen rör aldrig av sig själv, oavsett grupp (på Jakobs uttryckliga ord tar `--ta-bort` också det som gäller i sitt steg, se Köra): Primär, Godkänd och Variant (hans eller givna åt honom); allt som gäller i ett steg i filmbanken (`gameTakes`, `usesOf`); allt med roll i Material som inte är en förkastad tagning; V6, original och referenser; `assets/noir/` och filer som delar fil med den; `assets/films/intro/`; 3D-scenens filer; allt ett kort i Beslut, utgåvan eller en beställning under arbete nämner; filer yngre än tre dygn; allt utanför assets/. En fil som delar bytes med en skyddad fil är skyddad.', '');
   L.push('## Köra', '', `- \`node tools/media-thin.ts --kor\` gör säkert-nivån ur plan.json (yngre än ${PLAN_HOURS} timmar). Varje fil kontrolleras igen mot spärren och en ny plan; en flyttad fil kopieras till \`${p.trash}/<datum>/\`, SHA-256 jämförs, och först då tas den bort. Kvitto i \`.runtime/cleanup/\`.`,
     '- `node tools/media-thin.ts --kor --grupp <namn>` gör en namngiven grupp, bara på Jakobs ord.',
-    '- `node tools/media-thin.ts --ta-bort <id> --varfor "<hans ord>"` tar på hans uttryckliga ord bort en film med sina poster (också en som spelet spelar eller som han dömt bra), eller en mapp under assets/, till korgen eller med `--arkiv <mapp>` till ett arkiv utanför repot. Det som ett register fortfarande pekar på vägras tills pekaren är borta; noir, V6, original och referenser vägras alltid.',
+    '- `node tools/media-thin.ts --ta-bort <id> --varfor "<hans ord>"` tar på hans uttryckliga ord bort en film med sina poster (också en som gäller i sitt steg eller som han dömt bra), eller en mapp under assets/, till korgen eller med `--arkiv <mapp>` till ett arkiv utanför repot. Det som ett register fortfarande pekar på vägras tills pekaren är borta; noir, V6, original och referenser vägras alltid.',
     `- \`node tools/media-thin.ts --tom-korgen\` raderar korgar äldre än ${TRASH_DAYS} dygn.`, '');
   return L.join('\n');
 }
@@ -591,12 +589,13 @@ function saveReceipt(file: string, result: {done: Done[]; posts: string[]}): str
 }
 
 // ── On his word ─────────────────────────────────────────────────────────────
-/** What stays even on his word: his kept collection, V6, originals and references (and all outside assets/). The film before
- *  the game is guarded in HARD only because it plays, so his word takes it as it takes any film the game plays. */
+/** What stays even on his word: his kept collection, V6, originals and references (and all outside assets/). The intro film
+ *  (assets/films/intro, the film shown before the game when there was one) is guarded in HARD only against the automatic
+ *  thinning, so his word takes it as it takes any film that holds in its step. */
 const KEPT_ON_WORD = HARD.filter(([p]) => p !== 'assets/films/intro');
 /** The registers whose pointer keeps a unit even on his word until the pointer is taken away. The register of films and
  *  data/clip-jobs.json are not among them: the removal takes their entries itself. A draft order (UTKAST) counts as well. */
-export const WORD_POINTERS = ['data/media-roles.json', 'data/speech-patches.json', 'data/dealer-trees.json', 'data/decisions.json', 'data/studio-release.json'];
+export const WORD_POINTERS = ['data/media-roles.json', 'data/dealer-trees.json', 'data/decisions.json', 'data/studio-release.json'];
 /** A register a caller of removeOnWord takes its pointers out of: its path from the repo, the text read, the text after. */
 export type Pointer = {rel: string; before: string | null; after: string};
 export type WordReceipt = {tool: string; started: string; why: string; to: string; archive: boolean; units: string[]; posts: string[]; verdicts: number; jobs: number;
@@ -611,8 +610,8 @@ export function archivePath(file: string, unit: string, alone: boolean): string 
 }
 /**
  * Removal on Jakob's word, or an agent's on his word (Jakob 2026-11-26: "rensa så att 'spelande filmer inte kan raderas' faktiskt
- * kan raderas"): what is named goes although the game plays it, he has judged it good or it is young. The automatic thinning
- * never does this (makePlan's guard keeps all the game has, and --auto runs only that). A film's or a take's id takes the film:
+ * kan raderas"): what is named goes although it holds in its step, he has judged it good or it is young. The automatic thinning
+ * never does this (makePlan's guard keeps all that holds in a step, and --auto runs only that). A film's or a take's id takes the film:
  * its posts leave the register (his verdicts, and those given for him, stay as rows in data/motions-removed.jsonl; data/clip-jobs.json
  * lets them go), then its folder under assets/motions/, its card track and the talk folders of its posts. A path under assets/
  * takes that unit (an anchor's folder, a mouth patch). The files go to the trash, or with archive to a folder outside the

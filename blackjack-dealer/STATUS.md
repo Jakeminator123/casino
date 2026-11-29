@@ -46,17 +46,15 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    fingertoppar, rest bara i bytet, tummen på kortets kant på platsen, vänstern rakt tillbaka till skon. Sedan höger
    axel, Frasses omväg, väntornas händer och ansikte. Stolen tas ur dockans film. Först därefter får grunddockans
    film en oberoende blick och visas för Jakob.
-3. **Fälten som platsbytet gjorde dubbla tas bort** (`style` bredvid `docka`, `made.kalla.stil`, `kallor[].stil`,
-   `LiveDealer.name`, `dealer.*.docka` i `uppsattning.json`), med rörelserna gjorda om och jämförda ruta för ruta.
-4. **Mapparna:** först `dockan/` och `standarden/`, sedan resten (tabellen i `../PROJEKTET.md`).
-5. **Det sista av den äldre dealern bort:** 3D-scenen byggs om på livebordets mått; sedan går kortplanen, träden,
+3. **Mapparna:** först `dockan/` och `standarden/`, sedan resten (tabellen i `../PROJEKTET.md`).
+4. **Det sista av den äldre dealern bort:** 3D-scenen byggs om på livebordets mått; sedan går kortplanen, träden,
    klippbanken, kortöverlägget och talet. Nätkopians kod, Meshy-vägen och vägväljaren går också, och ett filmregister
    ersätter fyra tomma. Det ändrar vad Scenen visar och måste ses i bild.
-6. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
-7. **Dockan och editorn:** händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
+5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
+6. **Dockan och editorn:** händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
    zoomen och böjliga kort.
-8. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
-9. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja.
+7. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
+8. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja.
 
 ## Väntar på Jakob
 
@@ -105,9 +103,6 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 - Danilos huvud är kalibrerat mot ansiktsnätet, Frasses räknat från vilan. De nya lyften har MediaPipes djup; SAM
   har bara läst 70 nyckelrutor.
 - Scenens rum bakom bordet räknar ännu i bankens bild.
-- Betalda anrop: ett 429 eller 5xx på saldofrågan före anropet förbrukar en godkänd tagning fast inget skickades
-  (`tools/runway-api.ts`). Fullmaktens dagstak räknar bara den här utcheckningens liggare.
-- Småfel i koden: inget skriver `data/media-fit.json` fast två filer läser den; `lager-remove.ts` och `media-thin.ts`
-  säger ännu "Spelet spelar den"; `studio/lib/rounds.ts` läses bara av ett test; `lyft-kolla.ts` och
-  `lyft-till-docka.ts` nämner verktyg som inte finns. Kommentarer i koden pekar på rubriker i `AGENTS.md` och
-  `DOMAR.md` som hette annat före 2026-11-29.
+- Fullmaktens dagstak räknar bara den här utcheckningens liggare.
+- Kontrollarket `../live-bj/rutor/kontroll/kort-scen.jpg` har de gamla platsnumren inbrända tills det ritas om med
+  `scen.py`.
