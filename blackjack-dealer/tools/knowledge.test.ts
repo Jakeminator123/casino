@@ -3,8 +3,9 @@
 // half-public site, in the documents, the bank and the proofs, and the last scan of what is built.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {buildGraph, type BankData, type BankJob, type MotionRecord} from '../src/clip-graph.ts';
-import {LOCAL, bankSections, breaks, cleanDoc, cleanLine, hasLocalPath, knowledgeLeaks, placeWords, prioFrom, proofSections, scanLeaks, unwrap, type Removed} from './knowledge.ts';
+import {DEALER_DOCS, LOCAL, bankSections, breaks, cleanDoc, cleanLine, hasLocalPath, knowledgeLeaks, placeWords, prioFrom, proofSections, scanLeaks, unwrap, type Removed} from './knowledge.ts';
 import type {Knowledge} from '../cloud/studio/bot-search.ts';
 import {findTextLeaks, type Proof} from './studio-freeze.ts';
 import {verdictOf} from '../studio/lib/verdict.ts';
@@ -170,4 +171,15 @@ test('the last scan finds what the cleaning would have removed, and a token patt
     assert.ok(scanLeaks(k(leak), release).length, leak);
   const token = 'sk-' + 'Q'.repeat(40);
   assert.ok(scanLeaks(k(`nyckel ${token}`), release).some(f => f.includes('hemlighet')));
+});
+
+test('the README section on running the project on one computer stays out of the knowledge: the rule names a heading the README has', () => {
+  // (the rule once named a heading that had been renamed, and the section went in: commands and the server's local address)
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8'), drop = DEALER_DOCS.README.drop;
+  const headings = [...readme.matchAll(/^## (.+?)\s*$/gm)].map(m => m[1]);
+  assert.ok(headings.some(h => drop.test(h)), `ingen rubrik i README.md stämmer med ${drop}: ${headings.join(', ')}`);
+  const {sections} = cleanDoc({kalla: 'README', id: 'readme', text: readme, dropHeadings: drop}, release);
+  assert.ok(sections.length > 2, 'the rest of the README goes in');
+  assert.ok(!sections.some(s => drop.test(s.titel.split(' › ')[0])), 'no section under the dropped heading');
+  assert.doesNotMatch(sections.map(s => s.text).join('\n'), /npm (?:start|ci|test)\b|npm run stop/, 'the commands of the section are not in the knowledge');
 });

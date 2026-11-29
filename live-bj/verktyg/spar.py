@@ -568,9 +568,9 @@ def fill_hand_gaps(hands, longest=4):
 # ---- the deal --------------------------------------------------------------------------------------------------------
 
 def parse_name(name):
-    style, rest = name.split('-plats-')
+    kalla, rest = name.split('-plats-')
     seat, card = rest.split('-kort-')
-    return style, int(seat), int(card)
+    return kalla, int(seat), int(card)
 
 
 def our_card(scen, first, last, seat):
@@ -916,7 +916,7 @@ def smooth_path(poses, weights, sigma=1.2):
 def main_measure(args):
     name, first, last = args[0], int(args[1]), int(args[2])
     again = '--om-hander' in args
-    style, seat, cardno = parse_name(name)
+    kalla, seat, cardno = parse_name(name)
     scen = json.load(open(path('data', 'scen.json'), encoding='utf-8'))
     cam = Camera(scen)
     era = next(e for e, a, b in ERAS if a <= first / FPS < b)
@@ -957,7 +957,7 @@ def main_measure(args):
         frames.append(Frame(pic, bg, box, era, hh, e['pose'], other_cards_mask(kdata, f, kcard['id'], box, shape), shoe, beyond))
     n = len(frames)
     rng = np.random.default_rng(7)
-    lifted, lift_name = lift_hands(style, first, last)
+    lifted, lift_name = lift_hands(kalla, first, last)
     grips = lift_grips(lifted)
     grips_of = lambda i: grips.get(first + i, [])
     print(f'  händerna i rummet ur lyftet: {lift_name or "nej (inget lyft täcker given)"}')
@@ -994,15 +994,15 @@ def main_measure(args):
                       f"{'plant' if r['flat'] else '     '} z {r['C'][2] * 100:5.1f} lut {math.degrees(math.acos(max(-1, min(1, r['R'][2, 2])))):5.0f} "
                       f"färg {r.get('side_colour', '')}")
     out_i = fwd_start
-    write(name, style, seat, cardno, first, last, cam, scen, frames, hands, chosen, out_i, end_i, kcard, rest_f, lifted, lift_name)
+    write(name, kalla, seat, cardno, first, last, cam, scen, frames, hands, chosen, out_i, end_i, kcard, rest_f, lifted, lift_name)
 
 
-def lift_hands(style, first, last):
+def lift_hands(kalla, first, last):
     """Per frame both hands in the room from the lifted deal that covers the frames (data/lyft/, 30 a second, drawn
     straight to 60), in the felt's metres: the wrist and the grip (the middle of the thumb's and the index finger's
     tips). Returns ({frame: {'L': {'w', 'g'}, 'R': ...}}, the lift's file name) or ({}, None)."""
     best = None
-    for name in glob.glob(path('data', 'lyft', f'{style}-*.json')):
+    for name in glob.glob(path('data', 'lyft', f'{kalla}-*.json')):
         d = json.load(open(name, encoding='utf-8'))
         a, b = d.get('film_seconds', [0, 0])
         cover = min(b, last / FPS) - max(a, first / FPS)
@@ -1142,7 +1142,7 @@ def bend_mm(cam, fr, C, R):
     return None if best is None else round(float(best) * mm_per_px, 1)
 
 
-def write(name, style, seat, cardno, first, last, cam, scen, frames, hands, chosen, out_i, end_i, kcard, rest_f, lifted, lift_name):
+def write(name, kalla, seat, cardno, first, last, cam, scen, frames, hands, chosen, out_i, end_i, kcard, rest_f, lifted, lift_name):
     n = len(frames)
     weights = []
     for i in range(n):
@@ -1252,7 +1252,7 @@ def write(name, style, seat, cardno, first, last, cam, scen, frames, hands, chos
                     'rutor i sekunden av en sändning med ungefär 25 bilder i sekunden, så varannan till var tredje ruta upprepas). Plats 1 är närmast skon, '
                     'vid dealerns vänster (bildens höger), och platserna går medurs sett uppifrån till plats 7.',
            'lyft': lift_name,
-           'namn': name, 'stil': style, 'docka': style, 'plats': seat, 'kort': cardno,
+           'namn': name, 'dealer': kalla, 'plats': seat, 'kort': cardno,
            'rutor': [first, last], 'sekunder': [round(first / FPS, 3), round(last / FPS, 3)], 'fps': FPS,
            'kortet_mm': [W * 1000, L * 1000], 'kort_py_id': kcard['id'], 'ligger_still_ruta': rest_f,
            'antal': {'rutor': len(rows), 'egna_bilder': sum(1 for r in rows if not r.get('upprepad')),

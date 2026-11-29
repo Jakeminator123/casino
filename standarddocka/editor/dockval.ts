@@ -21,7 +21,7 @@ export const dockord = (docka: string): Dockord => { if (docka === GRUND.name) r
 /** Ett ord ur adressen som det står i en rad han läser: kort och på en rad. */
 const citat = (ord: string) => `”${ord.replace(/\s+/g, ' ').slice(0, 40)}”`;
 /** De riktiga dealrarnas namn (LIVE.dealer.styles): källorna, vars rörelser grunddockan bär. */
-const KALLORNA = Object.values(LIVE.dealer.styles).map(d => d.name);
+const KALLORNA = Object.keys(LIVE.dealer.styles);
 
 export type Dockval = {docka: string; rad: string};
 /** Dockan: ?docka= när den sitter vid livebordet, annars den förvalda (den första i listan, grunddockan), med en rad på vanlig svenska om vad som visas i stället ('' när allt passar). */

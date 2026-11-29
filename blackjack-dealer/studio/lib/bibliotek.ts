@@ -64,8 +64,11 @@ export const dagOrd = (iso: string) => (iso ? new Date(iso).toLocaleDateString("
 /** Text att söka i: små bokstäver utan prickar och ringar, så att "atta" hittar "Åtta". */
 export const sokbar = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-/** Spelets banks ord för hur en enhet används (media-audit), som han säger det. */
-const BANK_ORD: Record<string, string> = { spelas: "Spelet spelar den", visas: "Studion visar den", referens: "En referens", "bara registrerad": "Ett register nämner den", "okänd": "Inget pekar på den" };
+/**
+ * Filmbankens ord för hur en enhet används (media-audit), som han säger det. `spelas` är verktygets ord från när spelet
+ * fanns: i dag filmen som gäller i sitt steg (Granska visar den där), eller en fil 3D-scenens kod laddar.
+ */
+const BANK_ORD: Record<string, string> = { spelas: "Gäller i sitt steg eller laddas av 3D-scenen", visas: "Studion visar den", referens: "En referens", "bara registrerad": "Ett register nämner den", "okänd": "Inget pekar på den" };
 /** Var en enhet används, i hans ord: bankens användning först, sedan filerna som pekar på den. */
 export function anvandsOrd(e: Enhet): string[] {
   const ut: string[] = [];

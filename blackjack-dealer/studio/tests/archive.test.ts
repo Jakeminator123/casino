@@ -1,18 +1,16 @@
 // Skyddar: hans domar och val – arkiverat spelas aldrig, domen står kvar, och ingen ny Primär väljs åt honom.
-// studio/lib/archive.ts: what the confirm says before a clip is archived or taken back in Karta, read from the game's own
-// rule, and what Karta then lists and counts. Run from the repo root: node --test "studio/tests/archive.test.ts"
+// An archived take in the film bank: what the step's films, the counts and Jämför then say (lib/primaries.ts,
+// lib/edge-stats.ts, lib/review.ts), the one write (putArchive in lib/api.ts) and his decisions on it (lib/decide.ts).
+// Run from blackjack-dealer/: node --test "studio/tests/archive.test.ts"
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGraph, type BankData, type BankJob, type MotionRecord } from "../../src/clip-graph.ts";
 import { hubDeals } from "../../src/game-director.ts";
 import { ApiError, putArchive } from "../lib/api.ts";
-import { archiveLines, archivedOf, restoreLines, stepAfter, withArchived } from "../lib/archive.ts";
 import { decide, makePrimary } from "../lib/decide.ts";
-import { bankSummary, edgeInfo, isOutright, isSecondary, primaryOf } from "../lib/edge-stats.ts";
-import { takeName } from "../lib/names.ts";
+import { bankSummary, edgeInfo, isOutright, isSecondary } from "../lib/edge-stats.ts";
 import { gameGraph, stepFilms } from "../lib/primaries.ts";
 import { choiceEdges } from "../lib/review.ts";
-import { contextSteps } from "../lib/rounds.ts";
 import { primarCount } from "../lib/verdict.ts";
 
 type Review = NonNullable<MotionRecord["review"]>;
@@ -47,48 +45,8 @@ function bank(archived: string[] = [], rows: Row[] = ROWS): BankData {
 }
 const DEAL = "READY>P4.C1";
 const graphOf = (b: BankData) => buildGraph(b, { dealer: "paow" });
-const named = (b: BankData, id: string) => { const g = graphOf(b); return takeName(g.takes[id], g.edge[g.takes[id].edge].takes); };
-const KEPT = "Filmen raderas inte och domen på den står kvar. Ta tillbaka finns under Arkiverade här i steget.";
 
-test("archiving his Primär: the step then has no Primär, and the one line names what the game then plays", () => {
-  const b = bank(), g = graphOf(b);
-  assert.deepEqual(archiveLines(b, "paow", g.takes["paow-giv-p4-01"], g), [`Steget har sedan ingen Primär tills du väljer en; spelet spelar då ${named(b, "paow-giv-p4-02")} här.`, KEPT]);
-  // The game's own rule decides, on the bank as the game reads it: the take that still waits for him is not what plays.
-  const after = stepAfter(b, "paow", g.takes["paow-giv-p4-01"], true);
-  assert.equal(after.now.take?.id, "paow-giv-p4-02"); assert.equal(after.loop, null);
-  assert.equal(gameGraph(withArchived(b, "paow-giv-p4-01", true), "paow").edge[DEAL].main?.id, "paow-giv-p4-02");
-  // Nothing is chosen for him: no take of the step is Primär afterwards, and the bank he was shown is left as it was.
-  const then = graphOf(withArchived(b, "paow-giv-p4-01", true));
-  assert.equal(primaryOf(then.edge[DEAL]), null); assert.equal(then.takes["paow-giv-p4-02"].explicitMain, false);
-  assert.equal(b.motions!["paow-giv-p4-01"].review!.archived, undefined);
-});
-
-test("when nothing else can play it is said plainly: a take that waits for him does not stand in", () => {
-  const b = bank(["paow-giv-p4-02"]), g = graphOf(b);
-  assert.deepEqual(archiveLines(b, "paow", g.takes["paow-giv-p4-01"], g), ["Steget har sedan ingen Primär tills du väljer en; spelet har då ingen film här: inget annat klipp i steget kan spelas.", KEPT]);
-  const after = stepAfter(b, "paow", g.takes["paow-giv-p4-01"], true);
-  assert.deepEqual([after.now.take, after.now.gap], [null, "MISSING"]);
-  assert.equal(graphOf(withArchived(b, "paow-giv-p4-01", true)).edge[DEAL].main?.id, "paow-giv-p4-03", "the lab's own graph would still show the waiting take: the line follows the game, not that");
-});
-
-test("taking back: it comes back with its verdict, a Primär as Primär, and the line says what the game then plays", () => {
-  const b = bank(["paow-giv-p4-01"]), g = graphOf(b), gone = g.takes["paow-giv-p4-01"];
-  assert.deepEqual(archivedOf(g.edge[DEAL]).map((t) => t.id), ["paow-giv-p4-01"]);
-  assert.equal(gone.explicitMain, true, "his verdict stayed on it");
-  assert.deepEqual(restoreLines(b, "paow", gone, g), ["Den kommer tillbaka i steget som Primär, med sin dom; spelet spelar den då här."]);
-  assert.equal(stepAfter(b, "paow", gone, false).now.take?.id, "paow-giv-p4-01");
-  // A plain approved take comes back beside the Primär that plays.
-  const plain = bank(["paow-giv-p4-02"]), pg = graphOf(plain);
-  assert.deepEqual(restoreLines(plain, "paow", pg.takes["paow-giv-p4-02"], pg), [`Den kommer tillbaka i steget, med sin dom; spelet spelar då ${named(plain, "paow-giv-p4-01")} här.`]);
-  assert.deepEqual(restoreLines(bank(["paow-vila-nick-01"]), "paow", g.takes["paow-vila-nick-01"], g), ["Den kommer tillbaka i steget, med sin dom; vilan slumpar då bland 3 filmer."]);
-  // Should the step hold another Primär by then (a lowering that failed), both are named and the choice is his.
-  const two = bank(["paow-giv-p4-01"], ROWS.map((r): Row => (r[0] === "paow-giv-p4-02" ? [r[0], r[1], r[2], r[3], jakob({ acceptedAs: "MAIN" })] : r))), tg = graphOf(two);
-  assert.equal(restoreLines(two, "paow", tg.takes["paow-giv-p4-01"], tg)[1], `${named(two, "paow-giv-p4-02")} är också Primär i steget: välj en av dem med Gör primär efteråt.`);
-  assert.equal(withArchived(b, "paow-giv-p4-01", false).motions!["paow-giv-p4-01"].review!.archived, undefined);
-  assert.deepEqual(b.motions!["paow-giv-p4-01"].review!.archived, ARCHIVED, "the bank itself is left as it was");
-});
-
-test("Karta with an archived Primär: no Primär on the step, the take neither Primär nor secondary nor counted, and listed only under Arkiverade", () => {
+test("a step with an archived Primär: no Primär on the step, the take neither Primär nor secondary nor counted, and still in the step as archived", () => {
   const before = bank(), b = bank(["paow-giv-p4-01"]), g = graphOf(b), game = gameGraph(b, "paow"), hubs = hubDeals(b, "paow");
   const step = stepFilms(b, g, game, DEAL, hubs)!;
   assert.equal(step.primary, null);
@@ -105,11 +63,9 @@ test("Karta with an archived Primär: no Primär on the step, the take neither P
   // With the step's last film archived too, the map says the film is missing.
   const none = bank(["paow-giv-p4-01", "paow-giv-p4-02"]), ng = gameGraph(none, "paow");
   assert.deepEqual([edgeInfo(ng, DEAL, {}, true)!.tag, bankSummary(ng).missing - bankSummary(game).missing], [{ kind: "gap", gap: "MISSING", word: "saknas" }, 1]);
-  assert.deepEqual(archivedOf(graphOf(none).edge[DEAL]).map((t) => t.id), ["paow-giv-p4-01", "paow-giv-p4-02"]);
-  // Jämför offers no choice where one film is left, and the scene refuses to play an archived take, saying why.
+  assert.deepEqual(graphOf(none).edge[DEAL].takes.filter((t) => t.archived).map((t) => t.id), ["paow-giv-p4-01", "paow-giv-p4-02"]);
+  // Jämför offers no choice where one film is left.
   assert.equal(choiceEdges(g).some((c) => c.edge.id === DEAL && c.takes.some((t) => t.archived)), false);
-  assert.match(contextSteps(g, DEAL, "paow-giv-p4-01").error ?? "", /kan inte spelas \(arkiverad: ta tillbaka den i Karta\)\.$/);
-  assert.equal(contextSteps(graphOf(before), DEAL, "paow-giv-p4-01").error, null);
 });
 
 // ── The one write, as the page sends it: the studio's real writer (putArchive in lib/api.ts) against a fake fetch ──

@@ -1,5 +1,5 @@
 // Skyddar: regeln om platserna (rotens AGENTS.md: plats 0 är dealern, plats 1 är närmast skon vid dealerns vänster och
-// platserna går medurs sett uppifrån till plats 7 vid hans höger), sidorna (dealerns egna) och stilnamnen (källorna heter
+// platserna går medurs sett uppifrån till plats 7 vid hans höger), sidorna (dealerns egna) och källornas namn (de heter
 // danilo och frasse), i standarden (src/table-live.ts, src/standard.ts, Blenders avatar-auto-pipeline/scen/standard.yaml),
 // i hans kortplan (placements/default.json, som beställningarna läser), i editorns platskameror, i den mätta datan
 // (live-bj/data: kortplatserna, lyften, segment.json, rorelser.json, spåren, monster.json, reling.json och
@@ -29,7 +29,7 @@ const narmastIVinkel = (p: readonly number[], lista: readonly (readonly number[]
   lista.map((q, i) => ({i, d: Math.abs(vinkel(q, c) - vinkel(p, c))})).sort((a, b) => a.d - b.d)[0].i;
 const kort1 = (n: number) => LIVE.cards[`P${n}.C1`].at;
 const insats = (n: number) => STANDARD.insatser().find(b => b.seat === n)!.at;
-const STILAR = ['danilo', 'frasse'];
+const KALLOR = ['danilo', 'frasse'];
 
 test('the card places lie where they were measured, in the new names: seat 1 at the shoe, seat 7 farthest from it', () => {
   // (det fasta facit: samma kort ligger på samma ställe i meter före och efter bytet; P4 och dealerns kort står)
@@ -87,11 +87,11 @@ test('a card place taken from the mirrored seat names the mirrored seat (8 − n
 test('every hand at rest called "plats n" lies, by angle round the felt, nearest the bet mark of seat n', () => {
   const bets = STANDARD.insatser().map(b => b.at);
   let provade = 0;
-  for (const [stil, d] of Object.entries(LIVE.dealer.styles)) {
+  for (const [kalla, d] of Object.entries(LIVE.dealer.styles)) {
     for (const h of d.handsAtRest) {
       for (const [ord, grepp] of [[h.left, h.leftGrip], [h.right, h.rightGrip]] as const) {
         const m = /^plats (\d)$/.exec(ord); if (!m || !grepp) continue;
-        assert.equal(narmastIVinkel(grepp, bets) + 1, Number(m[1]), `${stil}: ${ord} vid ${grepp}`); provade++;
+        assert.equal(narmastIVinkel(grepp, bets) + 1, Number(m[1]), `${kalla}: ${ord} vid ${grepp}`); provade++;
       }
     }
   }
@@ -106,10 +106,10 @@ test('the live set-up is copied into table-live.ts: the card places and the bet 
   }
   (u.bet_marks.seats as Vec3[]).forEach((b, i) => { near(b[0], LIVE.betMarks[i][0], 0.001, `insatsmärke ${i + 1} x`); near(b[2], LIVE.betMarks[i][2], 0.001, `insatsmärke ${i + 1} z`); });
   // (vilorna i uppsättningen har samma platser som table-live.ts, ord för ord)
-  for (const stil of STILAR) {
-    const ur = u.dealer[stil].hands_at_rest.places.map((p: {left_called: string; right_called: string}) => [p.left_called, p.right_called].map(s => s.replace(/^seat (\d)$/, 'plats $1')));
-    const har = LIVE.dealer.styles[stil as keyof typeof LIVE.dealer.styles].handsAtRest.map(h => [h.left, h.right]);
-    for (let i = 0; i < har.length; i++) for (let s = 0; s < 2; s++) if (/^plats \d$/.test(har[i][s])) assert.equal(har[i][s], ur[i][s], `${stil} vila ${i}`);
+  for (const kalla of KALLOR) {
+    const ur = u.dealer[kalla].hands_at_rest.places.map((p: {left_called: string; right_called: string}) => [p.left_called, p.right_called].map(s => s.replace(/^seat (\d)$/, 'plats $1')));
+    const har = LIVE.dealer.styles[kalla as keyof typeof LIVE.dealer.styles].handsAtRest.map(h => [h.left, h.right]);
+    for (let i = 0; i < har.length; i++) for (let s = 0; s < 2; s++) if (/^plats \d$/.test(har[i][s])) assert.equal(har[i][s], ur[i][s], `${kalla} vila ${i}`);
   }
 });
 
@@ -140,8 +140,8 @@ test('each lift in live-bj lands at its own seat, says so in its name, and its s
   let givar = 0;
   for (const fil of readdirSync(dir).filter(f => f.endsWith('.json'))) {
     const l = las(dir, fil), namn = /^([a-z]+)-(?:(mitten|vanster|hoger)-)?plats-(\d)(?:-kort-(\d))?\.json$/.exec(fil);
-    assert.ok(STILAR.includes(l.style) && l.docka === l.style, `${fil}: stilen ${l.style}, dockan ${l.docka}`);
-    assert.ok(fil.startsWith(`${l.style}-`), `${fil} börjar med stilen ${l.style}`);
+    assert.ok(KALLOR.includes(l.dealer), `${fil}: källan ${l.dealer}`);
+    assert.ok(fil.startsWith(`${l.dealer}-`), `${fil} börjar med källan ${l.dealer}`);
     if (l.kind === 'waiting') { assert.match(fil, /^[a-z]+-vantan-\d\.json$/); continue; }
     assert.ok(namn, `${fil}: ett lyfts namn`);
     const n = Number(namn[3]); assert.equal(l.to, `seat ${n}`, `${fil}: platsen i namnet`);
@@ -160,13 +160,13 @@ test('each lift in live-bj lands at its own seat, says so in its name, and its s
 });
 
 test('every motion of grunddockan to a card place goes to the place its name says, and its card lies there', () => {
-  const stilar = Object.keys(LIVE.dealer.styles);
+  const kallor = Object.keys(LIVE.dealer.styles);
   let filer = 0;
   for (const fil of readdirSync(D3)) {
     const m = /^lyft-grund-(bytet-)?p(\d)(c2)?-([a-z]+)\.json$/.exec(fil); if (!m) continue;
     const r = las(D3, fil), id = `P${m[2]}.C${m[3] ? 2 : 1}`, k = r.made.kalla;
     assert.equal(r.to[0], id, `${fil}: to[0]`);
-    assert.ok(stilar.includes(m[4]) && k.dealer === m[4], `${fil}: källan ${k.dealer}`);
+    assert.ok(kallor.includes(m[4]) && k.dealer === m[4], `${fil}: källan ${k.dealer}`);
     const kortet = r.frames[r.rests].card.c;
     assert.ok(golv(kortet, LIVE.cards[id].at) <= 0.011, `${fil}: kortet ${Math.round(golv(kortet, LIVE.cards[id].at) * 1000)} mm från ${id}`);
     if (k.akta) assert.equal(k.kortetIFilmen.kortplats, id, `${fil}: en äkta giv lades på sin egen kortplats i filmen`);
@@ -188,34 +188,55 @@ test('the collection points each card place at a motion to that place, under the
   for (const id of platser) {
     const k = s.kortplatser[id], namn = s.forval[korta(id)];
     assert.equal(namn, k.forval, `${id}: förvalet`);
-    assert.match(namn, new RegExp(`^lyft-grund-${korta(id)}-(${STILAR.join('|')})$`), `${id}: ${namn}`);
+    assert.match(namn, new RegExp(`^lyft-grund-${korta(id)}-(${KALLOR.join('|')})$`), `${id}: ${namn}`);
     assert.equal(las(D3, `${namn}.json`).to[0], id, `${namn}.json går till ${id}`);
     for (const v of k.varianter) {
-      assert.equal(v.kortplats, id); assert.ok(STILAR.includes(v.kalla), v.kalla);
+      assert.equal(v.kortplats, id); assert.ok(KALLOR.includes(v.kalla), v.kalla);
       assert.equal(v.hela, `lyft-grund-${korta(id)}-${v.kalla}`); assert.equal(v.bytet, `lyft-grund-bytet-${korta(id)}-${v.kalla}`);
       if (v.riktadFran) assert.ok(LIVE.cards[v.riktadFran], v.riktadFran);
     }
   }
   for (const v of ['vantan-1', 'vantan-2', 'till-skon', 'hem']) assert.ok(existsSync(new URL(`${s.forval[v]}.json`, D3)), `förvalet ${v}`);
-  assert.deepEqual(s.kallor.map((k: {dealer: string}) => k.dealer), STILAR);
+  assert.deepEqual(s.kallor, KALLOR.map(dealer => ({dealer, namn: dealer[0].toUpperCase() + dealer.slice(1)})));
 });
 
-test('the style keys are the two real dealers, danilo and frasse, everywhere a style is a key, a field or part of a file name', () => {
-  assert.deepEqual(Object.keys(LIVE.dealer.styles), STILAR);
-  for (const [k, d] of Object.entries(LIVE.dealer.styles)) assert.equal(d.name, k);
-  for (const k of STILAR) { const s = las(LIVEBJ, `stil-${k}.json`); assert.equal(s.style, k); assert.equal(s.docka, k); }
+test('the källor are the two real dealers, danilo and frasse, everywhere one is a key, a field or part of a file name', () => {
+  assert.deepEqual(Object.keys(LIVE.dealer.styles), KALLOR);
   for (const gammal of ['kameran', 'bordet']) {
     assert.ok(!existsSync(new URL(`stil-${gammal}.json`, LIVEBJ)), `stil-${gammal}.json`);
     for (const dir of ['lyft/', 'spar/']) assert.ok(!readdirSync(new URL(dir, LIVEBJ)).some(f => f.startsWith(`${gammal}-`)), `${dir}${gammal}-*`);
   }
-  const u = las(LIVEBJ, 'uppsattning.json'); assert.deepEqual(Object.keys(u.dealer), STILAR);
-  for (const k of STILAR) assert.equal(u.dealer[k].docka, k);
-  const r = las(LIVEBJ, 'rorelser.json'); assert.deepEqual(Object.keys(r.styles), STILAR);
-  for (const f of readdirSync(new URL('spar/', LIVEBJ))) { const s = las(new URL('spar/', LIVEBJ), f); assert.ok(STILAR.includes(s.stil) && f.startsWith(`${s.stil}-`), `spar/${f}`); }
-  const seg = las(LIVEBJ, 'segment.json'); for (const d of Object.values(seg.dealrar) as {stil: string}[]) assert.ok(STILAR.includes(d.stil), d.stil);
+  for (const k of KALLOR) assert.equal(las(LIVEBJ, `stil-${k}.json`).dealer, k);
+  const u = las(LIVEBJ, 'uppsattning.json'); assert.deepEqual(Object.keys(u.dealer), KALLOR);
+  const r = las(LIVEBJ, 'rorelser.json'); assert.deepEqual(Object.keys(r.styles), KALLOR);
+  for (const f of readdirSync(new URL('spar/', LIVEBJ))) { const s = las(new URL('spar/', LIVEBJ), f); assert.ok(KALLOR.includes(s.dealer) && f.startsWith(`${s.dealer}-`), `spar/${f}`); }
+  const seg = las(LIVEBJ, 'segment.json');
+  assert.deepEqual(Object.values(seg.dealrar as Record<string, {dealer: string}>).map(d => d.dealer), KALLOR, 'filmens dealer A och B');
+  for (const rad of seg.att_lyfta as {dealer?: string; finns_i_filmen?: boolean}[]) if (rad.finns_i_filmen !== false) assert.ok(KALLOR.includes(rad.dealer ?? ''), `att_lyfta: källan ${rad.dealer}`);
   for (const fil of readdirSync(D3).filter(f => f.endsWith('.json'))) {
-    const r = las(D3, fil);
-    for (const v of [r.style, r.made?.kalla?.stil]) if (v !== undefined) assert.ok(STILAR.includes(v), `${fil}: stilen ${v}`);
+    const k = las(D3, fil).made?.kalla;
+    if (k) assert.ok(KALLOR.includes(k.dealer), `${fil}: källan ${k.dealer}`);
+  }
+});
+
+test('the källa is said once: one field `dealer` where a file needs it, the key alone where the key is his name', () => {
+  // (fälten som sade samma sak två gånger efter namnbytet är borta: style och docka i lyften, stil i spåren, segmenten
+  // och rörelserna, och name bredvid nyckeln)
+  const BORTA = ['style', 'stil', 'name'];
+  const dubbla = (o: Record<string, unknown>, vad: string, falt = [...BORTA, 'docka']) => { for (const f of falt) assert.ok(!(f in o), `${vad}: fältet ${f}`); };
+  for (const [k, d] of Object.entries(LIVE.dealer.styles)) dubbla(d, `LIVE.dealer.styles.${k}`);
+  for (const dir of ['lyft/', 'spar/']) for (const f of readdirSync(new URL(dir, LIVEBJ)).filter(f => f.endsWith('.json'))) dubbla(las(new URL(dir, LIVEBJ), f), `${dir}${f}`);
+  for (const k of KALLOR) dubbla(las(LIVEBJ, `stil-${k}.json`), `stil-${k}.json`);
+  for (const [k, d] of Object.entries(las(LIVEBJ, 'uppsattning.json').dealer as Record<string, Record<string, unknown>>)) { dubbla(d, `uppsattning.json dealer.${k}`); assert.ok(!('dealer' in d), `uppsattning.json dealer.${k}: nyckeln säger det`); }
+  for (const [k, d] of Object.entries(las(LIVEBJ, 'rorelser.json').styles as Record<string, Record<string, unknown>>)) { dubbla(d, `rorelser.json styles.${k}`); assert.ok(!('dealer' in d), `rorelser.json styles.${k}: nyckeln säger det`); }
+  const seg = las(LIVEBJ, 'segment.json');
+  for (const [k, d] of Object.entries(seg.dealrar as Record<string, Record<string, unknown>>)) dubbla(d, `segment.json dealrar.${k}`);
+  for (const rad of seg.att_lyfta as Record<string, unknown>[]) dubbla(rad, 'segment.json att_lyfta');
+  // (grunddockans rörelser: källan står i made.kalla.dealer och ingen fil säger den en gång till; samlingens `docka` är dockan)
+  for (const fil of readdirSync(D3).filter(f => f.endsWith('.json'))) {
+    const r = las(D3, fil); dubbla(r, fil, BORTA);
+    if (r.made?.kalla) dubbla(r.made.kalla, `${fil} made.kalla`);
+    for (const k of r.kallor ?? []) dubbla(k, `${fil} kallor`);
   }
 });
 
@@ -293,19 +314,19 @@ test('segment.json: every piece, pose, count and row at a seat names the seat it
 
 test('rorelser.json: a deal to "seat n" is the card that lands at seat n, and the counts per seat and per hand are the pieces\' own', () => {
   type Bit = {kind: string; to?: string; card?: {lies_still?: number}; left_at?: string; right_at?: string; begins?: string};
-  type Stil = {pieces: Bit[]; kinds: Record<string, {per_seat?: Record<string, {count: number}>; hands_at?: Record<string, number>; begins?: Record<string, number>}>};
+  type Kalla = {pieces: Bit[]; kinds: Record<string, {per_seat?: Record<string, {count: number}>; hands_at?: Record<string, number>; begins?: Record<string, number>}>};
   let givar = 0;
-  for (const [stil, s] of Object.entries(las(LIVEBJ, 'rorelser.json').styles as Record<string, Stil>)) {
+  for (const [kalla, s] of Object.entries(las(LIVEBJ, 'rorelser.json').styles as Record<string, Kalla>)) {
     for (const p of s.pieces) {
       const m = /^seat (\d)$/.exec(p.to ?? ''), k = m && typeof p.card?.lies_still === 'number' ? landning(p.card.lies_still) : null;
-      if (k) { assert.equal(ringen(k.to.m), Number(m![1]), `${stil}: ${p.kind} till ${p.to}, kortet landar vid ${k.to.place}`); givar++; }
+      if (k) { assert.equal(ringen(k.to.m), Number(m![1]), `${kalla}: ${p.kind} till ${p.to}, kortet landar vid ${k.to.place}`); givar++; }
     }
     const raknat = (bitar: Bit[], nyckel: (p: Bit) => string | undefined) => { const n: Record<string, number> = {}; for (const p of bitar) { const k = nyckel(p); if (k) n[k] = (n[k] ?? 0) + 1; } return n; };
     const tillPlats = s.pieces.filter(p => p.kind === 'card from the shoe' && /^seat \d$/.test(p.to ?? ''));
     const kind = s.kinds['card from the shoe to a seat'];
-    assert.deepEqual(Object.fromEntries(Object.entries(kind.per_seat ?? {}).map(([k, v]) => [k, v.count])), raknat(tillPlats, p => p.to), `${stil} per_seat`);
-    assert.deepEqual(kind.begins, raknat(tillPlats, p => p.begins), `${stil} begins`);
-    assert.deepEqual(s.kinds.waiting.hands_at, raknat(s.pieces.filter(p => p.kind === 'waiting'), p => `L ${p.left_at} | R ${p.right_at}`), `${stil} hands_at`);
+    assert.deepEqual(Object.fromEntries(Object.entries(kind.per_seat ?? {}).map(([k, v]) => [k, v.count])), raknat(tillPlats, p => p.to), `${kalla} per_seat`);
+    assert.deepEqual(kind.begins, raknat(tillPlats, p => p.begins), `${kalla} begins`);
+    assert.deepEqual(s.kinds.waiting.hands_at, raknat(s.pieces.filter(p => p.kind === 'waiting'), p => `L ${p.left_at} | R ${p.right_at}`), `${kalla} hands_at`);
   }
   assert.ok(givar >= 60, `${givar} givar`);
 });
@@ -314,7 +335,7 @@ test('the two tracks (live-bj/data/spar) lie at their own seat: the card at rest
   const dir = new URL('spar/', LIVEBJ);
   for (const f of readdirSync(dir)) {
     const s = las(dir, f), vila = (s.rutor_per_ruta as {f: number; kort?: {mitt_m?: number[]}}[]).find(r => r.f === s.ligger_still_ruta)?.kort?.mitt_m;
-    assert.equal(f, `${s.namn}.json`); assert.equal(s.namn, `${s.stil}-plats-${s.plats}-kort-${s.kort}`);
+    assert.equal(f, `${s.namn}.json`); assert.equal(s.namn, `${s.dealer}-plats-${s.plats}-kort-${s.kort}`);
     assert.ok(vila, `${f}: kortet när det ligger still`); assert.equal(ringen(vila!), s.plats, `${f}: kortet ligger vid plats ${s.plats}`);
     assert.equal(las(new URL('lyft/', LIVEBJ), s.lyft).to, `seat ${s.plats}`, `${f}: lyftet ${s.lyft}`);
   }

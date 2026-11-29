@@ -64,7 +64,7 @@ async function huvud<T = Json>(casino: string, rel: string): Promise<T | null> {
 // ── Livefilmen ──────────────────────────────────────────────────────────────
 type Statistik = {n?: number; median?: number; p10?: number; p90?: number};
 type SegKategori = {antal?: number; sekunder?: Statistik; per_plats?: Record<string, number>; per_kort?: Record<string, number>};
-type SegDealer = {docka?: string; stil?: string; kategorier?: Record<string, SegKategori>} & Record<string, unknown>;
+type SegDealer = {dealer?: string; kategorier?: Record<string, SegKategori>} & Record<string, unknown>;
 type Segment = {kategorier?: Record<string, {vad?: string}>; dealrar?: Record<string, SegDealer>};
 
 const kvantil = (v: number[], q: number) => { const s = [...v].sort((a, b) => a - b); if (!s.length) return null; const i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return Math.round((s[lo] + (s[hi] - s[lo]) * (i - lo)) * 100) / 100; };
@@ -76,8 +76,8 @@ const summa = (a: Record<string, number> | null, b: Record<string, number> | und
  */
 export function filmTal(seg: Segment | null, segment: string): FilmTal[] {
   if (!seg?.dealrar) return [];
-  return Object.entries(seg.dealrar).flatMap(([dealer, d]): FilmTal[] => {
-    const docka = d.docka ?? dealer, namn = dockNamn(docka);
+  return Object.entries(seg.dealrar).flatMap(([nyckel, d]): FilmTal[] => {
+    const dealer = d.dealer ?? nyckel, namn = dockNamn(dealer);
     if (seg.kategorier?.[segment]) {
       let perPlats: Record<string, number> | null = null, perKort: Record<string, number> | null = null;
       const rader: FilmRad[] = (['höger', 'vänster'] as const).flatMap(hand => {
@@ -86,17 +86,17 @@ export function filmTal(seg: Segment | null, segment: string): FilmTal[] {
         perPlats = summa(perPlats, k.per_plats); perKort = summa(perKort, k.per_kort);
         return [{vad: hand === 'höger' ? 'högern' : 'vänstern', antal: tal(k.antal), median: tal(k.sekunder?.median), p10: tal(k.sekunder?.p10), p90: tal(k.sekunder?.p90)}];
       });
-      return [{dealer, docka, namn, rader, perPlats, perKort}];
+      return [{dealer, namn, rader, perPlats, perKort}];
     }
     const basta = /^basta\.(.+)$/.exec(segment);
     if (basta && Array.isArray(d.basta)) {
       const v = (d.basta as Json[]).map(b => tal(b[basta[1]])).filter((x): x is number => x !== null);
-      return [{dealer, docka, namn, rader: [{vad: 'i de bästa styckena', antal: v.length, median: kvantil(v, 0.5), p10: kvantil(v, 0.1), p90: kvantil(v, 0.9)}], perPlats: null, perKort: null}];
+      return [{dealer, namn, rader: [{vad: 'i de bästa styckena', antal: v.length, median: kvantil(v, 0.5), p10: kvantil(v, 0.1), p90: kvantil(v, 0.9)}], perPlats: null, perKort: null}];
     }
     const listan = d[segment];
     if (Array.isArray(listan)) {
       const v = (listan as Json[]).map(e => { const a = tal(e.fran_s), b = tal(e.till_s); return a !== null && b !== null ? b - a : null; }).filter((x): x is number => x !== null);
-      return [{dealer, docka, namn, rader: [{vad: 'gånger', antal: listan.length, median: kvantil(v, 0.5), p10: kvantil(v, 0.1), p90: kvantil(v, 0.9)}], perPlats: null, perKort: null}];
+      return [{dealer, namn, rader: [{vad: 'gånger', antal: listan.length, median: kvantil(v, 0.5), p10: kvantil(v, 0.1), p90: kvantil(v, 0.9)}], perPlats: null, perKort: null}];
     }
     return [];
   });

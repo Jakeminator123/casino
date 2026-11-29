@@ -372,10 +372,14 @@ export function knowledgeLeaks(knowledge: Knowledge, release: Blocked, textLeaks
   return out;
 }
 
-/** The sources' rules: which headings never go in, and which sections are core (lower is earlier). */
+/**
+ * The sources' rules: which headings never go in, and which sections are core (lower is earlier). README's section Köra
+ * stays out: it is how the project is run on one computer (commands and the server's local address), nothing a reader of
+ * the studio can use. tools/knowledge.test.ts holds the heading against the README, so that a renamed heading is seen.
+ */
 export const DEALER_DOCS = {
   STATUS: {drop: null as RegExp | null, core: ['Läget', 'Nästa steg', 'Väntar på Jakob']},
-  README: {drop: /^(?:Kör lokalt)$/, core: ['Inledning']},
+  README: {drop: /^(?:Köra)$/, core: ['Inledning']},
   SYSTEM: {drop: null as RegExp | null, core: ['Ordlista och gräns mot Scout', 'Klippbank och nodnotation']},
 };
 /** A priority function from a list of core headings ("*": every heading), starting at base. */

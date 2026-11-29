@@ -5,12 +5,12 @@
 //   node tools/lager-remove.ts <enhet> [--vem <namn>]        frågan: vad som raderas, följden i hans ord, och om den kräver ett andra klick
 //   node tools/lager-remove.ts <enhet> --ja [--vem <namn>]   raderingen (--ja är också det andra klicket); --json ger svaret som data
 // Kvittot i .runtime/cleanup/ säger vem som raderade: Jakob i studion, en agents sida i studion, eller agenten som körde kommandot.
-// Skyddet mot ett felklick är frågan: det som spelet spelar, som har en roll, som är betalt och inte går att göra om, som
+// Skyddet mot ett felklick är frågan: det som gäller i sitt steg i filmbanken eller som 3D-scenen laddar, som har en roll, som är betalt och inte går att göra om, som
 // väntar på hans dom eller som andra saker pekar på kräver ett andra klick (niva 'skyddad'); det som går att göra om gratis
 // eller som han har dömt Inte bra går med ett klick (niva 'fri'). Aldrig erbjudet ('aldrig'): det Git har, också inne i en
 // enhet (det står kvar när resten tas), hans domar och anteckningar, korten i Beslut, kortplanen, hans sparade val, liggarna
 // över betalda anrop, programmen, indata till ett bygge och livebordets film. Vägrat ('vagras'): det ett register håller som
-// inte kan rättas här (ett kort i Beslut som inte är besvarat, ett träd i Karta, en beställning som pågår, en munlapp, kopian
+// inte kan rättas här (ett kort i Beslut som inte är besvarat, ett träd i Karta, en beställning som pågår, kopian
 // på nätet, ett lås för en körning): pekaren tas bort först, där den står.
 // Rättat i samma steg: rollen i Material (data/media-roles.json), raden om en av dockans filmer
 // (data/rendered-references.json) och avatarernas vägars pekare på en modell eller ett prov (vagar.json, listorna `var`, på
@@ -18,7 +18,8 @@
 // och tools/doll-reference-put.ts skriver dem också), i en ordning där ett fel aldrig behöver lägga tillbaka ett register:
 // allt prövas först; filerna flyttas åt sidan (tools/set-aside.ts), och en som hålls stoppar det innan något register rörs;
 // registren skrivs i ett steg, allt eller inget, och faller det flyttas filerna tillbaka; först sist raderas de (radera).
-// Spelets bank tas genom tools/media-thin.ts removeOnWord (hard: dess poster lämnar registret, hans domar står kvar som rader i
+// Filmbanken (den äldre dealerns filmer, ankare och det runt dem; spelet som spelade dem är borta sedan 2026-11-28) tas
+// genom tools/media-thin.ts removeOnWord (hard: dess poster lämnar registret, hans domar står kvar som rader i
 // data/motions-removed.jsonl, i samma steg som rollerna och vägarna här), allt annat här, bara inom stället i kartan. Den
 // automatiska gallringen (media-thin.ts --auto) är en annan sak: den raderar utan hans klick och behåller sin papperskorg.
 import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmdirSync, writeFileSync} from 'node:fs';
@@ -43,7 +44,7 @@ export type Orsak = {text: string; skyddar: boolean};
 export type Fraga = {
   id: string; namn: string; plats: string | null; platsNamn: string;
   niva: Niva;
-  /** Följderna, i hans ord ("Spelet spelar den: steget blir utan film"). */
+  /** Följderna, i hans ord ("Den är filmen som gäller i sitt steg (Granska visar den där): steget blir utan film."). */
   orsaker: Orsak[];
   /** Varför den inte raderas (vagras, aldrig), eller null. */
   vagras: string | null;
@@ -73,7 +74,6 @@ const PEKAR_ORD: [RegExp, string][] = [
   [/ingen vanlig fil|Länk vägras|Omdirigerad sökväg|Utanför vald rot/, 'En fil i den är en länk eller ingen vanlig fil: den raderas inte härifrån.'],
   [/data\/studio-release\.json/, 'Det finns med i kopian på nätet.'],
   [/data\/dealer-(?:trees|compositions)\.json/, 'Det används i ett träd i Karta.'],
-  [/data\/speech-patches\.json/, 'En munlapp använder det.'],
   [/data\/orders\//, 'En beställning som pågår använder det.'],
 ];
 export const vagranOrd = (reason: string): string =>
@@ -213,7 +213,19 @@ const delarAv = (e: Enhet) => e.filer.length ? e.filer : [e.id];
 /** Vad en radering av enheten gör, i hans ord. */
 export const fraga = async (casino: string, id: string, now = Date.now()): Promise<Fraga> => (await prova(casino, id, now)).fraga;
 
-/** Spelets bank: målet removeOnWord tar (en film med sitt id, annat med sin väg från blackjack-dealer) och dess vanliga val. */
+/**
+ * Följden när banken säger att något används (use 'spelas' i tools/media-audit.ts), i hans ord. Spelet finns inte längre;
+ * det som läser saken i dag är den äldre dealerns filmbank (src/clip-graph.ts buildGraph: filmen som gäller i ett steg,
+ * som Granska visar och gallringen skyddar) och 3D-scenens kod (src/scene3d-*.ts, vyn Scenen).
+ */
+export function lasesIDag(top: string, why: readonly string[]): string {
+  if (top === 'motions') return 'Den är filmen som gäller i sitt steg (Granska visar den där): steget blir utan film.';
+  const kod = why.map(w => /^(src\/\S+\.ts) laddar den$/.exec(w)?.[1]).find(Boolean);
+  if (kod) return /^src\/scene3d/.test(kod) ? `3D-scenen laddar den (${kod}): den saknas i vyn Scenen.` : `Koden i ${kod} laddar den: den saknas där.`;
+  return 'Den hör till en film som gäller i sitt steg: filmen blir utan den.';
+}
+
+/** Filmbanken: målet removeOnWord tar (en film med sitt id, annat med sin väg från blackjack-dealer) och dess vanliga val. */
 const iBanken = (casino: string, rel: string) => {
   const top = rel.split('/')[1], name = rel.split('/').at(-1)!;
   return {target: top === 'motions' ? name : rel, o: {repo: path.join(casino, BJ), trash: path.join(casino, BJ, TRASH), receiptDir: path.join(casino, BJ, '.runtime/cleanup')}};
@@ -250,7 +262,7 @@ async function prova(casino: string, id: string, now: number): Promise<{fraga: F
       if (original || slask.length) skydda('Dess original (betalda filmer och modeller) raderas med det: de går inte att göra om.');
       saga('Dina anteckningar om provet finns kvar.');
     } else {
-      if (use === 'spelas') skydda(top === 'motions' ? 'Spelet spelar den: steget blir utan film.' : top === 'tracking' ? 'Spelet läser kortspåret till en film som spelas: kortet följer inte handen utan det.' : 'Spelet laddar den: den saknas i spelet.');
+      if (use === 'spelas') skydda(lasesIDag(top, e.bank?.why ?? []));
       if (godkand) skydda('Du har godkänt den.');
       else if (avvisad) saga('Du har dömt den Inte bra.');
       for (const r of rollerI(casino, rel)) (r.state === 'ersatt' || r.state === 'arkiverad' ? saga : skydda)(`Har rollen ${rollOrd(r)} i Material${r.state === 'ersatt' || r.state === 'arkiverad' ? ` (${r.state})` : ''}: rollen tas bort med den.`);

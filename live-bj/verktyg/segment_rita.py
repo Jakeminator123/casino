@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt                       # noqa: E402
 from matplotlib.patches import Patch, Rectangle       # noqa: E402
 from stil import NAMES                                # noqa: E402  (segment.py puts verktyg/ on the path)
 
-DOLL = {dealer: name.capitalize() for dealer, name in NAMES.items()}   # the film's dealer A and B by name: Danilo, Frasse
+KALLA = {dealer: name.capitalize() for dealer, name in NAMES.items()}   # the film's dealer A and B by name: Danilo, Frasse
 HAND = {'hoger': 'högern', 'vanster': 'vänstern'}
 # Seven colours for what the hands do; the categories that belong together share one (categorical hues in a fixed order,
 # the waits gray, what is not copied dark).
@@ -220,7 +220,7 @@ def one_round(seg, phases, path, rounds=(('A', 136.5, 150.5), ('B', 744.5, 758.5
         ax.set_xticklabels([mmss(x, 0) if i % 2 == 0 else '' for i, x in enumerate(ticks)], fontsize=8.5)
         for side in ('top', 'right', 'left'):
             ax.spines[side].set_visible(False)
-        ax.set_title(f"{DOLL[dl]}: en kortrunda, {mmss(a, 0)}–{mmss(b, 0)} i filmen", loc='left', fontsize=12)
+        ax.set_title(f"{KALLA[dl]}: en kortrunda, {mmss(a, 0)}–{mmss(b, 0)} i filmen", loc='left', fontsize=12)
     legend(fig, 1.0)
     fig.tight_layout(rect=(0, 0.06, 1, 0.94))
     caption(fig, 'Förstorat: en kortrunda hos var och en. Vid varje blå bit lägger högern ett kort, på den plats som står ovanför. Varför det spelar roll: den orange biten '
@@ -254,12 +254,12 @@ def out_of_step(seg, path):
     for col, dl in enumerate(('A', 'B')):
         o = seg['dealrar'][dl]['otakt']
         after = o['efter_ett_kort_till_en_plats']
-        bars(axes[0][col], [sum(v for k, v in after.items() if k.startswith(key)) for key, _, _ in first], first, f'{DOLL[dl]}: vad högern gör efter kortet')
+        bars(axes[0][col], [sum(v for k, v in after.items() if k.startswith(key)) for key, _, _ in first], first, f'{KALLA[dl]}: vad högern gör efter kortet')
         at = o['vanstern_nar_hogern_lagger']
         vals2 = [at.get('på väg (DRA)', 0), at.get('V2.3', 0), sum(v for k, v in at.items() if k in ('V1', 'V1S')), sum(v for k, v in at.items() if k not in ('på väg (DRA)', 'V2.3', 'V1', 'V1S'))]
-        bars(axes[1][col], vals2, second, f'{DOLL[dl]}: var vänstern är när högern lägger kortet')
+        bars(axes[1][col], vals2, second, f'{KALLA[dl]}: var vänstern är när högern lägger kortet')
         g = seg['dealrar'][dl]['for_ritade_rorelser']['giv_med_handbyte'].get('vansterns_nasta_grepp_efter_kortet_ligger_s') or {}
-        grips.append(f"{DOLL[dl]} {sv(g.get('median'), 1)} s")
+        grips.append(f"{KALLA[dl]} {sv(g.get('median'), 1)} s")
     fig.suptitle('Händerna har var sin tidslinje: Frasse nästan alltid, Danilo oftast', x=0.01, ha='left', fontsize=15, y=1.03)
     fig.text(0.01, 0.955, 'Räknat över de kort som högern lägger hos en spelare och som följs av ett nytt kort (rundans sista kort är inte med).', fontsize=10.5, color=INK, ha='left', va='bottom')
     fig.tight_layout(rect=(0, 0.08, 1, 0.94))
@@ -312,7 +312,7 @@ def states_map(seg, scene, path):
         ax.set_yticks([])
         for side in ('top', 'right', 'left', 'bottom'):
             ax.spines[side].set_visible(False)
-        ax.set_title(f'{DOLL[dl]}: där händerna står stilla', loc='left', fontsize=12)
+        ax.set_title(f'{KALLA[dl]}: där händerna står stilla', loc='left', fontsize=12)
     fig.suptitle('Var händerna stannar, sett från spelarnas sida, som i filmen (dealern överst, plats 7 till vänster i bilden, plats 1 och skon till höger i bilden)', x=0.01, ha='left', fontsize=14, y=1.0)
     fig.tight_layout(rect=(0, 0.11, 1, 0.96))
     fig.legend(handles=[Patch(color='#257de0', alpha=0.5, label='dealerns högra hand'), Patch(color='#f47230', alpha=0.5, label='dealerns vänstra hand')], loc='lower center',
@@ -330,7 +330,7 @@ def seat_table(seg, path):
         for seat, x in dd['for_ritade_rorelser']['giv_med_handbyte']['per_plats'].items():
             where = 'dealerns egen plats' if seat == 'D' else f'plats {seat}'
             look = {'MOT-SKON': 'mot skon', 'MOT-LADAN': 'mot lådan', 'BORDET': 'ned på bordet', 'KAMERAN': 'i kameran'}.get(x.get('blicken_till_platsen'), '–')
-            rows.append([DOLL[dl], where, x['antal'], f"{sv(x['hela_s'])} s", f"{sv(x['skon_till_bytet_s'])} s", f"{sv(x['bytet_till_platsen_s'])} s",
+            rows.append([KALLA[dl], where, x['antal'], f"{sv(x['hela_s'])} s", f"{sv(x['skon_till_bytet_s'])} s", f"{sv(x['bytet_till_platsen_s'])} s",
                          'går inte hem' if x['hem_s'] is None else f"{sv(x['hem_s'])} s", f"{sv(x['bytet_sidled_m'] * 100 if x['bytet_sidled_m'] is not None else None, 0)} cm",
                          f"{sv(x['vansterns_nasta_grepp_efter_kortet_ligger_s'])} s", look])
     table(path, 'Kortet plats för plats', ['dealer', 'till', 'antal kort', 'hela kortet', 'skon till mötet', 'mötet till platsen', 'högern hem', 'mötet åt vänster',
@@ -384,7 +384,7 @@ def rita(data_dir, out_dir):
     rows = []
     for dl in ('A', 'B'):
         for k2, v in list(seg['dealrar'][dl]['bada_stilla'].items())[:6]:
-            rows.append([DOLL[dl], par(k2), f"{v['ganger']} gånger", f"{sv(v['sekunder'], 0)} s"])
+            rows.append([KALLA[dl], par(k2), f"{v['ganger']} gånger", f"{sv(v['sekunder'], 0)} s"])
     table(os.path.join(out_dir, '07-bada-handerna-stilla.png'), 'När båda händerna står stilla samtidigt', ['dealer', 'högern och vänstern', 'hur ofta', 'sammanlagt'], rows,
           note='De sex vanligaste sätten för varje dealer. Varför det spelar roll: de vanligaste är de bästa ankarena, eftersom dealern själv stannar där. Hos båda är '
                '"högern vilar framför sig, vänstern vilar mot skon" den vanligaste väntan mitt i rundan, och "högern ute vid sidan" vilan medan insatserna läggs.')
@@ -393,7 +393,7 @@ def rita(data_dir, out_dir):
         for hand in ('H', 'V'):
             for k2, v in list(seg['dealrar'][dl]['overgangar'][hand].items())[:5]:
                 a, b = k2.split(' -> ')
-                rows.append([DOLL[dl], 'högern' if hand == 'H' else 'vänstern', f"{lage(a, False).split(' ', 1)[1]}  →  {lage(b, False).split(' ', 1)[1]}", v])
+                rows.append([KALLA[dl], 'högern' if hand == 'H' else 'vänstern', f"{lage(a, False).split(' ', 1)[1]}  →  {lage(b, False).split(' ', 1)[1]}", v])
     table(os.path.join(out_dir, '08-vanligaste-vagarna.png'), 'De vanligaste vägarna för varje hand', ['dealer', 'hand', 'från  →  till', 'gånger'], rows,
           note='De fem vanligaste per hand och dealer. "Vid skon → vid skon" är vänsterns tur med ett kort: ur skon, fram till högern, och tillbaka till skon. Varför det '
                'spelar roll: varje väg är ett klipp dockan behöver, och de vanligaste behövs först.')
@@ -412,7 +412,7 @@ def rita(data_dir, out_dir):
         own = ', '.join(x for x in (f"före {sv(r['brygga_fore_s'], 1)} s" if r.get('brygga_fore_s') else '', f"efter {sv(r['brygga_efter_s'], 1)} s" if r.get('brygga_efter_s') else '') if x) or 'ingen'
         where = kort(r['plats'], r.get('kort')) if r.get('plats') else ''
         start = par(r['fran_lage']).split(' (')[0] if ' + ' in str(r['fran_lage']) else lage(r['fran_lage'], False)
-        rows.append([r['ordning'], what, where, f"{r['docka'].capitalize()}, {mmss(a)}–{mmss(b)}", start, f"{round(r['syns'] * 100)} %", own])
+        rows.append([r['ordning'], what, where, f"{r['dealer'].capitalize()}, {mmss(a)}–{mmss(b)}", start, f"{round(r['syns'] * 100)} %", own])
     table(os.path.join(out_dir, '11-att-lyfta-harnast.png'), 'Att lyfta härnäst: det en hel kortrunda behöver, i ordning', ['nr', 'vad', 'plats och kort', 'var i filmen (minuter:sekunder)',
           'börjar med', 'handen syns', 'dockans egen rörelse'], rows,
           note='"Handen syns": hur stor del av tiden mätningen ser handen. "Dockans egen rörelse": den korta biten dockan gör själv för att komma från sitt utgångsläge '
@@ -464,7 +464,7 @@ def blad(data_dir, measures, film, out_dir):
             a, b = p['fran_s'], p['till_s']
             tiles = [frame(t, hand) for t in (a, (a + b) / 2, b)]
             label = np.full((270, 300, 3), 30, np.uint8)
-            for i, line in enumerate([p['id'], f"{DOLL[dl]}, {HAND[hand]}", f"{a:.2f}-{b:.2f} s", f"{p.get('fran_lage')} -> {p.get('till_lage')}",
+            for i, line in enumerate([p['id'], f"{KALLA[dl]}, {HAND[hand]}", f"{a:.2f}-{b:.2f} s", f"{p.get('fran_lage')} -> {p.get('till_lage')}",
                                       f"plats {p.get('plats')} kort {p.get('kort')}" if p.get('plats') else '', f"syns {p['syns']}"]):
                 cv2.putText(label, line.replace('ö', 'o').replace('ä', 'a').replace('å', 'a'), (8, 30 + 34 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (230, 230, 230), 1, cv2.LINE_AA)
             rows.append(np.hstack([label] + tiles))

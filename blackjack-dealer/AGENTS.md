@@ -36,7 +36,7 @@ standardens mått i [docs/SYSTEM.md](docs/SYSTEM.md), och arbetsmomenten som ski
   i `.runtime/cleanup/`. Det som spelas, det som har en roll, det betalda och det som väntar på hans dom kräver hans
   andra klick. Aldrig erbjudet: det Git har (också inne i en mapp med media), hans domar och anteckningar,
   Beslut, kortplanen, hans sparade val, liggarna, indata till ett bygge och livebordets film. Ett obesvarat kort i
-  Beslut, ett träd (`data/dealer-trees.json`), en munlapp, en beställning som pågår eller ett lås vägrar raderingen.
+  Beslut, ett träd (`data/dealer-trees.json`), en beställning som pågår eller ett lås vägrar raderingen.
   Att flytta ut något ur repot till ett arkiv på hans ord är något annat: `node tools/media-thin.ts --ta-bort <id>
   --varfor "<hans ord>" --arkiv <mapp utanför repot>`.
 

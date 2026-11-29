@@ -389,10 +389,10 @@
       "sa": "Danilo och Frasse som var sin docka bredvid mannen (2026-11-27, innan grunddockan tog medelvärdet av dem): axlarna 2 och 3 cm smalare, Frasses huvud lite mindre, Danilo lite smalare om midjan."
      },
      "matt": {
-      "dockor": {
-       "danilo": "danilo",
-       "frasse": "frasse"
-      }
+      "kallor": [
+       "danilo",
+       "frasse"
+      ]
      },
      "belagt": {
       "kraver": "kod",

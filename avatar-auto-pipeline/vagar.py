@@ -414,7 +414,7 @@ def kolla_vag_form(v: dict, delar: dict, d: dict) -> None:
         for a in alts:
             if not finns_val(delar, f"{dl}/{a}"):
                 fel.append(f"Vägen {namn}: far_bytas {dl}/{a} finns inte.")
-    faktafalt = [*VAG_FAKTA, *[k for k in ("anm", "saknas", "dockor") if v.get(k)]]
+    faktafalt = [*VAG_FAKTA, *[k for k in ("anm", "saknas") if v.get(k)]]
     for k in faktafalt:
         if v.get("belagt", {}).get(k) not in om["belagt"]:
             fel.append(f"Vägen {namn}: belagt.{k} saknas eller är fel.")
@@ -652,16 +652,11 @@ def kolla_matningen(d: dict, delar: dict) -> None:
         fel.append("underlag/matt-ur-film: ../live-bj/data/uppsattning.json finns inte.")
         return
     dealer = json.loads(p.read_text(encoding="utf-8")).get("dealer", {})
-    for stil, docka in a.get("matt", {}).get("dockor", {}).items():
-        x = dealer.get(stil) or {}
-        if x.get("docka") != docka:
-            fel.append(f"underlag/matt-ur-film: stilen {stil} är {x.get('docka')} i uppsattning.json, {docka} i vagar.json.")
-        if not isinstance((x.get("body") or {}).get("shoulder_width"), (int, float)):
-            fel.append(f"underlag/matt-ur-film: {docka} har ingen axelbredd (dealer.{stil}.body.shoulder_width) i uppsattning.json.")
-    for v in d["vagar"]:
-        for dk in v.get("dockor", []):
-            if a.get("matt", {}).get("dockor", {}).get(dk["stil"]) != dk["namn"].lower():
-                fel.append(f"Vägen {v['namn']}: {dk['namn']} (stilen {dk['stil']}) står inte så i underlag/matt-ur-film.")
+    for kalla in a.get("matt", {}).get("kallor", []):
+        if kalla not in dealer:
+            fel.append(f"underlag/matt-ur-film: källan {kalla} finns inte i uppsattning.json (dealer.{kalla}).")
+        elif not isinstance((dealer[kalla].get("body") or {}).get("shoulder_width"), (int, float)):
+            fel.append(f"underlag/matt-ur-film: {kalla} har ingen axelbredd (dealer.{kalla}.body.shoulder_width) i uppsattning.json.")
 
 
 def kolla_priser(d: dict) -> None:
@@ -807,8 +802,6 @@ def skriv(d: dict, delar: dict, regler: dict) -> str:
                f"- Tid: {b(v['tid']['text'], bl['tid'])}"]
         if v.get("provet"):
             ut.append(f"- {provet(d, v['provet']).capitalize()}")
-        for dk in v.get("dockor", []):
-            ut.append(f"- {dk['namn']}: stilen {dk['stil']}, måtten i `{dk['kalla'].replace('../', '')}` _({BELAGT_NAMN[bl['dockor']]})_")
         ut += ["", tabell(["Del", "Valet", "I vägen"], [
             [delnamn[dl], delar[dl][a]["namn"] if a else "inte gjort",
              "låst" if dl in v["last"] else "får bytas: " + ", ".join(delar[dl][x]["namn"] for x in v["far_bytas"][dl] if x != a)]

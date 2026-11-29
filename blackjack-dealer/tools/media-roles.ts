@@ -15,9 +15,9 @@ import {StoreError} from './placement-store.ts';
 import {replaceText, withLock} from './write-lock.ts';
 import {parseEdge, nodeName, formatEdge} from '../src/clip-graph.ts';
 import {
- entryKey, isInside, isState, isUploadRole, kindOfPath, readFit, uploadTarget, unassigned, usesOf, validateRegister,
+ entryKey, isInside, isState, isUploadRole, kindOfPath, uploadTarget, unassigned, usesOf, validateRegister,
  NAME, NAME_LIMIT, TITLE_LIMIT, UPLOAD_LIMIT, ROLE_LABEL,
- type DealerAnswer, type Entry, type EntryAnswer, type Fit, type Found, type ImageType, type JobLike, type MediaAnswer, type Register, type UploadRole,
+ type DealerAnswer, type Entry, type EntryAnswer, type Found, type ImageType, type JobLike, type MediaAnswer, type Register, type UploadRole,
 } from '../studio/lib/media.ts';
 import {allowed, isDecidable, replacedBy, stateLine} from '../studio/components/material/state.ts';
 import {traceTakes, type OrderPicture, type TakeLike} from '../studio/lib/lineage.ts';
@@ -41,29 +41,6 @@ export async function mediaFileSha256(file: string, stamp: string): Promise<stri
   const after = await stat(file);
   return after.isFile() && mediaFileStamp(after) === stamp ? hash.digest('hex') : null;
  } catch { return null; }
-}
-
-type FitReport = {schemaVersion?: unknown; entries?: Record<string, unknown>};
-
-async function fitFor(report: FitReport | null, dealer: string, entry: EntryAnswer, reference: EntryAnswer | undefined, referenceSha: string | null, hashSource: (entry: EntryAnswer) => Promise<string | null>): Promise<Fit | null> {
- const value = report?.entries?.[entry.id], fit = readFit(value);
- if (!fit || entry.card || !entry.role.startsWith('ankare-') || (fit.verdict !== 'stämmer' && fit.verdict !== 'avviker')) return fit;
-
- // Older anchor reports could mark a hand against a different dealer, or mark an anchor without hand measurements as a fit.
- const measured = (value as {measured?: {leftInPicture?: unknown; rightInPicture?: unknown;
-  calibration?: Record<string, unknown>; source?: Record<string, unknown>}}).measured;
- const calibration = measured?.calibration, source = measured?.source;
- const distance = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
- if (report?.schemaVersion === 2 && entry.role === 'ankare-1' && entry.exists && entry.width && entry.height
-  && reference?.exists && reference.width && reference.height
-  && calibration?.dealer === dealer && calibration.role === reference.role
-  && calibration.entry === reference.id && calibration.path === reference.path
-  && calibration.frame === (reference.frame ?? reference.still ?? null)
-  && referenceSha !== null && calibration.sha256 === referenceSha
-  && source?.path === entry.path && source?.frame === (entry.frame ?? entry.still ?? null)
-  && typeof source?.sha256 === 'string' && distance(measured?.leftInPicture) && distance(measured?.rightInPicture)
-  && source.sha256 === (entry === reference ? referenceSha : await hashSource(entry))) return fit;
- return {...fit, verdict: 'går inte att mäta', words: 'Aktuella handmått saknas för bilden och dealerns gällande ankare 1.'};
 }
 
 // ── Headers of pictures and films (pure) ────────────────────────────────────
@@ -243,11 +220,6 @@ export function mediaRoles(root: string) {
   return hashPath(path.join(root, entry.path));
  }
 
- /** Keep the raw measurement identity until it can be checked against the current Material register. */
- async function readFits(): Promise<FitReport | null> {
-  try { return JSON.parse(await readFile(path.join(root, 'data/media-fit.json'), 'utf8')); } catch { return null; }
- }
-
  /** The file lies where its name says, inside the repo: no link or junction leads out of it. */
  async function confined(file: string): Promise<boolean> {
   if (!isInside(file)) return false;
@@ -281,19 +253,13 @@ export function mediaRoles(root: string) {
  async function answer(): Promise<MediaAnswer> {
   const {text, register, errors} = await readRegister(), {jobs, derived, edits, takes} = await readJobs();
   if (!register) return {schemaVersion: 1, readable: false, revision: text ? revisionOf(text) : null, problems: errors, dealers: [], measures: [], unassigned: []};
-  const uses = usesOf(jobs), dealers: DealerAnswer[] = [], fits = await readFits();
+  const uses = usesOf(jobs), dealers: DealerAnswer[] = [];
   for (const [id, dealer] of Object.entries(register.dealers)) {
    const entries: EntryAnswer[] = await Promise.all(dealer.entries.map(async entry => {
     const found = await look(entry), key = entryKey(entry);
     const usedBy = (key ? uses.get(key) ?? [] : []).map(u => ({...u, edge: edgeOf(u.from, u.to)}));
-    return {...entry, ...found, fps: found.fps ?? entry.fps ?? null, usedBy, fit: null};
+    return {...entry, ...found, fps: found.fps ?? entry.fps ?? null, usedBy};
    }));
-   const held = entries.filter(e => e.role === 'ankare-1' && !e.card && e.state === 'gäller');
-   const reference = held.length === 1 ? held[0] : undefined;
-   const hashSource = async (entry: EntryAnswer) => entry.exists && entry.path && entry.width && entry.height
-    ? hashPath(path.join(root, entry.path)) : null;
-   const referenceSha = fits?.schemaVersion === 2 && reference ? await hashSource(reference) : null;
-   for (const entry of entries) entry.fit = await fitFor(fits, id, entry, reference, referenceSha, hashSource);
    const prefix = dealer.films?.prefix, mine = (list: {id: string}[]) => prefix ? list.filter(j => j.id.startsWith(prefix)).length : 0;
    dealers.push({...dealer, id, entries, bank: {jobs: mine(jobs), derived: prefix ? derived : 0, edits: prefix ? edits : 0}});
   }

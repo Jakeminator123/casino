@@ -155,8 +155,8 @@ markerbricka:  # mätt: livebordet har ingen (markerna är spelets grafik). Det 
 
 dealer:  # mätt: han sitter, på en hög stol. Djupet är antaget (0.2 m bakom kanten); armarna går inte att mäta (dockans egna används). källa: LIVE.dealer
   bakom_kant: 0.2  # antaget
-  danilo: {docka: "danilo", axlar_mitt: [0.0330, 0.2005, 1.2680], axelbredd: 0.357, ogon_over_filt: 0.509, bakom_kant_skattat: 0.065}
-  frasse: {docka: "frasse", axlar_mitt: [0.0460, 0.2005, 1.2600], axelbredd: 0.348, ogon_over_filt: 0.514, bakom_kant_skattat: 0.158}
+  danilo: {axlar_mitt: [0.0330, 0.2005, 1.2680], axelbredd: 0.357, ogon_over_filt: 0.509, bakom_kant_skattat: 0.065}
+  frasse: {axlar_mitt: [0.0460, 0.2005, 1.2600], axelbredd: 0.348, ogon_over_filt: 0.514, bakom_kant_skattat: 0.158}
 
 dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: blackjack-dealer/dealer3d/src/doll.ts (GRUND; blackjack-dealer/src/standard.ts dockor)
   grund:

@@ -1,8 +1,10 @@
 // The only writer of an order's receipt (assets/orders/<id>/receipt.json): what the ordering agent did with each take,
 // exactly once. requestedAt is written BEFORE the call to Runway and the task id AFTER it; a take with requestedAt and no
-// task id is OSÄKER (the call may have gone) and is never placed again by a tool. Every command first checks that the
-// order is approved and unchanged (its hash against approval.orderSha256) and that its pictures on disk are the ones
-// approved. Instructions for the agent: ../.claude/skills/bestalla-film/SKILL.md.
+// task id is OSÄKER (the call may have gone) and is never placed again by a tool. One begin is taken back: the one whose
+// call provably never went, because tools/runway-api.ts was refused before anything was sent and its ledger has no call
+// for the take (notSent below, no command of this file); the take is then as it was and can be begun again. Every command
+// first checks that the order is approved and unchanged (its hash against approval.orderSha256) and that its pictures on
+// disk are the ones approved. Instructions for the agent: ../.claude/skills/bestalla-film/SKILL.md.
 //
 //   node tools/order-put.ts check <id>                       may it be placed: approval, hash, files, takes (JSON)
 //   node tools/order-put.ts begin <id> <take>                write requestedAt, print the exact call for that take (JSON)
@@ -17,13 +19,13 @@
 //                                                            checked against this take's actual local bytes before writing
 //   node tools/order-put.ts show <id>                        the receipt
 // A take placed outside Beställ is recorded once with imported (tools/order-import.ts writes the order and calls it).
-import { readFile, writeFile, mkdir, rename, realpath } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, realpath, rm } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StoreError } from './placement-store.ts';
 import { ORDERS_LOCK, orderHash, orderStore } from './order-store.ts';
-import { withStartLock } from './order-mandate.ts';
+import { readLedger, withStartLock } from './order-mandate.ts';
 import { withLock } from './write-lock.ts';
 import { parseReviewEvidence } from '../src/review-evidence.ts';
 import { TAKE_FLOW, approvalWords, requestOf, type Order, type Policy, type Receipt, type TakeStatus, type ReviewEvidence } from '../src/order-model.ts';
@@ -178,6 +180,30 @@ export function receipts(root: string, options: { now?: () => Date } = {}) {
       return { ...step(t, 'LAGD', `task ${taskId}`), taskId, creditsRemainingAfter: creditsRemaining, ...(via ? { via } : {}) };
     });
   }
+  /**
+   * Takes a begin back, for a take whose call provably never went: the refusal came before anything was sent (the balance
+   * could not be asked, a cap or the floor said no, the ledger could not take the entry; tools/runway-api.ts NotSent).
+   * The take leaves the receipt, which is then as it was before begin, so that the same approved take can be begun again;
+   * a receipt left without takes is removed. Refused when the take has a task id or has moved on, and when the ledger of
+   * the calls through the API key names the take's call (`<id>-take-<n>`, written before a call goes): then the call may
+   * have gone, and the take stays OSÄKER. No command of the command line does this: only the tool that knows nothing went.
+   */
+  async function notSent(id: string, takeValue: unknown): Promise<{ receipt: Receipt | null }> {
+    const { order } = await check(id);
+    return receiptLock(id, async () => {
+      const receipt = await read(id), take = takeNumber(order, takeValue), t = receipt?.takes.find((x) => x.take === take);
+      if (!receipt || !t?.requestedAt || t.taskId || t.status !== 'OSÄKER') throw new StoreError(409, `${id} tagning ${take}: bara en begärd tagning utan task-id kan tas tillbaka.`);
+      if (!receiptMatchesOrder(order, receipt.orderSha256)) throw new StoreError(409, `${id}: kvittot hör till en annan version av beställningen.`);
+      const book = await readLedger(root) as { orders?: { name?: string }[] } | null;
+      if (book?.orders?.some((c) => c.name === `${id}-take-${take}`)) throw new StoreError(409, `${id} tagning ${take}: anropet står i liggaren över anrop genom API-nyckeln, så det kan ha gått. Tagningen står kvar som OSÄKER.`);
+      const takes = receipt.takes.filter((x) => x.take !== take);
+      if (!takes.length) { await rm(fileOf(id)); return { receipt: null }; }
+      const next: Receipt = { ...receipt, takes }, temporary = path.join(folderOf(id), `.${randomUUID()}.tmp`);
+      await writeFile(temporary, JSON.stringify(next, null, 2) + '\n', { flag: 'wx' });
+      await rename(temporary, fileOf(id));
+      return { receipt: next };
+    });
+  }
   /** The call answered with an error and no task: nothing was made. The take is not placed again by a tool. */
   async function failed(id: string, takeValue: unknown, error: string) {
     return update(id, (receipt, order) => {
@@ -273,7 +299,7 @@ export function receipts(root: string, options: { now?: () => Date } = {}) {
       return next;
     }));
   }
-  return { read, check, begin, placed, failed, advance, review, imported, amendSummary };
+  return { read, check, begin, placed, notSent, failed, advance, review, imported, amendSummary };
 }
 
 /** Pass only the task id and optional positional balance from the CLI. */

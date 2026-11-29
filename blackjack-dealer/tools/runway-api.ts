@@ -5,7 +5,9 @@
 //
 // Every paid call stands in ONE ledger (.runtime/runway-api/ledger.json, outside Git) BEFORE it is sent, written under the
 // ledger's lock (tools/order-mandate.ts withLedgerLock, which an agent's approval in Beställ takes too). A call with
-// requestedAt and no task id is OSÄKER: the call may have gone, and it is never sent again. A call that went but whose answer
+// requestedAt and no task id is OSÄKER: the call may have gone, and it is never sent again. A refusal before the ledger has
+// the call (the uploads, the balance question answered 429 or 5xx, a cap, the floor) sent nothing: it writes nothing in the
+// ledger, and lagg takes the take's begin back so that the same approved take can be laid again (sendTake). A call that went but whose answer
 // the ledger could not take in keeps the answer beside it (.runtime/runway-api/svar/, where hamta, collect and task find the
 // task id, until the next booking takes it in), and lagg puts the task id into the receipt as placed. The caps are
 // data/order-policy.json's: maxPerOrder for one call, and for a call outside Beställ the standing mandate (src/order-model.ts
@@ -15,7 +17,7 @@
 // only in .runtime/runway-api/, beside the ledger. Never `node -e`.
 //
 //   node tools/runway-api.ts org                         the balance and the tier (free)
-//   node tools/runway-api.ts lagg <orderId> [take]       an approved order's take (1): check, the call, begin, placed or failed
+//   node tools/runway-api.ts lagg <orderId> [take]       an approved order's take (1): check, begin, the call, then placed or failed (a refusal before the call: the begin is taken back)
 //   node tools/runway-api.ts hamta <orderId> [take]      waits for it, then KLAR, tools/order-collect.ts and HÄMTAD
 //   node tools/runway-api.ts place <call.json> [--jakob "<his words and date>"]
 //                                                        outside Beställ: { name, what, endpoint, body with "$file:<path>", expectCredits }
@@ -29,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { canonical, mandateBudgetOf, mandateRefusal, requestOf, type DirectCall, type Order, type Policy } from '../src/order-model.ts';
 import { readLedgerSync, withLedgerLock, writeLedger } from './order-mandate.ts';
 import { replaceFileSync } from './write-lock.ts';
+import { receipts } from './order-put.ts';
 
 const UPLOADS = '.runtime/runway-api/uploads.json';
 const BASE = 'https://api.dev.runwayml.com', VERSION = '2024-11-06';
@@ -245,7 +248,7 @@ export async function send(call: Call, extra: Partial<Entry> = {}, root = '.', r
     : capRefusal(readJson(path.join(root, 'data/order-policy.json'), {}), book.orders, ordersInBestall(root), call.expectCredits, !extra.order && !extra.jakob);
   const early = refusal(ledger(root));                                                   // before the uploads, which are free but slow
   if (early) throw new NotSent(early);
-  const { body, files } = await runway.filled(call.body);
+  const { body, files } = await runway.filled(call.body).catch((error: Error) => { throw new NotSent(`Filerna gick inte att ladda upp: ${error.message}`); });
   const before = await runway.balance().catch((error: Error) => { throw new NotSent(`Saldot gick inte att fråga om: ${error.message}`); });
   // The floor holds for every paid call (data/order-policy.json), against the pot this call draws from, as it stands now.
   const floor = readJson<{ minBalance?: number }>(path.join(root, 'data/order-policy.json'), {}).minBalance;
@@ -274,6 +277,24 @@ export async function send(call: Call, extra: Partial<Entry> = {}, root = '.', r
   const balanceAfter = await runway.balance().catch(() => undefined);
   if (balanceAfter === undefined) return entry;
   return booked(root, (book) => Object.assign(book.orders.find((c) => c.name === call.name)!, { balanceAfter })).catch(() => entry);
+}
+
+/**
+ * Sends the call of one take that has been begun (tools/order-put.ts begin: requestedAt stands in the receipt). A refusal
+ * before anything was sent (NotSent: the files could not be uploaded, the balance could not be asked because Runway
+ * answered 429 or 5xx, a cap or the floor said no, the ledger could not take the entry) takes the begin back, so that the
+ * take is as it was and the same approved take can be laid again; the error says which of the two it became. The ledger is
+ * the witness: a call that stands in it may have gone, and its take is never taken back (order-put.ts notSent). Every
+ * other error is passed on as it is: it came after the call.
+ */
+export async function sendTake(id: string, n: number, call: Call, root = '.', runway: Runway = RUNWAY): Promise<Entry> {
+  return send(call, { order: { id, take: n } }, root, runway).catch(async (error: Error) => {
+    if (!(error instanceof NotSent)) throw error;
+    const back = await receipts(path.resolve(root)).notSent(id, n).then(
+      () => 'Inget skickades: tagningen står kvar som godkänd och kan läggas igen.',
+      (inTheWay: Error) => `Inget skickades nu, men tagningen kunde inte ställas tillbaka (${inTheWay.message}): den står som OSÄKER.`);
+    throw new NotSent(`${error.message} ${back}`);
+  });
 }
 
 /** Waits for a call's task (25 minutes at most); the task when it has ended, or null. */
@@ -321,10 +342,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await filled(call!.body);                                                             // the uploads before begin: free, and a failure begins nothing
     const begun = JSON.parse(put(['begin', id, String(n)]));
     if (canonical(begun.request) !== canonical(requestOf(order, n))) {
-      put(['failed', id, String(n), 'Inte skickat: begin gav ett annat anrop än ordern (tools/runway-api.ts).']);
-      fail(`${id}: begin gav ett annat anrop än ordern; tagningen är märkt som inte skickad.`);
+      // Nothing was sent: the begin is taken back, and the take is as it was.
+      const back = await receipts(path.resolve('.')).notSent(id, n).then(() => 'tagningen står kvar som godkänd', (error: Error) => `tagningen kunde inte ställas tillbaka (${error.message}) och står som OSÄKER`);
+      fail(`${id}: begin gav ett annat anrop än ordern; inget skickades, och ${back}.`);
     }
-    const entry = await send(call!, { order: { id, take: n } }).catch((error: Error) => {
+    const entry = await sendTake(id, n, call!).catch((error: Error) => {
       if (error instanceof SentNotBooked) {
         // The call went: its task id goes into the receipt (placed) and is printed, although the ledger could not take it.
         if (error.taskId) console.log(put(['placed', id, String(n), error.taskId, String(error.balanceAfter ?? ''), '--via', 'api'].filter(Boolean)).slice(0, 300));
@@ -332,8 +354,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         console.log(JSON.stringify({ name: call!.name, taskId: error.taskId, status: error.answer.status ?? null, error: error.answer.error ?? null, balanceAfter: error.balanceAfter ?? null }));
         return fail(`${id}: ${error.message}`);
       }
-      if (error instanceof NotSent) put(['failed', id, String(n), `Inte skickat: ${error.message}`.slice(0, 280)]);
-      return fail(`${id}: ${error.message} ${error instanceof NotSent ? 'Tagningen är märkt som inte skickad.' : 'Anropet kan ha gått: tagningen står som OSÄKER.'}`);
+      // A refusal before anything was sent has taken the begin back (sendTake) and says so; any other error came after the call.
+      return fail(`${id}: ${error.message}${error instanceof NotSent ? '' : ' Anropet kan ha gått: tagningen står som OSÄKER.'}`);
     });
     if (entry.taskId) console.log(put(['placed', id, String(n), entry.taskId, String(entry.balanceAfter ?? ''), '--via', 'api'].filter(Boolean)).slice(0, 300));
     else console.log(put(['failed', id, String(n), entry.error ?? 'okänt fel']).slice(0, 300));

@@ -942,7 +942,6 @@
  },
  "dealer": {
   "danilo": {
-   "docka": "danilo",
    "sits": true,
    "body": {
     "how": "measured through the camera at the trunk's assumed distance, with the head level and turned to the camera; nothing of the face. chin_to_forehead_top is between two points of the face's outline; chin_to_crown is that with a quarter added for the skull over the forehead (estimated). chin_over_shoulder_line is how far the chin is over the line between the shoulder joints: the neck and the jaw together. The waist and the hips are hidden by the table and cannot be measured. No stretch shows an arm from the side, so the arm's parts cannot be measured either (arm gives what can be said).",
@@ -973,7 +972,7 @@
     "forearm": 0.219
    },
    "hands_at_rest": {
-    "how": "measured: the point between the thumb's tip and the index finger's, laid on the felt, in the waits (both hands still 1.5 s or more), the four commonest by time. A hand called lifted is off the felt and has no place here. The first is this style's rest.",
+    "how": "measured: the point between the thumb's tip and the index finger's, laid on the felt, in the waits (both hands still 1.5 s or more), the four commonest by time. A hand called lifted is off the felt and has no place here. The first is this dealer's rest.",
     "places": [
      {
       "times": 4,
@@ -1055,7 +1054,6 @@
    }
   },
   "frasse": {
-   "docka": "frasse",
    "sits": true,
    "body": {
     "how": "measured through the camera at the trunk's assumed distance, with the head level and turned to the camera; nothing of the face. chin_to_forehead_top is between two points of the face's outline; chin_to_crown is that with a quarter added for the skull over the forehead (estimated). chin_over_shoulder_line is how far the chin is over the line between the shoulder joints: the neck and the jaw together. The waist and the hips are hidden by the table and cannot be measured. No stretch shows an arm from the side, so the arm's parts cannot be measured either (arm gives what can be said).",
@@ -1086,7 +1084,7 @@
     "forearm": 0.195
    },
    "hands_at_rest": {
-    "how": "measured: the point between the thumb's tip and the index finger's, laid on the felt, in the waits (both hands still 1.5 s or more), the four commonest by time. A hand called lifted is off the felt and has no place here. The first is this style's rest.",
+    "how": "measured: the point between the thumb's tip and the index finger's, laid on the felt, in the waits (both hands still 1.5 s or more), the four commonest by time. A hand called lifted is off the felt and has no place here. The first is this dealer's rest.",
     "places": [
      {
       "times": 7,

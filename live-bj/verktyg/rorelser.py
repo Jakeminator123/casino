@@ -100,7 +100,7 @@ def main():
                        'cards into the box (the right hand lifted to the box\'s opening); waiting (both hands still 1.5 s or more); '
                        'the other kinds are named after where the hands go and are not yet checked by eye.',
               'styles': {}}
-    for dealer, style in NAMES.items():
+    for dealer, kalla in NAMES.items():
         d = pattern['dealers'][dealer]
         moves = [dict(m) for m in d['events']['hand_moves']]
         for m in moves:
@@ -233,8 +233,8 @@ def main():
             if key == 'waiting':
                 entry['hands_at'] = {k: v for k, v in sorted(((f"L {p['left_at']} | R {p['right_at']}", sum(1 for q in ps if q['left_at'] == p['left_at'] and q['right_at'] == p['right_at'])) for p in ps), key=lambda kv: -kv[1])}
             summary[key] = entry
-        result['styles'][style] = {'docka': style, 'measured_seconds': d['seconds'], 'kinds': summary, 'pieces': pieces}
-        print(f'{style}: {len(pieces)} pieces;', {k: (v['count'], v['seconds']['median'] if v['seconds'] else None) for k, v in summary.items()})
+        result['styles'][kalla] = {'measured_seconds': d['seconds'], 'kinds': summary, 'pieces': pieces}
+        print(f'{kalla}: {len(pieces)} pieces;', {k: (v['count'], v['seconds']['median'] if v['seconds'] else None) for k, v in summary.items()})
     with open(os.path.join(data_dir, 'rorelser.json'), 'w', encoding='utf-8') as f:
         json.dump(result, f, separators=(',', ':'))
 
