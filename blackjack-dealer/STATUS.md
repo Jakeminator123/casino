@@ -49,9 +49,13 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    film en oberoende blick och visas för Jakob.
 3. **Mapparna:** den första flytten är gjord (`../standarden/`, `../dockan/`, och de första filerna i `../filmen/` och
    `../domen/`). Sedan resten, en i taget (tabellen i `../PROJEKTET.md`).
-4. **Det sista av den äldre dealern bort:** 3D-scenen är skuren fri (kontraktet, kortlagren, kortöverlägget och
-   filmens nyckel är borta, och rummets vy är scenens egna tal). Kvar: kortplanen, träden, klippbanken och talet, som
-   serverns verktyg läser; Meshy-vägen och vägväljaren; och ett filmregister i stället för fyra tomma.
+4. **Det sista av den äldre dealern bort.** Gjort: nätkopians kod, studions sidor (Granska är proven, Beställ visar de
+   betalda anropen) och 3D-scenen läser inget av den längre. Kvar, i den här ordningen, ett steg i taget i en egen
+   arbetskopia: (a) kartan över media och raderingen utan bankens platser, och gallringen, träden och talet bort;
+   (b) beställningarna ned till en klient, en liggare och en fullmakt; (c) kortplanen, klippbanken och bankens
+   register; (d) flyttarna till `filmen/`, `scenen/`, `domen/`, `personen/` och sist `studion/`; (e) Meshy-vägen och
+   vägväljaren; (f) ett filmregister i stället för fyra tomma. Planen med kartor och invändningar ligger bredvid
+   repot: `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/slutstrukturen/plan.md` (steg 5, 6, 9 och framåt).
    Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
    måste ses i bild.
 5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
@@ -109,6 +113,14 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 23. Scenen är skuren fri från den äldre dealern: valen V6-duken, rummen Kuliss och V6-plåt, de ritade korten över
     filmens kort, filmens gröna nyckel, skärpan som följde kortet och hyllan vid dealern är borta. Hans sparade
     utseende `casino` står orört och läses utan linsen, brickan och korten; rum, skimmer, oskärpa och duk är hans.
+    Prövat bild mot bild: 46 av 48 bilder av scenen är lika i varje bildpunkt före och efter; de två som skiljer är
+    hyllan (borttagen) och spelhallen (som rör sig av sig själv). Bilderna ligger i arkivet
+    (`underlag-stadningen-20261129/scenen-fore-efter/`), och den förra dealerns rum och duk (`room.png`, `table.png`)
+    i `casino-arkiv-paow-och-forra/scenen-forra-dealern/`.
+24. Studions sidor utan den äldre dealerns klippbank: Granska är proven; knapparna för bankens tagningar (Primär,
+    Godkänd, Variant, Underkänd), hans klick i Beställ för att godkänna en beställning, dealerväljaren och knappen
+    "Öppna spelet" är borta. Beställ visar de betalda anropen ur liggaren och lägger ingenting; ett betalt anrop går
+    på hans ja i chatten.
 
 ## Kända brister
 
@@ -118,5 +130,7 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 - Danilos huvud är kalibrerat mot ansiktsnätet, Frasses räknat från vilan. De nya lyften har MediaPipes djup; SAM
   har bara läst 70 nyckelrutor.
 - Scenen har ingen dealer: filmlagret väntar på en utskuren film, och efterarbetet skriver ingen än.
+- Beställ visar varje anrops egen beskrivning som den skrevs när anropet lades, med filnamn och verktygsnamn i.
+- Scenen ritar ännu kortplatsernas ramar (filtens tryck, nyckeln `marks`), fast de inte finns på filmens bord.
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare.
 - Kopian hos Vercel visar ännu den äldre dealern, och ingen kod i repot kan göra om den; den tas ned på hans ord.
