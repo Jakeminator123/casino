@@ -138,11 +138,13 @@ han inte säger annat.
    tummen på kortets kant på platsen, och vänstern rakt tillbaka till skon (0,25–0,37 s). Lyftets tid ur skon för
    Frasses giv till dagens plats 4. Sedan höger axel, Frasses omväg och hans handbyte ur Danilos ställning, väntornas
    händer och ansikte, och det de kortare armarna gav. Först då visas grunddockans film för Jakob.
-   **Står eller sitter dealrarna?** Jakob tror att de står. Filmen kan inte avgöra det: höften är skymd av bordet och
-   antagen (0,47 m under axlarnas mitt), och axlarnas djup är låst i lyftet, så framåtlutningen är vår egen modell.
-   Det som är mätt (2026-11-28, alla 17 lyft): axlarnas mitt rör sig 2–9 cm i sidled i en giv och 1–2 cm i höjd; de
-   tar alltså inga steg. Pröva en höft som får följa med i stället för en fast sits när höger axel rättas, och ta
-   stolen ur dockans film, eftersom den inte syns i filmen.
+   **Står eller sitter dealrarna?** Jakob säger att de står (2026-11-29: "danilo och frasse ... faktiskt står").
+   Mätningen säger hög stol: när de står vid bordet är ögonen 0,63–0,69 m över filten, 0,15 m mer än när de ger
+   (`../live-bj/data/uppsattning.json`, `floor`: härlett, golvet syns aldrig; sitsen cirka 0,67 m och filten cirka
+   0,95 m över golvet), och vid grannborden syns stolsryggar. Rörelsedatan avgör inget: höften är skymd och antagen
+   (0,47 m under axlarnas mitt), axlarnas djup är låst i lyftet, och axlarnas mitt rör sig 2–9 cm i sidled i en giv
+   (alla 17 lyft). Hans att avgöra (`../standarddocka/DOMAR.md`, Öppna frågor). Oavsett svaret: ta stolen ur dockans
+   film, eftersom den inte syns i filmen, och pröva en höft som får följa med när höger axel rättas.
 6. **Vänstern som ger ensam,** vilket ger dealerns egna kort (kräver sin egen ordning för kortet i vänsterhanden, och
    att `lyft.py` lyfter till dealerns plats). Sedan korten in i lådan (en ruta bär i dag ett enda kort), svepet,
    väntorna, och en ordnare som spelar en runda i spelets ordning.

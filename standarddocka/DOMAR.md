@@ -280,7 +280,8 @@ raderas". Kvar är visningsfilmen (`visning-for-chefen-20261127`). Det han sa om
 - **Står eller sitter dealrarna? (2026-11-28)** "På youtubefilmerna tror jag att de står och inte sitter. Jag tror inte
   stol finns." Funnet: mätningen säger att de sitter på en hög stol (`../live-bj/data/uppsattning.json`, `floor`: ögonen
   0,15 m lägre än när de står), och vid grannborden syns stolsryggar; filmens stol syns inte bakom dealern, vår gör.
-  Hans att avgöra.
+  Hans att avgöra. 2026-11-29 igen: "kommer vår nya docka att stå då danilo och frasse som är tagna från
+  youtubevideon faktiskt står?" Svarat med mätningen; dockan sitter tills han har sagt hur det ska vara.
 - **Mer film (2026-11-28).** "Om jag skulle kanske ordna mer videomaterial som finns, men där det kommer skilja aningen i
   vinkel, vy, dealer och lite annat. Kan man ändå försöka att använda materialet?", med "3 nya dealers" som kan "ta
   rörelser till de andra platserna på bordet".
