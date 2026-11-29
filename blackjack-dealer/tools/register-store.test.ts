@@ -88,13 +88,13 @@ test('a removed film takes the posts of its takes and their job entries with it;
   writeFileSync(path.join(root, 'data/clip-jobs.json'), JSON.stringify(jobsOf(['paow-giv-01', 'paow-giv-02', 'paow-giv-03']), null, 2) + '\n');
   assert.deepEqual(register.ofFilm('paow-giv-01').map(e => e.id), ['paow-giv-01', 'paow-giv-01-deal', 'paow-giv-01-return-ready']);
 
-  const gone = register.remove('paow-giv-01', {why: 'filmen gallrad', at: '2026-11-23T20:00:00.000Z'});
+  const gone = register.remove('paow-giv-01', {why: 'filmen raderad', at: '2026-11-23T20:00:00.000Z'});
   assert.deepEqual(gone.removed, ['paow-giv-01', 'paow-giv-01-deal', 'paow-giv-01-return-ready']);
   assert.deepEqual(register.ids().filter(id => id.startsWith('paow-giv-01')), [], 'the film and every take cut from it');
   assert.equal(register.ids().length, 6, 'the other films stand');
   // One row about his verdict, in a table and a text of its own that no removal cascades to.
   const row = {id: 'paow-giv-01-deal', film: 'paow-giv-01', dealer: 'paow', step: 'DEAL READY>P4.C1', model: 'wan3', order: 'paow-giv', take: 1, decision: 'ACCEPTED', acceptedAs: 'MAIN', accepted: true as const,
-    by: 'Jakob', at: '2026-11-20', note: 'Den här är bäst.', removedAt: '2026-11-23T20:00:00.000Z', why: 'filmen gallrad'};
+    by: 'Jakob', at: '2026-11-20', note: 'Den här är bäst.', removedAt: '2026-11-23T20:00:00.000Z', why: 'filmen raderad'};
   assert.deepEqual(gone.verdicts, [row]); assert.deepEqual(register.removed(), [row]);
   assert.equal(text(root, REMOVED_TEXT), JSON.stringify(row) + '\n');
   // The row gives his verdict back in the register's own words, for the readers that count verdicts per take (the protocol).
@@ -104,7 +104,7 @@ test('a removed film takes the posts of its takes and their job entries with it;
   assert.deepEqual(JSON.parse(text(root, 'data/clip-jobs.json')), jobsOf(['paow-giv-02', 'paow-giv-03']));
 
   // A verdict given for him is kept too, marked as not his, and comes back as a provisional verdict, never as his words.
-  const given = register.remove('paow-giv-02', {why: 'filmen gallrad', at: '2026-11-23T20:01:00.000Z'}).verdicts;
+  const given = register.remove('paow-giv-02', {why: 'filmen raderad', at: '2026-11-23T20:01:00.000Z'}).verdicts;
   assert.deepEqual(given.map(v => [v.id, v.forHim, v.by, v.note, v.accepted]), [['paow-giv-02-deal', true, 'huvudagenten', 'n', undefined]]);
   assert.deepEqual(postOfRemoved(given[0]).review, {decision: 'ACCEPTED', userAccepted: false, provisional: {by: 'huvudagenten', at: 'x', note: 'n'}});
   // A take alone leaves its film and its name in cutInto; a post without a verdict leaves no row.
@@ -115,7 +115,7 @@ test('a removed film takes the posts of its takes and their job entries with it;
   assert.deepEqual(register.get('paow-giv-03')!.cutInto, ['paow-giv-03-return-ready']);
   assert.deepEqual(JSON.parse(text(root, 'data/clip-jobs.json')).derived.map((d: {id: string}) => d.id), ['paow-giv-03-return-ready']);
   // The rows stay when everything else has gone, and a removal says why.
-  register.remove('paow-giv-03', {why: 'filmen gallrad'});
+  register.remove('paow-giv-03', {why: 'filmen raderad'});
   assert.deepEqual(register.ids(), []); assert.deepEqual(register.removed(), [row, ...given]);
   assert.throws(() => register.remove('paow-giv-03', {why: ' '}), fails(400));
 });

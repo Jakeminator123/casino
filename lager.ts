@@ -12,10 +12,11 @@
 // blackjack-dealer/tools/lager.test.ts håller det), eller i UTANFOR med skälet.
 // Det Git har är aldrig en enhet och aldrig en del av en: en fil som Git har räknas inte in och tas aldrig bort, också där
 // den ligger i en mapp med media (bordets LICENSER.md, källistorna kallor.json, Meshys logg).
+// Varje ställe räknas upp ur sin egen mapp, och var en enhet används sägs av filerna som nämner den (PEKARE).
 import {execFileSync} from 'node:child_process';
 import {existsSync, lstatSync, readFileSync, readdirSync, type Stats} from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {hisWord, sizeWord, type Standing} from './blackjack-dealer/studio/lib/proof-areas.ts';
 
 export const CASINO = path.dirname(fileURLToPath(import.meta.url));
@@ -38,8 +39,8 @@ export type Slag = keyof typeof SLAG;
 export const SLAG_ORDNING = Object.keys(SLAG) as Slag[];
 
 /** Vem som läser stället. */
-export type Lasare = 'spelet' | 'studion' | 'dockan' | 'verktyg' | 'ingen';
-export const LASARE_ORD: Record<Lasare, string> = {spelet: 'spelet', studion: 'studion', dockan: 'dockans editor', verktyg: 'ett verktyg', ingen: 'ingen'};
+export type Lasare = 'studion' | 'dockan' | 'verktyg' | 'ingen';
+export const LASARE_ORD: Record<Lasare, string> = {studion: 'studion', dockan: 'dockans editor', verktyg: 'ett verktyg', ingen: 'ingen'};
 
 /** Hur ett ställe delas i enheter (det som raderas som en sak): varje post i mappen, varje post en nivå ner, ingen alls. */
 export type Delning = 'barn' | 'barnbarn' | 'ingen';
@@ -73,43 +74,41 @@ export type Plats = {
   stam?: boolean;
   /** Poster i mappen som inte hör hit (de har ett eget ställe). */
   utom?: string[];
+  /** Vad undermapparna heter i hans ord, där enheterna ligger en nivå ner (scenens rooms är "Rum"). */
+  under?: Record<string, string>;
+  /** Av en enhets filer går bara filmer, bilder och modeller; det andra (kvittona över betalda anrop) står kvar. */
+  baraMedia?: boolean;
   visas: Visas;
   radera: Radera;
   /** Varför studion aldrig raderar här, i hans ord. */
   aldrig?: string;
-  /** Spelets bank: enheterna och deras användning ur blackjack-dealer/tools/media-audit.ts, som den är. */
-  banken?: boolean;
   /** Det som väntar på hans dom. */
   vantar?: boolean;
-  /** En sida i studion som visar varje enhet av sig själv (Avatarer läser varje person och körning ur mappen). */
-  listas?: string;
+  /** En sida i studion som visar varje enhet av sig själv, ur mappen (Avatarer varje person och körning, Granska varje prov). */
+  listas?: {sida: string; text: string};
 };
 
 const BJ = 'blackjack-dealer', AP = 'avatar-auto-pipeline', DK = 'dockan', FI = 'filmen', LB = 'live-bj';
-const BANK = `/${BJ}/**/assets/`;
+const MEDIA_BJ = `/${BJ}/**/assets/`;
 const GIT = 'Git har den: kod och register raderas inte från studion.';
+const AVATARER = {sida: 'Avatarer', text: 'Avatarer visar den'};
 
 export const PLATSER: readonly Plats[] = [
-  // ── blackjack-dealer: spelets bank och det runt den ──
-  {id: 'filmer', mapp: `${BJ}/assets/motions`, namn: 'Filmerna i spelets bank', slag: 'bestallt', projekt: BJ, git: false, ignore: BANK, register: [`${BJ}/data/motions.jsonl`, `${BJ}/data/clip-jobs.json`], lasare: ['spelet'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'ankare', mapp: `${BJ}/assets/anchors`, namn: 'Ankarna: stillbilderna som filmerna börjar och slutar på', slag: 'bestallt', projekt: BJ, git: false, ignore: BANK, register: [`${BJ}/data/media-roles.json`, `${BJ}/data/clip-jobs.json`], lasare: ['spelet'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'bestallningar', mapp: `${BJ}/assets/orders`, namn: 'Beställningarna hos Runway och det som kom tillbaka', slag: 'bestallt', projekt: BJ, git: false, ignore: BANK, register: [`${BJ}/data/orders/`], lasare: ['verktyg'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'intro', mapp: `${BJ}/assets/films`, namn: 'Filmen före spelet', slag: 'bestallt', projekt: BJ, git: false, ignore: BANK, register: [], lasare: ['spelet'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'prov', mapp: `${BJ}/assets/proofs`, namn: 'Proven i Granska', slag: 'prov', projekt: BJ, git: false, ignore: BANK, register: [`${BJ}/assets/proofs/*/proof.json`, `${BJ}/data/proof-notes.json`, `${BJ}/data/decisions.json`], lasare: ['studion'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'dockfilmer-bestallning', mapp: `${BJ}/assets/references`, namn: 'Dockans filmer som följer med beställningarna, med styrbilderna', slag: 'dockfilmer', projekt: BJ, git: false, ignore: BANK, register: [`${BJ}/data/rendered-references.json`], lasare: ['verktyg'], gratis: true, hur: 'dockan filmas igen i 3D; en styrbild görs om av en bildmodell och kostar', delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'kortspar', mapp: `${BJ}/assets/tracking`, namn: 'Kortspåren: var kortet är i varje ruta av en film', slag: 'matdata', projekt: BJ, git: false, ignore: BANK, register: [`${BJ}/data/clip-jobs.json`], lasare: ['spelet'], gratis: true, hur: 'spåras om ur filmen med ett verktyg', delning: 'barn', visas: 'aldrig', radera: 'ja', banken: true},
-  {id: 'scenen', mapp: `${BJ}/assets/scene`, namn: '3D-scenens rum, bilder och bordsmaterial', slag: 'foremal', projekt: BJ, git: false, ignore: BANK, register: [`${BJ}/data/scene-rooms.json`, `${BJ}/data/scene-materials.json`], lasare: ['spelet', 'studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'spelets-foremal', mapp: `${BJ}/assets/props`, namn: 'Skon och lådan på spelets bord', slag: 'foremal', projekt: BJ, git: false, ignore: BANK, register: [`${BJ}/data/props.json`], lasare: ['spelet'], gratis: true, hur: 'byggs om ur koden', delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'renderingar', mapp: `${BJ}/output`, namn: 'Renderingar ur spelets verktyg', slag: 'dockfilmer', projekt: BJ, git: false, ignore: `/${BJ}/**/output/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'görs om av verktyget', delning: 'barn', visas: 'media', radera: 'ja', banken: true},
-  {id: 'papperskorgen', mapp: `${BJ}/.runtime/papperskorg`, namn: 'Papperskorgen för den automatiska gallringen (töms efter 14 dygn)', slag: 'tillfalligt', projekt: BJ, git: false, ignore: `/${BJ}/**/.runtime/`, register: [], lasare: ['ingen'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
-  {id: 'verktygens-eget', mapp: `${BJ}/.runtime`, namn: 'Verktygens eget: registren, liggarna över betalda anrop och loggarna', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/**/.runtime/`, register: [], lasare: ['verktyg', 'studion'], gratis: false, delning: 'ingen', utom: ['papperskorg'], visas: 'aldrig', radera: 'aldrig', aldrig: 'Liggarna över betalda anrop och registren raderas aldrig.'},
+  // ── blackjack-dealer: proven, scenens filer, och det som hör till beställningarna hos Runway ──
+  {id: 'bestallningar', mapp: `${BJ}/assets/orders`, namn: 'Beställningarna hos Runway och det som kom tillbaka', slag: 'bestallt', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/orders/`], lasare: ['verktyg'], gratis: false, betald: true, delning: 'barn', baraMedia: true, visas: 'media', radera: 'ja'},
+  {id: 'prov', listas: {sida: 'Granska', text: 'Granska visar det'}, mapp: `${BJ}/assets/proofs`, namn: 'Proven i Granska', slag: 'prov', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/assets/proofs/*/proof.json`, `${BJ}/data/proof-notes.json`, `${BJ}/data/decisions.json`], lasare: ['studion'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja'},
+  {id: 'dockfilmer-bestallning', mapp: `${BJ}/assets/references`, namn: 'Dockans filmer som följer med beställningarna, med styrbilderna', slag: 'dockfilmer', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/rendered-references.json`], lasare: ['verktyg'], gratis: true, hur: 'dockan filmas igen i 3D', delning: 'barnbarn', under: {docka: 'Dockans film'}, visas: 'media', radera: 'ja'},
+  // Scenens minsta enhet är filen: en rumsbild, en film i ett rum, en miniatyr, en materialkarta. Registren nämner dem en och en.
+  {id: 'scenen', mapp: `${BJ}/assets/scene`, namn: '3D-scenens rum, bilder och bordsmaterial', slag: 'foremal', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/scene-rooms.json`, `${BJ}/data/scene-materials.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barnbarn', under: {rooms: 'Rum', thumbs: 'Miniatyr', materials: 'Material'}, visas: 'media', radera: 'ja'},
+  {id: 'sko-och-lada', mapp: `${BJ}/assets/props`, namn: 'Skon och markerlådan som Meshy gjorde', slag: 'foremal', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/props.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja'},
+  {id: 'verktygens-eget', mapp: `${BJ}/.runtime`, namn: 'Verktygens eget: registren, liggarna över betalda anrop och loggarna', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/**/.runtime/`, register: [], lasare: ['verktyg', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Liggarna över betalda anrop och registren raderas aldrig.'},
   {id: 'matmodeller', mapp: `${BJ}/tools/python/models`, namn: 'Mätverktygens modeller', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/tools/python/models/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'hämtas igen enligt verktygens beskrivning', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ett program som verktygen behöver.'},
   {id: 'studion', mapp: `${BJ}/studio/out`, namn: 'Studion, byggd', slag: 'program', projekt: BJ, git: false, ignore: `/${BJ}/studio/out/`, register: [], lasare: ['studion'], gratis: true, hur: 'byggs om', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Det är studion själv.'},
   {id: 'ditt-foto', mapp: `${BJ}/private`, namn: 'Ditt foto som förlaga', slag: 'personer', projekt: BJ, git: false, ignore: 'private/', register: [], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ditt foto rörs bara av dig.'},
   {id: 'dockans-rorelser', mapp: `${DK}/rorelser`, namn: 'Dockans rörelser som tal, lyfta ur filmen', slag: 'rorelser', projekt: DK, git: true, ignore: null, register: [`${DK}/rorelsekatalog.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
   // ── avatar-auto-pipeline: personerna, figurerna och föremålen ──
-  {id: 'personer', listas: 'Avatarer visar den', mapp: `${AP}/input`, namn: 'Bilderna av personerna', slag: 'personer', projekt: AP, git: false, ignore: `/${AP}/input/`, register: [`${AP}/vagar.json`], lasare: ['studion', 'verktyg'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
-  {id: 'korningar', listas: 'Avatarer visar den', mapp: `${AP}/output`, namn: 'Körningarna: en persons figur steg för steg', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/output/`, register: [`${AP}/vagar.json`], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'barnbarn', visas: 'media', radera: 'ja'},
+  {id: 'personer', listas: AVATARER, mapp: `${AP}/input`, namn: 'Bilderna av personerna', slag: 'personer', projekt: AP, git: false, ignore: `/${AP}/input/`, register: [`${AP}/vagar.json`], lasare: ['studion', 'verktyg'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
+  {id: 'korningar', listas: AVATARER, mapp: `${AP}/output`, namn: 'Körningarna: en persons figur steg för steg', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/output/`, register: [`${AP}/vagar.json`], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'barnbarn', visas: 'media', radera: 'ja'},
   {id: 'dockor', mapp: `${AP}/assets/docka`, namn: 'Dockorna och personernas figurer', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/assets/docka/*.json`, register: [`${DK}/kropp/doll.ts`, `${AP}/vagar.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
   {id: 'bord', mapp: `${AP}/assets/bord`, namn: 'Borden', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: false, hur: 'byggs om av bordets skript', delning: 'barn', stam: true, utom: ['kort', 'texturer'], visas: 'media', radera: 'ja'},
   // Indata till bordets bygge (avatar-auto-pipeline/scen/bygg_bord.py läser mapparna): inte gjort av bygget, så inte gratis att göra om.
@@ -126,7 +125,7 @@ export const PLATSER: readonly Plats[] = [
   {id: 'livefilmen', mapp: `${LB}/video`, namn: 'Filmen från livebordet', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/video/`, register: [], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Film av riktiga dealrar: den mäts bara, och sköts i livebordets mätning.'},
   {id: 'liverutor', mapp: `${LB}/rutor`, namn: 'Rutorna ur livefilmen', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/rutor/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'skärs ur filmen igen', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Bilder av riktiga dealrar: de sköts i livebordets mätning.'},
   {id: 'livematten', mapp: `${LB}/matt`, namn: 'Måtten per ruta ur livefilmen', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/matt/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'mäts om med verktyget', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Sköts i livebordets mätning.'},
-  {id: 'livedata', mapp: `${LB}/data`, namn: 'Livebordets mått: takt, hållning, blick, bord och kamera', slag: 'matdata', projekt: LB, git: true, ignore: null, register: [], lasare: ['spelet', 'dockan', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
+  {id: 'livedata', mapp: `${LB}/data`, namn: 'Livebordets mått: takt, hållning, blick, bord och kamera', slag: 'matdata', projekt: LB, git: true, ignore: null, register: [], lasare: ['dockan', 'studion', 'verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
   // ── slasken ──
   {id: 'vantar', mapp: 'slask/*/granska', namn: 'Original och arbetsmappar som väntar på din dom', slag: 'vantar', projekt: 'slask', git: false, ignore: '/slask/*', register: [`${BJ}/assets/proofs/*/proof.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', vantar: true},
   {id: 'arbete', mapp: 'slask/*', namn: 'Pågående arbete (raderas efter tre timmar orört)', slag: 'tillfalligt', projekt: 'slask', git: false, ignore: '/slask/*', register: [], lasare: ['verktyg'], gratis: true, hur: 'det är arbete på väg', delning: 'barn', utom: ['granska'], visas: 'media', radera: 'ja'},
@@ -143,9 +142,20 @@ export const UTANFOR: readonly {ignore: string; varfor: string}[] = [
 const ROTTER = [`${BJ}/assets`, `${AP}/assets`];
 
 // ---- var en enhet används --------------------------------------------------------------------------------------
+/** Rummen i scenens register (data/scene-rooms.json) har var sin miniatyr i menyn, som koden bygger namnet på: room-<id>. */
+const rummensMiniatyrer = (text: string): string[] => { try { return ((JSON.parse(text) as {rooms?: {id?: unknown}[]}).rooms ?? []).filter(r => typeof r?.id === 'string').map(r => `room-${r.id}`); } catch { return []; } };
+
 /** Filerna som pekar på det som lagras, med vad de är. En `*` står för en post i mappen. Läses som text; i koden (kod) utan
- *  kommentarer, så att en kommentar som nämner en modell inte räknas som att koden läser den. */
-export const PEKARE: readonly {fil: string; ord: string; en: string; flera: string; kod?: boolean}[] = [
+ *  kommentarer, så att en kommentar som nämner en modell inte räknas som att koden läser den. bygger: namn som filen står för
+ *  utan att skriva ut dem (koden sätter ihop dem ur det filen säger). */
+export const PEKARE: readonly {fil: string; ord: string; en: string; flera: string; kod?: boolean; bygger?: (text: string) => string[]}[] = [
+  {fil: `${BJ}/src/scene3d-room.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
+  {fil: `${BJ}/src/scene3d-ui.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
+  {fil: `${BJ}/src/scene3d-table.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
+  {fil: `${BJ}/tools/lab-routes.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
+  {fil: `${BJ}/studio/components/avatars/AvatarsView.tsx`, ord: 'Avatarer', en: 'Avatarer laddar den', flera: '', kod: true},
+  {fil: `${BJ}/data/scene-rooms.json`, ord: 'Scenens rum', en: 'Scenens rumsregister nämner den', flera: '', bygger: rummensMiniatyrer},
+  {fil: `${BJ}/data/scene-materials.json`, ord: 'Scenens material', en: 'Scenens materialregister nämner den', flera: ''},
   {fil: `${DK}/kropp/doll.ts`, ord: 'Dockornas mått i koden', en: 'Dockornas kod nämner den', flera: '', kod: true},
   {fil: `${DK}/kropp/persondockor.ts`, ord: 'Persondockorna i koden', en: 'Persondockornas register nämner den', flera: '', kod: true},
   {fil: `${DK}/editor/server.ts`, ord: 'Dockans editor', en: 'Dockans editor laddar den', flera: '', kod: true},
@@ -236,7 +246,7 @@ export type Enhet = {
   filer: string[];
   /** En fil som studion får visa som miniatyr, från repots rot, eller null. */
   bild: string | null;
-  /** Var den används, ur PEKARE (och för spelets bank media-audit:s skäl). */
+  /** Var den används: filerna i PEKARE som nämner den, och sidan i studion som visar varje sak i stället (listas). */
   anvands: Anvandning[];
   /** Går att göra om gratis: stället säger det, eller enheten själv (en standarddocka byggs av sitt skript). Det enda svaret. */
   gratis: boolean;
@@ -246,8 +256,6 @@ export type Enhet = {
   utanProv?: boolean;
   /** Filer i enhetens mapp som Git har: de räknas inte och tas aldrig bort. */
   git?: number;
-  /** Spelets bank (media-audit.ts): användningen, skälen, hans dom. */
-  bank?: {use: string; why: string[]; what: string; judged: string | null};
 };
 
 const MEDIA = /\.(?:png|jpe?g|webp|mp4|glb)$/i, BILD = /\.(?:png|jpe?g|webp)$/i;
@@ -292,7 +300,7 @@ function poster(casino: string, p: Plats, mapp: string, git: ReadonlySet<string>
   // En fil som Git har är aldrig en enhet (bordets LICENSER.md, Meshys logg).
   const lista = (rel: string) => { try { return readdirSync(path.join(casino, rel), {withFileTypes: true}).filter(e => !e.isSymbolicLink() && !(e.isFile() && git.has(`${rel}/${e.name}`))); } catch { return []; } };
   const utom = new Set(p.utom ?? []);
-  const namn = (e: {name: string; isDirectory(): boolean}) => p.id === 'personer' ? (e.isDirectory() ? personNamn(e.name) : `Bild utan person: ${namnAv(e.name).toLowerCase()}`) : p.id === 'papperskorgen' ? `Dagen ${e.name}` : namnAv(e.name);
+  const namn = (e: {name: string; isDirectory(): boolean}) => p.id === 'personer' ? (e.isDirectory() ? personNamn(e.name) : `Bild utan person: ${namnAv(e.name).toLowerCase()}`) : namnAv(e.name);
   const barn = (rel: string, topp: boolean): Rad[] => {
     const ut: Rad[] = [], stammar = new Map<string, string[]>();
     for (const e of lista(rel)) {
@@ -305,7 +313,7 @@ function poster(casino: string, p: Plats, mapp: string, git: ReadonlySet<string>
     return ut;
   };
   if (p.delning === 'barn') return barn(mapp, true);
-  if (p.delning === 'barnbarn') return lista(mapp).filter(e => !utom.has(e.name)).flatMap(e => e.isDirectory() ? barn(`${mapp}/${e.name}`, false).map(r => ({...r, namn: `${namnAv(e.name)}: ${r.namn}`})) : [{rel: `${mapp}/${e.name}`, filer: [], namn: namnAv(e.name)}]);
+  if (p.delning === 'barnbarn') return lista(mapp).filter(e => !utom.has(e.name)).flatMap(e => e.isDirectory() ? barn(`${mapp}/${e.name}`, false).map(r => ({...r, namn: `${p.under?.[e.name] ?? namnAv(e.name)}: ${r.namn}`})) : [{rel: `${mapp}/${e.name}`, filer: [], namn: namnAv(e.name)}]);
   return [];
 }
 
@@ -316,22 +324,25 @@ export function pekarTexter(casino: string): {fil: string; text: string; def: (t
   const ut: {fil: string; text: string; def: (typeof PEKARE)[number]}[] = [];
   for (const def of PEKARE) {
     const filer = def.fil.includes('*') ? mapparAv(casino, {mapp: def.fil.replace(/\/[^/]*$/, '')}).flatMap(d => { const sista = def.fil.split('/').at(-1)!; if (sista === '*') { try { return readdirSync(path.join(casino, d)).filter(f => f.endsWith('.json')).map(f => `${d}/${f}`); } catch { return []; } } return [`${d}/${sista}`]; }) : [def.fil];
-    for (const fil of filer) { try { const text = readFileSync(path.join(casino, fil), 'utf8'); ut.push({fil, text: def.kod ? utanKommentarer(fil, text) : text, def}); } catch { /* finns inte här */ } }
+    for (const fil of filer) { try { const text = readFileSync(path.join(casino, fil), 'utf8'), last = def.kod ? utanKommentarer(fil, text) : text; ut.push({fil, text: def.bygger ? [last, ...def.bygger(text)].join('\n') : last, def}); } catch { /* finns inte här */ } }
   }
   return ut;
 }
-const avgransad = (namn: string) => new RegExp(`(?<![A-Za-z0-9_-])${namn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_-])`);
+/** Ett namn eller en sökväg som den står ensam i en text: inte inuti ett längre namn. */
+export const avgransad = (namn: string) => new RegExp(`(?<![A-Za-z0-9_-])${namn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_-])`);
 /** Ett namn som är så eget att en träff är en pekare: med bokstäver, och med bindestreck, understreck eller siffra, eller
- *  långt (inte "status", och inte ett datum som papperskorgens "2026-11-26"). */
+ *  långt (inte "status", och inte ett datum som "2026-11-26"). */
 const eget = (namn: string) => /[a-zåäö]{2}/i.test(namn) && (/[-_0-9]/.test(namn) ? namn.length >= 5 : namn.length >= 9);
 /** Namnen en enhet nämns med: sitt eget, och en docka också utan "standarddocka_" (editorn öppnar ?modell=grund_prov). */
 export function namnFor(id: string): string[] {
   const namn = id.split('/').at(-1)!.replace(/\.[a-z0-9]{2,5}$/i, '');
   return [namn, namn.replace(/^standarddocka_/, '')].filter((n, i, a) => a.indexOf(n) === i && eget(n));
 }
-/** Var en enhet används: varje fil i PEKARE som nämner dess namn (hela namnet, inte inuti ett längre), räknad per slag. */
+/** Var en enhet används: varje fil i PEKARE som nämner dess namn (hela namnet, inte inuti ett längre) eller dess sökväg från
+ *  sitt projekts mapp (assets/scene/rooms/monaco.jpg: ett kort namn är en pekare när hela vägen står där), räknad per slag. */
 export function anvandningAv(id: string, texter: ReturnType<typeof pekarTexter>): Anvandning[] {
-  const re = namnFor(id).map(avgransad), per = new Map<string, Anvandning>();
+  const vag = id.split('/').slice(1), per = new Map<string, Anvandning>();
+  const re = [...namnFor(id), ...(vag.length > 1 ? [vag.join('/')] : [])].map(avgransad);
   if (!re.length) return [];
   for (const t of texter) {
     if (t.fil.startsWith(id + '/') || t.fil === id) continue; // ett prov pekar inte på sig självt
@@ -340,16 +351,6 @@ export function anvandningAv(id: string, texter: ReturnType<typeof pekarTexter>)
     e.antal++; e.text = e.antal > 1 && t.def.flera ? `${talOrd(e.antal, false)} ${t.def.flera}` : t.def.en; per.set(t.def.ord, e);
   }
   return [...per.values()];
-}
-
-/** Spelets bank ur media-audit.ts, som den är: enheterna under blackjack-dealer/assets och output, med användning och dom. */
-export type BankItem = {path: string; top: string; bytes: number; files: number; changed: string; use: string; why: string[]; what: string; judged?: string | null};
-export async function banken(casino: string): Promise<BankItem[]> {
-  try {
-    // Verktyget ur den här utcheckningen, bankens filer ur den som frågas om (ett test frågar om en tillfällig).
-    const {audit} = await import(pathToFileURL(path.join(CASINO, BJ, 'tools/media-audit.ts')).href);
-    return (audit(path.join(casino, BJ)).items as BankItem[]);
-  } catch { return []; }
 }
 
 export type PlatsMatt = Plats & Matt & {mappar: string[]; enheter: Enhet[]; okand?: boolean};
@@ -367,13 +368,9 @@ export type Karta = {
 /** Okända mappar under rötterna: visas ändå, så att inget kan komma till utan att synas. */
 export function okanda(casino: string): Plats[] {
   const kanda = new Set(PLATSER.map(p => p.mapp)), extra: Plats[] = [];
-  for (const rot of ROTTER) { let list; try { list = readdirSync(path.join(casino, rot), {withFileTypes: true}); } catch { continue; } for (const e of list) if (e.isDirectory() && !kanda.has(`${rot}/${e.name}`)) extra.push({id: `okand-${slash(`${rot}/${e.name}`).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`, mapp: `${rot}/${e.name}`, namn: `En mapp som kartan inte känner (${e.name})`, slag: 'tillfalligt', projekt: rot.split('/')[0], git: false, ignore: null, register: [], lasare: ['ingen'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja', banken: rot.startsWith(BJ)}); }
+  for (const rot of ROTTER) { let list; try { list = readdirSync(path.join(casino, rot), {withFileTypes: true}); } catch { continue; } for (const e of list) if (e.isDirectory() && !kanda.has(`${rot}/${e.name}`)) extra.push({id: `okand-${slash(`${rot}/${e.name}`).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`, mapp: `${rot}/${e.name}`, namn: `En mapp som kartan inte känner (${e.name})`, slag: 'tillfalligt', projekt: rot.split('/')[0], git: false, ignore: null, register: [], lasare: ['ingen'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja'}); }
   return extra;
 }
-
-/** Vad en enhet i spelets bank är, kort, före dess namn ("Ankare: paow vila tatuerad"). */
-const BANK_SORT: Record<string, string> = {motions: 'Film', anchors: 'Ankare', orders: 'Beställning', films: 'Film', tracking: 'Kortspår', scene: 'Scenen', props: 'Föremål', references: 'Dockans film'};
-const bankNamn = (rel: string) => { const delar = rel.split('/'), sort = BANK_SORT[delar[1]]; const namn = namnAv(delar.at(-1)!); return sort && delar[1] !== 'proofs' ? `${sort}: ${namn.toLowerCase()}` : namn; };
 
 /** Hans ord om proven: korten i Beslut och anteckningarna i Prov, som hisWord läser dem. */
 export type HansOrd = {cards: {proof?: string; answer: unknown}[]; notes: {proof?: string; choice?: string | null}[]};
@@ -397,11 +394,11 @@ export function provInfo(casino: string, ord: HansOrd = hansOrd(casino)): Map<st
 }
 
 /** Det ett ställe behöver av det som redan är läst, så att kartan läser varje sak en gång. */
-export type Las = {texter: ReturnType<typeof pekarTexter>; bank: BankItem[]; git: ReadonlySet<string>; ord: HansOrd; prov: Map<string, ProvInfo>; enheter?: boolean};
+export type Las = {texter: ReturnType<typeof pekarTexter>; git: ReadonlySet<string>; ord: HansOrd; prov: Map<string, ProvInfo>; enheter?: boolean};
 /** Allt ett ställe behöver, läst för just det (verktyget som raderar läser bara stället det frågas om). */
-export async function lasFor(casino: string, p: Plats): Promise<Las> {
+export function lasFor(casino: string, p: Plats): Las {
   const ord = hansOrd(casino);
-  return {texter: pekarTexter(casino), bank: p.banken ? await banken(casino) : [], git: gitHar(casino, mapparAv(casino, p)), ord, prov: provInfo(casino, ord)};
+  return {texter: pekarTexter(casino), git: gitHar(casino, mapparAv(casino, p)), ord, prov: provInfo(casino, ord)};
 }
 
 /** Ett ställe mätt, med sina enheter. */
@@ -414,27 +411,22 @@ export function platsMatt(casino: string, p: Plats, ctx: Las): PlatsMatt {
   const avGit = p.git ? () => false : (abs: string) => ctx.git.has(rel(abs));
   let m: Matt = {bytes: 0, files: 0, newest: 0};
   const enheter: Enhet[] = [];
-  const domOf = (namn: string) => ({dom: hisWord(namn, ctx.ord.cards, ctx.ord.notes), ...(ctx.prov.has(namn) ? {} : {utanProv: true})});
-  if (p.banken && ctx.enheter !== false) {
-    const top = p.mapp.slice(BJ.length + 1);
-    for (const i of ctx.bank.filter(i => i.path === top || i.path.startsWith(top + '/'))) {
-      const id = `${BJ}/${i.path}`, namn = i.path.split('/').at(-1)!, prov = p.id === 'prov' ? ctx.prov.get(namn) : undefined;
-      enheter.push({id, plats: p.id, namn: prov?.titel ?? bankNamn(i.path), bytes: i.bytes, files: i.files, andrad: i.changed, filer: [], bild: p.visas === 'media' ? bildI(casino, id) : null,
-        anvands: anvandningAv(id, ctx.texter), gratis: p.gratis, ...(p.id === 'prov' ? {dom: hisWord(namn, ctx.ord.cards, ctx.ord.notes)} : {}), bank: {use: i.use, why: i.why, what: i.what, judged: i.judged ?? null}});
-    }
-  } else if (ctx.enheter !== false && p.delning !== 'ingen') {
+  // Hans ord om ett prov (hisWord), och om originalen i slasken som bär ett provs namn; de senare säger också när inget prov visar dem.
+  const domOf = (namn: string) => ({dom: hisWord(namn, ctx.ord.cards, ctx.ord.notes), ...(p.vantar && !ctx.prov.has(namn) ? {utanProv: true} : {})});
+  if (ctx.enheter !== false && p.delning !== 'ingen') {
     const lyften = p.id === 'inspelningar' ? (() => { try { return readdirSync(path.join(casino, DK, 'rorelser')).filter(f => /^lyft-.*\.json$/.test(f)).map(f => f.slice(0, -5)); } catch { return []; } })() : null;
     for (const mapp of mappar) for (const r of poster(casino, p, mapp, ctx.git)) {
       const mm = r.filer.length ? r.filer.map(f => mat(path.join(casino, f))).reduce((a, b) => ({bytes: a.bytes + b.bytes, files: a.files + b.files, newest: Math.max(a.newest, b.newest)}), {bytes: 0, files: 0, newest: 0}) : mat(path.join(casino, r.rel), [], avGit);
       const git = r.filer.length ? 0 : [...ctx.git].filter(g => g.startsWith(`${r.rel}/`)).length;
       if (git && !mm.files) continue; // bara det Git har: ingen enhet
       const sista = r.rel.split('/').at(-1)!, stam = sista.split('.')[0];
-      const namn = p.mapp.includes('*') ? `${personNamn(r.rel.split('/')[1])}: ${r.namn}` : r.namn;
+      // Ett prov heter som dess beskrivning säger (proof.json); original i slasken efter sitt projekt.
+      const namn = p.id === 'prov' ? ctx.prov.get(sista)?.titel ?? r.namn : p.mapp.includes('*') ? `${personNamn(r.rel.split('/')[1])}: ${r.namn}` : r.namn;
       enheter.push({id: r.rel, plats: p.id, namn, bytes: mm.bytes, files: mm.files, andrad: mm.newest ? new Date(mm.newest).toISOString() : '', filer: r.filer,
         bild: p.visas === 'media' ? (r.filer.length ? r.filer.find(f => BILD.test(f)) ?? r.filer.find(f => MEDIA.test(f)) ?? null : bildI(casino, r.rel)) : null,
-        anvands: [...(p.listas ? [{ord: 'Avatarer', antal: 1, fil: '', kod: false, text: p.listas}] : []), ...anvandningAv(r.rel, ctx.texter),
+        anvands: [...(p.listas ? [{ord: p.listas.sida, antal: 1, fil: '', kod: false, text: p.listas.text}] : []), ...anvandningAv(r.rel, ctx.texter),
           ...(lyften && [r.rel, ...r.filer].some(f => f.endsWith('.mp4')) && lyftetFor(stam, lyften) ? [{ord: 'Spegla och Schemat', antal: 1, fil: `${BJ}/tools/spegla-routes.ts`, kod: true, text: 'Spegla och Schemat visar den'}] : [])],
-        gratis: p.gratis || !!BYGGS[p.id]?.test(stam), ...(p.vantar ? domOf(sista) : {}), ...(git ? {git} : {})});
+        gratis: p.gratis || !!BYGGS[p.id]?.test(stam), ...(p.vantar || p.id === 'prov' ? domOf(sista) : {}), ...(git ? {git} : {})});
     }
   }
   for (const mapp of mappar) { const x = mat(path.join(casino, mapp), utom, avGit); m = {bytes: m.bytes + x.bytes, files: m.files + x.files, newest: Math.max(m.newest, x.newest)}; }
@@ -473,18 +465,20 @@ export function visasInte(rel: string, platser: readonly Plats[] = PLATSER): str
   return null;
 }
 
+/** Det som inget pekar på: ingen fil i PEKARE nämner det och ingen sida i studion visar det av sig själv. Det tillfälliga
+ *  (slasken, kontrollbilderna) har ingen pekare av sin natur och räknas för sig. */
+export const ingetPekarPa = ({e, p}: {e: Pick<Enhet, 'anvands'>; p: Pick<Plats, 'git' | 'slag' | 'radera'>}): boolean => !p.git && p.slag !== 'tillfalligt' && !e.anvands.length && p.radera === 'ja';
+
 /** Hela kartan: varje ställe mätt, med sina enheter (enheter: false mäter bara ställena). */
-export async function karta(casino = CASINO, o: {enheter?: boolean} = {}): Promise<Karta> {
+export function karta(casino = CASINO, o: {enheter?: boolean} = {}): Karta {
   const medEnheter = o.enheter !== false;
   const alla0 = [...PLATSER, ...okanda(casino)];
   const ord = hansOrd(casino), prov = provInfo(casino, ord);
-  const ctx: Las = {texter: medEnheter ? pekarTexter(casino) : [], bank: medEnheter ? await banken(casino) : [], git: gitHar(casino, alla0.flatMap(p => mapparAv(casino, p))), ord, prov, enheter: medEnheter};
+  const ctx: Las = {texter: medEnheter ? pekarTexter(casino) : [], git: gitHar(casino, alla0.flatMap(p => mapparAv(casino, p))), ord, prov, enheter: medEnheter};
   const platser = alla0.map(p => platsMatt(casino, p, ctx));
   const perSlag = SLAG_ORDNING.map(slag => { const ps = platser.filter(p => p.slag === slag); return {slag, ...SLAG[slag], bytes: ps.reduce((s, p) => s + p.bytes, 0), files: ps.reduce((s, p) => s + p.files, 0), platser: ps.length}; }).filter(s => s.platser);
   const alla = platser.flatMap(p => p.enheter.map(e => ({e, p})));
-  // Det som inget pekar på: ingen fil i PEKARE nämner det, och i spelets bank är det okänt för registren. Det tillfälliga
-  // (slasken, kontrollbilderna, papperskorgen) har ingen pekare av sin natur och räknas för sig.
-  const fri = alla.filter(({e, p}) => !p.git && p.slag !== 'tillfalligt' && !e.anvands.length && (!e.bank || e.bank.use === 'okänd') && p.radera === 'ja');
+  const fri = alla.filter(ingetPekarPa);
   // Det som väntar på hans dom: ett prov, eller original med ett provs namn, som han inte har sagt sitt om (hisWord).
   const vant = alla.filter(({e}) => e.dom !== undefined && e.dom !== 'domt');
   return {
@@ -544,7 +538,7 @@ function oversikt(k: Karta): string {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const k = await karta(CASINO);
+  const k = karta(CASINO);
   if (process.argv.includes('--json')) console.log(JSON.stringify(k));
   else console.log(oversikt(k));
 }

@@ -17,7 +17,7 @@ import {mkdir, readdir, realpath, rename, stat, unlink} from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {pipeline} from 'node:stream';
-import {platsFor, visasInte, type Karta} from '../../lager.ts';
+import {ingetPekarPa, platsFor, visasInte, type Karta} from '../../lager.ts';
 import {waiting} from './set-aside.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
@@ -60,7 +60,7 @@ export function utan(k: Karta, id: string): Karta {
     k.totalt.bytes -= e.bytes; k.totalt.files -= e.files;
     if (p.slag === 'tillfalligt') k.totalt.tillfalligtBytes -= e.bytes;
     if (e.dom !== undefined && e.dom !== 'domt') { k.totalt.vantar--; k.totalt.vantarBytes -= e.bytes; }
-    if (!p.git && p.slag !== 'tillfalligt' && !e.anvands.length && (!e.bank || e.bank.use === 'okänd') && p.radera === 'ja') { k.totalt.utanPekare--; k.totalt.utanPekareBytes -= e.bytes; }
+    if (ingetPekarPa({e, p})) { k.totalt.utanPekare--; k.totalt.utanPekareBytes -= e.bytes; }
     break;
   }
   return k;

@@ -184,25 +184,16 @@ function read<T>(root: string, kinds: Kind[], work: (db: DatabaseSync) => T): T 
   try { for (const kind of kinds) follow(db, root, kind); return work(db); } finally { db.close(); }
 }
 /**
- * Runs work under the register's write lock (BEGIN IMMEDIATE on this root's database), the one every writer of the register
- * takes: what a deletion's replay (tools/set-aside.ts sweep) reads and writes of the texts is then one step for all of them.
- * The tables follow the texts at their next open.
- */
-export function underWriteLock<T>(root: string, work: () => T): T {
-  const db = open(root);
-  try { return transaction(db, work); } finally { db.close(); }
-}
-/**
  * One change: the tables follow their texts, the work is done, the texts named as changed are written in the order given,
  * then what the caller writes alongside, then the commit, all under the write lock and as one step (tools/write-lock.ts
- * textStep, its log in log when the caller keeps one): a failure anywhere, the commit's too, puts back every text written,
- * last first, and the tables roll back. An undo that could not put a text back throws HalfUndone.
+ * textStep): a failure anywhere, the commit's too, puts back every text written, last first, and the tables roll back. An
+ * undo that could not put a text back throws HalfUndone.
  */
-function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed: (kind: Kind) => void) => T, alongside?: (put: TextStep['put'], out: T) => void, log?: string): T {
+function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed: (kind: Kind) => void) => T, alongside?: (put: TextStep['put'], out: T) => void): T {
   const db = open(root);
   try {
     db.exec('BEGIN IMMEDIATE');
-    const step = textStep(log);
+    const step = textStep();
     try {
       for (const kind of kinds) follow(db, root, kind);
       const changed = new Set<Kind>(), out = work(db, kind => { changed.add(kind); });
@@ -350,12 +341,10 @@ export function motionRegister(root: string) {
    * Removes posts. The id of a film removes the film and, by the cascade, every post cut from it; the id of a take removes
    * that post alone (and its name in the film's cutInto). For each removed post that carried a verdict (Jakob's, or one
    * given for him) one row is kept in data/motions-removed.jsonl. The entries of what went leave data/clip-jobs.json as well.
-   * All of it is one step (write): the rows are written before the posts go and the job file after them, then what the
-   * caller writes alongside (put: a removal's other registers, tools/media-thin.ts removeOnWord); a failure anywhere puts it
-   * all back, so his verdict stays in its post, and is never only half moved. log: the step's log in the caller's holding
-   * folder (tools/set-aside.ts), so that a step whose process was killed is put back too.
+   * All of it is one step (write): the rows are written before the posts go and the job file after them; a failure anywhere
+   * puts it all back, so his verdict stays in its post, and is never only half moved.
    */
-  function remove(target: string | string[], options: {why: string; at?: string; alongside?: (put: TextStep['put']) => void; log?: string}): Removal {
+  function remove(target: string | string[], options: {why: string; at?: string}): Removal {
     const targets = [...new Set(Array.isArray(target) ? target : [target])];
     for (const id of targets) if (typeof id !== 'string' || !ID.test(id)) throw new StoreError(400, 'Ogiltigt klipp-id.');
     if (!options?.why?.trim()) throw new StoreError(400, 'Säg varför posten tas bort (why).');
@@ -383,10 +372,7 @@ export function motionRegister(root: string) {
       }
       orphanFilms(db);
       return {removed, films, verdicts};
-    }, (put, done) => {
-      jobs = done.removed.length ? dropJobs(root, done.removed, done.films, put) : 0;
-      options.alongside?.(put);
-    }, options.log);
+    }, (put, done) => { jobs = done.removed.length ? dropJobs(root, done.removed, done.films, put) : 0; });
     return {...out, jobs};
   }
   /** The rows kept about the verdicts on removed posts (his, and those given for him), oldest removal first per id. */

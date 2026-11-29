@@ -3,7 +3,7 @@
 // <RaderaFraga id={enhet} onClose onDone />: frågan före en radering på hans klick, i Biblioteket och i Granska, Prov: vad som
 // raderas, följden i hans ord och det som rättas i samma steg (GET /api/lager/fraga, tools/lager-remove.ts). Det skyddade
 // kräver ett andra klick ("Klicka igen: radera på riktigt"); det vägrade och det som aldrig raderas säger varför och har
-// ingen knapp. Raderat är borta från datorn, utan papperskorg.
+// ingen knapp. Raderat är borta från datorn för gott.
 import { Lock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, Spinner, cn, useToast } from "../ui";
@@ -67,7 +67,7 @@ export function RaderaFraga({ id, onClose, onDone }: { id: string | null; onClos
             </ul>
           ) : null}
           {fraga.rattas.length ? <p className="text-dim">I samma steg: {fraga.rattas.join(" ")}</p> : null}
-          {kan ? <p className="text-dim">Raderas från datorn, utan papperskorg.</p> : null}
+          {kan ? <p className="text-dim">Raderas från datorn för gott.</p> : null}
         </div>
       )}
     </Dialog>

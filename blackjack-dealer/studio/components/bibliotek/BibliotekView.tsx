@@ -3,7 +3,7 @@
 // Biblioteket (/bibliotek/): allt som lagras i repot, per slag, ur kartan (lib/bibliotek.ts). Sidan visar sakerna: överst fyra
 // tal, sedan slagen, och i varje slag ställena med sina saker som små bilder med ett namn och en storlek (Jakob 2026-11-27:
 // "Se till att inte så fruktansvärt mycket text och skit finns i studion"). En sak öppnas i en panel med bilden stor, var den
-// används och hans ord; papperskorgen frågar först (RaderaFraga) och raderar sedan från disken. Livebordets film och bilder
+// används och hans ord; knappen Radera frågar först (RaderaFraga) och raderar sedan från disken. Livebordets film och bilder
 // visas bara som storlek. ?slag=<slag> väljer ett slag, ?enhet=<id> öppnar en sak och ?fraga=<id> frågan före en radering.
 import { Box, Lock, RefreshCw, Search, Trash2 } from "lucide-react";
 import Link from "next/link";

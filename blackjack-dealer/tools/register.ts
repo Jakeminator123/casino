@@ -105,7 +105,7 @@ function main(argv: string[]) {
     for (const f of s.films) say(`  ${f.film}: ${f.posts.join(', ')}`);
     if (s.verdicts.length) { say(`${s.verdicts.length} av dem bär en dom (${s.verdicts.filter(v => !v.forHim).length} hans egna, resten givna åt honom)${s.dry ? ' och får' : ' och har'} en rad i ${REMOVED_TEXT}:`); for (const v of s.verdicts) say(`  ${v.id}  ${v.decision}${v.forHim ? '  åt honom av' : ''}  ${v.by} ${(v.at ?? '').slice(0, 10)}: ${v.note.slice(0, 70)}`); }
     if (s.jobs.length) say(`${s.jobs.length} rader ${s.dry ? 'går' : 'gick'} ur data/clip-jobs.json.`);
-    if (s.left.length) say(`Kvar på disken (inget raderas här; node tools/media-thin.ts städar media): ${s.left.join(', ')}`);
+    if (s.left.length) say(`Kvar på disken (inget raderas här; node tools/lager-remove.ts raderar media): ${s.left.join(', ')}`);
   } else if (command === 'migrate') {
     const m = migrateMotions(root, {dry: flags.has('--dry')});
     for (const p of m.problems) console.error(p);

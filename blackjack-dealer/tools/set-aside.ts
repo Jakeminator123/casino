@@ -1,9 +1,9 @@
-// A hard deletion that cannot end half done (tools/media-thin.ts removeOnWord hard, tools/lager-remove.ts). Every file that
-// is to go is first moved out of its place into a holding folder, blackjack-dealer/.runtime/raderas/<when>-<pid>-<n>/, its
-// path from the root kept inside it. A rename fails on a file another program holds exactly as a deletion would, so a held
-// file stops the deletion before anything else has changed: what was moved goes back. Only then are the registers changed,
-// in one step that writes, before each of its texts, the file's name and its text before into the folder's log (LOG), and
-// writes the folder's mark (MARK) last; only then is the folder deleted.
+// A hard deletion that cannot end half done (tools/lager-remove.ts). Every file that is to go is first moved out of its
+// place into a holding folder, blackjack-dealer/.runtime/raderas/<when>-<pid>-<n>/, its path from the root kept inside it.
+// A rename fails on a file another program holds exactly as a deletion would, so a held file stops the deletion before
+// anything else has changed: what was moved goes back. Only then are the registers changed, in one step that writes,
+// before each of its texts, the file's name and its text before into the folder's log (LOG), and writes the folder's
+// mark (MARK) last; only then is the folder deleted.
 // The folder's owner holds a lock on it (<folder>.agare.sqlite beside it, a SQLite write lock the system lets go when the
 // process dies), so a living owner is told from a dead one by the lock, not by a process id that may have been reused.
 // What a dead owner left is put right by the next deletion and when the studio's server starts (sweep), in this order: an
@@ -17,8 +17,6 @@ import {DatabaseSync} from 'node:sqlite';
 import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
-import {ROLES_FILE} from './media-roles.ts';
-import {underWriteLock} from './register-store.ts';
 import {replaceFileSync, sha, textOrNull, withLock, type Logged} from './write-lock.ts';
 
 /** Where the holding folders lie, from blackjack-dealer. */
@@ -56,9 +54,8 @@ type Replayed = {whole: true} | {whole: false; refused: boolean; why: string};
  * Puts a stopped step back, all or nothing. Every logged file is read first: each must hold a text the step left it with
  * (its text from before the step, or one the step wrote). One that holds a third text was written by somebody after the
  * stop: then nothing is put back, and the answer names the file. Otherwise every file that holds the step's text is put
- * back, last first; one that cannot be put back stops it there (what was written before it stands with it, so his verdict
- * is never in neither file), and the log stays for the next sweep. A last line cut off by the stop is no entry: its text
- * was never written.
+ * back, last first; one that cannot be put back stops it there (what was written before it stands with it), and the log
+ * stays for the next sweep. A last line cut off by the stop is no entry: its text was never written.
  */
 function replay(log: string): Replayed {
   let text: string | null;
@@ -140,22 +137,19 @@ export function setAside(root: string, base: string, files: readonly string[]): 
     drop: () => { letGo(owner, dir, false); rmSync(dir, {recursive: true, force: true}); rmSync(dir + OWNER, {force: true}); },
     release: () => letGo(owner, dir, false)};
 }
-/** Where a file of a holding folder lies, from root (for a receipt). */
-export const heldAt = (aside: Pick<Aside, 'dir'>, root: string, rel: string) => path.relative(root, path.join(aside.dir, FILES, rel)).replace(/\\/g, '/');
 
 /**
  * Puts right what deletions whose owner is gone left behind under root (blackjack-dealer; see the head of this file); a
- * deletion under way is left alone. The replay rewrites registers other processes write, so it reads and writes under
- * their locks, in the order every writer takes them: the roles in Material, the doll's films, then the register's own
- * write lock (tools/register-store.ts underWriteLock). Call it holding none of them. The answer names, in plain words,
- * every folder the sweep could not put right: one that waits for a person or an agent to decide (beslut), or one the next
- * sweep tries again.
+ * deletion under way is left alone. The replay rewrites a register other processes write, so it reads and writes under
+ * that register's lock, the doll's films' (the only one a deletion's step writes that has other writers). Call it not
+ * holding it. The answer names, in plain words, every folder the sweep could not put right: one that waits for a person
+ * or an agent to decide (beslut), or one the next sweep tries again.
  */
 export async function sweep(root: string): Promise<Waiting[]> {
   const base = path.join(root, HOLD);
   let names: string[] = [];
   try { names = readdirSync(base); } catch { /* nothing aside */ }
-  const notes = names.length ? await withLock(root, ROLES_FILE, () => withLock(root, REFERENCES_FILE, async () => underWriteLock(root, () => sweepNow(base)))) : [];
+  const notes = names.length ? await withLock(root, REFERENCES_FILE, async () => sweepNow(base)) : [];
   // What waits is kept where the studio reads it (GET /api/lager), as this sweep found it, each note with its folder.
   try { if (notes.length) writeFileSync(path.join(root, WAITING), JSON.stringify({at: new Date().toISOString(), vantar: notes}, null, 2) + '\n'); else rmSync(path.join(root, WAITING), {force: true}); }
   catch { /* said again by the next sweep */ }
@@ -201,7 +195,7 @@ function sweepNow(base: string): Waiting[] {
       let what = 'filerna';
       try { what = [...new Set(filesIn(h.dir).map(f => path.posix.dirname(f)))].join(', ') || what; } catch { /* named by the folder */ }
       notes.push(r.refused
-        ? {dir: h.dir, beslut: true, text: `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: rätta för hand bara det raderingen ändrade (raden om domen i data/motions-removed.jsonl, posten i data/motions.jsonl, rollen i Material) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`}
+        ? {dir: h.dir, beslut: true, text: `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: lägg för hand tillbaka bara det raderingen tog ur de registren (raden om en av dockans filmer, en pekare i avatarernas vägar) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`}
         : {dir: h.dir, beslut: false, text: `Raderingen av ${what} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`});
     }
     // 2. Folders the registers never let go: their files back where they lay.

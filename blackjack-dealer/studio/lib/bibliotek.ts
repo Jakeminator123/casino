@@ -10,7 +10,6 @@ export type Enhet = {
   id: string; plats: string; namn: string; bytes: number; files: number; andrad: string;
   filer: string[]; bild: string | null; anvands: Anvandning[]; gratis: boolean;
   dom?: Standing; utanProv?: boolean; git?: number;
-  bank?: { use: string; what: string; judged: string | null };
 };
 export type Plats = {
   id: string; mapp: string; namn: string; slag: string; projekt: string; git: boolean; lasare: string[];
@@ -64,17 +63,7 @@ export const dagOrd = (iso: string) => (iso ? new Date(iso).toLocaleDateString("
 /** Text att söka i: små bokstäver utan prickar och ringar, så att "atta" hittar "Åtta". */
 export const sokbar = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-/**
- * Filmbankens ord för hur en enhet används (media-audit), som han säger det. `spelas` är verktygets ord från när spelet
- * fanns: i dag filmen som gäller i sitt steg (Granska visar den där), eller en fil 3D-scenens kod laddar.
- */
-const BANK_ORD: Record<string, string> = { spelas: "Gäller i sitt steg eller laddas av 3D-scenen", visas: "Studion visar den", referens: "En referens", "bara registrerad": "Ett register nämner den", "okänd": "Inget pekar på den" };
-/** Var en enhet används, i hans ord: bankens användning först, sedan filerna som pekar på den. */
-export function anvandsOrd(e: Enhet): string[] {
-  const ut: string[] = [];
-  if (e.bank && e.bank.use !== "okänd") ut.push(BANK_ORD[e.bank.use] ?? e.bank.use);
-  for (const a of e.anvands) ut.push(a.text);
-  return ut;
-}
+/** Var en enhet används, i hans ord: sidan i studion som visar den, och filerna som pekar på den. */
+export const anvandsOrd = (e: Enhet): string[] => e.anvands.map((a) => a.text);
 /** Hans ord om en sak (hisWord), som panelen säger det. */
 export const DOM_ORD: Record<Standing, string> = { domt: "Du har sagt ditt", vantar: "Ett kort i Beslut väntar", utan: "Väntar på din dom" };

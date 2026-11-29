@@ -76,10 +76,9 @@ next-env.d.ts
 /avatar-auto-pipeline/**/_*.txt
 /avatar-auto-pipeline/assets/docka/*.json
 
-# blackjack-dealer: media (its role is in data/media-roles.json), renders, run data, the models of tools/python/ (its
-# README says how to make them), and the studio's build
+# blackjack-dealer: media (the proofs, the scene's files; where each lies is in lager.ts), run data, the models of
+# tools/python/ (its README says how to make them), and the studio's build
 /blackjack-dealer/**/assets/
-/blackjack-dealer/**/output/
 /blackjack-dealer/**/.runtime/
 /blackjack-dealer/tools/python/models/
 /blackjack-dealer/studio/out/
