@@ -197,8 +197,8 @@ rubrik('## 3. Var korten hamnar');
     const px = liveSee(c.at), x = uk(id), avst = x ? Math.hypot(c.at[0] - x.middle[0], c.at[2] - x.middle[2]) : undefined;
     return [id, m(c.at[0]), m(franK(c.at)), m(Math.hypot(c.at[0] - L.edge[0], franK(c.at))), `${gr(c.turn)} (${c.turnFrom})`, String(c.landings), px ? `${tal(px.x, 1)}; ${tal(px.y, 1)}` : '— (bakom kameran)', visa(avst, mm)];
   });
-  ut.push(`Kortplatserna (${lk('LIVE.cards')}), kortets mitt. P är spelarnas platser och C kortets nummer, D dealerns egna (plats 0). Plats 1 är närmast skon, vid dealerns vänster (bildens höger), och platserna går medurs sett uppifrån till plats 7 vid hans höger. Vridningen är kortets långsida från tvärs kanten som mätningen har den: "mätt" där landningarna var eniga, annars den speglade platsens. Bildpunkten (x; y, origo uppe till vänster) är kortets mitt i bilden ${L.camera.film.width} × ${L.camera.film.height} genom kameran (${lk('liveSee')}). Avståndet är koden mot mätningen (${k('uppsattning.json', 'card_places')}).`, '',
-    tabell(['Plats', 'Åt sidan', 'Från kanten', 'Från kantens mitt', 'Vriden', 'Landningar', 'Bildpunkt', 'Mot mätningen'], kortRader));
+  ut.push(`Kortplatserna (${lk('LIVE.cards')}), kortets mitt. P är spelarnas platser och C kortets nummer, D dealerns egna (plats 0). Plats 1 är närmast skon, vid dealerns vänster (bildens höger), och platserna går medurs sett uppifrån till plats 7 vid hans höger. Sju kort per plats och sju för dealern. Vridningen är kortets långsida från tvärs kanten som mätningen har den, och inom parentes står varifrån platsen kommer: mätt i filmen, spegel av platsen mitt emot (kring bordets mittlinje, ${lk('liveMidline')}), eller ur regeln (${lk('LIVE.cardRule')}): varje kort ligger ${cm(L.cardRule.right)} åt spelarens höger och ${cm(L.cardRule.toDealer)} in mot dealern från kortet före, räknat i radens egen riktning och åt samma håll vid alla platser, och dealerns kort ligger ${cm(L.cardRule.dealerSide)} bredvid varandra. Där steget skulle lägga kortet ${mm(L.cardRule.clear, 0)} eller närmare skon, den klara biten, lådan, skärkortet, filtens kant, dealerns kort eller en annan plats rad viker raden, och platsen säger vad som var i vägen. Bildpunkten (x; y, origo uppe till vänster) är kortets mitt i bilden ${L.camera.film.width} × ${L.camera.film.height} genom kameran (${lk('liveSee')}). Avståndet är koden mot mätningens mitt för det kortet (${k('uppsattning.json', 'card_places')}), där den har ett: så långt har en plats ur spegeln eller regeln flyttats från det mätningen sa.`, '',
+    tabell(['Plats', 'Åt sidan', 'Från kanten', 'Från kantens mitt', 'Vriden (varifrån platsen kommer)', 'Landningar', 'Bildpunkt', 'Mot mätningen'], kortRader));
 }
 
 // ==== 4. Dockorna ===================================================================================================
@@ -333,7 +333,7 @@ saknas.unshift(
   'Dealrarna: hur långt bakom kanten de sitter är antaget (0,2 m; skattat 0,07–0,16 m), och armarnas längd går inte att mäta (dockans egna används).',
   'Golvet syns inte i bilden; filtens och sitsens höjd över golvet är slutledda ur dealrarnas ögon när de står, inte mätta.',
   'Dockornas ögon har ingen höjd i koden: ögonen är ben i modellerna (eyeL, eyeR i .glb-filerna), och närmast i koden är huvudets mitt.',
-  'Antaget, inte mätt (`dockan/bygge/standard.yaml`, skrivet av gen_standard.py): stolen, kortbunten i skon, kortplatsernas ram och Blenders extra kameror.',
+  'Antaget, inte mätt (`dockan/bygge/standard.yaml`, skrivet av gen_standard.py): stolen, kortbunten i skon, kortplatsernas ram (bara kort 1 och 2 har en) och Blenders extra kameror.',
   'Dockornas räckvidd, mest lutning och mest vridning är gissade (doll.ts säger det själv i `about`).',
 );
 ut.push(saknas.map(x => `- ${x}`).join('\n'));

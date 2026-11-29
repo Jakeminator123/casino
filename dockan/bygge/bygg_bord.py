@@ -422,13 +422,13 @@ def main():
             m = pbr(f'chip_{v}', chipcol[v], rough=0.4)
             cylinder(f'bricka_rad_{i+1:02d}_{v}', (x, -(s_end - L / 2), FZ - 0.002 - cr), cr, cr, L, c_bricka, m, seg=32, axis='Y')
 
-    # ---- markeringar: guldram runt varje kortplats, där korten landar (platser), vridna som de låg (yaw_kort); det tredje
-    # kortet, som landar ovanpå de två första, får ingen egen ram.
+    # ---- markeringar: guldram runt varje plats två första kortplatser och dealerns två, där korten landar (platser), vridna
+    # som de ligger (yaw_kort); kort 3–7 ligger i rad över dem (standarden: LIVE.cardRule) och får ingen egen ram.
     K = STD['kort']; mg, lw = K['markering']['marginal'], K['markering']['linjebredd']
     PL = STD['platser']
     vridning = lambda pid: math.radians(PL[pid]['yaw_kort'])
     for pid, p in PL.items():
-        if pid.endswith('.C3'):
+        if pid[-1] not in '12':
             continue
         cx, cy = p['pos'][0], p['pos'][1]; hw, hl = K['bredd']/2 + mg, K['langd']/2 + mg; vr = vridning(pid)
         vrid = lambda q: (cx + (q[0]-cx)*math.cos(vr) - (q[1]-cy)*math.sin(vr), cy + (q[0]-cx)*math.sin(vr) + (q[1]-cy)*math.cos(vr))

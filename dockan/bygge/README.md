@@ -8,7 +8,7 @@ dockan/bygge/
   standard.yaml          måtten som Blender har dem, skrivna ur standardens kod (../../standarden/) av gen_standard.py
   gen_standard.py        skriver standard.yaml; las_standarden.ts (Node) läser måtten ur koden åt den
   bygg_docka.py          dockorna med MPFB: grunddockan, och en persondocka per fil i ../../personen/personer/
-  bygg_bord.py           livebordet, korten, skon och lådan för använda kort
+  bygg_bord.py           livebordet, korten, skon och lådan för använda kort; kortplatsernas ramar för kort 1 och 2
   qc_render.py           kontrollbilder genom de fasta kamerorna
   inspektera.py          en modell som text, som en agent kan läsa
   qc_kort_matt.py        kortens verkliga mått i scenen

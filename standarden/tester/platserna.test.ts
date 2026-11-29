@@ -30,11 +30,12 @@ const insats = (n: number) => STANDARD.insatser().find(b => b.seat === n)!.at;
 const KALLOR = ['danilo', 'frasse'];
 
 test('the card places lie where they were measured, in the new names: seat 1 at the shoe, seat 7 farthest from it', () => {
-  // (det fasta facit: samma kort ligger på samma ställe i meter före och efter bytet; P4 och dealerns kort står)
+  // (det fasta facit: samma kort ligger på samma ställe i meter före och efter bytet; P4 och dealerns kort står. Plats 5
+  // och 6 är sedan 2026-11-29 spegelbilden av plats 3 och 2, standarden/tester/kortplatser.test.ts)
   const facit: Record<string, [number, number, number?]> = {
     'P1.C1': [0.4265, -1.2306, 51.3], 'P2.C1': [0.2922, -1.1044, 30.0], 'P3.C1': [0.1575, -1.0402, 13.9], 'P4.C1': [0.0155, -1.0251, 177.7],
-    'P5.C1': [-0.0938, -1.0974, 166.1], 'P6.C1': [-0.2964, -1.1272, 150.0], 'P7.C1': [-0.4206, -1.2185, 128.7],
-    'P1.C2': [0.4156, -1.2762, 44.0], 'P7.C2': [-0.3732, -1.2157, 136.0], 'P4.C2': [0.044, -1.0648, 179.0], 'D.C1': [-0.0272, -1.3601, 4.8],
+    'P5.C1': [-0.1563, -1.0385, 166.7], 'P6.C1': [-0.2917, -1.1013, 150.6], 'P7.C1': [-0.4206, -1.2185, 129.3],
+    'P1.C2': [0.4156, -1.2762, 51.3], 'P7.C2': [-0.3732, -1.2157, 136.0], 'P4.C2': [0.044, -1.0648, 179.0], 'D.C1': [-0.0272, -1.3601, 0.5],
   };
   for (const [id, [x, z, turn]] of Object.entries(facit)) {
     const c = LIVE.cards[id]; assert.ok(c, `saknar ${id}`);
@@ -69,17 +70,16 @@ test('the bet mark nearest Pn.C1 is the one the standard gives seat n', () => {
   }
 });
 
-test('a card place taken from the mirrored seat names the mirrored seat (8 − n), and one taken from its own seat its own', () => {
+test('a card place taken from the mirrored seat names the mirrored seat (8 − n), and one counted from its own row its own seat', () => {
+  let speglade = 0, radens = 0;
   for (const [id, c] of Object.entries(LIVE.cards)) {
     const m = /^P(\d)\.C\d$/.exec(id); if (!m) continue;
-    const n = Number(m[1]), spegel = /^spegel av P(\d)\.C\d/.exec(c.turnFrom), som = /^som P(\d)\.C\d/.exec(c.turnFrom);
-    if (spegel) { assert.equal(Number(spegel[1]), 8 - n, `${id}: ${c.turnFrom}`); assert.notEqual(Number(spegel[1]), n, id); }
-    if (som) assert.equal(Number(som[1]), n, `${id}: ${c.turnFrom}`);
-    // (en härledd plats: läget ur den egna platsens första kort, steget ur spegelplatsens)
-    for (const [, k] of c.turnFrom.matchAll(/läget P(\d)/g)) assert.equal(Number(k), n, `${id}: ${c.turnFrom}`);
-    for (const [, k] of c.turnFrom.matchAll(/steget från P(\d)/g)) assert.equal(Number(k), 8 - n, `${id}: ${c.turnFrom}`);
-    assert.ok(spegel || som || c.turnFrom === 'mätt', `${id}: ${c.turnFrom}`);
+    const n = Number(m[1]);
+    // (spegel av: platsen mitt emot; som och från: ett kort i den egna raden. Det som står inom parentes är vad som var i vägen)
+    for (const [, k] of c.turnFrom.matchAll(/spegel av P(\d)\.C\d/g)) { assert.equal(Number(k), 8 - n, `${id}: ${c.turnFrom}`); assert.notEqual(Number(k), n, id); speglade++; }
+    for (const [, k] of c.turnFrom.replace(/\(.*\)/, '').matchAll(/(?:som|från) P(\d)\.C\d/g)) { assert.equal(Number(k), n, `${id}: ${c.turnFrom}`); radens++; }
   }
+  assert.ok(speglade >= 3 && radens >= 30, `${speglade} speglade, ${radens} ur den egna raden`);
 });
 
 test('every hand at rest called "plats n" lies, by angle round the felt, nearest the bet mark of seat n', () => {
@@ -98,7 +98,9 @@ test('every hand at rest called "plats n" lies, by angle round the felt, nearest
 
 test('the live set-up is copied into table-live.ts: the card places and the bet marks in the same order', () => {
   const u = las(LIVEBJ, 'uppsattning.json');
-  for (const n of SEATS) {
+  // (plats 5 och 6 har för få landningar och tar sitt första kort ur spegelplatsen: standarden/tester/kortplatser.test.ts)
+  const matta = SEATS.filter(n => LIVE.cards[`P${n}.C1`].turnFrom.startsWith('mätt')); assert.deepEqual(matta, [1, 2, 3, 4, 7], 'platserna med ett mätt första kort');
+  for (const n of matta) {
     const mitt = u.card_places[`seat ${n}`].card_1.middle;
     near(mitt[0], kort1(n)[0], 0.001, `seat ${n} kort 1 x`); near(mitt[2], kort1(n)[2], 0.001, `seat ${n} kort 1 z`);
   }
@@ -158,11 +160,13 @@ test('each lift in live-bj lands at its own seat, says so in its name, and its s
 });
 
 test('every motion of grunddockan to a card place goes to the place its name says, and its card lies there', () => {
-  const kallor = Object.keys(LIVE.dealer.styles);
+  const kallor = Object.keys(LIVE.dealer.styles), senare: string[] = [];
   let filer = 0;
   for (const fil of readdirSync(D3)) {
-    const m = /^lyft-grund-(bytet-)?p(\d)(c2)?-([a-z]+)\.json$/.exec(fil); if (!m) continue;
-    const r = las(D3, fil), id = `P${m[2]}.C${m[3] ? 2 : 1}`, k = r.made.kalla;
+    const m = /^lyft-grund-(bytet-)?p(\d)(?:c([2-7]))?-([a-z]+)\.json$/.exec(fil); if (!m) continue;
+    const r = las(D3, fil), id = `P${m[2]}.C${m[3] ?? 1}`, k = r.made.kalla;
+    // (radens senare kort, kort 3–7, har bara bytet till platsen, från en källa, och är alltid riktade om)
+    if (Number(m[3]) > 2) { assert.ok(m[1], `${fil}: kort ${m[3]} har bara byteshalvan`); assert.equal(k.akta, false, `${fil}: riktad om`); senare.push(id); }
     assert.equal(r.to[0], id, `${fil}: to[0]`);
     assert.ok(kallor.includes(m[4]) && k.dealer === m[4], `${fil}: källan ${k.dealer}`);
     const kortet = r.frames[r.rests].card.c;
@@ -175,7 +179,8 @@ test('every motion of grunddockan to a card place goes to the place its name say
     assert.equal(`P${lyftPlats}`, fran.split('.')[0], `${fil}: lyftet ${k.lyft} mot ${fran}`);
     filer++;
   }
-  assert.equal(filer, 56, 'hela givar och byten till varje kortplats från båda källorna');
+  assert.deepEqual(senare.sort(), SEATS.flatMap(n => [3, 4, 5, 6, 7].map(c => `P${n}.C${c}`)), 'ett byte till varje kort 3–7, från en källa');
+  assert.equal(filer, 56 + 35, 'hela givar och byten till kort 1 och 2 från båda källorna, och ett byte till varje kort 3–7');
 });
 
 test('the collection points each card place at a motion to that place, under the short name editor and tools use', () => {
@@ -193,6 +198,16 @@ test('the collection points each card place at a motion to that place, under the
       assert.equal(v.hela, `lyft-grund-${korta(id)}-${v.kalla}`); assert.equal(v.bytet, `lyft-grund-bytet-${korta(id)}-${v.kalla}`);
       if (v.riktadFran) assert.ok(LIVE.cards[v.riktadFran], v.riktadFran);
     }
+  }
+  // radens senare kort (kort 3–7): bytet till platsen från en källa, spelat efter samma källas skon till bytet
+  assert.deepEqual(Object.keys(s.rader), Object.keys(LIVE.cards).filter(id => /^P\d\.C[3-7]$/.test(id)), 'radens senare kort i platsordning');
+  for (const [id, r] of Object.entries(s.rader as Record<string, {kalla: string; tillBytet: string; bytet: string; spelas: string; riktadFran: string}>)) {
+    assert.ok(KALLOR.includes(r.kalla), `${id}: ${r.kalla}`);
+    assert.equal(r.bytet, `lyft-grund-bytet-p${id[1]}c${id[4]}-${r.kalla}`); assert.equal(r.tillBytet, s.tillBytet[r.kalla], `${id}: skon till bytet från samma källa`);
+    assert.equal(r.spelas, `till-bytet-${r.kalla},bytet-p${id[1]}c${id[4]}-${r.kalla}`);
+    const fil = las(D3, `${r.bytet}.json`); assert.equal(fil.to[0], id, `${r.bytet}.json går till ${id}`); assert.deepEqual(fil.ankare, {borjan: 'A2M', slut: 'A2.3'});
+    assert.ok(/^P\d\.C[12]$/.test(r.riktadFran) && LIVE.cards[r.riktadFran], `${id}: riktad om från ${r.riktadFran}`);
+    assert.ok(!existsSync(new URL(`lyft-grund-p${id[1]}c${id[4]}-${r.kalla}.json`, D3)), `${id}: ingen egen fil för hela given`);
   }
   for (const v of ['vantan-1', 'vantan-2', 'till-skon', 'hem']) assert.ok(existsSync(new URL(`${s.forval[v]}.json`, D3)), `förvalet ${v}`);
   assert.deepEqual(s.kallor, KALLOR.map(dealer => ({dealer, namn: dealer[0].toUpperCase() + dealer.slice(1)})));
