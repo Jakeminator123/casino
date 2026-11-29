@@ -109,10 +109,13 @@ function key() {
   headers = { Authorization: `Bearer ${k}`, 'X-Runway-Version': VERSION, 'Content-Type': 'application/json' };
   return headers;
 }
-/** How long one question to Runway may take before it is given up (a call that hangs never holds a paid answer back). */
-const TIMEOUT = 60_000;
-async function api(method: string, route: string, body?: unknown) {
-  const res = await fetch(BASE + route, { method, headers: key(), body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT) });
+/**
+ * How long a question to Runway may take before it is given up (a question that hangs never holds a paid answer back), and
+ * how long the paid call itself may take: as long as Node's own limit was, so that a late answer still brings its task id.
+ */
+const TIMEOUT = 60_000, PAID_TIMEOUT = 300_000;
+async function api(method: string, route: string, body?: unknown, limit = TIMEOUT) {
+  const res = await fetch(BASE + route, { method, headers: key(), body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(limit) });
   const text = await res.text();
   let json: any; try { json = JSON.parse(text); } catch { json = { raw: text.slice(0, 500) }; }
   return { ok: res.ok, status: res.status, json };
@@ -219,7 +222,7 @@ export function apiCallOf(order: Order, n: number, root = '.'): { call: Call | n
 
 /** What send needs of Runway: the uploads, the balance and the call itself (a test gives its own, and nothing is paid). */
 export type Runway = { filled: typeof filled; balance: () => Promise<number>; post: (endpoint: string, body: unknown) => Promise<{ ok: boolean; status: number; json: any }> };
-const RUNWAY: Runway = { filled, balance, post: (endpoint, body) => api('POST', endpoint, body) };
+const RUNWAY: Runway = { filled, balance, post: (endpoint, body) => api('POST', endpoint, body, PAID_TIMEOUT) };
 
 /** A refusal before the call went: nothing was sent, and nothing was paid. */
 export class NotSent extends Error {}
@@ -362,7 +365,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const entry = await send(call!, jakob ? { jakob } : {}).catch((error: Error) => {
       // The call went although the ledger could not take the answer: its task id is printed (and waits beside the ledger for collect).
       if (error instanceof SentNotBooked) console.log(JSON.stringify({ name: call!.name, taskId: error.taskId, status: error.answer.status ?? null, error: error.answer.error ?? null, balanceAfter: error.balanceAfter ?? null }));
-      return fail(error.message);
+      // Any other error came after the entry was written, and the call may have gone (as lagg says it).
+      return fail(error instanceof NotSent || error instanceof SentNotBooked ? error.message : `${error.message} Anropet kan ha gått: OSÄKER.`);
     });
     console.log(JSON.stringify({ name: entry.name, status: entry.status, taskId: entry.taskId ?? null, error: entry.error ?? null, balanceBefore: entry.balanceBefore, balanceAfter: entry.balanceAfter ?? null }));
   } else if (cmd === 'collect') {
@@ -378,8 +382,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const take = await settle(name, task, { delivery: { path: outFile, sha256: sha(bytes), bytes: bytes.length } });
     console.log(JSON.stringify({ name, status: take.status, cost: take.cost ?? null, balanceAfter: take.balanceAfter, file: outFile, sha256: sha(bytes), bytes: bytes.length }));
   } else if (cmd === 'task') {
-    const take = ledger().orders.find((c) => c.name === args[0]), taskId = taskIdOf('.', args[0]);
-    if (!taskId) console.log(JSON.stringify({ name: args[0], taskId: null, requestedAt: take?.requestedAt ?? null }));
+    const taskId = taskIdOf('.', args[0]); // the answer beside the ledger first: found although the ledger cannot be read
+    if (!taskId) console.log(JSON.stringify({ name: args[0], taskId: null, requestedAt: ledger().orders.find((c) => c.name === args[0])?.requestedAt ?? null }));
     else { const r = await api('GET', `/v1/tasks/${taskId}`), t = r.json; console.log(JSON.stringify({ http: r.status, status: t.status, progress: t.progress ?? null, failure: t.failure ?? null, outputs: Array.isArray(t.output) ? t.output.length : 0 })); }
   } else console.log('org | lagg <orderId> [tagning] | hamta <orderId> [tagning] | place <call.json> [--jakob "<hans ord och datum>"] | collect <name> <outFile> | task <name>');
 }

@@ -340,15 +340,18 @@ test('a register somebody wrote after the stop: the sweep puts nothing back, mov
     const notes = await sweep(path.join(b.t.root, b.bj));
     assert.equal(notes.length, 1, 'one folder waits for a decision');
     assert.deepEqual(waiting(path.join(b.t.root, b.bj)), notes, 'kept where the studio reads it (GET /api/lager)');
-    assert.ok(notes[0].includes(held) && notes[0].includes('motions.jsonl') && /Inget har lagts tillbaka/.test(notes[0]), `named plainly: ${notes[0]}`);
-    assert.ok(notes[0].includes('assets/motions/giv-a'), 'it names the film held in the folder');
-    assert.match(notes[0], /Skriv inte tillbaka loggens hela texter/, 'and its advice never writes over what came later');
+    assert.ok(notes[0].text.includes(held) && notes[0].text.includes('motions.jsonl') && /Inget har lagts tillbaka/.test(notes[0].text), `named plainly: ${notes[0].text}`);
+    assert.ok(notes[0].text.includes('assets/motions/giv-a'), 'it names the film held in the folder');
+    assert.match(notes[0].text, /Skriv inte tillbaka loggens hela texter/, 'and its advice never writes over what came later');
     assert.deepEqual(b.state(), after, 'nothing was put back');
     assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions-removed.jsonl'], 'his verdict in exactly one place');
     assert.ok(!b.t.there(`${b.film('giv-a')}/source.mp4`) && b.aside().length === 1 && existsSync(path.join(base, held, 'steg.jsonl')), 'the files and the log stay aside');
     // The next deletion that sweeps says it in its answer, too.
     const r = await radera(b.t.root, b.film('giv-b'), {andra: true, vem: VEM});
-    assert.ok(r.vantar?.some(v => v.includes(held)), 'the deletion that swept names the folder');
+    assert.ok(r.vantar?.some(v => v.beslut && v.text.includes(held)), 'the deletion that swept names the folder, as one that waits for a decision');
+    // Once the folder is put right by hand, the studio no longer shows it.
+    rmSync(path.join(base, held), {recursive: true, force: true});
+    assert.deepEqual(waiting(path.join(b.t.root, b.bj)), [], 'a solved folder is no longer named');
   } finally { b.t.done(); }
 });
 
@@ -384,7 +387,7 @@ test('a sweep that can put a stopped step back only halfway moves no file back a
     const after = b.state();
     // data/motions.jsonl cannot take its text back this time (a reader holds it): the replay stops there.
     const notes = await heldWhile((from, to) => from.endsWith('.tmp') && to.endsWith('data/motions.jsonl'), () => sweep(path.join(b.t.root, b.bj)));
-    assert.ok(notes.length === 1 && /delvis/.test(notes[0]), `said: ${notes[0]}`);
+    assert.ok(notes.length === 1 && /delvis/.test(notes[0].text), `said: ${notes[0].text}`);
     assert.deepEqual(b.state(), after, 'what the step wrote before the file stands');
     assert.deepEqual(verdictOf(b, 'giv-a'), ['data/motions-removed.jsonl'], 'his verdict in exactly one place');
     assert.ok(!b.t.there(`${b.film('giv-a')}/source.mp4`) && existsSync(path.join(base, b.aside()[0], 'steg.jsonl')), 'no file moved back, the log kept');

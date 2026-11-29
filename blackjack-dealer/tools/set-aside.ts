@@ -46,6 +46,8 @@ export type Left = {rel: string; why: string};
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 /** The files left, in words. */
 export const leftWords = (left: readonly Left[]) => left.map(l => `${l.rel} (${l.why})`).join(', ');
+/** A path as it is compared: resolved, and without case on Windows (as tools/preview.ts sameRoot compares a root). */
+const samePath = (p: string) => process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p);
 
 // ── The step's log (written by tools/write-lock.ts textStep, logPut) ────────
 /** What putting a stopped step back came to: whole, refused (somebody has written since the stop), or stopped halfway. */
@@ -146,28 +148,34 @@ export const heldAt = (aside: Pick<Aside, 'dir'>, root: string, rel: string) => 
  * deletion under way is left alone. The replay rewrites registers other processes write, so it reads and writes under
  * their locks, in the order every writer takes them: the roles in Material, the doll's films, then the register's own
  * write lock (tools/register-store.ts underWriteLock). Call it holding none of them. The answer names, in plain words,
- * every folder that waits for a person or an agent to decide (and why).
+ * every folder the sweep could not put right: one that waits for a person or an agent to decide (beslut), or one the next
+ * sweep tries again.
  */
-export async function sweep(root: string): Promise<string[]> {
+export async function sweep(root: string): Promise<Waiting[]> {
   const base = path.join(root, HOLD);
   let names: string[] = [];
   try { names = readdirSync(base); } catch { /* nothing aside */ }
   const notes = names.length ? await withLock(root, ROLES_FILE, () => withLock(root, REFERENCES_FILE, async () => underWriteLock(root, () => sweepNow(base)))) : [];
-  // What waits is kept where the studio reads it (GET /api/lager), as this sweep found it.
+  // What waits is kept where the studio reads it (GET /api/lager), as this sweep found it, each note with its folder.
   try { if (notes.length) writeFileSync(path.join(root, WAITING), JSON.stringify({at: new Date().toISOString(), vantar: notes}, null, 2) + '\n'); else rmSync(path.join(root, WAITING), {force: true}); }
   catch { /* said again by the next sweep */ }
   return notes;
 }
-/** The folders that wait for a decision, as the last sweep found them (from blackjack-dealer): what the studio shows. */
+/** A folder aside the sweep could not put right: in words, and whether it waits for a decision (else the next sweep tries again). */
+export type Waiting = {dir: string; text: string; beslut: boolean};
+/** Where the last sweep's notes are kept (from blackjack-dealer). */
 export const WAITING = '.runtime/raderas-vantar.json';
-export function waiting(root: string): string[] {
-  try { const kept = JSON.parse(readFileSync(path.join(root, WAITING), 'utf8')) as {vantar?: unknown}; return Array.isArray(kept.vantar) ? kept.vantar.filter((v): v is string => typeof v === 'string') : []; }
-  catch { return []; }
+/** The last sweep's notes whose folder is still there: what the studio shows (GET /api/lager). */
+export function waiting(root: string): Waiting[] {
+  try {
+    const kept = JSON.parse(readFileSync(path.join(root, WAITING), 'utf8')) as {vantar?: unknown};
+    return (Array.isArray(kept.vantar) ? kept.vantar as Waiting[] : []).filter(v => typeof v?.dir === 'string' && typeof v.text === 'string' && existsSync(v.dir));
+  } catch { return []; }
 }
-function sweepNow(base: string): string[] {
+function sweepNow(base: string): Waiting[] {
   let names: string[] = [];
   try { names = readdirSync(base); } catch { return []; }
-  const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: string[] = [], living: string[] = [];
+  const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: Waiting[] = [], living: string[] = [];
   for (const name of names) {
     const dir = path.join(base, name);
     if (name.endsWith(OWNER)) { // a lock whose folder is gone
@@ -193,8 +201,8 @@ function sweepNow(base: string): string[] {
       let what = 'filerna';
       try { what = [...new Set(filesIn(h.dir).map(f => path.posix.dirname(f)))].join(', ') || what; } catch { /* named by the folder */ }
       notes.push(r.refused
-        ? `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: rätta för hand bara det raderingen ändrade (raden om domen i data/motions-removed.jsonl, posten i data/motions.jsonl, rollen i Material) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`
-        : `Raderingen av ${what} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`);
+        ? {dir: h.dir, beslut: true, text: `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: rätta för hand bara det raderingen ändrade (raden om domen i data/motions-removed.jsonl, posten i data/motions.jsonl, rollen i Material) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`}
+        : {dir: h.dir, beslut: false, text: `Raderingen av ${what} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`});
     }
     // 2. Folders the registers never let go: their files back where they lay.
     for (const h of held) {
@@ -206,12 +214,12 @@ function sweepNow(base: string): string[] {
     const kept = new Set<string>();
     let unread = false;
     for (const dir of [...stuck, ...living.filter(d => !existsSync(path.join(d, MARK)))]) {
-      try { for (const line of (textOrNull(path.join(dir, LOG)) ?? '').split('\n')) { try { if (line) kept.add(path.resolve((JSON.parse(line) as Logged).file)); } catch { /* cut off: never written */ } } }
+      try { for (const line of (textOrNull(path.join(dir, LOG)) ?? '').split('\n')) { try { if (line) kept.add(samePath((JSON.parse(line) as Logged).file)); } catch { /* cut off: never written */ } } }
       catch { unread = true; }
     }
     if (!unread) for (const h of held) {
       const mark = path.join(h.dir, MARK);
-      if (existsSync(mark) && !kept.has(path.resolve(mark))) { try { rmSync(h.dir, {recursive: true, force: true}); } catch { /* the next sweep */ } }
+      if (existsSync(mark) && !kept.has(samePath(mark))) { try { rmSync(h.dir, {recursive: true, force: true}); } catch { /* the next sweep */ } }
     }
   } finally {
     for (const h of held) letGo(h.db, h.dir, !existsSync(h.dir));

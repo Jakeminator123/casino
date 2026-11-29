@@ -369,7 +369,7 @@ if(has('--restart')){
  // then its files), so that the thinning never takes a film that is only aside for a moment.
  // One that waits for a person or an agent (somebody wrote a register after the stop) is said here, at every start.
  // And then thin assets/ by the rule: what is not used and does not wait for Jakob goes to the trash (tools/media-thin.ts --auto).
- sweep(process.cwd()).then(notes=>{for(const waiting of notes)console.error(`Väntar på ett beslut: ${waiting}`);},error=>console.error(`Raderingar åt sidan kunde inte rättas: ${(error as Error).message}`))
+ sweep(process.cwd()).then(notes=>{for(const waiting of notes)console.error(`${waiting.beslut?"Väntar på ett beslut":"Rättas vid nästa radering"}: ${waiting.text}`);},error=>console.error(`Raderingar åt sidan kunde inte rättas: ${(error as Error).message}`))
   .finally(()=>{if(existsSync('assets'))spawn(process.execPath,['tools/media-thin.ts','--auto'],{cwd:process.cwd(),stdio:'ignore',windowsHide:true}).on('error',()=>{});});
  console.log(origin);});
  process.on('SIGINT',()=>stop());process.on('SIGTERM',()=>stop());
