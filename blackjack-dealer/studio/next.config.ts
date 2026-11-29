@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import path from "node:path";
 
 // The studio is a client app against the lab server (tools/preview.ts on 127.0.0.1:4319), which owns the files, the
-// clip bank and every write. Built (`npm run build`), the studio is static files in out/ that the lab server hands
+// registers and every write. Built (`npm run build`), the studio is static files in out/ that the lab server hands
 // out under /studio/, so that the lab has one address and one origin. In development (`npm run dev`) it runs on its
 // own port and passes everything that is not its own on to the lab server.
 const dev = process.env.NODE_ENV !== "production";

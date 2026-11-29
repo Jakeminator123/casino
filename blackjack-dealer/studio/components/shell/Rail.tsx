@@ -1,26 +1,20 @@
 "use client";
 
-// The menu, the column on the left of every view. From the top: the studio's mark and name, whose studio it is
-// (DealerSwitch, one button per dealer), the views in the order of the chain with the part of the chain over a group in a
-// wide window, the active one marked and a count where it helps (the chosen dealer's takes waiting for Jakob beside
-// Granska), then Beslut and Ordlista, and last whether the server answers. A view's link keeps the chosen dealer in the
-// address.
+// The menu, the column on the left of every view. From the top: the studio's mark and name, the views in the order of the
+// chain with the part of the chain over a group in a wide window, the active one marked and a count where it helps (the
+// proofs without his word beside Granska), then Beslut and Ordlista, and last whether the server answers.
 //
 // One row is drawn in two ways (app/globals.css, --breakpoint-rail): in a window wide enough, an icon and a word on a line
 // with the count at its right end; in a narrow window or on a phone, the icon with a small word under it.
 import { Archive, BookOpen, Box, Clapperboard, House, ListChecks, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useMemo, useState, type ComponentType } from "react";
-import { useBank } from "../../lib/bank.ts";
-import { dealerHref } from "../../lib/dealer.ts";
+import { useState, type ComponentType } from "react";
 import { waitingCount } from "../../lib/decisions.ts";
-import { awaitingJakob } from "../../lib/verdict.ts";
 import { useDecisions } from "../decisions/useDecisions";
+import { useProofsWaiting } from "../proofs/useProofsWaiting";
 import { cn } from "../ui/cn";
 import { Tooltip } from "../ui/Tooltip";
-import { DealerSwitch } from "./DealerSwitch";
-
 import { Glossary } from "./Glossary";
 
 type Icon = ComponentType<{ className?: string }>;
@@ -36,9 +30,9 @@ export const VIEWS: readonly View[] = [
   { href: "/dockan/", label: "Dockan", hint: "Dockans editor: grunddockans rörelser spelas, justeras och filmas", icon: PersonStanding },
   // Karta is Schemat: the dolls' anchors, stages and motions with what exists for each.
   { href: "/karta/", label: "Karta", hint: "Rörelseschemat: ankarena, rörelserna och vad som finns för varje docka", icon: Workflow },
-  { href: "/bestall/", label: "Beställ", short: "Beställ", hint: "Beställningarna hos Runway: kön och en beställning att skicka", icon: Clapperboard, group: "Filmerna" },
-  // Granska holds the proofs too since 2026-11-17 (its part Prov); /prov/ leads there.
-  { href: "/granska/", label: "Granska", hint: "Filmer som väntar på ditt beslut, och proven", icon: ScanEye },
+  { href: "/bestall/", label: "Beställ", short: "Beställ", hint: "De betalda anropen hos Runway: pris och dag, saldot och agenternas dag", icon: Clapperboard, group: "Filmerna" },
+  // Granska is the proofs; the count beside it is the proofs without his word.
+  { href: "/granska/", label: "Granska", hint: "Proven: filmer och bilder som väntar på din dom", icon: ScanEye },
   { href: "/matt/", label: "Mått", hint: "Alla mått ur koden: kameror, bord, kortplatser, dockor och rörelser, bredvid livebordet", icon: Ruler, group: "Grunden" },
   { href: "/scenen/", label: "Scenen", hint: "Bordet, skon och rummet i 3D: byt utseende, spara det under ett namn och välj ett sparat", icon: Box },
   { href: "/spegla/", label: "Spegla", hint: "Vår vy lagd på Youtubefilmen som livebordet är mätt ur, ruta för ruta", icon: SquareSplitHorizontal },
@@ -77,8 +71,8 @@ const row = (on: boolean) =>
     on ? "bg-raised text-ink shadow-inset" : "text-dim hover:bg-raised/60 hover:text-ink",
   );
 
-/** What a row holds: the brass mark of the active one, the icon, the word, a quiet note (Karta's steps) and a count. */
-function RowBody({ icon: Icon, label, short, on = false, note, count, tone = "neutral" }: { icon: Icon; label: string; short?: string; on?: boolean; note?: string | null; count?: string | null; tone?: "brass" | "neutral" }) {
+/** What a row holds: the brass mark of the active one, the icon, the word and a count. */
+function RowBody({ icon: Icon, label, short, on = false, count, tone = "neutral" }: { icon: Icon; label: string; short?: string; on?: boolean; count?: string | null; tone?: "brass" | "neutral" }) {
   return (
     <>
       {on ? <span aria-hidden className="absolute -left-2 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brass rail:-left-3" /> : null}
@@ -86,7 +80,6 @@ function RowBody({ icon: Icon, label, short, on = false, note, count, tone = "ne
       <span className="max-w-full text-[11px] font-medium leading-[13px] rail:min-w-0 rail:flex-1 rail:truncate rail:text-sm rail:leading-5">
         {short ? <><span className="rail:hidden">{short}</span><span className="hidden rail:inline">{label}</span></> : label}
       </span>
-      {note ? <span className="text-[10px] leading-3 text-faint tabular-nums rail:text-xs rail:leading-4">{note}</span> : null}
       {count ? (
         <span
           className={cn(
@@ -102,11 +95,11 @@ function RowBody({ icon: Icon, label, short, on = false, note, count, tone = "ne
   );
 }
 
-function ViewRow({ view, href, active, note, count, tone }: { view: View; href?: string; active: boolean; note?: string | null; count?: string | null; tone?: "brass" | "neutral" }) {
+function ViewRow({ view, active, count, tone }: { view: View; active: boolean; count?: string | null; tone?: "brass" | "neutral" }) {
   return (
     <Tooltip content={view.hint} side="right">
-      <Link href={href ?? view.href} aria-current={active ? "page" : undefined} className={row(active)}>
-        <RowBody icon={view.icon} label={view.label} short={view.short} on={active} note={note} count={count} tone={tone} />
+      <Link href={view.href} aria-current={active ? "page" : undefined} className={row(active)}>
+        <RowBody icon={view.icon} label={view.label} short={view.short} on={active} count={count} tone={tone} />
       </Link>
     </Tooltip>
   );
@@ -121,24 +114,25 @@ export function Rail() {
   const decisions = useDecisions();
   const waitingDecisions = decisions.answer ? waitingCount(decisions.answer.decisions) : 0;
   const [glossary, setGlossary] = useState(false);
-  const { graph, status, error, dealer } = useBank();
-  const counts = useMemo(() => (graph ? { waiting: awaitingJakob(graph).length } : null), [graph]);
-  const offline = !!error;
-  const answers = status === "loading" ? "Läser klippbanken…" : offline ? "Servern svarar inte" : "Servern svarar";
+  const proofsWaiting = useProofsWaiting();
+  // Whether the server answers, by the one read the menu always makes (Beslut's register): it answers when the read came
+  // back, also with a refusal; only a read that never reached it says it does not.
+  const reading = decisions.status === "idle" || decisions.status === "loading";
+  const offline = decisions.error?.kind === "network";
+  const answers = reading ? "Läser…" : offline ? "Servern svarar inte" : "Servern svarar";
 
   return (
     // min-h-0, and the list scrolls: in a window too low for the menu (a phone) the list scrolls instead of making the whole
     // frame taller than the window, which would cut off the foot of every view.
     <nav aria-label="Vyer" className="flex h-full min-h-0 w-[72px] flex-col border-r border-line bg-surface rail:w-[208px]">
       <Link
-        href={dealerHref(HOME, dealer)}
+        href={HOME}
         aria-label="Dealer Studio, till startsidan"
         className="mx-2 mt-2.5 flex shrink-0 items-center justify-center gap-2.5 rounded-lg py-1.5 text-brass transition-colors hover:bg-raised/60 rail:mx-3 rail:justify-start rail:px-2"
       >
         <Mark />
         <span className="hidden font-display text-md font-semibold tracking-[-0.01em] text-ink rail:block">Dealer Studio</span>
       </Link>
-      <DealerSwitch />
       <Rule />
       {/* The views scroll when the window is low; the thin scrollbar (app/globals.css) shows that there is more. */}
       <ul className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
@@ -150,20 +144,13 @@ export function Rail() {
                 <span className="hidden px-6 pb-1 pt-3 text-2xs font-semibold uppercase tracking-widest text-faint rail:block">{view.group}</span>
               </>
             ) : null}
-            <ViewRow
-              view={view}
-              href={dealerHref(view.href, dealer)}
-              active={active === view.href}
-              note={null}
-              count={view.href === "/granska/" && counts && counts.waiting > 0 ? String(counts.waiting) : null}
-              tone="brass"
-            />
+            <ViewRow view={view} active={active === view.href} count={view.href === "/granska/" && proofsWaiting > 0 ? String(proofsWaiting) : null} tone="brass" />
           </li>
         ))}
       </ul>
       {/* The foot never scrolls: Beslut's count stays in sight in any window, and no view moves. */}
       <div className="mt-auto flex shrink-0 flex-col gap-0.5 pb-2 pt-2">
-        <ViewRow view={DECISIONS_VIEW} href={dealerHref(DECISIONS_VIEW.href, dealer)} active={onDecisions} count={waitingDecisions > 0 ? String(waitingDecisions) : null} tone="brass" />
+        <ViewRow view={DECISIONS_VIEW} active={onDecisions} count={waitingDecisions > 0 ? String(waitingDecisions) : null} tone="brass" />
         <Tooltip content="Ordlista: studions ord och deras andra namn" side="right">
           <button type="button" onClick={() => setGlossary(true)} aria-haspopup="dialog" className={cn(row(false), "w-auto")}>
             <RowBody icon={BookOpen} label="Ordlista" />
@@ -171,22 +158,13 @@ export function Rail() {
         </Tooltip>
         <Glossary open={glossary} onOpenChange={setGlossary} />
         <Rule />
-        <Tooltip
-          content={
-            status === "loading"
-              ? "Läser klippbanken…"
-              : offline
-                ? `Servern svarar inte: ${error?.message}`
-                : "Servern svarar · klippbanken läses var 4:e sekund"
-          }
-          side="right"
-        >
+        <Tooltip content={offline ? `Servern svarar inte: ${decisions.error?.message}` : answers} side="right">
           <span role="status" aria-label={answers} className="mx-2 flex items-center justify-center gap-3 rounded-lg py-1 rail:mx-3 rail:justify-start rail:px-3">
             <span className="grid size-[18px] shrink-0 place-items-center">
               <span
                 className={cn(
                   "size-2 rounded-full",
-                  status === "loading" ? "animate-pulse bg-vantar" : offline ? "bg-underkand shadow-[0_0_0_3px_rgb(224_108_108/0.2)]" : "bg-godkand shadow-[0_0_0_3px_rgb(79_178_127/0.16)]",
+                  reading ? "animate-pulse bg-vantar" : offline ? "bg-underkand shadow-[0_0_0_3px_rgb(224_108_108/0.2)]" : "bg-godkand shadow-[0_0_0_3px_rgb(79_178_127/0.16)]",
                 )}
               />
             </span>

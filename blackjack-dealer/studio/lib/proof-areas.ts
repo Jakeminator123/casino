@@ -65,6 +65,10 @@ export function standing(id: string, cards: readonly { proof?: string; answer: u
 export const hisWord = (id: string, cards: readonly { proof?: string; answer: unknown }[], notes: readonly { proof?: string }[]): Standing =>
   standing(id, cards, notes.filter((n) => n.proof === id).length);
 
+/** How many of these proofs he has not said his word on: the count beside Granska in the menu and on the start page. */
+export const withoutHisWord = (ids: readonly string[], cards: readonly { proof?: string; answer: unknown }[], notes: readonly { proof?: string }[]): number =>
+  ids.filter((id) => hisWord(id, cards, notes) !== "domt").length;
+
 /** The line over the proofs: how many, how many without his verdict, how many asked in Beslut, how many the judge failed (and where the two judges disagree), and their room. */
 export function proofsLine(stands: readonly Standing[], bytes: number, judge: { falld: number; oense: number } = { falld: 0, oense: 0 }): string {
   const utan = stands.filter((s) => s === "utan").length, vantar = stands.filter((s) => s === "vantar").length;

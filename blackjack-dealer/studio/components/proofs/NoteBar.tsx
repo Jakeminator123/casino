@@ -1,7 +1,7 @@
 "use client";
 
-// Jakob's own word in Granska's part Prov, on a film or picture (file) or on the proof as a whole (file null).
-// useProofNotes(): every note he has written (GET /api/proof-notes), read when the part opens and when its tab comes back,
+// Jakob's own word in Granska, on a film or picture (file) or on the proof as a whole (file null).
+// useProofNotes(): every note he has written (GET /api/proof-notes), read when the view opens and when its tab comes back,
 // and a save that writes only on his click. <NoteBar notes={notes} proof={id} file={name} />: two small buttons, Bra and
 // Inte bra (pressed again: taken back), and a comment; under them what he said as his ("Du: …") and the main agent's
 // answer ("Huvudagenten: …").
@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { asApiError } from "../../lib/api.ts";
 import { CHOICE_WORD, TEXT_LIMIT, getProofNotes, noteWords, notesByPlace, placeKey, putProofNote, replaceNote, type Choice, type ShownNote } from "../../lib/proof-notes.ts";
 import { Button, TextArea, cn } from "../ui";
+import { refreshProofsWaiting } from "./useProofsWaiting";
 
 export type ProofNotes = {
   notes: readonly ShownNote[];
@@ -50,6 +51,7 @@ export function useProofNotes(): ProofNotes {
       try {
         const saved = await putProofNote(proof, file, choice, text, before?.revision ?? fresh);
         setNotes((now) => replaceNote(now, saved));
+        void refreshProofsWaiting(); // the menu's count of proofs without his word follows at once
       } catch (error) {
         const failure = asApiError(error, "Ordet");
         if (failure.kind === "conflict") void read(); // someone else wrote meanwhile: show what lies there now

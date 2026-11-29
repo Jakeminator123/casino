@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, Skeleton, buttonClasses } from "../ui";
 import { ProofGrid } from "./ProofGrid";
 import { ProofRoom } from "./ProofRoom";
 import { useProofNotes } from "./NoteBar";
+import { refreshProofsWaiting } from "./useProofsWaiting";
 import { useDecisions } from "../decisions/useDecisions";
 
 type State = { status: "loading" } | { status: "ready"; proofs: Proof[] } | { status: "error"; error: ApiError };
@@ -72,7 +73,7 @@ export function ProofsView() {
   if (!id)
     return (
       <GranskaFrame status={`${state.proofs.length} prov`}>
-        {state.proofs.length ? <ProofGrid proofs={state.proofs} notes={notes.notes} cards={decisions.answer?.decisions ?? []} onRemoved={() => void read()} /> : <EmptyState title="Inga prov ännu">Prov läggs under assets/proofs/.</EmptyState>}
+        {state.proofs.length ? <ProofGrid proofs={state.proofs} notes={notes.notes} cards={decisions.answer?.decisions ?? []} onRemoved={() => { void read(); void refreshProofsWaiting(); }} /> : <EmptyState title="Inga prov ännu">Prov läggs under assets/proofs/.</EmptyState>}
       </GranskaFrame>
     );
 

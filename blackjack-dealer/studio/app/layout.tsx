@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script type="importmap" dangerouslySetInnerHTML={{ __html: JSON.stringify(importMap) }} />
       </head>
       <body className="h-full overflow-hidden">
-        {/* The rail and every view (components/shell): one bank, one tooltip and one toast provider for all of them. */}
+        {/* The rail and every view (components/shell): one tooltip and one toast provider for all of them. */}
         <Shell>{children}</Shell>
         {/* The lab's one tab (src/preview-ui.ts): the studio is a lab page like the others, and its open stream keeps the lab
             server up. */}
