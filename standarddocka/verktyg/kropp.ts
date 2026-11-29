@@ -1,7 +1,7 @@
 // Mäter hur dockans KROPP ritas genom en rörelse: det rörelsens punkter inte visar (dem mäter
 // blackjack-dealer/dealer3d/tools/lyft-kolla.ts). Här stegas editorn 60 gånger per sekund och varje gång läses var modellens axlar, armbågar, handleder och fingrar hamnade mot
 // rörelsens punkter, och hur handleden och underarmen vreds (window.editor.state()). Ett hack är ett värde som byter
-// fart tvärt mellan två steg (som när en överkropp vreds ett halvt varv i fyra rutor när kortet lades på plats 5,
+// fart tvärt mellan två steg (som när en överkropp vreds ett halvt varv i fyra rutor när kortet lades på plats 3, som då hette plats 5,
 // det Jakob såg som att det "hackar till"). En körning per plats: dockans lyfta giv dit, som editorn väljer den.
 //
 //   node standarddocka/verktyg/kropp.ts [--plats 4 | --alla] [--docka grund] [--port 4321]  (dockan och porten som titta.ts tar dem; förval grunddockan)

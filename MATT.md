@@ -29,7 +29,7 @@ Livebordet i koden (`blackjack-dealer/src/table-live.ts LIVE`), i kamerans linsv
 | Filten | djup; bredd vid kanten mot dealern | 0,714 m; 1,459 m | 0,714 m; 1,459 m | ±0 m (±0 %) | mätt | `table-live.ts LIVE.felt` |  |
 |  | bågens radie; mitten bakom kanten | 0,7295 m; 1,56 cm | 0,7295 m; 1,56 cm | ±0 m (±0 %) | mätt | `table-live.ts LIVE.felt` |  |
 | Rullen | bredd utanför filten; rullens topp över filten; dess yttre sida under filtens nivå | 6,5 cm; 21 mm; 15 mm | 6,5 cm; 21 mm; 15 mm (1,4 bildpunkter fel) | ±0 m (±0 %) | mätt (höjden svagt) | `table-live.ts LIVE.rail` |  |
-| Hyllan bakom kanten, vid dealerns höger | högra sidans ytterkant i sidled; bakre sidan bakom kanten | −0,403 m; 0,332 m | −0,403 m; 0,332 m | ±0 m (±0 %) | mätt | `table-live.ts LIVE.shelf` |  |
+| Hyllan bakom kanten, vid dealerns höger | vänstra sidans ytterkant i sidled, mot mitten; bakre sidan bakom kanten | −0,403 m; 0,332 m | −0,403 m; 0,332 m | ±0 m (±0 %) | mätt | `table-live.ts LIVE.shelf` |  |
 | Skon | fotens längd × bredd | 0,274 m × 0,103 m | 0,274 m × 0,103 m | ±0 m (±0 %) | mätt | `table-live.ts LIVE.shoe` |  |
 |  | fotens tre hörn: största avstånd |  |  | 0 mm | mätt | `table-live.ts LIVE.shoe.foot` |  |
 |  | höjd bak; den klara frontens topp | 0,117 m; 0,061 m | 0,117 m; 0,06 m och 0,062 m (de två topphörnen) | ±0 m (±0 %) | mätt | `table-live.ts LIVE.shoe` |  |
@@ -53,30 +53,30 @@ Livebordet i koden (`blackjack-dealer/src/table-live.ts LIVE`), i kamerans linsv
 
 ## 3. Var korten hamnar
 
-Kortplatserna (`table-live.ts LIVE.cards`), kortets mitt. P är spelarnas platser och C kortets nummer, D dealerns egna. Platserna räknas i dag från bildens vänster: plats 1 längst till vänster i bilden, vid dealerns höger. Vridningen är kortets långsida från tvärs kanten som mätningen har den: "mätt" där landningarna var eniga, annars den speglade platsens. Bildpunkten (x; y, origo uppe till vänster) är kortets mitt i bilden 1728 × 972 genom kameran (`table-live.ts liveSee`). Avståndet är koden mot mätningen (`uppsattning.json card_places`).
+Kortplatserna (`table-live.ts LIVE.cards`), kortets mitt. P är spelarnas platser och C kortets nummer, D dealerns egna (plats 0). Plats 1 är närmast skon, vid dealerns vänster (bildens höger), och platserna går medurs sett uppifrån till plats 7 vid hans höger. Vridningen är kortets långsida från tvärs kanten som mätningen har den: "mätt" där landningarna var eniga, annars den speglade platsens. Bildpunkten (x; y, origo uppe till vänster) är kortets mitt i bilden 1728 × 972 genom kameran (`table-live.ts liveSee`). Avståndet är koden mot mätningen (`uppsattning.json card_places`).
 
 | Plats | Åt sidan | Från kanten | Från kantens mitt | Vriden | Landningar | Bildpunkt | Mot mätningen |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | D.C1 | −0,027 m | 0,177 m | 0,179 m | 4,8° (mätt) | 18 | 839,5; 627,6 | 0 mm |
 | D.C2 | 0,024 m | 0,193 m | 0,194 m | 177,7° (mätt) | 18 | 884,4; 633,4 | 0 mm |
 | D.C3 | −0,027 m | 0,181 m | 0,183 m | 3,5° (mätt) | 11 | 839,7; 628,9 | 0 mm |
-| P1.C1 | −0,421 m | 0,319 m | 0,528 m | 128,7° (spegel av P7.C1) | 6 | 461; 682,8 | 0 mm |
-| P1.C2 | −0,373 m | 0,322 m | 0,493 m | 136° (mätt) | 5 | 505,6; 684,2 | 0 mm |
-| P1.C3 | −0,37 m | 0,321 m | 0,49 m | 124,9° (spegel av P7.C3) | 3 | 508,8; 683,9 | 0 mm |
-| P2.C1 | −0,296 m | 0,41 m | 0,506 m | 150° (spegel av P6.C1) | 3 | 560,1; 725,8 | 0 mm |
-| P2.C2 | −0,299 m | 0,42 m | 0,516 m | 149,9° (spegel av P6.C2) | 2 | 555,4; 730,8 | 0 mm |
-| P3.C1 | −0,094 m | 0,44 m | 0,45 m | 166,1° (spegel av P5.C1) | 3 | 764,8; 741,6 | 0 mm |
-| P3.C2 | −0,117 m | 0,396 m | 0,413 m | 167,6° (spegel av P5.C2, läget P3.C1 och steget från P5.C1 speglat) | 0 | 744,9; 719,4 | — |
+| P1.C1 | 0,426 m | 0,307 m | 0,525 m | 51,3° (mätt) | 14 | 1267,1; 679,9 | 0 mm |
+| P1.C2 | 0,416 m | 0,261 m | 0,491 m | 44° (spegel av P7.C2) | 11 | 1244,7; 660,8 | 0 mm |
+| P1.C3 | 0,461 m | 0,264 m | 0,531 m | 55,1° (mätt) | 5 | 1287,2; 661,8 | 0 mm |
+| P2.C1 | 0,292 m | 0,433 m | 0,522 m | 30° (mätt) | 14 | 1166,4; 739 | 0 mm |
+| P2.C2 | 0,297 m | 0,387 m | 0,488 m | 30,1° (mätt) | 11 | 1161,3; 715,8 | 0 mm |
+| P2.C3 | 0,295 m | 0,377 m | 0,479 m | 30° (som P2.C1) | 3 | 1156,8; 711,4 | 0 mm |
+| P3.C1 | 0,158 m | 0,497 m | 0,522 m | 13,9° (mätt) | 6 | 1034,8; 773,6 | 0 mm |
+| P3.C2 | 0,18 m | 0,454 m | 0,488 m | 12,4° (mätt) | 4 | 1053,2; 749,5 | 0 mm |
 | P4.C1 | 0,015 m | 0,512 m | 0,513 m | 177,7° (mätt) | 11 | 879,8; 781,9 | 0 mm |
 | P4.C2 | 0,044 m | 0,473 m | 0,475 m | 179° (mätt) | 9 | 909,9; 759,4 | 0 mm |
-| P5.C1 | 0,158 m | 0,497 m | 0,522 m | 13,9° (mätt) | 6 | 1034,8; 773,6 | 0 mm |
-| P5.C2 | 0,18 m | 0,454 m | 0,488 m | 12,4° (mätt) | 4 | 1053,2; 749,5 | 0 mm |
-| P6.C1 | 0,292 m | 0,433 m | 0,522 m | 30° (mätt) | 14 | 1166,4; 739 | 0 mm |
-| P6.C2 | 0,297 m | 0,387 m | 0,488 m | 30,1° (mätt) | 11 | 1161,3; 715,8 | 0 mm |
-| P6.C3 | 0,295 m | 0,377 m | 0,479 m | 30° (som P6.C1) | 3 | 1156,8; 711,4 | 0 mm |
-| P7.C1 | 0,426 m | 0,307 m | 0,525 m | 51,3° (mätt) | 14 | 1267,1; 679,9 | 0 mm |
-| P7.C2 | 0,416 m | 0,261 m | 0,491 m | 44° (spegel av P1.C2) | 11 | 1244,7; 660,8 | 0 mm |
-| P7.C3 | 0,461 m | 0,264 m | 0,531 m | 55,1° (mätt) | 5 | 1287,2; 661,8 | 0 mm |
+| P5.C1 | −0,094 m | 0,44 m | 0,45 m | 166,1° (spegel av P3.C1) | 3 | 764,8; 741,6 | 0 mm |
+| P5.C2 | −0,117 m | 0,396 m | 0,413 m | 167,6° (spegel av P3.C2, läget P5.C1 och steget från P3.C1 speglat) | 0 | 744,9; 719,4 | — |
+| P6.C1 | −0,296 m | 0,41 m | 0,506 m | 150° (spegel av P2.C1) | 3 | 560,1; 725,8 | 0 mm |
+| P6.C2 | −0,299 m | 0,42 m | 0,516 m | 149,9° (spegel av P2.C2) | 2 | 555,4; 730,8 | 0 mm |
+| P7.C1 | −0,421 m | 0,319 m | 0,528 m | 128,7° (spegel av P1.C1) | 6 | 461; 682,8 | 0 mm |
+| P7.C2 | −0,373 m | 0,322 m | 0,493 m | 136° (mätt) | 5 | 505,6; 684,2 | 0 mm |
+| P7.C3 | −0,37 m | 0,321 m | 0,49 m | 124,9° (spegel av P1.C3) | 3 | 508,8; 683,9 | 0 mm |
 
 ## 4. Dockorna
 
@@ -102,63 +102,63 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`bla
 
 | Rörelsen | Till | Hela | Greppet vid skon | Kortet ut | Handen hem |
 | --- | --- | --- | --- | --- | --- |
-| lyft-grund-bytet-p1-danilo | P1.C1 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
-| lyft-grund-bytet-p1-frasse | P1.C1 | 52 rutor = 1,73 s | 0 s | 0,53 s | 1,17 s |
-| lyft-grund-bytet-p1c2-danilo | P1.C2 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
-| lyft-grund-bytet-p1c2-frasse | P1.C2 | 51 rutor = 1,7 s | 0 s | 0,53 s | 1,13 s |
-| lyft-grund-bytet-p2-danilo | P2.C1 | 65 rutor = 2,17 s | 0 s | 0,63 s | 1,5 s |
-| lyft-grund-bytet-p2-frasse | P2.C1 | 49 rutor = 1,63 s | 0 s | 0,47 s | 1,13 s |
-| lyft-grund-bytet-p2c2-danilo | P2.C2 | 66 rutor = 2,2 s | 0 s | 0,63 s | 1,53 s |
-| lyft-grund-bytet-p2c2-frasse | P2.C2 | 50 rutor = 1,67 s | 0 s | 0,5 s | 1,13 s |
-| lyft-grund-bytet-p3-danilo | P3.C1 | 52 rutor = 1,73 s | 0 s | 0,43 s | 1,27 s |
-| lyft-grund-bytet-p3-frasse | P3.C1 | 72 rutor = 2,4 s | 0 s | 1,4 s | 0,97 s |
-| lyft-grund-bytet-p3c2-danilo | P3.C2 | 51 rutor = 1,7 s | 0 s | 0,4 s | 1,27 s |
-| lyft-grund-bytet-p3c2-frasse | P3.C2 | 71 rutor = 2,37 s | 0 s | 1,37 s | 0,97 s |
+| lyft-grund-bytet-p1-danilo | P1.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
+| lyft-grund-bytet-p1-frasse | P1.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
+| lyft-grund-bytet-p1c2-danilo | P1.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
+| lyft-grund-bytet-p1c2-frasse | P1.C2 | 58 rutor = 1,93 s | 0 s | 0,9 s | 1 s |
+| lyft-grund-bytet-p2-danilo | P2.C1 | 54 rutor = 1,8 s | 0 s | 0,83 s | 0,93 s |
+| lyft-grund-bytet-p2-frasse | P2.C1 | 46 rutor = 1,53 s | 0 s | 0,5 s | 1 s |
+| lyft-grund-bytet-p2c2-danilo | P2.C2 | 53 rutor = 1,77 s | 0 s | 0,9 s | 0,83 s |
+| lyft-grund-bytet-p2c2-frasse | P2.C2 | 44 rutor = 1,47 s | 0 s | 0,47 s | 0,97 s |
+| lyft-grund-bytet-p3-danilo | P3.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
+| lyft-grund-bytet-p3-frasse | P3.C1 | 73 rutor = 2,43 s | 0 s | 1,37 s | 1,03 s |
+| lyft-grund-bytet-p3c2-danilo | P3.C2 | 54 rutor = 1,8 s | 0 s | 0,83 s | 0,93 s |
+| lyft-grund-bytet-p3c2-frasse | P3.C2 | 67 rutor = 2,23 s | 0 s | 1,17 s | 1,03 s |
 | lyft-grund-bytet-p4-danilo | P4.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
 | lyft-grund-bytet-p4-frasse | P4.C1 | 72 rutor = 2,4 s | 0 s | 1,4 s | 0,97 s |
 | lyft-grund-bytet-p4c2-danilo | P4.C2 | 72 rutor = 2,4 s | 0 s | 1,47 s | 0,9 s |
 | lyft-grund-bytet-p4c2-frasse | P4.C2 | 67 rutor = 2,23 s | 0 s | 1,23 s | 0,97 s |
-| lyft-grund-bytet-p5-danilo | P5.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
-| lyft-grund-bytet-p5-frasse | P5.C1 | 73 rutor = 2,43 s | 0 s | 1,37 s | 1,03 s |
-| lyft-grund-bytet-p5c2-danilo | P5.C2 | 54 rutor = 1,8 s | 0 s | 0,83 s | 0,93 s |
-| lyft-grund-bytet-p5c2-frasse | P5.C2 | 67 rutor = 2,23 s | 0 s | 1,17 s | 1,03 s |
-| lyft-grund-bytet-p6-danilo | P6.C1 | 54 rutor = 1,8 s | 0 s | 0,83 s | 0,93 s |
-| lyft-grund-bytet-p6-frasse | P6.C1 | 46 rutor = 1,53 s | 0 s | 0,5 s | 1 s |
-| lyft-grund-bytet-p6c2-danilo | P6.C2 | 53 rutor = 1,77 s | 0 s | 0,9 s | 0,83 s |
-| lyft-grund-bytet-p6c2-frasse | P6.C2 | 44 rutor = 1,47 s | 0 s | 0,47 s | 0,97 s |
-| lyft-grund-bytet-p7-danilo | P7.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
-| lyft-grund-bytet-p7-frasse | P7.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
-| lyft-grund-bytet-p7c2-danilo | P7.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
-| lyft-grund-bytet-p7c2-frasse | P7.C2 | 58 rutor = 1,93 s | 0 s | 0,9 s | 1 s |
+| lyft-grund-bytet-p5-danilo | P5.C1 | 52 rutor = 1,73 s | 0 s | 0,43 s | 1,27 s |
+| lyft-grund-bytet-p5-frasse | P5.C1 | 72 rutor = 2,4 s | 0 s | 1,4 s | 0,97 s |
+| lyft-grund-bytet-p5c2-danilo | P5.C2 | 51 rutor = 1,7 s | 0 s | 0,4 s | 1,27 s |
+| lyft-grund-bytet-p5c2-frasse | P5.C2 | 71 rutor = 2,37 s | 0 s | 1,37 s | 0,97 s |
+| lyft-grund-bytet-p6-danilo | P6.C1 | 65 rutor = 2,17 s | 0 s | 0,63 s | 1,5 s |
+| lyft-grund-bytet-p6-frasse | P6.C1 | 49 rutor = 1,63 s | 0 s | 0,47 s | 1,13 s |
+| lyft-grund-bytet-p6c2-danilo | P6.C2 | 66 rutor = 2,2 s | 0 s | 0,63 s | 1,53 s |
+| lyft-grund-bytet-p6c2-frasse | P6.C2 | 50 rutor = 1,67 s | 0 s | 0,5 s | 1,13 s |
+| lyft-grund-bytet-p7-danilo | P7.C1 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
+| lyft-grund-bytet-p7-frasse | P7.C1 | 52 rutor = 1,73 s | 0 s | 0,53 s | 1,17 s |
+| lyft-grund-bytet-p7c2-danilo | P7.C2 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
+| lyft-grund-bytet-p7c2-frasse | P7.C2 | 51 rutor = 1,7 s | 0 s | 0,53 s | 1,13 s |
 | lyft-grund-hem | — | 44 rutor = 1,47 s | — | — | — |
-| lyft-grund-p1-danilo | P1.C1 | 90 rutor = 3 s | 0,73 s | 0,8 s | 1,43 s |
-| lyft-grund-p1-frasse | P1.C1 | 72 rutor = 2,4 s | 0,5 s | 0,7 s | 1,17 s |
-| lyft-grund-p1c2-danilo | P1.C2 | 90 rutor = 3 s | 0,73 s | 0,8 s | 1,43 s |
-| lyft-grund-p1c2-frasse | P1.C2 | 71 rutor = 2,37 s | 0,5 s | 0,7 s | 1,13 s |
-| lyft-grund-p2-danilo | P2.C1 | 94 rutor = 3,13 s | 0,73 s | 0,87 s | 1,5 s |
-| lyft-grund-p2-frasse | P2.C1 | 69 rutor = 2,3 s | 0,5 s | 0,63 s | 1,13 s |
-| lyft-grund-p2c2-danilo | P2.C2 | 95 rutor = 3,17 s | 0,73 s | 0,87 s | 1,53 s |
-| lyft-grund-p2c2-frasse | P2.C2 | 70 rutor = 2,33 s | 0,5 s | 0,67 s | 1,13 s |
-| lyft-grund-p3-danilo | P3.C1 | 81 rutor = 2,7 s | 0,73 s | 0,67 s | 1,27 s |
-| lyft-grund-p3-frasse | P3.C1 | 92 rutor = 3,07 s | 0,5 s | 1,57 s | 0,97 s |
-| lyft-grund-p3c2-danilo | P3.C2 | 80 rutor = 2,67 s | 0,73 s | 0,63 s | 1,27 s |
-| lyft-grund-p3c2-frasse | P3.C2 | 91 rutor = 3,03 s | 0,5 s | 1,53 s | 0,97 s |
+| lyft-grund-p1-danilo | P1.C1 | 87 rutor = 2,9 s | 0,73 s | 0,77 s | 1,37 s |
+| lyft-grund-p1-frasse | P1.C1 | 71 rutor = 2,37 s | 0,5 s | 0,63 s | 1,2 s |
+| lyft-grund-p1c2-danilo | P1.C2 | 86 rutor = 2,87 s | 0,73 s | 0,77 s | 1,33 s |
+| lyft-grund-p1c2-frasse | P1.C2 | 78 rutor = 2,6 s | 0,5 s | 1,07 s | 1 s |
+| lyft-grund-p2-danilo | P2.C1 | 83 rutor = 2,77 s | 0,73 s | 1,07 s | 0,93 s |
+| lyft-grund-p2-frasse | P2.C1 | 66 rutor = 2,2 s | 0,5 s | 0,67 s | 1 s |
+| lyft-grund-p2c2-danilo | P2.C2 | 82 rutor = 2,73 s | 0,73 s | 1,13 s | 0,83 s |
+| lyft-grund-p2c2-frasse | P2.C2 | 64 rutor = 2,13 s | 0,5 s | 0,63 s | 0,97 s |
+| lyft-grund-p3-danilo | P3.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
+| lyft-grund-p3-frasse | P3.C1 | 93 rutor = 3,1 s | 0,5 s | 1,53 s | 1,03 s |
+| lyft-grund-p3c2-danilo | P3.C2 | 83 rutor = 2,77 s | 0,73 s | 1,07 s | 0,93 s |
+| lyft-grund-p3c2-frasse | P3.C2 | 87 rutor = 2,9 s | 0,5 s | 1,33 s | 1,03 s |
 | lyft-grund-p4-danilo | P4.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
 | lyft-grund-p4-frasse | P4.C1 | 92 rutor = 3,07 s | 0,5 s | 1,57 s | 0,97 s |
 | lyft-grund-p4c2-danilo | P4.C2 | 101 rutor = 3,37 s | 0,73 s | 1,7 s | 0,9 s |
 | lyft-grund-p4c2-frasse | P4.C2 | 87 rutor = 2,9 s | 0,5 s | 1,4 s | 0,97 s |
-| lyft-grund-p5-danilo | P5.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
-| lyft-grund-p5-frasse | P5.C1 | 93 rutor = 3,1 s | 0,5 s | 1,53 s | 1,03 s |
-| lyft-grund-p5c2-danilo | P5.C2 | 83 rutor = 2,77 s | 0,73 s | 1,07 s | 0,93 s |
-| lyft-grund-p5c2-frasse | P5.C2 | 87 rutor = 2,9 s | 0,5 s | 1,33 s | 1,03 s |
-| lyft-grund-p6-danilo | P6.C1 | 83 rutor = 2,77 s | 0,73 s | 1,07 s | 0,93 s |
-| lyft-grund-p6-frasse | P6.C1 | 66 rutor = 2,2 s | 0,5 s | 0,67 s | 1 s |
-| lyft-grund-p6c2-danilo | P6.C2 | 82 rutor = 2,73 s | 0,73 s | 1,13 s | 0,83 s |
-| lyft-grund-p6c2-frasse | P6.C2 | 64 rutor = 2,13 s | 0,5 s | 0,63 s | 0,97 s |
-| lyft-grund-p7-danilo | P7.C1 | 87 rutor = 2,9 s | 0,73 s | 0,77 s | 1,37 s |
-| lyft-grund-p7-frasse | P7.C1 | 71 rutor = 2,37 s | 0,5 s | 0,63 s | 1,2 s |
-| lyft-grund-p7c2-danilo | P7.C2 | 86 rutor = 2,87 s | 0,73 s | 0,77 s | 1,33 s |
-| lyft-grund-p7c2-frasse | P7.C2 | 78 rutor = 2,6 s | 0,5 s | 1,07 s | 1 s |
+| lyft-grund-p5-danilo | P5.C1 | 81 rutor = 2,7 s | 0,73 s | 0,67 s | 1,27 s |
+| lyft-grund-p5-frasse | P5.C1 | 92 rutor = 3,07 s | 0,5 s | 1,57 s | 0,97 s |
+| lyft-grund-p5c2-danilo | P5.C2 | 80 rutor = 2,67 s | 0,73 s | 0,63 s | 1,27 s |
+| lyft-grund-p5c2-frasse | P5.C2 | 91 rutor = 3,03 s | 0,5 s | 1,53 s | 0,97 s |
+| lyft-grund-p6-danilo | P6.C1 | 94 rutor = 3,13 s | 0,73 s | 0,87 s | 1,5 s |
+| lyft-grund-p6-frasse | P6.C1 | 69 rutor = 2,3 s | 0,5 s | 0,63 s | 1,13 s |
+| lyft-grund-p6c2-danilo | P6.C2 | 95 rutor = 3,17 s | 0,73 s | 0,87 s | 1,53 s |
+| lyft-grund-p6c2-frasse | P6.C2 | 70 rutor = 2,33 s | 0,5 s | 0,67 s | 1,13 s |
+| lyft-grund-p7-danilo | P7.C1 | 90 rutor = 3 s | 0,73 s | 0,8 s | 1,43 s |
+| lyft-grund-p7-frasse | P7.C1 | 72 rutor = 2,4 s | 0,5 s | 0,7 s | 1,17 s |
+| lyft-grund-p7c2-danilo | P7.C2 | 90 rutor = 3 s | 0,73 s | 0,8 s | 1,43 s |
+| lyft-grund-p7c2-frasse | P7.C2 | 71 rutor = 2,37 s | 0,5 s | 0,7 s | 1,13 s |
 | lyft-grund-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
 | lyft-grund-till-bytet-frasse | — | 21 rutor = 0,7 s | 0,5 s | — | — |
 | lyft-grund-till-skon | — | 26 rutor = 0,87 s | — | — | — |
@@ -208,7 +208,7 @@ Var en hand är när ett klipp börjar och slutar. Bredvid: hur många gånger o
 | V1S | vänster | Vila mot skon | vänstern vilar mellan kroppen och skon, där den också lämnar kortet i handbytet: så väntar båda dealrarna medan spelarna väljer | A1V, A2M | saknas | 12 stopp, 43 s | 39 stopp, 199 s |
 | V2.3 | vänster | Vid skon | vänstern vid skons front, redo att ta kortet | A2.3, A3PnCm, A3DCm | finns | 57 stopp, 74 s | 43 stopp, 67 s |
 | V3D | vänster | Vid dealerns egna kort | vänstern vid kortet den lagt på dealerns egen plats, när den ger det ensam | — | saknas | 14 stopp, 15 s | 10 stopp, 9 s |
-| V3Pn | vänster | Vid kortet på plats n | vänstern vid kortet på en plats nära skon (6 och 7), när den ger ensam (dockans vänsterhandsgiv till plats 6 och 7 slutar här) | — | finns | 6 stopp, 6 s | 5 stopp, 8 s |
+| V3Pn | vänster | Vid kortet på plats n | vänstern vid kortet på en plats nära skon (1 och 2), när den ger ensam (dockans vänsterhandsgiv till plats 1 och 2 slutar här) | — | finns | 6 stopp, 6 s | 5 stopp, 8 s |
 
 ### Ankarena
 
@@ -269,7 +269,7 @@ I den ordning katalogen har stadierna. "Filerna" är rörelsens lyft i `blackjac
 | Första kortet till en spelare (GIV-KORT-1) | A2.3 → A3PnC1 | vänstern drar, högern lägger | finns | `lyft-grund-p1-danilo`, `lyft-grund-p2-danilo`, `lyft-grund-p3-danilo`, `lyft-grund-p4-danilo`, `lyft-grund-p5-danilo`, `lyft-grund-p6-danilo`, `lyft-grund-p7-danilo`, `lyft-grund-p1-frasse`, `lyft-grund-p2-frasse`, `lyft-grund-p3-frasse`, `lyft-grund-p4-frasse`, `lyft-grund-p5-frasse`, `lyft-grund-p6-frasse`, `lyft-grund-p7-frasse` | ja | höger 33 st, 0,87 s (0,61–2,03); vänster 3 st, 0,23 s (0,23–0,34) | höger 61 st, 1 s (0,8–2,07); vänster 5 st, 0,37 s (0,17–0,65) | `GIV` | skon till bytet (SKON-TILL-BYTET) och bytet till platsen (GIV-FRAN-BYTET) efter varandra, ruta för ruta, i en fil; rutan där kortet ligger delar platsen och handen hem. Varje plats ur dealerns egen giv dit i filmen där den finns (vänstern drar, högern lägger), annars ur den giv vars kortplats ligger närmast, riktad om (kallor; dealer3d/tools/lyft-till-docka.ts riktaOm). Givar där vänstern ger ensam (de flesta nära skon) är inte lyfta |
 | Andra kortet och fler till en spelare (GIV-KORT-2) | A2.3 → A3PnCm | som första kortet | delvis | `lyft-grund-p1c2-danilo`, `lyft-grund-p2c2-danilo`, `lyft-grund-p3c2-danilo`, `lyft-grund-p4c2-danilo`, `lyft-grund-p5c2-danilo`, `lyft-grund-p6c2-danilo`, `lyft-grund-p7c2-danilo`, `lyft-grund-p1c2-frasse`, `lyft-grund-p2c2-frasse`, `lyft-grund-p3c2-frasse`, `lyft-grund-p4c2-frasse`, `lyft-grund-p5c2-frasse`, `lyft-grund-p6c2-frasse`, `lyft-grund-p7c2-frasse` | ja | höger 33 st, 0,87 s (0,61–2,03); vänster 3 st, 0,23 s (0,23–0,34) | höger 61 st, 1 s (0,8–2,07); vänster 5 st, 0,37 s (0,17–0,65) | `GIV` | Jakobs önskan: upp till sju kort per plats. Kort 2 finns till alla sju platser, lagt som kort 1 med samma modell och landat på P<n>.C2 (lyft-grund-p<n>c2-<källa>); kort 3 och fler saknas. Filmens stycken säger inte vilket kort det är: kortplatsen kortet landade närmast avgör (live-bj/verktyg/lyft.py card_landed) |
 | Kort till dealern själv (GIV-EGET) | A2.3 → A3DCm | vänstern drar, högern lägger på dealerns plats; ibland vänstern ensam | saknas | — | — (inga lyft att leta efter) | höger 14 st, 0,77 s (0,38–0,86); vänster 4 st, 0,67 s (0,61–0,72) | höger 21 st, 0,73 s (0,43–1,47); vänster 4 st, 0,53 s (0,5–0,57) | `GIV-EGET` | i filmen läggs dealerns kort oftast av högern efter ett handbyte, som en spelares; vänstern ensam är det ovanliga |
-| Kortet ur skon till handbytet (SKON-TILL-BYTET) | A2.3 → A2M | vänstern drar kortet ur skon och för det på kant till mötet; högern går fram och tar det | finns | `lyft-grund-till-bytet-danilo`, `lyft-grund-till-bytet-frasse` | ja | vänster 65 st, 0,67 s (0,35–0,97) | vänster 99 st, 0,83 s (0,4–0,97) | `DRA` | första halvan av varje giv, ett klipp för alla platser: stilens giv till mitten (live-bj/data/lyft/<stil>-mitten-plats-4) fram till rutan där kortet byter hand; vänstern går ur ankaret in i lyftet på tio rutor |
+| Kortet ur skon till handbytet (SKON-TILL-BYTET) | A2.3 → A2M | vänstern drar kortet ur skon och för det på kant till mötet; högern går fram och tar det | finns | `lyft-grund-till-bytet-danilo`, `lyft-grund-till-bytet-frasse` | ja | vänster 65 st, 0,67 s (0,35–0,97) | vänster 99 st, 0,83 s (0,4–0,97) | `DRA` | första halvan av varje giv, ett klipp för alla platser: källans giv till mitten (live-bj/data/lyft/<källa>-mitten-plats-4) fram till rutan där kortet byter hand; vänstern går ur ankaret in i lyftet på tio rutor |
 | Kortet från handbytet till platsen, och handen hem (GIV-FRAN-BYTET) | A2M → A2.3 | högern för kortet till platsen och lägger det, och går hem; vänstern går lugnt tillbaka till skon och ligger där | finns | `lyft-grund-bytet-p1-danilo`, `lyft-grund-bytet-p1c2-danilo`, `lyft-grund-bytet-p2-danilo`, `lyft-grund-bytet-p2c2-danilo`, `lyft-grund-bytet-p3-danilo`, `lyft-grund-bytet-p3c2-danilo`, `lyft-grund-bytet-p4-danilo`, `lyft-grund-bytet-p4c2-danilo`, `lyft-grund-bytet-p5-danilo`, `lyft-grund-bytet-p5c2-danilo`, `lyft-grund-bytet-p6-danilo`, `lyft-grund-bytet-p6c2-danilo`, `lyft-grund-bytet-p7-danilo`, `lyft-grund-bytet-p7c2-danilo`, `lyft-grund-bytet-p1-frasse`, `lyft-grund-bytet-p1c2-frasse`, `lyft-grund-bytet-p2-frasse`, `lyft-grund-bytet-p2c2-frasse`, `lyft-grund-bytet-p3-frasse`, `lyft-grund-bytet-p3c2-frasse`, `lyft-grund-bytet-p4-frasse`, `lyft-grund-bytet-p4c2-frasse`, `lyft-grund-bytet-p5-frasse`, `lyft-grund-bytet-p5c2-frasse`, `lyft-grund-bytet-p6-frasse`, `lyft-grund-bytet-p6c2-frasse`, `lyft-grund-bytet-p7-frasse`, `lyft-grund-bytet-p7c2-frasse` | ja | höger 33 st, 0,87 s (0,61–2,03); vänster 3 st, 0,23 s (0,23–0,34) | höger 61 st, 1 s (0,8–2,07); vänster 5 st, 0,37 s (0,17–0,65) | `GIV` | andra halvan av en giv, en per kortplats (kort 1: bytet-p<n>-<källa>, kort 2: bytet-p<n>c2-<källa>): från exakt A2M går kroppen, högern och kortet mjukt in i dealerns giv till platsen (eller den närmaste platsens, riktad om) och följer den; kortet läggs på kortplatsen (där dealerns kort låg om det låg på kortplatsen, inom 10 mm och 5°); högern går hem i lugn takt och sista rutan är A2.3 med det givna kortet kvar på platsen (nästa kort i skons mynning ritar editorn). Källan per plats står under GIV-KORT-1 och GIV-KORT-2 (kallor) |
 
 #### Handen hem (TILLBAKA): hemankare A3PnCm, efter att kortet har landat
@@ -339,8 +339,8 @@ Det verktyget läste. "kod" är importerat som programmet självt använder det;
 | `standarddocka/DOMAR.md` | text (bara citaten i kolumnen Jakobs dom) | ja |
 | `avatar-auto-pipeline/scen/standard.yaml` | text (rad för rad: det antagna och det som bara Blender har) | ja |
 | `live-bj/data/scen.json` | data | ja |
-| `live-bj/data/stil-kameran.json` | data | ja |
-| `live-bj/data/stil-bordet.json` | data | ja |
+| `live-bj/data/stil-danilo.json` | data | ja |
+| `live-bj/data/stil-frasse.json` | data | ja |
 | `live-bj/data/uppsattning.json` | data | ja |
 | `live-bj/data/reling.json` | data | ja |
 | `blackjack-dealer/dealer3d/data/lyft-*.json` | data (bara huvudet: fps, frameCount, leavesShoe, rests, to) | ja |

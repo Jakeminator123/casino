@@ -175,7 +175,7 @@ def main():
     folder, out = sys.argv[3], sys.argv[4]
     stretches = [Stretch(json.load(open(f, encoding='utf-8'))) for f in sorted(glob.glob(os.path.join(folder, 'rorelse-*.json')))]
     result = {'about': 'The dealer\'s pattern of movement, written by verktyg/monster.py from the measurements of verktyg/mat.py. Lengths in shoulder widths of the dealer in the picture (unit_px) unless a name ends in _px; '
-                       'times in seconds of the film; L and R are the dealer\'s own left and right; pixels are those of the table picture (data/kalla.json). turn plus is the head turned toward the picture\'s side given in head_turn_plus.',
+                       'times in seconds of the film; L and R are the dealer\'s own left and right; pixels are those of the table picture (data/kalla.json). turn plus is the head turned toward the dealer\'s own side given in head_turn_plus.',
               'stretches': len(stretches), 'dealers': {}}
     for dealer, inside in (('A', lambda t: t < SWAP[0]), ('B', lambda t: t > SWAP[1])):
         own = []
@@ -331,7 +331,8 @@ def main():
         near_move = sum(1 for b in blinks if any(abs(b['t'] - m['from_t']) < 0.3 for m in moves) or any(abs(b['t'] - h['from_t']) < 0.3 for h in heads))
         long_moves = [m for m in moves if m['length'] >= 0.6]
         result['dealers'][dealer] = {
-            'seconds': round(seconds, 1), 'unit_px': round(unit, 1), 'head_turn_plus': 'right' if turn_sign > 0 else 'left', 'rest': {'shoulders_middle_px': [round(float(v), 1) for v in rest_mid], 'shoulder_tilt': round(rest_tilt, 1),
+            # (turn_sign > 0: the nose goes to the picture's right as the turn grows, which is toward the dealer's own left)
+            'seconds': round(seconds, 1), 'unit_px': round(unit, 1), 'head_turn_plus': 'left' if turn_sign > 0 else 'right', 'rest': {'shoulders_middle_px': [round(float(v), 1) for v in rest_mid], 'shoulder_tilt': round(rest_tilt, 1),
             'head': [round(float(v), 1) for v in rest_head], 'wrist_L_px': [round(float(v), 1) for v in np.nanmedian(wrist['L'][rest], axis=0)], 'wrist_R_px': [round(float(v), 1) for v in np.nanmedian(wrist['R'][rest], axis=0)],
             'elbow_L': round(float(np.nanmedian(elbow['L'][rest])), 0), 'elbow_R': round(float(np.nanmedian(elbow['R'][rest])), 0)},
             'blinks': {'count': len(blinks), 'a_minute': round(len(blinks) / seconds * 60, 1), 'seconds': stats([b['seconds'] for b in blinks], 3), 'between': stats(gaps, 2),

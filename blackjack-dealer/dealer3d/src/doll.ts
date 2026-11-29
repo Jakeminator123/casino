@@ -1,5 +1,5 @@
 // The dolls at the live table (src/table-live.ts LIVE): grunddockan (GRUND), the one doll that carries every motion lifted
-// from the two real dealers live-bj/ measured on film, Danilo and Frasse (the källor, the styles kameran and bordet: no dolls
+// from the two real dealers live-bj/ measured on film, Danilo and Frasse (the källor, by name danilo and frasse in LIVE.dealer.styles: no dolls
 // of their own), with the mean of their bodies; and each person's doll, grunddockan scaled to the person (persondocka), which
 // inherits her whole collection. A doll is where the upright figure's joints are in the live table's lens world, how long its
 // bones are, how far it may bend, its hand, and the shapes drawn round its joints. Pure: no I/O and no three.js; imports only

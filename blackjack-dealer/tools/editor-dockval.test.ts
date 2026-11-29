@@ -39,10 +39,10 @@ test('the whole sequence deals nearest the shoe first, by where the places lie, 
   const shoe = STANDARD.sko.front, far = (p: number) => { const at = STANDARD.kortplatser().find(k => k.id === `P${p}.C1`)!.at; return Math.hypot(at[0] - shoe[0], at[2] - shoe[2]); };
   const order = fransSkon([1, 2, 3, 4, 5, 6, 7]);
   for (let i = 1; i < order.length; i++) assert.ok(far(order[i - 1]) <= far(order[i]), `${order[i - 1]} före ${order[i]}`);
-  // today the shoe stands at the dealer's left, by today's seat 7 (the picture's right)
-  assert.equal(order[0], 7); assert.equal(order.at(-1), 1);
+  // the shoe stands at the dealer's left, by seat 1 (the picture's right), and seat 7 is farthest from it
+  assert.equal(order[0], 1); assert.equal(order.at(-1), 7);
   const finns = new Set(['lyft-prov-p2', 'lyft-prov-p4', 'lyft-prov-p7', 'lyft-prov-vantan-1', 'lyft-prov-vantan-2']);
-  assert.deepEqual(helaSekvensen(finns, 'prov'), ['vantan-1', 'p7', 'p4', 'p2', 'vantan-2']);
+  assert.deepEqual(helaSekvensen(finns, 'prov'), ['vantan-1', 'p2', 'p4', 'p7', 'vantan-2']);
   assert.deepEqual(helaSekvensen(new Set(['lyft-prov-p1']), 'prov'), ['p1']);
   // the first card to all seven seats, with the way to the shoe and home; the second cards (p<n>c2) are not in it
   const alla = new Set(['vantan-1', 'till-skon', 'hem', 'vantan-2', ...[1, 2, 3, 4, 5, 6, 7].flatMap(p => [`p${p}`, `p${p}c2`])].map(x => `lyft-prov-${x}`));
@@ -54,7 +54,7 @@ test('grunddockan plays the default variant of her collection for a seat, and he
   const finns = new Set([...Object.values(samling.forval), 'lyft-grund-p4-frasse', 'lyft-grund-p5-danilo']);
   assert.equal(rorelseFor('grund', 'p5', samling), 'lyft-grund-p5-frasse'); assert.equal(rorelseFor('prov', 'p5'), 'lyft-prov-p5');
   assert.deepEqual(lyftPlats(finns, 'grund', 6, true, samling), {plats: 5, rad: 'Grunddockan har ingen giv till plats 6 lyft ur filmen än. Här visas given till plats 5.'});
-  assert.deepEqual(helaSekvensen(finns, 'grund', samling), ['vantan-danilo-1', 'till-skon', 'p5-frasse', 'p4-danilo', 'hem', 'vantan-frasse-1']);
+  assert.deepEqual(helaSekvensen(finns, 'grund', samling), ['vantan-danilo-1', 'till-skon', 'p4-danilo', 'p5-frasse', 'hem', 'vantan-frasse-1']);
   assert.deepEqual([rorelsensOrd('lyft-grund-p4-danilo'), rorelsensOrd('lyft-grund-p2c2-frasse'), rorelsensOrd('lyft-grund-vantan-frasse-1')], ['given till plats 4 (Danilo)', 'andra kortet till plats 2 (Frasse)', 'väntan 1 (Frasse)']);
 });
 

@@ -202,7 +202,7 @@ _Hur ser man att dockan blev rätt?_
 | **Dockans rörelser i standarddockans editor** (`i-editorn`) | finns _(kod)_ | GLB:n som assets/docka/standarddocka_<namn>.glb (bygg_docka.py skriver den där; en figur ur Version 1 kopieras dit för hand); vårt skelett _(kod)_ | givarna och vilan på dealern, genom spelets kamera; vid livebordet: grunddockans lyfta rörelser (Danilos och Frasses), med modellen så stor att armen blir dockans _(prov)_ | `../standarddocka/editor/scen.ts`, `../standarddocka/verktyg/titta.ts`; öppnas med ?modell=<namn>; titta.ts --modell <namn> tar stillbilder utan fönster _(kod)_ | gratis _(kod)_ | sekunder _(bedömning)_ |
 
 - Kontrollblad i vila (steg 7): körningen `tomasz-20261126`: Kontrollbladet ur Version 1:s första körning är raderat med körningen (Jakob 2026-11-28). _(körning)_
-- Dockans rörelser i standarddockans editor: provet `kling-tider-20261127`: Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 (tomasz-dockan-pa-hans-matt-20261127). _(prov)_
+- Dockans rörelser i standarddockans editor: provet `kling-tider-20261127`: Testpersonens docka spelade standarddockans giv i editorn; testpersonens docka på hans mått spelade Danilos vila och giv till plats 7 före bytet, plats 1 nu (tomasz-dockan-pa-hans-matt-20261127). _(prov)_
 
 ### 12. Rörelserna och filmen
 
@@ -213,7 +213,7 @@ _Vilka rörelser spelar dockan, och blir det en film?_
 | **En sittande rörelse vid ett eget bord (steg 8)** (`steg8-film`) | finns _(kod)_ | dealer-GLB:n ur steg 6 _(kod)_ | en film i 1280 × 720 och 24 bilder per sekund; dealern med bakad rörelse, bord, pall och kort som en GLB; ett eget bord, inte standardscenen _(kod)_ | steg 8; `steg/08-film/animera_dealer.py`; Cycles i Blender _(kod)_ | gratis _(kod)_ | inte mätt; laptopen tar 20–30 sekunder per bild i Cycles (new_docka.md 9), så 6 sekunders film kan ta en timme _(bedömning)_ |
 | **Ingen film** (`ingen-film`) | finns _(kod)_ | inget _(kod)_ | dockan utan film _(kod)_ | auto_avatar.py --no-video _(kod)_ | gratis _(kod)_ | ingen _(kod)_ |
 | **Standarddockans egna rörelser** (`dockans-rorelser`) | finns _(kod)_ | vårt skelett _(kod)_ | givarna till alla sju platser, vilan och återgången, som Jakob har dömt dem _(prov)_ | `../standarddocka/editor/rorelse.ts`, `verktyg/dealer3d_till_blender.py`; i editorn, och i Blender genom bryggan _(kod)_ | gratis _(kod)_ | sekunder i editorn _(bedömning)_ |
-| **Rörelser lyfta ur en riktig dealers film** (`rorelser-ur-film`) | finns _(data)_ | vårt skelett; en lyft giv i live-bj/data/lyft/ _(data)_ | givar som de riktiga dealrarna gör dem: tre per stil, i dockans eget rörelseformat; djupet är en skattning: varje led 4–11 cm fel i median, mest i djupled _(data)_ | `../live-bj/data/lyft/`; lyfta med live-bj/verktyg/lyft.py _(data)_ | gratis _(kod)_ | sekunder _(bedömning)_ |
+| **Rörelser lyfta ur en riktig dealers film** (`rorelser-ur-film`) | finns _(data)_ | vårt skelett; en lyft giv i live-bj/data/lyft/ _(data)_ | givar som de riktiga dealrarna gör dem: tre per dealer, i dockans eget rörelseformat; djupet är en skattning: varje led 4–11 cm fel i median, mest i djupled _(data)_ | `../live-bj/data/lyft/`; lyfta med live-bj/verktyg/lyft.py _(data)_ | gratis _(kod)_ | sekunder _(bedömning)_ |
 | **Dockans film görs om till personen hos Runway (Aleph 2, Kling 4, WAN 3)** (`runway-person`) | prövat _(prov)_ | en film av dockan; foton eller en bild av personen _(prov)_ | en filmad person som gör dockans rörelser _(prov)_ | `../blackjack-dealer/tools/order-new.ts`; en beställning i blackjack-dealer (skillen bestalla-film) _(kod)_ | efter filmens längd och modell; hela provet tomasz-runda-20261126 kostade 1 758 krediter (Runway) _(prov)_ | minuter per tagning _(bedömning)_ |
 
 - En sittande rörelse vid ett eget bord (steg 8): Inte körd för testpersonen. _(körning)_
@@ -408,7 +408,7 @@ Flaggorna:
 | --- | --- | --- | --- |
 | `--namn` | dockans namn (förval förnamnet ur mappens namn): små bokstäver och siffror, först en bokstav, och inte ett namn som redan är taget |  | ja |
 | `--utseende` | personens utseende i ord för bildmodellen |  | ja |
-| `--plats` | dagens plats för filmens giv (förval 4) |  | ja |
+| `--plats` | platsen för filmens giv (förval 4; plats 1 närmast skon, vid dealerns vänster) |  | ja |
 | `--prov` | lägger filmen, rutorna och anropen i ett prov |  | ja |
 | `--steg` | ett steg eller ett spann, 1-6 |  | ja |
 | `--lage` | säger bara vad som finns och vad som saknas |  | ja |

@@ -700,9 +700,9 @@
   "footMissPx": -2.9
  },
  "tray": {
-  "about": "a tray behind the dealer's edge at his right (the picture's left), framed by the same rail; its floor is dark like the felt. right: the outer edge of its right side (x); back: the outer edge of its back, metres behind the dealer's edge; left: its left side, near the arc's end (x). Read by eye (TRAY in reling.py), 1 to 2 cm.",
+  "about": "a tray behind the dealer's edge at his right (the picture's left), framed by the same rail; its floor is dark like the felt. left: the outer edge of its left side, toward the table's middle (x); back: the outer edge of its back, metres behind the dealer's edge; right: its right side, near the arc's end (x). Left and right are the dealer's own. Read by eye (TRAY in reling.py), 1 to 2 cm.",
   "readPx": {
-   "right_side": [
+   "left_side": [
     [
      600,
      480
@@ -716,7 +716,7 @@
     575,
     480
    ],
-   "left_side": [
+   "right_side": [
     [
      360,
      480
@@ -727,8 +727,8 @@
     ]
    ]
   },
-  "right": -0.403,
+  "left": -0.403,
   "back": 0.332,
-  "left": -0.763
+  "right": -0.763
  }
 }

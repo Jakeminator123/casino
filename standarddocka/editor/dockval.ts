@@ -47,7 +47,8 @@ export const rorelseFor = (docka: string, del: string, samling?: Samling | null)
 export const lyftaPlatser = (finns: ReadonlySet<string>, docka: string, samling?: Samling | null): number[] => PLATSNR.filter(p => finns.has(rorelseFor(docka, `p${p}`, samling)));
 /**
  * Platsen vars lyfta giv visas när han ber om `onskad`: den själv om dockan har en giv dit, annars den närmaste dockan har (den
- * lägre vid lika långt), och `rad` säger det när han själv bad om platsen (`sagd`). null när dockan inte har någon lyft giv.
+ * lägre vid lika långt, alltså den närmare skon), och `rad` säger det när han själv bad om platsen (`sagd`). null när dockan
+ * inte har någon lyft giv.
  */
 export function lyftPlats(finns: ReadonlySet<string>, docka: string, onskad: number, sagd: boolean, samling?: Samling | null): {plats: number; rad: string} | null {
   const har = lyftaPlatser(finns, docka, samling); if (!har.length) return null;

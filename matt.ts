@@ -95,12 +95,12 @@ const DOM = {
 const yaml = lasYaml('avatar-auto-pipeline/scen/standard.yaml');
 const DATA = 'blackjack-dealer/dealer3d/data/';
 // Livebordet: mätt av live-bj/ på en film; läses om det finns, och är preliminärt tills filen själv säger att kameran är bekräftad.
-const scen = data('live-bj/data/scen.json'), stilA = data('live-bj/data/stil-kameran.json'), stilB = data('live-bj/data/stil-bordet.json'), U = data('live-bj/data/uppsattning.json'), R = data('live-bj/data/reling.json');
+const scen = data('live-bj/data/scen.json'), stilA = data('live-bj/data/stil-danilo.json'), stilB = data('live-bj/data/stil-frasse.json'), U = data('live-bj/data/uppsattning.json'), R = data('live-bj/data/reling.json');
 const bekraftad = (o: any): boolean => !!o && typeof o === 'object' && Object.entries(o).some(([n, v]) => (/confirm|bekr/i.test(n) && v === true) || bekraftad(v));
 const MATT = scen && bekraftad(scen.camera) ? 'Mätt på film' : 'Mätt på film (preliminärt)';
 const LIVE_A = 'Danilo (dealer A, ser i kameran)', LIVE_B = 'Frasse (dealer B, ser på bordet)';
 if (!U) saknas.push('Livebordets mätning: `live-bj/data/uppsattning.json` finns inte eller går inte att läsa, så kolumnen för det mätta är tom.');
-if (!stilA || !stilB) saknas.push('De riktiga dealrarnas takt och rörelser: `live-bj/data/stil-kameran.json` eller `stil-bordet.json` finns inte eller går inte att läsa, så deras kolumner är tomma.');
+if (!stilA || !stilB) saknas.push('De riktiga dealrarnas takt och rörelser: `live-bj/data/stil-danilo.json` eller `stil-frasse.json` finns inte eller går inte att läsa, så deras kolumner är tomma.');
 
 /** standard.yaml rad för rad: varje nyckel med sitt värde och sin kommentar ("källa: ..." eller "antaget: ..."). */
 function lasYaml(rel: string): Map<string, {v: any; om: string}> {
@@ -156,7 +156,7 @@ rubrik('## 2. Bordet och det som står på det');
   q('', 'bågens radie; mitten bakom kanten', `${m(L.felt.radius, 4)}; ${cm(L.felt.edgeZ - L.felt.centre[2], 2)}`, ok(uf?.arc_radius) ? `${m(uf.arc_radius, 4)}; ${cm(uf.dealers_edge_z - uf.arc_centre[2], 2)}` : '—', skillnad(L.felt.radius, uf?.arc_radius, m), hur(uf), lk('LIVE.felt'));
   const ur = R?.rail, uh = R?.tray;
   q('Rullen', 'bredd utanför filten; rullens topp över filten; dess yttre sida under filtens nivå', `${cm(L.rail.width, 1)}; ${mm(L.rail.above, 0)}; ${mm(L.rail.below, 0)}`, ok(ur?.width) ? `${cm(ur.width, 1)}; ${mm(ur.above, 0)}; ${mm(ur.below, 0)} (${tal(ur.rmsPx, 1)} bildpunkter fel)` : '—', skillnad(L.rail.width, ur?.width, m), 'mätt (höjden svagt)', lk('LIVE.rail'));
-  q('Hyllan bakom kanten, vid dealerns höger', 'högra sidans ytterkant i sidled; bakre sidan bakom kanten', `${m(L.shelf.right)}; ${m(L.shelf.back)}`, ok(uh?.right) ? `${m(uh.right)}; ${m(uh.back)}` : '—', skillnad(L.shelf.back, uh?.back, m), 'mätt', lk('LIVE.shelf'));
+  q('Hyllan bakom kanten, vid dealerns höger', 'vänstra sidans ytterkant i sidled, mot mitten; bakre sidan bakom kanten', `${m(L.shelf.left)}; ${m(L.shelf.back)}`, ok(uh?.left) ? `${m(uh.left)}; ${m(uh.back)}` : '—', skillnad(L.shelf.back, uh?.back, m), 'mätt', lk('LIVE.shelf'));
   const fot = [L.shoe.foot.byDealer, L.shoe.foot.towardPlayers, L.shoe.foot.back], kortet = liveShoeCard(L.shoe), uFront = us?.front_plate, uKort = us?.card_when_drawn?.middle;
   q('Skon', 'fotens längd × bredd', `${m(L.shoe.length)} × ${m(L.shoe.width)}`, ok(us?.foot_length) ? `${m(us.foot_length)} × ${m(us.foot_width)}` : '—', skillnad(L.shoe.length, us?.foot_length, m), hur(us), lk('LIVE.shoe'));
   q('', 'fotens tre hörn: största avstånd', '', '', visa(storst(fot as number[][], us?.foot), mm), hur(us), lk('LIVE.shoe.foot'));
@@ -195,7 +195,7 @@ rubrik('## 3. Var korten hamnar');
     const px = liveSee(c.at), x = uk(id), avst = x ? Math.hypot(c.at[0] - x.middle[0], c.at[2] - x.middle[2]) : undefined;
     return [id, m(c.at[0]), m(franK(c.at)), m(Math.hypot(c.at[0] - L.edge[0], franK(c.at))), `${gr(c.turn)} (${c.turnFrom})`, String(c.landings), px ? `${tal(px.x, 1)}; ${tal(px.y, 1)}` : '— (bakom kameran)', visa(avst, mm)];
   });
-  ut.push(`Kortplatserna (${lk('LIVE.cards')}), kortets mitt. P är spelarnas platser och C kortets nummer, D dealerns egna. Platserna räknas i dag från bildens vänster: plats 1 längst till vänster i bilden, vid dealerns höger. Vridningen är kortets långsida från tvärs kanten som mätningen har den: "mätt" där landningarna var eniga, annars den speglade platsens. Bildpunkten (x; y, origo uppe till vänster) är kortets mitt i bilden ${L.camera.film.width} × ${L.camera.film.height} genom kameran (${lk('liveSee')}). Avståndet är koden mot mätningen (${k('uppsattning.json', 'card_places')}).`, '',
+  ut.push(`Kortplatserna (${lk('LIVE.cards')}), kortets mitt. P är spelarnas platser och C kortets nummer, D dealerns egna (plats 0). Plats 1 är närmast skon, vid dealerns vänster (bildens höger), och platserna går medurs sett uppifrån till plats 7 vid hans höger. Vridningen är kortets långsida från tvärs kanten som mätningen har den: "mätt" där landningarna var eniga, annars den speglade platsens. Bildpunkten (x; y, origo uppe till vänster) är kortets mitt i bilden ${L.camera.film.width} × ${L.camera.film.height} genom kameran (${lk('liveSee')}). Avståndet är koden mot mätningen (${k('uppsattning.json', 'card_places')}).`, '',
     tabell(['Plats', 'Åt sidan', 'Från kanten', 'Från kantens mitt', 'Vriden', 'Landningar', 'Bildpunkt', 'Mot mätningen'], kortRader));
 }
 
@@ -207,18 +207,18 @@ rubrik('## 4. Dockorna');
   const dockor = DOCKOR.map(dollNamed), dr: string[][] = [];
   const drad = (matt: string, f: (d: Doll) => string, a: string, b: string, kalla: string) => dr.push([matt, ...dockor.map(f), a, b, kalla]);
   const axlar = (d: Doll) => dollFrame(d).shoulders, axelY = (d: Doll) => { const [a, b] = axlar(d); return (a[1] + b[1]) / 2; };
-  const stil = (nm: 'kameran' | 'bordet') => L.dealer.styles[nm];
+  const stil = (nm: keyof typeof L.dealer.styles) => L.dealer.styles[nm];
   drad('överarm; underarm', d => `${m(d.upperArm)}; ${m(d.forearm)}`, '—', '—', k('doll.ts', 'upperArm, forearm'));
   drad('räckvidd innan bålen böjer sig', d => m(d.reach), '—', '—', k('doll.ts', 'reach'));
   drad('handens längd, handled till långfingrets topp', d => d.hand ? m(Math.hypot(...d.hand.right[12])) : '—', '—', '—', k('doll.ts', 'hand.right[12]'));
-  drad('axelbredd', d => { const [a, b] = axlar(d); return m(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }, m(stil('kameran').shoulderWidth), m(stil('bordet').shoulderWidth), `${k('doll.ts', 'dollFrame')}; ${lk('LIVE.dealer.styles.*.shoulderWidth')}`);
-  drad('axlarnas mitt över filten', d => m(axelY(d)), m(stil('kameran').shouldersMiddle[1]), m(stil('bordet').shouldersMiddle[1]), `${k('doll.ts', 'place.shoulderHeight')}; ${lk('LIVE.dealer.styles.*.shouldersMiddle')}`);
-  drad('ögonen över filten', () => '— (ben i modellen)', m(stil('kameran').eyesOverFelt), m(stil('bordet').eyesOverFelt), lk('LIVE.dealer.styles.*.eyesOverFelt'));
+  drad('axelbredd', d => { const [a, b] = axlar(d); return m(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }, m(stil('danilo').shoulderWidth), m(stil('frasse').shoulderWidth), `${k('doll.ts', 'dollFrame')}; ${lk('LIVE.dealer.styles.*.shoulderWidth')}`);
+  drad('axlarnas mitt över filten', d => m(axelY(d)), m(stil('danilo').shouldersMiddle[1]), m(stil('frasse').shouldersMiddle[1]), `${k('doll.ts', 'place.shoulderHeight')}; ${lk('LIVE.dealer.styles.*.shouldersMiddle')}`);
+  drad('ögonen över filten', () => '— (ben i modellen)', m(stil('danilo').eyesOverFelt), m(stil('frasse').eyesOverFelt), lk('LIVE.dealer.styles.*.eyesOverFelt'));
   drad('huvudets mitt över filten; radien', d => { const f = dollFrame(d); return `${m(f.head[1])}; ${m(f.headRadius)}`; }, '—', '—', k('doll.ts', 'dollFrame.head, headRadius'));
-  drad('axlarna bakom kanten', d => m(d.place.behindEdge, 2), `${m(L.dealer.behindEdge, 2)} (antaget; skattat ${m(stil('kameran').behindEdgeEstimated, 2)})`, `${m(L.dealer.behindEdge, 2)} (antaget; skattat ${m(stil('bordet').behindEdgeEstimated, 2)})`, `${k('doll.ts', 'place.behindEdge')}; ${lk('LIVE.dealer.behindEdge')}`);
+  drad('axlarna bakom kanten', d => m(d.place.behindEdge, 2), `${m(L.dealer.behindEdge, 2)} (antaget; skattat ${m(stil('danilo').behindEdgeEstimated, 2)})`, `${m(L.dealer.behindEdge, 2)} (antaget; skattat ${m(stil('frasse').behindEdgeEstimated, 2)})`, `${k('doll.ts', 'place.behindEdge')}; ${lk('LIVE.dealer.behindEdge')}`);
   drad('höften under filten', d => m(d.hipBelowFelt), '—', '—', k('doll.ts', 'hipBelowFelt'));
   drad('mest lutning framåt; mest vridning', d => `${gr(d.mostLean * DEG)}; ${gr(d.mostTwist * DEG)}`, '—', '—', k('doll.ts', 'mostLean, mostTwist'));
-  drad('vänsterhandens grepp vid skon: höjd över filten', () => '—', cm(stil('kameran').leftAtShoe.atFront[1]), cm(stil('bordet').leftAtShoe.atFront[1]), lk('LIVE.dealer.styles.*.leftAtShoe'));
+  drad('vänsterhandens grepp vid skon: höjd över filten', () => '—', cm(stil('danilo').leftAtShoe.atFront[1]), cm(stil('frasse').leftAtShoe.atFront[1]), lk('LIVE.dealer.styles.*.leftAtShoe'));
   ut.push(`Dockornas mått står i ${k('blackjack-dealer/dealer3d/src/doll.ts')}: grunddockan (Grund), som bär båda dealrarnas rörelser, har medelvärdet av deras kroppar mätta ur filmen (${k('live-bj/data/kroppar.json', 'passa')}) och sitter mitt emellan dem; en persons docka är grunddockan skalad efter personen (${k('blackjack-dealer/dealer3d/src/persondockor.ts')}) och sitter där hon sitter. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).`, '',
     tabell(['Mått', ...dockor.map(d => d.name[0].toUpperCase() + d.name.slice(1)), LIVE_A, LIVE_B, 'Källa'], dr));
 }

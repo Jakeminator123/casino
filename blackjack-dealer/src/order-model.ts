@@ -713,8 +713,9 @@ export function bodyLine(centres: Readonly<Record<string, readonly [number, numb
   return { midline: Math.round(midline * 10) / 10, halfCard: Math.round(halfCard * 10) / 10 };
 }
 /**
- * The left hand comes from the shoe at the right of the picture. A card that lands left of her midline by more than half a
- * card makes it reach across her body (P1–P3 in the plan of 2026-11-11; P4 lies in front of her). A fact about the seat,
+ * The left hand comes from the shoe at the right of the picture. A card that lands left of her midline in the picture (on her
+ * right side) by more than half a card makes it reach across her body (P5–P7, the plan of 2026-11-11's P1–P3 as it counted
+ * the seats; P4 lies in front of her). A fact about the seat,
  * shown where a seat is chosen; nothing is set or suggested by it (a handbyte fell in its trials and is no default).
  */
 export const crossesBody = (x: number, line: { midline: number; halfCard: number }) => x < line.midline - line.halfCard;
@@ -858,7 +859,7 @@ export type RenderedReference = { id: string; edge: string; path: string; sha256
   doll?: string;
   /** Written by films registered while there were two set-ups ('live'); read as nothing, never written. */
   uppsattning?: 'live';
-  /** The camera it is filmed through: "kameran" (the live table's own) or a seat's ("plats-7"); absent: the table's own. */
+  /** The camera it is filmed through: "kameran" (the live table's own) or a seat's ("plats-1", the seat nearest the shoe); absent: the table's own. */
   camera?: string;
   /**
    * Per person (his id): the guidance picture made of the film's first frame for him (kept beside the film as

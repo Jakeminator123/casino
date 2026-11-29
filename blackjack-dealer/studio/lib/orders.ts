@@ -268,10 +268,9 @@ export function orderLine(order: Pick<Order, "step" | "motion" | "reference">): 
 
 // ── A new order from the address ────────────────────────────────────────────
 /**
- * The anchor a card's deal starts on: the one the game deals it from for this dealer (src/game-director.ts dealPose, SEAT_HUB:
- * Paow's seat 6 from anchor 2.2, Jakob 2026-11-13), as Karta and the game have it. Bordet's row, its default round and Ny
- * beställning ask it here. Until 2026-11-18 it was the plan's grip, so the lab played seat 6 from anchor 2.1, where she has no
- * film, while the game played it from 2.2 (the rescue lane Kedjan, finding 1).
+ * The anchor a card's deal starts on: the one the game deals it from for this dealer (src/game-director.ts dealPose; its
+ * SEAT_HUB names no seat for any dealer now, so it is 2.1), as Karta and the game have it. Bordet's row, its default round and
+ * Ny beställning ask it here.
  */
 export const dealAnchor = (dealer: string, card: string): Exclude<Anchor, "1"> => (["2.1", "2.2", "2.3"] as const).find((a) => ANCHOR_NODE[a] === dealPose(dealer, card)) ?? "2.1";
 

@@ -78,8 +78,8 @@ def band(name, pts, z0, z1, grow, col, mat):
 
 
 def _bage():
-    """Filtens båge kring standard.yaml bord.mitt: vinklarna där den möter dealerkanten (Y = 0) på höger och vänster sida,
-    i varvet höger, spelarkanten, vänster."""
+    """Filtens båge kring standard.yaml bord.mitt: vinklarna där den möter dealerkanten (Y = 0) vid dealerns vänster (+X,
+    skon) och hans höger (-X), i varvet från hans vänster över spelarkanten till hans höger."""
     cx, cy = B['mitt']; R = B['radie']
     a = math.asin(max(-1.0, min(1.0, cy / R)))  # bågen möter kanten strax bakom sin vidaste punkt
     return cx, cy, -a, -math.pi + a
@@ -143,17 +143,17 @@ def _svep(name, vag, sluten, col, mat, hojd=1.0):
 
 
 def hylla_matt():
-    """Hyllan bakom kanten mot dealern (bord.hylla): ramens insida X vänster och höger, Y fram (rullens bortre sida längs
-    kanten) och bak."""
+    """Hyllan bakom kanten mot dealern (bord.hylla): ramens insida X åt dealerns höger (-X) och vänster, Y fram (rullens
+    bortre sida längs kanten) och bak."""
     w = B['vadderad_kant']['bredd']; hy = B['hylla']
-    return hy['vanster_inre'], hy['hoger_yttre'] - w, w, hy['bak_yttre'] - w
+    return hy['hoger_inre'], hy['vanster_yttre'] - w, w, hy['bak_yttre'] - w
 
 
 def rail(col, mat):
     """Rullen runt filten: längs bågen och rakt längs kanten mot dealern, en sluten slinga med samma sektion; och hyllans
-    ram bakom kanten vid dealerns högra sida, vars vänstra sida är bågens ände som går rakt bakåt."""
+    ram bakom kanten vid dealerns högra sida, vars högra sida (åt dealerns höger) är bågens ände som går rakt bakåt."""
     pts, _ = outline()
-    slinga = _svep('bord_vaddering', pts, True, col, mat)  # bågen höger -> spelarna -> vänster, sedan kanten tillbaka
+    slinga = _svep('bord_vaddering', pts, True, col, mat)  # bågen från dealerns vänster (skon) över spelarna till hans höger, sedan kanten tillbaka
     x0, x1, y0, y1 = hylla_matt(); w = B['vadderad_kant']['bredd']
     ram = _svep('bord_hylla_ram', [(x0, w / 2), (x0, y1), (x1, y1), (x1, w / 2)], False, col, mat, hojd=0.95)
     return slinga, ram
@@ -387,31 +387,31 @@ def main():
     felt = felt_sheet('bord_filt', pts, FZ, c_bord, m_felt)
     sg = B['sarg']
     # sargen når ut under rullen, som ligger utanför filten runt bågen och bakom kanten mot dealern, och under hyllan
-    w = B['vadderad_kant']['bredd']; ut = outline(w)[0]; xv, xh = ut[-1][0], ut[0][0]  # rullens yttre ändar längs kanten
+    w = B['vadderad_kant']['bredd']; ut = outline(w)[0]; xh, xv = ut[-1][0], ut[0][0]  # rullens yttre ändar längs kanten: vid dealerns höger (-X) och vänster
     prism('bord_sarg', outline(w, notch=urtag)[0], FZ + sg['underkant'], FZ + sg['underlagg'], c_bord, m_wood)
-    prism('bord_sarg_kant', [(xv, 0.0), (xh, 0.0), (xh, w), (xv, w)], FZ + sg['underkant'], FZ + sg['underlagg'], c_bord, m_wood)
+    prism('bord_sarg_kant', [(xh, 0.0), (xv, 0.0), (xv, w), (xh, w)], FZ + sg['underkant'], FZ + sg['underlagg'], c_bord, m_wood)
     hx0, hx1, hy0, hy1 = hylla_matt()
     prism('bord_hylla_sarg', [(hx0 - w, 0.0), (hx1 + w, 0.0), (hx1 + w, hy1 + w), (hx0 - w, hy1 + w)], FZ + sg['underkant'], FZ + sg['underlagg'], c_bord, m_wood)
     felt_sheet('bord_hylla_filt', [(hx0, hy0 * 0.9), (hx1, hy0 * 0.9), (hx1, hy1), (hx0, hy1)], FZ, c_bord, m_felt)
     band('bord_massingslinje', pts, FZ + sg['massingslinje'][0], FZ + sg['massingslinje'][1], 0.0008, c_bord, m_brass)
     rail(c_bord, m_leather)
     lg = B['ben']; legh = FZ + sg['underkant'] - lg['platta_hojd']
-    for sx in (-1, 1):
-        cylinder(f'bord_ben_{"v" if sx < 0 else "h"}', (sx * lg['x'], -lg['s'], lg['platta_hojd'] + legh / 2), lg['radie_fot'], lg['radie_topp'], legh, c_bord, m_wood)
-        cylinder(f'bord_benplatta_{"v" if sx < 0 else "h"}', (sx * lg['x'], -lg['s'], lg['platta_hojd'] / 2), lg['platta_radie'], lg['platta_radie'], lg['platta_hojd'], c_bord, m_brass)
+    for sx in (-1, 1):   # (_h vid dealerns höger, -X; _v vid hans vänster)
+        cylinder(f'bord_ben_{"h" if sx < 0 else "v"}', (sx * lg['x'], -lg['s'], lg['platta_hojd'] + legh / 2), lg['radie_fot'], lg['radie_topp'], legh, c_bord, m_wood)
+        cylinder(f'bord_benplatta_{"h" if sx < 0 else "v"}', (sx * lg['x'], -lg['s'], lg['platta_hojd'] / 2), lg['platta_radie'], lg['platta_radie'], lg['platta_hojd'], c_bord, m_brass)
 
     # ---- markerbricka: låda nedsänkt i urtaget, chips på kant i rader längs Y (livebordet har ingen; bara med --med-bricka)
     if tr is not None:
         x0, x1, s0, s1, dep = tr['x0'], tr['x1'], tr['s0'], tr['s1'], tr['djup']; wall = 0.004
         box('bricka_botten', (x1 - x0, s1 - s0, 0.004), ((x0 + x1) / 2, -(s0 + s1) / 2, FZ - dep), c_bricka, m_tray)
-        for nm, sz, lc in (('bricka_vagg_v', (wall, s1 - s0, dep), (x0 + wall/2, -(s0+s1)/2, FZ - dep/2)),
-                           ('bricka_vagg_h', (wall, s1 - s0, dep), (x1 - wall/2, -(s0+s1)/2, FZ - dep/2)),
+        for nm, sz, lc in (('bricka_vagg_h', (wall, s1 - s0, dep), (x0 + wall/2, -(s0+s1)/2, FZ - dep/2)),   # (x0 vid dealerns höger)
+                           ('bricka_vagg_v', (wall, s1 - s0, dep), (x1 - wall/2, -(s0+s1)/2, FZ - dep/2)),
                            ('bricka_vagg_fram', (x1 - x0, wall, dep), ((x0+x1)/2, -s1 + wall/2, FZ - dep/2)),
                            ('bricka_vagg_bak', (x1 - x0, wall, dep), ((x0+x1)/2, -s0 - wall/2, FZ - dep/2))):
             box(nm, sz, lc, c_bricka, m_tray)
         rim = tr.get('kant_bredd', 0.007)
-        box('bricka_ram_v', (rim, s1 - s0 + rim, 0.0028), (x0 - rim/2 + 0.001, -(s0 + s1 + rim)/2, FZ + 0.0009), c_bricka, m_brass)
-        box('bricka_ram_h', (rim, s1 - s0 + rim, 0.0028), (x1 + rim/2 - 0.001, -(s0 + s1 + rim)/2, FZ + 0.0009), c_bricka, m_brass)
+        box('bricka_ram_h', (rim, s1 - s0 + rim, 0.0028), (x0 - rim/2 + 0.001, -(s0 + s1 + rim)/2, FZ + 0.0009), c_bricka, m_brass)
+        box('bricka_ram_v', (rim, s1 - s0 + rim, 0.0028), (x1 + rim/2 - 0.001, -(s0 + s1 + rim)/2, FZ + 0.0009), c_bricka, m_brass)
         box('bricka_ram_fram', (x1 - x0 + 2*rim, rim, 0.0028), ((x0+x1)/2, -s1 - rim/2 + 0.001, FZ + 0.0009), c_bricka, m_brass)
         box('bricka_ram_bak', (x1 - x0 + 2*rim, rim, 0.0028), ((x0+x1)/2, -s0 - rim/2, FZ + 0.0009), c_bricka, m_brass)
         chipcol = {5: (0.55, 0.03, 0.03, 1), 25: (0.02, 0.32, 0.08, 1), 100: (0.02, 0.02, 0.02, 1), 500: (0.3, 0.05, 0.42, 1), 1000: (0.85, 0.55, 0.05, 1)}
@@ -476,7 +476,7 @@ def main():
 
     # ---- kassering
     ks = STD['kassering']; w, d, h = ks['yttermatt']; t = ks['vaggtjocklek']; fm = Vector(ks['fot_mitt']); yk = math.radians(ks['yaw'])
-    kparts = [('botten', (w, d, t), (0, 0, t/2)), ('vagg_v', (t, d, h), (-w/2 + t/2, 0, h/2)), ('vagg_h', (t, d, h), (w/2 - t/2, 0, h/2)),
+    kparts = [('botten', (w, d, t), (0, 0, t/2)), ('vagg_h', (t, d, h), (-w/2 + t/2, 0, h/2)), ('vagg_v', (t, d, h), (w/2 - t/2, 0, h/2)),   # (-X: dealerns höger)
               ('vagg_fram', (w, t, h), (0, -d/2 + t/2, h/2)), ('vagg_bak', (w, t, h), (0, d/2 - t/2, h/2))]
     for nm, sz, off in kparts:
         o = Vector(off); o.rotate(Matrix.Rotation(yk, 3, 'Z'))
@@ -491,7 +491,7 @@ def main():
         ob.location = fm + Vector((0, 0, t + hh)); ob.rotation_euler = (0, 0, yk)
 
     # ---- exempelgiv: ett kort per C1 och dealerns två (länkade kopior = instanser)
-    demo = {'P1.C1': 'HA', 'P2.C1': 'S10', 'P3.C1': 'D7', 'P4.C1': 'CK', 'P5.C1': 'H5', 'P6.C1': 'SQ', 'P7.C1': 'D9', 'D.C1': 'C8'}
+    demo = {'P1.C1': 'D9', 'P2.C1': 'SQ', 'P3.C1': 'H5', 'P4.C1': 'CK', 'P5.C1': 'D7', 'P6.C1': 'S10', 'P7.C1': 'HA', 'D.C1': 'C8'}   # (från skon)
     for pid, card in demo.items():
         p = PL[pid]; ob = bpy.data.objects.new('giv_' + pid, meshes[card]); c_giv.objects.link(ob)
         ob.location = (p['pos'][0], p['pos'][1], FZ + 0.0002); ob['plats'] = pid; ob.rotation_euler = (0, 0, vridning(pid))

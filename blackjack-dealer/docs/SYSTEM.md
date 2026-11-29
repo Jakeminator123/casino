@@ -32,10 +32,10 @@ den kopierar inga mått. Varje tal säger hur säkert det är (mätt, skattat, s
 | Kameran | brännvidd, lutning nedåt, rullning och höjd över filten, mätta ur korten på filten; bilden 1728 × 972 | `LIVE_CAMERA`, `liveFrame`, `liveSee`, `liveOnFelt` |
 | Bordet | en halvcirkel med rak kant mot dealern; rullen runt bågen och längs kanten mot dealern, och hyllan bakom kanten vid dealerns höger | `LIVE.felt`, `LIVE.rail`, `LIVE.shelf`; `STANDARD.bord` |
 | Kortet | ett verkligt kort, 63 × 88 mm, 0,3 mm tjockt, hörn 3,5 mm | `CARD` i `src/space.ts` |
-| Kortplatserna | där korten först låg stilla, i meter med sin vinkel; dagens platser räknas från bildens vänster | `LIVE.cards`; `STANDARD.kortplatser()`, `liveCardHeading` |
+| Kortplatserna | där korten först låg stilla, i meter med sin vinkel; plats 1 närmast skon (dealerns vänster, bildens höger) och medurs till plats 7 | `LIVE.cards`; `STANDARD.kortplatser()`, `liveCardHeading` |
 | Insatserna | de mätta insatsmärkena, och våra ringar kring dem | `LIVE.betMarks`; `BET` i `src/standard.ts` |
 | Skon, lådan och den lösa biten | en klar sko, en klar låda för använda kort vid dealerns höger och en lös klar bit framför skon; ingen markerbricka | `LIVE.shoe`, `liveShoePose`, `liveShoeCard`; `LIVE.box`, `liveBox`; `LIVE.clearPiece` |
-| Dealern | hur de två källorna sitter (axlarna, axelbredden, ögonens höjd), en per stil | `LIVE.dealer` |
+| Dealern | hur de två källorna sitter (axlarna, axelbredden, ögonens höjd), en per källa (`danilo`, `frasse`) | `LIVE.dealer` |
 | Dockan | grunddockan, och persondockorna som är den skalad efter en person | `GRUND` och `LIVE_DOLLS` i `dealer3d/src/doll.ts`; `STANDARD.dockor` |
 
 **Vem följer den:** dockans rörelser och editorn i `../standarddocka/`, inspelningen och varje beställning, bordet i
@@ -247,9 +247,8 @@ den (Jakob 2026-11-17).
 | `BACK`, `EDGE`, `FRONT` | Observerad kortsida mot kameran; `CLOSED`/`OPEN` är bara etiketter. |
 | `TAKE`, `PASS`, `TURN`, `LAND`, `RELEASE` | Ta kortet, handbyte, vända, landning, släpp: olika händelser och rutor. |
 
-Dagens plats 1 är bildens vänster (dealerns höger), plats = Scouts box + 1; given börjar på dagens plats 7 och går mot
-plats 1, sedan dealern. Bytet till plats 1 närmast skon är beslutat men inte gjort (rotens `AGENTS.md`). Spelet ingår
-inte, och ingen spelmotor skrivs här.
+Plats 1 är närmast skon (dealerns vänster, bildens höger) och plats 7 vid dealerns höger; given går från plats 1 till 7
+och sist till dealern (rotens `AGENTS.md`). Spelet ingår inte, och ingen spelmotor skrivs här.
 
 ## Återbruk
 

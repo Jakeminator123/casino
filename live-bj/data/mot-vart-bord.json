@@ -40,20 +40,20 @@
  },
  "seats_spread_sideways": {
   "theirs_bet_marks": [
-   -0.497,
-   0.499
+   0.499,
+   -0.497
   ],
   "ours_bet_rings": [
-   -0.532,
-   0.501
+   0.501,
+   -0.532
   ],
   "theirs_cards_land": [
    -0.393,
    0.426
   ],
   "ours_card_places": [
-   -0.532,
-   0.501
+   0.501,
+   -0.532
   ]
  },
  "shoe_front": {
@@ -77,6 +77,6 @@
    "shoulders_over_felt": 0.29,
    "shoulder_width": 0.375
   },
-  "theirs": "see posture in data/stil-kameran.json and data/stil-bordet.json"
+  "theirs": "see posture in data/stil-danilo.json and data/stil-frasse.json"
  }
 }

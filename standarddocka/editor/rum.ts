@@ -57,8 +57,8 @@ function golvetsTon(n = 256): T.DataTexture {
 
 /**
  * Rummets ljus, bakgrund och golv, som i Blenders bilder: en mörk värld, golvet som tonar bort i den (GOLVET) och fyra
- * mjuka ljus (ytljus i Blender): taket över bordet (det som kastar skuggorna), ett mot ansiktet framifrån höger, ett
- * fyllnadsljus från vänster och ett bakifrån. Bilden har en mjuk tonkurva som Blenders. `key`: rena färger för en film där
+ * mjuka ljus (ytljus i Blender): taket över bordet (det som kastar skuggorna), ett mot ansiktet framifrån från bildens höger (dealerns vänster), ett
+ * fyllnadsljus från bildens vänster och ett bakifrån. Bilden har en mjuk tonkurva som Blenders. `key`: rena färger för en film där
  * dealern ska skäras ut (en bakgrund i en färg och inget golv), som den kurvan skulle bleka, så där är den linjär.
  */
 export function roomLight(scene: T.Scene, renderer: T.WebGLRenderer, key?: {background: number}): {floor: T.Mesh} {

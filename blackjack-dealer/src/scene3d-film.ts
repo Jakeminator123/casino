@@ -71,7 +71,7 @@ vec4 keyCard(vec4 o, vec2 px, vec3 c, vec3 key, vec2 zoneQ[4], vec2 coreQ[4], ve
   float bg = 1. - smoothstep(.12, .22, min(back > .5 ? offBack : 9., face > .5 ? offFace : 9.));
   // the card's own colour family however light or dark (its rim, blurred over the felt): bluish for the face; for the back
   // yellowish, green well over blue without skin's red over green, and its cream rim, light with blue well under green and red
-  // at most a little over green (skin keeps blue at about 0.8 of green, or, warm in strong light (P1's knuckles), at 0.67 with
+  // at most a little over green (skin keeps blue at about 0.8 of green, or, warm in strong light (P7's knuckles), at 0.67 with
   // red 0.2 over green; the tan frame of the shoe window is darker); and a light, neutral smear of the white edge while the card
   // moves fast (the blouse is warmer)
   float cream = (1. - smoothstep(.62, .74, c.b / max(c.g, .01))) * (1. - smoothstep(.12, .18, c.r - c.g)) * smoothstep(.55, .65, c.g);
@@ -124,16 +124,17 @@ float aboveShare(float row, float above){ return mix(above, 1., smoothstep(FRAME
 // The film is lit in a studio, whatever room is shown. With dealerRoom the film takes the colour and level of the panorama
 // that is showing: roomGlow reads the panorama (small, sRGB bytes) as the scene's sphere shows it, turned and mirrored, and
 // gives the mean light over the half of the room each of three sides of her faces, weighted by how squarely it falls (her front
-// toward the camera, and the frame's left and right; below the felt the table and floor stand between her and the room, so
-// that light counts for a third). lightOnDealer makes of it what the film shader multiplies by: a tint and level over all of
-// her (the shared grade, so the rendered cards follow), and a soft difference from her left side to her right across the frame.
+// toward the camera, and the picture's left and right, which are her right and her left; below the felt the table and floor
+// stand between her and the room, so that light counts for a third). lightOnDealer makes of it what the film shader multiplies
+// by: a tint and level over all of her (the shared grade, so the rendered cards follow), and a soft difference across the
+// picture, from the picture's left (her right side) to its right (her left side).
 // Against a neutral reference: a grey room gives no colour and no side difference, and a grey room as bright as REF gives
 // exactly 1, 1, 1. Amount 0 is the film as it is. A built room has no panorama and gives nothing (null).
-export type RoomGlow = {front: number[]; left: number[]; right: number[]};
+export type RoomGlow = {front: number[]; pictureLeft: number[]; pictureRight: number[]};
 // ref: the room's shown light (linear, times its exposure) at which her level stays; gamma and lo/hi: how far the level
 // follows the room; colour: how much of the room's colour she takes (a power of each channel over the light's luminance, so a
 // strong cast is softened more than a slight one), and reach: at most this far from grey in any channel; sides and sideReach:
-// how strong the left-right difference is, and at most how far from 1 a side goes. Tuned by eye 2026-11-13 on Venedig, Skogen
+// how strong the difference between the picture's left and right is, and at most how far from 1 a side goes. Tuned by eye 2026-11-13 on Venedig, Skogen
 // and Las Vegas with Paow: past these a room's cast reads as a filter over her, not as its light on her.
 export const DEALER_LIGHT = {ref: 0.14, gamma: 0.5, lo: 0.78, hi: 1.1, colour: 0.5, reach: 0.12, sides: 0.6, sideReach: 0.2};
 const LINEAR = Array.from({length: 256}, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -145,28 +146,29 @@ export function roomGlow(rgba: ArrayLike<number>, width: number, height: number,
     for (let x = 0; x < width; x++) {
       // the direction this pixel is seen in (the sphere's own u, three's SphereGeometry), turned with the sphere: -z is behind her
       const phi = (mirror ? (x + 0.5) / width : 1 - (x + 0.5) / width) * 2 * Math.PI, lx = -Math.cos(phi) * st, lz = Math.sin(phi) * st, dx = lx * ca + lz * sa, dz = -lx * sa + lz * ca, i = (y * width + x) * 4;
-      const facing = [dz, -dx, dx]; // her front faces the camera (+z); the frame's left is -x
+      const facing = [dz, -dx, dx]; // her front faces the camera (+z); the picture's left is -x, her right
       for (let k = 0; k < 3; k++) if (facing[k] > 0) { const f = w * facing[k]; weights[k] += f; for (let c = 0; c < 3; c++) sums[k][c] += f * LINEAR[rgba[i + c]]; }
     }
   }
   const mean = (k: number) => sums[k].map(v => weights[k] > 0 ? v / weights[k] : 0);
-  return {front: mean(0), left: mean(1), right: mean(2)};
+  return {front: mean(0), pictureLeft: mean(1), pictureRight: mean(2)};
 }
-export type DealerLight = {tint: number[]; left: number[]; right: number[]};
+export type DealerLight = {tint: number[]; pictureLeft: number[]; pictureRight: number[]};
 /** What the film is multiplied by for `amount` (0 to 1) of the room's light, the room shown at `exposure`; null glow (no panorama) or amount 0: 1, 1, 1 everywhere. Float32, as the shader gets them. */
 export function lightOnDealer(glow: RoomGlow | null, amount: number, exposure = 1): DealerLight {
-  const a = Math.min(1, Math.max(0, amount || 0)), L = DEALER_LIGHT, all = glow ? [0, 1, 2].map(c => 0.5 * glow.front[c] + 0.25 * (glow.left[c] + glow.right[c])) : [0, 0, 0];
+  const a = Math.min(1, Math.max(0, amount || 0)), L = DEALER_LIGHT, all = glow ? [0, 1, 2].map(c => 0.5 * glow.front[c] + 0.25 * (glow.pictureLeft[c] + glow.pictureRight[c])) : [0, 0, 0];
   const y = 0.2126 * all[0] + 0.7152 * all[1] + 0.0722 * all[2];
-  if (!glow || !a || !(y > 0)) return {tint: [1, 1, 1], left: [1, 1, 1], right: [1, 1, 1]};
+  if (!glow || !a || !(y > 0)) return {tint: [1, 1, 1], pictureLeft: [1, 1, 1], pictureRight: [1, 1, 1]};
   const level = Math.min(L.hi, Math.max(L.lo, (y * exposure / L.ref) ** L.gamma)), luma = (v: number[]) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   // a colour of luminance 1 brought within reach of grey, its deviations scaled together so that its hue stays
   const within = (v: number[], reach: number) => { const dev = Math.max(...v.map(c => Math.abs(c - 1))), k = dev > reach ? reach / dev : 1; return v.map(c => 1 + k * (c - 1)); };
   const powered = all.map(c => (c / y) ** L.colour), colour = within(powered.map(c => c / luma(powered)), L.reach);
   const side = (own: number[], other: number[]) => within(own.map((c, k) => { const mid = (c + other[k]) / 2; return mid > 0 ? 1 + L.sides * (c / mid - 1) : 1; }), L.sideReach).map(c => Math.fround(1 + a * (c - 1)));
-  return {tint: colour.map(c => Math.fround(1 + a * (c * level - 1))), left: side(glow.left, glow.right), right: side(glow.right, glow.left)};
+  return {tint: colour.map(c => Math.fround(1 + a * (c * level - 1))), pictureLeft: side(glow.pictureLeft, glow.pictureRight), pictureRight: side(glow.pictureRight, glow.pictureLeft)};
 }
-// Across the standard frame, where her left side turns into her right (frame x, 0 to 1): her body is about 0.32 to 0.68 of it.
-const SIDE_GLSL = 'uniform float sideOn; uniform vec3 sideL, sideR;';
+// Across the standard frame, where the light of the picture's left (her right side) turns into that of its right (her left
+// side), frame x 0 to 1: her body is about 0.32 to 0.68 of it.
+const SIDE_GLSL = 'uniform float sideOn; uniform vec3 sidePictureL, sidePictureR;';
 // ---- the films' colour evened between the generators (key filmEven) ----------------------------------------------------
 // The bank's films come from two generators, and where a film of one follows a film of the other the light on her shifts (her
 // face about 4 levels in red and green and 2 in blue: Jakob saw it at 1.08 in the round filmed 2026-11-13). Measured that day
@@ -323,8 +325,8 @@ void main(){
   // filmEven, after the key (the key reads the film as it is): the film's colour brought to its family's, then to the tone of the film before it while that match lasts
   if (evenOn > .5) pm = max(max(even * pm, 0.) * evenGain + evenLift * a, 0.);
   vec4 o = vec4(pm * grade * fanShade(vWorld), a);
-  // The room's light on her sides (dealerRoom; the tint over all of her is in grade): her left side's light turns into her right's across her body.
-  if (sideOn > .5) o.rgb *= mix(sideL, sideR, smoothstep(.32, .68, frameUv.x));
+  // The room's light on her sides (dealerRoom; the tint over all of her is in grade): the light of the picture's left (her right side) turns into that of its right (her left) across her body.
+  if (sideOn > .5) o.rgb *= mix(sidePictureL, sidePictureR, smoothstep(.32, .68, frameUv.x));
   // The room's light round her outline (a light wrap): where the film around a pixel is mostly screen, the pixel lies at her
   // edge, and the room that is seen right behind it there is added to it, as light from behind spills round a real body. It
   // takes her out of the cut-out and into the room. The room is read as it is shown (the curve of the scene's last pass).
@@ -400,7 +402,7 @@ export function createFilmLayers(filmVP: T.Matrix4, light: Record<string, {value
     seatOn: {value: 0}, seatZone: {value: quad()}, seatCore: {value: quad()}};
   const room = {roomMap: {value: null as T.Texture | null}, roomSize: {value: new T.Vector2(1, 1)}, roomExposure: {value: 1}};
   // the room's light on her (setRoomLight): its tint lies in grade with the calibration's; the sides have their own
-  const side = {sideOn: {value: 0}, sideL: {value: new T.Vector3(1, 1, 1)}, sideR: {value: new T.Vector3(1, 1, 1)}}; let calibrated = [1, 1, 1], tint = [1, 1, 1];
+  const side = {sideOn: {value: 0}, sidePictureL: {value: new T.Vector3(1, 1, 1)}, sidePictureR: {value: new T.Vector3(1, 1, 1)}}; let calibrated = [1, 1, 1], tint = [1, 1, 1];
   const putGrade = () => grade.value.set(calibrated[0] * tint[0], calibrated[1] * tint[1], calibrated[2] * tint[2]);
   const even = {evenOn: {value: 0}, even: {value: new T.Matrix3()}, evenGain: {value: new T.Vector3(1, 1, 1)}, evenLift: {value: new T.Vector3()}}, life = {lifeMove: {value: new T.Vector3()}};
   const matte = {matteOn: {value: 0}, matteFaceBack: {value: 0}, matteZoneOn: {value: 0}, matteBox: {value: new T.Vector4(0, 0, -1, -1)}, matteShoe: {value: new T.Vector4(0, 0, -1, -1)}, matteLying: {value: new T.Vector2(1, 1)}, matteZone: {value: quad()},
@@ -427,8 +429,8 @@ export function createFilmLayers(filmVP: T.Matrix4, light: Record<string, {value
     // Calibration of the film against the room: brightness, and warmth as red up and blue down by the same share. 1 and 0 leave the film as it is.
     setGrade(brightness: number, warmth: number) { calibrated = [brightness * (1 + warmth), brightness, brightness * (1 - warmth)]; putGrade(); },
     // The room's light on her (lightOnDealer): the tint goes over the calibration above, the sides across her body. 1, 1, 1 everywhere is the film as it is.
-    setRoomLight(light: DealerLight) { tint = light.tint; putGrade(); side.sideL.value.set(light.left[0], light.left[1], light.left[2]); side.sideR.value.set(light.right[0], light.right[1], light.right[2]);
-      side.sideOn.value = [...light.left, ...light.right].some(v => v !== 1) ? 1 : 0; },
+    setRoomLight(light: DealerLight) { tint = light.tint; putGrade(); side.sidePictureL.value.set(light.pictureLeft[0], light.pictureLeft[1], light.pictureLeft[2]); side.sidePictureR.value.set(light.pictureRight[0], light.pictureRight[1], light.pictureRight[2]);
+      side.sideOn.value = [...light.pictureLeft, ...light.pictureRight].some(v => v !== 1) ? 1 : 0; },
     // filmEven: the film's colour brought to its family's (evenFor: a row-major 3 × 3 over the keyed colour, null for none), then
     // multiplied by gain and lifted by lift (what is left of a join's match, toneMatch). Neither: the film as it is.
     setEven(matrix: readonly number[] | null, gain: readonly number[] | null = null, lift: readonly number[] | null = null) {

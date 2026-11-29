@@ -1,20 +1,22 @@
 # Cuts everything the two dealers do into pieces and sorts the pieces into kinds: a card out of the shoe to a seat or
 # to himself (with its parts: to the shoe, the grip, back, the handover, out, home), cards into the box for used cards,
-# waiting, and the rest grouped by what the hands do. One catalogue per style, to be the list of moves to draw.
+# waiting, and the rest grouped by what the hands do. One catalogue per measured dealer (Danilo, Frasse), to be the list
+# of moves to draw.
 #   python -I live-bj/verktyg/rorelser.py live-bj/data live-bj/matt
 # Reads data/monster.json (every hand move), faser.json, scen.json and the measurements per frame; never the film.
 # Writes data/rorelser.json. Built on the hands, the places on the table and the game's signs. What needs the card
 # itself (which side is up, the turning of his own card) is left open until the card's track is laid beside it.
 #
 # Where a hand is: the point between its thumb tip and index tip, laid on the felt in metres, against the shoe's
-# mouth, the box, the seats' marks and the table's arc (data/scen.json). Seats are numbered 1 to 7 from the picture's
-# left, which is the dealer's right.
+# mouth, the box, the seats' marks and the table's arc (data/scen.json). Seats are numbered 1 to 7 from the shoe: seat 1
+# nearest it, at the dealer's left (the picture's right), clockwise seen from above to seat 7 at his right; scen.json
+# seatsUiM lists them in that order.
 import sys, json, os, glob, math
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from monster import Stretch, smooth, runs, stats, sign_at, SWAP   # noqa: E402
-from stil import Camera, NAMES, DOLLS                             # noqa: E402
+from stil import Camera, NAMES                                    # noqa: E402
 
 OWN, PLAYERS = 0.33, 0.36       # metres from the arc's centre: nearer than OWN is in front of the dealer, beyond PLAYERS the players' cards
 STILL = 1.5                     # seconds both hands lie still before it is called waiting
@@ -47,8 +49,8 @@ def main():
         if p[1] > edge + 0.03:   # it cannot lie on the felt behind the felt's edge: the hand is lifted, and where over the table is not known
             return 'lifted'
         if r >= PLAYERS:
-            angle = math.degrees(math.atan2(p[0] - centre[0], centre[1] - p[1]))
-            if hand == 'L' and angle > seats[-1] + 12:
+            angle = math.degrees(math.atan2(p[0] - centre[0], centre[1] - p[1]))   # (plus toward the dealer's left, the shoe's side)
+            if hand == 'L' and angle > max(seats) + 12:   # past the seat nearest the shoe, whatever the list's order
                 return 'shoe'
             return f'seat {1 + int(np.argmin([abs(angle - s) for s in seats]))}'
         if abs(p[0]) <= 0.16:
@@ -89,8 +91,8 @@ def main():
         return bool(a > 3 and b < len(st.t) - 4 and not np.isnan(st.pose[a:b + 1, 15:17]).any() and st.found[a:b + 1].mean() >= 0.8)
 
     frame = lambda t: int(round(t * FILM_FPS))
-    result = {'about': 'Everything the measured dealers do, cut into pieces and sorted into kinds, written by verktyg/rorelser.py. One catalogue per style (data/stil-<style>.json), not per person. '
-                       'from and to are seconds of the film, from_frame and to_frame its frames (60 a second). L and R are the dealer\'s own left and right; seats are 1 to 7 from the picture\'s left, the dealer\'s right. '
+    result = {'about': 'Everything the measured dealers do, cut into pieces and sorted into kinds, written by verktyg/rorelser.py. One catalogue per measured dealer (data/stil-<dealer>.json: danilo, frasse). '
+                       'from and to are seconds of the film, from_frame and to_frame its frames (60 a second). L and R are the dealer\'s own left and right; seats are 1 to 7 from the shoe at the dealer\'s left (the picture\'s right), clockwise seen from above. '
                        'Places: shoe, box (for used cards), own cards (in front of him), toward the shoe and toward the box (the felt beside his own cards), seat N (the players\' cards), behind the edge (off the felt, at his body). '
                        'clean says whether the piece is measured well enough to draw from. Built on the hands, not the card: which side of a card is up, and the turning of his own card, are not told apart here. '
                        'Kinds: card from the shoe to a seat and to himself, where to told by the card\'s own track (data/givar.json, target_from: the card) where it was seen leaving the shoe, else by the hands; '
@@ -231,7 +233,7 @@ def main():
             if key == 'waiting':
                 entry['hands_at'] = {k: v for k, v in sorted(((f"L {p['left_at']} | R {p['right_at']}", sum(1 for q in ps if q['left_at'] == p['left_at'] and q['right_at'] == p['right_at'])) for p in ps), key=lambda kv: -kv[1])}
             summary[key] = entry
-        result['styles'][style] = {'docka': DOLLS[style], 'measured_seconds': d['seconds'], 'kinds': summary, 'pieces': pieces}
+        result['styles'][style] = {'docka': style, 'measured_seconds': d['seconds'], 'kinds': summary, 'pieces': pieces}
         print(f'{style}: {len(pieces)} pieces;', {k: (v['count'], v['seconds']['median'] if v['seconds'] else None) for k, v in summary.items()})
     with open(os.path.join(data_dir, 'rorelser.json'), 'w', encoding='utf-8') as f:
         json.dump(result, f, separators=(',', ':'))

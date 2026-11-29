@@ -597,32 +597,12 @@
   "how": "measured: there is none. The chips are the game's graphics."
  },
  "bet_marks": {
-  "how": "measured: the middle of the game's seat buttons, seat 1 at the picture's left (the dealer's right).",
+  "how": "measured: the middle of the game's seat buttons, seat 1 nearest the shoe at the dealer's left (the picture's right), clockwise seen from above to seat 7 at his right.",
   "seats": [
    [
-    -0.4967,
+    0.4991,
     0.0,
-    -1.1335
-   ],
-   [
-    -0.3347,
-    0.0,
-    -0.9978
-   ],
-   [
-    -0.1711,
-    0.0,
-    -0.9279
-   ],
-   [
-    0.0004,
-    0.0,
-    -0.9074
-   ],
-   [
-    0.173,
-    0.0,
-    -0.9295
+    -1.1392
    ],
    [
     0.3363,
@@ -630,14 +610,34 @@
     -1.0013
    ],
    [
-    0.4991,
+    0.173,
     0.0,
-    -1.1392
+    -0.9295
+   ],
+   [
+    0.0004,
+    0.0,
+    -0.9074
+   ],
+   [
+    -0.1711,
+    0.0,
+    -0.9279
+   ],
+   [
+    -0.3347,
+    0.0,
+    -0.9978
+   ],
+   [
+    -0.4967,
+    0.0,
+    -1.1335
    ]
   ]
  },
  "card_places": {
-  "how": "measured: where each card first lay still (data/givar.json), counted per place from the first card of a round. long_side_degrees is the long side's lie on the felt as verktyg/kort.py gives it (turnM), 0 to 180; long_side_agreement says how well the landings agree on it (1: all the same, under 0.5: do not use it, as where cards overlap in a row). Places with fewer than two landings of an order are left out. Seat 1 is at the picture's left.",
+  "how": "measured: where each card first lay still (data/givar.json), counted per place from the first card of a round. long_side_degrees is the long side's lie on the felt as verktyg/kort.py gives it (turnM), 0 to 180; long_side_agreement says how well the landings agree on it (1: all the same, under 0.5: do not use it, as where cards overlap in a row). Places with fewer than two landings of an order are left out. Seat 1 is nearest the shoe, at the dealer's left (the picture's right).",
   "himself": {
    "card_1": {
     "landings": 18,
@@ -687,165 +687,52 @@
   },
   "seat 1": {
    "card_1": {
-    "landings": 6,
+    "landings": 14,
     "middle": [
-     -0.4206,
+     0.4265,
      0.0,
-     -1.2185
+     -1.2306
     ],
     "spread": [
-     0.01,
-     0.107
+     0.021,
+     0.066
     ],
-    "long_side_degrees": 136.7,
-    "long_side_agreement": 0.45,
+    "long_side_degrees": 51.3,
+    "long_side_agreement": 0.95,
     "face_down_share": 0.0
    },
    "card_2": {
-    "landings": 5,
+    "landings": 11,
     "middle": [
-     -0.3732,
+     0.4156,
      0.0,
-     -1.2157
+     -1.2762
     ],
     "spread": [
-     0.029,
-     0.003
+     0.018,
+     0.025
     ],
-    "long_side_degrees": 136.0,
-    "long_side_agreement": 0.59,
+    "long_side_degrees": 52.5,
+    "long_side_agreement": 0.46,
     "face_down_share": 0.0
    },
    "card_3": {
-    "landings": 3,
+    "landings": 5,
     "middle": [
-     -0.3701,
+     0.4612,
      0.0,
-     -1.2165
+     -1.2739
     ],
     "spread": [
-     0.023,
-     0.011
+     0.043,
+     0.039
     ],
-    "long_side_degrees": 117.1,
-    "long_side_agreement": 0.39,
+    "long_side_degrees": 55.1,
+    "long_side_agreement": 0.6,
     "face_down_share": 0.0
    }
   },
   "seat 2": {
-   "card_1": {
-    "landings": 3,
-    "middle": [
-     -0.2964,
-     0.0,
-     -1.1272
-    ],
-    "spread": [
-     0.043,
-     0.021
-    ],
-    "long_side_degrees": 58.5,
-    "long_side_agreement": 0.33,
-    "face_down_share": 0.0
-   },
-   "card_2": {
-    "landings": 2,
-    "middle": [
-     -0.2987,
-     0.0,
-     -1.1171
-    ],
-    "spread": [
-     0.001,
-     0.009
-    ],
-    "long_side_degrees": 101.8,
-    "long_side_agreement": 0.15,
-    "face_down_share": 0.0
-   }
-  },
-  "seat 3": {
-   "card_1": {
-    "landings": 3,
-    "middle": [
-     -0.0938,
-     0.0,
-     -1.0974
-    ],
-    "spread": [
-     0.035,
-     0.054
-    ],
-    "long_side_degrees": 74.6,
-    "long_side_agreement": 0.32,
-    "face_down_share": 0.33
-   }
-  },
-  "seat 4": {
-   "card_1": {
-    "landings": 11,
-    "middle": [
-     0.0155,
-     0.0,
-     -1.0251
-    ],
-    "spread": [
-     0.009,
-     0.026
-    ],
-    "long_side_degrees": 177.7,
-    "long_side_agreement": 0.99,
-    "face_down_share": 0.0
-   },
-   "card_2": {
-    "landings": 9,
-    "middle": [
-     0.044,
-     0.0,
-     -1.0648
-    ],
-    "spread": [
-     0.008,
-     0.012
-    ],
-    "long_side_degrees": 179.0,
-    "long_side_agreement": 0.75,
-    "face_down_share": 0.0
-   }
-  },
-  "seat 5": {
-   "card_1": {
-    "landings": 6,
-    "middle": [
-     0.1575,
-     0.0,
-     -1.0402
-    ],
-    "spread": [
-     0.031,
-     0.037
-    ],
-    "long_side_degrees": 13.9,
-    "long_side_agreement": 0.66,
-    "face_down_share": 0.0
-   },
-   "card_2": {
-    "landings": 4,
-    "middle": [
-     0.1804,
-     0.0,
-     -1.0839
-    ],
-    "spread": [
-     0.006,
-     0.01
-    ],
-    "long_side_degrees": 12.4,
-    "long_side_agreement": 0.51,
-    "face_down_share": 0.0
-   }
-  },
-  "seat 6": {
    "card_1": {
     "landings": 14,
     "middle": [
@@ -892,56 +779,169 @@
     "face_down_share": 0.0
    }
   },
-  "seat 7": {
+  "seat 3": {
    "card_1": {
-    "landings": 14,
+    "landings": 6,
     "middle": [
-     0.4265,
+     0.1575,
      0.0,
-     -1.2306
+     -1.0402
     ],
     "spread": [
-     0.021,
-     0.066
+     0.031,
+     0.037
     ],
-    "long_side_degrees": 51.3,
-    "long_side_agreement": 0.95,
+    "long_side_degrees": 13.9,
+    "long_side_agreement": 0.66,
     "face_down_share": 0.0
    },
    "card_2": {
-    "landings": 11,
+    "landings": 4,
     "middle": [
-     0.4156,
+     0.1804,
      0.0,
-     -1.2762
+     -1.0839
     ],
     "spread": [
-     0.018,
-     0.025
+     0.006,
+     0.01
     ],
-    "long_side_degrees": 52.5,
-    "long_side_agreement": 0.46,
+    "long_side_degrees": 12.4,
+    "long_side_agreement": 0.51,
+    "face_down_share": 0.0
+   }
+  },
+  "seat 4": {
+   "card_1": {
+    "landings": 11,
+    "middle": [
+     0.0155,
+     0.0,
+     -1.0251
+    ],
+    "spread": [
+     0.009,
+     0.026
+    ],
+    "long_side_degrees": 177.7,
+    "long_side_agreement": 0.99,
     "face_down_share": 0.0
    },
-   "card_3": {
-    "landings": 5,
+   "card_2": {
+    "landings": 9,
     "middle": [
-     0.4612,
+     0.044,
      0.0,
-     -1.2739
+     -1.0648
+    ],
+    "spread": [
+     0.008,
+     0.012
+    ],
+    "long_side_degrees": 179.0,
+    "long_side_agreement": 0.75,
+    "face_down_share": 0.0
+   }
+  },
+  "seat 5": {
+   "card_1": {
+    "landings": 3,
+    "middle": [
+     -0.0938,
+     0.0,
+     -1.0974
+    ],
+    "spread": [
+     0.035,
+     0.054
+    ],
+    "long_side_degrees": 74.6,
+    "long_side_agreement": 0.32,
+    "face_down_share": 0.33
+   }
+  },
+  "seat 6": {
+   "card_1": {
+    "landings": 3,
+    "middle": [
+     -0.2964,
+     0.0,
+     -1.1272
     ],
     "spread": [
      0.043,
-     0.039
+     0.021
     ],
-    "long_side_degrees": 55.1,
-    "long_side_agreement": 0.6,
+    "long_side_degrees": 58.5,
+    "long_side_agreement": 0.33,
+    "face_down_share": 0.0
+   },
+   "card_2": {
+    "landings": 2,
+    "middle": [
+     -0.2987,
+     0.0,
+     -1.1171
+    ],
+    "spread": [
+     0.001,
+     0.009
+    ],
+    "long_side_degrees": 101.8,
+    "long_side_agreement": 0.15,
+    "face_down_share": 0.0
+   }
+  },
+  "seat 7": {
+   "card_1": {
+    "landings": 6,
+    "middle": [
+     -0.4206,
+     0.0,
+     -1.2185
+    ],
+    "spread": [
+     0.01,
+     0.107
+    ],
+    "long_side_degrees": 136.7,
+    "long_side_agreement": 0.45,
+    "face_down_share": 0.0
+   },
+   "card_2": {
+    "landings": 5,
+    "middle": [
+     -0.3732,
+     0.0,
+     -1.2157
+    ],
+    "spread": [
+     0.029,
+     0.003
+    ],
+    "long_side_degrees": 136.0,
+    "long_side_agreement": 0.59,
+    "face_down_share": 0.0
+   },
+   "card_3": {
+    "landings": 3,
+    "middle": [
+     -0.3701,
+     0.0,
+     -1.2165
+    ],
+    "spread": [
+     0.023,
+     0.011
+    ],
+    "long_side_degrees": 117.1,
+    "long_side_agreement": 0.39,
     "face_down_share": 0.0
    }
   }
  },
  "dealer": {
-  "kameran": {
+  "danilo": {
    "docka": "danilo",
    "sits": true,
    "body": {
@@ -978,7 +978,7 @@
      {
       "times": 4,
       "seconds_in_all": 18.1,
-      "left_called": "seat 6",
+      "left_called": "seat 2",
       "right_called": "lifted",
       "left_grip": [
        0.224,
@@ -990,7 +990,7 @@
      {
       "times": 4,
       "seconds_in_all": 17.1,
-      "left_called": "seat 7",
+      "left_called": "seat 1",
       "right_called": "lifted",
       "left_grip": [
        0.3207,
@@ -1003,7 +1003,7 @@
       "times": 3,
       "seconds_in_all": 14.6,
       "left_called": "own cards",
-      "right_called": "seat 1",
+      "right_called": "seat 7",
       "left_grip": [
        -0.0805,
        0.0,
@@ -1054,7 +1054,7 @@
     "off_the_card": 0.035
    }
   },
-  "bordet": {
+  "frasse": {
    "docka": "frasse",
    "sits": true,
    "body": {
@@ -1123,7 +1123,7 @@
      {
       "times": 6,
       "seconds_in_all": 27.6,
-      "left_called": "seat 7",
+      "left_called": "seat 1",
       "right_called": "own cards",
       "left_grip": [
        0.2647,

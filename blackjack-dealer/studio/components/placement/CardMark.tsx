@@ -9,7 +9,7 @@ type Corner = Pt | readonly [number, number];
 const xy = (p: Corner) => ("x" in p ? p : { x: p[0], y: p[1] });
 const points = (q: readonly Pt[]) => q.map((p) => `${Math.round(p.x * 100) / 100},${Math.round(p.y * 100) / 100}`).join(" ");
 
-/** Inside an SVG in the picture's pixels; `quad` is the card's four corners, far left, far right, near right, near left; `side` is the side that shows (the blue one where it is left out). */
+/** Inside an SVG in the picture's pixels; `quad` is the card's four corners as they lie in the picture: far left, far right, near right, near left; `side` is the side that shows (the blue one where it is left out). */
 export function CardMark({ quad, side = "FRONT" }: { quad: readonly Corner[]; side?: Side }) {
   if (quad.length !== 4) return null;
   const mark = cardMark(quad.map(xy), side);

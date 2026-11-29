@@ -10,8 +10,9 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt                       # noqa: E402
 from matplotlib.patches import Patch, Rectangle       # noqa: E402
+from stil import NAMES                                # noqa: E402  (segment.py puts verktyg/ on the path)
 
-DOLL = {'A': 'Danilo', 'B': 'Frasse'}
+DOLL = {dealer: name.capitalize() for dealer, name in NAMES.items()}   # the film's dealer A and B by name: Danilo, Frasse
 HAND = {'hoger': 'högern', 'vanster': 'vänstern'}
 # Seven colours for what the hands do; the categories that belong together share one (categorical hues in a fixed order,
 # the waits gray, what is not copied dark).
@@ -271,7 +272,7 @@ def out_of_step(seg, path):
 
 def states_map(seg, scene, path):
     """Where each hand stands still, drawn as the camera sees the table: the dealer at the top, the players at the bottom,
-    seat 1 to the picture's left and the shoe to its right (numbers only, on our own drawing of the live table)."""
+    seat 7 to the picture's left, seat 1 and the shoe to its right (numbers only, on our own drawing of the live table)."""
     fig, axes = plt.subplots(1, 2, figsize=(17, 7.8))
     outline = np.array(scene['table']['feltOutlineM'])
     short = {'H1': 'högern vilar', 'H1S': 'högern vid sidan', 'H2M': 'högern vid mötet', 'H2': 'högern vid skon', 'H3D': 'högern vid egna kort', 'H4': 'högern vid lådan',
@@ -312,7 +313,7 @@ def states_map(seg, scene, path):
         for side in ('top', 'right', 'left', 'bottom'):
             ax.spines[side].set_visible(False)
         ax.set_title(f'{DOLL[dl]}: där händerna står stilla', loc='left', fontsize=12)
-    fig.suptitle('Var händerna stannar, sett från spelarnas sida, som i filmen (dealern överst, plats 1 till vänster, skon till höger)', x=0.01, ha='left', fontsize=14, y=1.0)
+    fig.suptitle('Var händerna stannar, sett från spelarnas sida, som i filmen (dealern överst, plats 7 till vänster i bilden, plats 1 och skon till höger i bilden)', x=0.01, ha='left', fontsize=14, y=1.0)
     fig.tight_layout(rect=(0, 0.11, 1, 0.96))
     fig.legend(handles=[Patch(color='#257de0', alpha=0.5, label='dealerns högra hand'), Patch(color='#f47230', alpha=0.5, label='dealerns vänstra hand')], loc='lower center',
                ncol=2, frameon=False, fontsize=10, bbox_to_anchor=(0.5, 0.075))
@@ -398,6 +399,8 @@ def rita(data_dir, out_dir):
                'spelar roll: varje väg är ett klipp dockan behöver, och de vanligaste behövs först.')
     seat_table(seg, os.path.join(out_dir, '10-kortet-plats-for-plats.png'))
     rows = []
+    lifted = sorted({r['plats'] for r in seg['att_lyfta'] if r.get('redan_lyft') and isinstance(r.get('plats'), int)})
+    lifted_words = ', '.join(map(str, lifted[:-1])) + (' och ' if len(lifted) > 1 else '') + (str(lifted[-1]) if lifted else '')
     for r in seg['att_lyfta'][:16]:
         what = {'GIV': 'kort till en spelare', 'GIV-EGET': 'kort till dealern', 'VANTA': 'väntan, båda händerna stilla', 'PEKA': 'peka mot en plats', 'SVEP': 'svep över bordet',
                 'KORT-IN': 'korten in i lådan', 'HEM': 'högern hem', 'TILL-SKON': 'vänstern till skon'}.get(r['kat'], r['kat'])
@@ -413,8 +416,8 @@ def rita(data_dir, out_dir):
     table(os.path.join(out_dir, '11-att-lyfta-harnast.png'), 'Att lyfta härnäst: det en hel kortrunda behöver, i ordning', ['nr', 'vad', 'plats och kort', 'var i filmen (minuter:sekunder)',
           'börjar med', 'handen syns', 'dockans egen rörelse'], rows,
           note='"Handen syns": hur stor del av tiden mätningen ser handen. "Dockans egen rörelse": den korta biten dockan gör själv för att komma från sitt utgångsläge '
-               'till där dealern börjar, eller tillbaka (en brygga). Varför det spelar roll: med de här styckena får dockan en hel runda ur filmen. Platserna som redan '
-               'har ett lyft (1, 2, 4 och 7, första kortet) står sist i listan.')
+               'till där dealern börjar, eller tillbaka (en brygga). Varför det spelar roll: med de här styckena får dockan en hel runda ur filmen.'
+               + (f' Platserna som redan har ett lyft ({lifted_words}, första kortet) står sist i listan.' if lifted else ''))
     print('ritat i', out_dir)
 
 

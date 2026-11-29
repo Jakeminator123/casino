@@ -12,7 +12,8 @@
 # alone (no frame of the film), for the studio's proof. blad draws the timeline and a sheet per category with frames of
 # the film: those show real people and are written under live-bj/rutor/ only, which Git ignores.
 #
-# Seats are 1 to 7 from the picture's left, the dealer's right. Frames (ruta) are the film's own, 60 a second; the
+# Seats are 1 to 7 from the shoe: seat 1 nearest it, at the dealer's left (the picture's right), clockwise seen from
+# above to seat 7 at his right; D is the dealer's own place. Frames (ruta) are the film's own, 60 a second; the
 # measurements are every other frame. Lengths on the felt are metres in the felt's plane (data/scen.json): x to the
 # picture's right, y away from the camera, the dealer's edge at y 1.54.
 import sys, json, os, glob, math, collections
@@ -20,7 +21,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from monster import Stretch, smooth, runs, stats, sign_at, SWAP   # noqa: E402
-from stil import Camera, NAMES, DOLLS                             # noqa: E402
+from stil import Camera, NAMES                                    # noqa: E402
 
 FILM_FPS = 60
 SLOW, FAST = 0.35, 1.0     # shoulder widths a second: a hand under SLOW is still; a move reaches FAST (as monster.py)
@@ -83,7 +84,7 @@ HEAD_CATEGORIES = {
     'KAMERAN': 'huvudet rakt fram och ögonen uppe: ser i kameran',
     'BORDET': 'ögonen sänkta eller huvudet böjt: ser på bordet',
     'MOT-SKON': 'huvudet vridet mot skon (åt dealerns vänster)',
-    'MOT-LADAN': 'huvudet vridet mot lådan och platserna 1–3 (åt dealerns höger)',
+    'MOT-LADAN': 'huvudet vridet mot lådan och platserna 5–7 (åt dealerns höger)',
     'OKANT': 'ansiktet hittades inte',
 }
 MOVES = ['GIV', 'GIV-EGET', 'DRA', 'TILL-SKON', 'HEM', 'BYT-VILA', 'PEKA', 'SVEP', 'KORT-IN', 'RATTA', 'SKON', 'ANNAT']
@@ -107,7 +108,7 @@ class Table:
 
     def region(self, p, lying=(), hand='V'):
         """Where a point on the felt is: skon, ladan, framfor (also off the felt at his body), plats, egna, sidan, motskon.
-        lying is the cards on the table just then, (seat, point): a hand at one of them is at that seat. Seat 7's cards
+        lying is the cards on the table just then, (seat, point): a hand at one of them is at that seat. Seat 1's cards
         lie a hand's breadth from the shoe, so for the right hand (which never takes a card from the shoe) a card there
         comes first."""
         if p is None or np.isnan(p).any():
@@ -489,7 +490,7 @@ def main_dela(data_dir, measures):
                     p.pop('plats', None)
         for s in 'HV':
             pieces[s] = tidy(pieces[s])
-        result['dealrar'][dealer] = {'stil': style, 'docka': DOLLS[style], 'pieces': pieces, 'tracks': tracks}
+        result['dealrar'][dealer] = {'stil': style, 'docka': style, 'pieces': pieces, 'tracks': tracks}
         print(f"{style}: höger {len(pieces['H'])}, vänster {len(pieces['V'])}, huvud {len(pieces['huvud'])} stycken")
     summarize(result, d, lifted, data_dir)
 
@@ -671,13 +672,14 @@ def summarize(result, d, lifted, data_dir):
                 for k in ('_a', '_b', '_tr', '_inom'):
                     p.pop(k, None)
                 p['saker'] = 'kant' if p.get('kant') else 'hog' if p['syns'] >= 0.8 else 'mellan' if p['syns'] >= 0.5 else 'lag'
-        out['dealrar'][dealer] = {'stil': style, 'docka': DOLLS[style], 'sekunder': d['pattern']['dealers'][dealer]['seconds'], 'kategorier': cats, 'lagen': state_table, 'bada_stilla': pair_table, 'bada_stilla_basta': best_waits, 'overgangar': trans,
+        out['dealrar'][dealer] = {'stil': style, 'docka': style, 'sekunder': d['pattern']['dealers'][dealer]['seconds'], 'kategorier': cats, 'lagen': state_table, 'bada_stilla': pair_table, 'bada_stilla_basta': best_waits, 'overgangar': trans,
                                   'otakt': step, 'vid_beslut': decided, 'for_ritade_rorelser': drawn, 'basta': best, 'ersattningar': replace, 'stycken': {'hoger': pieces['H'], 'vanster': pieces['V'], 'huvud': pieces['huvud']}}
     out['kategorier'] = {k: {'hander': v[0], 'vad': v[1]} for k, v in CATEGORIES.items()}
     out['lagen'] = STATE_WORDS
     out['att_lyfta'] = priority(out, lifted)
     out['om'] = ('Hela livefilmen indelad per dealer och per hand, skriven av verktyg/segment.py ur mätningen (matt/, givar.json, faser.json, scen.json, monster.json); inga bilder. '
-                 'hoger och vanster är dealerns egna händer (dealerns höger är till vänster i bilden), huvud är huvudet och blicken. Platserna 1–7 räknas från bildens vänster, D är dealerns egen plats, '
+                 'hoger och vanster är dealerns egna händer (dealerns höger är till vänster i bilden), huvud är huvudet och blicken. Platserna 1–7 räknas från skon: plats 1 närmast skon vid '
+                 'dealerns vänster (bildens höger), medurs sett uppifrån till plats 7, och D är dealerns egen plats, '
                  'kort är kortets nummer på platsen i rundan (C1, C2 ...). ruta är filmens egen ruta, 60 i sekunden; s är filmens sekunder. lage är handens läge: ett ankare (A1, A2.3, A3PnCm) är ett läge per hand '
                  '(lagen nedan). syns är andelen rutor där handen hittades; saker är hog (minst 0,8), mellan, lag, eller kant där stycket börjar eller slutar vid ett partis kant (början eller slutet okänt). '
                  'Bara de rena partierna är mätta (data/kalla.json), och dealerbytet 474–500 s är inte med. Kategorierna och lägena står i ../standarddocka/rorelsekatalog.json.')
@@ -1006,8 +1008,8 @@ def priority(out, lifted):
     that already has a lifted deal (data/lyft/) goes last, marked."""
     seats_lifted = collections.defaultdict(list)
     for name, a, b in lifted:
-        if '-plats-' in name:
-            seats_lifted[int(name.rsplit('-', 1)[1])].append(name)
+        if '-plats-' in name:   # <dealer>-<side>-plats-<n> or <dealer>-plats-<n>-kort-<m>: the seat is the number after plats
+            seats_lifted[int(name.split('-plats-')[1].split('-')[0])].append(name)
     rows = []
     row = lambda kat, why, doll, e, **extra: {'kat': kat, 'varfor': why, 'docka': doll, 'plats': e.get('plats'), 'kort': e.get('kort'), 'hand': e.get('hand'),
                                               **{k: e[k] for k in ROW_KEYS if k in e}, **{k: e[k] for k in e if k.startswith('brygga') or k.startswith('ovantat')}, **extra}

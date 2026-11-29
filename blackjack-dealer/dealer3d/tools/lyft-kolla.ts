@@ -260,7 +260,7 @@ export function kolla(fil: string) {
   // (upp +) och vridning i grader; dealerns är hans eget huvud (lyftets hv, utan ögonen; finns det inte, blicken), jämnat till 1 Hz.
   // Spärr: dockans huvud svänger mer än dealerns över rörelsen (5 grader marginal) eller vrids fortare på en ruta (0,5 grader
   // marginal), utom i en rörelse mellan två ankaren.
-  // Lutningen är huvudets höjdvinkel (upp positivt), vridningen sidvinkeln (mot bildens höger positivt), tippningen kring
+  // Lutningen är huvudets höjdvinkel (upp positivt), vridningen sidvinkeln (mot bildens höger, dealerns vänster, positivt), tippningen kring
   // hållet det vetter åt (toppen mot dealerns egen höger positivt; dockans ht, dealerns lyftets huvud[2]); steget är den
   // största vinkeln huvudet går på en ruta, alla tre tillsammans. Ifrån: hur långt dockans huvud som mest är från dealerns
   // i samma ruta (i början och slutet tonar det till ankaret, så där får det vara ifrån). Dealern räknas över samma rutor som

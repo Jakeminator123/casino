@@ -85,7 +85,8 @@ def main():
     if not numbers:
         return
 
-    # The same in numbers. Theirs are felt metres (x right, y away from the camera); ours the lens world (z = minus that y).
+    # The same in numbers. Theirs are felt metres (x to the picture's right, the dealer's left; y away from the camera); ours
+    # the lens world (z = minus that y). The seats are counted alike on both tables: seat 1 nearest the shoe (seatsUiM[0], P1).
     lens = lambda key: points['punkter'][key]['lins_m']
     table, cam, our_cam = scene['table'], scene['camera'], points['kameror']['var_spel']
     edge_theirs, edge_ours = table['dealerEdgeM'], -lens('dealerkant_mitt')[2]
@@ -112,7 +113,7 @@ def main():
                        'theirs_foot': {'length': scene['things']['sko']['footLength'], 'width': scene['things']['sko']['footWidth']}},
         'figure': {'ours': {'eyes_over_felt': r(lens('docka_ogon_mitt')[1]), 'eyes_behind_dealers_edge': r(-lens('docka_ogon_mitt')[2] - edge_ours),
                             'shoulders_over_felt': r(np.mean([lens('docka_axel_hoger')[1], lens('docka_axel_vanster')[1]])), 'shoulder_width': r(abs(lens('docka_axel_hoger')[0] - lens('docka_axel_vanster')[0]))},
-                   'theirs': 'see posture in data/stil-kameran.json and data/stil-bordet.json'},
+                   'theirs': 'see posture in data/stil-danilo.json and data/stil-frasse.json'},
     }
     with open(numbers, 'w', encoding='utf-8') as f:
         json.dump(result, f, indent=1)

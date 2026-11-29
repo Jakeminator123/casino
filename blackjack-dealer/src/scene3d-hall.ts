@@ -4,7 +4,8 @@
 // painted glass and a button deck. Words and symbols are common property (sevens, cherries, bars, stars); no brand is copied.
 //
 // Dealer metres as in every room: the felt is y = 0, -z is behind the dealer, the camera looks toward -z from about
-// (0, 0.25, 0.76). The dealer hides a wedge of about 20 degrees to each side, so what is seen lies left and right of it.
+// (0, 0.25, 0.76). The dealer hides a wedge of about 20 degrees to each side, so what is seen lies left and right of it in
+// the picture. Names of what stands where take the dealer's own sides: +x is his left (the picture's right).
 //
 // Cost: eleven draw calls and about 12 000 triangles, no lamps and no shadows. Every surface gets its light from one
 // painted map of the carpet (`light`), so the glow on the floor, on the cabinets and in the smoke agree. Everything that
@@ -31,21 +32,21 @@ export function hallLayout(): Layout {
   const one = (x: number, z: number, turn: number, tint: number): Machine => { const period = 6.5 + random() * 6, m = {x, z, turn, tint, seed: random(), period, offset: random() * period, every: 0, slot: -1}; machines.push(m); return m; };
   const bank = (x: number, z: number, turn: number, tints: number[]) => tints.map((tint, i) => { const along = (i - (tints.length - 1) / 2) * 0.74; return one(x + Math.cos(turn) * along, z - Math.sin(turn) * along, turn, tint); });
   // Closest, at the edges of the picture and so the least blurred: an arc on each side, turned toward the table.
-  const nearLeft = [one(-3.2, -3.2, 0.5, 2), one(-3.9, -2.8, 0.55, 5), one(-4.6, -2.35, 0.6, 2)];
+  const nearRight = [one(-3.2, -3.2, 0.5, 2), one(-3.9, -2.8, 0.55, 5), one(-4.6, -2.35, 0.6, 2)];
   // The three that are seen best get seeds that make them video machines with dark glass (a classic's pale reel strips are
   // too large a light area that close) and give the first one the sevens on its glass and its sign.
-  [0.43, 0.61, 0.83].forEach((seed, i) => { nearLeft[i].seed = seed; });
+  [0.43, 0.61, 0.83].forEach((seed, i) => { nearRight[i].seed = seed; });
   one(3.95, -2.7, -0.55, 1); one(4.65, -2.25, -0.6, 4);
-  // Banks at different distances, left and right of the wedge the dealer hides, with gaps to see past them.
-  const midLeft = bank(-4.85, -6.0, 0.12, [4, 0, 0]), midRight = bank(3.75, -4.3, -0.3, [1, 6, 1]), farRight = bank(4.4, -9.0, -0.1, [2, 5, 2, 0]);
+  // Banks at different distances, left and right in the picture of the wedge the dealer hides, with gaps to see past them.
+  const midRight = bank(-4.85, -6.0, 0.12, [4, 0, 0]), midLeft = bank(3.75, -4.3, -0.3, [1, 6, 1]), farLeft = bank(4.4, -9.0, -0.1, [2, 5, 2, 0]);
   bank(-3.2, -9.6, 0.1, [6, 1, 6]); bank(-7.3, -9.8, 0.3, [3, 3, 2]); bank(7.3, -6.4, -0.5, [0, 4, 0]);
-  // Across the back, either side of the doorway; the bar has the left corner.
+  // Across the back, either side of the doorway; the bar has the corner at the dealer's right (the picture's left).
   bank(-3.2, -13.25, 0, [5, 2, 5]); bank(4.6, -13.25, 0, [3, 6, 6, 4, 1, 1]);
   // Along both side walls, facing in, in runs of one colour.
   for (const side of [-1, 1]) for (let z = side < 0 ? -10.6 : -12.4, i = 0, tint = 0; z < 3.4; z += 0.76, i++) { if (i % 3 === 0) tint = Math.floor(random() * TINTS.length); one(side * 8.95, z, -side * Math.PI / 2, tint); }
   // The four that win now and then. Their periods share no beat, so the wins wander apart.
   const winner = (m: Machine, slot: number, period: number, every: number, offset: number) => Object.assign(m, {slot, period, every, offset});
-  const winners = [winner(nearLeft[0], 0, 8.5, 5, 30), winner(midRight[0], 1, 9.2, 6, 21), winner(midLeft[2], 2, 7.9, 8, 40), winner(farRight[1], 3, 10.1, 7, 55)];
+  const winners = [winner(nearRight[0], 0, 8.5, 5, 30), winner(midLeft[0], 1, 9.2, 6, 21), winner(midRight[2], 2, 7.9, 8, 40), winner(farLeft[1], 3, 10.1, 7, 55)];
   // Warm lamps in the ceiling, over open carpet and never in the wedge behind the dealer's head.
   const downlights = [[-3.6, -3.2], [3.6, -3.2], [-3.6, -8], [3.6, -7.6], [-6, -5.6], [6, -4.6], [-6, -10.4], [6, -10.4], [-6, -0.8], [6, -0.8], [-6, 4], [6, 4]];
   return {machines, downlights, winners};
@@ -215,8 +216,8 @@ function paintWall(c: C2, w: number, h: number) {
   c.globalCompositeOperation = 'lighter'; c.save(); c.translate(w / 2, h * 0.2); c.scale(0.62, 1); glowAt(c, 0, -30, 150, 'rgba(255,150,70,.5)', 'rgba(255,150,70,0)'); glowAt(c, 0, 40, 190, 'rgba(255,140,60,.34)', 'rgba(255,140,60,0)'); c.restore();
   c.globalCompositeOperation = 'source-over'; c.fillStyle = '#ffe2b0'; c.beginPath(); c.roundRect(w / 2 - 8, h * 0.2 - 16, 16, 32, 6); c.fill();
 }
-// The whole back wall, 19.2 m in 2048 pixels: the bar's lit shelves in the left corner, a curtained doorway in the middle
-// (the dealer hides it), framed pictures under small lamps to the right.
+// The whole back wall, 19.2 m in 2048 pixels: the bar's lit shelves in the picture's left corner (the dealer's right), a
+// curtained doorway in the middle (the dealer hides it), framed pictures under small lamps to the picture's right.
 function paintBack(c: C2, w: number, h: number) {
   const random = lcg(47), px = (x: number) => (x + HALL.halfWidth) / (2 * HALL.halfWidth) * w, py = (above: number) => h - above / (TOP - FLOOR) * h, m = w / (2 * HALL.halfWidth);
   c.fillStyle = upDown(c, 0, h, '#1a0f15', '#22131a', '#160d11'); c.fillRect(0, 0, w, h); c.fillStyle = '#130b09'; c.fillRect(0, py(1), w, h); c.fillStyle = '#7a5626'; c.fillRect(0, py(1) - 3, w, 4); c.fillRect(0, 8, w, 3);

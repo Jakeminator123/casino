@@ -32,7 +32,7 @@ export type RGB = Triple;
  * (tools/film-after.ts) and gets none of the green screen's measures, since its table has no green screen.
  */
 export const BANK = FILM;
-/** Left of the shoe: only the dealer (the tone lock and the end check measure her, not the shoe or the card in it). */
+/** The picture's x where the shoe begins, film pixels: to the left of it in the picture is only the dealer (the tone lock and the end check measure her, not the shoe or the card in it). */
 export const PERSON_RIGHT = 1150;
 /** The corner the green level is read in, as the scripts print it: x 0..95, y 0..95. */
 export const CORNER = 96;
@@ -276,7 +276,7 @@ function stats32(values: Uint8Array, idx: Int32Array, count: number): {mean: RGB
 }
 /**
  * The tone lock (efterarbete.py --lock): where both the start picture and the film's first frame show her (no green dominance
- * of 20 or more, 3 px in, left of the shoe), one gain and one lift per channel that give the frame her spread and mean in the
+ * of 20 or more, 3 px in, left of the shoe in the picture), one gain and one lift per channel that give the frame her spread and mean in the
  * start picture. Applied to every frame where it is not screen.
  */
 export function toneLock(start: Uint8Array, first: Uint8Array, w: number, h: number): Tone {
@@ -385,7 +385,7 @@ export function edgeCheck(im: Uint8Array, w: number, h: number, EDGE: {row: numb
 }
 
 /**
- * slutkoll.py: does a film end in its end picture? Over the person only (the end picture's own outline, left of the shoe, 2 px in):
+ * slutkoll.py: does a film end in its end picture? Over the person only (the end picture's own outline, left of the shoe in the picture, 2 px in):
  * the mean change from frame to frame in the last 8 frames, each of those frames' mean difference to the end picture, the largest
  * change anywhere, and the warmth of her skin (red minus green, median) in the film against the picture. Fed frame by frame.
  */

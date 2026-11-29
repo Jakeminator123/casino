@@ -7,7 +7,8 @@ description: Använd i standarddocka när en av grunddockans lyfta rörelser ska
 
 Sökvägar räknas från casino-roten. Läs först `standarddocka/DOMAR.md`: Jakobs domar är måttet. Jakob 2026-11-26:
 agenterna granskar "småsaker", till exempel att "giv till plats 7 ska få rätt vändningar av kort så att fingrar kommer
-rätt med kort", och att "fysik av typ kort och annat faktiskt görs så det är trovärdigt".
+rätt med kort" (plats 7 räknat från bildens vänster), och att "fysik av typ kort och annat faktiskt görs så det är
+trovärdigt".
 
 ## Rörelserna
 
@@ -18,7 +19,7 @@ sitt namn i stället för `grund`.
 | Fil | Rörelsen | Ankarena |
 | --- | --- | --- |
 | `lyft-grund-till-bytet-<källa>` | kortet ur skon till handbytet, samma för alla platser | A2.3 → A2M |
-| `lyft-grund-bytet-p<n>-<källa>`, `-bytet-p<n>c2-<källa>` | bytet till kort 1 eller kort 2 på dagens plats n, och handen hem | A2M → A2.3 |
+| `lyft-grund-bytet-p<n>-<källa>`, `-bytet-p<n>c2-<källa>` | bytet till kort 1 eller kort 2 på plats n, och handen hem | A2M → A2.3 |
 | `lyft-grund-p<n>-<källa>`, `-p<n>c2-<källa>` | hela given: de två delarna efter varandra | A2.3 → A2.3 |
 | `lyft-grund-till-skon`, `lyft-grund-hem` | ur vilan till skon och tillbaka (vårt eget, ingen källa) | A1 ↔ A2.3 |
 | `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan | A1 |

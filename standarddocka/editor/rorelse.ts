@@ -34,7 +34,7 @@ export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Fr
   to?: string | string[];
   /**
    * Givens märke (blackjack-dealer/dealer3d/src/koreo-giv.ts GivMarke): vilken hand som ger, hur kortet vänds och hur det sätts
-   * ned; i grunddockans rörelser också källan som syns (`kalla`: "Danilo", "Frasse, omriktad från dagens plats 6"), som en
+   * ned; i grunddockans rörelser också källan som syns (`kalla`: "Danilo", "Frasse, omriktad från plats 6"), som en
    * väntan bär ensam.
    */
   marke?: {hander?: 'tva' | 'vanster'; vands?: 'pa-vagen' | 'vid-platsen' | 'ande-over-ande'; satts?: 'langsida' | 'kortsida' | 'plant'; kalla?: string}};
@@ -170,7 +170,7 @@ function stillaAv(frames: Frame[]): {R: number; L: number}[] {
 /**
  * Kortets långsida åt samma håll i varje ruta, räknat bakåt från sista rutan (där kortet ligger med långsidan mot
  * dealern): ett kort och samma kort med ändarna bytta är ett, och en grundrörelse kan ge långsidan åt vilket håll som
- * helst. Utan det vändes kortets bild ett halvt varv på en ruta där grundrörelsen byter håll (givarna till plats 6 och 7
+ * helst. Utan det vändes kortets bild ett halvt varv på en ruta där grundrörelsen byter håll (givarna till plats 1 och 2, närmast skon,
  * gör det vid ruta 21). Bildens överkant ritas åt långsidans håll (scen.ts).
  */
 function kortTeckenAv(frames: Frame[]): number[] {

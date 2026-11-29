@@ -2,8 +2,9 @@
 // från vy/vinkel/riktningar/storlekar och annat som fanns i videon"). A real blackjack table measured on a film by the
 // measuring workshop live-bj/ (its live-bj/data/uppsattning.json and scen.json, 2026-11-27), copied in here so that this
 // is our set-up: nothing here reads live-bj/ when it runs. The camera, the table, the shoe, the card places and the bet
-// marks that the game, the doll, the editor, recording and every order use; the dolls Danilo and Frasse sit at it. The
-// Blender build is avatar-auto-pipeline/scen/bygg_bord.py (through scen/standard.yaml, written by scen/gen_standard.py
+// marks that the game, the doll, the editor, recording and every order use; the two real dealers of the film, Danilo and
+// Frasse, were measured at it, and grunddockan sits at it. The seats: 1 nearest the shoe at the dealer's own left (the
+// picture's right), clockwise seen from above to 7 at his right; the dealer's own place is D. The Blender build is avatar-auto-pipeline/scen/bygg_bord.py (through scen/standard.yaml, written by scen/gen_standard.py
 // out of this file).
 //
 // Preliminary: measured on one film through one camera. Every number says how sure it is, in the words of the
@@ -64,7 +65,7 @@ export type LiveCard = {
 };
 /** One of the two measured dealers: how he sits, his hands at rest, and his left hand where it takes the card. */
 export type LiveDealer = {
-  /** The name the measurement gives the doll made after him. */
+  /** His name, the same as his key in LIVE.dealer.styles (danilo, frasse). */
   name: string;
   /** The shoulders' middle, mätt in height and sideways through the camera with the depth antaget (behindEdge). */
   shouldersMiddle: Vec3; shoulderWidth: number; eyesOverFelt: number;
@@ -76,7 +77,7 @@ export type LiveDealer = {
   /** skattat and likely too short (what points in depth comes out short); the doll's own arms are used. */
   arm: {upper: number; fore: number};
   /** mätt: the point between the thumb's tip and the index finger's laid on the felt, in the waits (both hands still 1.5 s
-   * or more), the four commonest by time, the first this style's rest; null where the hand is lifted off the felt. */
+   * or more), the four commonest by time, the first this dealer's rest; null where the hand is lifted off the felt. */
   handsAtRest: {left: string; right: string; times: number; seconds: number; leftGrip: Vec3 | null; rightGrip: Vec3 | null}[];
   /** The left hand where it takes the next card: the grip mätt in the picture and laid on the felt (it falls behind the
    * shoe's front there, so the fingertips are lifted), and slutlett where it is: the point on its line of sight nearest
@@ -102,12 +103,12 @@ export type LiveSetup = {
   rail: {width: number; above: number; below: number};
   /**
    * mätt (live-bj/verktyg/reling.py, 2026-11-27): a tray behind the dealer's edge at his right (the picture's left), framed
-   * by the rail: its left side is the rail of the arc's end going straight back, its right side's outer edge stands at
-   * x = `right`, and its back's outer edge `back` metres behind the dealer's edge (read by eye through the camera, 1 to 2
-   * cm). Its floor is dark like the felt and lies at the felt's level (antaget). In the film a clear box lies in it; ours
-   * is empty.
+   * by the rail: its right side (the dealer's) is the rail of the arc's end going straight back, its left side's outer
+   * edge, toward the table's middle, stands at x = `left`, and its back's outer edge `back` metres behind the dealer's edge
+   * (read by eye through the camera, 1 to 2 cm). Its floor is dark like the felt and lies at the felt's level (antaget).
+   * In the film a clear box lies in it; ours is empty.
    */
-  shelf: {right: number; back: number};
+  shelf: {left: number; back: number};
   /**
    * A long clear box (mätt again 2026-11-27 on the film's frames: the deck lies, it does not stand). Its front is a clear
    * frame leaning back from the foot's two front corners, open in a window where the next card's back shows; inside, the
@@ -135,22 +136,23 @@ export type LiveSetup = {
   };
   /** mätt: a separate clear piece lying flat on the felt just before the shoe's front: its corners and middle. The drawn card slides out over it. */
   clearPiece: {corners: Vec3[]; middle: Vec3};
-  /** mätt where it stands: a clear box at the dealer's right, open at the top. Foot: near left, near right, far right. The used cards lie flat in it, back up, in a pile `pile` metres high (skattat: 2 to 5 cm through the film). */
+  /** mätt where it stands: a clear box at the dealer's right, open at the top. Foot, in the dealer's sides (front toward the players): front right, front left, back left. The used cards lie flat in it, back up, in a pile `pile` metres high (skattat: 2 to 5 cm through the film). */
   box: {foot: [Vec3, Vec3, Vec3]; width: number; depth: number; height: number; pile: number};
   /** mätt in the 8 keyframes where it lies out (it is not always there): the red cut card before the box. */
   cutCard: {middle: Vec3; size: [number, number]};
   /** mätt: there is none, the chips are the game's graphics. The Blender build can add ours (bygg_bord.py --live --med-bricka), marked as ours. */
   tray: null;
-  /** mätt: the middle of the game's seat buttons, the bet marks, seat 1 at the picture's left (the dealer's right). */
+  /** mätt: the middle of the game's seat buttons, the bet marks, seat n at index n − 1: seat 1 nearest the shoe at the dealer's left (the picture's right), to seat 7 at his right. */
   betMarks: Vec3[];
-  /** mätt: the card places, D for the dealer's own and P<seat>.C<order> for a player's (seat 1 at the picture's left). */
+  /** mätt: the card places, D for the dealer's own and P<seat>.C<order> for a player's (seat 1 nearest the shoe, at the dealer's left). */
   cards: Record<string, LiveCard>;
   dealer: {
     /** mätt: he sits, on a high chair. */
     sits: true;
     /** antaget: how far behind the felt's edge his trunk is, the plane the heights are measured on. */
     behindEdge: number;
-    styles: {kameran: LiveDealer; bordet: LiveDealer};
+    /** The two real dealers of the film, the källor, by name. */
+    styles: {danilo: LiveDealer; frasse: LiveDealer};
   };
   /** slutlett, not mätt (the floor is never in the picture): from the dealers' eyes when they stand at the table. */
   floor: {feltOverFloor: number; giveOrTake: number; seatOverFloor: number};
@@ -167,7 +169,7 @@ export const LIVE: LiveSetup = {
   edge: [0, 0, -1.5375],
   felt: {centre: [0.002, 0, -1.5531], radius: 0.7295, edgeZ: -1.5375, frontZ: -0.824, depth: 0.714, widthAtEdge: 1.459},
   rail: {width: 0.065, above: 0.021, below: 0.015},
-  shelf: {right: -0.403, back: 0.332},
+  shelf: {left: -0.403, back: 0.332},
   shoe: {
     foot: {byDealer: [0.427, 0, -1.4842], towardPlayers: [0.4521, 0, -1.3844], back: [0.7162, 0, -1.4577]},
     length: 0.274, width: 0.103, backHeight: 0.117, frontHeight: 0.061, plateLean: (90 - 33.4) * D, windowLift: 0.003, bedLean: 13.4 * D, deckLength: 0.18,
@@ -177,53 +179,53 @@ export const LIVE: LiveSetup = {
   box: {foot: [[-0.6481, 0, -1.4543], [-0.5725, 0, -1.458], [-0.5749, 0, -1.5506]], width: 0.076, depth: 0.093, height: (0.159 + 0.156) / 2, pile: 0.03},
   cutCard: {middle: [-0.5737, 0, -1.4042], size: [0.0479, 0.0863]},
   tray: null,
-  betMarks: [[-0.4967, 0, -1.1335], [-0.3347, 0, -0.9978], [-0.1711, 0, -0.9279], [0.0004, 0, -0.9074], [0.173, 0, -0.9295], [0.3363, 0, -1.0013], [0.4991, 0, -1.1392]],
+  betMarks: [[0.4991, 0, -1.1392], [0.3363, 0, -1.0013], [0.173, 0, -0.9295], [0.0004, 0, -0.9074], [-0.1711, 0, -0.9279], [-0.3347, 0, -0.9978], [-0.4967, 0, -1.1335]],
   cards: {
     'D.C1': card(-0.0272, -1.3601, 4.8, 'mätt', 18, [0.042, 0.054]),
     'D.C2': card(0.0243, -1.3447, 177.7, 'mätt', 18, [0.091, 0.066]),
     'D.C3': card(-0.0269, -1.3567, 3.5, 'mätt', 11, [0.104, 0.055]),
-    'P1.C1': card(-0.4206, -1.2185, 128.7, 'spegel av P7.C1', 6, [0.01, 0.107]),
-    'P1.C2': card(-0.3732, -1.2157, 136.0, 'mätt', 5, [0.029, 0.003]),
-    'P1.C3': card(-0.3701, -1.2165, 124.9, 'spegel av P7.C3', 3, [0.023, 0.011]),
-    'P2.C1': card(-0.2964, -1.1272, 150.0, 'spegel av P6.C1', 3, [0.043, 0.021]),
-    'P2.C2': card(-0.2987, -1.1171, 149.9, 'spegel av P6.C2', 2, [0.001, 0.009]),
-    'P3.C1': card(-0.0938, -1.0974, 166.1, 'spegel av P5.C1', 3, [0.035, 0.054]),
-    // (härlett, inte mätt: filmen har färre än två kort 2 till plats 3, så platsen är P3.C1 med steget från P5.C1 till P5.C2
-    // speglat, och P5.C2:s läge speglat; som src/game-table.ts createLayout räknar en plats som mätningen saknar)
-    'P3.C2': card(-0.1167, -1.1411, 167.6, 'spegel av P5.C2, läget P3.C1 och steget från P5.C1 speglat', 0, [0, 0]),
+    'P1.C1': card(0.4265, -1.2306, 51.3, 'mätt', 14, [0.021, 0.066]),
+    'P1.C2': card(0.4156, -1.2762, 44.0, 'spegel av P7.C2', 11, [0.018, 0.025]),
+    'P1.C3': card(0.4612, -1.2739, 55.1, 'mätt', 5, [0.043, 0.039]),
+    'P2.C1': card(0.2922, -1.1044, 30.0, 'mätt', 14, [0.006, 0.025]),
+    'P2.C2': card(0.2974, -1.1509, 30.1, 'mätt', 11, [0.004, 0.008]),
+    'P2.C3': card(0.2949, -1.1602, 30.0, 'som P2.C1', 3, [0.048, 0.015]),
+    'P3.C1': card(0.1575, -1.0402, 13.9, 'mätt', 6, [0.031, 0.037]),
+    'P3.C2': card(0.1804, -1.0839, 12.4, 'mätt', 4, [0.006, 0.01]),
     'P4.C1': card(0.0155, -1.0251, 177.7, 'mätt', 11, [0.009, 0.026]),
     'P4.C2': card(0.044, -1.0648, 179.0, 'mätt', 9, [0.008, 0.012]),
-    'P5.C1': card(0.1575, -1.0402, 13.9, 'mätt', 6, [0.031, 0.037]),
-    'P5.C2': card(0.1804, -1.0839, 12.4, 'mätt', 4, [0.006, 0.01]),
-    'P6.C1': card(0.2922, -1.1044, 30.0, 'mätt', 14, [0.006, 0.025]),
-    'P6.C2': card(0.2974, -1.1509, 30.1, 'mätt', 11, [0.004, 0.008]),
-    'P6.C3': card(0.2949, -1.1602, 30.0, 'som P6.C1', 3, [0.048, 0.015]),
-    'P7.C1': card(0.4265, -1.2306, 51.3, 'mätt', 14, [0.021, 0.066]),
-    'P7.C2': card(0.4156, -1.2762, 44.0, 'spegel av P1.C2', 11, [0.018, 0.025]),
-    'P7.C3': card(0.4612, -1.2739, 55.1, 'mätt', 5, [0.043, 0.039]),
+    'P5.C1': card(-0.0938, -1.0974, 166.1, 'spegel av P3.C1', 3, [0.035, 0.054]),
+    // (härlett, inte mätt: filmen har färre än två kort 2 till plats 5, så platsen är P5.C1 med steget från P3.C1 till P3.C2
+    // speglat, och P3.C2:s läge speglat; som src/game-table.ts createLayout räknar en plats som mätningen saknar)
+    'P5.C2': card(-0.1167, -1.1411, 167.6, 'spegel av P3.C2, läget P5.C1 och steget från P3.C1 speglat', 0, [0, 0]),
+    'P6.C1': card(-0.2964, -1.1272, 150.0, 'spegel av P2.C1', 3, [0.043, 0.021]),
+    'P6.C2': card(-0.2987, -1.1171, 149.9, 'spegel av P2.C2', 2, [0.001, 0.009]),
+    'P7.C1': card(-0.4206, -1.2185, 128.7, 'spegel av P1.C1', 6, [0.01, 0.107]),
+    'P7.C2': card(-0.3732, -1.2157, 136.0, 'mätt', 5, [0.029, 0.003]),
+    'P7.C3': card(-0.3701, -1.2165, 124.9, 'spegel av P1.C3', 3, [0.023, 0.011]),
   },
   dealer: {
     sits: true,
     behindEdge: 0.2,
     styles: {
-      kameran: {
+      danilo: {
         name: 'danilo', shouldersMiddle: [0.033, 0.318, -1.738], shoulderWidth: 0.357, eyesOverFelt: 0.509,
         head: {chinToCrown: 0.228, chinOverShoulders: 0.063, eyesOverShoulders: 0.191}, behindEdgeEstimated: 0.065, arm: {upper: 0.266, fore: 0.219},
         handsAtRest: [
-          {left: 'plats 6', right: 'lyft', times: 4, seconds: 18.1, leftGrip: [0.224, 0, -1.2423], rightGrip: null},
-          {left: 'plats 7', right: 'lyft', times: 4, seconds: 17.1, leftGrip: [0.3207, 0, -1.3086], rightGrip: null},
-          {left: 'egna kort', right: 'plats 1', times: 3, seconds: 14.6, leftGrip: [-0.0805, 0, -1.4619], rightGrip: [-0.531, 0, -1.2734]},
+          {left: 'plats 2', right: 'lyft', times: 4, seconds: 18.1, leftGrip: [0.224, 0, -1.2423], rightGrip: null},
+          {left: 'plats 1', right: 'lyft', times: 4, seconds: 17.1, leftGrip: [0.3207, 0, -1.3086], rightGrip: null},
+          {left: 'egna kort', right: 'plats 7', times: 3, seconds: 14.6, leftGrip: [-0.0805, 0, -1.4619], rightGrip: [-0.531, 0, -1.2734]},
           {left: 'egna kort', right: 'lådan', times: 3, seconds: 9.8, leftGrip: [-0.0473, 0, -1.4688], rightGrip: [-0.5336, 0, -1.3121]},
         ],
         leftAtShoe: {reaches: 58, onFelt: [0.4683, 0, -1.5765], spread: [0.075, 0.071], atFront: [0.4323, 0.0475, -1.4552], offCard: 0.035},
       },
-      bordet: {
+      frasse: {
         name: 'frasse', shouldersMiddle: [0.046, 0.31, -1.738], shoulderWidth: 0.348, eyesOverFelt: 0.514,
         head: {chinToCrown: 0.21, chinOverShoulders: 0.089, eyesOverShoulders: 0.204}, behindEdgeEstimated: 0.158, arm: {upper: 0.228, fore: 0.195},
         handsAtRest: [
           {left: 'mot skon', right: 'lådan', times: 7, seconds: 61.3, leftGrip: [0.1815, 0, -1.4294], rightGrip: [-0.4809, 0, -1.3536]},
           {left: 'skon', right: 'egna kort', times: 9, seconds: 37.6, leftGrip: [0.3399, 0, -1.3561], rightGrip: [-0.1312, 0, -1.3596]},
-          {left: 'plats 7', right: 'egna kort', times: 6, seconds: 27.6, leftGrip: [0.2647, 0, -1.2652], rightGrip: [-0.1327, 0, -1.3596]},
+          {left: 'plats 1', right: 'egna kort', times: 6, seconds: 27.6, leftGrip: [0.2647, 0, -1.2652], rightGrip: [-0.1327, 0, -1.3596]},
           {left: 'mot skon', right: 'egna kort', times: 4, seconds: 10.8, leftGrip: [0.1647, 0, -1.3902], rightGrip: [-0.1472, 0, -1.3561]},
         ],
         leftAtShoe: {reaches: 71, onFelt: [0.4482, 0, -1.5481], spread: [0.044, 0.074], atFront: [0.421, 0.0374, -1.4544], offCard: 0.04},
@@ -257,8 +259,8 @@ export function liveShoeCard(s: LiveSetup['shoe'] = LIVE.shoe, behind = 0.001): 
 }
 /** The box's middle on the felt and its turn (radians, the near side's direction from +x toward -z). */
 export function liveBox(b: LiveSetup['box'] = LIVE.box): {centre: Vec3; turn: number} {
-  const [nl, nr, fr] = b.foot, a = Math.atan2(-(nr[2] - nl[2]), nr[0] - nl[0]), c = Math.atan2(-(fr[2] - nr[2]), fr[0] - nr[0]) - Math.PI / 2;
-  return {centre: [(nl[0] + fr[0]) / 2, 0, (nl[2] + fr[2]) / 2], turn: (a + c) / 2};
+  const [frontRight, frontLeft, backLeft] = b.foot, a = Math.atan2(-(frontLeft[2] - frontRight[2]), frontLeft[0] - frontRight[0]), c = Math.atan2(-(backLeft[2] - frontLeft[2]), backLeft[0] - frontLeft[0]) - Math.PI / 2;
+  return {centre: [(frontRight[0] + backLeft[0]) / 2, 0, (frontRight[2] + backLeft[2]) / 2], turn: (a + c) / 2};
 }
 /** A card place's heading for src/space.ts cardCorners (radians: positive turns the card's far end toward the picture's right). */
 export const liveCardHeading = (c: LiveCard) => -(c.turn > 90 ? c.turn - 180 : c.turn) * D;

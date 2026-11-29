@@ -163,8 +163,8 @@ export function readMethods(value: unknown): { register: MethodRegister | null; 
     if (step.kind === 'STILL' && m.resolution !== null && m.resolution !== undefined) errors.push(`${at}: en bild har ingen upplösning här (stegets storlek gäller).`);
     if (m.style !== null && m.style !== undefined && !stylesFor(step.kind, step).includes(m.style)) errors.push(`${at}: stilen ${String(m.style)} finns inte för ${step.label}.`);
     else if ((m.style === null || m.style === undefined) && whole) errors.push(`${at}: ${m.status} kräver en stil.`);
-    // A recipe is written with one of the templates a draft can choose (TEMPLATE_CHOICES: today's 12, 13 since the review of
-    // 2026-11-21, which the return to 2.3 is tried with, or 14 since 2026-11-23).
+    // A recipe is written with one of the templates a draft can choose (TEMPLATE_CHOICES: today's 17, 13 since the review of
+    // 2026-11-21, which the return to 2.3 is tried with, 14 since 2026-11-23, 15 and 16).
     if (whole && !TEMPLATE_CHOICES.includes(m.template as number)) errors.push(`${at}: receptet säger mall ${String(m.template)}; texten skrivs med mall ${TEMPLATE_CHOICES_WORDS}. Ett recept gäller den mall det är prövat med: pröva om eller skriv om det.`);
     if (step.kind === 'FILM' && whole && !(typeof m.seconds === 'number' && m.seconds > 0)) errors.push(`${at}: en film kräver sekunder.`);
     if (step.kind === 'STILL' && m.seconds !== null && m.seconds !== undefined) errors.push(`${at}: en bild har inga sekunder.`);

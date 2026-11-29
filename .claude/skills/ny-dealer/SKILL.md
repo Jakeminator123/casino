@@ -36,12 +36,12 @@ nästa betalda steg kostar.
    Blender utan fönster, under låset `slask/blackjack-dealer/gpu-och-headless.lock`.
 3. **Systemet:** dockan mätt på sin modell och skriven i `blackjack-dealer/dealer3d/src/persondockor.ts`, så att den är
    med bland dockorna (`LIVE_DOLLS`), i editorn och i verktygen (`titta.ts --docka <docka>`).
-4. **Rörelserna:** de lyfta rörelserna i dockans stil (`lyft-till-docka.ts --docka <docka>`) och kontrollen
-   (`lyft-kolla.ts`, svaret i `output/<person>/lyft-kolla.txt`).
-5. **Dockfilmen:** givens rörelse (`lyft-<docka>-p<plats>`; `--plats`, förval dagens plats 4; alla sju har en lyft giv)
-   filmad genom livebordets kamera i nyckelutseendet, och rutorna ur den: första, sista och rutorna vid rörelsens egna
-   händelser, aldrig två där dockan står i samma ställning. Varje ruta får en text om vad dockan gör och hur kortet
-   står, ur rörelsens tal (`dockans-rutor.json`).
+4. **Rörelserna:** grunddockans hela samling av lyfta rörelser, med källan sist i namnet (`lyft-till-docka.ts --docka
+   <docka>`), och kontrollen (`lyft-kolla.ts`, svaret i `output/<person>/lyft-kolla.txt`).
+5. **Dockfilmen:** givens rörelse (samlingens förval för platsen, `lyft-<docka>-p<plats>-<källa>`; `--plats`, förval
+   plats 4; alla sju har en lyft giv) filmad genom livebordets kamera i nyckelutseendet, och rutorna ur den: första,
+   sista och rutorna vid rörelsens egna händelser, aldrig två där dockan står i samma ställning. Varje ruta får en text
+   om vad dockan gör och hur kortet står, ur rörelsens tal (`dockans-rutor.json`).
 6. **Anropen,** färdiga men inte lagda, i `anrop/`, med kostnaden och ordningen i `anrop/kostnad.json`: stillbilderna
    (GPT Image 2.6 Sunburst; startbilden ur dockans första ruta och personens bilder, sista bilden och mellanbilderna som
    ändringar av den, och efter landningen som ändringar av sista bilden) och film A, Kling 4 med första bild,

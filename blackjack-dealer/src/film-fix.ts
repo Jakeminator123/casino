@@ -76,7 +76,7 @@ export const LIMITS = {
 export const SCREEN = {lo: 0.12, hi: 0.9};
 // The corner the green reference is read in (as the review templates measure it: x 20..260, y 20..260 of 1764 × 1174).
 export const CORNER = {x0: 20 / 1764, x1: 260 / 1764, y0: 20 / 1174, y1: 260 / 1174};
-// Left of the shoe: only the dealer (the tone match measures her, not the shoe or the card in it). 1150 of 1764.
+// Left of the shoe in the picture: only the dealer (the tone match measures her, not the shoe or the card in it). 1150 of 1764.
 const PERSON_X = 1150 / 1764;
 
 export type OpReport = {step: number; op: string; why: string | null; frames: Range[]; changedFrames: number; pixelsChanged: number; maxPixelDiff: number; measures: Record<string, unknown>};

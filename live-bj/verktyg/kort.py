@@ -63,7 +63,8 @@ class Felt:
         return loc @ np.array([[c, s], [-s, c]]) + [x, y]
 
     def place(self, xy):
-        """dealer, or seat 1..7 (seat 1 at the picture's left), by the angle round the table's arc centre."""
+        """dealer, or seat 1..7 (seat 1 nearest the shoe, at the dealer's left: scen.json seatsUiM lists the seats in that
+        order), by the angle round the table's arc centre."""
         x, y = xy
         if self.edge - y < 0.30 and abs(x) < 0.35:
             return 'dealer'
@@ -626,9 +627,10 @@ def main_collect(args):
         json.dump({'about': 'Every card verktyg/kort.py saw come to rest on the table, per stretch (its start in seconds) and id. from is sko when the card was seen '
                             'leaving the shoe\'s mouth (as a card on the felt, or as card colour at the mouth in the 3 s before it showed up), unseen when not. left '
                             'and landed are seconds of the film (left: the card is out of the mouth; landed: it first lies still); duration is landed - left. to is '
-                            'where it first lay still (place: dealer or seat 1-7, seat 1 at the picture\'s left; px in the table picture, m on the felt). turned is '
+                            'where it first lay still (place: dealer or seat 1-7, seat 1 nearest the shoe at the dealer\'s left (the picture\'s right), clockwise seen from above to seat 7 at his right; '
+                            'px in the table picture, m on the felt). turned is '
                             'true when it was seen back up first (at the mouth or on the felt) and face up later; seenBackThenUp the second it was last seen back up and the second it was '
-                            'first seen face up: the turn lies between, hidden by the hand and the blur, and the second sighting is often the card already lying on its place (in kameran-mitten-plats-4 the face shows 5 frames before it). collected is when it was taken away (null when the stretch ended first). Stretches the cards were already lying '
+                            'first seen face up: the turn lies between, hidden by the hand and the blur, and the second sighting is often the card already lying on its place (in danilo-mitten-plats-4 the face shows 5 frames before it). collected is when it was taken away (null when the stretch ended first). Stretches the cards were already lying '
                             'in when they began give cards that landed at the stretch\'s first second without a left.',
                    'counts': counts, 'cards': dealt}, f, indent=1)
     new = [g for g in dealt if not g['alreadyThere']]
