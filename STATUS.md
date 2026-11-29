@@ -77,10 +77,14 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem).
   `scenens-bord-mot-plattan-20261129` har hans ord i chatten 2026-11-29: "Ja de rosa grejjerna är där" (kanterna ur
   dockans bord ligger på scenens bord); klicket i Granska är hans eget.
-- **Två mappar att ta bort:** `casino\blackjack-dealer` har bara den gamla kopian av nyckelfilen `.env.local` kvar (han
-  lade en kopia i `casino\filmen` 2026-11-29, och klienten läser den där), och `casino\avatar-auto-pipeline` har bara
-  nyckelfilen `.env` kvar (Meshys nyckel, som inget i repot läser längre). Mapparna tas bort av honom i Utforskaren:
-  en agent får inte röra en nyckelfil.
+- **Två mappar att ta bort,** av honom i Utforskaren (en agent får inte röra en nyckelfil eller flytta en modell):
+  `casino\blackjack-dealer` har bara den gamla kopian av nyckelfilen `.env.local` kvar (hans kopia ligger i
+  `casino\filmen`, och klienten läser den där). `casino\avatar-auto-pipeline` har tre saker kvar: stolens råfil från
+  Meshy (`assets\meshy\stol_meshy_ra.glb`, betald: dras till `casino\dockan\bygge\modeller\meshy\` innan mappen
+  går), bordets två gamla filer (bordet är byggt på nya platsen, så de går med mappen), och Meshys nyckelfil `.env`.
+- **En fråga om Meshy:** Cursors koppling till Meshy (`.cursor/mcp.json`) läser nyckeln ur
+  `avatar-auto-pipeline\.env`. Använder han Meshy från Cursor ska nyckelfilen läggas på en ny plats och kopplingen
+  pekas dit; annars tas kopplingen bort ur repot, och mappen kan gå.
 - **Frågor:** de fem öppna i `DOMAR.md` (främst om dealrarna står eller sitter, och två ark som bara hans öga
   avgör); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande); om visningsfilmen ska
   raderas; och ett namn som står kvar i Git-historien (skrivs om på hans ord, eller så görs repot privat).
@@ -157,9 +161,9 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
     bygget i Blender av dockan, bordet och stolen i `dockan/bygge/` (modellerna i `dockan/bygge/modeller/`).
     `ny_dealer.py` är kvar som ett skript: steg 5–7 flyttades inte till `filmen/` (stegen delar sina namn, mappar och
     hjälpare med steg 1–4, så en delning hade gett två filer som måste läsas ihop); de anropar `filmen/` som förut.
-    Skriptet som beställde stolen hos Meshy är borta, och med det mappens egen Python-miljö, nyckelmall och
-    Meshy-kopplingen i Cursor (`.cursor/mcp.json`, som läste nyckeln ur den gamla mappen); stolens råfil och kvittot
-    står kvar. Källornas egna dockor (Danilos och Frasses) sparas som referens och erbjuds inte längre som skräp.
+    Skriptet som beställde stolen hos Meshy är borta, och med det mappens egen Python-miljö och nyckelmall; stolens
+    råfil och kvittot står kvar, och Cursors koppling till Meshy står kvar tills han har sagt om han använder den.
+    Bordets modell är byggd om på nya platsen (samma bild i editorn, bildpunkt för bildpunkt). Källornas egna dockor (Danilos och Frasses) sparas som referens och erbjuds inte längre som skräp.
     En körnings två undermappar heter `matt-ur-bilder` och `dockfilm`, utan den gamla kedjans nummer.
 
 ## Kända brister

@@ -1111,7 +1111,7 @@ def steg_anrop_ankare():
         'klippen': steg,
         'lagg': (f'node filmen/runway-api.ts place <anrop.json> från repots rot (inom fullmakten i filmen/fullmakt.json), i ordningen ovan; varje '
                  f'bild sparas där anropets "ut" säger, och skalad till 1728 x 972 som k-<namn>.png bredvid (som elfte provet); varje klipp där dess "ut" säger. '
-                 f'Sedan, gratis: python ny_dealer.py {a.person} --ankarklipp --steg 7 {"--prov " + a.prov if a.prov else ""} {"--omgang " + a.omgang if a.omgang else ""}'.strip())},
+                 f'Sedan, gratis: python personen/ny_dealer.py {a.person} --ankarklipp --steg 7 {"--prov " + a.prov if a.prov else ""} {"--omgang " + a.omgang if a.omgang else ""}'.strip())},
         ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'anropen i {rel(A)}: ankarbilderna {bilderna}, tre klipp {klippen} ({per_klipp}), allt {bilderna + klippen} krediter', flush=True)
     for vad_, j in JAMFORT.items():
