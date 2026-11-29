@@ -55,14 +55,13 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    film en oberoende blick och visas för Jakob.
 3. **Mapparna:** flyttarna är gjorda utom en. Kvar: `avatar-auto-pipeline/` till `personen/` och dockans bygge till
    `dockan/`, när stolen är ute ur dockans film och grunddockan kan byggas på nya platsen (tabellen i `PROJEKTET.md`).
-4. **Det sista av den äldre dealern bort.** Gjort: nätkopians kod, studions sidor (Granska är proven, Beställ visar de
-   betalda anropen), 3D-scenen läser inget av den längre, Meshy-vägen med vägväljaren är borta (Avatarer visar
-   personerna), och kartan över media och raderingen står utan bankens platser (den automatiska rensningen av media,
-   träden och talet är borta), beställningarna är nere i en klient, en liggare och en fullmakt (ordrarna, Material,
-   bankens domar och dockans filmer för beställningarna gick med dem), och kortplanen, klippbanken och bankens
-   register är borta, och mappen `blackjack-dealer` är tömd till `filmen/`, `scenen/`, `domen/`, `studion/` och
-   `lagret/`. Kvar: ett filmregister, som inget finns av i dag. Planerna med kartor och invändningar ligger bredvid
-   repot: `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/` (`slutstrukturen/plan.md`, `flyttarna-2/plan.md`).
+4. **Ombyggnaden av repot är gjord utom två småsaker.** Den äldre dealern är borta, och varje mapp har en uppgift
+   (`live-bj/`, `standarden/`, `dockan/`, `filmen/`, `scenen/`, `domen/`, `studion/`, `lagret/`; `avatar-auto-pipeline/`
+   väntar, punkt 3). Kvar: granskarens småpunkter i raderingen (svepet säger inget när en plats är tagen, inget kvitto
+   när ett fel lämnar filer åt sidan, kvittots filnamn kan krocka, ett kort i Beslut med ett kort filnamn vägrar inte;
+   svaret ligger i arkivet under `granskningar/`), och ett filmregister, en rad per film som finns, som skrivs när den
+   första filmen av en person görs (i dag finns ingen film att föra in). Planerna med kartor och invändningar ligger
+   bredvid repot: `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/`.
    Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
    måste ses i bild.
 5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
@@ -74,13 +73,14 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 ## Väntar på Jakob
 
 - **Prov:** `platserna-20261129` (plats 1 närmast skon; en granskare säger Bra, han har inte dömt),
-  `skon-med-liggande-kort-20261127` och `hela-filmen-indelad-20261127` (granskarens Bra, inte hans),
-  `visning-for-chefen-20261127` (inte dömt). Hans eget Bra har `livebordet-klonat-20261127` och
-  `danilo-frasse-kroppar-20261127`. `scenens-bord-mot-plattan-20261129` har hans ord i chatten 2026-11-29: "Ja de
-  rosa grejjerna är där" (kanterna ur dockans bord ligger på scenens bord); klicket i Granska är hans eget.
-- **En fil att flytta:** Runways nyckel. I Utforskaren: öppna `casino\blackjack-dealer`, dra filen `.env.local` till
-  mappen `casino\filmen` (syns den inte: Visa → Dolda objekt). Inget ska öppnas eller skrivas. Till dess går allt
-  utom frågor till Runway, och klienten säger var nyckeln ska stå.
+  `hela-filmen-indelad-20261127` (granskarens Bra, inte hans), `visning-for-chefen-20261127` (inte dömt). Hans eget
+  Bra har `livebordet-klonat-20261127`, `danilo-frasse-kroppar-20261127` och, sedan 2026-11-29, tre av bilderna i
+  `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem).
+  `scenens-bord-mot-plattan-20261129` har hans ord i chatten 2026-11-29: "Ja de rosa grejjerna är där" (kanterna ur
+  dockans bord ligger på scenens bord); klicket i Granska är hans eget.
+- **En mapp att ta bort:** `casino\blackjack-dealer` har bara den gamla kopian av nyckelfilen `.env.local` kvar (han
+  lade en kopia i `casino\filmen` 2026-11-29, och klienten läser den där). Mappen tas bort av honom i Utforskaren: en
+  agent får inte röra en nyckelfil.
 - **Frågor:** de fem öppna i `DOMAR.md` (främst om dealrarna står eller sitter, och två ark som bara hans öga
   avgör); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande); om visningsfilmen ska
   raderas; om modellerna av de förra dockorna Danilo och Frasse får tas bort fast provet med dem fick hans Bra; och
@@ -139,8 +139,8 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 25. Beställningskön är borta också i servern: ordrarna med utkast och godkännande, protokollet, Material (bildernas
     roller och hans Godkänn och Underkänn av en bild), bankens domar (Primär, Godkänd, Variant, Underkänd,
     arkiverad), dockans filmer för beställningarna med styrbilderna, den äldre dealerns efterarbete och verktyget som
-    lagade en film. Ett betalt anrop är en anropsfil som läggs och hämtas med `tools/runway-api.ts`.
-26. Priserna står på ett ställe, pristabellen i `data/order-policy.json`, och klienten vägrar ett anrop som säger
+    lagade en film. Ett betalt anrop är en anropsfil som läggs och hämtas med `filmen/runway-api.ts`.
+26. Priserna står på ett ställe, pristabellen i `filmen/fullmakt.json`, och klienten vägrar ett anrop som säger
     mindre än tabellen eller vars modell saknar rad där. Tabellen har rader för det som används (GPT Image 2.6 i två
     format, Kling 4, Aleph 2, WAN 3); ett annat anrop kräver att raden skrivs in först. Saldot står inte längre i
     filen: klienten frågar Runway, och Beställ visar det nyaste liggaren känner. Hans tak är orörda.

@@ -4,7 +4,7 @@
 // writes as him. The main agent's answer is a field of its own (answer), written by domen/verktyg/proof-notes.ts, as is read (the
 // main agent has read it). A change of his word takes read away, so that it is read again; the answer stays.
 // The register lies in the public repo: it holds proof folder, file name, his choice, his text and times, nothing else, and
-// a text with a path of this machine or an e-mail address is refused. Pure: no files; tests in studion/sidor/tests/proof-notes.test.ts.
+// a text with a path of this machine or an e-mail address is refused. Pure: no files; tests in domen/tester/proof-notes.test.ts.
 import {createHash} from 'node:crypto';
 import {StoreError} from '../../lagret/write-lock.ts';
 import {privateIn} from './decision-register.ts';

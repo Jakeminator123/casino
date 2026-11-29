@@ -1,6 +1,6 @@
 // Jakob's own word on the proofs (domen/anteckningar.json through domen/verktyg/proof-notes-store.ts): the calls to the lab server and
 // the pure words Granska shows. Only his click writes (putProofNote).
-// Tests: studion/sidor/tests/proof-notes.test.ts.
+// Tests: domen/tester/proof-notes.test.ts.
 import type { Choice, Note } from "../../../domen/verktyg/proof-notes-register.ts";
 import type { NotesAnswer, SavedNote, ShownNote } from "../../../domen/verktyg/proof-notes-store.ts";
 import { ApiError } from "./api.ts";
