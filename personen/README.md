@@ -12,7 +12,7 @@ personen/
   korningar/<namn>/      inte i Git: det en körning gör (matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med
                          dockans film, rutorna och anropen)
   personer.ts            läsningen bakom studions sida Avatarer (GET /api/personer), samma svar som --lage
-  tester/                kontraktet mellan sidan Avatarer och --lage, och dockans namn
+  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, och anropen som steg 6 skriver
 ```
 
 Personerna i `bilder/` är framställda, inga riktiga människor. Ett foto av en riktig person läggs där bara på Jakobs
@@ -23,8 +23,13 @@ ord, och går aldrig in i Git.
 Gratis och här på datorn fram till de färdiga anropen:
 
 ```text
-live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp]
+live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--bara-ankarbilder]]
 ```
+
+Med `--ankarklipp` görs given som klipp mellan ankarbilder, med dockans film som referensfilm. `--fran-vilan` tar hela
+sekvensen från vilan till vilan (sex ankarbilder, fem klipp), `--fart 0.5` låter dockan spela stegen i halv fart, och
+`--bara-ankarbilder` skriver i stället en enda film genom ankarbilderna utan referensfilm. De två sista görs i en egen
+omgång (`--omgang <namn>`) och tar ankarbilderna ur den första.
 
 Stegen (`--steg 1-7`; `--lage` säger bara vad som finns och vad som saknas):
 
@@ -34,7 +39,7 @@ Stegen (`--steg 1-7`; `--lage` säger bara vad som finns och vad som saknas):
 | 2 | dockan, grunddockan skalad efter personen (Blender utan fönster, under låset) | `../dockan/bygge/modeller/docka/standarddocka_<docka>.glb` |
 | 3 | dockan skriven in i systemet | `../dockan/kropp/persondockor.ts` |
 | 4 | grunddockans hela samling på dockan, och kontrollen | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json` |
-| 5 | givens dockfilm genom livebordets kamera, och rutorna ur den | `korningar/<person>/dockfilm/` (med `--prov`: `../domen/prov/<provmapp>/original/`) |
+| 5 | givens (eller sekvensens) dockfilm genom livebordets kamera, och rutorna ur den | `korningar/<person>/dockfilm/` (med `--prov`: `../domen/prov/<provmapp>/original/`) |
 | 6 | anropen till Runway, färdiga men inte lagda, med kostnaden | `…/anrop/` och `anrop/kostnad.json` |
 | 7 | efterarbetet när klippen ligger (med `--ankarklipp`) | `…/efter/` |
 

@@ -352,7 +352,7 @@ if fil.exists():   # utseendet i ord (ny_dealer.py --utseende) står kvar när m
     gammal = json.loads(fil.read_text(encoding='utf-8'))
     if gammal.get('utseende'):
         ut['utseende'] = gammal['utseende']
-fil.write_text(json.dumps(ut, ensure_ascii=False, indent=1), encoding='utf-8')
+fil.write_text(json.dumps(ut, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')   # (filen går in i Git: samma radslut på Windows)
 print('SKREV', fil.relative_to(CASINO) if fil.is_relative_to(CASINO) else fil, flush=True)
 print('MATT', json.dumps({k: v['varde'] for k, v in matt.items()}, ensure_ascii=False))
 print('DOCKAN', json.dumps({'grund': grund, 'passa': passa}, ensure_ascii=False))

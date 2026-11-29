@@ -45,6 +45,14 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   betalt lagt): måtten, dockan, rörelserna, dockfilmen och sju anrop för 289 krediter; körningen är återställd.
   Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
   Sättet för filmen: fyra ankarbilder och tre klipp i Kling 4 med dockans film som referens (skillen `runway`).
+- **Camila finns som persondocka** (`camila-herrera`, 2026-11-29, en person som inte har körts förut): måtten, dockan
+  (grunddockan med hennes huvud, 22,9 × 15,8 cm; allt annat inom mätningens osäkerhet), raden i
+  `dockan/kropp/persondockor.ts` och hela samlingen. `ny_dealer.py --ankarklipp` tar nu också sekvensen från vilan
+  till vilan (`--fran-vilan`: A1, A2.3, A2M, A3P4C1, A2.3 med kortet, A1 med kortet; sex ankarbilder och fem klipp),
+  dockan i halv fart (`--fart 0.5`) och en enda film genom ankarbilderna utan referensfilm (`--bara-ankarbilder`).
+  Anropen för alla tre är skrivna i `domen/prov/camila-fran-vilan-20261129/original/` och inget är lagt: hel fart
+  476 krediter (ankarbilderna 51, fem klipp 425), halv fart 425, bara ankarbilder 118, tillsammans 1 019 efter
+  listpriset. Efterarbetet är prövat gratis på sekvensen med dockans film i klippens ställe.
 - **Den äldre dealerns flöde är borta:** spelet, klippbanken, kortplanen, beställningskön och deras register. Allt
   äldre står i Git under märket `fore-stadningen-20261128`, och hans kortplan och sparade utseenden också i arkivet
   `casino-arkiv-paow-och-forra`.
@@ -98,6 +106,9 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
+- **Hans ja till Camilas film** (betalt, inget är lagt): sekvensen från vilan till vilan i hel fart 476 krediter, i
+  halv fart 425 till, och en film genom bara ankarbilderna 118; saldot är 4 091. Ankarbilderna läggs först och ses
+  innan klippen läggs. Dockans handbyte är inte färdigt, och dockans fel blir filmens.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
   ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
   svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning

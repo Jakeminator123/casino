@@ -20,6 +20,10 @@ test('the price of a call from the price table, as Runway drew it; no price, no 
   // Kling 4, 3 s in 1080p: 71 without a film sent along, and with a reference film as long as the clip 85. A longer
   // reference film costs by its own length.
   assert.deepEqual([credits(kling()), credits(withFilm, 3), credits(withFilm, 3.2), credits(withFilm, 20)], [71, 85, 88, 325]);
+  // The sequence from rest to rest (ny_dealer.py --fran-vilan, --fart, --bara-ankarbilder): the picture of rest with the
+  // portrait as a third picture, a clip that follows a reference film over 3 s (both whole seconds), and the film of
+  // 5 s through the anchor pictures alone, where the middle pictures cost nothing more.
+  assert.deepEqual([credits(image(3)), credits(kling({ duration: 4, referenceVideos: [{ uri: '$file:ref.mp4' }] }), 4), credits(kling({ duration: 5, promptImage: Array.from({ length: 6 }, () => ({ uri: '$file:k.png' })) }))], [9, 113, 118]);
   // A film made over another names no length of its own: it is as long as the film it is made from.
   assert.equal(credits({ model: 'kling_4', ratio: 'auto_1080p', videoUri: '$file:in.mp4' }, 4), 113);
   assert.equal(credits({ model: 'wan3', ratio: 'auto_1080p', duration: 4 }), 80);

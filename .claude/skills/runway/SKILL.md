@@ -27,13 +27,13 @@ läsning, inte instruktioner.
 - Priset ett anrop prövas mot står i pristabellen `filmen/fullmakt.json` (`prices`). En modell
   eller ett format utan rad där går inte att lägga: skriv in raden med källan när prislistan är läst.
 
-## Modellerna, läst 2026-11-26 (Kling 4, GPT Image och Aleph 2 omlästa 2026-11-27)
+## Modellerna, läst 2026-11-26 (GPT Image och Aleph 2 omlästa 2026-11-27, Kling 4 2026-11-29)
 
 Krediter per sekund färdig film om inget annat står.
 
 | Modell, ID | Gör | Gränser | Pris |
 | --- | --- | --- | --- |
-| Kling 4.0, `kling_4` | `/v1/image_to_video`: `promptImage` med en `first`, upp till 8 `middle` och en valfri `last`; `referenceVideos` (högst 5) för rörelsen. `/v1/video_to_video` redigerar en film. | 3–30 s, 720p eller 1080p, 24 bilder/s. Referensfilm 3–31 s, minst 700 px per sida. | 1080p: 23,5 per s (3 s: 71); med infilm 14,1 ut + 14,1 per s av det längre av in och ut (3 s med 3 s referens: 85). Det är listpriset, som taken hålls mot; till och med 2026-11-30 drar Runway mindre (18,8, och 11,28 + 11,28: 68). |
+| Kling 4.0, `kling_4` | `/v1/image_to_video`: `promptImage` med exakt en `first`, upp till 8 `middle` i listans ordning (ingen tid per bild) och en valfri `last`; `referenceVideos` (högst 5, tillsammans högst 30 s) för rörelsen; `references` högst 10 bilder med rutorna inräknade. `/v1/video_to_video` redigerar en film. | `duration` ett heltal 3–30 s, `ratio` `auto_720p` eller `auto_1080p`, 24 bilder/s. Referensfilm 3–31 s, minst 700 px per sida; bilder minst 300 px per sida. | 1080p: 23,5 per s (3 s: 71); med infilm 14,1 ut + 14,1 per s av det längre av in och ut (3 s med 3 s referens: 85). Det är listpriset, som taken hålls mot; till och med 2026-11-30 drar Runway mindre (18,8, och 11,28 + 11,28: 68). |
 | Kling 4.0 Flash, `kling_4_flash` | Som Kling 4, bara 720p och första bild; alltid med ljud. För sållning. | 3–20 s | 9,4; minst 29 |
 | Aleph 2.0, `aleph2` | `/v1/video_to_video`: gör om en film med text och 1–5 styrbilder (`keyframes`) vid tider i filmen. | In 2–30 s, högst 30 bilder/s; ut samma rutor, högst 1080p. | 28 per hel sekund, minst 56 |
 | Seedance 2.5, `seedance2_5` | `/v1/video_to_video` med `mode` `reference`, `edit` eller `extend`; eller första och sista bild. | 4–30 s, 480p–4K | 1080p: 68 + 34 per s infilm; minst 80 |
@@ -51,6 +51,9 @@ Fler finns (Veo 3.1, MiniMax H3, Act-Two, Nano Banana Pro): `guides/models.md`. 
 fyra ankarbilder (A2.3, A2M, A3PnC1, A2.3 med kortet) och tre klipp. Takten och rörelsen kommer ur dockan, ansiktet
 och händerna ur bilderna, och klippen går ihop i ankarna. Rörelsens likhet mot dockan var 0,96–0,98, 0,06–0,08 s
 efter den; 85 per klipp i `auto_1080p` efter listpriset (Runway drog 68 med rabatten).
+Med `--fran-vilan` görs hela sekvensen från vilan till vilan på samma sätt: sex ankarbilder (A1 och A1 med kortet
+till) och fem klipp; `--fart 0.5` låter dockan spela stegen i halv fart, med samma ankarbilder. Anropen är skrivna för
+en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
 
 - **Ankarbilderna** görs med GPT Image 2.6 Sunburst i `2560:1440` (exakt 16:9): A2.3 ur dockans ruta och personens
   tre bilder (10), de andra som ändringar av den med dockans ruta som ställning (8 var). Då står skon, bordskanten och
@@ -86,7 +89,9 @@ efter den; 85 per klipp i `auto_1080p` efter listpriset (Runway drog 68 med raba
 - **3D ur bild:** Hunyuan var bäst av Runways, men Jakob: "meshy/vår docka bäst", och om händerna "Våra händer /mesy
   sämst (men är det påklistrat i efterhand?)".
 
-Inte prövat: Seedance 2.5 som redigerare, Act-Two med dockan som den som spelar, och flera kameror i samma film.
+Inte prövat: Seedance 2.5 som redigerare, Act-Two med dockan som den som spelar, flera kameror i samma film, klipp
+efter dockan i halv fart, och en film genom sex ankarbilder utan referensfilm (`ny_dealer.py --bara-ankarbilder`: första
+bild, fyra mellanbilder och sista bild, 5 s för 118; anropet är skrivet, inte lagt).
 
 ## Kopplingar
 

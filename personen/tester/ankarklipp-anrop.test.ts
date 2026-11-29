@@ -1,0 +1,176 @@
+// Skyddar: hans pengar i de anrop personen/ny_dealer.py --ankarklipp skriver (steg 6). Given ensam skrivs som förut (fyra
+// ankarbilder och tre klipp); sekvensen från vilan till vilan (--fran-vilan) ger sex ankarbilder och fem klipp; ett steg
+// över 3 s ger ett längre klipp som kostar därefter; en omgång i en annan fart (--fart) beställer inte ankarbilderna en
+// gång till; och filmen genom bara ankarbilderna (--bara-ankarbilder) är ett enda anrop utan referensfilm. Varje anrop
+// säger priset som filmen/fullmakt.ts räknar ur pristabellen, och ankarbildernas anrop ligger först i ordningen.
+// Kör steg 6 i en tillfällig mapp mot en omgång skriven här (steg 5 behöver editorn och Chrome); ingenting frågas av
+// Runway. Utan Python hoppas testerna över och säger det; jämförelsen av dockans rutor mellan omgångar behöver OpenCV.
+//   node --test personen/tester/ankarklipp-anrop.test.ts
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {crc32, deflateSync} from 'node:zlib';
+import {priceOf, type Policy} from '../../filmen/fullmakt.ts';
+
+const CASINO = path.resolve(import.meta.dirname, '../..'), VENV = path.join(CASINO, 'live-bj/python/.venv');
+const PYTHON = [path.join(VENV, 'Scripts/python.exe'), path.join(VENV, 'bin/python')].find(existsSync) ?? 'python';
+const has = (code: string) => spawnSync(PYTHON, ['-c', code], {stdio: 'ignore', timeout: 60000}).status === 0;
+// (the script's f-strings need Python 3.12; comparing two rounds' frames needs OpenCV, which the measuring environment has)
+const hasPython = has('import sys; sys.exit(sys.version_info < (3, 12))'), hasCv = hasPython && has('import cv2, numpy');
+const PRICES = (JSON.parse(readFileSync(path.join(CASINO, 'filmen/fullmakt.json'), 'utf8')) as Policy).prices;
+const PROV = 'provet', ROUND = `domen/prov/${PROV}/original`;
+
+/** A one-colour PNG, 8 x 8: what a frame of the doll is to the comparison between two rounds. */
+function png(grey: number) {
+  const chunk = (type: string, data: Buffer) => { const body = Buffer.concat([Buffer.from(type), data]), out = Buffer.alloc(body.length + 8); out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4); return out; };
+  const head = Buffer.alloc(13); head.writeUInt32BE(8, 0); head.writeUInt32BE(8, 4); head.set([8, 2, 0, 0, 0], 8);
+  const rows = Buffer.concat(Array.from({length: 8}, () => Buffer.from([0, ...Array(24).fill(grey)])));
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+/** A repo in a temporary folder with what steg 6 reads: the script, the price table, the camera, the person and her doll's collection. */
+function sandbox() {
+  const root = mkdtempSync(path.join(tmpdir(), 'casino-ankarklipp-'));
+  const put = (rel: string, data: string | Buffer = 'x') => { mkdirSync(path.dirname(path.join(root, rel)), {recursive: true}); writeFileSync(path.join(root, rel), data); };
+  for (const f of ['personen/ny_dealer.py', 'personen/matt-ur-bilder/personmatt.py', 'dockan/bygge/bygg_docka.py', 'live-bj/data/kroppar.json', 'filmen/fullmakt.json', 'standarden/table-live.ts', 'standarden/space.ts']) {
+    mkdirSync(path.dirname(path.join(root, f)), {recursive: true}); copyFileSync(path.join(CASINO, f), path.join(root, f));
+  }
+  for (const f of ['1-portratt.jpg', '2-helfigur.jpg', '3-halvfigur.jpg']) put(`personen/bilder/vera-holm/${f}`);
+  put('personen/personer/vera-holm.json', JSON.stringify({person: 'vera-holm', docka: {namn: 'vera', grund: 'grund', passa: {}}, utseende: 'a woman with short red hair, wearing a grey shirt'}));
+  put('dockan/rorelser/samling-vera.json', JSON.stringify({forval: {p4: 'lyft-vera-p4-danilo', 'till-skon': 'lyft-vera-till-skon', hem: 'lyft-vera-hem'}}));
+  const run = (...flags: string[]) => {
+    const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--steg', '6', '--prov', PROV, ...flags], {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+  };
+  const json = (rel: string) => JSON.parse(readFileSync(path.join(root, rel), 'utf8'));
+  /** The calls of a round as steg 6 wrote them, by file name, and its kostnad.json. */
+  const calls = (round: string) => { const dir = path.join(root, round, 'anrop'), all: Record<string, Call> = {};
+    for (const f of readdirSync(dir)) if (f !== 'kostnad.json') all[f.replace(/\.json$/, '')] = json(`${round}/anrop/${f}`);
+    return {all, cost: json(`${round}/anrop/kostnad.json`) as Cost}; };
+  return {root, put, run, calls, done: () => rmSync(root, {recursive: true, force: true})};
+}
+type Call = {name: string; what: string; endpoint: string; expectCredits: number; inputSeconds?: number; ut: string;
+  body: {model: string; promptText: string; duration?: number; promptImage?: {uri: string; position: string}[]; referenceVideos?: unknown[]; referenceImages?: {uri: string}[]}};
+type Cost = {krediter: Record<string, number>; ordning: string[]; anrop: {ordning: number; fil: string; namn: string; sort: string; vad: string; krediter: number; ut: string}[]; laggs_forst?: string[];
+  ankarbilder: Record<string, {bild: string; gjord: boolean; bestalld_i?: string}>};
+
+const GIV = [['skon-till-bytet', 'A2.3', 'A2M'], ['bytet-till-platsen', 'A2M', 'A3P4C1'], ['handen-hem', 'A3P4C1', 'A2.3 med kortet']];
+const REST = [['vilan-till-skon', 'A1', 'A2.3'], ...GIV, ['skon-till-vilan', 'A2.3 med kortet', 'A1 med kortet']];
+/**
+ * A round as steg 5 leaves it (dockans-rutor.json, the motion and the doll's frames): the deal alone, or the sequence from
+ * rest to rest; `slow` is the doll's speed, `seconds` the reference film's length per step, `only` a film through the anchor
+ * pictures alone.
+ */
+function round(t: ReturnType<typeof sandbox>, dir: string, o: {rest?: boolean; slow?: number; seconds?: number[]; only?: boolean} = {}) {
+  const off = o.rest ? 25 : 0, n = o.rest ? 150 : 82, k = 1 / (o.slow ?? 1);
+  const anchors = [...(o.rest ? [['A1', 0, 'a1.png']] : []), ['A2.3', off, 'start.png'], ['A2M', off + 29, 'a2m.png'], ['A3P4C1', off + 43, 'a3p4c1.png'], ['A2.3 med kortet', off + 81, 'sista.png'],
+    ...(o.rest ? [['A1 med kortet', n - 1, 'a1-kort.png']] : [])] as [string, number, string][];
+  const at = Object.fromEntries(anchors.map(([name, frame]) => [name, frame]));
+  for (const [, frame] of anchors) t.put(`${dir}/docka-ruta-${String(frame * k).padStart(2, '0')}.png`, png(40 + frame));
+  t.put(`${dir}/rorelse.json`, JSON.stringify({frameCount: n, frames: Array.from({length: n}, () => ({card: {c: [0, 0.05, -1], l: [0, 0, 1], n: [0, 0.6, 0.8]}}))}));
+  t.put(`${dir}/dockans-rutor.json`, JSON.stringify({lage: 'ankarklipp', giv: 'lyft-vera-p4-danilo', rutor: (n - 1) * k + 1, fps: 30, rygg: 'rod', tider: {meet: off + 29, ligger: off + 43},
+    ...(o.rest ? {sekvens: {rorelser: ['lyft-vera-till-skon', 'lyft-vera-p4-danilo', 'lyft-vera-hem'], borjar: [0, 25, 106]}} : {}),
+    ...(k !== 1 ? {fart: o.slow, rorelsens_rutor: n} : {}), ...(o.only ? {bara_ankarbilder: true} : {}),
+    bilder: anchors.map(([ankare, ruta, ut]) => ({ankare, ruta, ut, fil: `docka-ruta-${String(ruta * k).padStart(2, '0')}.png`, text: `Pose ${ankare}.`, kortet: 'The card.'})),
+    steg: (o.rest ? REST : GIV).map(([namn, fran, till], i) => { const s = o.seconds?.[i] ?? 3;
+      return {nr: i + 1, namn, fran, till, dockrutor: [at[fran], at[till]], gor: `Step ${namn}.`,
+        ...(o.only ? {} : {...(k !== 1 ? {filmrutor: [at[fran] * k, at[till] * k]} : {}), rutor_i_steget: (at[till] - at[fran]) * k + 1, ref: `ref-${i + 1}-${namn}.mp4`, ref_rutor: s * 30, ref_s: s, stilla_fore: 5, stilla_efter: 5}),
+        ...(namn.includes('vilan') ? {huvud: 'He looks up.', kortet: 'No card is drawn.'} : {})}; })}));
+}
+/** Every call says the price the client holds it to (filmen/fullmakt.ts priceOf): a call that says less is refused when it is placed. */
+function priced(all: Record<string, Call>) {
+  for (const [file, call] of Object.entries(all)) {
+    const p = priceOf(call.body, PRICES, call.inputSeconds);
+    assert.ok('credits' in p, `${file}: the price table has a row for it`);
+    assert.equal(call.expectCredits, p.credits, `${file}: says the table's price`);
+  }
+}
+const pictures = (c: Cost) => c.anrop.filter(x => x.sort === 'ankarbild').length;
+
+test('the deal alone is written as before: four anchor pictures and three clips of 3 s, the pictures first', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND); t.run();
+    const {all, cost} = t.calls(ROUND);
+    assert.deepEqual(Object.keys(all).sort(), ['a23', 'a23-kort', 'a2m', 'a3', 'klipp-1', 'klipp-2', 'klipp-3']);
+    priced(all);
+    assert.deepEqual(['a23', 'a23-kort', 'a3', 'a2m'].map(x => all[x].expectCredits), [10, 8, 8, 8]);
+    for (const x of ['klipp-1', 'klipp-2', 'klipp-3']) {
+      assert.deepEqual([all[x].expectCredits, all[x].inputSeconds, all[x].body.duration, all[x].body.referenceVideos?.length], [85, 3, 3, 1], x);
+      assert.deepEqual(all[x].body.promptImage?.map(p => p.position), ['first', 'last']);
+      assert.match(all[x].body.promptText, /Her head stays bowed toward the table as in the frames and her eyes follow the card; she does not look up at the camera\. The card keeps its size all the way/);
+      assert.doesNotMatch(all[x].body.promptText, /slow/);
+    }
+    assert.equal(all['klipp-1'].name, 'vera-ny-dealer-klipp-1-skon-till-bytet');
+    assert.deepEqual(cost.ordning, ['a23', 'a23-kort', 'a3', 'a2m', 'klipp-1', 'klipp-2', 'klipp-3']);
+    assert.deepEqual([cost.krediter.ankarbilder, cost.krediter.klipp, cost.krediter.A_alla], [34, 255, 289]);
+  } finally { t.done(); }
+});
+
+test('from rest to rest: six anchor pictures and five clips, the two steps at rest say their own head and cards, and a step over 3 s costs its length', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND, {rest: true, seconds: [3, 3, 3, 3, 4]}); t.run();
+    const {all, cost} = t.calls(ROUND);
+    priced(all);
+    assert.deepEqual(cost.ordning, ['a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-kort', 'klipp-1', 'klipp-2', 'klipp-3', 'klipp-4', 'klipp-5']);
+    assert.deepEqual(cost.anrop.map(x => [x.ordning, x.sort, x.krediter]), [[1, 'ankarbild', 10], [2, 'ankarbild', 8], [3, 'ankarbild', 8], [4, 'ankarbild', 8], [5, 'ankarbild', 9], [6, 'ankarbild', 8],
+      [7, 'klipp', 85], [8, 'klipp', 85], [9, 'klipp', 85], [10, 'klipp', 85], [11, 'klipp', 113]]);
+    for (const x of cost.anrop) assert.deepEqual([x.namn, x.vad, x.ut], [all[path.basename(x.fil, '.json')].name, all[path.basename(x.fil, '.json')].what, all[path.basename(x.fil, '.json')].ut]);
+    // Rest is an edit of A2.3 with the doll's frame as the pose and the portrait for the face; rest with the card an edit of rest.
+    assert.deepEqual(all.a1.body.referenceImages?.map(r => path.basename(r.uri)), ['start.png', 'docka-ruta-00.png', '1-portratt.jpg']);
+    assert.deepEqual(all['a1-kort'].body.referenceImages?.map(r => path.basename(r.uri)), ['a1.png', 'docka-ruta-149.png']);
+    assert.deepEqual(all['klipp-1'].body.promptImage?.map(p => path.basename(p.uri)), ['k-a1.png', 'k-start.png']);
+    assert.deepEqual(all['klipp-5'].body.promptImage?.map(p => path.basename(p.uri)), ['k-sista.png', 'k-a1-kort.png']);
+    assert.match(all['klipp-1'].body.promptText, /Step vilan-till-skon\. She holds still at the start and at the end as the reference video does\. She looks up\. No card is drawn\. A red card shows/);
+    assert.doesNotMatch(all['klipp-1'].body.promptText, /follow the card|The card keeps its size/);
+    assert.match(all['klipp-2'].body.promptText, /Her head stays bowed toward the table/);
+    assert.deepEqual([all['klipp-5'].body.duration, all['klipp-5'].inputSeconds, all['klipp-4'].body.duration], [4, 4, 3]);
+    assert.equal(cost.krediter.A_alla, 51 + 4 * 85 + 113);
+  } finally { t.done(); }
+});
+
+test('a round at half speed orders no anchor picture again: it takes them from the round at full speed, ordered or made', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND, {rest: true}); t.run();
+    round(t, `${ROUND}/halv`, {rest: true, slow: 0.5}); t.run('--omgang', 'halv');
+    const {all, cost} = t.calls(`${ROUND}/halv`);
+    priced(all);
+    assert.deepEqual(Object.keys(all).sort(), ['klipp-1', 'klipp-2', 'klipp-3', 'klipp-4', 'klipp-5'], 'no picture is ordered twice');
+    assert.deepEqual([pictures(cost), cost.krediter.ankarbilder, cost.krediter.A_alla], [0, 0, 5 * 85]);
+    assert.deepEqual(cost.laggs_forst, ['a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-kort'].map(x => `${ROUND}/anrop/${x}.json`), 'the pictures\' calls in the first round are placed first, in their own order');
+    assert.deepEqual(all['klipp-1'].body.promptImage?.map(p => p.uri), [`$file:${ROUND}/ut/k-a1.png`, `$file:${ROUND}/ut/k-start.png`]);
+    assert.equal(all['klipp-1'].name, 'vera-ny-dealer-halv-klipp-1-vilan-till-skon');
+    assert.match(all['klipp-3'].body.promptText, /The whole movement is slow, exactly as slow and even as in the reference video/);
+    assert.equal(cost.ankarbilder.A1.bestalld_i, `${ROUND}/anrop/a1.json`);
+    // Once a picture is made it is simply used; a frame of the doll that differs gets a picture of its own.
+    for (const f of ['a1.png', 'k-a1.png']) t.put(`${ROUND}/ut/${f}`);
+    t.put(`${ROUND}/halv/docka-ruta-108.png`, png(250));
+    t.run('--omgang', 'halv');
+    const again = t.calls(`${ROUND}/halv`);
+    assert.deepEqual([again.cost.ankarbilder.A1.gjord, again.cost.ankarbilder.A1.bestalld_i], [true, undefined]);
+    assert.deepEqual(again.cost.anrop.filter(x => x.sort === 'ankarbild').map(x => [path.basename(x.fil), x.krediter]), [['a2m.json', 8]]);
+    assert.equal(again.all.a2m.ut, `${ROUND}/halv/ut/a2m.png`);
+  } finally { t.done(); }
+});
+
+test('the film through the anchor pictures alone is one call: first, middle and last pictures, no reference film, the length of the sequence', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND, {rest: true}); t.run();
+    round(t, `${ROUND}/bara`, {rest: true, only: true}); t.run('--omgang', 'bara');
+    const {all, cost} = t.calls(`${ROUND}/bara`);
+    priced(all);
+    assert.deepEqual(Object.keys(all), ['film']);
+    const film = all.film;
+    assert.deepEqual([film.endpoint, film.body.model, film.body.duration, film.expectCredits, film.inputSeconds, film.body.referenceVideos], ['/v1/image_to_video', 'kling_4', 5, 118, undefined, undefined]);
+    assert.deepEqual(film.body.promptImage?.map(p => [p.position, path.basename(p.uri)]), [['first', 'k-a1.png'], ['middle', 'k-start.png'], ['middle', 'k-a2m.png'], ['middle', 'k-a3p4c1.png'], ['middle', 'k-sista.png'], ['last', 'k-a1-kort.png']]);
+    assert.deepEqual(Object.keys(film.body).sort(), ['duration', 'model', 'promptImage', 'promptText', 'ratio'], 'only the fields Runway documents for kling_4 image_to_video');
+    for (const [namn] of REST) assert.match(film.body.promptText, new RegExp(`Step ${namn}\\.`));
+    assert.deepEqual([cost.krediter.A_alla, cost.anrop.map(x => x.sort), cost.laggs_forst?.length], [118, ['film'], 6]);
+  } finally { t.done(); }
+});

@@ -17,7 +17,7 @@ räknas från casino-roten.
   skriptet körs med från repots rot:
 
   ```text
-  live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --ankarklipp --rygg rod [--prov <provmapp>]
+  live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --ankarklipp --rygg rod [--fran-vilan] [--prov <provmapp>]
   ```
 
 ## Stegen
@@ -30,11 +30,23 @@ räknas från casino-roten.
 5. **Dockfilmen** av given till `--plats` (förval 4) genom livebordets kamera, de fyra ankarrutorna (A2.3, A2M, A3PnC1,
    A2.3 med kortet) och dockans film av varje steg som referensfilm.
 6. **Anropen,** färdiga men inte lagda, i körningens `anrop/` (`personen/korningar/<person>/dockfilm/anrop/`) med
-   kostnaden och ordningen i `anrop/kostnad.json`: ankarbilderna
-   en gång per person och kamera, och tre klipp i Kling 4 mellan dem.
+   varje anrops namn, pris och ordning i `anrop/kostnad.json`: ankarbilderna först, en gång per person och kamera, och
+   sedan tre klipp i Kling 4 mellan dem.
 7. **Efterarbetet** (`--steg 7`, när klippen ligger i `ut/klipp-<nr>.mp4`): given sätts ihop av klippens egna rutor
    och dealern läggs på vårt bord med vår sko och vårt kort. Under likheten 0,85 mot dockan varnar skriptet: se då på
    klippet innan det används.
+
+Tre val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
+
+- **`--fran-vilan`:** hela sekvensen från vilan till vilan i stället för bara given (`titta.ts --sekvens
+  till-skon,p<plats>,hem`): sex ankarbilder (A1, A2.3, A2M, A3PnC1, A2.3 med kortet, A1 med kortet) och fem klipp.
+  Vägen hem går över A2.3, för schemat har ingen väg från platsen till vilan. A2.3 är grundbilden; A1 är en ändring
+  av den med porträttet som tredje bild (ansiktet syns där framifrån), och A1 med kortet en ändring av A1.
+- **`--fart 0.5`:** dockan spelar varje steg i halv fart, med en egen ruta för varje ögonblick. Ankarbilderna tas ur
+  omgången i hel fart. Ett steg över 3 s ger en längre referensfilm och ett lika långt klipp, i hela sekunder (4 s
+  kostar 113 i stället för 85).
+- **`--bara-ankarbilder`:** en enda film i Kling 4 genom ankarbilderna (första bild, mellanbilder, sista bild) utan
+  referensfilm, i rörelsens längd. Takten är filmmodellens egen, och steg 7 finns inte för den.
 
 `--lage` säger vad som finns, vad som saknas och vad nästa betalda steg kostar; studions sida Avatarer visar samma sak
 för varje person. `--steg 3-6` börjar om efter dockan.
@@ -51,8 +63,9 @@ Utan `--ankarklipp` görs en film mellan stillbilder utan referensfilm; det sät
 - **Filmens rutor är klippens egna** (Kling 4 ger 24 bilder/s): inga upprepas och inga räknas fram. Säg vilken sorts
   ruta ett tal är; prov och granskare räknar i dockans rutor.
 - **Dockans fel blir filmens.** Ett fel i rörelsen rättas i lyftet (`lyft-till-docka.ts`), och sedan görs en ny
-  omgång med `--steg 4-6 --omgang <nästa>`. En ny omgång tar de redan betalda stillbilderna där dockans ruta är
-  densamma. En ny tagning av ett klipp: `--steg 6 --om-klipp <nr>`.
+  omgång med `--steg 4-6 --omgang <nästa>`. En ny omgång tar ankarbilderna ur en tidigare där dockans ruta är
+  densamma, också när bilden där är beställd men inte gjord: `kostnad.json` säger då vilka anrop som läggs först
+  (`laggs_forst`). En ny tagning av ett klipp: `--steg 6 --om-klipp <nr>`.
 
 ## Det betalda
 
@@ -60,8 +73,9 @@ Regel 1 i rotens `AGENTS.md`: säg kostnaden ur `kostnad.json` och vänta på ha
 `filmen/fullmakt.json`; efter ett prisbyte skrivs anropen igen med `--steg 6`, annars vägrar
 klienten dem. Huvudagenten lägger anropen från
 repots rot, i ordningen i `kostnad.json`: `node filmen/runway-api.ts place <anrop.json>`, sedan
-`node filmen/runway-api.ts collect <anropets namn> <fil>`, med resultatet i omgångens `ut/` under det namn nästa anrop
-väntar sig. Den som gjorde en underkänd tagning tar bort filen. Modeller, priser och vad proven visat: skillen
+`node filmen/runway-api.ts collect <anropets namn> <fil>`, med resultatet där anropets `ut` säger. En ankarbild ses
+innan den används, och skalas till 1728 × 972 som `k-<namn>.png` bredvid, som klippen läser:
+`ffmpeg -i ut/start.png -vf scale=1728:972:flags=lanczos ut/k-start.png`. Den som gjorde en underkänd tagning tar bort filen. Modeller, priser och vad proven visat: skillen
 `runway`.
 
 ## Provet

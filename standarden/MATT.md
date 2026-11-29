@@ -118,19 +118,19 @@ Kortplatserna (`table-live.ts LIVE.cards`), kortets mitt. P är spelarnas platse
 
 Dockornas mått står i `dockan/kropp/doll.ts`: grunddockan (Grund), som bär båda dealrarnas rörelser, har medelvärdet av deras kroppar mätta ur filmen (`live-bj/data/kroppar.json passa`) och sitter mitt emellan dem; en persons docka är grunddockan skalad efter personen (`dockan/kropp/persondockor.ts`) och sitter där hon sitter. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).
 
-| Mått | Grund | Danilo (dealer A, ser i kameran) | Frasse (dealer B, ser på bordet) | Källa |
-| --- | --- | --- | --- | --- |
-| överarm; underarm | 0,27 m; 0,261 m | — | — | `doll.ts upperArm, forearm` |
-| räckvidd innan bålen böjer sig | 0,516 m | — | — | `doll.ts reach` |
-| handens längd, handled till långfingrets topp | 0,189 m | — | — | `doll.ts hand.right[12]` |
-| axelbredd | 0,33 m | 0,357 m | 0,348 m | `doll.ts dollFrame`; `table-live.ts LIVE.dealer.styles.*.shoulderWidth` |
-| axlarnas mitt över filten | 0,314 m | 0,318 m | 0,31 m | `doll.ts place.shoulderHeight`; `table-live.ts LIVE.dealer.styles.*.shouldersMiddle` |
-| ögonen över filten | — (ben i modellen) | 0,509 m | 0,514 m | `table-live.ts LIVE.dealer.styles.*.eyesOverFelt` |
-| huvudets mitt över filten; radien | 0,534 m; 0,105 m | — | — | `doll.ts dollFrame.head, headRadius` |
-| axlarna bakom kanten | 0,2 m | 0,2 m (antaget; skattat 0,07 m) | 0,2 m (antaget; skattat 0,16 m) | `doll.ts place.behindEdge`; `table-live.ts LIVE.dealer.behindEdge` |
-| höften under filten | 0,118 m | — | — | `doll.ts hipBelowFelt` |
-| mest lutning framåt; mest vridning | 25°; 20° | — | — | `doll.ts mostLean, mostTwist` |
-| vänsterhandens grepp vid skon: höjd över filten | — | 4,8 cm | 3,7 cm | `table-live.ts LIVE.dealer.styles.*.leftAtShoe` |
+| Mått | Grund | Camila | Danilo (dealer A, ser i kameran) | Frasse (dealer B, ser på bordet) | Källa |
+| --- | --- | --- | --- | --- | --- |
+| överarm; underarm | 0,27 m; 0,261 m | 0,27 m; 0,261 m | — | — | `doll.ts upperArm, forearm` |
+| räckvidd innan bålen böjer sig | 0,516 m | 0,516 m | — | — | `doll.ts reach` |
+| handens längd, handled till långfingrets topp | 0,189 m | 0,19 m | — | — | `doll.ts hand.right[12]` |
+| axelbredd | 0,33 m | 0,33 m | 0,357 m | 0,348 m | `doll.ts dollFrame`; `table-live.ts LIVE.dealer.styles.*.shoulderWidth` |
+| axlarnas mitt över filten | 0,314 m | 0,314 m | 0,318 m | 0,31 m | `doll.ts place.shoulderHeight`; `table-live.ts LIVE.dealer.styles.*.shouldersMiddle` |
+| ögonen över filten | — (ben i modellen) | — (ben i modellen) | 0,509 m | 0,514 m | `table-live.ts LIVE.dealer.styles.*.eyesOverFelt` |
+| huvudets mitt över filten; radien | 0,534 m; 0,105 m | 0,54 m; 0,111 m | — | — | `doll.ts dollFrame.head, headRadius` |
+| axlarna bakom kanten | 0,2 m | 0,2 m | 0,2 m (antaget; skattat 0,07 m) | 0,2 m (antaget; skattat 0,16 m) | `doll.ts place.behindEdge`; `table-live.ts LIVE.dealer.behindEdge` |
+| höften under filten | 0,118 m | 0,118 m | — | — | `doll.ts hipBelowFelt` |
+| mest lutning framåt; mest vridning | 25°; 20° | 25°; 20° | — | — | `doll.ts mostLean, mostTwist` |
+| vänsterhandens grepp vid skon: höjd över filten | — | — | 4,8 cm | 3,7 cm | `table-live.ts LIVE.dealer.styles.*.leftAtShoe` |
 
 ## 5. Rörelserna
 
@@ -138,6 +138,105 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 
 | Rörelsen | Till | Hela | Greppet vid skon | Kortet ut | Handen hem |
 | --- | --- | --- | --- | --- | --- |
+| lyft-camila-bytet-p1-danilo | P1.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
+| lyft-camila-bytet-p1-frasse | P1.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
+| lyft-camila-bytet-p1c2-danilo | P1.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
+| lyft-camila-bytet-p1c2-frasse | P1.C2 | 58 rutor = 1,93 s | 0 s | 0,9 s | 1 s |
+| lyft-camila-bytet-p1c3-danilo | P1.C3 | 59 rutor = 1,97 s | 0 s | 0,57 s | 1,37 s |
+| lyft-camila-bytet-p1c4-danilo | P1.C4 | 61 rutor = 2,03 s | 0 s | 0,63 s | 1,37 s |
+| lyft-camila-bytet-p1c5-danilo | P1.C5 | 62 rutor = 2,07 s | 0 s | 0,63 s | 1,4 s |
+| lyft-camila-bytet-p1c6-danilo | P1.C6 | 64 rutor = 2,13 s | 0 s | 0,67 s | 1,43 s |
+| lyft-camila-bytet-p1c7-danilo | P1.C7 | 63 rutor = 2,1 s | 0 s | 0,67 s | 1,4 s |
+| lyft-camila-bytet-p2-danilo | P2.C1 | 54 rutor = 1,8 s | 0 s | 0,83 s | 0,93 s |
+| lyft-camila-bytet-p2-frasse | P2.C1 | 46 rutor = 1,53 s | 0 s | 0,5 s | 1 s |
+| lyft-camila-bytet-p2c2-danilo | P2.C2 | 53 rutor = 1,77 s | 0 s | 0,9 s | 0,83 s |
+| lyft-camila-bytet-p2c2-frasse | P2.C2 | 44 rutor = 1,47 s | 0 s | 0,47 s | 0,97 s |
+| lyft-camila-bytet-p2c3-danilo | P2.C3 | 51 rutor = 1,7 s | 0 s | 0,83 s | 0,83 s |
+| lyft-camila-bytet-p2c4-danilo | P2.C4 | 54 rutor = 1,8 s | 0 s | 0,43 s | 1,33 s |
+| lyft-camila-bytet-p2c5-danilo | P2.C5 | 54 rutor = 1,8 s | 0 s | 0,43 s | 1,33 s |
+| lyft-camila-bytet-p2c6-danilo | P2.C6 | 54 rutor = 1,8 s | 0 s | 0,43 s | 1,33 s |
+| lyft-camila-bytet-p2c7-danilo | P2.C7 | 54 rutor = 1,8 s | 0 s | 0,43 s | 1,33 s |
+| lyft-camila-bytet-p3-danilo | P3.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
+| lyft-camila-bytet-p3-frasse | P3.C1 | 46 rutor = 1,53 s | 0 s | 0,57 s | 0,93 s |
+| lyft-camila-bytet-p3c2-danilo | P3.C2 | 54 rutor = 1,8 s | 0 s | 0,83 s | 0,93 s |
+| lyft-camila-bytet-p3c2-frasse | P3.C2 | 43 rutor = 1,43 s | 0 s | 0,47 s | 0,93 s |
+| lyft-camila-bytet-p3c3-danilo | P3.C3 | 50 rutor = 1,67 s | 0 s | 0,7 s | 0,93 s |
+| lyft-camila-bytet-p3c4-danilo | P3.C4 | 49 rutor = 1,63 s | 0 s | 0,7 s | 0,9 s |
+| lyft-camila-bytet-p3c5-danilo | P3.C5 | 49 rutor = 1,63 s | 0 s | 0,7 s | 0,9 s |
+| lyft-camila-bytet-p3c6-frasse | P3.C6 | 42 rutor = 1,4 s | 0 s | 0,4 s | 0,97 s |
+| lyft-camila-bytet-p3c7-danilo | P3.C7 | 46 rutor = 1,53 s | 0 s | 0,57 s | 0,93 s |
+| lyft-camila-bytet-p4-danilo | P4.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
+| lyft-camila-bytet-p4-frasse | P4.C1 | 45 rutor = 1,5 s | 0 s | 0,53 s | 0,93 s |
+| lyft-camila-bytet-p4c2-danilo | P4.C2 | 72 rutor = 2,4 s | 0 s | 1,47 s | 0,9 s |
+| lyft-camila-bytet-p4c2-frasse | P4.C2 | 43 rutor = 1,43 s | 0 s | 0,47 s | 0,93 s |
+| lyft-camila-bytet-p4c3-danilo | P4.C3 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
+| lyft-camila-bytet-p4c4-frasse | P4.C4 | 42 rutor = 1,4 s | 0 s | 0,43 s | 0,93 s |
+| lyft-camila-bytet-p4c5-frasse | P4.C5 | 42 rutor = 1,4 s | 0 s | 0,43 s | 0,93 s |
+| lyft-camila-bytet-p4c6-danilo | P4.C6 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
+| lyft-camila-bytet-p4c7-danilo | P4.C7 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
+| lyft-camila-bytet-p5-danilo | P5.C1 | 55 rutor = 1,83 s | 0 s | 0,5 s | 1,3 s |
+| lyft-camila-bytet-p5-frasse | P5.C1 | 51 rutor = 1,7 s | 0 s | 0,73 s | 0,93 s |
+| lyft-camila-bytet-p5c2-danilo | P5.C2 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
+| lyft-camila-bytet-p5c2-frasse | P5.C2 | 48 rutor = 1,6 s | 0 s | 0,63 s | 0,93 s |
+| lyft-camila-bytet-p5c3-danilo | P5.C3 | 51 rutor = 1,7 s | 0 s | 0,4 s | 1,27 s |
+| lyft-camila-bytet-p5c4-danilo | P5.C4 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
+| lyft-camila-bytet-p5c5-danilo | P5.C5 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
+| lyft-camila-bytet-p5c6-frasse | P5.C6 | 41 rutor = 1,37 s | 0 s | 0,4 s | 0,93 s |
+| lyft-camila-bytet-p5c7-danilo | P5.C7 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
+| lyft-camila-bytet-p6-danilo | P6.C1 | 68 rutor = 2,27 s | 0 s | 0,63 s | 1,6 s |
+| lyft-camila-bytet-p6-frasse | P6.C1 | 50 rutor = 1,67 s | 0 s | 0,5 s | 1,13 s |
+| lyft-camila-bytet-p6c2-danilo | P6.C2 | 67 rutor = 2,23 s | 0 s | 0,6 s | 1,6 s |
+| lyft-camila-bytet-p6c2-frasse | P6.C2 | 48 rutor = 1,6 s | 0 s | 0,43 s | 1,13 s |
+| lyft-camila-bytet-p6c3-danilo | P6.C3 | 61 rutor = 2,03 s | 0 s | 0,53 s | 1,47 s |
+| lyft-camila-bytet-p6c4-danilo | P6.C4 | 56 rutor = 1,87 s | 0 s | 0,47 s | 1,37 s |
+| lyft-camila-bytet-p6c5-danilo | P6.C5 | 51 rutor = 1,7 s | 0 s | 0,43 s | 1,23 s |
+| lyft-camila-bytet-p6c6-danilo | P6.C6 | 51 rutor = 1,7 s | 0 s | 0,43 s | 1,23 s |
+| lyft-camila-bytet-p6c7-danilo | P6.C7 | 51 rutor = 1,7 s | 0 s | 0,43 s | 1,23 s |
+| lyft-camila-bytet-p7-danilo | P7.C1 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
+| lyft-camila-bytet-p7-frasse | P7.C1 | 52 rutor = 1,73 s | 0 s | 0,53 s | 1,17 s |
+| lyft-camila-bytet-p7c2-danilo | P7.C2 | 61 rutor = 2,03 s | 0 s | 0,57 s | 1,43 s |
+| lyft-camila-bytet-p7c2-frasse | P7.C2 | 51 rutor = 1,7 s | 0 s | 0,53 s | 1,13 s |
+| lyft-camila-bytet-p7c3-frasse | P7.C3 | 50 rutor = 1,67 s | 0 s | 0,5 s | 1,13 s |
+| lyft-camila-bytet-p7c4-danilo | P7.C4 | 58 rutor = 1,93 s | 0 s | 0,6 s | 1,3 s |
+| lyft-camila-bytet-p7c5-danilo | P7.C5 | 56 rutor = 1,87 s | 0 s | 0,57 s | 1,27 s |
+| lyft-camila-bytet-p7c6-danilo | P7.C6 | 55 rutor = 1,83 s | 0 s | 0,53 s | 1,27 s |
+| lyft-camila-bytet-p7c7-danilo | P7.C7 | 54 rutor = 1,8 s | 0 s | 0,5 s | 1,27 s |
+| lyft-camila-hem | — | 44 rutor = 1,47 s | — | — | — |
+| lyft-camila-p1-danilo | P1.C1 | 87 rutor = 2,9 s | 0,73 s | 0,77 s | 1,37 s |
+| lyft-camila-p1-frasse | P1.C1 | 68 rutor = 2,27 s | 0,37 s | 0,67 s | 1,2 s |
+| lyft-camila-p1c2-danilo | P1.C2 | 86 rutor = 2,87 s | 0,73 s | 0,77 s | 1,33 s |
+| lyft-camila-p1c2-frasse | P1.C2 | 75 rutor = 2,5 s | 0,37 s | 1,1 s | 1 s |
+| lyft-camila-p2-danilo | P2.C1 | 83 rutor = 2,77 s | 0,73 s | 1,07 s | 0,93 s |
+| lyft-camila-p2-frasse | P2.C1 | 63 rutor = 2,1 s | 0,37 s | 0,7 s | 1 s |
+| lyft-camila-p2c2-danilo | P2.C2 | 82 rutor = 2,73 s | 0,73 s | 1,13 s | 0,83 s |
+| lyft-camila-p2c2-frasse | P2.C2 | 61 rutor = 2,03 s | 0,37 s | 0,67 s | 0,97 s |
+| lyft-camila-p3-danilo | P3.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
+| lyft-camila-p3-frasse | P3.C1 | 63 rutor = 2,1 s | 0,37 s | 0,77 s | 0,93 s |
+| lyft-camila-p3c2-danilo | P3.C2 | 83 rutor = 2,77 s | 0,73 s | 1,07 s | 0,93 s |
+| lyft-camila-p3c2-frasse | P3.C2 | 60 rutor = 2 s | 0,37 s | 0,67 s | 0,93 s |
+| lyft-camila-p4-danilo | P4.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
+| lyft-camila-p4-frasse | P4.C1 | 62 rutor = 2,07 s | 0,37 s | 0,73 s | 0,93 s |
+| lyft-camila-p4c2-danilo | P4.C2 | 101 rutor = 3,37 s | 0,73 s | 1,7 s | 0,9 s |
+| lyft-camila-p4c2-frasse | P4.C2 | 60 rutor = 2 s | 0,37 s | 0,67 s | 0,93 s |
+| lyft-camila-p5-danilo | P5.C1 | 84 rutor = 2,8 s | 0,73 s | 0,73 s | 1,3 s |
+| lyft-camila-p5-frasse | P5.C1 | 68 rutor = 2,27 s | 0,37 s | 0,93 s | 0,93 s |
+| lyft-camila-p5c2-danilo | P5.C2 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
+| lyft-camila-p5c2-frasse | P5.C2 | 65 rutor = 2,17 s | 0,37 s | 0,83 s | 0,93 s |
+| lyft-camila-p6-danilo | P6.C1 | 97 rutor = 3,23 s | 0,73 s | 0,87 s | 1,6 s |
+| lyft-camila-p6-frasse | P6.C1 | 67 rutor = 2,23 s | 0,37 s | 0,7 s | 1,13 s |
+| lyft-camila-p6c2-danilo | P6.C2 | 96 rutor = 3,2 s | 0,73 s | 0,83 s | 1,6 s |
+| lyft-camila-p6c2-frasse | P6.C2 | 65 rutor = 2,17 s | 0,37 s | 0,63 s | 1,13 s |
+| lyft-camila-p7-danilo | P7.C1 | 90 rutor = 3 s | 0,73 s | 0,8 s | 1,43 s |
+| lyft-camila-p7-frasse | P7.C1 | 69 rutor = 2,3 s | 0,37 s | 0,73 s | 1,17 s |
+| lyft-camila-p7c2-danilo | P7.C2 | 90 rutor = 3 s | 0,73 s | 0,8 s | 1,43 s |
+| lyft-camila-p7c2-frasse | P7.C2 | 68 rutor = 2,27 s | 0,37 s | 0,73 s | 1,13 s |
+| lyft-camila-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
+| lyft-camila-till-bytet-frasse | — | 18 rutor = 0,6 s | 0,37 s | — | — |
+| lyft-camila-till-skon | — | 26 rutor = 0,87 s | — | — | — |
+| lyft-camila-vantan-danilo-1 | — | 140 rutor = 4,67 s | — | — | — |
+| lyft-camila-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
+| lyft-camila-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
+| lyft-camila-vantan-frasse-2 | — | 177 rutor = 5,9 s | — | — | — |
 | lyft-grund-bytet-p1-danilo | P1.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
 | lyft-grund-bytet-p1-frasse | P1.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
 | lyft-grund-bytet-p1c2-danilo | P1.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
