@@ -350,7 +350,8 @@ export function anvandningAv(id: string, texter: ReturnType<typeof pekarTexter>)
 
 export type PlatsMatt = Plats & Matt & {mappar: string[]; enheter: Enhet[]; okand?: boolean};
 /** Det studion vet om ett prov: titel, område, hans ord (hisWord) och domarens dom (proof.json domare, aldrig hans). */
-export type ProvInfo = {titel: string | null; omrade: string | null; dom: Standing; bra: number; inteBra: number; obesvarat: boolean; domare: string | null; extern: string | null; oenig: boolean};
+/** fallt: han har dömt hela provet Inte bra (anteckningen om provet, inte om en fil) och inte sagt Bra om något i det. */
+export type ProvInfo = {titel: string | null; omrade: string | null; dom: Standing; bra: number; inteBra: number; fallt: boolean; obesvarat: boolean; domare: string | null; extern: string | null; oenig: boolean};
 export type Karta = {
   gjord: string;
   platser: PlatsMatt[];
@@ -369,7 +370,7 @@ export function okanda(casino: string): Plats[] {
 }
 
 /** Hans ord om proven: korten i Beslut och anteckningarna i Prov, som hisWord läser dem. */
-export type HansOrd = {cards: {proof?: string; answer: unknown}[]; notes: {proof?: string; choice?: string | null}[]};
+export type HansOrd = {cards: {proof?: string; answer: unknown}[]; notes: {proof?: string; file?: string | null; choice?: string | null}[]};
 export function hansOrd(casino: string): HansOrd {
   const json = (rel: string) => { try { return JSON.parse(readFileSync(path.join(casino, rel), 'utf8')); } catch { return null; } };
   return {cards: json(`${BJ}/data/decisions.json`)?.decisions ?? [], notes: json(`${BJ}/data/proof-notes.json`)?.notes ?? []};
@@ -383,7 +384,8 @@ export function provInfo(casino: string, ord: HansOrd = hansOrd(casino)): Map<st
     try { p = JSON.parse(readFileSync(path.join(mapp, id, 'proof.json'), 'utf8')); } catch { /* utan beskrivning */ }
     const mine = ord.notes.filter(n => n.proof === id);
     ut.set(id, {titel: typeof p?.title === 'string' ? p.title : null, omrade: typeof p?.area === 'string' ? p.area : null, dom: hisWord(id, ord.cards, ord.notes),
-      bra: mine.filter(n => n.choice === 'bra').length, inteBra: mine.filter(n => n.choice === 'inte-bra').length, obesvarat: ord.cards.some(c => c.proof === id && !c.answer),
+      bra: mine.filter(n => n.choice === 'bra').length, inteBra: mine.filter(n => n.choice === 'inte-bra').length,
+      fallt: mine.some(n => n.file == null && n.choice === 'inte-bra') && !mine.some(n => n.choice === 'bra'), obesvarat: ord.cards.some(c => c.proof === id && !c.answer),
       domare: typeof p?.domare?.dom === 'string' ? p.domare.dom : null, extern: typeof p?.domare?.extern?.dom === 'string' ? p.domare.extern.dom : null, oenig: p?.domare?.oenig === true});
   }
   return ut;
