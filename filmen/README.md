@@ -29,15 +29,19 @@ anropen för en persons film (steg 5–6) och kör efterarbetet (steg 7).
 
 Till Runway går exakt det anropsfilen säger: text, modell, längd och format, bilderna och ibland en referensfilm.
 Anropet är en fil `{name, what, endpoint, body, expectCredits}`, där en fil i `body` skrivs `"$file:<sökväg från
-repots rot>"`. `node filmen/runway-api.ts place <anrop.json>` lägger anropet, `collect <namn> <fil>` hämtar det
-levererade, `task <namn>` frågar om läget och `org` om saldot (de två sista gratis).
+repots rot>"`; ett anrop som skickar en film som inte är en fil på datorn säger dess längd i `inputSeconds`.
+`node filmen/runway-api.ts place <anrop.json>` lägger anropet, `collect <namn> <fil>` hämtar det levererade,
+`task <namn>` frågar om läget och `org` om saldot (de två sista gratis).
 
 - **Liggaren** `.runtime/runway-api/ledger.json` (i repots rot) har anropet innan det skickas, och ett namn tas en
   enda gång. Ett anrop utan svar är OSÄKERT och skickas aldrig igen; ett som vägras före sändningen skriver inget.
 - **Reglerna** står i `fullmakt.json` och räknas av `fullmakt.ts`: strömbrytaren, taket per anrop, saldots golv,
   fullmakten (en agent själv högst `askAbove` och inom `perDayCredits` per dygn, räknat ur liggaren; större på hans ja
-  med `--jakob`) och pristabellen. Ett anrop som säger mindre än tabellens pris, eller vars modell saknar rad där,
-  vägras. `ny_dealer.py` prissätter sina anrop ur samma rader.
+  med `--jakob`) och pristabellen. Taken hålls mot värsta fallet: tabellen har Runways listpris utan rabatt, och en
+  film som görs om räknas per påbörjad sekund. Klienten mäter varje film ett anrop skickar med ffprobe innan något
+  laddas upp. Ett anrop som säger mindre än tabellens pris, vars modell saknar rad där, eller som skickar en film
+  vars längd inte går att veta, vägras; går reglerna inte att läsa läggs inget. `ny_dealer.py` prissätter sina anrop
+  ur samma rader.
 - **Beställ** i studion visar liggaren (`betalda-anrop.ts`): anropen med pris och dag, senast kända saldo och
   agenternas dag, med samma räkning som klienten. Vägen läser bara, och varken task-id, anropets innehåll eller hans
   ord lämnar servern.

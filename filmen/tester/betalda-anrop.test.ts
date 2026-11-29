@@ -8,9 +8,10 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import os from 'node:os';
 import path from 'node:path';
 import { API_LEDGER } from '../liggare.ts';
+import { capRefusal, rulesProblem } from '../fullmakt.ts';
 import { paidCalls, servePaidCalls, type PaidCalls } from '../betalda-anrop.ts';
 
-const POLICY = { enabled: true, maxPerOrder: 2000, timeZone: 'Europe/Stockholm', mandate: { id: 'test-staende', askAbove: 500, perDayCredits: 2500 } };
+const POLICY = { enabled: true, maxPerOrder: 2000, minBalance: 0, timeZone: 'Europe/Stockholm', mandate: { id: 'test-staende', askAbove: 500, perDayCredits: 2500 }, prices: [{ model: 'kling_4', perSecond: 23.5, source: 'prov' }] };
 const NOW = '2026-11-27T23:10:00Z'; // 2026-11-28 in Stockholm
 
 // One call of each kind the ledger holds: collected on Jakob's yes, one placed the day before that waits to be collected, a
@@ -104,11 +105,11 @@ test('a clone without a ledger: no calls, no balance known, and the whole day le
   // A ledger with no calls yet is the same.
   const empty = await paidCalls(await folder(t, '{"orders":[]}'), NOW);
   assert.deepEqual([empty.readable, empty.calls, empty.mandate.left], [true, [], 2500]);
-  // Without a policy there is no mandate and no balance, and still an answer.
+  // Without a policy the rules cannot be read: no room, no balance, and still an answer.
   const bare = await mkdtemp(path.join(os.tmpdir(), 'paid-calls-'));
   t.after(() => rm(bare, { recursive: true, force: true }));
   const none = await paidCalls(bare, NOW);
-  assert.deepEqual({ readable: none.readable, calls: none.calls, balance: none.balance, status: none.mandate.status, left: none.mandate.left }, { readable: true, calls: [], balance: null, status: 'missing', left: 0 });
+  assert.deepEqual({ readable: none.readable, calls: none.calls, balance: none.balance, status: none.mandate.status, left: none.mandate.left }, { readable: true, calls: [], balance: null, status: 'unreadable', left: 0 });
   assert.deepEqual(await readdir(bare), []);
 });
 
@@ -138,4 +139,32 @@ test('the page never says there is room left where the paying tool would refuse'
   await writeFile(path.join(closed, 'filmen/fullmakt.json'), JSON.stringify({ ...POLICY, enabled: false }));
   const off = await paidCalls(closed, NOW);
   assert.deepEqual([off.mandate.status, off.mandate.left], ['off', 0]);
+});
+
+test('the page shows no room where the client refuses: a cap that is no number, a time zone that is none, rules nobody can read', async (t) => {
+  const call = { expectCredits: 71, body: { model: 'kling_4', duration: 3 } }, at = new Date(NOW);
+  // Whole rules: the client places the call, and the page shows the day's room.
+  assert.equal(capRefusal(POLICY, [], call, true, at), null);
+  const whole = await paidCalls(await folder(t, JSON.stringify(LEDGER)), NOW);
+  assert.deepEqual([whole.mandate.status, whole.mandate.left], ['active', 2407]);
+  const broken: [string, unknown][] = [
+    ['no cap per call', { ...POLICY, maxPerOrder: undefined }], ['a cap that is a text', { ...POLICY, maxPerOrder: '2000' }], ['a cap that is no number', { ...POLICY, maxPerOrder: null }],
+    ['a time zone that is a number', { ...POLICY, timeZone: 5 }], ['a time zone that is none', { ...POLICY, timeZone: 'Mars/Olympus' }], ['no time zone', { ...POLICY, timeZone: undefined }],
+    ['a floor that is a text', { ...POLICY, minBalance: '0' }], ['a switch that is a text', { ...POLICY, enabled: 'true' }], ['no price table', { ...POLICY, prices: undefined }], ['no rules at all', []],
+  ];
+  for (const [what, rules] of broken) {
+    // One reading for both (filmen/fullmakt.ts rulesProblem): the client refuses, his yes or not ...
+    assert.match(rulesProblem(rules) ?? '', /går inte att läsa/, what);
+    for (const own of [true, false]) assert.equal(capRefusal(rules, [], call, own, at), rulesProblem(rules), what);
+    // ... and the page shows the day as unreadable, with nothing left, while the calls are still listed with their day.
+    const root = await folder(t, JSON.stringify(LEDGER));
+    await writeFile(path.join(root, 'filmen/fullmakt.json'), JSON.stringify(rules));
+    const answer = await paidCalls(root, NOW);
+    assert.deepEqual([answer.mandate.status, answer.mandate.left, answer.mandate.spent], ['unreadable', 0, 0], what);
+    assert.deepEqual([answer.calls.length, answer.calls.find((c) => c.name === 'prov-film')?.day], [LEDGER.orders.length, '2026-11-28'], what);
+  }
+  // A policy file that is no JSON is the same.
+  const root = await folder(t, JSON.stringify(LEDGER));
+  await writeFile(path.join(root, 'filmen/fullmakt.json'), '{ "enabled": tr');
+  assert.deepEqual([(await paidCalls(root, NOW)).mandate.status, (await paidCalls(root, NOW)).mandate.left], ['unreadable', 0]);
 });
