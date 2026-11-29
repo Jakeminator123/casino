@@ -14,9 +14,10 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   handbytet A2M är ett per källa, så en givs halvor paras bara inom samma källa. En persondocka får hela samlingen.
 - **Rörelserna är inte rätt än, och ingen film av grunddockan är dömd av honom.** En granskare fällde sekvensen:
   vänstern hänger i luften efter bytet, höger axel går sönder mot plats 6 och 7, Frasses givar till plats 3–5 tar en
-  omväg (Jakob såg det själv, och att kortet då landar ungefär där platsens kort 2 ska ligga), händerna står på fingertopparna i väntorna, ansiktet blundar och ler, och kortet reses lodrätt i bytet.
-  Bålen lutar mer än källornas, och högern når inte i tre rutor till P4.C2. I Danilos givar skär det dragna kortet
-  genom nästa kort i skon (rutorna 18–20; `KORTFELET` i `tools/editor-sekvens.test.ts` håller felet synligt).
+  omväg (Jakob såg det själv, och att kortet då landar ungefär där platsens kort 2 ska ligga), händerna står på
+  fingertopparna i väntorna, ansiktet blundar och ler, och kortet reses lodrätt i bytet. Bålen lutar mer än
+  källornas, och högern når inte i tre rutor till P4.C2. I Danilos givar skär det dragna kortet genom nästa kort i
+  skon (rutorna 18–20; `KORTFELET` i `tools/editor-sekvens.test.ts` håller felet synligt).
 - **Spårningen av kort och händer** är gjord för två givar, Danilos och Frasses kort 1 till plats 4
   (`../live-bj/verktyg/spar.py`, `../live-bj/data/spar/`). Den visar två fel i vår modell: dockan reser kortet i
   vänsterns grepp före bytet (källorna skjuter det plant till högern), och den håller kortet på platsen med pekfingret
