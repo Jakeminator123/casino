@@ -205,7 +205,7 @@ test('what Git has is never offered, also inside a unit; a build\'s input is nev
   try {
     const lic = t.put(`${MO}/bord/LICENSER.md`, 'licenserna'), table = t.put(`${MO}/bord/standardbord.glb`, 'a table');
     const cards = [t.put(`${MO}/bord/kort/kallor.json`, '{}'), t.put(`${MO}/bord/kort/ess.png`, 'a card')];
-    const log = t.put(`${MO}/meshy/meshy-logg.json`, '{}'), chair = t.put(`${MO}/meshy/stol.glb`, 'a chair');
+    const log = t.put(`${MO}/stol/LASMIG.md`, 'om stolen'), chair = t.put(`${MO}/stol/dealerstol.glb`, 'a chair');
     const note = t.put(`${PE}/korningar/anna/02-steg/noter.json`, '{}'), pic = t.put(`${PE}/korningar/anna/02-steg/bild.png`, 'a step');
     // A proof with a text Git has, and one whose originals in the slask hold a file Git has.
     const readme = t.put(`domen/prov/med-text/LASMIG.md`, 'om provet'), still = t.put(`domen/prov/med-text/a.png`, 'a still');

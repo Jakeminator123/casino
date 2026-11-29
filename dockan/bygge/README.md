@@ -1,6 +1,6 @@
 # Dockans bygge i Blender
 
-Skripten som bygger dockorna, livebordet och stolen i Blender, och måttfilen de läser. Det som byggs läser dockans
+Skripten som bygger dockorna och livebordet i Blender, och måttfilen de läser. Det som byggs läser dockans
 editor (`../editor/`) och filmens efterarbete (`../../filmen/efterarbete/`). Kommandona skrivs från repots rot.
 
 ```
@@ -9,16 +9,14 @@ dockan/bygge/
   gen_standard.py        skriver standard.yaml; las_standarden.ts (Node) läser måtten ur koden åt den
   bygg_docka.py          dockorna med MPFB: grunddockan, och en persondocka per fil i ../../personen/personer/
   bygg_bord.py           livebordet, korten, skon och lådan för använda kort
-  bygg_stol.py           stolen, skalad till måtten ur råfilen
   qc_render.py           kontrollbilder genom de fasta kamerorna
   inspektera.py          en modell som text, som en agent kan läsa
   qc_kort_matt.py        kortens verkliga mått i scenen
   _bpy_hjalp.py  standard.py  riggverktyg.py  sokvagar.py     delad kod: Blenders hjälpare, måttens läsare, skelettet, mapparna
-  modeller/              inte i Git, utom källistorna, licenserna och kvittot
+  modeller/              inte i Git, utom källistorna och licenserna
     docka/               standarddocka_<namn>.glb och .blend: grunddockan, persondockorna, och källornas egna dockor (referens)
     bord/                standardbord_live.glb och .blend; kort/ och texturer/ som bygget läser; LICENSER.md
-    stol/                dealerstol.glb och .blend
-    meshy/               stolens råfil (stol_meshy_ra.glb) och kvittot för den (meshy-logg.json)
+    stol/                dealerstol.glb och .blend: dealerns stol i editorn (byggs inte om, se nedan)
   qc/                    kontrollbilderna (inte i Git)
 ```
 
@@ -42,7 +40,6 @@ python dockan/bygge/gen_standard.py                                             
 blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/bygg_bord.py               livebordet (standardbord_live.*)
 blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/bygg_bord.py -- --med-bricka      samma bord med vår markerbricka
 blender -b --python-exit-code 1 --python dockan/bygge/bygg_docka.py -- --kon <docka>               en docka (MPFB, därför utan --factory-startup)
-blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/bygg_stol.py               stolen
 ```
 
 - **Vilken Python:** `gen_standard.py` går med vilken Python 3 som helst (bara standardbiblioteket; Node läser måtten).
@@ -57,15 +54,17 @@ blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/bygg_sto
   och dockan som används står kvar.
 - **Källornas egna dockor** (`standarddocka_danilo`, `standarddocka_frasse`) byggdes efter var sin källas kropp innan
   grunddockan fanns. Bygget gör dem inte längre; de sparas som referens och går inte att göra om.
+- **Stolen** (`modeller/stol/dealerstol.*`) gjordes av en modell från Meshy. Råfilen och skriptet som byggde stolen
+  är borta sedan 2026-11-29 (Jakob: "Ta bort meshyobjekten"), så stolen går inte att göra om; den står kvar tills
+  stolen tas ur dockans film (`STATUS.md`, Nästa steg).
 
-Tre saker i `modeller/` kan inte göras om med ett kommando och måste finnas på datorn innan bordet och stolen byggs
+Två saker i `modeller/` kan inte göras om med ett kommando och måste finnas på datorn innan bordet byggs
 (licenserna i `modeller/bord/LICENSER.md`):
 
 | Filer | Varifrån |
 | --- | --- |
 | `modeller/bord/texturer/` (filt, trä, läder) | Poly Haven, CC0. Adresserna står i `modeller/bord/texturer/kallor.json`. |
 | `modeller/bord/kort/` (52 kort, baksidan, kortatlasen) | Wikimedia Commons, CC0. Adresserna står i `modeller/bord/kort/kallor.json`. |
-| `modeller/meshy/stol_meshy_ra.glb` | Meshy, betald en gång (kvittot i `modeller/meshy/meshy-logg.json`). Skriptet som beställde den är borta: filen beställs inte igen. |
 
 ## Dockan som den byggs
 

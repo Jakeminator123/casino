@@ -6,7 +6,7 @@ from pathlib import Path
 
 BYGGE = Path(__file__).resolve().parent          # dockan/bygge
 CASINO = BYGGE.parents[1]                        # repots rot
-MODELLER = BYGGE / "modeller"                    # det som byggs och det bygget läser (inte i Git): docka/, bord/, stol/, meshy/
+MODELLER = BYGGE / "modeller"                    # det som byggs och det bygget läser (inte i Git): docka/, bord/, stol/
 PERSONER = CASINO / "personen" / "personer"      # personernas mått, en fil per person (personen/ny_dealer.py steg 1)
 
 

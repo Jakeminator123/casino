@@ -11,7 +11,7 @@
 // En ny mapp som .gitignore håller tillbaka som media eller producerat ska stå här (testet i
 // lagret/tester/lager.test.ts håller det), eller i UTANFOR med skälet.
 // Det Git har är aldrig en enhet och aldrig en del av en: en fil som Git har räknas inte in och tas aldrig bort, också där
-// den ligger i en mapp med media (bordets LICENSER.md, källistorna kallor.json, Meshys logg).
+// den ligger i en mapp med media (bordets LICENSER.md, källistorna kallor.json).
 // Varje ställe räknas upp ur sin egen mapp, och var en enhet används sägs av filerna som nämner den (PEKARE).
 import {execFileSync} from 'node:child_process';
 import {existsSync, lstatSync, readFileSync, readdirSync, type Stats} from 'node:fs';
@@ -109,8 +109,7 @@ export const PLATSER: readonly Plats[] = [
   // Indata till bordets bygge (dockan/bygge/bygg_bord.py läser mapparna): inte gjort av bygget, så inte gratis att göra om.
   {id: 'kortens-bilder', mapp: `${MO}/bord/kort`, namn: 'Kortens bilder till bordets bygge', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${MO}/bord/kort/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
   {id: 'bordets-texturer', mapp: `${MO}/bord/texturer`, namn: 'Filtens, trämassans och läderkantens texturer till bordets bygge', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${MO}/bord/texturer/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
-  {id: 'stol', mapp: `${MO}/stol`, namn: 'Dealerns stol', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: true, hur: 'byggs om av stolens skript', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
-  {id: 'meshy', mapp: `${MO}/meshy`, namn: 'Stolen som Meshy gjorde', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [], lasare: ['verktyg'], gratis: false, betald: true, delning: 'barn', stam: true, visas: 'media', radera: 'aldrig', aldrig: 'Indata till stolens bygge (dockan/bygge/bygg_stol.py läser den), och betald.'},
+  {id: 'stol', mapp: `${MO}/stol`, namn: 'Dealerns stol', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: false, betald: true, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
   {id: 'kontrollbilder', mapp: `${BY}/qc`, namn: 'Kontrollbilderna från Blender-skripten', slag: 'tillfalligt', projekt: DK, git: false, ignore: `/${BY}/qc/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'skripten gör dem igen vid nästa bygge', delning: 'barn', visas: 'media', radera: 'ja'},
   // ── dockan: dockans editor. Inspelningarna heter efter lyftet de är gjorda av (lyftetFor nedan). ──
   {id: 'inspelningar', mapp: `${DK}/inspelningar`, namn: 'Dockans inspelningar i editorn', slag: 'dockfilmer', projekt: DK, git: false, ignore: `/${DK}/inspelningar/`, register: [`${DK}/rorelser/lyft-*.json`], lasare: ['dockan', 'studion'], gratis: true, hur: 'editorn filmar rörelsen igen', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
@@ -154,7 +153,6 @@ export const PEKARE: readonly {fil: string; ord: string; en: string; flera: stri
   {fil: `${DK}/editor/scen.ts`, ord: 'Dockans editor', en: 'Dockans editor laddar den', flera: '', kod: true},
   {fil: `${FI}/efterarbete/lagg-pa-bord.ts`, ord: 'Filmens efterarbete', en: 'Filmens efterarbete läser den', flera: '', kod: true},
   {fil: `${PE}/ny_dealer.py`, ord: 'En ny dealer ur bilder', en: 'En ny dealer ur bilder läser den', flera: '', kod: true},
-  {fil: `${BY}/bygg_stol.py`, ord: 'Stolens bygge', en: 'Stolens bygge läser den', flera: '', kod: true},
   {fil: `${DK}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
   {fil: `${DO}/prov/*/proof.json`, ord: 'Proven', en: 'Ett prov pekar på den', flera: 'prov pekar på den'},
 ];
@@ -291,7 +289,7 @@ function bildI(casino: string, rel: string): string | null {
 type Rad = {rel: string; filer: string[]; namn: string};
 /** Posterna ett ställe delas i: varje post i mappen (filer med samma stam ihop), eller en nivå ner. */
 function poster(casino: string, p: Plats, mapp: string, git: ReadonlySet<string> = new Set()): Rad[] {
-  // En fil som Git har är aldrig en enhet (bordets LICENSER.md, Meshys logg).
+  // En fil som Git har är aldrig en enhet (bordets LICENSER.md, källistorna).
   const lista = (rel: string) => { try { return readdirSync(path.join(casino, rel), {withFileTypes: true}).filter(e => !e.isSymbolicLink() && !(e.isFile() && git.has(`${rel}/${e.name}`))); } catch { return []; } };
   const utom = new Set(p.utom ?? []);
   const namn = (e: {name: string; isDirectory(): boolean}) => p.id === 'personer' ? (e.isDirectory() ? personNamn(e.name) : `Bild utan person: ${namnAv(e.name).toLowerCase()}`) : namnAv(e.name);
