@@ -28,7 +28,9 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **Editorn** (`dockan/editor/`, studions Dockan) spelar en rörelse eller en sekvens och filmar genom sju
   kameror: livebordets är mätt, de sex andra räknade ur den.
 - **En ny dealer ur bilder:** `python personen/ny_dealer.py <person>` (skillen `ny-dealer`) går utan handpåläggning fram till
-  de färdiga anropen. Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
+  de färdiga anropen. Prövat efter ombyggnaden 2026-11-29 på en framställd person (steg 1–6, cirka tio minuter, inget
+  betalt lagt): måtten, dockan, rörelserna, dockfilmen och sju anrop för 289 krediter; körningen är återställd.
+  Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
   Sättet för filmen: fyra ankarbilder och tre klipp i Kling 4 med dockans film som referens (skillen `runway`).
 - **Den äldre dealerns flöde är borta:** spelet, klippbanken, kortplanen, beställningskön och deras register. Allt
   äldre står i Git under märket `fore-stadningen-20261128`, och hans kortplan och sparade utseenden också i arkivet
@@ -54,34 +56,32 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    fingertoppar, rest bara i bytet, tummen på kortets kant på platsen, vänstern rakt tillbaka till skon. Sedan höger
    axel, Frasses omväg, väntornas händer och ansikte. Stolen tas ur dockans film. Först därefter får grunddockans
    film en oberoende blick och visas för Jakob.
-3. **Mapparna är flyttade** (tabellen i `PROJEKTET.md`). Kvar av den sista flytten: en fri körning av
-   `ny_dealer.py` på en framställd person på nya platsen, och ett provbygge av grunddockan mot dockan som används.
-4. **Ombyggnaden av repot är gjord utom en småsak.** Den äldre dealern är borta, och varje mapp har en uppgift
-   (`live-bj/`, `standarden/`, `dockan/`, `personen/`, `filmen/`, `scenen/`, `domen/`, `studion/`, `lagret/`). Kvar: ett
-   filmregister, en rad per film som finns, som skrivs när den första filmen av en person
-   görs (i dag finns ingen film att föra in). Planerna med kartor och invändningar ligger bredvid repot:
-   `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/`.
-   Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
-   måste ses i bild.
-5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
-6. **Dockan och editorn:** händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
-   zoomen och böjliga kort.
-7. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
-8. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja.
+3. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
+   ramar bort ur bilden. Det måste ses i bild.
+4. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
+5. **Dockan och editorn:** händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
+   zoomen och böjliga kort. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
+6. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
+7. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
+   första filmen skrivs filmregistret, en rad per film som finns (i dag finns ingen film att föra in).
+
+Ombyggnaden av repot är gjord (2026-11-29): den äldre dealern är borta och varje mapp har en uppgift. Planerna, kartorna,
+granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/`.
 
 ## Väntar på Jakob
 
-- **Prov:** `platserna-20261129` (plats 1 närmast skon; en granskare säger Bra, han har inte dömt),
+- **Prov:** `ny-dealer-fri-korning-20261129` (en ny dealer ur tre bilder, hela den fria vägen på de nya platserna;
+  agentens läsning, ingen domare; rörelsen döms inte där), `platserna-20261129` (plats 1 närmast skon; en granskare
+  säger Bra, han har inte dömt),
   `hela-filmen-indelad-20261127` (granskarens Bra, inte hans), `visning-for-chefen-20261127` (inte dömt). Hans eget
   Bra har `livebordet-klonat-20261127`, `danilo-frasse-kroppar-20261127` och, sedan 2026-11-29, tre av bilderna i
   `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem).
   `scenens-bord-mot-plattan-20261129` har hans ord i chatten 2026-11-29: "Ja de rosa grejjerna är där" (kanterna ur
   dockans bord ligger på scenens bord); klicket i Granska är hans eget.
-- **Två mappar att ta bort,** av honom i Utforskaren (en agent får inte röra en nyckelfil eller flytta en modell):
-  `casino\blackjack-dealer` har bara den gamla kopian av nyckelfilen `.env.local` kvar (hans kopia ligger i
-  `casino\filmen`, och klienten läser den där). `casino\avatar-auto-pipeline` har tre saker kvar: stolens råfil från
-  Meshy (`assets\meshy\stol_meshy_ra.glb`, betald: dras till `casino\dockan\bygge\modeller\meshy\` innan mappen
-  går), bordets två gamla filer (bordet är byggt på nya platsen, så de går med mappen), och Meshys nyckelfil `.env`.
+- **En mapp att ta bort,** av honom i Utforskaren (en agent får inte röra en nyckelfil eller flytta en modell):
+  `casino\avatar-auto-pipeline` har tre saker kvar: stolens råfil från Meshy (`assets\meshy\stol_meshy_ra.glb`,
+  betald: dras till `casino\dockan\bygge\modeller\meshy\` innan mappen går), bordets två gamla filer (bordet är byggt
+  på nya platsen, så de går med mappen), och Meshys nyckelfil `.env`. Mappen `blackjack-dealer` har han tagit bort.
 - **En fråga om Meshy:** Cursors koppling till Meshy (`.cursor/mcp.json`) läser nyckeln ur
   `avatar-auto-pipeline\.env`. Använder han Meshy från Cursor ska nyckelfilen läggas på en ny plats och kopplingen
   pekas dit; annars tas kopplingen bort ur repot, och mappen kan gå.
