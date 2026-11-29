@@ -172,13 +172,6 @@ han inte säger annat.
   `lyftet-troget-filmen-20261127`; domaren Nja på `studion-mindre-text-20261127`; inte dömda: `biblioteket-20261127`,
   `scen-ratt-film-20261127`, `livebordet-i-spelet-20261127` och `visning-for-chefen-20261127`. De som visar gårdagens
   dockor och rörelser är gamla och kan raderas med samma ord; säg till.
-- **Gamla bilder med de gamla platserna under `../live-bj/rutor/`:** de sex lyftarken i `rutor/lyft/` (`kameran-…` och
-  `bordet-…`, som säger stilen och den gamla platsen i bilden), spårmapparna `rutor/spar/kameran-plats-4-kort-1/` och
-  `bordet-plats-4-kort-1/` (med en film av den riktiga dealern) och 42 bilder från 2026-11-27 i `rutor/spegla/las/` och
-  `nara/`, som inget läser och inget verktyg ritar, och kontrollarket `rutor/kontroll/kort-scen.jpg`, som har de
-  gamla platsnumren inbrända. De nya arken är ritade under de nya namnen (2026-11-29). De gamla är ersatta och kan tas
-  bort, men en agent får inte radera under `live-bj/` (raderingen vägrades, och `lager-remove.ts` raderar inget där):
-  han tar bort dem själv, eller ger ordet i chatten.
 - **Dömda av honom, står kvar som prov:** `livebordet-klonat-20261127` och `danilo-frasse-kroppar-20261127` Bra.
 - **Blicken vid skon.** Hans dom 2026-11-26 säger att blicken vid skon är på skon. Danilo ser mot bordets mitt när
   han drar kortet, och Frasse vrider huvudet 29° mot skon; dockorna följer de riktiga.
@@ -196,6 +189,8 @@ han inte säger annat.
 - Inget av städningen 2026-11-28 är dömt i bild av Jakob. Scenen och Dockan är sedda av agenten efter ombygget:
   bordet, skon och grunddockan visas, och Casino är borta ur menyn.
 - `media-thin.ts --ta-bort` (arkiv och papperskorg, inte studions radering) ändrar ännu registret före filerna.
+- Kontrollarket `../live-bj/rutor/kontroll/kort-scen.jpg` har de gamla platsnumren inbrända tills det ritas om med
+  `scen.py` (som också skriver om bordets bilder i `matt/`).
 - Betalda anrop: ett 429 eller 5xx på saldofrågan före anropet förbrukar en godkänd tagning fast inget skickades
   (`tools/runway-api.ts`; så var det före städningen).
 - Småfel i koden som dokumentgenomgången fann 2026-11-28 och som inte är rättade: inget skriver `data/media-fit.json`
