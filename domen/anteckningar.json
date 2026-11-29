@@ -241,6 +241,74 @@
         "at": "2026-11-29T19:54:19.183Z"
       },
       "read": "2026-11-29T19:54:19.183Z"
+    },
+    {
+      "id": 249,
+      "proof": "handbytet-som-filmen-20261129",
+      "file": "1-motet.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T20:15:33.747Z"
+    },
+    {
+      "id": 250,
+      "proof": "handbytet-som-filmen-20261129",
+      "file": "2-bytet.png",
+      "choice": null,
+      "text": "tro bara du förösker ta en genväg hhär. I den riktiga rginalfilmn så sätts kortet mellan dealerns högra hands pekfinger och tyumme trro jag.. granska det. Vi sak också inte kompensera med utsträckta fingrar abra för att.. Också - oklat om kortet sitter bra mellan fingrarna dok för nämligen trro jag det p ådet nya kortet. Intressant hade varit med en video",
+      "at": "2026-11-29T20:17:39.163Z",
+      "answer": {
+        "text": "Infört som nästa rättning. Spårningen ger dig rätt: i rutorna 8339-8341 rör högerns tumme och pekfinger kortets kant när det byter hand. Dockans vänster håller i dag kortet med utsträckt pekfinger och tumme, och det ska bort. Nästa prov av bytet får en film i långsam fart bredvid bilderna.",
+        "at": "2026-11-29T20:26:05.166Z"
+      },
+      "read": "2026-11-29T20:26:05.166Z"
+    },
+    {
+      "id": 251,
+      "proof": "handbytet-som-filmen-20261129",
+      "file": "3-greppet.png",
+      "choice": "inte-bra",
+      "text": "Jag ser liten bukting på kortet, men jag tror den buktar åt fel håll",
+      "at": "2026-11-29T20:18:15.896Z",
+      "answer": {
+        "text": "Infört: buktningen vänds. I dag är kortets mitt böjd upp mot fingrarna; den ska gå åt andra hållet.",
+        "at": "2026-11-29T20:26:05.374Z"
+      },
+      "read": "2026-11-29T20:26:05.374Z"
+    },
+    {
+      "id": 252,
+      "proof": "handbytet-som-filmen-20261129",
+      "file": "4-vandningen.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T20:18:27.784Z"
+    },
+    {
+      "id": 253,
+      "proof": "handbytet-som-filmen-20261129",
+      "file": "5-landningen.png",
+      "choice": null,
+      "text": "Ser ingen skildnad mer än att tumleden är konstig",
+      "at": "2026-11-29T20:19:03.689Z",
+      "answer": {
+        "text": "Landningen är inte ändrad i den här omgången. Tumleden är mätt: benen är rätt till antal och längd, men yttersta leden böjs 110 grader i vändningen, där en tumme klarar cirka 80, och slår tillbaka på en tiondels sekund. Det rättas i nästa omgång.",
+        "at": "2026-11-29T20:26:05.869Z"
+      },
+      "read": "2026-11-29T20:26:05.869Z"
+    },
+    {
+      "id": 254,
+      "proof": "handbytet-som-filmen-20261129",
+      "file": "6-greppet-nara.png",
+      "choice": null,
+      "text": "Bukting åt exakt fel håll så att säga, men bra tanke - bar atvärt om",
+      "at": "2026-11-29T20:19:41.407Z",
+      "answer": {
+        "text": "Samma som på bild 3: buktningen vänds.",
+        "at": "2026-11-29T20:26:05.612Z"
+      },
+      "read": "2026-11-29T20:26:05.612Z"
     }
   ]
 }
