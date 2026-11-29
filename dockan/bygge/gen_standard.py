@@ -114,12 +114,12 @@ w('    marginal: 0.004  # antaget: 4 mm runt kortet så kortet syns inne i ramen
 w('    linjebredd: 0.003  # antaget: tunn tryckt linje')
 w('')
 # ---------------- PLATSER & INSATSMÄRKEN
-w(f'platser:  # mätt: där korten först låg stilla, kortets mitt; yaw_kort = långsidans vridning i grader moturs uppifrån (0 = rakt mot spelaren). källa: {ls} LIVE.cards')
-w('  # vinkel: mätt där landningarna är eniga om den, annars spegelbilden av samma kort på den speglade platsen (LIVE.cards[id].turnFrom)')
+w(f'platser:  # kortplatserna, sju per plats och sju för dealern: kortets mitt; yaw_kort = långsidans vridning i grader moturs uppifrån (0 = rakt mot spelaren). källa: {ls} LIVE.cards')
+w('  # fran: varifrån platsen kommer (LIVE.cards[id].turnFrom): mätt i filmen, spegel av platsen mitt emot, eller ur regeln (LIVE.cardRule: ett steg från kortet före)')
 w('  # P1 närmast skon, vid dealerns vänster (bildens höger), och platserna medurs sett uppifrån till P7 vid hans höger; D är dealerns egen plats')
 for pid, k in LV['cards'].items():
     t = k['turn'] - 180 if k['turn'] > 90 else k['turn']
-    w(f'  {pid}: {{pos: {fmt(B(k["at"]))}, yaw_kort: {t:.2f}, landningar: {k["landings"]}, vinkel: "{k["turnFrom"]}"}}')
+    w(f'  {pid}: {{pos: {fmt(B(k["at"]))}, yaw_kort: {t:.2f}, landningar: {k["landings"]}, fran: "{k["turnFrom"]}"}}')
 w('')
 bet = d['BET']
 w(f'bet_ringar:  # våra insatsringar kring livebordets insatsmärken. källa: {src["bet"]}')

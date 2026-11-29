@@ -52,13 +52,19 @@ export function liveOnFelt(px: Pixel, lift = 0, c: LiveCamera = LIVE_CAMERA): Ve
 }
 
 // ---- the set-up --------------------------------------------------------------------------------------------------
-/** A card place: where the cards of that order first lay still, and how they lay. */
+/** A card place: where a card of that order lies, and how it lies. Measured where the film has enough landings, else from the rule (LIVE.cardRule, layCards). */
 export type LiveCard = {
   at: Vec3;
   /** The long side's lie on the felt in degrees, 0 to 180, from the z axis toward the x axis (the measurement's turnM). */
   turn: number;
-  /** Where `turn` comes from: mätt, or taken from another place where the landings did not agree on it (agreement under 0.5). */
+  /**
+   * Where the place and its lie come from, in plain words: `mätt` (the film's landings, both), `mätt, vridningen …` (the
+   * place measured, the lie taken from another card where its own landings did not agree on it), `spegel av P<n>.C1` (both
+   * from the better measured seat across the table's midline) or `ur regeln: …` (LIVE.cardRule: a step from the card before,
+   * and what was in the way where the row folds).
+   */
   turnFrom: string;
+  /** The film's landings the place stands on; 0 for a place from the rule or from the mirrored seat. */
   landings: number;
   /** The landings' spread, sideways and in depth, in metres. */
   spread: [number, number];
@@ -142,7 +148,27 @@ export type LiveSetup = {
   tray: null;
   /** mätt: the middle of the game's seat buttons, the bet marks, seat n at index n − 1: seat 1 nearest the shoe at the dealer's left (the picture's right), to seat 7 at his right. */
   betMarks: Vec3[];
-  /** mätt: the card places, D for the dealer's own and P<seat>.C<order> for a player's (seat 1 nearest the shoe, at the dealer's left). */
+  /**
+   * The rule every card place that is not measured follows (layCards), mätt on the film's landings (live-bj/data/givar.json):
+   * a player's next card lies `right` metres toward the player's own right and `toDealer` metres toward the dealer, counted
+   * in the first card's own lie (the mean of seat 1 to 4: 2.9, 2.8, 3.3, 2.7 cm and 3.7, 3.8, 3.7, 4.1 cm; seat 7 has 3.2 and
+   * 3.5 cm the same way round, and its one third card lies 4 mm from the rule). It is the same way round at every seat, not
+   * mirrored: the card's index is in its upper left corner, and the next card leaves it showing. The dealer's own cards lie
+   * side by side, `dealerSide` apart (the ten clean pairs of his first two cards: Danilo 6.5 cm, Frasse 6.8 cm), the second
+   * at his left of the first and the rest at his right (the few landings there are: 6 to 8 cm apart, at his right).
+   * `clear` is the felt a place keeps free round it of everything but its own row, and `tight` how close two cards of one
+   * row may lie where the row is laid tighter. `armRoom` is how far the straight way from the dealer's right shoulder
+   * (liveRightShoulder) to a card keeps from the shoe's foot, so that the arm that lays the card goes past the shoe and not
+   * through it (antaget: a forearm's half width and some air; without it grunddockan's forearm went 4 to 5 cm into the shoe's
+   * front on the way to two cards laid before the shoe, 1 cm and less from that way). `ringClear` is how far a card keeps
+   * from the middle of a bet mark: our bet ring's radius and the felt it keeps clear (standarden/standard.ts BET).
+   */
+  cardRule: {right: number; toDealer: number; dealerSide: number; clear: number; tight: number; armRoom: number; ringClear: number};
+  /**
+   * The card places, seven a seat and seven for the dealer: D for the dealer's own and P<seat>.C<order> for a player's (seat
+   * 1 nearest the shoe, at the dealer's left). mätt where the film has enough landings that agree, else from the mirrored
+   * seat (the first card) or from the rule (cardRule); each says which in `turnFrom`. Laid by layCards below.
+   */
   cards: Record<string, LiveCard>;
   dealer: {
     /** mätt: he sits, on a high chair. */
@@ -158,9 +184,43 @@ export type LiveSetup = {
 
 const card = (x: number, z: number, turn: number, turnFrom: string, landings: number, spread: [number, number]): LiveCard => ({at: [x, 0, z], turn, turnFrom, landings, spread});
 /**
- * The set-up, copied from live-bj/data/uppsattning.json of 2026-11-27 (the shoe measured again the same day: its front, its bed and the next card). The card places' lie: where the landings agree on
- * it (long_side_agreement 0.5 or more) it is theirs; where they do not, it is the mirror image of the same card at the
- * mirrored seat (seat 1 and 7, 2 and 6, 3 and 5), else that seat's own first card's.
+ * The card places the film measures well enough to stand as they are (live-bj/data/uppsattning.json card_places, the
+ * landings one by one in givar.json): the first two cards of seat 1 to 4 and of seat 7, seat 1's third, and the dealer's
+ * first. The lie is the landings' own where they agree on it (long_side_agreement 0.5 or more), else the row's first
+ * card's. What is not here is laid by the rule (layCards), and why:
+ * - Seat 5 has three first cards that lie 3 to 5 cm apart and no second; seat 6 three and two, the second 1 cm in front of
+ *   the first. Their first cards are the mirror image of seat 3's and seat 2's (6 and 14 landings): one landing at seat 5
+ *   lies 1.3 cm from it, and the four that agree at seat 6 lie 1 to 3 cm from it.
+ * - Seat 7's first card is its own (five landings within 1.5 cm, 1 cm from the mirror image of seat 1's; the 10.7 cm of
+ *   spread was one card being collected); its lie is the mirror image of seat 1's (the five clean ones read 129.4).
+ * - Seat 2's and seat 7's third cards were three landings each, of which one was a third card (the others the second card
+ *   seen twice and a neighbour's third): seat 7's lies 5 mm from the rule and seat 2's 3 cm (laid short that round); seat
+ *   3's one third card, counted to seat 2, lies 5 mm from the rule.
+ * - The dealer's second and third cards were the middle of everything that came to rest before him, cards being collected
+ *   and cards drawn later among them (9 and 10 cm of spread). The ten rounds where his first two cards are seen leaving
+ *   the shoe say the same for both dealers: the second lies beside the first, 6.7 cm at his left. His first card's lie is
+ *   those ten's (0.5 degrees; the 4.8 of all eighteen had three cards lying across among them).
+ */
+const MEASURED_CARDS: Record<string, LiveCard> = {
+  'D.C1': card(-0.0272, -1.3601, 0.5, 'mätt, vridningen ur de tio rundor där hans två första kort syns lämna skon', 18, [0.042, 0.054]),
+  'P1.C1': card(0.4265, -1.2306, 51.3, 'mätt', 14, [0.021, 0.066]),
+  'P1.C2': card(0.4156, -1.2762, 51.3, 'mätt, vridningen som P1.C1', 11, [0.018, 0.025]),
+  // (Danilo lägger plats 1:s tredje kort så, i sidled och ut igen, där raden annars går in i den klara biten framför skon)
+  'P1.C3': card(0.4612, -1.2739, 55.1, 'mätt', 5, [0.043, 0.039]),
+  'P2.C1': card(0.2922, -1.1044, 30.0, 'mätt', 14, [0.006, 0.025]),
+  'P2.C2': card(0.2974, -1.1509, 30.1, 'mätt', 11, [0.004, 0.008]),
+  'P3.C1': card(0.1575, -1.0402, 13.9, 'mätt', 6, [0.031, 0.037]),
+  'P3.C2': card(0.1804, -1.0839, 12.4, 'mätt', 4, [0.006, 0.01]),
+  'P4.C1': card(0.0155, -1.0251, 177.7, 'mätt', 11, [0.009, 0.026]),
+  'P4.C2': card(0.044, -1.0648, 179.0, 'mätt', 9, [0.008, 0.012]),
+  'P7.C1': card(-0.4206, -1.2185, 129.3, 'mätt, vridningen spegel av P1.C1', 6, [0.01, 0.107]),
+  'P7.C2': card(-0.3732, -1.2157, 136.0, 'mätt', 5, [0.029, 0.003]),
+};
+/** The seats whose first card is the mirror image of the better measured seat's across the table's midline (liveMirror). */
+const MIRRORED_SEATS: Record<number, number> = {5: 3, 6: 2};
+/**
+ * The set-up, copied from live-bj/data/uppsattning.json of 2026-11-27 (the shoe measured again the same day: its front, its
+ * bed and the next card). The card places are laid just below it (layCards), from the measured ones and the rule.
  */
 export const LIVE: LiveSetup = {
   camera: LIVE_CAMERA,
@@ -178,30 +238,8 @@ export const LIVE: LiveSetup = {
   cutCard: {middle: [-0.5737, 0, -1.4042], size: [0.0479, 0.0863]},
   tray: null,
   betMarks: [[0.4991, 0, -1.1392], [0.3363, 0, -1.0013], [0.173, 0, -0.9295], [0.0004, 0, -0.9074], [-0.1711, 0, -0.9279], [-0.3347, 0, -0.9978], [-0.4967, 0, -1.1335]],
-  cards: {
-    'D.C1': card(-0.0272, -1.3601, 4.8, 'mätt', 18, [0.042, 0.054]),
-    'D.C2': card(0.0243, -1.3447, 177.7, 'mätt', 18, [0.091, 0.066]),
-    'D.C3': card(-0.0269, -1.3567, 3.5, 'mätt', 11, [0.104, 0.055]),
-    'P1.C1': card(0.4265, -1.2306, 51.3, 'mätt', 14, [0.021, 0.066]),
-    'P1.C2': card(0.4156, -1.2762, 44.0, 'spegel av P7.C2', 11, [0.018, 0.025]),
-    'P1.C3': card(0.4612, -1.2739, 55.1, 'mätt', 5, [0.043, 0.039]),
-    'P2.C1': card(0.2922, -1.1044, 30.0, 'mätt', 14, [0.006, 0.025]),
-    'P2.C2': card(0.2974, -1.1509, 30.1, 'mätt', 11, [0.004, 0.008]),
-    'P2.C3': card(0.2949, -1.1602, 30.0, 'som P2.C1', 3, [0.048, 0.015]),
-    'P3.C1': card(0.1575, -1.0402, 13.9, 'mätt', 6, [0.031, 0.037]),
-    'P3.C2': card(0.1804, -1.0839, 12.4, 'mätt', 4, [0.006, 0.01]),
-    'P4.C1': card(0.0155, -1.0251, 177.7, 'mätt', 11, [0.009, 0.026]),
-    'P4.C2': card(0.044, -1.0648, 179.0, 'mätt', 9, [0.008, 0.012]),
-    'P5.C1': card(-0.0938, -1.0974, 166.1, 'spegel av P3.C1', 3, [0.035, 0.054]),
-    // (härlett, inte mätt: filmen har färre än två kort 2 till plats 5, så platsen är P5.C1 med steget från P3.C1 till P3.C2
-    // speglat, och P3.C2:s läge speglat)
-    'P5.C2': card(-0.1167, -1.1411, 167.6, 'spegel av P3.C2, läget P5.C1 och steget från P3.C1 speglat', 0, [0, 0]),
-    'P6.C1': card(-0.2964, -1.1272, 150.0, 'spegel av P2.C1', 3, [0.043, 0.021]),
-    'P6.C2': card(-0.2987, -1.1171, 149.9, 'spegel av P2.C2', 2, [0.001, 0.009]),
-    'P7.C1': card(-0.4206, -1.2185, 128.7, 'spegel av P1.C1', 6, [0.01, 0.107]),
-    'P7.C2': card(-0.3732, -1.2157, 136.0, 'mätt', 5, [0.029, 0.003]),
-    'P7.C3': card(-0.3701, -1.2165, 124.9, 'spegel av P1.C3', 3, [0.023, 0.011]),
-  },
+  cardRule: {right: 0.029, toDealer: 0.038, dealerSide: 0.067, clear: 0.003, tight: 0.018, armRoom: 0.05, ringClear: 0.039},
+  cards: {}, // (laid just below, by layCards: the measured places and the rule need the table they lie on)
   dealer: {
     sits: true,
     behindEdge: 0.2,
@@ -232,6 +270,129 @@ export const LIVE: LiveSetup = {
   },
   floor: {feltOverFloor: 0.95, giveOrTake: 0.1, seatOverFloor: 0.67},
 };
+
+// ---- the card places: one rule -----------------------------------------------------------------------------------
+type XZ = [number, number];
+/**
+ * The table's midline, mätt from the bet marks: through the middle of seat 1 and 7, 2 and 6, 3 and 5 and seat 4's own
+ * mark, with `across` the level direction from seat 7's side to seat 1's (the dealer's right to his left). The table lies
+ * turned 0.3 degrees under the camera, so the line is not x = 0: the marks mirror each other across it within 2.3 mm.
+ */
+export function liveMidline(marks: Vec3[] = LIVE.betMarks): {through: Vec3; across: Vec3} {
+  let ax = 0, az = 0, mx = marks[3][0], mz = marks[3][2];
+  for (let i = 0; i < 3; i++) { const p = marks[i], q = marks[6 - i]; ax += p[0] - q[0]; az += p[2] - q[2]; mx += (p[0] + q[0]) / 2; mz += (p[2] + q[2]) / 2; }
+  const n = Math.hypot(ax, az); return {through: [mx / 4, 0, mz / 4], across: [ax / n, 0, az / n]};
+}
+/** A point on the felt mirrored across the table's midline. */
+export function liveMirror(p: Vec3, marks: Vec3[] = LIVE.betMarks): Vec3 { const {through: m, across: a} = liveMidline(marks), d = (p[0] - m[0]) * a[0] + (p[2] - m[2]) * a[2]; return [p[0] - 2 * d * a[0], p[1], p[2] - 2 * d * a[2]]; }
+/** A card's lie (LiveCard.turn, degrees) mirrored across the table's midline. */
+export function liveMirrorTurn(turn: number, marks: Vec3[] = LIVE.betMarks): number {
+  const {across: a} = liveMidline(marks), l: XZ = [Math.sin(turn * D), Math.cos(turn * D)], d = l[0] * a[0] + l[1] * a[2];
+  return ((Math.atan2(l[0] - 2 * d * a[0], l[1] - 2 * d * a[2]) / D) % 180 + 180) % 180;
+}
+/** The outline on the felt of a card lying at `at` with the lie `turn`, grown `clear` metres on every side. */
+export function liveCardOutline(at: Vec3, turn: number, clear = 0): Vec3[] {
+  const l: XZ = [Math.sin(turn * D), Math.cos(turn * D)], hw = CARD.width / 2 + clear, hh = CARD.height / 2 + clear;
+  return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => [at[0] + l[1] * a * hw + l[0] * b * hh, 0, at[2] - l[0] * a * hw + l[1] * b * hh] as Vec3);
+}
+/** Whether two convex outlines on the felt overlap (they may touch). */
+export function liveOverlap(A: Vec3[], B: Vec3[]): boolean {
+  for (const Q of [A, B]) for (let i = 0; i < Q.length; i++) {
+    const k = Q[(i + 1) % Q.length], n: XZ = [-(k[2] - Q[i][2]), k[0] - Q[i][0]], on = (q: Vec3) => q[0] * n[0] + q[2] * n[1];
+    if (Math.max(...A.map(on)) <= Math.min(...B.map(on)) || Math.max(...B.map(on)) <= Math.min(...A.map(on))) return false;
+  }
+  return true;
+}
+/** What stands or lies on the felt that no card is laid on: the shoe's foot, the clear piece before it, the box and the cut card before the box, each with its outline. */
+export function liveObstacles(t: LiveSetup = LIVE): {name: string; outline: Vec3[]}[] {
+  const fourth = (a: Vec3, b: Vec3, c: Vec3): Vec3 => [a[0] + c[0] - b[0], 0, a[2] + c[2] - b[2]], f = t.shoe.foot, b = t.box.foot, c = t.cutCard;
+  return [{name: 'skon', outline: [f.byDealer, f.towardPlayers, f.back, fourth(f.byDealer, f.towardPlayers, f.back)]}, {name: 'den klara biten', outline: t.clearPiece.corners},
+    {name: 'lådan', outline: [b[0], b[1], b[2], fourth(b[0], b[1], b[2])]},
+    {name: 'skärkortet', outline: [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, z]) => [c.middle[0] + x * c.size[0] / 2, 0, c.middle[2] + z * c.size[1] / 2] as Vec3)}];
+}
+/** What liveCardBlocked answers where the shoe stands between the dealer's right arm and the card. */
+const ARM = 'skon står i armens väg';
+/** The dealer's right shoulder over the felt, the mean of the two källor (LIVE.dealer.styles): where the arm that lays the cards starts. */
+export function liveRightShoulder(t: LiveSetup = LIVE): Vec3 {
+  const s = Object.values(t.dealer.styles), mean = (f: (d: LiveDealer) => number) => s.reduce((sum, d) => sum + f(d), 0) / s.length;
+  return [mean(d => d.shouldersMiddle[0] - d.shoulderWidth / 2), mean(d => d.shouldersMiddle[1]), mean(d => d.shouldersMiddle[2])];
+}
+/** The shortest way on the felt between the stretch a–b and a convex outline (0 where they cross). */
+function wayToOutline(a: Vec3, b: Vec3, q: Vec3[]): number {
+  const far = (p: Vec3, c: Vec3, d: Vec3) => { const ex = d[0] - c[0], ez = d[2] - c[2], u = Math.max(0, Math.min(1, ((p[0] - c[0]) * ex + (p[2] - c[2]) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(p[0] - c[0] - ex * u, p[2] - c[2] - ez * u); };
+  if ((a[0] !== b[0] || a[2] !== b[2]) && liveOverlap([a, b], q)) return 0; // (a point has no side to tell overlap by: its distance to the outline is enough here)
+  return Math.min(...q.flatMap((c, i) => { const d = q[(i + 1) % q.length]; return [far(a, c, d), far(b, c, d), far(c, a, b), far(d, a, b)]; }));
+}
+/**
+ * What is in the way of a card laid as `c` at the place `id` among the places `cards` (null: nothing): the shoe, the clear
+ * piece, the box or the cut card, the felt's edge, a card of another row (another seat's or the dealer's), each `clear`
+ * metres or nearer; a bet ring (the card within cardRule.ringClear of a bet mark's middle); a card of its own row nearer
+ * than `own` metres, which would lie under it with its corner hidden; or, for a player's card, the shoe standing in the
+ * arm's way (the straight way from the dealer's right shoulder to the card within cardRule.armRoom of the shoe's foot).
+ */
+export function liveCardBlocked(id: string, c: {at: Vec3; turn: number}, cards: Record<string, {at: Vec3; turn: number}>, clear = LIVE.cardRule.clear, own = 0, t: LiveSetup = LIVE): string | null {
+  const row = id.split('.')[0], grown = liveCardOutline(c.at, c.turn, clear);
+  for (const o of liveObstacles(t)) if (liveOverlap(grown, o.outline)) return o.name;
+  if (row !== 'D' && wayToOutline(liveRightShoulder(t), c.at, liveObstacles(t)[0].outline) < t.cardRule.armRoom) return ARM;
+  const ring = t.betMarks.findIndex(m => wayToOutline(m, m, liveCardOutline(c.at, c.turn)) < t.cardRule.ringClear);
+  if (ring >= 0) return `insatsringen vid plats ${ring + 1}`;
+  if (grown.some(p => Math.hypot(p[0] - t.felt.centre[0], p[2] - t.felt.centre[2]) > t.felt.radius || p[2] < t.felt.edgeZ)) return 'filtens kant';
+  for (const [other, o] of Object.entries(cards)) {
+    if (other === id) continue;
+    if (other.split('.')[0] !== row) { if (liveOverlap(grown, liveCardOutline(o.at, o.turn))) return other; }
+    else if (Math.hypot(o.at[0] - c.at[0], o.at[2] - c.at[2]) < own) return other;
+  }
+  return null;
+}
+/**
+ * The ways a row's next card is tried, in order, as steps of cardRule to the player's right and toward the dealer, with
+ * the words its place then says. First the film's own step; where something is in the way, straight toward the dealer;
+ * then toward the dealer and to the other side; then sideways and out again, as seat 1's third card lies in the film; then
+ * out to the other side and straight out; and last the same ways at half the step, the row laid tighter.
+ */
+const ROW_STEPS: [number, number, string][] = [[1, 1, 'ett steg från %'], [0, 1, 'rakt in från %'], [-1, 1, 'in och åt andra sidan från %'], [1, -1, 'i sidled och ut från %, som P1.C3 i filmen'], [-1, -1, 'ut åt andra sidan från %'], [0, -1, 'rakt ut från %'],
+  [0.5, 0.5, 'ett halvt steg från %, tätare'], [0, 0.5, 'ett halvt steg rakt in från %, tätare'], [-0.5, 0.5, 'ett halvt steg in och åt andra sidan från %, tätare'], [0.5, -0.5, 'ett halvt steg i sidled och ut från %, tätare']];
+/**
+ * Every card place, seven a seat and seven for the dealer (Jakob 2026-11-29: one rule for where the cards land, for all
+ * seven cards): the measured places as they are, seat 5's and 6's first card the mirror image of seat 3's and 2's, and
+ * every other card one step from the card before it in the row's own lie (cardRule; the row's lie is its first card's).
+ * Where the step would put the card `clear` or nearer to the shoe, the clear piece, the box, the cut card, the felt's edge,
+ * the dealer's cards or another seat's row, on a bet ring, or behind the shoe from the arm that lays it (liveCardBlocked),
+ * the row folds: the next of ROW_STEPS that is free. The cards are laid in the
+ * order they are dealt (every seat's second card, then every seat's third), seat 1 first, so a later card gives way to an
+ * earlier. The dealer's row is laid first: his second card beside the first at his left, the rest at his right.
+ */
+function layCards(t: LiveSetup, measured: Record<string, LiveCard>, mirrored: Record<number, number>): Record<string, LiveCard> {
+  const {right, toDealer, dealerSide, clear, tight} = t.cardRule, r4 = (v: number) => Math.round(v * 1e4) / 1e4, {across: a} = liveMidline(t.betMarks);
+  const mirror = (p: Vec3): Vec3 => { const q = liveMirror(p, t.betMarks); return [r4(q[0]), 0, r4(q[2])]; }, mirrorTurn = (turn: number) => Math.round(liveMirrorTurn(turn, t.betMarks) * 10) / 10;
+  const laid: Record<string, LiveCard> = {};
+  // the dealer's row, along the table's own cross direction
+  const d1 = measured['D.C1']; laid['D.C1'] = d1;
+  for (let k = 2; k <= 7; k++) { const steps = k === 2 ? 1 : 2 - k;
+    laid[`D.C${k}`] = {at: [r4(d1.at[0] + a[0] * dealerSide * steps), 0, r4(d1.at[2] + a[2] * dealerSide * steps)], turn: d1.turn, landings: 0, spread: [0, 0],
+      turnFrom: k === 2 ? 'ur regeln: bredvid D.C1, ett steg åt dealerns vänster' : `ur regeln: bredvid ${k === 3 ? 'D.C1' : `D.C${k - 1}`}, ett steg åt dealerns höger`}; }
+  // every seat's first card: its own, or the mirrored seat's
+  for (let s = 1; s <= 7; s++) { const own = measured[`P${s}.C1`], from = mirrored[s];
+    laid[`P${s}.C1`] = own ?? {at: mirror(measured[`P${from}.C1`].at), turn: mirrorTurn(measured[`P${from}.C1`].turn), turnFrom: `spegel av P${from}.C1`, landings: 0, spread: [0, 0]}; }
+  for (let k = 2; k <= 7; k++) for (let s = 1; s <= 7; s++) {
+    const id = `P${s}.C${k}`, first = laid[`P${s}.C1`], before = laid[`P${s}.C${k - 1}`];
+    if (measured[id]) { laid[id] = measured[id]; continue; }
+    // the row's own directions: out toward the player along its first card's long side, and the player's right
+    let out: XZ = [Math.sin(first.turn * D), Math.cos(first.turn * D)];
+    if (out[0] * (first.at[0] - t.felt.centre[0]) + out[1] * (first.at[2] - t.felt.centre[2]) < 0) out = [-out[0], -out[1]];
+    const toRight: XZ = [out[1], -out[0]], inTheWay: string[] = [];
+    for (const [sideways, inward, words] of ROW_STEPS) {
+      const at: Vec3 = [r4(before.at[0] + toRight[0] * right * sideways - out[0] * toDealer * inward), 0, r4(before.at[2] + toRight[1] * right * sideways - out[1] * toDealer * inward)];
+      const stop = liveCardBlocked(id, {at, turn: first.turn}, laid, clear, Math.abs(inward) < 1 ? tight : toDealer - 0.002, t);
+      if (stop) { inTheWay.push(stop); continue; }
+      laid[id] = {at, turn: first.turn, landings: 0, spread: [0, 0], turnFrom: `ur regeln: ${words.replace('%', `P${s}.C${k - 1}`)}${inTheWay.length ? ` (${inTheWay[0] === ARM ? ARM : `${inTheWay[0]} i vägen`})` : ''}`}; break;
+    }
+    if (!laid[id]) throw Error(`Kortplatsen ${id} får inte plats på filten: ${inTheWay.join(', ')} i vägen.`);
+  }
+  // in the order they are read: the dealer's, then seat by seat
+  return Object.fromEntries(['D', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'].flatMap(row => [1, 2, 3, 4, 5, 6, 7].map(k => [`${row}.C${k}`, laid[`${row}.C${k}`]])));
+}
+LIVE.cards = layCards(LIVE, MEASURED_CARDS, MIRRORED_SEATS);
 
 // ---- what follows from it ----------------------------------------------------------------------------------------
 /** The shoe's pose (standarden/space.ts ShoePose): the front corner toward the players, the way to the back, and across to the far wall. */

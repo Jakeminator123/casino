@@ -11,7 +11,8 @@ standarden/
   kameror.ts      kamerorna: livebordets (mätt) och de sex vid spelarnas platser, räknade ur den
   matt.ts         skriver MATT.md ur källorna; `--kolla` säger om den stämmer, `--json` ger samma text som data
   MATT.md         utskriften av alla mått bredvid det som är mätt; ändras aldrig för hand
-  tester/         kontrakten som håller standarden mot dem som läser den: standard.test.ts och platserna.test.ts
+  tester/         kontrakten som håller standarden mot dem som läser den: standard.test.ts, platserna.test.ts och
+                  kortplatser.test.ts (ingen kortplats på skon, lådan, kanten, en ring eller en annan rad)
 ```
 
 De fyra måttfilerna är rena: de importerar bara varandra och gör ingen I/O, så att webbläsaren läser samma filer som
@@ -52,7 +53,7 @@ håller dem.
 | Kameran | brännvidd, lutning nedåt, rullning och höjd över filten, mätta ur korten på filten; bilden 1728 × 972 | `LIVE_CAMERA`, `liveFrame`, `liveSee`, `liveOnFelt` |
 | Bordet | en halvcirkel med rak kant mot dealern; rullen runt bågen och längs kanten mot dealern, och hyllan bakom kanten vid dealerns höger | `LIVE.felt`, `LIVE.rail`, `LIVE.shelf`; `STANDARD.bord` |
 | Kortet | ett verkligt kort, 63 × 88 mm, 0,3 mm tjockt, hörn 3,5 mm | `CARD` i `space.ts` |
-| Kortplatserna | där korten först låg stilla, i meter med sin vinkel; plats 1 närmast skon (dealerns vänster, bildens höger) och medurs till plats 7 | `LIVE.cards`; `STANDARD.kortplatser()`, `liveCardHeading` |
+| Kortplatserna | sju per plats och sju för dealern, i meter med sin vinkel: mätta där filmen har nog med kort som låg stilla, annars spegelbilden av platsen mitt emot (första kortet på plats 5 och 6) eller regeln, ett steg från kortet före (2,9 cm åt spelarens höger, 3,8 cm in mot dealern; dealerns 6,7 cm bredvid varandra). Där steget går in i skon, den klara biten, lådan, kanten, en ring, dealerns kort, en annan rad eller bakom skon för armen viker raden. Varje plats säger varifrån den kommer (`turnFrom`). Plats 1 närmast skon (dealerns vänster, bildens höger) och medurs till plats 7 | `LIVE.cards`, `LIVE.cardRule`, `liveMidline`, `liveCardBlocked`; `STANDARD.kortplatser()`, `liveCardHeading` |
 | Insatserna | de mätta insatsmärkena, och våra ringar kring dem | `LIVE.betMarks`; `BET` i `standard.ts` |
 | Skon, lådan och den lösa biten | en klar sko, en klar låda för använda kort vid dealerns höger och en lös klar bit framför skon; ingen markerbricka | `LIVE.shoe`, `liveShoePose`, `liveShoeCard`; `LIVE.box`, `liveBox`; `LIVE.clearPiece` |
 | Dealern | hur de två källorna sitter (axlarna, axelbredden, ögonens höjd), en per källa (`danilo`, `frasse`) | `LIVE.dealer` |

@@ -55,7 +55,7 @@ Kommandona körs från repots rot.
   `node dockan/verktyg/lyft-kolla.ts`. Filernas namn står under Rörelserna nedan; varifrån varje plats är gjord står
   i `rorelsekatalog.json` (`kallor`).
 - En sekvens spelas med `?sekvens=p4-danilo,p4c2-danilo` eller `titta.ts --sekvens p4-danilo,p4c2-danilo` (namnen
-  efter `lyft-grund-`): vägen till skon och hem sätts in där den saknas, och två halvor av en giv från olika källor
+  efter `lyft-grund-`; ett tredje kort till plats 4: `till-bytet-danilo,bytet-p4c3-danilo`): vägen till skon och hem sätts in där den saknas, och två halvor av en giv från olika källor
   vägras. `?sekvens=1` är kort 1 till alla sju platser.
 - Bilder att granska: `node dockan/verktyg/titta.ts --ut <mapp> --plats 4 --kamera spel,sida` (grunddockan är
   förvald; `--docka <namn>` för en persondocka, `--giv` för en giv).
@@ -74,7 +74,8 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   `../live-bj/data/lyft/` på grunddockan och varje persondocka, i livebordets linsvärld, med källan sist i namnet
   (`danilo` eller `frasse`). I `rorelser/`: `lyft-grund-p<n>-<källa>.json` och `-p<n>c2-<källa>.json` är hela given
   till plats n, kort 1 och 2, delad i `-till-bytet-<källa>` (A2.3 till handbytet A2M) och `-bytet-p<n>-<källa>` (till
-  kortplatsen och hem till A2.3); `-vantan-<källa>-<n>` är en väntan i vilan. Vårt eget, utan källa: `-till-skon` och
+  kortplatsen och hem till A2.3); kort 3–7 (standardens regel) har bara den andra halvan, `-bytet-p<n>c<m>-<källa>`,
+  från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan. Vårt eget, utan källa: `-till-skon` och
   `-hem` (mellan vilan och skon) och ankarena `ankare-vila-grund.json` (A1), `ankare-skon-grund.json` (A2.3) och
   `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger förvald källa per kortplats och väntan. En
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var

@@ -49,7 +49,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Varianter: på sikt runt fem äkta givar per plats, med egna små rörelser. En omriktad giv är ingen variant, och en
   variant bär ett märke (2026-11-26).
 - Kortet läggs plant med framsidan upp, som i filmen (268 av 273 kort).
-- Upp till sju kort per plats; platserna för de senare korten räknas fram ur de mätta (2026-11-26).
+- Upp till sju kort per plats; platserna för de senare korten räknas fram ur de mätta (2026-11-26), efter en regel
+  för var korten landar, alla sju (2026-11-29; regeln står i `standarden/README.md`).
 - Händerna har var sin tid: vänstern är på väg med nästa kort medan högern lägger det förra. Det är det vanliga i
   filmen (Danilo 17 av 26, Frasse 35 av 56), så det görs (2026-11-27, mätt).
 - In ska också korten till lådan, svepet över bordet, och bryggor som väntar in nästa liknande start i stället för att

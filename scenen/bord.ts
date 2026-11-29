@@ -523,11 +523,12 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
       g.save(); g.fillStyle = GOLD; g.globalAlpha = 0.9; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(REAL_PRINT.logo * k)}px Georgia, 'Times New Roman', serif`; g.fillText(logo, X(0), logoY);
       const half = g.measureText(logo).width / 2; g.lineWidth = 2; g.strokeStyle = GOLD; g.globalAlpha = 0.6; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(X(0) + d * (half + 24), logoY); g.lineTo(X(0) + d * (half + 110), logoY); g.stroke(); }
       g.restore(); }
-    // the card places, each a real card's size; a bet circle at each seat's bet mark, with the seat's number
+    // the card places of the first two cards (a row's later cards lie over them and have no frame, as on Blender's table,
+    // dockan/bygge/bygg_bord.py), each a real card's size; a bet circle at each seat's bet mark, with the seat's number
     const cardW = 0.063 * k, cardH = REAL_PRINT.card * k, betRadius = BET.radius * k;
     const ring = (seat: string, at: number) => { g.globalAlpha = 0.5; if (on.has('rings')) { g.beginPath(); g.arc(0, at, betRadius, 0, 7); g.stroke(); }
       if (on.has('numbers')) { g.font = `600 ${Math.round(0.02 * k)}px Georgia, serif`; g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(seat, 0, at); } };
-    for (const p of print.spots) { const first = p.id.endsWith('C1'); g.save(); g.translate(X(p.x), Y(p.s)); if (p.turn) g.rotate(p.turn); g.strokeStyle = GOLD; g.globalAlpha = first ? 0.6 : 0.25; g.lineWidth = 3;
+    for (const p of print.spots.filter(p => /C[12]$/.test(p.id))) { const first = p.id.endsWith('C1'); g.save(); g.translate(X(p.x), Y(p.s)); if (p.turn) g.rotate(p.turn); g.strokeStyle = GOLD; g.globalAlpha = first ? 0.6 : 0.25; g.lineWidth = 3;
       if (on.has('boxes')) { g.beginPath(); g.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 8); g.stroke(); }
       g.restore(); }
     for (const b of print.bets) { g.save(); g.translate(X(b.x), Y(b.s)); g.strokeStyle = GOLD; g.lineWidth = 3; ring(b.id.slice(1), 0); g.restore(); }

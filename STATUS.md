@@ -6,11 +6,17 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 ## Läget (2026-11-29)
 
 - **Standarden är livebordet,** mätt ur filmen: kameran, bordet, skon, korten och kortplatserna (`standarden/table-live.ts`,
-  `space.ts`, `standard.ts`; `standarden/MATT.md`). Antaget och inte mätt: bordets höjd över golvet, vridningen på 7
-  av 20 kortplatser (speglade) och kortplatsen P5.C2 (härledd). Plats 1 är närmast skon sedan 2026-11-29.
+  `space.ts`, `standard.ts`; `standarden/MATT.md`). Antaget och inte mätt: bordets höjd över golvet. Plats 1 är
+  närmast skon sedan 2026-11-29.
+- **Kortplatserna följer en regel** (2026-11-29, `LIVE.cardRule`): 56 platser, sju per plats och sju för dealern. Tolv
+  är mätta i filmen (kort 1 och 2 på plats 1–4 och 7, plats 1:s tredje och dealerns första); plats 5:s och 6:s första
+  kort är spegelbilden av plats 3:s och 2:s; resten ligger ett steg från kortet före, 2,9 cm åt spelarens höger och
+  3,8 cm in mot dealern, åt samma håll vid alla platser. Dealerns kort ligger 6,7 cm bredvid varandra. Där något är i
+  vägen viker raden, och platsen säger vad (`turnFrom`, `MATT.md` avsnitt 3).
 - **Grunddockan finns** (`grund`): kroppen är källornas medel (`live-bj/data/kroppar.json`), och samlingen
   (`dockan/rorelser/samling-grund.json`) har 28 givar (kort 1 och 2 till plats 1–7, en variant per källa; 12 är äkta,
-  resten riktade om från närmaste plats), fyra väntor, till skon och hem. Alla börjar och slutar i samma A1 och A2.3;
+  resten riktade om från närmaste plats), 35 byten till kort 3–7 (bara givens andra halva, från en källa per kort,
+  alla riktade om; spelas efter den källans skon till bytet), fyra väntor, till skon och hem. Alla börjar och slutar i samma A1 och A2.3;
   handbytet A2M är ett per källa, så en givs halvor paras bara inom samma källa. En persondocka får hela samlingen.
 - **Rörelserna är inte rätt än, och ingen film av grunddockan är dömd av honom.** En granskare fällde sekvensen:
   vänstern hänger i luften efter bytet, höger axel går sönder mot plats 6 och 7, Frasses givar till plats 3–5 tar en
@@ -23,7 +29,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   vänsterns grepp före bytet (källorna skjuter det plant till högern), och den håller kortet på platsen med pekfingret
   (källorna med tummen). Vändningen syns inte i filmen. Lyftet `frasse-mitten-plats-4.json` tar fel korts tid ur skon.
 - **Rörelseschemat** (`dockan/rorelsekatalog.json`, studions Karta): 7 ankare, 8 stadier och 22 rörelser,
-  varav 5 finns, 5 delvis och 11 saknas. Saknas: givarna där vänstern ger ensam (alla dealerns egna kort), korten in i
+  varav 6 finns, 4 delvis och 11 saknas. Saknas: givarna där vänstern ger ensam (alla dealerns egna kort), korten in i
   lådan, svepet och väntan under insatserna. Filmen har inte det dolda kortets vändning eller markerna.
 - **Editorn** (`dockan/editor/`, studions Dockan) spelar en rörelse eller en sekvens och filmar genom sju
   kameror: livebordets är mätt, de sex andra räknade ur den.
@@ -52,8 +58,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 
 1. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
-2. **Rörelsernas fel rättas efter spårningen** (först kortplatserna vid plats 5 och 6 och dealerns, under Kända
-   brister, eftersom givarna dit riktas om mot dem) i `dockan/verktyg/lyft-till-docka.ts`: kortet plant till högerns
+2. **Rörelsernas fel rättas efter spårningen** i `dockan/verktyg/lyft-till-docka.ts`: kortet plant till högerns
    fingertoppar, rest bara i bytet, tummen på kortets kant på platsen, vänstern rakt tillbaka till skon. Sedan höger
    axel, Frasses omväg, väntornas händer och ansikte. Stolen tas ur dockans film. Först därefter får grunddockans
    film en oberoende blick och visas för Jakob.
@@ -72,7 +77,9 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
-- **Prov:** `ny-dealer-fri-korning-20261129` (en ny dealer ur tre bilder, hela den fria vägen på de nya platserna;
+- **Prov:** `kortplatserna-en-regel-20261129` (kortplatserna före och efter, uppifrån och genom livebordets kamera,
+  och given till plats 5 som streckbild ur rörelsens tal; agentens läsning, ingen domare, och ingen film av dockan
+  än), `ny-dealer-fri-korning-20261129` (en ny dealer ur tre bilder, hela den fria vägen på de nya platserna;
   agentens läsning, ingen domare; rörelsen döms inte där), `hela-filmen-indelad-20261127` (granskarens Bra, inte
   hans) och `visning-for-chefen-20261127` (inte dömt). De två första behöver inte hans öga (en körning och ett ark
   med tal, vars slutsats står i `DOMAR.md`) och tas bort på hans ord; raderingen stoppades av agentens behörighet.
@@ -165,6 +172,14 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
     hans konto hos Meshy). Källornas egna dockor (Danilos och Frasses) sparas som referens och erbjuds inte längre som skräp.
     En körnings två undermappar heter `matt-ur-bilder` och `dockfilm`, utan den gamla kedjans nummer.
 
+30. Kortplatserna (2026-11-29): raderna går åt samma håll vid alla platser (åt spelarens höger och in mot dealern) och
+    speglas inte på dealerns högra sida, för så ligger korten i filmen också vid plats 7 (fem andra kort och ett
+    tredje); bara plats 5:s och 6:s första kort är speglade. Plats 7:s egna mätta kort står kvar (1 cm från spegelbilden
+    av plats 1). Dealerns kort ligger bredvid varandra med kort 2 vid hans vänster och kort 3–7 vid hans höger (de få
+    landningar som finns ligger där); hans första korts vridning är de tio rena rundornas (0,5°, förr 4,8°). Kort 3–7
+    har bara givens andra halva, från en källa, så att samlingen växer med 3,3 MB och inte 16. Bordets platta och
+    scenen ritar ram bara för kort 1 och 2.
+
 ## Kända brister
 
 - `lyft-kolla` är inte grön för någon docka: fingrar i kortet, kortet utan stöd i några rutor, armen in i bålen.
@@ -175,11 +190,14 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 - Scenen har ingen dealer: filmlagret väntar på en utskuren film, och efterarbetet skriver ingen än.
 - Beställ visar varje anrops egen beskrivning som den skrevs när anropet lades, med filnamn och verktygsnamn i.
 - Scenen ritar ännu kortplatsernas ramar (filtens tryck, nyckeln `marks`), fast de inte finns på filmens bord.
-- **Kortplatserna vid dealerns höger är tunt mätta** (Jakob såg det 2026-11-29): P5.C1 vilar på tre kort som spretar
-  3–5 cm och ligger cirka 6 cm närmare mitten än spegelbilden av P3.C1; P5.C2 är inte mätt; P6.C2 ligger 1 cm framför
-  P6.C1 (två och tre kort). Dealerns D.C2 är medlet av 18 kort som spretar 9 cm i sidled. Rättningen: en plats med
-  för få kort tar läget (inte bara vridningen) från spegelplatsen, och dealerns kort prövas källa för källa; sedan
-  `MATT.md`, bordets platta och de omriktade givarna till plats 5 och 6.
+- **Kortplatserna för kort 3–7 är ur regeln, inte mätta,** och med sju kort på alla platser ligger raderna trångt:
+  efter tre eller fyra kort går raden rakt in i stället för snett, och vid plats 1 och 7 ligger de sista korten tätt.
+  Var dealerns kort 3–7 ska ligga vilar på en handfull landningar. Givarna till kort 3–7 är riktade om 5–24 cm, och
+  till plats 1:s senare kort lutar bålen mer än till det första (axlarna 12–16 cm från ankaret mot 10). På vägen hem
+  från plats 1:s sjätte och sjunde kort går tumspetsen en ruta 7 mm in över skons främre hörn.
+- **Bordets platta på datorn är inte byggd om** efter de nya kortplatserna (modellen går inte in i Git): ramarna för
+  kort 1 och 2 på plats 5 och 6 och dealerns andra kort ligger kvar på de gamla ställena tills
+  `dockan/bygge/bygg_bord.py` har körts (`dockan/bygge/README.md`).
 - Scenens bord saknar hyllan bakom dealerns kant vid hans höger (`LIVE.shelf`, mätt; i filmen står en klar ask i den).
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare.
 - Kopian hos Vercel visar ännu den äldre dealern, och ingen kod i repot kan göra om den; den tas ned på hans ord.
