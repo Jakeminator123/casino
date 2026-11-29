@@ -158,7 +158,7 @@ export function Rail() {
         </Tooltip>
         <Glossary open={glossary} onOpenChange={setGlossary} />
         <Rule />
-        <Tooltip content={offline ? `Servern svarar inte: ${decisions.error?.message}` : answers} side="right">
+        <Tooltip content={offline ? (decisions.error?.message ?? answers) : answers} side="right">
           <span role="status" aria-label={answers} className="mx-2 flex items-center justify-center gap-3 rounded-lg py-1 rail:mx-3 rail:justify-start rail:px-3">
             <span className="grid size-[18px] shrink-0 place-items-center">
               <span
