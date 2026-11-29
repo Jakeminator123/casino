@@ -239,7 +239,10 @@ function prova(casino: string, id: string, now: number): {fraga: Fraga; h: Hitta
     if (e.dom === 'vantar') vagras ??= 'Ett kort i Beslut frågar om provet: svara på kortet, så tas det bort när svaret är utfört.';
     else if (e.dom === 'utan') skydda('Det väntar på din dom: du har inte sagt något om det.');
     else if (info?.bra) skydda(`Du har sagt Bra om ${talOrd(info.bra, false, false)} ${info.bra === 1 ? 'sak' : 'saker'} i provet.`);
-    else saga(info?.inteBra ? 'Du har dömt det Inte bra.' : 'Du har sagt ditt om det.');
+    // Ett klick bara när han har dömt hela provet Inte bra. En anteckning utan val, ett val han har tagit tillbaka och ett
+    // Inte bra om en enda fil är inte det: resten av provet har han inte dömt.
+    else if (info?.fallt) saga('Du har dömt det Inte bra.');
+    else skydda(info?.inteBra ? 'Du har dömt en del av det Inte bra, inte hela provet.' : 'Du har skrivit om det men inte dömt det.');
     if (tas.delar.length > 1 || existsSync(path.join(casino, e.id, 'original'))) skydda('Dess original (betalda filmer och modeller) raderas med det: de går inte att göra om.');
     saga('Dina anteckningar om provet finns kvar.');
   } else if (p.vantar) {

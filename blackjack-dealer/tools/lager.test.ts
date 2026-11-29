@@ -75,9 +75,12 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     put(`${BJ}/assets/proofs/gammalt-prov/b.mp4`, 'a paid film'); put(`${BJ}/assets/proofs/gammalt-prov/proof.json`, '{"title":"Gammalt"}');
     put(`${BJ}/assets/proofs/nytt-prov/c.png`, 'a still'); put(`${BJ}/assets/proofs/nytt-prov/proof.json`, '{"title":"Nytt"}');
     put(`${BJ}/assets/proofs/inte-bra/d.png`, 'a still'); put(`${BJ}/assets/proofs/bra-prov/e.png`, 'a still');
+    for (const id of ['delvis', 'bara-text', 'aterta', 'bra-och-fallt']) { put(`${BJ}/assets/proofs/${id}/f.png`, 'a still'); put(`${BJ}/assets/proofs/${id}/g.png`, 'a still'); }
     const waiting = put('slask/blackjack-dealer/granska/gammalt-prov/c.mp4', 'waiting in the slask');
     put(`${BJ}/data/decisions.json`, JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', proof: 'med-kort', question: 'Bra?'}]}));
-    const notes = put(`${BJ}/data/proof-notes.json`, JSON.stringify({schemaVersion: 1, notes: [{id: 1, proof: 'gammalt-prov', file: 'b.mp4', choice: 'inte-bra', text: 'Nej'}, {id: 2, proof: 'inte-bra', file: 'd.png', choice: 'inte-bra', text: 'Nej'}, {id: 3, proof: 'bra-prov', file: 'e.png', choice: 'bra', text: 'Ja'}]}));
+    const notes = put(`${BJ}/data/proof-notes.json`, JSON.stringify({schemaVersion: 1, notes: [{id: 1, proof: 'gammalt-prov', file: 'b.mp4', choice: 'inte-bra', text: 'Nej'}, {id: 2, proof: 'inte-bra', file: null, choice: 'inte-bra', text: 'Nej'}, {id: 3, proof: 'bra-prov', file: 'e.png', choice: 'bra', text: 'Ja'},
+      {id: 4, proof: 'delvis', file: 'f.png', choice: 'inte-bra', text: ''}, {id: 5, proof: 'bara-text', file: null, choice: null, text: 'osäker'},
+      {id: 6, proof: 'aterta', file: 'f.png', choice: null, text: 'tog tillbaka mitt Bra'}, {id: 7, proof: 'bra-och-fallt', file: null, choice: 'inte-bra', text: ''}, {id: 8, proof: 'bra-och-fallt', file: 'g.png', choice: 'bra', text: ''}]}));
     const notesText = t.text(notes);
     // A doll, a check picture, live-bj's film, his card plan and his saved look.
     const doll = [put('avatar-auto-pipeline/assets/docka/standarddocka_x.glb', 'a doll'), put('avatar-auto-pipeline/assets/docka/standarddocka_x.blend', 'its source')];
@@ -124,6 +127,13 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     assert.equal(good.niva, 'skyddad'); assert.match(ord(good), /Du har sagt Bra om en sak i provet/);
     const bad = fraga(root, `${BJ}/assets/proofs/inte-bra`);
     assert.equal(bad.niva, 'fri'); assert.match(ord(bad), /Du har dömt det Inte bra/);
+    // One click only for a proof he judged Inte bra as a whole. Inte bra on one file leaves the rest unjudged; a note without
+    // a choice, or a choice he took back with its text left, is no verdict; and a Bra on a file outweighs the whole's Inte bra.
+    const part = fraga(root, `${BJ}/assets/proofs/delvis`), text = fraga(root, `${BJ}/assets/proofs/bara-text`), back = fraga(root, `${BJ}/assets/proofs/aterta`), both = fraga(root, `${BJ}/assets/proofs/bra-och-fallt`);
+    assert.deepEqual([part.niva, text.niva, back.niva, both.niva], ['skyddad', 'skyddad', 'skyddad', 'skyddad']);
+    assert.match(ord(part), /en del av det Inte bra, inte hela provet/); assert.match(ord(text), /skrivit om det men inte dömt det/); assert.match(ord(back), /skrivit om det men inte dömt det/); assert.match(ord(both), /Du har sagt Bra om en sak/);
+    assert.match((await radera(root, `${BJ}/assets/proofs/delvis`, {vem: VEM})).vagrat ?? '', /andra klick/); assert.ok(there(`${BJ}/assets/proofs/delvis/g.png`), 'the file he never judged stays after one click');
+    assert.match((await radera(root, `${BJ}/assets/proofs/bara-text`, {vem: VEM})).vagrat ?? '', /andra klick/); assert.ok(there(`${BJ}/assets/proofs/bara-text/f.png`));
     // The question about a proof names neither the game, a role, a tree nor a mouth patch.
     for (const f of [waits, good, bad]) assert.doesNotMatch(`${f.platsNamn} ${ord(f)} ${f.vagras ?? ''}`, /spel|roll|träd|munlapp|bank/i);
 

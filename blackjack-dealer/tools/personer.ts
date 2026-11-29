@@ -77,9 +77,13 @@ function calls(casino: string, dir: string): Person['calls'] {
 
 /** One person, read from the disk. */
 export function person(casino: string, name: string, known: ReadonlySet<string> = registered(casino)): Person {
-  const ap = path.join(casino, AP), file = record(json(path.join(ap, 'personer', `${name}.json`)));
-  const measured = existsSync(path.join(ap, 'personer', `${name}.json`));
+  const ap = path.join(casino, AP), read = json(path.join(ap, 'personer', `${name}.json`)), file = record(read);
+  // Measured: the file is there and can be read. ny_dealer.py stops on one that cannot, so the page does not call it done.
+  const measured = !!read && typeof read === 'object' && !Array.isArray(read);
   const own = record(file.docka).namn, doll = typeof own === 'string' && own ? own : name.split(/[^a-z0-9]/)[0];
+  // A doll's name is small letters and digits (ny_dealer.py refuses another): with any other name she has no doll, also
+  // where the file system would find "Anna" as "anna".
+  const named = /^[a-z][a-z0-9]*$/.test(doll);
   const body = record(file.kroppen), measures: Partial<Record<Measure, number>> = {};
   for (const key of MEASURES) { const value = record(body[key]).varde; if (typeof value === 'number' && Number.isFinite(value)) measures[key] = value; }
   const motions = path.join(casino, DK, 'rorelser'), collection = path.join(motions, `samling-${doll}.json`);
@@ -87,19 +91,19 @@ export function person(casino: string, name: string, known: ReadonlySet<string> 
   const run = path.join(ap, 'output', name), film = path.join(run, '16-dockfilm');
   return {
     name, pictures: picturesOf(casino, name), measures: measured ? measures : null,
-    doll: {name: doll, registered: known.has(doll), built: isFile(path.join(ap, 'assets', 'docka', `standarddocka_${doll}.glb`))},
+    doll: {name: doll, registered: named && known.has(doll), built: named && isFile(path.join(ap, 'assets', 'docka', `standarddocka_${doll}.glb`))},
     steps: {
       matt: measured,
       ritning: isFile(path.join(run, '15-matt-ur-bilder', 'matning.png')),
-      docka: isFile(path.join(ap, 'assets', 'docka', `standarddocka_${doll}.glb`)),
-      system: known.has(doll),
-      samling: isFile(collection),
-      giv: typeof deal === 'string' && isFile(path.join(motions, `${deal}.json`)),
+      docka: named && isFile(path.join(ap, 'assets', 'docka', `standarddocka_${doll}.glb`)),
+      system: named && known.has(doll),
+      samling: named && isFile(collection),
+      giv: named && typeof deal === 'string' && isFile(path.join(motions, `${deal}.json`)),
       dockfilm: names(film).some(f => /^dockfilm-.*-nyckel\.mp4$/.test(f)),
       rutor: isFile(path.join(film, 'dockans-rutor.json')),
       anrop: isFile(path.join(film, 'anrop', 'kostnad.json')),
     },
-    motions: names(motions).filter(f => f.startsWith(`lyft-${doll}-`) && f.endsWith('.json')).length,
+    motions: named ? names(motions).filter(f => f.startsWith(`lyft-${doll}-`) && f.endsWith('.json')).length : 0,
     calls: calls(casino, path.join(film, 'anrop')),
   };
 }

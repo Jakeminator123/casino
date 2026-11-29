@@ -58,6 +58,21 @@ test('a person with only pictures, one with only measures and a folder that is n
   } finally { t.done(); }
 });
 
+test('a measure file that cannot be read is no measure, and a doll whose name the command refuses is no doll', () => {
+  const t = sandbox();
+  try {
+    // ny_dealer.py stops on a broken measure file, and refuses a doll's name that is not small letters and digits.
+    t.put(`${ap}/input/bo/1-portratt.jpg`); t.put(`${ap}/personer/bo.json`, '{"person": ');
+    const bo = person(t.root, 'bo');
+    assert.deepEqual([bo.measures, bo.steps], [null, none]);
+    t.put(`${ap}/input/ida/1-portratt.jpg`); t.put(`${ap}/personer/ida.json`, JSON.stringify({person: 'ida', docka: {namn: 'Ida'}}));
+    // The model lies there under the small name, which a file system without case would find for "Ida" too.
+    t.put(`${ap}/assets/docka/standarddocka_ida.glb`); t.put(`${dk}/rorelser/samling-ida.json`, '{}'); t.put(`${dk}/rorelser/lyft-Ida-p4.json`, '{}');
+    const ida = person(t.root, 'ida');
+    assert.deepEqual([ida.doll, ida.steps, ida.motions], [{name: 'Ida', registered: false, built: false}, {...none, matt: true}, 0]);
+  } finally { t.done(); }
+});
+
 test('what exists of a new dealer is read from her own files, named by her doll', () => {
   const t = sandbox();
   try {

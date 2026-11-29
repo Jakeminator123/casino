@@ -16,7 +16,7 @@ export type Plats = {
   gratis: boolean; hur?: string; betald?: boolean; visas: "media" | "aldrig"; radera: "ja" | "aldrig"; aldrig?: string; vantar?: boolean; okand?: boolean;
   bytes: number; files: number; enheter: Enhet[];
 };
-export type ProvInfo = { titel: string | null; omrade: string | null; dom: Standing; bra: number; inteBra: number; obesvarat: boolean; domare: string | null; extern: string | null; oenig: boolean };
+export type ProvInfo = { titel: string | null; omrade: string | null; dom: Standing; bra: number; inteBra: number; fallt: boolean; obesvarat: boolean; domare: string | null; extern: string | null; oenig: boolean };
 export type Lager = {
   gjord: string;
   platser: Plats[];
