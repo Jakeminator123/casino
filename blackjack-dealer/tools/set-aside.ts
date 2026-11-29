@@ -195,7 +195,7 @@ function sweepNow(base: string): Waiting[] {
       let what = 'filerna';
       try { what = [...new Set(filesIn(h.dir).map(f => path.posix.dirname(f)))].join(', ') || what; } catch { /* named by the folder */ }
       notes.push(r.refused
-        ? {dir: h.dir, beslut: true, text: `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: lägg för hand tillbaka bara det raderingen tog ur de registren (raden om en av dockans filmer, en pekare i avatarernas vägar) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`}
+        ? {dir: h.dir, beslut: true, text: `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: lägg för hand tillbaka bara det raderingen tog ur de registren (raden om en av dockans filmer) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`}
         : {dir: h.dir, beslut: false, text: `Raderingen av ${what} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`});
     }
     // 2. Folders the registers never let go: their files back where they lay.

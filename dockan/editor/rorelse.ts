@@ -16,7 +16,7 @@ export type Limb = {s: number[]; e: number[]; w: number[]; k: number; p: number[
 export type Card = {c: number[]; l: number[]; n: number[]; id?: number};
 /**
  * Ansiktet i en ruta: hur mycket av var ansiktsform som är på, 0–1 efter formens namn (dockorna har 30, med ARKits namn:
- * eyeBlinkLeft, browInnerUp, mouthSmileRight …; avatar-auto-pipeline/new_docka.md 7.7). En form som inte står är i vila.
+ * eyeBlinkLeft, browInnerUp, mouthSmileRight …; ARKIT_KARTA i avatar-auto-pipeline/scen/bygg_docka.py). En form som inte står är i vila.
  * De lyfta rörelserna bär den riktiga dealerns min; uttrycken (medUttryck) läggs ovanpå i bilden.
  */
 export type Ansikte = Record<string, number>;
@@ -483,7 +483,7 @@ const mjuk = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * 
 /**
  * Namngivna uttryck i ansiktet (Jakob 2026-11-27, om de små egna rörelserna: "huvudrörelser är inte samma sak som
  * ansiktsrörelser såsom att 'rynka pannan' eller liknande"). Vart och ett är en blandning av dockans ansiktsformer
- * (avatar-auto-pipeline/new_docka.md 7.7), varje forms vikt som mest. Ett uttryck ändrar bara ansiktet (rutans `a`),
+ * (ARKIT_KARTA i avatar-auto-pipeline/scen/bygg_docka.py), varje forms vikt som mest. Ett uttryck ändrar bara ansiktet (rutans `a`),
  * aldrig huvudet, blicken, kroppen, händerna eller kortet, så det läggs ovanpå vilken rörelse som helst (medUttryck) och
  * rörelsens punkter är desamma med och utan. `text` är namnet han ser, och `tider` (sekunder) ett uttrycks egna tider
  * in, kvar och ut där de förvalda inte passar: blinkningen tar en blinknings (BLINK). Modellen saknar kinder som lyfts

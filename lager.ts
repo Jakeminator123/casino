@@ -107,9 +107,9 @@ export const PLATSER: readonly Plats[] = [
   {id: 'ditt-foto', mapp: `${BJ}/private`, namn: 'Ditt foto som förlaga', slag: 'personer', projekt: BJ, git: false, ignore: 'private/', register: [], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ditt foto rörs bara av dig.'},
   {id: 'dockans-rorelser', mapp: `${DK}/rorelser`, namn: 'Dockans rörelser som tal, lyfta ur filmen', slag: 'rorelser', projekt: DK, git: true, ignore: null, register: [`${DK}/rorelsekatalog.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
   // ── avatar-auto-pipeline: personerna, figurerna och föremålen ──
-  {id: 'personer', listas: AVATARER, mapp: `${AP}/input`, namn: 'Bilderna av personerna', slag: 'personer', projekt: AP, git: false, ignore: `/${AP}/input/`, register: [`${AP}/vagar.json`], lasare: ['studion', 'verktyg'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
-  {id: 'korningar', listas: AVATARER, mapp: `${AP}/output`, namn: 'Körningarna: en persons figur steg för steg', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/output/`, register: [`${AP}/vagar.json`], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'barnbarn', visas: 'media', radera: 'ja'},
-  {id: 'dockor', mapp: `${AP}/assets/docka`, namn: 'Dockorna och personernas figurer', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/assets/docka/*.json`, register: [`${DK}/kropp/doll.ts`, `${AP}/vagar.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  {id: 'personer', listas: AVATARER, mapp: `${AP}/input`, namn: 'Bilderna av personerna', slag: 'personer', projekt: AP, git: false, ignore: `/${AP}/input/`, register: [], lasare: ['studion', 'verktyg'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
+  {id: 'korningar', listas: AVATARER, mapp: `${AP}/output`, namn: 'Körningarna: en persons mätning, dockfilm och anrop', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/output/`, register: [], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'barnbarn', visas: 'media', radera: 'ja'},
+  {id: 'dockor', mapp: `${AP}/assets/docka`, namn: 'Dockorna och personernas figurer', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/assets/docka/*.json`, register: [`${DK}/kropp/doll.ts`], lasare: ['dockan', 'studion'], gratis: false, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
   {id: 'bord', mapp: `${AP}/assets/bord`, namn: 'Borden', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: false, hur: 'byggs om av bordets skript', delning: 'barn', stam: true, utom: ['kort', 'texturer'], visas: 'media', radera: 'ja'},
   // Indata till bordets bygge (avatar-auto-pipeline/scen/bygg_bord.py läser mapparna): inte gjort av bygget, så inte gratis att göra om.
   {id: 'kortens-bilder', mapp: `${AP}/assets/bord/kort`, namn: 'Kortens bilder till bordets bygge', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${AP}/assets/bord/kort/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
@@ -151,7 +151,6 @@ const rummensMiniatyrer = (text: string): string[] => { try { return ((JSON.pars
 export const PEKARE: readonly {fil: string; ord: string; en: string; flera: string; kod?: boolean; bygger?: (text: string) => string[]}[] = [
   {fil: `${BJ}/src/scene3d-*.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
   {fil: `${BJ}/tools/lab-routes.ts`, ord: '3D-scenen', en: '3D-scenen laddar den', flera: '', kod: true},
-  {fil: `${BJ}/studio/components/avatars/AvatarsView.tsx`, ord: 'Avatarer', en: 'Avatarer laddar den', flera: '', kod: true},
   {fil: `${BJ}/data/scene-rooms.json`, ord: 'Scenens rum', en: 'Scenens rumsregister nämner den', flera: '', bygger: rummensMiniatyrer},
   {fil: `${BJ}/data/scene-materials.json`, ord: 'Scenens material', en: 'Scenens materialregister nämner den', flera: ''},
   {fil: `${DK}/kropp/doll.ts`, ord: 'Dockornas mått i koden', en: 'Dockornas kod nämner den', flera: '', kod: true},
@@ -161,8 +160,6 @@ export const PEKARE: readonly {fil: string; ord: string; en: string; flera: stri
   {fil: `${FI}/efterarbete/lagg-pa-bord.ts`, ord: 'Filmens efterarbete', en: 'Filmens efterarbete läser den', flera: '', kod: true},
   {fil: `${AP}/ny_dealer.py`, ord: 'En ny dealer ur bilder', en: 'En ny dealer ur bilder läser den', flera: '', kod: true},
   {fil: `${AP}/scen/bygg_stol.py`, ord: 'Stolens bygge', en: 'Stolens bygge läser den', flera: '', kod: true},
-  {fil: `${AP}/steg/09-ansikte/ansikte.py`, ord: 'Ansiktssteget', en: 'Ansiktssteget lånar den', flera: '', kod: true},
-  {fil: `${AP}/vagar.json`, ord: 'Avatarernas vägar', en: 'Avatarernas vägar pekar på den', flera: ''},
   {fil: `${DK}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
   {fil: `${BJ}/data/rendered-references.json`, ord: 'Dockans filmer för beställningarna', en: 'Beställningarna tar den som dockans film', flera: ''},
   {fil: `${BJ}/data/orders/*.json`, ord: 'Beställningarna', en: 'En beställning pekar på den', flera: 'beställningar pekar på den'},
@@ -265,9 +262,9 @@ export function namnAv(namn: string): string {
 }
 /** En persons namn: stor bokstav i varje del ("Anna Berg"). */
 export const personNamn = (mapp: string) => mapp.split(/[-_]+/).filter(Boolean).map(stor).join(' ');
-/** Det som byggs av sitt skript ur koden går att göra om gratis: standarddockorna (avatar-auto-pipeline/scen/bygg_docka.py, och
- *  mannen, grunden) och livebordet (scen/bygg_bord.py, också med markerbrickan). */
-const BYGGS: Record<string, RegExp> = {dockor: /^standarddocka_(?:man|grund)$/, bord: /^standardbord_live(?:_bricka)?$/};
+/** Det som byggs av sitt skript ur koden går att göra om gratis: grunddockan (avatar-auto-pipeline/scen/bygg_docka.py)
+ *  och livebordet (scen/bygg_bord.py, också med markerbrickan). */
+const BYGGS: Record<string, RegExp> = {dockor: /^standarddocka_grund$/, bord: /^standardbord_live(?:_bricka)?$/};
 /** Lyftet en inspelning i editorn är gjord av, ur namnet (live-lyft-<lyftet>-…, live-sekvens-…-<delen>-…-<docka>), som Spegla
  *  (blackjack-dealer/tools/spegla-routes.ts) och Schemat (tools/schema-routes.ts) hittar den; lyften är dockan/rorelser/lyft-*. */
 export function lyftetFor(namn: string, lyften: readonly string[]): string | null {
@@ -492,23 +489,21 @@ export function karta(casino = CASINO, o: {enheter?: boolean} = {}): Karta {
 
 // ---- det registren pekar på som saknas -------------------------------------------------------------------------
 /** Registren vars filpekare ska finnas på datorn: projektets mapp som sökvägarna räknas från, och filen. */
-export const REGISTER: readonly {fil: string; bas: string; bara?: string}[] = [
+export const REGISTER: readonly {fil: string; bas: string}[] = [
   {fil: `${BJ}/data/media-roles.json`, bas: BJ},
   {fil: `${BJ}/data/rendered-references.json`, bas: BJ},
   {fil: `${BJ}/data/clip-jobs.json`, bas: BJ},
   {fil: `${BJ}/data/manifest.json`, bas: BJ},
   {fil: `${BJ}/data/scene-rooms.json`, bas: BJ},
   {fil: `${BJ}/data/props.json`, bas: BJ},
-  {fil: `${AP}/vagar.json`, bas: AP, bara: 'var'},
 ];
 // En pekare börjar där sökvägen börjar: inte inuti en längre ("runs/…/scene-assets/x.png", "tools/room-study/assets/…").
 const PEKAR = /(?<![A-Za-z0-9_.\/-])(?:\.\.\/[a-z-]+\/)?(?:assets|output|input|inspelningar)\/[A-Za-z0-9_.\-/]+\.[A-Za-z0-9]{2,5}(?![A-Za-z0-9_/-])/g;
-/** Filerna ett register pekar på som inte finns här. I vagar.json räknas bara listorna `var` (resten är beskrivning). */
+/** Filerna ett register pekar på som inte finns här. */
 export function saknas(casino: string): {register: string; sokvag: string}[] {
   const ut: {register: string; sokvag: string}[] = [], sett = new Set<string>();
   for (const r of REGISTER) {
     let text: string; try { text = readFileSync(path.join(casino, r.fil), 'utf8'); } catch { continue; }
-    if (r.bara) { try { const varden: string[] = []; JSON.parse(text, (k, v) => { if (k === r.bara && Array.isArray(v)) varden.push(...v.filter((x: unknown) => typeof x === 'string')); return v; }); text = varden.join('\n'); } catch { continue; } }
     for (const hit of text.match(PEKAR) ?? []) {
       const sokvag = slash(path.posix.normalize(`${r.bas}/${hit}`));
       if (sokvag.startsWith('..') || sett.has(sokvag)) continue;

@@ -94,8 +94,8 @@ Slutsatserna som styr arbetet; talen och sätten står i skillen `runway`.
   att vända kortet genom kanten.
 - **Samma giv från en annan kamera går,** med ankarbilder från den platsen; två kameror ger samma man i samma ögonblick.
 - **Kortet ritas ur dockans tal** i efterarbetet: där filmen följer dockan ligger det 1–2 mm rätt.
-- **Likheten sitter i formen:** först huvudets form, sedan kroppens mått, sist kläderna. En färdig figur som formas om
-  till dockans skelett får trasiga händer.
+- **Likheten sitter i formen:** först huvudets form, sedan kroppens mått, sist kläderna; ett utseende målat på en
+  annans docka blir inte personen. En färdig figur som formas om till dockans skelett får trasiga händer.
 
 ## Det som är öppet
 

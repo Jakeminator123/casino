@@ -34,7 +34,8 @@ räknas från casino-roten.
    och dealern läggs på vårt bord med vår sko och vårt kort. Under likheten 0,85 mot dockan varnar skriptet: se då på
    klippet innan det används.
 
-`--lage` säger vad som finns, vad som saknas och vad nästa betalda steg kostar. `--steg 3-6` börjar om efter dockan.
+`--lage` säger vad som finns, vad som saknas och vad nästa betalda steg kostar; studions sida Avatarer visar samma sak
+för varje person. `--steg 3-6` börjar om efter dockan.
 Utan `--ankarklipp` görs en film mellan stillbilder utan referensfilm; det sättet gav hans Inte bra (skillen `runway`).
 
 ## Det som är lätt att göra fel

@@ -18,9 +18,9 @@ ansiktet.
 
 Körs med MediaPipes miljö (../blackjack-dealer/tools/python/.venv), från avatar-auto-pipeline/:
     ..\\blackjack-dealer\\tools\\python\\.venv\\Scripts\\python.exe -I steg/15-matt-ur-bilder/matt_ur_bilder.py <person>
-        [--namn <docka>] [--ritning <png>] [--facit <nyckel i MATT>]
+        [--namn <docka>] [--ritning <png>]
 --namn är dockans namn (små bokstäver; förval förnamnet ur mappens namn), --ritning ritar mätningen över bilderna (skelettet,
-handens och ansiktets punkter), --facit jämför med ett mått i MATT som är mätt på annat sätt (en figur mätt med verktyg/mat_figur.py).
+handens och ansiktets punkter).
 Arbetet (MediaPipes punkter och SAM:s svar med ytan) ligger i output/<person>/15-matt-ur-bilder/; SAM körs bara om
 dess svar saknas där (1-2 minuter per bild på processorn).
 """
@@ -49,7 +49,6 @@ ap = argparse.ArgumentParser()
 ap.add_argument('person')
 ap.add_argument('--namn', default=None)
 ap.add_argument('--ritning', default=None)
-ap.add_argument('--facit', default=None)
 ap.add_argument('--ut', default=None, help='personens datafil (förval personer/<person>.json)')
 a = ap.parse_args()
 IN = ROT / 'input' / a.person
@@ -330,15 +329,6 @@ docka = {'namn': NAMN, 'grund': grund, 'passa': passa, 'jamfort_med_grunden': ja
          'om': f'{NAMN} är grunddockan skalad efter personen och spelar hennes rörelser: grunddockans mått (scen/bygg_docka.py MATT[{grund!r}]) utom de '
                f'som skiljer sig mer än mätningens osäkerhet, som tas ur mätningen ovan. Ansiktet är dockans eget.'}
 
-# ---------------------------------------------------------------------------------------------------------- facit
-
-facit = None
-if a.facit:
-    fm = grundens_matt(a.facit)
-    facit = {'nyckel': a.facit, 'om': f'scen/bygg_docka.py MATT[{a.facit!r}], mätt på annat sätt (se dess kalla)',
-             'matt': {k: {'bilderna': matt[k]['varde'], 'facit': r4(fm[k]), 'fel_cm': round((matt[k]['varde'] - fm[k]) * 100, 1)}
-                      for k in ('sw', 'ua', 'fa', 'hand', 'ht', 'huvud_h', 'huvud_b') if k in matt and fm.get(k) is not None}}
-
 # ---------------------------------------------------------------------------------------------------------- skriv
 
 ut = {'person': a.person, 'docka': docka,
@@ -355,7 +345,7 @@ ut = {'person': a.person, 'docka': docka,
                         'p': np.round(np.array(sam[k]['punkter']) - (np.array(sam[k]['punkter'][5]) + np.array(sam[k]['punkter'][6])) / 2, 4).tolist()} for k in sam},
       'hander': {'sam': hand_matt, 'mediapipe': mp_hander,
                  'om': 'SAM:s hand i meter; MediaPipes 21 punkter (0 handleden, 1-4 tummen, 5-8 pek, 9-12 lång, 13-16 ring, 17-20 lill) i bildens andelar, hans egen höger och vänster'},
-      'ansiktet': ans, 'facit': facit}
+      'ansiktet': ans}
 fil = Path(a.ut) if a.ut else ROT / 'personer' / f'{a.person}.json'
 fil.parent.mkdir(parents=True, exist_ok=True)
 if fil.exists():   # utseendet i ord (ny_dealer.py --utseende) står kvar när måtten mäts om
@@ -366,8 +356,6 @@ fil.write_text(json.dumps(ut, ensure_ascii=False, indent=1), encoding='utf-8')
 print('SKREV', fil.relative_to(CASINO) if fil.is_relative_to(CASINO) else fil, flush=True)
 print('MATT', json.dumps({k: v['varde'] for k, v in matt.items()}, ensure_ascii=False))
 print('DOCKAN', json.dumps({'grund': grund, 'passa': passa}, ensure_ascii=False))
-if facit:
-    print('FACIT', json.dumps(facit['matt'], ensure_ascii=False))
 
 # ---------------------------------------------------------------------------------------------------------- ritningen
 

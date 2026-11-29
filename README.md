@@ -21,7 +21,7 @@ minuter).
 | [`dockan/`](dockan/README.md) | Grunddockan: kroppen i kod, de lyfta rörelserna, rörelseschemat och editorn där hon spelar vid livebordet och filmas. | Dockan, Karta | `dockan\STARTA editorn.cmd` |
 | [`filmen/`](filmen/README.md) | Filmens efterarbete: personen skärs ut och läggs på vårt bord, och kortet ritas ur dockans tal. | | verktygen i `filmen/efterarbete/` |
 | [`domen/`](domen/README.md) | `DOMAR.md`: hur Jakob vill att det ska se ut. | | |
-| [`avatar-auto-pipeline/`](avatar-auto-pipeline/README-SV.md) | Blender-skripten som bygger dockan, bordet och stolen, och vägen från bilder av en person till en persondocka. | Avatarer | `STARTA avatar.cmd` |
+| [`avatar-auto-pipeline/`](avatar-auto-pipeline/README-SV.md) | Blender-skripten som bygger dockan, bordet och stolen, och vägen från bilder av en person till en persondocka. | Avatarer | `python ny_dealer.py <person>` i mappen |
 | [`live-bj/`](live-bj/README.md) | Mätningen av källorna, de riktiga dealrarna, ur filmen av livebordet: rörelser, blick, kroppar och kameran. | Mått, Spegla | verktygen i `live-bj/verktyg/` |
 
 Alla mått, vinklar och kortplatser står i [`standarden/MATT.md`](standarden/MATT.md), utskrivna ur koden med

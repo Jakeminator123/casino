@@ -9,7 +9,7 @@
 // sätt (hisWord). En vägrad radering ändrar inget, inte heller registren; en fil som hålls stoppar raderingen innan något
 // register rörs, och filerna som redan flyttats åt sidan kommer tillbaka; ett register som inte går att skriva flyttar
 // tillbaka filerna; en radering som stoppades mitt i rättas av nästa svep, som aldrig skriver över det någon annan skrev
-// efter stoppet; vägarnas pekare tas bort i båda formerna av en lista, och sägs bara då.
+// efter stoppet.
 // Behöver ingen media: "filmerna" är några byte text i en tillfällig mapp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +19,7 @@ import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {CASINO, PLATSER, UTANFOR, karta, namnFor, osakerSokvag, platsFor, saknas, visasInte} from '../../lager.ts';
-import {bestallningPagar, fraga, namner, radera, utanPekare} from './lager-remove.ts';
+import {bestallningPagar, fraga, namner, radera} from './lager-remove.ts';
 import {utan} from './lager-routes.ts';
 import {HOLD, MARK_TEXT, setAside, sweep, waiting} from './set-aside.ts';
 import {textStep} from './write-lock.ts';
@@ -79,9 +79,8 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     put(`${BJ}/data/decisions.json`, JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', proof: 'med-kort', question: 'Bra?'}]}));
     const notes = put(`${BJ}/data/proof-notes.json`, JSON.stringify({schemaVersion: 1, notes: [{id: 1, proof: 'gammalt-prov', file: 'b.mp4', choice: 'inte-bra', text: 'Nej'}, {id: 2, proof: 'inte-bra', file: 'd.png', choice: 'inte-bra', text: 'Nej'}, {id: 3, proof: 'bra-prov', file: 'e.png', choice: 'bra', text: 'Ja'}]}));
     const notesText = t.text(notes);
-    // A doll the ways point at, a check picture, live-bj's film, his card plan and his saved look.
+    // A doll, a check picture, live-bj's film, his card plan and his saved look.
     const doll = [put('avatar-auto-pipeline/assets/docka/standarddocka_x.glb', 'a doll'), put('avatar-auto-pipeline/assets/docka/standarddocka_x.blend', 'its source')];
-    put('avatar-auto-pipeline/vagar.json', '{\n "prov": [\n  {\n   "id": "x",\n   "var": ["../blackjack-dealer/assets/proofs/gammalt-prov/", "assets/docka/standarddocka_x.glb"],\n   "sa": "standarddocka_x i ord"\n  }\n ]\n}\n');
     const check = put('avatar-auto-pipeline/qc/bord_topp.png', 'a check picture');
     const film = put('live-bj/video/livebordet.mp4', 'a real dealer');
     const plan = put(`${BJ}/placements/default.json`, '{"his": "plan"}'), look = put(`${BJ}/data/scene-presets/casino.json`, '{}'), ledger = put(`${BJ}/.runtime/runway-api/liggare.jsonl`, '{}');
@@ -137,13 +136,10 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     assert.equal(t.text(notes), notesText, 'his notes are never touched');
     assert.deepEqual(readdirSync(path.join(root, BJ, HOLD)), [], 'nothing is kept aside: gone from the disk');
 
-    // A doll: its files go together, and the ways stop pointing at it (the rest of the file stays as it was).
-    const dollAsk = fraga(root, 'avatar-auto-pipeline/assets/docka/standarddocka_x');
-    assert.ok(dollAsk.rattas.some(x => /vägar/.test(x)));
+    // A doll: its files go together.
+    assert.equal(fraga(root, 'avatar-auto-pipeline/assets/docka/standarddocka_x').niva, 'skyddad');
     assert.equal((await radera(root, 'avatar-auto-pipeline/assets/docka/standarddocka_x', {andra: true, vem: VEM})).vagrat, null);
     for (const d of doll) assert.ok(!there(d));
-    const ways = t.text('avatar-auto-pipeline/vagar.json');
-    assert.match(ways, /"var": \[\],/); assert.match(ways, /"sa": "standarddocka_x i ord"/);
 
     // What can be made again for free goes with one click.
     const free = fraga(root, check);
@@ -253,24 +249,23 @@ test('an order: only its films and pictures go and the receipts of the paid call
 });
 
 /**
- * Two of the doll's films for the orders, each a film with its record beside it, a row in the register of the doll's films
- * and a pointer in the ways: a deletion of one rewrites both registers in one step (the films' register first).
+ * Two of the doll's films for the orders, each a film with its record beside it and a row in the register of the doll's
+ * films: a deletion of one writes the register and then the folder's mark, as one step.
  */
 function films() {
-  const t = sandbox(), ids = ['giv-a', 'giv-b'], REFS = `${BJ}/data/rendered-references.json`, WAYS = `${AP}/vagar.json`;
+  const t = sandbox(), ids = ['giv-a', 'giv-b'], REFS = `${BJ}/data/rendered-references.json`;
   t.put(REFS, JSON.stringify({schemaVersion: 1, films: ids.map(id => ({id, edge: 'READY>P4.C1', path: `assets/references/docka/${id}/film.mp4`}))}, null, 2) + '\n');
-  t.put(WAYS, `{\n "prov": [\n  {\n   "id": "dockans-filmer",\n   "var": [\n${ids.map(id => `    "../blackjack-dealer/assets/references/docka/${id}/"`).join(',\n')}\n   ]\n  }\n ]\n}\n`);
   const files = ids.flatMap(id => [t.put(`${BJ}/assets/references/docka/${id}/film.json`, '{"modell": "en film"}'), t.put(`${BJ}/assets/references/docka/${id}/film.mp4`, 'a film')]);
   const list = (rel: string) => existsSync(path.join(t.root, BJ, rel)) ? readdirSync(path.join(t.root, BJ, rel)) : [];
-  return {t, files, REFS, WAYS, film: (id: string) => `${BJ}/assets/references/docka/${id}`,
-    state: () => [REFS, WAYS].map(f => t.text(f)),
+  return {t, files, REFS, film: (id: string) => `${BJ}/assets/references/docka/${id}`,
+    state: () => [REFS].map(f => t.text(f)),
     rows: () => (JSON.parse(t.text(REFS)).films as {id: string}[]).map(f => f.id),
     receipts: () => list('.runtime/cleanup'), receipt: () => JSON.parse(t.text(`${BJ}/.runtime/cleanup/${list('.runtime/cleanup')[0]}`)) as {raderat: string[]; filer: {fil: string}[]; error?: string},
     /** The holding folders, and everything else in their place (a folder's lock beside it): empty when nothing is aside. */
     aside: () => list('.runtime/raderas').filter(n => !n.includes('.agare.sqlite')), leftAside: () => list('.runtime/raderas')};
 }
-/** A register's text on its way into place: the temporary file renamed over the file named. */
-const TMP = (to: string, file: string) => to.endsWith(file);
+/** A text on its way into place: the temporary file renamed over the file named. MARK: the mark a step writes last. */
+const TMP = (to: string, file: string) => to.endsWith(file), MARK = '/registren-har-slappt';
 /**
  * A file another program holds, as Windows treats it: renameSync and unlinkSync refuse what fails picks while work runs
  * (an unlink is asked with to ''); meanwhile runs at the first refusal.
@@ -285,7 +280,7 @@ async function heldWhile<T>(fails: (from: string, to: string) => boolean, work: 
   try { return await work(); } finally { fs.renameSync = rename; fs.unlinkSync = unlink; syncBuiltinESMExports(); }
 }
 
-test('a refused deletion changes nothing: the files, the row about the doll\'s film and the ways stay byte for byte', async () => {
+test('a refused deletion changes nothing: the files, and the row about the doll\'s film stay byte for byte', async () => {
   const b = films();
   try {
     // A card in Beslut names one film by its path (answered or not); the other has a link in its folder.
@@ -334,16 +329,16 @@ test('a register step that fails moves the files back, and leaves no register ha
   const b = films();
   try {
     const before = b.state();
-    // The ways cannot take their new text (the file is held): the step has written the films' register first, and puts it back.
-    await heldWhile((from, to) => from.endsWith('.tmp') && TMP(to, b.WAYS), () => assert.rejects(radera(b.t.root, b.film('giv-a'), {andra: true, vem: VEM}), /EBUSY/));
+    // The mark cannot be written (the folder is held): the step has written the films' register first, and puts it back.
+    await heldWhile((from, to) => from.endsWith('.tmp') && TMP(to, MARK), () => assert.rejects(radera(b.t.root, b.film('giv-a'), {andra: true, vem: VEM}), /EBUSY/));
     assert.deepEqual(b.state(), before, 'every register as it was, byte for byte: the row is back');
     assert.deepEqual([b.receipts(), b.leftAside()], [[], []], 'no receipt, and nothing left aside');
     for (const f of b.files) assert.ok(b.t.there(f), `${f} is back in its place`);
-    // And without the hold the same deletion goes through: the row, the pointer and the files in one go.
+    // And without the hold the same deletion goes through: the row and the files in one go.
     const gone = await radera(b.t.root, b.film('giv-a'), {andra: true, vem: VEM});
-    assert.deepEqual([gone.vagrat, gone.rattat], [null, ['Raden om den i dockans filmer för beställningarna är borttagen.', 'Avatarernas vägar pekar inte längre på den.']]);
+    assert.deepEqual([gone.vagrat, gone.rattat], [null, ['Raden om den i dockans filmer för beställningarna är borttagen.']]);
     assert.ok(!b.t.there(`${b.film('giv-a')}/film.mp4`) && b.t.there(`${b.film('giv-b')}/film.mp4`));
-    assert.deepEqual(b.rows(), ['giv-b']); assert.doesNotMatch(b.t.text(b.WAYS), /giv-a/); assert.match(b.t.text(b.WAYS), /giv-b/);
+    assert.deepEqual(b.rows(), ['giv-b']);
     assert.deepEqual([b.receipts().length, b.leftAside()], [1, []], 'one receipt, nothing left aside');
   } finally { b.t.done(); }
 });
@@ -368,8 +363,8 @@ test('a holding folder that cannot be deleted: the receipt says where the files 
   } finally { b.t.done(); }
 });
 
-/** Where a deletion of giv-a in a process of its own is killed: the second file into the folder aside, or the step's second text (the ways), after the films' register is written without the row. */
-const STOPS = {aside: (from: string) => from.endsWith('/giv-a/film.mp4'), step: (from: string, to: string) => from.endsWith('.tmp') && to.endsWith('avatar-auto-pipeline/vagar.json')};
+/** Where a deletion of giv-a in a process of its own is killed: the second file into the folder aside, or the step's second text (the mark), after the films' register is written without the row. */
+const STOPS = {aside: (from: string) => from.endsWith('/giv-a/film.mp4'), step: (from: string, to: string) => from.endsWith('.tmp') && to.endsWith('/registren-har-slappt')};
 /** Deletes giv-a in a node process of its own, killed at the first rename `at` picks. */
 function killedAt(b: ReturnType<typeof films>, at: (from: string, to: string) => boolean) {
   const script = path.join(b.t.root, 'radera.mjs');
@@ -393,7 +388,7 @@ test('a deletion whose process is killed, while the files go aside or between tw
       const before = b.state();
       killedAt(b, at);
       assert.equal(b.aside().length, 1, `${stop}: the killed process left its folder aside: ${b.leftAside().join(', ')}`);
-      if (stop === 'step') assert.deepEqual([b.rows(), b.state()[1]], [['giv-b'], before[1]], 'and the step had written the first register, not the second');
+      if (stop === 'step') assert.deepEqual(b.rows(), ['giv-b'], 'and the step had written the register');
       assert.deepEqual(await sweep(path.join(b.t.root, BJ)), [], `${stop}: nothing waits`);
       assert.deepEqual(b.state(), before, `${stop}: every register as it was, byte for byte`);
       for (const f of b.files) assert.ok(b.t.there(f), `${stop}: ${f} is back in its place`);
@@ -406,7 +401,7 @@ test('a register somebody wrote after the stop: the sweep puts nothing back, mov
   const b = films();
   try {
     const base = path.join(b.t.root, BJ, HOLD);
-    killedAt(b, STOPS.step); // the films' register is written without the row, the ways still point
+    killedAt(b, STOPS.step); // the films' register is written without the row, the mark is not
     // Before any sweep another tool adds a film to the register: it gets a third text.
     otherWrites(b);
     const after = b.state(), [held] = b.aside();
@@ -480,8 +475,8 @@ test('a step put back whole leaves no log: a file that could not move back after
   const b = films();
   try {
     const before = b.state();
-    // The ways cannot take their text, the films' register is put back whole; the film then cannot leave the folder aside for its place.
-    await heldWhile((from, to) => (from.endsWith('.tmp') && TMP(to, b.WAYS)) || (from.includes('.runtime/raderas/') && from.endsWith('/giv-a/film.mp4')),
+    // The mark cannot be written, the films' register is put back whole; the film then cannot leave the folder aside for its place.
+    await heldWhile((from, to) => (from.endsWith('.tmp') && TMP(to, MARK)) || (from.includes('.runtime/raderas/') && from.endsWith('/giv-a/film.mp4')),
       () => assert.rejects(radera(b.t.root, b.film('giv-a'), {andra: true, vem: VEM}), /kom inte tillbaka/));
     const [held] = b.aside();
     assert.ok(held && !existsSync(path.join(b.t.root, BJ, HOLD, held, 'steg.jsonl')), 'the folder holds the file, and no log');
@@ -499,10 +494,10 @@ test('an undo that cannot put a text back: the files stay aside, the receipt say
   const b = films();
   try {
     const before = b.state();
-    // The ways cannot take their text, and the undo cannot put the films' register back: the files stay aside, the receipt
+    // The mark cannot be written, and the undo cannot put the films' register back: the files stay aside, the receipt
     // says why without saying that the registers are as before, and the next sweep puts the texts back from the step's log.
     let first = 0;
-    await heldWhile((from, to) => from.endsWith('.tmp') && (TMP(to, b.WAYS) || (TMP(to, 'data/rendered-references.json') && ++first > 1)), () => assert.rejects(radera(b.t.root, b.film('giv-a'), {andra: true, vem: VEM}), /kunde inte läggas tillbaka/));
+    await heldWhile((from, to) => from.endsWith('.tmp') && (TMP(to, MARK) || (TMP(to, 'data/rendered-references.json') && ++first > 1)), () => assert.rejects(radera(b.t.root, b.film('giv-a'), {andra: true, vem: VEM}), /kunde inte läggas tillbaka/));
     assert.deepEqual(b.rows(), ['giv-b'], 'the first register stands written');
     const receipt = b.receipt();
     assert.match(receipt.error ?? '', /ligger åt sidan/); assert.doesNotMatch(receipt.error ?? '', /är som förut/); assert.deepEqual(receipt.raderat, []);
@@ -572,29 +567,6 @@ test('a folder aside whose owner is gone is put right although its process id li
     await sweep(path.join(t.root, 'blackjack-dealer'));
     assert.ok(t.there(file), 'the lock, not the process id, tells that the owner is gone: the file is back');
     assert.deepEqual(readdirSync(base), []);
-  } finally { t.done(); }
-});
-
-test('the ways stop pointing at what goes, a list `var` on one line or one pointer per line; said only when it changed', async () => {
-  const t = sandbox();
-  try {
-    const doll = `${AP}/assets/docka/standarddocka_y`, other = `${AP}/assets/docka/standarddocka_z`;
-    for (const d of [doll, other]) { t.put(`${d}.glb`, 'a doll'); t.put(`${d}.blend`, 'its source'); }
-    const ways = '{\n "prov": [\n  {\n   "id": "y",\n   "var": [\n    "assets/docka/standarddocka_y.glb",\n    "assets/docka/standarddocka_w.glb"\n   ],\n   "sa": "standarddocka_z i ord"\n  },\n  {\n   "id": "y2",\n   "var": [\n    "assets/docka/standarddocka_y.glb"\n   ],\n   "sa": "x"\n  }\n ]\n}\n';
-    t.put(`${AP}/vagar.json`, ways);
-    assert.deepEqual(fraga(t.root, doll).rattas, ['Avatarernas vägar slutar peka på den.']);
-    const gone = await radera(t.root, doll, {andra: true, vem: VEM});
-    assert.deepEqual([gone.vagrat, gone.rattat], [null, ['Avatarernas vägar pekar inte längre på den.']]);
-    const after = t.text(`${AP}/vagar.json`);
-    assert.equal(after, ways.replace('    "assets/docka/standarddocka_y.glb",\n', '').replace('"var": [\n    "assets/docka/standarddocka_y.glb"\n   ]', '"var": []'), 'each line kept as it stood');
-    // A doll the ways only name in their words: nothing is said to be fixed, and the file stays as it was.
-    const named = await radera(t.root, other, {andra: true, vem: VEM});
-    assert.deepEqual([named.vagrat, named.rattat], [null, []]);
-    assert.equal(t.text(`${AP}/vagar.json`), after);
-    // The rewrite itself: one line stays one line, line ends stay, and a ] or a quote inside a pointer does not end the list.
-    const a = (x: unknown) => x === 'a';
-    assert.equal(utanPekare('{"var": ["a", "x]y", "z\\"]"], "sa": "a"}', a), '{"var": ["x]y", "z\\"]"], "sa": "a"}');
-    assert.equal(utanPekare('{\r\n "var": [\r\n  "a",\r\n  "b"\r\n ]\r\n}\r\n', a), '{\r\n "var": [\r\n  "b"\r\n ]\r\n}\r\n');
   } finally { t.done(); }
 });
 

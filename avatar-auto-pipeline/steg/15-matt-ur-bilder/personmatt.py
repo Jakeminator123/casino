@@ -1,6 +1,6 @@
 """Grunddockans mått för steg 15 utan Blender: MATT ur scen/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
 som bara är tal, ordböcker och grunddockans medel ur ../live-bj/data/kroppar.json). bygg_docka.py går bara att köra i
-Blender, så det läses här som text, som vagar.py och live-bj/verktyg/lyft.py läser det.
+Blender, så det läses här som text, som live-bj/verktyg/lyft.py läser det.
 """
 import json
 from pathlib import Path
@@ -12,14 +12,14 @@ GRUND = 'grund'   # en persons docka är grunddockan skalad efter personen (Jako
 # kort för att vara samma mått som dockans (handleden till långfingrets topp 0,14 m, med fingrarnas leder 0,16, där en
 # man har 0,19), och ingen docka har ännu mätts på båda sätten; SAM:s och MediaPipes hand står i personfilen som data.
 PASSAS = ('sw', 'ua', 'fa', 'ht', 'huvud_h', 'huvud_b')
-# Mätningen mot ett facit (2026-11-27): en framställd persons bilder mätta med steg 15 mot samma person mätt på sin
-# 3D-figur bredvid mannen (verktyg/mat_figur.py). Felet per mått är en undre gräns för osäkerheten: ett mått som skiljer
+# Mätningen mot ett facit (2026-11-27): en framställd persons bilder mätta med steg 15 mot samma person mätt på en
+# 3D-figur av henne bredvid mannen. Felet per mått är en undre gräns för osäkerheten: ett mått som skiljer
 # sig från grundens mindre än så tas inte ur bilderna. SAM gav två personers axlar nästan lika (0,373 och 0,368 m) fast
 # den andra var den större: axelbredden är SAM:s minst säkra mått.
 KALIBRERING = {'fel': {'sw': 0.022, 'ua': 0.008, 'fa': 0.006, 'ht': 0.024, 'huvud_h': 0.005, 'huvud_b': 0.005}}
-# Mannens huvud på hans egen modell (hjässan till hakan, huden på Head, som dockan/verktyg/docka-matt.ts mäter
-# den på assets/docka/standarddocka_man.glb, 2 x headRadius): en grund med huvud_b None har mannens bredd i samma förhållande som höjden
-# (bygg_docka.py bygg_en).
+# Mannens huvud som det mättes på hans egen modell (hjässan till hakan, huden på Head, 2 x headRadius i
+# dockan/verktyg/docka-matt.ts; modellen byggs inte längre): en grund med huvud_b None har mannens bredd i samma förhållande
+# som höjden.
 MANNENS_HUVUD_H = 0.2262
 
 
@@ -46,7 +46,7 @@ def grundens_matt(grund: str) -> dict:
     if p.get('huvud_b') is None:
         p['huvud_b'] = man['huvud_b'] * p.get('huvud_h', MANNENS_HUVUD_H) / MANNENS_HUVUD_H
     p.setdefault('huvud_h', MANNENS_HUVUD_H)
-    p.setdefault('sw', 0.3753)   # mannens axelleder på hans modell (docka-matt.ts på standarddocka_man.glb; MPFB:s egna)
+    p.setdefault('sw', 0.3753)   # mannens axelleder som de mättes på hans modell (MPFB:s egna)
     return {k: v for k, v in p.items() if isinstance(v, (int, float))}
 
 

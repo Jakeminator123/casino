@@ -43,7 +43,7 @@ Paketen (three.js, sharp) står i rotens `package.json`: `npm ci` i repots rot o
 | `node tools/lager-remove.ts <sak> [--ja --vem <namn>]` | det enda sättet att radera media: frågan före en radering och följden; `--ja` raderar från disken. Samma verktyg som Radera i Biblioteket och Prov. Inget raderas av sig självt |
 
 Serverns adresser står i `tools/lab-routes.ts`, och vägarna till resten av casino-repot (verkstädernas servrar, måtten,
-avatarernas vägar) i `tools/casino-routes.ts`. Utan media på datorn visar studion inga filmer.
+personerna) i `tools/casino-routes.ts`. Utan media på datorn visar studion inga filmer.
 
 ## Studion
 
@@ -56,9 +56,9 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
 
 - **Start** (`studio/components/start/`, `studio/lib/start.ts`): det som väntar på hans dom och kedjan med verkstaden
   för varje steg.
-- **Avatarer** (`studio/components/avatars/`, `studio/lib/avatars.ts`, `GET /api/vagar`): vägarna i
-  `../avatar-auto-pipeline/vagar.json` med steg, kostnad och vad som finns per person, och de färdiga modellerna i 3D.
-  Startar ingen körning.
+- **Avatarer** (`studio/components/avatars/`, `studio/lib/avatars.ts`, `GET /api/personer` i `tools/personer.ts`):
+  personerna med sina tre bilder, måtten ur bilderna och hur långt en ny dealer har kommit, samma som
+  `ny_dealer.py --lage` säger. Startar ingen körning.
 - **Dockan**: editorn ur `../dockan/` i en ram; ord i adressen går vidare (`/studio/dockan/?plats=5`,
   `?giv=lyft-grund-p4-frasse`, `?sekvens=1`).
 - **Karta**: rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött

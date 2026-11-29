@@ -1,85 +1,70 @@
-// The avatars' guide (components/avatars): the ways to build a dealer doll as avatar-auto-pipeline/vagar.json has them
-// (its parts, the alternatives for each, the finished ways and the rules for what goes together; VAGAR.md is its
-// print-out), and what lies on disk for each person (GET /api/vagar, tools/casino-routes.ts). A map to read and click
-// through: nothing here starts a run, paid or free. Data and pure functions, no DOM.
+// Avatarer (components/avatars): the persons, each with her three pictures, the measures taken out of them, whether her
+// persondocka exists and how far a new dealer of her has come (GET /api/personer, tools/personer.ts). Something to look
+// at: nothing here starts a step, paid or free. Data and pure functions, no DOM.
 import { labUrl } from "./lab.ts";
-import { LIVE } from "../../../standarden/table-live.ts";
+import type { Measure, Person, Picture, Step } from "../../tools/personer.ts";
 
-export type Status = "finns" | "provat" | "tankt" | "gar_inte";
-export type Cost = { krediter?: number | Record<string, number> | null; hos?: string; text?: string } | null;
-export type Alternative = { id: string; namn: string; status: Status; kraver?: string[]; ger?: string[]; kostnad?: Cost; tid?: { text?: string } | null; provet?: { id?: string; sa?: string } | null; hinder?: string };
-export type Part = { id: string; namn: string; fraga: string; alternativ: Alternative[] };
-export type Step = { nr: number | string; mapp?: string; namn: string; gor: string; delar?: string[]; betalt?: { hos?: string; krediter?: number | null; text?: string } | null; ut?: string[]; tid_s?: number | null };
-export type Way = {
-  id: string; namn: string; status: Status; kan_koras: boolean; beskrivning: string;
-  val: Record<string, string | null>; last?: string[]; far_bytas?: Record<string, string[]>; varfor_last?: string; anm?: string;
-  kostnad?: Cost; tid?: { text?: string } | null; provet?: { id?: string; sa?: string } | null; steg: Step[];
-};
-export type Rule = { id: string; typ: string; villkor?: string; varfor?: string; i_dag?: string };
-export type Vagar = { om: { vad: string; status: Record<string, string> }; skelettet: { regel: string }; scenen: { text: string }; delar: Part[]; vagar: Way[]; regler: Rule[] };
-export type Person = { name: string; pictures: number; steps: Record<string, { files: number; names: string[] }> };
-export type Model = { folder: string; name: string; bytes: number };
-export type AvatarAnswer = { vagar: Vagar; people: Person[]; models: Model[] };
+export type { Measure, Person, Picture, Step };
 
-export async function getAvatars(): Promise<AvatarAnswer> {
-  const response = await fetch(labUrl("/api/vagar")).catch(() => null);
-  const body = (await response?.json().catch(() => null)) as (AvatarAnswer & { error?: string }) | null;
-  if (!response?.ok || !body?.vagar) throw new Error(body?.error ?? "Vägarna kunde inte läsas.");
-  return body;
+export async function getPersons(): Promise<Person[]> {
+  const response = await fetch(labUrl("/api/personer")).catch(() => null);
+  const body = (await response?.json().catch(() => null)) as { persons?: Person[]; error?: string } | null;
+  if (!response?.ok || !body?.persons) throw new Error(body?.error ?? "Personerna kunde inte läsas.");
+  return body.persons;
 }
 
-export const STATUS_WORD: Record<Status, string> = { finns: "i bruk", provat: "prövat", tankt: "tänkt", gar_inte: "går inte" };
-export const STATUS_TONE: Record<Status, "ok" | "variant" | "wait" | "bad"> = { finns: "ok", provat: "variant", tankt: "wait", gar_inte: "bad" };
+/** A person's three pictures in the order they are shown, with the word for each. */
+export const PICTURES: readonly { kind: Picture; word: string }[] = [
+  { kind: "portratt", word: "Porträtt" },
+  { kind: "helfigur", word: "Helfigur" },
+  { kind: "halvfigur", word: "Halvfigur" },
+];
+export const pictureUrl = (person: string, kind: Picture) => labUrl(`/api/personer/bild?person=${encodeURIComponent(person)}&bild=${kind}`);
 
-/** The ways in the order the guide shows them: Version 1 first (the one that runs today), then the others in use, tried, thought of. */
-export function waysInOrder(ways: readonly Way[]): Way[] {
-  const rank = (w: Way) => (w.id === "version-1" ? 0 : { finns: 1, provat: 2, tankt: 3, gar_inte: 4 }[w.status] ?? 5);
-  return [...ways].sort((a, b) => rank(a) - rank(b));
+/** How a person's name reads in the studio: "amara-okonkwo" → "Amara Okonkwo". */
+export const personName = (id: string) => id.split("-").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+
+/** The steps from pictures to prepared calls, in order, with the word for each. */
+export const STEPS: readonly { step: Step; word: string }[] = [
+  { step: "matt", word: "Mått" },
+  { step: "ritning", word: "Ritning" },
+  { step: "docka", word: "Docka" },
+  { step: "system", word: "I editorn" },
+  { step: "samling", word: "Rörelser" },
+  { step: "giv", word: "Giv" },
+  { step: "dockfilm", word: "Dockfilm" },
+  { step: "rutor", word: "Rutor" },
+  { step: "anrop", word: "Anrop" },
+];
+export const begun = (p: Person) => STEPS.some((s) => p.steps[s.step]);
+
+/** How far a new dealer of the person has come, in one line: the last thing that exists. */
+export function stateLine(p: Person): string {
+  const s = p.steps;
+  if (s.anrop && p.calls) return `Anropen är förberedda: ${p.calls.credits} krediter${p.calls.of ? `, ${p.calls.placed} av ${p.calls.of} hämtade` : ""}`;
+  if (s.dockfilm) return "Dockfilmen är inspelad";
+  if (s.samling) return p.motions ? `Dockan spelar ${p.motions} rörelser` : "Dockan har sin rörelsesamling";
+  if (s.system) return "Dockan finns i editorn";
+  if (s.docka) return "Dockan är byggd";
+  if (s.matt) return "Mätt ur bilderna";
+  return Object.keys(p.pictures).length ? "Bara bilderna än" : "Bilderna finns inte på den här datorn";
 }
 
-/** A token that names a file, a folder or a command: not shown in the studio. */
-const FILE = /(?:[\w.-]+\/)+[\w.<>-]*|\b[\w<>-]+\.(?:py|ts|glb|json|md|blend|yaml|png|mp4|ps1|cmd)\b|--[\w-]+/;
-/**
- * A text of vagar.json in plain words: a parenthesis that names a file goes, and so does a sentence that still names
- * one, unless that would leave nothing (then the names alone go).
- */
-export function plainWords(text: string | undefined | null): string {
-  if (!text) return "";
-  const noParens = text.replace(/\s*\((?:[^()]|\([^()]*\))*\)/g, (m) => (FILE.test(m) ? "" : m));
-  const sentences = noParens.split(/(?<=[.!?:])\s+(?=[A-ZÅÄÖ0-9"])/);
-  const kept = sentences.filter((s) => !FILE.test(s));
-  const out = kept.length ? kept.join(" ") : noParens.replace(new RegExp(FILE.source, "g"), "").replace(/\s{2,}/g, " ");
-  return out.replace(/\s+([,.;])/g, "$1").trim();
-}
+const MEASURE_WORD: readonly { key: Measure; word: string }[] = [
+  { key: "langd", word: "Längd" },
+  { key: "sw", word: "axlar" },
+  { key: "ua", word: "överarm" },
+  { key: "fa", word: "underarm" },
+  { key: "ht", word: "bål" },
+  { key: "huvud_h", word: "huvud" },
+];
+const cm = (meters: number) => (meters * 100).toLocaleString("sv-SE", { maximumFractionDigits: 1 });
 
-/** What a step costs, in words: "gratis" where nothing is paid. */
-export const costWord = (c: Step["betalt"] | Cost | undefined): string => (c && (c.text || c.hos) ? [c.hos, c.text].filter(Boolean).join(": ") : "gratis");
-
-/** The person shown first: the one who has the most on disk. */
-export const firstPerson = (people: readonly Person[]): Person | null =>
-  [...people].sort((a, b) => Object.keys(b.steps).length - Object.keys(a.steps).length || b.pictures - a.pictures)[0] ?? null;
-
-/** How a person's names read in the studio: "anna" → "Anna", "docka-standard" → "Docka standard". */
-export const personName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
-
-/** The two real dealers in the film, by their keys in LIVE.dealer.styles (danilo, frasse): the sources of every motion, no dolls. */
-const KALLOR: readonly string[] = Object.keys(LIVE.dealer.styles);
-
-/**
- * The models on disk in Swedish: what each finished file is, by its name. A model named after one of the two real dealers is
- * the old doll that was built after him before grunddockan carried every motion: no doll any more, left on disk for the proof
- * Jakob judged Bra (avatar-auto-pipeline/vagar.json, danilo-frasse-kroppar-20261127; with a suffix an old trial doll), and
- * never a person's doll.
- */
-export function modelWord(m: Model): string {
-  const base = m.name.replace(/\.glb$/, "");
-  const known: Record<string, string> = {
-    standardbord_live: "Livebordet, vår klon", dealerstol: "Dealerns stol", standarddocka_man: "Mannen, dockornas grund",
-    standarddocka_grund: "Grunddockan, med alla rörelser",
-  };
-  if (known[base]) return known[base];
-  const who = /^standarddocka_([a-z]+)(?:_(.+))?$/.exec(base), extra = who?.[2] ? ` (${who[2].replace(/_/g, " ")})` : "";
-  if (who && KALLOR.includes(who[1])) return who[2] ? `${personName(who[1])}s gamla provdocka${extra}: han är en källa, ingen docka`
-    : `${personName(who[1])}s gamla docka: han är en källa, ingen docka, och modellen ligger kvar för provet Jakob dömde Bra`;
-  return who ? `${personName(who[1])}${extra}` : base.replace(/_/g, " ");
+/** The person's measures out of the pictures in one line, in centimetres; "" when she is not measured. */
+export function measureLine(p: Person): string {
+  const m = p.measures;
+  if (!m) return "";
+  const parts = MEASURE_WORD.filter(({ key }) => m[key] !== undefined)
+    .map(({ key, word }) => `${word} ${cm(m[key]!)}${key === "huvud_h" && m.huvud_b !== undefined ? ` × ${cm(m.huvud_b)}` : ""}`);
+  return parts.length ? `${parts.join(" · ").replace(/^./, (c) => c.toUpperCase())} cm` : "";
 }

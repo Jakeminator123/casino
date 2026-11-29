@@ -17,7 +17,7 @@ description: Använd i casino när ett arbete är färdigt och ska in i Git - te
 4. **Commit:** `node inbox/inbox.ts` först; stagea egna filer med namn (aldrig `git add -A` när andra arbetar), med
    ett kort meddelande om vad och varför.
 5. **Push:** `git push`. Kontrollen före push läser varje fil som de utgående commitarna ändrar, och prövar sedan den
-   pushade commiten i en ren kopia: `standarden/MATT.md` och `VAGAR.md` mot koden och `npm test` i roten. En rättelse i en senare commit
+   pushade commiten i en ren kopia: `standarden/MATT.md` mot koden och `npm test` i roten. En rättelse i en senare commit
    räcker därför inte för en fil den stoppar: gör om den commit som aldrig har pushats. `node .githooks/check.ts
    --alla` prövar hela trädet i förväg, utan tester.
 6. Säger kontrollen att `standarden/MATT.md` inte stämmer: kör `node standarden/matt.ts` och committa den. "Try running Pull first"
