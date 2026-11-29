@@ -3,10 +3,9 @@
 // data/scene-presets/<name>.json and served by the lab server (tools/scene-preset-store.ts, /api/scene-presets). The view
 // Scenen (components/scene-editor/SceneView.tsx) plays a look on the 3D page (/scene3d.html, which reads the keys from its
 // address), saves the look shown there under a name and applies a saved one. One look ships with the lab and cannot be
-// changed: basgrund, which Jakob has called very good. casino is his own saved look and is never taken away here. Pure: no
-// DOM, no network.
+// changed: basgrund. casino is his own saved look and is never taken away here. Pure: no DOM, no network.
 import type { SceneState } from "../../src/scene3d-view.ts";
-import { RETIRED_KEYS, SCENE_KEYS, checkValue, encodeValue, hasControl, keySpec, sameValue, type SceneKey } from "./scene-keys.ts";
+import { RETIRED_KEYS, RETIRED_VALUES, SCENE_KEYS, checkValue, encodeValue, hasControl, keySpec, sameValue, type SceneKey } from "./scene-keys.ts";
 
 export type ScenePreset = { schemaVersion: 1; name: string; label: string; about: string; state: Partial<SceneState>; updatedAt: string };
 
@@ -28,9 +27,9 @@ export const SHIPPED: readonly ScenePreset[] = [
     schemaVersion: 1,
     name: "basgrund",
     label: "Basgrund",
-    about: "Det spelet visar i dag och som Jakob har kallat mycket bra: Las Vegas, hela bordet i spelvyns inramning, markerbrädet, kort på bordet och filmens eget kort i handen, skimmer vid rumsbyte. Resten är scenens grund. Spelet lägger dessutom Jakobs bricka och markerna; de styrs under Kort och marker.",
-    state: { room: "panorama", blur: 5, cards: true, roomShift: "shimmer" },
-    updatedAt: "2026-11-12T20:00:00.000Z",
+    about: "Las Vegas bakom bordet, med rummets egen oskärpa och skimmer vid rumsbyte. Resten är scenens grund.",
+    state: { room: "panorama", blur: 5, roomShift: "shimmer" },
+    updatedAt: "2026-11-29T00:00:00.000Z",
   },
 ];
 export const SHIPPED_NAMES: readonly string[] = SHIPPED.map((p) => p.name);
@@ -39,8 +38,9 @@ export const isShipped = (name: string) => SHIPPED_NAMES.includes(name);
 // ── Checking ──
 /**
  * The state of a preset: every key known, every value in its range. A key that has been retired (RETIRED_KEYS) is left out
- * without an error, so that a look saved with one still reads and is written without it the next time it is saved. rooms:
- * the rooms the scene has, when known.
+ * without an error, and a choice that has been retired (RETIRED_VALUES) is read as the one that stands in its place, so that
+ * a look saved with one still reads and is written without it the next time it is saved. rooms: the rooms the scene has,
+ * when known.
  */
 export function validateState(value: unknown, rooms?: readonly string[]): { state: Partial<SceneState>; errors: string[] } {
   const errors: string[] = [];
@@ -53,9 +53,10 @@ export function validateState(value: unknown, rooms?: readonly string[]): { stat
       errors.push(`okänd nyckel ${key.slice(0, 40)}`);
       continue;
     }
-    const wrong = checkValue(s, v, rooms);
+    const now = typeof v === "string" && Object.hasOwn(RETIRED_VALUES, key) && Object.hasOwn(RETIRED_VALUES[key], v) ? RETIRED_VALUES[key][v] : v;
+    const wrong = checkValue(s, now, rooms);
     if (wrong) errors.push(`${key} ${wrong}`);
-    else state[key] = v;
+    else state[key] = now;
   }
   return { state: state as Partial<SceneState>, errors };
 }

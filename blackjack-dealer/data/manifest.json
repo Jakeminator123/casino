@@ -4,27 +4,5 @@
   "createdAt": "2026-11-10T16:25:41.531629+00:00",
   "sourceProject": "snyggare-dealer",
   "sourceHead": "68c74bde6e977e2cda202d0501dcc419fc92864d",
-  "files": [
-    {
-      "path": "assets/scene/room.png",
-      "sha256": "e1ae8b78b17beb8c133cb664544cd9b4c72cb97dbc17320db9e15ba838d318b4",
-      "bytes": 2227560,
-      "source": "runs/20261109-pamela-v6-sequence/take-01/snapshot/runs/20261109-pamela-central-composite/scene-assets/pamela-clean-room-v1.png",
-      "role": "render-input"
-    },
-    {
-      "path": "assets/scene/table.png",
-      "sha256": "a9e566cd0596725b04980114f4eb1826d50fbf096a97eb83a08beee95d879dda",
-      "bytes": 882016,
-      "source": "runs/20261109-pamela-v6-sequence/take-01/snapshot/runs/20261109-pamela-central-composite/scene-assets-v2/dark-felt-table-native-1762x1174.png",
-      "role": "render-input"
-    },
-    {
-      "path": "src/card-material.ts",
-      "sha256": "a4d9e0f09968795ff699508324b3692d69242fcf4d688bfde75e34db960f6625",
-      "bytes": 11096,
-      "source": "src/card-material-study.ts",
-      "role": "material-source"
-    }
-  ]
+  "files": []
 }

@@ -1,7 +1,6 @@
 // The live table's own props in the 3D scene: its shoe, its discard box and the cards in them, drawn from the measures
-// (standarden/table-live.ts), laid on the table as a prop of the scene ({group, build(edgeZ, scale)}, dealer metres).
+// (standarden/table-live.ts), laid on the table as a prop of the scene ({group, build(edgeZ)}, metres).
 import * as T from 'three';
-import {roomReflection} from './scene3d-table.ts';
 import {CARD, type Vec3} from '../../standarden/space.ts';
 import {LIVE, liveBox, liveShoeCard, liveShoePose, type LiveSetup} from '../../standarden/table-live.ts';
 
@@ -61,5 +60,5 @@ export function liveProps(scene: Scene, setup: LiveSetup = LIVE) {
   const lying = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, d]) => at(box.centre, [across, a * CARD.width / 2], [depth, d * CARD.height / 2]));
   const used = pile([...lying, ...lying.map(p => at(p, [up, setup.box.pile]))], 5);
   const inner = new T.Group(); inner.add(deck, used, ...bedPlate, ...shoe, ...piece, ...discard); inner.position.set(0, 0, -setup.edge[2]); group.add(inner);
-  return {group, build(edgeZ: number, scale: number) { group.position.set(0, 0, edgeZ); group.scale.setScalar(scale); }};
+  return {group, build(edgeZ: number) { group.position.set(0, 0, edgeZ); }};
 }

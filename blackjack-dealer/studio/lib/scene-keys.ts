@@ -6,7 +6,7 @@
 import type { SceneState } from "../../src/scene3d-view.ts";
 
 export type SceneKey = keyof SceneState;
-export type GroupId = "bild" | "miljo" | "rorelser" | "ljus" | "bord" | "kort" | "kamera" | "avancerat";
+export type GroupId = "bild" | "miljo" | "rorelser" | "ljus" | "bord" | "kamera" | "avancerat";
 export type Who = "D" | "U";
 export type Option = { value: string; label: string };
 
@@ -17,7 +17,6 @@ export const GROUPS: readonly { id: GroupId; label: string; folded: boolean }[] 
   { id: "rorelser", label: "Rörelser", folded: true },
   { id: "ljus", label: "Ljus", folded: true },
   { id: "bord", label: "Bord", folded: true },
-  { id: "kort", label: "Kort", folded: true },
   { id: "kamera", label: "Kamera", folded: true },
   { id: "avancerat", label: "Avancerat", folded: true },
 ];
@@ -33,7 +32,7 @@ export type Control =
 
 /**
  * needs: the key only does something while another key holds one of these values (the flicker's timing while the light
- * flickers, the card's options while cards are drawn). The panel tucks it under that key and hides it while it does nothing.
+ * flickers, the felt's colour under the code's own felt). A panel can tuck it under that key and hide it while it does nothing.
  */
 export type Needs = { key: SceneKey; is: readonly (string | boolean)[] };
 export type KeySpec = { key: SceneKey; group: GroupId; label: string; help: string; who: Who; needs?: Needs } & Control;
@@ -44,9 +43,9 @@ const choice = (...pairs: [string, string][]): Control => ({ kind: "choice", opt
 const toggle: Control = { kind: "switch" };
 
 /** The built rooms; the register's 360° rooms (data/scene-rooms.json) are added by the page at run time. */
-export const BUILT_ROOMS: readonly Option[] = opts(["salong", "3D-salong"], ["hall", "Spelhall"], ["kuliss", "Kuliss"], ["plat", "V6-plåt"]);
+export const BUILT_ROOMS: readonly Option[] = opts(["salong", "3D-salong"], ["hall", "Spelhall"]);
 /** The blur that suits a built room (src/scene3d-ui.ts blurOf); a 360° room's is in its register entry. */
-export const BUILT_BLUR: Readonly<Record<string, number>> = { salong: 11, hall: 11, kuliss: 9, plat: 8 };
+export const BUILT_BLUR: Readonly<Record<string, number>> = { salong: 11, hall: 11 };
 /** A room id as the register allows it (src/scene3d-room.ts readRegister). */
 export const ROOM_ID = /^[a-z0-9-]{1,30}$/;
 
@@ -63,8 +62,8 @@ export const MARKS: readonly Option[] = opts(
 
 // What each key needs to do anything, read off the scene (src/scene3d-view.ts, scene3d-room.ts, scene3d-table.ts): the
 // shimmer's length only with the shimmer, the depth ramp only with depth blur, the room's light on the table only on the
-// photo surface, the felt colour not under V6's cloth, the card options only with drawn cards, the focus distance only
-// with the own focus and the depth of field only with a focus at all.
+// photo surface, the felt colour only under the code's own felt, the focus distance only with the own focus and the depth
+// of field only with a focus at all.
 const NEEDS: Partial<Record<SceneKey, Needs>> = {
   roomShiftSeconds: { key: "roomShift", is: ["shimmer"] },
   dofRange: { key: "depthBlur", is: [true] },
@@ -74,22 +73,15 @@ const NEEDS: Partial<Record<SceneKey, Needs>> = {
   fanPeriod: { key: "fan", is: [true] },
   roomLight: { key: "surface", is: ["photo", "natur", "natur-2", "natur-3", "natur-duk"] },
   felt: { key: "cloth", is: ["print"] },
-  cardMethod: { key: "cards", is: [true] },
-  cardInHand: { key: "cards", is: [true] },
-  cardHand: { key: "cards", is: [true] },
-  cardScale: { key: "cards", is: [true] },
-  cardTaper: { key: "cards", is: [true] },
-  cardRank: { key: "cards", is: [true] },
-  cardSuit: { key: "cards", is: [true] },
   focusDistance: { key: "focus", is: ["manual"] },
-  tolerance: { key: "focus", is: ["dealer", "follow", "card", "manual"] },
+  tolerance: { key: "focus", is: ["dealer", "manual"] },
 };
 
 const spec = (key: SceneKey, group: GroupId, who: Who, label: string, control: Control, help: string): KeySpec => ({ key, group, who, label, help, ...(NEEDS[key] ? { needs: NEEDS[key] } : {}), ...control });
 
 export const SCENE_KEYS: readonly KeySpec[] = [
   // ── Miljö ──
-  spec("room", "miljo", "D", "Rum", { kind: "choice", options: BUILT_ROOMS, open: true }, "Rummet bakom dealern: byggt, 360°-bild eller V6-plåten. Oskärpan följer med rummet."),
+  spec("room", "miljo", "D", "Rum", { kind: "choice", options: BUILT_ROOMS, open: true }, "Rummet bakom dealern: byggt eller en 360°-bild. Oskärpan följer med rummet."),
   spec("roomShift", "miljo", "D", "Byte av rum", choice(["cut", "Klipp"], ["shimmer", "Skimmer"]), "Ett klipp, eller ett skimmer av guldpaljetter som rummet byts under."),
   spec("roomShiftSeconds", "miljo", "D", "Skimrets längd", slider(1, 5, 0.1, " s"), "Hur länge skimret varar; gäller nästa byte."),
   spec("blur", "miljo", "U", "Oskärpa bakom", slider(0, 30, 0.5, " px"), "Hur oskarpt rummet är längst bort; med skärpa på styrkan för all oskärpa."),
@@ -106,45 +98,27 @@ export const SCENE_KEYS: readonly KeySpec[] = [
   spec("fanPeriod", "rorelser", "U", "Sekunder per blad", slider(2, 12, 0.5, " s"), "Fläktens fart: sekunder mellan två blad."),
   spec("roomLife", "rorelser", "U", "Rörelse i rummet", toggle, "Folk som står stilla i ett 360°-rum rör sig: en film över dem i bilden (Venedig, Monaco, Spelhålan)."),
   spec("smoke", "rorelser", "U", "Rök över bordet", slider(0, 1, 0.05), "En låg rök som ligger över filten och driver långsamt, tätast runt bordets kant. 0 är av (prov)."),
-  spec("dealerLife", "rorelser", "U", "Liv i överkroppen", slider(0, 2, 0.05), "Dealerns huvud och överkropp rör sig lite och långsamt. Händer, kort och bord står still. 0 är av; förval 1."),
-  spec("filmTempo", "rorelser", "U", "Givarnas tempo", slider(1, 2, 0.05, " ×"), "Hur fort hon delar ut: rundans filmer går så många gånger fortare. Vila och tal går i vanlig fart. 1 är som filmat."),
   // ── Ljus ──
   spec("exposure", "ljus", "U", "Ljus i rummet", slider(0.3, 2, 0.05), "Rummets ljusstyrka bakom dealern; 1 är som förut."),
   spec("roomLight", "ljus", "U", "Rumsljus på bordet", slider(0, 2.5, 0.05), "Hur starkt rummet lyser upp och speglas i bordet (gäller ytan Fotomaterial)."),
-  spec("lamp", "ljus", "U", "Lampa över dealern", slider(0, 1, 0.05), "Del av bordets ljus från en lampa ovanför henne; faller av mot spelarna. 0 är av."),
-  spec("wrap", "ljus", "U", "Ljus runt dealern", slider(0, 1.5, 0.05), "Rummet bakom henne som ett svagt ljus längs konturen, så att hon står i rummet. 0 är av."),
+  spec("lamp", "ljus", "U", "Lampa över dealern", slider(0, 1, 0.05), "Del av bordets ljus från en lampa ovanför dealern; faller av mot spelarna. 0 är av."),
+  spec("wrap", "ljus", "U", "Ljus runt dealern", slider(0, 1.5, 0.05), "Rummet bakom dealern som ett svagt ljus längs konturen, så att dealern står i rummet. 0 är av."),
   spec("dealerRoom", "ljus", "U", "Rumsljus på dealern", slider(0, 1, 0.05), "Dealern tar 360°-rummets färg och nivå, ljusare mot dess ljusa sida. 0 är av; byggda rum ändrar inget."),
-  spec("filmEven", "ljus", "U", "Jämna filmernas färg", toggle, "Filmer från olika generatorer får samma färg, så att ljuset på dealern inte hoppar i skarvarna. Förval på."),
-  spec("edgeClean", "ljus", "U", "Ren kant", slider(0, 1, 0.05), "Tar bort den gulgröna linjen som den gröna skärmen lämnar runt hår, axlar och händer. 0 är av; förval 1."),
   spec("filmBright", "ljus", "U", "Dealerns ljusstyrka", slider(0.6, 1.4, 0.01), "Filmens nivå; 1 är filmen som den är."),
   spec("filmWarm", "ljus", "U", "Dealerns värme", slider(-0.2, 0.2, 0.005), "Filmens färgton, kallare eller varmare; 0 är filmen som den är."),
-  spec("shadowAbove", "ljus", "U", "Skugga ovanför kanten", slider(0, 1, 0.05), "Filmens skugga ovanför bordskanten, där armbågarnas skugga annars hänger i luften. 0 tar bort den."),
   // ── Bord ──
-  // The look's lens (Jakob 2026-11-25: Bred lins is a filter on the same standard; Lins in src/card-plan.ts).
-  spec("lins", "bord", "D", "Lins", choice(["standard", "Standard"], ["bred", "Bred lins"]), "Standard är filmens egen lins, samma mått som Inspelning och dockan. Bred lins är den äldre, vidare kameran: bordet, markerlådan och insatsringarna blir större nära dealern. Sparas med utseendet."),
-  spec("cloth", "bord", "U", "Duk", choice(["print", "Kodens filt"], ["v6", "V6-duken"], ["runway", "Runway-filten"], ["runway-2", "Runway-filten 2: tät duk"], ["runway-3", "Runway-filten 3: borstad boj"]), "V6-duken tar filtens färg och korn ur V6:s bord; Runway-filtarna ur var sin Runway-bild av hemvyn."),
-  spec("felt", "bord", "U", "Filtens färg", choice(["green", "Grön"], ["blue", "Blå"], ["vin", "Vinröd"], ["svart", "Svart"]), "Filtens färg; gäller inte V6-duken."),
+  spec("cloth", "bord", "U", "Duk", choice(["print", "Kodens filt"], ["runway", "Runway-filten"], ["runway-2", "Runway-filten 2: tät duk"], ["runway-3", "Runway-filten 3: borstad boj"]), "Kodens filt är den ritade filten; Runway-filtarna tar färg och lugg ur var sin Runway-bild av hemvyn."),
+  spec("felt", "bord", "U", "Filtens färg", choice(["green", "Grön"], ["blue", "Blå"], ["vin", "Vinröd"], ["svart", "Svart"]), "Filtens färg; gäller Kodens filt."),
   spec("marks", "bord", "U", "Markeringar", { kind: "set", options: MARKS }, "Vad filten bär för tryck, varje slag för sig."),
   spec("logo", "bord", "U", "Logotext", { kind: "text", maxLength: 28 }, "Texten på filten."),
   spec("surface", "bord", "U", "Yta", choice(["painted", "Målad"], ["photo", "Fotomaterial"], ["natur", "Naturmaterial"], ["natur-2", "Naturmaterial 2: blankt läder"], ["natur-3", "Naturmaterial 3: slätt läder"], ["natur-duk", "Duken på naturbordet"]), "Fotomaterial tar rummets ljus; Naturmaterial ger Runway-läder; Duken: filten i eget ljus, reling och metall i rummets."),
   spec("base", "bord", "U", "Underrede", choice(["column", "Pelare"], ["legs", "Två ben"]), "Bordets fot; syns när kameran backar."),
   spec("tableSize", "bord", "U", "Bordets storlek", slider(0.9, 1.4, 0.05, " ×"), "Filt, reling och fot växer åt sidorna och mot spelarna; dealerns kant och trycket står kvar. 1 är som förut (prov)."),
-  spec("shelf", "bord", "U", "Hylla vid dealern", toggle, "En låg hylla bakom bordskanten vid hennes högra sida, för filmen där hon tar ett glas därifrån (prov)."),
   spec("cups", "bord", "U", "Mugghållare", toggle, "Hållare i guld, försänkta i relingens läder mellan platserna. Förval på."),
-  // ── Kort ──
-  spec("cards", "kort", "D", "Kort på bordet", toggle, "Behåll de utdelade spelkorten på bordet. Av döljer alla ritade kort."),
-  spec("cardInHand", "kort", "D", "Överlägg i handen", toggle, "Av: filmens eget kort under utdelningen. På: ritat spelkort även i handen. Korten på bordet behålls."),
-  spec("cardMethod", "kort", "U", "Ritsätt", choice(["scene", "I scenen"], ["film", "I filmrutan"], ["matte", "Filmens matt"]), "I scenen: ett föremål under filmen. I filmrutan: det äldre sättet. Filmens matt (prov): filmens eget kort färgas om."),
-  spec("cardHand", "kort", "U", "Kortet i handen", choice(["film", "Filmens storlek"], ["standard", "Standard"]), "Standard: kortet har vilans storlek hela vägen."),
-  spec("cardScale", "kort", "U", "Kortens storlek", slider(0.8, 2, 0.05, "×"), "Alla ritade kort, förval 1,2. I Standard är 1,2 ett verkligt kort (63 × 88 mm)."),
-  // Kortens form (CARD_TAPER in src/card-plan.ts; Jakob 2026-11-26): the drawn cards' shape, the recording's is always a real card.
-  spec("cardTaper", "kort", "D", "Kortens form", slider(0.8, 0.96, 0.01, " %"), "Hur mycket smalare kortets bortre kant ritas än den nära, vid plats 4. 96 % är ett riktigt kort, som inspelningen alltid har; lägre ger mer djup i bordet (ditt val 87 %). Gäller under linsen Standard."),
-  spec("cardRank", "kort", "U", "Valör", choice(...["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"].map((r): [string, string] => [r, r])), "Kortets valör i provet."),
-  spec("cardSuit", "kort", "U", "Kortets färg", choice(["spades", "Spader"], ["hearts", "Hjärter"], ["diamonds", "Ruter"], ["clubs", "Klöver"]), "Kortets färg i provet."),
   // ── Kamera ──
   spec("mode", "kamera", "U", "Kameraläge", choice(["look", "Titta runt"], ["lean", "Luta, flytta"]), "Titta runt vrider på stället, exakt för filmen. Luta flyttar kameran: rum och bord i 3D."),
   spec("sway", "kamera", "U", "Gunga kameran", toggle, "Kameran gungar långsamt av sig själv."),
-  spec("focus", "kamera", "U", "Skärpa", choice(["off", "Av"], ["dealer", "Dealern"], ["follow", "Följ given"], ["card", "Kortet"], ["manual", "Eget"]), "Följ given: skärpan följer kortet från skon tills det ligger, sedan dealern."),
+  spec("focus", "kamera", "U", "Skärpa", choice(["off", "Av"], ["dealer", "Dealern"], ["manual", "Eget"]), "Dealern: skärpan ligger vid bordskanten där dealern sitter. Eget: på ett avstånd du väljer."),
   spec("focusDistance", "kamera", "U", "Eget avstånd", slider(0.3, 12, 0.01, " m"), "Skärpeplanets avstånd när skärpan är Eget."),
   spec("tolerance", "kamera", "U", "Skärpedjup", slider(0, 0.8, 0.01), "Hur mycket runt skärpeplanet som är skarpt."),
   // ── Bild: the picture's format and framing; kept here in the list so that an address keeps its order ──
@@ -159,11 +133,8 @@ export const SCENE_KEYS: readonly KeySpec[] = [
   spec("aim", "kamera", "U", "Sikta på dealern", toggle, "Kameran håller blicken på dealern när den flyttas."),
   // ── Avancerat: kalibrering ──
   spec("panoramaTurn", "avancerat", "U", "Panoramats vridning", slider(0, 360, 1, "°"), "Hur 360°-bilden är vriden; 90 lägger bildens mitt bakom dealern."),
-  spec("keyLo", "avancerat", "U", "Nyckel låg", slider(0, 0.5, 0.01), "Nyckelns nedre gräns mot filmens gröna."),
-  spec("keyHi", "avancerat", "U", "Nyckel hög", slider(0.5, 1.2, 0.01), "Nyckelns övre gräns mot filmens gröna."),
-  spec("shadow", "avancerat", "U", "Skuggor på filten", slider(0, 1.6, 0.05), "Skuggan av händer, kort och sko på filten; 1 är som förut."),
-  spec("fold", "avancerat", "U", "Vik filmen", toggle, "Filmen viks mot bordet, så att händer och kort följer filten."),
-  spec("guides", "avancerat", "U", "Hjälplinjer", toggle, "Filmrutan, vikningen och filmens bordsyta som linjer."),
+  spec("shadow", "avancerat", "U", "Skuggor på filten", slider(0, 1.6, 0.05), "Hur mycket av filmens skugga på filten som behålls; 1 är filmen som den är."),
+  spec("guides", "avancerat", "U", "Hjälplinjer", toggle, "Filmrutan, bordskanten och filmens bordsyta som linjer."),
 ];
 
 /** Whether a key does anything in this state (its needs are met). */
@@ -176,10 +147,22 @@ export const isSceneKey = (key: string): key is SceneKey => BY_KEY.has(key);
 /**
  * Keys a look could carry and no longer has: scale ("Skala k") and lens ("Dealerns lins") gave a look a scale and a camera of
  * its own (until 2026-11-26); tray, tableModel, modelCloth, modelWood and modelRail were the former standard's built tray and
- * its table BORD-02 (until 2026-11-27: the live table has neither). A saved look or an address that still names one is read
- * without it and without a word about it (lib/scene-presets.ts); chipGloss and tal went with the game (2026-11-28).
+ * its table BORD-02 (until 2026-11-27: the live table has neither); chipGloss and tal went with the game (2026-11-28). The
+ * rest went when the scene was cut free from the older dealer (2026-11-29): the drawn cards over the film's own card (lins,
+ * cards, cardInHand, cardMethod, cardHand, cardScale, cardTaper, cardRank, cardSuit), the key of the green-screen film
+ * (keyLo, keyHi, edgeClean, shadowAbove, fold), what was laid on the older dealer's films (filmEven, filmTempo, dealerLife)
+ * and the shelf for one of them (shelf). A saved look or an address that still names one is read without it and without a
+ * word about it (lib/scene-presets.ts).
  */
-export const RETIRED_KEYS: readonly string[] = ["scale", "lens", "tray", "tableModel", "modelCloth", "modelWood", "modelRail", "chipGloss", "tal"];
+export const RETIRED_KEYS: readonly string[] = ["scale", "lens", "tray", "tableModel", "modelCloth", "modelWood", "modelRail", "chipGloss", "tal",
+  "lins", "cards", "cardInHand", "cardMethod", "cardHand", "cardScale", "cardTaper", "cardRank", "cardSuit", "keyLo", "keyHi", "edgeClean", "shadowAbove", "fold", "filmEven", "filmTempo", "dealerLife", "shelf"];
+/**
+ * Choices a key could hold and no longer has, each with the choice that stands in its place: the rooms kuliss and plat and the
+ * cloth v6 showed the older dealer's own plates, and the focus follow and card followed the film's card, which without a card
+ * track was the focus on the dealer. A saved look that still names one is read with the other, without a word (the 3D page
+ * does the same with its address, src/scene3d-view.ts apply).
+ */
+export const RETIRED_VALUES: Readonly<Record<string, Readonly<Record<string, string>>>> = { room: { kuliss: "salong", plat: "salong" }, cloth: { v6: "print" }, focus: { follow: "dealer", card: "dealer" } };
 
 // ── The felt's marks in one word (feltMarks / marksText of src/scene3d-table.ts, same rules) ──
 export function marksOf(text: string | null | undefined): Set<string> {
@@ -238,12 +221,8 @@ export function formatValue(s: KeySpec, value: unknown, roomName?: (id: string) 
   switch (s.kind) {
     case "switch":
       return value ? "På" : "Av";
-    case "slider": {
-      const v = Number(value);
-      // a share kept as 0–1 and shown in per cent (Kortens form: 0.87 is "87 %")
-      if (s.unit.trim() === "%") return `${decimal(v * 100, digitsOf(s.step * 100))}${s.unit}`;
-      return `${decimal(v, digitsOf(s.step))}${s.unit}`;
-    }
+    case "slider":
+      return `${decimal(Number(value), digitsOf(s.step))}${s.unit}`;
     case "choice": {
       const text = String(value);
       return s.options.find((o) => o.value === text)?.label ?? roomName?.(text) ?? text;

@@ -180,9 +180,9 @@ export function createRailExtras(lit: <M extends T.Material>(material: M) => M =
 
   return {
     group,
-    /** Built with the table: the same place, scale and size, and the seats' bet rings for where the cups go. */
-    build(edgeZ: number, scale: number, seats: {x: number; s: number}[], size: TableSize = 1) {
-      group.position.set(0, 0, edgeZ); group.scale.setScalar(scale);
+    /** Built with the table: the same place and size, and the seats' bet rings for where the cups go. */
+    build(edgeZ: number, seats: {x: number; s: number}[], size: TableSize = 1) {
+      group.position.set(0, 0, edgeZ);
       // the table built just before, beside this group: its leather for the collar, and its room for the gold
       const table = (group.parent?.children.find(o => o !== group && o.userData.rail)?.userData.rail ?? null) as RailLink | null;
       if (table && table !== followed) { followed = table; table.follow(well, GOLD.well.light); table.follow(lip, GOLD.lip.light); }

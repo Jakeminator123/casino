@@ -28,7 +28,8 @@ export function studioAddress(pathname: string, params: URLSearchParams): string
 // (src="preview-ui.js", fetch('data/…')) resolves as before.
 export const PAGES: Record<string, string> = {'/scene3d.html': 'pages/scene3d.html'};
 
-export const SCRIPTS: Record<string, string> = {'/preview-ui.js': 'src/preview-ui.ts', '/placement-model.js': 'src/placement-model.ts', '/plan-lens.js': 'src/plan-lens.ts', '/card-plan.js': 'src/card-plan.ts', '/clip-graph.js': 'src/clip-graph.ts', '/card-track.js': 'src/card-track.ts', '/card-overlay.js': 'src/card-overlay.ts', '/card-overlay-view.js': 'src/card-overlay-view.ts', '/scene-geometry.js': 'src/scene-geometry.ts', ...Object.fromEntries(['geometry', 'film', 'light', 'table', 'rail', 'cards', 'deal', 'matte', 'room', 'hall', 'shift', 'smoke', 'props', 'view', 'ui'].map(name => [`/scene3d-${name}.js`, `src/scene3d-${name}.ts`])), ...Object.fromEntries(['director', 'table'].map(name => [`/game-${name}.js`, `src/game-${name}.ts`])), '/card-material.js': 'src/card-material.ts'};
+// The page's own modules: the tabs' module and the 3D scene's.
+export const SCRIPTS: Record<string, string> = {'/preview-ui.js': 'src/preview-ui.ts', ...Object.fromEntries(['geometry', 'film', 'light', 'table', 'rail', 'room', 'hall', 'shift', 'smoke', 'props', 'view', 'ui'].map(name => [`/scene3d-${name}.js`, `src/scene3d-${name}.ts`]))};
 
 // The standard's measures, which lie outside this folder (../standarden/): the three pure files the scene's modules import,
 // at the address the browser resolves '../../standarden/<name>.ts' to from a module at the root. Named one by one, as
@@ -55,13 +56,12 @@ export function moduleFile(address: string): string | null {
 export const forBrowser = (source: string) => stripTypeScriptTypes(source).replace(/((?:from|import)\s*\(?\s*)(['"])([^'"\n]+)\.ts\2/g, '$1$2$3.js$2');
 
 /**
- * The 3D scene's own files, as the lab server allows them by name (tools/preview.ts `allowed`): the scene contract and
- * room register, the room plate and the three built-in panoramas, the table's material maps and the room menu's pictures.
+ * The 3D scene's own files, as the lab server allows them by name (tools/preview.ts `allowed`): the room register, the
+ * three built-in panoramas, the room menu's pictures and the table's material maps (data/scene-materials.json: the wood of
+ * the base, the Runway felts and leathers, and the denim whose relief is the felt's weave).
  * Rooms of the register (assets/scene/rooms/*.jpg) and table props (assets/props/*.glb) are named by the register and the
  * modules, not here.
  */
-export const SCENE_FILES: readonly string[] = ['data/scene-contract.json', 'data/scene-rooms.json', 'assets/scene/room.png', 'assets/scene/panorama-vegas.jpg', 'assets/scene/panorama-la.jpg', 'assets/scene/panorama-skog.jpg',
+export const SCENE_FILES: readonly string[] = ['data/scene-rooms.json', 'assets/scene/panorama-vegas.jpg', 'assets/scene/panorama-la.jpg', 'assets/scene/panorama-skog.jpg',
   ...['room-panorama', 'room-la', 'room-skog', 'room-hall', 'room-salong'].map(name => `assets/scene/thumbs/${name}.jpg`),
-  ...['wood_table-diffuse', 'wood_table-nor_gl', 'wood_table-rough', 'runway_felt-diffuse', 'runway_leather-diffuse', 'runway_felt_2-diffuse', 'runway_felt_3-diffuse', 'runway_leather_2-diffuse'].map(name => `assets/scene/materials/${name}.webp`),
-  // the seven scanned materials of data/scene-materials.json, three maps each; the table reads the denim's relief from them
-  ...['scuba_suede', 'brown_leather', 'walnut_veneer', 'grass_ground', 'coated_pine', 'leather_red_02', 'denim_fabric'].flatMap(scan => ['diffuse', 'nor_gl', 'rough'].map(kind => `assets/scene/materials/${scan}-${kind}.webp`))];
+  ...['wood_table-diffuse', 'wood_table-nor_gl', 'wood_table-rough', 'runway_felt-diffuse', 'runway_leather-diffuse', 'runway_felt_2-diffuse', 'runway_felt_3-diffuse', 'runway_leather_2-diffuse', 'denim_fabric-nor_gl', 'denim_fabric-rough'].map(name => `assets/scene/materials/${name}.webp`)];

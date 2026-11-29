@@ -24,8 +24,8 @@ export function createFanLight() {
   return {
     uniforms,
     // The lamp hangs high over the table just in front of the dealer, a little to image left, and the fan turns well below it.
-    // The blade shadows then lie like slow spokes over her and the felt, so one side of her dims before the other. Dealer metres, scaled by k.
-    place(camera: FilmCamera) { const k = camera.scale, edge = -solveCamera(camera).edgeDistance; uniforms.fanLight.value.set(-0.3 * k, 3.0 * k, edge + 0.25 * k); uniforms.fanCentre.value.set(-0.3 * k, 1.6 * k, edge + 0.25 * k); uniforms.fan.value.z = 0.08 * k; uniforms.fan.value.w = 0.9 * k; },
+    // The blade shadows then lie like slow spokes over the dealer and the felt, so one side dims before the other. Metres, from the dealer's edge.
+    place(camera: FilmCamera) { const edge = -solveCamera(camera).edgeDistance; uniforms.fanLight.value.set(-0.3, 3.0, edge + 0.25); uniforms.fanCentre.value.set(-0.3, 1.6, edge + 0.25); uniforms.fan.value.z = 0.08; uniforms.fan.value.w = 0.9; },
     update(seconds: number, on: boolean, strength: number, period: number) { uniforms.fan.value.x = seconds * (2 * Math.PI / 3) / Math.max(0.5, period); uniforms.fan.value.y = on ? strength : 0; },
     // Built-in materials of the table get the same shade as the film, applied after colour encoding so that both darken alike.
     // `toTarget` makes them write sRGB values when the foreground is drawn into a render target (three.js writes linear there). The

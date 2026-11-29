@@ -20,20 +20,23 @@ async function temp(t: {after(fn: () => Promise<void>): void}) {
   return root;
 }
 const fails = (status: number) => (error: unknown) => (error as {status?: number}).status === status;
-const mine = {label: 'Kväll i skogen', about: 'Prov', state: {room: 'skog', dust: 0.8, felt: 'vin', cards: true}};
+const mine = {label: 'Kväll i skogen', about: 'Prov', state: {room: 'skog', dust: 0.8, felt: 'vin', clock: true}};
 
 test('the key catalogue holds exactly the scene\'s own keys, and every default of the scene fits its control', () => {
   assert.deepEqual(SCENE_KEYS.map(s => s.key).sort(), Object.keys(DEFAULTS).sort());
   for (const s of SCENE_KEYS) assert.equal(checkValue(s, (DEFAULTS as Record<string, unknown>)[s.key]), null, s.key);
 });
 
-test('his saved casino reads from the checkout, is saved only against its revision and is never taken away', async t => {
+test('his saved casino reads from the checkout without the keys that are gone, is saved only against its revision and is never taken away', async t => {
   const own = (await scenePresetStore(process.cwd()).load('casino')).preset;
-  assert.equal(own.shipped, false); assert.equal(own.state.lins, 'bred');
+  assert.equal(own.shipped, false);
+  // his file stands as he saved it, with the lens, the tray and the drawn cards of that day; the look read from it is what the scene still has
+  assert.deepEqual(JSON.parse(await readFile('data/scene-presets/casino.json', 'utf8')).state, {room: 'panorama', roomShift: 'shimmer', blur: 5, cloth: 'runway-2', lins: 'bred', tray: true, cards: true});
+  assert.deepEqual(own.state, {room: 'panorama', roomShift: 'shimmer', blur: 5, cloth: 'runway-2'});
   const store = scenePresetStore(await temp(t));
   const first = await store.save('casino', mine, undefined);
-  const second = await store.save('casino', {...mine, state: {...mine.state, cards: false}}, first.preset.revision);
-  assert.equal((await store.load('casino')).preset.state.cards, false);
+  const second = await store.save('casino', {...mine, state: {...mine.state, clock: false}}, first.preset.revision);
+  assert.equal((await store.load('casino')).preset.state.clock, false);
   await assert.rejects(store.save('casino', mine, first.preset.revision), fails(409));
   await assert.rejects(store.remove('casino', second.preset.revision), fails(403));
 });
@@ -127,7 +130,7 @@ test('every key is checked against the catalogue: unknown keys, values out of ra
   await refused({...mine, state: {marks: 'rings,stars'}}, /marks känner inte till stars/);
   await refused({...mine, state: {logo: 'x'.repeat(29)}}, /logo får vara högst 28 tecken/);
   await refused({...mine, state: {yaw: Number.NaN}}, /yaw ska vara ett tal/);
-  await refused({...mine, state: {lins: 'kontrakt'}}, /lins känner inte till "kontrakt"/);
+  await refused({...mine, state: {cloth: 'sammet'}}, /cloth känner inte till "sammet"/);
   await refused({...mine, state: []}, /state ska vara ett objekt/);
   await refused({...mine, label: ''}, /label ska vara/);
   await refused({...mine, extra: 1}, /okänt fält extra/);
@@ -135,10 +138,17 @@ test('every key is checked against the catalogue: unknown keys, values out of ra
   await refused(mine, /a–z/, 'Stora-Bokstäver');
   await assert.rejects(store.load('../placements/default'), fails(400));
   // what the scene has: built rooms, register rooms, marks as a list; a key that has been retired (a look's own scale and
-  // camera, the game's chips and lines) is left out of what is kept, without an error, so a look saved with one still reads
-  const ok = await store.save('prov', {...mine, state: {room: 'dimskog', scale: 2, lens: 'estimate', chipGloss: 0.4, tal: 'av', marks: 'rings,numbers', logo: 'SCOUT', filmWarm: -0.2}}, undefined);
+  // camera, the game's chips and lines, the drawn cards, the film's key, the shelf) is left out of what is kept, without an
+  // error, so a look saved with one still reads
+  const ok = await store.save('prov', {...mine, state: {room: 'dimskog', scale: 2, lens: 'estimate', chipGloss: 0.4, tal: 'av', marks: 'rings,numbers', logo: 'SCOUT', filmWarm: -0.2,
+    lins: 'bred', cards: true, cardScale: 1.2, cardTaper: 0.87, keyLo: 0.2, edgeClean: 1, fold: false, filmEven: true, dealerLife: 1, shelf: true}}, undefined);
   assert.deepEqual(ok.preset.state, {room: 'dimskog', marks: 'rings,numbers', logo: 'SCOUT', filmWarm: -0.2});
   await store.save('hall', {...mine, state: {room: 'hall'}}, undefined);
+  // a choice that has been retired is read as the one that stands in its place: the plates' rooms as the salon, V6's cloth as
+  // the code's felt, the focus that followed the film's card as the focus on the dealer
+  const old = await store.save('gammalt', {...mine, state: {room: 'kuliss', cloth: 'v6', focus: 'follow'}}, undefined);
+  assert.deepEqual(old.preset.state, {room: 'salong', cloth: 'print', focus: 'dealer'});
+  assert.deepEqual((await store.save('gammalt-2', {...mine, state: {room: 'plat', focus: 'card'}}, undefined)).preset.state, {room: 'salong', focus: 'dealer'});
 });
 
 test('a broken file is named, not served as a look', async t => {

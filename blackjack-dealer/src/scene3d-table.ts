@@ -1,14 +1,12 @@
 // The table of the 3D scene. Felt, lines, card places and logo are one flat image seen from straight above,
-// so a new logo or felt colour is a texture change. Sizes are dealer metres; the group is scaled by the
-// film camera's scale into the scene. The table's outline and the layout of the print are provisional:
-// they were chosen to fit the film frame, not taken from a real table.
+// so a new logo or felt colour is a texture change. Sizes are metres, counted from the dealer's edge.
 // The players' rail is a padded leather roll, the live table's (LIVE.rail), with a stitched seam on each shoulder, a brass bead
 // against the felt and a lacquered walnut apron under its outer side. Its sheen comes from a small painted room that only the rail's own materials
 // reflect (an environment map of their own), so the scene's lights, the film and everything in the home view stay as they were.
 // The cup holders set into the roll are src/scene3d-rail.ts; they are built on the roll as it is drawn here (railPoint) and take the
 // roll's leather and the room's light from the table's group (userData.rail).
 import * as T from 'three';
-import {BET, spotToScene, tableToFilm, type BetSpot, type FilmCamera, type Spot} from './scene3d-geometry.ts';
+import {BET, type BetSpot, type Spot} from './scene3d-geometry.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {LIVE} from '../../standarden/table-live.ts';
 
@@ -17,13 +15,6 @@ export const FELTS: Record<string, [string, string]> = {green: ['#134232', '#0a2
 // players and rail width (the live table's, LIVE.rail). The table that stands is the live table's (tableUnder, STANDARD.bord in
 // standarden/standard.ts) in its place.
 export const TABLE = {a: 0.95, b: 0.6, rail: LIVE.rail.width};
-// The serving shelf behind the dealer's edge at her right hand (state shelf; a lab trial of 2026-11-13, off from the start). The film
-// in which she takes a champagne glass from beside the table has her arm go down behind a table top that reaches further back
-// there than this table does (the film's own table: her arm ends against the green at rows 776 to 800 of the frame), so without
-// something there the arm ends in the air and the glass comes up out of nothing. deep: how far behind the edge the board reaches
-// (0.40 puts its far edge at about row 774 from the film camera, just over where the arm ends); inner: how near the table's middle
-// it comes (her body begins at about 0.57 and stands in front of it; at 0.4 the end of her arm showed beside the board); thick: the board.
-export const SHELF = {deep: 0.4, inner: 0.27, thick: 0.035};
 // The table's size (state key tableSize): how many times TABLE's half width and depth the felt is. The dealer's edge stays where the
 // film has it (the felt grows sideways and toward the players), the rail keeps its own width, and the print stays where the film
 // deals: a larger table has more plain felt round it. Below 1 the outer bet rings reach the rail; above 1.4 the felt image ends.
@@ -53,10 +44,9 @@ export type TableBase = 'column' | 'legs';
 // at low angles. Each is one line of NATURES: which hide, and how the leather is finished.
 export type TableSurface = 'painted' | 'photo' | Nature;
 // What the felt's own colour and weave are. print: the colour of FELTS with a painted pool of light and a fine noise, as it was.
-// v6: V6's cloth (V6_CLOTH below), its colour and grain, evenly lit; the light across it is then the lamp's (LAMP).
 // runway, runway-2 ...: the felt of a generated photograph of this table (RUNWAY_CLOTHS below), its colour and its nap, evenly
-// lit like V6's. Each is one line of RUNWAY_CLOTHS.
-export type TableCloth = 'print' | 'v6' | RunwayCloth;
+// lit; the light across it is then the lamp's (LAMP). Each is one line of RUNWAY_CLOTHS.
+export type TableCloth = 'print' | RunwayCloth;
 // The kinds of print on the felt, each its own switch. The state key holds them as one word: "all", "none" or a comma list.
 // trim: the dark list along the dealer's edge and its gold line; arc: the gold arc in front of the card places; text: BLACKJACK
 // PAYS 3 TO 2; logo: the logo text and its two lines; boxes: the card places; rings: the bet rings; numbers: the seat numbers in them.
@@ -69,69 +59,11 @@ export function feltMarks(text: string | null | undefined): Set<FeltMark> {
 /** The word the state keeps for a set of marks: "all", "none" or the marks in their order. */
 export const marksText = (marks: Iterable<FeltMark>): string => { const on = new Set(marks); return FELT_MARKS.every(m => on.has(m)) ? 'all' : FELT_MARKS.filter(m => on.has(m)).join(',') || 'none'; };
 
-// ---- V6's cloth as the felt -----------------------------------------------------------------------------------------------------
-// assets/scene/table.png is V6's table: the felt in the film's perspective with the rail baked in and no print. It is no woven cloth:
-// a generated grain about one film pixel across (0.4 to 0.6 mm on the felt) and a soft mottle, under V6's own light, and only the felt
-// from about 24 to 42 cm in front of the dealer's edge is in its frame at all, squashed in depth 1.4 to 2.2 times. So its grain and
-// colour are taken, not a weave: the band nearest the camera (s0 to s1, x within ±x, dealer metres) is laid back flat through the
-// film camera, its light (anything larger than `flat`) is divided out, it is made to repeat without a seam (`fade`), and it is
-// coloured to the mean of the whole visible felt (rows `rows` of the picture, columns `cols`).
-export const V6_CLOTH = {url: 'assets/scene/table.png', x: 0.22, s0: 0.28, s1: 0.42, flat: 0.04, fade: 0.03, rows: [840, 1174], cols: [300, 1460]};
-export type Picture = {data: Float32Array; width: number; height: number}; // rgb, 0 to 255, rows from the top
-/**
- * A box of the felt seen from straight above (x from -box.x to box.x across, s from box.s0 at the top to box.s1, dealer metres)
- * read out of a picture in the film's frame through the film camera, at `pxPerM` pixels per metre, bilinearly. Source rgba.
- * `zoom`: how many pixels of the source one film pixel is, for a picture of the frame that is larger than the frame.
- */
-export function rectify(source: {data: ArrayLike<number>; width: number; height: number}, camera: FilmCamera, box: {x: number; s0: number; s1: number}, pxPerM: number, zoom = 1): Picture {
-  const width = Math.max(1, Math.round(2 * box.x * pxPerM)), height = Math.max(1, Math.round((box.s1 - box.s0) * pxPerM)), data = new Float32Array(width * height * 3), {width: W, height: H} = source;
-  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
-    const [x, , z] = spotToScene(camera, -box.x + (i + 0.5) / pxPerM, box.s0 + (j + 0.5) / pxPerM), f = tableToFilm(camera, x, z);
-    const fx = Math.min(W - 1.001, Math.max(0, f.x * zoom)), fy = Math.min(H - 1.001, Math.max(0, f.y * zoom)), x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, v = fy - y0;
-    for (let k = 0; k < 3; k++) { const at = (xx: number, yy: number) => source.data[(yy * W + xx) * 4 + k];
-      data[(j * width + i) * 3 + k] = (at(x0, y0) * (1 - u) + at(x0 + 1, y0) * u) * (1 - v) + (at(x0, y0 + 1) * (1 - u) + at(x0 + 1, y0 + 1) * u) * v; }
-  }
-  return {data, width, height};
-}
-// A box blur of `radius` pixels along one axis, the edge pixel repeated beyond the picture.
-function boxBlur(p: Picture, radius: number, alongX: boolean): Picture {
-  const {width, height} = p, out = new Float32Array(p.data.length), n = alongX ? width : height, lines = alongX ? height : width;
-  for (let line = 0; line < lines; line++) for (let k = 0; k < 3; k++) {
-    const at = (t: number) => { const c = Math.min(n - 1, Math.max(0, t)); return p.data[((alongX ? line * width + c : c * width + line) * 3) + k]; };
-    let sum = 0; for (let t = -radius; t <= radius; t++) sum += at(t);
-    for (let t = 0; t < n; t++) { out[(alongX ? line * width + t : t * width + line) * 3 + k] = sum / (2 * radius + 1); sum += at(t + radius + 1) - at(t - radius); }
-  }
-  return {data: out, width, height};
-}
-/** Divides out a picture's light larger than about `radius` pixels (a box blur twice each way) and sets each channel's mean to `mean`. */
-export function flatten(p: Picture, radius: number, mean: number[]): Picture {
-  let low = p; for (let r = 0; r < 2; r++) low = boxBlur(boxBlur(low, radius, true), radius, false);
-  const data = new Float32Array(p.data.length);
-  for (let i = 0; i < data.length; i++) data[i] = p.data[i] * mean[i % 3] / Math.max(1e-3, low.data[i]);
-  return {data, width: p.width, height: p.height};
-}
-/**
- * Makes a picture repeat without a seam, `fade` pixels smaller each way: the last `fade` columns are blended into the first ones,
- * then the same for the rows. The blend keeps the grain's contrast (each pixel's departure from the mean is weighted by
- * w / sqrt(w1² + w2²)), so the fade does not show as a softer stripe.
- */
-export function seamless(p: Picture, fade: number): Picture {
-  const mean = [0, 1, 2].map(k => { let s = 0; for (let i = k; i < p.data.length; i += 3) s += p.data[i]; return s / (p.data.length / 3); });
-  const blend = (a: number, b: number, t: number, k: number) => mean[k] + ((a - mean[k]) * (1 - t) + (b - mean[k]) * t) / Math.hypot(1 - t, t);
-  const W = p.width - fade, across = new Float32Array(W * p.height * 3);
-  for (let y = 0; y < p.height; y++) for (let x = 0; x < W; x++) for (let k = 0; k < 3; k++) {
-    const own = p.data[(y * p.width + x) * 3 + k]; across[(y * W + x) * 3 + k] = x < fade ? blend(p.data[(y * p.width + W + x) * 3 + k], own, (x + 0.5) / fade, k) : own; }
-  const H = p.height - fade, data = new Float32Array(W * H * 3);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let k = 0; k < 3; k++) {
-    const own = across[(y * W + x) * 3 + k]; data[(y * W + x) * 3 + k] = y < fade ? blend(across[((H + y) * W + x) * 3 + k], own, (y + 0.5) / fade, k) : own; }
-  return {data, width: W, height: H};
-}
-
 // ---- the felt and the hide of a generated photograph ------------------------------------------------------------------------------
 // A lab trial of 2026-11-13 (Jakob: the table as it is, "men göra det mer naturalistiskt"). The scene's home view with a plain felt
 // was given to an image model, which made it a photograph of a wool felt and kept the camera. A tool, removed since, laid a band
-// of that picture's felt flat through the film camera (`x`, `s0`, `s1` as for V6's cloth; the band starts in front of the shoe and
-// the hands and is as wide as the frame is at its near end), divided out the light larger than `flat` metres (the lamp's pool, not
+// of that picture's felt flat through the film camera (x within ±`x`, from `s0` to `s1` in front of the dealer's edge, metres; the band
+// starts in front of the shoe and the hands and is as wide as the frame is at its near end), divided out the light larger than `flat` metres (the lamp's pool, not
 // the nap's soft clouds, which are smaller) and scattered pieces of it into a larger tile that repeats; the tile is stored at the
 // print's own pixels per metre, so the page draws it as it is. Its colour is the picture's: lighter than the print's green and
 // more saturated.
@@ -156,8 +88,8 @@ export const isRunwayCloth = (cloth: string | undefined): cloth is RunwayCloth =
 // leather. folds: how deep, in millimetres, the soft puckers are that run across the roll where the leather is drawn over the
 // padding (0: none). light: how much of the room's light the leather takes. duk: the felt is no lit cloth but the cloth as it
 // is drawn, in its own even light (as on the painted table), laid over this table: only the rail, the wood and the metal take the
-// room's light. (Jakob 2026-11-13: the cloth he liked, V6's, over the table that answers to light. Lit by a dim warm room that
-// cloth loses its green; drawn as it is, it keeps it.)
+// room's light. (Jakob 2026-11-13: a cloth he liked, over the table that answers to light. Lit by a dim warm room a cloth
+// loses its green; drawn as it is, it keeps it.)
 // Such a cloth still follows how bright the room is, not its colour (DUK_LIGHT): drawn at one level it sat nearly black under a
 // bright rail in a daylight room.
 export type Finish = {hide: string; repeat: number; depth: number; grain: number; rough: number; coat: number; folds: number; light: number; duk?: boolean; name: string};
@@ -227,7 +159,7 @@ const lampIrradiance = (p: number[], at: number[], axis: number[], cone: number)
 };
 const LAMP_AXIS = (() => { const v = [0, -LAMP.y, LAMP.aim - LAMP.s], l = Math.hypot(v[0], v[1], v[2]); return v.map(c => c / l); })();
 // The lamp's share of the light on the felt, as the factor the table's colour is multiplied by, in the table's shaders, in
-// world coordinates (the ratio does not change with the table's scale).
+// world coordinates.
 const LAMP_GLSL = `uniform vec3 lampAt, lampAxis; uniform float lampCone, lampRef, lampOn; varying vec3 vLampAt;
 float lampLight(vec3 p){
   if (lampOn <= 0.) return 1.;
@@ -240,7 +172,7 @@ export const BASE = {floor: -0.95, under: -0.15, legX: 0.58, legZ: 0.25, rail: -
 export const PRINT = {width: 2.8, depth: 1.4, back: 0.1, pxW: 4096, pxH: 2048}; // the felt image covers width x depth metres and starts `back` behind the dealer edge
 export const FELT_PX_PER_M = PRINT.pxW / PRINT.width; // what a cloth tile is stored at, to be drawn into the felt image as it is
 const GOLD = '#d8b665';
-// The print under the lens, real metres: a card's length, how far the logo's middle lies past the near edge of the dealer's cards,
+// The print, real metres: a card's length, how far the logo's middle lies past the near edge of the dealer's cards,
 // the logo's and the text's letter heights, and how far past the arc the text's middle lies.
 const REAL_PRINT = {card: 0.088, logoClear: 0.022, logo: 0.03, text: 0.02, textClear: 0.022};
 
@@ -441,8 +373,7 @@ function shadeTexture(sec: Section) {
 }
 // What the rail reflects: a dark warm room painted from the salon's layout as seen from the table. The lamp over the table, light slots on
 // the back wall and the pillars, downlights in a dark ceiling, a dark carpet. Equirectangular, as three.js reads it: column =
-// atan2(z, x) / 2pi + 1/2 (the dealer's side, -z, at a quarter of the width), row 0 straight up. The rendered cards'
-// sheen reflects it too (scene3d-deal.ts), so rail and cards shine with the same room.
+// atan2(z, x) / 2pi + 1/2 (the dealer's side, -z, at a quarter of the width), row 0 straight up.
 export function roomReflection() {
   const w = 1024, h = 512, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!;
   const sky = g.createLinearGradient(0, 0, 0, h); for (const [at, color] of [[0, '#241910'], [0.3, '#1d140d'], [0.45, '#33231a'], [0.5, '#2a1c12'], [0.56, '#140d09'], [1, '#060403']] as [number, string][]) sky.addColorStop(at, color);
@@ -463,10 +394,10 @@ export function roomReflection() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping; return t;
 }
 
-// camera: the film camera in use, through which V6's cloth is laid flat; marks: the kinds of print drawn (feltMarks; absent = all).
+// marks: the kinds of print drawn (feltMarks; absent = all).
 // size: the table's size (sized); the rail's shadow on the felt follows the felt's edge.
 // bets: the bet rings, round the live table's measured bet marks (src/scene3d-geometry.ts setupBets). A spot's turn turns its printed card place.
-export type FeltPrint = {spots: Spot[]; logo: string; felt: string; scale: number; marks?: string; cloth?: TableCloth; camera: FilmCamera; size?: TableSize; bets: BetSpot[]};
+export type FeltPrint = {spots: Spot[]; logo: string; felt: string; marks?: string; cloth?: TableCloth; size?: TableSize; bets: BetSpot[]};
 // What the table offers what is set into its rail (createTable's group.userData.rail).
 export type RailLink = {leather: T.Material; follow(material: T.MeshStandardMaterial, own: number): void};
 export function createTable(lit: <M extends T.Material>(material: M) => M = m => m) {
@@ -476,7 +407,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   // The lamp (LAMP) on every surface of the table: its light is worked out per pixel in world coordinates and multiplies the
   // colour before it is encoded, where light acts. At strength 0 the factor is exactly 1 and the table is as it was.
   const lamp = {lampAt: {value: new T.Vector3()}, lampAxis: {value: new T.Vector3(...LAMP_AXIS)}, lampCone: {value: Math.cos(LAMP.angle)}, lampRef: {value: 1}, lampOn: {value: 0}};
-  let lampStrength = 0, shelf: T.Mesh | null = null, shelfOn = false;
+  let lampStrength = 0;
   const lamped = <M extends T.Material>(material: M): M => {
     const before = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
     material.onBeforeCompile = (shader: T.WebGLProgramParametersWithUniforms, renderer: T.WebGLRenderer) => { before.call(material, shader, renderer); Object.assign(shader.uniforms, lamp);
@@ -546,24 +477,9 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
       const along = map.clone(); along.repeat.set(1, 0.4); along.needsUpdate = true; skirt.map = along; skirt.color.set(0xa67a58); skirt.needsUpdate = true; }, () => {});
   }
 
-  // V6's cloth as a repeating tile at the print's own pixels per metre, made once per film camera (it is laid flat through it).
-  // The picture is local media, read the first time the cloth is asked for; until it is there, or where it cannot be read, the
-  // felt keeps its print colour.
-  let lastPrint: FeltPrint | null = null, v6Source: ImageData | null = null, v6Asked = false, v6Tile: {camera: string; pattern: CanvasPattern} | null = null;
-  function v6Pattern(g: CanvasRenderingContext2D, camera: FilmCamera): CanvasPattern | null {
-    const id = JSON.stringify(camera); if (v6Tile?.camera === id) return v6Tile.pattern;
-    if (!v6Source) { if (!v6Asked) { v6Asked = true; const image = new Image(); image.src = V6_CLOTH.url;
-      image.decode().then(() => { const c = document.createElement('canvas'); c.width = image.width; c.height = image.height; const cg = c.getContext('2d', {willReadFrequently: true})!; cg.drawImage(image, 0, 0);
-        v6Source = cg.getImageData(0, 0, image.width, image.height); if (lastPrint?.cloth === 'v6') draw(lastPrint); }, () => {}); } return null; }
-    const src = v6Source, [r0, r1] = V6_CLOTH.rows, [c0, c1] = V6_CLOTH.cols, mean = [0, 0, 0]; let n = 0;
-    for (let y = r0; y < Math.min(r1, src.height); y++) for (let x = c0; x < c1; x++) { const i = (y * src.width + x) * 4; mean[0] += src.data[i]; mean[1] += src.data[i + 1]; mean[2] += src.data[i + 2]; n++; }
-    const tile = seamless(flatten(rectify(src, camera, V6_CLOTH, k), Math.round(V6_CLOTH.flat * k / 2), mean.map(v => v / Math.max(1, n))), Math.round(V6_CLOTH.fade * k));
-    const image = new ImageData(tile.width, tile.height); for (let i = 0, j = 0; i < tile.data.length; i += 3, j += 4) { image.data[j] = tile.data[i]; image.data[j + 1] = tile.data[i + 1]; image.data[j + 2] = tile.data[i + 2]; image.data[j + 3] = 255; }
-    const c = document.createElement('canvas'); c.width = tile.width; c.height = tile.height; c.getContext('2d')!.putImageData(image, 0, 0);
-    const pattern = g.createPattern(c, 'repeat')!; v6Tile = {camera: id, pattern}; return pattern;
-  }
   // A generated photograph's felt (RUNWAY_CLOTHS): a finished tile at the print's own pixels per metre, read the first time the
   // cloth is asked for; until it is there, or where it cannot be read, the felt keeps its print colour.
+  let lastPrint: FeltPrint | null = null;
   const runwayTiles = new Map<RunwayCloth, CanvasPattern | null>();
   function runwayPattern(g: CanvasRenderingContext2D, which: RunwayCloth): CanvasPattern | null {
     if (!runwayTiles.has(which)) { runwayTiles.set(which, null); const image = new Image(); image.src = RUNWAY_CLOTHS[which].url;
@@ -574,7 +490,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   function draw(print: FeltPrint) {
     lastPrint = print;
     const g = canvas.getContext('2d')!, [light, dark] = FELTS[print.felt] ?? FELTS.green, on = feltMarks(print.marks);
-    const weave = print.cloth === 'v6' && print.camera ? v6Pattern(g, print.camera) : isRunwayCloth(print.cloth) ? runwayPattern(g, print.cloth) : null;
+    const weave = isRunwayCloth(print.cloth) ? runwayPattern(g, print.cloth) : null;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
     if (weave) { g.fillStyle = weave; g.fillRect(0, 0, PRINT.pxW, PRINT.pxH); }
     else {
@@ -592,24 +508,23 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
       g.beginPath(); g.ellipse(X(0), Y(0), (edge.a + width) * k, (edge.b + width) * k, 0, 0, 2 * Math.PI); g.stroke(); }
     g.restore();
     const seats = print.spots.filter(p => /^P\d\.C1$/.test(p.id)), row = seats.length ? seats.reduce((t, p) => t + p.s, 0) / seats.length : 0.35, span = Math.max(0.3, ...seats.map(p => Math.abs(p.x))) * 1.5;
-    // Under the lens the cards are real cards, 88 mm long where the contract's are 35 mm in the dealer's metres, and the dealer's own
-    // lie nearer her edge: the print is laid in the order her cards, the logo, the arc, the text, the seats' cards, each clear of the
-    // next (REAL_PRINT), where the contract's print has the logo and the text above the arc.
-    const real = print.camera?.source === 'lens', dealers = print.spots.filter(p => p.id[0] === 'D'), arcAt = row * 0.83;
-    const logoAt = real && dealers.length ? Math.max(...dealers.map(p => p.s)) + REAL_PRINT.card / 2 + REAL_PRINT.logoClear : row * 0.44;
+    // The cards are real cards, 88 mm long, and the dealer's own lie near his edge: the print is laid in the order his cards, the
+    // logo, the arc, the text, the seats' cards, each clear of the next (REAL_PRINT).
+    const dealers = print.spots.filter(p => p.id[0] === 'D'), arcAt = row * 0.83;
+    const logoAt = dealers.length ? Math.max(...dealers.map(p => p.s)) + REAL_PRINT.card / 2 + REAL_PRINT.logoClear : row * 0.44;
     if (on.has('arc')) { g.strokeStyle = GOLD; g.lineWidth = 3; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(X(0), Y(0), span * k * 1.015, arcAt * k, 0, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke(); g.globalAlpha = 1; }
     // text along an arc that opens toward the dealer, upright for the players
-    if (on.has('text')) { const text = 'BLACKJACK PAYS 3 TO 2', size = Math.round((real ? REAL_PRINT.text : 0.024) * k), rx = span * 0.95, ry = real ? arcAt + REAL_PRINT.textClear : row * 0.7;
+    if (on.has('text')) { const text = 'BLACKJACK PAYS 3 TO 2', size = Math.round(REAL_PRINT.text * k), rx = span * 0.95, ry = arcAt + REAL_PRINT.textClear;
       g.save(); g.font = `600 ${size}px Georgia, 'Times New Roman', serif`; g.fillStyle = GOLD; g.globalAlpha = 0.8; g.textAlign = 'center'; g.textBaseline = 'middle';
       const widths = [...text].map(ch => g.measureText(ch).width + size * 0.12); let run = -widths.reduce((a, b) => a + b, 0) / 2;
       for (let i = 0; i < text.length; i++) { const phi = (run + widths[i] / 2) / ((rx + ry) / 2 * k); run += widths[i]; g.save(); g.translate(X(rx * Math.sin(phi)), Y(ry * Math.cos(phi))); g.rotate(-phi); g.fillText(text[i], 0, 0); g.restore(); }
       g.restore(); }
     if (on.has('logo')) { const logo = print.logo.toUpperCase(), logoY = Y(logoAt);
-      g.save(); g.fillStyle = GOLD; g.globalAlpha = 0.9; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round((real ? REAL_PRINT.logo : 0.034) * k)}px Georgia, 'Times New Roman', serif`; g.fillText(logo, X(0), logoY);
+      g.save(); g.fillStyle = GOLD; g.globalAlpha = 0.9; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(REAL_PRINT.logo * k)}px Georgia, 'Times New Roman', serif`; g.fillText(logo, X(0), logoY);
       const half = g.measureText(logo).width / 2; g.lineWidth = 2; g.strokeStyle = GOLD; g.globalAlpha = 0.6; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(X(0) + d * (half + 24), logoY); g.lineTo(X(0) + d * (half + 110), logoY); g.stroke(); }
       g.restore(); }
-    // card places from the placement plan, at the plan's own card width; a bet circle in front of each seat's first card, with the seat's number
-    const cardW = 0.063 / print.scale * k, cardH = (real ? REAL_PRINT.card : 0.07) / print.scale * k, betRadius = BET.radius * k;
+    // the card places, each a real card's size; a bet circle at each seat's bet mark, with the seat's number
+    const cardW = 0.063 * k, cardH = REAL_PRINT.card * k, betRadius = BET.radius * k;
     const ring = (seat: string, at: number) => { g.globalAlpha = 0.5; if (on.has('rings')) { g.beginPath(); g.arc(0, at, betRadius, 0, 7); g.stroke(); }
       if (on.has('numbers')) { g.font = `600 ${Math.round(0.02 * k)}px Georgia, serif`; g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(seat, 0, at); } };
     for (const p of print.spots) { const first = p.id.endsWith('C1'); g.save(); g.translate(X(p.x), Y(p.s)); if (p.turn) g.rotate(p.turn); g.strokeStyle = GOLD; g.globalAlpha = first ? 0.6 : 0.25; g.lineWidth = 3;
@@ -619,22 +534,15 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     texture.needsUpdate = true;
   }
 
-  // `notch`: a rectangle cut into the felt from the dealer-side edge, for something sunk into the table there (x across,
-  // s1 = how far it reaches toward the players; dealer metres). A notch, not a hole: a hole this close to the edge is
-  // triangulated shut by ShapeGeometry.
   // `size`: the table's size (sized): the felt, the rail round it and the base under it; 1 is TABLE as it stands.
-  function build(edgeZ: number, scale: number, notch?: {x0: number; x1: number; s1: number}, base: TableBase = 'column', surface: TableSurface = 'painted', size: TableSize = 1) {
+  function build(edgeZ: number, base: TableBase = 'column', surface: TableSurface = 'painted', size: TableSize = 1) {
     for (const child of [...group.children]) { group.remove(child); (child as T.Mesh).geometry?.dispose(); }
-    group.position.set(0, 0, edgeZ); group.scale.setScalar(scale); setLamp(lampStrength);
+    group.position.set(0, 0, edgeZ); setLamp(lampStrength);
     const N = 96, {a, b} = sized(size), grown = a / TABLE.a, {rail} = TABLE, uvOf = (x: number, s: number) => [(x + PRINT.width / 2) / PRINT.width, 1 - (s + PRINT.back) / PRINT.depth];
     const position = [0, 0, b * 0.4], uv = [...uvOf(0, b * 0.4)], index: number[] = [];
     for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, x = a * Math.cos(t), s = b * Math.sin(t); position.push(x, 0, s); uv.push(...uvOf(x, s)); if (i) index.push(0, i, i + 1); }
     index.push(0, N + 1, 1); // the dealer-side triangle between the two ends of the arc
-    let feltGeometry = new T.BufferGeometry(); feltGeometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); feltGeometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); feltGeometry.setIndex(index);
-    if (notch) { // the same outline with the notch, triangulated as one polygon
-      const outline = [...Array.from({length: N + 1}, (_, i) => new T.Vector2(a * Math.cos(Math.PI * i / N), b * Math.sin(Math.PI * i / N))), new T.Vector2(notch.x0, 0), new T.Vector2(notch.x0, notch.s1), new T.Vector2(notch.x1, notch.s1), new T.Vector2(notch.x1, 0)];
-      feltGeometry.dispose(); feltGeometry = new T.ShapeGeometry(new T.Shape(outline)).rotateX(Math.PI / 2); const p = feltGeometry.getAttribute('position'), cut: number[] = [];
-      for (let i = 0; i < p.count; i++) cut.push(...uvOf(p.getX(i), p.getZ(i))); feltGeometry.setAttribute('uv', new T.Float32BufferAttribute(cut, 2)); }
+    const feltGeometry = new T.BufferGeometry(); feltGeometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); feltGeometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); feltGeometry.setIndex(index);
     const nature = isNature(surface) ? natural(surface) : null;
     if (surface !== 'painted') { weave(); feltGeometry.computeVertexNormals(); const normal = feltGeometry.getAttribute('normal') as T.BufferAttribute; for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); } // the cloth faces up
     group.add(new T.Mesh(feltGeometry, nature ? ((NATURES[surface as Nature] as Finish).duk ? dukFelt : nature.wool) : surface === 'photo' ? cloth : felt));
@@ -645,10 +553,6 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     group.add(new T.Mesh(sweep(APRON, 96, 0.6, null, size), base === 'legs' ? skirt : apron));
     const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => { const m = new T.Mesh(geometry, material); m.position.set(x, y, z); group.add(m); return m; };
     add(new T.BoxGeometry(2 * (a + rail), 0.16, 0.02), wood, 0, -0.082, -0.011);
-    // A serving shelf behind the dealer's edge at her right hand (state shelf, SHELF): a board at the felt's height in the table's
-    // wood, from the table's end in to SHELF.inner of its middle and SHELF.deep back. The film stands in front of it, so she is drawn
-    // over it and it shows where the film is empty.
-    { const wide = a + rail - SHELF.inner; shelf = add(new T.BoxGeometry(wide, SHELF.thick, SHELF.deep), wood, -(SHELF.inner + wide / 2), -SHELF.thick / 2, -SHELF.deep / 2 - 0.001); shelf.visible = shelfOn; }
     if (base === 'column') { add(new T.CylinderGeometry(0.16, 0.24, 0.78, 32), wood, 0, -0.55, b * 0.45); add(new T.CylinderGeometry(0.42, 0.46, 0.05, 48), brass, 0, -0.93, b * 0.45); return; }
     photographed();
     // the legs stand as far in under a larger top as under this one
@@ -686,14 +590,12 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   const railLink: RailLink = {leather, follow(material, own) {
     if (lights.some(([m]) => m === material)) return; lights.push([material, own]); setEnvironment(env.map, env.turn, env.strength, env.light); }};
   group.userData.rail = railLink;
-  // The lamp's strength, 0 to 1 (LAMP). It hangs in world coordinates where the table puts it (the table's place and scale), and
+  // The lamp's strength, 0 to 1 (LAMP). It hangs in world coordinates where the table puts it (the table's place), and
   // its light where the dealer's hands rest is the reference the rest of the table is measured against.
   function setLamp(strength: number) {
-    lampStrength = Math.max(0, Math.min(1, strength || 0)); const z = group.position.z, kk = group.scale.x;
-    lamp.lampAt.value.set(LAMP.x * kk, LAMP.y * kk, z + LAMP.s * kk); lamp.lampOn.value = lampStrength;
+    lampStrength = Math.max(0, Math.min(1, strength || 0)); const z = group.position.z;
+    lamp.lampAt.value.set(LAMP.x, LAMP.y, z + LAMP.s); lamp.lampOn.value = lampStrength;
     lamp.lampRef.value = 1 / Math.max(1e-9, lampIrradiance([0, 0, z], lamp.lampAt.value.toArray(), LAMP_AXIS, lamp.lampCone.value));
   }
-  /** The serving shelf at the dealer's right hand, shown or not. */
-  const setShelf = (on: boolean) => { shelfOn = on; if (shelf) shelf.visible = on; };
-  return {group, draw, build, setEnvironment, setLamp, setShelf};
+  return {group, draw, build, setEnvironment, setLamp};
 }

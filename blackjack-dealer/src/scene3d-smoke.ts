@@ -36,9 +36,9 @@ export function createSmoke() {
     uniforms: {time: {value: 0}, amount: {value: 0}, share: {value: SMOKE.shares[i]}, seed: {value: i + 1}, half_: {value: new T.Vector2(TABLE.a, TABLE.b)}, tint: {value: new T.Vector3(1, 1, 1)}}}));
   return {
     group,
-    /** Placed with the table: the same edge, scale and size. The sheets are made when they are first wanted. */
-    build(edgeZ: number, scale: number, size: TableSize = 1) {
-      group.position.set(0, 0, edgeZ); group.scale.setScalar(scale); const {a, b} = sized(size), key = `${a}:${b}`; if (key === built) return; built = key;
+    /** Placed with the table: the same edge and size. The sheets are made when they are first wanted. */
+    build(edgeZ: number, size: TableSize = 1) {
+      group.position.set(0, 0, edgeZ); const {a, b} = sized(size), key = `${a}:${b}`; if (key === built) return; built = key;
       for (const child of [...group.children]) { group.remove(child); (child as T.Mesh).geometry.dispose(); }
       const wide = a * SMOKE.reach, deep = (b * 0.5 + TABLE.rail) * SMOKE.reach + b * 0.5;
       SMOKE.heights.forEach((h, i) => { const mesh = new T.Mesh(new T.PlaneGeometry(2 * wide, deep).rotateX(-Math.PI / 2).translate(0, h, deep / 2), sheets[i]); mesh.renderOrder = 7 + i * 0.1; mesh.frustumCulled = false;

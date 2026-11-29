@@ -1,7 +1,7 @@
 // Skyddar: kontrakten – varje modul en sida importerar lämnas ut.
 // The lab server hands out the modules in SCRIPTS and the standard's in STANDARD_FILES (tools/lab-routes.ts) and it serves the
 // working tree. A module that imports a neighbour which the lists do not name therefore loads in no browser: the import answers 404 and the whole page, the
-// game and the scene with it, stays dead until the list is changed and the server restarted. That happened twice on 2026-11-13.
+// scene with it, stays dead until the list is changed and the server restarted. That happened twice on 2026-11-13.
 // This test reads every listed module as the browser gets it and says which neighbour is missing, so the fault shows before a
 // page is loaded:   node --test tools/lab-modules.test.ts
 import test from 'node:test';
@@ -36,7 +36,7 @@ test('importsOf reads static, dynamic and re-exported neighbours as the browser 
   assert.deepEqual(importsOf(forBrowser(source)).sort(), ['./a.js', './c.js', './d.js', './e.js'], 'a type-only import is gone before the browser sees the module');
   assert.equal(asked('/scene3d-ui.js', './scene3d-film.js'), '/scene3d-film.js');
   assert.equal(asked('/scene3d-geometry.js', '../../standarden/standard.js'), '/standarden/standard.js', 'above the root there is nothing: the standard is asked for under /standarden/');
-  assert.equal(asked('/scene3d-deal.js', './card-material.js?v=1'), '/card-material.js');
+  assert.equal(asked('/scene3d-view.js', './scene3d-room.js?v=1'), '/scene3d-room.js');
 });
 
 test('every neighbour that a module of the lab server imports is handed out too', () => {

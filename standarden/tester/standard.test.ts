@@ -45,7 +45,7 @@ test('the standard is table-live.ts itself: nothing is copied, and the doll at i
 
 test('the scene\'s film camera is the measured camera, roll and picture included', () => {
   const c = setupCamera(STANDARD), s = solveCamera(c);
-  assert.deepEqual(c.frame, LIVE_CAMERA.film); assert.equal(c.roll, LIVE_CAMERA.roll); assert.equal(c.scale, 1);
+  assert.deepEqual(c.frame, LIVE_CAMERA.film); assert.equal(c.roll, LIVE_CAMERA.roll);
   near(s.pitch, LIVE_CAMERA.pitch, 1e-12, 'lutningen'); near(-s.edgeDistance, LIVE.edge[2], 1e-9, 'kanten');
   // every card place's corners, a bet mark and a point in the air go to the pixels liveSee gives, and a felt pixel comes back to its point
   const points = [...Object.values(LIVE.cards).flatMap(card => cardCorners(card.at, 0)), ...LIVE.betMarks];

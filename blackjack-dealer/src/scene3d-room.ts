@@ -1,27 +1,41 @@
-// Rooms behind the dealer. Four ways to make a background, kept side by side for comparison:
+// Rooms behind the dealer. Three ways to make a background, kept side by side for comparison:
 //   salong   built geometry, real parallax and depth (a placeholder room, not a designed environment)
 //   panorama a 360-degree image on a sphere around the camera: exact when turning, no parallax. One room per entry of the
 //            register data/scene-rooms.json (readRegister below); without a register the first three: the Las Vegas hall
 //            (panorama), a penthouse over a skyline (la) and a forest (skog)
 //   hall     a gaming hall, built geometry like the salon, made by src/scene3d-hall.ts and fetched the first time it is shown
-//   kuliss   the V6 plate as one flat backdrop behind the dealer
-//   plat     the V6 plate fixed to the frame, as V6 does it today
 // Everything here is drawn blurred; nothing in a room may stand in front of the table.
 import * as T from 'three';
-import {clockAngles, solveCamera, type FilmCamera} from './scene3d-geometry.ts';
+import {clockAngles} from './scene3d-geometry.ts';
+
+// ---- the room's view -------------------------------------------------------------------------------------------------------------
+// What the room behind the dealer is drawn through (src/scene3d-view.ts updateView). It is a look with numbers of its own, not a
+// second camera of the table: the film of the live table measures nothing behind the dealers, and every room's picture was chosen
+// and tuned (blur, exposure, turn, where its horizon falls) for a view that looks almost level, so that the horizon crosses the
+// picture near its middle. Through the table's own camera, which looks 18 degrees down, a room would be its floor, with the
+// horizon 63 rows from the picture's top. The view stands over the same point as the table's camera and turns, moves and zooms with the scene's view.
+// height: over the felt. pitch: radians below the horizontal (2.5 degrees). edge: the ground distance from under the view to the
+// dealer's edge, where the built rooms, the clock and the air stand. unit: how many of the view's lengths a metre of a built room
+// is. wide, tall: the tangent of half the view's field across and upward at zoom 1.
+export const ROOM_VIEW = {height: 0.493, pitch: 0.04363323129985822, edge: 1.5211468691961754, unit: 2, wide: 0.9954853273137697, tall: 0.662528216704289};
+/** The room view's vertical field of view (degrees) on a canvas of `aspect`: its whole field at zoom 1, fitted by height on wide canvases, by width on tall ones. */
+export function roomFovDeg(aspect: number, zoom = 1): number {
+  const half = aspect >= ROOM_VIEW.wide / ROOM_VIEW.tall ? ROOM_VIEW.tall : ROOM_VIEW.wide / aspect;
+  return 2 * Math.atan(half / zoom) * 180 / Math.PI;
+}
 
 // The built rooms by name; a panorama room is named by its entry in the register.
-type BuiltRoomId = 'salong' | 'hall' | 'kuliss' | 'plat';
+type BuiltRoomId = 'salong' | 'hall';
 export type RoomId = BuiltRoomId | 'panorama' | 'la' | 'skog' | (string & {});
 type RoomRegister<T> = Record<BuiltRoomId, T> & Record<string, T>;
-const BUILT = ['salong', 'hall', 'kuliss', 'plat'];
+const BUILT = ['salong', 'hall'];
 // A room that a module of its own builds (src/scene3d-hall.ts). Dealer metres around the middle of the dealer-side table edge:
 // the felt is y = 0, the floor and ceiling as FLOOR and CEILING below, -z is away from the camera, behind the dealer. update
 // runs before every drawn frame (lamp: a flickering lamp's brightness, 1 = steady; air: how much is in the air, 0-1) and
 // returns the factor for the room's brightness. fog: the room's own, in dealer metres.
 export type BuiltRoom = {group: T.Object3D; update(seconds: number, live: {lamp: number; air: number}): number; fog?: {color: number; near: number; far: number}};
 // turn and mirror: a panorama's own (Panorama below); 0 and false for the others.
-export type Room = {group: T.Object3D | null; plate: T.Texture | null; follow: boolean; hasDepth: boolean; blur: number; exposure: number; fog: T.Fog | null; turn: number; mirror: boolean};
+export type Room = {group: T.Object3D; follow: boolean; hasDepth: boolean; blur: number; exposure: number; fog: T.Fog | null; turn: number; mirror: boolean};
 const FLOOR = -0.92, CEILING = 3.15; // dealer metres relative to the felt
 
 // ---- the register of panorama rooms (data/scene-rooms.json, in Git; the pictures are local media under assets/scene/) ----
@@ -35,9 +49,8 @@ const FLOOR = -0.92, CEILING = 3.15; // dealer metres relative to the felt
 // while the hall dims a little (Las Vegas), or a cloud that dims the whole room.
 export type Panorama = {id: string; file: string; blur: number; exposure: number; turn: number; mirror: boolean; air: 'dust' | 'leaves'; tint: {back: number[]; front: number[]}; light: 'neon' | 'cloud'};
 // The rest of an entry is for the pages: a Swedish label and note, and whether it is a photograph or a generated picture.
-// sound and game are his register's words from the game (the room sound it was heard with, whether the game offered it),
-// read so that the register stays valid; no page uses them. Its provenance (size, bytes, sha256, source, author, licence) is for people and the test.
-export type RegisterRoom = Panorama & {label: string; note: string; sound: string; game: boolean; kind: 'photo' | 'generated'; author: string; licence: string; page: string | null};
+// Its provenance (size, bytes, sha256, source, author, licence) is for people.
+export type RegisterRoom = Panorama & {label: string; note: string; kind: 'photo' | 'generated'; author: string; licence: string; page: string | null};
 // The first three panoramas as the scene had them before the register, for a page that gives none (the register's entries
 // for them hold the same values).
 export const FIRST_PANORAMAS: Omit<Panorama, 'file'>[] = [
@@ -60,11 +73,10 @@ export function readRegister(json: unknown): {rooms: RegisterRoom[]; problems: s
       !(typeof r?.label === 'string' && r.label.trim()) && 'label', typeof r?.note !== 'string' && 'note',
       !number(r?.blur, 0, 30) && 'blur', !number(r?.exposure, 0.05, 3) && 'exposure', !number(r?.turn, -180, 180) && 'turn', typeof r?.mirror !== 'boolean' && 'mirror',
       r?.air !== 'dust' && r?.air !== 'leaves' && 'air', !(tint(r?.tint?.back) && tint(r?.tint?.front)) && 'tint', r?.light !== 'neon' && r?.light !== 'cloud' && 'light',
-      typeof r?.sound !== 'string' && 'sound', typeof r?.game !== 'boolean' && 'game', r?.kind !== 'photo' && r?.kind !== 'generated' && 'kind',
-      typeof r?.author !== 'string' && 'author', typeof r?.licence !== 'string' && 'licence'].filter(Boolean);
+      r?.kind !== 'photo' && r?.kind !== 'generated' && 'kind', typeof r?.author !== 'string' && 'author', typeof r?.licence !== 'string' && 'licence'].filter(Boolean);
     if (wrong.length) { problems.push(`${id}: ${wrong.join(', ')}`); continue; }
     rooms.push({id: r.id!, file: r.file!, blur: r.blur!, exposure: r.exposure!, turn: r.turn!, mirror: r.mirror!, air: r.air!, tint: {back: [...r.tint!.back], front: [...r.tint!.front]}, light: r.light!,
-      label: r.label!, note: r.note!, sound: r.sound!, game: r.game!, kind: r.kind!, author: r.author!, licence: r.licence!, page: typeof r.page === 'string' ? r.page : null});
+      label: r.label!, note: r.note!, kind: r.kind!, author: r.author!, licence: r.licence!, page: typeof r.page === 'string' ? r.page : null});
   }
   return {rooms, problems};
 }
@@ -113,8 +125,8 @@ export function lifeFeather(u: number, v: number, feather: number, aspect: numbe
  * A room film's start. It is asked for once and not again while the answer is awaited or the film runs: the scene says in every
  * drawn frame whether the film is wanted (want), and a browser that wants the visitor's touch before a film starts (a phone that
  * saves power, a page inside an app) answered every one of those with a refusal, sixty a second. A refusal is remembered, and the
- * film is started again in the visitor's next touch (touch), where a start is allowed, as the dealer's films are (createPlayers in
- * scene3d-film.ts). A start that a pause interrupted may be asked for again; a film that cannot be read is left alone.
+ * film is started again in the visitor's next touch (touch), where a start is allowed. A start that a pause interrupted may be
+ * asked for again; a film that cannot be read is left alone.
  */
 export function lifeStarter(video: {readonly paused: boolean; play(): Promise<void>}) {
   let asking = false, refused = false, dead = false, wanted = false;
@@ -226,7 +238,7 @@ function buildSalon() {
     for (const [w, h, d, px, py, pz] of [[0.8, 0.4, 0.75, 0, 0.25, 0], [0.8, 0.55, 0.16, 0, 0.7, -0.3], [0.14, 0.3, 0.7, -0.4, 0.55, 0], [0.14, 0.3, 0.7, 0.4, 0.55, 0]]) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), velvet); m.position.set(px, py, pz); chair.add(m); } }
   { const top = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.03, 32), brass); top.position.set(5.35, FLOOR + 0.55, -4.25); g.add(top); box(0.03, 0.54, 0.03, brass, 5.35, FLOOR + 0.27, -4.25);
     const candle = new T.Mesh(new T.SphereGeometry(0.035, 12, 10), glow(8, 4.5, 1.5)); candle.position.set(5.35, FLOOR + 0.63, -4.25); g.add(candle); light(0xffa850, 1.2, 3, 5.35, FLOOR + 0.7, -4.25); }
-  // palm, at the dealer's right (the picture's left) as in the V6 plate
+  // palm, at the dealer's right (the picture's left)
   { const pot = new T.Mesh(new T.CylinderGeometry(0.23, 0.2, 0.62, 28), brass); pot.position.set(-2.35, FLOOR + 0.31, -4.3); g.add(pot); const leaf = std(0x2f6b2c, 0.8); leaf.side = T.DoubleSide;
     for (let i = 0; i < 40; i++) { const m = new T.Mesh(new T.PlaneGeometry(0.06, 1.3 + random() * 0.7), leaf); m.geometry.translate(0, 0.9, 0); m.position.set(-2.35, FLOOR + 0.6, -4.3); m.rotation.set((0.25 + random() * 0.75) * (random() > 0.5 ? 1 : -1), random() * Math.PI * 2, (random() - 0.5) * 0.8, 'YXZ'); g.add(m); }
     light(0xffc890, 1.4, 3.5, -2.1, FLOOR + 0.9, -3.7); }
@@ -236,23 +248,19 @@ function buildSalon() {
 
 // `onMissing` is told when an image cannot be read, so the page can say so instead of showing a black room.
 // `panoramas`: the register's rooms (readRegister); without them the first three, with their pictures at `urls`.
-export function createRooms(scene: T.Scene, urls: {plate: string; panorama: string; la: string; skog: string}, onMissing: (room: RoomId) => void, panoramas: Panorama[] = firstPanoramas(urls)) {
+export function createRooms(scene: T.Scene, urls: {panorama: string; la: string; skog: string}, onMissing: (room: RoomId) => void, panoramas: Panorama[] = firstPanoramas(urls)) {
   const loader = new T.TextureLoader(), load = (url: string, rooms: RoomId[]) => { const t = loader.load(url, undefined, undefined, () => rooms.forEach(onMissing)); t.colorSpace = T.SRGBColorSpace; return t; };
-  const plate = load(urls.plate, ['kuliss', 'plat']);
   const ball = new T.SphereGeometry(60, 64, 32), sphereOf = (map: T.Texture | null) => new T.Mesh(ball, new T.MeshBasicMaterial({map, side: T.BackSide, fog: false}));
   const built = buildSalon(), salon = built.group, clock = buildClock();
-  const hallBox = new T.Group(); let hall: BuiltRoom | null = null, hallAsked = false, k = 1; // the hall's group is empty until its module has been read
+  const hallBox = new T.Group(), k = ROOM_VIEW.unit; let hall: BuiltRoom | null = null, hallAsked = false; // the hall's group is empty until its module has been read
   // One sphere per panorama; its picture is fetched the first time the room is shown.
   const spheres = panoramas.map(look => ({look, mesh: sphereOf(null)})), later = new Map(spheres.map(s => [s.look.id, s]));
   const lights = new Map(panoramas.map(p => [p.id, p.light]));
-  const backdrop = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map: plate, color: 0x959595, fog: false}));
   // The built rooms are always present. Panorama keys come from the supplied room register.
   const rooms: RoomRegister<Room> = {
-    salong: {group: salon, plate: null, follow: false, hasDepth: true, blur: 11, exposure: 1, fog: new T.Fog(0x0f0906, 8, 30), turn: 0, mirror: false},
-    ...Object.fromEntries(spheres.map(({look, mesh}) => [look.id, {group: mesh, plate: null, follow: true, hasDepth: false, blur: look.blur, exposure: look.exposure, fog: null, turn: look.turn, mirror: look.mirror}])),
-    hall: {group: hallBox, plate: null, follow: false, hasDepth: true, blur: 11, exposure: 1, fog: new T.Fog(0x0b0710, 8, 30), turn: 0, mirror: false},
-    kuliss: {group: backdrop, plate: null, follow: false, hasDepth: false, blur: 9, exposure: 1, fog: null, turn: 0, mirror: false},
-    plat: {group: null, plate, follow: false, hasDepth: false, blur: 8, exposure: 1, fog: null, turn: 0, mirror: false},
+    salong: {group: salon, follow: false, hasDepth: true, blur: 11, exposure: 1, fog: new T.Fog(0x0f0906, 8, 30), turn: 0, mirror: false},
+    ...Object.fromEntries(spheres.map(({look, mesh}) => [look.id, {group: mesh, follow: true, hasDepth: false, blur: look.blur, exposure: look.exposure, fog: null, turn: look.turn, mirror: look.mirror}])),
+    hall: {group: hallBox, follow: false, hasDepth: true, blur: 11, exposure: 1, fog: new T.Fog(0x0b0710, 8, 30), turn: 0, mirror: false},
   };
   // air: behind the dealer (with the room) and between the camera and the dealer (over the film; the caller adds `front` to its foreground)
   const dustBack = buildAir(2000, [-3.6, -0.5, -4.6], [3.6, 2.3, -0.2], false, 3, false), dustFront = buildAir(1100, [-1.6, 0.04, 0.03], [1.6, 1.2, 0.72], false, 5, true);
@@ -261,13 +269,12 @@ export function createRooms(scene: T.Scene, urls: {plate: string; panorama: stri
   // two neon tubes for the Las Vegas hall; the magenta one is the one that may flicker
   const neon = new T.Group(), tube = (r: number, gr: number, b: number, x: number, z: number) => { const m = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 1.7, 12), new T.MeshBasicMaterial({color: new T.Color(r, gr, b), fog: false})); m.position.set(x, 0.75, z); neon.add(m); return m.material as T.MeshBasicMaterial; };
   const magenta = tube(6, 0.6, 3.2, -2.6, -3.4); tube(0.5, 3.5, 5, 2.9, -3.6); neon.visible = false;
-  scene.add(salon, ...spheres.map(s => s.mesh), hallBox, backdrop, clock.group, neon, ...back.map(a => a.points)); clock.group.visible = false;
+  scene.add(salon, ...spheres.map(s => s.mesh), hallBox, clock.group, neon, ...back.map(a => a.points)); clock.group.visible = false;
   const hallFog = () => { const own = hall?.fog ?? {color: 0x0b0710, near: 8, far: 30}, fog = rooms.hall.fog!; fog.color.set(own.color); fog.near = own.near * k; fog.far = own.far * k; };
   // tint of the dust per room: [behind the dealer (linear, may exceed 1), in front of her (as shown)], and how much of it is leaves
   // (a panorama's from its entry)
   const AIR: RoomRegister<{back: number[]; front: number[]; leaves: number}> = {
     salong: {back: [1.5, 1.23, 0.85], front: [0.95, 0.83, 0.66], leaves: 0}, hall: {back: [1.3, 1.1, 1.25], front: [0.85, 0.78, 0.82], leaves: 0},
-    kuliss: {back: [1.5, 1.23, 0.85], front: [0.95, 0.83, 0.66], leaves: 0}, plat: {back: [0, 0, 0], front: [0.95, 0.83, 0.66], leaves: 0},
     ...Object.fromEntries(panoramas.map(p => [p.id, {back: p.tint.back, front: p.tint.front, leaves: p.air === 'leaves' ? 1 : 0}]))};
   // The films over a room's people (ROOM_LIFE), made the first time they are wanted, as children of the room's sphere. A film
   // is shown from its first decoded frame on; until then, or if it cannot be read, the room is the still picture.
@@ -296,12 +303,11 @@ export function createRooms(scene: T.Scene, urls: {plate: string; panorama: stri
   }
   return {
     rooms,
-    // Rooms are built in dealer metres around the dealer-side table edge and scaled into the plan-scale world.
-    place(camera: FilmCamera) {
-      const {pitch, edgeDistance} = solveCamera(camera), distance = edgeDistance + 3.2 * (k = camera.scale), halfWidth = camera.frame.width / 2 / camera.focalPx * distance * 1.14;
+    // Rooms are built in dealer metres around the dealer-side table edge and stand where the room's view has that edge, at its unit (ROOM_VIEW).
+    place() {
+      const edgeDistance = ROOM_VIEW.edge;
       hallBox.position.set(0, 0, -edgeDistance); hallBox.scale.setScalar(k); hallFog();
       salon.position.set(0, 0, -edgeDistance); salon.scale.setScalar(k); rooms.salong.fog!.near = 8 * k; rooms.salong.fog!.far = 30 * k;
-      backdrop.scale.set(2 * halfWidth, 2 * halfWidth / 1.5, 1); backdrop.position.set(0, camera.heightM - Math.tan(pitch) * distance, -edgeDistance - 3.2 * k);
       // the clock stands close behind the dealer's left shoulder (image right), so it is among the sharper things in the room
       clock.group.position.set(1.9 * k, 1.1 * k, -edgeDistance - 1.5 * k); clock.group.scale.setScalar(k * 0.88);
       for (const o of [neon, ...back.map(a => a.points), ...front.map(a => a.points)]) { o.position.set(0, 0, -edgeDistance); o.scale.setScalar(k); }
@@ -311,20 +317,20 @@ export function createRooms(scene: T.Scene, urls: {plate: string; panorama: stri
       const wait = later.get(id); if (wait) { const material = wait.mesh.material as T.MeshBasicMaterial, map = load(wait.look.file, [id]); later.delete(id);
         if (!wait.look.mirror) { map.wrapS = T.RepeatWrapping; map.repeat.x = -1; } material.map = map; material.needsUpdate = true; }
       if (id === 'hall' && !hallAsked) { hallAsked = true; import('./scene3d-hall.ts').then(m => { hall = m.buildHall() as BuiltRoom; hallBox.add(hall.group); hallFog(); }, () => onMissing('hall')); }
-      for (const [name, room] of Object.entries(rooms)) if (room.group) room.group.visible = name === id; scene.fog = rooms[id]?.fog ?? null;
+      for (const [name, room] of Object.entries(rooms)) room.group.visible = name === id; scene.fog = rooms[id]?.fog ?? null;
     },
     // The clouds drawn over the film; the caller puts them in its foreground scene.
     front: front.map(a => a.points),
     // What moves in the room, the same three things in every room in the form that suits it: a clock, something in the air and
     // an event in the light. `lamp` is a flickering lamp's brightness and `cloud` a passing cloud's, 1 = nothing happening.
     // Salon: a pendant flickers. Las Vegas (a panorama whose light is neon): a neon tube flickers and the hall dims a little.
-    // The other panoramas and the plates: the cloud dims the whole room. Returns the factor for the room's brightness. `pixels` = picture height / film height.
+    // The other panoramas: the cloud dims the whole room. Returns the factor for the room's brightness. `pixels` = picture height / film height.
     // `front`: the share of the air that is shown between the camera and the dealer, 1 if not given. A change of room with the
     // shimmer thins it out and lets it come back, so that one room's dust or leaves do not turn into another's in one frame.
     ambient(id: RoomId, seconds: number, now: Date, live: {clock: boolean; air: number; lamp: number; cloud: number; front?: number}, pixels: number): number {
-      const inRoom = id !== 'plat', air = AIR[id]; clock.group.visible = inRoom && live.clock; if (clock.group.visible) clock.set(now);
+      const air = AIR[id]; clock.group.visible = live.clock; if (clock.group.visible) clock.set(now);
       const amounts = [live.air * (air.leaves ? 0.45 : 1), live.air * air.leaves];
-      back.forEach((a, i) => { a.points.visible = inRoom && amounts[i] > 0; if (a.points.visible) a.set(seconds, amounts[i], pixels * 0.5, i ? [1.5, 1.5, 1.3] : air.back); }); // the room is drawn at half size; leaves keep their own colour
+      back.forEach((a, i) => { a.points.visible = amounts[i] > 0; if (a.points.visible) a.set(seconds, amounts[i], pixels * 0.5, i ? [1.5, 1.5, 1.3] : air.back); }); // the room is drawn at half size; leaves keep their own colour
       front.forEach((a, i) => { const amount = amounts[i] * (live.front ?? 1); a.points.visible = amount > 0; if (a.points.visible) a.set(seconds, amount, pixels, i ? [1, 1, 1] : air.front); });
       const lit = live.lamp * live.lamp; built.lamp.material.color.setRGB(7 * lit, 4 * lit, 1.6 * lit); built.lamp.light.intensity = 3 * live.lamp;
       const neonRoom = lights.get(id) === 'neon'; neon.visible = neonRoom; magenta.color.setRGB(6 * lit, 0.6 * lit, 3.2 * lit);
@@ -332,7 +338,7 @@ export function createRooms(scene: T.Scene, urls: {plate: string; panorama: stri
       return id === 'salong' ? 1 : neonRoom ? 1 - 0.15 * (1 - live.lamp) : live.cloud;
     },
     // A panorama follows the camera, turned by the scene's common turn and its own.
-    followCamera(id: RoomId, position: T.Vector3, turnDeg: number) { const room = rooms[id]; if (room.follow && room.group) { room.group.position.copy(position); room.group.rotation.y = (turnDeg + room.turn) * Math.PI / 180; } },
+    followCamera(id: RoomId, position: T.Vector3, turnDeg: number) { const room = rooms[id]; if (room.follow) { room.group.position.copy(position); room.group.rotation.y = (turnDeg + room.turn) * Math.PI / 180; } },
     // Life in the rooms drawn this frame (`ids`, ROOM_LIFE): their films play and show while `on`; every other film stands still, hidden.
     life(ids: RoomId[], on: boolean) {
       if (on) for (const id of ids) livesOf(id);
