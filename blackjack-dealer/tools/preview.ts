@@ -368,9 +368,9 @@ if(has('--restart')){
  // A hard deletion that a stop left half done is put right first (tools/set-aside.ts sweep: its texts from the step's log,
  // then its files), so that the thinning never takes a film that is only aside for a moment.
  // One that waits for a person or an agent (somebody wrote a register after the stop) is said here, at every start.
- // And then thin assets/ by the rule: what is not used and does not wait for Jakob goes to the trash (tools/media-thin.ts --auto).
- sweep(process.cwd()).then(notes=>{for(const waiting of notes)console.error(`${waiting.beslut?"Väntar på ett beslut":"Rättas vid nästa radering"}: ${waiting.text}`);},error=>console.error(`Raderingar åt sidan kunde inte rättas: ${(error as Error).message}`))
-  .finally(()=>{if(existsSync('assets'))spawn(process.execPath,['tools/media-thin.ts','--auto'],{cwd:process.cwd(),stdio:'ignore',windowsHide:true}).on('error',()=>{});});
+ // Nothing is thinned at a start any more (2026-11-29): the automatic thinning could move a proof that no document named
+ // to the trash, and the one who makes something removes what is rejected at once (tools/lager-remove.ts).
+ sweep(process.cwd()).then(notes=>{for(const waiting of notes)console.error(`${waiting.beslut?"Väntar på ett beslut":"Rättas vid nästa radering"}: ${waiting.text}`);},error=>console.error(`Raderingar åt sidan kunde inte rättas: ${(error as Error).message}`));
  console.log(origin);});
  process.on('SIGINT',()=>stop());process.on('SIGTERM',()=>stop());
 }
