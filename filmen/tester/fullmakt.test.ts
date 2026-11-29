@@ -32,6 +32,10 @@ test('the price of a call from the price table, as Runway drew it; no price, no 
   // of the picture has a price, and neither has the MiniMax model Runway's price list is silent on.
   const painted = { model: 'nano_banana_2.1', ratio: '2752:1536', promptText: 'T' };
   assert.deepEqual([credits(painted), credits({ ...painted, referenceImages: [{ uri: '$file:a.png' }, { uri: '$file:b.png' }, { uri: '$file:c.png' }] }), credits({ model: 'h3_max', resolution: '768p', duration: 5, promptImage: [] }), credits({ ...painted, ratio: '5504:3072' }), credits({ model: 'hailuo3_lite', resolution: '768p', duration: 4, promptImage: [] })], [6, 6, 40, 'row', 'row']);
+  // Act Two (the doll's film as the performance, a picture of the person as the character): 5 for every started second of
+  // the film it is made from, at least 15, and no price while that film's length is unknown.
+  const act = { model: 'act_two', character: { type: 'image', uri: '$file:a1.png' }, reference: { type: 'video', uri: '$file:docka.mp4' }, bodyControl: true, ratio: '1280:720' };
+  assert.deepEqual([credits(act, 5), credits(act, 4.2), credits(act, 2), credits(act)], [25, 25, 15, 'inputSeconds']);
   // No row for the model, the ratio or the quality: no price.
   for (const body of [{ model: 'en-modell-utan-pris' }, { ...image(2), ratio: '1024:1024' }, { ...image(2), quality: 'low' }, { model: 'wan3', ratio: '832:480', duration: 4 }, {}, null])
     assert.equal(credits(body), 'row', JSON.stringify(body));
