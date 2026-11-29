@@ -121,3 +121,21 @@ test('a ledger that cannot be read says so and leaves the agents nothing; the fi
   const other = await paidCalls(await folder(t, '{}'), NOW);
   assert.deepEqual([other.readable, other.mandate.status], [false, 'unreadable']);
 });
+
+test('the page never says there is room left where the paying tool would refuse', async (t) => {
+  // One row of the ledger that is no call: the rows that can be read are shown, and the day is not counted.
+  const holed = await paidCalls(await folder(t, JSON.stringify({ ...LEDGER, orders: [...LEDGER.orders, null] })), NOW);
+  assert.equal(holed.calls.length, LEDGER.orders.length);
+  assert.deepEqual([holed.readable, holed.mandate.status, holed.mandate.left], [true, 'unreadable', 0]);
+  // One order's file that cannot be read: the same.
+  const root = await folder(t, JSON.stringify(LEDGER));
+  await mkdir(path.join(root, 'data/orders'), { recursive: true });
+  await writeFile(path.join(root, 'data/orders/trasig.json'), '{"id": ');
+  const broken = await paidCalls(root, NOW);
+  assert.deepEqual([broken.mandate.status, broken.mandate.left], ['unreadable', 0]);
+  // The policy switched off: every paid call is refused, whatever the day holds.
+  const closed = await folder(t, JSON.stringify(LEDGER));
+  await writeFile(path.join(closed, 'data/order-policy.json'), JSON.stringify({ ...POLICY, enabled: false }));
+  const off = await paidCalls(closed, NOW);
+  assert.deepEqual([off.mandate.status, off.mandate.left], ['off', 0]);
+});

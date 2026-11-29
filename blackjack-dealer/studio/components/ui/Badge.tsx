@@ -1,5 +1,5 @@
 // <Badge tone="neutral|brass|ok|variant|wait|bad|remark" size="sm|md">19</Badge>: a small count or fact in a pill.
-// <Kbd>Mellanslag</Kbd>: a key on the keyboard. For a take's verdict use VerdictChip (components/takes), not a badge.
+// <Kbd>Mellanslag</Kbd>: a key on the keyboard.
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "./cn";
 

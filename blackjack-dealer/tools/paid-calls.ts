@@ -33,8 +33,13 @@ export type PaidCall = {
   /** On whose word: Jakob's own yes, an approved order's take, or the agents' standing mandate. */
   on: 'jakob' | 'bestallning' | 'fullmakt';
 };
-/** The agents' day against the standing mandate, as the tools count it (src/order-model.ts mandateBudgetOf). */
-export type PaidDay = { status: 'active' | 'missing' | 'unreadable'; day: string; askAbove: number | null; perDay: number | null; spent: number; left: number };
+/**
+ * The agents' day against the standing mandate, as the tools count it (src/order-model.ts mandateBudgetOf). off: the
+ * policy's enabled is not true, so every paid call and approval is refused whatever the day holds. unreadable also
+ * when one row of the ledger or one order's file cannot be read: the paying tool then places nothing
+ * (tools/runway-api.ts capRefusal, ordersInBestall), so the page never says there is room left.
+ */
+export type PaidDay = { status: 'active' | 'missing' | 'unreadable' | 'off'; day: string; askAbove: number | null; perDay: number | null; spent: number; left: number };
 export type PaidCalls = {
   schemaVersion: 1;
   /** false: the ledger is there and could not be read (a write under way that never ended, a damaged file). */
@@ -81,23 +86,33 @@ function ledgerBalance(entries: readonly Entry[]): { credits: number; at: string
 }
 
 const readJson = async (file: string): Promise<unknown> => { try { return JSON.parse((await readFile(file, 'utf8')).replace(/^﻿/, '')); } catch { return null; } };
-/** The orders in Beställ's own register (data/orders/), whose approvals by the main agent count in the agents' day. */
-async function orders(root: string): Promise<Order[]> {
+const isRecord = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v);
+/**
+ * The orders in Beställ's own register (data/orders/), whose approvals by the main agent count in the agents' day; null
+ * when one of the files cannot be read, as the paying tool refuses then.
+ */
+async function orders(root: string): Promise<Order[] | null> {
   const dir = path.join(root, 'data', 'orders');
   const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.json'));
-  return (await Promise.all(names.map((n) => readJson(path.join(dir, n))))).filter((o): o is Order => !!o && typeof o === 'object' && !Array.isArray(o));
+  const read = await Promise.all(names.map((n) => readJson(path.join(dir, n))));
+  return read.every(isRecord) ? (read as Order[]) : null;
 }
 
 /** Everything Beställ shows, read from the checkout at root; `at` is the moment the agents' day is counted for. */
 export async function paidCalls(root: string, at = new Date().toISOString()): Promise<PaidCalls> {
   const policy = (await readJson(path.join(root, 'data', 'order-policy.json'))) as Partial<Policy> | null;
   const timeZone = typeof policy?.timeZone === 'string' ? policy.timeZone : 'Europe/Stockholm';
-  let entries: Entry[] | null;
+  let entries: Entry[] | null, whole = true;
   try {
     const book = (await readLedger(root)) as { orders?: unknown } | null;
-    entries = book === null ? [] : Array.isArray(book.orders) ? (book.orders as Entry[]).filter((e) => !!e && typeof e === 'object') : null;
-  } catch { entries = null; }
-  const budget = mandateBudgetOf(policy?.mandate, await orders(root), entries, at, timeZone);
+    const rows = book === null ? [] : Array.isArray(book.orders) ? (book.orders as unknown[]) : null;
+    entries = rows && (rows.filter(isRecord) as Entry[]);
+    whole = !!rows && rows.every(isRecord);
+  } catch { entries = null; whole = false; }
+  const placed = await orders(root);
+  // The day is counted only from a ledger and orders that are whole: with one row that cannot be read the tool refuses.
+  const budget = mandateBudgetOf(policy?.mandate, placed ?? [], whole && placed ? entries : null, at, timeZone);
+  const off = policy?.enabled !== true && budget.status === 'active';
   const calls = (entries ?? []).map((e) => callOf(e, timeZone)).sort((a, b) => b.at.localeCompare(a.at));
   const said = policy?.balance, noted = said && amount(said.credits) !== null && text(said.at) ? { credits: said.credits, at: said.at } : null;
   const left = ledgerBalance(entries ?? []);
@@ -106,7 +121,7 @@ export async function paidCalls(root: string, at = new Date().toISOString()): Pr
     readable: entries !== null,
     calls,
     balance: left && noted ? (Date.parse(left.at) >= Date.parse(noted.at) ? left : noted) : (left ?? noted),
-    mandate: { status: budget.status, day: dayOf(at, timeZone), askAbove: budget.mandate?.askAbove ?? null, perDay: budget.mandate?.perDayCredits ?? null, spent: budget.spentToday, left: budget.available },
+    mandate: { status: off ? 'off' : budget.status, day: dayOf(at, timeZone), askAbove: budget.mandate?.askAbove ?? null, perDay: budget.mandate?.perDayCredits ?? null, spent: budget.spentToday, left: off ? 0 : budget.available },
   };
 }
 

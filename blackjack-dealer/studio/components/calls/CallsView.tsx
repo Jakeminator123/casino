@@ -18,6 +18,7 @@ type State = { status: "loading" } | { status: "ready"; answer: PaidCalls } | { 
 function dayNumber(day: PaidDay): { tal: string; ord: string; title?: string } {
   if (day.status === "missing") return { tal: "–", ord: "agenterna har ingen fullmakt" };
   if (day.status === "unreadable") return { tal: "0", ord: "kvar för agenterna i dag" };
+  if (day.status === "off") return { tal: "0", ord: "betalda anrop är avstängda" };
   return {
     tal: credits(day.left),
     ord: `kvar av agenternas ${credits(day.perDay ?? 0)} i dag`,
