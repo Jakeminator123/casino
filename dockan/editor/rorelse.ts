@@ -13,7 +13,8 @@ export type V3 = [number, number, number];
 /** En vridning som kvaternion: x, y, z, w. */
 export type Q = [number, number, number, number];
 export type Limb = {s: number[]; e: number[]; w: number[]; k: number; p: number[][]};
-export type Card = {c: number[]; l: number[]; n: number[]; id?: number};
+/** Ett kort: mitten c, långsidan l, framsidans normal n, och (om den finns) böjningen b: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan positivt. Utan b är kortet plant. */
+export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: number[]};
 /**
  * Ansiktet i en ruta: hur mycket av var ansiktsform som är på, 0–1 efter formens namn (dockorna har 30, med ARKits namn:
  * eyeBlinkLeft, browInnerUp, mouthSmileRight …; ARKIT_KARTA i dockan/bygge/bygg_docka.py). En form som inte står är i vila.
@@ -310,7 +311,7 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
   const kk = f.sekvens?.borjar.includes(i + 1) ? 0 : k;
   // Ett kort och samma kort med ändarna bytta är ett: långsidan tas åt samma håll i båda rutorna innan de blandas.
   const al = f.kortTecken[i] < 0 ? mul(a.card.l, -1) : a.card.l, bl = dot(al, b.card.l) < 0 ? mul(b.card.l, -1) : b.card.l, long = norm(mix(al, bl, kk)), toward = mix(a.card.n, b.card.n, kk), d = dot(toward, long);
-  const card: Card = {c: mix(a.card.c, b.card.c, kk), l: long, n: norm(sub(toward, mul(long, d)))};
+  const card: Card = {c: mix(a.card.c, b.card.c, kk), l: long, n: norm(sub(toward, mul(long, d))), ...(a.card.b || b.card.b ? {b: [0, 1].map(j => (a.card.b?.[j] ?? 0) + ((b.card.b?.[j] ?? 0) - (a.card.b?.[j] ?? 0)) * kk)} : {})};
   const hi = f.held[i], hj = f.held[i + 1], si = f.stilla[i], sj = f.stilla[i + 1];
   // Ansiktet, där rörelsen har ett (de lyfta rörelserna vid livebordet bär dealerns min i fältet a): varje form blandad
   // mellan de två rutorna. En rörelse utan ansikte får inget.

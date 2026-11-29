@@ -81,9 +81,15 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
   händerna är; det som är vårt eget står i verktygets huvud och i rörelsens `made`. Filerna skrivs aldrig för hand.
   Kontrollen är `verktyg/lyft-kolla.ts` och testet `tester/lyft-till-docka.test.ts`.
+- **Kortet i händerna** följer spårningen av kort och händer (`../live-bj/data/spar/`; det den säger per källa står i
+  verktygets `SPARAT`): plant under vänsterns fingrar till högern, rest bara i bytet, och sedan i högerns hand, under
+  de fyra fingrarna med tummen under kanten, vänt kring långsidan vid pekfingret och lagt plant under tummen. En giv
+  tar det sista mötet mellan händerna före landningen; ett lyft kan ha slutet av kortet före.
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
-  normal `n`); rörelsen bär `fps`, `frameCount`, `hip`, `ankare` och i `made.times` händelsernas rutor.
+  normal `n`, och där en hand böjer det `b`: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan
+  positivt; utan `b` är kortet plant); rörelsen bär `fps`, `frameCount`, `hip`, `ankare` och i `made.times`
+  händelsernas rutor.
 - **Editorn** (`editor/`) spelar rörelserna som de är och filmar dem genom livebordets kamera eller en plats kamera
   (`verktyg/titta.ts`); inspelningarna ligger i `inspelningar/`.
 

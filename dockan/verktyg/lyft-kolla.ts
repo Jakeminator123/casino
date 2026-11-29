@@ -48,8 +48,13 @@ import {dollFrame} from '../kropp/doll.ts';
 const CASINO = path.join(DATA, '../..'); // repots rot
 /** Hur många rutor efter bytet kortet får vara längre bort än handen medan det går in i den (rörelsedomaren 2026-11-27). */
 const NARMAR_SIG = 4;
-/** Hur högt kortets högsta hörn högst står över tumtoppen medan tummen har kortet och vänder det (meter). */
-const TUM_OVER = 0.035;
+/**
+ * Hur högt kortets högsta hörn högst står över tumtoppen medan tummen har kortet och vänder det (meter). Kortet står då på
+ * sin långsida i vecket mellan tummen och pekfingret med tummen mitt på framsidan, som i spårningen (live-bj/data/spar/,
+ * Danilos ruta 8351–8355: tummen 3–25 mm från kortets mitt), så dess övre kant är upp till en knapp kortbredd över tummen;
+ * ett kort som reser sig på sin kortsida över tummen (88 mm) fälls. Var 35 mm medan tummen höll kortets kant (till 2026-11-29).
+ */
+const TUM_OVER = 0.055;
 const HACK = {steg: 0.015, ryck: 0.025, huvudSteg: 0.005, huvudRyck: 0.015, blick: 5}, HANDLED = 50.5, ANKARE = 0.0005, FPS = 30;
 const SIDOR = [['R', 1], ['L', -1]] as const;
 const grader = (c: number) => Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI, mm = (m: number) => Math.round(m * 1000), mm1 = (m: number) => Math.round(m * 10000) / 10;

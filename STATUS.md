@@ -18,16 +18,23 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   resten riktade om från närmaste plats), 35 byten till kort 3–7 (bara givens andra halva, från en källa per kort,
   alla riktade om; spelas efter den källans skon till bytet), fyra väntor, till skon och hem. Alla börjar och slutar i samma A1 och A2.3;
   handbytet A2M är ett per källa, så en givs halvor paras bara inom samma källa. En persondocka får hela samlingen.
-- **Rörelserna är inte rätt än, och ingen film av grunddockan är dömd av honom.** En granskare fällde sekvensen:
-  vänstern hänger i luften efter bytet, höger axel går sönder mot plats 6 och 7, Frasses givar till plats 3–5 tar en
-  omväg (Jakob såg det själv, och att kortet då landar ungefär där platsens kort 2 ska ligga), händerna står på
-  fingertopparna i väntorna, ansiktet blundar och ler, och kortet reses lodrätt i bytet. Bålen lutar mer än
-  källornas, och högern når inte i tre rutor till P4.C2. I Danilos givar skär det dragna kortet genom nästa kort i
-  skon (rutorna 18–20; `KORTFELET` i `dockan/tester/editor-sekvens.test.ts` håller felet synligt).
+- **Rörelserna är inte rätt än, och ingen film av grunddockan är dömd av honom.** En granskare fällde sekvensen;
+  kvar av det: höger axel går sönder mot plats 6 och 7, händerna står på fingertopparna i väntorna, ansiktet blundar
+  och ler, bålen lutar mer än källornas, och högern når inte i tre rutor till P4.C2.
+- **Handbytet, greppet och vändningen är gjorda om efter spårningen** (2026-11-29, sett i dockans närbilder av en
+  agent, inte dömt av honom; provet `handbytet-som-filmen-20261129`): från bytet ligger kortet under högerns fyra
+  fingrar med tummen under kanten, vänds i handen kring långsidan vid pekfingret (på kant mellan tummen och
+  pekfingret, framsidan mot tummen: åt andra hållet än förr) och läggs plant under tummen. Kortet är lite böjt i
+  greppet (rutans `card.b`, som editorn ritar). Vänstern går tillbaka till skon på 0,3–0,37 s i källans fart.
+  Frasses givar till plats 3–5 tar inte längre omvägen: en giv tar det sista mötet mellan händerna före landningen,
+  inte det förra kortets (två lyft hade två handbyten). Det dragna kortet går framför nästa kort i skon i stället för
+  genom det. Kvar: vänsterns fingrar i själva bytet (pekfinger och tumme, filmen har lång- och ringfingret), Frasses
+  kort lyfts cirka 6 cm i bytet (filmen knappt 2), tummen är knölig när kortet står på kant, vändningen är jämnad
+  till högst 40° per ruta (filmen är fortare), och landningen är inte ändrad.
 - **Spårningen av kort och händer** är gjord för två givar, Danilos och Frasses kort 1 till plats 4
-  (`live-bj/verktyg/spar.py`, `live-bj/data/spar/`). Den visar två fel i vår modell: dockan reser kortet i
-  vänsterns grepp före bytet (källorna skjuter det plant till högern), och den håller kortet på platsen med pekfingret
-  (källorna med tummen). Vändningen syns inte i filmen. Lyftet `frasse-mitten-plats-4.json` tar fel korts tid ur skon.
+  (`live-bj/verktyg/spar.py`, `live-bj/data/spar/`), och det den säger om bytet står per källa i
+  `dockan/verktyg/lyft-till-docka.ts` (`SPARAT`). Vänsterns tumme är i de två givarna 1–5 cm från kortet medan det
+  glider och nära kanten först när det lyfts; om den böjer kortet går inte att mäta där.
 - **Rörelseschemat** (`dockan/rorelsekatalog.json`, studions Karta): 7 ankare, 8 stadier och 22 rörelser,
   varav 6 finns, 4 delvis och 11 saknas. Saknas: givarna där vänstern ger ensam (alla dealerns egna kort), korten in i
   lådan, svepet och väntan under insatserna. Filmen har inte det dolda kortets vändning eller markerna.
@@ -58,26 +65,25 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 
 1. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
-2. **Handbytet rättas först, efter de två spårade givarna** (pågår 2026-11-29: kortet plant till mötet, lågt i
-   bytet, inne i högerns hand med tummen vid kanten, böjligt, tummen på platsen, vänstern rakt hem). Sedan plats 1:s
+2. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
+   inspelningarna); det som är kvar står under Läget. Sedan plats 1:s
    rad (hans dom ovan), och Dockans ord mot schemat: delarna säger sina ankare (A2.3 → A2M), "Väntan" heter som
    schemats varianter i vila (A1 → A1), kort 2 sägs i en sekvens, en knapp för en hel runda (i dag bara med adressen
    `?sekvens=`, där korta namn som `p1` och `p1c2` är samlingens förval) och en länk från Dockan till Karta (Karta
    länkar redan till Dockan). Dockan byter rörelse utan att ladda om sidan (i dag laddas bordet och dockan om vid
    varje val), och får ett visningsläge som streckgubbe: lederna och handens 21 punkter som streck, som i spårningens
-   ark (hans ord 2026-11-29). Frasses giv till plats 3 är skuren vid fel handbyte (det föregående kortets, till
-   plats 2): det är omvägen han ser, och handbytet för en giv är det sista mötet före landningen.
-3. **Rörelsernas övriga fel rättas efter spårningen** i `dockan/verktyg/lyft-till-docka.ts`: kortet plant till högerns
-   fingertoppar, rest bara i bytet, tummen på kortets kant på platsen, vänstern rakt tillbaka till skon. Sedan höger
-   axel, Frasses omväg, väntornas händer och ansikte. Stolen tas ur dockans film. Först därefter får grunddockans
-   film en oberoende blick och visas för Jakob.
+   ark (hans ord 2026-11-29).
+3. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: vänsterns fingrar i bytet, Frasses
+   låga byte, landningen (handen står på fingertopparna med handleden 7 cm upp, lyftet har den 2–3 cm), höger axel,
+   högerarmen in i bålen (fler rutor i Frasses givar sedan de tar rätt handbyte), väntornas händer och ansikte.
+   Stolen tas ur dockans film. Först därefter får grunddockans film en oberoende blick och visas för Jakob.
 4. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
 5. **Vänstern som ger ensam** (dealerns egna kort: i filmen får han ett kort med framsidan upp i given och sitt andra
    först när spelarna är klara, utan dolt kort; sett i ett ark och i talen, 41 av 43 kort landar med framsidan upp), korten in i lådan, svepet, väntorna och en ordnare för en runda.
 6. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
-   `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
-   zoomen och böjliga kort. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
+   `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge
+   och zoomen. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
 7. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
    dockan, med det varje steg producerar (hans ord 2026-11-29).
 8. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
@@ -89,7 +95,8 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
-- **Prov:** inget saknar hans dom. `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
+- **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
+  ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
   svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning
   görs med en person som aldrig har använts. Hans eget Bra har också `livebordet-klonat-20261127`, `danilo-frasse-kroppar-20261127`, tre av bilderna i
   `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem) och, sedan 2026-11-29,
@@ -98,7 +105,8 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   bilderna av alla platser, "bra nog att kunna testa": plats 1:s rad ska falla åt samma håll som de andras ("inte
   bakvänt"), plats 2:s kort 5–7 kanske en aning tätare mot spelaren, och dealerns första kort kanske ovänt (inte
   prio). Rättas när handbytet är inne (Nästa steg 2).
-- **Frågor:** de fyra öppna i `DOMAR.md` (två ark som bara hans öga avgör); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande);
+- **Frågor:** de fyra öppna i `DOMAR.md` (två ark som bara hans öga avgör; kortet vänds sedan 2026-11-29 åt andra
+  hållet, med framsidan mot tummen, efter spårningen: säg nej om det är fel håll); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande);
   och ett namn som står kvar i Git-historien (skrivs om på hans ord, eller så görs repot privat).
 
 **Beslut tagna i hans ställe 2026-11-29.** Han sa: "Har du smartare åsikter så ska det i detta skede ha större
@@ -193,9 +201,11 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 
 ## Kända brister
 
-- `lyft-kolla` är inte grön för någon docka: fingrar i kortet, kortet utan stöd i några rutor, armen in i bålen.
+- `lyft-kolla` är inte grön för någon docka (3 av 99 rörelser gröna; spärrarnas rutor 4 466, förr 4 821): armen in i
+  bålen, fingrar i kortet, kortet utan stöd i några rutor, och ryck i tummen och kortet där det tas och läggs.
 - Händerna: vänstern är en klo vid skon, tummen är tunn och spetsig, och handens mått är en medelmans.
-- Kortets väg i handen är en modell skriven efter en enda giv, inte en mätning.
+- Kortets väg i handen är en modell efter två spårade givar, inte en mätning ruta för ruta: i luften är spårningen
+  osäker eller inskjuten, och åt vilket håll kortet vänds vilar på ett tiotal sådana rutor.
 - Danilos huvud är kalibrerat mot ansiktsnätet, Frasses räknat från vilan. De nya lyften har MediaPipes djup; SAM
   har bara läst 70 nyckelrutor.
 - Scenen har ingen dealer: filmlagret väntar på en utskuren film, och efterarbetet skriver ingen än.
