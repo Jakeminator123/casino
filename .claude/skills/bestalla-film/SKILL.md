@@ -1,6 +1,6 @@
 ---
 name: bestalla-film
-description: Använd i blackjack-dealer när en film eller stillbild ska beställas hos Runway - att lägga och hämta ett anrop, en order i Beställ från utkast till godkännande, efterarbetet - eller när en beställning som föll ska förklaras. Gäller runway-api (place, collect, lagg, hamta), data/orders/, order-new, order-approve, order-put, order-collect och film-after. Inte granskningen (granska-film) eller en hel ny dealer ur bilder (ny-dealer).
+description: Använd i blackjack-dealer när en film eller stillbild ska beställas hos Runway - att lägga och hämta ett anrop, en order från utkast till godkännande, efterarbetet - eller när en beställning som föll ska förklaras. Gäller runway-api (place, collect, lagg, hamta), data/orders/, order-new, order-approve, order-put, order-collect och film-after. Inte granskningen (granska-film) eller en hel ny dealer ur bilder (ny-dealer).
 ---
 
 # Beställa en film eller stillbild
@@ -29,17 +29,18 @@ node tools/runway-api.ts collect <namn> <fil>     väntar och sparar det leverer
 ```
 
 Anropet står i liggaren (`.runtime/runway-api/ledger.json`) innan det skickas, och taken i orderpolicyn håller det.
-`--jakob` behövs över fullmakten.
+`--jakob` behövs över fullmakten. Sidan `/studio/bestall/` visar liggaren: varje anrop med pris och dag, det som
+väntar på att hämtas, senast kända saldo och agenternas dag. Den läser bara; inget läggs därifrån.
 
-## En order i Beställ
+## En order
 
-Sidan `/studio/bestall/` och `data/orders/<id>.json` visar exakt den text och de bilder som går till Runway.
+`data/orders/<id>.json` visar exakt den text och de bilder som går till Runway. Orderna har ingen sida i studion.
 
 1. **Utkast:** dockans film in med `node tools/doll-reference-put.ts <film.mp4> --id <id> --from READY-C --to P4.C1
    --doll grund --kamera kameran`, personens styrbild med `--id <id> --person <namn> --styrbild <bild> --utseende
    "<orden>"`, och sedan `node tools/order-new.ts --person <namn> GIV-2.3 P4.C1 --reference <id>` (`--dry` visar bara).
 2. **Godkänn:** `node tools/order-approve.ts <id> --mandate "<uppdraget>"` inom fullmakten, annars `--jakob "<hans ord
-   och datum>"` eller hans klick. Hashen fryses: en ändring är en ny order.
+   och datum>"`. Hashen fryses: en ändring är en ny order.
 3. **Lägg och hämta:** `node tools/runway-api.ts lagg <id>` och `hamta <id>` (Kling 4 och WAN 3). Originalet
    `take-<n>/source.*` ändras aldrig.
 4. **Efterarbeta:** `node tools/film-after.ts <id> <n>` skalar filmen till standardens bild. En film i nyckelfärger

@@ -64,9 +64,12 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
   `?giv=lyft-grund-p4-frasse`, `?sekvens=1`).
 - **Karta**: rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött
   (`studio/lib/schemat.ts`; `node tools/schema-routes.ts` skriver ut där katalogen och filerna inte säger samma sak).
-- **Beställ** (`studio/components/order/`): beställningarna hos Runway, kön, och en order att godkänna och skicka.
-- **Granska**: Filmer (Jakobs domar) och Prov (`assets/proofs/<mapp>/`, `?prov=<mapp>`). Ett prov visar den oberoende
-  domarens dom skild från hans egen (`domare` i `proof.json`, `studio/components/proofs/DomarePanel.tsx`).
+- **Beställ** (`studio/components/calls/`, `studio/lib/calls.ts`, `GET /api/anrop` i `tools/paid-calls.ts`): de
+  betalda anropen ur liggaren med pris och dag, det som väntar på att hämtas, senast kända saldo och agenternas dag mot
+  fullmakten. Sidan läser bara: inget läggs, godkänns eller betalas därifrån.
+- **Granska**: proven (`assets/proofs/<mapp>/`, `?prov=<mapp>`); talet i menyn och på Start är proven utan hans ord.
+  Ett prov visar den oberoende domarens dom skild från hans egen (`domare` i `proof.json`,
+  `studio/components/proofs/DomarePanel.tsx`).
 - **Mått**: `../standarden/MATT.md`:s tal, lästa ur koden varje gång (`studio/lib/measures.ts`).
 - **Scenen** (`studio/components/scene-editor/`): 3D-sidan (`pages/scene3d.html`, `src/scene3d-ui.ts`) i en ram med
   sina reglage. Ett utseende sparas under ett namn (`/api/scene-presets`, `tools/scene-preset-store.ts`,
@@ -82,7 +85,8 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
 - `data/motions.jsonl`: filmregistret, en post per film och tagning med Jakobs dom, genom `tools/register-store.ts`
   (`node tools/register.ts get <id>`).
 - `data/orders/<id>.json`: beställningarna; `data/order-methods.json` receptet per steg; `data/order-policy.json` taken,
-  fullmakten och priserna. Anrop utanför Beställ står i liggaren `.runtime/runway-api/ledger.json`.
+  fullmakten och priserna. Varje betalt anrop genom API-nyckeln står i liggaren `.runtime/runway-api/ledger.json`,
+  som Beställ visar.
 - `data/decisions.json`: korten i Beslut; bara sidan skriver hans svar (`tools/decision-store.ts`).
 - `data/proof-notes.json`: hans ord om proven (`node tools/proof-notes.ts`).
 - `data/rendered-references.json`: dockans filmer, med kamera och styrbild per person (`tools/doll-reference-put.ts`).
@@ -92,6 +96,9 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
 - `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` skrivs aldrig över och `casino` är hans.
 - Kvar av den äldre dealerns flöde, på väg bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
   `data/scene-contract.json` (bankens bild), `data/dealers.json` och `data/media-roles.json` (tomma på dealrar),
-  `data/dealer-trees.json` (träden), `placements/default.json` (kortplanen) och `data/speech.json` (talet).
+  `data/dealer-trees.json` (träden), `placements/default.json` (kortplanen) och `data/speech.json` (talet). Studions
+  sidor läser inget av det; serverns verktyg och 3D-sidan gör det ännu, och det de lånar av studions kod ligger i
+  filer som ingen sida når (`studio/lib/bank-verdict.ts`, `bank-names.ts`, `primaries.ts`, `tree-talk.ts`,
+  `edge-stats.ts`, `ledger.ts`, `media.ts`, `lineage.ts`, `studio/components/material/state.ts`).
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.

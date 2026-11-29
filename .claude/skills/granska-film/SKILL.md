@@ -14,7 +14,7 @@ den efteråt.
 
 - **Ett anrop ur `ny_dealer.py`:** i provets `original/` ligger anropen (texten och bilderna som gick), dockfilmen och
   `dockans-rutor.json` (vad dockan gör och hur kortet står i varje ruta).
-- **En order i Beställ:** `data/orders/<id>.json` (`prompt.text` är beställningen) och `take-<n>/fetched.json` under
+- **En order:** `data/orders/<id>.json` (`prompt.text` är beställningen) och `take-<n>/fetched.json` under
   `assets/orders/<id>/`.
 - `node tools/domare-underlag.ts <film>` ger blad, närbilder och mått på skak, ansikte och händer.
 - Rutor räknas från 0. Kortets rygg är röd med vit kant (`--rygg rod`) eller spårkortets gula.

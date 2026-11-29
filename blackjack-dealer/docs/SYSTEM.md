@@ -90,9 +90,9 @@ Kvar eftersom något ännu läser det, och på väg bort (`STATUS.md`).
   `src/clip-graph.ts` ur klipp som kanter mellan ankare (`IDLE>READY`, `READY>P4.C1`; `@<klipp-id>` låser en tagning).
   Banken spelar bara tagningar med dom (`judgedBank` i `src/game-director.ts`). Klippens kortspår:
   `node tools/track-card.ts <klipp>`.
-- **Domar** i tagningens `review` (Primär `acceptedAs: "MAIN"`, Godkänd, Variant, Underkänd, anteckning) skrivs bara av
-  Granska (`tools/review-store.ts`, `If-Match`). En preliminär dom (`node tools/review-put.ts`) är aldrig `MAIN` och
-  har `userAccepted: false`; hans beslut tar bort den.
+- **Bankens domar** i tagningens `review` (Primär `acceptedAs: "MAIN"`, Godkänd, Variant, Underkänd, anteckning):
+  ingen sida i studion skriver dem längre (Granska är proven); serverns väg står kvar (`tools/review-store.ts`,
+  `If-Match`). En preliminär dom (`node tools/review-put.ts`) är aldrig `MAIN` och har `userAccepted: false`.
 - **Träden** (`data/dealer-trees.json`, `src/dealer-trees.ts`) och **talet** (`src/speech-lines.ts`,
   `data/speech.json`; studion spelar varje film utan ljud).
 
@@ -132,11 +132,13 @@ registrerad med filmen (`styrbilder` i `data/rendered-references.json`, `tools/d
 sista bild, längd eller upplösning; priset är 28 krediter per påbörjad sekund av dockans film (`priceOf`), och texten är
 `personPrompt`. Bara titel och tagningar ändras i utkastet, och `tools/register-order.ts` för inte in filmen i en bank.
 
-**Ett anrop utanför Beställ** (`node tools/runway-api.ts place <anrop.json>`): `{name, what, endpoint, body,
+**Ett betalt anrop** (`node tools/runway-api.ts place <anrop.json>`): `{name, what, endpoint, body,
 expectCredits}`, där en fil i `body` skrivs `"$file:<sökväg>"`. Anropet står i liggaren
 `.runtime/runway-api/ledger.json` innan det skickas, inom taken i `data/order-policy.json` (`OrderMandate` i
 `src/order-model.ts`), och ett namn tas en enda gång. Så läggs stillbilderna och filmerna som
-`../avatar-auto-pipeline/ny_dealer.py` skriver.
+`../avatar-auto-pipeline/ny_dealer.py` skriver. Studions Beställ visar liggaren (`GET /api/anrop`,
+`tools/paid-calls.ts`): anropen med pris och dag, senast kända saldo och agenternas dag. Vägen läser bara, och varken
+task-id, anropets innehåll eller hans ord lämnar servern. Orderna ovan har ingen sida i studion.
 
 ## Dockan
 
