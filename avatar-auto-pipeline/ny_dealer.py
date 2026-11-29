@@ -70,9 +70,48 @@ LAS = CASINO / 'slask' / 'blackjack-dealer' / 'gpu-och-headless.lock'
 PERSONDOCKOR = CASINO / 'dockan' / 'kropp' / 'persondockor.ts'
 STEG = {1: 'matt', 2: 'docka', 3: 'system', 4: 'rorelser', 5: 'film', 6: 'anrop', 7: 'efter'}
 FPS = 30
-# Kostnaderna (Runways krediter, 0,01 dollar styck), som de drogs i elfte provet och står i skillen runway (2026-11-27):
-KOSTNAD = {'start': 10, 'andring': 8, 'kling4_3s_1080p': 57, 'kling4_3s_1080p_efter_rabatten': 71,
-           'aleph2_per_hel_sekund': 28, 'aleph2_minst': 56}
+# Priserna (Runways krediter, 0,01 dollar styck) står på ett ställe: pristabellen i blackjack-dealer/data/order-policy.json
+# (prices), som tools/runway-api.ts prövar varje anrop mot innan det läggs. Anropen här prissätts ur samma rader.
+PRISFIL = BJ / 'data' / 'order-policy.json'
+BILD = {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high'}   # ankar- och stillbildernas modell
+KLING = {'model': 'kling_4', 'ratio': 'auto_1080p'}                                    # klippens
+
+
+def anropets_pris(kropp, in_s=None, rabatt=None):
+    """Vad ett anrop med den kroppen kostar ur pristabellen, räknat som blackjack-dealer/tools/order-policy.ts priceOf: per
+    bild plus per referensbild; per sekund film, och med en film skickad med (referenceVideos, videoUri) per sekund ut plus
+    per sekund av det längre av infilm och utfilm; eller per hel sekund av filmen som görs om. Avrundat uppåt, rabatten
+    (till och med radens dag, UTC) på det avrundade och avrundat uppåt igen, och aldrig under radens minsta pris. in_s är
+    infilmens längd; utan den räknas infilmen som lika lång som utfilmen, det minsta anropet kan kosta. rabatt=False ger
+    priset efter rabatten."""
+    upp = lambda x: math.ceil(x - 1e-9)
+    rad = next((p for p in json.loads(PRISFIL.read_text(encoding='utf-8'))['prices'] if p['model'] == kropp.get('model')
+                and p.get('ratio') in (None, kropp.get('ratio')) and p.get('quality') in (None, kropp.get('quality'))), None)
+    if rad is None:
+        sys.exit(f'pristabellen ({rel(PRISFIL)}, prices) har inget pris för {kropp.get("model")} {kropp.get("ratio") or ""}: skriv in det där med sin källa')
+    if 'perImage' in rad:
+        lista = upp(rad['perImage'] + rad.get('perReferenceImage', 0) * len(kropp.get('referenceImages', [])))
+    elif 'perCall' in rad:
+        lista = upp(rad['perCall'])
+    elif 'perWholeInputSecond' in rad:
+        lista = upp(rad['perWholeInputSecond'] * int(in_s or 0))
+    else:
+        film = bool(kropp.get('referenceVideos')) or 'videoUri' in kropp
+        s_ut = kropp.get('duration') or (in_s if film and in_s else rad['minSeconds'])
+        med = rad.get('withInputFilm') if film else None
+        lista = upp(med['perSecond'] * s_ut + med['perInputSecond'] * max(in_s or s_ut, s_ut)) if med else upp(rad['perSecond'] * s_ut)
+    if rabatt is None:
+        rabatt = time.strftime('%Y-%m-%d', time.gmtime()) <= rad.get('discount', {}).get('through', '')
+    return max(rad.get('minimum', 0), upp(lista * rad['discount']['factor']) if rabatt and 'discount' in rad else lista)
+
+
+def kostnad(vad):
+    """Priset på de anrop som alltid har samma form: startbilden (dockans ruta och personens tre bilder), en ändring av en
+    bild (bilden och dockans ruta), och film A (Kling 4, 3 s, utan referensfilm), nu och efter rabatten."""
+    return {'start': lambda: anropets_pris({**BILD, 'referenceImages': [None] * 4}),
+            'andring': lambda: anropets_pris({**BILD, 'referenceImages': [None] * 2}),
+            'kling4_3s_1080p': lambda: anropets_pris({**KLING, 'duration': 3}),
+            'kling4_3s_1080p_efter_rabatten': lambda: anropets_pris({**KLING, 'duration': 3}, rabatt=False)}[vad]()
 
 ap = argparse.ArgumentParser(description='En ny dealer ur bilder av en person (se skriptets huvud).')
 ap.add_argument('person')
@@ -200,8 +239,12 @@ def om_personen(text, utseende):
 
 
 def skriv_anrop(fil, kropp, utseende):
-    """Skriver ett färdigt anrop, med textens ord om personen efter vem det är."""
+    """Skriver ett färdigt anrop, med textens ord om personen efter vem det är. Ett anrop som säger mindre än pristabellen
+    skrivs inte: tools/runway-api.ts skulle vägra det."""
     kropp['body']['promptText'] = om_personen(kropp['body']['promptText'], utseende)
+    minst = anropets_pris(kropp['body'])
+    if kropp['expectCredits'] < minst:
+        sys.exit(f'{fil.name}: anropet säger {kropp["expectCredits"]} krediter, men pristabellen ({rel(PRISFIL)}) säger minst {minst}')
     fil.write_text(json.dumps(kropp, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
@@ -666,7 +709,7 @@ def steg_anrop():
                  'green table with no print and no texture; only soft natural shadows of his arms and hands on the table. The same framing and camera; a photograph.')
     anrop = {}
     anrop['start'] = {'name': f'{NAMN}-ny-dealer-{OMG}start', 'what': f'{vad} Startbilden: dockans första ruta omgjord till personen (GPT Image 2.6 Sunburst, rutan och hans tre bilder). {forsta["text"]}',
-                      'endpoint': '/v1/text_to_image', 'expectCredits': KOSTNAD['start'],
+                      'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('start'),
                       'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
                                'promptText': ('The first image is a 3D render of a white, bald mannequin sitting as a blackjack dealer behind a half-round table, seen from the '
                                               'players\' side, from the front and from well above, so that he sits in the upper half of the picture and the table fills the '
@@ -685,7 +728,7 @@ def steg_anrop():
                                'referenceImages': [{'uri': fil(forsta), 'tag': 'scene'}, {'uri': in_('portratt'), 'tag': 'face'},
                                                    {'uri': in_('halvfigur'), 'tag': 'half'}, {'uri': in_('helfigur'), 'tag': 'full'}]}}
     anrop['sista'] = {'name': f'{NAMN}-ny-dealer-{OMG}sista', 'what': f'{vad} Sista bilden: startbilden med kortet liggande på plats {a.plats}, framsidan upp, där dockans kort ligger i givens sista ruta ({sista["ruta"]}).',
-                      'endpoint': '/v1/text_to_image', 'expectCredits': KOSTNAD['andring'],
+                      'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'),
                       'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
                                'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well above. '
                                               'His left hand (on the right of the picture) is at the mouth of a clear card shoe with its fingertips on the front card, and his '
@@ -716,7 +759,7 @@ def steg_anrop():
                       'border and a small magenta mark, and its face is plain white with a thin cyan border and a small magenta mark.')
         anrop[f'mellan-{b["ruta"]:02d}'] = {
             'name': f'{NAMN}-ny-dealer-{OMG}mellan-{b["ruta"]:02d}', 'what': f'{vad} Mellanbild, dockans ruta {b["ruta"]} av {n}: {b["text"]}',
-            'endpoint': '/v1/text_to_image', 'expectCredits': KOSTNAD['andring'],
+            'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'),
             'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
                      'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well above. {lage} '
                                     'The second image is a white 3D mannequin at the same table, seen from exactly the same camera at this very moment; it only shows the '
@@ -727,7 +770,7 @@ def steg_anrop():
     sek = n / FPS
     anrop['film-a-kling4'] = {
         'name': f'{NAMN}-ny-dealer-{OMG}a-kling4', 'what': f'{vad} Film A: Kling 4, 1080p, 3 s: första bild, {len(mellan)} mellanbilder (dockans ruta {", ".join(str(b["ruta"]) for b in mellan)} av {n}, valda efter rörelsens händelser) och sista bild. Ingen referensfilm.',
-        'endpoint': '/v1/image_to_video', 'expectCredits': KOSTNAD['kling4_3s_1080p'],
+        'endpoint': '/v1/image_to_video', 'expectCredits': kostnad('kling4_3s_1080p'),
         'body': {'model': 'kling_4', 'promptImage': [{'uri': ut_bas('k-start.png'), 'position': 'first'}, *[{'uri': ut(f'k-{b["ruta"]:02d}.png'), 'position': 'middle'} for b in mellan],
                                                       {'uri': ut_bas('k-sista.png'), 'position': 'last'}],
                  'promptText': (f'Locked camera, one continuous shot. The man in the first frame deals one card from the shoe to seat {a.plats}, where the last frame shows it '
@@ -744,7 +787,7 @@ def steg_anrop():
                                 'and his eyes follow the card; he does not look up at the camera. No text, no music, no speech.'),
                  'duration': 3, 'ratio': 'auto_1080p'},
         'efter': 'k-*.png är bilderna i ut/ skalade till 1728 x 972 (som elfte provet); filmen sträcks till dockans längd med setpts efteråt'}
-    aleph = max(KOSTNAD['aleph2_minst'], KOSTNAD['aleph2_per_hel_sekund'] * int(sek)) if a.aleph else 0
+    aleph = anropets_pris({'model': 'aleph2', 'videoUri': ''}, in_s=sek) if a.aleph else 0
     # Film B bara med --aleph: i den första filmen av en persons giv försvann kortet när det stod på kant mot kameran i bytet,
     # och ansiktet blev yngre mot slutet (domaren 2026-11-27: Inte bra)
     if a.aleph: anrop['film-b-aleph2'] = {
@@ -757,21 +800,21 @@ def steg_anrop():
                                 'border, its face plain white with a thin cyan border and a small magenta mark; it is not a printed playing card. Natural skin and natural '
                                 'hands with five fingers; a photograph.'),
                  'keyframes': [{'uri': ut_bas('start.png'), 'seconds': 0}]},
-        'kostnad': f'28 krediter per hel sekund av infilmen ({sek:.2f} s), minst 56; ordermodellen räknar uppåt ({max(56, 28 * -(-int(sek * 100) // 100))})'}
+        'kostnad': f'per hel sekund av infilmen ({sek:.2f} s), med ett minsta pris: pristabellen i {rel(PRISFIL)}'}
     for f in A.glob('*.json'):   # (en omkörning: inget anrop från förra körningen av samma omgång står kvar)
         f.unlink()
     for namn, kropp in anrop.items():
         skriv_anrop(A / f'{namn}.json', kropp, p.get('utseende'))
-    bildkostnad =(0 if ater_start else KOSTNAD['start']) + (0 if ater_sista else KOSTNAD['andring']) + KOSTNAD['andring'] * len(mellan)
-    summa = {'stillbilder': bildkostnad, 'A_kling4': KOSTNAD['kling4_3s_1080p'], 'A_alla': bildkostnad + KOSTNAD['kling4_3s_1080p'],
-             **({'B_aleph2': aleph, 'B_alla': (0 if ater_start else KOSTNAD['start']) + aleph, 'bada': bildkostnad + KOSTNAD['kling4_3s_1080p'] + aleph} if a.aleph else {})}
+    bildkostnad =(0 if ater_start else kostnad('start')) + (0 if ater_sista else kostnad('andring')) + kostnad('andring') * len(mellan)
+    summa = {'stillbilder': bildkostnad, 'A_kling4': kostnad('kling4_3s_1080p'), 'A_alla': bildkostnad + kostnad('kling4_3s_1080p'),
+             **({'B_aleph2': aleph, 'B_alla': (0 if ater_start else kostnad('start')) + aleph, 'bada': bildkostnad + kostnad('kling4_3s_1080p') + aleph} if a.aleph else {})}
     jamfort = {k: v for k, v in JAMFORT.items()}
     tagna = [n for n, j in (('start', ater_start), ('sista', ater_sista)) if j]
     (A / 'kostnad.json').write_text(json.dumps({'krediter': summa, 'om': (f'Runways krediter (0,01 dollar styck). Stillbilderna: '
                                                + (f'{" och ".join(tagna)} ur förra omgången ({rel(FORRA / "ut")}: dockans ruta är densamma), ' if tagna else '')
-                                               + ('' if ater_start else f'start {KOSTNAD["start"]}, ') + ('' if ater_sista else f'sista {KOSTNAD["andring"]}, ')
-                                               + f'{len(mellan)} mellanbilder {KOSTNAD["andring"]} styck. Kling 4 3 s 1080p {KOSTNAD["kling4_3s_1080p"]} (rabatt till 2026-11-30, sedan '
-                                               f'{KOSTNAD["kling4_3s_1080p_efter_rabatten"]}).' + (f' Aleph 2 {aleph}; B behöver bara startbilden.' if a.aleph else '')),
+                                               + ('' if ater_start else f'start {kostnad("start")}, ') + ('' if ater_sista else f'sista {kostnad("andring")}, ')
+                                               + f'{len(mellan)} mellanbilder {kostnad("andring")} styck. Kling 4 3 s 1080p {kostnad("kling4_3s_1080p")} (rabatt till 2026-11-30, sedan '
+                                               f'{kostnad("kling4_3s_1080p_efter_rabatten")}).' + (f' Aleph 2 {aleph}; B behöver bara startbilden.' if a.aleph else '')),
                                                'forra_omgangen': ({'mapp': rel(FORRA), **jamfort} if jamfort else None),
                                                'ordning': [*([] if ater_start else ['start']), *([] if ater_sista else ['sista']), *[f'mellan-{b["ruta"]:02d}' for b in mellan],
                                                            'film-a-kling4', *(['film-b-aleph2'] if a.aleph else [])],
@@ -780,7 +823,7 @@ def steg_anrop():
                                                        f'skalade till 1728 x 972 som k-NN.png, k-start.png och k-sista.png'
                                                        + (f' ({", ".join(f"{n}.png och k-{n}.png" for n in tagna)} finns redan i {rel(FORRA / "ut")}/)' if tagna else '') + ' (som elfte provet)'},
                                               ensure_ascii=False, indent=1), encoding='utf-8')
-    print(f'anropen i {rel(A)}: stillbilderna {bildkostnad}, A Kling 4 {KOSTNAD["kling4_3s_1080p"]}, A med bilderna {summa["A_alla"]} krediter'
+    print(f'anropen i {rel(A)}: stillbilderna {bildkostnad}, A Kling 4 {kostnad("kling4_3s_1080p")}, A med bilderna {summa["A_alla"]} krediter'
           + (f'; B Aleph 2 {aleph}, båda {summa["bada"]}' if a.aleph else '') + (f'; {" och ".join(tagna)} ur förra omgången' if tagna else ''), flush=True)
     for vad, j in JAMFORT.items():
         print(f'  {vad}: {j}', flush=True)
@@ -798,13 +841,9 @@ KLIPP_S = 3       # s: klippets längd, lika med referensfilmens, så att klippe
 
 
 def kling_med_ref(s_ut, s_in, rabatt=None):
-    """Kling 4 i 1080p med en referensfilm (guides/pricing.md 2026-11-27): listpriset 14,1 krediter per sekund ut plus 14,1
-    per sekund av det längre av infilm och utfilm, avrundat uppåt; till och med 2026-11-30 UTC 20 % av, avrundat uppåt igen.
-    Utan val räknas rabatten bara medan den gäller, så att anropets pris stämmer också efter den."""
-    if rabatt is None:
-        rabatt = time.strftime('%Y-%m-%d', time.gmtime()) <= '2026-11-30'
-    lista = math.ceil(14.1 * s_ut + 14.1 * max(s_in, s_ut) - 1e-9)
-    return math.ceil(lista * 0.8 - 1e-9) if rabatt else lista
+    """Kling 4 i 1080p med en referensfilm, ur pristabellen (anropets_pris): per sekund ut plus per sekund av det längre av
+    infilm och utfilm. Utan val räknas rabatten bara medan den gäller, så att anropets pris stämmer också efter den."""
+    return anropets_pris({**KLING, 'duration': s_ut, 'referenceVideos': [None]}, in_s=s_in, rabatt=rabatt)
 
 
 def ankarna(rorelse):
@@ -950,7 +989,7 @@ def steg_anrop_ankare():
     anrop = {}
     if not gjord[a23['ankare']]:
         anrop['a23'] = {'name': f'{NAMN}-ny-dealer-{OMG}a23', 'what': f'{vad} Ankarbilden A2.3 (redo vid skon): dockans ruta {a23["ruta"]} omgjord till personen ur personens tre bilder.',
-                        'endpoint': '/v1/text_to_image', 'expectCredits': KOSTNAD['start'], 'ut': rel(bild(a23)),
+                        'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('start'), 'ut': rel(bild(a23)),
                         'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
                                  'promptText': ('The first image is a 3D render of a white, bald mannequin sitting as a blackjack dealer behind a half-round table, seen '
                                                 'from the players\' side, from the front and from well above, so that he sits in the upper half of the picture and the '
@@ -969,7 +1008,7 @@ def steg_anrop_ankare():
     # A2.3 med kortet: A2.3 med kortet inlagt där dockans kort ligger (kortplatsen syns då i bilden som ändras härnäst)
     if not gjord[a23k['ankare']]:
         anrop['a23-kort'] = {'name': f'{NAMN}-ny-dealer-{OMG}a23-kort', 'what': f'{vad} Ankarbilden A2.3 med kortet: A2.3 med kortet liggande på plats {a.plats}, framsidan upp, där dockans kort ligger i givens sista ruta ({a23k["ruta"]}).',
-                             'endpoint': '/v1/text_to_image', 'expectCredits': KOSTNAD['andring'], 'ut': rel(bild(a23k)),
+                             'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a23k)),
                              'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
                                       'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
                                                      'above, ready at the card shoe. No card lies on the table. Add one playing card lying flat on the table, face up, exactly '
@@ -982,7 +1021,7 @@ def steg_anrop_ankare():
     # A3PnC1: en ändring av A2.3 med kortet, så att kortet är samma bildpunkter; bara högerhanden flyttas till kortet
     if not gjord[a3['ankare']]:
         anrop['a3'] = {'name': f'{NAMN}-ny-dealer-{OMG}{a3["ankare"].lower()}', 'what': f'{vad} Ankarbilden {a3["ankare"]} (kortet har landat, handen kvar på det): en ändring av A2.3 med kortet, dockans ruta {a3["ruta"]} som ställning.',
-                       'endpoint': '/v1/text_to_image', 'expectCredits': KOSTNAD['andring'], 'ut': rel(bild(a3)),
+                       'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a3)),
                        'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
                                 'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
                                                f'above; one card lies face up at seat {a.plats}. The second image is a white 3D mannequin at the same table, seen from exactly '
@@ -994,7 +1033,7 @@ def steg_anrop_ankare():
     # A2M: en ändring av A2.3 (inget kort på filten), kortet i händerna som dockans
     if not gjord[a2m['ankare']]:
         anrop['a2m'] = {'name': f'{NAMN}-ny-dealer-{OMG}a2m', 'what': f'{vad} Ankarbilden A2M (handbytet): en ändring av A2.3, dockans ruta {a2m["ruta"]} som ställning.',
-                        'endpoint': '/v1/text_to_image', 'expectCredits': KOSTNAD['andring'], 'ut': rel(bild(a2m)),
+                        'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a2m)),
                         'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
                                  'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
                                                 'above, ready at the card shoe; no card lies on the table. The second image is a white 3D mannequin at the same table, seen '
@@ -1063,8 +1102,8 @@ def steg_anrop_ankare():
              'klipp_efter_rabatten': pris[1] * len(steg)}
     (A / 'kostnad.json').write_text(json.dumps({
         'krediter': summa,
-        'om': (f'Runways krediter (0,01 dollar styck). Ankarbilderna (GPT Image 2.6 Sunburst, 2560:1440): A2.3 {KOSTNAD["start"]}, de andra '
-               f'{KOSTNAD["andring"]} styck, en gång per person och kamera; de som är gjorda i förra omgången och har samma dockruta tas därifrån. Varje klipp: Kling 4, '
+        'om': (f'Runways krediter (0,01 dollar styck). Ankarbilderna (GPT Image 2.6 Sunburst, 2560:1440): A2.3 {kostnad("start")}, de andra '
+               f'{kostnad("andring")} styck, en gång per person och kamera; de som är gjorda i förra omgången och har samma dockruta tas därifrån. Varje klipp: Kling 4, '
                f'1080p, {KLIPP_S} s med en referensfilm på {steg[0]["ref_s"]} s, {pris[0]} krediter till och med 2026-11-30 UTC och {pris[1]} efter (listpriset 14,1 per '
                f'sekund ut plus 14,1 per sekund av det längre av infilm och utfilm, avrundat uppåt; guides/pricing.md 2026-11-27). En giv: tre klipp, '
                f'{klippen} krediter, och första gången ankarbilderna.'),

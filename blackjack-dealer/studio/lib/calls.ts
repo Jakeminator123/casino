@@ -9,8 +9,8 @@ export type { PaidCall, PaidCalls, PaidDay, PaidKind, PaidState };
 export const KIND_WORD: Record<PaidKind, string> = { bild: "Bild", film: "Film", modell: "3D-modell", annat: "Annat" };
 export const STATE_WORD: Record<PaidState, string> = { lagd: "Väntar på att hämtas", hamtad: "Hämtad", misslyckad: "Föll", osaker: "Osäker" };
 export const STATE_TONE: Record<PaidState, "brass" | "ok" | "bad" | "remark"> = { lagd: "brass", hamtad: "ok", misslyckad: "bad", osaker: "remark" };
-/** Whose word a call went on, where the ledger holds it: his own yes, or an approved order. The agents' own calls say nothing more. */
-export const ON_WORD: Partial<Record<PaidCall["on"], string>> = { jakob: "på ditt ja", bestallning: "en beställning" };
+/** Whose word a call went on, where the ledger holds it: his own yes. The agents' own calls say nothing more. */
+export const ON_WORD: Partial<Record<PaidCall["on"], string>> = { jakob: "på ditt ja" };
 
 /** Credits in Swedish: 6499 → "6 499". */
 export const credits = (n: number): string => Math.round(n).toLocaleString("sv-SE");

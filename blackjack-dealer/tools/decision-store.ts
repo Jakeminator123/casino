@@ -1,7 +1,7 @@
 // Jakob's answers from the studio's view Beslut, and the register as the view reads it (GET and PUT /api/decisions in
 // tools/preview.ts). A write rewrites only the `answer` block of one entry of data/decisions.json: every other entry, and
 // every other key of that one, stays as it was (the register is kept as JSON.stringify writes it with two spaces, which
-// tools/decision-register.test.ts checks, so the other lines stay byte for byte). The guards are tools/review-store.ts's:
+// tools/decision-register.test.ts checks, so the other lines stay byte for byte). The guards:
 // the page must send the entry's revision as it read it, writes are queued, the file is replaced atomically and only from a
 // register the strict reader accepts. If an agent saves the register while an answer is being written, the answer is
 // written again on what lies there now. Every answer is also appended to .runtime/decision-answers.jsonl, outside Git, so

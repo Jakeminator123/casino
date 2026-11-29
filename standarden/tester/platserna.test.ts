@@ -1,7 +1,7 @@
 // Skyddar: regeln om platserna (rotens AGENTS.md: plats 0 är dealern, plats 1 är närmast skon vid dealerns vänster och
 // platserna går medurs sett uppifrån till plats 7 vid hans höger), sidorna (dealerns egna) och källornas namn (de heter
 // danilo och frasse), i standarden (standarden/table-live.ts, standarden/standard.ts, Blenders avatar-auto-pipeline/scen/standard.yaml),
-// i hans kortplan (placements/default.json, som beställningarna läser), i platsernas kameror (kameror.ts), i den mätta datan
+// i hans kortplan (placements/default.json), i platsernas kameror (kameror.ts), i den mätta datan
 // (live-bj/data: kortplatserna, lyften, segment.json, rorelser.json, spåren, monster.json, reling.json och
 // mot-vart-bord.json) och i grunddockans rörelser (dockan/rorelser). Varje prov håller ett namn mot ett läge (ett kort,
 // en ring, en hand, skon) och jämför platser vars lägen skiljer 0,85 m mellan plats 1 och plats 7, så att en speglad eller
@@ -13,7 +13,6 @@ import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {STANDARD} from '../standard.ts';
 import {LIVE, liveShoeCard} from '../table-live.ts';
 import {defaultPlan, type PlacementPlan} from '../../blackjack-dealer/src/placement-model.ts';
-import {planAnswerOf} from '../../blackjack-dealer/tools/order-store.ts';
 import {platsensKamera} from '../kameror.ts';
 import type {Vec3} from '../space.ts';
 
@@ -240,7 +239,7 @@ test('the källa is said once: one field `dealer` where a file needs it, the key
   }
 });
 
-// ---- hans kortplan, som Beställ och beställningarna läser (tools/order-store.ts planAnswerOf, tools/order-images.ts planQuad) ----
+// ---- hans kortplan (blackjack-dealer/placements/default.json) ----
 // (the plan still carries the shoe's old place, a field placement-model.ts reads past: the shoe in the plan's own picture)
 const PLAN = las(new URL('../../blackjack-dealer/placements/', import.meta.url), 'default.json') as PlacementPlan & {shoe: {native: {u: number; v: number}}};
 
@@ -256,9 +255,6 @@ test('the card plan counts the seats as the standard: its P1.C1 lies on the shoe
     if (n === 4) { assert.ok(Math.abs(a) < bredd && Math.abs(b) < 0.063, `${id} framför dealern i båda`); continue; }
     assert.equal(Math.sign(a), Math.sign(b), `${id}: planen ${a > 0 ? 'till höger' : 'till vänster'} om mitten i bilden, standarden vid dealerns ${b > 0 ? 'vänster' : 'höger'}`);
   }
-  // the seats whose card the left hand from the shoe lays across her body are the ones at her right, P5–P7 (order-model.ts crossesBody)
-  const svar = planAnswerOf(PLAN, {path: 'placements/default.json', sha256: ''});
-  assert.deepEqual(Object.values(svar.seats).filter(s => s.crosses).map(s => s.target).sort(), ['P5.C1', 'P5.C2', 'P6.C1', 'P6.C2', 'P7.C1', 'P7.C2']);
   // a plan made anew (placement-model.ts defaultPlan) counts the same way
   const ny = defaultPlan().targets;
   assert.ok(ny['P1.C1'].geometry.native.u > 0.5 && ny['P7.C1'].geometry.native.u < 0.5, 'defaultPlan: P1.C1 till höger i bilden');

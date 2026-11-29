@@ -6,7 +6,6 @@ import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {placementStore} from './placement-store.ts';
 import {StoreError} from './write-lock.ts';
-import {reviewStore} from './review-store.ts';
 import {motionRegister} from './register-store.ts';
 import {decisionStore,ANSWER_BYTES} from './decision-store.ts';
 import {proofNotesStore,NOTE_BYTES} from './proof-notes-store.ts';
@@ -15,9 +14,6 @@ import {PRESET_BYTES} from '../studio/lib/scene-presets.ts';
 import {tabRegistry,localPath,openAddress,type Tab,type Reason} from './tab-registry.ts';
 import {resolveStudio,sendFile} from './studio-files.ts';
 import {VENDOR as vendor,PAGES as pages,SCENE_FILES as sceneFiles,forBrowser,moduleFile,studioAddress} from './lab-routes.ts';
-import {mediaRoles} from './media-roles.ts';
-import {handleOrders} from './order-routes.ts';
-import {UPLOAD_LIMIT} from '../studio/lib/media.ts';
 import {dealersOf} from '../src/clip-graph.ts';
 import {SLASK} from './slask.ts';
 import {handleCasino,stopWorkshops} from './casino-routes.ts';
@@ -97,8 +93,8 @@ if(has('--restart')){
  // The modules and vendor files the pages ask for, and how a module is made ready for the browser: tools/lab-routes.ts.
  // Table props made by tools/prop-glb.ts: assets/props/<id>.glb, and only where the file really lies in that folder.
  const propFile=async(file:string)=>{const m=/^assets\/props\/([a-z0-9]+(?:-[a-z0-9]+)*\.glb)$/.exec(file);if(!m)return false;try{return await realpath(file)===path.join(await realpath('assets/props'),m[1]);}catch{return false;}};
- const placements=placementStore(process.cwd()),reviews=reviewStore(process.cwd()),presets=scenePresetStore(process.cwd()),media=mediaRoles(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());
- // Read-only clip bank for the lab: the tracked jobs and review decisions plus a fixed, non-secret
+ const placements=placementStore(process.cwd()),presets=scenePresetStore(process.cwd()),decisions=decisionStore(process.cwd()),proofNotes=proofNotesStore(process.cwd());
+ // Read-only clip bank for the lab: the tracked jobs and the register's posts plus a fixed, non-secret
  // projection of each local receipt. Task ids, balances and credentials never leave this process.
  const clipId=/^[a-z0-9]+(?:-[a-z0-9]+)*$/,clipMedia=/^assets\/motions\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(source\.mp4|source-reversed\.mp4|first\.png|last\.png)$/;
  const readJson=async(file:string)=>{try{return JSON.parse(await readFile(file,'utf8'));}catch{return null;}};
@@ -110,7 +106,7 @@ if(has('--restart')){
  // Only source.mp4, source-reversed.mp4, first.png and last.png of a clip named in data/clip-jobs.json, and only where the file really lies in that folder.
  const confined=async(id:string,name:string)=>{try{return await realpath(`assets/motions/${id}/${name}`)===path.join(await realpath('assets/motions'),id,name);}catch{return false;}};
  const clipFile=async(file:string)=>{const m=clipMedia.exec(file);if(!m)return false;const {clips,derived}=await clipJobs();return (clips.some(job=>job.id===m[1])||derived.some(d=>d.clip===m[1]))&&await confined(m[1],m[2]);};
- // Card tracks from tools/track-card.ts and hand-written occlusion overrides, for the same clips and with the same confinement.
+ // Card tracks and hand-written occlusion overrides, for the same clips and with the same confinement.
  const trackMedia=/^assets\/tracking\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(card-track\.json|receipt\.json|overrides\.json)$/;
  const tracked=async(id:string,name:string)=>{try{return await realpath(`assets/tracking/${id}/${name}`)===path.join(await realpath('assets/tracking'),id,name);}catch{return false;}};
  const trackFile=async(file:string)=>{const m=trackMedia.exec(file);if(!m)return false;const {clips,derived}=await clipJobs();return (clips.some(job=>job.id===m[1])||derived.some(d=>d.clip===m[1]))&&await tracked(m[1],m[2]);};
@@ -139,7 +135,7 @@ if(has('--restart')){
  };
  const clipBank=async()=>{
   const {file,jobs,edits,clips,derived}=await clipJobs(),motions:Record<string,unknown>={},receipts:Record<string,unknown>={},media:Record<string,unknown>={},revisions:Record<string,string>={};
-  // The register, read once (tools/register-store.ts). The revision of a post is what a review decision must present to be saved (If-Match).
+  // The register, read once (tools/register-store.ts), each post with its revision.
   const posts=new Map(motionRegister(process.cwd()).list().map(entry=>[entry.id,entry]));
   const motionOf=(id:string)=>{const entry=posts.get(id);if(!entry)return null;revisions[id]=entry.revision;return entry.post as Record<string,any>;};
   // A derived take borrows its film, film facts and card track from the clip it is cut from; a review of its own may stand in its own post.
@@ -189,9 +185,6 @@ if(has('--restart')){
     const target=localPath(wanted,origin);if(!target){res.writeHead(400).end(JSON.stringify({error:'Bara sidor i studion kan visas.'}));return;}
     res.end(JSON.stringify(tabs.show(target)));return;
    }
-   // Film orders and the state of a candidate picture (tools/order-routes.ts): answered there when the address is theirs.
-   if(url.pathname==='/api/orders/ledger'){await (await import('./order-ledger.ts')).serveLedger(req,res);return;} // Protokoll (tools/order-ledger.ts), before the orders' own routes, which would take "ledger" for an order id.
-   if(await handleOrders(req,res,url))return;
    if(url.pathname==='/api/anrop'){await (await import('./paid-calls.ts')).servePaidCalls(req,res);return;} // Beställ (tools/paid-calls.ts): the paid calls in the API key's ledger, the last balance known and the agents' day. Reads only.
    if(await handleCasino(req,res,url,origin))return; // The rest of casino (tools/casino-routes.ts): the workshops' servers, the measures (standarden/matt.ts) and the persons.
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,origin);return;} // Biblioteket (tools/lager-routes.ts): the map of all that is stored (../lager.ts), and his hard removal (tools/lager-remove.ts), Prov's "Ta bort provet" among it.
@@ -231,37 +224,6 @@ if(has('--restart')){
     }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
    }
    if(url.pathname==='/api/clip-bank'&&req.method==='GET'){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(await clipBank()));return;}
-   // The one write besides placements: a review decision for a clip of the job file. It rewrites only the review block
-   // of the take's post in the register, from this page only, and only against the revision the page last read.
-   if(url.pathname.startsWith('/api/clip-bank/review/')){
-    const id=url.pathname.slice('/api/clip-bank/review/'.length);
-    res.setHeader('Content-Type','application/json; charset=utf-8');
-    if(req.method!=='PUT'){res.writeHead(405).end();return;}
-    if(req.headers.origin!==origin){res.writeHead(403).end(JSON.stringify({error:'Spara från studion på datorn.'}));return;}
-    if(!req.headers['content-type']?.startsWith('application/json')){res.writeHead(415).end(JSON.stringify({error:'JSON krävs.'}));return;}
-    if(Number(req.headers['content-length']??0)>8192){res.writeHead(413).end(JSON.stringify({error:'Beslutet är för stort.'}));return;}
-    try{
-     const {clips,derived}=await clipJobs();
-     if(!clips.some(job=>job.id===id)&&!derived.some(take=>take.id===id))throw new StoreError(404,'Klippet finns inte i jobbfilen.');
-     let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>8192)throw new StoreError(413,'Beslutet är för stort.');chunks.push(chunk);}
-     res.end(JSON.stringify(await reviews.save(id,JSON.parse(Buffer.concat(chunks).toString('utf8')),typeof req.headers['if-match']==='string'?req.headers['if-match']:undefined)));
-    }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
-   }
-   // Archiving a take, or taking it back: his click in Karta's step panel (by Jakob, where Karta), the same guards as a verdict.
-   if(url.pathname.startsWith('/api/clip-bank/archive/')){
-    const id=url.pathname.slice('/api/clip-bank/archive/'.length);
-    res.setHeader('Content-Type','application/json; charset=utf-8');
-    if(req.method!=='PUT'){res.writeHead(405).end();return;}
-    if(req.headers.origin!==origin){res.writeHead(403).end(JSON.stringify({error:'Spara från studion på datorn.'}));return;}
-    if(!req.headers['content-type']?.startsWith('application/json')){res.writeHead(415).end(JSON.stringify({error:'JSON krävs.'}));return;}
-    if(Number(req.headers['content-length']??0)>1024){res.writeHead(413).end(JSON.stringify({error:'För stort.'}));return;}
-    try{
-     const {clips,derived}=await clipJobs();
-     if(!clips.some(job=>job.id===id)&&!derived.some(take=>take.id===id))throw new StoreError(404,'Klippet finns inte i jobbfilen.');
-     let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>1024)throw new StoreError(413,'För stort.');chunks.push(chunk);}
-     res.end(JSON.stringify(await reviews.saveArchive(id,JSON.parse(Buffer.concat(chunks).toString('utf8')),typeof req.headers['if-match']==='string'?req.headers['if-match']:undefined,'Jakob','Karta')));
-    }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
-   }
    if(url.pathname==='/api/proofs'&&req.method==='GET'){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(await proofs()));return;}
    // Jakob's own word on the proofs (data/proof-notes.json, tools/proof-notes-store.ts) for Granska, part Prov. Any page
    // reads it; his word is written from this lab only, one note at a time, against that note's revision.
@@ -294,23 +256,6 @@ if(has('--restart')){
      res.end(JSON.stringify(await decisions.save(id,body,typeof req.headers['if-match']==='string'?req.headers['if-match']:undefined)));
     }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
    }
-   // What is what per dealer, for the studio's view Material (data/media-roles.json, tools/media-roles.ts). Any page reads
-   // it. A picture is added from this lab only: the PNG or JPEG itself as the body (at most UPLOAD_LIMIT, 40 MB), dealer,
-   // role and names in headers; it gets its own new folder with a receipt and a role in the register, never over another.
-   if(url.pathname==='/api/media'){
-    res.setHeader('Content-Type','application/json; charset=utf-8');
-    if(req.method==='GET'){res.end(JSON.stringify(await media.answer()));return;}
-    if(req.method!=='POST'){res.writeHead(405).end();return;}
-    if(req.headers.origin!==origin){res.writeHead(403).end(JSON.stringify({error:'Lägg till bilder från studion på datorn.'}));return;}
-    const type=req.headers['content-type'];
-    if(type!=='image/png'&&type!=='image/jpeg'){res.writeHead(415).end(JSON.stringify({error:'Bara PNG eller JPEG.'}));return;}
-    if(Number(req.headers['content-length']??0)>UPLOAD_LIMIT){res.writeHead(413).end(JSON.stringify({error:`Bilden är för stor (högst ${UPLOAD_LIMIT/1048576} MB).`}));return;}
-    const header=(name:string)=>{const value=req.headers[name];if(typeof value!=='string')return '';try{return decodeURIComponent(value);}catch{return '';}};
-    try{
-     let size=0;const chunks:Buffer[]=[];for await(const chunk of req){size+=chunk.length;if(size>UPLOAD_LIMIT)throw new StoreError(413,`Bilden är för stor (högst ${UPLOAD_LIMIT/1048576} MB).`);chunks.push(chunk);}
-     res.end(JSON.stringify(await media.add({dealer:header('x-media-dealer'),role:header('x-media-role'),name:header('x-media-name'),title:header('x-media-title'),filename:header('x-media-filename'),type:type==='image/png'?'png':'jpeg',bytes:Buffer.concat(chunks)})));
-    }catch(error){res.writeHead(error instanceof StoreError?error.status:400).end(JSON.stringify({error:(error as Error).message}));}return;
-   }
    if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
    // The lab's modules (tools/lab-routes.ts moduleFile): those of src/, the standard's three under /standarden/, and three.js.
    const moduleAt=moduleFile(url.pathname);
@@ -334,8 +279,7 @@ if(has('--restart')){
     // A page (the 3D page): its root address maps to its file in pages/.
     const name=decodeURIComponent(url.pathname.slice(1)),page=pages[`/${name}`];
     file=page??name;
-    // media.servable: a picture or film data/media-roles.json names (keystones, anchors and frames of the view Material), inside the repo and no link out of it.
-    if(!page&&!allowed.has(file)&&!await clipFile(file)&&!await trackFile(file)&&!await proofPath(file)&&!await sceneFile(file)&&!await propFile(file)&&!await media.servable(file)){res.writeHead(404).end();return;}
+    if(!page&&!allowed.has(file)&&!await clipFile(file)&&!await trackFile(file)&&!await proofPath(file)&&!await sceneFile(file)&&!await propFile(file)){res.writeHead(404).end();return;}
     type=types[file.slice(file.lastIndexOf('.'))]??'application/octet-stream';
    }
    const size=await stat(file).then(s=>s.isFile()?s.size:-1,()=>-1);

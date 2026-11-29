@@ -1,4 +1,4 @@
-// Skyddar: beställningarna – kredittaket för anrop genom API-nyckeln: anropet står i liggaren innan det går, två samtidiga anrop tappar aldrig varandras post och ryms aldrig båda i det som är kvar av agenternas dygn, och svaret på ett betalt anrop går aldrig förlorat.
+// Skyddar: hans pengar – kredittaket för anrop genom API-nyckeln: anropet står i liggaren innan det går, två samtidiga anrop tappar aldrig varandras post och ryms aldrig båda i det som är kvar av agenternas dygn, ett anrop som vägras före sändningen skriver inget och kan läggas igen, ett som kan ha gått skickas aldrig igen, och svaret på ett betalt anrop går aldrig förlorat.
 // tools/runway-api.ts send against a ledger in a temporary folder and a Runway that charges nothing: no call leaves the machine.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,8 +15,8 @@ const ledgerOf = async (root: string): Promise<Entry[]> => ((await readLedger(ro
 async function folder(t: { after(fn: () => Promise<void>): void }, perDayCredits: number) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'runway-api-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await mkdir(path.join(root, 'data/orders'), { recursive: true });
-  await writeFile(path.join(root, 'data/order-policy.json'), JSON.stringify({ enabled: true, maxPerOrder: 2000, timeZone: 'Europe/Stockholm', mandate: { id: 'test-staende', askAbove: 500, perDayCredits } }));
+  await mkdir(path.join(root, 'data'), { recursive: true });
+  await writeFile(path.join(root, 'data/order-policy.json'), JSON.stringify({ enabled: true, maxPerOrder: 2000, timeZone: 'Europe/Stockholm', mandate: { id: 'test-staende', askAbove: 500, perDayCredits }, prices: [{ model: 'prov-modell', perCall: 100, source: 'prov' }] }));
   return root;
 }
 /** A Runway that charges nothing. Its calls wait until `together` of them have gone, so that they are under way at once;
@@ -38,7 +38,7 @@ function pretend(root: string, together: number) {
   };
   return { runway, posted, bookedFirst };
 }
-const call = (n: string, credits: number) => ({ name: `prov-${n}`, what: 'prov', endpoint: '/v1/image_to_video', body: { n }, expectCredits: credits });
+const call = (n: string, credits: number) => ({ name: `prov-${n}`, what: 'prov', endpoint: '/v1/image_to_video', body: { n, model: 'prov-modell' }, expectCredits: credits });
 
 test('two calls at once both keep their entry in the ledger, each written before its call went', async (t) => {
   const root = await folder(t, 2500), { runway, posted, bookedFirst } = pretend(root, 2);
@@ -92,7 +92,7 @@ test('a reader that holds the ledger for two seconds while the answer is booked:
   assert.deepEqual((await ledgerOf(root)).map((e) => [e.name, e.status, e.taskId]), [['prov-a', 'LAGD', 'task-a']]);
 });
 
-test('an answer the ledger cannot take at all: the error carries the task id and the balance, hamta finds it, and the next booking takes it in', async (t) => {
+test('an answer the ledger cannot take at all: the error carries the task id and the balance, collect finds it, and the next booking takes it in', async (t) => {
   const root = await folder(t, 2500), file = path.join(root, API_LEDGER);
   // After the call has gone the ledger holds a text nobody can read (a hand edit under way) for longer than a reader waits.
   let good = '';
@@ -103,7 +103,7 @@ test('an answer the ledger cannot take at all: the error carries the task id and
   assert.match(error.message, /task task-a/);
   assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'found beside the ledger while the ledger still cannot be read');
   await writeFile(file, good); // the hand edit is put right
-  assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'hamta finds the task id beside the ledger');
+  assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'collect finds the task id beside the ledger');
   // The next booking takes the answer into its entry, and the file beside the ledger goes.
   await send(call('b', 100), {}, root, answering(() => {}));
   const book = await ledgerOf(root);
@@ -130,4 +130,68 @@ test('Runway answers 200 to the call and 429 to the next question: the task id i
   assert.deepEqual((await ledgerOf(root)).map((e) => [e.name, e.status, e.taskId]), [['prov-a', 'LAGD', 'task-a']]);
   assert.equal(asked, 2);
   assert.equal(inLedgerFirst, 'task-a', 'the task id was in the ledger before the balance was asked');
+});
+
+test('a refusal before anything was sent writes nothing, and the same call is placed again; a call that may have gone is never sent again', async (t) => {
+  const root = await folder(t, 2500);
+  // The balance asked the way the client asks it; Runway answers 429 or 503 to the question, and then 200.
+  let balanceAnswers = { ok: false, status: 429, json: { error: 'Too Many Requests' } as unknown }, posted = 0, postFalls = false;
+  const runway: Runway = {
+    filled: async (body) => ({ body, files: {} }),
+    balance: balanceVia(async () => balanceAnswers),
+    post: async () => { posted++; if (postFalls) throw new Error('socket hang up'); return { ok: true, status: 200, json: { id: 'task-a' } }; },
+  };
+  const inLedger = async () => (((await readLedger(root)) as { orders?: Entry[] } | null)?.orders ?? []).map((c) => c.name);
+  for (const status of [429, 503]) {
+    balanceAnswers = { ok: false, status, json: { error: 'nej' } };
+    await assert.rejects(send(call('a', 300), {}, root, runway), (error: Error) => error instanceof NotSent && new RegExp(`Saldot gick inte att fråga om: organization: ${status}`).test(error.message));
+    assert.equal(posted, 0, 'nothing was sent');
+    assert.deepEqual(await inLedger(), [], 'and the ledger has no call');
+  }
+  // The files could not be uploaded: the same.
+  await assert.rejects(send(call('a', 300), {}, root, { ...runway, filled: async () => { throw new Error('ingen fil'); } }), (error: Error) => error instanceof NotSent && /Filerna gick inte att ladda upp/.test(error.message));
+  assert.deepEqual([posted, await inLedger()], [0, []]);
+  // The same call, placed again when the balance answers: it goes, once.
+  balanceAnswers = { ok: true, status: 200, json: { creditBalance: 5000 } };
+  const entry = await send(call('a', 300), {}, root, runway);
+  assert.deepEqual([entry.taskId, entry.status, posted], ['task-a', 'LAGD', 1]);
+  // A call whose answer never came stands in the ledger with no task id: it may have gone. The error is no refusal, and
+  // the same name is refused by the ledger before anything is sent again.
+  postFalls = true;
+  await assert.rejects(send(call('b', 300), {}, root, runway), (error: Error) => !(error instanceof NotSent) && /socket hang up/.test(error.message));
+  assert.deepEqual((await ledgerOf(root)).map((e) => [e.name, e.status, e.taskId]), [['prov-a', 'LAGD', 'task-a'], ['prov-b', undefined, undefined]]);
+  postFalls = false;
+  await assert.rejects(send(call('b', 300), {}, root, runway), (error: Error) => error instanceof NotSent && /står redan i liggaren/.test(error.message));
+  assert.equal(posted, 2, 'the first call once and the call that fell once');
+});
+
+test('the caps refuse before anything is sent: the price against the table, the mandate without his yes, the switch, and a ledger or a policy nobody can read', async (t) => {
+  const root = await folder(t, 2500), { runway, posted } = pretend(root, 1);
+  const refused = (work: Promise<unknown>, why: RegExp) => assert.rejects(work, (error: Error) => error instanceof NotSent && why.test(error.message), String(why));
+  // A call that says less than the price table, or whose model the table has no price for.
+  await refused(send(call('a', 99), {}, root, runway), /pristabellen säger 100/);
+  await refused(send({ ...call('a', 300), body: { n: 'a', model: 'en-annan' } }, {}, root, runway), /har inget pris för en-annan/);
+  // More than askAbove on the agent's own word; with his yes it goes, and his words stand in the ledger.
+  await refused(send(call('a', 501), {}, root, runway), /Jakob avgör/);
+  const his = await send(call('a', 501), { jakob: 'Jakob 2026-11-29: "ja, kör"' }, root, runway);
+  assert.equal(his.taskId, 'task-a');
+  assert.deepEqual(((await readLedger(root)) as { orders: { name: string; jakob?: string }[] }).orders.map((e) => [e.name, e.jakob]), [['prov-a', 'Jakob 2026-11-29: "ja, kör"']]);
+  // A ledger with a row that is no call: the agents' day cannot be counted, so nothing goes on an agent's own word.
+  const holed = await folder(t, 2500);
+  await mkdir(path.dirname(path.join(holed, API_LEDGER)), { recursive: true });
+  await writeFile(path.join(holed, API_LEDGER), JSON.stringify({ orders: [{ name: 'utan-pris', requestedAt: '2026-11-29T08:00:00Z' }] }));
+  await refused(send(call('b', 300), {}, holed, runway), /kunde inte läsas/);
+  // A ledger that is no JSON at all: refused as not sent (after the reader has waited out a write under way).
+  await writeFile(path.join(holed, API_LEDGER), '{ "orders": [ halvskriven');
+  await refused(send(call('b', 300), {}, holed, runway), /Liggaren går inte att läsa/);
+  // The switch off, no policy at all, and a policy that cannot be read: nothing is placed, his yes or not.
+  const off = await folder(t, 2500), policy = path.join(off, 'data/order-policy.json');
+  await writeFile(policy, JSON.stringify({ ...JSON.parse(await readFile(policy, 'utf8')), enabled: false }));
+  await refused(send(call('c', 300), { jakob: 'Jakob: ja' }, off, runway), /avstängda/);
+  await rm(policy);
+  await refused(send(call('c', 300), { jakob: 'Jakob: ja' }, off, runway), /avstängda/);
+  await writeFile(policy, '{ "enabled": tr');
+  await refused(send(call('c', 300), { jakob: 'Jakob: ja' }, off, runway), /går inte att läsa/);
+  assert.deepEqual(posted, ['a'], 'only the call on his yes went');
+  for (const dir of [holed, off]) assert.equal(await readLedger(dir).then((b) => (b as { orders?: unknown[] } | null)?.orders?.some((e) => (e as Entry).name?.startsWith('prov-')) ?? false, () => false), false, 'and no refused call stands in a ledger');
 });

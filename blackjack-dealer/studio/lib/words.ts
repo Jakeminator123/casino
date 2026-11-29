@@ -26,23 +26,6 @@ export type Word = {
   grupp: WordGroup;
 };
 
-/**
- * The anchors of the older film bank (src/clip-graph.ts) with the code written inside a step ("A2.1 → A3P4C1") and the
- * name on its own; lib/schemat.ts nodeCode reads the codes for an ordered step. The dolls' anchors are the motion
- * scheme's (Schemat); of these only A1 and A2.3 are theirs, and A2.3's entry below says what A2.1 and A2.2 were. They go
- * with the bank, and nodeCode's reading of them with it, not here alone.
- */
-export const ANCHOR_WORDS = {
-  IDLE: { code: "A1", name: "A1 vila" },
-  READY: { code: "A2.1", name: "A2.1 nyp" },
-  "READY-B": { code: "A2.2", name: "A2.2 hand över" },
-  "READY-C": { code: "A2.3", name: "A2.3 två händer" },
-  AWAY: { code: "Borta", name: "Borta" },
-  "REVEAL(D.C1)": { code: "DC1 upp", name: "DC1 upp" },
-  // The films made before 2026-11-24 turn the card at D.C2, where the hole card lay then (src/clip-graph.ts OLDER_REVEAL_EDGE).
-  "REVEAL(D.C2)": { code: "DC2 upp", name: "DC2 upp" },
-} as const;
-
 export const WORDS: readonly Word[] = [
   // ── Anchors and places ──
   { grupp: "Ankare och platser", ord: "Ankare", betyder: "En bestämd ställning där dockan står stilla och som varje klipp börjar och slutar exakt i, så att klippen går att sätta ihop: rutorna i Schemat. Ett ankare är ett läge för varje hand; i A2.3 vilar högern och vänstern är vid skon. Ankarena är få: ett nytt läggs bara där en runda måste kunna stanna och välja väg.", sager: [], aven: ["anchor", "läge", "H1", "V2.3"] },

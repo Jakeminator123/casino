@@ -1,14 +1,14 @@
 // Beställ (the studio's page /studio/bestall/): the paid calls as the API key's ledger has them
-// (.runtime/runway-api/ledger.json, written only by tools/runway-api.ts under the ledger's lock), with the last balance
-// the ledger or the policy knows and the agents' day against the standing mandate (data/order-policy.json). The lab server
+// (.runtime/runway-api/ledger.json, written only by tools/runway-api.ts under the ledger's lock), with the newest balance
+// the ledger knows and the agents' day against the standing mandate (data/order-policy.json). The lab server
 // answers GET /api/anrop with servePaidCalls (tools/preview.ts). It only reads: it takes no lock, writes no file and asks
 // Runway nothing. A call's task id, its request and Jakob's words never leave the server; a missing ledger is no calls,
-// and one that cannot be read says so (readable false) and leaves the agents nothing, as the tools count it.
+// and one that cannot be read says so (readable false) and leaves the agents nothing, as the tool counts it.
 // Test: tools/paid-calls.test.ts.
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { dayOf, mandateBudgetOf, type DirectCall, type Order, type Policy } from '../src/order-model.ts';
+import { callsOf, dayOf, mandateBudgetOf, type DirectCall, type Policy } from './order-policy.ts';
 import { readLedger } from './order-mandate.ts';
 
 /** What a call makes, by the address it was sent to. */
@@ -30,14 +30,14 @@ export type PaidCall = {
   /** What it cost: Runway's own number once the call is collected (settled), until then the price it was placed at; 0 for a call that fell before it was sent. */
   credits: number;
   settled: boolean;
-  /** On whose word: Jakob's own yes, an approved order's take, or the agents' standing mandate. */
-  on: 'jakob' | 'bestallning' | 'fullmakt';
+  /** On whose word: Jakob's own yes, or the agents' standing mandate. */
+  on: 'jakob' | 'fullmakt';
 };
 /**
- * The agents' day against the standing mandate, as the tools count it (src/order-model.ts mandateBudgetOf). off: the
- * policy's enabled is not true, so every paid call and approval is refused whatever the day holds. unreadable also
- * when one row of the ledger or one order's file cannot be read: the paying tool then places nothing
- * (tools/runway-api.ts capRefusal, ordersInBestall), so the page never says there is room left.
+ * The agents' day against the standing mandate, as the paying tool counts it (tools/order-policy.ts mandateBudgetOf over
+ * callsOf: the ledger alone). off: the policy's enabled is not true, so every paid call is refused whatever the day
+ * holds. unreadable also when one row of the ledger is no call: the paying tool then places nothing on the agents' own
+ * word (tools/order-policy.ts capRefusal), so the page never says there is room left.
  */
 export type PaidDay = { status: 'active' | 'missing' | 'unreadable' | 'off'; day: string; askAbove: number | null; perDay: number | null; spent: number; left: number };
 export type PaidCalls = {
@@ -46,7 +46,7 @@ export type PaidCalls = {
   readable: boolean;
   /** Newest first. */
   calls: PaidCall[];
-  /** The last balance known: after the ledger's newest call, or the policy's reading where that is newer. */
+  /** The last balance known: the one the ledger's newest call left. */
   balance: { credits: number; at: string } | null;
   mandate: PaidDay;
 };
@@ -71,7 +71,7 @@ function callOf(entry: Entry, timeZone: string): PaidCall {
     name: text(entry.name), what: text(entry.what), kind: kindOf(entry.endpoint), model: typeof model === 'string' ? model : null,
     at: text(entry.requestedAt), day: dayOf(text(entry.requestedAt), timeZone), state: stateOf(entry),
     credits: cost ?? (unsent ? 0 : amount(entry.expectCredits) ?? 0), settled: cost !== null || unsent,
-    on: entry.jakob ? 'jakob' : entry.order ? 'bestallning' : 'fullmakt',
+    on: entry.jakob ? 'jakob' : 'fullmakt',
   };
 }
 
@@ -87,40 +87,28 @@ function ledgerBalance(entries: readonly Entry[]): { credits: number; at: string
 
 const readJson = async (file: string): Promise<unknown> => { try { return JSON.parse((await readFile(file, 'utf8')).replace(/^﻿/, '')); } catch { return null; } };
 const isRecord = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v);
-/**
- * The orders in Beställ's own register (data/orders/), whose approvals by the main agent count in the agents' day; null
- * when one of the files cannot be read, as the paying tool refuses then.
- */
-async function orders(root: string): Promise<Order[] | null> {
-  const dir = path.join(root, 'data', 'orders');
-  const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.json'));
-  const read = await Promise.all(names.map((n) => readJson(path.join(dir, n))));
-  return read.every(isRecord) ? (read as Order[]) : null;
-}
 
 /** Everything Beställ shows, read from the checkout at root; `at` is the moment the agents' day is counted for. */
 export async function paidCalls(root: string, at = new Date().toISOString()): Promise<PaidCalls> {
   const policy = (await readJson(path.join(root, 'data', 'order-policy.json'))) as Partial<Policy> | null;
   const timeZone = typeof policy?.timeZone === 'string' ? policy.timeZone : 'Europe/Stockholm';
-  let entries: Entry[] | null, whole = true;
+  // The rows that can be shown, and the calls the day is counted from: the tool's own reading (callsOf), which is none
+  // at all when one row is no call.
+  let entries: Entry[] | null, counted: DirectCall[] | null;
   try {
     const book = (await readLedger(root)) as { orders?: unknown } | null;
     const rows = book === null ? [] : Array.isArray(book.orders) ? (book.orders as unknown[]) : null;
     entries = rows && (rows.filter(isRecord) as Entry[]);
-    whole = !!rows && rows.every(isRecord);
-  } catch { entries = null; whole = false; }
-  const placed = await orders(root);
-  // The day is counted only from a ledger and orders that are whole: with one row that cannot be read the tool refuses.
-  const budget = mandateBudgetOf(policy?.mandate, placed ?? [], whole && placed ? entries : null, at, timeZone);
+    counted = callsOf(book);
+  } catch { entries = null; counted = null; }
+  const budget = mandateBudgetOf(policy?.mandate, counted, at, timeZone);
   const off = policy?.enabled !== true && budget.status === 'active';
   const calls = (entries ?? []).map((e) => callOf(e, timeZone)).sort((a, b) => b.at.localeCompare(a.at));
-  const said = policy?.balance, noted = said && amount(said.credits) !== null && text(said.at) ? { credits: said.credits, at: said.at } : null;
-  const left = ledgerBalance(entries ?? []);
   return {
     schemaVersion: 1,
     readable: entries !== null,
     calls,
-    balance: left && noted ? (Date.parse(left.at) >= Date.parse(noted.at) ? left : noted) : (left ?? noted),
+    balance: ledgerBalance(entries ?? []),
     mandate: { status: off ? 'off' : budget.status, day: dayOf(at, timeZone), askAbove: budget.mandate?.askAbove ?? null, perDay: budget.mandate?.perDayCredits ?? null, spent: budget.spentToday, left: off ? 0 : budget.available },
   };
 }

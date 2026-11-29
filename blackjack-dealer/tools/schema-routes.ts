@@ -2,15 +2,13 @@
 // ../dockan/rorelsekatalog.json, med det som finns för standardens docka (standarden/standard.ts dockor: grunddockan vid
 // livebordet, med rörelserna från båda de riktiga dealrarna). Vägen i tools/preview.ts:
 //   GET /api/schema   ankarena, stadierna och rörelserna; för varje docka bordets kortplatser och det som finns per rörelse och
-//                     plats (lyft, inspelat i dockans editor, en film med en hämtad tagning, eller en beställning vars film
-//                     inte är hämtad, som inte räknas som att något finns) med sidan i Dockan där det öppnas; hur ofta
+//                     plats (lyft, eller inspelat i dockans editor) med sidan i Dockan där det öppnas; hur ofta
 //                     varje rörelse finns i livefilmen (../live-bj/data/segment.json); rundan som en väg med Dockans adress för
 //                     hela rundan; och det katalogen säger som inte stämmer med filerna (fel, avvikelser: för agenterna, inte
 //                     för sidan).
 //   node tools/schema-routes.ts   skriver ut felen och avvikelserna.
-// Läser varje gång: katalogen, segment.json, dockans rörelser (dockan/rorelser/, bara huvudet före rutorna), editorns klipp
-// (../dockan/inspelningar/, bara namnen) och beställningarna (data/orders/, med kvittona i assets/orders/<id>/receipt.json);
-// kortplatserna är livebordets (standarden/standard.ts).
+// Läser varje gång: katalogen, segment.json, dockans rörelser (dockan/rorelser/, bara huvudet före rutorna) och editorns
+// klipp (../dockan/inspelningar/, bara namnen); kortplatserna är livebordets (standarden/standard.ts).
 // Lagrar ingenting och skriver ingenting. De rena reglerna (vilket ankare ett id menar, vilken rörelse ett steg är, orden) står
 // i studio/lib/schemat.ts. Provet: tools/schema-routes.test.ts.
 //
@@ -18,15 +16,14 @@
 // (lyft-grund-p4-danilo, en variant per källa); platsen är filens kort (to: P4.C1), annars namnets (p4c1). Katalogens samling
 // (fältet samling: samling-grund) säger vilken variant som är förvald för en kortplats: Dockan visar den utan giv i adressen,
 // och rundan spelas med förvalen. Ett inspelat klipp är den rörelse det är inspelat av (live-lyft-<lyftet>-…,
-// live-sekvens-<delarna>-…). En beställning vars förlaga är en dockas film (reference.doll) är steget den beställer
-// (step.edge, A2.3 → A3P4C1).
-import {open, readFile, readdir, stat} from 'node:fs/promises';
+// live-sekvens-<delarna>-…).
+import {open, readFile, readdir} from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {STANDARD} from '../../standarden/standard.ts';
 import {
-  ankareFor, dockNamn, finnsSlag, kodAv, kortplatsOrd, nodeCode, platsAv, platsOchKort, rorelseFor, rundansVag,
+  ankareFor, dockNamn, kortplatsOrd, platsAv, platsOchKort, rorelseFor, rundansVag,
   type Ankare, type Avvikelse, type Docka, type FilmRad, type FilmTal, type Katalog, type Post, type Schema, type Slag,
 } from '../studio/lib/schemat.ts';
 
@@ -36,9 +33,6 @@ export const KALLOR = {
   segment: 'live-bj/data/segment.json',
   data: 'dockan/rorelser',
   klipp: 'dockan/inspelningar',
-  orders: 'blackjack-dealer/data/orders',
-  /** Beställningarnas kvitton (tools/order-put.ts): assets/orders/<id>/receipt.json, med varje hämtad tagnings fil. */
-  kvitton: 'blackjack-dealer/assets/orders',
 } as const;
 
 type Json = Record<string, unknown>;
@@ -122,7 +116,7 @@ type Fil = {namn: string; docka: string; rorelser: string[]; plats: string | nul
 /** Samlingen så som schemat läser den (lyft-till-docka.ts korSamling): förvalet per kort namn (p4, vantan-1) och per kortplats. */
 type Samling = {forval?: Record<string, string>; kortplatser?: Record<string, {forval?: string}>};
 
-/** Det som finns för varje docka: katalogens filer, editorns klipp av dem och beställningarna; och filerna katalogen inte nämner. */
+/** Det som finns för varje docka: katalogens filer och editorns klipp av dem; och filerna katalogen inte nämner. */
 async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly string[], samling: Samling | null): Promise<{poster: Post[]; ankaren: Schema['ankaren']; utanfor: Avvikelse[]; fel: string[]}> {
   const poster: Post[] = [], utanfor: Avvikelse[] = [], fel: string[] = [], ankaren: Schema['ankaren'] = [];
   const data = new Set((await lista(casino, KALLOR.data)).filter(n => n.endsWith('.json')));
@@ -174,40 +168,6 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
   }
   for (const [namn, ks] of klippAv) { const f = filer.get(namn)!; for (const r of f.rorelser) poster.push({docka: f.docka, rorelse: r, slag: 'klipp', plats: f.plats, text: `${ks.length} klipp`, fil: `${KALLOR.klipp}/${ks[0]}`, oppna: dockanFor(f.docka, f.namn, f.plats, samling?.forval), oppnaOrd: 'Öppna i Dockan'}); }
 
-  // Beställningarna med en dockas film som förlaga. En beställning är ingen film: bara en hämtad tagning vars film finns ger en
-  // film. En tagnings film är den i hennes egen mapp, efterarbetad före originalet (assets/orders/<id>/take-<n>/after.mp4,
-  // annars source.mp4, som tools/order-bring.ts tar den), och kvittots fil bara när ingen av dem finns. En beställning utan
-  // en sådan är en beställd film (bestalld), som inte gör platsen till en med film, vare sig den är ett utkast, godkänd
-  // eller avbruten; texten säger om kvittot har en tagning hämtad vars film inte finns på datorn.
-  type Order = {status?: unknown; takes?: unknown; step?: {edge?: unknown}; reference?: {doll?: unknown}};
-  type Kvitto = {takes?: {take?: unknown; status?: unknown; file?: unknown}[]};
-  const HAMTAD = new Set(['HÄMTAD', 'EFTERARBETAD', 'MÄTT', 'GRANSKAD', 'INFÖRD']);
-  const finnsFil = async (rel: string | null) => !!rel && !rel.split('/').includes('..') && await stat(path.join(casino, rel)).then(s => s.isFile(), () => false);
-  const orders = await Promise.all((await lista(casino, KALLOR.orders)).filter(x => x.endsWith('.json')).map(async n => [n, await lasJson<Order>(casino, `${KALLOR.orders}/${n}`)] as const));
-  for (const [n, o] of orders) {
-    const docka = o?.reference?.doll, edge = o?.step?.edge;
-    if (typeof docka !== 'string' || !dockor.includes(docka) || typeof edge !== 'string' || !edge.includes('>')) continue;
-    const [a, b] = edge.split('>').map(x => nodeCode(x)), r = rorelseFor(a, b, kat.rorelser);
-    if (!r) continue;
-    const id = n.replace(/\.json$/, ''), kvitto = await lasJson<Kvitto>(casino, `${KALLOR.kvitton}/${id}/receipt.json`);
-    const iKvittot = Array.isArray(kvitto?.takes) ? kvitto.takes.filter(t => Number.isInteger(t?.take) && (t.take as number) > 0) : [];
-    const antal = Number.isInteger(o?.takes) ? o!.takes as number : 0;
-    const tagningar = [...new Set([...Array.from({length: antal}, (_, i) => i + 1), ...iKvittot.map(t => t.take as number)])].sort((x, y) => x - y);
-    const hamtade: string[] = [];
-    let hamtadUtanFil = 0;
-    for (const nr of tagningar) {
-      const k = iKvittot.find(t => t.take === nr), mapp = `${KALLOR.kvitton}/${id}/take-${nr}`;
-      const kvittotsFil = typeof k?.file === 'string' ? `blackjack-dealer/${k.file}` : null;
-      let film: string | null = null;
-      for (const f of [`${mapp}/after.mp4`, `${mapp}/source.mp4`, kvittotsFil]) if (!film && await finnsFil(f)) film = f;
-      if (film) hamtade.push(film);
-      else if (kvittotsFil || HAMTAD.has(String(k?.status))) hamtadUtanFil++;
-    }
-    const status = typeof o?.status === 'string' ? `, ${o.status.toLowerCase()}` : '', plats = platsAv(b) ?? platsAv(a);
-    const utan = hamtadUtanFil ? `${hamtadUtanFil} ${hamtadUtanFil === 1 ? 'tagning hämtad' : 'tagningar hämtade'} men filmen finns inte på datorn` : 'ingen tagning hämtad';
-    if (hamtade.length) poster.push({docka, rorelse: r.id, slag: 'film', plats, text: `film, ${hamtade.length} ${hamtade.length === 1 ? 'tagning hämtad' : 'tagningar hämtade'}`, fil: hamtade[0], oppna: null, oppnaOrd: null});
-    else poster.push({docka, rorelse: r.id, slag: 'bestalld', plats, text: `beställd film${status}, ${utan}`, fil: `${KALLOR.orders}/${n}`, oppna: null, oppnaOrd: null});
-  }
   return {poster, ankaren, utanfor, fel};
 }
 
@@ -265,7 +225,7 @@ export async function schema(casino = CASINO): Promise<Schema> {
   // Det katalogen säger som inte stämmer med filerna.
   const avvikelser: Avvikelse[] = [];
   for (const r of kat.rorelser) {
-    const ps = poster.filter(p => p.rorelse === r.id && finnsSlag(p.slag));
+    const ps = poster.filter(p => p.rorelse === r.id);
     if (r.status === 'finns' && !ps.length) avvikelser.push({slag: 'finns-utan-filer', rorelse: r.id, text: `${r.namn} (${r.id}) står som finns, men ingen docka har den.`});
     if ((r.status === 'saknas' || r.status === 'förslag') && ps.length) {
       const vem = [...new Set(ps.map(p => p.docka))].map(d => `${dockNamn(d)} (${[...new Set(ps.filter(p => p.docka === d).map(p => p.slag))].join(', ')})`);

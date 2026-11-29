@@ -4,7 +4,6 @@
 // båda sidor delar: vilket ankare ett id i en rörelse menar (A3P4C1 och A3PnC1 är A3PnCm), vilken rörelse ett steg från ett
 // ankare till ett annat är, och de få ord sidan visar (förklaringarna står i Ordlistan, lib/words.ts). Ren kod, ingen DOM.
 import { labUrl } from "./lab.ts";
-import { ANCHOR_WORDS } from "./words.ts";
 
 // ── Katalogens former ───────────────────────────────────────────────────────
 export type Status = "finns" | "delvis" | "saknas" | "förslag";
@@ -23,15 +22,9 @@ export type Katalog = {
 };
 
 // ── Svaret ──────────────────────────────────────────────────────────────────
-/**
- * Hur något finns för en docka: lyft (katalogens lyfta), inspelat i dockans editor (klipp), en film av en person med en hämtad
- * tagning (film), eller en beställning vars film inte är hämtad än (bestalld: ett utkast, en godkänd eller en avbruten). En
- * beställning är ingen film: bara de tre första är något som finns (finnsSlag).
- */
-export type Slag = "lyft" | "klipp" | "film" | "bestalld";
-export const SLAGEN: readonly Slag[] = ["lyft", "film", "klipp", "bestalld"];
-/** Om slaget är något som finns för dockan på platsen: en lyft rörelse, en inspelning eller en hämtad film; en beställning utan hämtad tagning är det inte. */
-export const finnsSlag = (s: Slag): boolean => s !== "bestalld";
+/** Hur något finns för en docka: lyft (katalogens lyfta), eller inspelat i dockans editor (klipp). */
+export type Slag = "lyft" | "klipp";
+export const SLAGEN: readonly Slag[] = ["lyft", "klipp"];
 
 /** Ett ankare i bilden: katalogens, eller ett som en rörelse nämner men som katalogen saknar (okand). */
 export type Ankare = KatalogAnkare & { okand?: boolean };
@@ -117,11 +110,6 @@ export function kodAv(plats: string): string | null {
   const d = /^D\.C(\d+)$/.exec(plats);
   return d ? `A3DC${d[1]}` : null;
 }
-/**
- * En nod i ett beställt steg (order.step.edge, READY-C>P4.C1) som han skriver den: IDLE → A1, READY-C → A2.3, P4.C1 →
- * A3P4C1, D.C1 → A3DC1, REVEAL(D.C1) → DC1 upp, och ett annat ord som det står.
- */
-export const nodeCode = (node: string): string => (ANCHOR_WORDS as Record<string, { code: string }>)[node]?.code ?? kodAv(node) ?? node;
 /** Platsens nummer och kortet ur en kortplats: P4.C1 → {plats: "4", kort: 1}, D.C2 → {plats: "D", kort: 2}. */
 export function platsOchKort(id: string): { plats: string; kort: number } | null {
   const m = /^(P(\d+)|D)\.C(\d+)$/.exec(id);
@@ -144,8 +132,6 @@ export const STATUS_ORD: Record<Status, { namn: string }> = {
 export const SLAG_ORD: Record<Slag, { kort: string }> = {
   lyft: { kort: "lyft" },
   klipp: { kort: "klipp" },
-  film: { kort: "film" },
-  bestalld: { kort: "beställd" },
 };
 /** En docka eller en dealer i hans ord: grund → Grunddockan, annars namnet med stor bokstav (anna → Anna, danilo → Danilo). */
 export const dockNamn = (id: string): string => (id === "grund" ? "Grunddockan" : id ? id[0].toUpperCase() + id.slice(1) : id);
