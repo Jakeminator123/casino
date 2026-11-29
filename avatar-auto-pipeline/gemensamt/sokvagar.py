@@ -1,40 +1,10 @@
-"""Projektrot och importvägar för skript i steg/ och gemensamt/."""
+"""Projektroten (mappen som gemensamt/ ligger i), dess arbetsmapp i slasken och var nycklarna får stå."""
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-STEG = (
-    "01-referenser",
-    "02-meshy-delar",
-    "03-montering",
-    "04-rigg",
-    "05-fingrar-handleder",
-    "06-dealer-export",
-    "07-qc",
-    "08-film",
-)
-
-
-def project_root(start=None) -> Path:
-    p = Path(start or __file__).resolve()
-    if p.is_file():
-        p = p.parent
-    for cand in (p, *p.parents):
-        if (cand / "auto_avatar.py").is_file() and (cand / "steg").is_dir():
-            return cand
-    raise RuntimeError("Hittar inte projektroten (auto_avatar.py + steg/).")
-
-
-def add_paths(root=None) -> Path:
-    root = Path(root) if root is not None else project_root()
-    paths = [root, root / "gemensamt", root / "metod", *[root / "steg" / name for name in STEG]]
-    for path in reversed(paths):
-        s = str(path)
-        if path.is_dir() and s not in sys.path:
-            sys.path.insert(0, s)
-    return root
+ROT = Path(__file__).resolve().parent.parent
 
 
 def slask(uppgift: str, root=None) -> Path:
@@ -43,14 +13,14 @@ def slask(uppgift: str, root=None) -> Path:
     Skapar mappen när den saknas. Det som ligger där är tillfälligt: slaskens regel tar det som inte har ändrats på tre
     timmar, och verktyget som skrev det gör om det.
     """
-    root = Path(root) if root is not None else project_root()
+    root = Path(root) if root is not None else ROT
     mapp = root.parent / "slask" / root.name / uppgift
     mapp.mkdir(parents=True, exist_ok=True)
     return mapp
 
 
 def env_candidates(root=None) -> list[Path]:
-    root = Path(root) if root is not None else project_root()
+    root = Path(root) if root is not None else ROT
     return [
         root / ".env",
         root / ".env.local",

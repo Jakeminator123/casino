@@ -1,7 +1,7 @@
 # Avatar Auto-Pipeline
 
-Kartan och kommandona: standardscenen och dockorna i Blender, en ny dealer ur bilder (`ny_dealer.py`), och den äldre
-Version 1 från foton hos Meshy (`auto_avatar.py`, ingen förlaga för nytt arbete). Reglerna står i `AGENTS.md`.
+Kartan och kommandona: standardscenen och dockorna i Blender, och den enda vägen från bilder av en person till en
+dealer (`ny_dealer.py`). Reglerna står i `AGENTS.md`.
 
 ## Mappar
 
@@ -14,15 +14,13 @@ avatar-auto-pipeline/
     bygg_stol.py             stolen, skalad till måtten; meshy_stol.py beställer råfilen (betalt)
     qc_render.py             kontrollbilder genom de fasta kamerorna
   verktyg/                   en modell som text (inspektera.py) och kortens mått i scenen (qc_kort_matt.py)
-  gemensamt/                 delad kod (riggverktyg.py: dockans skelett ställs; standardmatt.py, blenderstudio.py: Version 1)
-  metod/                     grundfunktioner för mesh och GLB
+  gemensamt/                 delad kod: standard.py läser måtten, riggverktyg.py ställer skelettet, sokvagar.py hittar mapparna
   ny_dealer.py               en ny dealer ur bilder, en rad
   personer/<namn>.json       en persons mått ur bilderna, bara tal (i Git)
-  steg/01 … 08               Version 1, ett skript per steg; 15 en persons mått ur bilderna
-  STARTA avatar.cmd, Auto avatar.cmd, starta_avatar.ps1, auto_avatar.py   startar Version 1
-  input/<namn>/, output/<namn>/   bilderna av en person; allt en körning skapar
+  steg/15-matt-ur-bilder/    en persons mått ur bilderna (ny_dealer.py steg 1)
+  input/<namn>/, output/<namn>/   bilderna av en person; det ny_dealer.py skapar för henne
   assets/, qc/               det som byggs och laddas ned, och kontrollbilderna (inte i Git)
-  .env, .venv/               nycklar (kopiera från .env.example) och Python-miljön (requirements.txt)
+  .env, .venv/               stolens nyckel hos Meshy (mall .env.example) och Python-miljön (requirements.txt)
 ```
 
 Tillfälligt arbete ligger i `../slask/avatar-auto-pipeline/<uppgift>/` (byggrapporter i `bygge/`); verktygen skapar
@@ -109,11 +107,3 @@ Stegen (`--steg 1-7`; `--lage` säger bara vad som finns och vad som saknas): 1 
 dockfilm genom livebordets kamera och rutorna ur den; 6 anropen hos Runway, färdiga men inte lagda, med kostnaden; 7
 efterarbetet när klippen ligger (med `--ankarklipp`). Hela gången står i skillen `ny-dealer` och i skriptets huvud, och
 mätningens fel i `steg/15-matt-ur-bilder/personmatt.py`.
-
-## Version 1
-
-Nycklarna i `.env` (mall `.env.example`), 1–8 foton av samma person i `input\<namn>\`, sedan `STARTA avatar.cmd` eller
-`.\starta_avatar.ps1 -Name <namn>`. `auto_avatar.py --name <namn> --dry-run` är en gratis kontroll, och `--from-step N`
-och `--only-step N` börjar om vid ett steg. En körning kostar cirka 95 Meshy-krediter och OpenAI-bilder; kvittona i
-stegmappen gör att en omstart inte betalar två gånger. Den riggade dealern blir
-`output/<namn>/06-dealer-export/<namn>-dealer-apose.glb`.
