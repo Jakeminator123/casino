@@ -22,7 +22,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | ankare | En ställning som klipp börjar och slutar i: A1 (vilan), A2.3 (vid skon), A2M (handbytet, ett per källa), A3PnCm (kort m på plats n). |
 | kamera | Ett läge, en riktning och en lins. Livebordets är mätt, de sex vid spelarnas platser räknade ur den. |
 | inspelning | Dockans egen film av en rörelse genom en kamera. |
-| film | En framställd film av en person, gjord efter en inspelning. En beställning är ingen film. |
+| film | En framställd film av en person, gjord efter en inspelning. Ett lagt anrop är ingen film. |
 | prov | Det som väntar på hans dom, med sina original (`blackjack-dealer/assets/proofs/<namn>/`). |
 | dom | Hans ord om ett prov eller en film. En granskares ord är märkt som inte hans. |
 
@@ -51,8 +51,8 @@ Varje mapp har en README; en mapps egen `AGENTS.md` har bara det som gäller dä
 Bara de här är regler. Allt annat i repot är arbetssätt och får ändras när det hindrar.
 
 1. **Pengar och nätet.** Inget betalt anrop (Runway, Meshy, OpenAI, RunPod) utan hans ja i chatten: förbered anropen,
-   säg kostnaden och vänta. Ramarna säger hur långt ett ja räcker och ersätter det inte: fullmakten för filmer i
-   `blackjack-dealer/data/order-policy.json`, den externa granskaren högst 5 USD per tolv timmar
+   säg kostnaden och vänta. Ramarna säger hur långt ett ja räcker och ersätter det inte: fullmakten för anropen till
+   Runway i `blackjack-dealer/data/order-policy.json`, den externa granskaren högst 5 USD per tolv timmar
    (`blackjack-dealer/tools/extern-domare.ts`), RunPod högst 50 USD per dygn. Ingen deploy, uppladdning eller radering
    hos Vercel utan hans ord, ett ja per gång. Push till GitHub är ingen sådan publicering.
 2. **Hemligheter.** Nycklar står bara i en `.env` som Git ignorerar. En agent läser dem inte, skriver aldrig ut dem
@@ -80,7 +80,7 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   hemligheter, media, tung text och sökvägar till en viss dator, prövar utskriften `MATT.md` och kör testerna (`npm test` i
   roten) på en ren kopia; är den röd rättas orsaken.
   Media går in i Git först när den används och är bra; det köpta kortspelspaketet aldrig.
-- **Tester** skrivs för det som ska bestå (publiceringsskyddet, registren, beställningarna, kontrakten mellan
+- **Tester** skrivs för det som ska bestå (publiceringsskyddet, registren, de betalda anropen, kontrakten mellan
   mapparna). Ett rött test som inte skyddar något sådant tas bort; säg vilket.
 - **Städa i samma steg:** ta bort det ändringen gjorde överflödigt och rätta dokumenten den gjorde fel. Dokumenten
   beskriver det som gäller nu; historien står i Git. Ett register pekar bara på det som finns.

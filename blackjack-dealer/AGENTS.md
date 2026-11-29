@@ -14,10 +14,12 @@ Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för 
   inkorgen först.
 - **Kod:** TypeScript (Node 24); undantaget är `tools/python/`. Testerna är gröna utan media på datorn, och de täcker
   inte filmerna, som bedöms med ögat.
-- **Betalt:** fullmakten och taken står i `data/order-policy.json` och hålls av verktygen. Bara huvudagenten lägger
-  betalda anrop; en underagent förbereder dem och säger kostnaden. Signerade adresser från Runway skrivs aldrig i
-  repot.
-- **Det han ska se** är ett prov i `assets/proofs/<namn>/` (skillen `visa-for-jakob`). Den som gör något tar genast
+- **Betalt:** ett betalt anrop är en anropsfil som läggs med `node tools/runway-api.ts place` (skillen
+  `bestalla-film`). Fullmakten, taken och pristabellen står i `data/order-policy.json` och hålls av verktyget. Bara
+  huvudagenten lägger anrop; en underagent förbereder dem och säger kostnaden. Signerade adresser från Runway skrivs
+  aldrig i repot.
+- **Det han ska se** är ett prov i `assets/proofs/<namn>/` (skillen `visa-for-jakob`). En domares dom står i provets
+  `proof.json`, i blocket `domare`; `data/proof-notes.json` skrivs bara av hans klick. Den som gör något tar genast
   bort det som blev underkänt eller ersatt, med `node tools/lager-remove.ts`.
 
 ## Studion, som han vill ha den

@@ -11,10 +11,10 @@ och arbetsmomenten som skills i `../.claude/skills/`.
 
 ```
 AGENTS.md STATUS.md README.md   regler, läge, karta
-docs/SYSTEM.md  kontrakten: format, standarden, scenen, korten, register, beställningen, dockan
+docs/SYSTEM.md  kontrakten: format, standarden, scenen, korten, register, det betalda anropet, dockan
 studio/         studion: Jakobs arbetsyta i webbläsaren (Next.js), byggd till studio/out/
 pages/          3D-sidan (scene3d.html), som studions Scenen visar
-src/            den delade motorn: 3D-scen, kort, beställningar (måtten läser den ur ../standarden/)
+src/            3D-scenens moduler (måtten läser de ur ../standarden/), och det som är kvar av den äldre dealern
 tools/          kommandon, servern (preview.ts), Python-skripten (tools/python/) och testerna (*.test.ts)
 data/           registren (nedan)
 placements/     Jakobs kortplan
@@ -83,20 +83,16 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
 
 - `data/motions.jsonl`: filmregistret, en post per film och tagning med Jakobs dom, genom `tools/register-store.ts`
   (`node tools/register.ts get <id>`).
-- `data/orders/<id>.json`: beställningarna; `data/order-methods.json` receptet per steg; `data/order-policy.json` taken,
-  fullmakten och priserna. Varje betalt anrop genom API-nyckeln står i liggaren `.runtime/runway-api/ledger.json`,
-  som Beställ visar.
+- `data/order-policy.json`: taken, fullmakten och pristabellen för betalda anrop (`tools/order-policy.ts`). Varje
+  betalt anrop genom API-nyckeln står i liggaren `.runtime/runway-api/ledger.json`, som Beställ visar.
 - `data/decisions.json`: korten i Beslut; bara sidan skriver hans svar (`tools/decision-store.ts`).
 - `data/proof-notes.json`: hans ord om proven (`node tools/proof-notes.ts`).
-- `data/rendered-references.json`: dockans filmer, med kamera och styrbild per person (`tools/doll-reference-put.ts`).
 - `../dockan/rorelser/`: grunddockans rörelsesamling, ankarena och förvalen (`samling-grund.json`), skrivna av
   `../dockan/verktyg/lyft-till-docka.ts` (`docs/SYSTEM.md`, Dockan); persondockorna i `../dockan/kropp/persondockor.ts`.
 - `data/scene-presets/<namn>.json`: 3D-scenens sparade utseenden. `basgrund` skrivs aldrig över och `casino` är hans.
   Rummen står i `data/scene-rooms.json` och bordets materialkartor i `data/scene-materials.json`.
 - Kvar av den äldre dealerns flöde, på väg bort (`STATUS.md`): `data/clip-jobs.json` (klippbanken),
-  `data/dealers.json` och `data/media-roles.json` (tomma på dealrar), `placements/default.json` (kortplanen) och
-  `data/manifest.json` (ursprungsregistret, tomt). Studions sidor och 3D-sidan läser inget av det; serverns verktyg
-  gör det ännu, och det de lånar av studions kod ligger i filer som ingen sida når (`studio/lib/bank-verdict.ts`,
-  `bank-names.ts`, `edge-stats.ts`, `ledger.ts`, `media.ts`, `lineage.ts`, `studio/components/material/state.ts`).
+  `data/dealers.json` (tom på dealrar), `placements/default.json` (kortplanen) och `data/manifest.json`
+  (ursprungsregistret, tomt). Studions sidor och 3D-sidan läser inget av det; servern gör det ännu.
 
 Media (`assets/`), `.runtime/`, `.env*` och `private/` är lokala och Git-ignorerade.

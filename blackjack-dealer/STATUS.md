@@ -31,8 +31,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   de färdiga anropen. Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
   Sättet för filmen: fyra ankarbilder och tre klipp i Kling 4 med dockans film som referens (skillen `runway`).
 - **Den äldre dealerns flöde är delvis kvar,** eftersom serverns verktyg ännu läser det (studions sidor och
-  3D-scenen gör det inte längre): kortplanen (`placements/default.json`, `src/card-plan.ts`), klippbanken och
-  beställningskön. Spelet är borta; allt äldre står i Git under märket `fore-stadningen-20261128`, och hans kortplan
+  3D-scenen gör det inte längre): kortplanen (`placements/default.json`) och klippbanken. Spelet är borta; allt äldre står i Git under märket `fore-stadningen-20261128`, och hans kortplan
   och sparade utseenden också i arkivet `casino-arkiv-paow-och-forra`.
 - **Media** står i kartan `../lager.ts` (studions Biblioteket), varje ställe räknat ur sin egen mapp, och raderas på
   ett sätt, `tools/lager-remove.ts`. Inget raderas av sig självt.
@@ -54,10 +53,10 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 4. **Det sista av den äldre dealern bort.** Gjort: nätkopians kod, studions sidor (Granska är proven, Beställ visar de
    betalda anropen), 3D-scenen läser inget av den längre, Meshy-vägen med vägväljaren är borta (Avatarer visar
    personerna), och kartan över media och raderingen står utan bankens platser (den automatiska rensningen av media,
-   träden och talet är borta). Kvar, i den här ordningen, ett steg i taget i en egen arbetskopia: (a) beställningarna
-   ned till en klient, en liggare och en fullmakt, och med dem Material, dockans filmer för beställningarna och det
-   raderingen ännu rättar i dem; (b) kortplanen, klippbanken och bankens register; (c) flyttarna till `filmen/`,
-   `scenen/`, `domen/`, `personen/` och sist `studion/`; (d) ett filmregister i stället för fyra tomma. Planen med
+   träden och talet är borta), och beställningarna är nere i en klient, en liggare och en fullmakt (ordrarna,
+   Material, bankens domar och dockans filmer för beställningarna gick med dem). Kvar, i den här ordningen, ett steg i
+   taget i en egen arbetskopia: (a) kortplanen, klippbanken och bankens register; (b) flyttarna till `filmen/`,
+   `scenen/`, `domen/`, `personen/` och sist `studion/`; (c) ett filmregister i stället för de tomma. Planen med
    kartor och invändningar ligger bredvid repot:
    `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/slutstrukturen/plan.md` (steg 6, 9 och framåt).
    Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
@@ -91,12 +90,12 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 5. Kortplatsernas ramar syns aldrig i en inspelning eller film, och stolen tas ur dockans film.
 6. Grunddockans hand blir källornas medel (cirka 18,7 cm), inte en medelmans, när dockan byggs om.
 7. Ingen betald jämförelse med en persons egen riggade figur; ansiktet döms i den film som ändå ska göras.
-8. En godkänd beställning läggs inte av sig själv: kostnaden sägs och hans ja i chatten väntas in.
+8. Ett betalt anrop läggs inte av sig självt: kostnaden sägs och hans ja i chatten väntas in.
 9. En tagning per klipp, och en ny bara av det som föll (förr två).
 10. En oberoende blick räcker före hans dom; den betalda externa granskaren är ett val, inte ett krav.
 11. "Två källor i dag, fler ur mer film" i stället för "bara två dealrar".
 12. Kortplanen är numrerad om med platserna (kopian före ligger i arkivet), och den går när inget läser den (3D-scenen
-    gör det inte längre, serverns beställningsverktyg gör det), liksom klippbanken.
+    och beställningarna gör det inte längre, servern gör det), liksom klippbanken.
 13. De ersatta arken under `../live-bj/rutor/` är raderade (på hans order), och ritade om under de nya namnen.
 14. Modellerna av Kenjis och Amaras dockor är raderade.
 15. Sju gamla prov utan hans dom är raderade: `lyftet-troget-filmen`, `livebordet-i-spelet`, `studion-i-roten`,
@@ -129,6 +128,14 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
     Godkänd, Variant, Underkänd), hans klick i Beställ för att godkänna en beställning, dealerväljaren och knappen
     "Öppna spelet" är borta. Beställ visar de betalda anropen ur liggaren och lägger ingenting; ett betalt anrop går
     på hans ja i chatten.
+25. Beställningskön är borta också i servern: ordrarna med utkast och godkännande, protokollet, Material (bildernas
+    roller och hans Godkänn och Underkänn av en bild), bankens domar (Primär, Godkänd, Variant, Underkänd,
+    arkiverad), dockans filmer för beställningarna med styrbilderna, den äldre dealerns efterarbete och verktyget som
+    lagade en film. Ett betalt anrop är en anropsfil som läggs och hämtas med `tools/runway-api.ts`.
+26. Priserna står på ett ställe, pristabellen i `data/order-policy.json`, och klienten vägrar ett anrop som säger
+    mindre än tabellen eller vars modell saknar rad där. Tabellen har rader för det som används (GPT Image 2.6 i två
+    format, Kling 4, Aleph 2, WAN 3); ett annat anrop kräver att raden skrivs in först. Saldot står inte längre i
+    filen: klienten frågar Runway, och Beställ visar det nyaste liggaren känner. Hans tak är orörda.
 
 ## Kända brister
 

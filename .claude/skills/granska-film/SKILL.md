@@ -1,6 +1,6 @@
 ---
 name: granska-film
-description: Använd i blackjack-dealer när en levererad film eller stillbild från Runway ska granskas innan Jakob dömer den, när granskarens dom ska föras in (order-put review, proof.json), eller när en film ska lagas med film-fix. Gäller rutgranskningen, rapporten och fellistan.
+description: Använd i blackjack-dealer när en levererad film eller stillbild från Runway ska granskas innan Jakob dömer den, eller när granskarens dom ska föras in i provets proof.json. Gäller rutgranskningen, rapporten och fellistan.
 ---
 
 # Granska en levererad film
@@ -14,8 +14,6 @@ den efteråt.
 
 - **Ett anrop ur `ny_dealer.py`:** i provets `original/` ligger anropen (texten och bilderna som gick), dockfilmen och
   `dockans-rutor.json` (vad dockan gör och hur kortet står i varje ruta).
-- **En order:** `data/orders/<id>.json` (`prompt.text` är beställningen) och `take-<n>/fetched.json` under
-  `assets/orders/<id>/`.
 - `node tools/domare-underlag.ts <film>` ger blad, närbilder och mått på skak, ansikte och händer.
 - Rutor räknas från 0. Kortets rygg är röd med vit kant (`--rygg rod`) eller spårkortets gula.
 
@@ -44,13 +42,11 @@ ordningen ovan med rutor. Märk varje påstående [M] mätt eller [S] sett. Fler
 
 ## Laga
 
-Lagbart med `node tools/film-fix.ts <film> fixes.json`, till exempel `[{"op": "trim", "end": 2, "why": "..."}]`:
-några rutor i början eller slutet, en övertoning, en liten lapp (gränserna står i `LIMITS` i `src/film-fix.ts`). En
-enda felritad ruta i en film på vårt bord hålls med rutan före (`../filmen/efterarbete/lagg-pa-bord.ts --hall`). Inte lagbart: en hands
-eller kropps rörelse, ett kort som byter storlek, fingrar genom kortet, ansiktet som glider. Den lagade kopian är en
-egen film och granskas på nytt; originalet ändras aldrig.
+Lagbart: en enda felritad ruta i en film på vårt bord hålls med rutan före
+(`../filmen/efterarbete/lagg-pa-bord.ts --hall`), och några rutor i början eller slutet klipps bort med ffmpeg. Inte
+lagbart: en hands eller kropps rörelse, ett kort som byter storlek, fingrar genom kortet, ansiktet som glider: då görs
+en ny tagning. Den lagade kopian är en egen film och granskas på nytt; originalet ändras aldrig.
 
 ## Föra in
 
-På en order: `node tools/order-put.ts review <id> <n> --note "<domen på en rad>"`. På ett prov: i `proof.json` som
-skillen `doma` säger.
+I provets `proof.json`, i blocket `domare`, som skillen `doma` säger.

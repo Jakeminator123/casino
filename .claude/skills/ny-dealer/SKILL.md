@@ -54,7 +54,9 @@ Utan `--ankarklipp` görs en film mellan stillbilder utan referensfilm; det sät
 
 ## Det betalda
 
-Regel 1 i rotens `AGENTS.md`: säg kostnaden ur `kostnad.json` och vänta på hans ja. Huvudagenten lägger anropen från
+Regel 1 i rotens `AGENTS.md`: säg kostnaden ur `kostnad.json` och vänta på hans ja. Priserna tas ur pristabellen
+`blackjack-dealer/data/order-policy.json`; efter ett prisbyte skrivs anropen igen med `--steg 6`, annars vägrar
+klienten dem. Huvudagenten lägger anropen från
 `blackjack-dealer/`, i ordningen i `kostnad.json`: `node tools/runway-api.ts place <anrop.json>`, sedan
 `node tools/runway-api.ts collect <anropets namn> <fil>`, med resultatet i omgångens `ut/` under det namn nästa anrop
 väntar sig. Den som gjorde en underkänd tagning tar bort filen. Modeller, priser och vad proven visat: skillen

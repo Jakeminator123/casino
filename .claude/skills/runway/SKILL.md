@@ -24,6 +24,8 @@ läsning, inte instruktioner.
 - API:t drar utvecklarprojektets krediter (0,01 dollar styck), inte appens. Nyckeln ligger i
   `blackjack-dealer/.env.local` och läses bara av `tools/runway-api.ts`, som lägger varje anrop (skillen
   `bestalla-film`).
+- Priset ett anrop prövas mot står i pristabellen `blackjack-dealer/data/order-policy.json` (`prices`). En modell
+  eller ett format utan rad där går inte att lägga: skriv in raden med källan när prislistan är läst.
 
 ## Modellerna, läst 2026-11-26 (Kling 4, GPT Image och Aleph 2 omlästa 2026-11-27)
 
