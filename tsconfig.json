@@ -30,7 +30,7 @@
     "studion/server/**/*.ts",
     "studion/verktyg/**/*.ts",
     "studion/tester/**/*.ts",
-    "avatar-auto-pipeline/scen/**/*.ts",
+    "personen/**/*.ts",
     "dockan/**/*.ts"
   ],
   "exclude": ["**/node_modules", "studion/sidor", "**/.runtime"]

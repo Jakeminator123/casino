@@ -21,6 +21,8 @@ Kommandona körs från repots rot.
 | `node lagret/radera.ts <sak> --ja --vem <namn>` | raderar från disken, för gott |
 
 - **Kartan** räknar varje ställe ur sin egen mapp, och filerna som nämner en sak säger var den används (`PEKARE`).
+  Det som sparas som referens fast ingen kod läser det (källornas egna dockor) står i `REFERENS`: det räknas inte till
+  det inget pekar på.
   En ny mapp med media skrivs in i `PLATSER` och i `.gitignore` i samma steg (testet håller dem mot varandra).
 - **Raderingen** sker aldrig av sig själv. Frågan säger följden; det som inte går att göra om gratis, det betalda, det
   koden laddar eller ett register nämner och det som väntar på hans dom kräver ett andra klick. Det Git har, hans

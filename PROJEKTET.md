@@ -43,17 +43,17 @@ klonas ur filmen är mått och rörelse, aldrig en verklig persons utseende.
 
 | Steg | Vad som händer | Var |
 | --- | --- | --- |
-| 1. Personen | Tre bilder av en person (porträtt, helfigur, halvfigur); de i `input/` är framställda. | `avatar-auto-pipeline/` |
-| 2. Persondockan | Personen mäts ur bilderna och får grunddockan skalad efter måtten. | `avatar-auto-pipeline/` |
+| 1. Personen | Tre bilder av en person (porträtt, helfigur, halvfigur); de i `personen/bilder/` är framställda. | `personen/` |
+| 2. Persondockan | Personen mäts ur bilderna och får grunddockan skalad efter måtten. | `personen/`, `dockan/bygge/` |
 | 3. Rörelsen | Dockan får rörelserna som är lyfta ur filmen av källorna. | `dockan/`, `live-bj/` |
 | 4. Inspelningen | Dockan filmas vid livebordet genom en kamera, i färger som går att skära ut. | `dockan/` |
-| 5. Ankarbilderna | Rutor ur inspelningen görs om till personen av en bildmodell. Betalt. | `avatar-auto-pipeline/` |
+| 5. Ankarbilderna | Rutor ur inspelningen görs om till personen av en bildmodell. Betalt. | `personen/`, `filmen/` |
 | 6. Filmen | En filmmodell gör filmen mellan bilderna, med inspelningen som referens. Betalt. | `filmen/` |
 | 7. Efterarbetet | Personen skärs ut och läggs på vårt bord med vår sko, och kortet ritas ur dockans tal. | `filmen/efterarbete/` |
 | 8. Domen | En oberoende blick först, sedan Jakob. Det han godkänner blir kvar; resten raderas. | `domen/`, i studion |
 | 9. Miljön | Den utskurna dealern sätts in vid bordet i 3D-scenen, där bord, sko och bakgrund byts. | `scenen/` |
 
-Steg 2 till 5 och anropen för steg 6 körs med `python ny_dealer.py <person>` (skillen `ny-dealer`).
+Steg 2 till 5 och anropen för steg 6 körs med `python personen/ny_dealer.py <person>` (skillen `ny-dealer`).
 
 ## Dit vi går
 
@@ -63,20 +63,19 @@ Steg 2 till 5 och anropen för steg 6 körs med `python ny_dealer.py <person>` (
 2. **3D-scenen byggd på livebordets mått,** med dealerns utskurna film och korten ur dockans tal. Den äldre dealerns
    flöde är borta.
 3. **En av varje:** ett filmregister, ett ställe där något väntar på hans dom (provet), ett sätt att radera.
-4. **En mapp per uppgift.** Flyttarna är gjorda (2026-11-29) utom en: `avatar-auto-pipeline/` blir `personen/` och
-   dockans bygge i `dockan/` när dess modeller kan byggas om på nya platsen. Planerna ligger i arkivet bredvid repot
+4. **En mapp per uppgift.** Flyttarna är gjorda (2026-11-29). Planerna ligger i arkivet bredvid repot
    (`casino-arkiv-paow-och-forra/underlag-stadningen-20261129/`).
 
-| Mapp | Uppgift | Har i dag, och det som återstår |
+| Mapp | Uppgift | Har i dag |
 | --- | --- | --- |
 | `live-bj/` | mätningen av filmen | sig själv; namnet står kvar, eftersom filmen inte får flyttas |
 | `standarden/` | måtten som allt läser | finns: måttfilerna, kamerorna, `matt.ts`, `MATT.md` och testerna som håller dem |
-| `dockan/` | grunddockan, rörelserna, schemat och editorn | finns: kroppen, rörelserna, schemat, editorn och verktygen; tar över dockans bygge i Blender ur `avatar-auto-pipeline/` |
-| `personen/` | från bilder till en persondocka | `avatar-auto-pipeline/` (måtten ur bilderna, `ny_dealer.py` steg 1–4) |
-| `filmen/` | från inspelning till film av personen: anropen till Runway, liggaren, fullmakten och efterarbetet | finns: klienten, liggaren, fullmakten och efterarbetet; tar över `ny_dealer.py` steg 5–7 |
+| `dockan/` | grunddockan, rörelserna, schemat och editorn | finns: kroppen, rörelserna, schemat, editorn, verktygen och bygget i Blender av dockan, bordet och stolen (`bygge/`) |
+| `personen/` | från bilder till en persondocka | finns: `ny_dealer.py` (ett kommando, steg 1–7), måtten ur bilderna, personernas mått och läsningen bakom sidan Avatarer |
+| `filmen/` | från inspelning till film av personen: anropen till Runway, liggaren, fullmakten och efterarbetet | finns: klienten, liggaren, fullmakten och efterarbetet; `ny_dealer.py` steg 5–7 anropar dem |
 | `scenen/` | bordet i 3D, där allt byts | finns: 3D-sidan, modulerna, rummens register och hans sparade utseenden |
 | `domen/` | hans domar, proven och anteckningarna | finns: `DOMAR.md`, proven, anteckningarna, Beslut och domarens verktyg |
-| `studion/` | sidorna och servern | finns: sidorna (`sidor/`) och servern (`server/`); personernas väg (`server/personer.ts`) går till `personen/` |
+| `studion/` | sidorna och servern | finns: sidorna (`sidor/`) och servern (`server/`) |
 | `lagret/` | kartan över allt som lagras, och raderingen | finns |
 
 ## Det proven har visat

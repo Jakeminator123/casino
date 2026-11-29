@@ -1,8 +1,8 @@
 // Avatarer (components/avatars): the persons, each with her three pictures, the measures taken out of them, whether her
-// persondocka exists and how far a new dealer of her has come (GET /api/personer, studion/server/personer.ts). Something to look
+// persondocka exists and how far a new dealer of her has come (GET /api/personer, personen/personer.ts). Something to look
 // at: nothing here starts a step, paid or free. Data and pure functions, no DOM.
 import { labUrl } from "./lab.ts";
-import type { Measure, Person, Picture, Step } from "../../server/personer.ts";
+import type { Measure, Person, Picture, Step } from "../../../personen/personer.ts";
 
 export type { Measure, Person, Picture, Step };
 

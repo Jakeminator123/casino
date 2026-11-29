@@ -1,7 +1,7 @@
 // The one way to Runway's developer API: the key in filmen/.env.local (or the repo root's .env.local), the developer
 // project's credits. Everything is counted from the repo root, found from this file's own place: the ledger, the mandate
 // file and a call file's "$file:<path>" are the same wherever the command is typed. A paid call is a call
-// file ({ name, what, endpoint, body with "$file:<path>", expectCredits }; avatar-auto-pipeline/ny_dealer.py writes them),
+// file ({ name, what, endpoint, body with "$file:<path>", expectCredits }; personen/ny_dealer.py writes them),
 // placed with `place` and fetched with `collect` (.claude/skills/bestalla-film/SKILL.md).
 //
 // Every paid call stands in ONE ledger (.runtime/runway-api/ledger.json, outside Git) BEFORE it is sent, written under the

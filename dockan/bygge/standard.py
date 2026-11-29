@@ -1,4 +1,4 @@
-"""Läser scen/standard.yaml – projektets enda sanning för mått (meter, Blender Z upp).
+"""Läser standard.yaml bredvid: måtten som Blender har dem (meter, Z upp), skrivna ur standardens kod av gen_standard.py.
 
 Blenders inbyggda Python saknar PyYAML, så här finns en liten läsare för just den YAML-delmängd
 som standard.yaml använder: block-mappar med två blankstegs indrag, skalärer, "strängar",
@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-STANDARD = Path(__file__).resolve().parent.parent / "scen" / "standard.yaml"
+STANDARD = Path(__file__).resolve().parent / "standard.yaml"
 
 
 def _strip_comment(line: str) -> str:
@@ -79,20 +79,19 @@ def load(path: str | Path | None = None) -> dict:
         return _mini_load(text)
 
 
-def spelets_dump(nytt: bool = False) -> dict:
-    """Standardens och dockans tal, lästa ur koden (../standarden/, ../dockan/kropp/) av scen/las_spelet.ts (Node): {'spelet': ..., 'bord': ...}.
+def standardens_dump(nytt: bool = False) -> dict:
+    """Standardens och dockans tal, lästa ur koden (standarden/, dockan/kropp/) av las_standarden.ts (Node).
 
-    Dumpen ligger i slasken och görs om när den saknas eller när `nytt` är sant. scen/gen_standard.py gör
-    standard.yaml av den; QC-verktygen ritar spelets egna bildpunkter ur den.
+    Dumpen ligger i slasken (slask/dockan/bygge/standarden.json) och görs om när den saknas eller när `nytt` är sant.
+    gen_standard.py gör standard.yaml av den.
     """
     import subprocess
 
-    from gemensamt.sokvagar import slask
+    from sokvagar import BYGGE, slask
 
-    rot = Path(__file__).resolve().parent.parent
-    fil = slask("matt", rot) / "spelet.json"
+    fil = slask("bygge") / "standarden.json"
     if nytt or not fil.exists():
-        subprocess.run(["node", str(rot / "scen" / "las_spelet.ts"), str(fil)], check=True, stdin=subprocess.DEVNULL)
+        subprocess.run(["node", str(BYGGE / "las_standarden.ts"), str(fil)], check=True, stdin=subprocess.DEVNULL)
     return json.loads(fil.read_text(encoding="utf-8"))
 
 

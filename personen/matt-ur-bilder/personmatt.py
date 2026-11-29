@@ -1,18 +1,20 @@
-"""Grunddockans mått för steg 15 utan Blender: MATT ur scen/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
-som bara är tal, ordböcker och grunddockans medel ur ../live-bj/data/kroppar.json). bygg_docka.py går bara att köra i
+"""Grunddockans mått för måtten ur bilderna utan Blender: MATT ur dockan/bygge/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
+som bara är tal, ordböcker och grunddockans medel ur live-bj/data/kroppar.json). bygg_docka.py går bara att köra i
 Blender, så det läses här som text, som live-bj/verktyg/lyft.py läser det.
 """
 import json
 from pathlib import Path
 
-ROT = Path(__file__).resolve().parents[2]
+ROT = Path(__file__).resolve().parents[1]          # personen
+CASINO = ROT.parent
+BYGGET = CASINO / 'dockan' / 'bygge' / 'bygg_docka.py'
 GRUND = 'grund'   # en persons docka är grunddockan skalad efter personen (Jakob 2026-11-28), och spelar hennes rörelser
 # Måtten en person får ta ur sina bilder i stället för grundens (bygg_docka.py PASS_TGT har dem): axellederna, armarna,
 # bålen och huvudet. Midjan, höften och benen syns inte vid bordet och är grundens. Handen är grundens: SAM:s hand är för
 # kort för att vara samma mått som dockans (handleden till långfingrets topp 0,14 m, med fingrarnas leder 0,16, där en
 # man har 0,19), och ingen docka har ännu mätts på båda sätten; SAM:s och MediaPipes hand står i personfilen som data.
 PASSAS = ('sw', 'ua', 'fa', 'ht', 'huvud_h', 'huvud_b')
-# Mätningen mot ett facit (2026-11-27): en framställd persons bilder mätta med steg 15 mot samma person mätt på en
+# Mätningen mot ett facit (2026-11-27): en framställd persons bilder mätta med matt_ur_bilder.py mot samma person mätt på en
 # 3D-figur av henne bredvid mannen. Felet per mått är en undre gräns för osäkerheten: ett mått som skiljer
 # sig från grundens mindre än så tas inte ur bilderna. SAM gav två personers axlar nästan lika (0,373 och 0,368 m) fast
 # den andra var den större: axelbredden är SAM:s minst säkra mått.
@@ -24,11 +26,11 @@ MANNENS_HUVUD_H = 0.2262
 
 
 def las_matt() -> dict:
-    text = (ROT / 'scen' / 'bygg_docka.py').read_text(encoding='utf-8')
+    text = BYGGET.read_text(encoding='utf-8')
     block = text[text.index('\nMATT = {') + 1:text.index('\nPASS_TGT = {')]
-    # (bara tal: ordböcker, en comprehension över MATT och grunddockans medel, som läser kroppar.json bredvid repots
-    # avatar-auto-pipeline; ett och samma rum för blockets namn och dess funktioner)
-    rum: dict = {'ROOT': ROT, 'json': json}
+    # (bara tal: ordböcker, en comprehension över MATT och grunddockans medel, som läser live-bj/data/kroppar.json från
+    # repots rot, CASINO; ett och samma rum för blockets namn och dess funktioner)
+    rum: dict = {'CASINO': CASINO, 'json': json}
     exec(compile(block, 'bygg_docka.py (MATT)', 'exec'), rum)
     return rum['MATT']
 
@@ -38,7 +40,7 @@ def grundens_matt(grund: str) -> dict:
     det bygget ger (huvudets bredd ur höjden som mannens)."""
     M = las_matt()
     if grund not in M:
-        raise SystemExit(f'{grund} finns inte i scen/bygg_docka.py MATT')
+        raise SystemExit(f'{grund} finns inte i dockan/bygge/bygg_docka.py MATT')
     p = dict(M[grund].get('passa', {}))
     man = M['man']['passa']
     for k, v in man.items():
@@ -59,15 +61,15 @@ NAMNFORM = r'[a-z][a-z0-9]*'
 
 
 def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | None:
-    """Varför dockans namn `namn` inte går att ge personen `person` (mappen i input/), i vanliga ord; None när det är ledigt
+    """Varför dockans namn `namn` inte går att ge personen `person` (mappen i personen/bilder/), i vanliga ord; None när det är ledigt
     eller redan hennes eget. Prövas innan något skrivs (ny_dealer.py före steg 1, matt_ur_bilder.py före personfilen): mot
-    RESERVERADE, MATT i scen/bygg_docka.py, varje annan persons fil i personer/ och `andra` (dockans namn -> personen, som
+    RESERVERADE, MATT i dockan/bygge/bygg_docka.py, varje annan persons fil i personen/personer/ och `andra` (dockans namn -> personen, som
     dockan/kropp/persondockor.ts har dem), utan hänsyn till stora och små bokstäver (Grund är grunddockans
     namn). En personfil som inte går att läsa hoppas över."""
     n = namn.lower()
     vems = {GRUND: 'grunddockans namn', 'man': 'mannens namn', 'danilo': 'namnet på en av de riktiga dealrarna i filmen', 'frasse': 'namnet på en av de riktiga dealrarna i filmen'}
     if n in RESERVERADE or n in {k.lower() for k in las_matt()}:
-        return f'dockan kan inte heta {namn}: det är {vems.get(n, "namnet på en docka i scen/bygg_docka.py")}'
+        return f'dockan kan inte heta {namn}: det är {vems.get(n, "namnet på en docka i dockan/bygge/bygg_docka.py")}'
     for f in sorted((ROT / 'personer').glob('*.json')):
         if f.stem == person:
             continue
@@ -76,7 +78,7 @@ def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | 
         except (OSError, ValueError, AttributeError):
             continue
         if isinstance(d, dict) and str(d.get('namn', '')).lower() == n:
-            return f'dockan {namn} hör redan till {f.stem} (personer/{f.name})'
+            return f'dockan {namn} hör redan till {f.stem} (personen/personer/{f.name})'
     annan = {str(k).lower(): v for k, v in (andra or {}).items()}.get(n)
     if annan and annan != person:
         return f'dockan {namn} finns redan och hör till {annan} (dockan/kropp/persondockor.ts)'

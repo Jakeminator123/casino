@@ -27,14 +27,15 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   lådan, svepet och väntan under insatserna. Filmen har inte det dolda kortets vändning eller markerna.
 - **Editorn** (`dockan/editor/`, studions Dockan) spelar en rörelse eller en sekvens och filmar genom sju
   kameror: livebordets är mätt, de sex andra räknade ur den.
-- **En ny dealer ur bilder:** `python ny_dealer.py <person>` (skillen `ny-dealer`) går utan handpåläggning fram till
+- **En ny dealer ur bilder:** `python personen/ny_dealer.py <person>` (skillen `ny-dealer`) går utan handpåläggning fram till
   de färdiga anropen. Persondockan blir ännu nästan grunddockan: kön, längd, händer och form tas inte ur bilderna.
   Sättet för filmen: fyra ankarbilder och tre klipp i Kling 4 med dockans film som referens (skillen `runway`).
 - **Den äldre dealerns flöde är borta:** spelet, klippbanken, kortplanen, beställningskön och deras register. Allt
   äldre står i Git under märket `fore-stadningen-20261128`, och hans kortplan och sparade utseenden också i arkivet
   `casino-arkiv-paow-och-forra`.
 - **En mapp per uppgift** (2026-11-29): `studion/` (sidorna och servern), `scenen/`, `filmen/`, `domen/`, `lagret/`,
-  `dockan/`, `standarden/` och `live-bj/`; mappen `blackjack-dealer` är tömd. Servern står i repots rot, och en adress
+  `dockan/` (med bygget i Blender i `dockan/bygge/`), `personen/`, `standarden/` och `live-bj/`; mapparna
+  `blackjack-dealer` och `avatar-auto-pipeline` är tömda. Servern står i repots rot, och en adress
   är filens väg i repot (3D-sidan på `/scenen/`, den gamla adressen leder dit). Verktygens eget på datorn (liggaren,
   kvittona, loggarna) ligger i `.runtime/` i roten.
 - **Media** står i kartan `lagret/karta.ts` (studions Biblioteket), varje ställe räknat ur sin egen mapp, och raderas på
@@ -53,11 +54,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    fingertoppar, rest bara i bytet, tummen på kortets kant på platsen, vänstern rakt tillbaka till skon. Sedan höger
    axel, Frasses omväg, väntornas händer och ansikte. Stolen tas ur dockans film. Först därefter får grunddockans
    film en oberoende blick och visas för Jakob.
-3. **Mapparna:** flyttarna är gjorda utom en. Kvar: `avatar-auto-pipeline/` till `personen/` och dockans bygge till
-   `dockan/`, när stolen är ute ur dockans film och grunddockan kan byggas på nya platsen (tabellen i `PROJEKTET.md`).
+3. **Mapparna är flyttade** (tabellen i `PROJEKTET.md`). Kvar av den sista flytten: en fri körning av
+   `ny_dealer.py` på en framställd person på nya platsen, och ett provbygge av grunddockan mot dockan som används.
 4. **Ombyggnaden av repot är gjord utom en småsak.** Den äldre dealern är borta, och varje mapp har en uppgift
-   (`live-bj/`, `standarden/`, `dockan/`, `filmen/`, `scenen/`, `domen/`, `studion/`, `lagret/`; `avatar-auto-pipeline/`
-   väntar, punkt 3). Kvar: ett filmregister, en rad per film som finns, som skrivs när den första filmen av en person
+   (`live-bj/`, `standarden/`, `dockan/`, `personen/`, `filmen/`, `scenen/`, `domen/`, `studion/`, `lagret/`). Kvar: ett
+   filmregister, en rad per film som finns, som skrivs när den första filmen av en person
    görs (i dag finns ingen film att föra in). Planerna med kartor och invändningar ligger bredvid repot:
    `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/`.
    Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
@@ -76,13 +77,13 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem).
   `scenens-bord-mot-plattan-20261129` har hans ord i chatten 2026-11-29: "Ja de rosa grejjerna är där" (kanterna ur
   dockans bord ligger på scenens bord); klicket i Granska är hans eget.
-- **En mapp att ta bort:** `casino\blackjack-dealer` har bara den gamla kopian av nyckelfilen `.env.local` kvar (han
-  lade en kopia i `casino\filmen` 2026-11-29, och klienten läser den där). Mappen tas bort av honom i Utforskaren: en
-  agent får inte röra en nyckelfil.
+- **Två mappar att ta bort:** `casino\blackjack-dealer` har bara den gamla kopian av nyckelfilen `.env.local` kvar (han
+  lade en kopia i `casino\filmen` 2026-11-29, och klienten läser den där), och `casino\avatar-auto-pipeline` har bara
+  nyckelfilen `.env` kvar (Meshys nyckel, som inget i repot läser längre). Mapparna tas bort av honom i Utforskaren:
+  en agent får inte röra en nyckelfil.
 - **Frågor:** de fem öppna i `DOMAR.md` (främst om dealrarna står eller sitter, och två ark som bara hans öga
   avgör); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande); om visningsfilmen ska
-  raderas; om modellerna av de förra dockorna Danilo och Frasse får tas bort fast provet med dem fick hans Bra; och
-  ett namn som står kvar i Git-historien (skrivs om på hans ord, eller så görs repot privat).
+  raderas; och ett namn som står kvar i Git-historien (skrivs om på hans ord, eller så görs repot privat).
 
 **Beslut tagna i hans ställe 2026-11-29.** Han sa: "Har du smartare åsikter så ska det i detta skede ha större
 företräde." Säg nej till enskilda rader, så ändras de tillbaka.
@@ -151,6 +152,15 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
     `slask/studion/gpu-och-headless.lock`. `docs/SYSTEM.md` är upplöst i mapparnas README. En anropsfil räknar sina
     filer från repots rot: de som är gjorda före flytten görs om (gratis) innan de läggs. En rad i `DOMAR.md` är
     ändrad: vägen till `STATUS.md`. Skon och lådan från Meshy raderas (inget visar dem).
+28. Mappen `avatar-auto-pipeline` är tömd i en flytt: vägen från bilder till en persondocka ligger i `personen/`
+    (`python personen/ny_dealer.py <person>`, bilderna i `personen/bilder/`, körningarna i `personen/korningar/`), och
+    bygget i Blender av dockan, bordet och stolen i `dockan/bygge/` (modellerna i `dockan/bygge/modeller/`).
+    `ny_dealer.py` är kvar som ett skript: steg 5–7 flyttades inte till `filmen/` (stegen delar sina namn, mappar och
+    hjälpare med steg 1–4, så en delning hade gett två filer som måste läsas ihop); de anropar `filmen/` som förut.
+    Skriptet som beställde stolen hos Meshy är borta, och med det mappens egen Python-miljö, nyckelmall och
+    Meshy-kopplingen i Cursor (`.cursor/mcp.json`, som läste nyckeln ur den gamla mappen); stolens råfil och kvittot
+    står kvar. Källornas egna dockor (Danilos och Frasses) sparas som referens och erbjuds inte längre som skräp.
+    En körnings två undermappar heter `matt-ur-bilder` och `dockfilm`, utan den gamla kedjans nummer.
 
 ## Kända brister
 

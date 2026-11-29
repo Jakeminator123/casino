@@ -29,15 +29,15 @@ test('a key, an environment file, a filled example, media, a key file and a larg
     assert.ok(found[0].message.includes('hemlighet') && !found[0].message.includes(key), 'the finding names the kind, never the value');
   }
   assert.equal(red('docs/x.txt', 'RUNWAY_API_KEY=' + 'r'.repeat(30) + '\n').length, 1, 'a filled line of an environment');
-  for (const name of ['.env', 'filmen/.env.local', 'avatar-auto-pipeline/.ENV.production']) assert.equal(red(name, '').length, 1, name);
-  assert.equal(red('avatar-auto-pipeline/.env.example', 'OPENAI_API_KEY=\nMESHY_API_KEY=abc\n').length, 1, 'an example with a value');
+  for (const name of ['.env', 'filmen/.env.local', 'personen/.ENV.production']) assert.equal(red(name, '').length, 1, name);
+  assert.equal(red('dockan/bygge/.env.example', 'OPENAI_API_KEY=\nMESHY_API_KEY=abc\n').length, 1, 'an example with a value');
   for (const name of ['assets/a.mp4', 'output/dealer.glb', 'x/photo.JPG', 'models/hand.task', 'tools/blender.zip', 'cert.pem']) assert.equal(red(name, 'x').length, 1, name);
   assert.equal(red('studio/app/favicon.ico', Buffer.alloc(200 * 1024)).length, 1, 'an icon over the icon limit is media');
   assert.ok(red('data/big.json', Buffer.alloc(5 * 1024 * 1024 + 1, 'a')).some(f => f.message.includes('5 MB')));
 });
 
 test('an example with empty values, ordinary code, a small icon and the check itself go through', () => {
-  assert.deepEqual(red('avatar-auto-pipeline/.env.example', '# Nycklar\nOPENAI_API_KEY=\nANTHROPIC_API_KEY_FOR_THE_BOT=""\nexport RUNWAY_API_KEY= # tom\n'), []);
+  assert.deepEqual(red('dockan/bygge/.env.example', '# Nycklar\nOPENAI_API_KEY=\nANTHROPIC_API_KEY_FOR_THE_BOT=""\nexport RUNWAY_API_KEY= # tom\n'), []);
   assert.deepEqual(red('src/a.ts', 'const key = process.env.OPENAI_API_KEY;\nconst token = "kort";\nexport const ask = "sk-" + id;\n'), []);
   assert.deepEqual(red('studio/app/favicon.ico', Buffer.alloc(4000)), []);
   assert.deepEqual(red('studio/app/icon.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'), []);
@@ -139,7 +139,7 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
 test('the tests follow what they read: the repo\'s for the code and data of every folder and of the root, none for documentation', () => {
   const runs = (...paths: string[]) => testRuns(paths).map(r => r.name);
   for (const file of ['dockan/editor/rorelse.ts', 'dockan/rorelsekatalog.json', 'dockan/rorelser/samling-grund.json', 'standarden/space.ts', 'standarden/matt.ts', 'filmen/efterarbete/lagg-pa-bord.ts', 'filmen/fullmakt.json',
-    'studion/server/server.ts', 'studion/sidor/lib/proof-areas.ts', 'scenen/rum.json', 'domen/beslut.json', 'lagret/radera.ts', 'live-bj/verktyg/lyft.py', 'avatar-auto-pipeline/personer/x.json', 'lagret/karta.ts', 'start.ts', 'tsconfig.json', 'package.json', 'package-lock.json', '.ignore', '.gitignore', 'slask/slask.ts'])
+    'studion/server/server.ts', 'studion/sidor/lib/proof-areas.ts', 'scenen/rum.json', 'domen/beslut.json', 'lagret/radera.ts', 'live-bj/verktyg/lyft.py', 'personen/personer/x.json', 'lagret/karta.ts', 'start.ts', 'tsconfig.json', 'package.json', 'package-lock.json', '.ignore', '.gitignore', 'slask/slask.ts'])
     assert.deepEqual(runs(file), ['repot'], file);
   assert.deepEqual(testRuns(['.githooks/pre-push', 'lagret/karta.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['.', 'npm test']], 'the root\'s npm test runs every folder\'s tests');
   assert.deepEqual(runs('AGENTS.md', 'standarden/MATT.md', 'domen/DOMAR.md', 'studion/README.md', 'STATUS.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');

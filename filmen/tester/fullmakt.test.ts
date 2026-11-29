@@ -168,7 +168,7 @@ test('the policy file holds a standing mandate the agents can read, and a price 
   assert.equal(p.enabled, true, 'filmen/fullmakt.json: enabled');
   assert.equal('balance' in p, false, 'the balance is asked of Runway, not kept in the file');
   for (const row of p.prices) assert.ok(typeof row.model === 'string' && typeof row.source === 'string' && row.source.length > 20, `${row.model}: a price says where it comes from`);
-  // The three kinds of call avatar-auto-pipeline/ny_dealer.py writes (steg_anrop, steg_anrop_ankare), a film's length with it.
+  // The three kinds of call personen/ny_dealer.py writes (steg_anrop, steg_anrop_ankare), a film's length with it.
   const credits = priced(p.prices);
   for (const [body, inputSeconds] of [[image(4)], [image(2)], [kling()], [withFilm, 3], [aleph, 3.6]] as [unknown, number?][])
     assert.equal(typeof credits(body, inputSeconds), 'number', JSON.stringify(body));

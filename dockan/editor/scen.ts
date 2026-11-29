@@ -1,4 +1,4 @@
-// Scenen i editorn: livebordet (avatar-auto-pipeline/assets/bord/standardbord_live.glb), stolen och grunddockan eller
+// Scenen i editorn: livebordet (dockan/bygge/modeller/bord/standardbord_live.glb), stolen och grunddockan eller
 // en persons docka i livebordets linsvärld (standarden/table-live.ts), med ljus som liknar Blenders bilder, kortet som rörelsen
 // delar och kamerorna. Dockan ställs med dockans egen kod (dockan/kropp/figure-model.ts).
 import * as T from 'three';
@@ -20,8 +20,8 @@ export const arLivedocka = (namn: string | null | undefined): namn is Livedocka 
 export const FILMBILD = LIVE_CAMERA.film;
 
 // Rummet (bordet med skon, stolen under honom, golvet och ljuset) står i rum.ts.
-const MODELLER = {grund: '/avatar-auto-pipeline/assets/docka/standarddocka_grund.glb',
-  bord: '/avatar-auto-pipeline/assets/bord/standardbord_live.glb', stol: '/avatar-auto-pipeline/assets/stol/dealerstol.glb'};
+const MODELLER = {grund: '/dockan/bygge/modeller/docka/standarddocka_grund.glb',
+  bord: '/dockan/bygge/modeller/bord/standardbord_live.glb', stol: '/dockan/bygge/modeller/stol/dealerstol.glb'};
 
 // Kamerornas namn och platsernas kameror står i standarden/kameror.ts (rent, så att ett test räknar dem likadant).
 export {kameransPlats, platskamera, somKamera, type Kamera, type Platskamera} from '../../standarden/kameror.ts';
@@ -108,7 +108,7 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   // Dockan: grunddockan eller en persons docka.
   laddar(docka.charAt(0).toUpperCase() + docka.slice(1));
   // En modell på prov (?modell=<namn> och ?bord=<namn> i adressen: standarddocka_<namn>.glb och standardbord_<namn>.glb
-  // ur avatar-auto-pipeline/assets), för den som bygger om dockan eller bordet och vill se det innan det byts in.
+  // ur dockan/bygge/modeller), för den som bygger om dockan eller bordet och vill se det innan det byts in.
   const prov = (nyckel: string) => { const n = new URLSearchParams(location.search).get(nyckel); return n && /^[a-z0-9_]+$/.test(n) ? n : null; };
   // ?vridben=0: underarmens vridning läggs på ForeArm som i en docka utan vridben (för att jämföra; figure-model.ts).
   // Dockans storlek: spelar den sina egna rörelser visas den i sin egen storlek, den som rörelserna, handens punkter och
@@ -116,7 +116,7 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   // rörelsens dockas (grunddockans), som rörelsens handleder är ritade för.
   const egen = !prov('modell') && rorelsensDocka === docka ? dollNamed(docka) : null;
   const lyftDocka = !egen && arLivedocka(rorelsensDocka) ? dollNamed(rorelsensDocka) : null, arm = egen ?? lyftDocka;
-  const figure = await loadFigure(prov('modell') ? `/avatar-auto-pipeline/assets/docka/standarddocka_${prov('modell')}.glb` : (MODELLER as Record<string, string>)[docka] ?? `/avatar-auto-pipeline/assets/docka/standarddocka_${docka}.glb`, {twistBones: prov('vridben') !== '0', ...(arm ? {arm: arm.upperArm + arm.forearm} : {})}); scene.add(figure.root);
+  const figure = await loadFigure(prov('modell') ? `/dockan/bygge/modeller/docka/standarddocka_${prov('modell')}.glb` : (MODELLER as Record<string, string>)[docka] ?? `/dockan/bygge/modeller/docka/standarddocka_${docka}.glb`, {twistBones: prov('vridben') !== '0', ...(arm ? {arm: arm.upperArm + arm.forearm} : {})}); scene.add(figure.root);
   const bone = (name: string) => { const b = figure.root.getObjectByName(name); if (!b) throw Error(`Dockan saknar leden ${name}.`); return b.getWorldPosition(new T.Vector3()); };
   const v = (p: number[]) => new T.Vector3(p[0], p[1], p[2]);
   /** En ruta på dockan: bålen ur axlarna och höften, armarna ur lederna, händerna ur sina 21 punkter, huvudet mot blicken. */
@@ -203,7 +203,7 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   // Bordet, för sig: det tar en stund. Måtten: livebordets kortplatser mot bordets tryckta (millimeter), bordets kant mot
   // dealern och skivans överkant.
   let bordRot: T.Object3D | null = null; const markeringar: T.Object3D[] = [];
-  const bordUrl = prov('bord') ? `/avatar-auto-pipeline/assets/bord/standardbord_${prov('bord')}.glb` : MODELLER.bord;
+  const bordUrl = prov('bord') ? `/dockan/bygge/modeller/bord/standardbord_${prov('bord')}.glb` : MODELLER.bord;
   const bord = loadTable(bordUrl, scene, {key: nyckel ? {table: NYCKEL.bord, cardBack: rodRygg ? NYCKEL.rodRygg : NYCKEL.kortrygg} : undefined, progress: share => laddar(`bordet ${Math.round(share * 100)} %`)}).then(b => {
     bordRot = b.root; markeringar.push(...b.marks);
     return {platser: b.places, maxMm: b.maxMm, kortP4Mm: b.cardP4Mm, kantZ: b.edgeZ, skivaY: b.topY};

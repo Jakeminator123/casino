@@ -1,7 +1,7 @@
-// Reads the standard's measures (../standarden/) and the doll's (../dockan/kropp/) out of the code and writes them as one
-// JSON file: the numbers that scen/gen_standard.py turns into scen/standard.yaml. It only reads. The folders are found
+// Reads the standard's measures (standarden/) and the doll's (dockan/kropp/) out of the code and writes them as one
+// JSON file: the numbers that dockan/bygge/gen_standard.py turns into dockan/bygge/standard.yaml. It only reads. The folders are found
 // beside this project in the repo, never by a path to one computer.
-//   node scen/las_spelet.ts <out.json>
+//   node dockan/bygge/las_standarden.ts <out.json>
 // The standard is the live table (standarden/table-live.ts, measured on a film of a real table), the card is standarden/space.ts's,
 // the bet ring standarden/standard.ts's, and the doll grunddockan (standarden/standard.ts dockor, dockan/kropp/doll.ts GRUND), which
 // carries every motion and which a person's doll is built on.
@@ -12,7 +12,7 @@ import {pathToFileURL} from 'node:url';
 const casino = path.resolve(import.meta.dirname, '..', '..');
 const load = (file: string) => import(pathToFileURL(path.join(casino, file)).href);
 const out = process.argv[2];
-if (!out) { console.error('Skriv så här: node scen/las_spelet.ts <utfil.json>'); process.exit(1); }
+if (!out) { console.error('Skriv så här: node dockan/bygge/las_standarden.ts <utfil.json>'); process.exit(1); }
 
 const live = await load('standarden/table-live.ts'), space = await load('standarden/space.ts'), standard = await load('standarden/standard.ts');
 const doll = await load('dockan/kropp/doll.ts');
@@ -30,4 +30,4 @@ const dump = {
   CARD: space.CARD, BET: standard.BET, dolls,
 };
 writeFileSync(out, JSON.stringify(dump, null, 1));
-console.log(`Spelets mått lästa: livebordet, ${Object.keys(LIVE.cards).length} kortplatser, kameran ${LIVE.camera.height} m över filten, dockan ${Object.keys(dolls).join(' och ')}.`);
+console.log(`Standardens mått lästa: livebordet, ${Object.keys(LIVE.cards).length} kortplatser, kameran ${LIVE.camera.height} m över filten, dockan ${Object.keys(dolls).join(' och ')}.`);

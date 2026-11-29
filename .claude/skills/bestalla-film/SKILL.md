@@ -18,7 +18,7 @@ Kommandon körs från repots rot. Vilken modell, vilka fält och vad proven har 
 
 ## Anropet
 
-`avatar-auto-pipeline/ny_dealer.py` skriver anropen färdiga (skillen `ny-dealer`). Ett eget prov skrivs som en fil
+`personen/ny_dealer.py` skriver anropen färdiga (skillen `ny-dealer`). Ett eget prov skrivs som en fil
 `{ name, what, endpoint, body, expectCredits }`, där `"$file:<sökväg>"` i `body` laddar upp en fil. Namnet tas en
 enda gång.
 

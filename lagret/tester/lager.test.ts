@@ -27,7 +27,7 @@ import {DELETION_LOCK, HOLD, MARK_TEXT, setAside, sweep, waiting} from '../set-a
 import {HalfUndone, textStep, withLock} from '../write-lock.ts';
 
 const VEM = 'en agent på kommandoraden (lager.test)';
-const AP = 'avatar-auto-pipeline';
+const MO = 'dockan/bygge/modeller', PE = 'personen';
 const sandbox = () => {
   const root = mkdtempSync(path.join(tmpdir(), 'lager-')), old = Date.now() - 10 * 86_400_000;
   const put = (rel: string, text: string) => { const abs = path.join(root, rel); mkdirSync(path.dirname(abs), {recursive: true}); writeFileSync(abs, text); utimesSync(abs, old / 1000, old / 1000); return rel; };
@@ -56,9 +56,9 @@ test('no path leaves the map, and live-bj\'s film and his photo are never handed
   assert.equal(platsFor('scenen/utseenden/casino.json'), null, 'his saved looks are not in the map');
   assert.equal(platsFor('slask/studion/granska/x/a.mp4')?.plats.id, 'vantar', 'the most precise place first');
   assert.equal(platsFor('.runtime/runway-api/liggare.jsonl')?.plats.radera, 'aldrig', 'the ledgers lie in a place that is never offered');
-  for (const p of ['live-bj/video/film.mp4', 'live-bj/rutor/r-0001.png', 'live-bj/matt/x.png', 'private/referenser/jakob.jpg', 'avatar-auto-pipeline/input/anna/1-portratt.jpg', 'scenen/media/.env.png'])
+  for (const p of ['live-bj/video/film.mp4', 'live-bj/rutor/r-0001.png', 'live-bj/matt/x.png', 'private/referenser/jakob.jpg', 'personen/bilder/anna/1-portratt.jpg', 'scenen/media/.env.png'])
     assert.ok(visasInte(p), `${p} is never shown`);
-  for (const p of ['avatar-auto-pipeline/assets/docka/standarddocka_man.glb', 'dockan/inspelningar/a.mp4', 'domen/prov/x/a.png', 'scenen/media/rooms/hall.jpg'])
+  for (const p of ['dockan/bygge/modeller/docka/standarddocka_man.glb', 'dockan/inspelningar/a.mp4', 'domen/prov/x/a.png', 'scenen/media/rooms/hall.jpg'])
     assert.equal(visasInte(p), null, `${p} is shown as a miniature`);
 });
 
@@ -81,14 +81,14 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
       {id: 6, proof: 'aterta', file: 'f.png', choice: null, text: 'tog tillbaka mitt Bra'}, {id: 7, proof: 'bra-och-fallt', file: null, choice: 'inte-bra', text: ''}, {id: 8, proof: 'bra-och-fallt', file: 'g.png', choice: 'bra', text: ''}]}));
     const notesText = t.text(notes);
     // A doll, a check picture, live-bj's film and his saved look.
-    const doll = [put('avatar-auto-pipeline/assets/docka/standarddocka_x.glb', 'a doll'), put('avatar-auto-pipeline/assets/docka/standarddocka_x.blend', 'its source')];
-    const check = put('avatar-auto-pipeline/qc/bord_topp.png', 'a check picture');
+    const doll = [put('dockan/bygge/modeller/docka/standarddocka_x.glb', 'a doll'), put('dockan/bygge/modeller/docka/standarddocka_x.blend', 'its source')];
+    const check = put('dockan/bygge/qc/bord_topp.png', 'a check picture');
     const film = put('live-bj/video/livebordet.mp4', 'a real dealer');
     const look = put(`scenen/utseenden/casino.json`, '{}'), ledger = put(`.runtime/runway-api/liggare.jsonl`, '{}');
     const lock = put('slask/studion/gpu-och-headless.lock', 'en körning');
 
     // Never offered: his saved look, the ledgers, live-bj's film, a run's lock; no path out of the map.
-    for (const id of [look, film, lock, ledger, `.runtime/runway-api`, 'avatar-auto-pipeline/qc/../../domen', `domen/anteckningar.json`, `domen/beslut.json`]) {
+    for (const id of [look, film, lock, ledger, `.runtime/runway-api`, 'dockan/bygge/qc/../../domen', `domen/anteckningar.json`, `domen/beslut.json`]) {
       const r = await radera(root, id, {andra: true, vem: VEM});
       assert.ok(r.vagrat && !r.raderat.length, `${id} is refused`);
     }
@@ -137,8 +137,8 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
     assert.deepEqual(readdirSync(path.join(root, HOLD)), [], 'nothing is kept aside: gone from the disk');
 
     // A doll: its files go together.
-    assert.equal(fraga(root, 'avatar-auto-pipeline/assets/docka/standarddocka_x').niva, 'skyddad');
-    assert.equal((await radera(root, 'avatar-auto-pipeline/assets/docka/standarddocka_x', {andra: true, vem: VEM})).vagrat, null);
+    assert.equal(fraga(root, 'dockan/bygge/modeller/docka/standarddocka_x').niva, 'skyddad');
+    assert.equal((await radera(root, 'dockan/bygge/modeller/docka/standarddocka_x', {andra: true, vem: VEM})).vagrat, null);
     for (const d of doll) assert.ok(!there(d));
 
     // What can be made again for free goes with one click.
@@ -174,9 +174,9 @@ test('the scene: each file is a thing of its own, named by what points at it; a 
     for (const f of ['materials/wood_table-diffuse.webp', 'panorama-la.jpg']) assert.equal((await radera(t.root, `scenen/media/${f}`, {andra: true, vem: VEM})).vagrat, null, f);
     assert.ok(!t.there(`scenen/media/materials`) && t.there(`scenen/media/rooms/monaco.jpg`) && t.there(`scenen/media`));
     // A folder the map does not know is shown, and nothing in it is ever offered: no register is known to be put right.
-    const film = t.put(`${AP}/assets/gammalt/film-1/source.mp4`, 'a film from before'), other = t.put(`${AP}/assets/nytt/x.glb`, 'a model'), paid = t.put(`${AP}/assets/orders/klar-01/take-1/source.mp4`, 'a paid film');
-    assert.deepEqual(karta(t.root).platser.filter(p => p.okand).map(p => [p.mapp, p.radera, p.files]).sort(), [[`${AP}/assets/gammalt`, 'aldrig', 1], [`${AP}/assets/nytt`, 'aldrig', 1], [`${AP}/assets/orders`, 'aldrig', 1]]);
-    for (const id of [film, `${AP}/assets/gammalt/film-1`, `${AP}/assets/gammalt`, other, paid, `${AP}/assets/orders/klar-01`]) {
+    const film = t.put(`${MO}/gammalt/film-1/source.mp4`, 'a film from before'), other = t.put(`${MO}/nytt/x.glb`, 'a model'), paid = t.put(`${MO}/orders/klar-01/take-1/source.mp4`, 'a paid film');
+    assert.deepEqual(karta(t.root).platser.filter(p => p.okand).map(p => [p.mapp, p.radera, p.files]).sort(), [[`${MO}/gammalt`, 'aldrig', 1], [`${MO}/nytt`, 'aldrig', 1], [`${MO}/orders`, 'aldrig', 1]]);
+    for (const id of [film, `${MO}/gammalt/film-1`, `${MO}/gammalt`, other, paid, `${MO}/orders/klar-01`]) {
       assert.equal(fraga(t.root, id).niva, 'aldrig', id);
       assert.match((await radera(t.root, id, {andra: true, vem: VEM})).vagrat ?? '', /Kartan känner inte mappen/);
     }
@@ -184,13 +184,29 @@ test('the scene: each file is a thing of its own, named by what points at it; a 
   } finally { t.done(); }
 });
 
+test('the two sources\' own dolls are kept as reference: named as that, guarded, and never counted as what nothing points at', () => {
+  const t = sandbox();
+  try {
+    for (const n of ['danilo', 'frasse', 'gammal']) { t.put(`${MO}/docka/standarddocka_${n}.glb`, 'a doll'); t.put(`${MO}/docka/standarddocka_${n}.blend`, 'its source'); }
+    const k = karta(t.root), unit = (n: string) => k.platser.flatMap(p => p.enheter).find(e => e.id === `${MO}/docka/standarddocka_${n}`)!;
+    for (const n of ['danilo', 'frasse']) {
+      assert.match(unit(n).namn, /källans egen docka, referens/);
+      assert.deepEqual(unit(n).anvands.map(a => a.ord), ['Referens']);
+      const f = fraga(t.root, unit(n).id);
+      assert.equal(f.niva, 'skyddad'); assert.match(ord(f), /Källornas egna dockor, referens/);
+    }
+    assert.deepEqual(unit('gammal').anvands, [], 'another doll that nothing reads is still what nothing points at');
+    assert.equal(k.totalt.utanPekare, 1, 'only that one is offered as waste');
+  } finally { t.done(); }
+});
+
 test('what Git has is never offered, also inside a unit; a build\'s input is never offered as free to make again', async () => {
   const t = sandbox();
   try {
-    const lic = t.put(`${AP}/assets/bord/LICENSER.md`, 'licenserna'), table = t.put(`${AP}/assets/bord/standardbord.glb`, 'a table');
-    const cards = [t.put(`${AP}/assets/bord/kort/kallor.json`, '{}'), t.put(`${AP}/assets/bord/kort/ess.png`, 'a card')];
-    const log = t.put(`${AP}/assets/meshy/meshy-logg.json`, '{}'), chair = t.put(`${AP}/assets/meshy/stol.glb`, 'a chair');
-    const note = t.put(`${AP}/output/anna/02-steg/noter.json`, '{}'), pic = t.put(`${AP}/output/anna/02-steg/bild.png`, 'a step');
+    const lic = t.put(`${MO}/bord/LICENSER.md`, 'licenserna'), table = t.put(`${MO}/bord/standardbord.glb`, 'a table');
+    const cards = [t.put(`${MO}/bord/kort/kallor.json`, '{}'), t.put(`${MO}/bord/kort/ess.png`, 'a card')];
+    const log = t.put(`${MO}/meshy/meshy-logg.json`, '{}'), chair = t.put(`${MO}/meshy/stol.glb`, 'a chair');
+    const note = t.put(`${PE}/korningar/anna/02-steg/noter.json`, '{}'), pic = t.put(`${PE}/korningar/anna/02-steg/bild.png`, 'a step');
     // A proof with a text Git has, and one whose originals in the slask hold a file Git has.
     const readme = t.put(`domen/prov/med-text/LASMIG.md`, 'om provet'), still = t.put(`domen/prov/med-text/a.png`, 'a still');
     const kept = t.put('slask/dockan/granska/med-text/noter.md', 'noter'), original = t.put('slask/dockan/granska/med-text/a.mp4', 'an original');
@@ -201,14 +217,14 @@ test('what Git has is never offered, also inside a unit; a build\'s input is nev
     const ids = k.platser.flatMap(p => p.enheter.map(e => e.id));
     for (const g of [lic, log, cards[0]]) assert.ok(!ids.includes(g), `${g} (Git has it) is no unit`);
     assert.ok(ids.includes(table) && ids.includes(chair), 'the media beside it is');
-    const step = k.platser.flatMap(p => p.enheter).find(e => e.id === `${AP}/output/anna/02-steg`);
+    const step = k.platser.flatMap(p => p.enheter).find(e => e.id === `${PE}/korningar/anna/02-steg`);
     assert.equal(step?.git, 1, 'a unit says what in it Git has');
-    for (const id of [lic, log, `${AP}/assets/bord/kort`, cards[1], readme]) {
+    for (const id of [lic, log, `${MO}/bord/kort`, cards[1], readme]) {
       const r = await radera(t.root, id, {andra: true, vem: VEM});
       assert.ok(r.vagrat && !r.raderat.length, `${id} is never removed`);
     }
-    assert.equal(fraga(t.root, `${AP}/assets/bord/kort`).niva, 'aldrig', 'the cards a build reads are its input');
-    assert.equal((await radera(t.root, `${AP}/output/anna/02-steg`, {andra: true, vem: VEM})).vagrat, null);
+    assert.equal(fraga(t.root, `${MO}/bord/kort`).niva, 'aldrig', 'the cards a build reads are its input');
+    assert.equal((await radera(t.root, `${PE}/korningar/anna/02-steg`, {andra: true, vem: VEM})).vagrat, null);
     assert.ok(!t.there(pic) && t.there(note), 'the step goes, what Git has in it stays');
     // The proof goes with its originals, and what Git has stays in both, said in the question.
     assert.match(ord(fraga(t.root, `domen/prov/med-text`)), /En fil i den har Git: de står kvar/);
@@ -226,9 +242,9 @@ test('what Git has is never offered, also inside a unit; a build\'s input is nev
  * lagret/write-lock.ts a deletion uses.
  */
 function units(ids = ['giv-a', 'giv-b']) {
-  const t = sandbox(), RUN = `${AP}/output/anna`, REG = `domen/ett-register.json`, HIS = [`domen/beslut.json`, `domen/anteckningar.json`];
+  const t = sandbox(), RUN = `${PE}/korningar/anna`, REG = `domen/ett-register.json`, HIS = [`domen/beslut.json`, `domen/anteckningar.json`];
   t.put(HIS[0], JSON.stringify({schemaVersion: 1, decisions: []}, null, 2) + '\n'); t.put(HIS[1], JSON.stringify({schemaVersion: 1, notes: [{id: 1, proof: 'ett-prov', file: null, choice: 'bra', text: 'Ja'}]}, null, 2) + '\n');
-  t.put(REG, JSON.stringify({schemaVersion: 1, films: ids.map(id => ({id, path: `output/anna/${id}/film.mp4`}))}, null, 2) + '\n');
+  t.put(REG, JSON.stringify({schemaVersion: 1, films: ids.map(id => ({id, path: `korningar/anna/${id}/film.mp4`}))}, null, 2) + '\n');
   const files = ids.flatMap(id => [t.put(`${RUN}/${id}/film.json`, '{"modell": "en film"}'), t.put(`${RUN}/${id}/film.mp4`, 'a film')]);
   const list = (rel: string) => existsSync(path.join(t.root, rel)) ? readdirSync(path.join(t.root, rel)) : [];
   return {t, files, REG, HIS, unit: (id: string) => `${RUN}/${id}`, of: (id: string) => files.filter(f => f.includes(`/${id}/`)),
@@ -261,7 +277,7 @@ test('a refused deletion changes nothing: the files and every register stay byte
   const b = units();
   try {
     // A card in Beslut names one step by its path (answered or not); the other has a link in its folder.
-    b.t.put(b.HIS[0], JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', question: 'Ska output/anna/giv-a/film.mp4 gälla?', answer: {choice: 'ja'}}]}));
+    b.t.put(b.HIS[0], JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', question: 'Ska korningar/anna/giv-a/film.mp4 gälla?', answer: {choice: 'ja'}}]}));
     mkdirSync(path.join(b.t.root, 'annat')); writeFileSync(path.join(b.t.root, 'annat/kvar.txt'), 'reached through a link');
     symlinkSync(path.join(b.t.root, 'annat'), path.join(b.t.root, b.unit('giv-b'), 'lank'), 'junction');
     const before = b.state();
@@ -286,7 +302,7 @@ test('a refused deletion changes nothing: the files and every register stay byte
     b.t.put(b.HIS[0], JSON.stringify({decisions: [{id: 'k', answer: {val: {'giv-a': 'ja'}}}]}));
     assert.match(fraga(b.t.root, b.unit('giv-a')).vagras ?? '', /Beslut/);
     // A card that names a thing by its name alone refuses too, in any place of the map; a plain short word does not.
-    assert.ok(namner(['Ska giv-a gälla?'], [b.unit('giv-a')]) && namner(['Se ../avatar-auto-pipeline/output/anna/giv-a/film.mp4.'], [b.unit('giv-a')]));
+    assert.ok(namner(['Ska giv-a gälla?'], [b.unit('giv-a')]) && namner(['Se ../personen/korningar/anna/giv-a/film.mp4.'], [b.unit('giv-a')]));
     assert.ok(!namner(['Ska giv-a-2 gälla, eller film?'], [b.unit('giv-a'), `${b.unit('giv-a')}/film`]), 'not inside a longer name, and not a plain word');
   } finally { b.t.done(); }
 });
@@ -372,7 +388,7 @@ function stoppedInStep(b: ReturnType<typeof units>) {
   return {aside, step, name: path.basename(aside.dir)};
 }
 /** Somebody else writes the register (a row of its own), after the stop. */
-const otherWrites = (b: ReturnType<typeof units>, id = 'annan-film') => { const reg = JSON.parse(b.t.text(b.REG)); reg.films.push({id, path: `output/anna/${id}/film.mp4`}); writeFileSync(path.join(b.t.root, b.REG), JSON.stringify(reg, null, 2) + '\n'); };
+const otherWrites = (b: ReturnType<typeof units>, id = 'annan-film') => { const reg = JSON.parse(b.t.text(b.REG)); reg.films.push({id, path: `korningar/anna/${id}/film.mp4`}); writeFileSync(path.join(b.t.root, b.REG), JSON.stringify(reg, null, 2) + '\n'); };
 
 test('a deletion whose process is killed, while the files go aside or as the mark is written, is put right by the next sweep', async () => {
   for (const [stop, at] of Object.entries(STOPS)) {
@@ -723,7 +739,7 @@ test('his word counts one way; a date and a note are no pointer', () => {
     assert.equal(unit('slask/dockan/granska/inget-prov')?.utanProv, true);
     assert.equal(k.totalt.vantar, 3, 'what waits: the proof utan, its originals and the folder no proof shows');
     // Originals that wait, and a person's pictures, ask for his second click.
-    const person = t.put(`${AP}/input/anna/1-portratt.jpg`, 'a person');
+    const person = t.put(`${PE}/bilder/anna/1-portratt.jpg`, 'a person');
     for (const id of ['slask/studion/granska/utan', 'slask/dockan/granska/inget-prov', path.posix.dirname(person)]) assert.equal(fraga(t.root, id).niva, 'skyddad', id);
     assert.deepEqual(namnFor('slask/dockan/2026-11-26'), [], 'a date names nothing');
     t.put(`scenen/rum.json`, JSON.stringify({rooms: [{id: 'x', source: 'runs/a/scene-assets/x.png', file: 'media/finns-inte.png'}]}));

@@ -17,13 +17,13 @@ standarden/
 De fyra måttfilerna är rena: de importerar bara varandra och gör ingen I/O, så att webbläsaren läser samma filer som
 Node (editorns server och studions server lämnar ut dem under `/standarden/`). `matt.ts` och testerna läser också
 dockan (`../dockan/`), mätningen (`../live-bj/data/`), domarna (`../domen/DOMAR.md`) och Blenders utskrift
-(`../avatar-auto-pipeline/scen/standard.yaml`).
+(`../dockan/bygge/standard.yaml`).
 
 - Skriv om utskriften efter en ändring: `node standarden/matt.ts` (från repots rot). Kontrollen före push prövar den.
 - Testerna: `npm test` i repots rot; bara standardens: `node --test standarden/tester/*.test.ts`.
 
-Hit kommer senare inget mer än det som är ett mått. Blenders utskrift `standard.yaml` hör hemma här när
-`avatar-auto-pipeline/` löses upp.
+Hit kommer inget mer än det som är ett mått. Blenders utskrift `standard.yaml` ligger hos bygget som läser den
+(`../dockan/bygge/`) och skrivs ur måtten här.
 
 ## Format och koordinater
 
@@ -59,7 +59,7 @@ håller dem.
 | Dockan | grunddockan, och persondockorna som är den skalad efter en person | `GRUND` och `LIVE_DOLLS` i `../dockan/kropp/doll.ts`; `STANDARD.dockor` |
 
 **Vem följer den:** dockans rörelser och editorn i `../dockan/`, inspelningen och varje film, bordet i Blender
-(`../avatar-auto-pipeline/scen/standard.yaml`, skriven ur måtten av `scen/gen_standard.py`) och 3D-scenen
+(`../dockan/bygge/standard.yaml`, skriven ur måtten av `gen_standard.py` där) och 3D-scenen
 (`../scenen/geometri.ts`, `bord.ts` och `sko-och-lada.ts`).
 
 Två lager: **standarden** är de fasta måtten ovan, som dockan, inspelningen, scenens grund och varje film utgår från;

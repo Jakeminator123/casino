@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
     : { output: "export" as const }),
   turbopack: {
     // The whole casino repo, not this folder: the studio imports types and rules from the folders beside studion/
-    // (scenen/, domen/, filmen/), and they import the standard's measures from standarden/.
+    // (scenen/, domen/, filmen/, personen/), and they import the standard's measures from standarden/.
     root: path.join(__dirname, "..", ".."),
     rules: {
       "*.css": {

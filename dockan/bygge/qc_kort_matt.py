@@ -1,20 +1,19 @@
 """Verifierar i Blender att alla kort och guldramar i livebordet (standardbord_live.blend) har världsstorlek (kortet
-63 x 88 mm, CARD i standarden/space.ts, och ramen 4 mm runt det; scen/standard.yaml kort).
-Steg 1 (Blender): blender -b --factory-startup --python-exit-code 1 --python verktyg/qc_kort_matt.py
-Steg 2 (Python+Pillow): python verktyg/qc_kort_matt.py qc/bord_topp.png qc/kort_topp_matt.png
+63 x 88 mm, CARD i standarden/space.ts, och ramen 4 mm runt det; dockan/bygge/standard.yaml kort).
+Steg 1 (Blender): blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/qc_kort_matt.py
+Steg 2 (Python+Pillow): python dockan/bygge/qc_kort_matt.py dockan/bygge/qc/bord_topp.png dockan/bygge/qc/kort_topp_matt.png
 """
 import json, sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-from gemensamt.sokvagar import slask  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sokvagar import MODELLER, slask  # noqa: E402
 RAPPORT = slask('bygge') / 'kort-matt-rapport.json'
 
 if 'bpy' in sys.modules or any(a.endswith('blender.exe') or 'blender' in Path(a).name.lower() for a in sys.argv[:1]):
     import bpy
     from mathutils import Vector
-    bpy.ops.wm.open_mainfile(filepath=str(ROOT / 'assets' / 'bord' / 'standardbord_live.blend'), load_ui=False)
+    bpy.ops.wm.open_mainfile(filepath=str(MODELLER / 'bord' / 'standardbord_live.blend'), load_ui=False)
     bpy.context.view_layer.update()
     cards, frames, shoe_cards = [], [], []
     for ob in sorted(bpy.data.objects, key=lambda o: o.name):
@@ -40,7 +39,7 @@ if 'bpy' in sys.modules or any(a.endswith('blender.exe') or 'blender' in Path(a)
     print('KORT_MATT', json.dumps({'antal_giv': len(cards), 'giv_dim': sorted({tuple(c['dim_mm']) for c in cards}), 'ram_dim': sorted({tuple(f['dim_mm']) for f in frames}), 'sko_scale': sorted({tuple(s['scale']) for s in shoe_cards})}))
 else:
     from PIL import Image, ImageDraw
-    from gemensamt import standard as S
+    import standard as S
     topp_png = Path(sys.argv[1]); ut_png = Path(sys.argv[2])
     rapport = json.loads(RAPPORT.read_text(encoding='utf-8'))
     cards = rapport['exempelgiv_kort']

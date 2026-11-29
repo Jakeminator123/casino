@@ -29,7 +29,7 @@
 //                         live-sekvens-<namnen>-hela-<kamera>-<docka> (ett namn över 80 tecken kortas och får ett kännetecken).
 //              [--utan-vridben]  underarmens vridning läggs på ForeArm som i en docka utan vridben (för att jämföra)
 //              [--bord <namn>] [--modell <namn>]  en modell på prov: standardbord_<namn>.glb eller standarddocka_<namn>.glb
-//                         ur avatar-auto-pipeline/assets, för den som bygger om bordet eller dockan
+//                         ur dockan/bygge/modeller, för den som bygger om bordet eller dockan
 //              [--liv andning,huvud,hand,kropp] [--fro 1]  de små egna rörelserna på, med slumpens frö
 //              [--andring '<json>']  en ändring som window.editor.addChange tar ({"led": "hogerArmbage", "tid": 1.2,
 //                         "flytt": [0.28, 0.05, 0.05]}; tid i filmens sekunder), lagd före bilderna; flera gånger för

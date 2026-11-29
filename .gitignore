@@ -66,15 +66,15 @@ next-env.d.ts
 /inbox/*
 !/inbox/inbox.ts
 
-# avatar-auto-pipeline: the photos it is given, what it makes (output/, and qc/ with the check images and inspection
-# dumps, read by path: qc/inspektion/<modell>.json), the portable Blender (tools/), agents' note files (_*.txt) and the
-# report a build step writes beside a built doll (assets/docka/<modell>.json; the dolls themselves are media)
-/avatar-auto-pipeline/input/
-/avatar-auto-pipeline/output/
-/avatar-auto-pipeline/tools/
-/avatar-auto-pipeline/**/qc/
-/avatar-auto-pipeline/**/_*.txt
-/avatar-auto-pipeline/assets/docka/*.json
+# personen: the pictures of a person it is given (bilder/<person>/) and what a run of ny_dealer.py makes
+# (korningar/<person>/: the measuring, the doll's film, the prepared calls). A person's measures (personer/<person>.json,
+# numbers only) go into Git.
+/personen/bilder/
+/personen/korningar/
+# dockan/bygge: the check images of the Blender scripts (qc/), and the report a build step writes beside a built doll
+# (modeller/docka/<modell>.json; the models themselves, and the cards' and textures' pictures, are media: held back above)
+/dockan/bygge/qc/
+/dockan/bygge/modeller/docka/*.json
 
 # The tools' own on this computer: the ledger of paid calls, the receipts of deletions, logs and locks
 /.runtime/

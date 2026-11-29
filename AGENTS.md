@@ -39,15 +39,15 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | `studion/` | Studion i webbläsaren, ingången till allt: sidorna (`sidor/`) och servern (`server/`). |
 | `scenen/` | 3D-scenen: bordet, skon och rummet i 3D, där duk, rum och ljus byts, och hans sparade utseenden. |
 | `standarden/` | Måtten som allt annat läser: livebordet, kortet, kortplatserna och kamerorna, med utskriften `MATT.md`. |
-| `dockan/` | Grunddockan: kroppen i kod (`kropp/`), rörelserna (`rorelser/`), rörelseschemat (`rorelsekatalog.json`), editorn där hon spelar och filmas, och verktygen. |
+| `dockan/` | Grunddockan: kroppen i kod (`kropp/`), rörelserna (`rorelser/`), rörelseschemat (`rorelsekatalog.json`), editorn där hon spelar och filmas, verktygen, och bygget i Blender av dockan, bordet och stolen (`bygge/`). |
+| `personen/` | Vägen från bilder av en person till en persondocka, med ett kommando: `python personen/ny_dealer.py <person>`. |
 | `filmen/` | Det betalda anropet till Runway (`runway-api.ts`), liggaren, fullmakten (`fullmakt.json`) och efterarbetet (`efterarbete/`). |
 | `domen/` | `DOMAR.md` (hur han vill att det ska se ut), proven (`prov/`), hans anteckningar, Beslut och domarens verktyg. |
 | `lagret/` | Kartan över allt som lagras (`karta.ts`) och det enda sättet att radera (`radera.ts`). |
-| `avatar-auto-pipeline/` | Blender-skripten som bygger dockan, bordet och stolen, och vägen från bilder till en persondocka (`ny_dealer.py`). |
 | `live-bj/` | Mätningen av källorna ur filmen, och Python-miljön (`python/`). Bara talen (`data/`) och verktygen går in i Git. |
 
 Varje mapp har en README; en mapps egen `AGENTS.md` har bara det som gäller där (`studion/`: servern och bygget,
-`filmen/`: pengarna, `avatar-auto-pipeline/`). Verktygens eget på datorn (liggare, kvitton, loggar, lås) ligger i
+`filmen/`: pengarna). Verktygens eget på datorn (liggare, kvitton, loggar, lås) ligger i
 `.runtime/` i repots rot, utanför Git.
 
 ## Fyra hårda regler

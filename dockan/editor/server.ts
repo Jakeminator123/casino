@@ -43,9 +43,9 @@ if (startad && !THREE) { console.error('three.js är inte installerat: kör npm 
 
 /** Fasta adresser, från casino-mappen: modellerna och standardens mått, en rad per fil (inget annat ur standarden/ lämnas ut). */
 export const FIXED: Record<string, string> = {
-  '/avatar-auto-pipeline/assets/docka/standarddocka_grund.glb': 'avatar-auto-pipeline/assets/docka/standarddocka_grund.glb',
-  '/avatar-auto-pipeline/assets/bord/standardbord_live.glb': 'avatar-auto-pipeline/assets/bord/standardbord_live.glb',
-  '/avatar-auto-pipeline/assets/stol/dealerstol.glb': 'avatar-auto-pipeline/assets/stol/dealerstol.glb',
+  '/dockan/bygge/modeller/docka/standarddocka_grund.glb': 'dockan/bygge/modeller/docka/standarddocka_grund.glb',
+  '/dockan/bygge/modeller/bord/standardbord_live.glb': 'dockan/bygge/modeller/bord/standardbord_live.glb',
+  '/dockan/bygge/modeller/stol/dealerstol.glb': 'dockan/bygge/modeller/stol/dealerstol.glb',
   // Livebordets mått (dockornas mått i dockan/kropp/doll.ts läser dem), standarden som läser dem, rummets vektorer och kamerorna.
   '/standarden/table-live.ts': 'standarden/table-live.ts',
   '/standarden/standard.ts': 'standarden/standard.ts',
@@ -64,7 +64,7 @@ export function fileFor(url: string): string | null {
   if (url === '/' + HERE || url === `/${HERE}index.html`) return HERE + 'index.html';
   let m = url.match(new RegExp(`^/${HERE}(${NAME})\\.ts$`)); if (m && !['server', 'inspelning'].includes(m[1])) return `${HERE}${m[1]}.ts`;
   // En bords- eller dockmodell på prov (editorns ?bord=<namn> och ?modell=<namn>): bara de två mapparna, bara de två namnens början.
-  m = url.match(/^\/avatar-auto-pipeline\/assets\/(bord\/standardbord|docka\/standarddocka)_([a-z0-9_]+)\.glb$/); if (m) return `avatar-auto-pipeline/assets/${m[1]}_${m[2]}.glb`;
+  m = url.match(/^\/dockan\/bygge\/modeller\/(bord\/standardbord|docka\/standarddocka)_([a-z0-9_]+)\.glb$/); if (m) return `dockan/bygge/modeller/${m[1]}_${m[2]}.glb`;
   m = url.match(new RegExp(`^/${KROPP}(${NAME})\\.ts$`)); if (m) return `${KROPP}${m[1]}.ts`;
   m = url.match(new RegExp(`^/${DATA}(${NAME})\\.json$`)); if (m) return `${DATA}${m[1]}.json`;
   return null;

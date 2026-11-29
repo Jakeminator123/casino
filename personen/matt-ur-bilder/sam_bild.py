@@ -1,9 +1,9 @@
-"""SAM 3D Body på en persons egna stillbilder (steg 15, matt_ur_bilder.py anropar det själv): kroppens 70 punkter och
+"""SAM 3D Body på en persons egna stillbilder (matt_ur_bilder.py anropar det själv): kroppens 70 punkter och
 hela kroppens yta i meter, ur varje bild för sig, på den här datorns processor. Ingen bild lämnar datorn.
 
 Körs med SAM 3D Body:s egen Python-miljö (../sam-3d-body/.venv bredvid repot, uppsatt som live-bj/README.md "Djup ur
 SAM 3D Body" säger; SAM_3D_BODY pekar ut en annan mapp):
-    ../sam-3d-body/.venv/Scripts/python.exe -I steg/15-matt-ur-bilder/sam_bild.py <lista.json> <ut-mapp> [--tradar 3]
+    ../sam-3d-body/.venv/Scripts/python.exe -I personen/matt-ur-bilder/sam_bild.py <lista.json> <ut-mapp> [--tradar 3]
 <lista.json> är {"bilder": [{"namn": ..., "fil": <sökväg>, "ruta": [x0, y0, x1, y1]}]}, rutan kring personen i
 bildpunkter (matt_ur_bilder.py tar den ur MediaPipes kropp). Kameran ges inte: en framställd bild har ingen känd
 brännvidd, och SAM skattar då sin egen; kroppens mått i meter är SAM:s egen kroppsform (dess skala och form), inte
@@ -14,7 +14,7 @@ hoppas över.
 import argparse, json, os, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CASINO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+CASINO = os.path.dirname(os.path.dirname(HERE))
 
 ap = argparse.ArgumentParser()
 ap.add_argument('lista')

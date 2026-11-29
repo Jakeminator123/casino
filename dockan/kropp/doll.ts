@@ -114,9 +114,9 @@ function seatedDoll(own: OwnModel, seat: Seat): Doll {
  * Grunddockan (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers"): one doll
  * that carries the motions lifted from both real dealers in the film, Danilo's and Frasse's, each motion saying whose it is
  * (dockan/verktyg/lyft-till-docka.ts --docka grund; the collection dockan/rorelser/samling-grund.json). Her body is the mean of
- * the two dealers' bodies measured on film (live-bj/data/kroppar.json, passa), built by avatar-auto-pipeline's
- * scen/bygg_docka.py --kon grund and measured on its own model (dockan/verktyg/docka-matt.ts --fil
- * avatar-auto-pipeline/assets/docka/standarddocka_grund.glb); what the film does not show (the hip, the legs, the trunk's
+ * the two dealers' bodies measured on film (live-bj/data/kroppar.json, passa), built by
+ * dockan/bygge/bygg_docka.py --kon grund and measured on its own model (dockan/verktyg/docka-matt.ts --fil
+ * dockan/bygge/modeller/docka/standarddocka_grund.glb); what the film does not show (the hip, the legs, the trunk's
  * length) is the man's. The hands are the common body's (KROPP.hand). She sits where the two
  * dealers sit on average (LIVE.dealer.styles, worked out here).
  */
@@ -135,18 +135,18 @@ export const GRUND: Doll = seatedDoll({model: 'standarddocka_grund.glb', shoulde
     hand: 'den gemensamma kroppens former, ben och toppar (KROPP.hand) (Jakob 2026-11-28: "händerna i stort sett ska vara desamma"); modellens egen hand är byggd i mannens storlek och skiljer högst 0,3 mm från dem (docka-matt.ts); lägena i hand.at och hand.rest.at gäller inte vid bordet: vid livebordet ligger händerna i vilan där dockan/rorelser/ankare-vila-grund.json har dem',
     reach: 'armarnas summa gånger 0,972, som mannens (antaget)', mostLean: 'mannens (antaget)', mostTwist: 'mannens (antaget)'}},
   {name: 'grund', ...GRUNDENS_PLATS,
-    all: 'grunddockan vid livebordet (standarden/table-live.ts LIVE): en docka som bär rörelserna lyfta ur filmen från båda de riktiga dealrarna (dockan/rorelser/samling-grund.json); kroppen avatar-auto-pipeline/assets/docka/standarddocka_grund.glb (samma skelett som mannen), byggd med medelvärdet av dealrarnas kroppar mätta ur filmen (live-bj/data/kroppar.json, passa) och mätt på sin modell; det filmen inte visar (höften, benen, bålens längd) mannens; händerna den gemensamma kroppens; ansiktet vårt eget'});
+    all: 'grunddockan vid livebordet (standarden/table-live.ts LIVE): en docka som bär rörelserna lyfta ur filmen från båda de riktiga dealrarna (dockan/rorelser/samling-grund.json); kroppen dockan/bygge/modeller/docka/standarddocka_grund.glb (samma skelett som mannen), byggd med medelvärdet av dealrarnas kroppar mätta ur filmen (live-bj/data/kroppar.json, passa) och mätt på sin modell; det filmen inte visar (höften, benen, bålens längd) mannens; händerna den gemensamma kroppens; ansiktet vårt eget'});
 /**
  * A person's doll (Jakob 2026-11-28: "en persons docka är grunddockan skalad efter personen"): grunddockan with the person's
- * own measures, as her model measures them (persondockor.ts, written by avatar-auto-pipeline's ny_dealer.py: the model
- * built on grunddockan by scen/bygg_docka.py --kon <namn> and measured by dockan/verktyg/docka-matt.ts --fil), seated where
+ * own measures, as her model measures them (persondockor.ts, written by personen/ny_dealer.py: the model
+ * built on grunddockan by dockan/bygge/bygg_docka.py --kon <namn> and measured by dockan/verktyg/docka-matt.ts --fil), seated where
  * grunddockan sits. She plays grunddockan's whole collection laid on her body (dockan/verktyg/lyft-till-docka.ts --docka
  * <namn>: dockan/rorelser/samling-<namn>.json).
  */
 import {PERSONDOCKOR, type PersonDocka} from './persondockor.ts';
 export function persondocka(name: string, p: PersonDocka): Doll {
   return seatedDoll({...p, name}, {name, ...GRUNDENS_PLATS,
-    all: `${name}: en persons docka, grunddockan skalad efter personen (avatar-auto-pipeline/personer/${p.person}.json); kroppen avatar-auto-pipeline/assets/docka/${p.model} (samma skelett som mannen), byggd på grunddockan med personens mått och mätt på sin modell; sitter där grunddockan sitter och spelar hennes hela samling; ansiktet vårt eget`});
+    all: `${name}: en persons docka, grunddockan skalad efter personen (personen/personer/${p.person}.json); kroppen dockan/bygge/modeller/docka/${p.model} (samma skelett som mannen), byggd på grunddockan med personens mått och mätt på sin modell; sitter där grunddockan sitter och spelar hennes hela samling; ansiktet vårt eget`});
 }
 export const LIVE_DOLLS: Record<string, Doll> = {grund: GRUND, ...Object.fromEntries(Object.entries(PERSONDOCKOR).map(([name, p]) => [name, persondocka(name, p)]))};
 

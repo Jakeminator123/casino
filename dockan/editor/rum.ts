@@ -1,6 +1,6 @@
-// Rummet runt dockan vid livebordet: Blenders livebord med sko och kasseringslåda (avatar-auto-pipeline/assets/bord/
-// standardbord_live.glb), dealerns stol under honom som han sitter, golvet och ljuset. Modellerna är avatar-auto-pipelines
-// lokala media: editorns server lämnar ut dem, och en dator där de inte är byggda har inget rum.
+// Rummet runt dockan vid livebordet: Blenders livebord med sko och kasseringslåda (dockan/bygge/modeller/bord/
+// standardbord_live.glb), dealerns stol under honom som han sitter, golvet och ljuset. Modellerna är byggets
+// lokala media (dockan/bygge/modeller/): editorns server lämnar ut dem, och en dator där de inte är byggda har inget rum.
 import * as T from 'three';
 import {GLTFLoader, type GLTF} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -15,7 +15,7 @@ export const GOLV = -LIVE.floor.feltOverFloor;
  * bordets kant.
  */
 export const RUMMETS_Z = LIVE.edge[2] - LIVE.dealer.behindEdge + 0.38;
-/** Livebordets modell har sitt origo på golvet under dess egen kant mot dealern (LIVE.edge; avatar-auto-pipeline/scen/bygg_bord.py). */
+/** Livebordets modell har sitt origo på golvet under dess egen kant mot dealern (LIVE.edge; dockan/bygge/bygg_bord.py). */
 const BORDETS_ORIGO: V3 = [LIVE.edge[0], GOLV, LIVE.edge[2]];
 /**
  * Stolen under honom, som han sitter när den ställs (seatStool). Talen är Blenders:
@@ -42,7 +42,7 @@ async function load(url: string, progress?: (share: number) => void): Promise<T.
  * Golvet går ut i rummets mörker: helt fram till `inne` meter från rummets mitt (RUMMETS_Z) och sedan allt mer
  * genomskinligt, borta vid `ute` meter. Så syns ingen golvkant genom någon kamera (livebordets kamera ser 18 grader ned, och
  * kanten på ett golv som tar slut hamnar mitt i bilden som en linje bakom dealern), bara golv som tonar bort i den mörka
- * bakgrunden. Vårt utseende, inget mått; Blenders bilder (avatar-auto-pipeline/scen/qc_render.py) har samma golv.
+ * bakgrunden. Vårt utseende, inget mått; Blenders bilder (dockan/bygge/qc_render.py) har samma golv.
  */
 export const GOLVET = {inne: 2.5, ute: 10};
 /** Golvets genomskinlighet som en bild (alphaMap läser den gröna kanalen): 1 inne, 0 ute, mjukt däremellan. */

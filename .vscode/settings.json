@@ -16,8 +16,7 @@
     "**/__pycache__": true,
     "**/.venv": true,
     "studion/sidor/out": true,
-    "avatar-auto-pipeline/tools": true,
-    "avatar-auto-pipeline/output": true,
+    "personen/korningar": true,
     "slask/*/*": true
   },
   "tailwindCSS.lint.suggestCanonicalClasses": "ignore"

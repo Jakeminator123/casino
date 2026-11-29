@@ -1,19 +1,19 @@
-"""Skriver scen/standard.yaml ur standardens mått: ett kommando, och den enda vägen att ändra måttfilen.
+"""Skriver dockan/bygge/standard.yaml ur standardens mått: ett kommando, och den enda vägen att ändra måttfilen.
 
-    python scen/gen_standard.py
+    python dockan/bygge/gen_standard.py
 
-Läser standardens och dockans kod (../standarden/, ../dockan/kropp/) med scen/las_spelet.ts (Node), räknar om till
+Läser standardens och dockans kod (standarden/, dockan/kropp/) med dockan/bygge/las_standarden.ts (Node), räknar om till
 Blenders koordinater och skriver varje rad med sin källa. Standarden är livebordet (standarden/table-live.ts, mätt på
 filmen av ett riktigt livebord). Standarden vinner alltid: ändras ett mått där, körs det här om och bord, dockor och
 stol byggs om.
 """
 import math, sys
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-from gemensamt.standard import spelets_dump
+BYGGE = Path(__file__).resolve().parent
+sys.path.insert(0, str(BYGGE))
+from standard import standardens_dump
 
-d = spelets_dump(nytt=True)
+d = standardens_dump(nytt=True)
 LV, LF = d['LIVE'], d['frame']
 FZ = LV['floor']['feltOverFloor']; ZE = LV['edge'][2]
 def B(p):  # livebordets linsvärld (y upp, kameran rakt över origo, tittar mot -z) -> standard (Blender Z upp)
@@ -30,8 +30,8 @@ src = {
 }
 L = []; w = L.append
 w('# STANDARD – en enda sanning för bord, platser, sko, kort, dockor och kameror: livebordet, mätt på film.')
-w('# Skriven av scen/gen_standard.py ur måttens egen kod (casino/standarden och casino/dockan/kropp, som scen/las_spelet.ts läser).')
-w('# Ändra aldrig för hand: ändra i standarden/ eller i gen_standard.py och kör python scen/gen_standard.py.')
+w('# Skriven av dockan/bygge/gen_standard.py ur måttens egen kod (casino/standarden och casino/dockan/kropp, som dockan/bygge/las_standarden.ts läser).')
+w('# Ändra aldrig för hand: ändra i standarden/ eller i gen_standard.py och kör python dockan/bygge/gen_standard.py.')
 w('# Varje värde har sin källa eller "antaget" med motivering. Standarden vinner över allt annat.')
 w('# mätt = mätt på filmen; skattat = mätt men svagt; slutlett = härlett ur andra mått, inte sett; antaget = vårt, tills det mäts.')
 w('#')
@@ -197,7 +197,7 @@ for nm, m in d['dolls'].items():
     w(f'    axlar_over_filt: {m["shoulderHeight"]}')
     w(f'    hoft: {fmt(hoft(m))}  # härlett: rakt under axlarnas mitt, hoft_under_filt under filten')
 first = next(iter(d['dolls'])); m0 = d['dolls'][first]; h0 = hoft(m0)
-w(f'docka:  # dockan scen/bygg_docka.py ställer vid bordet: {first}s plats och mått (dockor.{first})')
+w(f'docka:  # dockan dockan/bygge/bygg_docka.py ställer vid bordet: {first}s plats och mått (dockor.{first})')
 w(f'  hoft: {fmt(h0)}')
 w(f'  mest_lutning_rad: {m0["mostLean"]}')
 w(f'  axlar_bakom_kant: {m0["behindEdge"]}')
@@ -225,7 +225,7 @@ def cam_line(name, pos, tgt, lens, note, typ='perspektiv'):
     else: w(f'    ortho_skala: {lens}')
     w(f'    kalla: "{note}"')
 pos = B(LF['position']); fw = Bdir(LF['forward']); t = (pos[2] - FZ) / -fw[2]
-w(f'kameror:  # sensor 36 mm horisontellt, upplösning lins.bild_px; mål = där optiska axeln möter filten (scen/_bpy_hjalp.py make_cameras siktar utan rullning)')
+w(f'kameror:  # sensor 36 mm horisontellt, upplösning lins.bild_px; mål = där optiska axeln möter filten (dockan/bygge/_bpy_hjalp.py make_cameras siktar utan rullning)')
 cam_line('film', pos, [pos[i] + fw[i] * t for i in range(3)], cam['focalPx'] / cam['film']['width'] * sens, f'{ls} LIVE_CAMERA, liveFrame(): livebordets kamera; rullningen ({deg(cam["roll"]):.2f} grader) tas inte med')
 kalla = 'danilo'; dk = dl['styles'][kalla]; eye = B(dk['shouldersMiddle'])   # (Danilos ögon, valda med namnet)
 p4 = B(LV['cards']['P4.C1']['at']) if 'P4.C1' in LV['cards'] else [0.0, -0.4, FZ]
@@ -238,5 +238,5 @@ w('rackviddstest:  # punkter dockans händer ska nå (handled ovanför punkten)'
 w('  mal: ["sko.fonsterkort_mitt", "platser.D.C1", "platser.P1.C1", "platser.P7.C1"]')
 w('  handled_over_kort: 0.02  # antaget: handleden 2 cm över kortet när handen lägger det')
 
-(ROOT / 'scen' / 'standard.yaml').write_text('\n'.join(L) + '\n', encoding='utf-8', newline='\n')  # radslut som Git har dem, också på Windows
-print(f'scen/standard.yaml skriven: {len(L)} rader.')
+(BYGGE / 'standard.yaml').write_text('\n'.join(L) + '\n', encoding='utf-8', newline='\n')  # radslut som Git har dem, också på Windows
+print(f'dockan/bygge/standard.yaml skriven: {len(L)} rader.')

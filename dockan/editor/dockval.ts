@@ -8,7 +8,7 @@ import {LIVE} from '../../standarden/table-live.ts';
 import {GRUND} from '../kropp/doll.ts';
 import {PERSONDOCKOR} from '../kropp/persondockor.ts';
 
-/** Dockorna vid livebordet: grunddockan (standard.ts dockor), förvald, och en persons docka ur sina bilder (dockan/kropp/persondockor.ts, avatar-auto-pipeline/ny_dealer.py). */
+/** Dockorna vid livebordet: grunddockan (standard.ts dockor), förvald, och en persons docka ur sina bilder (dockan/kropp/persondockor.ts, personen/ny_dealer.py). */
 export const dockorna = (): readonly string[] => [...STANDARD.dockor, ...Object.keys(PERSONDOCKOR)];
 
 /** En docka i hans ord: namnet, och han (han, honom, hans). */

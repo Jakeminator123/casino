@@ -2,7 +2,8 @@
 
 Grunddockan och allt hon gör: kroppen i kod, rörelserna lyfta ur filmen av livebordet, rörelseschemat, editorn där hon
 (eller en persondocka) spelar och filmas, och verktygen för agenter. Mappen lånar och kopierar inte: måtten kommer ur
-`../standarden/`, modellerna ur `../avatar-auto-pipeline/assets/` och lyften ur `../live-bj/data/lyft/`. Editorn spelar
+`../standarden/` och lyften ur `../live-bj/data/lyft/`. Modellerna byggs i Blender av `bygge/` och ligger i
+`bygge/modeller/` (inte i Git; `bygge/README.md`). Editorn spelar
 rörelserna som de är och sparar inget; de görs och rättas i `verktyg/lyft-till-docka.ts` (skillen `granska-rorelse`).
 Hur Jakob vill att det ska se ut står i `../domen/DOMAR.md`.
 
@@ -24,8 +25,10 @@ dockan/
     armar.ts           underarmarna över bordets kant
     kroppens-granser.ts  spärren som håller en ställning inom vad en kropp kan
   kropp/               dockans kropp i kod: doll.ts (grunddockans och persondockornas mått), persondockor.ts (skrivs av
-                       ny_dealer.py), figure-model.ts (modellen i scenen), body.ts, hand-pose.ts, hand-rule.ts, lyft.ts
-                       (armens räckvidd), fingertopp.ts, sitter.ts
+                       ../personen/ny_dealer.py), figure-model.ts (modellen i scenen), body.ts, hand-pose.ts,
+                       hand-rule.ts, lyft.ts (armens räckvidd), fingertopp.ts, sitter.ts
+  bygge/               bygget i Blender av dockorna, livebordet och stolen, och måttfilen det läser (bygge/README.md);
+                       modellerna i bygge/modeller/ går inte in i Git
   rorelser/            rörelsefilerna (lyft-*, ankare-*, samling-*): tal per ruta, skrivna bara av
                        verktyg/lyft-till-docka.ts och dolda för sökningen (.ignore); läs dem med sökväg
   verktyg/             för agenter, utan fönster (skillen granska-rorelse)
@@ -63,7 +66,7 @@ Kommandona körs från repots rot.
 
 Grunddockan (`grund`, `GRUND` i `kropp/doll.ts`) är den enda dockan: ett skelett, en kropp och hela
 rörelsesamlingen, vid livebordet. Danilo och Frasse är källorna, de riktiga dealrarna i filmen. En persondocka är
-grunddockan skalad efter en person (`kropp/persondockor.ts`, skriven av `../avatar-auto-pipeline/ny_dealer.py`) och
+grunddockan skalad efter en person (`kropp/persondockor.ts`, skriven av `../personen/ny_dealer.py`) och
 får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samma skelett, med de bennamn
 `kropp/figure-model.ts` letar efter; måtten står i `LIVE_DOLLS` och mäts på modellen med `verktyg/docka-matt.ts`.
 

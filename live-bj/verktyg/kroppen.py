@@ -16,7 +16,7 @@ dealer's outline stay under rutor/ and are deleted when the numbers are written.
   PY live-bj/verktyg/kroppen.py matt <lista.json> <sam-mapp> <yta-mapp> <dockans lista.json> <dockans sam-mapp> <dockans yta-mapp> <rapport> <ut.json>
       The measures (matt below), written to <ut.json> (data/kroppar.json): each with how it is measured and how sure.
       <rapport> is bygg_docka.py's report for grunddockan as she is today, docka-rapport-grund_idag.json: her true
-      measures (bygg_docka.py -- --kon grund --namn idag writes it to slask/avatar-auto-pipeline/bygge/; the model it
+      measures (bygg_docka.py -- --kon grund --namn idag writes it to slask/dockan/bygge/; the model it
       writes beside it is thrown away). The frames are read again for the outline, so this runs before
       rutor/ is cleared.
 

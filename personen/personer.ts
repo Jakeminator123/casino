@@ -1,20 +1,20 @@
-// The persons of the studio's page Avatarer: everyone who has pictures in avatar-auto-pipeline/input/<person>/ or
-// measures in personer/<person>.json, with her pictures, the measures taken out of them, whether her persondocka
+// The persons of the studio's page Avatarer: everyone who has pictures in personen/bilder/<person>/ or
+// measures in personen/personer/<person>.json, with her pictures, the measures taken out of them, whether her persondocka
 // exists, and how far a new dealer of her has come. The
-// same facts, read from the same files, as `python ny_dealer.py <person> --lage` prints (avatar-auto-pipeline/
-// ny_dealer.py lage(), with its defaults: seat 4, no --prov, no --omgang). Reads only; nothing here starts a step.
+// same facts, read from the same files, as `python personen/ny_dealer.py <person> --lage` prints (ny_dealer.py
+// lage(), with its defaults: seat 4, no --prov, no --omgang). Reads only; nothing here starts a step.
 import {existsSync, readdirSync, readFileSync, realpathSync, statSync} from 'node:fs';
 import path from 'node:path';
 
-const AP = 'avatar-auto-pipeline', DK = 'dockan';
-/** A person's folder in input/, as the server takes it from an address. */
+const PE = 'personen', DK = 'dockan';
+/** A person's folder in personen/bilder/, as the server takes it from an address. */
 export const PERSON = /^[a-z0-9][a-z0-9-]*$/;
 /** The three pictures of a person, in the order they are shown; a file is one of them when its name holds the word
- * (steg/15-matt-ur-bilder/matt_ur_bilder.py picks them the same way). */
+ * (personen/matt-ur-bilder/matt_ur_bilder.py picks them the same way). */
 export const PICTURES = ['portratt', 'helfigur', 'halvfigur'] as const;
 export type Picture = typeof PICTURES[number];
 const IMAGE = /\.(?:jpe?g|png|webp)$/i;
-/** The body measures the page shows, as personer/<person>.json has them under `kroppen` (meters). */
+/** The body measures the page shows, as personen/personer/<person>.json has them under `kroppen` (meters). */
 export const MEASURES = ['langd', 'sw', 'ua', 'fa', 'ht', 'huvud_h', 'huvud_b'] as const;
 export type Measure = typeof MEASURES[number];
 /** The steps of a new dealer, in the order ny_dealer.py --lage lists them. */
@@ -22,7 +22,7 @@ export const STEPS = ['matt', 'ritning', 'docka', 'system', 'samling', 'giv', 'd
 export type Step = typeof STEPS[number];
 
 export type Person = {
-  /** The folder in input/. */
+  /** The folder in personen/bilder/. */
   name: string;
   /** The file of each picture that exists. */
   pictures: Partial<Record<Picture, string>>;
@@ -46,7 +46,7 @@ const isFile = (file: string) => { try { return statSync(file).isFile(); } catch
 /** The file of each of a person's three pictures that lies in her folder. */
 export function picturesOf(casino: string, name: string): Partial<Record<Picture, string>> {
   const found: Partial<Record<Picture, string>> = {};
-  for (const file of names(path.join(casino, AP, 'input', name))) {
+  for (const file of names(path.join(casino, PE, 'bilder', name))) {
     if (!IMAGE.test(file)) continue;
     const stem = file.replace(/\.[^.]+$/, '').toLowerCase();
     for (const kind of PICTURES) if (stem.includes(kind)) found[kind] = file;
@@ -77,7 +77,7 @@ function calls(casino: string, dir: string): Person['calls'] {
 
 /** One person, read from the disk. */
 export function person(casino: string, name: string, known: ReadonlySet<string> = registered(casino)): Person {
-  const ap = path.join(casino, AP), read = json(path.join(ap, 'personer', `${name}.json`)), file = record(read);
+  const pe = path.join(casino, PE), read = json(path.join(pe, 'personer', `${name}.json`)), file = record(read);
   // Measured: the file is there and can be read. ny_dealer.py stops on one that cannot, so the page does not call it done.
   const measured = !!read && typeof read === 'object' && !Array.isArray(read);
   const own = record(file.docka).namn, doll = typeof own === 'string' && own ? own : name.split(/[^a-z0-9]/)[0];
@@ -88,14 +88,15 @@ export function person(casino: string, name: string, known: ReadonlySet<string> 
   for (const key of MEASURES) { const value = record(body[key]).varde; if (typeof value === 'number' && Number.isFinite(value)) measures[key] = value; }
   const motions = path.join(casino, DK, 'rorelser'), collection = path.join(motions, `samling-${doll}.json`);
   const deal = record(record(json(collection)).forval).p4;
-  const run = path.join(ap, 'output', name), film = path.join(run, '16-dockfilm');
+  const run = path.join(pe, 'korningar', name), film = path.join(run, 'dockfilm');
+  const built = named && isFile(path.join(casino, DK, 'bygge', 'modeller', 'docka', `standarddocka_${doll}.glb`));
   return {
     name, pictures: picturesOf(casino, name), measures: measured ? measures : null,
-    doll: {name: doll, registered: named && known.has(doll), built: named && isFile(path.join(ap, 'assets', 'docka', `standarddocka_${doll}.glb`))},
+    doll: {name: doll, registered: named && known.has(doll), built},
     steps: {
       matt: measured,
-      ritning: isFile(path.join(run, '15-matt-ur-bilder', 'matning.png')),
-      docka: named && isFile(path.join(ap, 'assets', 'docka', `standarddocka_${doll}.glb`)),
+      ritning: isFile(path.join(run, 'matt-ur-bilder', 'matning.png')),
+      docka: built,
       system: named && known.has(doll),
       samling: named && isFile(collection),
       giv: named && typeof deal === 'string' && isFile(path.join(motions, `${deal}.json`)),
@@ -111,9 +112,9 @@ export function person(casino: string, name: string, known: ReadonlySet<string> 
 /** Everyone who has at least one of the three pictures, and everyone who is measured (the measures are in Git, the
  * pictures only on the computer that has them), by name. */
 export function persons(casino: string): Person[] {
-  const known = registered(casino), ap = path.join(casino, AP);
-  const pictured = names(path.join(ap, 'input')).filter(name => PERSON.test(name) && Object.keys(picturesOf(casino, name)).length > 0);
-  const measured = names(path.join(ap, 'personer')).filter(file => file.endsWith('.json')).map(file => file.slice(0, -5)).filter(name => PERSON.test(name));
+  const known = registered(casino), pe = path.join(casino, PE);
+  const pictured = names(path.join(pe, 'bilder')).filter(name => PERSON.test(name) && Object.keys(picturesOf(casino, name)).length > 0);
+  const measured = names(path.join(pe, 'personer')).filter(file => file.endsWith('.json')).map(file => file.slice(0, -5)).filter(name => PERSON.test(name));
   return [...new Set([...pictured, ...measured])].sort().map(name => person(casino, name, known));
 }
 
@@ -124,7 +125,7 @@ export function pictureFile(casino: string, name: string, kind: string): string 
   const file = picturesOf(casino, name)[kind as Picture];
   if (!file) return null;
   try {
-    const folder = realpathSync(path.join(casino, AP, 'input', name)), real = realpathSync(path.join(folder, file));
+    const folder = realpathSync(path.join(casino, PE, 'bilder', name)), real = realpathSync(path.join(folder, file));
     return path.dirname(real) === folder && statSync(real).isFile() ? real : null;
   } catch { return null; }
 }

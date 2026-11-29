@@ -94,7 +94,7 @@ const DOM = {
 };
 
 // ---- det som läses -------------------------------------------------------------------------------------------------
-const yaml = lasYaml('avatar-auto-pipeline/scen/standard.yaml');
+const yaml = lasYaml('dockan/bygge/standard.yaml');
 const DATA = 'dockan/rorelser/';
 // Livebordet: mätt av live-bj/ på en film; läses om det finns, och är preliminärt tills filen själv säger att kameran är bekräftad.
 const scen = data('live-bj/data/scen.json'), stilA = data('live-bj/data/stil-danilo.json'), stilB = data('live-bj/data/stil-frasse.json'), U = data('live-bj/data/uppsattning.json'), R = data('live-bj/data/reling.json');
@@ -183,7 +183,7 @@ rubrik('## 2. Bordet och det som står på det');
   q('', 'tjocklek och hörnradie', `${mm(CARD.thickness, 1)}; hörnen ${mm(CARD.corner, 1)}`, '—', '—', 'antaget (ett riktigt kort)', k('space.ts', 'CARD.thickness, corner'));
   if (ok(Y('kort.lekar_i_skon'))) q('', 'kortbunten i Blender', `${Y('kort.lekar_i_skon')} lekar`, '—', '—', 'antaget', k('standard.yaml', 'kort.lekar_i_skon'));
   q('Golvet', 'filten över golvet; sitsen', `${m(L.floor.feltOverFloor, 2)} (±${tal(L.floor.giveOrTake, 2)}); ${m(L.floor.seatOverFloor, 2)}`, ok(U?.floor?.felt_over_floor) ? `${m(U.floor.felt_over_floor, 2)}; ${m(U.floor.seat_over_floor, 2)}` : '—', skillnad(L.floor.feltOverFloor, U?.floor?.felt_over_floor, m), hur(U?.floor), lk('LIVE.floor'));
-  ut.push(`Livebordet i koden (${k('standarden/table-live.ts', 'LIVE')}), i kamerans linsvärld (kameran rakt över origo), kopierat ur mätningen (${k('live-bj/data/uppsattning.json')}) och byggt i Blender av ${k('avatar-auto-pipeline/scen/bygg_bord.py')}.`, '',
+  ut.push(`Livebordet i koden (${k('standarden/table-live.ts', 'LIVE')}), i kamerans linsvärld (kameran rakt över origo), kopierat ur mätningen (${k('live-bj/data/uppsattning.json')}) och byggt i Blender av ${k('dockan/bygge/bygg_bord.py')}.`, '',
     tabell(['Sak', 'Mått', 'Koden', MATT, 'Skillnad', 'Hur säkert', 'Källa', 'Jakobs dom'], rk));
 }
 
@@ -333,7 +333,7 @@ saknas.unshift(
   'Dealrarna: hur långt bakom kanten de sitter är antaget (0,2 m; skattat 0,07–0,16 m), och armarnas längd går inte att mäta (dockans egna används).',
   'Golvet syns inte i bilden; filtens och sitsens höjd över golvet är slutledda ur dealrarnas ögon när de står, inte mätta.',
   'Dockornas ögon har ingen höjd i koden: ögonen är ben i modellerna (eyeL, eyeR i .glb-filerna), och närmast i koden är huvudets mitt.',
-  'Antaget, inte mätt (`avatar-auto-pipeline/scen/standard.yaml`, skrivet av gen_standard.py): stolen, kortbunten i skon, kortplatsernas ram och Blenders extra kameror.',
+  'Antaget, inte mätt (`dockan/bygge/standard.yaml`, skrivet av gen_standard.py): stolen, kortbunten i skon, kortplatsernas ram och Blenders extra kameror.',
   'Dockornas räckvidd, mest lutning och mest vridning är gissade (doll.ts säger det själv i `about`).',
 );
 ut.push(saknas.map(x => `- ${x}`).join('\n'));

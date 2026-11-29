@@ -1,4 +1,4 @@
-// En GLB-modell läst utan three.js: ledernas lägen och huden i vilopose för en riggad docka (avatar-auto-pipeline bygger
+// En GLB-modell läst utan three.js: ledernas lägen och huden i vilopose för en riggad docka (dockan/bygge/ bygger
 // dockorna; dockan/verktyg/docka-matt.ts mäter dem). Lägena är de three.js ger när modellen
 // läses (dockan/kropp/figure-model.ts, dockan/editor/scen.ts): nodernas egna flyttningar, vridningar och skalor.
 // Bara läsning; inget skrivs.

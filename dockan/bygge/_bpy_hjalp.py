@@ -1,12 +1,12 @@
-"""Gemensamma bpy-hjälpare för scen-skripten (läser scen/standard.yaml via gemensamt/standard.py)."""
+"""Gemensamma bpy-hjälpare för byggskripten (läser standard.yaml med standard.py; mapparna står i sokvagar.py)."""
 import math, sys
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy, bmesh
 from mathutils import Vector, Matrix
-from gemensamt import standard as S
+import standard as S
+from sokvagar import BYGGE, CASINO, MODELLER, PERSONER, slask  # noqa: F401  (följer med till skripten som tar * härifrån)
 
 STD = S.load()
 

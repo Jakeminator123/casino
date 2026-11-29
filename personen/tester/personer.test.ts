@@ -1,31 +1,31 @@
-// Skyddar: kontraktet mellan en ny dealers väg (avatar-auto-pipeline/ny_dealer.py --lage) och studions sida Avatarer
-// (studion/server/personer.ts, GET /api/personer): sidan läser samma filer som kommandot och säger samma sak om vad som finns, också
+// Skyddar: kontraktet mellan en ny dealers väg (personen/ny_dealer.py --lage) och studions sida Avatarer
+// (personen/personer.ts, GET /api/personer): sidan läser samma filer som kommandot och säger samma sak om vad som finns, också
 // för en person som saknar bilder, mått eller docka; och bara en persons tre egna bilder lämnas ut, aldrig något annat i
 // hennes mapp eller utanför den. Behöver ingen media: "bilderna" är några byte text i en tillfällig mapp. Jämförelsen med
 // kommandot kör Python; utan Python hoppas den över och säger det.
-//   node --test studion/tester/personer.test.ts
+//   node --test personen/tester/personer.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {STEPS, person, persons, pictureFile} from '../server/personer.ts';
+import {STEPS, person, persons, pictureFile} from '../personer.ts';
 
 function sandbox() {
   const root = mkdtempSync(path.join(tmpdir(), 'casino-personer-'));
   const put = (rel: string, text = 'x') => { mkdirSync(path.dirname(path.join(root, rel)), {recursive: true}); writeFileSync(path.join(root, rel), text); return rel; };
   return {root, put, done: () => rmSync(root, {recursive: true, force: true})};
 }
-const ap = 'avatar-auto-pipeline', dk = 'dockan', film = `${ap}/output/anna-lind/16-dockfilm`;
+const pe = 'personen', dk = 'dockan', modeller = 'dockan/bygge/modeller', film = `${pe}/korningar/anna-lind/dockfilm`;
 const none = Object.fromEntries(STEPS.map(s => [s, false]));
 
 /** Anna Lind with everything up to the recording. Her doll has its own name (--namn), so her files are named by it. */
 function anna(t: ReturnType<typeof sandbox>) {
-  for (const f of ['1-portratt.jpg', '2-helfigur.jpg', '3-halvfigur.jpg']) t.put(`${ap}/input/anna-lind/${f}`);
-  t.put(`${ap}/personer/anna-lind.json`, JSON.stringify({person: 'anna-lind', docka: {namn: 'annal', grund: 'grund', passa: {}}, kroppen: {huvud_h: {varde: 0.22}, huvud_b: {varde: 0.151}}}));
-  t.put(`${ap}/output/anna-lind/15-matt-ur-bilder/matning.png`);
-  t.put(`${ap}/assets/docka/standarddocka_annal.glb`);
+  for (const f of ['1-portratt.jpg', '2-helfigur.jpg', '3-halvfigur.jpg']) t.put(`${pe}/bilder/anna-lind/${f}`);
+  t.put(`${pe}/personer/anna-lind.json`, JSON.stringify({person: 'anna-lind', docka: {namn: 'annal', grund: 'grund', passa: {}}, kroppen: {huvud_h: {varde: 0.22}, huvud_b: {varde: 0.151}}}));
+  t.put(`${pe}/korningar/anna-lind/matt-ur-bilder/matning.png`);
+  t.put(`${modeller}/docka/standarddocka_annal.glb`);
   t.put(`${dk}/kropp/persondockor.ts`, 'export const PERSONDOCKOR: Record<string, PersonDocka> = {\n  annal: {"person":"anna-lind","model":"standarddocka_annal.glb"},\n};\n');
   t.put(`${dk}/rorelser/samling-annal.json`, JSON.stringify({forval: {p4: 'lyft-annal-p4-danilo', p1: 'lyft-annal-p1-frasse'}}));
   t.put(`${dk}/rorelser/lyft-annal-p4-danilo.json`, '{}'); t.put(`${dk}/rorelser/lyft-annal-p1-frasse.json`, '{}'); t.put(`${dk}/rorelser/lyft-anna-p4-danilo.json`, '{}');
@@ -44,9 +44,9 @@ function calls(t: ReturnType<typeof sandbox>) {
 test('a person with only pictures, one with only measures and a folder that is no person', () => {
   const t = sandbox();
   try {
-    for (const f of ['1-portratt.jpg', '2-helfigur.PNG', 'anteckning.txt']) t.put(`${ap}/input/elin-berg/${f}`);
-    t.put(`${ap}/input/docka-standard/A1.png`); t.put(`${ap}/input/docka-standard/oversikt.jpg`); t.put(`${ap}/input/oversikt.jpg`);
-    t.put(`${ap}/personer/omar.json`, JSON.stringify({person: 'omar', docka: {namn: 'omar'}, kroppen: {sw: {varde: 0.371}, ua: {varde: 0.28}, langd: {varde: 1.74}, hals: {varde: 0.1}}}));
+    for (const f of ['1-portratt.jpg', '2-helfigur.PNG', 'anteckning.txt']) t.put(`${pe}/bilder/elin-berg/${f}`);
+    t.put(`${pe}/bilder/docka-standard/A1.png`); t.put(`${pe}/bilder/docka-standard/oversikt.jpg`); t.put(`${pe}/bilder/oversikt.jpg`);
+    t.put(`${pe}/personer/omar.json`, JSON.stringify({person: 'omar', docka: {namn: 'omar'}, kroppen: {sw: {varde: 0.371}, ua: {varde: 0.28}, langd: {varde: 1.74}, hals: {varde: 0.1}}}));
     const all = persons(t.root);
     assert.deepEqual(all.map(p => p.name), ['elin-berg', 'omar'], 'a folder without one of the three pictures, and a loose file, are no persons');
     const [elin, omar] = all;
@@ -62,12 +62,12 @@ test('a measure file that cannot be read is no measure, and a doll whose name th
   const t = sandbox();
   try {
     // ny_dealer.py stops on a broken measure file, and refuses a doll's name that is not small letters and digits.
-    t.put(`${ap}/input/bo/1-portratt.jpg`); t.put(`${ap}/personer/bo.json`, '{"person": ');
+    t.put(`${pe}/bilder/bo/1-portratt.jpg`); t.put(`${pe}/personer/bo.json`, '{"person": ');
     const bo = person(t.root, 'bo');
     assert.deepEqual([bo.measures, bo.steps], [null, none]);
-    t.put(`${ap}/input/ida/1-portratt.jpg`); t.put(`${ap}/personer/ida.json`, JSON.stringify({person: 'ida', docka: {namn: 'Ida'}}));
+    t.put(`${pe}/bilder/ida/1-portratt.jpg`); t.put(`${pe}/personer/ida.json`, JSON.stringify({person: 'ida', docka: {namn: 'Ida'}}));
     // The model lies there under the small name, which a file system without case would find for "Ida" too.
-    t.put(`${ap}/assets/docka/standarddocka_ida.glb`); t.put(`${dk}/rorelser/samling-ida.json`, '{}'); t.put(`${dk}/rorelser/lyft-Ida-p4.json`, '{}');
+    t.put(`${modeller}/docka/standarddocka_ida.glb`); t.put(`${dk}/rorelser/samling-ida.json`, '{}'); t.put(`${dk}/rorelser/lyft-Ida-p4.json`, '{}');
     const ida = person(t.root, 'ida');
     assert.deepEqual([ida.doll, ida.steps, ida.motions], [{name: 'Ida', registered: false, built: false}, {...none, matt: true}, 0]);
   } finally { t.done(); }
@@ -92,19 +92,20 @@ test('what exists of a new dealer is read from her own files, named by her doll'
   } finally { t.done(); }
 });
 
-const AP = path.resolve(import.meta.dirname, '../../avatar-auto-pipeline');
-const PYTHON = [path.join(AP, '.venv/Scripts/python.exe'), path.join(AP, '.venv/bin/python')].find(existsSync) ?? 'python';
+// The command runs with the measuring environment's Python where it is set up (live-bj/python/.venv), else with any Python.
+const CASINO = path.resolve(import.meta.dirname, '../..'), VENV = path.join(CASINO, 'live-bj/python/.venv');
+const PYTHON = [path.join(VENV, 'Scripts/python.exe'), path.join(VENV, 'bin/python')].find(existsSync) ?? 'python';
 const hasPython = !spawnSync(PYTHON, ['-c', 'print(1)'], {stdio: 'ignore', timeout: 60000}).error;
 
 test('the page says what ny_dealer.py --lage says, for a person who is begun and for one who is not', {skip: !hasPython && 'Python saknas'}, () => {
   const t = sandbox();
   try {
     anna(t); calls(t);
-    t.put(`${ap}/input/elin-berg/1-portratt.jpg`);
-    mkdirSync(path.join(t.root, ap), {recursive: true});
-    copyFileSync(path.join(AP, 'ny_dealer.py'), path.join(t.root, ap, 'ny_dealer.py'));
+    t.put(`${pe}/bilder/elin-berg/1-portratt.jpg`);
+    mkdirSync(path.join(t.root, pe), {recursive: true});
+    copyFileSync(path.join(CASINO, pe, 'ny_dealer.py'), path.join(t.root, pe, 'ny_dealer.py'));
     for (const name of ['anna-lind', 'elin-berg']) {
-      const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'ny_dealer.py', name, '--lage'], {cwd: path.join(t.root, ap), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000});
+      const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', name, '--lage'], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000});
       assert.equal(r.status, 0, r.stderr);
       const said = [...r.stdout.matchAll(/^  (finns|SAKNAS)\s/gm)].map(m => m[1] === 'finns'), her = person(t.root, name);
       assert.deepEqual(STEPS.map(s => her.steps[s]), said, `${name}: the same steps exist, in the order the command lists them\n${r.stdout}`);
@@ -119,9 +120,9 @@ test('the page says what ny_dealer.py --lage says, for a person who is begun and
 test('only a person\'s three own pictures are handed out', () => {
   const t = sandbox();
   try {
-    t.put(`${ap}/input/elin-berg/1-portratt.jpg`); t.put(`${ap}/input/elin-berg/hemligt.txt`); t.put(`${ap}/input/elin-berg/referens/3-halvfigur.jpg`);
+    t.put(`${pe}/bilder/elin-berg/1-portratt.jpg`); t.put(`${pe}/bilder/elin-berg/hemligt.txt`); t.put(`${pe}/bilder/elin-berg/referens/3-halvfigur.jpg`);
     assert.equal(path.basename(pictureFile(t.root, 'elin-berg', 'portratt') ?? ''), '1-portratt.jpg');
-    for (const [name, kind] of [['elin-berg', 'helfigur'], ['elin-berg', 'halvfigur'], ['elin-berg', 'hemligt'], ['elin-berg', '../../.env'], ['../input/elin-berg', 'portratt'], ['elin-berg/referens', 'halvfigur'], ['', 'portratt'], ['ingen', 'portratt']])
+    for (const [name, kind] of [['elin-berg', 'helfigur'], ['elin-berg', 'halvfigur'], ['elin-berg', 'hemligt'], ['elin-berg', '../../.env'], ['../bilder/elin-berg', 'portratt'], ['elin-berg/referens', 'halvfigur'], ['', 'portratt'], ['ingen', 'portratt']])
       assert.equal(pictureFile(t.root, name, kind), null, `${name} ${kind}`);
   } finally { t.done(); }
 });

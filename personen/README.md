@@ -1,0 +1,55 @@
+# Personen: från bilder till en persondocka
+
+Vägen från tre bilder av en person till hennes docka, hennes rörelser, dockans film och de färdiga anropen till
+Runway. Det finns ett kommando, `ny_dealer.py`. Kommandona skrivs från repots rot.
+
+```
+personen/
+  ny_dealer.py           en ny dealer ur bilder, en rad
+  matt-ur-bilder/        måtten ur de tre bilderna (ny_dealer.py steg 1): matt_ur_bilder.py, personmatt.py, sam_bild.py
+  personer/<namn>.json   en persons mått ur bilderna, bara tal (i Git när det finns några)
+  bilder/<namn>/         inte i Git: personens tre bilder (1-portratt, 2-helfigur, 3-halvfigur)
+  korningar/<namn>/      inte i Git: det en körning gör (matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med
+                         dockans film, rutorna och anropen)
+  personer.ts            läsningen bakom studions sida Avatarer (GET /api/personer), samma svar som --lage
+  tester/                kontraktet mellan sidan Avatarer och --lage, och dockans namn
+```
+
+Personerna i `bilder/` är framställda, inga riktiga människor. Ett foto av en riktig person läggs där bara på Jakobs
+ord, och går aldrig in i Git.
+
+## Kommandot
+
+Gratis och här på datorn fram till de färdiga anropen:
+
+```text
+live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp]
+```
+
+Stegen (`--steg 1-7`; `--lage` säger bara vad som finns och vad som saknas):
+
+| Steg | Vad | Var det hamnar |
+| --- | --- | --- |
+| 1 | måtten ur bilderna | `personer/<person>.json`, arbetet i `korningar/<person>/matt-ur-bilder/` |
+| 2 | dockan, grunddockan skalad efter personen (Blender utan fönster, under låset) | `../dockan/bygge/modeller/docka/standarddocka_<docka>.glb` |
+| 3 | dockan skriven in i systemet | `../dockan/kropp/persondockor.ts` |
+| 4 | grunddockans hela samling på dockan, och kontrollen | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json` |
+| 5 | givens dockfilm genom livebordets kamera, och rutorna ur den | `korningar/<person>/dockfilm/` (med `--prov`: `../domen/prov/<provmapp>/original/`) |
+| 6 | anropen till Runway, färdiga men inte lagda, med kostnaden | `…/anrop/` och `anrop/kostnad.json` |
+| 7 | efterarbetet när klippen ligger (med `--ankarklipp`) | `…/efter/` |
+
+Steg 5–7 står kvar i samma skript som steg 1–4 och anropar `../filmen/`: priserna tas ur pristabellen
+`../filmen/fullmakt.json`, anropen läggs med `node filmen/runway-api.ts place` av den som får betala, och efterarbetet
+är `../filmen/efterarbete/lagg-pa-bord.ts`. Hela gången står i skillen `ny-dealer` och i skriptets huvud, mätningens
+fel i `matt-ur-bilder/personmatt.py`.
+
+## Vilken Python
+
+- `ny_dealer.py` och `matt_ur_bilder.py` körs med mätningens miljö, `live-bj/python/.venv` (MediaPipe och OpenCV;
+  `../live-bj/python/README.md` säger hur den sätts upp). Skriptets egna steg och `--lage` behöver bara
+  standardbiblioteket.
+- `sam_bild.py` körs av `matt_ur_bilder.py` i SAM 3D Body:s egen miljö, som ligger utanför repot (mappen
+  `sam-3d-body` bredvid `casino`, uppsatt som `../live-bj/README.md` säger under "Djup ur SAM 3D Body").
+- Steg 2 kör Blender med `../dockan/bygge/bygg_docka.py`; steg 3–7 kör Node, FFmpeg och dockans verktyg.
+
+Mappen har ingen egen miljö och ingen nyckel.

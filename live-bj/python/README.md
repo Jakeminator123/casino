@@ -2,7 +2,7 @@
 
 MediaPipe och OpenCV körs i Python. Mätningen av livebordet (`../verktyg/`) äger miljön; domarens underlag
 (`../../domen/domare/underlag.py`, genom `node domen/domare/underlag.ts`; användningen står överst i skriptet) och
-mätningen av en persons bilder i `../../avatar-auto-pipeline/` lånar den. Kör alltid med `-I` (isolerat läge).
+mätningen av en persons bilder (`../../personen/matt-ur-bilder/`) lånar den. Kör alltid med `-I` (isolerat läge).
 
 ## Sätta upp den
 

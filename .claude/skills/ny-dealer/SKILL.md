@@ -1,34 +1,36 @@
 ---
 name: ny-dealer
-description: Använd i casino när en ny dealer ska göras ur bilder av en person med avatar-auto-pipeline/ny_dealer.py - måtten ur bilderna, persondockan, rörelserna, dockfilmen, de betalda anropen till Runway (stillbilder och Kling 4), en ny omgång, efterarbetet och provet - eller när frågan är hur långt en ny dealer har kommit (--lage).
+description: Använd i casino när en ny dealer ska göras ur bilder av en person med personen/ny_dealer.py - måtten ur bilderna, persondockan, rörelserna, dockfilmen, de betalda anropen till Runway (stillbilder och Kling 4), en ny omgång, efterarbetet och provet - eller när frågan är hur långt en ny dealer har kommit (--lage).
 ---
 
 # En ny dealer ur bilder
 
-`ny_dealer.py` i `avatar-auto-pipeline/` gör allt som är gratis, från personens bilder till färdiga anrop hos Runway.
+`personen/ny_dealer.py` gör allt som är gratis, från personens bilder till färdiga anrop hos Runway.
 **Skriptets huvud säger varje steg och flagga; läs det.** Här står ordningen och det som inte står där. Sökvägar
 räknas från casino-roten.
 
 ## Före
 
-- Tre bilder i `avatar-auto-pipeline/input/<person>/` (`1-portratt`, `2-helfigur`, `3-halvfigur`). Personerna där är
+- Tre bilder i `personen/bilder/<person>/` (`1-portratt`, `2-helfigur`, `3-halvfigur`). Personerna där är
   framställda; ett foto av en riktig person går in bara på Jakobs ord.
-- Blender med MPFB 2, FFmpeg, Node, SAM 3D Body i sin egen miljö och MediaPipe-miljön, som skriptet körs med från
-  `avatar-auto-pipeline/`:
+- Blender med MPFB 2, FFmpeg, Node, SAM 3D Body i sin egen miljö och MediaPipe-miljön (`live-bj/python/.venv`), som
+  skriptet körs med från repots rot:
 
   ```text
-  ..\live-bj\python\.venv\Scripts\python.exe -I ny_dealer.py <person> --ankarklipp --rygg rod [--prov <provmapp>]
+  live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --ankarklipp --rygg rod [--prov <provmapp>]
   ```
 
 ## Stegen
 
-1. **Måtten** ur bilderna, till `personer/<person>.json` (bara tal).
-2. **Dockan:** grunddockan skalad efter personen, byggd i Blender utan fönster under det delade låset.
+1. **Måtten** ur bilderna, till `personen/personer/<person>.json` (bara tal).
+2. **Dockan:** grunddockan skalad efter personen, byggd i Blender utan fönster under det delade låset
+   (`dockan/bygge/bygg_docka.py`), till `dockan/bygge/modeller/docka/standarddocka_<docka>.glb`.
 3. **Systemet:** dockan skrivs in i `dockan/kropp/persondockor.ts`.
 4. **Rörelserna:** grunddockans hela samling på dockan, och kontrollen `lyft-kolla.ts`.
 5. **Dockfilmen** av given till `--plats` (förval 4) genom livebordets kamera, de fyra ankarrutorna (A2.3, A2M, A3PnC1,
    A2.3 med kortet) och dockans film av varje steg som referensfilm.
-6. **Anropen,** färdiga men inte lagda, i `anrop/` med kostnaden och ordningen i `anrop/kostnad.json`: ankarbilderna
+6. **Anropen,** färdiga men inte lagda, i körningens `anrop/` (`personen/korningar/<person>/dockfilm/anrop/`) med
+   kostnaden och ordningen i `anrop/kostnad.json`: ankarbilderna
    en gång per person och kamera, och tre klipp i Kling 4 mellan dem.
 7. **Efterarbetet** (`--steg 7`, när klippen ligger i `ut/klipp-<nr>.mp4`): given sätts ihop av klippens egna rutor
    och dealern läggs på vårt bord med vår sko och vårt kort. Under likheten 0,85 mot dockan varnar skriptet: se då på

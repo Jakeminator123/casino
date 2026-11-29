@@ -11,13 +11,13 @@ studion/
     adresser.ts        varje adress som lämnas ut och filen bakom den, en och en (inget lämnas ut för att det ligger i en mapp)
     studio-files.ts    den byggda studion under /studio/
     flik-sidan.ts      flikens modul i webbläsaren; tab-registry.ts är serverns bok över öppna flikar
-    casino-routes.ts   dockans editor (startas härifrån), måtten och personerna; personer.ts läser personernas bilder och läge
+    casino-routes.ts   dockans editor (startas härifrån), måtten och personerna (läsningen står i ../personen/personer.ts)
     lager-routes.ts    Biblioteket: kartan och raderingen ur ../lagret/
     schema-routes.ts   Karta: rörelseschemat mot filerna på disken
     spegla-routes.ts   Spegla: livefilmen strömmad där den ligger, bara på den här datorn
     slask.ts           var studions slask ligger (slask/studion)
   verktyg/    se-sidor.ts (sidor i headless Chrome, under låset slask/studion/gpu-och-headless.lock), stada.ts
-  tester/     adresserna (också det som ska vägras), vägarna, personerna, docknamnen, städningen
+  tester/     adresserna (också det som ska vägras), vägarna, städningen
 ```
 
 ## Köra
@@ -52,7 +52,7 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
 
 - **Start**: det som väntar på hans dom och kedjan med verkstaden för varje steg.
 - **Avatarer** (`GET /api/personer`): personerna med sina tre bilder, måtten ur bilderna och hur långt en ny dealer
-  har kommit, samma som `ny_dealer.py --lage` säger. Startar ingen körning.
+  har kommit, samma som `python personen/ny_dealer.py <person> --lage` säger. Startar ingen körning.
 - **Dockan**: editorn ur `../dockan/` i en ram, med sin egen server som studion startar; ord i adressen går vidare
   (`/studio/dockan/?plats=5`, `?giv=lyft-grund-p4-frasse`, `?sekvens=1`).
 - **Karta** (`GET /api/schema`): rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött

@@ -19,11 +19,11 @@ minuter).
 | [`studion/`](studion/README.md) | Studion i webbläsaren: sidorna och servern som lämnar ut dem. | alla sidor | `npm start` |
 | [`scenen/`](scenen/README.md) | 3D-scenen: bordet, skon och rummet i 3D, där duk, rum och ljus byts, och de sparade utseendena. | Scenen | `http://127.0.0.1:4319/scenen/` |
 | [`standarden/`](standarden/README.md) | Måtten som allt annat läser: livebordet, kortet, kortplatserna och kamerorna, med utskriften `MATT.md`. | Mått | `node standarden/matt.ts` |
-| [`dockan/`](dockan/README.md) | Grunddockan: kroppen i kod, de lyfta rörelserna, rörelseschemat och editorn där hon spelar vid livebordet och filmas. | Dockan, Karta | `dockan\STARTA editorn.cmd` |
+| [`dockan/`](dockan/README.md) | Grunddockan: kroppen i kod, de lyfta rörelserna, rörelseschemat och editorn där hon spelar vid livebordet och filmas; och bygget i Blender av dockan, bordet och stolen ([`bygge/`](dockan/bygge/README.md)). | Dockan, Karta | `dockan\STARTA editorn.cmd` |
+| [`personen/`](personen/README.md) | Vägen från bilder av en person till en persondocka, hennes rörelser, dockans film och de färdiga anropen. | Avatarer | `python personen/ny_dealer.py <person>` |
 | [`filmen/`](filmen/README.md) | Filmens väg: det betalda anropet till Runway, liggaren över anropen, fullmakten och efterarbetet. | Beställ | `node filmen/runway-api.ts` |
 | [`domen/`](domen/README.md) | `DOMAR.md` (hur Jakob vill att det ska se ut), proven som väntar på honom, hans anteckningar och Beslut. | Granska, Beslut | `node domen/verktyg/proof-notes.ts` |
 | [`lagret/`](lagret/README.md) | Kartan över allt som lagras, och det enda sättet att radera. | Biblioteket | `node lagret/karta.ts` |
-| [`avatar-auto-pipeline/`](avatar-auto-pipeline/README-SV.md) | Blender-skripten som bygger dockan, bordet och stolen, och vägen från bilder av en person till en persondocka. | Avatarer | `python ny_dealer.py <person>` i mappen |
 | [`live-bj/`](live-bj/README.md) | Mätningen av källorna, de riktiga dealrarna, ur filmen av livebordet: rörelser, blick, kroppar och kameran; och Python-miljön för mätverktygen. | Mått, Spegla | verktygen i `live-bj/verktyg/` |
 
 Alla mått, vinklar och kortplatser står i [`standarden/MATT.md`](standarden/MATT.md), utskrivna ur koden med
@@ -33,7 +33,7 @@ Alla mått, vinklar och kortplatser står i [`standarden/MATT.md`](standarden/MA
 studions **Biblioteket** (`/studio/bibliotek/`) visar samma karta och raderar på riktigt, med samma verktyg som en
 agent (`AGENTS.md`).
 
-Node 24 och, för Blender-skripten, Python med miljön i `avatar-auto-pipeline/.venv/`; mätverktygens miljö står i
-`live-bj/python/`. Paketen (three.js, sharp) står i rotens `package.json` och installeras där med `npm ci`; studions
+Node 24, och för dockans bygge Blender (`dockan/bygge/README.md`); Python-miljön för mätverktygen och för en ny
+dealer står i `live-bj/python/`. Paketen (three.js, sharp) står i rotens `package.json` och installeras där med `npm ci`; studions
 egna i `studion/sidor/`. Kommandon körs från roten: `npm start`, `npm run stop`, `npm run status`, och `npm test` kör
 alla tester. Läget står i [`STATUS.md`](STATUS.md).

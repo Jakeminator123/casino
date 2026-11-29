@@ -2,7 +2,7 @@
 // table. Pure: nothing here reads a file, asks Runway or writes. filmen/runway-api.ts refuses a call with capRefusal and
 // floorRefusal before anything is sent, filmen/betalda-anrop.ts shows the same day on Beställ (the rules read by
 // rulesProblem and the agents' day by mandateBudgetOf over callsOf: one reading and one computation for both), and
-// avatar-auto-pipeline/ny_dealer.py prices the calls it writes from the same table (anropets_pris there is priceOf here).
+// personen/ny_dealer.py prices the calls it writes from the same table (anropets_pris there is priceOf here).
 // The worst case counts: the table holds Runway's list prices, and a film made over is counted by every started
 // second, so a call may say more than Runway draws in the end, never less. Test: filmen/tester/fullmakt.test.ts.
 

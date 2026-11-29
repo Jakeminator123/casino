@@ -1,6 +1,6 @@
 "use client";
 
-// <ModelView src={filUrl("avatar-auto-pipeline/assets/stol/dealerstol.glb")} />: one finished model in 3D, to turn with the mouse (drag turns, the wheel
+// <ModelView src={filUrl("dockan/bygge/modeller/stol/dealerstol.glb")} />: one finished model in 3D, to turn with the mouse (drag turns, the wheel
 // comes nearer). three.js and its loader are the lab server's one copy (/vendor/, the layout's import map), read when
 // the view opens, as the 3D scene's modules are. A model that is not built on this computer says so.
 import { useEffect, useRef, useState } from "react";

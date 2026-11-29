@@ -268,12 +268,12 @@ export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
 /** A test run: its name, the folder it runs in (from the checkout's root) and the command. */
 export type Run = {name: string; dir: string; command: string};
 // What the repo's tests (the root's "npm test": every folder's tester/) read: the folders whose code, contracts and
-// data they hold (dockan/, standarden/, filmen/, scenen/, domen/, lagret/, studion/, live-bj/, avatar-auto-pipeline/),
+// data they hold (dockan/, standarden/, filmen/, scenen/, domen/, lagret/, studion/, live-bj/, personen/),
 // the root's code and package files (start.ts, tsconfig.json, package.json and its lock), the ignore files that
 // lagret/karta.ts is held against, slask.ts (studion/tester/stada.test.ts)
 // and .gitattributes, which decides how every file is checked out. No test reads a document
 // (*.md). The check's own tests read .gitattributes too.
-const TESTS_READ = /^(?:(?:dockan|standarden|filmen|scenen|domen|lagret|studion|live-bj|avatar-auto-pipeline)\/.|(?:start\.ts|tsconfig\.json|package\.json|package-lock\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts)$)/;
+const TESTS_READ = /^(?:(?:dockan|standarden|filmen|scenen|domen|lagret|studion|live-bj|personen)\/.|(?:start\.ts|tsconfig\.json|package\.json|package-lock\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts)$)/;
 /** The tests the touched paths call for: .githooks/ its own, and the root's "npm test" for what the repo's tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));

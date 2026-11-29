@@ -3,7 +3,7 @@
 //   GET  /api/verkstader          the workshops with servers of their own, and whether each answers
 //   POST /api/verkstader/<id>     starts that workshop's server if it does not answer yet, and waits until it does
 //   GET  /api/matt                every measure, as `node standarden/matt.ts --json` writes them now (the same source as standarden/MATT.md)
-//   GET  /api/personer            everyone with pictures in avatar-auto-pipeline/input/, and how far a new dealer of each has come (studion/server/personer.ts)
+//   GET  /api/personer            everyone with pictures in personen/bilder/, and how far a new dealer of each has come (personen/personer.ts)
 //   GET  /api/personer/bild       one of a person's three pictures (?person=<mapp>&bild=portratt|helfigur|halvfigur)
 // A workshop is started the first time the studio's page for it is opened, as a child of this server, without a window,
 // and stopped with it (stopWorkshops). One that already answers (started by its own start file, or by another chat) is
@@ -13,7 +13,7 @@ import {createReadStream, statSync} from 'node:fs';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {pipeline} from 'node:stream';
-import {persons, pictureFile} from './personer.ts';
+import {persons, pictureFile} from '../../personen/personer.ts';
 
 /** The casino folder, found from this file's own place (studion/server/): no machine's path. */
 export const CASINO = path.resolve(import.meta.dirname, '../..');

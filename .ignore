@@ -19,9 +19,9 @@
 *.wasm
 package-lock.json
 
-# avatar-auto-pipeline: the source lists of the cards and textures, machine-written addresses read by path
-# (assets/bord/kort/kallor.json, assets/bord/texturer/kallor.json)
-/avatar-auto-pipeline/assets/**/kallor.json
+# dockan/bygge: the source lists of the cards and textures, machine-written addresses read by path
+# (dockan/bygge/modeller/bord/kort/kallor.json, dockan/bygge/modeller/bord/texturer/kallor.json)
+/dockan/bygge/modeller/**/kallor.json
 
 # domen: Git holds back the proofs, but their small text (proof descriptions, generation records, prompts) should be
 # searchable and their media not. So: bring the folder back, hide all in it, bring back only text.

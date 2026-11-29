@@ -86,7 +86,7 @@ export type Plats = {
   listas?: {sida: string; text: string};
 };
 
-const AP = 'avatar-auto-pipeline', DK = 'dockan', DO = 'domen', FI = 'filmen', LB = 'live-bj', SC = 'scenen', ST = 'studion';
+const PE = 'personen', DK = 'dockan', BY = 'dockan/bygge', MO = 'dockan/bygge/modeller', DO = 'domen', FI = 'filmen', LB = 'live-bj', SC = 'scenen', ST = 'studion';
 const GIT = 'Git har den: kod och register raderas inte från studion.';
 const AVATARER = {sida: 'Avatarer', text: 'Avatarer visar den'};
 
@@ -100,17 +100,18 @@ export const PLATSER: readonly Plats[] = [
   {id: 'matmodeller', mapp: `${LB}/python/models`, namn: 'Mätverktygens modeller', slag: 'program', projekt: LB, git: false, ignore: `/${LB}/python/models/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'hämtas igen enligt verktygens beskrivning', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ett program som verktygen behöver.'},
   {id: 'studion', mapp: `${ST}/sidor/out`, namn: 'Studion, byggd', slag: 'program', projekt: ST, git: false, ignore: `/${ST}/sidor/out/`, register: [], lasare: ['studion'], gratis: true, hur: 'byggs om', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Det är studion själv.'},
   {id: 'dockans-rorelser', mapp: `${DK}/rorelser`, namn: 'Dockans rörelser som tal, lyfta ur filmen', slag: 'rorelser', projekt: DK, git: true, ignore: null, register: [`${DK}/rorelsekatalog.json`], lasare: ['dockan', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
-  // ── avatar-auto-pipeline: personerna, figurerna och föremålen ──
-  {id: 'personer', listas: AVATARER, mapp: `${AP}/input`, namn: 'Bilderna av personerna', slag: 'personer', projekt: AP, git: false, ignore: `/${AP}/input/`, register: [], lasare: ['studion', 'verktyg'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
-  {id: 'korningar', listas: AVATARER, mapp: `${AP}/output`, namn: 'Körningarna: en persons mätning, dockfilm och anrop', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/output/`, register: [], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'barnbarn', visas: 'media', radera: 'ja'},
-  {id: 'dockor', mapp: `${AP}/assets/docka`, namn: 'Dockorna och personernas figurer', slag: 'figurer', projekt: AP, git: false, ignore: `/${AP}/assets/docka/*.json`, register: [`${DK}/kropp/doll.ts`], lasare: ['dockan', 'studion'], gratis: false, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
-  {id: 'bord', mapp: `${AP}/assets/bord`, namn: 'Borden', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: false, hur: 'byggs om av bordets skript', delning: 'barn', stam: true, utom: ['kort', 'texturer'], visas: 'media', radera: 'ja'},
-  // Indata till bordets bygge (avatar-auto-pipeline/scen/bygg_bord.py läser mapparna): inte gjort av bygget, så inte gratis att göra om.
-  {id: 'kortens-bilder', mapp: `${AP}/assets/bord/kort`, namn: 'Kortens bilder till bordets bygge', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${AP}/assets/bord/kort/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
-  {id: 'bordets-texturer', mapp: `${AP}/assets/bord/texturer`, namn: 'Filtens, trämassans och läderkantens texturer till bordets bygge', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${AP}/assets/bord/texturer/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
-  {id: 'stol', mapp: `${AP}/assets/stol`, namn: 'Dealerns stol', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: true, hur: 'byggs om av stolens skript', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
-  {id: 'meshy', mapp: `${AP}/assets/meshy`, namn: 'Stolen som Meshy gjorde', slag: 'foremal', projekt: AP, git: false, ignore: null, register: [], lasare: ['verktyg'], gratis: false, betald: true, delning: 'barn', stam: true, visas: 'media', radera: 'aldrig', aldrig: 'Indata till stolens bygge (scen/bygg_stol.py läser den), och betald.'},
-  {id: 'kontrollbilder', mapp: `${AP}/qc`, namn: 'Kontrollbilderna från Blender-skripten', slag: 'tillfalligt', projekt: AP, git: false, ignore: `/${AP}/**/qc/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'skripten gör dem igen vid nästa bygge', delning: 'barn', visas: 'media', radera: 'ja'},
+  // ── personen: bilderna av personerna och det en körning av ny_dealer.py gör ──
+  {id: 'personer', listas: AVATARER, mapp: `${PE}/bilder`, namn: 'Bilderna av personerna', slag: 'personer', projekt: PE, git: false, ignore: `/${PE}/bilder/`, register: [], lasare: ['studion', 'verktyg'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
+  {id: 'korningar', listas: AVATARER, mapp: `${PE}/korningar`, namn: 'Körningarna: en persons mätning, dockfilm och anrop', slag: 'figurer', projekt: PE, git: false, ignore: `/${PE}/korningar/`, register: [], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'barnbarn', visas: 'media', radera: 'ja'},
+  // ── dockan/bygge: det Blender bygger (dockorna, bordet, stolen) och det bygget läser ──
+  {id: 'dockor', mapp: `${MO}/docka`, namn: 'Dockorna: grunddockan, persondockorna och källornas egna dockor (referens)', slag: 'figurer', projekt: DK, git: false, ignore: `/${MO}/docka/*.json`, register: [`${DK}/kropp/doll.ts`], lasare: ['dockan', 'studion'], gratis: false, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  {id: 'bord', mapp: `${MO}/bord`, namn: 'Borden', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: false, hur: 'byggs om av bordets skript', delning: 'barn', stam: true, utom: ['kort', 'texturer'], visas: 'media', radera: 'ja'},
+  // Indata till bordets bygge (dockan/bygge/bygg_bord.py läser mapparna): inte gjort av bygget, så inte gratis att göra om.
+  {id: 'kortens-bilder', mapp: `${MO}/bord/kort`, namn: 'Kortens bilder till bordets bygge', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${MO}/bord/kort/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
+  {id: 'bordets-texturer', mapp: `${MO}/bord/texturer`, namn: 'Filtens, trämassans och läderkantens texturer till bordets bygge', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${MO}/bord/texturer/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
+  {id: 'stol', mapp: `${MO}/stol`, namn: 'Dealerns stol', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: true, hur: 'byggs om av stolens skript', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  {id: 'meshy', mapp: `${MO}/meshy`, namn: 'Stolen som Meshy gjorde', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [], lasare: ['verktyg'], gratis: false, betald: true, delning: 'barn', stam: true, visas: 'media', radera: 'aldrig', aldrig: 'Indata till stolens bygge (dockan/bygge/bygg_stol.py läser den), och betald.'},
+  {id: 'kontrollbilder', mapp: `${BY}/qc`, namn: 'Kontrollbilderna från Blender-skripten', slag: 'tillfalligt', projekt: DK, git: false, ignore: `/${BY}/qc/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'skripten gör dem igen vid nästa bygge', delning: 'barn', visas: 'media', radera: 'ja'},
   // ── dockan: dockans editor. Inspelningarna heter efter lyftet de är gjorda av (lyftetFor nedan). ──
   {id: 'inspelningar', mapp: `${DK}/inspelningar`, namn: 'Dockans inspelningar i editorn', slag: 'dockfilmer', projekt: DK, git: false, ignore: `/${DK}/inspelningar/`, register: [`${DK}/rorelser/lyft-*.json`], lasare: ['dockan', 'studion'], gratis: true, hur: 'editorn filmar rörelsen igen', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
   // ── filmen: efterarbetet. Plattorna är bordet ensamt och bordet med skon genom livebordets kamera: indata, inga inspelningar. ──
@@ -127,14 +128,13 @@ export const PLATSER: readonly Plats[] = [
 
 /** Rader i .gitignore som håller tillbaka en mapp som inte är lagring, med skälet. */
 export const UTANFOR: readonly {ignore: string; varfor: string}[] = [
-  {ignore: `/${AP}/tools/`, varfor: 'Blender, portabelt: ett program.'},
   {ignore: `/${ST}/sidor/.next-build.lock/`, varfor: 'Ett lås medan studion byggs.'},
   {ignore: '/inbox/*', varfor: 'Lapparna mellan chattar som arbetar samtidigt.'},
   {ignore: 'private/', varfor: 'Hans egna foton, var mappen än ligger: de rörs bara av honom, och ingen sådan mapp finns i repot nu.'},
 ];
 
 /** Mappar där varje undermapp hör till kartan: en som inte står i PLATSER visas ändå, som okänd. */
-const ROTTER = [`${AP}/assets`];
+const ROTTER = [MO];
 
 // ---- var en enhet används --------------------------------------------------------------------------------------
 /** Rummen i scenens register (scenen/rum.json) har var sin miniatyr i menyn, som koden bygger namnet på: room-<id>. */
@@ -153,8 +153,8 @@ export const PEKARE: readonly {fil: string; ord: string; en: string; flera: stri
   {fil: `${DK}/editor/server.ts`, ord: 'Dockans editor', en: 'Dockans editor laddar den', flera: '', kod: true},
   {fil: `${DK}/editor/scen.ts`, ord: 'Dockans editor', en: 'Dockans editor laddar den', flera: '', kod: true},
   {fil: `${FI}/efterarbete/lagg-pa-bord.ts`, ord: 'Filmens efterarbete', en: 'Filmens efterarbete läser den', flera: '', kod: true},
-  {fil: `${AP}/ny_dealer.py`, ord: 'En ny dealer ur bilder', en: 'En ny dealer ur bilder läser den', flera: '', kod: true},
-  {fil: `${AP}/scen/bygg_stol.py`, ord: 'Stolens bygge', en: 'Stolens bygge läser den', flera: '', kod: true},
+  {fil: `${PE}/ny_dealer.py`, ord: 'En ny dealer ur bilder', en: 'En ny dealer ur bilder läser den', flera: '', kod: true},
+  {fil: `${BY}/bygg_stol.py`, ord: 'Stolens bygge', en: 'Stolens bygge läser den', flera: '', kod: true},
   {fil: `${DK}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
   {fil: `${DO}/prov/*/proof.json`, ord: 'Proven', en: 'Ett prov pekar på den', flera: 'prov pekar på den'},
 ];
@@ -222,7 +222,7 @@ export function mapparAv(casino: string, p: Pick<Plats, 'mapp'>): string[] {
 
 // ---- enheterna -------------------------------------------------------------------------------------------------
 export type Enhet = {
-  /** Sökvägen från repots rot; för en figur med flera filer mappen och namnet före punkten (assets/docka/standarddocka_man). */
+  /** Sökvägen från repots rot; för en figur med flera filer mappen och namnet före punkten (dockan/bygge/modeller/docka/standarddocka_grund). */
   id: string;
   plats: string;
   /** Vad den heter, i ord. */
@@ -255,9 +255,15 @@ export function namnAv(namn: string): string {
 }
 /** En persons namn: stor bokstav i varje del ("Anna Berg"). */
 export const personNamn = (mapp: string) => mapp.split(/[-_]+/).filter(Boolean).map(stor).join(' ');
-/** Det som byggs av sitt skript ur koden går att göra om gratis: grunddockan (avatar-auto-pipeline/scen/bygg_docka.py)
- *  och livebordet (scen/bygg_bord.py, också med markerbrickan). */
+/** Det som byggs av sitt skript ur koden går att göra om gratis: grunddockan (dockan/bygge/bygg_docka.py)
+ *  och livebordet (bygg_bord.py, också med markerbrickan). */
 const BYGGS: Record<string, RegExp> = {dockor: /^standarddocka_grund$/, bord: /^standardbord_live(?:_bricka)?$/};
+/** Det som sparas som referens fast ingen kod läser det: källornas egna dockor, Danilos och Frasses, byggda efter var sin
+ *  kropp innan grunddockan fanns (Jakob 2026-11-29: "tror du inte dessa skulle kunna bära ett referensvärde"). Bygget gör
+ *  dem inte längre, så de går inte att göra om; de räknas inte till det inget pekar på, och raderas bara på hans andra klick. */
+export const REFERENS: Record<string, {enhet: RegExp; ord: string; text: string}> = {
+  dockor: {enhet: /^standarddocka_(?:danilo|frasse)$/, ord: 'Referens', text: 'Källornas egna dockor, referens: källans egen docka, sparad att jämföra med'},
+};
 /** Lyftet en inspelning i editorn är gjord av, ur namnet (live-lyft-<lyftet>-…, live-sekvens-…-<delen>-…-<docka>), som Spegla
  *  (studion/server/spegla-routes.ts) och Schemat (studion/server/schema-routes.ts) hittar den; lyften är dockan/rorelser/lyft-*. */
 export function lyftetFor(namn: string, lyften: readonly string[]): string | null {
@@ -412,10 +418,11 @@ export function platsMatt(casino: string, p: Plats, ctx: Las): PlatsMatt {
       if (git && !mm.files) continue; // bara det Git har: ingen enhet
       const sista = r.rel.split('/').at(-1)!, stam = sista.split('.')[0];
       // Ett prov heter som dess beskrivning säger (proof.json); original i slasken efter sitt projekt.
-      const namn = p.id === 'prov' ? ctx.prov.get(sista)?.titel ?? r.namn : p.mapp.includes('*') ? `${personNamn(r.rel.split('/')[1])}: ${r.namn}` : r.namn;
+      const referens = REFERENS[p.id]?.enhet.test(stam) ? REFERENS[p.id] : null;
+      const namn = p.id === 'prov' ? ctx.prov.get(sista)?.titel ?? r.namn : p.mapp.includes('*') ? `${personNamn(r.rel.split('/')[1])}: ${r.namn}` : referens ? `${r.namn} (källans egen docka, referens)` : r.namn;
       enheter.push({id: r.rel, plats: p.id, namn, bytes: mm.bytes, files: mm.files, andrad: mm.newest ? new Date(mm.newest).toISOString() : '', filer: r.filer,
         bild: p.visas === 'media' ? (r.filer.length ? r.filer.find(f => BILD.test(f)) ?? r.filer.find(f => MEDIA.test(f)) ?? null : bildI(casino, r.rel)) : null,
-        anvands: [...(p.listas ? [{ord: p.listas.sida, antal: 1, fil: '', kod: false, text: p.listas.text}] : []), ...anvandningAv(r.rel, ctx.texter),
+        anvands: [...(p.listas ? [{ord: p.listas.sida, antal: 1, fil: '', kod: false, text: p.listas.text}] : []), ...(referens ? [{ord: referens.ord, antal: 1, fil: '', kod: false, text: referens.text}] : []), ...anvandningAv(r.rel, ctx.texter),
           ...(lyften && [r.rel, ...r.filer].some(f => f.endsWith('.mp4')) && lyftetFor(stam, lyften) ? [{ord: 'Spegla och Schemat', antal: 1, fil: `${ST}/server/spegla-routes.ts`, kod: true, text: 'Spegla och Schemat visar den'}] : [])],
         gratis: p.gratis || !!BYGGS[p.id]?.test(stam), ...(p.vantar || p.id === 'prov' ? domOf(sista) : {}), ...(git ? {git} : {})});
     }

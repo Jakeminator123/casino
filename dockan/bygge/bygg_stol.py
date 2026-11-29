@@ -1,17 +1,16 @@
-"""Dealerns stol: Meshy-modellen (assets/meshy/stol_meshy_ra.glb, text-to-3D, kvittot i assets/meshy/meshy-logg.json)
+"""Dealerns stol: Meshy-modellen (dockan/bygge/modeller/meshy/stol_meshy_ra.glb, text-to-3D, kvittot i dockan/bygge/modeller/meshy/meshy-logg.json)
 skalad och placerad exakt enligt standard.yaml (stol.sits_z, stol.sits_mitt). Sitsens höjd mäts med en stråle uppifrån.
-Kör: blender -b --factory-startup --python-exit-code 1 --python scen/bygg_stol.py
-Ut:  assets/stol/dealerstol.blend och .glb, och stol-rapport.json i slaskens bygge/
+Kör: blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/bygg_stol.py
+Ut:  dockan/bygge/modeller/stol/dealerstol.blend och .glb, och stol-rapport.json i slask/dockan/bygge/
 """
 import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _bpy_hjalp import *  # noqa
-from gemensamt.sokvagar import slask
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
-src = ROOT / 'assets' / 'meshy' / 'stol_meshy_ra.glb'
+src = MODELLER / 'meshy' / 'stol_meshy_ra.glb'
 bpy.ops.import_scene.gltf(filepath=str(src))
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
 for o in bpy.context.scene.objects:
@@ -53,7 +52,7 @@ ob.location = (st['sits_mitt'][0], st['sits_mitt'][1] + 0.05, 0.0)
 ob['kalla'] = 'Meshy text-to-3D meshy-7.1 (preview+refine, 30 krediter), skalad till standard.yaml stol.sits_z'
 rap = {'ra_storlek_m': [round(x, 3) for x in size], 'sits_ra_z': round(seat_raw, 4), 'skala': round(s, 4),
        'storlek_efter_m': [round(x * s, 3) for x in size], 'sits_z': st['sits_z'], 'placering': list(ob.location)}
-out = ROOT / 'assets' / 'stol'; out.mkdir(parents=True, exist_ok=True)
+out = MODELLER / 'stol'; out.mkdir(parents=True, exist_ok=True)
 (slask('bygge') / 'stol-rapport.json').write_text(json.dumps(rap, indent=1), encoding='utf-8')
 c = coll('dealerstol'); bpy.context.scene.collection.objects.unlink(ob) if ob.name in bpy.context.scene.collection.objects else None
 for uc in list(ob.users_collection):

@@ -247,7 +247,7 @@ def to_lens(p):
 def face_shapes():
     """The face shapes our own figure has, by ARKit's names: read from the script that builds the figure, not written here."""
     import re
-    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'avatar-auto-pipeline', 'scen', 'bygg_docka.py'), encoding='utf-8').read()
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'dockan', 'bygge', 'bygg_docka.py'), encoding='utf-8').read()
     block = text[text.index('ARKIT_KARTA = ['):]
     return re.findall(r"^    \('([A-Za-z]+)',", block[:block.index('\n]')], flags=re.M)
 

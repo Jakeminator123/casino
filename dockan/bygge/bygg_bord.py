@@ -1,9 +1,9 @@
-"""Bygger standardbordet, vår klon av ett riktigt livebord mätt på film, procedurellt ur scen/standard.yaml (meter, Z upp).
+"""Bygger standardbordet, vår klon av ett riktigt livebord mätt på film, procedurellt ur dockan/bygge/standard.yaml (meter, Z upp).
 
-Kör:  blender -b --python-exit-code 1 --python scen/bygg_bord.py [-- --med-bricka]
-Ut:   assets/bord/standardbord_live.blend och assets/bord/standardbord_live.glb
-      (med --med-bricka assets/bord/standardbord_live_bricka.blend/.glb)
-Allt mått kommer ur standard.yaml (ur spelets LIVE i ../standarden/table-live.ts) – ändra där, inte här.
+Kör:  blender -b --python-exit-code 1 --python dockan/bygge/bygg_bord.py [-- --med-bricka]
+Ut:   dockan/bygge/modeller/bord/standardbord_live.blend och dockan/bygge/modeller/bord/standardbord_live.glb
+      (med --med-bricka dockan/bygge/modeller/bord/standardbord_live_bricka.blend/.glb)
+Allt mått kommer ur standard.yaml (ur spelets LIVE i standarden/table-live.ts) – ändra där, inte här.
 
 Filten är livebordets halvcirkel. Rullen är livebordets (mätt: en låg läderrulle som står på filtens kant) och går runt
 bågen och rakt längs kanten mot dealern; bakom kanten vid dealerns högra sida ramar den in en hylla, som livebordets.
@@ -25,7 +25,7 @@ for _a in sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []:
     if _a != '--med-bricka':
         raise SystemExit('okänt val %s: bygg_bord.py tar bara --med-bricka; måtten står i standard.yaml' % _a)
 
-ASSETS = ROOT / 'assets' / 'bord'
+ASSETS = MODELLER / 'bord'
 TEX = ASSETS / 'texturer'
 KORT = ASSETS / 'kort'
 FZ = STD['filt_z']
@@ -500,7 +500,7 @@ def main():
 
     # ---- origo-markör och anteckning
     em = bpy.data.objects.new('ORIGO_golv_under_dealerkant', None); top.objects.link(em); em.empty_display_type = 'ARROWS'; em.empty_display_size = 0.2
-    em['standard'] = 'scen/standard.yaml'; em['axlar'] = '+X dealerns vanster, +Y bakat (spelarna pa -Y), +Z upp, meter'
+    em['standard'] = 'dockan/bygge/standard.yaml'; em['axlar'] = '+X dealerns vanster, +Y bakat (spelarna pa -Y), +Z upp, meter'
     if MED_BRICKA:
         em['med_bricka'] = 'vår markerbricka, ett tillägg: livebordet har ingen'
 

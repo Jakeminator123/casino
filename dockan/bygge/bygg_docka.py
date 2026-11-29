@@ -1,16 +1,16 @@
 """Standarddockan: MPFB2 (CC0-kropp) + Mixamo-namngivet skelett (52 kropps-/handben + 16 ansiktsben under Head, och två
 vridben i varje underarm), ARKit-kompatibla shape keys för ansiktsuttryck, ett ansikte som går att läsa (ögonglober med
 iris och pupill, ögonbryn, läppar och en mörk munhåla med tänder; ANSIKTE nedan), egna IK-kontroller, ledgränser och
-exportnamn som dockans kod kräver (../dockan/kropp/figure-model.ts).
+exportnamn som dockans kod kräver (dockan/kropp/figure-model.ts).
 
 Bygger dockorna med 100 % identiskt skelett/bennamn så att alla rörelser kan återanvändas, alla på samma grund: mannen
 (MATT['man'] nedan: MPFB:s kropp för en man på 1,75 m, med armarna, händerna, fötterna, benen och bålen mot ANSUR II).
 Mannen är grunden, inte en docka: han byggs inte för sig. Med --kon <docka>:
   - grunddockan (MATT grund: medelvärdet av de två dealrarnas kroppar mätta ur filmen), som bär alla rörelser:
     standarddocka_grund.blend / .glb;
-  - en person mätt ur sina egna bilder (steg 15, personer/<person>.json), grunddockan skalad efter personen, med
+  - en person mätt ur sina egna bilder (personen/personer/<person>.json, mätt av personen/matt-ur-bilder/matt_ur_bilder.py), grunddockan skalad efter personen, med
     --kon <dockans namn i filen> (--kon anna -> standarddocka_anna.blend / .glb).
-En ny person är en ny fil i personer/ (eller en nyckel i MATT: grund, passa, kalla); de mått som går att passa står i PASS_TGT.
+En ny person är en ny fil i personen/personer/ (eller en nyckel i MATT: grund, passa, kalla); de mått som går att passa står i PASS_TGT.
 Utan --kon byggs inget: skriptet säger vilka dockor som finns.
 Med --namn N skrivs standarddocka_<docka>_N.blend/.glb och docka-rapport-<docka>_N.json i stället, så att de modeller som
 används inte skrivs över medan en ny prövas. En docka per körning av bygg_en: allt från den förra (också dess vila
@@ -18,7 +18,7 @@ sitt_vila) tas bort först, så att varje fil bara har sin egen.
 
 Kräver MPFB2 som Blender-tillägg i användarprofilen (bl_ext.user_default.mpfb).
 Kör (utan --factory-startup, annars laddas inte tillägget):
-    blender -b --python-exit-code 1 --python scen/bygg_docka.py -- --kon <docka> [--namn N]
+    blender -b --python-exit-code 1 --python dockan/bygge/bygg_docka.py -- --kon <docka> [--namn N]
 """
 import argparse, gzip, json, math, os, re, sys, time
 from pathlib import Path
@@ -26,10 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _bpy_hjalp import *  # noqa
 import addon_utils
 import numpy as np
-from gemensamt.riggverktyg import sikta_ben, tvaled_ik, SIDOR, KRAVDA_BEN, satt_rotation_varld, hand_axlar
-from gemensamt.sokvagar import slask
+from riggverktyg import sikta_ben, tvaled_ik, SIDOR, KRAVDA_BEN, satt_rotation_varld, hand_axlar
 
-OUT = ROOT / 'assets' / 'docka'
+OUT = MODELLER / 'docka'
 D = STD['docka']; FZ = STD['filt_z']
 
 addon_utils.enable('bl_ext.user_default.mpfb', default_set=False)
@@ -110,15 +109,15 @@ MATT = {
 _MANNENS = {k: MATT['man']['passa'][k] for k in ('ua', 'fa', 'hand', 'fot', 'fa_omkr', 'handled_omkr', 'ua_omkr', 'hoft_h', 'kna_h', 'ht')}
 
 # Grunddockan (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers"): en docka
-# för rörelserna från alla dealrar i filmen, med medelvärdet av deras kroppar mätta ur filmen (../live-bj/data/kroppar.json,
+# för rörelserna från alla dealrar i filmen, med medelvärdet av deras kroppar mätta ur filmen (live-bj/data/kroppar.json,
 # dockor.<dealer>.passa: SAM 3D Body skalad mot filten; läst här, så att måtten har en källa). Händerna är mannens (Jakob
 # 2026-11-28: "händerna i stort sett ska vara desamma"), och det filmen inte visar (höften, benen och bålens längd: hoft_h,
 # kna_h, ht och fot; höftens omkrets MPFB:s egen för mannen) är mannens. Axlarna är smalare än MPFB:s minsta (0,3485 m), så
 # reglagen får gå till dubbla (vikt_max), som för en provdocka med --matt. Längden följer av delarna (langd None).
 def _medel_av_dealrarna(fil):
-    """Dealrarna i en fil som ../live-bj/data/kroppar.json och medelvärdet av deras mått (dockor.<dealer>.passa; handen
+    """Dealrarna i en fil som live-bj/data/kroppar.json och medelvärdet av deras mått (dockor.<dealer>.passa; handen
     är mannens): det grunddockan byggs med."""
-    with open(fil, encoding='utf-8') as f:  # (open och json: steg 15:s personmatt.py läser MATT-blocket med bara dem)
+    with open(fil, encoding='utf-8') as f:  # (open och json: personen/matt-ur-bilder/personmatt.py läser MATT-blocket med bara dem och CASINO)
         k = json.load(f)['dockor']
     dealrar = sorted(k)
     nycklar = [n for n in k[dealrar[0]]['passa'] if n != 'hand' and all(isinstance(k[d]['passa'].get(n), (int, float)) for d in dealrar)]
@@ -126,12 +125,12 @@ def _medel_av_dealrarna(fil):
 
 
 def _grunddockan():
-    fil = ROOT.parent / 'live-bj' / 'data' / 'kroppar.json'
+    fil = CASINO / 'live-bj' / 'data' / 'kroppar.json'
     if not fil.is_file():
         return None
     dealrar, medel = _medel_av_dealrarna(fil)
     return {'grund': 'man', 'langd': None, 'vikt_max': 2.0, 'passa': {**_MANNENS, **medel},
-            'kalla': f'medelvärdet av {" och ".join(dealrar)} mätta ur filmen (../live-bj/data/kroppar.json, passa): '
+            'kalla': f'medelvärdet av {" och ".join(dealrar)} mätta ur filmen (live-bj/data/kroppar.json, passa): '
                      f'{", ".join(f"{n} {v}" for n, v in medel.items())}; händerna, höften, benen och bålens längd mannens'}
 
 
@@ -170,36 +169,36 @@ PASS_TGT = {  # måttet -> MPFB-targets (utan -incr/-decr), höger och vänster 
 }
 
 
-# En person ur sina egna bilder (steg 15, personer/<person>.json; Jakob 2026-11-27: "ett generiskt sätt att få en pipeline
+# En person ur sina egna bilder (personen/personer/<person>.json; Jakob 2026-11-27: "ett generiskt sätt att få en pipeline
 # för en helt och hållet ny dealer"): en nyckel i MATT per fil, dockans namn ur filen (docka.namn). Personens docka är
 # grunddockan skalad efter personen (docka.grund: grund; Jakob 2026-11-28): grunddockans mått, utom de som mätningen
-# skiljer från hennes mer än sin osäkerhet (docka.passa, skrivna av steg 15, inte för hand), och hennes reglage (vikt_max).
+# skiljer från hennes mer än sin osäkerhet (docka.passa, skrivna av matt_ur_bilder.py, inte för hand), och hennes reglage (vikt_max).
 # Ingen rad här per person: en ny person är en ny fil. En fil som inte går att läsa, vars grund inte är en docka, eller vars
 # dockas namn redan är taget (en docka här i MATT, eller samma namn i en annan persons fil) hoppas över med en rad om
 # varför: den stoppar aldrig bygget av någon annan docka. ny_dealer.py prövar namnet innan personens fil skrivs.
 def _personer():
     filer = {}
-    for f in sorted((ROOT / 'personer').glob('*.json')):
+    for f in sorted(PERSONER.glob('*.json')):
         try:
             d = json.loads(f.read_text(encoding='utf-8'))['docka']
             if not (isinstance(d['namn'], str) and 'grund' in MATT.get(d['grund'], {}) and isinstance(d['passa'], dict)):
                 raise ValueError(f'grunden {d["grund"]} är ingen docka' if 'grund' not in MATT.get(d['grund'], {}) else 'namnet eller måtten saknas')
         except (OSError, ValueError, KeyError, TypeError) as e:
-            print(f'personer/{f.name} hoppas över: filen går inte att läsa som en persons docka ({e})')
+            print(f'personen/personer/{f.name} hoppas över: filen går inte att läsa som en persons docka ({e})')
             continue
         filer.setdefault(d['namn'], []).append((f, d))
     for namn, alla in filer.items():
         if namn in MATT:
-            print(f'personer/{", personer/".join(f.name for f, _ in alla)} hoppas över: dockan kan inte heta {namn}, det namnet har en docka i MATT')
+            print(f'personen/personer/{", personen/personer/".join(f.name for f, _ in alla)} hoppas över: dockan kan inte heta {namn}, det namnet har en docka i MATT')
             continue
         if len(alla) > 1:
-            print(f'personer/{" och personer/".join(f.name for f, _ in alla)} hoppas över: {len(alla)} personer vill ha dockan {namn}; ge dem var sitt namn (ny_dealer.py --namn)')
+            print(f'personen/personer/{" och personen/personer/".join(f.name for f, _ in alla)} hoppas över: {len(alla)} personer vill ha dockan {namn}; ge dem var sitt namn (ny_dealer.py --namn)')
             continue
         f, d = alla[0]
         g = MATT[d['grund']]
         MATT[namn] = {'grund': g['grund'], 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
                       **({'vikt_max': g['vikt_max']} if 'vikt_max' in g else {}),
-                      'kalla': f'personer/{f.name} (steg 15, mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
+                      'kalla': f'personen/personer/{f.name} (mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
                                f'resten {d["grund"]}s ({g["kalla"]})'}
 
 
@@ -1064,11 +1063,11 @@ def bygg_en(kon: str, suffix: str = ''):
 
 DOCKOR = [k for k, m in MATT.items() if 'grund' in m]  # mannen är grunden, inte en docka
 ap = argparse.ArgumentParser()
-ap.add_argument('--kon', choices=DOCKOR, help='dockan (grund eller en person i personer/); utan den byggs inget')
+ap.add_argument('--kon', choices=DOCKOR, help='dockan (grund eller en person i personen/personer/); utan den byggs inget')
 ap.add_argument('--namn', default='', help='skriver standarddocka_<docka>_<namn>.blend/.glb (och rapporten med samma namn) i stället '
                                           'för de modeller som används; små bokstäver, siffror och understreck')
 ap.add_argument('--matt', default='', help='en fil med provmått som läggs över dockans egna (JSON {"dockor": {"<docka>": {"passa": {...}, "kalla": "..."}}}; '
-                                          'för grunddockan också en fil som ../live-bj/data/kroppar.json, vars dealrars medelvärde hon tar); bara med '
+                                          'för grunddockan också en fil som live-bj/data/kroppar.json, vars dealrars medelvärde hon tar); bara med '
                                           '--namn, så att modellen som används står kvar')
 args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 if args.namn and not re.fullmatch(r'[a-z0-9_]+', args.namn):

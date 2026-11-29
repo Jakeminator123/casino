@@ -56,15 +56,16 @@ test('the page fetches the motions where the server lists them, and the models i
   for (const h of hamtar) assert.ok(h.startsWith(`/${DATA}`) || h.startsWith('/inspelning/'), `${h}: under ${DATA}`);
   assert.equal(fileFor(`/${DATA}samling-grund.json`), `${DATA}samling-grund.json`);
   assert.ok(existsSync(path.join(CASINO, DATA, 'samling-grund.json')));
-  for (const m of las(`${HERE}scen.ts`).matchAll(/'(\/avatar-auto-pipeline\/assets\/[^'$]+\.glb)'/g)) assert.ok(fileFor(m[1]), `${m[1]}: modellen lämnas ut`);
-  for (const m of las(`${HERE}rum.ts`).matchAll(/'(\/avatar-auto-pipeline\/assets\/[^'$]+\.glb)'/g)) assert.ok(fileFor(m[1]), `${m[1]}: modellen lämnas ut`);
-  assert.ok(fileFor('/avatar-auto-pipeline/assets/docka/standarddocka_anna.glb') && fileFor('/avatar-auto-pipeline/assets/bord/standardbord_prov.glb'), 'a model on trial');
+  for (const m of las(`${HERE}scen.ts`).matchAll(/'(\/dockan\/bygge\/modeller\/[^'$]+\.glb)'/g)) assert.ok(fileFor(m[1]), `${m[1]}: modellen lämnas ut`);
+  for (const m of las(`${HERE}rum.ts`).matchAll(/'(\/dockan\/bygge\/modeller\/[^'$]+\.glb)'/g)) assert.ok(fileFor(m[1]), `${m[1]}: modellen lämnas ut`);
+  assert.ok(fileFor('/dockan/bygge/modeller/docka/standarddocka_anna.glb') && fileFor('/dockan/bygge/modeller/bord/standardbord_prov.glb'), 'a model on trial');
 });
 
 test('nothing else is handed out: the server\'s own files, tools, tests, recordings, documents and the measures\' printout', () => {
   for (const a of [`/${HERE}server.ts`, `/${HERE}inspelning.ts`, `/${HERE}Server.ts`, `/${HERE}../verktyg/titta.ts`, '/dockan/verktyg/titta.ts', '/dockan/tester/editor-adresser.test.ts', '/dockan/README.md',
     '/dockan/rorelsekatalog.json', `/${INSPELNINGAR}live-lyft-grund-p4-danilo-hela-kameran-grund.mp4`, '/standarden/matt.ts', '/standarden/MATT.md', '/standarden/tester/standard.test.ts', '/domen/DOMAR.md',
-    '/filmen/efterarbete/lagg-pa-bord.ts', '/package.json', '/studion/server/server.ts', '/filmen/fullmakt.json', '/filmen/runway-api.ts', '/.runtime/runway-api/ledger.json', '/.env.local', '/domen/beslut.json', '/avatar-auto-pipeline/assets/docka/annan.glb', '/standarddocka/editor/', '/scenen/bord.ts', `/${KROPP}../../.env`])
+    '/filmen/efterarbete/lagg-pa-bord.ts', '/package.json', '/studion/server/server.ts', '/filmen/fullmakt.json', '/filmen/runway-api.ts', '/.runtime/runway-api/ledger.json', '/.env.local', '/domen/beslut.json', '/dockan/bygge/modeller/docka/annan.glb', '/dockan/bygge/modeller/meshy/stol_meshy_ra.glb', '/dockan/bygge/modeller/bord/kort/kortatlas.png', '/dockan/bygge/bygg_docka.py', '/dockan/bygge/standard.yaml',
+    '/personen/bilder/anna/1-portratt.jpg', '/personen/personer/anna.json', '/personen/ny_dealer.py', '/avatar-auto-pipeline/assets/docka/standarddocka_grund.glb', '/avatar-auto-pipeline/assets/bord/standardbord_live.glb', '/standarddocka/editor/', '/scenen/bord.ts', `/${KROPP}../../.env`])
     assert.ok(fileFor(a) === null && !VENDOR[a], a);
 });
 
@@ -80,5 +81,5 @@ test('the recordings lie where Git holds them back and where a new dealer looks 
   assert.equal(INSPELNINGAR, 'dockan/inspelningar/');
   assert.ok(las('.gitignore').split(/\r?\n/).includes(`/${INSPELNINGAR}`), '.gitignore');
   // (ny_dealer.py reads the recording's name out of what titta.ts prints: its pattern must begin with the same folder)
-  assert.ok(las('avatar-auto-pipeline/ny_dealer.py').includes(`r'(${INSPELNINGAR}[^\\s]+?\\.mp4)'`), 'avatar-auto-pipeline/ny_dealer.py');
+  assert.ok(las('personen/ny_dealer.py').includes(`r'(${INSPELNINGAR}[^\\s]+?\\.mp4)'`), 'personen/ny_dealer.py');
 });

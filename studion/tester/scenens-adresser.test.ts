@@ -91,7 +91,7 @@ test('an address is the file\'s path in the repo: the 3D page, its modules, the 
 test('what lies beside the server in the repo root is refused: the keys, the ledger, the mandate file, his words, every other module and file', () => {
   const refused = [
     // the keys, the ledger of paid calls and the mandate file
-    '/.env.local', '/.env', '/filmen/.env.local', '/avatar-auto-pipeline/.env', '/.runtime/runway-api/ledger.json', '/.runtime/runway-api/uploads.json', '/.runtime/preview.json',
+    '/.env.local', '/.env', '/filmen/.env.local', '/personen/.env', '/dockan/bygge/.env', '/.runtime/runway-api/ledger.json', '/.runtime/runway-api/uploads.json', '/.runtime/preview.json',
     '/filmen/fullmakt.json', '/filmen/fullmakt.js', '/filmen/runway-api.js', '/filmen/runway-api.ts', '/filmen/liggare.js',
     // his words and his saved looks
     '/domen/beslut.json', '/domen/anteckningar.json', '/domen/DOMAR.md', '/scenen/utseenden/casino.json', '/scenen/utseenden/basgrund.json',

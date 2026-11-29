@@ -4,7 +4,7 @@ figure's film on a hired machine at RunPod (sam_runpod.ts hires it and sends thi
 "Djup ur SAM 3D Body", says how it is run, and what the trial on our figure's film and the run on the live table gave.
 
   SAMPY live-bj/verktyg/sam_runpod.py installera <sam-mapp>
-      Sets SAM 3D Body up in <sam-mapp> (../sam-3d-body beside the repository, as avatar-auto-pipeline/steg/15-matt-ur-bilder/sam_bild.py expects
+      Sets SAM 3D Body up in <sam-mapp> (../sam-3d-body beside the repository, as personen/matt-ur-bilder/sam_bild.py expects
       it; its Python environment <sam-mapp>/.venv, made as the README says): the code from GitHub, DINOv3's code for
       torch.hub, and the checkpoint facebook/sam-3d-body-dinov3 from Hugging Face with HF_TOKEN, read here out of the
       key file in the repository's root and never printed.

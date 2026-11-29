@@ -6,8 +6,8 @@ AI ser inte 3D-filer direkt; den här texten är till för att en agent ska kunn
 Kör med en separat headless Blender. Öppna aldrig en fil som redan är öppen i en
 Blender-session (rör inte den process som visar scenen):
 
-  blender -b --python verktyg/inspektera.py -- output/<namn>/06-dealer-export/<namn>-dealer-apose.glb
-  blender -b --python verktyg/inspektera.py -- fil.blend --out rapport.json
+  blender -b --python dockan/bygge/inspektera.py -- dockan/bygge/modeller/docka/standarddocka_grund.glb
+  blender -b --python dockan/bygge/inspektera.py -- fil.blend --out rapport.json
 """
 
 from __future__ import annotations

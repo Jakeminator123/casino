@@ -1,6 +1,6 @@
 # STANDARD – en enda sanning för bord, platser, sko, kort, dockor och kameror: livebordet, mätt på film.
-# Skriven av scen/gen_standard.py ur måttens egen kod (casino/standarden och casino/dockan/kropp, som scen/las_spelet.ts läser).
-# Ändra aldrig för hand: ändra i standarden/ eller i gen_standard.py och kör python scen/gen_standard.py.
+# Skriven av dockan/bygge/gen_standard.py ur måttens egen kod (casino/standarden och casino/dockan/kropp, som dockan/bygge/las_standarden.ts läser).
+# Ändra aldrig för hand: ändra i standarden/ eller i gen_standard.py och kör python dockan/bygge/gen_standard.py.
 # Varje värde har sin källa eller "antaget" med motivering. Standarden vinner över allt annat.
 # mätt = mätt på filmen; skattat = mätt men svagt; slutlett = härlett ur andra mått, inte sett; antaget = vårt, tills det mäts.
 #
@@ -169,7 +169,7 @@ dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i f
     axlar_bakom_kant: 0.2  # dealer.bakom_kant
     axlar_over_filt: 0.314
     hoft: [0.0395, 0.2000, 0.8315]  # härlett: rakt under axlarnas mitt, hoft_under_filt under filten
-docka:  # dockan scen/bygg_docka.py ställer vid bordet: grunds plats och mått (dockor.grund)
+docka:  # dockan dockan/bygge/bygg_docka.py ställer vid bordet: grunds plats och mått (dockor.grund)
   hoft: [0.0395, 0.2000, 0.8315]
   mest_lutning_rad: 0.4363323129985824
   axlar_bakom_kant: 0.2
@@ -186,7 +186,7 @@ stol:  # dealerns stol – syns inte i filmen
   fotstod_z: 0.22  # antaget: barstolens fotring
 golv: {filt_over_golv: 0.95, plus_minus: 0.1, sits_over_golv: 0.67}  # slutlett, inte mätt
 
-kameror:  # sensor 36 mm horisontellt, upplösning lins.bild_px; mål = där optiska axeln möter filten (scen/_bpy_hjalp.py make_cameras siktar utan rullning)
+kameror:  # sensor 36 mm horisontellt, upplösning lins.bild_px; mål = där optiska axeln möter filten (dockan/bygge/_bpy_hjalp.py make_cameras siktar utan rullning)
   film:
     typ: perspektiv
     pos: [0.0000, -1.5375, 1.5675]

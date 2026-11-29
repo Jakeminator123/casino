@@ -1,4 +1,4 @@
-// A rigged model of the dealer (a GLB with a skeleton, as Meshy rigs one or as avatar-auto-pipeline builds the standard
+// A rigged model of the dealer (a GLB with a skeleton, as Meshy rigs one or as dockan/bygge/ builds the standard
 // doll) seated at the table and posed from the same joints the white figure is drawn from. For looking at how such a
 // model sits in the scene, not for a reference film. The model's bones are found by name (Mixamo's, without a prefix).
 // A model with finger bones (<Side>Hand<Finger>1-3, as the standard doll has) bends each finger as the doll's hand does;

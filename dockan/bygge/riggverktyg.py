@@ -1,6 +1,6 @@
-"""Rigg-funktionerna (bpy) som standarddockans bygge (scen/bygg_docka.py) ställer skelettet med.
+"""Rigg-funktionerna (bpy) som standarddockans bygge (dockan/bygge/bygg_docka.py) ställer skelettet med.
 
-Standardramen (scen/standard.yaml): meter, Z upp, origo på golvet under dealerkanten, spelarna på -Y.
+Standardramen (dockan/bygge/standard.yaml): meter, Z upp, origo på golvet under dealerkanten, spelarna på -Y.
 """
 import math
 from mathutils import Vector, Matrix

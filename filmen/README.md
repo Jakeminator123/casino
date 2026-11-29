@@ -22,7 +22,7 @@ filmen/
 ```
 
 Kommandona körs från repots rot. Allt räknas från roten, ur filernas egen plats: liggaren, fullmakten och en
-anropsfils `"$file:<sökväg>"` är desamma var kommandot än skrivs. `../avatar-auto-pipeline/ny_dealer.py` skriver
+anropsfils `"$file:<sökväg>"` är desamma var kommandot än skrivs. `../personen/ny_dealer.py` skriver
 anropen för en persons film (steg 5–6) och kör efterarbetet (steg 7).
 
 ## Det betalda anropet
@@ -51,7 +51,7 @@ repots rot>"`; ett anrop som skickar en film som inte är en fil på datorn säg
 ## Kortet i filmen
 
 Kortet är ett verkligt kort (`CARD` i `../standarden/space.ts`), med rygg och framsidor ur kortatlasen i
-`../avatar-auto-pipeline/assets/bord/kort/`. I dockans film är kortet ett spårkort (gul rygg, röd med vit kant med
+`../dockan/bygge/modeller/bord/kort/`. I dockans film är kortet ett spårkort (gul rygg, röd med vit kant med
 `--rygg rod`; vit framsida med turkos ram och märke), så att filmmodellen ser det och efterarbetet hittar det.
 Efterarbetet byter det mot vårt eget kort ur dockans tal genom livebordets kamera, med valören
 (`efterarbete/lagg-pa-bord.ts --docka`, `--valor H7`).

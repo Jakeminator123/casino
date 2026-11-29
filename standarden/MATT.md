@@ -22,7 +22,7 @@ Höjden är över filten och avstånden längs filten från kamerans fot (punkte
 
 ## 2. Bordet och det som står på det
 
-Livebordet i koden (`standarden/table-live.ts LIVE`), i kamerans linsvärld (kameran rakt över origo), kopierat ur mätningen (`live-bj/data/uppsattning.json`) och byggt i Blender av `avatar-auto-pipeline/scen/bygg_bord.py`.
+Livebordet i koden (`standarden/table-live.ts LIVE`), i kamerans linsvärld (kameran rakt över origo), kopierat ur mätningen (`live-bj/data/uppsattning.json`) och byggt i Blender av `dockan/bygge/bygg_bord.py`.
 
 | Sak | Mått | Koden | Mätt på film (preliminärt) | Skillnad | Hur säkert | Källa | Jakobs dom |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -323,7 +323,7 @@ I den ordning katalogen har stadierna. "Filerna" är rörelsens lyft i `dockan/r
 - Dealrarna: hur långt bakom kanten de sitter är antaget (0,2 m; skattat 0,07–0,16 m), och armarnas längd går inte att mäta (dockans egna används).
 - Golvet syns inte i bilden; filtens och sitsens höjd över golvet är slutledda ur dealrarnas ögon när de står, inte mätta.
 - Dockornas ögon har ingen höjd i koden: ögonen är ben i modellerna (eyeL, eyeR i .glb-filerna), och närmast i koden är huvudets mitt.
-- Antaget, inte mätt (`avatar-auto-pipeline/scen/standard.yaml`, skrivet av gen_standard.py): stolen, kortbunten i skon, kortplatsernas ram och Blenders extra kameror.
+- Antaget, inte mätt (`dockan/bygge/standard.yaml`, skrivet av gen_standard.py): stolen, kortbunten i skon, kortplatsernas ram och Blenders extra kameror.
 - Dockornas räckvidd, mest lutning och mest vridning är gissade (doll.ts säger det själv i `about`).
 
 ## Källorna
@@ -337,7 +337,7 @@ Det verktyget läste. "kod" är importerat som programmet självt använder det;
 | `standarden/standard.ts` | kod | ja |
 | `dockan/kropp/doll.ts` | kod | ja |
 | `domen/DOMAR.md` | text (bara citaten i kolumnen Jakobs dom) | ja |
-| `avatar-auto-pipeline/scen/standard.yaml` | text (rad för rad: det antagna och det som bara Blender har) | ja |
+| `dockan/bygge/standard.yaml` | text (rad för rad: det antagna och det som bara Blender har) | ja |
 | `live-bj/data/scen.json` | data | ja |
 | `live-bj/data/stil-danilo.json` | data | ja |
 | `live-bj/data/stil-frasse.json` | data | ja |

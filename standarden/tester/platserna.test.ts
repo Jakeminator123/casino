@@ -1,6 +1,6 @@
 // Skyddar: regeln om platserna (rotens AGENTS.md: plats 0 är dealern, plats 1 är närmast skon vid dealerns vänster och
 // platserna går medurs sett uppifrån till plats 7 vid hans höger), sidorna (dealerns egna) och källornas namn (de heter
-// danilo och frasse), i standarden (standarden/table-live.ts, standarden/standard.ts, Blenders avatar-auto-pipeline/scen/standard.yaml),
+// danilo och frasse), i standarden (standarden/table-live.ts, standarden/standard.ts, Blenders dockan/bygge/standard.yaml),
 // i platsernas kameror (kameror.ts), i den mätta datan
 // (live-bj/data: kortplatserna, lyften, segment.json, rorelser.json, spåren, monster.json, reling.json och
 // mot-vart-bord.json) och i grunddockans rörelser (dockan/rorelser). Varje prov håller ett namn mot ett läge (ett kort,
@@ -337,8 +337,8 @@ test('the sides in live-bj/data are the dealer\'s own: the head turns toward the
   near(par.theirs_cards_land[0], SCEN.places.seat1.m[0], 6e-4, 'plats 1:s kort'); near(par.theirs_cards_land[1], SCEN.places.seat7.m[0], 6e-4, 'plats 7:s kort');
 });
 
-test('Blender\'s standard (avatar-auto-pipeline/scen/standard.yaml) has every card place and bet ring where the standard has it, under the same name', () => {
-  const yaml = readFileSync(new URL('../../avatar-auto-pipeline/scen/standard.yaml', import.meta.url), 'utf8');
+test('Blender\'s standard (dockan/bygge/standard.yaml) has every card place and bet ring where the standard has it, under the same name', () => {
+  const yaml = readFileSync(new URL('../../dockan/bygge/standard.yaml', import.meta.url), 'utf8');
   const kant = Number(/dealerkant_lins_z: (-?[\d.]+)/.exec(yaml)![1]), bakat = (at: readonly number[]) => -(at[2] - kant); // (Y = -(z - kanten), X = x)
   const kort = [...yaml.matchAll(/^ {2}(P\d\.C\d|D\.C\d): \{pos: \[(-?[\d.]+), (-?[\d.]+), /gm)];
   assert.ok(kort.length >= 20, `${kort.length} kortplatser`);

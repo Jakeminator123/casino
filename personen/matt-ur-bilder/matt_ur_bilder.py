@@ -1,27 +1,27 @@
-"""Steg 15: en persons mått ur sina egna bilder, gratis och här på datorn (Jakob 2026-11-27: "lägga in bilder och skapa
+"""En persons mått ur sina egna bilder (personen/ny_dealer.py steg 1), gratis och här på datorn (Jakob 2026-11-27: "lägga in bilder och skapa
 skelett och även datapunkter för hand och ansikte ... leder och MediaPipe ... SAM 3D").
 
-Läser personens mapp i input/ (1-portratt, 2-helfigur, 3-halvfigur; en bild som saknas hoppas över) och skriver
-personens mått som en datafil som Git har, bara tal och inga bilder: personer/<person>.json.
+Läser personens mapp i personen/bilder/ (1-portratt, 2-helfigur, 3-halvfigur; en bild som saknas hoppas över) och skriver
+personens mått som en datafil som Git har, bara tal och inga bilder: personen/personer/<person>.json.
   - Kroppen: lederna och längderna i meter ur SAM 3D Body på helfiguren och halvfiguren (sam_bild.py, i SAM:s egen
     miljö ../sam-3d-body/.venv), och huvudets höjd, bredd och läge ur SAM:s yta (en kropp utan hår).
   - Händerna: 21 punkter per hand ur MediaPipe Hand Landmarker där händerna syns, och handens längd, bredd och
     fingrarnas längder ur SAM:s hand i meter.
   - Ansiktet: 478 punkter ur MediaPipe Face Landmarker på porträttet, och ansiktets mått (ögonen, kinderna, käken,
     hakan) i meter med irisen som skala.
-  - Dockan: de mått personens docka byggs med, grunddockan skalad efter personen: grunddockans (scen/bygg_docka.py
+  - Dockan: de mått personens docka byggs med, grunddockan skalad efter personen: grunddockans (dockan/bygge/bygg_docka.py
     MATT['grund']) utom där personen skiljer sig mer än mätningens osäkerhet. Dockan spelar grunddockans rörelser.
 Varje tal säger hur det är mätt och hur säkert det är: mätt (ur bilden, med osäkerheten), skattat (ur ett mätt tal och en
 regel) eller antaget (inget i bilden säger det). En framställd bild har ingen skala: metrarna är SAM:s egen kroppsform
 (dess skala och form för en människa som ser ut så), prövad mot mannens och Danilos kända mått, och irisen (11,7 mm) i
 ansiktet.
 
-Körs med MediaPipes miljö (../live-bj/python/.venv), från avatar-auto-pipeline/:
-    ..\\live-bj\\python\\.venv\\Scripts\\python.exe -I steg/15-matt-ur-bilder/matt_ur_bilder.py <person>
+Körs med MediaPipes miljö (live-bj/python/.venv), från repots rot:
+    live-bj\\python\\.venv\\Scripts\\python.exe -I personen/matt-ur-bilder/matt_ur_bilder.py <person>
         [--namn <docka>] [--ritning <png>]
 --namn är dockans namn (små bokstäver; förval förnamnet ur mappens namn), --ritning ritar mätningen över bilderna (skelettet,
 handens och ansiktets punkter).
-Arbetet (MediaPipes punkter och SAM:s svar med ytan) ligger i output/<person>/15-matt-ur-bilder/; SAM körs bara om
+Arbetet (MediaPipes punkter och SAM:s svar med ytan) ligger i personen/korningar/<person>/matt-ur-bilder/; SAM körs bara om
 dess svar saknas där (1-2 minuter per bild på processorn).
 """
 import argparse, json, math, os, re, subprocess, sys, time
@@ -32,7 +32,7 @@ import cv2
 import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions, vision
 
-ROT = Path(__file__).resolve().parents[2]          # avatar-auto-pipeline
+ROT = Path(__file__).resolve().parents[1]          # personen
 CASINO = ROT.parent
 MODELLER = Path(os.environ.get('DEALER_MODELS') or CASINO / 'live-bj' / 'python' / 'models')
 SAM = Path(os.environ.get('SAM_3D_BODY') or CASINO.parent / 'sam-3d-body').resolve()
@@ -49,13 +49,13 @@ ap = argparse.ArgumentParser()
 ap.add_argument('person')
 ap.add_argument('--namn', default=None)
 ap.add_argument('--ritning', default=None)
-ap.add_argument('--ut', default=None, help='personens datafil (förval personer/<person>.json)')
+ap.add_argument('--ut', default=None, help='personens datafil (förval personen/personer/<person>.json)')
 a = ap.parse_args()
-IN = ROT / 'input' / a.person
+IN = ROT / 'bilder' / a.person
 if not IN.is_dir():
-    sys.exit(f'{IN} finns inte: lägg personens bilder i input/{a.person}/')
+    sys.exit(f'{IN} finns inte: lägg personens bilder i personen/bilder/{a.person}/')
 NAMN = a.namn or re.split(r'[^a-z0-9]', a.person.lower())[0]
-# (dockans namn prövas innan något skrivs, också med --ut: personfilen läses av scen/bygg_docka.py, och ett upptaget namn
+# (dockans namn prövas innan något skrivs, också med --ut: personfilen läses av dockan/bygge/bygg_docka.py, och ett upptaget namn
 # ska aldrig nå dit)
 sys.path.insert(0, str(Path(__file__).parent))
 from personmatt import NAMNFORM, namnet_upptaget   # noqa: E402
@@ -63,7 +63,7 @@ if not re.fullmatch(NAMNFORM, NAMN):
     sys.exit('--namn tar små bokstäver och siffror och börjar med en bokstav, till exempel anna')
 if varfor := namnet_upptaget(NAMN, a.person):
     sys.exit(f'{varfor}. Ge personens docka ett eget namn med --namn')
-ARB = ROT / 'output' / a.person / '15-matt-ur-bilder'
+ARB = ROT / 'korningar' / a.person / 'matt-ur-bilder'
 ARB.mkdir(parents=True, exist_ok=True)
 bilder = {}
 for f in sorted(IN.iterdir()):
@@ -326,13 +326,13 @@ for k in PASSAS:
         passa[k] = v
 docka = {'namn': NAMN, 'grund': grund, 'passa': passa, 'jamfort_med_grunden': jamfort,
          'modell': f'standarddocka_{NAMN}.glb',
-         'om': f'{NAMN} är grunddockan skalad efter personen och spelar hennes rörelser: grunddockans mått (scen/bygg_docka.py MATT[{grund!r}]) utom de '
+         'om': f'{NAMN} är grunddockan skalad efter personen och spelar hennes rörelser: grunddockans mått (dockan/bygge/bygg_docka.py MATT[{grund!r}]) utom de '
                f'som skiljer sig mer än mätningens osäkerhet, som tas ur mätningen ovan. Ansiktet är dockans eget.'}
 
 # ---------------------------------------------------------------------------------------------------------- skriv
 
 ut = {'person': a.person, 'docka': docka,
-      'om': 'Personens mått ur sina egna bilder (avatar-auto-pipeline/steg/15-matt-ur-bilder/matt_ur_bilder.py), bara tal. Meter. '
+      'om': 'Personens mått ur sina egna bilder (personen/matt-ur-bilder/matt_ur_bilder.py), bara tal. Meter. '
             'sakerhet: mätt (ur bilden; osaker är ±), skattat (ur ett mätt tal och en regel), antaget. Skalan: SAM 3D Body:s egen '
             'kroppsform för kroppen och händerna, irisen för ansiktet; en framställd bild har ingen känd storlek.',
       'bilder': {k: {'fil': v.name, 'storlek': list(storlek[k])} for k, v in bilder.items()},

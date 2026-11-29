@@ -1,5 +1,5 @@
-// En dockas egna mått ur sin riggade modell (avatar-auto-pipeline bygger den, scen/bygg_docka.py), för en persons docka
-// vid livebordet (avatar-auto-pipeline/ny_dealer.py steg 3 skriver dem i dockan/kropp/persondockor.ts). Läser modellen
+// En dockas egna mått ur sin riggade modell (dockan/bygge/bygg_docka.py bygger den), för en persons docka
+// vid livebordet (personen/ny_dealer.py steg 3 skriver dem i dockan/kropp/persondockor.ts). Läser modellen
 // som dockan/kropp/figure-model.ts läser den: benens lägen i vilopose och huden som skelettet böjer den. Mäter
 // axellederna, överarmen, underarmen, höften till axlarna, halsen, huvudet (huden på Head, hjässa till haka) och handens
 // ben och fingertoppar på huden. Handens former är den gemensamma kroppens (dockan/kropp/doll.ts KROPP, grunddockans)
