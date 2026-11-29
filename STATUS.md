@@ -83,7 +83,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 ## Nästa steg
 
 1. **Handen och handbytet för hand** (hans ord 2026-11-30): persondockans hand får personens storlek (grunddockans är en
-   mans, 19,1 cm; mätningen av Camilas bilder säger cirka 14, inte kontrollerat att de mäts lika), med kortet fäst i handens
+   mans: 6,9 cm över knogarna mot hennes mätta 5,9, alltså 17 % bredare; längden mäts olika och jämförs inte rakt av), med kortet fäst i handens
    kontaktpunkter; handbytets få rutor görs som handställningar satta för hand som rörelsen går mellan, i stället för ur
    mätningen och regler; och en varning för den levererade filmen där kortet skiljer sig från dockans i samma ruta
    (fingrar genom kortet). Hans påpekanden går in där: kortet mellan högerns pekfinger och tumme, inga utsträckta
