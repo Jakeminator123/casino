@@ -60,7 +60,8 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 3. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
 4. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
-5. **Dockan och editorn:** händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
+5. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
+   `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
    zoomen och böjliga kort. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
 6. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
 7. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
@@ -79,8 +80,7 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem) och, sedan 2026-11-29,
   `platserna-20261129` och `scenens-bord-mot-plattan-20261129` (med två anteckningar: kortplatserna vid plats 5 och
   dealerns ser konstiga ut, och "extrabordet" bakom lådan; svaren står under dem).
-- **Frågor:** de fem öppna i `DOMAR.md` (främst om dealrarna står eller sitter, och två ark som bara hans öga
-  avgör); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande); om visningsfilmen ska
+- **Frågor:** de fyra öppna i `DOMAR.md` (två ark som bara hans öga avgör); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande); om visningsfilmen ska
   raderas; och ett namn som står kvar i Git-historien (skrivs om på hans ord, eller så görs repot privat).
 
 **Beslut tagna i hans ställe 2026-11-29.** Han sa: "Har du smartare åsikter så ska det i detta skede ha större
@@ -90,7 +90,7 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 2. `DOMAR.md` är en rad per sak. Vad dealern gör avgörs av filmen, hur det ska se ut av hans ord.
 3. Där filmen visar annat än hans äldre ord gäller filmen: vändningen är ett halvt varv (inte cirka 100°), kortet
    läggs plant, vänstern drar nästa kort tidigt, pekning är sällsynt, och takten och blicken mellan ankarena är källans.
-4. Dockan sitter tills han har sagt om dealrarna står (mätningen säger hög stol, han säger att de står).
+4. Dockan satt tills han sa hur det är. Han bekräftade 2026-11-29 att dealrarna står, så dockan ställs upp (Nästa steg 5).
 5. Kortplatsernas ramar syns aldrig i en inspelning eller film, och stolen tas ur dockans film.
 6. Grunddockans hand blir källornas medel (cirka 18,7 cm), inte en medelmans, när dockan byggs om.
 7. Ingen betald jämförelse med en persons egen riggade figur; ansiktet döms i den film som ändå ska göras.

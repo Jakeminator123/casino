@@ -30,6 +30,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   ovanpå. Alla dockor har samma leder och punkter; bara måtten skiljer (2026-11-28).
 - Kroppen är dealrarnas, inte en medelmans; en klumpig docka är fel. Bara det filmen inte visar (höften, benen,
   bålens längd) får vara en medelmans (2026-11-27, 2026-11-28).
+- Dealrarna står vid bordet, och dockan ska stå: "dealern står upp, men dockan sitter ju" (2026-11-28, bekräftat
+  2026-11-29). Att ögonen är 0,15 m lägre när de ger är då lutningen över bordet, inte en stol.
 - En persondocka har grunddockans händer: "händerna i stort sett ska vara desamma" (2026-11-28).
 - Dockans egna leder och händer, inget lager ovanpå. En omformad figur med sträckta händer var "skitdåligt", en
   påsatt hand Inte bra (2026-11-27).
@@ -103,12 +105,10 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 
 ## Öppna frågor
 
-1. **Står eller sitter dealrarna?** Han säger att de står (2026-11-28, 2026-11-29). Mätningen sluter sig till en hög
-   stol (ögonen 0,15 m lägre när de ger än när de står; `../live-bj/data/uppsattning.json`), men golvet syns aldrig.
-   Dockan sitter tills han har sagt hur det ska vara.
-2. **Åt vilket håll vänds kortet?** "kortet vänds åt fel håll" (2026-11-26). Filmen visar inte vändningen; hans öga på
+1. **Åt vilket håll vänds kortet?** "kortet vänds åt fel håll" (2026-11-26). Filmen visar inte vändningen; hans öga på
    arket `3-vandningen.png` i `../live-bj/rutor/spar/` avgör.
-3. **Viker vänsterns tumme upp kortet?** (2026-11-27) Spårningen lutar åt att fingrarna lyfter det; arket
-   `2-handbytet.png` avgör.
-4. **Ett handbyte för alla källor?** (2026-11-27) I dag har varje källa sitt A2M.
-5. **Mer film** med andra dealrar och vinklar (2026-11-28): hjälper för det filmen saknar; hur står i `STATUS.md`.
+2. **Viker vänsterns tumme upp kortet?** (2026-11-27) Han ser att dealrarna "använder sig lite av tumme för att med
+   deras vänsterhänder böja kortet lite" före eller på vägen från skon till handbytet (2026-11-29). Spårningen av två
+   givar lutar åt att fingrarna lyfter det; spårningen av alla givar och arket `2-handbytet.png` avgör.
+3. **Ett handbyte för alla källor?** (2026-11-27) I dag har varje källa sitt A2M.
+4. **Mer film** med andra dealrar och vinklar (2026-11-28): hjälper för det filmen saknar; hur står i `STATUS.md`.
