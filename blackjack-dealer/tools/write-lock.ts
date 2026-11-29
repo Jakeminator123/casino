@@ -8,12 +8,10 @@
 // nothing is written. It is fair enough: a process that has just let a lock go waits FAIR before it takes it again, and one
 // that waits asks every few milliseconds, so it gets its turn between the rounds of a tool that writes in a row. The lock is
 // not re-entrant: work never takes the same lock again.
-// Under it, in the order a writer that takes several takes them: data/proof-notes.json (tools/proof-notes-store.ts, which
-// tools/proof-notes.ts uses); data/media-roles.json (tools/media-roles.ts, tools/order-bring.ts); the
-// orders data/orders/<id>.json (tools/order-store.ts ORDERS_LOCK, which the server and the order tools use, and
-// tools/order-put.ts amendSummary); each order's receipt (tools/order-put.ts); data/rendered-references.json
-// (tools/doll-reference-put.ts, tools/lager-remove.ts and tools/set-aside.ts). Before all of them come the locks of tools/order-mandate.ts (the
-// ledger's, a take's start), and after all of them the film register's own SQLite lock (tools/register-store.ts).
+// Under it: data/proof-notes.json (tools/proof-notes-store.ts, which tools/proof-notes.ts uses), and the deletion's own
+// lock (tools/set-aside.ts DELETION_LOCK: one hard deletion or sweep at a time, tools/lager-remove.ts). No writer takes
+// two of them. The ledger of paid calls has a lock of its own (tools/order-mandate.ts), and so has the film register
+// (tools/register-store.ts, SQLite).
 import {DatabaseSync} from 'node:sqlite';
 import {appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
 import {mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';
@@ -37,12 +35,12 @@ const released = new Map<string, number>();
 /** The SHA-256 of a text, as a step's log keeps what it wrote. */
 export const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
-/** The lock file of register (its path from root, as data/media-roles.json). */
+/** The lock file of register (its path from root, as data/proof-notes.json). */
 export const lockFile = (root: string, register: string) => path.join(root, ...LOCKS.split('/'), `${register.replace(/[\\/]/g, '--')}.sqlite`);
 /** A lock file is never written: one with content, or a folder in its place, is damaged. A fresh one is empty, and stays. */
 const damaged = (file: string) => { try { const st = statSync(file); return st.isDirectory() || st.size > 0; } catch { return false; } };
 
-/** Runs work while this checkout holds the lock on register (its path from root, as data/media-roles.json). */
+/** Runs work while this checkout holds the lock on register (its path from root, as data/proof-notes.json). */
 export async function withLock<T>(root: string, register: string, work: () => Promise<T>): Promise<T> {
   const file = lockFile(root, register);
   mkdirSync(path.dirname(file), {recursive: true});
@@ -123,8 +121,7 @@ export function logPut(log: string, file: string, before: string | null, text: s
 }
 /**
  * Texts written as one step: a failure later in the step puts back what was written, last first, and stops at the first
- * one it cannot put back, so that what was written before it stands with it. A removal that writes the verdict's row
- * before it takes the post out therefore never ends with his verdict in neither file. With a log (a file in a holding
+ * one it cannot put back, so that what was written before it stands with it. With a log (a file in a holding
  * folder, tools/set-aside.ts) each put is noted there first, so that a step stopped by a killed process is put back too.
  */
 export function textStep(log?: string): TextStep {

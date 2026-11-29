@@ -35,7 +35,7 @@ export function RaderaFraga({ id, onClose, onDone }: { id: string | null; onClos
       else if (r.fel && r.kvarAtSidan) toast({ tone: "bad", title: `Raderat ur registren, men inte helt borta: ${fraga.namn}`, detail: r.fel, duration: 20000 });
       // Gone from the disk, but something after it failed (the receipt, an empty folder): said as it is.
       else if (r.fel) toast({ tone: "bad", title: `Raderat: ${fraga.namn}, men något efteråt gick fel`, detail: [`${storlek(r.bytes)} borta från datorn.`, r.fel].join(" "), duration: 20000 });
-      else toast({ tone: "ok", title: `Raderat: ${fraga.namn}`, detail: [`${storlek(r.bytes)} borta från datorn.`, ...r.rattat].join(" ") });
+      else toast({ tone: "ok", title: `Raderat: ${fraga.namn}`, detail: `${storlek(r.bytes)} borta från datorn.` });
       // An earlier deletion that was stopped and not put right by itself is said whatever this one came to.
       const beslut = r.vantar?.some((v) => v.beslut);
       if (r.vantar?.length) toast({ tone: "bad", title: beslut ? "En tidigare radering väntar på ditt beslut" : "En tidigare radering rättas vid nästa radering", detail: r.vantar.map((v) => v.text).join(" "), duration: 30000 });
@@ -66,7 +66,6 @@ export function RaderaFraga({ id, onClose, onDone }: { id: string | null; onClos
               {fraga.orsaker.map((o) => <li key={o.text} className={cn("flex gap-2", o.skyddar ? "text-ink" : "text-dim")}><span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", o.skyddar ? "bg-underkand" : "bg-line-hi")} />{o.text}</li>)}
             </ul>
           ) : null}
-          {fraga.rattas.length ? <p className="text-dim">I samma steg: {fraga.rattas.join(" ")}</p> : null}
           {kan ? <p className="text-dim">Raderas från datorn för gott.</p> : null}
         </div>
       )}

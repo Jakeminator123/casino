@@ -1,9 +1,10 @@
 // A hard deletion that cannot end half done (tools/lager-remove.ts). Every file that is to go is first moved out of its
 // place into a holding folder, blackjack-dealer/.runtime/raderas/<when>-<pid>-<n>/, its path from the root kept inside it.
 // A rename fails on a file another program holds exactly as a deletion would, so a held file stops the deletion before
-// anything else has changed: what was moved goes back. Only then are the registers changed, in one step that writes,
-// before each of its texts, the file's name and its text before into the folder's log (LOG), and writes the folder's
-// mark (MARK) last; only then is the folder deleted.
+// anything else has changed: what was moved goes back. Only then is the folder's mark (MARK) written, as the last text of
+// one step that notes, before each of its texts, the file's name and its text before in the folder's log (LOG); only
+// then is the folder deleted. Today the mark is the only text of a deletion's step (no deletion puts a register right);
+// a register that a deletion must put right is written in the same step, before the mark.
 // The folder's owner holds a lock on it (<folder>.agare.sqlite beside it, a SQLite write lock the system lets go when the
 // process dies), so a living owner is told from a dead one by the lock, not by a process id that may have been reused.
 // What a dead owner left is put right by the next deletion and when the studio's server starts (sweep), in this order: an
@@ -21,8 +22,8 @@ import {replaceFileSync, sha, textOrNull, withLock, type Logged} from './write-l
 
 /** Where the holding folders lie, from blackjack-dealer. */
 export const HOLD = '.runtime/raderas';
-/** The register of the doll's films, as its writers lock it (tools/doll-reference-put.ts, tools/lager-remove.ts). */
-const REFERENCES_FILE = 'data/rendered-references.json';
+/** The lock a hard deletion and a sweep run under (tools/write-lock.ts withLock): one at a time in a checkout, across processes. */
+export const DELETION_LOCK = 'raderingen';
 const MARK = 'registren-har-slappt', WHO = 'vem.json', FILES = 'filer', LOG = 'steg.jsonl', OWNER = '.agare.sqlite';
 export const MARK_TEXT = 'Registren har släppt filerna: mappen raderas.\n';
 
@@ -33,7 +34,7 @@ export type Aside = {
   files: {rel: string; bytes: number}[];
   /** Moves every file back where it lay; the files that could not go back are named, with why (they stay in the folder). */
   back(): Left[];
-  /** Deletes the folder (after the registers let go). */
+  /** Deletes the folder (after its mark is written). */
   drop(): void;
   /** Lets the folder go as it is, for the next sweep to put right (a step that could not be put back whole). */
   release(): void;
@@ -140,16 +141,16 @@ export function setAside(root: string, base: string, files: readonly string[]): 
 
 /**
  * Puts right what deletions whose owner is gone left behind under root (blackjack-dealer; see the head of this file); a
- * deletion under way is left alone. The replay rewrites a register other processes write, so it reads and writes under
- * that register's lock, the doll's films' (the only one a deletion's step writes that has other writers). Call it not
- * holding it. The answer names, in plain words, every folder the sweep could not put right: one that waits for a person
- * or an agent to decide (beslut), or one the next sweep tries again.
+ * deletion under way is left alone. It runs under the deletion's lock (DELETION_LOCK), so that a sweep and a deletion
+ * never work in the holding folders at once. Call it not holding it. The answer names, in plain words, every folder the
+ * sweep could not put right: one that waits for a person or an agent to decide (beslut), or one the next sweep tries
+ * again.
  */
 export async function sweep(root: string): Promise<Waiting[]> {
   const base = path.join(root, HOLD);
   let names: string[] = [];
   try { names = readdirSync(base); } catch { /* nothing aside */ }
-  const notes = names.length ? await withLock(root, REFERENCES_FILE, async () => sweepNow(base)) : [];
+  const notes = names.length ? await withLock(root, DELETION_LOCK, async () => sweepNow(base)) : [];
   // What waits is kept where the studio reads it (GET /api/lager), as this sweep found it, each note with its folder.
   try { if (notes.length) writeFileSync(path.join(root, WAITING), JSON.stringify({at: new Date().toISOString(), vantar: notes}, null, 2) + '\n'); else rmSync(path.join(root, WAITING), {force: true}); }
   catch { /* said again by the next sweep */ }
@@ -195,15 +196,15 @@ function sweepNow(base: string): Waiting[] {
       let what = 'filerna';
       try { what = [...new Set(filesIn(h.dir).map(f => path.posix.dirname(f)))].join(', ') || what; } catch { /* named by the folder */ }
       notes.push(r.refused
-        ? {dir: h.dir, beslut: true, text: `Raderingen av ${what} stoppades mitt i registrets steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka register raderingen hann ändra. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: lägg för hand tillbaka bara det raderingen tog ur de registren (raden om en av dockans filmer) och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`}
-        : {dir: h.dir, beslut: false, text: `Raderingen av ${what} stoppades mitt i registrets steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`});
+        ? {dir: h.dir, beslut: true, text: `Raderingen av ${what} stoppades mitt i sitt steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka filer raderingen hann skriva. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: lägg för hand tillbaka bara det raderingen själv ändrade i de filerna och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`}
+        : {dir: h.dir, beslut: false, text: `Raderingen av ${what} stoppades mitt i sitt steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`});
     }
-    // 2. Folders the registers never let go: their files back where they lay.
+    // 2. Folders whose mark was never written: their files back where they lay.
     for (const h of held) {
       if (existsSync(path.join(h.dir, MARK)) || !h.root || stuck.has(h.dir)) continue;
       try { moveBack(h.dir, h.root, filesIn(h.dir)); } catch { /* left for the next sweep */ }
     }
-    // 3. Folders the registers let go: deleted, unless a step that is not wholly put back (one that waits, or one whose
+    // 3. Folders with their mark: deleted, unless a step that is not wholly put back (one that waits, or one whose
     // owner lives) wrote their mark: putting that step back would take the mark away, and the folder's files back.
     const kept = new Set<string>();
     let unread = false;

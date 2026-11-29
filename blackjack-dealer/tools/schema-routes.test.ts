@@ -12,7 +12,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {STANDARD} from '../../standarden/standard.ts';
 import {PERSONDOCKOR} from '../../dockan/kropp/persondockor.ts';
-import {ankareFor, ar, finnsFor, kodAv, platsAv, rorelseFor, rundansVag, type Katalog} from '../studio/lib/schemat.ts';
+import {ankareFor, ar, kodAv, platsAv, rorelseFor, rundansVag, type Katalog} from '../studio/lib/schemat.ts';
 import {KALLOR, schema} from './schema-routes.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');

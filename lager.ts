@@ -28,7 +28,6 @@ export const SLAG = {
   foremal: {ord: 'Bord och föremål'},
   rorelser: {ord: 'Rörelser som data'},
   dockfilmer: {ord: 'Dockfilmer'},
-  bestallt: {ord: 'Beställda filmer och bilder'},
   prov: {ord: 'Prov'},
   vantar: {ord: 'Väntar på din dom'},
   matdata: {ord: 'Mätdata'},
@@ -76,8 +75,6 @@ export type Plats = {
   utom?: string[];
   /** Vad undermapparna heter i hans ord, där enheterna ligger en nivå ner (scenens rooms är "Rum"). */
   under?: Record<string, string>;
-  /** Av en enhets filer går bara filmer, bilder och modeller; det andra (kvittona över betalda anrop) står kvar. */
-  baraMedia?: boolean;
   visas: Visas;
   radera: Radera;
   /** Varför studion aldrig raderar här, i hans ord. */
@@ -94,10 +91,8 @@ const GIT = 'Git har den: kod och register raderas inte från studion.';
 const AVATARER = {sida: 'Avatarer', text: 'Avatarer visar den'};
 
 export const PLATSER: readonly Plats[] = [
-  // ── blackjack-dealer: proven, scenens filer, och det som hör till beställningarna hos Runway ──
-  {id: 'bestallningar', mapp: `${BJ}/assets/orders`, namn: 'Beställningarna hos Runway och det som kom tillbaka', slag: 'bestallt', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/orders/`], lasare: ['verktyg'], gratis: false, betald: true, delning: 'barn', baraMedia: true, visas: 'media', radera: 'ja'},
+  // ── blackjack-dealer: proven och scenens filer ──
   {id: 'prov', listas: {sida: 'Granska', text: 'Granska visar det'}, mapp: `${BJ}/assets/proofs`, namn: 'Proven i Granska', slag: 'prov', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/assets/proofs/*/proof.json`, `${BJ}/data/proof-notes.json`, `${BJ}/data/decisions.json`], lasare: ['studion'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja'},
-  {id: 'dockfilmer-bestallning', mapp: `${BJ}/assets/references`, namn: 'Dockans filmer som följer med beställningarna, med styrbilderna', slag: 'dockfilmer', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/rendered-references.json`], lasare: ['verktyg'], gratis: true, hur: 'dockan filmas igen i 3D', delning: 'barnbarn', under: {docka: 'Dockans film'}, visas: 'media', radera: 'ja'},
   // Scenens minsta enhet är filen: en rumsbild, en film i ett rum, en miniatyr, en materialkarta. Registren nämner dem en och en.
   {id: 'scenen', mapp: `${BJ}/assets/scene`, namn: '3D-scenens rum, bilder och bordsmaterial', slag: 'foremal', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/scene-rooms.json`, `${BJ}/data/scene-materials.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barnbarn', under: {rooms: 'Rum', thumbs: 'Miniatyr', materials: 'Material'}, visas: 'media', radera: 'ja'},
   {id: 'sko-och-lada', mapp: `${BJ}/assets/props`, namn: 'Skon och markerlådan som Meshy gjorde', slag: 'foremal', projekt: BJ, git: false, ignore: MEDIA_BJ, register: [`${BJ}/data/props.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja'},
@@ -161,8 +156,6 @@ export const PEKARE: readonly {fil: string; ord: string; en: string; flera: stri
   {fil: `${AP}/ny_dealer.py`, ord: 'En ny dealer ur bilder', en: 'En ny dealer ur bilder läser den', flera: '', kod: true},
   {fil: `${AP}/scen/bygg_stol.py`, ord: 'Stolens bygge', en: 'Stolens bygge läser den', flera: '', kod: true},
   {fil: `${DK}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
-  {fil: `${BJ}/data/rendered-references.json`, ord: 'Dockans filmer för beställningarna', en: 'Beställningarna tar den som dockans film', flera: ''},
-  {fil: `${BJ}/data/orders/*.json`, ord: 'Beställningarna', en: 'En beställning pekar på den', flera: 'beställningar pekar på den'},
   {fil: `${BJ}/assets/proofs/*/proof.json`, ord: 'Proven', en: 'Ett prov pekar på den', flera: 'prov pekar på den'},
 ];
 
@@ -492,8 +485,6 @@ export function karta(casino = CASINO, o: {enheter?: boolean} = {}): Karta {
 // ---- det registren pekar på som saknas -------------------------------------------------------------------------
 /** Registren vars filpekare ska finnas på datorn: projektets mapp som sökvägarna räknas från, och filen. */
 export const REGISTER: readonly {fil: string; bas: string}[] = [
-  {fil: `${BJ}/data/media-roles.json`, bas: BJ},
-  {fil: `${BJ}/data/rendered-references.json`, bas: BJ},
   {fil: `${BJ}/data/clip-jobs.json`, bas: BJ},
   {fil: `${BJ}/data/manifest.json`, bas: BJ},
   {fil: `${BJ}/data/scene-rooms.json`, bas: BJ},
