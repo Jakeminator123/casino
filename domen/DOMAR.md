@@ -68,7 +68,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Handbytet som i filmen: kortet glider plant med ryggen upp under vänsterns fingrar till högerns fingertoppar och
   lyfts först i bytet (Danilos nästan på högkant en tiondels sekund, Frasses knappt). Högern tar det nedifrån med
   tummen, utan att handleden vrids i maxläge, bär det under handen, lägger det plant 6–8 cm före platsen och skjuter
-  det dit med tummen (2026-11-26, 2026-11-27, mätt i två givar).
+  det dit med tummen (2026-11-26, 2026-11-27, mätt i två givar). I högerns grepp ligger kortet inne i handen: "4 fingrar
+  och tummen viker över kortet och inte fingrarna däremellan", och kortet böjs i greppet (2026-11-29, hans öga på
+  filmen bredvid dockan i Spegla).
 - Vändningen är ett halvt varv kring långsidan, dolt i högerns hand, medan armen förs mot platsen. Den går fort,
   utan inbromsning, och aldrig slarvigt (2026-11-26, 2026-11-27).
 - Tummarna håller och skjuter kortet, inte lill- och pekfingret (2026-11-27, 2026-11-28).

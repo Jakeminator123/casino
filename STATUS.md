@@ -78,8 +78,7 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 ## Väntar på Jakob
 
 - **Prov:** `kortplatserna-en-regel-20261129` (kortplatserna före och efter, uppifrån och genom livebordets kamera,
-  och given till plats 5 som streckbild ur rörelsens tal; agentens läsning, ingen domare, och ingen film av dockan
-  än), `ny-dealer-fri-korning-20261129` (en ny dealer ur tre bilder, hela den fria vägen på de nya platserna;
+  och dockan i editorn när kortet till plats 5 ligger; agentens läsning, ingen domare), `ny-dealer-fri-korning-20261129` (en ny dealer ur tre bilder, hela den fria vägen på de nya platserna;
   agentens läsning, ingen domare; rörelsen döms inte där), `hela-filmen-indelad-20261127` (granskarens Bra, inte
   hans) och `visning-for-chefen-20261127` (inte dömt). De två första behöver inte hans öga (en körning och ett ark
   med tal, vars slutsats står i `DOMAR.md`) och tas bort på hans ord; raderingen stoppades av agentens behörighet.
@@ -195,9 +194,6 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
   Var dealerns kort 3–7 ska ligga vilar på en handfull landningar. Givarna till kort 3–7 är riktade om 5–24 cm, och
   till plats 1:s senare kort lutar bålen mer än till det första (axlarna 12–16 cm från ankaret mot 10). På vägen hem
   från plats 1:s sjätte och sjunde kort går tumspetsen en ruta 7 mm in över skons främre hörn.
-- **Bordets platta på datorn är inte byggd om** efter de nya kortplatserna (modellen går inte in i Git): ramarna för
-  kort 1 och 2 på plats 5 och 6 och dealerns andra kort ligger kvar på de gamla ställena tills
-  `dockan/bygge/bygg_bord.py` har körts (`dockan/bygge/README.md`).
 - Scenens bord saknar hyllan bakom dealerns kant vid hans höger (`LIVE.shelf`, mätt; i filmen står en klar ask i den).
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare.
 - Kopian hos Vercel visar ännu den äldre dealern, och ingen kod i repot kan göra om den; den tas ned på hans ord.
