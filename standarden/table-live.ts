@@ -4,7 +4,7 @@
 // is our set-up: nothing here reads live-bj/ when it runs. The camera, the table, the shoe, the card places and the bet
 // marks that the game, the doll, the editor, recording and every order use; the two real dealers of the film, Danilo and
 // Frasse, were measured at it, and grunddockan sits at it. The seats: 1 nearest the shoe at the dealer's own left (the
-// picture's right), clockwise seen from above to 7 at his right; the dealer's own place is D. The Blender build is avatar-auto-pipeline/scen/bygg_bord.py (through scen/standard.yaml, written by scen/gen_standard.py
+// picture's right), clockwise seen from above to 7 at his right; the dealer's own place is D. The Blender build is dockan/bygge/bygg_bord.py (through dockan/bygge/standard.yaml, written by dockan/bygge/gen_standard.py
 // out of this file).
 //
 // Preliminary: measured on one film through one camera. Every number says how sure it is, in the words of the
@@ -96,7 +96,7 @@ export type LiveSetup = {
    * camera, its outline against the film's on the empty table along 90 rays round the arc (1.4 pixels rms, at most 3.6).
    * The width is sure to 1 mm (0.065 to 0.066); the height weakly (`above` 0.009 to 0.024, `below` 0.006 to 0.015 fit as
    * well), and the same rail along the dealer's edge falls on the film's there (its top 0.0 pixels off over 31 columns).
-   * The Blender build (avatar-auto-pipeline/scen/bygg_bord.py) and the scene's 3D table (scenen/bord.ts) draw it so.
+   * The Blender build (dockan/bygge/bygg_bord.py) and the scene's 3D table (scenen/bord.ts) draw it so.
    */
   rail: {width: number; above: number; below: number};
   /**
