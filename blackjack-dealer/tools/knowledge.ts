@@ -375,8 +375,8 @@ export function knowledgeLeaks(knowledge: Knowledge, release: Blocked, textLeaks
 /** The sources' rules: which headings never go in, and which sections are core (lower is earlier). */
 export const DEALER_DOCS = {
   STATUS: {drop: null as RegExp | null, core: ['Läget', 'Nästa steg', 'Väntar på Jakob']},
-  README: {drop: /^(?:Kör lokalt)$/, core: ['Inledning']},
-  SYSTEM: {drop: null as RegExp | null, core: ['Ordlista och gräns mot Scout', 'Klippbank och nodnotation']},
+  README: {drop: /^(?:Köra)$/, core: ['Inledning']},
+  SYSTEM: {drop: null as RegExp | null, core: ['Ordlista och gräns mot Scout', 'Standarden: livebordet']},
 };
 /** A priority function from a list of core headings ("*": every heading), starting at base. */
 export const prioFrom = (core: string[], base: number) => (heading: string): number | null => {
