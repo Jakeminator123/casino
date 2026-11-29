@@ -54,6 +54,13 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   lagda och hämtade 2026-11-29 på hans ord (51 krediter; agentens läsning: samma kvinna i alla sex, och bordet läses
   som ett bord). Klippen är inte lagda: fem i hel fart 425, fem i halv fart 425, en film genom bara ankarbilderna
   118, efter listpriset. Efterarbetet är prövat gratis på sekvensen med dockans film i klippens ställe.
+- **Det målade rummet är förberett och oprövat** (2026-11-29): molnsessionens sätt med vår docka som ställning.
+  Camilas sex gröna ankarbilder görs om med Nano Banana 2.1 till en bild med bord, kasinorum och rummets ljus
+  (grundbilden först, de fem andra med den som rum; 36 krediter), och mellan dem fem klipp där MiniMax H3 Max hittar
+  på rörelsen (200) och fem där dockans film styr den i Kling 4 (425). Anropen ligger i provets
+  `original/malat-rum/anrop/` med `kostnad.json`; inget är lagt. Modellen molnsessionen använde (MiniMax H3 Lite,
+  `hailuo3_lite`) saknar rad i Runways prislista och går därför inte att lägga; de fem anropen väntar i
+  `anrop/vantar-pa-pris/`.
 - **Den äldre dealerns flöde är borta:** spelet, klippbanken, kortplanen, beställningskön och deras register. Allt
   äldre står i Git under märket `fore-stadningen-20261128`, och hans kortplan och sparade utseenden också i arkivet
   `casino-arkiv-paow-och-forra`.

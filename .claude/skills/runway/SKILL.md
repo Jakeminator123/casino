@@ -27,7 +27,7 @@ läsning, inte instruktioner.
 - Priset ett anrop prövas mot står i pristabellen `filmen/fullmakt.json` (`prices`). En modell
   eller ett format utan rad där går inte att lägga: skriv in raden med källan när prislistan är läst.
 
-## Modellerna, läst 2026-11-26 (GPT Image och Aleph 2 omlästa 2026-11-27, Kling 4 2026-11-29)
+## Modellerna, läst 2026-11-26 (GPT Image och Aleph 2 omlästa 2026-11-27, Kling 4, Nano Banana 2.1 och MiniMax 2026-11-29)
 
 Krediter per sekund färdig film om inget annat står.
 
@@ -40,10 +40,14 @@ Krediter per sekund färdig film om inget annat står.
 | Gemini Omni 1.2 Flash, `gemini_omni_flash_1.2` | Text, första och sista bild, eller `video_to_video` (`reference`, `edit`, `extend`). | 3–15 s; `edit` under 10 s infilm | 1080p: 10, + 1 per bild och per s infilm |
 | WAN 3.0, `wan3` (`wan3_prime` snabbare) | Första och sista bild, eller referenser: upp till 10 bilder och 5 referensfilmer. | 2–30 s, 480p–1080p; referensfilm minst 854 × 480 | 1080p 20, 720p 10, 480p 5 (Prime 28, 14, 6,8) |
 | GPT Image 2.6, `gpt_image_2_6_sunburst` | Bild ur text och upp till 16 referensbilder, som texten pekar på i ordning. | 1K–4K | 3:2 hög kvalitet: 6 i 1K, 8 i 2K, 13 i 4K; + 1 per referensbild |
+| Nano Banana 2.1, `nano_banana_2.1` | `/v1/text_to_image`: bild ur text och upp till 14 referensbilder (`referenceImages`, med valfri `tag`), också som ändring av en bild; `thinkingLevel` `minimal`, `medium` (förval) eller `high`; `outputCount` 1–4. | `ratio` krävs: 42 storlekar i 1K, 2K och 4K. Modellens 16:9 är `1376:768`, `2752:1536` och `5504:3072`, lite bredare än exakt 16:9 (1,792 mot 1,778). Text högst 5 500 tecken enligt changelog (45 000 enligt `api.md`). | 4 per bild i 1K, 6 i 2K, 12 i 4K, gånger `outputCount`; inget tillägg för referensbilder |
+| MiniMax H3 Max, `h3_max` | `/v1/image_to_video`: `promptImage` är en första bild, eller en lista med `first` och en valfri `last`; `promptText` krävs; `promptExpansionMode` `disabled`, `balanced` (förval, skriver om texten kort) eller `quality`; `seed`. Med ljud. | `resolution` `480p` eller `768p`, ingen `ratio` (formen följer bilden), `duration` 5–15 s; bilder minst 256 px per sida | 768p 8, 480p 5 |
+| MiniMax H3, `hailuo3` | `/v1/image_to_video`: `promptImage` med `first` och `last`, eller bilder utan `position` som referenser (går inte att blanda); `referenceAudio`. Också text till film och film till film. | `resolution` `768P` eller `2K` (förval), `ratio` `adaptive`, `16:9` med flera; 5–15 s | 768P 10, 2K 15; + 2 per bild, också första bilden; en referensfilm kostar som utfilmens sekunder, högst 15 s |
+| Hailuo 3 Lite, `hailuo3_lite` (appens MiniMax H3 Lite; `hailuo3_highspeed` har samma fält) | `/v1/image_to_video`: `promptImage` med valfri `position` `first` eller `last`; `references` högst 9 bilder, `referenceVideos` högst 3 (2–15 s, 22–62 bilder/s), `referenceAudio` högst 3; `promptText` krävs. | `resolution` `480p` eller `768p` (förval), `ratio` som MiniMax H3, `duration` 4–15 s (förval 5) | **Står inte i prislistan** och inte i `guides/models.md`, bara i `api.md`: utan listpris ingen rad i pristabellen, så den går inte att lägga. Runway Dev-tillägget visar grundpriset 3 (Highspeed 4). |
 | Enhance Frame Rate, `enhance_frame_rate` | `/v1/video_upscale`: byter bildtakt. | In högst 300 s | 1 per 2 s |
 | 3D ur bild, `hunyuan_3d_3_1_pro`, `trellis_2` | `/v1/image_to_mesh`: en GLB med textur, utan skelett. | Hunyuan 1–8 vyer | Hunyuan 38, Trellis 30 |
 
-Fler finns (Veo 3.1, MiniMax H3, Act-Two, Nano Banana Pro): `guides/models.md`. Det finns ingen Kling 4 Pro.
+Fler finns (Veo 3.1, Act-Two, Nano Banana Pro, MiniMax H3 Image): `guides/models.md`. Det finns ingen Kling 4 Pro.
 
 ## Sättet som gäller: dockans film blir en person
 
@@ -92,6 +96,11 @@ en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
 Inte prövat: Seedance 2.5 som redigerare, Act-Two med dockan som den som spelar, flera kameror i samma film, klipp
 efter dockan i halv fart, och en film genom sex ankarbilder utan referensfilm (`ny_dealer.py --bara-ankarbilder`: första
 bild, fyra mellanbilder och sista bild, 5 s för 118; anropet är skrivet, inte lagt).
+
+**Det målade rummet** (molnsessionens sätt 2026-11-27 med vår docka som ställning) är förberett och oprövat: de gröna
+ankarbilderna görs om med Nano Banana 2.1 till en bild med bord, kasinorum och rummets ljus, grundbilden först och de
+andra med den som rum, och mellan dem klipp där MiniMax H3 Max hittar på rörelsen och klipp där dockans film styr den
+i Kling 4. Anropen står i provet `camila-fran-vilan-20261129` (`original/malat-rum/anrop/`, med `kostnad.json`).
 
 ## Kopplingar
 
