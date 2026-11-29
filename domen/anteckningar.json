@@ -194,6 +194,53 @@
       "choice": "bra",
       "text": "",
       "at": "2026-11-29T19:29:17.464Z"
+    },
+    {
+      "id": 245,
+      "proof": "ny-dealer-fri-korning-20261129",
+      "file": "1-avatarer-med-tomasz.png",
+      "choice": null,
+      "text": "Bra, men jag skulle vilaj kuna lägga till/skapa och ta bort avatarer (altså då exakt alt som har med avatarentt göra, förutom kanske just fotona som ligger till grund för en avatar). Om jag \"skapar\" en avatar vill jag kunan följa stegen som faktist skapar dockan lite som i en tidslinje där saker sker, olika saker som produceras osv).",
+      "at": "2026-11-29T19:48:41.786Z",
+      "answer": {
+        "text": "Infört som nästa steg för sidan Avatarer: skapa och ta bort en avatar (allt som hör till avataren utom fotona), och en tidslinje över stegen som gör dockan, med det varje steg producerar.",
+        "at": "2026-11-29T19:54:19.538Z"
+      },
+      "read": "2026-11-29T19:54:19.538Z"
+    },
+    {
+      "id": 246,
+      "proof": "ny-dealer-fri-korning-20261129",
+      "file": null,
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T19:48:42.859Z"
+    },
+    {
+      "id": 247,
+      "proof": "ny-dealer-fri-korning-20261129",
+      "file": "2-mattens-ritning.png",
+      "choice": null,
+      "text": "Hopas nu inte detta är den gamla legacy-aktiga thomas. Gör vi om honnom på nytt ås är det dock bra. en för att vara 10% säker kanske vi ska navända en dealer som tidigare versioenr av proejktet ine anväts)",
+      "at": "2026-11-29T19:49:28.828Z",
+      "answer": {
+        "text": "Dockan gjordes på nytt i den körningen, ur hans tre bilder: måtten togs ur bilderna, dockan byggdes, och körningen återställdes efteråt. Inget äldre av honom användes. Men personen Tomasz har funnits med i tidigare versioner, så nästa fria körning görs med en person som aldrig har använts; det kontrolleras mot historien när personen väljs.",
+        "at": "2026-11-29T19:54:19.364Z"
+      },
+      "read": "2026-11-29T19:54:19.364Z"
+    },
+    {
+      "id": 248,
+      "proof": "ny-dealer-fri-korning-20261129",
+      "file": "3-tomasz-docka-kortet-pa-plats-4.png",
+      "choice": null,
+      "text": "Mycket olkart hur det gröna kom fram? Är det från dtta proejtk eller runway som ordnat greenscreenen? Också - det blåa runt kortet - är det \"karmen\" som finns, en r vit, eller är det den gammla storleken på korten?Känns om korten är mindre här?",
+      "at": "2026-11-29T19:50:59.993Z",
+      "answer": {
+        "text": "Det gröna är vårt eget, inte Runways: editorn har ett utseende som heter nyckel, där bakgrund och bord ritas i ren grön färg så att dealern går att skära ut ur filmen efteråt. Inget betalt anrop gjordes i den körningen. Det blå runt kortet är spårkortets ram i samma utseende (med en rosa prick i hörnet), så att efterarbetet hittar kortets kant och håll; i den färdiga filmen ritas det riktiga kortet med vit kant där. Kortet är lika stort som överallt annars, 63 x 88 mm; det ser litet ut för att bilden visar hela bordet.",
+        "at": "2026-11-29T19:54:19.183Z"
+      },
+      "read": "2026-11-29T19:54:19.183Z"
     }
   ]
 }

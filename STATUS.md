@@ -62,19 +62,26 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    bytet, inne i högerns hand med tummen vid kanten, böjligt, tummen på platsen, vänstern rakt hem). Sedan plats 1:s
    rad (hans dom ovan), och Dockans ord mot schemat: delarna säger sina ankare (A2.3 → A2M), "Väntan" heter som
    schemats varianter i vila (A1 → A1), kort 2 sägs i en sekvens, en knapp för en hel runda (i dag bara med adressen
-   `?sekvens=` och rörelsernas fulla namn) och en länk från Dockan till Karta (Karta länkar redan till Dockan).
+   `?sekvens=`, där korta namn som `p1` och `p1c2` är samlingens förval) och en länk från Dockan till Karta (Karta
+   länkar redan till Dockan). Dockan byter rörelse utan att ladda om sidan (i dag laddas bordet och dockan om vid
+   varje val), och får ett visningsläge som streckgubbe: lederna och handens 21 punkter som streck, som i spårningens
+   ark (hans ord 2026-11-29). Frasses giv till plats 3 är skuren vid fel handbyte (det föregående kortets, till
+   plats 2): det är omvägen han ser, och handbytet för en giv är det sista mötet före landningen.
 3. **Rörelsernas övriga fel rättas efter spårningen** i `dockan/verktyg/lyft-till-docka.ts`: kortet plant till högerns
    fingertoppar, rest bara i bytet, tummen på kortets kant på platsen, vänstern rakt tillbaka till skon. Sedan höger
    axel, Frasses omväg, väntornas händer och ansikte. Stolen tas ur dockans film. Först därefter får grunddockans
    film en oberoende blick och visas för Jakob.
 4. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
-5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.
+5. **Vänstern som ger ensam** (dealerns egna kort: i filmen får han ett kort med framsidan upp i given och sitt andra
+   först när spelarna är klara, utan dolt kort; sett i ett ark och i talen, 41 av 43 kort landar med framsidan upp), korten in i lådan, svepet, väntorna och en ordnare för en runda.
 6. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
    `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge,
    zoomen och böjliga kort. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
-7. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
-8. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
+7. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
+   dockan, med det varje steg producerar (hans ord 2026-11-29).
+8. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
+9. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
    första filmen skrivs filmregistret, en rad per film som finns (i dag finns ingen film att föra in).
 
 Ombyggnaden av repot är gjord (2026-11-29): den äldre dealern är borta och varje mapp har en uppgift. Planerna, kartorna,
@@ -82,9 +89,9 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
-- **Prov:** bara `ny-dealer-fri-korning-20261129` saknar hans dom (en körning, agentens läsning; den behöver inte hans
-  öga och tas bort på hans ord, eftersom raderingen stoppades av agentens behörighet).
-  Hans eget Bra har `livebordet-klonat-20261127`, `danilo-frasse-kroppar-20261127`, tre av bilderna i
+- **Prov:** inget saknar hans dom. `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
+  svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning
+  görs med en person som aldrig har använts. Hans eget Bra har också `livebordet-klonat-20261127`, `danilo-frasse-kroppar-20261127`, tre av bilderna i
   `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem) och, sedan 2026-11-29,
   `platserna-20261129`, `scenens-bord-mot-plattan-20261129` (två anteckningar med svar), `hela-filmen-indelad-20261127`
   och `visning-for-chefen-20261127`. `kortplatserna-en-regel-20261129`: Bra på given till plats 5, Inte bra på de två
