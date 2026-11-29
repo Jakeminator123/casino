@@ -179,7 +179,7 @@ dl = LV['dealer']
 w(f'dealer:  # mätt: han sitter, på en hög stol. Djupet är antaget ({dl["behindEdge"]} m bakom kanten); armarna går inte att mäta (dockans egna används). källa: LIVE.dealer')
 w(f'  bakom_kant: {dl["behindEdge"]}  # antaget')
 for nm, st in dl['styles'].items():
-    w(f'  {nm}: {{docka: "{st["name"]}", axlar_mitt: {fmt(B(st["shouldersMiddle"]))}, axelbredd: {st["shoulderWidth"]}, ogon_over_filt: {st["eyesOverFelt"]}, bakom_kant_skattat: {st["behindEdgeEstimated"]}}}')
+    w(f'  {nm}: {{axlar_mitt: {fmt(B(st["shouldersMiddle"]))}, axelbredd: {st["shoulderWidth"]}, ogon_over_filt: {st["eyesOverFelt"]}, bakom_kant_skattat: {st["behindEdgeEstimated"]}}}')
 w('')
 def hoft(m):  # höftleden: rakt under axlarnas mitt, i axlarnas plan bakom kanten
     return [m['x'], m['behindEdge'], FZ - m['hipBelowFelt']]
@@ -226,9 +226,9 @@ def cam_line(name, pos, tgt, lens, note, typ='perspektiv'):
 pos = B(LF['position']); fw = Bdir(LF['forward']); t = (pos[2] - FZ) / -fw[2]
 w(f'kameror:  # sensor 36 mm horisontellt, upplösning lins.bild_px; mål = där optiska axeln möter filten (scen/_bpy_hjalp.py make_cameras siktar utan rullning)')
 cam_line('film', pos, [pos[i] + fw[i] * t for i in range(3)], cam['focalPx'] / cam['film']['width'] * sens, f'{ls} LIVE_CAMERA, liveFrame(): livebordets kamera; rullningen ({deg(cam["roll"]):.2f} grader) tas inte med')
-dk = dl['styles']['danilo']; eye = B(dk['shouldersMiddle'])   # (Danilos ögon, valda med namnet)
+kalla = 'danilo'; dk = dl['styles'][kalla]; eye = B(dk['shouldersMiddle'])   # (Danilos ögon, valda med namnet)
 p4 = B(LV['cards']['P4.C1']['at']) if 'P4.C1' in LV['cards'] else [0.0, -0.4, FZ]
-cam_line('dealer_ogon', [eye[0], eye[1] - 0.09, FZ + dk['eyesOverFelt']], p4, 24.0, f'antaget: {dk["name"]}s ögon 9 cm framför axlarnas plan, i den mätta höjden; tittar på plats 4; 24 mm vidvinkel')
+cam_line('dealer_ogon', [eye[0], eye[1] - 0.09, FZ + dk['eyesOverFelt']], p4, 24.0, f'antaget: {kalla}s ögon 9 cm framför axlarnas plan, i den mätta höjden; tittar på plats 4; 24 mm vidvinkel')
 cam_line('hander', [0.0, -1.05, FZ + 0.40], [0.12, -0.10, FZ + 0.02], 85.0, 'antaget: närbild händer/sko/kort från spelarsidan')
 cam_line('hel', [1.70, -2.50, FZ + 0.75], [0.0, 0.15, FZ - 0.10], 35.0, 'antaget: docka, stol och bord för QC')
 cam_line('topp', [0.0, -0.40, 4.0], [0.0, -0.40, FZ], 2.30, 'antaget: ortografisk QC rakt uppifrån, täcker 2,3 m', typ='ortografisk')

@@ -218,7 +218,7 @@ def main_dela(data_dir, measures):
             lifted.append((os.path.basename(name)[:-5], sec[0], sec[1]))
     files = [json.load(open(n, encoding='utf-8')) for n in sorted(glob.glob(os.path.join(measures, 'rorelse-*.json')))]
     result = {'dealrar': {}, 'decisions': decisions}
-    for dealer, style in NAMES.items():
+    for dealer, kalla in NAMES.items():
         pat = d['pattern']['dealers'][dealer]
         unit = pat['unit_px']
         keep = (lambda t: t < SWAP[0]) if dealer == 'A' else (lambda t: t > SWAP[1])
@@ -490,8 +490,8 @@ def main_dela(data_dir, measures):
                     p.pop('plats', None)
         for s in 'HV':
             pieces[s] = tidy(pieces[s])
-        result['dealrar'][dealer] = {'stil': style, 'docka': style, 'pieces': pieces, 'tracks': tracks}
-        print(f"{style}: höger {len(pieces['H'])}, vänster {len(pieces['V'])}, huvud {len(pieces['huvud'])} stycken")
+        result['dealrar'][dealer] = {'dealer': kalla, 'pieces': pieces, 'tracks': tracks}
+        print(f"{kalla}: höger {len(pieces['H'])}, vänster {len(pieces['V'])}, huvud {len(pieces['huvud'])} stycken")
     summarize(result, d, lifted, data_dir)
 
 
@@ -590,7 +590,7 @@ def summarize(result, d, lifted, data_dir):
     table = Table(d['scene'])
     out = {'om': '', 'begrepp': {}, 'kategorier': {}, 'huvudets_kategorier': HEAD_CATEGORIES, 'lagen': {}, 'dealrar': {}}
     for dealer, r in result['dealrar'].items():
-        style = r['stil']
+        kalla = r['dealer']
         pieces = r['pieces']
         for s in ('H', 'V', 'huvud'):
             pieces[s].sort(key=lambda p: p['fran_s'])
@@ -663,16 +663,16 @@ def summarize(result, d, lifted, data_dir):
         # The hands out of step.
         step = out_of_step(pieces)
         decided = at_decisions(pieces, result['decisions'])
-        best = pick(pieces, state_table, lifted, dealer, style)
+        best = pick(pieces, state_table, lifted, dealer, kalla)
         replace = replacements(pieces, state_table)
-        trunk = d['setup']['dealer'][style]['trunk']
-        drawn = drawn_numbers(pieces, r['tracks'], table, trunk.get('behind_edge_estimated') or trunk.get('behind_edge_assumed') or 0.2, lift_heights(data_dir, style))
+        trunk = d['setup']['dealer'][kalla]['trunk']
+        drawn = drawn_numbers(pieces, r['tracks'], table, trunk.get('behind_edge_estimated') or trunk.get('behind_edge_assumed') or 0.2, lift_heights(data_dir, kalla))
         for s in ('H', 'V', 'huvud'):
             for p in pieces[s]:
                 for k in ('_a', '_b', '_tr', '_inom'):
                     p.pop(k, None)
                 p['saker'] = 'kant' if p.get('kant') else 'hog' if p['syns'] >= 0.8 else 'mellan' if p['syns'] >= 0.5 else 'lag'
-        out['dealrar'][dealer] = {'stil': style, 'docka': style, 'sekunder': d['pattern']['dealers'][dealer]['seconds'], 'kategorier': cats, 'lagen': state_table, 'bada_stilla': pair_table, 'bada_stilla_basta': best_waits, 'overgangar': trans,
+        out['dealrar'][dealer] = {'dealer': kalla, 'sekunder': d['pattern']['dealers'][dealer]['seconds'], 'kategorier': cats, 'lagen': state_table, 'bada_stilla': pair_table, 'bada_stilla_basta': best_waits, 'overgangar': trans,
                                   'otakt': step, 'vid_beslut': decided, 'for_ritade_rorelser': drawn, 'basta': best, 'ersattningar': replace, 'stycken': {'hoger': pieces['H'], 'vanster': pieces['V'], 'huvud': pieces['huvud']}}
     out['kategorier'] = {k: {'hander': v[0], 'vad': v[1]} for k, v in CATEGORIES.items()}
     out['lagen'] = STATE_WORDS
@@ -720,12 +720,12 @@ def at_decisions(pieces, decisions):
     return {'ganger': n, 'blick_andel': {k: round(v / total, 2) for k, v in gaze.most_common()} if total else {}, 'hogern_gor': dict(right.most_common())}
 
 
-def lift_heights(data_dir, style):
+def lift_heights(data_dir, kalla):
     """From the lifted deals (data/lyft/, metres, the felt at height 0): how high the hands are at the handover, and how
     high the right wrist and the card go at most on the way to the seat. The only heights there are: one camera gives
     none, and the lifts get theirs from the arms' lengths and SAM 3D Body's depth."""
     out = []
-    for name in sorted(glob.glob(os.path.join(data_dir, 'lyft', f'{style}-*-plats-*.json'))):
+    for name in sorted(glob.glob(os.path.join(data_dir, 'lyft', f'{kalla}-*-plats-*.json'))):
         lift = json.load(open(name, encoding='utf-8'))
         fr, a, b = lift['frames'], lift['leavesShoe'], lift['rests']
         tip = lambda h: np.mean([h['p'][4], h['p'][8]], axis=0) if h.get('p') else np.array(h['w'])
@@ -905,7 +905,7 @@ def out_of_step(pieces):
             'hogern_hem_medan_vanstern_ror_sig': {'hem': len(homes), 'vanstern_ror_sig_samtidigt': moving}, 'exempel': examples}
 
 
-def pick(pieces, states, lifted, dealer, style):
+def pick(pieces, states, lifted, dealer, kalla):
     """The best pieces per category (and seat and card): the hand seen all the way, starting and ending still in a state,
     nothing unexpected just before, after or in the other hand meanwhile. With the clip's start and end where both hands
     are in a state, and the bridges where they are not."""
@@ -933,7 +933,7 @@ def pick(pieces, states, lifted, dealer, style):
     for key, cands in best.items():
         cands.sort(key=lambda c: -c[0])
         for score, p, before, after, meanwhile, ob, oa, oo in cands[:2]:
-            lift = [n for n, a, b in lifted if n.startswith(style + '-') and a - 0.3 <= p['fran_s'] and p['till_s'] <= b + 0.3]
+            lift = [n for n, a, b in lifted if n.startswith(kalla + '-') and a - 0.3 <= p['fran_s'] and p['till_s'] <= b + 0.3]
             entry = {'id': p['id'], 'kat': p['kat'], 'hand': 'höger' if p['hand'] == 'H' else 'vänster', 'plats': p.get('plats'), 'kort': p.get('kort'), 'fran_s': p['fran_s'], 'till_s': p['till_s'],
                      'fran_ruta': p['fran_ruta'], 'till_ruta': p['till_ruta'], 'sek': p['sek'], 'fran_lage': p.get('fran_lage'), 'till_lage': p.get('till_lage'), 'syns': p['syns'], 'poang': round(score, 2),
                      'andra_handen': [q['kat'] for q in meanwhile][:6], 'redan_lyft': lift}
@@ -1011,36 +1011,36 @@ def priority(out, lifted):
         if '-plats-' in name:   # <dealer>-<side>-plats-<n> or <dealer>-plats-<n>-kort-<m>: the seat is the number after plats
             seats_lifted[int(name.split('-plats-')[1].split('-')[0])].append(name)
     rows = []
-    row = lambda kat, why, doll, e, **extra: {'kat': kat, 'varfor': why, 'docka': doll, 'plats': e.get('plats'), 'kort': e.get('kort'), 'hand': e.get('hand'),
+    row = lambda kat, why, kalla, e, **extra: {'kat': kat, 'varfor': why, 'dealer': kalla, 'plats': e.get('plats'), 'kort': e.get('kort'), 'hand': e.get('hand'),
                                               **{k: e[k] for k in ROW_KEYS if k in e}, **{k: e[k] for k in e if k.startswith('brygga') or k.startswith('ovantat')}, **extra}
     for kat, hand, card, why in ROUND_NEEDS:
         cands = []
         for dealer, dd in out['dealrar'].items():
             if kat == 'VANTA':
                 for w in dd['bada_stilla_basta'][:2]:
-                    cands.append((dealer, dd['docka'], {'id': f"{w['hoger']} + {w['vanster']}", **{k: w[k] for k in ('fran_s', 'till_s', 'fran_ruta', 'till_ruta', 'sek')},
+                    cands.append((dealer, dd['dealer'], {'id': f"{w['hoger']} + {w['vanster']}", **{k: w[k] for k in ('fran_s', 'till_s', 'fran_ruta', 'till_ruta', 'sek')},
                                                         'fran_lage': w['par'], 'till_lage': w['par'], 'syns': 1.0, 'poang': w['sek']}))
                 continue
             for e in dd['basta']:
                 if e['kat'] == kat and (not hand or e['hand'] == ('höger' if hand == 'H' else 'vänster')) and (not card or e.get('kort') == card):
-                    cands.append((dealer, dd['docka'], e))
+                    cands.append((dealer, dd['dealer'], e))
         if not cands:
             rows.append({'kat': kat, 'varfor': why, 'kort': card, 'finns_i_filmen': False})
             continue
         if kat == 'GIV':   # one per seat: the best of either dealer
             seats = sorted({e.get('plats') for _, _, e in cands if isinstance(e.get('plats'), int)})
             for n in seats:
-                dealer, doll, e = max((c for c in cands if c[2].get('plats') == n), key=lambda c: c[2]['poang'])
-                rows.append(row(kat, why, doll, e, redan_lyft=seats_lifted.get(n, []) if card == 1 else []))
+                dealer, kalla, e = max((c for c in cands if c[2].get('plats') == n), key=lambda c: c[2]['poang'])
+                rows.append(row(kat, why, kalla, e, redan_lyft=seats_lifted.get(n, []) if card == 1 else []))
             missing = [n for n in range(1, 8) if n not in seats]
             if missing:
                 rows.append({'kat': kat, 'varfor': why, 'kort': card, 'saknas_for_platserna': missing, 'finns_i_filmen': False})
         elif kat == 'VANTA':
-            for dealer, doll, e in cands:
-                rows.append(row(kat, why, doll, e))
+            for dealer, kalla, e in cands:
+                rows.append(row(kat, why, kalla, e))
         else:
-            for dealer, doll, e in sorted(cands, key=lambda c: -c[2]['poang'])[:2]:
-                rows.append(row(kat, why, doll, e))
+            for dealer, kalla, e in sorted(cands, key=lambda c: -c[2]['poang'])[:2]:
+                rows.append(row(kat, why, kalla, e))
     rows = [r for r in rows if not r.get('redan_lyft')] + [r for r in rows if r.get('redan_lyft')]
     for i, r in enumerate(rows, 1):
         r['ordning'] = i

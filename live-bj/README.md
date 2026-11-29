@@ -169,8 +169,9 @@ Talen står i `data/` (medianer i `monster.json`, meter och hur säkra de är i 
 
 - **Två dealers:** A (404 s mätta) är Danilo (söker kameran, lutar bålen mot skon), B (446 s) Frasse (snabbare,
   stilla bål, blicken på bordet). Namnen är Jakobs arbetsnamn för de två dealrarna (källorna, inga dockor) och står i
-  datan som `danilo` och `frasse` (fälten `style` och `stil`); A och B är filmens egna nycklar i `monster.json`,
-  `scen.json` och `segment.json`. Ur mätningen tas kroppens mått, hållningen och rörelsen, aldrig utseendet.
+  datan som `danilo` och `frasse`: som fältet `dealer` i lyften, spåren, stilfilerna och `segment.json`, och som
+  nyckel i `uppsattning.json` och `rorelser.json`. A och B är filmens egna nycklar i `monster.json`, `scen.json` och
+  `segment.json`. Ur mätningen tas kroppens mått, hållningen och rörelsen, aldrig utseendet.
 - **Tekniken:** vänstern hämtar varje kort ur skon och drar det plant över filten in mot mitten; högern tar över och
   lägger det. Mötet ligger 0,11 / 0,14 m åt dealerns vänster och 0,16 / 0,11 m fram från kanten, inte vid skon.
   Handbytet är en verklig inbromsning (handen med kortet ned till 0,09 m/s), med greppen en kortlängd isär. Fingrarna

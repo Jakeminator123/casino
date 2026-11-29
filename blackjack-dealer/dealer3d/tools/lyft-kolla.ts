@@ -286,7 +286,7 @@ export function kolla(fil: string) {
   const blickSam = (v: ({grader: number; upp: number} | null)[]) => { const x = v.filter(Boolean) as {grader: number; upp: number}[]; return x.length ? {rutor: x.length, grader: Math.round(median(x.map(y => y.grader)) * 10) / 10, upp: Math.round(median(x.map(y => y.upp)) * 10) / 10} : null; };
   const blicken = {dockan: blickSam(f.map((x, t) => t > 0 && t < n - 1 && vilar(t) ? blickMot(x.h, x.g) : null)), lyftet: ti ? null : blickSam(L.map((y, t) => vilar(t) ? blickMot(y.h, y.g) : null)), ankaret: blickSam([blickMot(ank.h, ank.g)])};
   // farten
-  const stil = JSON.parse(readFileSync(path.join(CASINO, `live-bj/data/stil-${lyft.style}.json`), 'utf8')) as Stil;
+  const stil = JSON.parse(readFileSync(path.join(CASINO, `live-bj/data/stil-${lyft.dealer}.json`), 'utf8')) as Stil;
   const fD = {R: fartLangsFilten(f.map(x => x.R.w)), L: fartLangsFilten(f.map(x => x.L.w))}, fL = {R: fartLangsFilten(jamna(L.map(y => y.R.w))), L: fartLangsFilten(jamna(L.map(y => y.L.w)))};
   const farten: Record<string, unknown> = {};
   if (ti) {

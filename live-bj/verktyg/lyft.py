@@ -332,7 +332,7 @@ def kanda(lift_dir, setup_file, out=None):
             row['greppets_hojd_cm'] = round(float(np.median(heights)) * 100, 1)
         else:
             k = piece['leavesShoe']
-            row['vid_skon_cm'] = cm(grip(frames[k]['L']) - np.array(setup['dealer'][piece['style']]['left_hand_at_the_shoe']['grip_at_the_front']))
+            row['vid_skon_cm'] = cm(grip(frames[k]['L']) - np.array(setup['dealer'][piece['dealer']]['left_hand_at_the_shoe']['grip_at_the_front']))
             seen = next((f for f in frames[max(0, piece['rests'] - 3):] if f['card']['seen']), None)
             if seen:
                 row['vid_kortet_cm'] = cm(grip(frames[piece['rests']]['R']) - np.array(seen['card']['c']))
@@ -378,7 +378,7 @@ def rita(lift_file, setup_file, out):
     seen = [f['card']['c'] for f in frames if f['card']['seen']]
     if seen:
         cv2.drawMarker(pic, top(seen[-1]), (0, 220, 255), cv2.MARKER_SQUARE, 18, 2, cv2.LINE_AA)
-    for k, (text, colour) in enumerate(((f"{deal['style']}, {deal['to']}: {deal['frameCount']} rutor, kortet ur skon i ruta {deal['leavesShoe']}, ligger i ruta {deal['rests']}", (230, 230, 230)),
+    for k, (text, colour) in enumerate(((f"{deal['dealer']}, {deal['to']}: {deal['frameCount']} rutor, kortet ur skon i ruta {deal['leavesShoe']}, ligger i ruta {deal['rests']}", (230, 230, 230)),
                                         ('Uppifran (dealern upptill) och fran sidan (dealern till vanster i bilden). Vanster handled bla, hoger gron, armbagar morkare; kortets landning gul ruta.', (170, 170, 170)))):
         cv2.putText(pic, text, (16, 26 + 24 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.58, colour, 1, cv2.LINE_AA)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -446,10 +446,10 @@ def huvud(data_dir, measures, lift_dir):
     read = lambda name: json.load(open(os.path.join(data_dir, name), encoding='utf-8'))
     cam, pattern = Camera(read('scen.json')['camera']), read('monster.json')
     files = [json.load(open(n, encoding='utf-8')) for n in glob.glob(os.path.join(measures, 'rorelse-*.json'))]
-    dealer_of = {style: dealer for dealer, style in NAMES.items()}
+    dealer_of = {kalla: dealer for dealer, kalla in NAMES.items()}
     for name in sorted(glob.glob(os.path.join(lift_dir, '*.json'))):
         lf = json.load(open(name, encoding='utf-8'))
-        rest = np.array(pattern['dealers'][dealer_of[lf['style']]]['rest']['head'], float)
+        rest = np.array(pattern['dealers'][dealer_of[lf['dealer']]]['rest']['head'], float)
         t0, t1 = lf['film_seconds']
         raw = next(r for r in files if r['frames'][0]['t'] - 1e-3 <= t0 and t1 <= r['frames'][-1]['t'] + 1e-3)
         ts = np.array([f['t'] for f in raw['frames']])
@@ -508,25 +508,25 @@ def main():
         cards[raw['from']] = raw
     os.makedirs(out_dir, exist_ok=True)
     shapes = face_shapes()
-    for dealer, style in NAMES.items():
-        behind = setup['dealer'][style]['trunk']['behind_edge_estimated'] or setup['dealer'][style]['trunk']['behind_edge_assumed']
+    for dealer, kalla in NAMES.items():
+        behind = setup['dealer'][kalla]['trunk']['behind_edge_estimated'] or setup['dealer'][kalla]['trunk']['behind_edge_assumed']
         rest_head = pattern['dealers'][dealer]['rest']['head']
         rest_eyes = eyes_at_rest(files, read('faser.json'), dealer)
-        print(f'{style}: the eyes at rest look {rest_eyes[0]:.1f} degrees out and {rest_eyes[1]:.1f} down; taken away from the gaze')
+        print(f'{kalla}: the eyes at rest look {rest_eyes[0]:.1f} degrees out and {rest_eyes[1]:.1f} down; taken away from the gaze')
         upper, fore, arms = UPPER, FORE, f'an upper arm of {UPPER} m and a forearm of {FORE} m (assumed)'
         armar = {'overarm': UPPER, 'underarm': FORE, 'kalla': 'antaget: en vuxen mans'}
-        measured_arms = sam_bones(sam, [(p['from'], p['to_t']) for p in pieces['styles'][style]['pieces']], correction) if sam else None
+        measured_arms = sam_bones(sam, [(p['from'], p['to_t']) for p in pieces['styles'][kalla]['pieces']], correction) if sam else None
         if measured_arms:
             upper, fore, count = measured_arms
             arms = f'an upper arm of {upper:.3f} m and a forearm of {fore:.3f} m (SAM 3D Body\'s median over {count} key frames, with what it lacks on our own figure added)'
             armar = {'overarm': round(upper, 3), 'underarm': round(fore, 3), 'kalla': f'skattat: SAM 3D Body, median över {count} nyckelrutor, med det SAM saknar på vår docka lagt till (data/sam-prov/jamforelse.json, benlangder_m.rattelse)',
                      'mannens': [0.279, 0.272]}
-            print(f'{style}: arms {upper:.3f} and {fore:.3f} m from SAM')
+            print(f'{kalla}: arms {upper:.3f} and {fore:.3f} m from SAM')
         DEPTH_SAM = 'SAM 3D Body: armbågarnas och handledernas djup mot axeln i nyckelrutorna (data/sam-prov/livebordet-sam.json), rakt emellan; MediaPipe ger var lederna syns'
         DEPTH_MP = 'MediaPipe: dess egen kropps djup avgör nära och fjärran längs synlinjen; armarnas längder håller'
         look = lambda frames: [dict(f, **dict(zip(('blick', 'blick_grader'), where_looks(f['h'], f['g'], cam.h, setup)))) for f in frames]
         # Two waits: both hands lying on the felt, four to seven seconds, the longest first. The wrists are held to the felt.
-        waits = sorted((p for p in pieces['styles'][style]['pieces'] if p['kind'] == 'waiting' and p['clean'] and 4 <= p['seconds'] <= 7 and p['left_at'] not in (None, 'lifted') and p['right_at'] not in (None, 'lifted')),
+        waits = sorted((p for p in pieces['styles'][kalla]['pieces'] if p['kind'] == 'waiting' and p['clean'] and 4 <= p['seconds'] <= 7 and p['left_at'] not in (None, 'lifted') and p['right_at'] not in (None, 'lifted')),
                        key=lambda p: -p['seconds'])[:2]
         for number, piece in enumerate(waits, 1):
             raw = next(r for (a, b), r in files.items() if a - 1e-6 <= piece['from'] and piece['to_t'] <= b + 1e-6)
@@ -542,15 +542,15 @@ def main():
                             'L': {j: to_lens(g['L'][j]) for j in 'sew'} | {'p': [to_lens(q) for q in g['L']['p']] if g['L']['p'] is not None else None},
                             'h': to_lens(g['h']), 'g': to_lens(g['g']), 'a': expression[k], 'card': None} for k, g in enumerate(got)])
             shoulders = np.mean([[f['R']['s'], f['L']['s']] for f in frames], axis=(0, 1))
-            result = {'about': f'A wait by the real dealer {style.capitalize()} (both hands lying still on the felt), lifted out of the live table\'s film by verktyg/lyft.py into the lens world of data/uppsattning.json. '
+            result = {'about': f'A wait by the real dealer {kalla.capitalize()} (both hands lying still on the felt), lifted out of the live table\'s film by verktyg/lyft.py into the lens world of data/uppsattning.json. '
                                'The same fields as the lifted deals, without a card. Both wrists are held 0.04 m over the felt.' + (f' The arms are held to {arms}.' + (SAM_NOTE if use else ' The depth is MediaPipe\'s: SAM has not read this piece.') if sam else '') + ' ' + GAZE_NOTE + ' ' + FACE_NOTE,
-                      'style': style, 'docka': style, 'kind': 'waiting', 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': armar, 'left_at': piece['left_at'], 'right_at': piece['right_at'], 'film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': raw['fps'], 'frameCount': len(frames),
+                      'dealer': kalla, 'kind': 'waiting', 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': armar, 'left_at': piece['left_at'], 'right_at': piece['right_at'], 'film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': raw['fps'], 'frameCount': len(frames),
                       'hip': [round(float(shoulders[0]), 4), round(float(shoulders[1]) - 0.47, 4), round(float(shoulders[2]), 4)], 'hip_note': 'assumed: 0.47 m under the shoulders\' middle; the hips are hidden behind the table', 'frames': frames}
-            name = os.path.join(out_dir, f'{style}-vantan-{number}.json')
+            name = os.path.join(out_dir, f'{kalla}-vantan-{number}.json')
             with open(name, 'w', encoding='utf-8') as f:
                 json.dump(result, f, separators=(',', ':'))
             print(f"{name}: {len(frames)} frames, {frames[0]['t']:.2f}-{frames[-1]['t']:.2f} s, left at {piece['left_at']}, right at {piece['right_at']}, face found in {sum(1 for f in frames if f['a'])}")
-        deals = [p for p in pieces['styles'][style]['pieces'] if p['kind'] == 'card from the shoe' and p['clean'] and p['card'] and p['hands'] == 'left pulls, right lays' and p['parts']['to_shoe_s']]
+        deals = [p for p in pieces['styles'][kalla]['pieces'] if p['kind'] == 'card from the shoe' and p['clean'] and p['card'] and p['hands'] == 'left pulls, right lays' and p['parts']['to_shoe_s']]
         seats = sorted({int(p['to'].split()[1]) for p in deals if p['to'].startswith('seat')})
         if not seats:
             continue
@@ -573,7 +573,7 @@ def main():
         # has a clean deal to (CARD_PLACES: the first and second card of each seat), unless one of the three already is that
         # card place's: the card is the one whose place it landed nearest (card_landed).
         wanted = {'mitten': min(seats, key=lambda s: abs(s - 4)), 'vanster': min(seats), 'hoger': max(seats)}   # the dealer's own sides: the lowest seat is nearest the shoe, at his left
-        chosen = [(f'{style}-{label}-plats-{seat}.json', seat, choose([p for p in deals if p['to'] == f'seat {seat}'], piece_target(setup, seat))) for label, seat in wanted.items()]
+        chosen = [(f'{kalla}-{label}-plats-{seat}.json', seat, choose([p for p in deals if p['to'] == f'seat {seat}'], piece_target(setup, seat))) for label, seat in wanted.items()]
         lifted = {card_landed(setup, cards_landed, p) for _, _, p in chosen} - {None}
         by_place = {}
         for p in deals:
@@ -581,7 +581,7 @@ def main():
             if got and got not in lifted:
                 by_place.setdefault(got, []).append(p)
         for (seat, order), group in sorted(by_place.items()):
-            chosen.append((f'{style}-plats-{seat}-kort-{order}.json', seat, choose(group, setup['card_places'][f'seat {seat}'][f'card_{order}']['middle'])))
+            chosen.append((f'{kalla}-plats-{seat}-kort-{order}.json', seat, choose(group, setup['card_places'][f'seat {seat}'][f'card_{order}']['middle'])))
         for name, seat, piece in chosen:
             raw = next(r for (a, b), r in files.items() if a - 1e-6 <= piece['from'] and piece['to_t'] <= b + 1e-6)
             t = np.array([f['t'] for f in raw['frames']])
@@ -614,7 +614,7 @@ def main():
                     turn = math.radians(c['turnM'])
                     card = {'c': [round(c['m'][0], 4), 0.0005, round(-c['m'][1], 4)], 'l': [round(math.sin(turn), 4), 0, round(math.cos(turn), 4)], 'n': [0, 1 if c['face'] == 'up' else -1, 0], 'seen': True}
                 elif when < piece['card']['out_of_the_mouth']:
-                    card = {'c': setup['dealer'][style]['left_hand_at_the_shoe']['grip_at_the_front'], 'l': None, 'n': None, 'seen': False}
+                    card = {'c': setup['dealer'][kalla]['left_hand_at_the_shoe']['grip_at_the_front'], 'l': None, 'n': None, 'seen': False}
                 else:
                     card = {'c': to_lens(np.mean([grip[4], grip[8]], axis=0)) if grip is not None else to_lens(g[holder]['w']), 'l': None, 'n': None, 'seen': False}
                 frames.append({'t': when, 'R': {j: to_lens(g['R'][j]) for j in 'sew'} | {'p': [to_lens(q) for q in g['R']['p']] if g['R']['p'] is not None else None},
@@ -623,14 +623,14 @@ def main():
             frames = look(frames)
             index = lambda second: int(np.argmin([abs(f['t'] - second) for f in frames]))
             shoulders = np.mean([[f['R']['s'], f['L']['s']] for f in frames], axis=(0, 1))
-            result = {'about': f'A deal by the real dealer {style.capitalize()}, lifted out of the live table\'s film by verktyg/lyft.py into the lens world of data/uppsattning.json (metres: x to the picture\'s right, y up with the felt at 0, '
+            result = {'about': f'A deal by the real dealer {kalla.capitalize()}, lifted out of the live table\'s film by verktyg/lyft.py into the lens world of data/uppsattning.json (metres: x to the picture\'s right, y up with the felt at 0, '
                                'z toward the player). The same fields as our own figure\'s moves: per frame R and L (the dealer\'s own right and left) with s shoulder, e elbow, w wrist and p the hand\'s 21 points in MediaPipe\'s order '
                                '(null where the hand was not found), h the head\'s middle, g the point he looks at (null where the face was not found), card with its middle c, its long side l and its normal n. '
                                'The card is seen only where it lies on the felt (seen true); before that c is the grip of the hand taken to hold it and l and n are null. '
                                f'One camera gives no depth: the shoulders are put {behind} m behind the felt\'s edge (estimated), the arms are held to {arms}, and the hip is assumed.'
                                + ((SAM_NOTE + ' The left wrist is not held at the shoe.') if use else (' The depth is MediaPipe\'s: SAM has not read this piece.' if sam else '')) + ' '
                                'verktyg/lyft.py prov says how far such a lift lies from the truth on our own figure\'s film. ' + GAZE_NOTE + ' ' + FACE_NOTE,
-                      'style': style, 'docka': style, 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': armar, 'to': f'seat {seat}', 'seat_note': 'seats are 1 to 7 from the shoe at the dealer\'s left (the picture\'s right), clockwise seen from above','film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': raw['fps'], 'frameCount': len(frames),
+                      'dealer': kalla, 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': armar, 'to': f'seat {seat}', 'seat_note': 'seats are 1 to 7 from the shoe at the dealer\'s left (the picture\'s right), clockwise seen from above','film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': raw['fps'], 'frameCount': len(frames),
                       'leavesShoe': index(piece['card']['out_of_the_mouth']), 'rests': index(piece['card']['lies_still']), 'hands': piece['hands'],
                       'landed': landed_note(setup, cards_landed, piece),
                       'hip': [round(float(shoulders[0]), 4), round(float(shoulders[1]) - 0.47, 4), round(float(shoulders[2]), 4)], 'hip_note': 'assumed: 0.47 m under the shoulders\' middle; the hips are hidden behind the table',

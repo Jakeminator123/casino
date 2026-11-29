@@ -18,9 +18,9 @@ test('grunddockan is the default, and a word that does not fit gives her and a p
   const xyz = dockval('xyz'); assert.equal(xyz.docka, 'grund'); assert.equal(xyz.rad, 'Det finns ingen docka som heter ”xyz”. Här visas Grunddockan.');
   assert.doesNotMatch(xyz.rad, /\?|=|docka=|\.json/, 'what he reads carries no address words or file names');
   // the real dealers in the film are the sources of her motions, not dolls to choose
-  for (const d of Object.values(LIVE.dealer.styles)) {
-    assert.ok(!dockorna().includes(d.name), `${d.name} is no doll`);
-    const v = dockval(d.name); assert.equal(v.docka, 'grund'); assert.match(v.rad, /riktiga dealrarna i filmen, ingen docka: hans rörelser finns hos Grunddockan/);
+  for (const kalla of Object.keys(LIVE.dealer.styles)) {
+    assert.ok(!dockorna().includes(kalla), `${kalla} is no doll`);
+    const v = dockval(kalla); assert.equal(v.docka, 'grund'); assert.match(v.rad, /riktiga dealrarna i filmen, ingen docka: hans rörelser finns hos Grunddockan/);
   }
   assert.deepEqual([dockord('grund').namn, dockord('prov').namn, dockord('prov').han, dockord('prov').honom], ['Grunddockan', 'Prov', 'han', 'honom']);
 });

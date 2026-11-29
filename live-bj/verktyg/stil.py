@@ -122,7 +122,7 @@ def main():
     where = lambda t: next((st for st in stretches if st.t[0] - 1e-6 <= t <= st.t[-1] + 1e-6), None)
     index = lambda st, t: int(np.clip(np.searchsorted(st.t, t - 1e-6), 0, len(st.t) - 1))
 
-    for dealer, style in NAMES.items():
+    for dealer, kalla in NAMES.items():
         d = pattern['dealers'][dealer]
         ev, unit = d['events'], d['unit_px']
         inside = (lambda t: t < SWAP[0]) if dealer == 'A' else (lambda t: t > SWAP[1])
@@ -356,7 +356,7 @@ def main():
             'about': 'One measured dealer\'s way of dealing, written by verktyg/stil.py from data/monster.json, data/scen.json and the measurements per frame. Seconds, degrees and metres. '
                      'Every group of numbers says how it was measured; n is how many moves or windows stand behind a median, p10 and p90 its spread. L and R are the dealer\'s own left and right; '
                      'the shoe stands at his left. The film is 30 measured frames a second, so no time is finer than 0.033 s.',
-            'style': style, 'docka': style, 'measured_seconds': d['seconds'],
+            'dealer': kalla, 'measured_seconds': d['seconds'],
             'kalla': {'film': source['source'], 'stretches_s': [[r['from'], r['to']] for r in source['runs'] if (inside(r['from']) or inside(r['to']))],
                       'note': 'The clean stretches of data/kalla.json in which this dealer works; the change of dealer at ' + f'{SWAP[0]:.0f} to {SWAP[1]:.0f} s is left out.'},
             'enhet': 'Seconds, degrees and metres throughout. Shares are 0 to 1. grip.pinch and grip.open are shares of the hand\'s own size. Nothing is left in shoulder widths; one shoulder width is metres.shoulder_width_m.',
@@ -415,10 +415,10 @@ def main():
                             'median in 11 steps of the carry\'s time. The hand is 40 to 55 pixels and blurred at top speed, so this says whether the grip lives, not the joints\' angles.',
                      'left_back_with_card': grip(from_shoe), 'right_out': grip(right_out)},
         }
-        with open(os.path.join(data_dir, f'stil-{style}.json'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(data_dir, f'stil-{kalla}.json'), 'w', encoding='utf-8') as f:
             json.dump(result, f, indent=1)
         t = result['trunk']['with_left_to_shoe']
-        print(f"{style}: shoulder width {width_m:.3f} m, camera check {cam.check_m * 1000:.1f} mm, to the shoe top {result['speed']['left_to_shoe']['top_m_s']['best']['median']} m/s, trunk goes along {t['goes_along_share']:.0%} "
+        print(f"{kalla}: shoulder width {width_m:.3f} m, camera check {cam.check_m * 1000:.1f} mm, to the shoe top {result['speed']['left_to_shoe']['top_m_s']['best']['median']} m/s, trunk goes along {t['goes_along_share']:.0%} "
               f"starting {t['starts_after_hand_s']['median'] if t['starts_after_hand_s'] else None} s after the hand, gaze while dealing {result['gaze']['while_dealing_sign']}")
 
 

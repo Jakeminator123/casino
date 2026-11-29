@@ -157,9 +157,9 @@ def main():
         stretches.append(st)
     t, sin, cos = cam.t, math.sin(cam.t), math.cos(cam.t)
     result['dealer'] = {}
-    for dealer, style in NAMES.items():
+    for dealer, kalla in NAMES.items():
         inside = (lambda x: x < SWAP[0]) if dealer == 'A' else (lambda x: x > SWAP[1])
-        style_file = read(f'stil-{style}.json')
+        style_file = read(f'stil-{kalla}.json')
         rest_head = np.array(pattern['dealers'][dealer]['rest']['head'])
         # The trunk's distance: with a hand lying still on the felt its wrist's place is known, and MediaPipe's own
         # estimate of the body in metres gives the step from that wrist to its shoulder.
@@ -199,7 +199,7 @@ def main():
                 'shoulder_width': posture['shoulder_width_m'], 'chin_to_forehead_top': round(brow - chin, 3), 'chin_to_crown': round((brow - chin) * 1.25, 3), 'chin_over_shoulder_line': round(chin - line, 3),
                 'eyes_over_shoulder_line': round(posture['eyes_over_felt_m'] - posture['shoulders_over_felt_m'], 3), 'waist': None, 'hips': None}
         sh_x = float(np.nanmedian(np.concatenate([cam.wall(st.mid[np.array([inside(x) for x in st.t])], edge + BEHIND_EDGE)[:, 0] for st in stretches])))
-        waits = [p for p in pieces['styles'][style]['pieces'] if p['kind'] == 'waiting' and p['clean']]
+        waits = [p for p in pieces['styles'][kalla]['pieces'] if p['kind'] == 'waiting' and p['clean']]
         combos = {}
         for p in waits:
             st = next(s for s in stretches if s.t[0] - 1e-6 <= p['from'] <= s.t[-1] + 1e-6)
@@ -227,8 +227,8 @@ def main():
             d = (target - origin) / np.linalg.norm(target - origin)
             near = origin + float((grip_place - origin) @ d) * d
             lifted = round(float(near[2]), 3)
-        result['dealer'][style] = {
-            'docka': style, 'sits': True, 'body': body,
+        result['dealer'][kalla] = {
+            'sits': True, 'body': body,
             'trunk': {'how': 'the heights and the width are measured through the camera with the trunk taken ' + f'{BEHIND_EDGE} m behind the felt\'s edge (assumed); behind_edge_estimated is an estimate of that distance from the '
                              'frames where a hand lies still on the felt: the wrist\'s place is then known, and MediaPipe\'s own metres of the body give the step from the wrist to the shoulder. Its depth is the weakest part of it: read it as give or take 0.1 m.',
                       'shoulders_middle': [round(sh_x, 3), posture['shoulders_over_felt_m'], round(-(edge + BEHIND_EDGE), 3)], 'shoulder_width': posture['shoulder_width_m'], 'eyes_over_felt': posture['eyes_over_felt_m'],
@@ -238,7 +238,7 @@ def main():
                            'and what points in depth comes out short. Read them as at least this long; a grown man\'s are about 0.30 and 0.26.',
                     'upper_arm': round(float(np.median(np.concatenate(upper))) * scale, 3), 'forearm': round(float(np.median(np.concatenate(fore))) * scale, 3)},
             'hands_at_rest': {'how': 'measured: the point between the thumb\'s tip and the index finger\'s, laid on the felt, in the waits (both hands still 1.5 s or more), the four commonest by time. '
-                                     'A hand called lifted is off the felt and has no place here. The first is this style\'s rest.', 'places': resting},
+                                     'A hand called lifted is off the felt and has no place here. The first is this kalla\'s rest.', 'places': resting},
             'left_hand_at_the_shoe': {'how': 'measured where it is seen, inferred how high: the same point at the end of the left hand\'s reach to the shoe, where the finger takes the card. Laid on the felt it falls behind the '
                                              'shoe\'s front, so the fingertips are lifted: grip_at_the_front is the point on its line of sight nearest the card in the front plate, and off_the_card how far from the card\'s middle that is.',
                                       'reaches': int(len(at_shoe)), 'grip_laid_on_the_felt': lens(np.median(at_shoe, axis=0)) if len(at_shoe) else None, 'spread': [round(float(v), 3) for v in at_shoe.std(axis=0)] if len(at_shoe) else None,

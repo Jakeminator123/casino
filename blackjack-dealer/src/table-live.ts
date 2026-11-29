@@ -65,8 +65,6 @@ export type LiveCard = {
 };
 /** One of the two measured dealers: how he sits, his hands at rest, and his left hand where it takes the card. */
 export type LiveDealer = {
-  /** His name, the same as his key in LIVE.dealer.styles (danilo, frasse). */
-  name: string;
   /** The shoulders' middle, mätt in height and sideways through the camera with the depth antaget (behindEdge). */
   shouldersMiddle: Vec3; shoulderWidth: number; eyesOverFelt: number;
   /** mätt the same way, head level and turned to the camera: chin to crown (skattat: a quarter added over the forehead),
@@ -209,7 +207,7 @@ export const LIVE: LiveSetup = {
     behindEdge: 0.2,
     styles: {
       danilo: {
-        name: 'danilo', shouldersMiddle: [0.033, 0.318, -1.738], shoulderWidth: 0.357, eyesOverFelt: 0.509,
+        shouldersMiddle: [0.033, 0.318, -1.738], shoulderWidth: 0.357, eyesOverFelt: 0.509,
         head: {chinToCrown: 0.228, chinOverShoulders: 0.063, eyesOverShoulders: 0.191}, behindEdgeEstimated: 0.065, arm: {upper: 0.266, fore: 0.219},
         handsAtRest: [
           {left: 'plats 2', right: 'lyft', times: 4, seconds: 18.1, leftGrip: [0.224, 0, -1.2423], rightGrip: null},
@@ -220,7 +218,7 @@ export const LIVE: LiveSetup = {
         leftAtShoe: {reaches: 58, onFelt: [0.4683, 0, -1.5765], spread: [0.075, 0.071], atFront: [0.4323, 0.0475, -1.4552], offCard: 0.035},
       },
       frasse: {
-        name: 'frasse', shouldersMiddle: [0.046, 0.31, -1.738], shoulderWidth: 0.348, eyesOverFelt: 0.514,
+        shouldersMiddle: [0.046, 0.31, -1.738], shoulderWidth: 0.348, eyesOverFelt: 0.514,
         head: {chinToCrown: 0.21, chinOverShoulders: 0.089, eyesOverShoulders: 0.204}, behindEdgeEstimated: 0.158, arm: {upper: 0.228, fore: 0.195},
         handsAtRest: [
           {left: 'mot skon', right: 'lådan', times: 7, seconds: 61.3, leftGrip: [0.1815, 0, -1.4294], rightGrip: [-0.4809, 0, -1.3536]},
