@@ -6,8 +6,6 @@
 // The count is awaitingJakob, the same as the rail's. "Alla" lists every take with filters, for looking something up;
 // a take judged for him (a provisional verdict, "åt dig") is not in the queue but there, under the filter "Dömda åt
 // dig", and opens large like any other: its note above his buttons, none of them pressed, his click replacing it.
-// In the online copy (isSnapshot) the view opens on "Alla" (?vy=ko for the queue), and the queue says what waits
-// (WaitingInCopy) instead of a player without a film; a take opened from "Alla" opens large as in the lab.
 // Everything is the chosen dealer's (the rail's switch, lib/bank.ts); when nothing of hers waits and another dealer has takes
 // waiting, the empty queue offers that dealer's.
 // Must be inside <Suspense> (useSearchParams).
@@ -16,17 +14,14 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Decision } from "../../lib/api.ts";
 import { useBank } from "../../lib/bank.ts";
-import { isSnapshot } from "../../lib/mode.ts";
 import { takeNames } from "../../lib/names.ts";
 import { nextWaiting, previousWaiting, reviewQueue } from "../../lib/review.ts";
 import type { DecisionBarHandle } from "../takes/DecisionBar";
 import { Button, EmptyState, ErrorState, SegmentedControl, Skeleton } from "../ui";
 import { AllTakes } from "./AllTakes";
-import { tabOf, vyFor } from "./copy";
 import { GranskaFrame, replaceParams } from "./GranskaFrame";
 import { QueueList } from "./QueueList";
 import { TakeReview, type LastDecision } from "./TakeReview";
-import { WaitingInCopy } from "./WaitingInCopy";
 
 const SITTING = "studio.granska.sitting";
 
@@ -50,12 +45,10 @@ function writeSitting(map: ReadonlyMap<string, string>) {
 
 export function ReviewView() {
   const params = useSearchParams();
-  const view = tabOf(params.get("vy"), isSnapshot);
+  const view = params.get("vy") === "alla" ? "alla" : "ko";
   const { graph, status, error, reload, dealer, dealers, setDealer } = useBank();
   const [sitting, setSitting] = useState<Map<string, string>>(() => new Map());
   const [current, setCurrent] = useState<string | null>(() => params.get("tagning"));
-  // The copy: a take opened by hand (from "Alla", or by its address) is shown large; otherwise the queue says what waits.
-  const [chosen, setChosen] = useState(() => !!params.get("tagning"));
   const [advanceFrom, setAdvanceFrom] = useState<string | null>(null);
   const [last, setLast] = useState<LastDecision | null>(null);
   const [undoing, setUndoing] = useState<string | null>(null);
@@ -80,12 +73,11 @@ export function ReviewView() {
   }, [queue, graph, advanceFrom, current]);
 
   useEffect(() => {
-    if (view === "ko" && (!isSnapshot || chosen)) replaceParams({ tagning: current });
-  }, [current, view, chosen]);
+    if (view === "ko") replaceParams({ tagning: current });
+  }, [current, view]);
 
   const open = useCallback((id: string) => {
     setCurrent(id);
-    setChosen(true);
     setUndoing(null);
     setUndoAsked(null);
   }, []);
@@ -134,9 +126,7 @@ export function ReviewView() {
       label="Visa"
       value={view}
       onChange={(v) => {
-        const tab = v === "alla" ? "alla" : "ko";
-        if (isSnapshot) setChosen(false); // the copy's queue tab shows what waits
-        replaceParams({ vy: vyFor(tab, isSnapshot), tagning: tab === "alla" || isSnapshot ? null : current });
+        replaceParams(v === "alla" ? { vy: "alla", tagning: null } : { vy: null, tagning: current });
       }}
       options={[
         { value: "ko", label: queue ? `Kö · ${queue.waiting}` : "Kö" },
@@ -147,8 +137,7 @@ export function ReviewView() {
   const decidedNow = queue?.items.filter((i) => i.decided).length ?? 0;
   const status_ = queue ? (
     <span>
-      {/* In the copy the person looking is not the one who decides. */}
-      {queue.waiting ? `${queue.waiting} väntar på ${isSnapshot ? "Jakob" : "dig"}` : `Inget väntar på ${isSnapshot ? "Jakob" : "dig"}`}
+      {queue.waiting ? `${queue.waiting} väntar på dig` : "Inget väntar på dig"}
       {decidedNow ? <span className="text-faint"> · {decidedNow} avgjorda nu</span> : null}
     </span>
   ) : null;
@@ -190,22 +179,15 @@ export function ReviewView() {
           graph={graph}
           onOpen={(id) => {
             open(id);
-            replaceParams({ vy: vyFor("ko", isSnapshot), tagning: id });
+            replaceParams({ vy: null, tagning: id });
           }}
         />
       </GranskaFrame>
     );
 
-  if (isSnapshot && !chosen)
-    return (
-      <GranskaFrame part="filmer" status={status_} actions={tabs} full>
-        <WaitingInCopy items={queue.items} onOpen={(id) => open(id)} onAll={() => replaceParams({ vy: vyFor("alla", isSnapshot), tagning: null })} />
-      </GranskaFrame>
-    );
-
   return (
     <GranskaFrame part="filmer" status={status_} actions={tabs} full>
-      {/* The queue narrows, then steps aside, when the view is narrow (the bot's panel docked at 1280 px leaves about 800):
+      {/* The queue narrows, then steps aside, when the view is narrow:
           the take keeps its room, and ‹ › in its header still steps through what waits. */}
       <div className="@container/granska h-full">
       <div className="grid h-full grid-cols-[minmax(0,1fr)] @min-[1000px]/granska:grid-cols-[minmax(0,1fr)_240px] @min-[1200px]/granska:grid-cols-[minmax(0,1fr)_320px]">
@@ -237,7 +219,7 @@ export function ReviewView() {
           ) : (
             <EmptyState
               icon={<PartyPopper />}
-              title={`Allt är granskat. Inget väntar på ${isSnapshot ? "Jakob" : "dig"}.`}
+              title="Allt är granskat. Inget väntar på dig."
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   {dealers

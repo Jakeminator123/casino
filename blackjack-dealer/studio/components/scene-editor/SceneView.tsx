@@ -13,7 +13,6 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SceneState } from "../../../src/scene3d-view.ts";
 import { asApiError } from "../../lib/api.ts";
-import { useViewContext } from "../../lib/context.ts";
 import { BASE, LABEL_LIMIT, asRequest, effective, lookDifferences, lookQuery, overRequest, type Listed, type SaveRequest } from "../../lib/scene-presets.ts";
 import { Page } from "../shell";
 import { Button, Dialog, Select, Spinner, TextField, useToast } from "../ui";
@@ -116,7 +115,6 @@ export function SceneView() {
     return all.some((o) => o.value === forval) ? all : [...all, { value: forval, label: forval, hint: "finns inte" }];
   }, [presets, broken, forval]);
   const reason = chosen ? null : (broken.get(forval) ?? null);
-  useViewContext({ vy: "Scenen", val: { forval, ändrat: String(changed) } });
 
   return (
     <Page

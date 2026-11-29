@@ -3,7 +3,7 @@
 // spelare"), each with its state, and the one number per tree ("Tatuerad 21/36"). Pure: no file system, no DOM, no network.
 // The lab server places the films in the trees (tools/dealer-tree.ts, GET /api/trees) and calls treeView; the studio draws
 // the answer (Karta) and counts with treeCount (the rail); a tree's own takes are cut out of the bank with cutBank, and the
-// takes the bank plays without a tree word with playedCut (what the online copy's films are picked by, tools/studio-freeze.ts).
+// takes the bank plays without a tree word with playedCut.
 // Tests: studio/tests/dealer-trees.test.ts.
 //
 // The camera is one more dimension of a tree (Jakob 2026-11-23: Karta starts on "standard-plats 4-kameran" and "ett reglage"

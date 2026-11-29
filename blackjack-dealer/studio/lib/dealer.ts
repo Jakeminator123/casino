@@ -24,7 +24,7 @@ export const DEALER_MEMORY = "studio.dealer.3";
  * The studio without a dealer: the dolls' own motions (dealer3d/src/doll.ts), with no films, trees, pictures or voice of their
  * own, and nothing ordered for them. It is what every view shows when no dealer is chosen or there is none (Karta opens the
  * schema, and Beställ leaves out the production of a dealer's films). It is the studio's, not data/dealers.json's (the dealers films are
- * ordered for, each with her anchors), and not in the online copy (no doll lab). Which doll is chosen in Dockan, not here.
+ * ordered for, each with her anchors). Which doll is chosen in Dockan, not here.
  */
 export const STANDARD_DOLL = "standarddocka";
 export const STANDARD_DOLL_NAME = "Standarddockan";
@@ -125,7 +125,7 @@ export function chooseDealer(input: { address: DealerAddress | null; remembered:
  * Whether a choice is remembered without a click: one the address made (its word, or a take it names) for a dealer who is not
  * paused. A paused dealer the address names is shown and not kept, so one old link (/material/?dealer=<paused>) does not
  * make every later address open on that dealer (Jakob 2026-11-18); only a click on the switch keeps one (bank.ts setDealer).
- * Nothing is kept while the pause is unknown (the register not yet read; the online copy has none).
+ * Nothing is kept while the pause is unknown (the register not yet read).
  */
 export function keepsChoice(chosen: Chosen, register: DealerRegister | null): boolean {
   if (chosen.from !== "address" && chosen.from !== "take") return false;

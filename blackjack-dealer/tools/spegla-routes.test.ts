@@ -1,16 +1,12 @@
-// Skyddar: publiceringsskyddet för Youtubefilmen – Spegla strömmar filmen bara på studions server på den här datorn, och
-// kopian på nätet kan aldrig få med filmen, rutor ur den eller vägarna dit. Och sambandet mellan dockans ruta och filmens
-// sekund som sidan visar: det som lyftet säger, ruta för ruta.
+// Skyddar: publiceringsskyddet för Youtubefilmen – Spegla strömmar filmen bara på studions server på den här datorn. Och
+// sambandet mellan dockans ruta och filmens sekund som sidan visar: det som lyftet säger, ruta för ruta.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import {mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {handleSpegla, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from './spegla-routes.ts';
-import {safeRelative} from './studio-freeze.ts';
-import {PAGES, SCENE_FILES, SCRIPTS, VENDOR} from './lab-routes.ts';
-import {START_CHAIN, START_TILES} from '../studio/lib/start.ts';
 import {valdGiv} from '../studio/lib/spegla.ts';
 
 const BJ = path.resolve(import.meta.dirname, '..');
@@ -144,28 +140,4 @@ test('without the film on the machine there is no film, and its route finds noth
   rmSync(path.join(root, 'live-bj/video/kalla.mp4'));
   assert.equal((await list()).film, null);
   assert.equal((await ask('/api/spegla/film')).status, 404);
-});
-
-// ── Kopian på nätet ───────────────────────────────────────────────────────────────────────────────────────────────
-const sources = (dir: string, ext = /\.(?:ts|tsx|mjs|js)$/): string[] => readdirSync(path.join(BJ, dir), {withFileTypes: true, recursive: true})
-  .filter(e => e.isFile() && ext.test(e.name)).map(e => path.join(e.parentPath, e.name)).filter(f => !f.includes(`${path.sep}node_modules${path.sep}`));
-
-test('the online copy can never carry Youtubefilmen, frames of it or the routes to it', () => {
-  // The copy takes files only inside blackjack-dealer/ (studio-freeze safeRelative, build-studio-snapshot localFile): the film lies outside.
-  for (const p of ['../live-bj/video/kalla.mp4', 'assets/../../live-bj/video/kalla.mp4', '..\\live-bj\\video\\kalla.mp4']) assert.equal(safeRelative(p), false, p);
-  const served = [...Object.values(SCRIPTS), ...Object.values(VENDOR), ...Object.values(PAGES), ...SCENE_FILES];
-  for (const p of served) assert.ok(safeRelative(p) && !/live-bj|spegla/i.test(p), `the copy's own files: ${p}`);
-  // The build, the media upload and the lock never ask for Spegla or name the film.
-  const FILM_OR_ROUTE = /\/api\/spegla|live-bj[\\/]+(?:video|rutor|matt)|kalla\.mp4/i;
-  for (const file of [path.join(BJ, 'tools/build-studio-snapshot.ts'), path.join(BJ, 'tools/studio-freeze.ts'), path.join(BJ, 'tools/sync-studio-media.ts'), ...sources('cloud')])
-    assert.doesNotMatch(readFileSync(file, 'utf8'), FILM_OR_ROUTE, path.relative(BJ, file));
-  // The studio's own code, which the copy is built from, never names the film's or the recordings' addresses or a path into
-  // the film and its frames: the page gets the addresses from the local server's answer.
-  for (const file of [...sources('studio/app'), ...sources('studio/components'), ...sources('studio/lib')])
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /\/api\/spegla\/|live-bj[\\/]+(?:video|rutor|matt)|kalla\.mp4/i, path.relative(BJ, file));
-  // In the copy the page is an empty state, and the menu and the start page leave it out.
-  assert.match(readFileSync(path.join(BJ, 'studio/app/spegla/page.tsx'), 'utf8'), /if \(isSnapshot\)\s*return/);
-  assert.match(readFileSync(path.join(BJ, 'studio/components/shell/Rail.tsx'), 'utf8'), /LOCAL_ONLY[^\n]*"\/spegla\/"/);
-  for (const t of [...START_TILES, ...START_CHAIN.flatMap(s => s.where)].filter(t => t.href === '/spegla/')) assert.equal(t.localOnly, true, t.name);
-  assert.ok(statSync(path.join(BJ, 'tools/spegla-routes.ts')).isFile());
 });

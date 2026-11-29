@@ -22,7 +22,7 @@ function sandbox() {
   return {root, repo, put, row, done: () => rmSync(root, {recursive: true, force: true})};
 }
 const planOf = (groups: Partial<GroupPlan>[]): Plan => ({schemaVersion: 1, about: '', made: new Date().toISOString(), trash: '', skipped: [], notes: [],
-  assets: {mb: 0, files: 0, byTop: {}}, blob: {listed: 0, local: 0, mb: 0, byGroup: {}, missing: 0, changed: 0, young: 0, source: null},
+  assets: {mb: 0, files: 0, byTop: {}},
   groups: groups.map(g => ({name: 'g', level: 'säkert', title: '', rule: '', units: [], count: 0, mb: 0, mbFreed: 0, examples: [], ...g}) as GroupPlan)});
 
 test('the guard: kept collections, V6, originals, references, outside assets/, young files and guarded names never pass', () => {

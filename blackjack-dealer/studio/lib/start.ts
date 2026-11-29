@@ -10,20 +10,18 @@ export type Tile = {
   icon: "users" | "doll" | "film" | "review" | "map" | "images" | "ruler" | "scene" | "live" | "decisions" | "library";
   /** A workshop with a server of its own, started when its page opens. */
   workshop?: WorkshopId;
-  /** Not in the online copy (it needs this computer). */
-  localOnly?: boolean;
 };
 
-type Where = { name: string; href: string; localOnly?: boolean };
+type Where = { name: string; href: string };
 export type ChainStep = { nr: number; name: string; where: Where[] };
 
-const DOCKAN: Where = { name: "Dockan", href: "/dockan/", localOnly: true };
-const BESTALL: Where = { name: "Beställ", href: "/bestall/", localOnly: true };
-const MATT: Where = { name: "Mått", href: "/matt/", localOnly: true };
+const DOCKAN: Where = { name: "Dockan", href: "/dockan/" };
+const BESTALL: Where = { name: "Beställ", href: "/bestall/" };
+const MATT: Where = { name: "Mått", href: "/matt/" };
 
 export const START_CHAIN: readonly ChainStep[] = [
-  { nr: 1, name: "Personen", where: [{ name: "Avatarer", href: "/avatarer/", localOnly: true }] },
-  { nr: 2, name: "Rörelsen", where: [DOCKAN, { name: "Karta", href: "/karta/" }, MATT, { name: "Spegla", href: "/spegla/", localOnly: true }] },
+  { nr: 1, name: "Personen", where: [{ name: "Avatarer", href: "/avatarer/" }] },
+  { nr: 2, name: "Rörelsen", where: [DOCKAN, { name: "Karta", href: "/karta/" }, MATT, { name: "Spegla", href: "/spegla/" }] },
   { nr: 3, name: "Inspelningen", where: [DOCKAN] },
   { nr: 4, name: "Bilderna", where: [BESTALL] },
   { nr: 5, name: "Filmen", where: [BESTALL] },
@@ -32,13 +30,13 @@ export const START_CHAIN: readonly ChainStep[] = [
 ];
 
 export const START_TILES: readonly Tile[] = [
-  { name: "Avatarer", href: "/avatarer/", icon: "users", localOnly: true },
-  { name: "Dockan", href: "/dockan/", icon: "doll", workshop: "editorn", localOnly: true },
-  { name: "Beställ", href: "/bestall/", icon: "film", localOnly: true },
+  { name: "Avatarer", href: "/avatarer/", icon: "users" },
+  { name: "Dockan", href: "/dockan/", icon: "doll", workshop: "editorn" },
+  { name: "Beställ", href: "/bestall/", icon: "film" },
   { name: "Granska", href: "/granska/", icon: "review" },
   { name: "Karta", href: "/karta/", icon: "map" },
-  { name: "Mått", href: "/matt/", icon: "ruler", localOnly: true },
-  { name: "Scenen", href: "/scenen/", icon: "scene", localOnly: true },
-  { name: "Spegla", href: "/spegla/", icon: "live", localOnly: true },
-  { name: "Biblioteket", href: "/bibliotek/", icon: "library", localOnly: true },
+  { name: "Mått", href: "/matt/", icon: "ruler" },
+  { name: "Scenen", href: "/scenen/", icon: "scene" },
+  { name: "Spegla", href: "/spegla/", icon: "live" },
+  { name: "Biblioteket", href: "/bibliotek/", icon: "library" },
 ];

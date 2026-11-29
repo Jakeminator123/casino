@@ -1,7 +1,6 @@
-// Skyddar: hans domar och val – hans ord på proven skrivs bara av honom, och kopian bär dem utan läsmärke.
+// Skyddar: hans domar och val – hans ord på proven skrivs bara av honom.
 // Jakob's own word on the proofs (data/proof-notes.json): the register's rules (tools/proof-notes-register.ts), the store the
-// lab server writes through (tools/proof-notes-store.ts), the main agent's tool (tools/proof-notes.ts) and what the online
-// copy carries (tools/studio-freeze.ts pickNotes).
+// lab server writes through (tools/proof-notes-store.ts) and the main agent's tool (tools/proof-notes.ts).
 // Run from the repo root: node --test "studio/tests/proof-notes.test.ts"
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +12,6 @@ import path from "node:path";
 import { NEW_REVISION, applyAgent, applyChange, cleanText, noteLine, readNotes, unreadNotes, validateChange } from "../../tools/proof-notes-register.ts";
 import { proofNotesStore } from "../../tools/proof-notes-store.ts";
 import { listing } from "../../tools/proof-notes.ts";
-import { pickNotes } from "../../tools/studio-freeze.ts";
 
 const T1 = "2026-11-18T00:10:00.000Z", T2 = "2026-11-18T00:20:00.000Z", T3 = "2026-11-18T00:30:00.000Z";
 const note = (extra: Record<string, unknown> = {}) => ({ id: 1, proof: "kort-grepp", file: "a.mp4", choice: "bra", text: "", at: T1, ...extra });
@@ -173,11 +171,4 @@ test("the tool lists, answers and marks read, and never writes his word", () => 
   assert.ok(listing(notes, true).includes("Svar") && !listing(notes, false).includes("Svar"), "the full list carries the answer");
   const source = readFileSync(new URL("../../tools/proof-notes.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /\.save\(|applyChange/, "the tool has no way to write as him");
-});
-
-test("the copy carries his word on the proofs and files that go up, without the read mark", () => {
-  const answer = { notes: [note({ revision: '"r"', read: T2 }), note({ id: 2, file: "hemlig.mp4" }), note({ id: 3, file: null }), note({ id: 4, proof: "annat" })] };
-  const picked = pickNotes(answer, [{ id: "kort-grepp", files: [{ name: "a.mp4", path: "", kind: "video", bytes: 1 }] }]);
-  assert.deepEqual(picked.notes.map((n) => n.id), [1, 3]);
-  assert.equal("read" in picked.notes[0] || "revision" in picked.notes[0], false);
 });

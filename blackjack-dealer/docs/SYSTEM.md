@@ -88,8 +88,8 @@ Kvar eftersom något ännu läser det, och på väg bort (`STATUS.md`).
   Kortplatserna vid livebordet är de mätta (`LIVE.cards`), inte planens.
 - **Klippbanken** (`data/clip-jobs.json` och filmregistret, utan dealer): rundor räknas av `resolveRound` i
   `src/clip-graph.ts` ur klipp som kanter mellan ankare (`IDLE>READY`, `READY>P4.C1`; `@<klipp-id>` låser en tagning).
-  Banken och nätkopian spelar bara tagningar med dom (`judgedBank` i `src/game-director.ts`, `pickTakes` i
-  `tools/studio-freeze.ts`). Klippens kortspår: `node tools/track-card.ts <klipp>`.
+  Banken spelar bara tagningar med dom (`judgedBank` i `src/game-director.ts`). Klippens kortspår:
+  `node tools/track-card.ts <klipp>`.
 - **Domar** i tagningens `review` (Primär `acceptedAs: "MAIN"`, Godkänd, Variant, Underkänd, anteckning) skrivs bara av
   Granska (`tools/review-store.ts`, `If-Match`). En preliminär dom (`node tools/review-put.ts`) är aldrig `MAIN` och
   har `userAccepted: false`; hans beslut tar bort den.

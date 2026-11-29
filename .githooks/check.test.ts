@@ -141,7 +141,7 @@ test('the tests follow what they read: blackjack-dealer\'s for the code and data
     'blackjack-dealer/src/space.ts', 'lager.ts', 'matt.ts', 'start.ts', 'tsconfig.json', '.ignore', '.gitignore', 'slask/slask.ts']) assert.deepEqual(runs(file), ['blackjack-dealer'], file);
   assert.deepEqual(runs('AGENTS.md', 'MATT.md', 'standarddocka/DOMAR.md', 'blackjack-dealer/docs/x.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
   assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
-  assert.deepEqual(runs('.githooks/check.ts'), ['.githooks', 'blackjack-dealer'], 'tools/knowledge.ts takes inspectBlob from the check');
+  assert.deepEqual(runs('.githooks/check.ts'), ['.githooks'], 'no test of blackjack-dealer reads the check');
   assert.deepEqual(runs('.gitattributes'), ['.githooks', 'blackjack-dealer'], 'how every file is checked out');
   assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
   assert.deepEqual(testRuns(['.githooks/pre-push', 'lager.ts']).map(r => [r.dir, r.command]), [['.', 'node --test .githooks/*.test.ts'], ['blackjack-dealer', 'npm test']]);

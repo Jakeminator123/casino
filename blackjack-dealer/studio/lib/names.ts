@@ -9,7 +9,7 @@ import { ANCHOR_WORDS } from "./words.ts";
 // the shoe's mouth. code is the short form used inside an edge ("A2.1 → A3P4C1"); name is the form used on its own.
 // 2026-11-21: "'A3P2C1' är t.ex. 'Ankare 3, Player 2, card 1'": the anchor where a card has landed is written together with
 // the player and the card. The card's place on the table, without a dealer in the picture, stays "P4C1" (cardCode).
-// The words themselves live in lib/words.ts, the studio's one table of words (the rail's Ordlista and the bot read it too).
+// The words themselves live in lib/words.ts, the studio's one table of words (the rail's Ordlista reads it too).
 // The node of the older films that turn the card at D.C2 (made before 2026-11-24, when the hole card lay there).
 const OLDER_TURN = OLDER_REVEAL_EDGE.slice(OLDER_REVEAL_EDGE.indexOf(">") + 1);
 const ANCHORS: Record<string, { code: string; name: string }> = {

@@ -15,7 +15,6 @@ import { useDecisions } from "../decisions/useDecisions";
 import { useBank } from "../../lib/bank.ts";
 import { dealerHref } from "../../lib/dealer.ts";
 import { waitingCount } from "../../lib/decisions.ts";
-import { isSnapshot } from "../../lib/mode.ts";
 import { awaitingJakob } from "../../lib/verdict.ts";
 import { workshopStates, type WorkshopId, type WorkshopState } from "../../lib/workshops.ts";
 import { START_CHAIN, START_TILES, type Tile } from "../../lib/start.ts";
@@ -46,7 +45,6 @@ export function StartView() {
   const decisions = useDecisions();
   const [workshops, setWorkshops] = useState<WorkshopState[]>([]);
   useEffect(() => {
-    if (isSnapshot) return;
     let live = true;
     const read = () => workshopStates().then((w) => { if (live) setWorkshops(w); });
     void read();
@@ -58,7 +56,6 @@ export function StartView() {
   // The proofs he has not said his word on (hisWord, the one answer Prov and Biblioteket read too).
   const [proofsRead, setProofsRead] = useState<{ ids: string[]; notes: { proof?: string }[] } | null>(null);
   useEffect(() => {
-    if (isSnapshot) return;
     let live = true;
     Promise.all([getProofs(), getProofNotes()]).then(([p, n]) => { if (live) setProofsRead({ ids: p.proofs.map((x) => x.id), notes: n.notes }); }, () => {});
     return () => { live = false; };
@@ -66,12 +63,11 @@ export function StartView() {
   const proofsWaiting = proofsRead ? proofsRead.ids.filter((id) => hisWord(id, decisions.answer?.decisions ?? [], proofsRead.notes) !== "domt").length : 0;
   const counts: Record<string, number> = { "/granska/": waiting, "/beslut/": cards };
   const workshopOf = (id?: WorkshopId) => (id ? workshops.find((w) => w.id === id) : undefined);
-  const shown = (t: { localOnly?: boolean }) => !(isSnapshot && t.localOnly);
 
   return (
     <Page title="Start">
       <div className="flex flex-col gap-8">
-        {!isSnapshot && (waiting > 0 || cards > 0 || proofsWaiting > 0) ? (
+        {waiting > 0 || cards > 0 || proofsWaiting > 0 ? (
           <section className="flex flex-col gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-widest text-faint">Väntar på dig</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -92,7 +88,7 @@ export function StartView() {
                   <span className="text-sm font-semibold text-ink">{step.name}</span>
                 </div>
                 <div className="mt-auto flex flex-wrap gap-1 pt-1">
-                  {step.where.filter(shown).map((w) => (
+                  {step.where.map((w) => (
                     <Link key={w.href} href={dealerHref(w.href, dealer)} className="rounded-full bg-raised px-2 py-0.5 text-2xs text-soft transition-colors hover:bg-overlay hover:text-ink">
                       {w.name}
                     </Link>
@@ -106,7 +102,7 @@ export function StartView() {
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-faint">Verkstäderna</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {START_TILES.filter(shown).map((t) => <TileCard key={t.href} tile={t} dealer={dealer} count={counts[t.href]} workshop={workshopOf(t.workshop)} />)}
+            {START_TILES.map((t) => <TileCard key={t.href} tile={t} dealer={dealer} count={counts[t.href]} workshop={workshopOf(t.workshop)} />)}
           </div>
         </section>
       </div>

@@ -187,13 +187,7 @@ test('after a saved draft loses its HTTP response the studio retries the same sa
   const transport: SaveTransport = {dropNext: true, dropped: 0, revisions: []};
   const { root, origin } = await lab(t, transport);
   const originalFetch = globalThis.fetch;
-  const previousMode = process.env.NEXT_PUBLIC_DEALER_MODE;
-  t.after(() => {
-    t.mock.restoreAll();
-    if (previousMode === undefined) delete process.env.NEXT_PUBLIC_DEALER_MODE;
-    else process.env.NEXT_PUBLIC_DEALER_MODE = previousMode;
-  });
-  process.env.NEXT_PUBLIC_DEALER_MODE = 'lab';
+  t.after(() => t.mock.restoreAll());
   const { createOrder, orderSaveFailure, previewOrder } = await import('../studio/lib/orders.ts');
   t.mock.method(globalThis, 'fetch', (address: string, init?: RequestInit) => {
     const headers = new Headers(init?.headers);

@@ -8,7 +8,7 @@ import { takeEdgeName, formatSeconds, modelName, takeName } from "../../lib/name
 
 /** One end of the take: the picture to show (a still of the bank, or a frame of a film), its words and the job's note. */
 export type OriginPicture = {
-  /** A still the bank has ("assets/motions/<id>/first.png", in the copy .webp). */
+  /** A still the bank has ("assets/motions/<id>/first.png"). */
   still: string | null;
   /** Else a frame of a film to draw ("assets/motions/<clip>/source.mp4", frame n). */
   frame: { video: string; index: number } | null;
@@ -50,8 +50,6 @@ function refWords(graph: Pick<Graph, "takes" | "edge"> | null, ref: ImageRef | u
   const anchor = /^assets\/anchors\/(.+)$/.exec(path);
   if (anchor) return { words: `ankarbilden ${anchor[1]}`, frame: null };
   if (path.startsWith("assets/")) return { words: `bilden ${path.slice("assets/".length)}`, frame: null };
-  // A picture outside the bank's folders: in the copy its path is a token (tools/studio-freeze.ts tokenFor).
-  if (path.startsWith("lokal/")) return { words: "en bild som bara finns hos Jakob", frame: null };
   return { words: `en bild utanför klippbanken (${path.split(/[\\/]/).slice(-2).join("/")})`, frame: null };
 }
 

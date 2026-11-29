@@ -71,7 +71,7 @@ function read(take: SpeechTake): (Spoken & {dealer: string; place: number}) | nu
     dealer: typeof take.dealer === 'string' ? take.dealer : typeof record?.dealer === 'string' ? record.dealer : '', place: place(take)};
 }
 /** The voice the game speaks with (data/speech.json; Jakob 2026-11-13). The page asks for her lines with it (VOICE in src/game-page.ts),
- * and the online copy carries the films that question gives (gameTakes in tools/studio-freeze.ts). */
+ * and gameTakes (tools/dealer-tree.ts) counts the films that question gives. */
 export const GAME_VOICE = 'Paow';
 /** The line a take says, or null when it is not a spoken film: a take with a line is played only as the film of that line. */
 export const spokenLine = (take: SpeechTake): string | null => { const said = ((take.motion ?? null) as Record_ | null)?.speech; return said && typeof said.line === 'string' ? said.line : null; };

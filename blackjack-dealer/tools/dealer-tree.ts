@@ -27,7 +27,7 @@
 //                picture where two trees share the level, or a record without a take in the bank; with the likely step as a
 //                proposal.
 //   okopplad     no edge at all (a whole round, a sequence), or a film folder under assets/ that no register names.
-// Whether the game plays a take is the game's own answer: gameTakes (tools/studio-freeze.ts) over the bank the lab serves
+// Whether the game plays a take is the game's own answer: gameTakes (below) over the bank the lab serves
 // (GET /api/clip-bank, with each record's speech) cut as the game without a tree word cuts it (gameCut), and usesOf (studio/lib/primaries.ts) for how often. Verdicts are
 // verdictOf (studio/lib/verdict.ts). Sizes are stat sizes, each file once (a hard link is counted where it is first met);
 // no media file is opened. A kept collection (assets/noir/, Jakob 2026-11-21) is named but never loose material.
@@ -40,7 +40,7 @@ import {ALL_TREES, STRAIGHT_CAMERA, TREE_ID, allAnchors, cameraOf, countWord, cu
 import {judgedBank} from '../src/game-director.ts';
 import {ANCHOR_NODE, costOf, modelFor, paramsOf, stepOf, type Policy, type StepKey} from '../src/order-model.ts';
 import {NO_RECIPE, methodFor, readMethods, recipeFor, referenceAbsent, secondsOf, triedWords, type MethodRegister} from '../src/order-methods.ts';
-import {GAME_VOICE, PHASE_LINE, spokenFilms, type SpeechTake} from '../src/speech-lines.ts';
+import {GAME_VOICE, PHASE_LINE, spokenFilms, spokenLine, type SpeechTake} from '../src/speech-lines.ts';
 import {reviewerNote} from '../studio/lib/ledger.ts';
 import {gameGraph, usesOf, type Use} from '../studio/lib/primaries.ts';
 import {treeTalk, type TalkRegister, type TreeTalk} from '../studio/lib/tree-talk.ts';
@@ -48,7 +48,18 @@ import {verdictOf} from '../studio/lib/verdict.ts';
 import {audit} from './media-audit.ts';
 import {readBank} from './produce.ts';
 import {motionRegister} from './register-store.ts';
-import {gameTakes} from './studio-freeze.ts';
+
+/**
+ * Every take the game can play for a dealer, as the game reads the bank (judgedBank in src/game-director.ts): a take with a
+ * verdict, Jakob's or a provisional one given in his place, and the talk films she plays on request; done, not rejected, with
+ * a film. A spoken line has one film in the game: the one the page's own question gives (spokenFilms over her rest takes,
+ * with the game's voice); the takes that film has replaced are never played.
+ */
+function gameTakes(bank: BankData, dealer: string): Set<string> {
+  const graph = buildGraph(judgedBank(bank), {dealer}), rests = (graph.edge['IDLE>IDLE']?.takes ?? []) as unknown as SpeechTake[];
+  const said = new Set(Object.values(spokenFilms(rests, dealer, {voice: GAME_VOICE})).map(s => s.clip));
+  return new Set(Object.values(graph.takes).filter(t => t.stage === 'DONE' && t.decision !== 'REJECTED' && !!t.media.video && (spokenLine(t as unknown as SpeechTake) === null || said.has(t.id))).map(t => t.id));
+}
 
 // ── The register ────────────────────────────────────────────────────────────
 export type {TreeAnchor, TreeDef, TreeRegister, TreeState} from '../src/dealer-trees.ts';

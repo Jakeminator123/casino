@@ -10,8 +10,8 @@
 // eller som han har dömt Inte bra går med ett klick (niva 'fri'). Aldrig erbjudet ('aldrig'): det Git har, också inne i en
 // enhet (det står kvar när resten tas), hans domar och anteckningar, korten i Beslut, kortplanen, hans sparade val, liggarna
 // över betalda anrop, programmen, indata till ett bygge och livebordets film. Vägrat ('vagras'): det ett register håller som
-// inte kan rättas här (ett kort i Beslut som inte är besvarat, ett träd i Karta, en beställning som pågår, kopian
-// på nätet, ett lås för en körning): pekaren tas bort först, där den står.
+// inte kan rättas här (ett kort i Beslut som inte är besvarat, ett träd i Karta, en beställning som pågår,
+// ett lås för en körning): pekaren tas bort först, där den står.
 // Rättat i samma steg: rollen i Material (data/media-roles.json), raden om en av dockans filmer
 // (data/rendered-references.json) och avatarernas vägars pekare på en modell eller ett prov (vagar.json, listorna `var`, på
 // en rad eller en rad per pekare). Allt under låsen på rollerna i Material och på dockans filmer (tools/write-lock.ts; studion
@@ -72,7 +72,6 @@ const PEKAR_ORD: [RegExp, string][] = [
   [/data\/decisions\.json/, 'Ett kort i Beslut frågar om det: svara på kortet, så tas det bort när svaret är utfört.'],
   [/data\/media-roles\.json/, 'En roll i Material nämner den: ta bort rollen i Material först.'],
   [/ingen vanlig fil|Länk vägras|Omdirigerad sökväg|Utanför vald rot/, 'En fil i den är en länk eller ingen vanlig fil: den raderas inte härifrån.'],
-  [/data\/studio-release\.json/, 'Det finns med i kopian på nätet.'],
   [/data\/dealer-(?:trees|compositions)\.json/, 'Det används i ett träd i Karta.'],
   [/data\/orders\//, 'En beställning som pågår använder det.'],
 ];

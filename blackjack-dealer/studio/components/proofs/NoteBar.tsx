@@ -4,12 +4,11 @@
 // useProofNotes(): every note he has written (GET /api/proof-notes), read when the part opens and when its tab comes back,
 // and a save that writes only on his click. <NoteBar notes={notes} proof={id} file={name} />: two small buttons, Bra and
 // Inte bra (pressed again: taken back), and a comment; under them what he said as his ("Du: …") and the main agent's
-// answer ("Huvudagenten: …"). In the online copy no button is shown, only what he has said ("Jakob: …").
+// answer ("Huvudagenten: …").
 import { MessageSquare, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { asApiError } from "../../lib/api.ts";
-import { isSnapshot } from "../../lib/mode.ts";
-import { CHOICE_WORD, TEXT_LIMIT, getProofNotes, noteWords, notesByPlace, placeKey, putProofNote, replaceNote, speaker, type Choice, type ShownNote } from "../../lib/proof-notes.ts";
+import { CHOICE_WORD, TEXT_LIMIT, getProofNotes, noteWords, notesByPlace, placeKey, putProofNote, replaceNote, type Choice, type ShownNote } from "../../lib/proof-notes.ts";
 import { Button, TextArea, cn } from "../ui";
 
 export type ProofNotes = {
@@ -90,7 +89,7 @@ export function NoteBar({ notes, proof, file, className }: { notes: ProofNotes; 
   const said = note ? (
     <div className="flex min-w-0 flex-col gap-0.5 text-xs leading-5">
       <p className="text-ink/90">
-        <b className="font-semibold text-brass-hi">{speaker(isSnapshot)}:</b> <span className="whitespace-pre-line">{noteWords(note)}</span>
+        <b className="font-semibold text-brass-hi">Du:</b> <span className="whitespace-pre-line">{noteWords(note)}</span>
       </p>
       {note.answer ? (
         <p className="text-dim">
@@ -99,8 +98,6 @@ export function NoteBar({ notes, proof, file, className }: { notes: ProofNotes; 
       ) : null}
     </div>
   ) : null;
-
-  if (isSnapshot) return said ? <div className={className}>{said}</div> : null;
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>

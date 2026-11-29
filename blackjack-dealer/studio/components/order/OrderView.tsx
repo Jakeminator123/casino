@@ -3,12 +3,11 @@
 // Kön (/bordet/?lage=ko&order=<id>), Bordet's part for the orders to Runway: what a round lacks, the queue, and for one
 // order the screen "Det här skickas" with its approval. The address holds the open order, so a link brings it back. New drafts
 // are made in Inspelning's step 3, the guide Ny film (its Skicka), never here. Reads GET /api/orders on load and when the tab is seen again;
-// writes only on Jakob's clicks (a change, an approval). Not in the online copy. Inside <Suspense>.
+// writes only on Jakob's clicks (a change, an approval). Inside <Suspense>.
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { asApiError, type ApiError } from "../../lib/api.ts";
-import { useViewContext } from "../../lib/context.ts";
-import { getOrders, orderLine, shownWords, type OrderAnswer, type OrdersAnswer } from "../../lib/orders.ts";
+import { getOrders, type OrderAnswer, type OrdersAnswer } from "../../lib/orders.ts";
 import { ErrorState, Skeleton } from "../ui";
 import { OrderList } from "./OrderList";
 import { QueueFrame } from "./QueueFrame";
@@ -46,7 +45,6 @@ export function OrderView({ menu }: { menu: ReactNode }) {
 
   const all = state.status === "ready" ? state.all : null;
   const open = all && asked ? (all.orders.find((a) => a.order.id === asked) ?? null) : null;
-  useViewContext({ vy: "Kön", val: { beställning: open ? (orderLine(open.order) ?? open.order.step.label) : undefined, status: open ? shownWords(open) : undefined, antal: all ? String(all.orders.length) : undefined } });
 
   // A saved answer replaces its order in the list at once; the list is then read again for the sums.
   const saved = (answer: OrderAnswer) => {

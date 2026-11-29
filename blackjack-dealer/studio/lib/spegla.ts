@@ -1,7 +1,7 @@
 // Spegla (/spegla/, components/spegla/): svaret från GET /api/spegla (tools/spegla-routes.ts) och de rena räkningarna sidan
 // gör med det: vilken ruta i Youtubefilmen en ruta i vår vy svarar mot (tiden står i svaret, ur lyftets data), vilken tid en
 // video ställs på för att visa en ruta, och var bordsbilden sitter i filmens bild. Filmens adress kommer med svaret; den
-// står aldrig här. Bara i studion på Jakobs dator: kopian på nätet har ingen server och visar ett tomt läge.
+// står aldrig här.
 import { labUrl } from "./lab.ts";
 
 export type VarVy = { id: string; namn: string; url: string };

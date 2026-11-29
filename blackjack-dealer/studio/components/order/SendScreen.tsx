@@ -13,7 +13,7 @@ import { ArrowLeft, Check, ClipboardCopy, RefreshCw, TriangleAlert } from "lucid
 import { useState, type ReactNode } from "react";
 import { asApiError } from "../../lib/api.ts";
 import { labUrl } from "../../lib/lab.ts";
-import { swedishMoment } from "../../lib/mode.ts";
+import { swedishMoment } from "../../lib/decisions.ts";
 import { mandateText } from "../../lib/verdict.ts";
 import { cardCode } from "../../lib/names.ts";
 import { approveOrder, changeOrder, costWords, motionWords, orderLine, orderingState, picturesInOrder, refreshOrder, storedParts, styleWords, whoseName, type OrderAnswer, type OrdersAnswer } from "../../lib/orders.ts";

@@ -1,4 +1,4 @@
-// Keeps assets/ light (Jakob 2026-11-21: "kan du inte bara fixa upp något bra ang detta?"): a plan of what can go, in three levels,
+// Keeps assets/ light (Jakob 2026-11-21: "kan du inte bara fixa upp något bra ang detta?"): a plan of what can go, in two levels,
 // and the execution of one level or group only when asked. Built on tools/dealer-tree.ts (every film against the trees, its verdict
 // and whether it holds in its step of the film bank: gameTakes; the game that played the bank is gone since 2026-11-28) and tools/media-audit.ts (what every folder is used for). What is produced is deleted as a rule
 // (Jakob 2026-11-25, AGENTS "Det som skyddar Jakob"): kept is what he approved and what waits for his verdict.
@@ -27,7 +27,6 @@
 //            with hard links (talets filer, V6, originals and references never share).
 //   förslag  never without his word: his secondary alternatives (Sekundär: played when nothing better exists, his choice to
 //            keep a take as a fallback, not a rejection), and after-work copies that a recorded command can make again once proven.
-//   blob     prepared, nothing done: the files of the release's list (.runtime/ny-blob/filer.json) that could live only on Blob.
 // The guard (blocked) is a hard stop, checked when the plan is made and again for every file just before it is touched: Primär,
 // Godkänd and Variant (his or given for him); everything that holds in a step of the film bank (gameTakes, usesOf); everything with a role in
 // data/media-roles.json that is not a rejected take; V6, originals and references (data/manifest.json); assets/noir/ and
@@ -146,12 +145,12 @@ function walk(repo: string, rel: string, out: Map<string, FileRow>): Map<string,
 }
 
 // ── The plan ────────────────────────────────────────────────────────────────
-export type Level = 'säkert' | 'förslag' | 'blob';
+export type Level = 'säkert' | 'förslag';
 export type Unit = {id: string; reason: string; files: Action[]; marker: string | null; removeEmpty?: string; command?: string};
 export type GroupPlan = {name: string; level: Level; title: string; rule: string; units: Unit[]; count: number; mb: number; mbFreed: number; examples: string[]};
 export type Plan = {schemaVersion: 1; about: string; made: string; trash: string; groups: GroupPlan[];
   skipped: {group: string; reason: string; count: number; mb: number; examples: string[]}[];
-  assets: {mb: number; files: number; byTop: Record<string, number>}; blob: {listed: number; local: number; mb: number; byGroup: Record<string, number>; missing: number; changed: number; young: number; source: string | null};
+  assets: {mb: number; files: number; byTop: Record<string, number>};
   notes: string[]};
 const mb = (bytes: number) => Math.round(bytes / 1e5) / 10;
 const GROUPS: {name: string; level: Level; title: string; rule: string}[] = [
@@ -251,9 +250,6 @@ export async function makePlan(repo = ROOT, now = Date.now()): Promise<{plan: Pl
     for (const p of pathsIn(text)) guard(p, why);
     for (const id of idsNamed(text, [...unitIds.keys()])) for (const p of unitIds.get(id)!) guard(p, why);
   }
-  const release = read('data/studio-release.json');
-  for (const p of pathsIn(release)) guard(p, 'utgåvan (data/studio-release.json)');
-  for (const id of idsNamed(release, [...unitIds.keys()])) for (const p of unitIds.get(id)!) guard(p, 'utgåvan (data/studio-release.json)');
   type OrderRec = {id: string; status?: string};
   type OrderTake = {take: number; status?: string; history?: {status?: string; note?: string}[]};
   const orders = (existsSync(path.join(repo, 'data/orders')) ? readdirSync(path.join(repo, 'data/orders')) : []).filter(f => f.endsWith('.json')).map(f => json<OrderRec>(`data/orders/${f}`)).filter((o): o is OrderRec => !!o?.id);
@@ -301,8 +297,7 @@ export async function makePlan(repo = ROOT, now = Date.now()): Promise<{plan: Pl
 
   // ── The groups ──
   const plan: Plan = {schemaVersion: 1, about: 'What can leave assets/, written by node tools/media-thin.ts; --kor reads it and checks every file again.', made: new Date(now).toISOString(), trash: TRASH,
-    groups: GROUPS.map(g => ({...g, units: [], count: 0, mb: 0, mbFreed: 0, examples: []})), skipped: [], assets: {mb: 0, files: 0, byTop: {}},
-    blob: {listed: 0, local: 0, mb: 0, byGroup: {}, missing: 0, changed: 0, young: 0, source: null}, notes: []};
+    groups: GROUPS.map(g => ({...g, units: [], count: 0, mb: 0, mbFreed: 0, examples: []})), skipped: [], assets: {mb: 0, files: 0, byTop: {}}, notes: []};
   const group = (name: string) => plan.groups.find(g => g.name === name)!;
   const skips = new Map<string, {group: string; reason: string; count: number; bytes: number; examples: string[]}>();
   const skip = (g: string, reason: string, id: string, bytes: number) => { const k = `${g}|${reason}`; const e = skips.get(k) ?? {group: g, reason, count: 0, bytes: 0, examples: []}; e.count++; e.bytes += bytes; if (e.examples.length < 3) e.examples.push(id); skips.set(k, e); };
@@ -448,18 +443,7 @@ export async function makePlan(repo = ROOT, now = Date.now()): Promise<{plan: Pl
   }
   mkdirSync(path.dirname(cachePath), {recursive: true}); writeFileSync(cachePath, JSON.stringify(Object.fromEntries(cache)) + '\n');
 
-  // ── Blob: what the release's list would carry (no SHA-256 in the list: matched by path and size) ──
-  const blobFile = '.runtime/ny-blob/filer.json', blob = json<{withVariants?: {files?: {path: string; bytes: number; group?: string}[]}}>(blobFile);
-  if (blob?.withVariants?.files) {
-    const seen = new Set<string>(); plan.blob.source = blobFile;
-    for (const b of blob.withVariants.files) {
-      plan.blob.listed++; const f = files.get(b.path);
-      if (!f) { plan.blob.missing++; continue; } if (f.bytes !== b.bytes) { plan.blob.changed++; continue; } if (now - f.mtimeMs < MIN_AGE_DAYS * DAY) { plan.blob.young++; continue; }
-      plan.blob.local++; if (seen.has(f.key)) continue; seen.add(f.key);
-      plan.blob.mb += f.bytes; plan.blob.byGroup[b.group ?? '?'] = (plan.blob.byGroup[b.group ?? '?'] ?? 0) + f.bytes;
-    }
-    plan.blob.mb = mb(plan.blob.mb); for (const k of Object.keys(plan.blob.byGroup)) plan.blob.byGroup[k] = mb(plan.blob.byGroup[k]);
-  }
+
 
   // ── Sums ──
   for (const g of plan.groups) {
@@ -483,7 +467,7 @@ export function lasmig(p: Plan): string {
   const L: string[] = [], sum = (l: GroupPlan) => l.mbFreed, of = (level: Level) => p.groups.filter(g => g.level === level);
   const safe = of('säkert').reduce((n, g) => n + sum(g), 0), offer = of('förslag').reduce((n, g) => n + sum(g), 0);
   L.push('# Gallring av assets/', '', `Gjord ${p.made.slice(0, 16).replace('T', ' ')} av \`node tools/media-thin.ts\`. Rapporten flyttar ingenting. Alla filer med skäl, storlek och antal hårda länkar: \`plan.json\` bredvid.`, '');
-  L.push(`**I dag:** ${fmt(p.assets.mb)} MB unikt i assets/ (${p.assets.files} filnamn). **Säkert** frigör ${fmt(safe)} MB. **Förslag** (bara på Jakobs ord) frigör ${fmt(offer)} MB till. **Blob:** ${fmt(p.blob.mb)} MB skulle kunna ligga bara på Blob när den nya storen finns.`, '');
+  L.push(`**I dag:** ${fmt(p.assets.mb)} MB unikt i assets/ (${p.assets.files} filnamn). **Säkert** frigör ${fmt(safe)} MB. **Förslag** (bara på Jakobs ord) frigör ${fmt(offer)} MB till.`, '');
   L.push('MB "frigörs" räknar en fil först när dess sista namn går (hårda länkar); MB "på namnen" är filernas storlek per namn.', '');
   for (const level of ['säkert', 'förslag'] as Level[]) {
     L.push(`## ${level === 'säkert' ? 'Säkert (det enda `--kor` gör utan fler ord)' : 'Förslag (`--kor --grupp <namn>`, bara på Jakobs ord)'}`, '', '| Grupp | Vad | Antal | MB frigörs | MB på namnen | Exempel |', '|---|---|---|---|---|---|');
@@ -494,8 +478,6 @@ export function lasmig(p: Plan): string {
   }
   const cmd = p.groups.find(g => g.name === 'efterarbete-kopior')?.units[0]?.command;
   if (cmd) L.push(`Efterarbetets kopior blir säkra först när en körning visat samma SHA-256, till exempel: \`${cmd}\`.`, '');
-  L.push('## Blob (förberett, inget görs i dag)', '', p.blob.source ? `Utgåvans fillista (\`${p.blob.source}\`) har ${p.blob.listed} filer; ${p.blob.local} finns här med samma storlek och är äldre än tre dygn, ${fmt(p.blob.mb)} MB unikt. Listan har ingen SHA-256, så filerna är matchade på sökväg och storlek. ${p.blob.missing} saknas här, ${p.blob.changed} har annan storlek och ${p.blob.young} är aktivt arbete.` : 'Utgåvans fillista finns inte än.', '');
-  if (Object.keys(p.blob.byGroup).length) { L.push('| Del av utgåvan | MB |', '|---|---|'); for (const [k, v] of Object.entries(p.blob.byGroup).sort((a, b) => b[1] - a[1])) L.push(`| ${k} | ${fmt(v)} |`); L.push(''); }
   L.push('## Valt bort', '', 'Det spärren eller en regel håller kvar (de största först):', '', '| Grupp | Skäl | Antal | MB | Exempel |', '|---|---|---|---|---|');
   for (const s of p.skipped.slice(0, 30)) L.push(`| ${s.group} | ${s.reason.replace(/\|/g, '/')} | ${s.count} | ${fmt(s.mb)} | ${s.examples.map(e => `\`${e}\``).join(', ')} |`);
   L.push('', ...p.notes.map(n => `- ${n}`), '');
@@ -515,7 +497,6 @@ export type Receipt = {tool: string; started: string; plan: string; groups: stri
 export async function carryOut(p: Plan, groups: string[], o: {repo: string; trash: string; shield: Shield; fresh?: Map<string, Set<string>>; receiptDir: string; now?: number}): Promise<{receipt: string | null; result: Receipt}> {
   const chosen = groups.map(n => p.groups.find(g => g.name === n));
   if (chosen.some(g => !g)) throw new Error(`Okänd grupp: ${groups.filter((n, i) => !chosen[i]).join(', ')}`);
-  if (chosen.some(g => g!.level === 'blob')) throw new Error('Blob-nivån görs inte här.');
   const moves = (chosen as GroupPlan[]).some(g => g.units.some(u => u.files.some(f => f.action === 'flytta')));
   if (moves && !existsSync(path.dirname(path.resolve(o.trash)))) throw new Error(`Korgen saknas: ${path.dirname(o.trash)} finns inte. Inget flyttas.`);
   const now = o.now ?? Date.now(), day = new Date(now).toISOString().slice(0, 10), bin = path.join(o.trash, day);
@@ -595,7 +576,7 @@ function saveReceipt(file: string, result: {done: Done[]; posts: string[]}): str
 const KEPT_ON_WORD = HARD.filter(([p]) => p !== 'assets/films/intro');
 /** The registers whose pointer keeps a unit even on his word until the pointer is taken away. The register of films and
  *  data/clip-jobs.json are not among them: the removal takes their entries itself. A draft order (UTKAST) counts as well. */
-export const WORD_POINTERS = ['data/media-roles.json', 'data/dealer-trees.json', 'data/decisions.json', 'data/studio-release.json'];
+export const WORD_POINTERS = ['data/media-roles.json', 'data/dealer-trees.json', 'data/decisions.json'];
 /** A register a caller of removeOnWord takes its pointers out of: its path from the repo, the text read, the text after. */
 export type Pointer = {rel: string; before: string | null; after: string};
 export type WordReceipt = {tool: string; started: string; why: string; to: string; archive: boolean; units: string[]; posts: string[]; verdicts: number; jobs: number;
@@ -655,9 +636,9 @@ export async function removeOnWord(targets: readonly string[], o: {repo: string;
     films.set(film, {posts: own, units: [...new Set([`assets/motions/${film}`, ...dirs, `assets/tracking/${film}`, ...own.flatMap(id => speakers.flatMap(d => [`assets/speech/${d}/${id}`, `assets/speech/${d}/bank-${id}`]))])]});
   }
   // The pointers that still keep a unit. In a register's own words (a note, an about, where a picture came from) an id is its
-  // history, not a pointer: those fields are left out, except in Beslut and the release, where every word of a card counts.
+  // history, not a pointer: those fields are left out, except in Beslut, where every word of a card counts.
   const WORDS = new Set(['about', 'note', 'source', 'name', 'stateBy', 'missing', 'words', 'mandate']);
-  const pointing = (f: string, text: string) => { if (['data/decisions.json', 'data/studio-release.json'].includes(f)) return text; try { return JSON.stringify(JSON.parse(text), (k, v) => WORDS.has(k) ? undefined : v); } catch { return text; } };
+  const pointing = (f: string, text: string) => { if (f === 'data/decisions.json') return text; try { return JSON.stringify(JSON.parse(text), (k, v) => WORDS.has(k) ? undefined : v); } catch { return text; } };
   const texts: [string, string][] = WORD_POINTERS.map(f => [f, pointing(f, read(f))]);
   for (const name of list('data/orders').filter(n => n.endsWith('.json'))) { const text = read(`data/orders/${name}`); try { if (JSON.parse(text).status === 'UTKAST') texts.push([`data/orders/${name}`, text]); } catch { /* not an order */ } }
   const named = (unit: string, ids: string[]): string | null => {
@@ -818,6 +799,6 @@ async function main(argv: string[]): Promise<void> {
   mkdirSync(out, {recursive: true});
   writeFileSync(planFile, JSON.stringify(plan, null, 1) + '\n'); writeFileSync(path.join(out, 'LASMIG.md'), lasmig(plan) + '\n');
   for (const g of plan.groups) console.log(`${g.level.padEnd(7)} ${g.name.padEnd(24)} ${String(g.count).padStart(4)} st ${fmt(g.mbFreed).padStart(9)} MB frigörs (${fmt(g.mb)} MB på namnen)`);
-  console.log(`blob    ${fmt(plan.blob.mb)} MB. Skrev .runtime/gallring/LASMIG.md och plan.json`);
+  console.log('Skrev .runtime/gallring/LASMIG.md och plan.json');
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch(e => { console.error(String(e instanceof Error ? e.message : e)); process.exitCode = 1; });

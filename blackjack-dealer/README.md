@@ -16,7 +16,6 @@ pages/          3D-sidan (scene3d.html), som studions Scenen visar
 src/            den delade motorn: standarden (livebordet), 3D-scen, kort, beställningar
 dealer3d/       dockan: grunddockans och persondockornas mått (src/), rörelsesamlingen (data/) och verktygen (tools/)
 tools/          kommandon, servern (preview.ts), Python-skripten (tools/python/) och testerna (*.test.ts)
-cloud/          studions låsta kopia på nätet: låset och boten
 data/           registren (nedan)
 placements/     Jakobs kortplan
 assets/         lokal media, inte i Git
@@ -76,9 +75,6 @@ Menyn följer kedjan, och i foten står Beslut (det som väntar på Jakobs svar)
   den här datorn.
 - **Biblioteket** (`studio/lib/bibliotek.ts`, `tools/lager-routes.ts`): allt som lagras i casino-repot ur
   `../lager.ts`, per slag, med små bilder i `.runtime/miniatyrer/`. `?slag=`, `?enhet=` och `?fraga=` väljer.
-
-Kopian på nätet (`dealer-lake.vercel.app`) har samma meny utan sparning och utan det som bara går på hans dator, och i
-stället för Beslut Önskemål och boten (skillen `publicera-kopian`).
 
 ## Var fakta ligger
 

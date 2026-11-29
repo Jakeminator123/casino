@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { SchemaView } from "@/components/schemat/SchemaView";
 import { Page } from "@/components/shell";
 import { Skeleton } from "@/components/ui";
-import { ViewContext } from "@/lib/context";
 
 export default function Karta() {
   return (
@@ -18,7 +17,6 @@ export default function Karta() {
         </Page>
       }
     >
-      <ViewContext vy="karta" />
       <SchemaView />
     </Suspense>
   );

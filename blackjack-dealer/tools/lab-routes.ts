@@ -1,8 +1,6 @@
 // The lab server's addresses and the files behind them: which page (pages/: the 3D page) is handed out at which root
 // address, which TypeScript file in src/ as which browser module, which
-// three.js files under /vendor/, and how a module is made ready for the browser. tools/preview.ts serves these;
-// tools/build-studio-snapshot.ts freezes the same modules for the studio's online copy. The snapshot build checks every
-// module it takes against the running server's own answer byte for byte.
+// three.js files under /vendor/, and how a module is made ready for the browser. tools/preview.ts serves these.
 import {stripTypeScriptTypes} from 'node:module';
 
 /**
@@ -42,7 +40,7 @@ export const forBrowser = (source: string) => stripTypeScriptTypes(source).repla
  * The 3D scene's own files, as the lab server allows them by name (tools/preview.ts `allowed`): the scene contract and
  * room register, the room plate and the three built-in panoramas, the table's material maps and the room menu's pictures.
  * Rooms of the register (assets/scene/rooms/*.jpg) and table props (assets/props/*.glb) are named by the register and the
- * modules and are added by the snapshot build from them.
+ * modules, not here.
  */
 export const SCENE_FILES: readonly string[] = ['data/scene-contract.json', 'data/scene-rooms.json', 'assets/scene/room.png', 'assets/scene/panorama-vegas.jpg', 'assets/scene/panorama-la.jpg', 'assets/scene/panorama-skog.jpg',
   ...['room-panorama', 'room-la', 'room-skog', 'room-hall', 'room-salong'].map(name => `assets/scene/thumbs/${name}.jpg`),

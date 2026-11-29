@@ -2,12 +2,11 @@
 
 // The dealer's trees as the lab answers them (GET /api/trees?dealer=<id>, tools/dealer-tree.ts): each tree's pictures, its
 // 36 steps against his measure with their state, and its number (src/dealer-trees.ts). Read again when the bank changes
-// (readAt), one read shared by Karta and the rail. The online copy has no such answer: state "off", and Karta draws the bank's
-// map instead; an older lab server answers 404 the same way until it is restarted.
+// (readAt), one read shared by Karta and the rail. An older lab server answers 404
+// (state "off") until it is restarted.
 import { useEffect, useState } from "react";
 import { defaultTree, type TreeAnswer, type TreeView } from "../../../src/dealer-trees.ts";
 import { labUrl } from "@/lib/lab";
-import { isSnapshot } from "@/lib/mode";
 
 export type Trees = { state: "loading" | "ready" | "off"; answer: TreeAnswer | null; error: string | null };
 
@@ -38,9 +37,9 @@ const readOnce = (dealer: string, readAt: number | null) => {
 };
 
 export function useTrees(dealer: string | null, readAt: number | null): Trees {
-  const [trees, setTrees] = useState<Trees>({ state: isSnapshot ? "off" : "loading", answer: null, error: null });
+  const [trees, setTrees] = useState<Trees>({ state: "loading", answer: null, error: null });
   useEffect(() => {
-    if (isSnapshot || !dealer) return;
+    if (!dealer) return;
     let live = true;
     readOnce(dealer, readAt)
       .then((answer) => live && setTrees(answer ? { state: "ready", answer, error: null } : { state: "off", answer: null, error: null }))

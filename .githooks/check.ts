@@ -127,7 +127,7 @@ export function textOf(bytes: Buffer): string | null {
   return utf16Of(bytes) ?? (bytes.subarray(0, 8000).includes(0) ? null : bytes.toString('utf8'));
 }
 
-/** What stops (RED) or is worth a look (WARN) in one file; tools/knowledge.ts runs the bot's knowledge through it too. A
+/** What stops (RED) or is worth a look (WARN) in one file. A
  * file with a byte-order mark is read both as UTF-8 and as UTF-16: the second reading only adds findings, for the mark may
  * stand before UTF-8 or binary bytes (Windows PowerShell 5.1 writes one, and another program appends). */
 export function inspectBlob(name: string, bytes: Buffer): Finding[] {
@@ -269,10 +269,10 @@ export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
 export type Run = {name: string; dir: string; command: string};
 // What blackjack-dealer's tests read besides their own folder: the projects whose contracts and data they hold
 // (standarddocka/, live-bj/, avatar-auto-pipeline/), the root's code (lager.ts, matt.ts, start.ts, tsconfig.json), the
-// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts), this check (tools/knowledge.ts
-// takes inspectBlob from it) and .gitattributes, which decides how every file is checked out. No test reads a document
+// ignore files that lager.ts is held against, slask.ts (tools/scratch-clean.test.ts)
+// and .gitattributes, which decides how every file is checked out. No test reads a document
 // (*.md). The check's own tests read .gitattributes too.
-const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts|\.githooks\/check\.ts)$)/;
+const DEALER_READS = /^(?:(?:blackjack-dealer|standarddocka|live-bj|avatar-auto-pipeline)\/.|(?:lager\.ts|matt\.ts|start\.ts|tsconfig\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts)$)/;
 /** The tests the touched paths call for: .githooks/ its own, and blackjack-dealer's "npm test" for what its tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));

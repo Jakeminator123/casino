@@ -18,7 +18,6 @@ import { countLine, coverOf, matchProof, proofDay, proofHref, proofTitle, sortPr
 import { PROOF_VERDICT_LABEL, splitLabel, type ProofVerdict } from "../../lib/verdict.ts";
 import { notesOn, type ShownNote } from "../../lib/proof-notes.ts";
 import { byArea, domOf, domTone, externOf, oense, proofBytes, proofsLine, sizeWord, hisWord, STANDING_WORD, telling, type Standing } from "../../lib/proof-areas.ts";
-import { isSnapshot } from "../../lib/mode.ts";
 import { Badge, EmptyState, IconButton, TextField, cn } from "../ui";
 import { ProofStill } from "./ProofStill";
 import { waitingIn, type NamedTakes } from "./ProofTakes";
@@ -73,7 +72,7 @@ function ProofCard({ proof, waiting, said, stand, shared, onRemove }: { proof: P
             <span className="truncate">{[countLine(proof), day].filter(Boolean).join(" · ")}</span>
             <span className="ml-auto flex shrink-0 items-center gap-2">
               {said ? (
-                <span title={`${isSnapshot ? "Jakob har" : "Du har"} sagt något om ${said === 1 ? "en sak" : `${said} saker`} i provet`} className="inline-flex items-center gap-0.5 font-medium tabular-nums text-brass-hi [&_svg]:size-3">
+                <span title={`Du har sagt något om ${said === 1 ? "en sak" : `${said} saker`} i provet`} className="inline-flex items-center gap-0.5 font-medium tabular-nums text-brass-hi [&_svg]:size-3">
                   <MessageSquare /> {said}
                 </span>
               ) : null}
@@ -86,15 +85,13 @@ function ProofCard({ proof, waiting, said, stand, shared, onRemove }: { proof: P
           </span>
         </div>
       </Link>
-      {isSnapshot ? null : (
-        <IconButton
-          label="Radera provet"
-          icon={<Trash2 />}
-          size="sm"
-          onClick={() => onRemove(proof)}
-          className="absolute right-2 top-2 bg-black/60 text-soft opacity-0 backdrop-blur-sm transition-opacity hover:text-[#ef8b8b] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
-        />
-      )}
+      <IconButton
+        label="Radera provet"
+        icon={<Trash2 />}
+        size="sm"
+        onClick={() => onRemove(proof)}
+        className="absolute right-2 top-2 bg-black/60 text-soft opacity-0 backdrop-blur-sm transition-opacity hover:text-[#ef8b8b] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
+      />
     </div>
   );
 }

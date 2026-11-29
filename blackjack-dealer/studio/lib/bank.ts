@@ -5,7 +5,6 @@
 // answer changed. When nothing changed, the same objects are kept, so a view that reads useBank() does not render again every 4 s.
 // graph is the chosen dealer's (lib/dealer.ts: the address's ?dealer=, a take the address names, the remembered choice, else
 // the register's first dealer, else none), so every view that reads it shows that dealer's takes; the rail's switch (setDealer) changes it for all of them.
-// The online copy (lib/mode.ts) never changes: there the bank is read once, and the graph carries no cost.
 import { Suspense, createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { buildGraph, dealersOf, type BankData, type Graph } from "../../src/clip-graph.ts";
@@ -30,19 +29,8 @@ import {
   type DealerRegister,
 } from "./dealer.ts";
 import { readJson } from "./lab.ts";
-import { isSnapshot } from "./mode.ts";
 
-/**
- * The graph without what it reckons in credits. The copy's bank has no receipts' costs and no budget, but buildGraph still
- * estimates a take's cost from its length and resolution; costs are never shown in the copy, so the estimate is taken out.
- */
-export function withoutCosts(graph: Graph): Graph {
-  for (const take of Object.values(graph.takes)) take.credits = 0;
-  graph.summary.credits = { committed: null, maximum: null };
-  return graph;
-}
-
-const build = (bank: BankData, dealer: string): Graph => (isSnapshot ? withoutCosts(buildGraph(bank, { dealer })) : buildGraph(bank, { dealer }));
+const build = (bank: BankData, dealer: string): Graph => buildGraph(bank, { dealer });
 
 export type BankStatus = "loading" | "ready" | "error";
 
@@ -131,8 +119,6 @@ export function BankProvider({ children, every = 4000 }: { children: ReactNode; 
 
   useEffect(() => {
     void read();
-    // The online copy is frozen: one read is all there is (reload() still reads again when a view asks).
-    if (isSnapshot) return;
     const tick = () => {
       if (document.visibilityState === "visible" && !busy.current) void read();
     };
@@ -148,8 +134,7 @@ export function BankProvider({ children, every = 4000 }: { children: ReactNode; 
   const [seen, setSeen] = useState<Seen | null>(null); // null until the address and the memory have been read
   const [register, setRegister] = useState<DealerRegister | null>(null);
   useEffect(() => {
-    // The names and the pause (data/dealers.json). The copy does not carry the file: there a dealer is named by its id.
-    if (isSnapshot) return;
+    // The names and the pause (data/dealers.json).
     let gone = false;
     readJson("data/dealers.json", "Dealerna").then(
       (value) => !gone && setRegister(readDealerRegister(value)),
@@ -164,8 +149,8 @@ export function BankProvider({ children, every = 4000 }: { children: ReactNode; 
   const settled = seen !== null;
   const address = seen?.address ?? null;
   const ids = useMemo(() => bankDealers(data.owners), [data.owners]);
-  // (the standard doll's entry is known beside the dealers, in the local studio only: lib/dealer.ts STANDARD_DOLL)
-  const known = useMemo(() => (loaded ? [...new Set([...ids, ...Object.keys(register ?? {}), ...(isSnapshot ? [] : [STANDARD_DOLL])])] : null), [loaded, ids, register]);
+  // (the standard doll's entry is known beside the dealers: lib/dealer.ts STANDARD_DOLL)
+  const known = useMemo(() => (loaded ? [...new Set([...ids, ...Object.keys(register ?? {}), STANDARD_DOLL])] : null), [loaded, ids, register]);
   // Without a choice: the register's first dealer who is not paused, else the bank's first, else no dealer (lib/dealer.ts).
   const fallback = defaultDealer(register, ids, known);
   const chosen = chooseDealer({ address, remembered: seen?.memory ?? null, known, owners: data.owners, fallback });
@@ -173,7 +158,7 @@ export function BankProvider({ children, every = 4000 }: { children: ReactNode; 
   // A dealer the register knows and the bank has no take of yet still has a graph: every film missing.
   const graph = useMemo(() => (settled && data.bank ? (data.graphs[dealer] ?? build(data.bank, dealer)) : null), [settled, data.bank, data.graphs, dealer]);
   const shown = useMemo(() => (ids.includes(dealer) ? ids : [...ids, dealer]), [ids, dealer]);
-  const dealers = useMemo(() => dealerEntries(shown, graph && !data.graphs[dealer] ? { ...data.graphs, [dealer]: graph } : data.graphs, register, !isSnapshot), [shown, data.graphs, graph, dealer, register]);
+  const dealers = useMemo(() => dealerEntries(shown, graph && !data.graphs[dealer] ? { ...data.graphs, [dealer]: graph } : data.graphs, register, true), [shown, data.graphs, graph, dealer, register]);
 
   // The address's choice is remembered once it is known for certain (the bank read, so that an unknown word is not kept), and
   // only for a dealer who is not paused (keepsChoice; a click on the switch keeps any, setDealer). A dealer the visitor was

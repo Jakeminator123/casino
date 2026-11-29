@@ -1,8 +1,7 @@
 // Jakob's decision on one take, as it is written: the one place for the rule "Primär lowers an earlier Primär on the same
 // step of the same tree". Pure: no DOM, no React; the writer comes in as an argument (putDecision in the studio, a fake in the
 // tests), and so do the trees. DecisionBar (components/takes, Granska) and "Gör primär" (components/map, through makePrimary)
-// both call it, and only from his own click. In the online copy putDecision refuses every write (lib/api.ts), so nothing can be
-// written there either.
+// both call it, and only from his own click.
 import type { Graph, Take } from "../../src/clip-graph.ts";
 import { primaryMates, type TreeView } from "../../src/dealer-trees.ts";
 import type { Decision, DecisionResult } from "./api.ts";

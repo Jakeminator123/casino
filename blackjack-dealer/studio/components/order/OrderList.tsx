@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { useBank } from "../../lib/bank.ts";
 import { isStandardDoll } from "../../lib/dealer.ts";
 import { labUrl } from "../../lib/lab.ts";
-import { swedishMoment } from "../../lib/mode.ts";
+import { swedishMoment } from "../../lib/decisions.ts";
 import { HANDOVER, aspectOf, costWords, orderLine, orderingState, picturesInOrder, sections, shapeOf, styleWords, whoseName, type Order, type OrderAnswer, type OrdersAnswer, type Picture } from "../../lib/orders.ts";
 import { MODELS, approvalWords, credits, scaleWords, stepOf } from "../../../src/order-model.ts";
 import { Card, EmptyState } from "../ui";
