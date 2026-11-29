@@ -14,6 +14,8 @@
 // where they lay; only then is a marked folder (its registers let go) deleted, unless a step that is not wholly put back
 // (one that waits for a decision, or one whose owner lives) wrote its mark.
 // A folder that could not be put back keeps its files and its log, and the sweep names it, for a person or an agent.
+// So does a folder whose files could not all move back: a file whose place holds something new is never written over, it
+// stays aside, and the sweep says so as a thing that waits for a decision.
 import {DatabaseSync} from 'node:sqlite';
 import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
@@ -40,8 +42,16 @@ export type Aside = {
   release(): void;
 };
 
-/** A file that could not go back to its place, and why. */
-export type Left = {rel: string; why: string};
+/** A file that could not go back to its place, and why. taken: its place holds something new, which is never written over. */
+export type Left = {rel: string; why: string; taken?: true};
+/**
+ * A move aside that failed and could not put every file back (setAside): the folder aside, what is left in it, and what
+ * came back to its place. The cause is the error that stopped the move.
+ */
+export class LeftAside extends Error {
+  dir: string; left: Left[]; back: string[];
+  constructor(text: string, dir: string, left: Left[], back: string[], cause: unknown) { super(text, {cause}); this.dir = dir; this.left = left; this.back = back; }
+}
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 /** The files left, in words. */
 export const leftWords = (left: readonly Left[]) => left.map(l => `${l.rel} (${l.why})`).join(', ');
@@ -54,9 +64,11 @@ type Replayed = {whole: true} | {whole: false; refused: boolean; why: string};
 /**
  * Puts a stopped step back, all or nothing. Every logged file is read first: each must hold a text the step left it with
  * (its text from before the step, or one the step wrote). One that holds a third text was written by somebody after the
- * stop: then nothing is put back, and the answer names the file. Otherwise every file that holds the step's text is put
- * back, last first; one that cannot be put back stops it there (what was written before it stands with it), and the log
- * stays for the next sweep. A last line cut off by the stop is no entry: its text was never written.
+ * stop: then nothing is put back, and the answer names the file. That is the one check that refuses, made before any text
+ * is put back, so that a refusal never leaves a step half put back. Otherwise every entry whose text stands is put back,
+ * last first (an entry whose text does not stand was never written, or is already put back); one that cannot be put back
+ * stops it there (what was written before it stands with it), and the log stays for the next sweep. A last line cut off by
+ * the stop is no entry: its text was never written.
  */
 function replay(log: string): Replayed {
   let text: string | null;
@@ -72,9 +84,7 @@ function replay(log: string): Replayed {
   for (const l of [...lines].reverse()) {
     let now: string | null;
     try { now = textOrNull(l.file); } catch (error) { return {whole: false, refused: false, why: `${l.file} går inte att läsa (${message(error)})`}; }
-    if (now === l.before && (now === null || sha(now) !== l.after)) continue; // never written, or already put back
-    // A file that holds neither of this entry's texts stops it: somebody wrote it after all.
-    if (now === null || sha(now) !== l.after) return {whole: false, refused: true, why: `${l.file} har skrivits av någon annan sedan raderingen stoppades`};
+    if (now === null || sha(now) !== l.after) continue; // never written, or already put back
     try { if (l.before === null) rmSync(l.file, {force: true}); else replaceFileSync(l.file, l.before); }
     catch (error) { return {whole: false, refused: false, why: `${l.file} kunde inte läggas tillbaka (${message(error)})`}; }
   }
@@ -97,12 +107,21 @@ function filesIn(dir: string): string[] {
   walk('');
   return rels;
 }
-/** Moves each file back from a holding folder to its place under root, where that place is free; the ones left are named. */
+/** Whether a file's place under root holds something else now: its own path, or a path on the way to it that is no folder. */
+function taken(root: string, rel: string): boolean {
+  const parts = rel.split('/');
+  return parts.some((_, i) => { try { const st = lstatSync(path.join(root, ...parts.slice(0, i + 1))); return i === parts.length - 1 || !st.isDirectory(); } catch { return false; } });
+}
+/**
+ * Moves each file back from a holding folder to its place under root, where that place is free; the ones left are named.
+ * A place that holds something new is never written over: that file stays in the folder, named as taken.
+ */
 function moveBack(dir: string, root: string, rels: readonly string[]): Left[] {
   const left: Left[] = [];
   for (const rel of [...rels].reverse()) {
     const from = path.join(dir, FILES, rel), to = path.join(root, rel);
-    try { if (existsSync(to)) throw new Error('platsen är tagen'); mkdirSync(path.dirname(to), {recursive: true}); renameSync(from, to); }
+    if (taken(root, rel)) { left.push({rel, why: 'platsen är tagen', taken: true}); continue; }
+    try { mkdirSync(path.dirname(to), {recursive: true}); renameSync(from, to); }
     catch (error) { left.push({rel, why: message(error)}); }
   }
   if (!left.length) rmSync(dir, {recursive: true, force: true});
@@ -112,7 +131,7 @@ function moveBack(dir: string, root: string, rels: readonly string[]): Left[] {
 /**
  * Moves files (paths from root, each a plain file or a link) into a new holding folder under base, which this process holds
  * until it drops, moves back or lets go of it. All or none: one that cannot go stops it, and the ones already moved go back;
- * the error says it, and names any that could not go back.
+ * the error says it, and when any could not go back it is a LeftAside, which names them and the ones that did.
  */
 export function setAside(root: string, base: string, files: readonly string[]): Aside {
   const dir = path.join(base, `${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}-${randomUUID().slice(0, 8)}`);
@@ -131,8 +150,8 @@ export function setAside(root: string, base: string, files: readonly string[]): 
       moved.push({rel, bytes});
     }
   } catch (error) {
-    const left = back();
-    throw left.length ? new Error(`${message(error)} Och ${leftWords(left)} kom inte tillbaka: de ligger i ${dir}.`, {cause: error}) : error;
+    const all = moved.map(m => m.rel), left = back();
+    throw left.length ? new LeftAside(`${message(error)} Och ${leftWords(left)} kom inte tillbaka: de ligger i ${dir}.`, dir, left, all.filter(rel => !left.some(l => l.rel === rel)), error) : error;
   }
   return {dir, mark: path.join(dir, MARK), log: path.join(dir, LOG), files: moved, back,
     drop: () => { letGo(owner, dir, false); rmSync(dir, {recursive: true, force: true}); rmSync(dir + OWNER, {force: true}); },
@@ -167,6 +186,18 @@ export function waiting(root: string): Waiting[] {
     return (Array.isArray(kept.vantar) ? kept.vantar as Waiting[] : []).filter(v => typeof v?.dir === 'string' && typeof v.text === 'string' && existsSync(v.dir));
   } catch { return []; }
 }
+/**
+ * What the sweep says of a folder whose files could not all move back, in his words: what lies aside, where, and why.
+ * A file whose place holds something new waits for a decision (which of the two is to stand); any other is tried again.
+ */
+function leftNote(dir: string, left: readonly Left[]): Waiting {
+  const count = (n: number) => n === 1 ? 'en fil' : `${n} filer`, where = path.join(dir, FILES);
+  const names = (list: readonly Left[]) => list.slice(0, 5).map(l => l.rel).join(', ') + (list.length > 5 ? ` och ${list.length - 5} till` : '');
+  const held = left.filter(l => l.taken), other = left.filter(l => !l.taken);
+  const again = other.length ? `${count(other.length).replace(/^e/, 'E')} kunde inte läggas tillbaka nu (${leftWords(other.slice(0, 5))}): nästa radering försöker igen.` : '';
+  if (!held.length) return {dir, beslut: false, text: `En radering stoppades innan den var klar. ${again} Det som inte kom tillbaka ligger kvar åt sidan i ${where}.`};
+  return {dir, beslut: true, text: `En radering stoppades innan den var klar, och ${count(held.length)} kunde inte läggas tillbaka: det ligger något nytt på samma plats (${names(held)}). Inget är överskrivet: det gamla ligger kvar åt sidan i ${where}. Du avgör vilket som gäller: tas det nya bort lägger nästa radering tillbaka det gamla, och tas mappen åt sidan bort gäller det nya.${again ? ` ${again}` : ''}`};
+}
 function sweepNow(base: string): Waiting[] {
   let names: string[] = [];
   try { names = readdirSync(base); } catch { return []; }
@@ -199,10 +230,13 @@ function sweepNow(base: string): Waiting[] {
         ? {dir: h.dir, beslut: true, text: `Raderingen av ${what} stoppades mitt i sitt steg, och ${r.why}. Inget har lagts tillbaka: filerna ligger kvar åt sidan i ${h.dir}, och stegets logg (${path.join(h.dir, LOG)}) visar vilka filer raderingen hann skriva. Skriv inte tillbaka loggens hela texter: de skulle skriva över det som skrevs efter stoppet. En människa eller en agent avgör: lägg för hand tillbaka bara det raderingen själv ändrade i de filerna och flytta sedan filerna tillbaka, eller låt raderingen gälla och ta bort mappen.`}
         : {dir: h.dir, beslut: false, text: `Raderingen av ${what} stoppades mitt i sitt steg och lades bara delvis tillbaka nu (${r.why}): filerna och loggen ligger kvar åt sidan i ${h.dir}, och nästa svep försöker igen.`});
     }
-    // 2. Folders whose mark was never written: their files back where they lay.
+    // 2. Folders whose mark was never written: their files back where they lay. What could not go back stays aside and
+    // is said: a place that holds something new waits for a decision, anything else for the next sweep.
     for (const h of held) {
       if (existsSync(path.join(h.dir, MARK)) || !h.root || stuck.has(h.dir)) continue;
-      try { moveBack(h.dir, h.root, filesIn(h.dir)); } catch { /* left for the next sweep */ }
+      let left: Left[];
+      try { left = moveBack(h.dir, h.root, filesIn(h.dir)); } catch (error) { left = [{rel: 'filerna', why: message(error)}]; }
+      if (left.length) notes.push(leftNote(h.dir, left));
     }
     // 3. Folders with their mark: deleted, unless a step that is not wholly put back (one that waits, or one whose
     // owner lives) wrote their mark: putting that step back would take the mark away, and the folder's files back.

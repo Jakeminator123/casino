@@ -5,7 +5,9 @@
 //   node lagret/radera.ts <enhet> [--vem <namn>]        frågan: vad som raderas, följden i hans ord, och om den kräver ett andra klick
 //   node lagret/radera.ts <enhet> --ja [--vem <namn>]   raderingen (--ja är också det andra klicket); --json ger svaret som data
 // Kvittot i .runtime/cleanup/ säger vem som raderade (Jakob i studion, en agents sida i studion, eller agenten som körde
-// kommandot) och varje fil som gick. Varje ställe i kartan raderas på samma sätt.
+// kommandot) och varje fil som gick; ett fel som lämnade filer åt sidan får också sitt kvitto, med vilka de är och vilka som
+// kom tillbaka. Kommandoradens ord ger aldrig hans namn: bara studions server säger att ett klick var hans (vemAv).
+// Varje ställe i kartan raderas på samma sätt.
 // Skyddet mot ett felklick är frågan. Ett andra klick kräver (niva 'skyddad'): det som inte går att göra om gratis, det som
 // är betalt, ett prov som väntar på hans dom eller där han har sagt Bra, original till ett prov, och det som koden laddar
 // eller ett register pekar på. Med ett klick går (niva 'fri'): det som går att göra om gratis, och ett prov han har dömt
@@ -22,7 +24,7 @@ import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSyn
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {PLATSER, avgransad, gitHar, lasFor, okanda, osakerSokvag, platsFor, platsMatt, storlek, talOrd, type Enhet, type Plats, type PlatsMatt, type ProvInfo} from './karta.ts';
-import {DELETION_LOCK, HOLD, MARK_TEXT, leftWords, setAside, sweep, type Waiting} from './set-aside.ts';
+import {DELETION_LOCK, HOLD, LeftAside, MARK_TEXT, leftWords, setAside, sweep, type Aside, type Left, type Waiting} from './set-aside.ts';
 import {textStep, withLock} from './write-lock.ts';
 
 /** Repots rot: mappen ovanför den här filens (lagret/). Låset, mapparna åt sidan och kvittona ligger i dess .runtime/. */
@@ -48,8 +50,21 @@ export type Raderat = {id: string; raderat: string[]; bytes: number; vagrat: str
   kvarAtSidan?: boolean;
   /** Raderingar åt sidan som svepet före den här inte kunde rätta (lagret/set-aside.ts): ett beslut, eller nästa svep. */
   vantar?: Waiting[]};
-/** Vem som raderar, som kvittot säger det. Studions väg säger "Jakob i studion" eller "en agents sida i studion". */
-export const AGENT = 'en agent på kommandoraden';
+/** Vem som raderar, som kvittot säger det: en agent som körde kommandot, hans klick i studion, eller en agents sida där. */
+export const AGENT = 'en agent på kommandoraden', JAKOB = 'Jakob i studion', AGENTS_SIDA = 'en agents sida i studion';
+/**
+ * Så säger studions server vem som klickade (studion/server/lager-routes.ts klickAv): 'jakob' eller 'agent' i den här
+ * variabeln, i miljön den ger sin egen barnprocess. Ingen flagga på kommandoraden gör det.
+ */
+export const STUDIONS_KLICK = 'DEALER_KLICK';
+/**
+ * Vem kvittot säger att det var. Kommandoradens ord ger aldrig hans namn: --vem <namn> blir alltid "en agent på
+ * kommandoraden (<namn>)", vad namnet än är. Bara studions server säger att ett klick var hans eller en agents sidas.
+ */
+export function vemAv(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): string {
+  const i = argv.indexOf('--vem'), namn = i >= 0 ? argv[i + 1]?.trim() : undefined, klick = env[STUDIONS_KLICK];
+  return klick === 'jakob' ? JAKOB : klick === 'agent' ? AGENTS_SIDA : namn ? `${AGENT} (${namn})` : AGENT;
+}
 
 // ---- att läsa ---------------------------------------------------------------------------------------------------
 const las = (casino: string, rel: string): string => { try { return readFileSync(path.join(casino, rel), 'utf8'); } catch { return ''; } };
@@ -72,12 +87,13 @@ function texterI(text: string): string[] {
 }
 /**
  * Om någon av texterna nämner det som raderas: med sin sökväg (från repots rot eller från sitt projekts mapp, som en hel följd
- * av mappar i en längre sökväg också), eller med sitt namn stående för sig. Ett namn på färre än sex tecken utan bindestreck
- * är ett för vanligt ord för att räknas.
+ * av mappar i en längre sökväg också), eller med sitt namn stående för sig. Ett namn med filändelse (a.png) är ett filnamn
+ * hur kort det än är, och räknas. Ett namn utan ändelse räknas när det har sex tecken eller ett bindestreck: ett kortare är
+ * ett för vanligt ord (film, bord) för att ett kort som säger det ska hålla en sak kvar.
  */
 export function namner(texter: readonly string[], delar: readonly string[]): boolean {
   const vagar = delar.flatMap(d => { const s = d.split('/'); return s.length > 2 ? [d, s.slice(1).join('/')] : [d]; });
-  const namn = [...new Set(delar.map(d => d.split('/').at(-1)!))].filter(n => n.length >= 6 || n.includes('-')).map(avgransad);
+  const namn = [...new Set(delar.map(d => d.split('/').at(-1)!))].filter(n => n.length >= 6 || n.includes('-') || /[^.]\.[A-Za-z0-9]{1,5}$/.test(n)).map(avgransad);
   return texter.some(t => namn.some(r => r.test(t))
     || (t.replace(/\\/g, '/').match(/[A-Za-z0-9_.-]+(?:\/+[A-Za-z0-9_.-]+)+/g) ?? []).some(funnen => { const hel = `/${funnen.replace(/\/+/g, '/').replace(/[.,]+$/, '')}/`; return vagar.some(v => hel.includes(`/${v}/`)); }));
 }
@@ -217,13 +233,14 @@ function prova(casino: string, id: string, now: number): {fraga: Fraga; h: Hitta
 const rensa = (abs: string) => { if (!existsSync(abs) || !lstatSync(abs).isDirectory()) return; for (const n of readdirSync(abs)) rensa(path.join(abs, n)); if (!readdirSync(abs).length) rmdirSync(abs); };
 
 /**
- * Raderar enheten. andra: det andra klicket, som det skyddade kräver. vem: vem som raderar, som kvittot säger det ("Jakob i
- * studion", "en agents sida i studion", "en agent på kommandoraden (claude-x)"). Allt under raderingens lås, i den här
+ * Raderar enheten. andra: det andra klicket, som det skyddade kräver. vem: vem som raderar, som kvittot säger det (vemAv:
+ * "Jakob i studion", "en agents sida i studion", "en agent på kommandoraden (claude-x)"). Allt under raderingens lås, i den här
  * ordningen, så att ett fel aldrig lämnar något halvt: (1) allt prövas (prova: enheten, varje del och varje fil); (2) varje
  * fil som ska gå flyttas åt sidan (lagret/set-aside.ts), och en som inte går att flytta (ett annat program håller den)
  * flyttar tillbaka de andra och stoppar raderingen; (3) mappens märke skrivs sist, i ett steg (i mappens logg), och faller
  * det flyttas filerna tillbaka; (4) först då raderas mappen åt sidan, och går inte det tar nästa radering den. Kvittot
- * skrivs när något har gått, och när ett fel lämnade filer åt sidan.
+ * skrivs när något har gått, och när ett fel lämnade filer åt sidan, i vilket steg det än var: det säger då att inget är
+ * raderat, vilka filer som ligger åt sidan och var, och vilka som kom tillbaka. Varje kvitto är en egen fil.
  */
 export async function radera(casino: string, id: string, o: {andra?: boolean; now?: number; vem: string}): Promise<Raderat> {
   const now = o.now ?? Date.now(), vem = o.vem.trim() || AGENT;
@@ -243,13 +260,26 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
 
     const why = `${vem[0].toUpperCase()}${vem.slice(1)} raderade: ${e.namn} (${id})`, at = new Date(now).toISOString();
     const raderat: string[] = [];
+    // Kvittots namn är tiden och ett löpnummer: två raderingar i samma millisekund får var sitt, och inget kvitto skrivs
+    // någonsin över ett annat (wx).
     const kvitto = (rad: Record<string, unknown>) => {
-      const mapp = path.join(casino, '.runtime/cleanup');
+      const mapp = path.join(casino, '.runtime/cleanup'), text = JSON.stringify({tool: 'lagret/radera.ts', at, vem, why, ...rad}, null, 2) + '\n';
       mkdirSync(mapp, {recursive: true});
-      writeFileSync(path.join(mapp, `${at.replace(/[:.]/g, '-')}-raderat.json`), JSON.stringify({tool: 'lagret/radera.ts', at, vem, why, ...rad}, null, 2) + '\n');
+      for (let n = 1; ; n++) {
+        try { writeFileSync(path.join(mapp, `${at.replace(/[:.]/g, '-')}-${n}-raderat.json`), text, {flag: 'wx'}); return; }
+        catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
+      }
+    };
+    // Ett fel före märket som lämnade filer åt sidan: kvittot säger att inget är raderat, vilka filer som ligger åt sidan
+    // och var, och vilka som kom tillbaka på sin plats.
+    const kvittoAtSidan = (fel: unknown, kvar: readonly Left[], tillbaka: readonly string[], dir: string) => {
+      const mapp = slash(path.relative(casino, dir));
+      try { kvitto({raderat: [], bytes: 0, filer: [], atSidan: {mapp, filer: kvar.map(k => k.rel)}, tillbaka, error: `${ord(fel)} Inget är raderat, men ${leftWords(kvar)} kom inte tillbaka på sin plats: de ligger i ${mapp}, och nästa radering flyttar tillbaka dem.`}); } catch { /* felet kastas ändå */ }
     };
     // (2) Åt sidan: en fil som hålls stoppar det här, och de andra kommer tillbaka.
-    const aside = setAside(casino, path.join(casino, HOLD), tas.filer);
+    let aside: Aside;
+    try { aside = setAside(casino, path.join(casino, HOLD), tas.filer); }
+    catch (error) { if (error instanceof LeftAside) kvittoAtSidan(error.cause, error.left, error.back, error.dir); throw error; }
     const filer = aside.files.map(x => ({fil: x.rel, bytes: x.bytes})), bytes = filer.reduce((s, x) => s + x.bytes, 0), ligger = slash(path.relative(casino, aside.dir));
     // (3) Mappens märke, sist och i ett steg (i mappens logg). Det är stegets enda text: går det inte att skriva har
     // steget inte skrivit något, loggen tas bort, och filerna flyttas tillbaka.
@@ -259,7 +289,7 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
       const fel = steg.undo(error);
       const kvar = aside.back();
       if (!kvar.length) throw fel;
-      try { kvitto({raderat: [], bytes: 0, filer, error: `${ord(fel)} Inget är raderat, men ${leftWords(kvar)} kom inte tillbaka på sin plats: de ligger i ${ligger}, och nästa radering flyttar tillbaka dem.`}); } catch { /* felet kastas ändå */ }
+      kvittoAtSidan(fel, kvar, filer.map(x => x.fil).filter(f => !kvar.some(k => k.rel === f)), aside.dir);
       throw new Error(`${ord(fel)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside.dir}.`, {cause: fel});
     }
     // (4) Märket är skrivet: härifrån flyttas inget tillbaka, och kvittot skrivs vad som än händer, med felet i.
@@ -270,7 +300,7 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
     // Den mapp en grupp av filer låg i står kvar; en tom mapp efter det sista en nivå ner (en körnings steg) tas bort.
     const upp = path.posix.dirname(e.id);
     if (p.delning === 'barnbarn' && upp !== p.mapp && !h.pm!.mappar.includes(upp)) { try { if (existsSync(path.join(casino, upp)) && !readdirSync(path.join(casino, upp)).length) rmdirSync(path.join(casino, upp)); } catch (error) { fel.push(`${ord(error)} (en tom mapp står kvar)`); } }
-    try { kvitto({raderat, bytes, filer, ...(fel.length ? {error: fel.join(' ')} : {})}); } catch (error) { fel.push(`Kvittot kunde inte skrivas: ${ord(error)}`); }
+    try { kvitto({raderat, bytes, filer, ...(atSidan ? {atSidan: {mapp: ligger, filer: filer.map(x => x.fil)}} : {}), ...(fel.length ? {error: fel.join(' ')} : {})}); } catch (error) { fel.push(`Kvittot kunde inte skrivas: ${ord(error)}`); }
     return {id, raderat, bytes, vagrat: null, vem, ...(fel.length ? {fel: fel.join(' '), ...(atSidan ? {kvarAtSidan: true} : {})} : {})};
   });
   return vantar.length ? {...svar, vantar} : svar;
@@ -283,11 +313,9 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
 // ---- kommandoraden ----------------------------------------------------------------------------------------------
 const NIVA_ORD: Record<Niva, string> = {fri: 'går med ett klick', skyddad: 'skyddad: kräver ett andra klick (--ja)', vagras: 'vägras', aldrig: 'raderas aldrig härifrån'};
 async function main(argv: string[]): Promise<number> {
-  const value = (flag: string) => { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : undefined; };
   const id = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--vem');
   if (!id) { console.error('Använd: node lagret/radera.ts <enhet, från repots rot> [--ja] [--vem <namn>] [--json]'); return 2; }
-  const somJson = argv.includes('--json'), namn = value('--vem');
-  const vem = argv.includes('--studion') ? (namn ?? 'Jakob i studion') : namn ? `${AGENT} (${namn})` : AGENT;
+  const somJson = argv.includes('--json'), vem = vemAv(argv, process.env);
   if (!argv.includes('--ja')) {
     const f = fraga(CASINO, id);
     if (somJson) { console.log(JSON.stringify(f)); return 0; }

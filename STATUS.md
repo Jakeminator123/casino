@@ -55,13 +55,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    film en oberoende blick och visas för Jakob.
 3. **Mapparna:** flyttarna är gjorda utom en. Kvar: `avatar-auto-pipeline/` till `personen/` och dockans bygge till
    `dockan/`, när stolen är ute ur dockans film och grunddockan kan byggas på nya platsen (tabellen i `PROJEKTET.md`).
-4. **Ombyggnaden av repot är gjord utom två småsaker.** Den äldre dealern är borta, och varje mapp har en uppgift
+4. **Ombyggnaden av repot är gjord utom en småsak.** Den äldre dealern är borta, och varje mapp har en uppgift
    (`live-bj/`, `standarden/`, `dockan/`, `filmen/`, `scenen/`, `domen/`, `studion/`, `lagret/`; `avatar-auto-pipeline/`
-   väntar, punkt 3). Kvar: granskarens småpunkter i raderingen (svepet säger inget när en plats är tagen, inget kvitto
-   när ett fel lämnar filer åt sidan, kvittots filnamn kan krocka, ett kort i Beslut med ett kort filnamn vägrar inte;
-   svaret ligger i arkivet under `granskningar/`), och ett filmregister, en rad per film som finns, som skrivs när den
-   första filmen av en person görs (i dag finns ingen film att föra in). Planerna med kartor och invändningar ligger
-   bredvid repot: `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/`.
+   väntar, punkt 3). Kvar: ett filmregister, en rad per film som finns, som skrivs när den första filmen av en person
+   görs (i dag finns ingen film att föra in). Planerna med kartor och invändningar ligger bredvid repot:
+   `casino-arkiv-paow-och-forra/underlag-stadningen-20261129/`.
    Sedan får scenen sina nya delar (dealerns utskurna film, korten ur dockans tal, platsernas kameror), och det
    måste ses i bild.
 5. **Vänstern som ger ensam** (dealerns egna kort), korten in i lådan, svepet, väntorna och en ordnare för en runda.

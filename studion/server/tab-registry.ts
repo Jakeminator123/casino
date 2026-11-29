@@ -48,6 +48,9 @@ export const tabRegistry=(now:()=>number=Date.now)=>{
   touch(){lastSeen=now();},
   // How long the server has been without any page; zero while a tab is open.
   idleFor(){return open.length?0:now()-lastSeen;},
+  // Whether a tab with this id holds its stream open now: what the server itself knows of a page that says it is a
+  // person's (studion/server/lager-routes.ts klickAv). A page driven by a test or an agent opens no stream.
+  isOpen(id:string){return open.some(tab=>tab.id===id);},
   // How many tabs are open, and the page of the newest.
   status(){return {open:open.length,page:newest()?.page??null};}
  };

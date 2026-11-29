@@ -44,10 +44,14 @@ async function answer<T>(response: Response | null, what: string): Promise<T> {
 }
 export const getLager = (nytt = false) => fetch(labUrl(`/api/lager${nytt ? "?nytt=1" : ""}`)).catch(() => null).then((r) => answer<Lager>(r, "Biblioteket"));
 export const getFraga = (id: string) => fetch(labUrl(`/api/lager/fraga?id=${encodeURIComponent(id)}`)).catch(() => null).then((r) => answer<Fraga>(r, "Frågan"));
-/** En agents egen sida (?robot=1, studion/server/flik-sidan.ts) säger det, så att kvittot inte påstår att det var Jakob. */
-const robot = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("robot") === "1";
+/**
+ * Flikens id (studion/server/flik-sidan.ts sätter det när sidan öppnar sin ström till servern). Servern räknar klicket som
+ * Jakobs bara när en flik med det id:t håller sin ström öppen; en agents sida (?robot=1, headless Chrome) har ingen, och
+ * kvittot säger då att det var en agents sida.
+ */
+const flik = () => (typeof window !== "undefined" ? (window as { dealerFlik?: string }).dealerFlik ?? null : null);
 export const radera = (id: string, andra: boolean) =>
-  fetch(labUrl("/api/lager/radera"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, andra, robot: robot() }) }).catch(() => null).then((r) => answer<Raderat>(r, "Raderingen"));
+  fetch(labUrl("/api/lager/radera"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, andra, flik: flik() }) }).catch(() => null).then((r) => answer<Raderat>(r, "Raderingen"));
 /** Adressen till en fil; liten: en liten bild av den (en ruta ur en film), som rutorna visar. */
 export const filUrl = (rel: string, liten = false) => labUrl(`/api/lager/fil?p=${encodeURIComponent(rel)}${liten ? "&liten=1" : ""}`);
 

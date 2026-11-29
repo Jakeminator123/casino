@@ -16,6 +16,9 @@ if(robot||framed){const keepAlive=()=>fetch('/heartbeat',{method:'POST'}).catch(
 else{
  const id=crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
  const events=new EventSource(`/tab/events?id=${id}&page=${encodeURIComponent(here())}`);
+ // The tab's id, for the page's own code: a deletion sends it, and the server counts the click as a person's only while
+ // a tab with that id holds its stream open (studion/sidor/lib/bibliotek.ts, studion/server/lager-routes.ts klickAv).
+ (window as {dealerFlik?:string}).dealerFlik=id;
  let touched=0;for(const type of ['pointerdown','keydown','wheel'])addEventListener(type,()=>{touched=Date.now();},{capture:true,passive:true});
  // What is left of a page that could not close its tab when the server stopped: a new, empty document, so that nothing of
  // the old page keeps running.

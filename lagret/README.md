@@ -26,7 +26,14 @@ Kommandona körs från repots rot.
   koden laddar eller ett register nämner och det som väntar på hans dom kräver ett andra klick. Det Git har, hans
   anteckningar och Beslut, hans sparade utseenden, liggarna över betalda anrop och livebordets film erbjuds aldrig.
   Filerna flyttas först åt sidan (`.runtime/raderas/`), mappens märke skrivs sist i ett steg, och sedan raderas de.
-  Ingen radering rättar ett register i dag: ett register som nämner det raderade kräver det andra klicket. Kvittot
-  står i `.runtime/cleanup/` och säger vem som raderade.
+  Ingen radering rättar ett register i dag: ett register som nämner det raderade kräver det andra klicket.
+- **Kvittot** står i `.runtime/cleanup/`, en fil per radering (tiden och ett löpnummer), och säger vem som raderade
+  och varje fil som gick. En radering som föll och lämnade filer åt sidan får också sitt kvitto: inget är raderat,
+  vilka filer som ligger åt sidan och var, och vilka som kom tillbaka. Kommandoraden står alltid som en agent, vad
+  `--vem` än säger; som Jakob står bara ett klick från en flik i studion som servern själv håller öppen, och en agents
+  sida (`?robot=1`, headless Chrome) eller ett anrop utan sida står som en agents sida.
+- **Det en stoppad radering lämnade** rättas av nästa radering och när studion startar. Det som inte går att rätta
+  sägs i raderingens svar och överst i Biblioteket: en fil vars plats har fått en ny fil skrivs aldrig över, den
+  ligger kvar åt sidan och väntar på hans beslut om vilken som gäller.
 - **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det, och en radering
   eller ett svep i taget går under raderingens; liggaren över betalda anrop har sitt eget lås (`../filmen/liggare.ts`).

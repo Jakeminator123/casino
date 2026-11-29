@@ -8,7 +8,9 @@
 // raderade; hans ord räknas på ett sätt (hisWord). En vägrad radering ändrar inget, inte heller registren; en fil som
 // hålls stoppar raderingen, och filerna som redan flyttats åt sidan kommer tillbaka; ett märke som inte går att skriva
 // flyttar tillbaka filerna; en radering som stoppades mitt i rättas av nästa svep, som aldrig skriver över det någon
-// annan skrev efter stoppet.
+// annan skrev efter stoppet, varken en text eller en fil som har fått en ny på sin plats (det sägs som något som väntar
+// på hans beslut). Varje radering som lämnade något ändrat har sitt eget kvitto, också den som föll; ett kort i Beslut
+// som nämner en fil med dess korta namn vägrar; och bara ett klick från en flik servern själv håller öppen står som hans.
 // Behöver ingen media: "filmerna" är några byte text i en tillfällig mapp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,10 +20,11 @@ import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {CASINO, PLATSER, UTANFOR, karta, namnFor, osakerSokvag, platsFor, saknas, visasInte} from '../karta.ts';
-import {fraga, namner, radera} from '../radera.ts';
-import {utan} from '../../studion/server/lager-routes.ts';
-import {HOLD, MARK_TEXT, setAside, sweep, waiting} from '../set-aside.ts';
-import {HalfUndone, textStep} from '../write-lock.ts';
+import {AGENT, AGENTS_SIDA, JAKOB, STUDIONS_KLICK, fraga, namner, radera, vemAv} from '../radera.ts';
+import {klickAv, utan} from '../../studion/server/lager-routes.ts';
+import {tabRegistry} from '../../studion/server/tab-registry.ts';
+import {DELETION_LOCK, HOLD, MARK_TEXT, setAside, sweep, waiting} from '../set-aside.ts';
+import {HalfUndone, textStep, withLock} from '../write-lock.ts';
 
 const VEM = 'en agent på kommandoraden (lager.test)';
 const AP = 'avatar-auto-pipeline';
@@ -233,7 +236,7 @@ function units(ids = ['giv-a', 'giv-b']) {
     state: () => [...HIS, REG].map(f => t.text(f)),
     rows: () => (JSON.parse(t.text(REG)).films as {id: string}[]).map(f => f.id),
     whole: (id: string) => files.filter(f => f.includes(`/${id}/`)).every(f => t.there(f) && t.text(f) === (f.endsWith('.mp4') ? 'a film' : '{"modell": "en film"}')),
-    receipts: () => list('.runtime/cleanup'), receipt: () => JSON.parse(t.text(`.runtime/cleanup/${list('.runtime/cleanup')[0]}`)) as {raderat: string[]; filer: {fil: string}[]; error?: string},
+    receipts: () => list('.runtime/cleanup').sort(), receipt: () => JSON.parse(t.text(`.runtime/cleanup/${list('.runtime/cleanup')[0]}`)) as {at: string; raderat: string[]; filer: {fil: string}[]; atSidan?: {mapp: string; filer: string[]}; tillbaka?: string[]; error?: string},
     /** The holding folders, and everything else in their place (a folder's lock beside it): empty when nothing is aside. */
     aside: () => list('.runtime/raderas').filter(n => !n.includes('.agare.sqlite')), leftAside: () => list('.runtime/raderas'),
     held: (name: string, file: string) => existsSync(path.join(t.root, HOLD, name, file))};
@@ -482,6 +485,7 @@ test('a step put back whole leaves no log: a file that could not move back after
     assert.ok(b.t.there(`${b.unit('giv-a')}/film.json`) && !b.t.there(`${b.unit('giv-a')}/film.mp4`), 'the other file is back, the held one is not');
     const receipt = b.receipt();
     assert.ok(/Inget är raderat/.test(receipt.error ?? '') && receipt.error!.includes(held) && !receipt.raderat.length, 'the receipt says that nothing was deleted and where the file lies');
+    assert.deepEqual([receipt.filer, receipt.atSidan, receipt.tillbaka], [[], {mapp: `.runtime/raderas/${held}`, filer: [`${b.unit('giv-a')}/film.mp4`]}, [`${b.unit('giv-a')}/film.json`]], 'no file went: one lies aside, the other came back');
     assert.deepEqual(await sweep(b.t.root), [], 'a folder with no step: nothing waits');
     assert.ok(b.whole('giv-a'), 'the file is back');
     assert.deepEqual(b.leftAside(), []);
@@ -568,6 +572,138 @@ test('a folder aside whose owner is gone is put right although its process id li
     assert.ok(t.there(file), 'the lock, not the process id, tells that the owner is gone: the file is back');
     assert.deepEqual(readdirSync(base), []);
   } finally { t.done(); }
+});
+
+test('a file whose place was taken while it lay aside is never written over: the sweep says it as a thing that waits for his decision, where the studio reads it and in the next deletion\'s answer', async () => {
+  const b = units();
+  try {
+    const root = b.t.root, film = `${b.unit('giv-a')}/film.mp4`;
+    killedAt(b, STOPS.step); // every file of giv-a aside, the mark never written
+    const [held] = b.aside(), old = path.join(root, HOLD, held, 'filer', film);
+    // Before any sweep a new film is made where the old one lay.
+    writeFileSync(path.join(root, film), 'a new film');
+    const notes = await sweep(root);
+    assert.equal(notes.length, 1, 'the folder is named');
+    assert.ok(notes[0].beslut, 'as one that waits for a decision');
+    assert.ok(notes[0].text.includes(film) && notes[0].text.includes(held) && /något nytt på samma plats/.test(notes[0].text) && /Inget är överskrivet/.test(notes[0].text), `what lies aside, where, and why: ${notes[0].text}`);
+    assert.deepEqual([b.t.text(film), readFileSync(old, 'utf8')], ['a new film', 'a film'], 'the new file stands, and the old one lies whole aside');
+    assert.ok(b.t.there(`${b.unit('giv-a')}/film.json`), 'the file whose place was free is back');
+    assert.deepEqual(waiting(root), notes, 'kept where the studio reads it (GET /api/lager)');
+    assert.deepEqual(await sweep(root), notes, 'and said again by every sweep until it is decided');
+    const r = await radera(root, b.unit('giv-b'), {andra: true, vem: VEM});
+    assert.equal(r.vagrat, null);
+    assert.ok(r.vantar?.some(v => v.beslut && v.text.includes(film)), 'the next deletion\'s answer says it too');
+    assert.deepEqual([b.t.text(film), readFileSync(old, 'utf8')], ['a new film', 'a film'], 'and still nothing is written over');
+    // He decides for the old one: the new file is taken away, and the next sweep puts the old one back.
+    rmSync(path.join(root, film));
+    assert.deepEqual(await sweep(root), []);
+    assert.ok(b.whole('giv-a'), 'the old file is back in its place');
+    assert.deepEqual([b.leftAside(), waiting(root)], [[], []], 'nothing is left aside, and nothing waits');
+  } finally { b.t.done(); }
+});
+
+test('a move aside that fails and cannot put a file back leaves a receipt: nothing deleted, which file lies aside and where, and which came back', async () => {
+  const b = units();
+  try {
+    const before = b.state(), still = b.t.put(`${b.unit('giv-a')}/bild.png`, 'a still'), [record, film] = b.of('giv-a');
+    // The film is held, so the move aside stops at it; of the two files already aside, the record cannot come back.
+    await heldWhile(from => from.endsWith('/giv-a/film.mp4') || (from.includes('.runtime/raderas/') && from.endsWith('/giv-a/film.json')),
+      () => assert.rejects(radera(b.t.root, b.unit('giv-a'), {andra: true, vem: VEM}), /kom inte tillbaka/));
+    const [held] = b.aside();
+    assert.ok(b.t.there(still) && b.t.there(film) && !b.t.there(record) && b.held(held, `filer/${record}`), 'the record lies aside, the two others in their place');
+    assert.equal(b.receipts().length, 1, 'the failed deletion has its receipt');
+    const receipt = b.receipt();
+    assert.deepEqual([receipt.raderat, receipt.filer], [[], []], 'nothing was deleted, no file went');
+    assert.deepEqual(receipt.atSidan, {mapp: `.runtime/raderas/${held}`, filer: [record]}, 'which file lies aside, and where');
+    assert.deepEqual(receipt.tillbaka, [still], 'and which came back');
+    assert.match(receipt.error ?? '', /EBUSY.*Inget är raderat/, 'with what went wrong');
+    assert.deepEqual(b.state(), before, 'every register as it was');
+    assert.deepEqual(await sweep(b.t.root), [], 'the next sweep puts the record back');
+    assert.ok(b.whole('giv-a') && b.t.there(still));
+    assert.deepEqual(b.leftAside(), []);
+  } finally { b.t.done(); }
+});
+
+test('two deletions in the same millisecond leave a receipt each: no receipt is written over', async () => {
+  const b = units();
+  try {
+    const now = Date.now();
+    for (const id of ['giv-a', 'giv-b']) assert.equal((await radera(b.t.root, b.unit(id), {andra: true, now, vem: VEM})).vagrat, null, id);
+    const receipts = b.receipts().map(name => ({name, ...JSON.parse(b.t.text(`.runtime/cleanup/${name}`)) as {at: string; raderat: string[]}}));
+    assert.deepEqual(receipts.map(r => r.raderat), [[b.unit('giv-a')], [b.unit('giv-b')]], 'one receipt for each, in the order they went');
+    assert.deepEqual(receipts.map(r => r.at), [new Date(now).toISOString(), new Date(now).toISOString()], 'both at the same millisecond');
+    for (const r of receipts) assert.ok(r.name.startsWith(r.at.replace(/[:.]/g, '-')) && r.name.endsWith('-raderat.json'), `${r.name} is named by its time, so the receipts sort by it`);
+  } finally { b.t.done(); }
+});
+
+test('a card in Beslut that names a file by its short name alone refuses; a bare short word does not', async () => {
+  const t = sandbox();
+  try {
+    const room = t.put('scenen/media/rooms/a.png', 'a room'), table = t.put('scenen/media/rooms/bord.png', 'a table');
+    t.put('domen/beslut.json', JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', question: 'Ska a.png bort? Och hur ska vi göra med bord och banana.png?'}]}));
+    const f = fraga(t.root, room);
+    assert.equal(f.niva, 'vagras', 'a.png is a file name, short as it is');
+    assert.match(f.vagras ?? '', /Beslut/);
+    assert.match((await radera(t.root, room, {andra: true, vem: VEM})).vagrat ?? '', /Beslut/);
+    assert.ok(t.there(room), 'the file the card asks about stays');
+    assert.equal(fraga(t.root, table).niva, 'skyddad', 'the card says "bord", a plain word, and not bord.png: no refusal');
+    assert.ok(namner(['Ska a.png bort?'], ['scenen/media/rooms/a.png']) && namner(['x.glb'], ['a/b/x.glb']));
+    assert.ok(!namner(['Ska banana.png bort?'], ['scenen/media/rooms/a.png']), 'not inside a longer name');
+    assert.ok(!namner(['Ska film bort, eller bord?'], ['a/b/film', 'a/b/bord']), 'a bare short word names nothing');
+  } finally { t.done(); }
+});
+
+test('who a receipt names: the command line never gives his name, and the studio counts a click as his only from a tab the server itself holds open', () => {
+  // The command line: whatever its words, an agent. No flag gives his name, and a name given is kept as the agent's.
+  for (const argv of [['x', '--ja'], ['x', '--ja', '--studion'], ['x', '--ja', '--studion', '--vem', JAKOB], ['x', '--ja', '--vem', JAKOB], ['x', '--ja', '--vem', 'jakob'], ['x', '--ja', '--jakob']]) {
+    const vem = vemAv(argv, {});
+    assert.ok(vem.startsWith(AGENT) && vem !== JAKOB && vem !== AGENTS_SIDA, `${argv.join(' ')}: ${vem}`);
+  }
+  assert.equal(vemAv(['x', '--ja', '--vem', 'claude-x'], {}), `${AGENT} (claude-x)`);
+  // Only the server says whose click it was, to its own child process.
+  assert.deepEqual([vemAv(['x', '--ja'], {[STUDIONS_KLICK]: 'jakob'}), vemAv(['x', '--ja'], {[STUDIONS_KLICK]: 'agent'}), vemAv(['x', '--ja'], {[STUDIONS_KLICK]: 'Jakob i studion'})], [JAKOB, AGENTS_SIDA, AGENT]);
+  // The server: his click only when the request bears the id of a tab that holds its stream open now. What the request
+  // says of itself counts for nothing; a page of an agent (?robot=1, headless Chrome) opens no stream, so it has no tab.
+  const tabs = tabRegistry(), tab = {id: '0b7e7a52-1c1f-4a55-9a53-2f6f3f0a9d11', page: '/studio/bibliotek/', send: () => {}};
+  assert.equal(klickAv(tab.id, tabs.isOpen), 'agent', 'no tab is open yet');
+  tabs.connect(tab);
+  assert.equal(klickAv(tab.id, tabs.isOpen), 'jakob', 'an open tab of the studio');
+  for (const flik of [undefined, null, '', true, {robot: false}, 'ett-annat-id', [tab.id]]) assert.equal(klickAv(flik, tabs.isOpen), 'agent', `${JSON.stringify(flik)} is no open tab`);
+  tabs.disconnect(tab);
+  assert.equal(klickAv(tab.id, tabs.isOpen), 'agent', 'a tab that has closed');
+});
+
+test('the sweep waits for the deletion\'s lock: while a deletion holds it, the sweep touches nothing aside', async () => {
+  const t = sandbox();
+  try {
+    const file = t.put('scenen/media/rooms/hall.jpg', 'a room');
+    setAside(t.root, path.join(t.root, HOLD), [file]).release(); // left aside by an owner that is gone
+    let swept: Promise<unknown> = Promise.resolve();
+    await withLock(t.root, DELETION_LOCK, async () => {
+      swept = sweep(t.root);
+      await new Promise(done => setTimeout(done, 250));
+      assert.ok(!t.there(file), 'the lock is held: the sweep has not moved the file back');
+    });
+    assert.deepEqual(await swept, [], 'once the lock is let go the sweep runs');
+    assert.ok(t.there(file), 'and the file is back');
+  } finally { t.done(); }
+});
+
+test('a stopped step is refused whole: a register somebody wrote after the stop keeps the step\'s other register as the step left it', async () => {
+  const b = units();
+  try {
+    const OTHER = 'domen/ett-annat-register.json', film = `${b.unit('giv-a')}/film.mp4`;
+    b.t.put(OTHER, '{"films": ["giv-a", "giv-b"]}\n');
+    const {aside, step, name: held} = stoppedInStep(b); // the first register is logged and written
+    step.put(path.join(b.t.root, OTHER), '{"films": ["giv-b"]}\n'); // then the step's second one; the mark never is
+    aside.release();
+    otherWrites(b); // somebody writes the first register after the stop
+    const after = [...b.state(), b.t.text(OTHER)];
+    const notes = await sweep(b.t.root);
+    assert.ok(notes.length === 1 && notes[0].beslut && notes[0].text.includes('ett-register.json'), `one folder waits for a decision: ${notes[0]?.text}`);
+    assert.deepEqual([...b.state(), b.t.text(OTHER)], after, 'nothing is put back: not the register nobody else wrote, either');
+    assert.ok(!b.t.there(film) && b.aside().length === 1 && b.held(held, LOG), 'the files and the log stay aside');
+  } finally { b.t.done(); }
 });
 
 test('his word counts one way; a date and a note are no pointer', () => {

@@ -4,12 +4,13 @@
 //                                      (?nytt=1: räknas om nu); vantar: raderingar åt sidan som väntar på hans beslut
 //                                      (lagret/set-aside.ts, som svepet senast fann dem)
 //   GET  /api/lager/fraga?id=<enhet>   vad en radering gör, i hans ord, och om den kräver ett andra klick
-//   POST /api/lager/radera             {id, andra, robot}: raderar enheten från disken (bara från studion på datorn)
+//   POST /api/lager/radera             {id, andra, flik}: raderar enheten från disken (bara från studion på datorn)
 //   GET  /api/lager/fil?p=<fil>[&liten=1]  en bild, film eller modell; liten=1 ger en liten bild (en ruta ur en film), sparad i
 //                                      .runtime/miniatyrer/; aldrig ur live-bj (film av riktiga dealrar) och aldrig hans foto
 // Servern står aldrig still för biblioteket: kartan, frågan och raderingen körs i en egen process (lagret/karta.ts --json och
 // lagret/radera.ts --json), och en radering räknar inte om kartan: den tar enheten ur den senaste. Kvittot säger vem som
-// raderade: "Jakob i studion", eller "en agents sida i studion" från en sida med ?robot=1.
+// raderade, så som servern själv vet det (klickAv): "Jakob i studion" bara från en flik som håller sin ström öppen hit,
+// annars "en agents sida i studion" (en sida med ?robot=1 eller i headless Chrome, eller ett anrop utan sida).
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
@@ -18,6 +19,7 @@ import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {pipeline} from 'node:stream';
 import {ingetPekarPa, platsFor, visasInte, type Karta} from '../../lagret/karta.ts';
+import {STUDIONS_KLICK} from '../../lagret/radera.ts';
 import {waiting} from '../../lagret/set-aside.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
@@ -25,10 +27,18 @@ const KARTAN = path.join(CASINO, 'lagret/karta.ts'), RADERA = path.join(CASINO, 
 const MINIATYRER = path.join(CASINO, '.runtime/miniatyrer'), MINIATYR_BREDD = 360, MINIATYRER_HOGST = 1500;
 const TYPES: Record<string, string> = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary'};
 
-/** Kör ett av verktygen i en egen process och ger dess sista rad (JSON) tillbaka. */
-function kor(script: string, args: string[], sekunder = 120): Promise<unknown> {
+/**
+ * Vems ett klick på Radera var, så som servern själv vet det: Jakobs bara när begäran bär id:t på en flik som just nu
+ * håller sin ström öppen hit (oppen: studion/server/tab-registry.ts isOpen). Bara en människas sida öppnar en sådan ström
+ * (studion/server/flik-sidan.ts): en sida med ?robot=1 eller i headless Chrome gör det inte, och ett anrop utan sida har
+ * ingen flik. Allt annat är en agents; vad begäran själv säger om vem den är räknas inte.
+ */
+export const klickAv = (flik: unknown, oppen: (id: string) => boolean): 'jakob' | 'agent' => typeof flik === 'string' && oppen(flik) ? 'jakob' : 'agent';
+
+/** Kör ett av verktygen i en egen process och ger dess sista rad (JSON) tillbaka. miljo: det servern säger till just den processen. */
+function kor(script: string, args: string[], sekunder = 120, miljo: Record<string, string> = {}): Promise<unknown> {
   return new Promise((done, fail) => {
-    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', script, ...args], {cwd: CASINO, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
+    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', script, ...args], {cwd: CASINO, env: {...process.env, ...miljo}, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
     const out: Buffer[] = []; let err = '';
     const timer = setTimeout(() => child.kill(), sekunder * 1000);
     child.stdout.on('data', (b: Buffer) => out.push(b)); child.stderr.on('data', (b: Buffer) => { err += b.toString('utf8'); });
@@ -122,7 +132,7 @@ async function skickaFil(req: IncomingMessage, res: ServerResponse, rel: string,
 }
 
 /** Bibliotekets vägar; true när adressen var en av dem. */
-export async function handleLager(req: IncomingMessage, res: ServerResponse, url: URL, origin: string): Promise<boolean> {
+export async function handleLager(req: IncomingMessage, res: ServerResponse, url: URL, origin: string, flikOppen: (id: string) => boolean): Promise<boolean> {
   if (!url.pathname.startsWith('/api/lager')) return false;
   try {
     if (url.pathname === '/api/lager') {
@@ -146,11 +156,10 @@ export async function handleLager(req: IncomingMessage, res: ServerResponse, url
       if (!req.headers['content-type']?.startsWith('application/json')) { json(res, 415, {error: 'JSON krävs.'}); return true; }
       let size = 0; const chunks: Buffer[] = [];
       for await (const chunk of req) { size += (chunk as Buffer).length; if (size > 4096) { json(res, 413, {error: 'För stort.'}); return true; } chunks.push(chunk as Buffer); }
-      let body: {id?: unknown; andra?: unknown; robot?: unknown}; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(res, 400, {error: 'Inte giltig JSON.'}); return true; }
+      let body: {id?: unknown; andra?: unknown; flik?: unknown}; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { json(res, 400, {error: 'Inte giltig JSON.'}); return true; }
       if (typeof body.id !== 'string' || !body.id || body.id.startsWith('-')) { json(res, 400, {error: 'Säg vad som ska raderas.'}); return true; }
-      // Vem det var: en sida med ?robot=1 är en agents; annars Jakobs klick i studion.
-      const vem = body.robot === true ? 'en agents sida i studion' : 'Jakob i studion';
-      const svar = await kor(RADERA, [body.id, '--ja', '--json', '--studion', '--vem', vem, ...(body.andra === true ? [] : ['--ett-klick'])]) as {raderat?: string[]};
+      // Vem det var säger servern till sin egen barnprocess, i dess miljö (lagret/radera.ts vemAv): ingen flagga gör det.
+      const svar = await kor(RADERA, [body.id, '--ja', '--json', ...(body.andra === true ? [] : ['--ett-klick'])], 120, {[STUDIONS_KLICK]: klickAv(body.flik, flikOppen)}) as {raderat?: string[]};
       if (svar.raderat?.length && senast) utan(senast.karta, body.id);
       json(res, 200, svar); return true;
     }
