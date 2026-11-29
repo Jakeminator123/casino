@@ -144,6 +144,56 @@
       "choice": "bra",
       "text": "",
       "at": "2026-11-29T17:45:00.985Z"
+    },
+    {
+      "id": 240,
+      "proof": "hela-filmen-indelad-20261127",
+      "file": null,
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T19:24:19.091Z"
+    },
+    {
+      "id": 241,
+      "proof": "visning-for-chefen-20261127",
+      "file": null,
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T19:24:29.544Z"
+    },
+    {
+      "id": 242,
+      "proof": "kortplatserna-en-regel-20261129",
+      "file": "2-genom-livebordets-kamera.png",
+      "choice": "inte-bra",
+      "text": "Ja men detta är bra nog att kunnttesta, men plats 1 måste få sama fallande ordning av kort som alal aandra platser, men det behöver int vara lixom lika symetriskt som resterande platser, men inte bakvänt så att säga. Kortn till dealern måste kanske vara lite speceillt för just kort 1 som jag tror typ inte ska vändas elelr så, men det är inte prio nu. För spelare 2 så aknske korten, i alla fal i slutet mot typ 5, 6 ,7-korten ska vara aningne tätare mot spelaren, för kanske annar blockerar banan kortet dras ut, men det kanske det å andra sidan inte gör.. Är isf mkt marginelt",
+      "at": "2026-11-29T19:29:00.451Z",
+      "answer": {
+        "text": "Samma anteckning som på bilden uppifrån; svaret står där.",
+        "at": "2026-11-29T19:37:59.981Z"
+      },
+      "read": "2026-11-29T19:37:59.981Z"
+    },
+    {
+      "id": 243,
+      "proof": "kortplatserna-en-regel-20261129",
+      "file": "1-bordet-uppifran.png",
+      "choice": "inte-bra",
+      "text": "Ja men detta är bra nog att kunnttesta, men plats 1 måste få sama fallande ordning av kort som alal aandra platser, men det behöver int vara lixom lika symetriskt som resterande platser, men inte bakvänt så att säga. Kortn till dealern måste kanske vara lite speceillt för just kort 1 som jag tror typ inte ska vändas elelr så, men det är inte prio nu. För spelare 2 så aknske korten, i alla fal i slutet mot typ 5, 6 ,7-korten ska vara aningne tätare mot spelaren, för kanske annar blockerar banan kortet dras ut, men det kanske det å andra sidan inte gör.. Är isf mkt marginelt",
+      "at": "2026-11-29T19:29:08.145Z",
+      "answer": {
+        "text": "Infört: plats 1:s rad ska falla åt samma håll som de andra platsernas, in mot dealern, och inte vika utåt. Den görs tätare i stället, så att sju kort ryms före skon. Plats 2:s kort 5-7 läggs en aning tätare mot spelaren, så att de inte ligger i vägen där kortet dras ur skon. Dealerns första kort (om det ska ligga ovänt) tas senare, som du säger. Det görs när rättningen av handbytet är inne, eftersom rörelserna till de korten görs om i samma verktyg.",
+        "at": "2026-11-29T19:37:59.477Z"
+      },
+      "read": "2026-11-29T19:37:59.477Z"
+    },
+    {
+      "id": 244,
+      "proof": "kortplatserna-en-regel-20261129",
+      "file": "3-given-till-plats-5.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-29T19:29:17.464Z"
     }
   ]
 }
