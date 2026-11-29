@@ -39,7 +39,7 @@ Alla `npm`- och `node`-kommandon körs från den här mappen. Node 24.22.3 (Volt
 | `npm run hooks:install`, `npm run check` | installerar kontrollen före push för hela casino-repot; kör den på de commits som ska ut |
 | `npm run verify` | jämför registrerade filer med sin hash i `data/manifest.json` (kräver media) |
 | `npm run stada` | raderar projektets del av slasken som inte har ändrats på tre timmar, utom `granska/` (`-- --torr` listar bara) |
-| `npm run gallra` | plan för vad i `assets/` som raderas (servern utför den säkra nivån själv när den startar) |
+| `npm run gallra` | plan för vad i `assets/` som är oanvänt; inget körs av sig självt, och verktyget är på väg bort |
 | `node ../lager.ts` | kartan över allt som lagras i casino-repot, vad inget pekar på och vad registren pekar på som saknas (`--json`) |
 | `node tools/lager-remove.ts <sak> [--ja --vem <namn>]` | frågan före en radering och följden; `--ja` raderar från disken. Samma verktyg som Radera i Biblioteket och Prov |
 
