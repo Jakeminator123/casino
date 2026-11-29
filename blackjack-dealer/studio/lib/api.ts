@@ -2,6 +2,7 @@
 // a short Swedish message for the page, its HTTP status (0 when the server did not answer) and a kind to branch on.
 import type { BankData, BankJob, DerivedTake, EditTake, Media, MotionRecord, Receipt } from "../../src/clip-graph.ts";
 import type { PlacementPlan } from "../../src/placement-model.ts";
+import type { PaidCalls } from "../../tools/paid-calls.ts";
 import { labUrl } from "./lab.ts";
 
 // ── Shapes ──────────────────────────────────────────────────────────────────
@@ -134,6 +135,14 @@ export const getPlacements = (): Promise<Placements> => read<Placements>("api/pl
 
 /** Every proof under assets/proofs/ (GET /api/proofs). */
 export const getProofs = (): Promise<ProofList> => read<ProofList>("api/proofs", "Proven");
+
+/** The paid calls in the API key's ledger, the last balance known and the agents' day (GET /api/anrop, tools/paid-calls.ts). */
+export const getPaidCalls = (): Promise<PaidCalls> =>
+  read<PaidCalls>("api/anrop", "De betalda anropen").catch((error: unknown) => {
+    // A server started before the route existed answers 404 for it.
+    if (error instanceof ApiError && error.status === 404) throw new ApiError("Servern känner inte de betalda anropen än: den behöver startas om.", 404, "missing");
+    throw error;
+  });
 
 // ── The write ───────────────────────────────────────────────────────────────
 /**

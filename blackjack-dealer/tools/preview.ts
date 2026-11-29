@@ -193,6 +193,7 @@ if(has('--restart')){
    // Film orders and the state of a candidate picture (tools/order-routes.ts): answered there when the address is theirs.
    if(url.pathname==='/api/orders/ledger'){await (await import('./order-ledger.ts')).serveLedger(req,res);return;} // Protokoll (tools/order-ledger.ts), before the orders' own routes, which would take "ledger" for an order id.
    if(await handleOrders(req,res,url))return;
+   if(url.pathname==='/api/anrop'){await (await import('./paid-calls.ts')).servePaidCalls(req,res);return;} // Beställ (tools/paid-calls.ts): the paid calls in the API key's ledger, the last balance known and the agents' day. Reads only.
    if(await handleCasino(req,res,url,origin))return; // The rest of casino (tools/casino-routes.ts): the workshops' servers, the measures (standarden/matt.ts) and the avatars' paths.
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,origin);return;} // Biblioteket (tools/lager-routes.ts): the map of all that is stored (../lager.ts), and his hard removal (tools/lager-remove.ts), Prov's "Ta bort provet" among it.
    if(url.pathname==='/api/schema'){await (await import('./schema-routes.ts')).handleSchema(req,res,url);return;} // Karta, Schemat (tools/schema-routes.ts): the motion scheme (../dockan/rorelsekatalog.json) with what exists for each doll on disk and how often each motion is in the live film, read each time.
