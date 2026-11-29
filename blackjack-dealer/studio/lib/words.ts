@@ -28,7 +28,7 @@ export type Word = {
 
 /**
  * The anchors of the older film bank (src/clip-graph.ts) with the code written inside a step ("A2.1 → A3P4C1") and the
- * name on its own; lib/schemat.ts nodeCode reads the codes for the server's trees. The dolls' anchors are the motion
+ * name on its own; lib/schemat.ts nodeCode reads the codes for an ordered step. The dolls' anchors are the motion
  * scheme's (Schemat); of these only A1 and A2.3 are theirs, and A2.3's entry below says what A2.1 and A2.2 were. They go
  * with the bank, and nodeCode's reading of them with it, not here alone.
  */

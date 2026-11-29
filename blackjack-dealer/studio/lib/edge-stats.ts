@@ -1,5 +1,4 @@
-// No page of the studio reads this: it stands here for the server (tools/produce.ts) and lib/primaries.ts,
-// and goes with them and the bank.
+// No page of the studio reads this: it stands here for the server (tools/produce.ts), and goes with it and the bank.
 // What the node map and its side panel say about one edge (a film between two anchors): what plays there now and why,
 // the takes sorted into Jakob's groups and counted, the step's secondary films, and the bank in numbers. Pure: no DOM, no
 // network.

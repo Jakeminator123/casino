@@ -1,7 +1,6 @@
 // What a take's review in the older film bank says, as one of five verdicts with a sign, and whose word it is. No page of
-// the studio reads it since 2026-11-29: it stands here for the server's tools that still do (tools/dealer-tree.ts,
-// tools/produce.ts, tools/review-store.ts's test) and for lib/edge-stats.ts, lib/primaries.ts and lib/ledger.ts, and it
-// goes with them and the bank. Pure: no DOM, no network; tests in studio/tests/bank-verdict.test.ts.
+// the studio reads it since 2026-11-29: it stands here for the server's tools that still do (tools/produce.ts,
+// tools/review-store.ts's test) and for lib/edge-stats.ts and lib/ledger.ts, and it goes with them and the bank. Pure: no DOM, no network; tests in studio/tests/bank-verdict.test.ts.
 import type { Graph, MotionRecord, Take } from "../../src/clip-graph.ts";
 import { formatDay } from "./names.ts";
 

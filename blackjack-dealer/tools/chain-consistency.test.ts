@@ -58,8 +58,7 @@ const anchors = Object.keys(ANCHOR_ROLE) as (keyof typeof ANCHOR_ROLE)[];
 const roleOfNode = new Map(anchors.map(a => [ANCHOR_NODE[a], ANCHOR_ROLE[a]]));
 
 // ── Material: which picture holds ────────────────────────────────────────────
-// The other poses at the shoe (2.2, 2.3) are a tree's own (data/dealer-trees.json), not Material's: Jakob archived both A2.2
-// pictures in Material 2026-11-23.
+// The other poses at the shoe (2.2, 2.3) are not held here: Jakob archived both A2.2 pictures in Material 2026-11-23.
 test('every dealer of data/dealers.json has a block in Material, and anchors 1 and 2.1 each have one picture that holds, at its node', () => {
   for (const d of dealerList) {
     assert.ok(roles.dealers[d.id], `${d.id} has no block in data/media-roles.json`);
@@ -103,11 +102,7 @@ test('a picture that holds for a dealer who is not paused says who made it hold 
 });
 
 // ── The game's own maps against the registers ────────────────────────────────
-test('the game\'s maps name real places and real anchors: SEAT_HUB deals a seat\'s first card from a READY variant that is an anchor of one of the dealer\'s trees; STAND_IN_FILM stands one card for another', () => {
-  const trees = json('data/dealer-trees.json').dealers as Record<string, {trees: {state: string; anchors: {entry: string}[]}[]}>;
-  // Any tree, played or resting: the rule applies only where the films for it can be played (src/game-director.ts dealHub), and a
-  // resting tree is still played with its tree word (?trad=<id>).
-  const inTree = (dealer: string) => new Set((trees[dealer]?.trees ?? []).flatMap(t => t.anchors.map(a => a.entry)));
+test('the game\'s maps name real places and real anchors: SEAT_HUB deals a seat\'s first card from a READY variant that is an anchor of the dealer in Material; STAND_IN_FILM stands one card for another', () => {
   for (const [dealer, map] of Object.entries(SEAT_HUB)) {
     assert.ok(dealerList.some(d => d.id === dealer), `SEAT_HUB names ${dealer}, who is not in data/dealers.json`);
     for (const [card, hub] of Object.entries(map)) {
@@ -116,7 +111,7 @@ test('the game\'s maps name real places and real anchors: SEAT_HUB deals a seat\
       assert.notEqual(hub, 'READY', `${dealer}: ${card} is mapped to plain READY`);
       const role = roleOfNode.get(hub);
       assert.ok(role, `${dealer}: ${hub} is no anchor the order model knows (ANCHOR_NODE)`);
-      assert.ok(entriesOf(dealer).some(e => e.role === role && e.node === hub && !e.card && inTree(dealer).has(e.id)), `${dealer}: the game deals ${card} from ${hub}, but no tree of the dealer has a ${role} there`);
+      assert.ok(entriesOf(dealer).some(e => e.role === role && e.node === hub && !e.card), `${dealer}: the game deals ${card} from ${hub}, but the dealer has no ${role} there`);
     }
   }
   for (const [dealer, map] of Object.entries(STAND_IN_FILM)) for (const [card, film] of Object.entries(map)) {

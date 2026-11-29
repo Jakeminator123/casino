@@ -7,13 +7,11 @@
 //   node tools/order-new.ts <dealer> <step> [<card>] [--mall 12|13|14|15|16|17] [--takes <n>] [--title "<namn>"] [--extra "<tillägg>"]
 //                           [--extra-efter "<mening>"]   (--extra replaces the recipe's own addition; --extra-efter comes after it)
 //                           [--reference <id> | --no-reference] [--end <A3-kandidat> | --no-end] [--tur-retur]
-//                           [--sekunder <n>] [--base <post>] [--continues <order>] [--trad <träd>] [--docka <namn>] [--dry]
+//                           [--sekunder <n>] [--base <post>] [--continues <order>] [--docka <namn>] [--dry]
 //   node tools/order-new.ts paow "A2.3 - A3P4C2" --dry      (his notation, studio/lib/bank-names.ts parseJakob: one film,
 //                                                           its step chosen by the anchor, GIV-2.3 here; "A2.3 - A1" is UTGANG-2.3)
 //
-// The pictures are the ones Bordet's row would take: the dealer's anchors that hold. --trad <id> (data/dealer-trees.json)
-// refuses a draft whose A1 or A2 picture is not one of that tree's anchors; without it the output names the trees each
-// picture belongs to. A deal to a seat with no end picture yet is made without a last picture, with no flag (the A3 is then
+// The pictures are the ones Bordet's row would take: the dealer's anchors that hold. A deal to a seat with no end picture yet is made without a last picture, with no flag (the A3 is then
 // made from the delivered film's last frame with tools/landing-make.ts); --no-end asks for the same where the seat has
 // one. --tur-retur makes the deal a round trip (Jakob 2026-11-23: the deal and the way back to the first picture in one
 // film, cut where the card is let go; the last picture is then the first one with the card drawn where the plan says),
@@ -27,19 +25,19 @@
 // tenth trial's text with his look (tools/order-store.ts personDraft). --docka <doll> picks the doll's film that has his
 // picture, and asks for --reference where two cameras have one. It goes into no bank until he is a dealer.
 // It makes a draft only: approving is tools/order-approve.ts, placing tools/order-put.ts. Nothing here pays or approves.
-// Tests: tools/order-routes.test.ts (the template per order, his notation, the tree).
+// Tests: tools/order-routes.test.ts (the template per order, his notation).
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StoreError } from './write-lock.ts';
 import { orderStore, type NewOrder, type StoreOptions } from './order-store.ts';
-import { STEPS, edgeOf, personOf, stepOfEdge, type Order, type RenderedReference, type StepKey } from '../src/order-model.ts';
+import { STEPS, edgeOf, personOf, stepOfEdge, type RenderedReference, type StepKey } from '../src/order-model.ts';
 import { STANDARD } from '../../standarden/standard.ts';
 import { parseJakob } from '../studio/lib/bank-names.ts';
 
-const VALUED = ['--mall', '--takes', '--title', '--extra', '--extra-efter', '--reference', '--end', '--base', '--continues', '--trad', '--docka', '--sekunder', '--person'];
+const VALUED = ['--mall', '--takes', '--title', '--extra', '--extra-efter', '--reference', '--end', '--base', '--continues', '--docka', '--sekunder', '--person'];
 const ALONE = ['--no-reference', '--no-end', '--tur-retur', '--dry'];
-const USE = 'Använd: node tools/order-new.ts <dealer> <steg> [<plats>] (eller <dealer> "A2.3 - A3P4C2") [--mall 12|13|14|15|16|17] [--takes <n>] [--title "<namn>"] [--extra "<tillägg>"] [--extra-efter "<mening>"] [--reference <id> | --no-reference] [--end <A3-kandidat> | --no-end] [--tur-retur] [--sekunder <n>] [--base <post>] [--continues <order>] [--trad <träd>] [--docka <namn>] [--dry], eller för en person som inte är dealer än: node tools/order-new.ts --person <namn> <steg> [<plats>] (--docka <docka> | --reference <dockans film>) [--takes <n>] [--title "<namn>"] [--dry]';
+const USE = 'Använd: node tools/order-new.ts <dealer> <steg> [<plats>] (eller <dealer> "A2.3 - A3P4C2") [--mall 12|13|14|15|16|17] [--takes <n>] [--title "<namn>"] [--extra "<tillägg>"] [--extra-efter "<mening>"] [--reference <id> | --no-reference] [--end <A3-kandidat> | --no-end] [--tur-retur] [--sekunder <n>] [--base <post>] [--continues <order>] [--docka <namn>] [--dry], eller för en person som inte är dealer än: node tools/order-new.ts --person <namn> <steg> [<plats>] (--docka <docka> | --reference <dockans film>) [--takes <n>] [--title "<namn>"] [--dry]';
 
 /** His notation ("A2.3 - A3P4C2", "A2.3 → A1"): the step and the card of the one film it names. */
 export function stepOfNotation(text: string): { step: StepKey; target: string | null } {
@@ -52,7 +50,7 @@ export function stepOfNotation(text: string): { step: StepKey; target: string | 
 }
 
 /** The order the command asks for: the words after the dealer, the step and the card (or his notation). */
-export function newOrderOf(args: readonly string[]): { input: NewOrder; dry: boolean; tree: string | null; doll: string | null } {
+export function newOrderOf(args: readonly string[]): { input: NewOrder; dry: boolean; doll: string | null } {
   const plain: string[] = [], flags = new Map<string, string>(), alone = new Set<string>();
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -82,28 +80,7 @@ export function newOrderOf(args: readonly string[]): { input: NewOrder; dry: boo
     createdBy: 'huvudagenten, tools/order-new.ts',
   };
   for (const key of Object.keys(input) as (keyof NewOrder)[]) if (input[key] === undefined) delete input[key];
-  return { input, dry: alone.has('--dry'), tree: flags.get('--trad') ?? null, doll: flags.get('--docka') ?? null };
-}
-
-type TreeRegister = { dealers: Record<string, { trees: { id: string; anchors: { entry: string }[] }[] }> };
-
-/**
- * The trees (data/dealer-trees.json) each picture's register entry belongs to. With a tree named, an anchor picture (A1,
- * A2.x) outside it stops the draft; the card's picture (A3, or the landing a return starts on) is only named, since a tree
- * takes its A3 from the films made for it.
- */
-export function treesOf(root: string, order: Pick<Order, 'dealer' | 'step' | 'pictures'>, tree: string | null): { goesAs: string; entry: string | null; trees: string[] }[] {
-  const register = JSON.parse(readFileSync(path.join(root, 'data', 'dealer-trees.json'), 'utf8')) as TreeRegister;
-  const trees = register.dealers[order.dealer]?.trees ?? [];
-  if (tree && !trees.some((t) => t.id === tree)) throw new StoreError(400, `${order.dealer} har inget träd "${tree}" (${trees.map((t) => t.id).join(', ') || 'inga träd'}).`);
-  const def = STEPS.find((s) => s.key === order.step.key);
-  const card = def?.card ? (def.start === 'LAND' ? 'startFrame' : 'endFrame') : null;
-  return order.pictures.map((p) => {
-    const entry = p.from?.entry ?? null;
-    const of = entry ? trees.filter((t) => t.anchors.some((a) => a.entry === entry)).map((t) => t.id) : [];
-    if (tree && p.goesAs !== card && !of.includes(tree)) throw new StoreError(400, `${p.label}${entry ? ` (${entry})` : ''} hör inte till trädet "${tree}". Välj trädets ankare med --base.`);
-    return { goesAs: p.goesAs, entry, trees: of };
-  });
+  return { input, dry: alone.has('--dry'), doll: flags.get('--docka') ?? null };
 }
 
 /**
@@ -134,14 +111,11 @@ const renderedFilms = (root: string): RenderedReference[] => {
 
 /** Makes (or with --dry shows) one draft in the repo at `root`; returns what the command prints. */
 export async function newCommand(root: string, args: readonly string[], options: StoreOptions = {}): Promise<Record<string, unknown>> {
-  const { input, dry, tree, doll } = newOrderOf(args);
+  const { input, dry, doll } = newOrderOf(args);
   const dolls = doll ? dollFilm(root, doll, input) : null;
   if (dolls) input.reference = dolls.id;
   const store = orderStore(root, options);
-  const shown = (await store.preview([input])).orders[0];
-  treesOf(root, shown, tree); // a picture outside the named tree stops the draft before anything is written
-  const order = dry ? shown : (await store.create(input)).order;
-  const trees = treesOf(root, order, null);
+  const order = dry ? (await store.preview([input])).orders[0] : (await store.create(input)).order;
   // A person's trial: who, the set-up with its picture and the camera his doll's film is taken through.
   const person = personOf(order), clip = order.reference.status === 'FINNS' ? order.reference.clips[0] : null;
   const film = person && clip ? renderedFilms(root).find((f) => f.id === clip) ?? null : null;
@@ -150,7 +124,7 @@ export async function newCommand(root: string, args: readonly string[], options:
     ...(person ? { person: person.name, standard: STANDARD.namn, picture: `${STANDARD.bild.width} × ${STANDARD.bild.height}`, camera: film?.camera ?? null } : {}),
     model: order.generation.model, seconds: order.generation.params.duration ?? null, resolution: order.generation.params.resolution ?? null,
     template: order.prompt.template, style: order.prompt.style, words: order.prompt.text.split(/\s+/).length, text: order.prompt.text,
-    pictures: order.pictures.map((p, i) => ({ goesAs: p.goesAs, label: p.label, entry: trees[i].entry, trees: trees[i].trees, path: p.path ?? null, ...(person ? { size: `${p.width} × ${p.height}`, ...(p.seconds !== undefined ? { seconds: p.seconds } : {}) } : {}) })),
+    pictures: order.pictures.map((p) => ({ goesAs: p.goesAs, label: p.label, entry: p.from?.entry ?? null, path: p.path ?? null, ...(person ? { size: `${p.width} × ${p.height}`, ...(p.seconds !== undefined ? { seconds: p.seconds } : {}) } : {}) })),
     reference: order.reference, doll: dolls ? `dockan ${doll}s film ${dolls.id} (${dolls.edge}) går med som referensfilm` : null, takes: order.takes, cost: { total: order.cost.total, worstTotal: order.cost.worstTotal, ...(person ? { basis: order.cost.basis } : {}) }, notes: order.notes,
   };
 }

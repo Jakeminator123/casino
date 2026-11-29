@@ -145,7 +145,7 @@ if(has('--restart')){
   // A derived take borrows its film, film facts and card track from the clip it is cut from; a review of its own may stand in its own post.
   await Promise.all(derived.map(async take=>{
    const own=motionOf(take.id),clip=posts.get(take.clip)?.post as Record<string,any>|undefined;
-   // speech: a talk film's line and where its sound starts and ends (src/speech-lines.ts reads it in the browser).
+   // speech: a talk film's line and where its sound starts and ends.
    motions[take.id]={source:clip?.source,motion:own?.motion,review:own?.review,speech:own?.speech};
    media[take.id]={video:await confined(take.clip,'source.mp4')?`assets/motions/${take.clip}/source.mp4`:null,first:null,last:null,...await tracking(take.clip)};
   }));
@@ -197,7 +197,6 @@ if(has('--restart')){
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,origin);return;} // Biblioteket (tools/lager-routes.ts): the map of all that is stored (../lager.ts), and his hard removal (tools/lager-remove.ts), Prov's "Ta bort provet" among it.
    if(url.pathname==='/api/schema'){await (await import('./schema-routes.ts')).handleSchema(req,res,url);return;} // Karta, Schemat (tools/schema-routes.ts): the motion scheme (../dockan/rorelsekatalog.json) with what exists for each doll on disk and how often each motion is in the live film, read each time.
    if(url.pathname==='/api/spegla'||url.pathname.startsWith('/api/spegla/')){await (await import('./spegla-routes.ts')).handleSpegla(req,res,url);return;} // Spegla (tools/spegla-routes.ts): Youtubefilmen streamed where it lies, the doll's recordings and the time of each frame, on this computer's server only.
-   if(url.pathname==='/api/trees'){await (await import('./dealer-tree.ts')).serveTrees(req,res,url);return;} // Karta's trees: nodes, 36 steps and number per tree (tools/dealer-tree.ts)
    if(url.pathname==='/api/placements'){
     res.setHeader('Content-Type','application/json; charset=utf-8');
     if(req.method==='GET'){res.end(JSON.stringify(await placements.load()));return;}
@@ -365,11 +364,9 @@ if(has('--restart')){
  // slask (../slask/slask.ts stada), or this project's own where DEALER_SLASK points elsewhere. granska/ is never touched.
  if(existsSync(SLASK)){const whole=!process.env.DEALER_SLASK&&existsSync('../slask/slask.ts'),clean=()=>{spawn(process.execPath,whole?['../slask/slask.ts','stada']:['tools/scratch-clean.ts'],{cwd:process.cwd(),stdio:'ignore',windowsHide:true}).on('error',()=>{});};
   clean();setInterval(clean,3*36e5).unref();}
- // A hard deletion that a stop left half done is put right first (tools/set-aside.ts sweep: its texts from the step's log,
- // then its files), so that the thinning never takes a film that is only aside for a moment.
- // One that waits for a person or an agent (somebody wrote a register after the stop) is said here, at every start.
- // Nothing is thinned at a start any more (2026-11-29): the automatic thinning could move a proof that no document named
- // to the trash, and the one who makes something removes what is rejected at once (tools/lager-remove.ts).
+ // A hard deletion that a stop left half done is put right at every start (tools/set-aside.ts sweep: its texts from the
+ // step's log, then its files). One that waits for a person or an agent (somebody wrote a register after the stop) is
+ // said here. Nothing is removed by itself: the one who makes something removes what is rejected (tools/lager-remove.ts).
  sweep(process.cwd()).then(notes=>{for(const waiting of notes)console.error(`${waiting.beslut?"Väntar på ett beslut":"Rättas vid nästa radering"}: ${waiting.text}`);},error=>console.error(`Raderingar åt sidan kunde inte rättas: ${(error as Error).message}`));
  console.log(origin);});
  process.on('SIGINT',()=>stop());process.on('SIGTERM',()=>stop());

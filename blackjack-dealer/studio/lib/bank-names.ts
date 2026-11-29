@@ -1,7 +1,7 @@
 // Jakob's names for what the older film bank holds: films between anchors (edges), single takes, and his way of writing
 // a round ("A2.1 - A3P4C1 - A2.1 - A3P4C2 - A2.1"). No page of the studio reads it since 2026-11-29: it stands here for
-// the server's tool that still does (tools/order-new.ts, parseJakob) and for lib/edge-stats.ts and lib/primaries.ts, and
-// it goes with them and the bank. Pure: no DOM, no network.
+// the server's tool that still does (tools/order-new.ts, parseJakob) and for lib/edge-stats.ts, and it goes with them
+// and the bank. Pure: no DOM, no network.
 import { OLDER_REVEAL_EDGE, REVEAL_NODE, parseEdge, parseNode, parseSequence, type EdgeKind, type Step, type Take } from "../../src/clip-graph.ts";
 import { nodeCode } from "./schemat.ts";
 

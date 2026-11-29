@@ -72,7 +72,7 @@ export type Entry = {
   card?: string;
   /** A landing picture (A3): the hand whose fingertips rest on the card, LH or RH; absent: the left (src/order-model.ts landingOf). */
   hand?: "LH" | "RH";
-  /** The seat (1-7) whose camera the picture is seen from; absent: the straight camera, the one an order and the game take (data/dealer-trees.json, {entry, seat}). */
+  /** The seat (1-7) whose camera the picture is seen from; absent: the straight camera, the one an order takes. */
   seat?: number;
   node?: string;
   state?: State;

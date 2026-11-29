@@ -92,7 +92,7 @@ export const olderChip = (entry: Pick<Entry, "role">): string =>
   `äldre ${entry.role.startsWith("ankare-") ? `A${entry.role.slice("ankare-".length)}` : ROLE_LABEL[entry.role].toLowerCase().replace(/^landningar$/, "landning")}`;
 
 export type Older = { side: "first" | "last"; built: string; holds: string; chip: string };
-/** Two pictures that are the same node (src/dealer-trees.ts sameNode, a tree's markOf: only the card's mark differs). */
+/** Two pictures that are the same node (only the card's mark differs). */
 export type Same = (a: string, b: string) => boolean;
 /**
  * Why a take is marked: each of its two pictures whose place another picture holds now. Empty when it is built on what holds (or

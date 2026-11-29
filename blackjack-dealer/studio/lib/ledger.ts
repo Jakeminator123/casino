@@ -1,5 +1,5 @@
-// No page of the studio reads this: it stands here for the server (tools/order-ledger.ts, order-bring.ts,
-// dealer-tree.ts), and goes with the order queue.
+// No page of the studio reads this: it stands here for the server (tools/order-ledger.ts, order-bring.ts), and goes
+// with the order queue.
 // The order protocol (Protokoll, /protokoll/; node tools/order-ledger.ts): one row per take of every order, joined from
 // the three places that already hold it and that nothing else joins. What was sent: data/orders/<id>.json (model, length,
 // the exact text and its template, the deal's choices, the pictures, a reference film, the cost). What happened to the

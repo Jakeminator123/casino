@@ -119,9 +119,9 @@ export function kodAv(plats: string): string | null {
 }
 /**
  * En nod i ett beställt steg (order.step.edge, READY-C>P4.C1) som han skriver den: IDLE → A1, READY-C → A2.3, P4.C1 →
- * A3P4C1, D.C1 → A3DC1, REVEAL(D.C1) → DC1 upp, och ett annat ord som det står. Sedd från en plats: S2-A2.2.
+ * A3P4C1, D.C1 → A3DC1, REVEAL(D.C1) → DC1 upp, och ett annat ord som det står.
  */
-export const nodeCode = (node: string, seat?: number): string => `${seat ? `S${seat}-` : ""}${(ANCHOR_WORDS as Record<string, { code: string }>)[node]?.code ?? kodAv(node) ?? node}`;
+export const nodeCode = (node: string): string => (ANCHOR_WORDS as Record<string, { code: string }>)[node]?.code ?? kodAv(node) ?? node;
 /** Platsens nummer och kortet ur en kortplats: P4.C1 → {plats: "4", kort: 1}, D.C2 → {plats: "D", kort: 2}. */
 export function platsOchKort(id: string): { plats: string; kort: number } | null {
   const m = /^(P(\d+)|D)\.C(\d+)$/.exec(id);

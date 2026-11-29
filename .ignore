@@ -31,9 +31,8 @@ package-lock.json
 !/blackjack-dealer/assets/**/*.json
 !/blackjack-dealer/assets/**/*.txt
 !/blackjack-dealer/assets/**/*.md
-# Machine data read by path by the tools that own it: the card tracks per frame and the speech lane's receipts per line
+# Machine data read by path by the tool that owns it: the card tracks per frame (tools/track-card.ts)
 /blackjack-dealer/assets/tracking/
-/blackjack-dealer/assets/speech/
 # A proof's own machine data, each written as one long line (0.1 to 0.8 MB): the motion a dealer's film was made from
 # and the measurement per frame. The proof's description (proof.json) and its calls stay searchable.
 /blackjack-dealer/assets/**/rorelse.json
