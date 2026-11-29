@@ -28,7 +28,7 @@ import {PLATSER, lasFor, okanda, osakerSokvag, platsFor, platsMatt, storlek, tal
 import {IN_FLIGHT, removeOnWord, TRASH, type Pointer} from './media-thin.ts';
 import {ROLES_FILE} from './media-roles.ts';
 import {motionRegister} from './register-store.ts';
-import {HOLD, MARK_TEXT, leftWords, setAside, sweep} from './set-aside.ts';
+import {HOLD, MARK_TEXT, leftWords, setAside, sweep, type Waiting} from './set-aside.ts';
 import {HalfUndone, textOrNull, textStep, withLock} from './write-lock.ts';
 
 export const CASINO = path.resolve(import.meta.dirname, '../..');
@@ -53,8 +53,10 @@ export type Fraga = {
 };
 /** fel: vad som gick fel efter att registren hade släppt det raderade (det står i kvittot också); inget flyttades tillbaka. */
 export type Raderat = {id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null; vem: string; fel?: string;
-  /** Raderingar åt sidan som svepet före den här inte kunde rätta (tools/set-aside.ts): de väntar på ett beslut. */
-  vantar?: string[]};
+  /** Med fel: filerna ligger kvar åt sidan (mappen gick inte att radera); utan det är de borta från datorn. */
+  kvarAtSidan?: boolean;
+  /** Raderingar åt sidan som svepet före den här inte kunde rätta (tools/set-aside.ts): ett beslut, eller nästa svep. */
+  vantar?: Waiting[]};
 /** Vem som raderar, som kvittot säger det. Studions väg säger "Jakob i studion" eller "en agents sida i studion". */
 export const AGENT = 'en agent på kommandoraden';
 
@@ -334,10 +336,10 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
   // (tools/doll-reference-put.ts), alltid i den ordningen.
   const bj = path.join(casino, BJ);
   // Raderingar åt sidan som svepet inte kunde rätta: de väntar på en människa eller en agent, och svaret säger det.
-  const vantar = new Set<string>();
+  let vantar: Waiting[] = [];
   try {
   // Det tidigare raderingar lämnade åt sidan rättas först, under skrivarnas lås, innan raderingen tar sina egna.
-  try { for (const v of await sweep(bj)) vantar.add(v); } catch (error) { vantar.add(`Raderingar åt sidan kunde inte rättas nu: ${ord(error)}`); }
+  try { vantar = await sweep(bj); } catch (error) { vantar = [{dir: path.join(bj, HOLD), beslut: false, text: `Raderingar åt sidan kunde inte rättas nu (${ord(error)}): nästa radering försöker igen.`}]; }
   const svar = await withLock(bj, ROLES_FILE, () => withLock(bj, REFERENSER_FIL, async (): Promise<Raderat> => {
     const {fraga: f, h, plan} = await prova(casino, id, now);
     if (f.niva === 'aldrig' || f.niva === 'vagras') return nej(f.vagras);
@@ -365,7 +367,7 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
       const kvar = aside?.back() ?? [];
       return kvar.length ? new Error(`${ord(error)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside!.dir}.`, {cause: error}) : error;
     };
-    let bytes = aside?.files.reduce((s, f) => s + f.bytes, 0) ?? 0, kvitto: string | null = null;
+    let bytes = aside?.files.reduce((s, f) => s + f.bytes, 0) ?? 0, kvitto: string | null = null, atSidan = false;
     const fel: string[] = [];
     if (p.banken) {
       // (3) Filmregistret, planens register och mappens märke i removeOnWords steg (i dess logg); den gör sitt eget (2) och (4).
@@ -376,6 +378,7 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
       if (result.refused.length) { const vagrat = tillbaka(null); if (vagrat) throw vagrat; return nej(vagranOrd(result.refused[0].reason)); }
       raderat.push(...result.units.map(u => `${BJ}/${u}`)); bytes += result.done.reduce((s, d) => s + d.bytes, 0);
       if (result.error) fel.push(result.error);
+      if (result.done.some(d => d.action === 'flyttad')) atSidan = true; // its folder aside could not be deleted
     } else {
       // (3) Planens register och mappens märke, i ett steg (i mappens logg): allt eller inget.
       const steg = textStep(aside?.log);
@@ -388,7 +391,7 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
     }
     // (4) Registren har släppt filerna: härifrån flyttas inget tillbaka, och kvittot skrivs vad som än händer, med felet i.
     const egna: string[] = [];
-    try { aside?.drop(); } catch (error) { egna.push(`${ord(error)} Filerna ligger kvar i ${path.relative(casino, aside!.dir).split(path.sep).join('/')}: nästa radering tar bort dem.`); }
+    try { aside?.drop(); } catch (error) { atSidan = true; egna.push(`${ord(error)} Filerna ligger kvar i ${path.relative(casino, aside!.dir).split(path.sep).join('/')}: nästa radering tar bort dem.`); }
     for (const [d] of delarBort) { try { rensa(path.join(casino, d)); } catch (error) { egna.push(`${ord(error)} (en tom mapp står kvar)`); } raderat.push(d); }
     // Den mapp en grupp av filer låg i står kvar; en tom mapp efter en körnings steg tas bort.
     const upp = path.posix.dirname(e.id);
@@ -405,11 +408,11 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
         writeFileSync(path.join(mapp, `${new Date(now).toISOString().replace(/[:.]/g, '-')}-raderat.json`), JSON.stringify({tool: 'tools/lager-remove.ts', at: new Date(now).toISOString(), vem, why, raderat, bytes, rattat, ...(fel.length ? {error: fel.join(' ')} : {})}, null, 2) + '\n');
       }
     } catch (error) { fel.push(`Kvittot kunde inte skrivas: ${ord(error)}`); }
-    return {id, raderat, bytes, rattat, vagrat: null, vem, ...(fel.length ? {fel: fel.join(' ')} : {})};
+    return {id, raderat, bytes, rattat, vagrat: null, vem, ...(fel.length ? {fel: fel.join(' '), ...(atSidan ? {kvarAtSidan: true} : {})} : {})};
   }));
-  return vantar.size ? {...svar, vantar: [...vantar]} : svar;
+  return vantar.length ? {...svar, vantar} : svar;
   } catch (error) {
-    if (vantar.size) throw new Error(`${ord(error)} Väntar på ett beslut: ${[...vantar].join(' ')}`, {cause: error});
+    if (vantar.length) throw new Error(`${ord(error)} ${vantar.map(v => v.text).join(' ')}`, {cause: error});
     throw error;
   }
 }
@@ -436,7 +439,7 @@ async function main(argv: string[]): Promise<number> {
   const r = await radera(CASINO, id, {andra: !argv.includes('--ett-klick'), vem});
   if (somJson) { console.log(JSON.stringify(r)); return 0; }
   console.log(r.vagrat ? `Inte raderad: ${r.vagrat}` : `Raderad av ${r.vem}: ${r.raderat.join(', ')} (${storlek(r.bytes)}).${r.rattat.length ? ' ' + r.rattat.join(' ') : ''}${r.fel ? ` Men: ${r.fel}` : ''}`);
-  for (const v of r.vantar ?? []) console.log(`Väntar på ett beslut: ${v}`);
+  for (const v of r.vantar ?? []) console.log(`${v.beslut ? "Väntar på ett beslut" : "Rättas vid nästa radering"}: ${v.text}`);
   return r.vagrat ? 1 : 0;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).then(code => { process.exitCode = code; }, e => { console.error(String(e instanceof Error ? e.message : e)); process.exitCode = 1; });

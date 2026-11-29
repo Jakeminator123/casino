@@ -113,15 +113,21 @@ test('an answer the ledger cannot take at all: the error carries the task id and
 
 test('Runway answers 200 to the call and 429 to the next question: the task id is in the ledger, and nothing ends the process', async (t) => {
   const root = await folder(t, 2500);
-  // The balance asked the way the client asks it (balanceVia): the first time it answers, after the call it refuses.
-  let asked = 0;
+  // The balance asked the way the client asks it (balanceVia): the first time it answers, after the call it refuses. When it
+  // is asked after the call, the ledger must already hold the call's task id.
+  let asked = 0, inLedgerFirst: string | undefined;
   const runway: Runway = {
     filled: async (body) => ({ body, files: {} }),
-    balance: balanceVia(async () => (++asked === 1 ? { ok: true, status: 200, json: { creditBalance: 5000 } } : { ok: false, status: 429, json: { error: 'Too Many Requests' } })),
+    balance: balanceVia(async () => {
+      if (++asked === 1) return { ok: true, status: 200, json: { creditBalance: 5000 } };
+      inLedgerFirst = (await ledgerOf(root)).find((e) => e.name === 'prov-a')?.taskId;
+      return { ok: false, status: 429, json: { error: 'Too Many Requests' } };
+    }),
     post: async () => ({ ok: true, status: 200, json: { id: 'task-a' } }),
   };
   const entry = await send(call('a', 300), {}, root, runway);
   assert.equal(entry.taskId, 'task-a');
   assert.deepEqual((await ledgerOf(root)).map((e) => [e.name, e.status, e.taskId]), [['prov-a', 'LAGD', 'task-a']]);
-  assert.equal(asked, 2, 'the balance was asked after the answer was written');
+  assert.equal(asked, 2);
+  assert.equal(inLedgerFirst, 'task-a', 'the task id was in the ledger before the balance was asked');
 });

@@ -25,13 +25,18 @@ export type Lager = {
   totalt: { bytes: number; files: number; utanPekare: number; utanPekareBytes: number; vantar: number; vantarBytes: number; tillfalligtBytes: number };
   saknas: { register: string; sokvag: string }[];
   prov: Record<string, ProvInfo>;
-  /** Raderingar som stoppades och väntar på hans beslut (tools/set-aside.ts), i ord. */
-  vantar?: string[];
+  /** Raderingar som stoppades och inte rättades av sig själva (tools/set-aside.ts), i ord. */
+  vantar?: Vantar[];
 };
+/** En radering åt sidan som svepet inte kunde rätta: beslut när den väntar på hans beslut, annars rättas den vid nästa radering. */
+export type Vantar = { dir: string; text: string; beslut: boolean };
 export type Orsak = { text: string; skyddar: boolean };
 export type Fraga = { id: string; namn: string; platsNamn: string; niva: "fri" | "skyddad" | "vagras" | "aldrig"; orsaker: Orsak[]; vagras: string | null; bytes: number; files: number; rattas: string[] };
-/** fel: det som gick fel efter att registren släppt det raderade; vantar: raderingar åt sidan som väntar på hans beslut. */
-export type Raderat = { id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null; fel?: string; vantar?: string[] };
+/**
+ * fel: det som gick fel efter att registren släppt det raderade; kvarAtSidan: filerna ligger då kvar åt sidan (annars är de
+ * borta från datorn); vantar: tidigare raderingar åt sidan som svepet inte kunde rätta.
+ */
+export type Raderat = { id: string; raderat: string[]; bytes: number; rattat: string[]; vagrat: string | null; fel?: string; kvarAtSidan?: boolean; vantar?: Vantar[] };
 
 async function answer<T>(response: Response | null, what: string): Promise<T> {
   const body = (await response?.json().catch(() => null)) as (T & { error?: string }) | null;

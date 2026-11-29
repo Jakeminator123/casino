@@ -212,8 +212,10 @@ function write<T>(root: string, kinds: Kind[], work: (db: DatabaseSync, changed:
       db.exec('COMMIT');
       return out;
     } catch (error) {
+      // The texts are put back while the write lock is still held, so that no other writer comes between; then the tables roll back.
+      const undone = step.undo(error);
       try { if (db.isTransaction) db.exec('ROLLBACK'); } catch { /* the texts are the truth; the tables follow them */ }
-      throw step.undo(error);
+      throw undone;
     }
   } finally { db.close(); }
 }
