@@ -1,6 +1,6 @@
-// Stills drawn from a take's film: a <video preload="metadata"> is seeked to one frame, the frame is drawn to a canvas and
+// Stills drawn from a proof's film: a <video preload="metadata"> is seeked to one frame, the frame is drawn to a canvas and
 // kept as a small JPEG (an object URL), and the video is let go at once. At most three videos load at a time, the rest
-// wait their turn; a still is made once per film, frame and width and then shared by every thumbnail that asks for it.
+// wait their turn; a still is made once per film, frame and width and then shared by every picture that asks for it.
 import { labUrl } from "../../lib/lab.ts";
 
 const MAX_AT_ONCE = 3;
@@ -43,13 +43,7 @@ function once(video: HTMLVideoElement, name: string, ms: number): Promise<void> 
 }
 
 /** The time to seek to for a frame: just past the frame's start. */
-export const frameTime = (frame: number, fps: number) => (frame + 0.001) / fps;
-
-/** Widths stills are made in, so thumbnails of nearly the same size share one. */
-export const stillWidth = (cssWidth: number) => {
-  const want = cssWidth * (typeof window === "undefined" ? 1 : Math.min(2, window.devicePixelRatio || 1));
-  return [240, 360, 480, 640, 960].find((w) => w >= want) ?? 960;
-};
+const frameTime = (frame: number, fps: number) => (frame + 0.001) / fps;
 
 async function draw(path: string, frame: number, fps: number, width: number): Promise<string> {
   const release = await turn();
@@ -78,7 +72,7 @@ async function draw(path: string, frame: number, fps: number, width: number): Pr
   }
 }
 
-/** A still of one frame of a film (path as the bank gives it, "assets/motions/…/source.mp4"), as an image address. */
+/** A still of one frame of a film (its path from the server's root, "assets/proofs/…/film.mp4"), as an image address. */
 export function frameStill(path: string, frame: number, fps: number, width: number): Promise<string> {
   const key = `${path}#${Math.round(frame)}@${width}`;
   let still = stills.get(key);

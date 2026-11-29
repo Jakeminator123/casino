@@ -1,12 +1,11 @@
 "use client";
 
-// The kit on one page (/studio/ui/, not in the menu): every primitive in its states, the chips, take cards from the real
-// bank, and the decision bar in demo mode (it cannot write from here). How the main agent and the builders see what exists.
+// The kit on one page (/studio/ui/, not in the menu): every primitive in its states and the proof's chips. How the main
+// agent and the builders see what exists.
 import { ArrowUpRight, Film, Inbox, Pause, Play, Search, SkipBack, SkipForward, Star, Trash2 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
-import type { Take } from "../../../src/clip-graph.ts";
-import { BankStatus, Page } from "@/components/shell";
-import { DecisionBar, ProofChip, TakeCard, TakeThumb, VerdictChip } from "@/components/takes";
+import { useState, type ReactNode } from "react";
+import { ProofChip } from "@/components/proofs/ProofChip";
+import { Page } from "@/components/shell";
 import {
   Badge,
   Button,
@@ -31,9 +30,6 @@ import {
   cn,
   useToast,
 } from "@/components/ui";
-import { useBank } from "@/lib/bank";
-import { edgeName, formatJakob, nodeName, parseJakob, takeName } from "@/lib/names";
-import { VERDICTS, verdictOf, type Verdict } from "@/lib/verdict";
 
 const SECTIONS = [
   ["farger", "Färger och typ"],
@@ -42,8 +38,6 @@ const SECTIONS = [
   ["marken", "Märken"],
   ["lagen", "Lägen"],
   ["overlagg", "Överlägg"],
-  ["tagningar", "Tagningar"],
-  ["beslut", "Beslut"],
 ] as const;
 
 function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: ReactNode }) {
@@ -103,33 +97,8 @@ function Swatch({ name, hex, className }: { name: string; hex: string; className
   );
 }
 
-/** One take per verdict, from the real bank, to show cards and chips on. */
-function useSamples(): Take[] {
-  const { graph } = useBank();
-  return useMemo(() => {
-    if (!graph) return [];
-    const all = Object.values(graph.takes).filter((t) => t.stage === "DONE");
-    const pick: Take[] = [];
-    const want: [Verdict, (t: Take) => boolean][] = [
-      ["godkand", (t) => !!t.media.first && t.kind === "DEAL"],
-      ["variant", (t) => !!t.segment],
-      ["vantar", (t) => t.kind !== "IDLE"],
-      ["underkand", () => true],
-      ["godkand", (t) => t.kind === "RETURN"],
-      ["godkand", (t) => t.kind === "IDLE"],
-    ];
-    for (const [verdict, extra] of want) {
-      const found = all.find((t) => !pick.includes(t) && verdictOf(t).verdict === verdict && extra(t));
-      if (found) pick.push(found);
-    }
-    return pick;
-  }, [graph]);
-}
-
 export default function Kit() {
   const toast = useToast();
-  const { graph, status, error, reload } = useBank();
-  const samples = useSamples();
   const [mode, setMode] = useState<"3d" | "flat">("3d");
   const [speed, setSpeed] = useState<number>(1);
   const [on, setOn] = useState(true);
@@ -137,19 +106,14 @@ export default function Kit() {
   const [gloss, setGloss] = useState(0.42);
   const [room, setRoom] = useState<string | null>("salong");
   const [tab, setTab] = useState<"vantar" | "godkanda" | "underkanda">("vantar");
-  const [round, setRound] = useState("A2.1 - P4C1 - A2.1 - P4C2 - A2.1");
+  const [round, setRound] = useState("A1 - A2.3 - A3P4C1 - A2.3 - A1");
   const [note, setNote] = useState("Handen glider fint, men kortet landar lite snett.");
   const [dialog, setDialog] = useState(false);
   const [sheet, setSheet] = useState(false);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const parsed = parseJakob(round);
-  const demoTake = samples[0] ?? null;
-  const sheetEdge = demoTake && graph ? graph.edge[demoTake.edge] : null;
 
   return (
     <Page
       title="Komponenter"
-      status={<BankStatus />}
       actions={
         <a href="/scene3d.html" className={buttonClasses({ variant: "quiet", size: "sm" })}>
           3D-sidan <ArrowUpRight />
@@ -327,8 +291,7 @@ export default function Kit() {
                   label="Runda"
                   value={round}
                   onChange={(event) => setRound(event.target.value)}
-                  error={parsed.errors.length ? parsed.errors.join(" ") : undefined}
-                  hint={parsed.steps.length ? `${parsed.steps.length} filmer: ${parsed.steps.map((s) => edgeName(s)).join(" · ")}` : "Skriv ankare och kort: A2.1 - P4C1 - A2.1"}
+                  hint="Skriv ankare med streck emellan: A1 - A2.3 - A3P4C1"
                 />
                 <div className="grid grid-cols-2 gap-4">
                   <TextField label="Med ikon" icon={<Search />} placeholder="Sök tagning…" />
@@ -344,34 +307,17 @@ export default function Kit() {
 
         <Section id="marken" title="Märken" note="Tecken och färg, aldrig bara färg. Streckad kant: en granskare, inte Jakob.">
           <Panel>
-            <Row label="Jakobs beslut">
-              {VERDICTS.map((v) => (
-                <VerdictChip key={v} verdict={v} />
-              ))}
-            </Row>
-            <Row label="Av granskare">
-              {VERDICTS.filter((v) => v !== "vantar").map((v) => (
-                <VerdictChip key={v} verdict={v} byJakob={false} />
-              ))}
-            </Row>
-            <Row label="Små">
-              {VERDICTS.map((v) => (
-                <VerdictChip key={v} verdict={v} size="sm" />
-              ))}
-              <span className="w-2" />
-              {VERDICTS.filter((v) => v !== "vantar").map((v) => (
-                <VerdictChip key={v} verdict={v} size="sm" byJakob={false} />
-              ))}
-            </Row>
-            <Row label="Mer">
-              <VerdictChip verdict="underkand" detail="sekundär" />
-              <VerdictChip verdict="vantar" detail="renderas" />
-            </Row>
             <Row label="Prov">
               <ProofChip verdict="ok" />
               <ProofChip verdict="remarks" />
               <ProofChip verdict="failed" />
               <ProofChip verdict="unreviewed" />
+            </Row>
+            <Row label="Små">
+              <ProofChip verdict="ok" size="sm" />
+              <ProofChip verdict="remarks" size="sm" />
+              <ProofChip verdict="failed" size="sm" />
+              <ProofChip verdict="unreviewed" size="sm" />
             </Row>
             <Row label="Räknare">
               <Badge>109</Badge>
@@ -391,19 +337,6 @@ export default function Kit() {
               <Kbd>.</Kbd>
               <Kbd>X</Kbd>
               <Kbd>Esc</Kbd>
-            </Row>
-            <Row label="Namn">
-              <span className="text-sm text-ink">{nodeName("IDLE")}</span>
-              <span className="text-faint">·</span>
-              <span className="text-sm text-ink">{nodeName("READY")}</span>
-              <span className="text-faint">·</span>
-              <span className="text-sm text-ink">{nodeName("READY-B")}</span>
-              <span className="text-faint">·</span>
-              <span className="text-sm text-ink">{edgeName("READY>P4.C1")}</span>
-              <span className="text-faint">·</span>
-              <span className="text-sm text-ink">{edgeName("IDLE>REVEAL(D.C1)")}</span>
-              <span className="text-faint">·</span>
-              <span className="text-sm text-dim">{formatJakob(parsed.steps)}</span>
             </Row>
           </Panel>
         </Section>
@@ -429,7 +362,7 @@ export default function Kit() {
               </EmptyState>
             </Panel>
             <Panel title="Fel">
-              <ErrorState compact title="Servern svarar inte" error="Klippbanken: Servern svarar inte. Starta den med npm start." onRetry={() => void reload()} />
+              <ErrorState compact title="Servern svarar inte" error="Starta den med npm start." onRetry={() => toast({ title: "Försöker igen" })} />
             </Panel>
           </div>
         </Section>
@@ -439,9 +372,9 @@ export default function Kit() {
             <Row label="Öppna">
               <Button onClick={() => setDialog(true)}>Dialog</Button>
               <Button onClick={() => setSheet(true)}>Sidopanel</Button>
-              <Button onClick={() => toast({ tone: "ok", title: "Primär · sparat", detail: "Giv 01 är nu godkänd i stället för Primär." })}>Toast: sparat</Button>
+              <Button onClick={() => toast({ tone: "ok", title: "Sparat", detail: "Utseendet är sparat under sitt namn." })}>Toast: sparat</Button>
               <Button onClick={() => toast({ tone: "bad", title: "Inte sparat", detail: "Posten har ändrats sedan den lästes." })}>Toast: fel</Button>
-              <Button onClick={() => toast({ title: "Läser om klippbanken" })}>Toast: info</Button>
+              <Button onClick={() => toast({ title: "Läser om" })}>Toast: info</Button>
               <Tooltip content="Spela i scenen" kbd="Mellanslag">
                 <Button variant="quiet">Hovra här</Button>
               </Tooltip>
@@ -450,8 +383,8 @@ export default function Kit() {
           <Dialog
             open={dialog}
             onOpenChange={setDialog}
-            title="Återställa beslutet?"
-            description="Giv 02 väntar då på ditt beslut igen, och anteckningen tas bort."
+            title="Ta tillbaka svaret?"
+            description="Kortet väntar då på ditt svar igen, och anteckningen tas bort."
             footer={
               <>
                 <Button variant="quiet" onClick={() => setDialog(false)}>
@@ -466,88 +399,15 @@ export default function Kit() {
           <Sheet
             open={sheet}
             onOpenChange={setSheet}
-            title={sheetEdge ? edgeName(sheetEdge) : "A2.1 → P4C1"}
-            subtitle={sheetEdge ? `${sheetEdge.takes.length} tagningar` : "Kanten"}
+            title="A2.3 → A3P4C1"
+            subtitle="Sidopanel"
             footer={<Button onClick={() => setSheet(false)}>Klar</Button>}
           >
             <div className="flex flex-col gap-3">
-              {sheetEdge
-                ? sheetEdge.takes.map((t) => (
-                    <TakeCard key={t.id} take={t} layout="row" selected={chosen === t.id} onSelect={() => setChosen(t.id)} />
-                  ))
-                : <Skeleton className="h-24" />}
+              <Skeleton className="h-24" />
+              <Skeleton className="h-24" />
             </div>
           </Sheet>
-        </Section>
-
-        <Section id="tagningar" title="Tagningar" note="Ur den riktiga klippbanken. Hovra över en bild för att skrubba i filmen.">
-          {status === "error" ? (
-            <ErrorState error={error} onRetry={() => void reload()} />
-          ) : !samples.length ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-              {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="flex flex-col gap-2.5 rounded-lg border border-line bg-surface pb-3">
-                  <Skeleton className="aspect-3/2 w-full rounded-b-none rounded-t-[11px]" />
-                  <Skeleton className="mx-3 h-3.5 w-2/3" />
-                  <Skeleton className="mx-3 h-3 w-1/2" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-6">
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-                {samples.map((t) => (
-                  <TakeCard
-                    key={t.id}
-                    take={t}
-                    selected={chosen === t.id}
-                    onSelect={() => setChosen(t.id)}
-                    extra={<span className="text-faint">{edgeName(graph!.edge[t.edge])}</span>}
-                    actions={
-                      <>
-                        <Button size="sm" variant="quiet">
-                          Jämför
-                        </Button>
-                        <Button size="sm" variant="quiet" icon={<Play />}>
-                          Spela
-                        </Button>
-                      </>
-                    }
-                  />
-                ))}
-              </div>
-              <div className="grid items-start gap-4 lg:grid-cols-2">
-                <Panel title="Rad" subtitle="layout=&quot;row&quot;, i listor och sidopaneler">
-                  <div className="flex flex-col gap-2">
-                    {samples.slice(0, 3).map((t) => (
-                      <TakeCard key={t.id} take={t} layout="row" selected={chosen === t.id} onSelect={() => setChosen(t.id)} />
-                    ))}
-                  </div>
-                </Panel>
-                <Panel title="Bild ur filmen" subtitle="still=&quot;film&quot;: landningsrutan i stället för first.png">
-                  <div className="grid grid-cols-2 gap-3">
-                    {samples.slice(0, 2).map((t) => (
-                      <div key={t.id} className="flex flex-col gap-1.5">
-                        <TakeThumb take={t} still="film" />
-                        <span className="text-xs text-faint">{takeName(t, graph!.edge[t.edge].takes)} · ruta {t.landingFrame ?? "mitten"}</span>
-                      </div>
-                    ))}
-                  </div>
-                </Panel>
-              </div>
-            </div>
-          )}
-        </Section>
-
-        <Section id="beslut" title="Beslut" note="Demoläge: knapparna svarar men ingenting sparas härifrån.">
-          <div className="grid gap-4 xl:grid-cols-2">
-            <Panel title={demoTake ? takeName(demoTake, graph!.edge[demoTake.edge].takes) : "Tagning"} subtitle={demoTake ? edgeName(graph!.edge[demoTake.edge]) : undefined}>
-              {demoTake ? <DecisionBar take={demoTake} demo /> : <Skeleton className="h-28" />}
-            </Panel>
-            <Panel title="Inte klar" subtitle="en film som renderas: inget kan väljas">
-              {demoTake ? <DecisionBar take={{ ...demoTake, stage: "ORDERED", revision: null }} /> : <Skeleton className="h-28" />}
-            </Panel>
-          </div>
         </Section>
       </div>
     </Page>

@@ -1,12 +1,12 @@
 "use client";
 
 // <ProofStill cover={coverOf(proof)} fps={30} className="aspect-16/10" />: a proof's picture for its card or a film in
-// a playlist: the picture itself, or one frame of the film drawn once (components/takes frameStill: at most three films
+// a playlist: the picture itself, or one frame of the film drawn once (frames.ts frameStill: at most three films
 // read at a time). Nothing is read before it is on screen.
 import { Film, Image as ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { labUrl } from "../../lib/lab.ts";
-import { frameStill } from "../takes";
+import { frameStill } from "./frames";
 import { cn } from "../ui/cn";
 
 export type Cover = { kind: "image"; path: string } | { kind: "video"; path: string; frame: number } | null;

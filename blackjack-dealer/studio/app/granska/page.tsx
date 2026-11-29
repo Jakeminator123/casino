@@ -1,5 +1,4 @@
-// Granska (/granska/): one page with two parts. Filmer: ?tagning=<id>, ?vy=ko (the queue), ?vy=alla (every take);
-// Prov: ?vy=prov (the proof folders), ?prov=<folder>&fil=<file> (one proof open). The old /prov/ leads here.
+// Granska (/granska/): the proofs. ?prov=<folder>&fil=<file> opens one proof, on a file when one is named.
 import { Suspense } from "react";
 import { GranskaView } from "@/components/review";
 import { Page } from "@/components/shell";

@@ -1,9 +1,9 @@
 "use client";
 
-// <ProofRoom proof={proof} file={name} named={named} notes={notes} onFile={(name) => …} />: one proof open. The film large
-// with its playlist beside it (chapters as marks on the scrub bar, the chapter's name beside the frame count), the pictures
-// in a gallery that opens the viewer, every file by its short name with its review chip where it is a take (lib/verdict.ts),
-// the takes the proof names (ProofTakes, one press to Filmer); the rest of a label and the proof's description on demand.
+// <ProofRoom proof={proof} file={name} notes={notes} onFile={(name) => …} />: one proof open. The film large with its
+// playlist beside it (chapters as marks on the scrub bar, the chapter's name beside the frame count), the pictures in a
+// gallery that opens the viewer, every file by its short name with its review chip where it is a take (lib/verdict.ts);
+// the rest of a label and the proof's description on demand.
 // Under the film, under each picture and under the proof's title: Jakob's own word (NoteBar), never in the way of the media.
 // Under it the independent judge's verdict (DomarePanel), set apart from his.
 import { ChevronDown, Film, Image as ImageIcon } from "lucide-react";
@@ -14,13 +14,12 @@ import { chapterAt, chaptersOf, countLine, formatBytes, pickFile, proofDay, proo
 import { splitLabel } from "../../lib/verdict.ts";
 import { FilmPlayer, type FilmMark } from "../player";
 import { Fold } from "../review/Fold";
-import { ProofChip } from "../takes";
+import { ProofChip } from "./ProofChip";
 import { cn } from "../ui/cn";
 import { ImageViewer } from "./ImageViewer";
 import { NoteBar, type ProofNotes } from "./NoteBar";
 import { DomarePanel } from "./DomarePanel";
 import { ProofStill } from "./ProofStill";
-import { ProofTakes, WaitingLink, type NamedTakes } from "./ProofTakes";
 
 function FileName({ entry, size = "sm" }: { entry: ProofEntry; size?: "sm" | "md" }) {
   return (
@@ -53,7 +52,7 @@ function More({ entry }: { entry: ProofEntry }) {
   );
 }
 
-export function ProofRoom({ proof, file, named, notes, onFile }: { proof: Proof; file: string | null; named: NamedTakes; notes: ProofNotes; onFile: (name: string | null) => void }) {
+export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: string | null; notes: ProofNotes; onFile: (name: string | null) => void }) {
   const drawToCanvas = useSearchParams().get("canvas") === "1";
   const files = useMemo(() => proofFiles(proof), [proof]);
   const { films, pictures } = files;
@@ -83,7 +82,6 @@ export function ProofRoom({ proof, file, named, notes, onFile }: { proof: Proof;
           <span className="pt-1 text-2xs font-medium text-faint">Din åsikt om hela provet (frivilligt)</span>
           <NoteBar notes={notes} proof={proof.id} file={null} className="min-w-0 flex-1" />
         </div>
-        <WaitingLink proof={proof} named={named} />
         <DomarePanel proof={proof} />
       </div>
 
@@ -174,8 +172,6 @@ export function ProofRoom({ proof, file, named, notes, onFile }: { proof: Proof;
       ) : null}
 
       {!films.length && !pictures.length ? <p className="text-sm text-faint">Provet har inga filmer eller bilder.</p> : null}
-
-      <ProofTakes proof={proof} named={named} />
 
       <ImageViewer pictures={pictures} index={viewing} onIndex={(i) => onFile(i === null ? (film?.file.name ?? null) : pictures[i].file.name)} />
     </div>
