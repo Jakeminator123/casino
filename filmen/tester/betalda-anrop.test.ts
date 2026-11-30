@@ -70,9 +70,10 @@ test('the answer: every call newest first with its price, day and state, the las
   assert.equal(by['bild-1'].day, '2026-11-26');
   // The balance is the one the ledger's newest call left.
   assert.deepEqual(answer.balance, { credits: 6004, at: '2026-11-27T23:08:00Z' });
-  // The agents' day as the paying tool counts it, from the ledger alone: their own calls of the day that did not fall
-  // (84 + 9), not Jakob's, and not the one placed the day before.
-  assert.deepEqual(answer.mandate, { status: 'active', day: '2026-11-28', askAbove: 500, perDay: 2500, spent: 93, left: 2407 });
+  // The agents' day as the paying tool counts it, from the ledger alone: their own calls of the day that did not fall,
+  // each at the price it was placed at (112 + 9; the 84 the collected one shows is never counted under it), not Jakob's,
+  // and not the one placed the day before.
+  assert.deepEqual(answer.mandate, { status: 'active', day: '2026-11-28', askAbove: 500, perDay: 2500, spent: 121, left: 2379 });
   // The day the waiting call was placed, it counted at the price it was placed at.
   assert.equal((await paidCalls(root, '2026-11-27T12:00:00Z')).mandate.spent, 150);
   // Nothing of the call itself, its task or his words is in the answer.
@@ -146,7 +147,7 @@ test('the page shows no room where the client refuses: a cap that is no number, 
   // Whole rules: the client places the call, and the page shows the day's room.
   assert.equal(capRefusal(POLICY, [], call, true, at), null);
   const whole = await paidCalls(await folder(t, JSON.stringify(LEDGER)), NOW);
-  assert.deepEqual([whole.mandate.status, whole.mandate.left], ['active', 2407]);
+  assert.deepEqual([whole.mandate.status, whole.mandate.left], ['active', 2379]);
   const broken: [string, unknown][] = [
     ['no cap per call', { ...POLICY, maxPerOrder: undefined }], ['a cap that is a text', { ...POLICY, maxPerOrder: '2000' }], ['a cap that is no number', { ...POLICY, maxPerOrder: null }],
     ['a time zone that is a number', { ...POLICY, timeZone: 5 }], ['a time zone that is none', { ...POLICY, timeZone: 'Mars/Olympus' }], ['no time zone', { ...POLICY, timeZone: undefined }],

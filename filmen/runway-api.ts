@@ -16,28 +16,34 @@
 //
 // Nothing a call file says is taken on trust (callOf, sentOf). The ledger entry is built here from the call's own six
 // fields; what only this program writes (jakob, error, cost, taskId …) cannot be set in a call file. Everything a call
-// sends is a file in the repo ("$file:<path>": never an address, a key file, a hidden folder or anything outside), known
-// by its first bytes as a picture or else measured with ffprobe as a film, before anything is uploaded; the price is
-// counted from that. The call goes only to Runway's own host (runwayUrl), to an address the price table holds for.
-// The caps are filmen/fullmakt.json's (filmen/fullmakt.ts capRefusal, floorRefusal): the switch, the call's price against
-// the price table (the list price, times outputCount), maxPerOrder for one call and the floor of the pot (held under the
-// ledger's lock against calls that are under way), for everyone; and for a call the agent decides itself the standing
-// mandate: at most askAbove, and within the agents' perDayCredits, counted from the ledger. A larger one only with
-// Jakob's yes (--jakob, his words and the date, kept in the ledger). The key is read here and never printed; a signed
-// address is never printed or written; the upload addresses lie only in .runtime/runway-api/. Never `node -e`.
+// sends is a file that really lies in a proof or a person's folders (fileOf, SENDABLE; never an address, a key file, a
+// hidden folder, the film of real dealers under live-bj/, his photos under private/, or anything outside, however the
+// path or a link names it), known by its first bytes as a picture or else measured with ffprobe as a film, before
+// anything is uploaded; the price is counted from that. The call goes only to Runway's own host (runwayUrl), to an
+// address the price table holds for. Nothing Runway answers is taken on trust either: an upload without its runway://
+// address, a delivery that is no https address, or an answer that is no task is an error in words, never a crash or a
+// call with a picture missing.
+// The caps are filmen/fullmakt.json's (filmen/fullmakt.ts capRefusal, floorRefusal), the main checkout's as the ledger
+// is (a working copy's own copy of the file is not read): the switch, the call's price against the price table (the
+// list price, times outputCount), maxPerOrder for one call and the floor of the pot (held under the ledger's lock
+// against calls that are under way), for everyone; and for a call the agent decides itself the standing mandate: at
+// most askAbove, and within the agents' perDayCredits, counted from the ledger at no less than the price each call was
+// placed at. A larger one only with Jakob's yes (--jakob, his words and the date, kept in the ledger). The key is read
+// here and never printed; a signed address is never printed or written; the upload addresses lie only in
+// .runtime/runway-api/. Never `node -e`.
 //
 //   node filmen/runway-api.ts org                         the balance and the tier (free)
 //   node filmen/runway-api.ts place <call.json> [--jakob "<his words and date>"]
-//   node filmen/runway-api.ts collect <name> <outFile>    waits for that call and saves its first output
+//   node filmen/runway-api.ts collect <name> <outFile>    waits for that call and saves its output (several: <outFile>, <name>-2.<ext> …)
 //   node filmen/runway-api.ts task <name>                 a call's state (free), with no address
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { callsOf, capRefusal, endpointProblem, floorRefusal } from './fullmakt.ts';
+import { BODY_FIELDS, callsOf, capRefusal, endpointProblem, floorRefusal, isAddress } from './fullmakt.ts';
 import { ledgerHome, readLedgerSync, withLedgerLock, writeLedger } from './liggare.ts';
 import { replaceFileSync } from '../lagret/write-lock.ts';
+import { mayLeave } from '../lagret/may-leave.ts';
 
 /** The repo root, from this file's own place (filmen/): never the folder the command was typed in. */
 const CASINO = path.resolve(import.meta.dirname, '..');
@@ -56,8 +62,10 @@ type Call = { name: string; what: string; endpoint: string; body: Record<string,
 type Entry = Call & {
   files: Record<string, { sha256: string; bytes: number }>; requestedAt: string; jakob?: string;
   taskId?: string; status?: string; error?: string; failure?: string; cost?: number; balanceBefore?: number; balanceAfter?: number;
-  finishedAt?: string; delivery?: { path: string; sha256: string; bytes: number };
+  finishedAt?: string; delivery?: Delivered; deliveries?: Delivered[];
 };
+/** A delivery saved on this computer. delivery is the first output; deliveries every one, when a call asked for several (outputCount). */
+type Delivered = { path: string; sha256: string; bytes: number };
 type Ledger = { about: string; pot: string; orders: Entry[] };
 
 /** A refusal before the call went: nothing was sent, and nothing was paid. */
@@ -68,7 +76,7 @@ export class NotSent extends Error {}
  * what it drew. The agents' day is counted from them (filmen/fullmakt.ts agentSpentOn), so a call file that names one
  * is refused whole: his yes is given with --jakob, and the rest is Runway's answer.
  */
-const OWN = ['files', 'requestedAt', 'jakob', 'taskId', 'status', 'error', 'failure', 'cost', 'balanceBefore', 'balanceAfter', 'finishedAt', 'delivery', 'order'] as const;
+const OWN = ['files', 'requestedAt', 'jakob', 'taskId', 'status', 'error', 'failure', 'cost', 'balanceBefore', 'balanceAfter', 'finishedAt', 'delivery', 'deliveries', 'order'] as const;
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 /**
  * A call file's content read as a call: its six own fields and nothing else. Whatever else the file holds is the
@@ -94,11 +102,20 @@ const now = () => new Date().toISOString();
 const readJson = <T>(file: string, otherwise: T): T => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : otherwise);
 /** Writes a file of the client whole: a new file renamed over it, so that a reader never meets half of it. */
 const save = (file: string, value: unknown) => replaceFileSync(file, JSON.stringify(value, null, 2) + '\n');
-/** The ledger, read whole (filmen/liggare.ts readLedgerSync waits out the moment of a write). */
-const ledger = (root = CASINO): Ledger => (readLedgerSync(root) as Ledger | null) ?? {
-  about: 'Varje betalt anrop genom API-nyckeln, skrivet före anropet (filmen/runway-api.ts). Beloppen rapporteras till huvudagenten.',
-  pot: 'Runways utvecklarprojekt (API-nyckeln i .env.local), inte MCP-appens krediter.',
-  orders: [],
+/**
+ * The ledger, read whole (filmen/liggare.ts readLedgerSync waits out the moment of a write); a new one when there is
+ * none. Throws when what is there is no ledger ({ orders: [ … ] }, every row a call's record): nothing is read into it,
+ * written over it or sent on it.
+ */
+const ledger = (root = CASINO): Ledger => {
+  const book = readLedgerSync(root);
+  if (book === null) return {
+    about: 'Varje betalt anrop genom API-nyckeln, skrivet före anropet (filmen/runway-api.ts). Beloppen rapporteras till huvudagenten.',
+    pot: 'Runways utvecklarprojekt (API-nyckeln i .env.local), inte MCP-appens krediter.',
+    orders: [],
+  };
+  if (!isRecord(book) || !Array.isArray(book.orders) || !book.orders.every(isRecord)) throw new Error('filen är ingen liggare: { "orders": [ … ] } med ett anrop per rad');
+  return book as Ledger;
 };
 /**
  * Runway's answer to a call the ledger could not take in (its second booking failed, after the call had gone): one file
@@ -131,10 +148,11 @@ function takeIn(root: string, book: Ledger): string[] {
  * and another process's booking may be taking it in), else in its ledger entry. A ledger that cannot be read is no answer.
  */
 export function taskIdOf(root: string, name: string): string | null {
-  const waiting = answerOf(root, name)?.taskId;
+  const id = (v: unknown) => (typeof v === 'string' && v ? v : null);
+  const waiting = id(answerOf(root, name)?.taskId);
   if (waiting) return waiting;
-  try { return ledger(root).orders.find((c) => c.name === name)?.taskId ?? answerOf(root, name)?.taskId ?? null; }
-  catch { return answerOf(root, name)?.taskId ?? null; }
+  try { return id(ledger(root).orders.find((c) => c.name === name)?.taskId) ?? id(answerOf(root, name)?.taskId); }
+  catch { return id(answerOf(root, name)?.taskId); }
 }
 /**
  * The ledger read, changed and written whole under its lock (filmen/liggare.ts), so that no process drops another's
@@ -149,6 +167,8 @@ const booked = <T>(root: string, change: (book: Ledger) => T): Promise<T> =>
   });
 const fail = (words: string): never => { console.error(`[RÖD] ${words}`); process.exit(1); };
 const orFail = <T>(work: Promise<T>): Promise<T> => work.catch((error: Error) => fail(error.message));
+/** The ledger, or the command ends in words: a ledger nobody can read is never taken as empty. */
+const readable = (root = CASINO): Ledger => { try { return ledger(root); } catch (error) { return fail(`Liggaren går inte att läsa (${(error as Error).message}). Inget har frågats eller ändrats.`); } };
 
 let headers: Record<string, string> | null = null;
 function key() {
@@ -173,27 +193,39 @@ export function runwayUrl(route: string): string {
   if (!url || url.origin !== BASE || url.username || url.password) throw new Error(`${JSON.stringify(route).slice(0, 80)} är ingen adress hos Runway (${BASE}): nyckeln skickas aldrig någon annanstans.`);
   return url.href;
 }
+/** A question to Runway with the key. A redirect is an error: the key and a paid call go to the address asked, nowhere else. */
 async function api(method: string, route: string, body?: unknown, limit = TIMEOUT) {
   const url = runwayUrl(route); // before the key is read
-  const res = await fetch(url, { method, headers: key(), body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(limit) });
+  const res = await fetch(url, { method, headers: key(), body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(limit), redirect: 'error' });
   const text = await res.text();
   let json: any; try { json = JSON.parse(text); } catch { json = { raw: text.slice(0, 500) }; }
   return { ok: res.ok, status: res.status, json };
 }
-/** The balance, asked through ask (the API; a test gives its own). A refusal (429, 5xx) is an error to catch, never an exit. */
+/** The balance, asked through ask (the API; a test gives its own). A refusal (429, 5xx), or an answer with no balance in it, is an error to catch, never an exit. */
 export const balanceVia = (ask: (method: string, route: string) => Promise<{ ok: boolean; status: number; json: any }>) => async (): Promise<number> => {
   const r = await ask('GET', '/v1/organization');
-  if (!r.ok || typeof r.json?.creditBalance !== 'number') throw new Error(`organization: ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`);
+  if (!r.ok || !Number.isFinite(r.json?.creditBalance)) throw new Error(`organization: ${r.status} ${String(JSON.stringify(r.json)).slice(0, 300)}`);
   return r.json.creditBalance as number;
 };
+/** An answer of Runway's as a record (a task, an upload, the organization), or an empty one when it is none (null, a list, a text): never a crash on what it lacks. */
+const recordOf = (json: unknown): Record<string, any> => (isRecord(json) ? json : {});
 const balance = balanceVia(api);
 
 /**
- * The file a call names with "$file:<path>" (the path from the repo root), as its real place on the disk. A call sends
- * only what lies in the repo and is meant to be seen: a path that leads outside it (.., another disk, a network share, a
- * link), or through a file or folder whose name begins with a dot (.env.local with the key, .git, .runtime with the
- * ledger), is refused before the file is opened, as is one that is no file. The path as written is tried first, then
- * the path the disk really has (a link, or a short name of Windows, never hides where it leads). Throws NotSent.
+ * The folders a call sends from, from the repo root: a proof's folder (domen/prov/<prov>/original/, where
+ * personen/ny_dealer.py and nyckelbilder.py write the doll's film and frames and the anchor pictures), a person's
+ * pictures (personen/bilder/<person>/: the standard pictures and the person's own photos, sent on Jakob's yes as the
+ * ground for a new dealer) and a person's runs (personen/korningar/<person>/). Nothing else in the repo is sent.
+ */
+export const SENDABLE = ['domen/prov', 'personen/bilder', 'personen/korningar'] as const;
+/**
+ * The file a call names with "$file:<path>" (the path from the repo root), as its real place on the disk: read THAT. A
+ * call sends only a file that really lies under SENDABLE (lagret/may-leave.ts mayLeave, the same check as for the
+ * external judge): never the film of real dealers or anything cut from it (a folder live-bj anywhere in the real path),
+ * his photos (private/), a key file, a file with a second name on the disk (a hard link), or anything outside, however
+ * the path or a link, a junction or `..` names it. A path that leads outside the repo, or through a file or folder whose
+ * name begins with a dot (.env.local with the key, .git, .runtime with the ledger), is refused before the disk is asked,
+ * and the real path once more. Throws NotSent.
  */
 export function fileOf(root: string, file: string): string {
   const no = (why: string): never => { throw new NotSent(`Filen ${file} ${why}. Inget skickades.`); };
@@ -204,11 +236,10 @@ export function fileOf(root: string, file: string): string {
   };
   const written = path.resolve(root, file);
   within(path.resolve(root), written);
-  let real: string;
-  try { real = realpathSync.native(written); } catch { return no('finns inte'); }
-  within(realpathSync.native(root), real);
-  if (!statSync(real).isFile()) no('är ingen fil');
-  return real;
+  const leave = mayLeave(written, root, SENDABLE);
+  if (leave.why !== null) return no(leave.why);
+  within(realpathSync.native(root), leave.real);
+  return leave.real;
 }
 /** A picture, by its first bytes: PNG, JPEG or WebP, the pictures Runway takes. Anything else a call sends is measured as a film. */
 function isPicture(file: string): boolean {
@@ -218,22 +249,33 @@ function isPicture(file: string): boolean {
     || (head.toString('latin1', 0, 4) === 'RIFF' && head.toString('latin1', 8, 12) === 'WEBP');
 }
 
-/** A file's hosted address (runway://…), uploaded once per content and kept in .runtime for 20 hours. file: from the repo root (fileOf). */
+/** Runway's own address of an uploaded file: what a call names it by. Anything else would send another picture, or none. */
+const RUNWAY_URI = /^runway:\/\/\S+$/;
+/**
+ * A file's hosted address (runway://…), uploaded once per content and kept in .runtime for 20 hours. file: from the repo
+ * root (fileOf). Runway's answer is not taken on trust: the file goes only to an https address, with the fields as
+ * text, and the call names it only by a runway:// address; any other answer is an error (send: nothing is sent).
+ */
 async function upload(file: string, root: string): Promise<string> {
   const store = path.join(root, UPLOADS);
-  const bytes = readFileSync(fileOf(root, file)), hash = sha(bytes), known = readJson<Record<string, { uri: string; at: string; file: string }>>(store, {});
-  const hit = known[hash];
-  if (hit && Date.now() - Date.parse(hit.at) < 20 * 3600 * 1000) return hit.uri;
+  let known: Record<string, { uri?: unknown; at?: unknown; file?: unknown }>;
+  try { known = readJson(store, {}); } catch { known = {}; } // a store nobody can read is no address: the file is uploaded again
+  if (!isRecord(known)) known = {};
+  const bytes = readFileSync(fileOf(root, file)), hash = sha(bytes), hit = known[hash];
+  if (isRecord(hit) && typeof hit.uri === 'string' && RUNWAY_URI.test(hit.uri) && Date.now() - Date.parse(String(hit.at)) < 20 * 3600 * 1000) return hit.uri;
   const start = await api('POST', '/v1/uploads', { filename: path.basename(file), type: 'ephemeral' });
-  if (!start.ok) fail(`uploads: ${start.status} ${JSON.stringify(start.json).slice(0, 300)}`);
+  if (!start.ok) throw new Error(`uploads: ${start.status} ${String(JSON.stringify(start.json)).slice(0, 300)}`);
+  const answer = recordOf(start.json), fields = answer.fields, to = typeof answer.uploadUrl === 'string' ? URL.parse(answer.uploadUrl) : null, uri = answer.runwayUri;
+  if (!(to && to.protocol === 'https:' && !to.username && !to.password && isRecord(fields) && Object.values(fields).every((v) => typeof v === 'string') && typeof uri === 'string' && RUNWAY_URI.test(uri)))
+    throw new Error(`Runway svarade på uppladdningen av ${file} utan en https-adress att ladda upp till, fälten som text och en runway://-adress till filen: inget laddades upp`);
   const form = new FormData();
-  for (const [k, v] of Object.entries(start.json.fields as Record<string, string>)) form.append(k, v);
+  for (const [k, v] of Object.entries(fields as Record<string, string>)) form.append(k, v);
   form.append('file', new Blob([bytes]), path.basename(file));
-  const put = await fetch(start.json.uploadUrl, { method: 'POST', body: form });
-  if (!put.ok) fail(`uppladdningen av ${file}: ${put.status}`);
-  known[hash] = { uri: start.json.runwayUri, at: now(), file };
+  const put = await fetch(to, { method: 'POST', body: form, signal: AbortSignal.timeout(PAID_TIMEOUT) });
+  if (!put.ok) throw new Error(`uppladdningen av ${file}: ${put.status}`);
+  known[hash] = { uri, at: now(), file };
   save(store, known);
-  return start.json.runwayUri;
+  return uri;
 }
 /** The body with every "$file:<path>" uploaded, and the files' hashes. A path is counted from the repo root, and read through fileOf. */
 async function filled(body: unknown, root: string) {
@@ -247,8 +289,13 @@ async function filled(body: unknown, root: string) {
   return { body: await fill(body), files };
 }
 
-/** The policy as it stands (filmen/fullmakt.json), or null when there is none or it cannot be read: then every call is refused (filmen/fullmakt.ts rulesProblem). */
-const policyOf = (root: string): unknown => { try { return readJson<unknown>(path.join(root, 'filmen/fullmakt.json'), null); } catch { return null; } };
+/**
+ * The policy as it stands (filmen/fullmakt.json) in the checkout that holds the ledger (filmen/liggare.ts ledgerHome:
+ * the main checkout, also for a working copy made with git worktree), or null when there is none or it cannot be read:
+ * then every call is refused (filmen/fullmakt.ts rulesProblem). One day, one set of rules: a working copy's own copy of
+ * the file, changed on its branch, never moves a cap or a price.
+ */
+const policyOf = (root: string): unknown => { try { return readJson<unknown>(path.join(ledgerHome(root), 'filmen/fullmakt.json'), null); } catch { return null; } };
 
 /** A film file's length in seconds, as ffprobe reads it (to the millisecond); file: from the repo root, as in "$file:". Throws where it cannot be measured. */
 export function filmSeconds(file: string, root = CASINO): number {
@@ -272,26 +319,31 @@ export class SentNotBooked extends Error {
   get taskId(): string | null { return this.answer.taskId ?? null; }
 }
 
-/** An address in a body: something a call would send that is no file on this computer. A ratio ("1280:720") is none. */
-const ADDRESS = /^(?:[a-z][a-z0-9+.-]*:\/\/|data:)/i;
 /**
  * What a call sends, looked at on this computer before anything is uploaded: the length of the films, together, or
- * undefined when it sends none. Every "$file:<path>" in the body is a file in the repo (fileOf) that is a picture by its
- * first bytes, or else a film that ffprobe measures, whatever it is called and whatever key it stands under. An address
- * (https://, runway://, data:) is refused: its content cannot be seen or measured here, so a call is never priced on
- * what a call file says of it. What the file says of the films' length (inputSeconds) never lowers what was measured.
- * Throws NotSent.
+ * undefined when it sends none. Every "$file:<path>" in the body is a file that may be sent (fileOf) and is a picture by
+ * its first bytes, or else a film that ffprobe measures, whatever it is called and whatever key it stands under. An
+ * address (https://, runway://, data:, with blank space around it too) is refused wherever it stands, and in the fields
+ * that carry pictures and films (filmen/fullmakt.ts BODY_FIELDS media) every address-like text is: there only files go
+ * ("$file:"), beside words such as a position or a tag. What is sent at an address cannot be seen or measured here, so a
+ * call is never priced on what a call file says of it. What the file says of the films' length (inputSeconds) never
+ * lowers what was measured. Throws NotSent.
  */
 export async function sentOf(call: Call, root: string, runway: Pick<Runway, 'filmSeconds'>): Promise<number | undefined> {
   const named: string[] = [];
-  const walk = (node: unknown, where: string): void => {
+  const walk = (node: unknown, where: string, media: boolean, key: string | null): void => {
     if (typeof node === 'string') {
       if (node.startsWith('$file:')) named.push(node.slice(6));
-      else if (ADDRESS.test(node)) throw new NotSent(`Anropet skickar en adress (${where}) i stället för en fil: allt ett anrop skickar är filer i repot ("$file:<sökväg från repots rot>"), så att bilden syns och filmen mäts här innan något går. Inget skickades.`);
-    } else if (Array.isArray(node)) node.forEach((n, i) => walk(n, `${where}[${i}]`));
-    else if (isRecord(node)) for (const [k, v] of Object.entries(node)) walk(v, `${where}.${k}`);
+      else if (isAddress(node) || (media && (key === null || key === 'uri')))
+        throw new NotSent(`Anropet skickar en adress eller annan text (${where}) i stället för en fil: allt ett anrop skickar är filer i repot ("$file:<sökväg från repots rot>"), så att bilden syns och filmen mäts här innan något går. Inget skickades.`);
+    } else if (Array.isArray(node)) node.forEach((n, i) => walk(n, `${where}[${i}]`, media, null));
+    else if (isRecord(node)) for (const [k, v] of Object.entries(node)) {
+      // (a field that carries media holds files itself, as videoUri does, or in a list or under uri)
+      const carries = where === 'body' && Object.hasOwn(BODY_FIELDS, k) && BODY_FIELDS[k] === 'media';
+      walk(v, `${where}.${k}`, media || carries, carries ? null : k);
+    }
   };
-  walk(call.body, 'body');
+  walk(call.body, 'body', false, null);
   let films = 0, measured = 0;
   for (const file of named) {
     if (isPicture(fileOf(root, file))) continue;
@@ -373,41 +425,79 @@ export async function send(raw: unknown, extra: { jakob?: string } = {}, root = 
   return booked(root, (book) => Object.assign(book.orders.find((c) => c.name === call.name)!, { balanceAfter })).catch(() => entry);
 }
 
-/** Waits for a call's task (25 minutes at most); the task when it has ended, or null. */
+/** A task's route at Runway: the id as one piece of the path, whatever it holds. */
+const taskRoute = (taskId: string) => `/v1/tasks/${encodeURIComponent(taskId)}`;
+/** What went wrong with a question that got no answer, in words that never carry the address asked (a signed address stays unprinted). */
+const noAnswer = (error: unknown) => { const e = error as { name?: unknown; cause?: { code?: unknown } } | null; return [e?.name ?? 'fel', e?.cause?.code].filter(Boolean).map(String).join(' '); };
+/**
+ * The task id a command asks Runway about (the answer beside the ledger first), or the command ends in words: a ledger
+ * nobody can read is said so before anything is asked, never taken as a call without a task.
+ */
+function taskIdFor(name: string): string {
+  const id = taskIdOf(CASINO, name);
+  if (id) return id;
+  readable();
+  return fail(`${name} har inget task-id i liggaren.`);
+}
+/** Waits for a call's task (25 minutes at most); the task when it has ended, or null. A question that gets no answer is asked again. */
 async function ended(name: string) {
+  const taskId = taskIdFor(name);
   for (let round = 0; round < 150; round++) {
-    const taskId = taskIdOf(CASINO, name);
-    if (!taskId) fail(`${name} har inget task-id i liggaren.`);
-    const res = await api('GET', `/v1/tasks/${taskId}`);
-    if (res.ok && ['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(res.json.status)) return res.json;
-    if (round % 6 === 0) console.log(now(), res.ok ? `${res.json.status} ${res.json.progress ?? ''}` : `tasks ${res.status}`);
+    const res = await api('GET', taskRoute(taskId)).catch((error: unknown) => ({ ok: false, status: noAnswer(error), json: null }));
+    const task = recordOf(res.json);
+    if (res.ok && ['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(task.status)) return task;
+    if (round % 6 === 0) console.log(now(), res.ok ? `${String(task.status)} ${task.progress ?? ''}` : `tasks ${res.status}`);
     await new Promise((r) => setTimeout(r, 10_000));
   }
   return null;
 }
-/** Writes what the task cost and how it ended into the ledger. */
-async function settle(name: string, task: any, more: Partial<Entry> = {}) {
+/**
+ * What Runway itself says a task drew, in whole credits, or undefined. Never the balance before the call minus the
+ * balance at the collect: up to 25 minutes apart, that counts the other calls that went meanwhile and goes too low, or
+ * below zero, when the pot was filled. Never an estimate either. Without Runway's own number the ledger has no cost,
+ * and the agents' day counts the call at the price it was placed at (filmen/fullmakt.ts agentSpentOn), which is never
+ * under the table's list price.
+ */
+export function drawnOf(task: unknown): number | undefined {
+  const said = isRecord(task) && isRecord(task.cost) ? task.cost.credits : undefined;
+  return typeof said === 'number' && Number.isSafeInteger(said) && said >= 0 ? said : undefined;
+}
+/** Writes how the task ended, and what Runway says it drew (drawnOf), into the ledger, with the newest balance. */
+async function settle(name: string, task: Record<string, unknown>, how: { status: 'HÄMTAD' } | { status: 'MISSLYCKAD'; failure: string }, more: Partial<Entry> = {}) {
   const balanceAfter = await balance().catch(() => undefined); // the task's end is written although the balance cannot be asked
   return orFail(booked(CASINO, (book) => {
-    const entry = book.orders.find((c) => c.name === name)!;
-    Object.assign(entry, more, { finishedAt: now() }, balanceAfter === undefined ? {} : { balanceAfter });
-    if (task.status === 'SUCCEEDED') entry.status = 'HÄMTAD';
-    else { entry.status = 'MISSLYCKAD'; entry.failure = `${task.failureCode ?? ''} ${task.failure ?? ''}`.trim(); }
-    entry.cost = task.cost?.credits ?? task.estimatedCost?.credits ?? (entry.balanceBefore !== undefined && entry.balanceAfter !== undefined && task.status === 'SUCCEEDED' ? entry.balanceBefore - entry.balanceAfter : entry.cost);
+    const entry = book.orders.find((c) => c.name === name);
+    if (!entry) throw new Error(`${name} står inte i liggaren, så hur uppdraget slutade går inte att skriva in`);
+    Object.assign(entry, more, how, { finishedAt: now() }, balanceAfter === undefined ? {} : { balanceAfter });
+    const drawn = drawnOf(task);
+    if (drawn !== undefined) entry.cost = drawn;
     return entry;
   }));
 }
+/**
+ * The deliveries' addresses: every output of the task (a call with outputCount pays for each), or null when one of them
+ * is no https address (a local address, a file on this computer, a number) or there is none: then nothing is fetched.
+ */
+function deliveriesOf(task: Record<string, unknown>): URL[] | null {
+  const urls = (Array.isArray(task.output) ? task.output : []).map((o) => (typeof o === 'string' ? URL.parse(o) : null));
+  return urls.length && urls.every((u) => u && u.protocol === 'https:' && !u.username && !u.password) ? (urls as URL[]) : null;
+}
+/** Where output i (from 0) is saved: the first at outFile, the others beside it as <name>-2.<ext>, <name>-3.<ext> … */
+const outFileOf = (outFile: string, i: number) => (i === 0 ? outFile : path.join(path.dirname(outFile), `${path.parse(outFile).name}-${i + 1}${path.extname(outFile)}`));
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) { // (the command itself, however its path was typed or linked: a comparison of paths missed a junction)
   const [cmd, ...args] = process.argv.slice(2);
   if (cmd === 'org') {
-    const r = await api('GET', '/v1/organization');
-    console.log(JSON.stringify({ status: r.status, creditBalance: r.json.creditBalance, maxMonthlyCreditSpend: r.json.tier?.maxMonthlyCreditSpend ?? null, at: now() }));
+    const r = await api('GET', '/v1/organization').catch((error: unknown) => fail(`Runway svarade inte (${noAnswer(error)}).`));
+    const o = recordOf(r.json);
+    console.log(JSON.stringify({ status: r.status, creditBalance: o.creditBalance ?? null, maxMonthlyCreditSpend: isRecord(o.tier) ? o.tier.maxMonthlyCreditSpend ?? null : null, at: now() }));
   } else if (cmd === 'place') {
     const [file, flag, words, ...more] = args;
     const jakob = flag === '--jakob' ? words?.trim() : undefined;
     if (!file || (flag !== undefined && (!jakob || jakob.length > 300)) || more.length) fail('node filmen/runway-api.ts place <call.json> [--jakob "<hans ord och datum>"]');
-    const call = readJson<unknown>(file, null) ?? fail('node filmen/runway-api.ts place <call.json> [--jakob "<hans ord och datum>"]');
+    let read: unknown;
+    try { read = readJson<unknown>(file, null); } catch { fail(`${file} är ingen JSON: inget skickades.`); }
+    const call = read ?? fail('node filmen/runway-api.ts place <call.json> [--jakob "<hans ord och datum>"]');
     const entry = await send(call, jakob ? { jakob } : {}).catch((error: Error) => {
       // The call went although the ledger could not take the answer: its task id is printed (and waits beside the ledger for collect).
       if (error instanceof SentNotBooked) console.log(JSON.stringify({ name: (call as { name?: unknown }).name ?? null, taskId: error.taskId, status: error.answer.status ?? null, error: error.answer.error ?? error.answer.failure ?? null, balanceAfter: error.balanceAfter ?? null }));
@@ -419,18 +509,40 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } else if (cmd === 'collect') {
     const [name, outFile] = args;
     if (!name || !outFile) fail('node filmen/runway-api.ts collect <name> <outFile>');
-    const task = await ended(name);
-    if (!task) fail(`${name}: inte klar efter 25 minuter; kör collect igen.`);
-    if (task.status !== 'SUCCEEDED') { const fell = await settle(name, task); fail(`${name} föll hos Runway: ${fell.failure || task.status}`); }
-    const got = await fetch((task.output as string[])[0]);                               // the signed address: fetched here, never printed or written
-    if (!got.ok) fail(`hämtningen: ${got.status}`);
-    const bytes = Buffer.from(await got.arrayBuffer());
-    mkdirSync(path.dirname(outFile), { recursive: true }); writeFileSync(outFile, bytes);
-    const entry = await settle(name, task, { delivery: { path: outFile, sha256: sha(bytes), bytes: bytes.length } });
-    console.log(JSON.stringify({ name, status: entry.status, cost: entry.cost ?? null, balanceAfter: entry.balanceAfter, file: outFile, sha256: sha(bytes), bytes: bytes.length }));
+    const task = (await ended(name)) ?? fail(`${name}: inte klar efter 25 minuter; kör collect igen.`);
+    if (task.status !== 'SUCCEEDED') {
+      const fell = await settle(name, task, { status: 'MISSLYCKAD', failure: `${task.failureCode ?? ''} ${task.failure ?? ''}`.trim().slice(0, 500) || String(task.status) });
+      fail(`${name} föll hos Runway: ${fell.failure}`);
+    }
+    // The signed addresses: fetched here, never printed or written.
+    const addresses = deliveriesOf(task);
+    if (!addresses) {
+      // Runway says it is done and gives nothing to fetch: written as ended (it may have been paid, and counts), never fetched.
+      const why = 'Runway sade att uppdraget var klart men gav ingen fil att hämta (output utan en https-adress)';
+      await settle(name, task, { status: 'MISSLYCKAD', failure: why });
+      fail(`${name}: ${why}. Det står så i liggaren och räknas som lagt; se efter hos Runway.`);
+    }
+    // Every output is paid for, and each is fetched. One that cannot be fetched leaves the entry as it was, for another
+    // collect (the addresses hold for a while).
+    const saved: Delivered[] = [];
+    for (const [i, address] of addresses!.entries()) {
+      const file = outFileOf(outFile, i);
+      const got = await fetch(address, { signal: AbortSignal.timeout(PAID_TIMEOUT) }).catch((error: unknown) => fail(`${name}: hämtningen fick inget svar (${noAnswer(error)}); kör collect igen.`));
+      if (!got.ok) fail(`${name}: hämtningen svarade ${got.status}; kör collect igen.`);
+      const bytes = await got.arrayBuffer().then((b) => Buffer.from(b), (error: unknown) => fail(`${name}: hämtningen bröts (${noAnswer(error)}); kör collect igen.`));
+      try { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, bytes); }
+      catch (error) { fail(`${name}: ${file} gick inte att skriva (${(error as NodeJS.ErrnoException).code ?? (error as Error).message}); kör collect igen.`); }
+      saved.push({ path: file, sha256: sha(bytes), bytes: bytes.length });
+    }
+    const entry = await settle(name, task, { status: 'HÄMTAD' }, { delivery: saved[0], ...(saved.length > 1 ? { deliveries: saved } : {}) });
+    console.log(JSON.stringify({ name, status: entry.status, cost: entry.cost ?? null, balanceAfter: entry.balanceAfter ?? null, file: saved[0].path, sha256: saved[0].sha256, bytes: saved[0].bytes, ...(saved.length > 1 ? { others: saved.slice(1).map((s) => s.path) } : {}) }));
   } else if (cmd === 'task') {
-    const taskId = taskIdOf(CASINO, args[0]); // the answer beside the ledger first: found although the ledger cannot be read
-    if (!taskId) console.log(JSON.stringify({ name: args[0], taskId: null, requestedAt: ledger().orders.find((c) => c.name === args[0])?.requestedAt ?? null }));
-    else { const r = await api('GET', `/v1/tasks/${taskId}`), t = r.json; console.log(JSON.stringify({ http: r.status, status: t.status, progress: t.progress ?? null, failure: t.failure ?? null, outputs: Array.isArray(t.output) ? t.output.length : 0 })); }
+    const name = args[0] ?? fail('node filmen/runway-api.ts task <name>');
+    const taskId = taskIdOf(CASINO, name); // the answer beside the ledger first: found although the ledger cannot be read
+    if (!taskId) console.log(JSON.stringify({ name, taskId: null, requestedAt: readable().orders.find((c) => c.name === name)?.requestedAt ?? null }));
+    else {
+      const r = await api('GET', taskRoute(taskId)).catch((error: unknown) => fail(`Runway svarade inte (${noAnswer(error)}).`)), t = recordOf(r.json);
+      console.log(JSON.stringify({ http: r.status, status: t.status ?? null, progress: t.progress ?? null, failure: t.failure ?? null, outputs: Array.isArray(t.output) ? t.output.length : 0 }));
+    }
   } else console.log('org | place <call.json> [--jakob "<hans ord och datum>"] | collect <name> <outFile> | task <name>');
 }

@@ -1,4 +1,4 @@
-// Skyddar: hans pengar – fullmakten och taken för betalda anrop: en agent lägger själv högst askAbove och inom agenternas dygn, ett större bara på hans ja, avstängt är avstängt, taken hålls mot listpriset och varje påbörjad sekund, ett anrop som säger mindre än pristabellen, saknar pris där eller skickar en film vars längd ingen har sagt vägras, och en liggare som inte går att läsa lämnar agenterna ingenting.
+// Skyddar: hans pengar – fullmakten och taken för betalda anrop: en agent lägger själv högst askAbove och inom agenternas dygn, där varje anrop räknas till minst priset det lades för, ett större bara på hans ja, avstängt är avstängt, taken hålls mot listpriset och varje påbörjad sekund, ett anrop som säger mindre än pristabellen, saknar pris där, har ett fält tabellen inte känner eller skickar en film vars längd ingen har sagt vägras, och en liggare som inte går att läsa lämnar agenterna ingenting.
 // Offline tests for the rules of paid calls (filmen/fullmakt.ts) against filmen/fullmakt.json. No media, no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,12 +44,12 @@ test('the price of a call from the price table, as Runway drew it; no price, no 
   // A price that hangs on a length nobody has said is no price: there is no "at least" to place a call on.
   assert.deepEqual([credits(withFilm), credits(aleph), credits({ model: 'kling_4', ratio: 'auto_1080p', videoUri: '$file:in.mp4' }), credits(withFilm, 0), credits(aleph, Number.NaN)], ['inputSeconds', 'inputSeconds', 'inputSeconds', 'inputSeconds', 'inputSeconds']);
   assert.equal(credits({ model: 'kling_4', ratio: 'auto_1080p', promptImage: [] }), 'duration', 'a film with no length');
-  // The arithmetic on fixed rows: rounded up to whole credits, the minimum last; a row that prices no film sent along
-  // needs no length of it when the call says how long the film made is.
+  // The arithmetic on fixed rows: rounded up to whole credits, the minimum last. A row that says nothing of a film sent
+  // along is no price for a call that sends one: Runway draws for the film too (Kling 4, Gemini Omni, Seedance, Hailuo).
   const rows: Price[] = [{ model: 'm', perSecond: 9.4, minimum: 29, source: 's' }, { model: 'f', perCall: 30, source: 's' }];
   const fixed = priced(rows);
   assert.deepEqual([fixed({ model: 'm', duration: 6 }), fixed({ model: 'm', duration: 2 }), fixed({ model: 'f' })], [57, 29, 30], '9,4 × 6 = 56,4; 9,4 × 2 = 18,8 under the minimum');
-  assert.deepEqual([fixed({ model: 'm', duration: 6, referenceVideos: ['https://x/y.mp4'] }), fixed({ model: 'm', referenceVideos: ['https://x/y.mp4'] }), fixed({ model: 'm', videoUri: '$file:a.mp4' }, 6)], [57, 'inputSeconds', 57]);
+  assert.deepEqual([fixed({ model: 'm', duration: 6, referenceVideos: ['https://x/y.mp4'] }), fixed({ model: 'm', referenceVideos: ['https://x/y.mp4'] }), fixed({ model: 'm', videoUri: '$file:a.mp4' }, 6)], ['film', 'film', 'film']);
   // The films a call sends: under the keys that carry films, and any other file or address that names one.
   assert.deepEqual(filmsOf({ videoUri: '$file:a/in.mp4', referenceVideos: [{ uri: '$file:ref.mov' }, { uri: 'runway://x' }, 'https://x/y'], promptText: 'the film.mp4 in words', keyframes: [{ uri: '$file:start.png' }], references: [{ uri: '$file:b.webm' }, { uri: 'https://x/c.mp4?sig=1' }] }),
     { files: ['a/in.mp4', 'ref.mov', 'b.webm'], others: 3 });
@@ -122,17 +122,25 @@ test('the standing mandate: the agent alone up to askAbove, larger only Jakob, a
     { requestedAt: '2026-11-25T08:00:00Z', expectCredits: 300 },
     { requestedAt: '2026-11-24T22:30:00Z', expectCredits: 100 }, // 23.30 Swedish time: yesterday
     { requestedAt: '2026-11-25T11:00:00Z', expectCredits: 91 },
-    { requestedAt: '2026-11-25T11:05:00Z', expectCredits: 91, cost: 80 }, // collected: what Runway drew
+    { requestedAt: '2026-11-25T11:05:00Z', expectCredits: 91, cost: 80 }, // collected for less: still the price it was placed at
     { requestedAt: '2026-11-25T11:10:00Z', expectCredits: 91, error: '400 bad request' }, // fell at the call: nothing
     { requestedAt: '2026-11-25T11:20:00Z', expectCredits: 900, jakob: 'Jakob 2026-11-25: kör' }, // his yes: not counted
   ];
-  assert.equal(agentSpentOn(calls, '2026-11-25'), 300 + 91 + 80);
+  assert.equal(agentSpentOn(calls, '2026-11-25'), 300 + 91 + 91);
   const at = '2026-11-25T12:00:00Z', budget = mandateBudgetOf(mandate, calls, at);
-  assert.deepEqual([budget.status, budget.spentToday, budget.available], ['active', 471, 529]);
+  assert.deepEqual([budget.status, budget.spentToday, budget.available], ['active', 482, 518]);
   assert.equal(mandateRefusal(budget, 500), null);
   assert.match(mandateRefusal(budget, 501)!, /Jakob avgör/);
   const later = mandateBudgetOf(mandate, [...calls, { requestedAt: '2026-11-25T11:30:00Z', expectCredits: 400 }], at);
-  assert.match(mandateRefusal(later, 200)!, /ryms inte i agenternas/, '200 more does not fit in the agents\' 1 000 today (871 used)');
+  assert.match(mandateRefusal(later, 200)!, /ryms inte i agenternas/, '200 more does not fit in the agents\' 1 000 today (882 used)');
+  // Andra granskningen, påstående 1: the client wrote the balance's difference as the cost, up to 25 minutes after the
+  // call. A top-up made it too low or below zero, and a cost below zero made the whole ledger no ledger, so that every
+  // agent's call was refused for good. Such a row is still a call, and counts at the price it was placed at; a cost
+  // Runway says is more than that counts as more.
+  const old = [{ requestedAt: '2026-11-25T08:00:00Z', expectCredits: 100, cost: -4000 }, { requestedAt: '2026-11-25T08:10:00Z', expectCredits: 100, cost: 50 }, { requestedAt: '2026-11-25T08:20:00Z', expectCredits: 100, cost: 130 }];
+  assert.deepEqual(callsOf({ orders: old }), old);
+  assert.equal(agentSpentOn(old, '2026-11-25'), 100 + 100 + 130);
+  assert.deepEqual([mandateBudgetOf(mandate, old, at).status, mandateBudgetOf(mandate, old, at).available], ['active', 670]);
   assert.match(mandateRefusal(budget, Number.NaN)!, /okänd/);
   // The next day starts empty.
   assert.equal(mandateBudgetOf(mandate, calls, '2026-11-25T23:30:00Z').available, 1000);
@@ -163,15 +171,60 @@ test('the standing mandate: the agent alone up to askAbove, larger only Jakob, a
 test('a ledger row from the time there were orders (a row with `order`) counts in the agents\' day like any call without his yes', () => {
   const mandate = { id: 'test-staende', askAbove: 500, perDayCredits: 1000 }, at = '2026-11-25T12:00:00Z';
   const take = { requestedAt: '2026-11-25T09:00:00Z', expectCredits: 508, order: { id: 'en-order', take: 1 } };
-  // Placed and not collected: at the price it was placed at. Collected: at what Runway drew.
+  // At the price it was placed at, collected or not; a cost written later counts only when it is more.
   assert.equal(agentSpentOn([take], '2026-11-25'), 508);
-  assert.equal(agentSpentOn([{ ...take, cost: 407 }], '2026-11-25'), 407);
+  assert.equal(agentSpentOn([{ ...take, cost: 407 }], '2026-11-25'), 508);
+  assert.equal(agentSpentOn([{ ...take, cost: 600 }], '2026-11-25'), 600);
   assert.deepEqual(callsOf({ orders: [take] }), [take], 'the row is a call like any other');
   const budget = mandateBudgetOf(mandate, [take], at);
   assert.deepEqual([budget.spentToday, budget.available], [508, 492]);
   assert.match(mandateRefusal(budget, 493)!, /ryms inte i agenternas/);
   // Only his own yes takes a row out of the agents' day.
   assert.equal(agentSpentOn([{ ...take, jakob: 'Jakob 2026-11-25: ja' }], '2026-11-25'), 0);
+});
+
+// Andra granskningen, påstående 5: en uppgift i body som ändrar vad Runway drar men som pristabellen inte kände
+// prissattes inte. Och egna fynd av samma slag: en film till en rad som inte prissätter film, en bild under en annan
+// nyckel, en rad vars pris inte är ett tal (räknades som NaN, och då släpptes varje pris igenom), och två rader som
+// båda passar (den första vann, också när den var billigare).
+test('everything in a body that changes the price is counted or refused, and a row that cannot be counted is no price', async () => {
+  const rows = [
+    { model: 'bild', perImage: 6, perReferenceImage: 1, source: 's' },
+    { model: 'klipp', perSecond: 10, source: 's' },
+    { model: 'klipp-med-film', perSecond: 10, withInputFilm: { perSecond: 5, perInputSecond: 5 }, source: 's' },
+    { model: 'som-text', perSecond: '8', source: 's' }, { model: 'under-noll', perSecond: -5, source: 's' }, { model: 'halv-film', perSecond: 10, withInputFilm: { perSecond: 5 }, source: 's' },
+    { model: 'tva', perSecond: 10, source: 's' }, { model: 'tva', ratio: '1920:1080', perSecond: 20, source: 's' },
+    { model: 'upplosning', resolution: '480p', perSecond: 5, source: 's' }, { model: 'upplosning', resolution: '768p', perSecond: 8, source: 's' },
+  ] as unknown as Price[];
+  const credits = priced(rows);
+  // A field the table does not know is no price: what it does to what Runway draws is not known.
+  for (const field of ['mode', 'draft', 'n', 'seed', 'fps', '__proto__']) assert.equal(credits(JSON.parse(`{ "model": "klipp", "duration": 3, "${field}": "x" }`)), 'field', field);
+  // The fields the calls of the repo use are known (personen/ny_dealer.py, personen/nyckelbilder.py, the prepared calls).
+  assert.equal(credits({ model: 'klipp', duration: 3, promptText: 'T', promptImage: [{ uri: '$file:a.png', position: 'first' }], references: [{ uri: '$file:b.png' }], ratio: '1280:720', audio: false,
+    resolution: '768p', promptExpansionMode: 'disabled', thinkingLevel: 'high', bodyControl: true, expressionIntensity: 2, outputFormat: 'png', keyframes: [{ uri: '$file:c.png', seconds: 0 }], quality: 'high' }), 30);
+  // A film sent to a row that says nothing of a film sent along is no price; one that says it prices it.
+  assert.deepEqual([credits({ model: 'klipp', duration: 3, referenceVideos: [{ uri: '$file:ref.mp4' }] }, 3), credits({ model: 'klipp', videoUri: '$file:in.mp4' }, 3), credits({ model: 'klipp', duration: 3, references: [{ type: 'video', uri: '$file:ref.bin' }] }, 3)], ['film', 'film', 'film']);
+  assert.deepEqual([credits({ model: 'klipp-med-film', duration: 3, referenceVideos: [{ uri: '$file:ref.mp4' }] }, 3), credits({ model: 'klipp-med-film', duration: 3, references: [{ type: 'video', uri: '$file:ref.bin' }] })], [30, 'inputSeconds']);
+  // A picture row counts every picture the call sends, under whatever key it stands.
+  assert.deepEqual([credits({ model: 'bild', referenceImages: [{ uri: '$file:a.png' }] }), credits({ model: 'bild', referenceImages: [{ uri: '$file:a.png' }], promptImage: [{ uri: '$file:b.png' }], references: [{ uri: '$file:c.png' }] })], [7, 9]);
+  // A row whose price is no amount cannot be counted: no price, never one that lets any call through.
+  assert.deepEqual([credits({ model: 'som-text', duration: 3 }), credits({ model: 'under-noll', duration: 3 }), credits({ model: 'halv-film', duration: 3, referenceVideos: [{ uri: '$file:r.mp4' }] }, 3)], ['table', 'table', 'table']);
+  // Two rows that both hold for a call: the dearer counts, in whatever order they stand.
+  assert.deepEqual([credits({ model: 'tva', ratio: '1920:1080', duration: 3 }), priced([...rows].reverse())({ model: 'tva', ratio: '1920:1080', duration: 3 }), credits({ model: 'tva', ratio: '1280:720', duration: 3 })], [60, 60, 30]);
+  // A film row that prices the pictures (Gemini Omni: 7 per s and 1 per picture, at least 6) counts every picture the
+  // call sends, under any key, and none of its films; one that does not has them in its price per second.
+  const omni = priced([{ model: 'omni', perSecond: 7, perReferenceImage: 1, minimum: 6, source: 's' }, { model: 'omni-film', perSecond: 7, perReferenceImage: 1, withInputFilm: { perSecond: 7, perInputSecond: 1 }, source: 's' }] as Price[]);
+  const two = [{ uri: '$file:a.png', position: 'first' }, { uri: '$file:b.png', position: 'last' }], five = [1, 2, 3, 4, 5].map((i) => ({ uri: `$file:r${i}.png` }));
+  assert.deepEqual([omni({ model: 'omni', duration: 3, promptImage: two }), omni({ model: 'omni', duration: 3, promptImage: two, references: five }), omni({ model: 'omni', duration: 3 })], [23, 28, 21]);
+  assert.equal(omni({ model: 'omni-film', duration: 3, promptImage: two, referenceVideos: [{ uri: '$file:ref.mp4' }] }, 4), 21 + 4 + 2, '7 × 3 + 1 × 4 s of film + 2 pictures');
+  assert.equal(credits({ model: 'klipp', duration: 3, promptImage: two, references: five }), 30, 'a row without a price per picture: the seconds alone');
+  // A row may name the resolution, as it names the ratio: then it holds only for calls that say the same.
+  assert.deepEqual([credits({ model: 'upplosning', resolution: '480p', duration: 5 }), credits({ model: 'upplosning', resolution: '768p', duration: 5 }), credits({ model: 'upplosning', resolution: '1080p', duration: 5 })], [25, 40, 'row']);
+  // The words of the refusal name what is lacking.
+  const rules = { enabled: true, maxPerOrder: 2000, minBalance: 0, timeZone: 'Europe/Stockholm', prices: rows };
+  assert.match(capRefusal(rules, [], { expectCredits: 500, body: { model: 'klipp', duration: 3, mode: 'pro' } }, false)!, /fältet mode/);
+  assert.match(capRefusal(rules, [], { expectCredits: 500, body: { model: 'som-text', duration: 3 } }, false)!, /rad för som-text går inte att räkna/);
+  assert.match(capRefusal(rules, [], { expectCredits: 500, body: { model: 'klipp', duration: 3, referenceVideos: [{ uri: '$file:r.mp4' }] } }, false, new Date(), 3)!, /prissätter ingen film som skickas med/);
 });
 
 test('the policy file holds a standing mandate the agents can read, and a price for every call ny_dealer.py writes', async () => {
