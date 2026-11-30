@@ -137,11 +137,15 @@ export async function readTextOrNull(file: string): Promise<string | null> {
     }
   }
 }
-/** Writes text over file through a temporary file renamed into place; the rename is tried again while a reader on Windows holds the file. */
+/**
+ * Writes text over file through a temporary file renamed into place; the rename is tried again while a reader on Windows
+ * holds the file. A write that fails (a full disk) leaves the file as it was, and no temporary file behind.
+ */
 export function replaceFileSync(file: string, text: string) {
   mkdirSync(path.dirname(file), {recursive: true});
   const temporary = path.join(path.dirname(file), `.${randomUUID()}.tmp`);
-  writeFileSync(temporary, text, {flag: 'wx'});
+  try { writeFileSync(temporary, text, {flag: 'wx'}); }
+  catch (error) { try { unlinkSync(temporary); } catch { /* never made */ } throw error; }
   for (let tries = 0; ; tries++) {
     try { renameSync(temporary, file); return; }
     catch (error) {
