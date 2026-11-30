@@ -6,12 +6,16 @@
 // stale; --json gives a tool the same list. (A database would add nothing for a few dozen folders.)
 //
 //   node slask/slask.ts                            the register: per project and folder its size, files, last change,
-//                                                  and when the three-hour rule takes it (granska/ waits for his verdict)
+//                                                  and when the net takes it (granska/ waits for him)
 //   node slask/slask.ts --json                     the same, for a tool
-//   node slask/slask.ts stada [--torr] [--timmar N]  the three-hour rule in every project; --torr lists and deletes nothing
+//   node slask/slask.ts klar <projekt>/<uppgift>   the work is done: its folder goes now
+//   node slask/slask.ts stada [--torr] [--timmar N]  the net in every project; --torr lists and deletes nothing
 //
-// The three-hour rule (Jakob 2026-11-26: "Slasken ska raderas var 3 timme om arbete inte används"): an entry at the top of
-// a project's folder whose newest file is older than N hours (3) is deleted, whole;
+// Work files go when the work is done, not by the clock (Jakob 2026-11-30: "Gör detta med sparning/radering var 3 timme
+// mer smart och naturligt"; the first rule, 2026-11-26, deleted what had not changed for three hours, and took pictures
+// that were about to be shown to him): the one who did the work says `klar`, and its folder is deleted. The net under
+// that is for what was forgotten: an entry at the top of a project's folder whose newest file is older than N hours (72,
+// three days) is deleted, whole;
 // granska/ never, however old, and nothing that lies beside this file. A file counts from the later of its last write and
 // its last change, so one copied or moved in with an old write time counts from when it arrived. Links and junctions are
 // never followed: one is judged by its own date and removed as a link, whatever it points at. The studio's
@@ -23,13 +27,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const SELF = fileURLToPath(import.meta.url), HERE = path.dirname(SELF), CASINO = path.resolve(HERE, '..');
-const HOUR = 36e5, UNUSED = 3, WAITING = 'granska';
+const HOUR = 36e5, UNUSED = 72, WAITING = 'granska';
 
 const inside = (child: string, parent: string) => { const r = path.relative(parent, child); return r !== '' && !r.startsWith('..') && !path.isAbsolute(r); };
 const size = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(2)} GB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.ceil(bytes / 1e3)} kB`).replace('.', ',');
 const stamp = (ms: number) => new Date(ms).toLocaleString('sv-SE', {dateStyle: 'short', timeStyle: 'short'});
 
-// ── The three-hour rule ───────────────────────────────────────────────────────────
+// ── The net ─────────────────────────────────────────────────────────────────────
 
 export type Measure = {newest: number; bytes: number; files: number; types: Record<string, number>};
 
@@ -52,6 +56,19 @@ function remove(p: string): void {
   else unlinkSync(p);
 }
 
+/** The work is done: its folder (slask/<projekt>/<uppgift>) goes now. Never granska/, and never anything outside the slask. */
+export function klar(arg: string | undefined, o: {root?: string; out?: (line: string) => void; err?: (line: string) => void} = {}): number {
+  const out = o.out ?? (line => console.log(line)), err = o.err ?? (line => console.error(line));
+  const m = /^([A-Za-z0-9][A-Za-z0-9._-]*)\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(arg ?? '');
+  if (!m || m[2] === WAITING || m[1] === '..' || m[2] === '..') { err('Använd: node slask/slask.ts klar <projekt>/<uppgift> (aldrig granska/).'); return 1; }
+  const entry = path.join(path.resolve(o.root ?? HERE), m[1], m[2]), st = lstatSync(entry, {throwIfNoEntry: false});
+  if (!st) { out(`Slasken har ingen ${m[1]}/${m[2]}; inget att ta bort.`); return 0; }
+  const bytes = st.isSymbolicLink() ? 0 : measure(entry).bytes;
+  remove(entry);
+  out(`Borta ur slasken: ${m[1]}/${m[2]} (${size(bytes)}).`);
+  return 0;
+}
+
 function options(argv: string[]): {hours: number; dry: boolean} | string {
   const run = {hours: UNUSED, dry: false};
   for (let i = 0; i < argv.length; i++) {
@@ -64,7 +81,7 @@ function options(argv: string[]): {hours: number; dry: boolean} | string {
 
 export type Options = {slask?: string; repo?: string; now?: number; out?: (line: string) => void; err?: (line: string) => void};
 
-/** The three-hour rule on one project's part of the slask (o.slask), which may never be a drive, the project (o.repo), a folder
+/** The net on one project's part of the slask (o.slask), which may never be a drive, the project (o.repo), a folder
  *  around it or one inside it. */
 export function stada(argv: string[], o: Options = {}): number {
   const out = o.out ?? (line => console.log(line)), err = o.err ?? (line => console.error(line));
@@ -95,7 +112,7 @@ export function stada(argv: string[], o: Options = {}): number {
   return left.length ? 1 : 0;
 }
 
-/** The three-hour rule on every project's part of the slask: each folder beside this file, which is the project of the same
+/** The net on every project's part of the slask: each folder beside this file, which is the project of the same
  *  name in the repo. What lies loose beside this file (this file among it) is never touched. */
 export function stadaAll(argv: string[], o: Omit<Options, 'slask' | 'repo'> & {root?: string; casino?: string} = {}): number {
   const run = options(argv);
@@ -153,8 +170,8 @@ export function show(r: Register): string {
   const folders = r.items.filter(i => i.kind === 'mapp'), due = r.items.filter(i => i.due), waiting = r.items.filter(i => i.waiting);
   const next = r.items.filter(i => i.goes && !i.due).map(i => Date.parse(i.goes!)).sort((a, b) => a - b)[0];
   const lines = [
-    `Slasken: ${size(sum(r.items))} i ${folders.length} mappar under ${r.projects.length} projekt; ${waiting.length} väntar på Jakobs dom.`,
-    `Tretimmarsregeln (det som inte ändrats på ${r.hours} timmar går, aldrig granska/) tar ` +
+    `Slasken: ${size(sum(r.items))} i ${folders.length} mappar under ${r.projects.length} projekt; ${waiting.length} väntar på Jakob.`,
+    `Skyddsnätet (det som inte ändrats på ${r.hours} timmar går, aldrig granska/) tar ` +
       (due.length ? `${due.length} nu (${size(sum(due))}): ${due.map(i => `${i.project}/${i.folder}`).join(', ')}` : 'inget nu') +
       (next ? `; nästa går ${stamp(next)}.` : '.'),
   ];
@@ -163,7 +180,7 @@ export function show(r: Register): string {
     lines.push('', `${p.name}, ${size(sum(mine))}${p.known ? '' : ' (inget projekt med det namnet i repot)'}`);
     for (const i of mine) {
       const files = i.files ? `${i.files} ${i.files === 1 ? 'fil' : 'filer'} (${kinds(i.types)})` : 'tom';
-      const state = i.waiting ? 'väntar på Jakobs dom' : i.due ? 'GÅR NU' : `går ${stamp(Date.parse(i.goes!))}`;
+      const state = i.waiting ? 'väntar på Jakob' : i.due ? 'GÅR NU' : `går ${stamp(Date.parse(i.goes!))}`;
       lines.push(`  ${i.folder.padEnd(width)} ${size(i.bytes).padStart(9)}  ${files}, ändrad ${stamp(Date.parse(i.changed))}, ${state}${kindNote(i)}`);
     }
   }
@@ -173,12 +190,13 @@ export function show(r: Register): string {
 
 function main(argv: string[]): number {
   if (argv[0] === 'stada') return stadaAll(argv.slice(1));
+  if (argv[0] === 'klar') return klar(argv[1]);
   if (argv.length === 0 || (argv.length === 1 && argv[0] === '--json')) {
     const r = register();
     console.log(argv[0] === '--json' ? JSON.stringify(r, null, 1) : show(r));
     return 0;
   }
-  console.error('Okänt. Använd: node slask/slask.ts [--json] eller node slask/slask.ts stada [--torr] [--timmar N].');
+  console.error('Okänt. Använd: node slask/slask.ts [--json], node slask/slask.ts klar <projekt>/<uppgift> eller node slask/slask.ts stada [--torr] [--timmar N].');
   return 1;
 }
 

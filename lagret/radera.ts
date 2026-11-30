@@ -38,7 +38,7 @@ export type Orsak = {text: string; skyddar: boolean};
 export type Fraga = {
   id: string; namn: string; plats: string | null; platsNamn: string;
   niva: Niva;
-  /** Följderna, i hans ord ("Det väntar på din dom: du har inte sagt något om det."). */
+  /** Följderna, i hans ord ("Det väntar på dig: du har inte sagt något om det."). */
   orsaker: Orsak[];
   /** Varför den inte raderas (vagras, aldrig), eller null. */
   vagras: string | null;
@@ -194,7 +194,7 @@ function prova(casino: string, id: string, now: number): {fraga: Fraga; h: Hitta
     // Hans ord om provet: hisWord (studion/sidor/lib/proof-areas.ts), det enda svaret, genom kartan.
     const info = h.prov.get(namn);
     if (e.dom === 'vantar') vagras ??= 'Ett kort i Beslut frågar om provet: svara på kortet, så tas det bort när svaret är utfört.';
-    else if (e.dom === 'utan') skydda('Det väntar på din dom: du har inte sagt något om det.');
+    else if (e.dom === 'utan') skydda('Det väntar på dig: du har inte sagt något om det.');
     else if (info?.bra) skydda(`Du har sagt Bra om ${talOrd(info.bra, false, false)} ${info.bra === 1 ? 'sak' : 'saker'} i provet.`);
     // Ett klick bara när han har dömt hela provet Inte bra. En anteckning utan val, ett val han har tagit tillbaka och ett
     // Inte bra om en enda fil är inte det: resten av provet har han inte dömt.
@@ -205,7 +205,7 @@ function prova(casino: string, id: string, now: number): {fraga: Fraga; h: Hitta
   } else if (p.vantar) {
     if (e.dom === 'vantar') vagras ??= 'Ett kort i Beslut frågar om dem: svara på kortet först.';
     else if (e.dom === 'domt') saga('Du har sagt ditt om provet med samma namn.');
-    else skydda(e.utanProv ? 'Väntar på din dom, men inget prov visar dem i Granska.' : 'Väntar på din dom.');
+    else skydda(e.utanProv ? 'Väntar på dig, men inget prov visar dem i Granska.' : 'Väntar på dig.');
     skydda('Kan vara betalt: går inte att göra om.');
   }
   // Det ett kort i Beslut nämner hålls kvar tills kortet är borta.

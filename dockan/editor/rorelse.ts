@@ -198,9 +198,14 @@ export function ensam(m: Motion, plats: number): Foljd {
 const arGiv = (m: Motion) => Number.isInteger(m.leavesShoe) && Number.isInteger(m.rests) && m.leavesShoe >= 0 && m.rests > m.leavesShoe && m.rests < m.frames.length;
 /** Platsen en lyft giv går till (fältet `to`, P<plats>.C<kort>), eller null för en rörelse som inte lägger ett kort. */
 export const platsFor = (m: Motion) => Number(/^P(\d)\./.exec([m.to ?? []].flat()[0] ?? '')?.[1]) || null;
-/** En rörelses delar (ensam ovan): en lyft giv efter rörelseschemat och sina egna tider; en giv utan ankare: till skon, kortet till platsen och tillbaka. */
+/** Vilket av platsens kort (1–7) en lyft giv lägger (fältet `to`, P<plats>.C<kort>), eller null för en rörelse som inte lägger ett kort. */
+export const kortFor = (m: Motion) => Number(/^P\d\.C(\d)$/.exec([m.to ?? []].flat()[0] ?? '')?.[1]) || null;
+/**
+ * En rörelses delar (ensam ovan): en lyft giv efter rörelseschemat och sina egna tider; en giv utan ankare: till skon, kortet
+ * till platsen och tillbaka. Delen där kortet läggs säger platsen och vilket av platsens kort det är.
+ */
 function delarAv(m: Motion, plats: number, giv: boolean, lamnar: number, ligger: number, slut: number): Del[] {
-  const fps = m.fps, byte = m.made?.times?.meet, a = m.ankare, SKON = 'Kortet ur skon till handbytet', PLATSEN = 'Handbytet till platsen', HEM = 'Handen hem till skon';
+  const fps = m.fps, byte = m.made?.times?.meet, a = m.ankare, kort = kortFor(m), SKON = 'Kortet ur skon till handbytet', PLATSEN = kort ? `Handbytet till plats ${platsFor(m) ?? plats}, kort ${kort}` : 'Handbytet till platsen', HEM = 'Handen hem till skon';
   if (a?.borjan === 'A2.3' && a.slut === 'A2M') return [{namn: SKON, fran: 0, till: slut}];
   if (a?.borjan === 'A2M' && giv) return [{namn: PLATSEN, fran: 0, till: ligger / fps}, {namn: HEM, fran: ligger / fps, till: slut}];
   if (a?.borjan === 'A2.3' && giv && Number.isInteger(byte)) return [{namn: SKON, fran: 0, till: byte! / fps}, {namn: PLATSEN, fran: byte! / fps, till: ligger / fps}, {namn: HEM, fran: ligger / fps, till: slut}];
@@ -256,7 +261,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   const kropp = (f: Frame) => [f.h, f.g, ...(['R', 'L'] as const).flatMap(k => [f[k].s, f[k].e, f[k].w, ...f[k].p])];
   rorelser.forEach((x, k) => {
     const r = x.rorelse, plats = platsFor(r), e = ensam(r, plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vantan = /vantan-(?:[a-z]+-)?(\d+)$/.exec(x.namn)?.[1], giv = arGiv(r);
-    // (grunddockans rörelser säger sin dealer i delens namn: "Kortet till plats 4: Danilo", "Väntan 1: Frasse")
+    // (grunddockans rörelser säger sin dealer i delens namn: "Kort 1 till plats 4: Danilo", "Väntan 1: Frasse")
     const kalla = r.marke?.kalla ? `: ${r.marke.kalla.split(',')[0]}` : '', insatt = insattVid.has(k) ? ' (insatt)' : '';
     if (k) { const a = kropp(frames[off]), b = kropp(e.frames[0]); s.skarvar.push({fran: rorelser[k - 1].namn, till: x.namn, mm: Math.round(Math.max(...a.map((p, i) => dist(p, b[i]))) * 10000) / 10});
       // (ett nytt kort i skon: det förra ligger kvar och glider inte dit; i handbytet och där kortet står kvar i skon är det samma kort)
@@ -266,7 +271,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     // där, så att exakt ett kort ligger på platsen i varje ruta)
     if (giv) s.lagda.push({ruta: off + e.frames.length, kort: kopia(e.frames[e.frames.length - 1]).card});
     const vag = VAGORD[`${r.ankare?.borjan}>${r.ankare?.slut}`];
-    delar.push({namn: (giv ? `Kortet till plats ${plats}${kalla}` : vantan ? `Väntan ${vantan}${kalla}` : vag ? `${vag}${kalla}` : x.namn) + insatt, fran: off / fps, till: (off + e.frames.length - 1) / fps});
+    delar.push({namn: (giv ? `Kort ${kortFor(r) ?? 1} till plats ${plats}${kalla}` : vantan ? `Väntan ${vantan}${kalla}` : vag ? `${vag}${kalla}` : x.namn) + insatt, fran: off / fps, till: (off + e.frames.length - 1) / fps});
   });
   const n = frames.length;
   return {fps, frames, hip: [m0.hip[0], m0.hip[1], m0.hip[2]], held, stilla: stillaAv(frames), kort: {lamnar: n, ligger: n}, delar, kortTecken, sekvens: s};

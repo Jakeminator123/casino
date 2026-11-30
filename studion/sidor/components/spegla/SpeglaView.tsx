@@ -336,6 +336,6 @@ export function SpeglaView() {
   if (error) return <Page title="Spegla"><ErrorState title="Speglingen gick inte att läsa" error={error} onRetry={() => setRound((n) => n + 1)} /></Page>;
   if (!data) return <Page title="Spegla" full><div className="grid h-full place-items-center p-10"><Skeleton className="aspect-video w-[80%]" /></div></Page>;
   if (!data.film) return <Page title="Spegla"><EmptyState title="Youtubefilmen finns inte på den här datorn." /></Page>;
-  if (!data.givar.length) return <Page title="Spegla"><EmptyState title="Ingen giv har en inspelning att spegla än." /></Page>;
+  if (!data.givar.length) return <Page title="Spegla"><EmptyState title={data.filmas ? `Dockans filmer görs om just nu: ${data.filmas} kvar. Ladda om om en stund.` : "Ingen giv har en inspelning att spegla än."} /></Page>;
   return <Scen data={data as Spegling & { film: Film }} />;
 }

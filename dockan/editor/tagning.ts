@@ -1,0 +1,178 @@
+// Tagningen: allt som gör en uppspelning i editorn till den den är, som en liten text (dockan/tagningar/<namn>.json, och
+// bredvid varje inspelad film som den var när filmen gjordes): dockan, vad som spelas, farten per del, ändringarna han har
+// dragit, uttrycken i ansiktet, de små egna rörelserna, utseendet och kameran. En tagning ligger bredvid rörelserna och
+// ändrar dem aldrig: den säger rörelsernas namn och det som läggs ovanpå dem i bilden (Jakob 2026-11-30: "editera egna
+// tagningar som ska kunna återställas", "att de ska kunna reproduceras så hela scenen också sparas").
+// Rent: ingen I/O, så att sidan (editor.ts), editorns server (tagningar.ts, inspelning.ts) och ett test
+// (dockan/tester/editor-tagning.test.ts) läser och skriver en tagning likadant.
+import {LEDER, LIVSDELAR, UTTRYCK, type Andring, type LagtUttryck, type Led, type Liv, type Livsdel, type Uttrycksnamn} from './rorelse.ts';
+import {somKamera, type Kamera} from '../../standarden/kameror.ts';
+
+/** Formens version: en tagning med ett annat tal läses inte. */
+export const VERSION = 1;
+export type Tagning = {
+  version: typeof VERSION;
+  /** Namnet i adressen (?tagning=) och filens namn; tomt för en som inte är sparad under ett namn (en films). */
+  namn: string;
+  /** Namnet som han skrev det. */
+  titel: string;
+  docka: string;
+  /**
+   * Vad som spelas: rörelsernas namn (dockan/rorelser utan .json) i ordning, som han bad om dem (en väg som sätts in mellan två
+   * sätts in igen), och om de spelas som en sekvens (var rörelse en del) eller en ensam (en giv i sina tre delar). `plats`,
+   * `kort` och `kalla` är valen i panelen som ledde dit, för knapparna.
+   */
+  spelas: {rorelser: string[]; sekvens: boolean; plats: number | null; kort: number | null; kalla: string | null};
+  /** Farten per del (1 är rörelsens egen), eller null för rörelsens egen takt. */
+  fart: number[] | null;
+  andringar: Andring[];
+  /** Uttrycken: det som hålls i bilden (ett i taget), och de som ligger på tidslinjen. */
+  uttryck: {hallet: {namn: Uttrycksnamn; styrka: number} | null; lagda: LagtUttryck[]};
+  liv: Liv | null;
+  /** Utseendet: nyckelfärgerna, och kortets rygg med dem (röd, eller null för spårkortets gula). */
+  utseende: {nyckel: boolean; rygg: 'rod' | null};
+  /** Kameran: namnet, och för den fria dess läge och punkten den vrids kring (adressens `vy`, sex tal i meter). */
+  kamera: {namn: Kamera; vy: number[] | null};
+  /** När den sparades (ISO), satt av servern; tom innan dess. */
+  sparad: string;
+};
+
+// ---- namnen ---------------------------------------------------------------------------------------------------
+/** Ett namn i en adress och på en fil: små bokstäver, siffror och bindestreck. */
+const NAMN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Så långt ett namn får vara: filmens namn bär det, och servern tar högst 120 tecken för en film. */
+export const NAMN_MEST = 40;
+/** Namnet för det han skrev: små bokstäver, å och ä som a, ö som o, allt annat som bindestreck; '' när inget blir kvar. */
+export const tagningsnamn = (titel: string): string => titel.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, NAMN_MEST).replace(/-+$/, '');
+/** Varför ett namn inte kan vara en tagnings, i hans ord, eller null. */
+export function namnfel(namn: unknown): string | null {
+  if (typeof namn !== 'string' || !namn) return 'Tagningen behöver ett namn med minst en bokstav eller siffra.';
+  if (namn.length > NAMN_MEST || !NAMN.test(namn)) return `Tagningens namn får ha små bokstäver, siffror och bindestreck, högst ${NAMN_MEST} tecken.`;
+  return null;
+}
+
+// ---- att läsa -------------------------------------------------------------------------------------------------
+type Json = Record<string, unknown>;
+const sak = (x: unknown): x is Json => !!x && typeof x === 'object' && !Array.isArray(x);
+const tal = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const talen = (x: unknown, antal: number): x is number[] => Array.isArray(x) && x.length === antal && x.every(tal);
+const RORELSE = /^[a-z0-9][a-z0-9-]*$/;
+/** Ett tal ur texten där null står för oändligheten med tecknet `tecken` (ett uttryck som står kvar): JSON har inget tal för den. */
+const medOandlig = (x: unknown, tecken: 1 | -1): number | null => x === null || x === tecken * Infinity ? tecken * Infinity : tal(x) ? x : null;
+
+function andringAv(x: unknown): Andring | string {
+  if (!sak(x)) return 'en ändring är ingen sak';
+  if (typeof x.id !== 'string' || !/^[a-z0-9]{1,24}$/i.test(x.id)) return 'en ändring saknar sitt märke';
+  if (!LEDER.includes(x.led as Led)) return `en ändring gäller ${String(x.led)}, som ingen led är`;
+  if (!tal(x.tid) || x.tid < 0 || !talen(x.flytt, 3) || !tal(x.varar) || !(x.varar > 0) || !(x.vrid === null || talen(x.vrid, 4))) return `ändringen av ${String(x.led)} har tal som inte håller`;
+  return {id: x.id, tid: x.tid, led: x.led as Led, flytt: [x.flytt[0], x.flytt[1], x.flytt[2]], vrid: x.vrid === null ? null : [x.vrid[0], x.vrid[1], x.vrid[2], x.vrid[3]], varar: x.varar};
+}
+function lagtAv(x: unknown): LagtUttryck | string {
+  if (!sak(x) || typeof x.namn !== 'string' || !(x.namn in UTTRYCK)) return `ett uttryck heter ${sak(x) ? String(x.namn) : '?'}, som inget uttryck är`;
+  const fran = medOandlig(x.fran, -1), till = medOandlig(x.till, 1);
+  if (!tal(x.styrka) || x.styrka < 0 || x.styrka > 1 || fran === null || till === null || !(till > fran) || !tal(x.in) || x.in < 0 || !tal(x.ut) || x.ut < 0) return `uttrycket ${x.namn} har tal som inte håller`;
+  return {namn: x.namn as Uttrycksnamn, styrka: x.styrka, fran, till, in: x.in, ut: x.ut};
+}
+
+/**
+ * En tagning ur ett värde (en läst fil, det sidan skickar): den som gäller, med bara sina egna fält, eller varför den inte
+ * håller, i en mening. Den prövar formen, inte att rörelserna och dockan finns: det gör den som öppnar den (saknade).
+ */
+export function lasTagning(varde: unknown): {tagning: Tagning; fel: null} | {tagning: null; fel: string} {
+  const nej = (fel: string) => ({tagning: null, fel});
+  if (!sak(varde)) return nej('den är ingen tagning');
+  if (varde.version !== VERSION) return nej(`den är skriven i en annan form (version ${String(varde.version)}) än den editorn läser`);
+  const namn = varde.namn === '' ? '' : varde.namn;
+  if (namn !== '' && namnfel(namn)) return nej('dess namn håller inte');
+  const titel = typeof varde.titel === 'string' ? varde.titel.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+  if (typeof varde.docka !== 'string' || !/^[a-z0-9]+$/.test(varde.docka)) return nej('den säger ingen docka');
+  const s = varde.spelas;
+  if (!sak(s) || !Array.isArray(s.rorelser) || !s.rorelser.length || s.rorelser.length > 80 || !s.rorelser.every(n => typeof n === 'string' && RORELSE.test(n) && n.length <= 120)) return nej('den säger inte vilka rörelser som spelas');
+  const rorelser = s.rorelser as string[], sekvens = s.sekvens === true;
+  if (!sekvens && rorelser.length !== 1) return nej('flera rörelser spelas bara som en sekvens');
+  if (sekvens && !rorelser.every(n => n.startsWith(`lyft-${varde.docka}-`))) return nej('en sekvens tar bara dockans egna rörelser');
+  const heltal = (x: unknown) => x === null || x === undefined ? null : Number.isInteger(x) && (x as number) >= 1 && (x as number) <= 7 ? x as number : NaN;
+  const plats = heltal(s.plats), kort = heltal(s.kort);
+  if (Number.isNaN(plats) || Number.isNaN(kort)) return nej('platsen och kortet är 1–7');
+  const kalla = typeof s.kalla === 'string' && /^[a-z]+$/.test(s.kalla) ? s.kalla : null;
+  const fart = varde.fart === null || varde.fart === undefined ? null : Array.isArray(varde.fart) && varde.fart.length <= 200 && varde.fart.every(k => tal(k) && k > 0) ? [...varde.fart as number[]] : NaN;
+  if (Number.isNaN(fart)) return nej('farten per del är tal större än 0');
+  if (!Array.isArray(varde.andringar) || varde.andringar.length > 500) return nej('ändringarna är ingen lista');
+  const andringar: Andring[] = [];
+  for (const x of varde.andringar) { const a = andringAv(x); if (typeof a === 'string') return nej(a); andringar.push(a); }
+  const u = varde.uttryck;
+  if (!sak(u) || !Array.isArray(u.lagda) || u.lagda.length > 200) return nej('uttrycken saknas');
+  const lagda: LagtUttryck[] = [];
+  for (const x of u.lagda) { const l = lagtAv(x); if (typeof l === 'string') return nej(l); lagda.push(l); }
+  let hallet: Tagning['uttryck']['hallet'] = null;
+  if (u.hallet !== null && u.hallet !== undefined) {
+    const h = u.hallet;
+    if (!sak(h) || typeof h.namn !== 'string' || !(h.namn in UTTRYCK) || h.namn === 'neutral' || !tal(h.styrka) || h.styrka < 0 || h.styrka > 1) return nej('uttrycket som hålls är inget uttryck');
+    hallet = {namn: h.namn as Uttrycksnamn, styrka: h.styrka};
+  }
+  let liv: Liv | null = null;
+  if (varde.liv !== null && varde.liv !== undefined) {
+    const l = varde.liv;
+    if (!sak(l) || !tal(l.fro) || !Array.isArray(l.delar) || !l.delar.every(d => LIVSDELAR.includes(d as Livsdel))) return nej('de små egna rörelserna håller inte');
+    const delar = LIVSDELAR.filter(d => (l.delar as unknown[]).includes(d));
+    if (delar.length) liv = {fro: l.fro, delar};
+  }
+  const ut = varde.utseende, k = varde.kamera;
+  if (!sak(ut)) return nej('utseendet saknas');
+  const nyckel = ut.nyckel === true, rygg = nyckel && ut.rygg === 'rod' ? 'rod' as const : null;
+  const kamera = sak(k) && typeof k.namn === 'string' ? somKamera(k.namn) : null;
+  if (!sak(k) || !kamera) return nej('den säger ingen kamera');
+  const vy = kamera === 'fri' && talen(k.vy, 6) ? [...k.vy] : null;
+  return {tagning: {version: VERSION, namn: namn as string, titel, docka: varde.docka, spelas: {rorelser: [...rorelser], sekvens, plats, kort, kalla}, fart: fart as number[] | null, andringar, uttryck: {hallet, lagda}, liv,
+    utseende: {nyckel, rygg}, kamera: {namn: kamera, vy}, sparad: typeof varde.sparad === 'string' ? varde.sparad.slice(0, 40) : ''}, fel: null};
+}
+
+/** Tagningen som text, som den ligger i sin fil (JSON, ett tal som är oändligt står som null). */
+export const somText = (t: Tagning): string => JSON.stringify(t, null, 1) + '\n';
+/** Två tagningar är samma uppspelning: allt utom namnet, titeln och när den sparades. */
+export const sammaUppspelning = (a: Tagning, b: Tagning): boolean => { const utan = (t: Tagning) => JSON.stringify({...t, namn: '', titel: '', sparad: ''}); return utan(a) === utan(b); };
+
+// ---- att öppna ------------------------------------------------------------------------------------------------
+/**
+ * Adressens ord som spelar det tagningen spelar, med dess utseende och kamera: dockan, rörelserna vid sina namn (en ensam
+ * som ?giv=, flera som ?sekvens= med namnen efter lyft-<docka>-), så att samlingens förval kan bytas utan att tagningen
+ * spelar något annat. Det som ligger ovanpå (farten, ändringarna, uttrycken, de små rörelserna) lägger sidan på efteråt.
+ */
+export function adressAv(t: Tagning): Record<string, string> {
+  const efter = `lyft-${t.docka}-`;
+  return {docka: t.docka, ...(t.spelas.plats ? {plats: String(t.spelas.plats)} : {}),
+    ...(t.spelas.sekvens ? {sekvens: t.spelas.rorelser.map(n => n.slice(efter.length)).join(',')} : {giv: t.spelas.rorelser[0]}),
+    ...(t.spelas.kalla ? {kalla: t.spelas.kalla} : {}),
+    ...(t.utseende.nyckel ? {utseende: 'nyckel', ...(t.utseende.rygg ? {rygg: t.utseende.rygg} : {})} : {}),
+    kamera: t.kamera.namn, ...(t.kamera.namn === 'fri' && t.kamera.vy ? {vy: t.kamera.vy.map(n => n.toFixed(3)).join(',')} : {})};
+}
+/**
+ * Varför tagningen inte kan spelas här, i klartext, eller null: dockan finns inte längre, eller en rörelse den spelar gör
+ * det inte. `dockor` är dockorna som finns, `finns` rörelserna (editorns lista), `ord` en rörelse i hans ord.
+ */
+export function saknade(t: Tagning, dockor: readonly string[], finns: ReadonlySet<string>, ord: (rorelse: string) => string = n => n): string | null {
+  const vad = `Tagningen ${t.titel ? `”${t.titel}”` : 'som filmen spelades in med'}`;
+  if (!dockor.includes(t.docka)) return `${vad} är gjord med dockan ${t.docka.charAt(0).toUpperCase()}${t.docka.slice(1)}, som inte finns längre. Inget visas i stället.`;
+  const borta = t.spelas.rorelser.filter(n => !finns.has(n));
+  return borta.length ? `${vad} spelar ${borta.map(ord).join(' och ')}, som inte finns längre. Inget visas i stället.` : null;
+}
+
+// ---- filmens namn ---------------------------------------------------------------------------------------------
+/** Ett långt namn kortat till högst `mest` tecken med ett kännetecken av hela sist, så att två långa namn inte blir samma. */
+export function kortat(s: string, mest = 80): string {
+  if (s.length <= mest) return s;
+  let h = 0x811c9dc5; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return `${s.slice(0, mest - 9).replace(/-+$/, '')}-${h.toString(16).padStart(8, '0')}`;
+}
+/**
+ * En films namn (utan .mp4): tagningens namn när han spelar in en sparad tagning (tagning-<namn>-<delen>), annars rörelsens
+ * (`rorelse`: live-<rörelsen>, och `eget` ett verktygs eget namn i stället för allt det), sedan kameran, dockan och -nyckel
+ * för nyckelfärgerna. Kameran och dockan står alltid sist, så att två kamerors och två dockors filmer aldrig skriver över
+ * varandra.
+ */
+export function filmnamn(o: {tagning: string | null; rorelse: string; del: string; eget?: string; kamera: string; docka: string; nyckel: boolean}): string {
+  const stam = kortat(o.eget ?? `${o.tagning ? `tagning-${o.tagning}` : o.rorelse}${o.del ? `-${o.del}` : ''}`);
+  return `${stam}-${o.kamera}-${o.docka}${o.nyckel ? '-nyckel' : ''}`;
+}
+/** Ändelsen på filen bredvid en film som bär tagningen som den var när filmen gjordes (<filmens namn>.tagning.json). */
+export const BREDVID = '.tagning.json';

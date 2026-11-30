@@ -6,6 +6,7 @@
 // kortet, var kortet sitter i den. dockan/verktyg/lyft-till-docka.ts går mellan ställningarna i lyftets takt (gången
 // står i GANGEN nedan) och lägger dem på varje dockas egen hand (formAv), så en ändring här följer med i alla givar och
 // alla dockor när rörelserna görs om (lyft-till-docka.ts --alla). Handledernas väg och takten är lyftets, inte härifrån.
+// Här står också VILANS HAND (vilar, samma för båda händerna): handen liggande på filten i A1 och i väntorna.
 //
 // SÅ JUSTERAS EN STÄLLNING: ändra talen i STALLNINGAR (eller i KALLANS för en källa som gör annorlunda), se den med
 //   node dockan/verktyg/stallning.ts <hand> <namn>      (lederna, topparna och, där handen håller kortet, hur långt varje
@@ -72,6 +73,17 @@ const liggande = (lutar: number, snett: number): {l: Vec3; n: Vec3} => {
 };
 
 /**
+ * VILAN (A1), samma för båda händerna (Jakob 2026-11-30: händerna liggande på filten framför honom): handflatan ned med
+ * handloven och pekfingrets knoge an mot filten, fingrarna ihop och nästan raka, tummen längs pekfingret. Handloven är
+ * tjockare än knogarna (18,5 mot 10,5 mm under ledens mitt), så handflatan sluttar lite framåt och varje finger är
+ * sträckt i knogen just så mycket att toppen ligger an mot filten (räknat på dockans hand 2026-11-30: topparnas undersida
+ * 1,5–2,3 mm över filten; testet om vilan i tester/lyft-till-docka.test.ts håller det); mellan- och ytterleden lätt böjda. Tummens tre ben pekar 30,
+ * 14 och 4 grader ut från handens riktning och 2 ned, så att toppen ligger på filten intill pekfingrets första ben. Var
+ * handen ligger och hur den är riktad står i dockan/verktyg/lyft-till-docka.ts (VILAN, ankaret); lutningen räknas där.
+ */
+const VILAR: Stallning = {vad: 'vilan (A1): handen liggande på filten med handflatan ned, fingrarna ihop och nästan raka med topparna an mot filten, tummen längs pekfingret',
+  fingrar: [[-11, 10, 6], [-3, 10, 6], [-2, 10, 6], [-9, 10, 6]], tumme: [[30, 2], [14, 2], [4, 2]]};
+/**
  * Ställningarna. Högern (R) och vänstern (L) är dealerns egna. Det som är mätt står i orden: spårningen av kort och händer
  * i två givar (live-bj/data/spar/, filmens rutor i 60 per sekund) och arken över dem; resten är satt för hand efter dem.
  */
@@ -94,8 +106,10 @@ export const STALLNINGAR: {R: Record<string, Stallning>; L: Record<string, Stall
     lagger: {vad: 'landningen: kortet plant under tummen, som skjuter det på plats och ligger kvar; handen en lös näve intill (filmens ruta 8357–8396)',
       fingrar: [[66, 86, 52], [70, 88, 54], [70, 88, 54], [72, 88, 54]], tumme: [[54, 10], [40, 20], [8, 62]], hand: {lut: -6, rull: 0},
       kort: {slag: 'tummen', fran: [0.014, 0.018]}},
+    vilar: VILAR,
   },
   L: {
+    vilar: VILAR,
     vidSkon: {vad: 'vänstern redo vid skon (A2.3): varken slapp eller lyft och spänd, fingrarna ihop och lätt böjda mot kortet i mynningen',
       fingrar: [[20, 26, 14], [18, 24, 13], [22, 28, 15], [26, 32, 16]], tumme: [[26, 14], [21, 22], [16, 32]]},
     drar: {vad: 'vänstern drar kortet ur skon: lång- och ringfingrets dynor mot kortets rygg (spårningen: tummen 10–50 mm utanför kortet från skon till bytet)',

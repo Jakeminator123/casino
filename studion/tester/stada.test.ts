@@ -1,11 +1,11 @@
-// Skyddar: hans domar och val – städningen tar bara slask som inte ändrats på tre timmar, aldrig granska/ och aldrig något utanför.
+// Skyddar: det som väntar på honom och hans val – städningen tar bara slask som är klart eller glömt (inte ändrat på tre dygn), aldrig granska/ och aldrig något utanför.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {stada, type Options} from '../verktyg/stada.ts';
-import {stadaAll} from '../../slask/slask.ts';
+import {klar, stadaAll} from '../../slask/slask.ts';
 
 // The clock is moved a month forward rather than the files back: a file's change time (ctime) cannot be set.
 const DAY = 864e5, LATER = Date.now() + 30 * DAY;
@@ -21,7 +21,21 @@ function world() {
   return {base, slask, repo, put, go, done: () => rmSync(base, {recursive: true, force: true})};
 }
 
-test('what has not changed for three hours goes and the rest stays; --torr only lists', () => {
+test('finished work goes when its doer says so: its own folder only, never granska/ or a path out of the slask', () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'casino-klar-')), root = path.join(base, 'slask');
+  const put = (rel: string) => { const f = path.join(root, rel); mkdirSync(path.dirname(f), {recursive: true}); writeFileSync(f, 'x'); return f; };
+  try {
+    put('dockan/vilan/bild.png'); put('dockan/annat/kvar.png'); put('dockan/granska/väntar/film.mp4'); writeFileSync(path.join(base, 'utanför.txt'), 'v');
+    const lines: string[] = [], go = (arg?: string) => klar(arg, {root, out: l => lines.push(l), err: l => lines.push(l)});
+    assert.equal(go('dockan/vilan'), 0, lines.join('\n'));
+    assert.deepEqual(readdirSync(path.join(root, 'dockan')).sort(), ['annat', 'granska']);
+    assert.equal(go('dockan/vilan'), 0, 'already gone is nothing to remove');
+    for (const bad of [undefined, 'dockan', 'dockan/granska', '../utanför.txt', 'dockan/../..', 'dockan/a/b']) assert.equal(go(bad), 1, String(bad));
+    assert.ok(existsSync(path.join(root, 'dockan/granska/väntar/film.mp4')) && existsSync(path.join(base, 'utanför.txt')));
+  } finally { rmSync(base, {recursive: true, force: true}); }
+});
+
+test('what was forgotten (not changed for three days) goes and the rest stays; --torr only lists', () => {
   const w = world();
   try {
     w.put('gammal/a/b.png'); w.put('lös.tmp'); w.put('granska/väntar-på-dom/film.mp4'); // what waits for Jakob's verdict stays

@@ -70,4 +70,4 @@ export const sokbar = (s: string) => s.toLowerCase().normalize("NFD").replace(/[
 /** Var en enhet används, i hans ord: sidan i studion som visar den, och filerna som pekar på den. */
 export const anvandsOrd = (e: Enhet): string[] => e.anvands.map((a) => a.text);
 /** Hans ord om en sak (hisWord), som panelen säger det. */
-export const DOM_ORD: Record<Standing, string> = { domt: "Du har sagt ditt", vantar: "Ett kort i Beslut väntar", utan: "Väntar på din dom" };
+export const DOM_ORD: Record<Standing, string> = { domt: "Du har sagt ditt", vantar: "Ett kort i Beslut väntar", utan: "Väntar på dig" };

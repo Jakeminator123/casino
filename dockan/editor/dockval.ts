@@ -43,7 +43,11 @@ const PLATSNR = [1, 2, 3, 4, 5, 6, 7];
  * En dockas samling (lyft-till-docka.ts korSamling): rörelsen som är förvald för ett kort namn (p4, p4c2, vantan-1, till-skon,
  * hem), och standardgivens källa (`standard`: Danilo, vars giv är förvalet för varje plats; den andra källans giv är en variant).
  */
-export type Samling = {forval: Record<string, string>; standard?: {kalla: string}};
+export type Samling = {forval: Record<string, string>; standard?: {kalla: string};
+  /** De korta slingorna genom vilan: ordningen de spelas i (namnen efter lyft-<docka>-), skriven av lyft-till-docka.ts (VILORDNING). */
+  vila?: {ordning?: string[]};
+  /** Radens senare kort (kort 3–7 på en plats, P<plats>.C<kort>): bara givens andra halva finns, från en källa, och spelas efter den källans väg till handbytet (`spelas`: namnen efter lyft-<docka>-). */
+  rader?: Record<string, {spelas?: string; kalla?: string}>};
 /** Rörelsen för det korta namnet `del` (p4, vantan-1, till-skon …): samlingens förval när dockan har en samling, annars lyft-<docka>-<del>. */
 export const rorelseFor = (docka: string, del: string, samling?: Samling | null): string => samling?.forval[del] ?? `lyft-${docka}-${del}`;
 
@@ -75,6 +79,27 @@ export const givensKalla = (namn: string): string | null => new RegExp(`^lyft-[a
  * (hela sekvensen) och allt annat står som det är.
  */
 export const sekvensUtanKalla = (text: string): string => text.split(',').map(x => new RegExp(`^(p[1-7](?:c2)?)-(?:${KALLORNA.join('|')})$`).exec(x)?.[1] ?? x).join(',');
+// ---- kortet på platsen -------------------------------------------------------------------------------------------
+// En plats tar upp till sju kort (standardens kortplatser P<plats>.C1–C7). Kort 1 och 2 är hela givar (p4, p4c2), en variant
+// per källa. Kort 3–7 har bara givens andra halva, från en källa, och spelas som samlingen säger (rader, spelas): den källans
+// väg från skon till handbytet följd av halvan, som en sekvens.
+const ORDNING = ['första', 'andra', 'tredje', 'fjärde', 'femte', 'sjätte', 'sjunde'];
+/** Ett kort på en plats i hans ord: "tredje kortet till plats 4". */
+export const kortetsOrd = (plats: number, kort: number) => `${ORDNING[kort - 1] ?? `kort ${kort}`} kortet till plats ${plats}`;
+/** Det som spelas för ett kort: rörelsernas namn, och om de spelas som en sekvens; eller varför dockan inte har kortet. */
+export type Kortval = {rorelser: string[]; sekvens: boolean} | {saknas: string};
+/**
+ * Vad som spelas när kort `kort` (1–7) ges till plats `plats`: kort 1 och 2 den hela given (med `kalla` den källans, annars
+ * samlingens förval), kort 3–7 det samlingens rad säger. Finns inte varje rörelse hos dockan sägs det i hans ord (`saknas`),
+ * och inget annat spelas i dess ställe.
+ */
+export function kortval(finns: ReadonlySet<string>, docka: string, plats: number, kort: number, kalla?: string | null, samling?: Samling | null): Kortval {
+  const saknas = {saknas: `${dockord(docka).namn} har inget ${ORDNING[kort - 1] ?? ''} kort till plats ${plats} lyft ur filmen än.`.replace('  ', ' ')};
+  if (!PLATSNR.includes(plats) || !PLATSNR.includes(kort)) return saknas;
+  if (kort <= 2) { const namn = rorelseFran(finns, docka, `p${plats}${kort === 2 ? 'c2' : ''}`, kalla, samling); return finns.has(namn) ? {rorelser: [namn], sekvens: false} : saknas; }
+  const rorelser = (samling?.rader?.[`P${plats}.C${kort}`]?.spelas ?? '').split(',').filter(Boolean).map(x => `lyft-${docka}-${x}`);
+  return rorelser.length && rorelser.every(n => finns.has(n)) ? {rorelser, sekvens: true} : saknas;
+}
 /** Platserna dockan har en lyft giv till, i nummerordning. */
 export const lyftaPlatser = (finns: ReadonlySet<string>, docka: string, samling?: Samling | null): number[] => PLATSNR.filter(p => finns.has(rorelseFor(docka, `p${p}`, samling)));
 /**
@@ -131,7 +156,14 @@ export function vantanTill(finns: ReadonlySet<string>, fran: string, giv: string
 }
 /** De riktiga dealrarnas namn (KALLORNA), som en variant i en samling bär sist: lyft-grund-p4-danilo. */
 const DEALRAR = KALLORNA.join('|');
-/** En rörelse i hans ord: en lyft giv är "given till plats N" (kort 2: lyft-<docka>-p<N>c2, "andra kortet till plats N"), en väntan "väntan N", med dealern efter när den är en variant ("given till plats 4 (Danilo)"); ett annat namn står som det är. */
+/**
+ * En rörelse i hans ord: en lyft giv är "given till plats N" (kort 2: lyft-<docka>-p<N>c2, "andra kortet till plats N"), en väntan
+ * "väntan N", givens halvor "kortet ur skon till handbytet" och "tredje kortet från handbytet till plats N", med dealern efter
+ * när den är en variant ("given till plats 4 (Danilo)"); ett annat namn står som det är.
+ */
 export const rorelsensOrd = (namn: string): string => { if (/^lyft-[a-z0-9]+-till-skon$/.test(namn)) return 'ur vilan till skon'; if (/^lyft-[a-z0-9]+-hem$/.test(namn)) return 'från skon hem till vilan';
-  const m = new RegExp(`^lyft-[a-z0-9]+-(?:p(\\d+)(c2)?(?:-(${DEALRAR}))?|vantan-(?:(${DEALRAR})-)?(\\d+))$`).exec(namn), dealer = m?.[3] ?? m?.[4], efter = dealer ? ` (${dealer.charAt(0).toUpperCase()}${dealer.slice(1)})` : '';
+  const stor = (dealer: string | undefined) => dealer ? ` (${dealer.charAt(0).toUpperCase()}${dealer.slice(1)})` : '';
+  const halva = new RegExp(`^lyft-[a-z0-9]+-(?:till-bytet|bytet-p([1-7])(?:c([2-7]))?)(?:-(${DEALRAR}))?$`).exec(namn);
+  if (halva) return `${!halva[1] ? 'kortet ur skon till handbytet' : `${halva[2] ? `${ORDNING[Number(halva[2]) - 1]} kortet` : 'kortet'} från handbytet till plats ${halva[1]}`}${stor(halva[3])}`;
+  const m = new RegExp(`^lyft-[a-z0-9]+-(?:p(\\d+)(c2)?(?:-(${DEALRAR}))?|vantan-(?:(${DEALRAR})-)?(\\d+))$`).exec(namn), efter = stor(m?.[3] ?? m?.[4]);
   return !m ? namn : m[1] ? `${m[2] ? 'andra kortet' : 'given'} till plats ${m[1]}${efter}` : `väntan ${m[5]}${efter}`; };

@@ -48,7 +48,7 @@ export const skalText = (s: string | { vad?: string } | null | undefined): strin
  * without his verdict is something that waits for him), only not asked in Beslut.
  */
 export type Standing = "vantar" | "domt" | "utan";
-export const STANDING_WORD: Record<Standing, string> = { vantar: "Väntar på dig i Beslut", domt: "Du har sagt ditt", utan: "Utan din dom" };
+export const STANDING_WORD: Record<Standing, string> = { vantar: "Väntar på dig i Beslut", domt: "Du har sagt ditt", utan: "Du har inte svarat" };
 
 export function standing(id: string, cards: readonly { proof?: string; answer: unknown }[], notesOnIt: number): Standing {
   const own = cards.filter((c) => c.proof === id);
@@ -72,7 +72,7 @@ export const withoutHisWord = (ids: readonly string[], cards: readonly { proof?:
 /** The line over the proofs: how many, how many without his verdict, how many asked in Beslut, how many the judge failed (and where the two judges disagree), and their room. */
 export function proofsLine(stands: readonly Standing[], bytes: number, judge: { falld: number; oense: number } = { falld: 0, oense: 0 }): string {
   const utan = stands.filter((s) => s === "utan").length, vantar = stands.filter((s) => s === "vantar").length;
-  return [`${stands.length} prov`, `${utan} utan din dom`, ...(vantar ? [`${vantar} väntar på dig i Beslut`] : []), ...(judge.falld ? [`${judge.falld} fällda av domaren`] : []), ...(judge.oense ? [`${judge.oense} där domarna är oense`] : []), sizeWord(bytes)].join(" · ");
+  return [`${stands.length} prov`, `${utan} utan ditt svar`, ...(vantar ? [`${vantar} väntar på dig i Beslut`] : []), ...(judge.falld ? [`${judge.falld} fällda av domaren`] : []), ...(judge.oense ? [`${judge.oense} där domarna är oense`] : []), sizeWord(bytes)].join(" · ");
 }
 
 /**

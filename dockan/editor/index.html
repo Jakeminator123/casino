@@ -69,6 +69,20 @@
   #tidslinje .del.nu { color: var(--text); border-color: #3d5a53; background: #22322f; }
   #tidslinje .prick { position: absolute; top: 33px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--accent2); }
   #tidslinje .spets { position: absolute; top: -3px; bottom: 0; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+  /* Tagningen: listan att öppna ur, namnet och knapparna på en rad var. */
+  #tagning .rad2 { display: flex; gap: 6px; margin-bottom: 6px; }
+  #tagning input[type=text] { flex: 1; min-width: 0; font: inherit; color: var(--text); background: #15181c; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  #tagning-status.obs { color: var(--accent2); }
+  /* Schemats rörelser: en rad var, den som finns är en knapp och den som saknas står grå. */
+  details > summary { cursor: pointer; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+  details > summary small { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+  #schemat-lista { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; }
+  #schemat-lista h3 { margin: 8px 0 2px; font-size: 12px; font-weight: 600; color: var(--dim); }
+  #schemat-lista .rorelse { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 5px 9px; border-radius: 6px; font-size: 13px; }
+  #schemat-lista .rorelse span { flex: 1; }
+  #schemat-lista .rorelse small { color: var(--dim); white-space: nowrap; }
+  #schemat-lista div.rorelse { color: #6d757d; border: 1px dashed var(--line); }
+  #schemat-lista button.rorelse.vald small { color: var(--accent); }
   .grupp { display: flex; gap: 4px; }
   .grupp button { padding: 5px 9px; }
 </style>
@@ -102,6 +116,20 @@
     <p id="standard"></p>
     <p id="inte-sa" style="margin:6px 0 0;color:var(--warn);display:none"></p>
   </div>
+  <!-- Tagningen (editor.ts): det han har ställt in ovanpå rörelsen, sparat under ett namn. Rörelsen själv ändras aldrig härifrån. -->
+  <section id="tagning">
+    <h2>Tagning</h2>
+    <select id="tagningar" title="Öppna en sparad tagning, eller tagningen som en film spelades in med"></select>
+    <div class="rad2">
+      <input type="text" id="tagning-namn" maxlength="60" placeholder="Namn på tagningen" title="Tagningen sparar allt du har ställt in här: dockan, rörelsen, farten, det du har dragit i, uttrycket, de små egna rörelserna, utseendet och kameran">
+      <button id="tagning-spara">Spara</button>
+    </div>
+    <div class="knappar">
+      <button id="tagning-bort">Ta bort</button>
+      <button id="till-grund" title="Tar bort det du har dragit i, farten du har satt, uttrycket och de små egna rörelserna, så att rörelsen är som den är lyft ur filmen. En sparad tagning ligger kvar, och knappen går att ångra">Återställ till rörelsen</button>
+    </div>
+    <p class="tips" id="tagning-status" style="margin-top:8px"></p>
+  </section>
   <section>
     <h2>Rörelsen består av</h2>
     <ol id="delar"></ol>
@@ -109,6 +137,13 @@
     <div class="platser" id="malplatser" title="Vilken plats kortet ges till, i bildens ordning: plats 1 vid skon längst till höger. Varje plats har sin egen rörelse.">
       <span>Kortet ges till plats</span>
       <button data-plats="7">7</button><button data-plats="6">6</button><button data-plats="5">5</button><button data-plats="4">4</button><button data-plats="3">3</button><button data-plats="2">2</button><button data-plats="1">1</button>
+    </div>
+    <!-- Vilket av platsens kort (editor.ts): kort 1 och 2 är hela givar, kort 3–7 spelas som samlingen säger. -->
+    <div class="platser" id="kortval" title="Vilket av platsens kort som ges: det första ligger närmast spelaren, och de följande läggs i rad ovanpå.">
+      <span>Platsens kort</span>
+      <button data-kort="1">1</button><button data-kort="2">2</button><button data-kort="3">3</button><button data-kort="4">4</button><button data-kort="5">5</button><button data-kort="6">6</button><button data-kort="7">7</button>
+    </div>
+    <div class="platser" id="annat">
       <button data-vantan="1" class="bred">Väntan 1</button><button data-vantan="2" class="bred">Väntan 2</button>
       <button id="hela-sekvensen" class="bred" title="Väntan 1, vägen till skon, alla givar som är lyfta ur filmen, vägen hem och väntan 2 efter varandra i en tagning, med korten kvar på bordet">Hela sekvensen</button>
     </div>
@@ -120,6 +155,13 @@
     <div class="platser" id="dockor">
       <span>Dockan</span>
     </div>
+  </section>
+  <!-- Rörelseschemats alla rörelser för dockan (editor.ts, schemat.ts): de som finns spelas med ett klick, de andra står som saknas. -->
+  <section>
+    <details id="schemat">
+      <summary>Alla rörelser<small id="schemat-antal"></small></summary>
+      <div id="schemat-lista"></div>
+    </details>
   </section>
   <section>
     <h2>Kamera</h2>
@@ -143,7 +185,7 @@
   </section>
   <section>
     <h2>Uttryck i ansiktet</h2>
-    <p>Ett uttryck i ansiktet ovanpå rörelsen: huvudet, kroppen och händerna rörs inte. Det tonas in, och det förra ut. Klicka igen för att ta bort det. Sparas inte.</p>
+    <p>Ett uttryck i ansiktet ovanpå rörelsen: huvudet, kroppen och händerna rörs inte. Klicka igen för att ta bort det.</p>
     <div class="knappar" id="uttryck"></div>
     <div style="margin-top:8px">
       <label for="uttryck-styrka" class="rad">Styrka: <span id="uttryck-styrka-text"></span></label>
@@ -153,7 +195,7 @@
   </section>
   <section>
     <h2>Ändra rörelsen</h2>
-    <p>Välj en del (eller klicka på en kula i bilden) och dra i pilarna. Ändringen görs där tidslinjen står och tonas in och ut mjukt. Den syns bara här och sparas inte. Höger och vänster är <span data-ord="hans">hans</span> egna.</p>
+    <p>Välj en del (eller klicka på en kula i bilden) och dra i pilarna. Ändringen görs där tidslinjen står och tonas in och ut mjukt. Höger och vänster är <span data-ord="hans">hans</span> egna.</p>
     <div class="knappar" id="leder">
       <button data-led="hogerHand">Höger hand</button>
       <button data-led="vansterHand">Vänster hand</button>
@@ -197,15 +239,8 @@
     <p class="tips">Mellanslag: spela och pausa · Pil vänster och höger: en bild i taget · Ctrl+Z: ångra · Esc: släpp vald del</p>
   </section>
   <section>
-    <h2>Återställ</h2>
-    <p>Rörelsen kan du aldrig förstöra härifrån: det du ändrar läggs ovanpå den och sparas inte. Knappen går att ångra.</p>
-    <div class="knappar">
-      <button id="till-grund" title="Tar bort alla ändringar, farten du har satt och de små egna rörelserna, så att rörelsen är som den är lyft ur filmen">Återställ till rörelsen</button>
-    </div>
-  </section>
-  <section>
     <h2>Spela in</h2>
-    <p>Gör en film av rörelsen, utan kulor och pilar, i spelets bildstorlek.</p>
+    <p>Gör en film av tagningen som den är nu, utan kulor och pilar, i spelets bildstorlek.</p>
     <select id="inspela-del" title="Vad som ska spelas in"></select>
     <div class="knappar">
       <button id="inspela-en">Spela in den här kameran</button>
