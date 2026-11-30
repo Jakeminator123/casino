@@ -126,6 +126,8 @@ try {
   ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise<void>((ok, fel) => { ws!.onopen = () => ok(); ws!.onerror = () => fel(Error('DevTools svarade inte.')); });
   let nr = 0; const väntar = new Map<number, {ok(v: any): void; fel(e: Error): void}>();
   ws.onmessage = e => { const m = JSON.parse(String(e.data)), v = väntar.get(m.id); if (!v) return; väntar.delete(m.id); if (m.error) v.fel(Error(JSON.stringify(m.error))); else v.ok(m.result); };
+  // (en fråga som väntar när förbindelsen stängs får aldrig sitt svar: den faller, i stället för att hålla körningen och låset för alltid)
+  ws.onclose = () => { for (const v of väntar.values()) v.fel(Error('DevTools stängde förbindelsen.')); väntar.clear(); };
   const cdp = (method: string, params: object = {}) => new Promise<any>((ok, fel) => { const id = ++nr; väntar.set(id, {ok, fel}); ws!.send(JSON.stringify({id, method, params})); });
   const kör = async (kod: string) => { const r = await cdp('Runtime.evaluate', {expression: kod, awaitPromise: true, returnByValue: true}); if (r.exceptionDetails) throw Error(`${kod.slice(0, 90)}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`); return r.result.value; };
   await cdp('Page.enable'); await cdp('Runtime.enable');
@@ -161,7 +163,8 @@ try {
     await writeFile(path.join(ut!, 'lage.json'), JSON.stringify(lage, null, 1));
     console.log(`${kameror.length * tider.length * uttrycken.length} bilder och lage.json i ${ut}`);
   }
-  await cdp('Browser.close').catch(() => {});
+  // (Chrome stänger ibland utan att svara på frågan om att stänga: vänta högst tre sekunder, sedan tar finally över)
+  await Promise.race([cdp('Browser.close').catch(() => {}), sleep(3000)]);
 } finally {
   try { ws?.close(); } catch { /* redan stängd */ }
   chrome.kill(); server.kill(); await sleep(800);
