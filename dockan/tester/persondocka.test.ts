@@ -76,8 +76,10 @@ test('en persons docka ärver grunddockans hela samling, räknad på hennes krop
       fr.forEach((f, t) => {
         rutor++;
         const var_ = `${fil} ruta ${t}`, bredd = avstand(f.R.s, f.L.s), grundens = avstand(gr[t].R.s, gr[t].L.s);
-        // (axlarna: i ankaret, första och sista rutan, hennes bredd; i handbytet A2M, ett ankare mitt i rörelsen, och emellan
-        // rör de sig som dealerns, och avståndet mellan dem
+        // (axlarna: i ankaret, första och sista rutan, hennes bredd. Handbytet A2M är ett ankare mitt i rörelsen: kroppen är
+        // där dealerns i samma ruta, lutad och vriden, och axeln skjuts fram mot handen när armen annars inte når
+        // (lyft-till-docka.ts AXEL_FRAM), så bredden är inte hennes på millimetern där (1,1 mm ifrån i Frasses byte
+        // 2026-11-30). Där, och emellan, rör de sig som dealerns, och avståndet mellan dem
         // följer grunddockans i samma ruta med hennes extra bredd: bålens lutning och vridning flyttar det några millimeter)
         const ankare = t === 0 ? m.ankare?.borjan ?? m.namn : t === fr.length - 1 ? m.ankare?.slut ?? m.namn : 'A2M';
         if (ankare !== 'A2M') assert.ok(Math.abs(bredd - PERSON.shouldersApart) < 0.001, `${var_}: axlarna ${bredd.toFixed(4)} m isär i ankaret`);

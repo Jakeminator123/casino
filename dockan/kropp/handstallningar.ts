@@ -73,16 +73,16 @@ export const STALLNINGAR: {R: Record<string, Stallning>; L: Record<string, Stall
       fingrar: [[43, 68, 30], [50, 70, 34], [54, 72, 36], [56, 74, 38]], tumme: [[26, 36], [22, 40], [-34, 55]], hand: {lut: -10, rull: 0, langsRelingen: 0.6},
       kort: {slag: 'nyp', ...staende(22, 15), tumme: [-0.028, -0.024], overFilten: 0.012, boj: 0.002}},
     bar: {vad: 'högern bär kortet: en lös näve med kortet inne i handen, ryggen mot de fyra fingrarnas dynor och tummen under kanten vid pekfingret (spårningen: pek-, lång- och ringfingret på ryggen i ruta 8347–8349)',
-      fingrar: [[50, 70, 40], [54, 72, 42], [55, 65, 40], [58, 68, 42]], tumme: [[60, 53], [26, 48], [-49, 36]], hand: {lut: 0, rull: 0},
+      fingrar: [[50, 70, 40], [54, 72, 42], [55, 65, 40], [58, 68, 42]], tumme: [[60, 53], [26, 48], [-49, 36]], hand: {lut: 4, rull: 0},
       kort: {slag: 'under', inat: 0.015, bredvid: 0.004, boj: 0.004}},
     vander: {vad: 'vändningen: kortet på kant i vecket mellan tummen och pekfingret, framsidan mot tummen, som ligger mot den (spårningen: tummen 3–25 mm från kortets mitt i ruta 8351–8355)',
-      fingrar: [[58, 82, 48], [62, 84, 50], [62, 86, 52], [64, 88, 54]], tumme: [[64, 20], [4, 20], [-24, 30]], hand: {lut: 0, rull: 0},
+      fingrar: [[58, 80, 48], [62, 82, 50], [62, 84, 50], [64, 84, 52]], tumme: [[64, 20], [4, 20], [-24, 30]], hand: {lut: 2, rull: 0},
       kort: {slag: 'kant', tumme: [-0.007, 0.015], boj: 0.002}},
     faller: {vad: 'kortet faller från på kant mot filten med framsidan upp, bredvid näven: tummen har sträckts ut åt sidan och är fri strax över kortet tills det ligger (filmens ruta 8355–8357: kortet faller de sista 56° på en ruta)',
-      fingrar: [[70, 90, 54], [72, 92, 56], [72, 92, 56], [74, 92, 56]], tumme: [[76, -8], [64, -6], [46, 60]], hand: {lut: -4, rull: 0},
+      fingrar: [[64, 84, 50], [68, 86, 52], [68, 86, 52], [70, 86, 52]], tumme: [[60, -20], [44, 4], [12, 50]], hand: {lut: -2, rull: 0},
       kort: {slag: 'faller', boj: 0.001}},
     lagger: {vad: 'landningen: kortet plant under tummen, som skjuter det på plats och ligger kvar; handen en lös näve intill (filmens ruta 8357–8396)',
-      fingrar: [[78, 98, 60], [82, 100, 62], [82, 100, 62], [82, 98, 60]], tumme: [[70, 20], [56, 20], [42, 30]], hand: {lut: -8, rull: 0},
+      fingrar: [[66, 86, 52], [70, 88, 54], [70, 88, 54], [72, 88, 54]], tumme: [[54, 10], [40, 20], [8, 62]], hand: {lut: -6, rull: 0},
       kort: {slag: 'tummen', fran: [0.014, 0.018]}},
   },
   L: {
@@ -91,9 +91,9 @@ export const STALLNINGAR: {R: Record<string, Stallning>; L: Record<string, Stall
     drar: {vad: 'vänstern drar kortet ur skon: lång- och ringfingrets dynor mot kortets rygg (spårningen: tummen 10–50 mm utanför kortet från skon till bytet)',
       fingrar: [[16, 22, 12], [14, 20, 11], [18, 24, 13], [24, 30, 15]], tumme: [[28, 12], [22, 20], [17, 30]]},
     skjuter: {vad: 'vänstern skjuter kortet plant över filten med ryggen upp: fingrarna ihop och nästan raka, dynorna på kortet, inget finger pekar (filmens ruta 8321–8332)',
-      fingrar: [[5, 9, 5], [8, 12, 7], [8, 12, 7], [12, 16, 8]], tumme: [[26, 6], [22, 12], [16, 20]], hand: {lut: 20, rull: 0}},
+      fingrar: [[12, 20, 11], [14, 22, 12], [14, 22, 12], [18, 26, 13]], tumme: [[28, 8], [22, 14], [16, 22]], hand: {lut: 14, rull: 0}},
     lamnar: {vad: 'mötet: vänstern reser kortet mot högerns nyp, fingrarna ihop mot kortets övre del (spårningen: lång- och ringfingret på kortet i ruta 8336–8339)',
-      fingrar: [[12, 18, 10], [14, 20, 11], [14, 20, 11], [18, 24, 12]], tumme: [[36, 2], [30, 8], [22, 16]], hand: {lut: 14, rull: 0}},
+      fingrar: [[14, 22, 12], [16, 24, 13], [16, 24, 13], [20, 28, 14]], tumme: [[34, 4], [28, 10], [20, 18]], hand: {lut: 10, rull: 0}},
     slapper: {vad: 'vänstern släpper kortet: fingrarna drar sig löst krökta upp mot handflatan, inte utsträckta, så att kortet går fritt under dem när högern fäller in det (spårningen: vänsterns sista fingertopp lämnar kortet i ruta 8341, och handleden står kvar till 8346)',
       fingrar: [[36, 46, 24], [38, 48, 26], [40, 50, 26], [42, 52, 27]], tumme: [[30, 10], [24, 18], [18, 26]], hand: {lut: 14, rull: 0}},
     hem: {vad: 'vänstern hem till skon: avslappnad, fingrarna ihop och löst böjda, inget finger pekar',
@@ -224,6 +224,15 @@ export function hogernsGrepp(former: {tar: Vec3[]; bar: Vec3[]; vander: Vec3[]},
   const friFranTummen = (c: Vec3, v: number, S: Vec3[]): Vec3 => { const n = nVid(v), a2 = aVid(v); let ut = 0;
     for (const k of [3, 4]) { const q = sub(S[k], c), r = radie(k); if (Math.abs(dot(q, lH)) > HK / 2 + r * 0.5 || Math.abs(dot(q, a2)) > WK / 2 + r * 0.5) continue; const d = dot(q, n); if (d > -r) ut = Math.max(ut, r + T / 2 + luft - d); }
     return ut > 0 ? sub(c, mul(n, ut)) : c; };
+  /**
+   * Kortet flyttat fram längs sin långsida så långt att tummens två inre ben i formen `S` går bakom dess bakre kortsida och
+   * inte genom dess hörn (högst 3 cm): medan kortet vänds upp på kant går tummen från att gripa om långsidan till att
+   * ligga mot framsidan, och dess rot passerar då kortets bakre hörn. Bara medan kortet ännu är lyft (före på kant): nere
+   * vid filten skulle det skjutas in i ett kort som redan ligger på platsen intill.
+   */
+  const fram = Math.sign(lH[0]) || 1, friFranTumroten = (c: Vec3, v: number, S: Vec3[]): Vec3 => { const n = nVid(v), a2 = aVid(v), m = radie(2) * 0.85; let ut = 0;
+    for (const [x, y] of [[1, 2], [2, 3]]) for (let i = 0; i <= 4; i++) { const q = sub(add(S[x], mul(sub(S[y], S[x]), i / 4)), c), uu = fram * dot(q, lH); if (Math.abs(dot(q, n)) > radie(2) || Math.abs(dot(q, a2)) > WK / 2 + m || uu > 0) continue; ut = Math.max(ut, uu + HK / 2 + m); }
+    return ut > 0 ? add(c, mul(lH, fram * Math.min(ut, 0.03))) : c; };
   // (från på kant till plant: kortet går från tummen i vecket till att luta med sin bortre långsida där den ska ligga
   // (R.faller, vänt VANT_VID.faller), och faller sedan plant kring den långsidan)
   const vF = VANT_VID.faller!, lutar = (v: number): Vec3 => sub(add(land.c, mul(aH, WK / 2)), mul(aVid(v), WK / 2));
@@ -237,7 +246,7 @@ export function hogernsGrepp(former: {tar: Vec3[]; bar: Vec3[]; vander: Vec3[]},
     return {c: add(sub(sub(S[8], mul(l, p[0])), mul(a2, p[1])), mul(n, p[2])), l, n}; };
   const vand = (v: number, S: Vec3[]): Grepp => { const w = mjukt((v - 0.5) / (vF - 0.5)), m = medTummen(S, Math.min(v, vF), fv.tumme);
     const c = v >= vF ? lutar(v) : v >= 0.5 ? friFranTummen(add(m, mul(sub(lutar(v), m), w)), v, S) : friFranFingrarna(kringPekfingret(v, S), v, S);
-    return {c, l: lH, n: nVid(v)}; };
+    return {c: v > 0 && v < 0.5 ? friFranTumroten(c, v, S) : c, l: lH, n: nVid(v)}; };
   return {nyp: {c: nyp.c, l: nyp.l, n: nyp.n} as Grepp, inn, vand};
 }
 /**
