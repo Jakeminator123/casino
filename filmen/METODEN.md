@@ -98,7 +98,7 @@ Film 8 till 12 är Camila (`camila-herrera`), en person som inte hade körts fö
 | 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger". Granskaren: Nja |
 | 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Jakob 2026-11-30: Inte bra ("Hailuo Lite var skit"). Granskaren: Inte bra, ansiktet byts och takten tappas |
 | 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Väntar på Jakobs dom. Granskaren: Nja, samma nivå som film 10 giv för giv |
-| Viktor | En ny dealer hela vägen: vilan, givar till plats 4 och 6, vilan (9 s), i provet `viktor-fran-vilan-20261130` | Kling 4 i 720p, samma sätt som film 10; standardbilderna gjorda ur tre egna foton | 215 (bilder 28, ankarbilder 51, film 136) | Jakob 2026-11-30: "Allt ser mycket bra ut", utom dockans armbåge i sista halva sekunden. Granskaren: Nja, samma nivå som film 10 |
+| Viktor | En ny dealer hela vägen: vilan, givar till plats 4 och 6, vilan (9 s), i provet `viktor-fran-vilan-20261130` | Kling 4 i 720p, samma sätt som film 10; standardbilderna gjorda ur tre egna foton | 215 (bilder 28, ankarbilder 51, film 136) | Jakob 2026-11-30, i Granska: Inte bra på filmen (utan text) och på dockans film ("Viker in arm sista 0,4 sek på onaturligt sätt"); i chatten: "Allt ser mycket bra ut" utom armen. Granskaren: Nja, samma nivå som film 10 |
 
 Det filmerna har visat:
 

@@ -108,7 +108,9 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    är (det gamla handbytet, grunddockans hand), mot hans ord att anpassningarna skulle göras först, eftersom han inte ville
    vänta i timmar; anpassningarna nedan gäller nästa film. Fotosteget gjordes för hand och byggs in i kommandot i grenen
    `wt/nydealer`, som är ihopslagen: `--steg 0` gör standardbilderna och `--plats 4,6 --en-film` filmen med flera givar.
-   Hans ord om provet: "Allt ser mycket bra ut", utom dockans sista halva sekund: högra armbågen på vägen hem till vilan.
+   Hans ord om provet i chatten: "Allt ser mycket bra ut", utom dockans sista halva sekund: högra armbågen på vägen hem till
+   vilan. I Granska satte han Inte bra på dockans film ("Viker in arm sista 0,4 sek på onaturligt sätt") och Inte bra på
+   filmen, utan text: vad i filmen som fäller är frågat och inte besvarat.
    Mätt i editorn: Viktors armbåge går 17 cm in mot kroppen och 28 cm bakåt och hoppar tillbaka på en ruta (grunddockans
    går 4 cm och 10 cm, jämnt). Dockan har bredare axlar och längre överarm än grunddockan men samma handlägen, och
    armbågens uträkning håller inte för det: den ska följa sin förra ruta och aldrig gå in i bålen. Det rättas först i

@@ -353,6 +353,32 @@
         "at": "2026-11-29T23:43:38.952Z"
       },
       "read": "2026-11-29T23:43:38.952Z"
+    },
+    {
+      "id": 258,
+      "proof": "viktor-fran-vilan-20261130",
+      "file": "4-viktor-tva-givar-kling4.mp4",
+      "choice": "inte-bra",
+      "text": "",
+      "at": "2026-11-30T03:05:18.907Z",
+      "answer": {
+        "text": "Infört: Inte bra, utan text. I chatten skrev du att allt ser mycket bra ut utom dockans arm i slutet. Säg gärna vad i filmen som fäller, så att rätt sak rättas.",
+        "at": "2026-11-30T03:41:59.387Z"
+      },
+      "read": "2026-11-30T03:41:59.387Z"
+    },
+    {
+      "id": 259,
+      "proof": "viktor-fran-vilan-20261130",
+      "file": "3-dockans-film-tva-givar.mp4",
+      "choice": "inte-bra",
+      "text": "Viker in arm sista 04 sek p onaturligt sätt",
+      "at": "2026-11-30T03:05:38.976Z",
+      "answer": {
+        "text": "Mätt: armbågen går 17 cm in mot kroppen och 28 cm bakåt och hoppar tillbaka på en ruta. Dockan har bredare axlar och längre överarm än grunddockan men samma handlägen. Uträkningen rättas för alla kroppar.",
+        "at": "2026-11-30T03:41:59.042Z"
+      },
+      "read": "2026-11-30T03:41:59.042Z"
     }
   ]
 }
