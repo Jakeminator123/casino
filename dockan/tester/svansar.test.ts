@@ -10,29 +10,39 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {DATA, KORTPLATSER, SVANS, givNamn, type Frame} from '../verktyg/lyft-till-docka.ts';
+import {DATA, KORTPLATSER, SVANS, givNamn, svansensRuta, type Frame} from '../verktyg/lyft-till-docka.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {SVANSMONSTER, SVANSSLAG, svansFor} from '../kropp/svans.ts';
 
 type Rorelse = {frameCount: number; ankare: {borjan: string; slut: string}; rests?: number; leavesShoe?: number; to?: string[]; lagt?: {plats: string; card: Frame['card']}; frames: Frame[];
-  made: {from: string; to: string; times?: {vila: number} | null; svans?: {slag: string; schema: string; giv: string; ruta: number; bytet: string; rutaIBytet: number}; hogern?: {framme?: number}; sedan?: string}};
+  made: {from: string; to: string; times?: {vila: number; ligger: number} | null; svans?: {slag: string; schema: string; giv: string; ruta: number; bytet: string; rutaIBytet: number}; hogern?: {framme?: number}; sedan?: string}};
 const las = <X = Rorelse>(namn: string): X => JSON.parse(readFileSync(path.join(DATA, `${namn}.json`), 'utf8')) as X;
 const KALLOR = ['danilo', 'frasse'], utanKort = (f: Frame) => ({...f, card: null});
-/** Hur många grader högerhanden vrids mellan två rutor (hela handens vridning, av handflatans tre riktningar). */
-function vridning(a: Frame, b: Frame): number {
-  const ax = (f: Frame) => { const p = f.R.p, sub = (x: number[], y: number[]) => x.map((v, k) => v - y[k]), enhet = (x: number[]) => { const n = Math.hypot(...x); return x.map(v => v / n); }, kryss = (x: number[], y: number[]) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], dot = (x: number[], y: number[]) => x.reduce((s, v, k) => s + v * y[k], 0);
-    const fram = enhet(sub(p[9], p[0])), ra = kryss(sub(p[5], p[0]), sub(p[17], p[0])), palm = enhet(sub(ra, fram.map(v => v * dot(ra, fram)))); return [fram, palm, kryss(palm, fram)]; };
-  const A = ax(a), B = ax(b), spar = A.reduce((s, v, k) => s + v.reduce((t, x, i) => t + x * B[k][i], 0), 0);
-  return Math.acos(Math.max(-1, Math.min(1, (spar - 1) / 2))) * 180 / Math.PI;
+type Rad = {giv: string; ruta: number; bytet: string; rutaIBytet: number; handledInMm: number; grund: {vridMest: number}; vridning: {rorelse: string; rutor: number; vridMest: number}; direkt: {rorelse: string; rutor: number; hogern: string; gar: number; sedan: string}};
+const svansarna = (docka: string) => las<{svansar: {slag: unknown; monster: unknown; forval: Record<string, string>; kortplatser: Record<string, Record<string, Rad>>}}>(`samling-${docka}`).svansar;
+type V = number[];
+const sub = (x: V, y: V) => x.map((v, k) => v - y[k]), len = (x: V) => Math.hypot(...x), dot = (x: V, y: V) => x.reduce((s, v, k) => s + v * y[k], 0);
+const kryss = (x: V, y: V) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], enhet = (x: V) => { const n = len(x); return x.map(v => v / n); };
+/** Högerhandens tre riktningar (handflatans), som rader. */
+const riktningar = (f: Frame) => { const p = f.R.p, fram = enhet(sub(p[9], p[0])), ra = kryss(sub(p[5], p[0]), sub(p[17], p[0])), palm = enhet(sub(ra, fram.map(v => v * dot(ra, fram)))); return [fram, palm, kryss(palm, fram)]; };
+/** Högerhandens vridning från ruta a till b som en vektor i rummet: axeln gånger vinkeln i grader. */
+function vridvektor(a: Frame, b: Frame): V {
+  const A = riktningar(a), B = riktningar(b), R = [0, 1, 2].map(i => [0, 1, 2].map(j => A.reduce((s, _, k) => s + B[k][i] * A[k][j], 0)));
+  const th = Math.acos(Math.max(-1, Math.min(1, (R[0][0] + R[1][1] + R[2][2] - 1) / 2))); if (th < 1e-9) return [0, 0, 0];
+  const k = th / (2 * Math.sin(th)) * 180 / Math.PI; return [(R[2][1] - R[1][2]) * k, (R[0][2] - R[2][0]) * k, (R[1][0] - R[0][1]) * k];
 }
+/** Hur många grader högerhanden vrids mellan två rutor (hela handens vridning, av handflatans tre riktningar). */
+const vridning = (a: Frame, b: Frame) => len(vridvektor(a, b));
 
-test('varje svans börjar i givens ruta där handen lämnar kortet och slutar exakt i sitt ankare', () => {
+test('varje svans börjar i givens ruta där handen står stillast vid kortet och slutar exakt i sitt ankare', () => {
   for (const docka of Object.keys(LIVE_DOLLS)) {
-    const skon = las<{frame: Frame}>(`ankare-skon-${docka}`).frame;
+    const skon = las<{frame: Frame}>(`ankare-skon-${docka}`).frame, rader = svansarna(docka).kortplatser;
     for (const kalla of KALLOR) {
       const byte = las<{frame: Frame}>(`ankare-byte-${docka}-${kalla}`).frame, forsta = las(`lyft-${docka}-till-bytet-${kalla}`);
       for (const id of KORTPLATSER) {
-        const namn = givNamn(id), vem = `${docka} ${id} ${kalla}`, giv = las(`lyft-${docka}-${namn}-${kalla}`), halva = las(`lyft-${docka}-bytet-${namn}-${kalla}`), v = giv.made.times!.vila, kod = `A3P${id[1]}C${id[4]}`;
+        const namn = givNamn(id), vem = `${docka} ${id} ${kalla}`, giv = las(`lyft-${docka}-${namn}-${kalla}`), halva = las(`lyft-${docka}-bytet-${namn}-${kalla}`), v = rader[id][kalla].ruta, kod = `A3P${id[1]}C${id[4]}`;
+        // (rutan är en där kortet ligger och handen inte har gått än: från givens ligger till dess vila)
+        assert.ok(v >= giv.made.times!.ligger && v <= giv.made.times!.vila, `${vem}: svansen tar vid i ruta ${v}, mellan att kortet ligger (${giv.made.times!.ligger}) och att handen går (${giv.made.times!.vila})`);
         // KÄLLANS VRIDNING: givens ruta, och givens sista ruta (A2.3 med kortet kvar på platsen)
         const V = las(`lyft-${docka}-hem-till-skon-${namn}-${kalla}`);
         assert.deepEqual(V.frames[0], giv.frames[v], `${vem}, vridning: första rutan är givens ruta ${v}`);
@@ -69,14 +79,43 @@ test('i svansarna vrids handen lugnt: högst SVANS.vridMest grader per ruta hem,
   }
 });
 
+// FARTEN I SKARVEN (2026-11-30): läget i skarven var lika tal för tal, men inte farten. Svansen tog vid där lyftet säger att
+// handen går, så handen gick upp till 17 mm per ruta in i skarven och stod sedan still i svansen eller fick en egen fart,
+// och huvudet tvärstannade. Svansens första steg är nu givens steg in i rutan: handleden inom 1,5 mm, handens vridning
+// inom 1,5° och huvudet inom 1 mm, som vektorer (riktningen räknas). Därefter ändras handledens steg högst cirka 3 mm
+// (3,5) per ruta: i två rutor till direkt till nästa kort (där följer handen sedan källans egen fart när den går, upp
+// till 10 mm per ruta och ruta, som hans hand i filmen), och hela tiden arvet varar hem till skon (SVANS.arv.rutor).
+const SKARVEN = {handledMm: 1.5, vridGrader: 1.5, huvudMm: 1, sedanMm: 3.5};
+test('farten i skarven: svansens första steg är givens steg in i rutan, och steget ändras sedan lugnt', () => {
+  const fel: string[] = [];
+  for (const docka of Object.keys(LIVE_DOLLS)) { const rader = svansarna(docka).kortplatser;
+    for (const id of KORTPLATSER) for (const kalla of KALLOR) { const x = rader[id][kalla], G = las(x.giv).frames, v = x.ruta;
+      for (const [slag, till] of [['vridning', SVANS.arv.rutor], ['direkt', 3]] as const) { const S = las(x[slag].rorelse).frames, K = [G[v - 1], ...S], vem = `${x[slag].rorelse} (ruta ${v} i given)`;
+        const steg = (q: (f: Frame) => V) => K.slice(1).map((f, i) => sub(q(f), q(K[i]))), w = steg(f => f.R.w), h = steg(f => f.h), r = K.slice(1).map((f, i) => vridvektor(K[i], f));
+        const hopp = {handledMm: len(sub(w[1], w[0])) * 1000, vridGrader: len(sub(r[1], r[0])), huvudMm: len(sub(h[1], h[0])) * 1000};
+        for (const k of ['handledMm', 'vridGrader', 'huvudMm'] as const) if (hopp[k] > SKARVEN[k]) fel.push(`${vem}: första steget skiljer ${k} ${hopp[k].toFixed(1)} från givens`);
+        for (let i = 2; i <= Math.min(till, w.length - 1); i++) { const a = len(sub(w[i], w[i - 1])) * 1000; if (a > SKARVEN.sedanMm) fel.push(`${vem}: handledens steg ändras ${a.toFixed(1)} mm i svansens ruta ${i}`); }
+      }
+    }
+  }
+  assert.deepEqual(fel, []);
+});
+
 test('samlingen säger vilka svansar varje kortplats har, från varje källa, och mönstret som väljer', () => {
+  const grunden = svansarna('grund').kortplatser;
   for (const docka of Object.keys(LIVE_DOLLS)) {
-    const s = las<{svansar: {slag: unknown; monster: unknown; forval: Record<string, string>; kortplatser: Record<string, Record<string, {giv: string; ruta: number; bytet: string; rutaIBytet: number; grund: {vridMest: number}; vridning: {rorelse: string; rutor: number; vridMest: number}; direkt: {rorelse: string; rutor: number; hogern: string; sedan: string}}>>}}>(`samling-${docka}`).svansar;
+    const s = svansarna(docka);
     assert.deepEqual(s.slag, JSON.parse(JSON.stringify(SVANSSLAG)), `${docka}: slagen är de i svans.ts`); assert.deepEqual(s.monster, JSON.parse(JSON.stringify(SVANSMONSTER)), `${docka}: mönstret är det i svans.ts`);
     assert.deepEqual(s.forval, {kort: 'direkt', paus: 'vridning'});
     for (const id of KORTPLATSER) { assert.deepEqual(Object.keys(s.kortplatser[id]).sort(), KALLOR, `${docka} ${id}: svansar från båda källorna`);
-      for (const kalla of KALLOR) { const x = s.kortplatser[id][kalla], namn = givNamn(id), giv = las(x.giv);
-        assert.equal(x.giv, `lyft-${docka}-${namn}-${kalla}`); assert.equal(x.ruta, giv.made.times!.vila, `${docka} ${id} ${kalla}: rutan där handen lämnar kortet`);
+      for (const kalla of KALLOR) { const x = s.kortplatser[id][kalla], namn = givNamn(id), giv = las(x.giv), halva = las(x.bytet), m = giv.frames.length - halva.frames.length;
+        // (rutan där svansen tar vid: för grunddockan den där högerns handled går minst in i rutan från att kortet ligger
+        // till att handen går (inom filernas avrundning), och en persons docka tar grunddockans, så att hennes svans är lika lång)
+        const valt = svansensRuta(halva.frames, giv.made.times!.ligger - m, giv.made.times!.vila - m), inMm = len(sub(giv.frames[x.ruta].R.w, giv.frames[x.ruta - 1].R.w)) * 1000;
+        assert.equal(x.giv, `lyft-${docka}-${namn}-${kalla}`); assert.equal(x.rutaIBytet, x.ruta - m);
+        if (docka === 'grund') assert.ok(inMm <= valt.inM * 1000 + 0.2, `${docka} ${id} ${kalla}: handleden går ${inMm.toFixed(1)} mm in i ruta ${x.ruta}, och bara ${(valt.inM * 1000).toFixed(1)} in i ${valt.ruta + m}`);
+        else assert.equal(x.ruta, grunden[id][kalla].ruta, `${docka} ${id} ${kalla}: grunddockans ruta`);
+        assert.ok(Math.abs(x.handledInMm - inMm) < 0.2, `${docka} ${id} ${kalla}: handledInMm`);
         assert.equal(x.vridning.rorelse, `lyft-${docka}-hem-till-skon-${namn}-${kalla}`); assert.equal(x.direkt.rorelse, `lyft-${docka}-hem-till-bytet-${namn}-${kalla}`);
         for (const r of [x.vridning, x.direkt]) assert.equal(las(r.rorelse).frameCount, r.rutor, `${docka} ${id} ${kalla}: ${r.rorelse} finns, med så många rutor`);
         assert.ok(['lyftets egna rutor', 'eget bygge'].includes(x.direkt.hogern)); assert.equal(x.direkt.sedan, `bytet-p<plats>-${kalla}`); } }

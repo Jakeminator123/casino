@@ -30,7 +30,8 @@ aldrig för hand: `dockan/verktyg/lyft-till-docka.ts` gör dem ur lyften i `live
 fel rättas där eller i lyftet (`live-bj/verktyg/lyft.py`), och rörelserna görs om med `node
 dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör om dem är ensam om det.
 
-En svans är en egen fil bredvid sin giv, som står orörd: första rutan är givens ruta `made.times.vila`, tal för tal
+En svans är en egen fil bredvid sin giv, som står orörd: första rutan är givens ruta där handen står stillast vid kortet
+(samlingens `svansar` `ruta`, mellan givens `made.times.ligger` och `vila`), tal för tal och i givens fart
 (`tester/svansar.test.ts`). `samling-grund.json` (`svansar`) säger vilka varje kortplats har, och mönstret som väljer
 står i `dockan/kropp/svans.ts`. `lyft-kolla.ts` säger handens vridning per ruta för varje rörelse; i en svans är dess
 rader "mer än dealerns" mätta mot fel stycke av filmen (svansens lyft är givens lyft från samma ruta).

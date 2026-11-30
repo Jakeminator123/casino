@@ -76,7 +76,8 @@ Kommandona körs från repots rot.
 - En runda spelas med knappen En runda (två kort till varje plats), `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda
   vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
   (`editor/ordnare.ts`) gör händelserna till en sekvens från vilan och hem till vilan: vägen efter varje kort väljs av
-  mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där handen lämnar kortet.
+  mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där svansen tar vid
+  (där handen står stillast vid kortet).
   Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med det som saknas
   (dealerns kort, svansen efter kort 3–7, vägen direkt hem till vilan). `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
   som bara säger var i slingornas varv rundan börjar; utan det börjar den med den första, och ingenting slumpas. I varje
@@ -152,14 +153,20 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   vrider en armbåge vars underarm skulle det (`urRullen`), `lyft-kolla.ts` spärrar på mer än 1 mm (`iRullen`), och testet
   håller det. Att ligga an är tillåtet. Givarna prövas inte så än: talet står i kontrollen för varje rörelse.
 - **Svansarna** (Jakob 2026-11-30, om handens sväng hem efter varje kort: den "ska kunna finnas, men om den ska finnas
-  så ska den varieras med andra"). Från rutan där högern lämnar kortet (givens `made.times.vila`, schemats A3PnCm) har
-  varje giv till kort 1 och 2 två svansar som egna filer bredvid given, som står orörd: `-hem-till-skon-p<n>[c2]-<källa>`
-  är källans vridning hem till A2.3 (handen följer underarmen och vrids högst 6° per ruta mot grundens upp till 17,
-  näven hålls till sista fjärdedelen, och allt utom högerarmen är givens egna rutor i handens takt), och
+  så ska den varieras med andra"). Från rutan där högern står stillast vid kortet med tummen på det, mellan att kortet
+  ligger och att handen går (schemats A3PnCm; `svansensRuta`, samlingens `svansar` `ruta`, och `handledInMm` hur långt
+  handleden går in i den) har varje giv till kort 1 och 2 två svansar som egna filer bredvid given, som står orörd:
+  `-hem-till-skon-p<n>[c2]-<källa>` är källans vridning hem till A2.3 (handen följer underarmen och vrids högst 6° per
+  ruta mot grundens upp till 17, går i gång lugnt och tummen lyfter på tio rutor, näven hålls till sista fjärdedelen,
+  och allt utom högerarmen är givens egna rutor, grundens väg hem jämnt utdragen över handens), och
   `-hem-till-bytet-p<n>[c2]-<källa>` går direkt till källans handbyte A2M (högern står kvar vid kortet som källan och
   går sedan dit, i lyftets egna rutor där lyftet har vägen och högst 8° per ruta; vänstern, kortet, huvudet och blicken
   är källans första halva). I den är kortet nästa kort, och det givna står i fältet `lagt`; nästa del måste vara
-  `bytet-p<m>` från samma källa. En persons docka har svansarna i grunddockans takt, ruta för ruta. Vilken som spelas säger mönstret i `kropp/svans.ts`, som samlingen bär i fältet `svansar`: direkt när nästa
+  `bytet-p<m>` från samma källa. Båda går in i svansen i givens fart (arvet): handleden, handens vridning, armbågen,
+  huvudet, blicken och axlarna har sitt första steg som givens sista, och skillnaden tonas bort på minst åtta rutor
+  (2026-11-30; förut tog svansen vid där lyftet säger att handen går, och handen gick upp till 17 mm per ruta in i
+  skarven och stod sedan still). Där handen aldrig står stilla vid kortet (Danilos giv till plats 2 kort 2) ärver
+  svansen farten och bromsar in. En persons docka har svansarna i grunddockans ruta och takt, ruta för ruta. Vilken som spelas säger mönstret i `kropp/svans.ts`, som samlingen bär i fältet `svansar`: direkt när nästa
   kort följer från samma källa, källans vridning före en paus, grunden bara där den väljs, aldrig slump utan frö.
   Editorn spelar en svans ensam (`?giv=`, med det givna kortet på sin plats) och efter sin giv i en sekvens: given lämnas
   i svansens ruta (`editor/rorelse.ts` `klippFor`), det lagda kortet ligger kvar, och en svans vägras efter en annan giv.
