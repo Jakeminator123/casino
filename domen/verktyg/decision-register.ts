@@ -1,8 +1,9 @@
 // The register of what waits for Jakob (domen/beslut.json): one entry per question (kind "beslut") or per thing only he
 // can do (kind "gora"), shown as one card each in the studio's view Beslut (/studio/beslut/) through the lab server
 // (domen/verktyg/decision-store.ts, GET and PUT /api/decisions). The list's order is the order of urgency: the most urgent first.
-// Agents add an entry with answer null, change their own entries and close one by taking it out once his answer is carried
-// out (the commit says what he answered). Only the page writes `answer`, and nothing else changes an answer he has given.
+// Agents add an entry with answer null and close one by taking it out once his answer is carried out (the commit says what
+// he answered), with domen/verktyg/beslut.ts, under the lock the page writes under. Only the page writes `answer`, and
+// nothing else changes an answer he has given.
 // The repo is public: no secret, no personal detail and no path of this machine in any text.
 // This is the strict reader: every problem of the file is named at once, and a file with any problem is not used.
 // Pure: no files, no network. Tests: domen/tester/decision-register.test.ts.

@@ -6,12 +6,15 @@
 // strict reader accepts. More than one process can hold a store (the studio's server, a trial server of the same
 // checkout on another port): every write takes the checkout's lock on the register (lagret/write-lock.ts), as his notes
 // do (proof-notes-store.ts), so that the read, the revision check and the write are one step for all of them. An agent
-// edits the register by hand and takes no lock: if it saves the register while an answer is being written, the answer is
-// written again on what lies there now. Every answer is also appended to .runtime/decision-answers.jsonl, outside Git, so
-// that an answer an agent's edit lost can be found again.
-import {appendFile, mkdir, readFile, readdir, realpath} from 'node:fs/promises';
+// adds and takes out cards with domen/verktyg/beslut.ts, under the same lock; a hand edit takes none: if it saves the
+// register while an answer is being written, the answer is written again on what lies there now. A register another
+// program holds (Windows answers EBUSY or EPERM) is waited out for a second or two, read and rename alike
+// (lagret/write-lock.ts); held longer, the answer is refused in words (503) and nothing is written, never silently. Every
+// answer is also appended to .runtime/decision-answers.jsonl, outside Git, so that an answer an agent's edit lost can be
+// found again; a log line that cannot be written is said in the answer (varning) and on the server's console.
+import {readFile, readdir, realpath} from 'node:fs/promises';
 import path from 'node:path';
-import {StoreError, replaceText, withLock} from '../../lagret/write-lock.ts';
+import {StoreError, appendText, heldFor, readTextOrNull, replaceText, withLock} from '../../lagret/write-lock.ts';
 import {ID, REGISTER_FILE, applyAnswer, entryRevision, formatRegister, pickShown, readRegister, validateAnswer, type Decision, type Register} from './decision-register.ts';
 
 /** The largest answer the server takes (a note of NOTE_LIMIT characters and some room). */
@@ -21,7 +24,10 @@ export type Shown = {name: string; path: string; kind: 'video' | 'image'};
 /** An entry as the page gets it: with its revision, what to show, and a short line when the proof or its file is missing. */
 export type ShownDecision = Decision & {revision: string; shown: Shown | null; missing: string | null};
 export type DecisionsAnswer = {schemaVersion: 1; decisions: ShownDecision[]};
-export type Saved = {decision: ShownDecision; revision: string};
+/** varning: the answer is saved, but something beside it failed (its line in the log), in words. */
+export type Saved = {decision: ShownDecision; revision: string; varning?: string};
+/** The log of every answer, outside Git, from the repo root. */
+export const ANSWER_LOG = '.runtime/decision-answers.jsonl';
 
 type Raw = Record<string, unknown> & {decisions: Record<string, unknown>[]};
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -30,11 +36,11 @@ export function decisionStore(root: string, now: () => string = () => new Date()
   const file = path.join(root, ...REGISTER_FILE.split('/'));
   const proofs = path.join(root, 'domen', 'prov');
 
-  /** The register's text, as parsed, and as checked. No file is an empty register; an unreadable one is refused (422). */
+  /** The register's text, as parsed, and as checked. No file is an empty register; an unreadable one is refused (422), one held by another program for long (503). */
   async function read(): Promise<{text: string | null; raw: Raw | null; register: Register}> {
-    let text: string;
-    try { text = await readFile(file, 'utf8'); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {text: null, raw: null, register: {schemaVersion: 1, decisions: []}}; throw error; }
+    let text: string | null;
+    try { text = await readTextOrNull(file); } catch (error) { throw heldFor(error, REGISTER_FILE); }
+    if (text === null) return {text: null, raw: null, register: {schemaVersion: 1, decisions: []}};
     let raw: unknown;
     try { raw = JSON.parse(text); } catch { throw new StoreError(422, `${REGISTER_FILE} är inte giltig JSON.`); }
     const register = readRegister(raw); // a RegisterError (422) names every problem
@@ -79,14 +85,18 @@ export function decisionStore(root: string, now: () => string = () => new Date()
         const text = formatRegister({...before.raw, decisions: before.raw.decisions.map((d, i) => (i === index ? next : d))});
         const checked = readRegister(JSON.parse(text));
         // (replaced only while the file still holds what was read: a hand edit in between is read again, twice)
-        if (!await replaceText(file, text, before.text)) {
+        if (!await replaceText(file, text, before.text, REGISTER_FILE)) {
           if (attempt < 2) continue;
           throw new StoreError(409, 'Registret ändrades medan svaret sparades. Försök igen.');
         }
-        await mkdir(path.join(root, '.runtime'), {recursive: true});
-        await appendFile(path.join(root, '.runtime', 'decision-answers.jsonl'), JSON.stringify({id, before: entry.answer ?? null, after: next.answer, at}) + '\n').catch(() => {});
+        let varning: string | undefined;
+        try { await appendText(path.join(root, ...ANSWER_LOG.split('/')), JSON.stringify({id, before: entry.answer ?? null, after: next.answer, at}) + '\n'); }
+        catch (error) {
+          varning = `Svaret är sparat i ${REGISTER_FILE}, men loggen ${ANSWER_LOG} gick inte att skriva (${(error as NodeJS.ErrnoException).code ?? (error as Error).message}).`;
+          console.error(varning);
+        }
         const decision = await shown(checked.decisions[index], next);
-        return {decision, revision: decision.revision};
+        return {decision, revision: decision.revision, ...(varning ? {varning} : {})};
       }
     });
   }

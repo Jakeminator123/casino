@@ -3,18 +3,22 @@
 // The page sends the note's revision as it read it (NEW_REVISION for a proof or file he has said nothing about). The server
 // and the tool are two processes: every write takes the checkout's lock on the register (lagret/write-lock.ts), so that the
 // read, the revision check and the write are one step for both. The file is replaced atomically and only from a register the
-// strict reader accepts, and a register a hand edit changed meanwhile is read again. Every word of his is also appended to
-// .runtime/proof-notes.jsonl, outside Git, so that a word an agent's edit lost can be found again.
-import {appendFile, mkdir, readFile} from 'node:fs/promises';
+// strict reader accepts, and a register a hand edit changed meanwhile is read again. A register another program holds is
+// waited out for a second or two; held longer, the word is refused in words (503) and nothing is written. Every word of his
+// is also appended to .runtime/proof-notes.jsonl, outside Git, so that a word an agent's edit lost can be found again; a log
+// line that cannot be written is said in the answer (varning) and on the console.
 import path from 'node:path';
-import {StoreError, replaceText, withLock} from '../../lagret/write-lock.ts';
+import {StoreError, appendText, heldFor, readTextOrNull, replaceText, withLock} from '../../lagret/write-lock.ts';
 import {NOTES_FILE, applyAgent, applyChange, emptyNotes, formatNotes, noteRevision, readNotes, readPlace, validateChange, NEW_REVISION, type Note, type NotesRegister} from './proof-notes-register.ts';
 
 /** The largest word the server takes (a text of TEXT_LIMIT characters and some room). */
 export const NOTE_BYTES = 8192;
 export type ShownNote = Note & {revision: string};
 export type NotesAnswer = {schemaVersion: 1; newRevision: string; notes: ShownNote[]};
-export type SavedNote = {proof: string; file: string | null; note: ShownNote | null};
+/** varning: the word is saved, but its line in the log could not be written, in words. */
+export type SavedNote = {proof: string; file: string | null; note: ShownNote | null; varning?: string};
+/** The log of every word of his, outside Git, from the repo root. */
+export const NOTES_LOG = '.runtime/proof-notes.jsonl';
 
 type Raw = Record<string, unknown> & {notes: Record<string, unknown>[]};
 
@@ -23,9 +27,9 @@ export function proofNotesStore(root: string, now: () => string = () => new Date
 
   /** The register's text, as parsed, and as checked. No file is an empty register; an unreadable one is refused (422). */
   async function read(): Promise<{text: string | null; raw: Raw; register: NotesRegister}> {
-    let text: string;
-    try { text = await readFile(file, 'utf8'); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {text: null, raw: emptyNotes() as Raw, register: {schemaVersion: 1, notes: []}}; throw error; }
+    let text: string | null;
+    try { text = await readTextOrNull(file); } catch (error) { throw heldFor(error, NOTES_FILE); }
+    if (text === null) return {text: null, raw: emptyNotes() as Raw, register: {schemaVersion: 1, notes: []}};
     let raw: unknown;
     try { raw = JSON.parse(text); } catch { throw new StoreError(422, `${NOTES_FILE} är inte giltig JSON.`); }
     return {text, raw: raw as Raw, register: readNotes(raw)};
@@ -44,7 +48,7 @@ export function proofNotesStore(root: string, now: () => string = () => new Date
         const before = await read();
         const text = formatNotes(change(before));
         const checked = readNotes(JSON.parse(text));
-        if (await replaceText(file, text, before.text)) return checked;
+        if (await replaceText(file, text, before.text, NOTES_FILE)) return checked;
         if (attempt >= 2) throw new StoreError(409, 'Registret ändrades medan ordet sparades. Försök igen.');
       }
     });
@@ -63,10 +67,14 @@ export function proofNotesStore(root: string, now: () => string = () => new Date
       written = next.note;
       return next.raw;
     });
-    await mkdir(path.join(root, '.runtime'), {recursive: true});
-    await appendFile(path.join(root, '.runtime', 'proof-notes.jsonl'), JSON.stringify({...place, ...change, at}) + '\n').catch(() => {});
+    let varning: string | undefined;
+    try { await appendText(path.join(root, ...NOTES_LOG.split('/')), JSON.stringify({...place, ...change, at}) + '\n'); }
+    catch (error) {
+      varning = `Ordet är sparat i ${NOTES_FILE}, men loggen ${NOTES_LOG} gick inte att skriva (${(error as NodeJS.ErrnoException).code ?? (error as Error).message}).`;
+      console.error(varning);
+    }
     const note = written ? register.notes.find(n => n.id === (written as {id: number}).id) ?? null : null;
-    return {...place, note: note ? {...note, revision: noteRevision(written)} : null};
+    return {...place, note: note ? {...note, revision: noteRevision(written)} : null, ...(varning ? {varning} : {})};
   }
 
   /** The main agent's answer to note id, which also marks it read (domen/verktyg/proof-notes.ts --answer). */
