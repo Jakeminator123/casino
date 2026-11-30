@@ -27,6 +27,17 @@
 //                         till skon eller hem sätts den in (state().sekvens.broar säger var), och två halvor av en giv
 //                         från olika källor stannar editorn med ett fel. Klippet heter då
 //                         live-sekvens-<namnen>-hela-<kamera>-<docka> (ett namn över 80 tecken kortas och får ett kännetecken).
+//              [--kort 3]  vilket av platsens kort (editorns ?kort=, 1–7): kort 1 och 2 är hela givar, kort 3–7 spelas som
+//                         samlingen säger (källans väg till handbytet följd av givens andra halva)
+//              [--tagning <namn>]  öppnar en sparad tagning (editorns ?tagning=, dockan/tagningar/): dockan, rörelserna,
+//                         farten, ändringarna, uttrycken, utseendet och kameran är då tagningens, och --plats, --giv, --sekvens,
+//                         --docka och --utseende gäller inte. Utan --kamera tas bilderna genom tagningens egen kamera.
+//                         En tagning sparas härifrån med --kor "window.editor.sparaTagning('Namnet')" efter --andring, --liv och
+//                         --kor-uttrycken, och tas bort med --kor "window.editor.taBortTagning()".
+//              [--film <filmens namn utan .mp4>]  öppnar tagningen som den filmen spelades in med (editorns ?film=, filen
+//                         bredvid filmen i dockan/inspelningar/), som --tagning
+//              [--adress "del=sist spela=1"]  fler ord till editorns adress, som de står i editor.ts huvud, med mellanslag
+//                         emellan (inte med --tagning eller --film)
 //              [--kalla danilo|frasse]  givens källa (editorns ?kalla=): den källans giv till platsen och i en sekvens, i stället
 //                         för samlingens förval (standardgiven, Danilos). Ett namn som säger sin källa (p4-danilo) står kvar.
 //              [--utan-vridben]  underarmens vridning läggs på ForeArm som i en docka utan vridben (för att jämföra)
@@ -68,7 +79,14 @@ const arg = (name: string, fallback?: string) => { const i = process.argv.indexO
 const flag = (name: string) => process.argv.includes(name);
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(arg('--port', '4321')), plats = Number(arg('--plats', '4')), [W, H] = arg('--storlek', '1600x1000')!.split('x').map(Number);
-const kameror = arg('--kamera', 'spel')!.split(',').filter(Boolean), tider = arg('--tider', '0')!.split(',').map(Number), ut = arg('--ut'), spelaIn = arg('--spela-in');
+const tagning = arg('--tagning'), film = arg('--film'), kort = arg('--kort');
+if (film !== undefined && (tagning !== undefined || !/^[a-z0-9][a-z0-9-]*$/.test(film))) throw Error('--film tar filmens namn utan .mp4 (små bokstäver, siffror och bindestreck), och inte tillsammans med --tagning.');
+if (tagning !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(tagning)) throw Error('--tagning tar tagningens namn: små bokstäver, siffror och bindestreck.');
+if (kort !== undefined && !/^[1-7]$/.test(kort)) throw Error('--kort tar 1–7.');
+const adress = arg('--adress', '')!.split(' ').filter(Boolean);
+if (!adress.every(ord => /^[a-z]+=[a-z0-9,.-]*$/i.test(ord))) throw Error('--adress tar adressens ord som ord=värde, med mellanslag emellan.');
+/** Kameran 'tagningens' är den en öppnad tagning bär: bilden tas utan att kameran ställs om. */
+const kameror = arg('--kamera', tagning || film ? 'tagningens' : 'spel')!.split(',').filter(Boolean), tider = arg('--tider', '0')!.split(',').map(Number), ut = arg('--ut'), spelaIn = arg('--spela-in');
 const fart = (arg('--fart', '') ?? '').split(',').filter(Boolean).map(x => x.split(':').map(Number)), utan = (arg('--utan', '') ?? '').split(',').filter(Boolean);
 const andringar = process.argv.flatMap((x, i) => x === '--andring' ? [JSON.parse(process.argv[i + 1] ?? 'null')] : []);
 if (andringar.some(a => !a || typeof a !== 'object' || typeof a.led !== 'string')) throw Error('--andring tar en ändring som JSON med minst "led".');
@@ -111,8 +129,12 @@ try {
   const cdp = (method: string, params: object = {}) => new Promise<any>((ok, fel) => { const id = ++nr; väntar.set(id, {ok, fel}); ws!.send(JSON.stringify({id, method, params})); });
   const kör = async (kod: string) => { const r = await cdp('Runtime.evaluate', {expression: kod, awaitPromise: true, returnByValue: true}); if (r.exceptionDetails) throw Error(`${kod.slice(0, 90)}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`); return r.result.value; };
   await cdp('Page.enable'); await cdp('Runtime.enable');
-  await cdp('Page.navigate', {url: `http://127.0.0.1:${PORT}/${HERE}?plats=${plats}&kamera=${kameror[0]}${flag('--kulor') ? '' : '&kulor=0'}${arg('--utseende') === 'nyckel' ? `&utseende=nyckel${arg('--rygg') === 'rod' ? '&rygg=rod' : ''}` : ''}&docka=${docka}${sekvens ? `&sekvens=${sekvens}` : ''}${arg('--giv') ? `&giv=${arg('--giv')}` : ''}${arg('--kalla') ? `&kalla=${arg('--kalla')}` : ''}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}${flag('--utan-vridben') ? '&vridben=0' : ''}`});
-  for (let i = 0; ; i++) { await sleep(500); if (await kör('!!(window.editor && window.editor.ready)').catch(() => false)) break; if (i > 240) throw Error(`Editorn blev inte klar: ${await kör('document.querySelector("#fel").textContent').catch(() => '?')}`); }
+  await cdp('Page.navigate', {url: tagning || film ? `http://127.0.0.1:${PORT}/${HERE}?${tagning ? `tagning=${tagning}` : `film=${film}`}${flag('--kulor') ? '' : '&kulor=0'}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}` : `http://127.0.0.1:${PORT}/${HERE}?plats=${plats}${kort ? `&kort=${kort}` : ''}&kamera=${kameror[0]}${flag('--kulor') ? '' : '&kulor=0'}${arg('--utseende') === 'nyckel' ? `&utseende=nyckel${arg('--rygg') === 'rod' ? '&rygg=rod' : ''}` : ''}&docka=${docka}${sekvens ? `&sekvens=${sekvens}` : ''}${arg('--giv') ? `&giv=${arg('--giv')}` : ''}${arg('--kalla') ? `&kalla=${arg('--kalla')}` : ''}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}${flag('--utan-vridben') ? '&vridben=0' : ''}${adress.map(ord => `&${ord}`).join('')}`});
+  for (let i = 0; ; i++) { await sleep(500); if (await kör('!!(window.editor && window.editor.ready)').catch(() => false)) break; 
+    // (en sida som har stannat med ett fel, som en tagning vars rörelse inte finns längre, blir aldrig klar: felet sägs genast, med en bild av fönstret när --ut är givet)
+    const stannat = String(await kör('document.documentElement.dataset.stannad ? document.querySelector("#fel").textContent : ""').catch(() => ''));
+    if (stannat || i > 240) { if (stannat && ut) { await mkdir(ut, {recursive: true}); await writeFile(path.join(ut, 'fel.png'), Buffer.from((await cdp('Page.captureScreenshot', {format: 'png'})).data, 'base64')); }
+      throw Error(`Editorn blev inte klar: ${stannat || '?'}`); } }
   for (const [del, ganger] of fart) await kör(`window.editor.fart(${del}, ${ganger})`);
   for (const vad of utan) await kör(`window.editor.visa(${JSON.stringify(vad)}, false)`);
   if (arg('--liv')) await kör(`window.editor.liv(${JSON.stringify(arg('--liv')!.split(',').filter(Boolean))}, ${Number(arg('--fro', '1'))})`);
@@ -121,13 +143,14 @@ try {
   if (kor) console.log(JSON.stringify(await kör(kor), null, 1));
   if (spelaIn) {
     const antal = await kör('window.editor.state().delar.length'), [forst, sist] = spelaIn === 'hela' ? [0, antal - 1] : spelaIn === 'given' ? [1, antal - 1] : spelaIn.split('-').map(Number);
-    const klipp = await kör(`window.editor.spelaIn(${JSON.stringify(kameror)}, ${forst}, ${sist})`) as {fil: string; rutor: number; bytes: number}[];
+    const egen = kameror.includes('tagningens') ? await kör('window.editor.state().kamera') as string : '';
+    const klipp = await kör(`window.editor.spelaIn(${JSON.stringify(kameror.map(k => k === 'tagningens' ? egen : k))}, ${forst}, ${sist})`) as {fil: string; rutor: number; bytes: number}[];
     console.log(JSON.stringify({klipp, fel: await kör('window.editor.state().fel')}, null, 1));
   } else if (ut) {
     await mkdir(ut, {recursive: true}); const lage: Record<string, unknown> = {};
     const uttrycken: [string | null, number][] = uttrycksval.some(([n]) => n === 'alla') ? (await kör('window.editor.state().uttryck.finns') as string[]).map(n => [n, 1]) : uttrycksval.length ? uttrycksval : [[null, 1]];
     for (const k of kameror) for (const t of tider) for (const [u, styrka] of uttrycken) {
-      await kör(NARA[k] ? `window.editor.setTime(${t}); window.editor.nara(${JSON.stringify(NARA[k])}, ${naraFran ? JSON.stringify(naraFran) : 'undefined'}, ${naraVinkel ?? 'undefined'})` : `window.editor.setKamera(${JSON.stringify(k)}); window.editor.setTime(${t})`);
+      await kör(NARA[k] ? `window.editor.setTime(${t}); window.editor.nara(${JSON.stringify(NARA[k])}, ${naraFran ? JSON.stringify(naraFran) : 'undefined'}, ${naraVinkel ?? 'undefined'})` : k === 'tagningens' ? `window.editor.setTime(${t})` : `window.editor.setKamera(${JSON.stringify(k)}); window.editor.setTime(${t})`);
       if (u) await kör(`window.editor.uttryck(${JSON.stringify(u)}, ${styrka})`); await sleep(120);
       const r = await kör('(() => { const r = document.querySelector("#yta").getBoundingClientRect(); return {x: r.left, y: r.top, width: r.width, height: r.height}; })()');
       const png = await cdp('Page.captureScreenshot', flag('--panel') ? {format: 'png'} : {format: 'png', clip: {...r, scale: 1}});

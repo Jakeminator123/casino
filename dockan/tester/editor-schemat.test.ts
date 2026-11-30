@@ -1,0 +1,71 @@
+// Skyddar: kontraktet mellan mapparna om vad en docka har – sidan Dockan (dockan/editor/schemat.ts) och studions Karta
+// (studion/server/schema-routes.ts) säger samma sak om vilka av rörelseschemats rörelser som finns: båda läser schemat
+// (dockan/rorelsekatalog.json) och rörelsernas filer (dockan/rorelser/), och ingen har en egen lista. Varje rörelse i schemat
+// står i Dockan, som en som finns eller en som saknas; en persons docka har samma rörelser under sitt eget namn; och ett klick
+// spelar den av rörelsens filer som passar platsen, kortet och källan han har valt, aldrig en fil dockan inte har.
+//   node --test dockan/tester/editor-schemat.test.ts
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync, readdirSync} from 'node:fs';
+import path from 'node:path';
+import {schemaadress, schemaval, schematFor, schematsDocka, type Katalog} from '../editor/schemat.ts';
+import type {Samling} from '../editor/dockval.ts';
+import {schema} from '../../studion/server/schema-routes.ts';
+
+const CASINO = new URL('../../', import.meta.url);
+const las = <X>(rel: string) => JSON.parse(readFileSync(new URL(rel, CASINO), 'utf8')) as X;
+const KATALOG = las<Katalog>('dockan/rorelsekatalog.json');
+const FINNS = new Set(readdirSync(new URL('dockan/rorelser/', CASINO)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)));
+
+test('Dockan and the studio\'s Karta say the same about which of the schema\'s motions grunddockan has', async () => {
+  const studions = await schema(), dockans = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser);
+  assert.equal(schematsDocka(KATALOG), 'grund');
+  // every motion of the schema stands in Dockan, once, under its stage
+  assert.deepEqual(dockans.map(r => r.id).sort(), KATALOG.rorelser.map(r => r.id).sort());
+  assert.deepEqual(schematFor(KATALOG, FINNS, 'grund').map(s => s.id), KATALOG.stadier.map(s => s.id));
+  for (const r of dockans) {
+    const kartans = studions.poster.filter(p => p.docka === 'grund' && p.slag === 'lyft' && p.rorelse === r.id).map(p => path.basename(p.fil ?? '', '.json')).sort();
+    assert.deepEqual([...r.filer].sort(), kartans, `${r.id}: the same files in Dockan as in Karta`);
+  }
+  assert.ok(dockans.filter(r => r.filer.length).length >= 8 && dockans.some(r => !r.filer.length), 'some exist and some are missing');
+  // nothing the schema says exists is missing in the files, so no button leads nowhere
+  assert.deepEqual(studions.fel, []);
+});
+
+test('a person\'s doll has the same motions under her own name, and a doll without motions lacks them all', () => {
+  const personer = [...FINNS].flatMap(f => /^samling-([a-z0-9]+)$/.exec(f)?.[1] ?? []).filter(d => d !== 'grund');
+  const grund = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser);
+  for (const docka of personer) {
+    const hennes = schematFor(KATALOG, FINNS, docka).flatMap(s => s.rorelser);
+    for (const r of hennes) for (const f of r.filer) assert.ok(FINNS.has(f) && f.startsWith(`lyft-${docka}-`), `${docka} ${r.id}: ${f}`);
+    assert.deepEqual(hennes.map(r => r.filer.map(f => f.replace(`lyft-${docka}-`, 'lyft-grund-'))), grund.map(r => r.filer), `${docka} inherits every motion`);
+  }
+  const ingen = schematFor(KATALOG, FINNS, 'nisse').flatMap(s => s.rorelser);
+  assert.equal(ingen.length, KATALOG.rorelser.length); assert.ok(ingen.every(r => !r.filer.length), 'every motion is missing, none is hidden');
+  // a doll with one give only: that motion exists, the rest are missing
+  const en = schematFor(KATALOG, new Set(['lyft-prov-p4-danilo']), 'prov').flatMap(s => s.rorelser).filter(r => r.filer.length).map(r => r.id);
+  assert.deepEqual(en.sort(), ['GIV-KORT-1', 'HEM-TILL-SKON']);
+});
+
+test('a click plays the one of the motion\'s files that fits the seat, the card and the source he has chosen', () => {
+  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = (id: string) => schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === id)!;
+  const val = (id: string, plats: number, kort: number, kalla: string | null = null) => schemaval(rad(id).filer, 'grund', {plats, kort, kalla}, samling);
+  assert.equal(val('GIV-KORT-1', 4, 1), 'lyft-grund-p4-danilo', 'the standard give');
+  assert.equal(val('GIV-KORT-1', 4, 1, 'frasse'), 'lyft-grund-p4-frasse');
+  assert.equal(val('GIV-KORT-1', 7, 1), samling.forval.p7, 'the collection\'s default where it is not the standard give\'s source');
+  assert.equal(val('GIV-KORT-2', 2, 5), 'lyft-grund-p2c2-danilo', 'the motion is the second card, whatever card he stands on');
+  assert.equal(val('GIV-FRAN-BYTET', 4, 3), 'lyft-grund-bytet-p4c3-danilo');
+  assert.equal(val('GIV-FRAN-BYTET', 4, 4), 'lyft-grund-bytet-p4c4-frasse', 'a later card from the one source that has it');
+  assert.equal(val('SKON-TILL-BYTET', 4, 1, 'frasse'), 'lyft-grund-till-bytet-frasse');
+  assert.equal(val('VILA-VARIANT', 4, 1), samling.forval['vantan-1']);
+  assert.equal(val('TILL-SKON', 1, 1), 'lyft-grund-till-skon'); assert.equal(val('TILL-VILAN', 1, 1), 'lyft-grund-hem');
+  assert.equal(val('PEKA', 4, 1), null, 'a motion that is missing plays nothing');
+  for (const r of schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser)) for (const plats of [1, 4, 7]) for (const kort of [1, 2, 5]) {
+    const fil = schemaval(r.filer, 'grund', {plats, kort, kalla: null}, samling);
+    assert.equal(fil === null, !r.filer.length); if (fil) assert.ok(r.filer.includes(fil) && FINNS.has(fil), `${r.id}: ${fil}`);
+  }
+  // the address plays it at once; the hand home after the card has landed begins in the give's last part
+  assert.deepEqual(schemaadress(rad('GIV-FRAN-BYTET'), 'lyft-grund-bytet-p4c3-danilo', 'grund'), {plats: '4', giv: 'lyft-grund-bytet-p4c3-danilo', spela: '1'});
+  assert.deepEqual(schemaadress(rad('HEM-TILL-SKON'), 'lyft-grund-p6-danilo', 'grund'), {plats: '6', giv: 'lyft-grund-p6-danilo', del: 'sist', spela: '1'});
+  assert.deepEqual(schemaadress(rad('TILL-SKON'), 'lyft-grund-till-skon', 'grund'), {giv: 'lyft-grund-till-skon', spela: '1'});
+});
