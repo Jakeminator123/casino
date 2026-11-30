@@ -27,6 +27,8 @@
 //                         till skon eller hem sätts den in (state().sekvens.broar säger var), och två halvor av en giv
 //                         från olika källor stannar editorn med ett fel. Klippet heter då
 //                         live-sekvens-<namnen>-hela-<kamera>-<docka> (ett namn över 80 tecken kortas och får ett kännetecken).
+//              [--kalla danilo|frasse]  givens källa (editorns ?kalla=): den källans giv till platsen och i en sekvens, i stället
+//                         för samlingens förval (standardgiven, Danilos). Ett namn som säger sin källa (p4-danilo) står kvar.
 //              [--utan-vridben]  underarmens vridning läggs på ForeArm som i en docka utan vridben (för att jämföra)
 //              [--bord <namn>] [--modell <namn>]  en modell på prov: standardbord_<namn>.glb eller standarddocka_<namn>.glb
 //                         ur dockan/bygge/modeller, för den som bygger om bordet eller dockan
@@ -81,7 +83,7 @@ if (sekvens !== undefined && (!/^[a-z0-9][a-z0-9,-]*$/.test(sekvens) || arg('--g
 if (naraFran && (naraFran.length !== 3 || !naraFran.every(Number.isFinite))) throw Error('--nara-fran tar tre tal: x,y,z i meter.');
 if (naraVinkel !== undefined && !(naraVinkel >= 2 && naraVinkel <= 90)) throw Error('--nara-vinkel tar bildvinkeln i höjdled i grader, 2–90.');
 if (![PORT, plats, W, H, ...tider].every(Number.isFinite) || plats < 1 || plats > 7) throw Error('--plats tar 1–7, och --tider, --storlek och --port tar tal.');
-for (const namn of ['--giv', '--bord', '--modell']) { const v = arg(namn); if (v !== undefined && !/^[a-z0-9][a-z0-9_-]*$/.test(v)) throw Error(`${namn} tar ett namn (små bokstäver, siffror, - och _, utan filändelse), fick ${v}.`); }
+for (const namn of ['--giv', '--bord', '--modell', '--kalla']) { const v = arg(namn); if (v !== undefined && !/^[a-z0-9][a-z0-9_-]*$/.test(v)) throw Error(`${namn} tar ett namn (små bokstäver, siffror, - och _, utan filändelse), fick ${v}.`); }
 /** Ansiktsuttrycken att ta stillbilder av: [namn, styrka]; 'alla' läses ur sidan. */
 const uttrycksval = (arg('--uttryck', '') ?? '').split(',').filter(Boolean).map(x => { const [namn, s] = x.split(':'); return [namn, s === undefined ? 1 : Number(s)] as [string, number]; });
 if (uttrycksval.some(([n, s]) => !/^[a-z][a-z-]*$/.test(n) || !(s >= 0 && s <= 1))) throw Error('--uttryck tar uttryckens namn med komma emellan (alla för alla), och en styrka 0–1 efter kolon: --uttryck leende,rynkad-panna:0.5.');
@@ -109,7 +111,7 @@ try {
   const cdp = (method: string, params: object = {}) => new Promise<any>((ok, fel) => { const id = ++nr; väntar.set(id, {ok, fel}); ws!.send(JSON.stringify({id, method, params})); });
   const kör = async (kod: string) => { const r = await cdp('Runtime.evaluate', {expression: kod, awaitPromise: true, returnByValue: true}); if (r.exceptionDetails) throw Error(`${kod.slice(0, 90)}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`); return r.result.value; };
   await cdp('Page.enable'); await cdp('Runtime.enable');
-  await cdp('Page.navigate', {url: `http://127.0.0.1:${PORT}/${HERE}?plats=${plats}&kamera=${kameror[0]}${flag('--kulor') ? '' : '&kulor=0'}${arg('--utseende') === 'nyckel' ? `&utseende=nyckel${arg('--rygg') === 'rod' ? '&rygg=rod' : ''}` : ''}&docka=${docka}${sekvens ? `&sekvens=${sekvens}` : ''}${arg('--giv') ? `&giv=${arg('--giv')}` : ''}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}${flag('--utan-vridben') ? '&vridben=0' : ''}`});
+  await cdp('Page.navigate', {url: `http://127.0.0.1:${PORT}/${HERE}?plats=${plats}&kamera=${kameror[0]}${flag('--kulor') ? '' : '&kulor=0'}${arg('--utseende') === 'nyckel' ? `&utseende=nyckel${arg('--rygg') === 'rod' ? '&rygg=rod' : ''}` : ''}&docka=${docka}${sekvens ? `&sekvens=${sekvens}` : ''}${arg('--giv') ? `&giv=${arg('--giv')}` : ''}${arg('--kalla') ? `&kalla=${arg('--kalla')}` : ''}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}${flag('--utan-vridben') ? '&vridben=0' : ''}`});
   for (let i = 0; ; i++) { await sleep(500); if (await kör('!!(window.editor && window.editor.ready)').catch(() => false)) break; if (i > 240) throw Error(`Editorn blev inte klar: ${await kör('document.querySelector("#fel").textContent').catch(() => '?')}`); }
   for (const [del, ganger] of fart) await kör(`window.editor.fart(${del}, ${ganger})`);
   for (const vad of utan) await kör(`window.editor.visa(${JSON.stringify(vad)}, false)`);

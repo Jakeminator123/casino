@@ -13,7 +13,7 @@
 // Spärren rör bara det en ändring gör. Ställningen utan ändringar räknas också, och det den själv gör (en arm som ligger
 // an mot bålen, en armbåge i en viss vinkel, en hand långt ut) är tillåtet: en ändring får inte göra det värre.
 import type {Frame, Led, Limb, V3} from './rorelse.ts';
-import {LIVE} from '../../standarden/table-live.ts';
+import {skivan, type Bord} from '../kropp/lyft.ts';
 
 // ---- små räknesätt -------------------------------------------------------------------------------------------
 type P = readonly number[];
@@ -36,19 +36,8 @@ const smooth = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k 
 const GRAD = 180 / Math.PI;
 
 // ---- måtten --------------------------------------------------------------------------------------------------
-/** Bordet: kanten mot dealern (filten är framför den, z större) och skivans överkant. */
-export type Bord = {kantZ: number; skivaY: number};
-/**
- * Bordets överkant under punkten (x, z): filten framför kanten mot dealern, och bakom kanten rullen som går längs den mellan
- * bågens två ändar (LIVE.rail: dess övre halva ellips, `width` bred från kanten och `above` hög över filten). null bakom rullen,
- * där inget bord är under armen.
- */
-export function skivan(b: Bord, x: number, z: number): number | null {
-  if (z > b.kantZ) return b.skivaY;
-  const {width: w, above} = LIVE.rail, o = b.kantZ - z;
-  if (o > w || Math.abs(x - LIVE.felt.centre[0]) > LIVE.felt.widthAtEdge / 2 + w) return null;
-  const u = (o - w / 2) / (w / 2); return b.skivaY + above * Math.sqrt(Math.max(0, 1 - u * u));
-}
+// (bordet under armen, filten och rullen längs kanten, är dockan/kropp/lyft.ts skivan: rörelsernas bygge räknar med samma)
+export {skivan, type Bord};
 /** En arm: modellens axelled (bålens axlar), överarmens och underarmens längd (meter), och tjockleken (radie) i tio fack längs var och en, från leden närmast axeln. */
 export type Arm = {axel: V3; over: number; under: number; tjockOver: number[]; tjockUnder: number[]};
 /**

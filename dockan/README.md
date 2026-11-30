@@ -19,15 +19,15 @@ dockan/
     server.ts          editorns server (bara den här datorn, port 4320): sidan, dess moduler, rörelserna och modellerna,
                        var och en mot en lista eller ett mönster; three.js ur paketen i repots rot
     inspelning.ts      inspelningarna: film av bilderna (FFmpeg), en i taget per namn, i inspelningar/
-    dockval.ts         vilken docka, plats och sekvens sidan visar ur adressen; ren kod
+    dockval.ts         vilken docka, plats, sekvens och källa för given sidan visar ur adressen; ren kod
     rorelse.ts         en rörelse som den är (`ensam`) eller flera från ankare till ankare (`sekvens`), takt, uttryck
     scen.ts, rum.ts    scenen och rummet: livebordet ur Blender, stolen och ljuset
-    armar.ts           underarmarna över bordets kant
+    armar.ts           underarmarnas luft över bordets kant, mätt på dockan som visas (ändrar ingenting), och kroppens mått
     kroppens-granser.ts  spärren som håller en ställning inom vad en kropp kan
   kropp/               dockans kropp i kod: doll.ts (grunddockans och persondockornas mått), persondockor.ts (skrivs av
                        ../personen/ny_dealer.py), figure-model.ts (modellen i scenen), body.ts, hand-pose.ts,
                        hand-rule.ts, handstallningar.ts (handbytets handställningar, satta för hand), lyft.ts (armens
-                       räckvidd), fingertopp.ts, sitter.ts
+                       räckvidd, bordet under armen och armbågens jämna väg), fingertopp.ts, sitter.ts
   bygge/               bygget i Blender av dockorna, livebordet och stolen, och måttfilen det läser (bygge/README.md);
                        modellerna i bygge/modeller/ går inte in i Git
   rorelser/            rörelsefilerna (lyft-*, ankare-*, samling-*): tal per ruta, skrivna bara av
@@ -56,9 +56,11 @@ Kommandona körs från repots rot.
 - Rörelserna görs om ur lyftet med `node dockan/verktyg/lyft-till-docka.ts --alla` och prövas med
   `node dockan/verktyg/lyft-kolla.ts`. Filernas namn står under Rörelserna nedan; varifrån varje plats är gjord står
   i `rorelsekatalog.json` (`kallor`).
-- En sekvens spelas med `?sekvens=p4-danilo,p4c2-danilo` eller `titta.ts --sekvens p4-danilo,p4c2-danilo` (namnen
+- En sekvens spelas med `?sekvens=till-skon,p4,p6,hem` eller `titta.ts --sekvens till-skon,p4,p6,hem` (namnen
   efter `lyft-grund-`; ett tredje kort till plats 4: `till-bytet-danilo,bytet-p4c3-danilo`): vägen till skon och hem sätts in där den saknas, och två halvor av en giv från olika källor
-  vägras. `?sekvens=1` är kort 1 till alla sju platser.
+  vägras. `?sekvens=1` är kort 1 till alla sju platser. Ett kort namn (`p4`, `p4c2`) är standardgiven, Danilos;
+  Frasses variant väljs med knapparna Givens källa på sidan, `?kalla=frasse` eller `titta.ts --kalla frasse`, och ett
+  namn som säger sin källa (`p4-frasse`) står som det är.
 - Bilder att granska: `node dockan/verktyg/titta.ts --ut <mapp> --plats 4 --kamera spel,sida` (grunddockan är
   förvald; `--docka <namn>` för en persondocka, `--giv` för en giv).
 - Testerna: `npm test` i repots rot kör dem med standardens och studions; bara dockans:
@@ -72,6 +74,17 @@ grunddockan skalad efter en person (`kropp/persondockor.ts`, skriven av `../pers
 får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samma skelett, med de bennamn
 `kropp/figure-model.ts` letar efter; måtten står i `LIVE_DOLLS` och mäts på modellen med `verktyg/docka-matt.ts`.
 
+- **Standardgiven är Danilos** (Jakob 2026-11-30: "Danilos giv [är] standard för den giv som ges idag"): grunddockans
+  giv bygger på hans. Hans giv är förvalet för varje kortplats (`samling-<docka>.json`, `standard` och `forval`;
+  `STANDARDGIV` i `verktyg/lyft-till-docka.ts`), och radens senare kort görs ur hans. Till plats 1, 2 och 4 är det hans
+  egen giv dit i filmen; till plats 3, 5, 6 och 7 har filmen ingen ren giv av honom till första kortet, så där är det hans
+  giv till en grannplats riktad om (10–22 cm; `rorelsekatalog.json` `kallor`). Frasses giv är en variant till samma
+  platser (`lyft-<docka>-p<n>-frasse`), med sitt eget handbyte: de två källornas halvor blandas aldrig i en giv.
+- **Armbågen** står inte i lyftet som dockan kan ha den: den väljs i bygget för hela rörelsen på en gång
+  (`armbagensVag`), så nära filmens armbåge i bilden som kroppen tillåter: underarmen över filten och rullen längs
+  kanten med modellens tjocklek (`doll.ts` `forearmSkin`), armen utanför bålen, handen högst 40–50 grader från
+  underarmen och armbågen där axeln når. Varje ruta följer den förra, från ankare till ankare, för vilken kropp som
+  helst. Editorn ändrar inget; `window.editor.state().armar` och `granskaGrund()` säger vad den mäter på huden.
 - **Rörelserna** är lyfta ur filmen av livebordet: `verktyg/lyft-till-docka.ts --alla` lägger lyften i
   `../live-bj/data/lyft/` på grunddockan och varje persondocka, i livebordets linsvärld, med källan sist i namnet
   (`danilo` eller `frasse`). I `rorelser/`: `lyft-grund-p<n>-<källa>.json` och `-p<n>c2-<källa>.json` är hela given
@@ -79,7 +92,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   kortplatsen och hem till A2.3); kort 3–7 (standardens regel) har bara den andra halvan, `-bytet-p<n>c<m>-<källa>`,
   från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan. Vårt eget, utan källa: `-till-skon` och
   `-hem` (mellan vilan och skon) och ankarena `ankare-vila-grund.json` (A1), `ankare-skon-grund.json` (A2.3) och
-  `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger förvald källa per kortplats och väntan. En
+  `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger standardgiven, varianterna per kortplats och förvald väntan. En
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
   händerna är; det som är vårt eget står i verktygets huvud och i rörelsens `made`. Filerna skrivs aldrig för hand.
   Kontrollen är `verktyg/lyft-kolla.ts` och testet `tester/lyft-till-docka.test.ts`.
