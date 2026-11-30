@@ -112,6 +112,10 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   Sättet har "burit bra frukt" och är ett, kanske av flera, som han vill bygga vidare på (2026-11-30; `filmen/METODEN.md`).
 - En enda grunddocka som bär alla kortutdelningar bra räcker som grund. Danilo och Frasse är då referenser: de har
   fortfarande högt värde, men syftet med dem är en bra grunddocka (2026-11-30).
+- Danilos giv är standard för den giv som ges i dag, till alla platser. Frasses giv är en variant till den, och det ska stå
+  tydligt vilken giv som har inspirerat grunddockan (2026-11-30).
+- En persons hand får hennes storlek, men handens yta för att hålla och vika över kortet ändras inte (2026-11-30).
+  Camilas händer lämnas som de är.
 - Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
 - Molnsessionens filmer 2026-11-27, gjorda för hand i Runways app (personen, bordet och kasinot målade i en bild,
   rörelsen filmmodellens egen mellan ankarbilderna), var "så vansinnigt snyggt och bra" och naturligare än

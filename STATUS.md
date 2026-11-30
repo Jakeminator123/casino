@@ -103,13 +103,22 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    `lyft-till-docka.ts`), därför är plats 3 och 7 Frasses. Med hans ord att en bra giv per plats räcker kan alla sju tas
    från Danilo, som har givar till alla platser; det är inte gjort. Ankarbilden i vilan görs om efter dockans ruta, och
    en hel film får en sista bild (granskarens fynd).
-2. **Metoden vidare** (`filmen/METODEN.md`, hans 5/5 på film 10): `ny_dealer.py --en-film` ska skriva filmen för flera givar
+2. **En ny dealer hela vägen** (hans ord 2026-11-30): en person som inte har körts förut, ur tre dåliga foton som görs om
+   med AI till de tre standardbilderna, sedan mått, docka, rörelser, dockans film, ankarbilder och filmen med två givar
+   (vilan, plats 4, plats 6, vilan) i Kling 4. Personen är hans vän, som enligt honom har samtyckt; fotona ligger i
+   `personen/bilder/viktor-berg/kalla/` (utanför Git, artistnamn) och visar bara ansiktet, så kroppen i standardbilderna blir
+   bildmodellens gissning. Hans ja i chatten: "Kör hela vägen, 720p", högst cirka 260 krediter (standardfotona cirka 30,
+   ankarbilderna cirka 51, filmen 170 efter listpriset). Före körningen: handbytet för hand ihopslaget, Danilos giv som
+   förval för alla sju platser med Frasses som variant, och persondockans hand i personens storlek med samma ställen på
+   handen mot kortet. Fotosteget och filmen med flera givar byggs i `ny_dealer.py` i grenen `wt/nydealer`
+   (arbetskopian `../casino-wt-nydealer`).
+3. **Metoden vidare** (`filmen/METODEN.md`, hans 5/5 på film 10): `ny_dealer.py --en-film` ska skriva filmen för flera givar
    (i dag en giv; anropen för två och sju givar skrevs av engångsskript och ligger i provets `original/`), efterarbetet
    (utskärningen och kortens valörer) ska finnas för en enda film, och sedan samma sekvens genom de andra platsernas
    kameror. Betalt, på hans ja.
-3. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
+4. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
-4. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
+5. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
    inspelningarna); det som är kvar står under Läget. Sedan plats 1:s
    rad (hans dom ovan), och Dockans ord mot schemat: delarna säger sina ankare (A2.3 → A2M), "Väntan" heter som
    schemats varianter i vila (A1 → A1), kort 2 sägs i en sekvens, en knapp för en hel runda (i dag bara med adressen
@@ -118,23 +127,23 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    varje val), och får ett visningsläge som streckgubbe: lederna och handens 21 punkter som streck, som i spårningens
    ark (hans ord 2026-11-29). Karta räknar bara hela givar: kort 3–7, som bara har givens andra halva, står som
    tomma (14 av 56).
-5. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
+6. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
    böjs 110° i ruta 36 av given till plats 4, där en tumme klarar cirka 80°, och slår tillbaka 100° på tre rutor:
    det är knölen han ser; benen är rätt till antal och längd, 32, 38 och 24 mm), vänsterns fingrar i bytet, Frasses
    låga byte, landningen (handen står på fingertopparna med handleden 7 cm upp, lyftet har den 2–3 cm), höger axel,
    högerarmen in i bålen (fler rutor i Frasses givar sedan de tar rätt handbyte), väntornas händer och ansikte.
    Stolen tas ur dockans film. Först därefter får grunddockans film en oberoende blick och visas för Jakob.
-6. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
+7. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
-7. **Vänstern som ger ensam** (dealerns egna kort: i filmen får han ett kort med framsidan upp i given och sitt andra
+8. **Vänstern som ger ensam** (dealerns egna kort: i filmen får han ett kort med framsidan upp i given och sitt andra
    först när spelarna är klara, utan dolt kort; sett i ett ark och i talen, 41 av 43 kort landar med framsidan upp), korten in i lådan, svepet, väntorna och en ordnare för en runda.
-8. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
+9. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
    `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge
    och zoomen. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
-9. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
+10. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
    dockan, med det varje steg producerar (hans ord 2026-11-29).
-10. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
-11. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
+11. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
+12. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
    första filmen skrivs filmregistret, en rad per film som finns (i dag finns ingen film att föra in).
 
 Ombyggnaden av repot är gjord (2026-11-29): den äldre dealern är borta och varje mapp har en uppgift. Planerna, kartorna,
