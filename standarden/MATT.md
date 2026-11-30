@@ -296,15 +296,13 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-vila-danilo-1 | — | 49 rutor = 1,63 s | — | — | — |
 | lyft-camila-vila-danilo-2 | — | 39 rutor = 1,3 s | — | — | — |
 | lyft-camila-vila-danilo-3 | — | 25 rutor = 0,83 s | — | — | — |
-| lyft-camila-vila-danilo-4 | — | 43 rutor = 1,43 s | — | — | — |
-| lyft-camila-vila-danilo-5 | — | 61 rutor = 2,03 s | — | — | — |
-| lyft-camila-vila-danilo-6 | — | 60 rutor = 2 s | — | — | — |
+| lyft-camila-vila-danilo-4 | — | 61 rutor = 2,03 s | — | — | — |
+| lyft-camila-vila-danilo-5 | — | 60 rutor = 2 s | — | — | — |
 | lyft-camila-vila-frasse-1 | — | 55 rutor = 1,83 s | — | — | — |
 | lyft-camila-vila-frasse-2 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-camila-vila-frasse-3 | — | 37 rutor = 1,23 s | — | — | — |
 | lyft-camila-vila-frasse-4 | — | 34 rutor = 1,13 s | — | — | — |
 | lyft-camila-vila-frasse-5 | — | 51 rutor = 1,7 s | — | — | — |
-| lyft-camila-vila-frasse-6 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-grund-bytet-p1-danilo | P1.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
 | lyft-grund-bytet-p1-frasse | P1.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
 | lyft-grund-bytet-p1c2-danilo | P1.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
@@ -463,15 +461,13 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-vila-danilo-1 | — | 49 rutor = 1,63 s | — | — | — |
 | lyft-grund-vila-danilo-2 | — | 39 rutor = 1,3 s | — | — | — |
 | lyft-grund-vila-danilo-3 | — | 25 rutor = 0,83 s | — | — | — |
-| lyft-grund-vila-danilo-4 | — | 43 rutor = 1,43 s | — | — | — |
-| lyft-grund-vila-danilo-5 | — | 61 rutor = 2,03 s | — | — | — |
-| lyft-grund-vila-danilo-6 | — | 60 rutor = 2 s | — | — | — |
+| lyft-grund-vila-danilo-4 | — | 61 rutor = 2,03 s | — | — | — |
+| lyft-grund-vila-danilo-5 | — | 60 rutor = 2 s | — | — | — |
 | lyft-grund-vila-frasse-1 | — | 55 rutor = 1,83 s | — | — | — |
 | lyft-grund-vila-frasse-2 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-grund-vila-frasse-3 | — | 37 rutor = 1,23 s | — | — | — |
 | lyft-grund-vila-frasse-4 | — | 34 rutor = 1,13 s | — | — | — |
 | lyft-grund-vila-frasse-5 | — | 51 rutor = 1,7 s | — | — | — |
-| lyft-grund-vila-frasse-6 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-viktor-bytet-p1-danilo | P1.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
 | lyft-viktor-bytet-p1-frasse | P1.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
 | lyft-viktor-bytet-p1c2-danilo | P1.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
@@ -630,15 +626,13 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-vila-danilo-1 | — | 49 rutor = 1,63 s | — | — | — |
 | lyft-viktor-vila-danilo-2 | — | 39 rutor = 1,3 s | — | — | — |
 | lyft-viktor-vila-danilo-3 | — | 25 rutor = 0,83 s | — | — | — |
-| lyft-viktor-vila-danilo-4 | — | 43 rutor = 1,43 s | — | — | — |
-| lyft-viktor-vila-danilo-5 | — | 61 rutor = 2,03 s | — | — | — |
-| lyft-viktor-vila-danilo-6 | — | 60 rutor = 2 s | — | — | — |
+| lyft-viktor-vila-danilo-4 | — | 61 rutor = 2,03 s | — | — | — |
+| lyft-viktor-vila-danilo-5 | — | 60 rutor = 2 s | — | — | — |
 | lyft-viktor-vila-frasse-1 | — | 55 rutor = 1,83 s | — | — | — |
 | lyft-viktor-vila-frasse-2 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-viktor-vila-frasse-3 | — | 37 rutor = 1,23 s | — | — | — |
 | lyft-viktor-vila-frasse-4 | — | 34 rutor = 1,13 s | — | — | — |
 | lyft-viktor-vila-frasse-5 | — | 51 rutor = 1,7 s | — | — | — |
-| lyft-viktor-vila-frasse-6 | — | 43 rutor = 1,43 s | — | — | — |
 
 De riktiga dealrarnas takt, medianer (inom parentes det minsta och största där stil-filen har räknat det på mer än en antagen höjd för handen):
 
@@ -717,7 +711,7 @@ I den ordning katalogen har stadierna. "Filerna" är rörelsens lyft i `dockan/r
 | Rörelse | Från → till | Händerna | Status | Filerna | Stämmer? | Danilo (dealer A) | Frasse (dealer B) | Kategorin i indelningen | Anteckning |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Grundklippet i vila (VILA-GRUND) | A1 → A1 | liggande på filten, med källans små rörelser i handleden och fingrar som lyfter lite då och då | finns | `lyft-grund-vantan-danilo-1`, `lyft-grund-vantan-danilo-2`, `lyft-grund-vantan-frasse-1`, `lyft-grund-vantan-frasse-2` | ja | höger 43 st, 1,57 s (0,64–7,13); vänster 60 st, 1,27 s (0,63–5,28) | höger 49 st, 2,23 s (0,69–9,94); vänster 48 st, 2,15 s (0,62–6,76) | `VILA` | de fyra långa väntorna (4–6 s), två från varje källa, lyfta ur filmen: händerna i vilan, och hans huvud, blick och min. De är för långa att vänta ut innan en giv ska börja: till det finns de korta slingorna (VILA-VARIANT). Andning och små egna rörelser finns också som ett val i editorn, avstängt. |
-| Korta slingor genom vilan (VILA-VARIANT) | A1 → A1 | de små: en hand rättar till sig, ett finger lyfter, handen vrids lite. De större: högern glider 7 cm ut och tillbaka (Frasses egen), vänstern lyfts och vrids i handleden, högerns fingrar trummar, vänstern går ut till den klara biten framför skon och åter, båda händerna stryker utåt över filten, och han visar handflatorna tomma | delvis | `lyft-grund-vila-danilo-1`, `lyft-grund-vila-danilo-2`, `lyft-grund-vila-danilo-3`, `lyft-grund-vila-frasse-1`, `lyft-grund-vila-frasse-2`, `lyft-grund-vila-frasse-3`, `lyft-grund-vila-frasse-4`, `lyft-grund-vila-danilo-4`, `lyft-grund-vila-frasse-5`, `lyft-grund-vila-danilo-5`, `lyft-grund-vila-frasse-6`, `lyft-grund-vila-danilo-6` | ja | höger 13 st, 5,33 s (1,3–11,83); vänster 22 st, 3,3 s (1,68–6,99) | höger 6 st, 6,55 s (3,18–13,98); vänster 21 st, 3,5 s (1,5–13,03) | `VANTA` | tolv slingor som börjar och slutar exakt i A1, så att en giv kan börja efter vilken som helst av dem. Sex små på 0,8–1,8 s: ett stycke ur en väntan i filmen (källans huvud, blick, min, axlar och handled) med en liten egen gest i händerna, olika i varje. Sex större på 1,1–2,0 s (lyft-grund-vila-<källa>-4 till -6, Jakob 2026-11-30: händerna ska göra mer och komma tillbaka): källans huvud, blick och min, och en gest som syns genom livebordets kamera; Frasses högerhand ut och tillbaka är filmens egen, de fem andra är våra egna kring mätningens förlagor. De spelas i samlingens skrivna ordning (vila.ordning): var tredje är en större, aldrig samma två i rad och ingen slump. Saknas ännu: en blick mot en spelare. |
+| Korta slingor genom vilan (VILA-VARIANT) | A1 → A1 | de små: en hand rättar till sig, ett finger lyfter, handen vrids lite. De större: högern glider 6 cm ut och tillbaka (Frasses egen), vänstern går ut till den klara biten framför skon och åter, båda händerna stryker utåt över filten, och han visar handflatorna tomma | delvis | `lyft-grund-vila-danilo-1`, `lyft-grund-vila-danilo-2`, `lyft-grund-vila-danilo-3`, `lyft-grund-vila-frasse-1`, `lyft-grund-vila-frasse-2`, `lyft-grund-vila-frasse-3`, `lyft-grund-vila-frasse-4`, `lyft-grund-vila-danilo-4`, `lyft-grund-vila-frasse-5`, `lyft-grund-vila-danilo-5` | ja | höger 13 st, 5,33 s (1,3–11,83); vänster 22 st, 3,3 s (1,68–6,99) | höger 6 st, 6,55 s (3,18–13,98); vänster 21 st, 3,5 s (1,5–13,03) | `VANTA` | tio slingor som börjar och slutar exakt i A1, så att en giv kan börja efter vilken som helst av dem. Sex små på 0,8–1,8 s: ett stycke ur en väntan i filmen (källans huvud, blick, min, axlar och handled) med en liten egen gest i händerna, olika i varje. Fyra större på 1,1–2,0 s (lyft-grund-vila-<källa>-4 och -5, Jakob 2026-11-30: händerna ska göra mer och komma tillbaka): källans huvud, blick och min, och en gest som syns genom livebordets kamera; Frasses högerhand ut och tillbaka är filmens egen, de tre andra är våra egna kring mätningens förlagor. De spelas i samlingens skrivna ordning (vila.ordning): de större jämnt spridda bland de små, aldrig två större i rad, aldrig samma två i rad och ingen slump. Saknas ännu: en blick mot en spelare. |
 
 #### Insatserna läggs (INSATSER): hemankare A1S, från att rundan är uppgjord tills given börjar
 
