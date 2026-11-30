@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {handleSpegla, spegling, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from '../server/spegla-routes.ts';
 import {koa} from '../server/spegla-filma.ts';
-import {valdGiv} from '../sidor/lib/spegla.ts';
+import {behall, valdGiv} from '../sidor/lib/spegla.ts';
 
 // ── En egen liten casino-mapp med en film, två lyft, grunddockans rörelse, en inspelning och ett prov med en persons film ──
 const root = mkdtempSync(path.join(tmpdir(), 'spegla-'));
@@ -134,12 +134,31 @@ test("our frame k is shown against the film's second the lift has for it, and on
   const asked: string[] = [];
   const again = await spegling({casino: root, probe, filma: f => { asked.push(`${f.docka}/${f.rorelse}`); return true; }});
   assert.deepEqual(asked, ['grund/p4-danilo']); assert.equal(again.filmas, 1);
+  // The page is told which give's doll film is on its way, so that it says so instead of showing the give without it.
+  assert.equal(again.givar[0].filmas, true); assert.equal((await list()).givar[0].filmas, false);
   assert.equal((await spegling({casino: root, probe, filma: () => false})).filmas, 0, 'a motion whose last run failed is not counted as on its way');
   for (const [prov, fil] of [['prov-a', '05-anna-ger.mp4'], ['prov-b', '01-anna-tre-klipp.mp4']]) {
     PROBES[fil] = {width: 1728, height: 972, fps: 30, frames: 12};   // (dubbelt så lång som rörelsen)
     utimesSync(path.join(root, `domen/prov/${prov}/${fil}`), T + 1, T + 1);
   }
   assert.deepEqual((await list()).givar, []);
+  // A give with nothing else to show is listed while its doll film is being made (until 2026-11-30 it was missing then).
+  const paVag = await spegling({casino: root, probe, filma: () => true});
+  assert.deepEqual(paVag.givar.map(g => [g.id, g.filmas, g.var.length]), [['grund-p4-danilo', true, 0]]);
+  // The page asks again while it is being made; an answer that has not changed leaves what plays as it is (behall).
+  const igen = behall(paVag, await spegling({casino: root, probe, filma: () => true}));
+  assert.equal(igen.givar[0], paVag.givar[0]); assert.equal(igen.film, paVag.film);
+  const klar = behall(paVag, {...paVag, givar: [{...paVag.givar[0], filmas: false, var: [{id: 'dockan', namn: 'Dockan', url: '/x'}]}]});
+  assert.notEqual(klar.givar[0], paVag.givar[0]); assert.equal(klar.givar[0].var[0].id, 'dockan');
+});
+
+test("a person's film is offered whatever the case of its ending, as Granska lists it", async () => {
+  put('domen/prov/prov-c/original/dockfilm-lyft-anna-p4-danilo-nyckel.mp4', 'nyckel');
+  put('domen/prov/prov-c/proof.json', JSON.stringify({createdAt: '2026-11-28T10:00:00.000Z'}));
+  put('domen/prov/prov-c/07-anna-igen.MP4', 'versaler');
+  PROBES['07-anna-igen.MP4'] = {width: 1728, height: 972, fps: 30, frames: 6};
+  try { assert.ok((await list()).givar.some(g => g.var.some(v => v.id === 'prov-c/07-anna-igen.MP4'))); }
+  finally { rmSync(path.join(root, 'domen/prov/prov-c'), {recursive: true, force: true}); }
 });
 
 test('the queue films one motion at a time, never the same twice, and rests a motion whose run failed', async () => {
@@ -160,8 +179,12 @@ test('the queue films one motion at a time, never the same twice, and rests a mo
   await tick(); klara[3](); await tick();
 });
 
-test('without the film on the machine there is no film, and its route finds nothing', async () => {
+test('without the film on the machine there is no film, its route finds nothing, and no doll film is made for it', async () => {
   rmSync(path.join(root, 'live-bj/video/kalla.mp4'));
   assert.equal((await list()).film, null);
   assert.equal((await ask('/api/spegla/film')).status, 404);
+  // (with nothing to mirror against, a doll film would hold headless Chrome for nothing)
+  const asked: string[] = [];
+  const s = await spegling({casino: root, probe, filma: f => { asked.push(f.rorelse); return true; }});
+  assert.deepEqual(asked, []); assert.equal(s.filmas, 0);
 });

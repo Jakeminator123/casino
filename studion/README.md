@@ -8,8 +8,10 @@ studion/
   sidor/      studion själv (Next.js, React, Tailwind): app/, components/, lib/, scripts/; byggs till sidor/out/
   server/     servern på http://127.0.0.1:4319
     server.ts          startar, stoppar och svarar; står i repots rot, så en adress är filens väg i repot
-    adresser.ts        varje adress som lämnas ut och filen bakom den, en och en (inget lämnas ut för att det ligger i en mapp)
-    studio-files.ts    den byggda studion under /studio/
+    adresser.ts        varje adress som lämnas ut och filen bakom den, en och en (inget lämnas ut för att det ligger i en mapp),
+                       och vilka sidor som får skriva (fromStudio: studions egna, också utvecklingsserverns)
+    studio-files.ts    den byggda studion under /studio/, och hur en fil skickas: hel eller i det byte-intervall en spelare ber om
+    node-version.ts    vilken Node studion går på (rotens package.json engines), prövad av start.ts och servern
     flik-sidan.ts      flikens modul i webbläsaren; tab-registry.ts är serverns bok över öppna flikar
     casino-routes.ts   dockans editor (startas härifrån), måtten och personerna (läsningen står i ../personen/personer.ts)
     lager-routes.ts    Biblioteket: kartan och raderingen ur ../lagret/
@@ -18,13 +20,15 @@ studion/
     slask.ts           var studions slask ligger (slask/studion)
   verktyg/    se-sidor.ts (sidor i headless Chrome, under låset slask/studion/gpu-och-headless.lock i huvudkopians
               slask: ett lås för alla arbetskopior, som den som arbetar håller med sin puls), stada.ts
-  tester/     adresserna (också det som ska vägras), vägarna, städningen
+  tester/     adresserna (också det som ska vägras), servern som en webbläsare möter den (byte-intervall, ändelser,
+              hjärtslaget, vilka som får skriva), vägarna, filmspelaren, Scenens förval, Node-versionen, städningen
 ```
 
 ## Köra
 
-Kommandona körs från repots rot. Node 24.22.3 (Volta). Paketen (three.js, sharp) står i rotens `package.json`
-(`npm ci` i roten), studions egna i `sidor/` (`npm --prefix studion/sidor ci`).
+Kommandona körs från repots rot, på Node `>=24.22.3 <25` (rotens `package.json` och sidornas säger samma; Volta väljer
+24.22.3 i repot). Paketen (three.js, sharp) står i rotens `package.json` (`npm ci` i roten), studions egna i `sidor/`
+(`npm --prefix studion/sidor ci`).
 
 | Kommando | Gör |
 | --- | --- |
@@ -32,7 +36,9 @@ Kommandona körs från repots rot. Node 24.22.3 (Volta). Paketen (three.js, shar
 | `npm run status`, `npm run stop` | frågar och stoppar servern |
 | `node studion/server/server.ts --open "<sida>"` | visar en sida i den nyaste öppna fliken; `--ensure` startar utan att röra en flik, `--restart` byter server |
 | `node studion/server/server.ts --port 4331` | en server på en annan port, för att pröva i en arbetskopia medan hans egen går |
-| `npm --prefix studion/sidor run build` | bygger studion till `studion/sidor/out/` |
+| `npm --prefix studion/sidor run build` | typkontrollerar och bygger sedan studion till `studion/sidor/out/`; vid typfel byggs inget |
+| `npm --prefix studion/sidor run types` | bara typkontrollen (skriver Nexts typer för sidorna först, så den går också före första bygget) |
+| `npm --prefix studion/sidor run dev` | studions sidor i utvecklingsläge på `127.0.0.1:4321`; allt annat skickas vidare till servern på 4319, och Beslut, hans ord, utseendena och Biblioteket skriver därifrån som från studion |
 | `npm test` | alla tester i repot, offline och utan media |
 | `npm run check`, `npm run hooks:install` | kontrollen före push, och dess installation |
 | `npm run stada` | raderar studions del av slasken som inte har ändrats på tre dygn, utom `granska/` (`-- --torr` listar bara) |
@@ -63,6 +69,7 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
 - **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.
 - **Scenen**: 3D-sidan (`../scenen/`) i en ram; ett utseende sparas under ett namn (`/api/scene-presets`), och
   `?forval=<namn>` väljer.
-- **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt.
+- **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt. En giv vars
+  inspelning görs just nu säger det, och sidan frågar igen tills den finns.
 - **Biblioteket** (`GET /api/lager`): allt som lagras i repot ur `../lagret/karta.ts`, med små bilder i
   `.runtime/miniatyrer/`, och raderingen.

@@ -3,7 +3,8 @@
 //   GET /api/spegla              vad som går att spegla: filmens bordsbild (rutan i live-bj/data/kalla.json), och för
 //                                varje lyft giv grunddockan har (standarden/standard.ts dockor; kort 1 och väntorna, en variant per
 //                                källa) dockans rutor med filmens sekund för varje ruta och vår vy: dockans inspelning
-//                                genom livebordets kamera och filmer av en person i ett prov
+//                                genom livebordets kamera och filmer av en person i ett prov; en giv vars inspelning
+//                                görs just nu säger det (filmas), också när den inte har något annat att visa
 //   GET /api/spegla/film         Youtubefilmen själv (../live-bj/video/kalla.mp4), med byte-intervall så att sidan kan hoppa
 //                                i tiden; den strömmas där den ligger och kopieras aldrig
 //   GET /api/spegla/klipp/<namn> en inspelning ur ../dockan/inspelningar/
@@ -21,14 +22,14 @@
 // Filmen och vägarna finns bara här, och studions sida får filmens adress ur svaret, inte ur koden. Provet:
 // studion/tester/spegla-routes.test.ts. Lagrar ingenting och skriver ingenting.
 import {execFile} from 'node:child_process';
-import {createReadStream} from 'node:fs';
 import {readdir, readFile, realpath, stat} from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
-import {pipeline} from 'node:stream';
 import {LIVE, LIVE_CAMERA} from '../../standarden/table-live.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {dockNamn} from '../sidor/lib/schemat.ts';
+import {mediaKind} from './adresser.ts';
+import {answerFile} from './studio-files.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
 /** Den enda server vägarna svarar på: studions på den här datorn. */
@@ -56,6 +57,8 @@ export type Giv = {
   marken: {skon?: number; bytet?: number; ligger?: number};
   /** Givet är dockans samlings förval för sin plats (dockan/rorelser/samling-<docka>.json forval), det Dockan visar för platsen. */
   forval: boolean;
+  /** Dockans inspelning av given görs just nu (spegla-filma.ts): sidan säger att den är på väg och frågar igen tills den finns. */
+  filmas: boolean;
   var: VarVy[];
 };
 /** filmas: så många av dockans inspelningar som görs om just nu (saknades eller var äldre än rörelsen; spegla-filma.ts). */
@@ -183,7 +186,8 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
       ...(await Promise.all(overst.filter(d => d.isDirectory()).map(d => readdir(path.join(rot, d.name)).catch(() => [] as string[])))).flat()];
     const docka = original.map(n => new RegExp(`^dockfilm-lyft-([a-z0-9]+)-(${RORELSE})(?:-[a-z0-9-]+)?\\.mp4$`).exec(n)).find(Boolean);
     if (!docka) continue;
-    const filer = (await readdir(path.join(provRot, prov.name)).catch(() => [] as string[])).filter(n => /^[a-z0-9][a-z0-9._-]*\.mp4$/.test(n) && !n.includes('dockfilm')).sort();
+    // (en film med sin ändelse i vilken form som helst, som Granska listar den: adresser.ts mediaKind)
+    const filer = (await readdir(path.join(provRot, prov.name)).catch(() => [] as string[])).filter(n => /^[a-z0-9][a-z0-9._-]*\.[A-Za-z0-9]+$/.test(n) && mediaKind(n) === 'video' && !n.includes('dockfilm')).sort();
     const skapad = Date.parse((await json(path.join(provRot, prov.name, 'proof.json')))?.createdAt ?? '');
     personer.push({docka: docka[1], rorelse: docka[2], prov: prov.name, filer, skapad: Number.isFinite(skapad) ? skapad : 0});
   }
@@ -201,10 +205,12 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     const var_: VarVy[] = [];
     const klipp = `live-lyft-${l.docka}-${l.rorelse}-hela-kameran-${l.docka}.mp4`, klippFil = path.join(casino, KALLOR.klipp, klipp);
     const ks = await stat(klippFil).catch(() => null);
+    let paVag = false;
     if (ks?.isFile() && ks.mtimeMs >= l.mtimeMs && passar(await probe(klippFil), l.rutor))
       var_.push({id: 'dockan', namn: 'Dockan', url: `/api/spegla/klipp/${klipp}?v=${Math.round(ks.mtimeMs)}`});
-    // (inspelningen saknas eller är äldre än rörelsen: den görs om av sig själv, och visas när den är klar)
-    else if (options.filma?.({docka: l.docka, rorelse: l.rorelse})) filmas++;
+    // (inspelningen saknas eller är äldre än rörelsen: den görs om av sig själv, och visas när den är klar. Utan
+    // Youtubefilmen på datorn finns inget att spegla den mot, och ingen görs: den skulle hålla headless Chrome i onödan.)
+    else if (film && options.filma?.({docka: l.docka, rorelse: l.rorelse})) { filmas++; paVag = true; }
     // En persons filmer heter efter personen och ett löpande nummer över alla prov, i den ordning proven gjordes (Anna 1 är
     // den äldsta), och den senaste står först, så att inga två filmer har samma namn.
     const filmer: VarVy[] = [], antal = new Map<string, number>();
@@ -219,10 +225,12 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
       }
     }
     var_.push(...filmer.reverse());
-    if (!var_.length) continue;
+    // En giv som inte har något att visa listas medan dockans film av den görs, så att sidan kan säga att den är på väg
+    // (förr fattades den då, och sidan visade en annan giv eller ingen).
+    if (!var_.length && !paVag) continue;
     const tm = l.times ?? {}, ruta = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < l.rutor ? v as number : undefined);
     const marken = Object.fromEntries(Object.entries({skon: ruta(tm.arrive), bytet: ruta(tm.meet ?? tm.narmast), ligger: ruta(tm.ligger)}).filter(([, v]) => v !== undefined));
-    givar.push({id: `${l.docka}-${l.rorelse}`, docka: l.docka, namn: `${dockNamn(l.docka)}, ${rorelseOrd(l.rorelse)}`, fps: l.fps, rutor: l.rutor, tider: t.tider, lyftetTill: t.lyftetTill, marken, forval: forvalda.has(path.basename(l.file, '.json')), var: var_});
+    givar.push({id: `${l.docka}-${l.rorelse}`, docka: l.docka, namn: `${dockNamn(l.docka)}, ${rorelseOrd(l.rorelse)}`, fps: l.fps, rutor: l.rutor, tider: t.tider, lyftetTill: t.lyftetTill, marken, forval: forvalda.has(path.basename(l.file, '.json')), filmas: paVag, var: var_});
   }
   givar.sort((a, b) => a.docka.localeCompare(b.docka) || a.id.localeCompare(b.id, 'sv', {numeric: true}));
   return {film, givar, filmas};
@@ -239,24 +247,14 @@ export function inteHar(req: IncomingMessage, host: string = LOCAL_HOST): string
   return null;
 }
 
-/** En film ur sin mapp, med byte-intervall; bara där filen verkligen ligger i mappen (ingen länk ut). */
+/** En film ur sin mapp, hel eller i det byte-intervall spelaren ber om (studio-files.ts answerFile); bara där filen verkligen ligger i mappen (ingen länk ut). */
 async function skicka(req: IncomingMessage, res: ServerResponse, mapp: string, fil: string) {
   let abs: string;
   try { abs = await realpath(path.join(mapp, fil)); const r = path.relative(await realpath(mapp), abs); if (!r || r.startsWith('..') || path.isAbsolute(r)) throw Error(); }
   catch { svara(res, 404, {error: 'Finns inte på den här datorn.'}); return; }
   const s = await stat(abs).catch(() => null);
   if (!s?.isFile()) { svara(res, 404, {error: 'Finns inte på den här datorn.'}); return; }
-  const head: Record<string, string | number> = {'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600', 'Last-Modified': s.mtime.toUTCString()};
-  let start = 0, end = s.size - 1;
-  const m = req.headers.range ? /^bytes=(\d*)-(\d*)$/.exec(req.headers.range) : null;
-  if (req.headers.range && (!m || (!m[1] && !m[2]))) { res.writeHead(416, {'Content-Range': `bytes */${s.size}`}).end(); return; }
-  if (m) {
-    if (m[1]) { start = Number(m[1]); end = m[2] ? Math.min(Number(m[2]), s.size - 1) : end; } else { start = Math.max(0, s.size - Number(m[2])); }
-    if (start > end || start >= s.size) { res.writeHead(416, {'Content-Range': `bytes */${s.size}`}).end(); return; }
-    res.writeHead(206, {...head, 'Content-Range': `bytes ${start}-${end}/${s.size}`, 'Content-Length': end - start + 1});
-  } else res.writeHead(200, {...head, 'Content-Length': s.size});
-  if (req.method === 'HEAD' || s.size === 0) { res.end(); return; }
-  pipeline(createReadStream(abs, {start, end}), res, () => {});
+  answerFile(req, res, abs, s.size, {'Content-Type': 'video/mp4', 'Cache-Control': 'private, max-age=3600', 'Last-Modified': s.mtime.toUTCString()});
 }
 
 const KLIPP = /^live-lyft-[a-z0-9]+(?:-[a-z0-9]+)*-hela-kameran-[a-z0-9]+\.mp4$/;

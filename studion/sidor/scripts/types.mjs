@@ -1,6 +1,10 @@
-// Check the studio and its imported files. An optional list restricts which studio files are reported.
-// Project, compiler and imported-file errors always fail the check.
+// Check the studio and its imported files (npm run types, and first in every build: scripts/build.mjs). An optional list
+// restricts which studio files are reported. Project, compiler and imported-file errors always fail the check.
+// The pages use the route types Next writes (LayoutProps, PageProps: .next/types and next-env.d.ts), so they are written
+// first with `next typegen`, which builds nothing. Until 2026-11-30 the check failed before the studio's first build
+// ("Cannot find name 'LayoutProps'"), and a checkout without a build could not be checked at all.
 import {spawnSync} from 'node:child_process';
+import {rmSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {isAbsolute, relative, resolve, sep} from 'node:path';
 
@@ -9,16 +13,28 @@ function contains(directory, file) {
   return !isAbsolute(name) && name !== '..' && !name.startsWith('..' + sep);
 }
 
+/** Next's route types, written anew: those of a page that is gone would fail the check ("Cannot find module '../../../app/<sida>/page.js'"). */
+function routeTypes(require) {
+  rmSync(resolve('.next/types'), {recursive: true, force: true});
+  const run = spawnSync(process.execPath, [require.resolve('next/dist/bin/next'), 'typegen'], {encoding: 'utf8', windowsHide: true});
+  if (run.status === 0) return true;
+  console.error(`Nexts typer för sidorna kunde inte skrivas (next typegen, ${run.error?.message ?? `kod ${run.status ?? run.signal}`}).`);
+  if ((run.stderr || run.stdout || '').trim()) console.error((run.stderr || run.stdout).trim());
+  return false;
+}
+
 function main() {
+  const require = createRequire(import.meta.url);
   let compiler;
   try {
-    compiler = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+    compiler = require.resolve('typescript/bin/tsc');
   } catch (error) {
     console.error(`TypeScript-kompilatorn kunde inte hittas. ${error.message}`);
     return 1;
   }
+  if (!routeTypes(require)) return 1;
 
-  const run = spawnSync(process.execPath, [compiler, '--noEmit', '--pretty', 'false'], {encoding: 'utf8'});
+  const run = spawnSync(process.execPath, [compiler, '--noEmit', '--pretty', 'false'], {encoding: 'utf8', windowsHide: true});
   if (run.error || run.signal || run.status === null) {
     const reason = run.error?.message ?? (run.signal ? `signal ${run.signal}` : 'slutstatus saknas');
     console.error(`TypeScript-kontrollen avbröts (${reason}).`);

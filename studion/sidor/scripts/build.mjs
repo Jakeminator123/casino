@@ -2,7 +2,9 @@
 // builds in the same folder at the same moment destroy each other. The Next process owns a lock directory until it exits.
 // A second caller waits its turn. Only an identified owner that has exited permits automatic recovery.
 //
-// node scripts/build.mjs: the studio (out/, served by the lab server).
+// node scripts/build.mjs: the studio (out/, served by the lab server), after the type check (scripts/types.mjs): a build
+// with type errors stops before it touches out/.
+import {spawnSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {lstatSync, mkdirSync, readdirSync, rmdirSync, rmSync, unlinkSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -55,9 +57,14 @@ process.once('exit', () => release(owner));
 // reads that variable for nothing else (next/dist/server/config-shared.js).
 process.env.CIRCLE_NODE_TOTAL = '5';
 // The route types Next generated last time name every page that existed then: after a page is removed they point at a file
-// that is gone and fail the type check ("Cannot find module '../../../app/<sida>/page.js'"). They are written again by this
-// build, so the old ones are cleared first.
-for (const stale of ['.next/dev/types', '.next/types']) rmSync(resolve(stale), {recursive: true, force: true});
+// that is gone and fail the type check ("Cannot find module '../../../app/<sida>/page.js'"). The development server's are
+// cleared here; the build's own are written anew by the type check, which comes first (scripts/types.mjs).
+rmSync(resolve('.next/dev/types'), {recursive: true, force: true});
+const types = spawnSync(process.execPath, [resolve('scripts/types.mjs')], {stdio: 'inherit', windowsHide: true});
+if (types.status !== 0) {
+  console.error('Typkontrollen hittade fel (ovan): studion byggs inte, och den byggda studion är orörd.');
+  process.exit(1);
+}
 // Run Next in this process so a launcher cannot die while its child still owns the build output.
 process.argv = [process.execPath, next, 'build'];
 await import(pathToFileURL(next).href);

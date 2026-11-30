@@ -14,12 +14,14 @@ står i [README.md](README.md), läget i [../STATUS.md](../STATUS.md).
 - **Servern står i repots rot, bredvid nycklarna och liggaren.** Den lämnar bara ut det som står adress för adress i
   `server/adresser.ts`; en ny adress skrivs in där, aldrig som "allt under en mapp", och det som ska vägras står i
   `tester/scenens-adresser.test.ts`.
-- **Studion byggs på plats** med `npm --prefix studion/sidor run build`, efter en typkontroll
-  (`studion/sidor/node_modules/.bin/tsc --noEmit -p studion/sidor`; koden utanför sidorna prövas från repots rot med
-  `studion/sidor/node_modules/.bin/tsc --noEmit -p tsconfig.json`). Ett bygge och en omstart stör andra chattar: säg
-  det i inkorgen först.
-- **Kod:** TypeScript (Node 24). Testerna är gröna utan media på datorn, och de täcker inte filmerna, som bedöms med
-  ögat.
+- **Studion byggs på plats** med `npm --prefix studion/sidor run build`, som typkontrollerar först och inte bygger vid
+  fel. Kontrollen ensam är `npm --prefix studion/sidor run types` (Nexts typer för sidorna skrivs först med `next typegen`,
+  så den går också före första bygget); koden utanför sidorna prövas från repots rot med
+  `studion/sidor/node_modules/.bin/tsc --noEmit -p tsconfig.json`. Ett bygge och en omstart stör andra chattar: säg
+  det i inkorgen först. I en arbetskopia där `studion/sidor/node_modules` är en länk till huvudkopians går
+  typkontrollen, men Nexts bygge hittar inte paketen genom länken: bygg i huvudkopian.
+- **Kod:** TypeScript, på den Node som rotens `package.json` säger (`engines`; `start.ts` och servern prövar den med
+  `server/node-version.ts`). Testerna är gröna utan media på datorn, och de täcker inte filmerna, som bedöms med ögat.
 
 ## Studion, som han vill ha den
 

@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {PAGES, PORT, SCENE_FILES, SCRIPTS, STANDARD_FILES, STANDARD_ROOT, VENDOR, forBrowser, handedOut, movedAddress, notAnswered, portOf, staticFile, studioAddress} from '../server/adresser.ts';
+import {DEV_PORT, PAGES, PORT, SCENE_FILES, SCRIPTS, STANDARD_FILES, STANDARD_ROOT, VENDOR, forBrowser, fromStudio, handedOut, mediaKind, movedAddress, notAnswered, portOf, staticFile, studioAddress} from '../server/adresser.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /** Every module of our own that the server hands out: address → file, from the repo root. */
@@ -75,6 +75,11 @@ test('an address is the file\'s path in the repo: the 3D page, its modules, the 
   assert.deepEqual(staticFile('/domen/prov/prov-for-flytten/bild.png'), {file: 'domen/prov/prov-for-flytten/bild.png', root: 'domen/prov', parts: ['prov-for-flytten', 'bild.png']});
   assert.deepEqual(staticFile('/domen/prov/ett-prov/original/film.mp4')?.parts, ['ett-prov', 'original', 'film.mp4']);
   assert.equal(handedOut('/domen/prov/ett-prov/proof.json'), 'domen/prov/ett-prov/proof.json', 'a proof\'s description is read by the page');
+  // The ending in any case, and .jpeg as .jpg: until 2026-11-30 bild.JPG, bild.jpeg and film.MP4 were neither listed in Granska nor handed out.
+  for (const name of ['bild.JPG', 'bild.jpeg', 'bild.JPEG', 'bild.PNG', 'film.MP4', 'film.Mp4', 'proof.JSON']) assert.deepEqual(staticFile(`/domen/prov/ett-prov/${name}`)?.parts, ['ett-prov', name], name);
+  for (const name of ['monaco.JPG', 'monaco.jpeg', 'venedig-liv.MP4']) assert.deepEqual(staticFile(`/scenen/media/rooms/${name}`)?.parts, ['rooms', name], name);
+  assert.deepEqual(staticFile('/scenen/media/materials/runway_felt_9-diffuse.WEBP')?.parts, ['materials', 'runway_felt_9-diffuse.WEBP']);
+  assert.deepEqual(['a.mp4', 'a.MP4', 'a.png', 'a.PNG', 'a.jpg', 'a.JPG', 'a.jpeg', 'a.JPEG', 'a.json', 'a.webp', 'a.mp4.txt', 'mp4'].map(mediaKind), ['video', 'video', 'image', 'image', 'image', 'image', 'image', 'image', null, null, null, null]);
   // What every path the scene's modules name leads to, from the page's own address.
   for (const [address, file] of Object.entries(SCRIPTS)) if (address.startsWith('/scenen/')) {
     const code = readFileSync(path.join(repo, file), 'utf8').split('\n').filter(l => !/^\s*(?:\/\/|\*|\/\*)/.test(l)).join('\n');
@@ -99,6 +104,9 @@ test('what lies beside the server in the repo root is refused: the keys, the led
     '/domen/prov/prov-for-flytten/../../beslut.json', '/domen/prov/prov-for-flytten/..%2f..%2fbeslut.json', '/domen/prov/prov-for-flytten/%2e%2e/%2e%2e/beslut.json',
     '/domen/prov/../../.env.local', '/domen/prov/..%2f..%2f.env.local', '/domen/prov/x/.env.local', '/domen/prov/x/.dold/a.png', '/domen/prov/a.png', '/domen/prov/x/a.txt', '/domen/prov/x/a.png/',
     '/scenen/media/rooms/..%2f..%2f..%2f.env.local', '/scenen/media/rooms/../../../.env.local', '/scenen/media/x.jpg', '/scenen/media/rooms/x.png', '/scenen/media/hemligt/x.jpg', '/scenen/media/rooms/a/b.jpg',
+    // the ending is read in any case, the rest of the name is not, and nothing else becomes an ending
+    '/domen/prov/x/a.TXT', '/domen/prov/x/a.PNG.txt', '/domen/prov/x/a.JPG/', '/domen/prov/x/.JPG', '/domen/prov/x/Bild.png', '/domen/prov/X/a.png', '/domen/prov/x/a.jpg%00.png', '/domen/prov/x/a.webp', '/domen/prov/x/a.mov',
+    '/scenen/media/rooms/x.PNG', '/scenen/media/rooms/x.JSON', '/scenen/media/ROOMS/x.jpg', '/scenen/media/rooms/X.jpg', '/scenen/media/materials/x.webp', '/scenen/media/materials/runway_felt.webp', '/scenen/media/rooms/x.jpg.webp',
     // the scene's files that are not the page's, and source as it is written
     '/scenen/material.json', '/scenen/utseenden.js', '/scenen/spara-utseende.js', '/scenen/sida.ts', '/scenen/index.html', '/scenen/README.md', '/scenen/tester/utseenden.test.js',
     // the server's own code, the map, the standard's tool, the root's files
@@ -155,6 +163,21 @@ test('a page of another website in his browser is answered nothing: no proof, no
   assert.ok(notAnswered('GET', '/studio/', {host: 'evil.example:4319', 'sec-fetch-site': 'same-origin'}, 4319));
   assert.ok(notAnswered('GET', '/studio/', {host: '127.0.0.1:4319', 'sec-fetch-site': 'same-origin'}, 4331));
   assert.ok(notAnswered('GET', '/studio/', {}, 4319), 'no Host at all');
+});
+
+test('only the studio\'s own pages write: this server\'s, and the development server\'s that it passes on; never another website or server', () => {
+  const own = 'http://127.0.0.1:4319', dev = `http://127.0.0.1:${DEV_PORT}`;
+  assert.equal(fromStudio({origin: own, 'sec-fetch-site': 'same-origin'}, 4319), true);
+  assert.equal(fromStudio({origin: own}, 4319), true, 'a tool on this computer that names this server');
+  assert.equal(fromStudio({origin: dev, 'sec-fetch-site': 'same-origin'}, 4319), true, 'the development server\'s page, which asked that server, passed on by its rewrites');
+  assert.equal(fromStudio({origin: dev, 'sec-fetch-site': 'same-site'}, 4319), false, 'a page on that port that asks this server itself');
+  assert.equal(fromStudio({origin: dev}, 4319), false, 'no word from a browser that the page asked its own server');
+  for (const origin of ['https://example.com', 'http://127.0.0.1:4320', 'http://localhost:4319', 'http://localhost:4321', 'null', undefined])
+    for (const site of ['same-origin', 'same-site', 'cross-site', 'none', undefined]) assert.equal(fromStudio({origin, 'sec-fetch-site': site}, 4319), false, `${origin} ${site}`);
+  assert.equal(fromStudio({origin: own, 'sec-fetch-site': 'same-origin'}, 4331), false, 'another port\'s server');
+  // The port is the one the development server is started on, and its rewrites lead to the studio's server.
+  assert.match(JSON.parse(readFileSync(path.join(repo, 'studion/sidor/package.json'), 'utf8')).scripts.dev, new RegExp(`^next dev -H 127\\.0\\.0\\.1 -p ${DEV_PORT}$`));
+  assert.match(readFileSync(path.join(repo, 'studion/sidor/next.config.ts'), 'utf8'), /const lab = "http:\/\/127\.0\.0\.1:4319";/);
 });
 
 test('the server asks notAnswered before it answers anything', () => {

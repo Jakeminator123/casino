@@ -13,14 +13,14 @@
 // annars "en agents sida i studion" (en sida med ?robot=1 eller i headless Chrome, eller ett anrop utan sida).
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {createReadStream} from 'node:fs';
 import {mkdir, readdir, realpath, rename, stat, unlink} from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
-import {pipeline} from 'node:stream';
 import {ingetPekarPa, platsFor, visasInte, type Karta} from '../../lagret/karta.ts';
 import {STUDIONS_KLICK} from '../../lagret/radera.ts';
 import {waiting} from '../../lagret/set-aside.ts';
+import {fromStudio} from './adresser.ts';
+import {answerFile} from './studio-files.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
 const KARTAN = path.join(CASINO, 'lagret/karta.ts'), RADERA = path.join(CASINO, 'lagret/radera.ts');
@@ -52,12 +52,15 @@ function kor(script: string, args: string[], sekunder = 120, miljo: Record<strin
 }
 
 // ---- kartan, i en egen process ---------------------------------------------------------------------------------
-let senast: {at: number; karta: Karta} | null = null, pagar: Promise<Karta> | null = null;
+let senast: {at: number; karta: Karta} | null = null, pagar: Promise<Karta> | null = null, bakgrundenFoll = false;
 const rakna = () => pagar ??= (kor(KARTAN, ['--json'], 300) as Promise<Karta>).then(k => { senast = {at: Date.now(), karta: k}; return k; }).finally(() => { pagar = null; });
-/** Den senaste kartan; en ny räknas i bakgrunden när den är äldre än en minut, och genast med nytt. */
+/**
+ * Den senaste kartan; en ny räknas i bakgrunden när den är äldre än en minut, och genast med nytt. En räkning i
+ * bakgrunden som föll räknas genast nästa gång, så att felet når sidan; förr visades den gamla kartan utan ett ord.
+ */
 async function kartan(nytt: boolean): Promise<Karta> {
-  if (nytt || !senast) return rakna();
-  if (Date.now() - senast.at > 60_000) void rakna().catch(() => {});
+  if (nytt || !senast || bakgrundenFoll) { bakgrundenFoll = false; return rakna(); }
+  if (Date.now() - senast.at > 60_000) void rakna().catch(() => { bakgrundenFoll = true; });
   return senast.karta;
 }
 /** Tar en raderad enhet ur den senaste kartan, med dess storlek ur ställets, slagets och hela summan: inget räknas om. */
@@ -85,7 +88,11 @@ async function tur<T>(gor: () => Promise<T>): Promise<T> {
   igang++;
   try { return await gor(); } finally { igang--; ko.shift()?.(); }
 }
-/** En liten bild av en fil: en bild förminskad, en film som sin ruta vid en halv sekund; sparad efter filens namn, storlek och tid. */
+/**
+ * En liten bild av en fil: en bild förminskad, en film som sin ruta vid en halv sekund; sparad efter filens namn, storlek
+ * och tid. null för en fil som inte är en bild eller film; en som inte gick att göra (ffmpeg saknas, filen går inte att
+ * läsa) ger sitt skäl som fel, som svaret säger.
+ */
 async function miniatyr(abs: string, size: number, mtimeMs: number): Promise<string | null> {
   const film = /\.mp4$/i.test(abs), bild = /\.(?:png|jpe?g|webp)$/i.test(abs);
   if (!film && !bild) return null;
@@ -99,7 +106,7 @@ async function miniatyr(abs: string, size: number, mtimeMs: number): Promise<str
       else await new Promise<void>((done, fail) => { const c = spawn(process.env.FFMPEG ?? 'ffmpeg', ['-v', 'error', '-ss', '0.5', '-i', abs, '-frames:v', '1', '-vf', `scale=${MINIATYR_BREDD}:-2`, '-y', tmp], {stdio: 'ignore', windowsHide: true}); c.on('error', fail); c.on('exit', code => code === 0 ? done() : fail(new Error(`ffmpeg ${code}`))); });
     });
     await rename(tmp, ut);
-  } catch { await unlink(tmp).catch(() => {}); return null; }
+  } catch (error) { await unlink(tmp).catch(() => {}); throw error; }
   // Mappen hålls liten: de äldsta tas när den är full (de görs om när de behövs).
   const alla = await readdir(MINIATYRER).catch(() => [] as string[]);
   if (alla.length > MINIATYRER_HOGST) { const med = await Promise.all(alla.map(async n => ({n, t: (await stat(path.join(MINIATYRER, n)).catch(() => null))?.mtimeMs ?? 0}))); for (const {n} of med.sort((a, b) => a.t - b.t).slice(0, alla.length - MINIATYRER_HOGST + 200)) await unlink(path.join(MINIATYRER, n)).catch(() => {}); }
@@ -117,22 +124,18 @@ async function skickaFil(req: IncomingMessage, res: ServerResponse, rel: string,
   let s = await stat(abs).catch(() => null);
   if (!s?.isFile()) { json(res, 404, {error: 'Finns inte på den här datorn.'}); return; }
   if (liten) {
-    const m = await miniatyr(abs, s.size, s.mtimeMs);
+    let m: string | null;
+    try { m = await miniatyr(abs, s.size, s.mtimeMs); }
+    catch (error) { json(res, 404, {error: `Ingen liten bild: ${(error as Error).message}`}); return; }
     if (!m) { json(res, 404, {error: 'Ingen liten bild.'}); return; }
     abs = m; s = (await stat(abs))!;
   }
-  let start = 0, end = s.size - 1;
-  const head: Record<string, string | number> = {'Content-Type': TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': liten ? 'private, max-age=3600' : 'no-cache'};
-  const m = req.headers.range ? /^bytes=(\d+)-(\d*)$/.exec(req.headers.range) : null;
-  if (req.headers.range && !m) { res.writeHead(416, {'Content-Range': `bytes */${s.size}`}).end(); return; }
-  if (m) { start = Number(m[1]); end = m[2] ? Math.min(Number(m[2]), s.size - 1) : end; if (start > end) { res.writeHead(416, {'Content-Range': `bytes */${s.size}`}).end(); return; } res.writeHead(206, {...head, 'Content-Range': `bytes ${start}-${end}/${s.size}`, 'Content-Length': end - start + 1}); }
-  else res.writeHead(200, {...head, 'Content-Length': s.size});
-  if (req.method === 'HEAD' || s.size === 0) { res.end(); return; }
-  pipeline(createReadStream(abs, {start, end}), res, () => {});
+  // Hela filen eller det byte-intervall en spelare ber om (studio-files.ts answerFile, samma som studions övriga filer).
+  answerFile(req, res, abs, s.size, {'Content-Type': TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': liten ? 'private, max-age=3600' : 'no-cache'});
 }
 
-/** Bibliotekets vägar; true när adressen var en av dem. */
-export async function handleLager(req: IncomingMessage, res: ServerResponse, url: URL, origin: string, flikOppen: (id: string) => boolean): Promise<boolean> {
+/** Bibliotekets vägar; true när adressen var en av dem. port: studions server, vars egna sidor raderar (adresser.ts fromStudio). */
+export async function handleLager(req: IncomingMessage, res: ServerResponse, url: URL, port: number, flikOppen: (id: string) => boolean): Promise<boolean> {
   if (!url.pathname.startsWith('/api/lager')) return false;
   try {
     if (url.pathname === '/api/lager') {
@@ -152,7 +155,7 @@ export async function handleLager(req: IncomingMessage, res: ServerResponse, url
     }
     if (url.pathname === '/api/lager/radera') {
       if (req.method !== 'POST') { res.writeHead(405).end(); return true; }
-      if (req.headers.origin !== origin) { json(res, 403, {error: 'Radera från studion på datorn.'}); return true; }
+      if (!fromStudio(req.headers, port)) { json(res, 403, {error: 'Radera från studion på datorn.'}); return true; }
       if (!req.headers['content-type']?.startsWith('application/json')) { json(res, 415, {error: 'JSON krävs.'}); return true; }
       let size = 0; const chunks: Buffer[] = [];
       for await (const chunk of req) { size += (chunk as Buffer).length; if (size > 4096) { json(res, 413, {error: 'För stort.'}); return true; } chunks.push(chunk as Buffer); }

@@ -11,8 +11,8 @@ export const PROOF_VERDICT_LABEL: Record<ProofVerdict, string> = { ok: "Användb
 
 type ProofLike = Pick<Proof, "labels" | "verdicts"> & { takes?: readonly string[] | null };
 
-/** A file's label as the proof gives it, else its name in words: "titta-runt.mp4" → "titta runt". */
-export const proofLabel = (proof: ProofLike, file: string): string => proof.labels?.[file] ?? file.replace(/\.(?:mp4|png)$/, "").replaceAll("-", " ");
+/** A file's label as the proof gives it, else its name in words: "titta-runt.mp4" → "titta runt", "bild.JPG" → "bild" (every ending Granska shows, in any case). */
+export const proofLabel = (proof: ProofLike, file: string): string => proof.labels?.[file] ?? file.replace(/\.(?:mp4|png|jpe?g)$/i, "").replaceAll("-", " ");
 
 /** What the proof says of a file: its stated verdict, else the one its label's words give, else nothing. */
 function statedVerdict(proof: ProofLike, file: string): ProofVerdict | null {

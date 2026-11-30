@@ -18,17 +18,32 @@ export type Giv = {
   marken: { skon?: number; bytet?: number; ligger?: number };
   /** Givet är dockans samlings förval för sin plats: det Dockan visar för platsen. */
   forval?: boolean;
+  /** Dockans inspelning av given görs just nu: sidan säger det, också när given inte har något annat att visa (var tom). */
+  filmas?: boolean;
   var: VarVy[];
 };
 export type Film = { url: string; bredd: number; hojd: number; fps: number; ruta: { x: number; y: number; bredd: number; hojd: number } };
 /** filmas: how many of the doll's recordings are being made again right now (missing, or older than the motion). */
 export type Spegling = { film: Film | null; givar: Giv[]; filmas?: number };
 
+/** Så ofta sidan frågar igen medan dockans inspelningar görs, tills de finns. */
+export const FRAGA_IGEN_MS = 5000;
+
 export async function getSpegling(): Promise<Spegling> {
   const response = await fetch(labUrl("/api/spegla"), { cache: "no-store" }).catch(() => null);
   const body = (await response?.json().catch(() => null)) as (Spegling & { error?: string }) | null;
   if (!response?.ok || !body || !Array.isArray(body.givar)) throw new Error(body?.error ?? "Speglingen kunde inte läsas.");
   return body;
+}
+
+/**
+ * Ett nytt svar med det som inte har ändrats kvar som det var (filmen och varje giv som är lika): sidan frågar igen medan
+ * inspelningar görs, och en giv som spelar ska inte börja om för att svaret kom på nytt.
+ */
+export function behall(forr: Spegling, nu: Spegling): Spegling {
+  const lika = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const givar = nu.givar.map((g) => { const f = forr.givar.find((x) => x.id === g.id); return f && lika(f, g) ? f : g; });
+  return { ...nu, film: forr.film && lika(forr.film, nu.film) ? forr.film : nu.film, givar };
 }
 
 export const clampRuta = (giv: Giv, k: number) => Math.max(0, Math.min(giv.rutor - 1, Math.round(k)));
