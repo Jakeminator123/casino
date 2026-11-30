@@ -14,8 +14,8 @@ personen/
   korningar/<namn>/      inte i Git: det en körning gör (foton/ med standardbildernas anrop och de omskalade källfotona,
                          matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med dockans film, rutorna och anropen)
   personer.ts            läsningen bakom studions sida Avatarer (GET /api/personer), samma svar som --lage
-  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, anropen som steg 0 och 6 skriver, och
-                         kroppsprovets spärr före steg 5–6
+  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, anropen som steg 0 och 6 skriver,
+                         kroppsprovets spärr före steg 5–6, och valet av kamera
 ```
 
 Personerna i `bilder/` är framställda, inga riktiga människor. Ett foto av en riktig person läggs där bara på Jakobs
@@ -28,7 +28,7 @@ steg 1 läser ur dem en vanlig vuxen kropps.
 Gratis och här på datorn fram till de färdiga anropen:
 
 ```text
-live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p]] [--kalla frasse] [--trots-kroppen]
+live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p] [--kamera plats1]] [--kalla frasse] [--trots-kroppen]
 live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --steg 0 --utseende "a man" [--bara-ansiktet]
 ```
 
@@ -44,6 +44,13 @@ Givarna i filmen är standardgiven, Danilos. `--kalla frasse` gör filmen med ba
 (`--ankarklipp --fran-vilan --en-film --plats 3,4,6 --kalla frasse --omgang frasse`): vilans och skons ankarbilder tas
 ur en tidigare omgång, handbytets (A2M, ett per källa) och landningens görs nya, och `kostnad.json` säger vilka (`kalla`).
 
+Dockan filmas genom livebordets kamera. `--kamera plats1` (eller `plats2`, `plats3`, `plats5`, `plats6`, `plats7`; `spel`
+är livebordets och förvalet, och `plats4` är den) filmar i stället genom den platsens kamera, en spelares vy därifrån
+(`../standarden/kameror.ts`), i en egen omgång: `--ankarklipp --fran-vilan --en-film --plats 4,6 --kamera plats1 --omgang
+plats1`. Omgången säger sin kamera, steg 6 läser den, och ankarbilderna görs nya för den kameran: de tas aldrig ur en
+omgång genom en annan. Det texterna säger i bildens termer räknas ur den valda kameran. Efterarbetet (steg 7) och
+`../domen/domare/kortet-mot-dockan.ts` känner bara livebordets kamera.
+
 Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finns och vad som saknas):
 
 | Steg | Vad | Var det hamnar |
@@ -53,7 +60,7 @@ Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finn
 | 2 | dockan, grunddockan skalad efter personen (Blender utan fönster, under låset) | `../dockan/bygge/modeller/docka/standarddocka_<docka>.glb` |
 | 3 | dockan skriven in i systemet | `../dockan/kropp/persondockor.ts` |
 | 4 | grunddockans hela samling på dockan, kontrollen, och kroppsprovet: håller rörelserna för just den här kroppen? Vid en armbåge som hoppar eller en hand som inte når stannar kommandot före steg 5–6 och säger vad (`--trots-kroppen` går vidare ändå) | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json`, `korningar/<person>/kropp-prov.json` |
-| 5 | givens (eller sekvensens) dockfilm genom livebordets kamera, och rutorna ur den | `korningar/<person>/dockfilm/` (med `--prov`: `../domen/prov/<provmapp>/original/`) |
+| 5 | givens (eller sekvensens) dockfilm genom livebordets kamera (med `--kamera` en annan plats), och rutorna ur den | `korningar/<person>/dockfilm/` (med `--prov`: `../domen/prov/<provmapp>/original/`) |
 | 6 | anropen till Runway, färdiga men inte lagda, med kostnaden | `…/anrop/` och `anrop/kostnad.json` |
 | 7 | efterarbetet när klippen ligger (med `--ankarklipp`) | `…/efter/` |
 

@@ -24,7 +24,7 @@ räknas från casino-roten.
   skriptet körs med från repots rot:
 
   ```text
-  live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --ankarklipp --rygg rod [--fran-vilan] [--prov <provmapp>]
+  live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --ankarklipp --rygg rod [--fran-vilan] [--kamera plats1] [--prov <provmapp>]
   ```
 
 ## Stegen
@@ -38,8 +38,8 @@ räknas från casino-roten.
    vad dockan inte klarar. Vid de hårda felen, en armbåge som hoppar eller en hand som inte når, stannar kommandot
    före steg 5–6: rätta orsaken i bygget eller måtten, eller gå vidare med `--trots-kroppen` och säg det till Jakob.
    En arm i bålen, en knäckt handled och en rak arm sägs men stoppar inte (också grunddockan har dem).
-5. **Dockfilmen** av given till `--plats` (förval 4) genom livebordets kamera, de fyra ankarrutorna (A2.3, A2M, A3PnC1,
-   A2.3 med kortet) och dockans film av varje steg som referensfilm.
+5. **Dockfilmen** av given till `--plats` (förval 4) genom livebordets kamera (eller en annan plats, `--kamera`), de
+   fyra ankarrutorna (A2.3, A2M, A3PnC1, A2.3 med kortet) och dockans film av varje steg som referensfilm.
 6. **Anropen,** färdiga men inte lagda, i körningens `anrop/` (`personen/korningar/<person>/dockfilm/anrop/`) med
    varje anrops namn, pris och ordning i `anrop/kostnad.json`: ankarbilderna först, en gång per person och kamera, och
    sedan tre klipp i Kling 4 mellan dem.
@@ -47,7 +47,7 @@ räknas från casino-roten.
    och dealern läggs på vårt bord med vår sko och vårt kort. Under likheten 0,85 mot dockan varnar skriptet: se då på
    klippet innan det används.
 
-Sex val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
+Sju val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
 
 - **`--fran-vilan`:** hela sekvensen från vilan till vilan i stället för bara given (`titta.ts --sekvens
   till-skon,p<plats>,hem`): sex ankarbilder (A1, A2.3, A2M, A3PnC1, A2.3 med kortet, A1 med kortet) och fem klipp.
@@ -72,6 +72,15 @@ Sex val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`,
   vilan och skon (A1, A2.3) är samma för båda källorna och tas ur en tidigare omgång; handbytets (A2M, ett per källa)
   och landningens (A3PnC1) görs nya, och bilderna med kort på bordet där kortet ligger annorlunda. `kostnad.json`
   säger vilka (`kalla.ankarbilder`).
+- **`--kamera plats1`** (`plats2`, `plats3`, `plats5`, `plats6`, `plats7`; `spel` är livebordets kamera och förvalet,
+  `plats4` är den): dockan filmas genom den platsens kamera, en spelares vy därifrån (`standarden/kameror.ts`), och
+  anropen skrivs för den (`--en-film --plats 4,6 --kamera plats1 --omgang plats1`). Omgången säger sin kamera och steg 6
+  läser den. Ankarbilderna är kamerans egna: alla görs nya (51 krediter från vilan till vilan), och de tas aldrig ur en
+  omgång genom en annan kamera. Det texterna säger i bildens termer räknas ur kameran: sidan av kortet den ser, var
+  fingret ligger på kortet, varifrån dealern syns. Två saker blir andra än genom livebordets: i vilan ser dockan mot
+  livebordets kamera, alltså förbi den här (texterna säger åt vilket håll i bilden), och från platsen närmast skon
+  står kortet i skons mynning med kanten mot kameran. Steg 7 och `domen/domare/kortet-mot-dockan.ts` känner bara
+  livebordets kamera: en film genom en annan kamera granskas för hand mot dockans film.
 
 `--lage` säger vad som finns, vad som saknas och vad nästa betalda steg kostar; studions sida Avatarer visar samma sak
 för varje person. `--steg 3-6` börjar om efter dockan.
