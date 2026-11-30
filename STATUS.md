@@ -137,9 +137,18 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    (i dag en giv; anropen för två och sju givar skrevs av engångsskript och ligger i provets `original/`), efterarbetet
    (utskärningen och kortens valörer) ska finnas för en enda film, och sedan samma sekvens genom de andra platsernas
    kameror. Betalt, på hans ja.
-4. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
+4. **Styckningen och facken** (hans ord 2026-11-30: styckningar ska vara "exakta och precisa", och sättas in i Karta och
+   dockans schema som "slots som fylls på med material", också från olika vinklar). Inte byggt. Upplägget: ett fack är en
+   rörelse i schemat för en plats och ett kort; det fylls per person och kamera. Ett filmregister har en rad per klipp:
+   fack, person, kamera, fil, ankare i början och slutet, exakta rutor och hans dom. Karta visar facken och vilka som har
+   material. Klippunkter räknas ur dockans rutor (ankarets ruta, filmens bildtakt och den mätta eftersläpningen), aldrig för
+   hand. En skarv är sömlös bara där filmen står i en känd bild: i början och slutet (ankarbilden) och när kortet ligger;
+   vid skon och i handbytet ligger handen upp till 3 cm fel. Byggstenarna är därför slingor genom A1 och klipp med
+   ankarbild i båda ändar. På hans ja samma dag ("kör alternativ 1"): Viktor från plats 1:s kamera med två givar, cirka 220
+   krediter (ankarbilder från den kameran 51, filmen 170), läggs när armbågen är rättad.
+5. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
-5. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
+6. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
    inspelningarna); det som är kvar står under Läget. Sedan plats 1:s
    rad (hans dom ovan), och Dockans ord mot schemat: delarna säger sina ankare (A2.3 → A2M), "Väntan" heter som
    schemats varianter i vila (A1 → A1), kort 2 sägs i en sekvens, en knapp för en hel runda (i dag bara med adressen
@@ -148,15 +157,15 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    varje val), och får ett visningsläge som streckgubbe: lederna och handens 21 punkter som streck, som i spårningens
    ark (hans ord 2026-11-29). Karta räknar bara hela givar: kort 3–7, som bara har givens andra halva, står som
    tomma (14 av 56).
-6. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
+7. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
    böjs 110° i ruta 36 av given till plats 4, där en tumme klarar cirka 80°, och slår tillbaka 100° på tre rutor:
    det är knölen han ser; benen är rätt till antal och längd, 32, 38 och 24 mm), vänsterns fingrar i bytet, Frasses
    låga byte, landningen (handen står på fingertopparna med handleden 7 cm upp, lyftet har den 2–3 cm), höger axel,
    högerarmen in i bålen (fler rutor i Frasses givar sedan de tar rätt handbyte), väntornas händer och ansikte.
    Stolen tas ur dockans film. Först därefter får grunddockans film en oberoende blick och visas för Jakob.
-7. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
+8. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
-8. **Dealerns egna kort och de andra rörelserna** (utredningen 2026-11-30; tiderna i filmen står i `live-bj/README.md`): i
+9. **Dealerns egna kort och de andra rörelserna** (utredningen 2026-11-30; tiderna i filmen står i `live-bj/README.md`): i
    filmen får dealern sitt första kort öppet av högern, och sitt andra som sista kort i given med ryggen upp, av vänstern
    ensam; när spelarna är klara vänds det dolda kortet. Ordningen att bygga i: (1) dealerns kort 1 och det dolda kortet
    (vänstern ger ensam, nytt i `lyft.py`; ankarena A3DC1 och A3DC2), (2) vändningen (kräver spårning av greppet), (3)
@@ -165,13 +174,13 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    vilan efter sista kortet, (7) korten in i lådan. Pekningen och markerna finns inte i filmen och ritas för hand.
    Mätningens tre fel om dealerns kort (blå rygg, resan till skon, kortlekens byte) är inte rättade. Sedan en ordnare
    för en hel runda.
-9. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
+10. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
    `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge
    och zoomen. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
-10. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
+11. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
    dockan, med det varje steg producerar (hans ord 2026-11-29).
-11. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
-12. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
+12. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
+13. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
    första filmen skrivs filmregistret, en rad per film som finns (i dag finns ingen film att föra in).
 
 Ombyggnaden av repot är gjord (2026-11-29): den äldre dealern är borta och varje mapp har en uppgift. Planerna, kartorna,
