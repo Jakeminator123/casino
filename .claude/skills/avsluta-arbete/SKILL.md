@@ -9,7 +9,8 @@ description: Använd i casino när ett arbete är färdigt och ska in i Git - te
 
 1. **Kontrollera:** kör de berörda testfilerna från repots rot (`node --test <mapp>/tester/<fil>`; `npm test` i
    roten kör alla), och typkontrollerna när kod är ändrad (`studion/sidor/node_modules/.bin/tsc --noEmit -p
-   tsconfig.json`, och `-p studion/sidor` för studions sidor). Ett rött test som
+   tsconfig.json`, och `npm --prefix studion/sidor run types` för studions sidor: den skriver Nexts typer först, så
+   den går också före första bygget, och väntar på ett bygge i samma mapp). Ett rött test som
    skyddar något som ska bestå betyder att orsaken rättas; annars tas testet bort och nämns i svaret.
 2. **Städa:** ta bort det ändringen gjorde överflödigt, egna mappar i slasken och det producerade som blev underkänt
    eller ersatt (`node lagret/radera.ts <sak>`).

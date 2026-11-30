@@ -38,7 +38,7 @@ Kommandona körs från repots rot, på Node `>=24.22.3 <25` (rotens `package.jso
 | `node studion/server/server.ts --open "<sida>"` | visar en sida i den nyaste öppna fliken; `--ensure` startar utan att röra en flik, `--restart` byter server |
 | `node studion/server/server.ts --port 4331` | en server på en annan port, för att pröva i en arbetskopia medan hans egen går |
 | `npm --prefix studion/sidor run build` | typkontrollerar och bygger sedan studion till `studion/sidor/out/`; vid typfel byggs inget |
-| `npm --prefix studion/sidor run types` | bara typkontrollen (skriver Nexts typer för sidorna först, så den går också före första bygget) |
+| `npm --prefix studion/sidor run types` | bara typkontrollen (skriver Nexts typer för sidorna först, så den går också före första bygget; väntar på ett bygge i samma mapp) |
 | `npm --prefix studion/sidor run dev` | studions sidor i utvecklingsläge på `127.0.0.1:4321`; allt annat skickas vidare till servern på 4319, och Beslut, hans ord, utseendena och Biblioteket skriver därifrån som från studion |
 | `npm test` | alla tester i repot, offline och utan media |
 | `npm run check`, `npm run hooks:install` | kontrollen före push, och dess installation |

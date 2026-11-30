@@ -3,10 +3,13 @@
 // The pages use the route types Next writes (LayoutProps, PageProps: .next/types and next-env.d.ts), so they are written
 // first with `next typegen`, which builds nothing. Until 2026-11-30 the check failed before the studio's first build
 // ("Cannot find name 'LayoutProps'"), and a checkout without a build could not be checked at all.
+// Run by itself, the check takes the build lock first (scripts/lock.mjs): it writes .next/types anew, which a build in
+// the same folder reads. A build runs check() itself, under the lock it already holds.
 import {spawnSync} from 'node:child_process';
 import {rmSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {isAbsolute, relative, resolve, sep} from 'node:path';
+import {takeBuildLock} from './lock.mjs';
 
 function contains(directory, file) {
   const name = relative(directory, file);
@@ -23,7 +26,8 @@ function routeTypes(require) {
   return false;
 }
 
-function main() {
+/** The check, in the folder it runs in (the studio's); scopes: the studio files whose errors are reported. 0 when it passes. */
+export function check(scopes) {
   const require = createRequire(import.meta.url);
   let compiler;
   try {
@@ -43,7 +47,7 @@ function main() {
 
   const output = [run.stdout, run.stderr].filter(Boolean).join('\n');
   const studioRoot = process.cwd();
-  const scopes = process.argv.slice(2).map((scope) => resolve(studioRoot, scope));
+  scopes = scopes.map((scope) => resolve(studioRoot, scope));
   const own = [], project = [], external = [];
   let others = 0;
   for (const line of output.split(/\r?\n/)) {
@@ -70,4 +74,7 @@ function main() {
   return own.length || project.length || external.length ? 1 : 0;
 }
 
-process.exitCode = main();
+if (import.meta.main) {
+  await takeBuildLock();
+  process.exitCode = check(process.argv.slice(2));
+}

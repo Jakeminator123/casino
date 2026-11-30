@@ -16,7 +16,8 @@ står i [README.md](README.md), läget i [../STATUS.md](../STATUS.md).
   `tester/scenens-adresser.test.ts`.
 - **Studion byggs på plats** med `npm --prefix studion/sidor run build`, som typkontrollerar först och inte bygger vid
   fel. Kontrollen ensam är `npm --prefix studion/sidor run types` (Nexts typer för sidorna skrivs först med `next typegen`,
-  så den går också före första bygget); koden utanför sidorna prövas från repots rot med
+  så den går också före första bygget, och den väntar på ett bygge i samma mapp: bygglåset, `sidor/scripts/lock.mjs`);
+  koden utanför sidorna prövas från repots rot med
   `studion/sidor/node_modules/.bin/tsc --noEmit -p tsconfig.json`. Ett bygge och en omstart stör andra chattar: säg
   det i inkorgen först. I en arbetskopia där `studion/sidor/node_modules` är en länk till huvudkopians går
   typkontrollen, men Nexts bygge hittar inte paketen genom länken: bygg i huvudkopian.
