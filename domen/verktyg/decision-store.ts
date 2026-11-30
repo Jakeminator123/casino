@@ -50,9 +50,16 @@ export function decisionStore(root: string, now: () => string = () => new Date()
   /** The proof's film or picture for a card, only from a folder that really lies under domen/prov/. */
   async function shownOf(d: Decision): Promise<{shown: Shown | null; missing: string | null}> {
     if (!d.proof) return {shown: null, missing: null};
-    const base = await realpath(proofs).catch(() => null), folder = await realpath(path.join(proofs, d.proof)).catch(() => null);
+    // (a proof that is not here says so; one that is here but cannot be read says that, never "nothing in it")
+    let unread: string | null = null;
+    const gone = (error: unknown) => { const code = (error as NodeJS.ErrnoException).code ?? 'okänt fel'; if (code !== 'ENOENT') unread ??= code; return null; };
+    const base = await realpath(proofs).catch(gone), folder = await realpath(path.join(proofs, d.proof)).catch(gone);
+    if (unread) return {shown: null, missing: `Provet ${d.proof} går inte att läsa just nu (${unread}).`};
     if (!base || folder !== path.join(base, d.proof)) return {shown: null, missing: `Provet ${d.proof} finns inte på den här datorn.`};
-    const names = (await readdir(folder, {withFileTypes: true}).catch(() => [])).filter(entry => entry.isFile()).map(entry => entry.name);
+    let entries;
+    try { entries = await readdir(folder, {withFileTypes: true}); }
+    catch (error) { return {shown: null, missing: (error as NodeJS.ErrnoException).code === 'ENOENT' ? `Provet ${d.proof} finns inte på den här datorn.` : `Provet ${d.proof} går inte att läsa just nu (${(error as NodeJS.ErrnoException).code ?? 'okänt fel'}).`}; }
+    const names = entries.filter(entry => entry.isFile()).map(entry => entry.name);
     let labels: Record<string, unknown> | null = null;
     try { const info: unknown = JSON.parse(await readFile(path.join(folder, 'proof.json'), 'utf8')); if (object(info) && object(info.labels)) labels = info.labels; } catch {}
     const pick = pickShown(names, labels, d.file);

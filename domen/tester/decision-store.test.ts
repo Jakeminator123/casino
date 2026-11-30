@@ -51,6 +51,9 @@ test('the page reads every entry with its revision and what its card shows', asy
   assert.equal(decisions[1].shown, null); assert.ok(decisions[1].missing?.includes('saknas'), 'a card whose proof is not here says which proof is missing');
   assert.deepEqual(decisions[2].shown, {name: 'b.png', kind: 'image', path: 'domen/prov/ett-prov/b.png'});
   assert.match(decisions[0].revision, /^"[0-9a-f]{64}"$/);
+  // A proof that is here but cannot be read (here a file where its folder should be) says so, never "nothing in it".
+  await rm(path.join(root, 'domen', 'prov', 'ett-prov'), {recursive: true}); await writeFile(path.join(root, 'domen', 'prov', 'ett-prov'), 'ingen mapp');
+  assert.match((await decisionStore(root).answer()).decisions[0].missing ?? '', /ett-prov går inte att läsa just nu \(ENOTDIR\)/);
   // No register yet is an empty one; an unreadable one is refused and named.
   await rm(path.join(root, 'domen', 'beslut.json'));
   assert.deepEqual(await decisionStore(root).answer(), {schemaVersion: 1, decisions: []});
