@@ -29,9 +29,11 @@ test('the price of a call from the price table, as Runway drew it; no price, no 
   assert.equal(credits({ model: 'wan3', ratio: 'auto_1080p', duration: 4 }), 80);
   // The painted room (domen/prov/camila-fran-vilan-20261129, original/malat-rum): a picture of Nano Banana 2.1 in 2K is 6
   // whatever pictures are sent with it, and a clip of MiniMax H3 Max 8 per second (5 s, its shortest: 40). No other size
-  // of the picture has a price, and neither has the MiniMax model Runway's price list is silent on.
+  // of the picture has a price. Hailuo 3 Lite, which Runway's price list is silent on: with a reference film what the
+  // ledger showed (9 s with a film of 9 s drew 72), and without one an assumed ceiling of 5 per second.
   const painted = { model: 'nano_banana_2.1', ratio: '2752:1536', promptText: 'T' };
-  assert.deepEqual([credits(painted), credits({ ...painted, referenceImages: [{ uri: '$file:a.png' }, { uri: '$file:b.png' }, { uri: '$file:c.png' }] }), credits({ model: 'h3_max', resolution: '768p', duration: 5, promptImage: [] }), credits({ ...painted, ratio: '5504:3072' }), credits({ model: 'hailuo3_lite', resolution: '768p', duration: 4, promptImage: [] })], [6, 6, 40, 'row', 'row']);
+  assert.deepEqual([credits(painted), credits({ ...painted, referenceImages: [{ uri: '$file:a.png' }, { uri: '$file:b.png' }, { uri: '$file:c.png' }] }), credits({ model: 'h3_max', resolution: '768p', duration: 5, promptImage: [] }), credits({ ...painted, ratio: '5504:3072' }), credits({ model: 'hailuo3_lite', resolution: '768p', duration: 4, promptImage: [] })], [6, 6, 40, 'row', 20]);
+  assert.equal(credits({ model: 'hailuo3_lite', resolution: '768p', duration: 9, promptImage: [], referenceVideos: [{ type: 'video', uri: '$file:docka.mp4' }] }, 9), 72);
   // Act Two (the doll's film as the performance, a picture of the person as the character): 5 for every started second of
   // the film it is made from, at least 15, and no price while that film's length is unknown.
   const act = { model: 'act_two', character: { type: 'image', uri: '$file:a1.png' }, reference: { type: 'video', uri: '$file:docka.mp4' }, bodyControl: true, ratio: '1280:720' };

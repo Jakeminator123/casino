@@ -15,6 +15,12 @@ den efteråt.
 - **Ett anrop ur `ny_dealer.py`:** i provets `original/` ligger anropen (texten och bilderna som gick), dockfilmen och
   `dockans-rutor.json` (vad dockan gör och hur kortet står i varje ruta).
 - `node domen/domare/underlag.ts <film>` ger blad, närbilder och mått på skak, ansikte och händer.
+- `node domen/domare/kortet-mot-dockan.ts <film> --docka <dockfilmen> --rorelse <original/rorelse.json> --efter <s>`
+  (sekunderna filmen ligger efter dockan, som `--steg 7` mäter dem) varnar där filmens kort skiljer sig från dockans i
+  samma ögonblick: hud som lyser igenom kortet, kortet blekt, mörkt, borta, för stort eller med ett kort till. Bladen
+  (dockan, filmen och det verktyget tog för kortet) hamnar i `slask/domen/domare/<provet>/kortet/`. En varning är
+  ingen dom: titta på rutan och rutorna intill i full upplösning. Det ser inte handens grepp, och vid skon, i
+  vändningen och där dockans hand döljer kortet mäter det inte (rutorna skrivs ut): de granskas med ögat som förut.
 - Rutor räknas från 0. Kortets rygg är röd med vit kant (`--rygg rod`) eller spårkortets gula.
 
 ## Metoden

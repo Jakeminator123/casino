@@ -57,6 +57,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   118, efter listpriset. Den första filmen är gjord som `--en-film` skriver den (113 krediter) och har hans Bra
   (2026-11-30: "bra om än inte perfekt"); dockans egen film av sekvensen fick Inte bra, och han ser att hon har väldigt
   stora händer (grunddockans hand är en mans, 19,1 cm från handled till långfingrets topp). Efterarbetet är prövat gratis på sekvensen med dockans film i klippens ställe.
+- **Varningen i en levererad film finns** (`node domen/domare/kortet-mot-dockan.ts`, 2026-11-30; hans ord: "om kortet är
+  igenom handen … varnas det"): den jämför filmens kort med dockans i samma ögonblick och varnar för fingrar genom kortet,
+  ett kort som är borta, blekt, i fel storlek eller färg, och ett kort till. På Camilas film varnar den i handbytet (ruta 42,
+  43, 45, 46, 47) och inte i landningen eller vilan. Den ser inte greppet och mäter inte kortet i skon eller på kant i
+  vändningen (47 av 121 rutor där): de granskas med ögat som förut. Gränserna är satta på en enda film.
 - **Det målade rummet är förberett och oprövat** (2026-11-29): molnsessionens sätt med vår docka som ställning.
   Camilas sex gröna ankarbilder görs om med Nano Banana 2.1 till en bild med bord, kasinorum och rummets ljus
   (grundbilden först, de fem andra med den som rum; 36 krediter), och mellan dem fem klipp där MiniMax H3 Max hittar
@@ -78,15 +83,15 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ (de betalda anropen ur
   liggaren, bara läsning), Granska (proven), Mått, Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta
   för ruta), Biblioteket och Beslut. Beslut är tomt.
-- **Pengar:** Runway 3 927 krediter (164 använda 2026-11-29: Camilas ankarbilder 51 och första film 113), Meshy 363. Ramarna står i rotens `AGENTS.md`.
+- **Pengar:** Runway 3 719 krediter (208 använda 2026-11-30: två filmer med två givar, 136 och 72; 164 använda 2026-11-29:
+  Camilas ankarbilder 51 och första film 113), Meshy 363. Ramarna står i rotens `AGENTS.md`.
 
 ## Nästa steg
 
 1. **Handen och handbytet för hand** (hans ord 2026-11-30): persondockans hand får personens storlek (grunddockans är en
-   mans, 19,1 cm; mätningen av Camilas bilder säger cirka 14, inte kontrollerat att de mäts lika), med kortet fäst i handens
+   mans: 6,9 cm över knogarna mot hennes mätta 5,9, alltså 17 % bredare; längden mäts olika och jämförs inte rakt av), med kortet fäst i handens
    kontaktpunkter; handbytets få rutor görs som handställningar satta för hand som rörelsen går mellan, i stället för ur
-   mätningen och regler; och en varning för den levererade filmen där kortet skiljer sig från dockans i samma ruta
-   (fingrar genom kortet). Hans påpekanden går in där: kortet mellan högerns pekfinger och tumme, inga utsträckta
+   mätningen och regler. Hans påpekanden går in där: kortet mellan högerns pekfinger och tumme, inga utsträckta
    vänsterfingrar och buktningen åt andra hållet.
 2. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
@@ -127,7 +132,11 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   och inte lagda, på hans uttryckliga ja: filmen genom bara ankarbilderna 118, dockans film gjord om med hennes foton som
   referensbilder 141 (Kling 4, `/v1/video_to_video`), Act Two med dockan som den som spelar 25, och det målade rummet
   661 (`original/malat-rum/`). En ny film där dockan styr (141) görs först när handbytet och handens storlek är rättade i
-  dockan. Saldot är 3 927.
+  dockan. Hans prov 2026-11-30, "en video från vila genom alla steg, men bara dela till två personer", är förberett i
+  `original/tva-givar/`: dockan är filmad från vilan med kort till plats 4 och 6 och tillbaka till vilan (8,2 s, fylld till 9), och
+  båda filmerna är gjorda på hans ja 2026-11-30 och ligger i provet: film 10, Kling 4 i 720p med ankarbilder bara för första
+  given (136 krediter), och film 11, Hailuo 3 Lite, modellen molnsessionen använde, med dockans film och två bilder av henne
+  som referens (72). De väntar på hans dom; en oberoende granskare ser på dem först. Saldot är 3 719.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
   ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
   svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning
