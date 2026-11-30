@@ -13,14 +13,38 @@
 // Det Git har är aldrig en enhet och aldrig en del av en: en fil som Git har räknas inte in och tas aldrig bort, också där
 // den ligger i en mapp med media (bordets LICENSER.md, källistorna kallor.json).
 // Varje ställe räknas upp ur sin egen mapp, och var en enhet används sägs av filerna som nämner den (PEKARE).
+// Det som avgör vad som får raderas läses aldrig som "inget": svarar inte Git, eller går hans ord (Beslut, anteckningarna)
+// eller en fil som pekar på något inte att läsa, är det ett KanInteLasa. Kartan görs då inte, och raderingen vägrar med
+// samma ord (lagret/radera.ts). Bara en fil som inte finns är ingen.
 import {execFileSync} from 'node:child_process';
-import {existsSync, lstatSync, readFileSync, readdirSync, type Stats} from 'node:fs';
+import {existsSync, lstatSync, readFileSync, readdirSync, type Dirent, type Stats} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {hisWord, sizeWord, type Standing} from '../studion/sidor/lib/proof-areas.ts';
+import {textOrNull} from './write-lock.ts';
 
 /** Repots rot: mappen ovanför den här filens (lagret/). */
 export const CASINO = path.resolve(import.meta.dirname, '..');
+
+/** Det kartan inte kan läsa av det som avgör en radering: vad Git har, hans ord, en fil som pekar på något. Inget raderas då. */
+export class KanInteLasa extends Error {}
+const felkod = (error: unknown) => (error as NodeJS.ErrnoException)?.code ?? (error instanceof Error ? error.message : String(error));
+/** En fil kartan måste kunna läsa (från repots rot), eller null när den inte finns; en fil som hålls en stund läses igen (textOrNull). */
+export function lasStrikt(casino: string, rel: string): string | null {
+  try { return textOrNull(path.join(casino, rel)); }
+  catch (error) { throw new KanInteLasa(`${rel} går inte att läsa (${felkod(error)}).`, {cause: error}); }
+}
+/** En mapps poster, eller inga när den inte finns; en mapp som inte går att läsa är ett KanInteLasa, aldrig en tom. */
+function listaStrikt(casino: string, rel: string): Dirent[] {
+  try { return readdirSync(path.join(casino, rel), {withFileTypes: true}); }
+  catch (error) { if (['ENOENT', 'ENOTDIR'].includes(felkod(error))) return []; throw new KanInteLasa(`${rel || 'repots rot'} går inte att läsa (${felkod(error)}).`, {cause: error}); }
+}
+/** En JSON-text kartan måste kunna läsa, eller null när filen inte finns. */
+function jsonStrikt(casino: string, rel: string): unknown {
+  const text = lasStrikt(casino, rel);
+  if (text === null) return null;
+  try { return JSON.parse(text); } catch (error) { throw new KanInteLasa(`${rel} går inte att läsa: den är inte giltig JSON.`, {cause: error}); }
+}
 
 // ---- slagen ---------------------------------------------------------------------------------------------------
 export const SLAG = {
@@ -193,7 +217,11 @@ export function mat(abs: string, utom: readonly string[] = [], skip: (abs: strin
   return m;
 }
 
-/** Filerna som Git har under mapparna, från repots rot. Utan Git (en kopia utan .git) en tom mängd. */
+/**
+ * Filerna som Git har under mapparna, från repots rot. Utan .git ovanför (en kopia, ett test) har Git inget. Svarar inte Git
+ * (git finns inte i PATH, mappen .git går inte att öppna, "dubious ownership", ett svar för stort att läsa) är det ett
+ * KanInteLasa: ett fel från Git är aldrig "inget ligger i Git", för då kunde raderingen ta det Git har.
+ */
 const gitMinne = new Map<string, {at: number; har: Set<string>}>();
 export function gitHar(casino: string, mappar: readonly string[]): Set<string> {
   if (!mappar.length) return new Set();
@@ -201,12 +229,17 @@ export function gitHar(casino: string, mappar: readonly string[]): Set<string> {
   let d = path.resolve(casino); while (!existsSync(path.join(d, '.git'))) { const upp = path.dirname(d); if (upp === d) return new Set(); d = upp; }
   const nyckel = `${casino}|${mappar.join('|')}`, minns = gitMinne.get(nyckel);
   if (minns && Date.now() - minns.at < 5000) return minns.har;
-  try {
-    const out = execFileSync('git', ['ls-files', '-z', '--', ...mappar], {cwd: casino, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, maxBuffer: 64 * 1024 * 1024});
-    const har = new Set(out.split('\0').filter(Boolean).map(slash));
-    gitMinne.set(nyckel, {at: Date.now(), har});
-    return har;
-  } catch { return new Set(); }
+  let out: string;
+  // (--literal-pathspecs: varje mapp är en sökväg från disken, aldrig ett mönster, också om dess namn har en hakparentes)
+  try { out = execFileSync('git', ['--literal-pathspecs', 'ls-files', '-z', '--', ...mappar], {cwd: casino, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, maxBuffer: 64 * 1024 * 1024}); }
+  catch (error) {
+    const e = error as NodeJS.ErrnoException & {stderr?: unknown};
+    const varfor = e.code === 'ENOENT' ? 'git finns inte på datorn, eller inte i PATH' : String(e.stderr ?? '').trim().split('\n')[0].trim() || felkod(error).split('\n')[0];
+    throw new KanInteLasa(`Git svarar inte (${varfor}): det Git har går inte att skilja från resten.`, {cause: error});
+  }
+  const har = new Set(out.split('\0').filter(Boolean).map(slash));
+  gitMinne.set(nyckel, {at: Date.now(), har});
+  return har;
 }
 
 /** Mapparna ett ställe står för: sig själv, eller varje mapp som `*` står för. */
@@ -315,12 +348,25 @@ function poster(casino: string, p: Plats, mapp: string, git: ReadonlySet<string>
 
 /** Koden utan de rader som bara är kommentar (//, /*, * och i Python #). */
 const utanKommentarer = (fil: string, text: string) => text.split('\n').filter(l => { const s = l.trimStart(); return !(fil.endsWith('.py') ? s.startsWith('#') : /^(?:\/\/|\/\*|\*)/.test(s)); }).join('\n');
-/** Texterna i PEKARE, lästa en gång. */
+/** Filerna ett mönster i PEKARE står för, från repots rot: en `*` i en mapp eller i filens namn. Strikt: en mapp som inte går att läsa är ett KanInteLasa. */
+function pekarFiler(casino: string, monster: string): string[] {
+  const delar = monster.split('/');
+  let ut = [''];
+  delar.forEach((d, i) => {
+    if (!d.includes('*')) { ut = ut.map(u => u ? `${u}/${d}` : d); return; }
+    const [fore, efter] = d.split('*'), sista = i === delar.length - 1;
+    ut = ut.flatMap(u => listaStrikt(casino, u).filter(e => (sista ? !e.isDirectory() : e.isDirectory()) && e.name.startsWith(fore) && e.name.endsWith(efter) && e.name.length >= fore.length + efter.length).map(e => u ? `${u}/${e.name}` : e.name).sort());
+  });
+  return ut;
+}
+/** Texterna i PEKARE, lästa en gång. En fil som inte finns här pekar inte; en som inte går att läsa är ett KanInteLasa. */
 export function pekarTexter(casino: string): {fil: string; text: string; def: (typeof PEKARE)[number]}[] {
   const ut: {fil: string; text: string; def: (typeof PEKARE)[number]}[] = [];
-  for (const def of PEKARE) {
-    const filer = def.fil.includes('*') ? mapparAv(casino, {mapp: def.fil.replace(/\/[^/]*$/, '')}).flatMap(d => { const sista = def.fil.split('/').at(-1)!; if (!sista.includes('*')) return [`${d}/${sista}`]; const [fore, efter] = sista.split('*'); try { return readdirSync(path.join(casino, d)).filter(f => f.startsWith(fore) && f.endsWith(efter) && f.length >= fore.length + efter.length).sort().map(f => `${d}/${f}`); } catch { return []; } }) : [def.fil];
-    for (const fil of filer) { try { const text = readFileSync(path.join(casino, fil), 'utf8'), last = def.kod ? utanKommentarer(fil, text) : text; ut.push({fil, text: def.bygger ? [last, ...def.bygger(text)].join('\n') : last, def}); } catch { /* finns inte här */ } }
+  for (const def of PEKARE) for (const fil of pekarFiler(casino, def.fil)) {
+    const text = lasStrikt(casino, fil);
+    if (text === null) continue; // finns inte här
+    const last = def.kod ? utanKommentarer(fil, text) : text;
+    ut.push({fil, text: def.bygger ? [last, ...def.bygger(text)].join('\n') : last, def});
   }
   return ut;
 }
@@ -372,9 +418,17 @@ export function okanda(casino: string): Plats[] {
 
 /** Hans ord om proven: korten i Beslut och anteckningarna i Prov, som hisWord läser dem. */
 export type HansOrd = {cards: {proof?: string; answer: unknown}[]; notes: {proof?: string; file?: string | null; choice?: string | null}[]};
+/** Hans ord, eller inga där filen inte finns. Ett register som inte går att läsa eller inte är JSON är ett KanInteLasa: då är hans ord okända, aldrig inga. */
 export function hansOrd(casino: string): HansOrd {
-  const json = (rel: string) => { try { return JSON.parse(readFileSync(path.join(casino, rel), 'utf8')); } catch { return null; } };
-  return {cards: json(`${DO}/beslut.json`)?.decisions ?? [], notes: json(`${DO}/anteckningar.json`)?.notes ?? []};
+  const lista = (rel: string, falt: 'decisions' | 'notes') => {
+    const v = jsonStrikt(casino, rel);
+    if (v === null) return [];
+    const x = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>)[falt] : null;
+    if (x === undefined) return [];
+    if (!Array.isArray(x)) throw new KanInteLasa(`${rel} går inte att läsa: ${falt} är ingen lista.`);
+    return x;
+  };
+  return {cards: lista(`${DO}/beslut.json`, 'decisions'), notes: lista(`${DO}/anteckningar.json`, 'notes')};
 }
 /** Proven: titeln, området, hans ord och domarens dom, ur varje proof.json. */
 export function provInfo(casino: string, ord: HansOrd = hansOrd(casino)): Map<string, ProvInfo> {
@@ -492,20 +546,39 @@ export function karta(casino = CASINO, o: {enheter?: boolean} = {}): Karta {
 }
 
 // ---- det registren pekar på som saknas -------------------------------------------------------------------------
-/** Registren vars filpekare ska finnas på datorn: projektets mapp som sökvägarna räknas från, och filen. */
-export const REGISTER: readonly {fil: string; bas: string}[] = [
-  {fil: `${SC}/rum.json`, bas: SC},
-];
 // En pekare börjar där sökvägen börjar: inte inuti en längre ("runs/…/scene-assets/x.png", "tools/room-study/assets/…").
 const PEKAR = /(?<![A-Za-z0-9_.\/-])(?:\.\.\/[a-z-]+\/)?(?:assets|media|output|input|inspelningar)\/[A-Za-z0-9_.\-/]+\.[A-Za-z0-9]{2,5}(?![A-Za-z0-9_/-])/g;
-/** Filerna ett register pekar på som inte finns här. */
+/** Materialens filer: varje "file" i en lista "maps" (också under "generated"), där scenen läser dem (scenen/bord.ts MATERIALS). En kartas källbild står i registret som något som inte finns på datorn och är ingen pekare. */
+function materialensFiler(text: string): string[] {
+  const ut: string[] = [];
+  const ga = (v: unknown): void => {
+    if (Array.isArray(v)) { v.forEach(ga); return; }
+    if (!v || typeof v !== 'object') return;
+    for (const [k, x] of Object.entries(v)) {
+      if (k === 'maps' && Array.isArray(x)) for (const m of x) if (typeof m?.file === 'string') ut.push(`${SC}/media/materials/${m.file}`);
+      ga(x);
+    }
+  };
+  ga(JSON.parse(text));
+  return ut;
+}
+/** Registren vars filpekare ska finnas på datorn: filen, och filerna den pekar på (från repots rot). */
+export const REGISTER: readonly {fil: string; pekar: (text: string) => string[]}[] = [
+  // Rummen: varje sökväg i media/ (och de andra mapparna PEKAR känner), räknad från scenen/.
+  {fil: `${SC}/rum.json`, pekar: text => (text.match(PEKAR) ?? []).map(hit => path.posix.normalize(`${SC}/${hit}`))},
+  {fil: `${SC}/material.json`, pekar: materialensFiler},
+];
+/** Filerna ett register pekar på som inte finns här. Ett register som inte finns pekar inte; ett som inte går att läsa är ett KanInteLasa. */
 export function saknas(casino: string): {register: string; sokvag: string}[] {
   const ut: {register: string; sokvag: string}[] = [], sett = new Set<string>();
   for (const r of REGISTER) {
-    let text: string; try { text = readFileSync(path.join(casino, r.fil), 'utf8'); } catch { continue; }
-    for (const hit of text.match(PEKAR) ?? []) {
-      const sokvag = slash(path.posix.normalize(`${r.bas}/${hit}`));
-      if (sokvag.startsWith('..') || sett.has(sokvag)) continue;
+    const text = lasStrikt(casino, r.fil);
+    if (text === null) continue;
+    let pekar: string[];
+    try { pekar = r.pekar(text); } catch (error) { throw new KanInteLasa(`${r.fil} går inte att läsa: den är inte giltig JSON.`, {cause: error}); }
+    for (const p of pekar) {
+      const sokvag = slash(p);
+      if (osakerSokvag(sokvag) || sett.has(sokvag)) continue;
       sett.add(sokvag);
       if (!existsSync(path.join(casino, sokvag))) ut.push({register: r.fil, sokvag});
     }
@@ -531,7 +604,14 @@ function oversikt(k: Karta): string {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const k = karta(CASINO);
-  if (process.argv.includes('--json')) console.log(JSON.stringify(k));
-  else console.log(oversikt(k));
+  try {
+    const k = karta(CASINO);
+    if (process.argv.includes('--json')) console.log(JSON.stringify(k));
+    else console.log(oversikt(k));
+  } catch (error) {
+    // (studions Bibliotek visar felets sista rad: studion/server/lager-routes.ts)
+    if (!(error instanceof KanInteLasa)) throw error;
+    console.error(`Kartan går inte att göra: ${error.message}`);
+    process.exitCode = 1;
+  }
 }

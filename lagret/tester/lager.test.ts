@@ -234,6 +234,87 @@ test('what Git has is never offered, also inside a unit; a build\'s input is nev
   } finally { t.done(); }
 });
 
+test('an error from git stops every deletion and the map: what Git has is never taken for nothing, whether git is missing or fails', async () => {
+  for (const how of ['git saknas i PATH', 'git svarar med ett fel'] as const) {
+    const t = sandbox(), env = {PATH: process.env.PATH, GIT_DIR: process.env.GIT_DIR};
+    try {
+      const lic = t.put(`${MO}/bord/LICENSER.md`, 'licenserna'), table = t.put(`${MO}/bord/standardbord.glb`, 'a table');
+      const note = t.put(`${PE}/korningar/anna/02-steg/noter.json`, '{}'), pic = t.put(`${PE}/korningar/anna/02-steg/bild.png`, 'a step');
+      const git = (...a: string[]) => execFileSync('git', a, {cwd: t.root, stdio: 'ignore', windowsHide: true});
+      git('init', '-q'); git('add', '-f', lic, note);
+      // (the granskare's case: git not in PATH, so that it cannot even start; and a git that starts and fails, here for a
+      // Git folder it cannot open, as a moved main checkout or "dubious ownership" do)
+      if (how === 'git saknas i PATH') process.env.PATH = ''; else process.env.GIT_DIR = path.join(t.root, 'inget-git-har');
+      for (const id of [lic, `${PE}/korningar/anna/02-steg`]) {
+        const f = fraga(t.root, id);
+        assert.equal(f.niva, 'vagras', `${how}: ${id} is refused`); assert.match(f.vagras ?? '', /Git svarar inte/, `${how}: and says why`);
+        const r = await radera(t.root, id, {andra: true, vem: VEM});
+        assert.deepEqual(r.raderat, [], `${how}: ${id} is not deleted`); assert.match(r.vagrat ?? '', /Git svarar inte/);
+      }
+      assert.throws(() => karta(t.root), /Git svarar inte/, `${how}: the map says it cannot tell what Git has`);
+      for (const f of [lic, table, note, pic]) assert.ok(t.there(f), `${how}: ${f} stays`);
+    } finally {
+      process.env.PATH = env.PATH;
+      if (env.GIT_DIR === undefined) delete process.env.GIT_DIR; else process.env.GIT_DIR = env.GIT_DIR;
+      t.done();
+    }
+  }
+});
+
+/** The files fails picks cannot be read while work runs, as Windows answers for a file another program holds (EBUSY). times: how many reads fail before the file can be read again (forever when left out). */
+async function unreadable<T>(fails: (file: string) => boolean, work: () => Promise<T>, times = Infinity): Promise<T> {
+  const read = fs.readFileSync, failed = new Map<string, number>();
+  fs.readFileSync = ((file: fs.PathOrFileDescriptor, o?: unknown) => {
+    const p = String(file).replace(/\\/g, '/'), n = failed.get(p) ?? 0;
+    if (typeof file === 'string' && fails(p) && n < times) { failed.set(p, n + 1); throw Object.assign(new Error(`EBUSY: resource busy or locked, open '${p}'`), {code: 'EBUSY'}); }
+    return read(file, o as never);
+  }) as typeof fs.readFileSync;
+  syncBuiltinESMExports();
+  try { return await work(); } finally { fs.readFileSync = read; syncBuiltinESMExports(); }
+}
+
+test('a register or a code file that cannot be read stops the deletion: a card in Beslut and the code that loads a doll are never taken for none', async () => {
+  const t = sandbox();
+  try {
+    const still = t.put('domen/prov/med-kort/a.png', 'a still');
+    t.put('domen/beslut.json', JSON.stringify({schemaVersion: 1, decisions: [{id: 'k', proof: 'med-kort', question: 'Bra?', answer: null}]}));
+    t.put('dockan/kropp/doll.ts', "export const GRUND = 'standarddocka_grund';\n");
+    const doll = t.put(`${MO}/docka/standarddocka_grund.glb`, 'the base doll');
+    const held = (p: string) => p.endsWith('domen/beslut.json') || p.endsWith('dockan/kropp/doll.ts');
+    // Read as they lie: the card refuses, and the code's doll asks for the second click.
+    assert.equal(fraga(t.root, 'domen/prov/med-kort').niva, 'vagras');
+    assert.equal(fraga(t.root, doll).niva, 'skyddad');
+    // Held a moment (as while the studio renames an answer into Beslut): read again, and the same answers.
+    await unreadable(held, async () => {
+      assert.equal(fraga(t.root, 'domen/prov/med-kort').niva, 'vagras', 'the card still refuses');
+      assert.equal(fraga(t.root, doll).niva, 'skyddad', 'the doll still asks for the second click');
+    }, 3);
+    // Held for longer than a read waits: nothing goes, not the proof with two clicks nor the doll with one, and the answer says why.
+    await unreadable(held, async () => {
+      for (const [id, andra] of [['domen/prov/med-kort', true], [doll, false]] as const) {
+        const r = await radera(t.root, id, {andra, vem: VEM});
+        assert.deepEqual(r.raderat, [], `${id} is not deleted`); assert.match(r.vagrat ?? '', /går inte att läsa/, `${id}: and the answer says why`);
+      }
+      assert.throws(() => karta(t.root), /går inte att läsa/, 'the map says it too');
+    });
+    assert.ok(t.there(still) && t.there(doll));
+  } finally { t.done(); }
+});
+
+test('what the scene\'s registers name and is not here is said: its rooms and its material maps', () => {
+  const t = sandbox();
+  try {
+    t.put('scenen/rum.json', JSON.stringify({rooms: [{id: 'monaco', file: 'media/rooms/monaco.jpg'}, {id: 'borta', file: 'media/rooms/borta.jpg'}]}));
+    // (as scenen/material.json is written: the photographed maps, and the generated ones one level down; a map's source
+    // picture is said to be on no computer, and is no pointer)
+    t.put('scenen/material.json', JSON.stringify({maps: [{file: 'wood_table-diffuse.webp'}, {file: 'wood_table-rough.webp'}], generated: {maps: [{file: 'runway_felt-diffuse.webp', source: 'runway-hemvy-filt.png'}]}}));
+    t.put('scenen/media/rooms/monaco.jpg', 'a room'); t.put('scenen/media/materials/wood_table-diffuse.webp', 'a map');
+    assert.deepEqual(saknas(t.root).map(s => `${s.register}: ${s.sokvag}`).sort(),
+      ['scenen/material.json: scenen/media/materials/runway_felt-diffuse.webp', 'scenen/material.json: scenen/media/materials/wood_table-rough.webp', 'scenen/rum.json: scenen/media/rooms/borta.jpg']);
+    assert.equal(karta(t.root).saknas.length, 3, 'and the map says it');
+  } finally { t.done(); }
+});
+
 /**
  * A person's run with its steps, each a film with its record beside it: a deletion takes one step as one thing, its files
  * aside first and the folder's mark last. His own registers (Beslut and his notes) lie beside, and no deletion writes

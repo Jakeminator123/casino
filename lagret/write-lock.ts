@@ -9,12 +9,13 @@
 // that waits asks every few milliseconds, so it gets its turn between the rounds of a tool that writes in a row. The lock is
 // not re-entrant: work never takes the same lock again.
 // Under it: domen/anteckningar.json (domen/verktyg/proof-notes-store.ts, which domen/verktyg/proof-notes.ts uses),
-// domen/beslut.json (domen/verktyg/decision-store.ts), the external judge's ledger and caps (domen/domare/extern-domare.ts),
-// and the deletion's own lock (lagret/set-aside.ts DELETION_LOCK: one hard deletion or sweep at a time, lagret/radera.ts).
-// No writer takes two of them. The ledger of paid calls to Runway has a lock of its own (filmen/liggare.ts).
+// domen/beslut.json (domen/verktyg/decision-store.ts for his answers, domen/verktyg/beslut.ts for an agent's cards), the
+// external judge's ledger and caps (domen/domare/extern-domare.ts), and the deletion's own lock (lagret/set-aside.ts
+// DELETION_LOCK: one hard deletion or sweep at a time, lagret/radera.ts). No writer takes two of them. The ledger of paid
+// calls to Runway has a lock of its own (filmen/liggare.ts).
 import {DatabaseSync} from 'node:sqlite';
 import {appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
-import {mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';
+import {appendFile, mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import path from 'node:path';
 
@@ -34,6 +35,18 @@ const clock = () => performance.now();
 const released = new Map<string, number>();
 /** The SHA-256 of a text, as a step's log keeps what it wrote. */
 export const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+
+// A file another program holds a moment, or that is being renamed over, answers EPERM, EBUSY or EACCES on Windows: a read
+// or a rename meeting it is tried again for about a second (AGAIN times, PAUSE apart, the rename with longer pauses) before
+// the error is said. It is never taken for an empty or a missing file.
+const PASSING = ['EPERM', 'EBUSY', 'EACCES'], AGAIN = 40, PAUSE = 25;
+const passing = (error: unknown) => PASSING.includes((error as NodeJS.ErrnoException)?.code ?? '');
+/**
+ * A file another program held for longer than the waiting, in words for the page (503, the register's name, never a path
+ * of this machine): nothing is changed. Any other error is given as it is.
+ */
+export const heldFor = (error: unknown, name: string): unknown => passing(error)
+  ? new StoreError(503, `${name} hålls av ett annat program (${(error as NodeJS.ErrnoException).code}): inget är ändrat. Försök igen om en stund.`) : error;
 
 /** The lock file of register (its path from root, as domen/anteckningar.json). */
 export const lockFile = (root: string, register: string) => path.join(root, ...LOCKS.split('/'), `${register.replace(/[\\/]/g, '--')}.sqlite`);
@@ -68,27 +81,61 @@ export async function withLock<T>(root: string, register: string, work: () => Pr
 
 /**
  * Writes text over file through a temporary file renamed into place, only while the file still holds expected (its text as
- * read; null for no file). false, and nothing written, when it changed meanwhile: a hand edit takes no lock.
+ * read; null for no file). false, and nothing written, when it changed meanwhile: a hand edit takes no lock. A file another
+ * program holds longer than the waiting is refused in words (heldFor, 503, under `name`), and nothing is written; no
+ * temporary file is left.
  */
-export async function replaceText(file: string, text: string, expected: string | null): Promise<boolean> {
+export async function replaceText(file: string, text: string, expected: string | null, name = path.basename(file)): Promise<boolean> {
   await mkdir(path.dirname(file), {recursive: true});
   const temporary = path.join(path.dirname(file), `.${randomUUID()}.tmp`);
   await writeFile(temporary, text, {flag: 'wx'});
-  // A reader on Windows can hold the file a moment: the rename is tried again before it gives up, each time only while the
-  // file still holds what was read.
-  for (let tries = 0; ; tries++) {
-    if ((await readFile(file, 'utf8').catch(() => null)) !== expected) { await unlink(temporary).catch(() => {}); return false; }
-    try { await rename(temporary, file); return true; }
-    catch (error) {
-      if (tries >= 4 || !['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '')) { await unlink(temporary).catch(() => {}); throw error; }
-      await wait(50 * (tries + 1));
+  // A reader on Windows can hold the file a moment: the rename is tried again before it gives up (about two seconds), each
+  // time only while the file still holds what was read. A file that cannot be read is no changed file: it is waited out too.
+  try {
+    for (let tries = 0; ; tries++) {
+      if ((await readTextOrNull(file)) !== expected) { await unlink(temporary).catch(() => {}); return false; }
+      try { await rename(temporary, file); return true; }
+      catch (error) {
+        if (tries >= 8 || !passing(error)) throw error;
+        await wait(Math.min(400, 50 * (tries + 1)));
+      }
     }
+  } catch (error) {
+    await unlink(temporary).catch(() => {}); // (the temporary file is ours: gone or not, the error below is what is said)
+    throw heldFor(error, name);
   }
 }
 
-/** A text as it lies, or null when there is no file. */
+/** Appends text to file (a log), tried again while another program holds it (PASSING); the error is thrown when it stays held. */
+export async function appendText(file: string, text: string): Promise<void> {
+  await mkdir(path.dirname(file), {recursive: true});
+  for (let tries = 0; ; tries++) {
+    try { await appendFile(file, text); return; }
+    catch (error) { if (tries >= AGAIN || !passing(error)) throw error; await wait(PAUSE); }
+  }
+}
+
+/** A text as it lies, or null when there is no file. A file held a moment (see PASSING) is read again; any other error is thrown. */
 export function textOrNull(file: string): string | null {
-  try { return readFileSync(file, 'utf8'); } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
+  for (let tries = 0; ; tries++) {
+    try { return readFileSync(file, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      if (tries >= AGAIN || !passing(error)) throw error;
+      pause(PAUSE);
+    }
+  }
+}
+/** textOrNull without blocking the process (the studio's server reads its registers so). */
+export async function readTextOrNull(file: string): Promise<string | null> {
+  for (let tries = 0; ; tries++) {
+    try { return await readFile(file, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      if (tries >= AGAIN || !passing(error)) throw error;
+      await wait(PAUSE);
+    }
+  }
 }
 /** Writes text over file through a temporary file renamed into place; the rename is tried again while a reader on Windows holds the file. */
 export function replaceFileSync(file: string, text: string) {
