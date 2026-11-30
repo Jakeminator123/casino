@@ -114,6 +114,11 @@ PY live-bj/verktyg/lyft.py prov slask/dockan/sam/matt <facit> --sam live-bj/data
 
 `kor` hyr det billigaste NVIDIA-kortet med minst 8 GB för högst 0,35 USD i timmen och förstör maskinen efteråt;
 liggaren i ut-mappen håller alla körningar under 90 minuter och 3 USD sammanlagt, och `--torr` gör allt utom att hyra.
+Datorns liggare (`.runtime/runpod/maskiner.json` i huvudkopian, som alla arbetskopior delar) har varje maskin från
+varje ut-mapp: dygnstaket 50 USD per 24 timmar (regel 1 i rotens `AGENTS.md`) räknas därifrån, och en maskin som
+står öppen där stoppar nästa körning tills `stang <ut-mappen>` har stängt den. Från läsningen av liggarna tills
+maskinens rad är skriven går en körning under ett lås (`../lagret/write-lock.ts`), så två körningar samtidigt kan
+varken hyra två maskiner eller skriva över varandras rader.
 
 **Vad `kor` skickar** (provet `tester/sam-runpod.test.ts`): bara rutorna i en lista som `sam_runpod.py rutor` har skurit
 ur en egen film. Listan ska verkligen ligga under `slask/` och inte under en mapp som heter `live-bj` eller `private`;
