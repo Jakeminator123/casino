@@ -83,8 +83,8 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ (de betalda anropen ur
   liggaren, bara läsning), Granska (proven), Mått, Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta
   för ruta), Biblioteket och Beslut. Beslut är tomt.
-- **Pengar:** Runway 3 244 krediter (683 använda 2026-11-30: två filmer med två givar, 136 och 72, och filmen till alla sju
-  platser 475; 164 använda 2026-11-29:
+- **Pengar:** Runway 3 029 krediter (898 använda 2026-11-30: två filmer med två givar, 136 och 72, filmen till alla sju
+  platser 475, och den nya dealern 215; 164 använda 2026-11-29:
   Camilas ankarbilder 51 och första film 113), Meshy 363. Ramarna står i rotens `AGENTS.md`.
 
 ## Nästa steg
@@ -103,7 +103,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    `lyft-till-docka.ts`), därför är plats 3 och 7 Frasses. Med hans ord att en bra giv per plats räcker kan alla sju tas
    från Danilo, som har givar till alla platser; det är inte gjort. Ankarbilden i vilan görs om efter dockans ruta, och
    en hel film får en sista bild (granskarens fynd).
-2. **En ny dealer hela vägen** (hans ord 2026-11-30): en person som inte har körts förut, ur tre dåliga foton som görs om
+2. **En ny dealer hela vägen är gjord** (2026-11-30, provet `viktor-fran-vilan-20261130`, väntar på hans dom): standardbilderna
+   28 krediter, ankarbilderna 51 och filmen med två givar i Kling 4 i 720p 136, alltså 215. Kedjan kördes med dockan som den
+   är (det gamla handbytet, grunddockans hand), mot hans ord att anpassningarna skulle göras först, eftersom han inte ville
+   vänta i timmar; anpassningarna nedan gäller nästa film. Fotosteget gjordes för hand och byggs in i kommandot i grenen
+   `wt/nydealer`. Bakgrunden (hans ord 2026-11-30): en person som inte har körts förut, ur tre dåliga foton som görs om
    med AI till de tre standardbilderna, sedan mått, docka, rörelser, dockans film, ankarbilder och filmen med två givar
    (vilan, plats 4, plats 6, vilan) i Kling 4. Personen är hans vän, som enligt honom har samtyckt; fotona ligger i
    `personen/bilder/viktor-berg/kalla/` (utanför Git, artistnamn) och visar bara ansiktet, så kroppen i standardbilderna blir

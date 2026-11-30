@@ -23,6 +23,9 @@ Rörelsen kommer alltså ur dockan och utseendet ur bilderna. Filmmodellen hitta
   de behövs för att göra grunddockan bra, inte i varje film (Jakob 2026-11-30).
 - **Persondockan.** En ny avatar är grunddockan skalad efter personens mått, och den ärver alla rörelser:
   `python personen/ny_dealer.py <person>` (steg 1–4) gör måtten, dockan och hela samlingen.
+- **Tre standardbilder av personen** (porträtt, helfigur, halvfigur). De kan göras ur några egna foton med en
+  bildmodell: porträttet ur fotona, helfiguren ur porträttet och halvfiguren ur de två (2026-11-30, 28 krediter).
+  Visar fotona bara ansiktet är kroppen bildmodellens gissning, och dockans mått tas ur den.
 - **Sekvensen** sätts ihop av samlingens namn mellan schemats ankare: `till-skon` (A1 → A2.3), `p1` … `p7` (en giv:
   A2.3 → A2M → A3PnC1 → A2.3) och `hem` (A2.3 → A1).
 
@@ -86,7 +89,7 @@ Dealern skärs ut, läggs på vårt bord med vår sko och får kortets riktiga v
 
 ## Vad som är gjort
 
-Alla med Camila (`camila-herrera`), en person som inte hade körts förut, i provet `camila-fran-vilan-20261129`.
+Film 8 till 12 är Camila (`camila-herrera`), en person som inte hade körts förut, i provet `camila-fran-vilan-20261129`.
 
 | Film | Sekvens | Modell och bilder | Drog | Dom |
 | --- | --- | --- | --- | --- |
@@ -94,6 +97,7 @@ Alla med Camila (`camila-herrera`), en person som inte hade körts förut, i pro
 | 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger". Granskaren: Nja |
 | 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Jakob 2026-11-30: Inte bra ("Hailuo Lite var skit"). Granskaren: Inte bra, ansiktet byts och takten tappas |
 | 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Väntar på Jakobs dom. Granskaren: Nja, samma nivå som film 10 giv för giv |
+| Viktor | En ny dealer hela vägen: vilan, givar till plats 4 och 6, vilan (9 s), i provet `viktor-fran-vilan-20261130` | Kling 4 i 720p, samma sätt som film 10; standardbilderna gjorda ur tre egna foton | 215 (bilder 28, ankarbilder 51, film 136) | Väntar på Jakobs dom; inte granskad i närbild |
 
 Det filmerna har visat:
 
