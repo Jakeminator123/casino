@@ -12,13 +12,15 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - En ny dealer ur tre bilder med ett kommando, fram till färdiga anrop. Camila och Viktor är gjorda.
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan ger kort 1–7 till alla sju platser: kort 1 och 2 som hela givar, kort 3–7 riktade om från dem.
+- Efter ett kort finns två varianter bredvid grunden: högern direkt till nästa kort, och en lugnare vridning hem.
+  Dockan kan ännu bara spela dem var för sig, inte efter en giv i en sekvens.
 - Studion: Dockan (spela, dra, spara tagningar, filma genom sju kameror), Karta, Granska, Beslut och Spegla.
 
 **Byggs nu,** var och en i sin egen gren
 
-- Varianter mellan givarna: högern direkt till nästa kort, och en lugnare vridning.
 - Frasses första halva: hoppet, kortets höjd i bytet och armen i bålen.
-- Mätningens rättningar: felet "vänstern ensam", riktiga vilor, svepet och dealerns uppvända kort.
+- Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
+  dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
 **Väntar på dig**
 
@@ -96,20 +98,39 @@ det inte står att huvudagenten har prövat eller sett dem.
   per ruta i cirka åtta rutor; höger armbåge följer med. Mätt av huvudagenten, inte sett i rörlig bild. Bygget jämnar
   bara över två rutor (`kroppen()`), och i `danilo-hoger-plats-6` slår vridningen i taket 20° i alla rutor. Rättas
   efter vilan, i samma del av koden.
-- **Mellan givarna** (`wt/mellan`). Gesten är högerns sväng på vägen hem efter varje kort (41,5–129°, median 89°, i alla
-  91 givfiler; 35° av den sitter i ankaret A2.3). Källorna går aldrig hem när nästa kort följer inom 0,7 s. Grunden står
-  orörd; bredvid byggs svansar från rutan där handen lämnar kortet: källans lugnare vridning, och direkt till nästa
-  handbyte (HEM-TILL-BYTET), valda efter ett skrivet mönster.
+- **Mellan givarna: svansarna finns** (2026-11-30; huvudagenten har sett rutbladet för plats 4). Gesten är högerns sväng
+  på vägen hem efter varje kort (41,5–129°, median 89°, i alla 91 givfiler; 35° av den sitter i ankaret A2.3), och
+  källorna går aldrig hem när nästa kort följer inom 0,7 s. Grunden står orörd. Från rutan där handen lämnar kortet
+  (`made.times.vila`, A3PnCm) har varje giv till kort 1 och 2 två svansar som egna filer, för alla tre dockor:
+  `lyft-<docka>-hem-till-skon-p<n>[c2]-<källa>` (källans vridning hem till A2.3, högst 6° per ruta) och
+  `lyft-<docka>-hem-till-bytet-p<n>[c2]-<källa>` (direkt till källans A2M; högern i lyftets egna rutor i 17 av 28, eget
+  bygge i 11; det givna kortet står i fältet `lagt`). Mönstret står i `dockan/kropp/svans.ts` och samlingens `svansar`:
+  direkt när nästa kort följer från samma källa, vridningen före en paus, grunden bara där den väljs, ingen slump.
+  Kvar: editorn spelar en svans ensam men inte en giv följd av en svans (ett ankare mitt i given, det lagda kortet
+  ritat, och `bytet-p<m>` från samma källa efter direkt), kort 3–7 har ingen svans, direkt-svansarna ärver Frasses
+  första halva, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och `lyft-grund-p3-frasse` hoppar
+  39,5 mm i handleden mellan ruta 37 och 38.
 - **Frasses givar** (`wt/frasse`). Felen sitter mest i hans första halva (`lyft-grund-till-bytet-frasse`, 18 rutor mot
   Danilos 30; prövat), som alla hans givar delar: vänstern och kortet hoppar i ruta 9–11, kortet lyfts 6,5 cm i bytet,
   och högerarmen går in i bålen. Landningarna håller.
-- **Ur filmen** (mätningens rättningar görs i huvudkopian, bara i `live-bj/`). Nästan allt som saknas i schemat finns i
-  talen; verktygen fattas. Redan lyft men kastat i bygget: vägen direkt hem till vilan (två lyft) och högern direkt
-  till nästa handbyte (sju lyft). Ordning: väntor valda efter var händerna är, vägen hem till vilan, ett fönsterläge i
-  `lyft.py` (svepet), dealerns uppvända kort, det dolda kortet (vänstern ensam), vändningen, korten in i lådan. Pekning
-  och marker finns inte i filmen. Fel i mätningen: `rorelser.py` kallar 39 av 78 givar "vänstern ensam", väntorna väljs
-  bara efter längd, Frasses lägen ligger 4–9 cm isär och blandas ihop, och de tre kända felen om dealerns kort
-  (`live-bj/README.md`).
+- **Ur filmen** (mätningen görs i huvudkopian, bara i `live-bj/`). Rättat 2026-11-30 av en underagent (huvudagenten har
+  prövat att de 17 gamla lyften står byte för byte och att testerna går; inget nytt lyft är sett i bild): handen som
+  lägger ett kort avgörs av kortet (`rorelser.py`; förr blev 39 av 78 givar "vänstern ensam"), och `lyft.py` har lägena
+  `stilla` (väntor valda efter ankaret händerna ligger i), `fonster` (ett fritt tidsfönster) och `eget` (dealerns första
+  kort). 30 nya lyft ligger i `live-bj/data/lyft/fler/`, dit dockans bygge inte läser än: den första väntan där Danilo
+  vilar med båda händerna framför sig (153,18–156,52 s; Frasse har ingen), vilan under insatserna (A1S), väntan medan
+  spelarna väljer (A1V), grundklippet vid skon, svepet, vägen till skon, vägen från skon till väntan A1V, dealerns
+  uppvända kort från båda dealrarna, och tio korta varianter i vilan (`<källa>-vila-<n>`, 1,0–2,3 s). En tom väg från
+  skon hem till A1 finns inte i filmen. I vilan rör sig händerna bara 1–3 cm och kommer tillbaka (bara
+  `danilo-vila-1` ligger i A1; `frasse-vila-1` och `-2` går längre men slutar inte där de började), så klipp där fler
+  saker sker får byggas av dockans egna rörelser kring de förlagorna. `lyft.py fonster` prövar nu varje fönster mot
+  kortspåret och varnar när händerna inte är tomma. Nästa: `lyft-till-docka.ts` läser `lyft/fler/` (en väntan börjar och slutar i sitt eget ankare, inte i A1;
+  ett fönster har inget kort; dealerns kort har målet D.C1, och ankarena A1S, A1V och A3DC1 finns inte på dockan än).
+  Redan lyft men kastat i bygget: vägen direkt hem till vilan och högern direkt till nästa handbyte. Inte lyft: det
+  dolda kortet (vänstern ensam), vändningen, Frasses första kort och svep, korten in i lådan. Pekning och marker finns
+  inte i filmen. Kvar av felen i mätningen: de tre om dealerns kort (blå rygg, resan till skon, kortlekens byte) kräver
+  en ny läsning av filmen, Frasses snabba rader parar ibland drag och kort fel, och sex kortplatser till har en ren
+  giv som inte är lyft (`live-bj/README.md`).
 - **Lärdomar ur hans äldre repo `dealer`** (läst av en underagent, inte prövat): vilans klipp måste spela klart före en
   giv, så dess längd blev väntetiden, och korta slingor genom A1 löser det. Ren slump räckte inte i vilan: det blev ett
   mönster, aldrig samma klipp två gånger i rad och ingen av de senaste gesterna. Vad som följer avgör vägen efter ett

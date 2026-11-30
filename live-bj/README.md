@@ -21,7 +21,8 @@ först över filmens rutor (`verktyg/titta.py`) eller som streckfigur bredvid fi
 | Var | Vad | I Git |
 | --- | --- | --- |
 | `verktyg/` | Verktygen nedan. Användningen står överst i varje fil. | ja |
-| `data/` | Sammanställningarna i tal, var och en skriven av verktyget i Körningen: `kalla.json` (bordsbildens ruta och de rena partierna, som alla verktyg läser), `faser.json`, `monster.json` (en rad på 230 KB, läs den med sin sökväg), `scen.json`, `reling.json`, `givar.json`, `mot-vart-bord.json` (livebordet mot vår kopia av det), `uppsattning.json`, `stil-danilo.json` och `stil-frasse.json`, `rorelser.json`, `segment.json` (ett stycke per rad, läs den med sin sökväg), `lyft/`, `sam-prov/`, `kroppar.json`, `spar/` (en giv per fil, en ruta per rad). | ja |
+| `data/` | Sammanställningarna i tal, var och en skriven av verktyget i Körningen: `kalla.json` (bordsbildens ruta och de rena partierna, som alla verktyg läser), `faser.json`, `monster.json` (en rad på 230 KB, läs den med sin sökväg), `scen.json`, `reling.json`, `givar.json`, `mot-vart-bord.json` (livebordet mot vår kopia av det), `uppsattning.json`, `stil-danilo.json` och `stil-frasse.json`, `rorelser.json`, `segment.json` (ett stycke per rad, läs den med sin sökväg), `lyft/` (de 17 lyft dockans rörelser är byggda på) med `lyft/fler/` (lyft som dockans bygge inte läser än: väntorna per ankare, dealerns första kort och de fria fönstren), `sam-prov/`, `kroppar.json`, `spar/` (en giv per fil, en ruta per rad). | ja |
+| `tester/` | Det som ska bestå i talen: `node --test live-bj/tester/handtestet.test.ts` (vilken hand som lade varje kort, och lyften i `lyft/fler/`). Läser bara `data/`. | ja |
 | `video/` | Filmen, `kalla.mp4`. | nej |
 | `matt/` | Måtten per ruta, en fil per rent parti (`rorelse-<start>.json`, `kort-<start>.json`), det tomma bordet (`bord-A.png`, `bord-B.png`) och händerna för en spårad giv (`spar-<giv>-hander.json`). Görs om med `mat.py`, `kort.py`, `scen.py` och `spar.py`. | nej |
 | `rutor/` | Ark och filmer att titta på: `oversikt/`, `kontroll/` (måtten ritade över filmen), `segment/`, `spar/<giv>/`, `streck-*.mp4`. | nej |
@@ -34,7 +35,8 @@ modellfilerna: `python/README.md`), och `SAMPY` är `../sam-3d-body/.venv/Script
 
 **Att göra om allt från filmen**, i den här ordningen: hämta filmen, `ram.py`, `faser.py`, `mat.py` (fem körningar), `scen.py`,
 `kort.py` (per parti, sedan `samla`), `scen.py` en gång till med `--givar` så att kortplatserna kommer med, `reling.py`,
-`monster.py`, `stil.py`, `rorelser.py`, `uppsattning.py`, `lyft.py giv`, och sist `segment.py dela`, som läser lyften.
+`monster.py`, `stil.py`, `rorelser.py`, `uppsattning.py`, `lyft.py giv`, `segment.py dela`, som läser lyften i `lyft/`, och sist
+`lyft.py stilla`, `eget` och `fonster`, som läser var händerna är i `segment.json`.
 Bara `ram.py`, `faser.py`, `mat.py`, `scen.py` och `kort.py` läser filmen; `matt/` (160 MB) görs om på ungefär en timme,
 och de andra läser bara `matt/` och `data/` och tar sekunder. Ändras ett verktyg tidigare i kedjan körs de senare om.
 `docka.py` och `overlagg.py` står vid sidan av kedjan.
@@ -50,9 +52,10 @@ och de andra läser bara `matt/` och `data/` och tar sekunder. Ändras ett verkt
 | Mät dealern | `PY live-bj/verktyg/mat.py live-bj/video/kalla.mp4 live-bj/data/kalla.json live-bj/matt --del 0/5` (fem körningar, `0/5` till `4/5`) | Kroppen, båda händerna och ansiktet i varannan ruta. 40 minuter med fem körningar bredvid varandra. |
 | Räkna ut mönstret | `PY live-bj/verktyg/monster.py live-bj/data/kalla.json live-bj/data/faser.json live-bj/matt live-bj/data/monster.json` | Varje handrörelse, blinkning, sänkt blick och huvudrörelse, och sammanställningen per dealer. |
 | Skriv stilarna | `PY live-bj/verktyg/stil.py live-bj/data live-bj/matt` | `data/stil-danilo.json` och `stil-frasse.json`: vardera dealerns sätt att ge i meter, grader och sekunder, med hur varje tal är mätt. |
-| Dela upp i stycken | `PY live-bj/verktyg/rorelser.py live-bj/data live-bj/matt` (`--visa <a> <b>` skriver ut handrörelserna mellan två sekunder) | `data/rorelser.json`: varje stycke med slag, rutor, händer och om det är rent nog att rita efter. |
+| Dela upp i stycken | `PY live-bj/verktyg/rorelser.py live-bj/data live-bj/matt` (`--visa <a> <b>` skriver ut handrörelserna mellan två sekunder) | `data/rorelser.json`: varje stycke med slag, rutor, händer och om det är rent nog att rita efter. Vilken hand som lade ett kort (`hands`) sägs av kortet: handen vid kortet när det lägger sig (`hands_from`, `grips_from_the_card_m`), och `right_straight_from_the_card_before` säger att högern kom rakt från kortet före utan att ligga stilla. |
 | Samla uppsättningen | `PY live-bj/verktyg/uppsattning.py live-bj/data live-bj/matt` | `data/uppsattning.json`: kameran, filten, skon, lådan, kortplatserna, hur dealern sitter och var händerna vilar, i linsvärldens meter (x åt bildens höger, y upp med filten på 0, z mot spelaren), varje grupp märkt mätt, skattad, slutledd eller antagen. |
-| Lyft givar | `PY live-bj/verktyg/lyft.py giv live-bj/data live-bj/matt live-bj/data/lyft --sam live-bj/data/sam-prov/livebordet-sam.json` (utan `--sam` MediaPipe ensam), sedan `PY live-bj/verktyg/lyft.py huvud live-bj/data live-bj/matt live-bj/data/lyft` för huvudets egna vinklar. Övriga lägen: `prov <dockans mätta film> <dockans egna tal> [--sam <svar>]` mot facit, `kanda <mapp med lyft> live-bj/data/uppsattning.json` mot bordets kända punkter, `rita <lyft> live-bj/data/uppsattning.json <ut.png>` uppifrån och från sidan, `dockhuvud <dockans film genom livebordets kamera> <ut.json>` för `lyft-kolla.ts --ansikte`. | `data/lyft/<källa>-<mitten, vanster eller hoger>-plats-<n>.json` (de tre först lyfta givarna per källa; `vanster` är närmast skon), `<källa>-plats-<n>-kort-<m>.json` för varje annan kortplats med en ren giv där vänstern drar och högern lägger (kortet avgörs av var det landade, `landed`), och `<källa>-vantan-<n>.json`. Alla i dockans rörelseformat (per ruta armarna med handens 21 punkter, huvudet, blicken, huvudets vinklar `huvud` och mål `hv`, ansiktets vinklar mot kameran `ansikte`, kortet och minen `a`), i uppsättningens meter. |
+| Lyft givar | `PY live-bj/verktyg/lyft.py giv live-bj/data live-bj/matt live-bj/data/lyft --sam live-bj/data/sam-prov/livebordet-sam.json` (utan `--sam` MediaPipe ensam), sedan `PY live-bj/verktyg/lyft.py huvud live-bj/data live-bj/matt live-bj/data/lyft` för huvudets egna vinklar. Övriga lägen: `prov <dockans mätta film> <dockans egna tal> [--sam <svar>]` mot facit, `kanda <mapp med lyft> live-bj/data/uppsattning.json` mot bordets kända punkter, `rita <lyft> live-bj/data/uppsattning.json <ut.png>` uppifrån och från sidan, `dockhuvud <dockans film genom livebordets kamera> <ut.json>` för `lyft-kolla.ts --ansikte`. | `data/lyft/<källa>-<mitten, vanster eller hoger>-plats-<n>.json` (de tre först lyfta givarna per källa; `vanster` är närmast skon), `<källa>-plats-<n>-kort-<m>.json` för varje annan kortplats med en ren giv där vänstern drar och högern lägger (kortet avgörs av var det landade, `landed`). Ett lyft som redan finns behåller sin egen giv (dockans rörelser är byggda på den): det står kvar som det är, verktyget säger om det nu skulle välja en annan giv, och `--om` lyfter samma giv på nytt, till exempel med nytt djup (prövat 2026-11-30: de 13 givarna blir byte för byte desamma). Tas lyftet bort väljs given om. De fyra `<källa>-vantan-<n>.json` är äldre väntor, valda efter längd; inget läge skriver dem längre. Alla i dockans rörelseformat (per ruta armarna med handens 21 punkter, huvudet, blicken, huvudets vinklar `huvud` och mål `hv`, ansiktets vinklar mot kameran `ansikte`, kortet och minen `a`), i uppsättningens meter. |
+| Lyft väntor, dealerns kort och fria fönster | `PY live-bj/verktyg/lyft.py stilla live-bj/data live-bj/matt live-bj/data/lyft/fler --sam live-bj/data/sam-prov/livebordet-sam.json`, `lyft.py eget` med samma mappar, och `lyft.py fonster live-bj/data live-bj/matt live-bj/data/lyft/fler <namn> <från sekund> <till sekund> --sam ...`; sedan `lyft.py huvud live-bj/data live-bj/matt live-bj/data/lyft/fler`. Körs efter `segment.py dela`. | `data/lyft/fler/`: `<källa>-stilla-<ankare>-<n>.json` (väntorna valda efter var händerna är: de två längsta klara stunderna, högst 8 s, där båda händerna ligger stilla i A1, A1S, A1V eller A2.3; fälten `ankare`, `lagen`, `handleder_m`), `<källa>-dealern-kort-1.json` (dealerns första kort, uppvänt, lagt av högern efter handbytet; `to` är `himself`, `fran`, `till` och `hogern` säger var händerna börjar och slutar och om högern kom rakt från kortet före), och fönstren (`kind` är `window`; `fran` och `till` är ankaret och lägena, `rorelser` vad vardera handen gör, `handleder_gar` hur långt handlederna går, och `kort` om kortspåret såg ett kort komma, försvinna eller flyttas under tiden: då är händerna inte tomma): Danilos svep (136,75–138,45 s), till skon (156,45–157,62), hem från skon till väntan A1V (371,55–372,65), hem till vilan efter hans sista kort (465,42–466,55, börjar när kortet just ligger), en kort vila i A1 (466,32–467,62; kortspåret ser ett kort komma i hans rad under tiden, osäkert om det är ett kort eller en dubbelläsning av solfjädern), och de korta varianterna i vilan `<källa>-vila-<n>.json`, 1–2,5 s där en hand rör sig medan båda är i ett viloläge (Danilo fyra, Frasse sex; tiderna står i varje fil). En tom väg från skon till A1 finns inte i filmen: stycket 157,98–159,02, som `segment.json` kallar HEM och ANNAT, är ett kort till plats 4. Handleden hålls i höjd bara där handen ligger stilla (0,04 m på filten, 0,06 vid ett kort, 0,10 vid skon: antaget); däremellan avgör djupet ensamt. Dockans bygge läser inte mappen än. |
 | Dela in per hand | `PY live-bj/verktyg/segment.py dela live-bj/data live-bj/matt` (`--visa <a> <b>`), sedan `segment.py rita live-bj/data <mapp>` och `segment.py blad live-bj/data live-bj/matt live-bj/video/kalla.mp4 live-bj/rutor/segment` | `data/segment.json` (nedan). `rita` ritar tidslinjen ur talen ensamma, för ett prov; `blad` lägger rutor ur filmen bredvid, bara i `rutor/segment/`. Läser `lyft/`, så den körs om efter `lyft.py`. |
 | Spåra kortet och händerna i en giv | `PY live-bj/verktyg/spar.py mat <källa>-plats-<n>-kort-<m> <första ruta> <sista ruta>`, sedan `spar.py rita <samma namn>` (filmens rutor, 60 i sekunden; givens sekunder står i `data/rorelser.json`) | `data/spar/<giv>.json`: per ruta kortets hörn i bilden och läge i rummet med hur säkert, båda händernas 21 punkter, vilka fingrar som rör kortet, och givens händelser. `rutor/spar/<giv>/`: ett ark per övergång och `hela-given-langsamt.mp4`. Två till fem minuter per giv. |
 | Kroppens mått | `kroppen.py rutor`, `kroppen.py docka`, `SAMPY live-bj/verktyg/sam_runpod.py las ... --yta <yta-mapp>` för dealrarna och för grunddockan, sedan `kroppen.py matt` (hela raderna överst i `verktyg/kroppen.py`) | `data/kroppar.json`: Danilos och Frasses kroppar ur SAM 3D Body i väntorna, kalibrerade mot samma läsning av grunddockan; `passa` är det `../dockan/bygge/bygg_docka.py --kon grund` tar medelvärdet av. Höften, benen och bålens längd är dolda. Rutorna i `rutor/kropp/` raderas när talen är skrivna. |
@@ -87,7 +90,7 @@ PY live-bj/verktyg/sam_runpod.py rutor live-bj/video/kalla.mp4 live-bj/data/kall
 mkdir -p slask/live-bj/sam/live-sam && cp live-bj/data/sam-prov/livebordet-sam.json slask/live-bj/sam/live-sam/sam.json
 SAMPY live-bj/verktyg/sam_runpod.py las slask/live-bj/sam/live-sam slask/live-bj/sam/live/lista.json --tradar 3
 PY live-bj/verktyg/sam_runpod.py spara slask/live-bj/sam/live-sam/sam.json live-bj/data/sam-prov/livebordet-sam.json
-PY live-bj/verktyg/lyft.py giv live-bj/data live-bj/matt live-bj/data/lyft --sam live-bj/data/sam-prov/livebordet-sam.json
+PY live-bj/verktyg/lyft.py giv live-bj/data live-bj/matt live-bj/data/lyft --sam live-bj/data/sam-prov/livebordet-sam.json --om
 PY live-bj/verktyg/lyft.py kanda live-bj/data/lyft live-bj/data/uppsattning.json --ut live-bj/data/sam-prov/kanda-efter.json
 ```
 
@@ -176,12 +179,30 @@ Talen står i `data/` (medianer i `monster.json`, meter och hur säkra de är i 
 - **Det mätningen läser fel där:** `kort.py` läser blå kortrygg som framsida, det dolda kortets resa till skon läses som
   ett nytt kort ur skon, och `scen.py` (`ERAS`) säger röd rygg för Danilo och blå för Frasse fast kortleken byttes vid
   222–289 s. Därför säger `givar.json` att 41 av 43 kort till dealern landar med framsidan upp, och `segment.json` kallar
-  resan TILL-SKON, DRA eller GIV-EGET. Det är inte rättat.
-- **Rörelser filmen har som inte är lyfta** (bästa exemplen): väntan medan spelarna väljer (372,38–379,58; 548,75–557,25),
-  vilan under insatserna (418,45–430,38; 797,22–811,25), svepet in i given (136,92–138,15; Frasse 614,98, 685,73, 744,60,
-  811,25, 944,18), högern direkt från kortet till nästa handbyte (54 av 56 kort hos Frasse, 18 av 26 hos Danilo; ligger
-  redan i 6 av 13 lyft), handen hem till vilan (381,68–382,35; 585,68–586,45) och korten in i lådan (230,32–238,48;
-  927,72–934,38). Filmen har ingen pekning på spelaren och inga marker: de ritas för hand om de ska med.
+  resan TILL-SKON, DRA eller GIV-EGET. Det är inte rättat: framsidan kräver att `kort.py` läser ryggens mönster och inte dess
+  färg, resan att ett kort som redan ligger hos dealern följs dit och tillbaka, och `ERAS` att bytet av kortlek läggs in som
+  en tid; alla tre kräver en ny läsning av filmen (`kort.py`, `scen.py --givar`). **Handen är rättad i `rorelser.json`
+  (2026-11-30):** ett kort till dealern lagt av högern är ett uppvänt kort, ett lagt av vänstern ensam det dolda (eller det
+  dolda kortet tillbaka från resan). Vid dealerns egen plats ligger båda händerna 5–13 cm från kortet, så där räcker inte
+  "närmaste handen": vänstern har lagt det ensam om dess drag ur skon slutar vid kortet och högern aldrig kom mer än 5 cm
+  närmare (i filmen högst 3,8 cm där vänstern lade det och minst 6,9 där högern gjorde det: en smal marginal).
+  `segment.json` säger fortfarande GIV-EGET höger för de dolda korten. Kort som vänsterns drag inte hittades för saknas
+  i `rorelser.json` (Frasses första kort 568,7–570,6 s).
+- **Lyft sedan 2026-11-30, i `data/lyft/fler/`:** väntan medan spelarna väljer, vilan under insatserna, redo vid skon och
+  vilan med båda händerna framför sig (bara Danilo; Frasse vilar aldrig så), Danilos svep in i given, hans väg till
+  skon och hem till väntan, de korta varianterna i vilan, och dealerns första kort hos båda. I vilan rör händerna sig
+  lite: i de klara stunderna går greppet 1–3 cm och kommer tillbaka (fingrarna en gång 7 cm); det enda större är Frasses
+  högerhand 14 cm ut och åter medan vänstern går till hans dolda kort inför vändningen (`frasse-vila-1`, 590,85–593,15;
+  vänstern slutar på kortet, inte i en vila) och hans båda händer som flyttas 16–18 cm och blir liggande
+  (`frasse-vila-2`, 852,98–853,38). Danilos vila framför sig syns sällan: i de långa stunderna (25,4–35,0 och
+  41,3–46,6 i de inzoomade partierna, 59,2–63,7, 76,9–82,2 och 146,1–149,9) hittas högerhanden i 0–63 % av rutorna, så
+  den enda klara på minst 3 s är 153,02–156,65.
+- **Rörelser filmen har som inte är lyfta** (bästa exemplen): Frasses svep, som går rakt in i första kortet (614,98, 685,73,
+  744,60, 811,25, 944,18), det dolda kortet (vänstern ensam: 69,80–70,40; 574,98–576,55), vändningen, och korten in i
+  lådan (230,32–238,48; 927,72–934,38). Högern direkt från kortet till nästa handbyte ligger i lyften som de är (också i
+  båda lyften av dealerns första kort). Sex kortplatser till har en ren giv sedan handen rättades (Danilo plats 6 kort 2;
+  Frasse plats 2, 3 och 4 kort 2, plats 5 och 7 kort 1): `lyft.py giv` skriver dem i `lyft/` när den körs, och de går då
+  in i dockans bygge. Filmen har ingen pekning på spelaren och inga marker: de ritas för hand om de ska med.
 - **Zoomen:** streamaren zoomar ibland (17 luckor, 164 av 1 040 s, som `ram.py` håller utanför; skärmbilden vid 6:42 är
   förstorad cirka 5 %). Bordet, kortet, kortplatserna och kameran är mätta i de godkända partierna och påverkas inte.
 - **Kroppen följer handen:** bålen börjar med handen och flyttar sig 2–5 cm i sidled. När Danilos vänster är vid skon
@@ -201,6 +222,10 @@ Talen står i `data/` (medianer i `monster.json`, meter och hur säkra de är i 
 
 ## Kvar att göra
 
-- Fler lyft, i den ordning `att_lyfta` säger: dealerns kort, väntan, svepet och korten in.
+- Fler lyft: det dolda kortet (vänstern ensam; `lyft.py` lyfter bara givar där högern lägger), vändningen och korten in.
+- `segment.py` avgör handen vid dealerns egna kort som `rorelser.py` gör, och läser `lyft/fler/` när den säger vad som är lyft.
+- `segment.py` kallar en giv HEM och ANNAT när kortets landning inte knyts till en hand (157,98–159,02, kortet till plats 4
+  ligger 159,08): varje TILL-SKON, HEM och ANNAT prövas mot kortspåret innan det lyfts som en tom rörelse (`lyft.py fonster`
+  säger det i fältet `kort`).
 - SAM:s djup för Frasses givar och väntestyckena: läsningen tas upp där den stoppades (ovan), sedan `lyft.py giv --sam`.
 - Låta `ram.py` se inzoomningen (smala kontrollrutor intill bildens kant) och köra om `mat.py` för de två partierna.

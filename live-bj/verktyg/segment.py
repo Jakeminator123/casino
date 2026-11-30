@@ -672,7 +672,7 @@ def summarize(result, d, lifted, data_dir):
                 for k in ('_a', '_b', '_tr', '_inom'):
                     p.pop(k, None)
                 p['saker'] = 'kant' if p.get('kant') else 'hog' if p['syns'] >= 0.8 else 'mellan' if p['syns'] >= 0.5 else 'lag'
-        out['dealrar'][dealer] = {'dealer': kalla, 'sekunder': d['pattern']['dealers'][dealer]['seconds'], 'kategorier': cats, 'lagen': state_table, 'bada_stilla': pair_table, 'bada_stilla_basta': best_waits, 'overgangar': trans,
+        out['dealrar'][dealer] = {'dealer': kalla, 'sekunder': d['pattern']['dealers'][dealer]['seconds'], 'kategorier': cats, 'lagen': state_table, 'bada_stilla': pair_table, 'bada_stilla_basta': best_waits, 'bada_stilla_fonster': sorted(windows, key=lambda w: w['fran_s']), 'overgangar': trans,
                                   'otakt': step, 'vid_beslut': decided, 'for_ritade_rorelser': drawn, 'basta': best, 'ersattningar': replace, 'stycken': {'hoger': pieces['H'], 'vanster': pieces['V'], 'huvud': pieces['huvud']}}
     out['kategorier'] = {k: {'hander': v[0], 'vad': v[1]} for k, v in CATEGORIES.items()}
     out['lagen'] = STATE_WORDS
@@ -689,6 +689,7 @@ def summarize(result, d, lifted, data_dir):
         'otakt': 'vänstern börjar nästa kort innan högern är hemma efter det förra: händerna har var sin tidslinje',
         'brygga': 'en kort rörelse som dockan gör själv, från ett ankarläge till där ett lyft stycke börjar, eller därifrån tillbaka',
         'ersattning': 'där dealern gör något som inte ska härmas (ANNAT, SKON) väntar dockan i sitt läge tills dealern börjar nästa liknande stycke',
+        'bada_stilla_fonster': 'varje gång båda händerna är stilla i var sitt läge minst 2 s och hittas i minst fyra rutor av fem, i tidsordning; par säger lägena (ett ankare). verktyg/lyft.py stilla väljer väntor ur dem',
     }
     path = os.path.join(data_dir, 'segment.json')
     write(out, path)
