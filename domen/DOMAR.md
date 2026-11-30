@@ -129,6 +129,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   händerna ligger på bordet, inte ovanför det. Varianterna till vila är klipp på cirka en sekund där fler saker sker och
   dealern rör händerna: de är inte fixerade, och armarna får röra sig. Klippen går genom A1 ofta, så att en giv kan
   börja utan att vänta. Allt i rörelseschemat går ihop och börjar och slutar i A1 (2026-11-30).
+- Vilans läge (A1) är B: båda händerna på filten mitt framför honom ("B kanske bäst som A1"), med händerna i rörelse
+  "lite titt som tätt" så att det är lätt att återvända dit. Händerna får aldrig gå genom hans egen reling vid magen
+  (2026-11-30, valt i Beslut ur fyra stillbilder).
 - Kort 2–7 till spelarna och dealerns kort ska gå att granska, och stå i Karta med samma sekvenser och stadier som
   schemat. De ska gå att spela i Dockan också, och Dockan visar schemats alla rörelser för dockan som finns eller
   saknas (2026-11-30).

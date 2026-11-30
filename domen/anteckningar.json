@@ -418,6 +418,72 @@
         "at": "2026-11-30T06:05:55.685Z"
       },
       "read": "2026-11-30T06:05:55.685Z"
+    },
+    {
+      "id": 263,
+      "proof": "vilan-var-handerna-ligger-20261130",
+      "file": "1-forslagen-a-till-d.png",
+      "choice": "bra",
+      "text": "B kanske bäst som A1 menhänerna ska avra i rörelse lite titt so m tätt så det dak gå enkelt att återända hit",
+      "at": "2026-11-30T07:16:45.366Z",
+      "answer": {
+        "text": "Infört: B blir vilan (A1). I de korta klippen får händerna små rörelser och går tillbaka hit varje gång, så att en giv kan börja direkt. En sak att veta: i B ligger högerhanden 4 cm in över dealerns första kort när korten ligger på bordet. Jag flyttar därför händerna lite isär, så att de går fria från hans två första kort.",
+        "at": "2026-11-30T07:19:26.957Z"
+      },
+      "read": "2026-11-30T07:19:26.957Z"
+    },
+    {
+      "id": 264,
+      "proof": "vilan-var-handerna-ligger-20261130",
+      "file": "2-a-som-i-dag.png",
+      "choice": "bra",
+      "text": "Se baa till att händerna inte kan gå igenom dennes egane reling vid magen. annars tror j gdet är rba",
+      "at": "2026-11-30T07:16:46.257Z",
+      "answer": {
+        "text": "Infört. Bygget får en spärr: varken hand eller underarm får gå genom kanten vid magen, och kontrollen prövar det i varje ruta.",
+        "at": "2026-11-30T07:19:27.944Z"
+      },
+      "read": "2026-11-30T07:19:27.944Z"
+    },
+    {
+      "id": 265,
+      "proof": "vilan-var-handerna-ligger-20261130",
+      "file": "3-b-pa-filten-framfor.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-30T07:16:56.071Z",
+      "read": "2026-11-30T07:19:29.042Z"
+    },
+    {
+      "id": 266,
+      "proof": "vilan-var-handerna-ligger-20261130",
+      "file": "4-d-handlederna-pa-kanten.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-30T07:17:15.884Z",
+      "read": "2026-11-30T07:19:29.851Z"
+    },
+    {
+      "id": 267,
+      "proof": "vilan-var-handerna-ligger-20261130",
+      "file": null,
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-30T07:17:30.999Z",
+      "read": "2026-11-30T07:19:30.368Z"
+    },
+    {
+      "id": 268,
+      "proof": "vilan-var-handerna-ligger-20261130",
+      "file": "5-vantan-1-utan-vridning.png",
+      "choice": null,
+      "text": "vet inte vad frågan är",
+      "at": "2026-11-30T07:18:01.802Z",
+      "answer": {
+        "text": "Det var ingen fråga, och min bildtext var otydlig. Bilden visar bara en rättning som redan är inne: förut vreds bålen i Väntan (de två bilderna till vänster), nu gör den inte det (de två till höger).",
+        "at": "2026-11-30T07:19:28.473Z"
+      },
+      "read": "2026-11-30T07:19:28.473Z"
     }
   ]
 }
