@@ -493,6 +493,19 @@
       "text": "",
       "at": "2026-11-30T09:57:44.785Z",
       "read": "2026-11-30T09:58:30.128Z"
+    },
+    {
+      "id": 270,
+      "proof": "slingorna-genom-vilan-20261130",
+      "file": null,
+      "choice": "bra",
+      "text": "Bra. men vi kan ha lite andra slingor/varianter, där ska också händeran röra en del saker för att komam tillaba.. en dessa är såklart bra",
+      "at": "2026-11-30T09:58:42.344Z",
+      "answer": {
+        "text": "Tack. De sex står kvar som de är. Jag bygger nu en andra grupp varianter bredvid dem, där händerna gör mer och kommer tillbaka till vilan, så att det syns också genom livebordets kamera. Du får se dem i ett nytt prov.",
+        "at": "2026-11-30T10:00:50.944Z"
+      },
+      "read": "2026-11-30T10:00:50.944Z"
     }
   ]
 }
