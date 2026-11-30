@@ -156,7 +156,6 @@ export const PLATSER: readonly Plats[] = [
 /** Rader i .gitignore som håller tillbaka en mapp som inte är lagring, med skälet. */
 export const UTANFOR: readonly {ignore: string; varfor: string}[] = [
   {ignore: `/${ST}/sidor/.next-build.lock/`, varfor: 'Ett lås medan studion byggs.'},
-  {ignore: '/inbox/*', varfor: 'Lapparna mellan chattar som arbetar samtidigt.'},
   {ignore: 'private/', varfor: 'Hans egna foton, var mappen än ligger: de rörs bara av honom, och ingen sådan mapp finns i repot nu.'},
 ];
 

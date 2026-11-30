@@ -1,6 +1,6 @@
 {
   // For the editor only (Cursor, VS Code): where the type descriptions of Node are, for the TypeScript that lies outside
-  // the studio (the push check, the inbox, the slask's tool, the projects' own tools and browser modules). Without it
+  // the studio (the push check, the slask's tool, the projects' own tools and browser modules). Without it
   // an editor marks every `node:` import and `process` as unknown, though the code runs: Node runs these files itself
   // and reads no tsconfig. Nothing is built from this file. The studio has its own (studion/sidor/).
   "compilerOptions": {
@@ -19,7 +19,6 @@
   },
   "include": [
     ".githooks/**/*.ts",
-    "inbox/**/*.ts",
     "slask/slask.ts",
     "start.ts",
     "standarden/**/*.ts",

@@ -227,30 +227,9 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
   krasch, `?giv=` med ankare och samling, HEM-TILL-SKON för kort 3–7, Hela sekvensen med Danilo, puls i `titta.ts`),
   andra kortet (kort 2–7 ligger på korten de täcker) och de större slingorna (fyra) granskas; rycken i plats 1,
   farten in i svansen och Frasses hopp vid plats 3 med handen i rullen görs.
-- **Kvar efter rundan** (smått, ur agenternas och granskarnas rapporter; tas i nästa svep):
-  - En vanlig klon av repot, eller en raderad liggare, ger ett nytt fullt dygn.
-  - Samma sökvägsjämförelse (`argv[1]` mot `import.meta.url`) som fick filmens kommandon att tyst inte göra något
-    finns i fler kommandon: `dockan/verktyg/` (kropp-prov, lyft-kolla, lyft-till-docka, stallning),
-    `domen/verktyg/proof-notes.ts`, `domen/domare/extern-domare.ts`, `lagret/karta.ts`, `lagret/radera.ts`,
-    `studion/server/schema-routes.ts`, `studion/verktyg/se-sidor.ts`, `live-bj/verktyg/sam_runpod.ts`, `slask/slask.ts`.
-  - `filmen/fullmakt.json`: about-texten är inaktuell (Jakobs fil). Beställ läser arbetskopians fullmakt, medan
-    klienten läser huvudkopians. `filmen/tester/anropsfilen.test.ts` rad 158 ger ett typfel.
-  - Personen: `exec` på MATT-blocket ur `dockan/bygge/bygg_docka.py` i `personmatt.py` (MATT behöver bli en datafil);
-    Pythons lås vid en skadad låsfil; Blenders utskrift i ett rör utan `-X utf8`; venvens python-startare öppnar ett
-    eget fönster när den startas utan konsol.
-  - Lagret: listan över det som väntar kan inte skrivas och felet sväljs (`karta.ts` kring rad 204); RunPods rad
-    lämnas öppen när en maskin förstörs igen (`drop`).
-  - Scenen: en film som webbläsaren vägrar starta sägs inte; `readQuery` har en egen avkodare bredvid `decodeValue`;
-    `STANDARD.bord {halfWidth, depth}` används inte längre; barens pallar har inget test; `MARKS` och `FELT_MARKS` ska
-    vara en lista; "Miljöns bild saknas" står också när det är spelhallens modul som inte byggs; första raden i
-    `scenen/bord.ts` är inaktuell.
-  - Studion: `?forval=casino` visar scenens grund tills listan har svarat (`SceneView.tsx` kring rad 38–54);
-    kommentaren i `se-sidor.ts` om `ny_dealer.py`:s lås.
-  - Editorn: blandningen mellan två rutor (`rorelse.ts rutaVid`) drar kortet upp till 0,5 mm nedåt där det faller
-    plant, så sju kort till plats 1–5 går i varandra mellan rutorna; skon till bytet låter kortet glida under plats 2:s
-    och 3:s kort 5–6.
-  - Mätningen: `GIV-EGET` sätts efter greppet i stället för `laid_by`; den blå kortryggen räknas som framsida (71 av 74
-    dealerkort).
+- **Småbuggar lämnas** (Jakob 2026-11-30: "Småskitgrejer som mindre små buggar kan vi skita i"): det granskarna
+  nämnde utöver punkterna ovan rättas inte nu; listan finns i Git-historien för `STATUS.md` (commit 6454d12,
+  avsnittet "Kvar efter rundan").
 
 ### Kvar utanför ordningen
 

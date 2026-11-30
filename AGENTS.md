@@ -72,7 +72,7 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 - **Bestäm själv, och säg det efteråt** (Jakob 2026-11-29: "Ta egna beslut utifrån DITT omdöme"). Kod, mått,
   byggskript, rörelser och dokument ändras utan att fråga. Ett beslut som går emot något han har sagt får en rad under
   "Väntar på Jakob" i `STATUS.md`, så att han kan säga nej. En regel eller ett äldre ord som låser fel ger vika.
-- **Rätta orsaken** där felet uppstår, inte med en lapp ovanpå, en ny spärr eller en ny regel.
+- **Rätta orsaken** där felet uppstår, inte med en lösning ovanpå, en ny spärr eller en ny regel.
 - **Titta själv, och visa honom i bild.** Ett mått som går igenom räcker inte: se på resultatet i närbild, och säg vad
   som är sett och vad som bara är mätt. En betald film får en oberoende blick innan han ser den (skillen `doma`), märkt
   som inte hans ord och högst tre rader lång; för stillbilder och rörelser räcker det att den som byggde har sett dem.
@@ -98,14 +98,10 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 
 ## Flera chattar och underagenter
 
-- Arbetar flera chattar samtidigt: `node inbox/inbox.ts` visar vem som har vad, `skriv <namn> "<text>"` säger vilka
-  filer du tar, och `klar` tar bort lappen. En chatt i taget committar och pushar i huvudkopian.
-- Ett större arbete och varje underagent som skriver får en egen arbetskopia (`git worktree add ../casino-wt-<namn>`):
-  studion visar arbetsträdet, så ett halvfärdigt träd syns i hans flik. Huvudagenten läser ändringen och slår ihop.
-- Blender (`blender -b`) och headless Chrome körs en i taget, under låset
-  `slask/studion/gpu-och-headless.lock` i huvudkopians slask: alla arbetskopior delar det
+- Ett större arbete och varje underagent som skriver får en egen arbetskopia (`git worktree add ../casino-wt-<namn>`),
+  var och en i sin gren (Jakob 2026-11-30: "måste kunna parallelliseras med brancher och worktrees"): studion visar
+  huvudkopian, så ett halvfärdigt arbete syns aldrig i hans flik. Den som slår ihop läser ändringen först.
+- En genererad samling (rörelsefilerna) slås aldrig ihop för hand: koden slås ihop, och filerna byggs om ur den
+  (`node dockan/verktyg/lyft-till-docka.ts --alla`).
+- Blender och headless Chrome körs en i taget; verktygen tar själva ett lås som alla arbetskopior delar
   (`studion/verktyg/se-sidor.ts`). Rör aldrig ett Blender-fönster som redan är öppet.
-- En underagent får målet, filerna, kontrollen och vad som ska rapporteras. Flera arbetar samtidigt, var och en i sin
-  gren och arbetskopia (Jakob 2026-11-30: "måste kunna parallelliseras med brancher och worktrees"). En genererad samling
-  (rörelsefilerna) slås aldrig ihop för hand: koden slås ihop, och filerna byggs om ur den
-  (`node dockan/verktyg/lyft-till-docka.ts --alla`). Två som ändrar samma del av koden säger det till varandra först.

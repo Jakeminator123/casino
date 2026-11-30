@@ -58,13 +58,11 @@ next-env.d.ts
 *.rar
 *.gz
 
-# Temporary: the slask (every project's work in progress, AGENTS.md "Tillfälligt och producerat"; `node slask/slask.ts` lists it) and the
-# inbox (one note per working chat). Their tools are the only files Git keeps; a slask/ folder anywhere else is held back.
+# Temporary: the slask (every project's work in progress; `node slask/slask.ts` lists it). Its tool is the only file Git
+# keeps; a slask/ folder anywhere else is held back.
 /slask/*
 !/slask/slask.ts
 */**/slask/
-/inbox/*
-!/inbox/inbox.ts
 
 # personen: the pictures of a person it is given (bilder/<person>/) and what a run of ny_dealer.py makes
 # (korningar/<person>/: the measuring, the doll's film, the prepared calls). A person's measures (personer/<person>.json,
