@@ -19,6 +19,9 @@
 // vrids eller glider under tummen medan det ligger på filten (läggs till rätta); kortet i handen efter bytet längre ut än handen
 // räcker utan ett finger på sig, som glider mer än 20 mm på en ruta i handen, eller som står mer än TUM_OVER över tumtoppen
 // medan tummen vänder det. Fingrar i varandra räknas men spärrar inte.
+// SPÄRREN MOT RELINGEN (Jakob 2026-11-30: händerna får aldrig gå genom hans egen reling vid magen), i rörelserna som börjar
+// eller slutar i vilan (väntorna, till skon och hem): en hand, handled eller underarm mer än 1 mm i rullen vid dealerns kant
+// (lyft-till-docka.ts iRullen; underarmen också i filten). Att ligga an är tillåtet. Talet står för varje rörelse.
 // HANDEN MOT LYFTET (spärr): varje handled ruta för ruta mot lyftets, jämnat som verktyget jämnar det (lyft-till-docka.ts
 // lugna): i de rutor där handen är lyftets (made.hand l) får den inte stå mer än 1 mm därifrån, och där en kontakt har
 // rättat den (k) högst KONTAKT (2 cm). Bryggorna och vilan (b, v) räknas inte, men står i talen. En rörelse utan made.hand
@@ -42,7 +45,7 @@ import {CARD, cross, dot, length, sub, unit, type Vec3} from '../../standarden/s
 import {LIVE, LIVE_CAMERA, liveSee} from '../../standarden/table-live.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {handFaults, boneLengths} from '../kropp/hand-rule.ts';
-import {BALEN, DATA, KONTAKT, armIBalenAv, jamna, lugna, riktatLyft, type Frame, type Kort, type Lyft} from './lyft-till-docka.ts';
+import {BALEN, DATA, KONTAKT, armIBalenAv, iRullen, jamna, lugna, riktatLyft, type Frame, type Kort, type Lyft} from './lyft-till-docka.ts';
 import {dollFrame} from '../kropp/doll.ts';
 
 const CASINO = path.join(DATA, '../..'); // repots rot
@@ -86,6 +89,8 @@ function rorelsensLyft(m: Motion, doll: ReturnType<typeof dollNamed>) {
   const jamnadW = (s: 'R' | 'L') => bitar.flatMap(b => lugna(b.lyft.frames.map(y => y[s].w)).slice(b.fran, b.fran + b.antal));
   return {lyft: {...forsta!, frames}, jamnadW};
 }
+/** SPÄRREN MOT RELINGEN (lyft-till-docka.ts iRullen), i rörelserna som börjar eller slutar i vilan: att ligga an är tillåtet, mer än så här långt igenom (meter) är ett fel. */
+const RULLEN = 0.001;
 /** En arm i bålen i rutan `x` (meter; under 0 går den fritt): lyft-till-docka.ts armIBalenAv på rutans axlar och leder. */
 export const armIBalen = (x: Frame, hip: Vec3, s: 'R' | 'L', doll: ReturnType<typeof dollNamed>) => armIBalenAv(x.R.s, x.L.s, hip, x[s].s, x[s].e, x[s].w, doll);
 type Stil = {speed: Record<string, {speed_share_of_top: number[]; top_m_s: {best: {median: number}}}>; handover: {dip_share_of_top: {median: number}}};
@@ -113,7 +118,7 @@ export function kolla(fil: string) {
   // och i en giv ligger det givna kortet kvar på sin kortplats i sista rutan (landningen nedan))
   const skillnad = (a: Frame, b: Frame, medKort: boolean) => Math.max(length(sub(a.h, b.h)), medKort ? length(sub(a.card.c, b.card.c)) : 0, ...SIDOR.flatMap(([s]) => [length(sub(a[s].s, b[s].s)), length(sub(a[s].e, b[s].e)), length(sub(a[s].w, b[s].w)), ...a[s].p.map((p, k) => length(sub(p, b[s].p[k])))]));
   for (const [vad, t] of [['första rutan är inte ankaret', 0], ['sista rutan är inte ankaret', n - 1]] as const) { const d = skillnad(f[t], t === 0 ? ank : ankSlut, t === 0); if (d > ANKARE) not(vad, d, `${mm1(d)} mm`, t); }
-  const benAnk = {R: boneLengths(ank.R.p), L: boneLengths(ank.L.p)}, rackvidd = doll.upperArm + doll.forearm - 0.002;
+  const benAnk = {R: boneLengths(ank.R.p), L: boneLengths(ank.L.p)}, rackvidd = doll.upperArm + doll.forearm - 0.002, vidVilan = m.ankare?.borjan === 'A1' || m.ankare?.slut === 'A1';
   const lamnar = m.leavesShoe ?? n, ligger = m.rests ?? n;
   const utanStod: number[] = [];
   f.forEach((x, t) => {
@@ -126,6 +131,7 @@ export function kolla(fil: string) {
       for (const fel of handFaults(l.p, sign, null, x.card)) if (fel.kind !== 'ordning' && fel.kind !== 'grannen') not(`${namn} hand: ${fel.kind === 'led' ? 'en led bortom vad ett finger kan' : fel.kind === 'i varandra' ? 'fingrar i varandra' : fel.kind === 'kortet' ? 'ett finger i eller genom kortet' : 'ett finger i filten'}`, fel.by, fel.what, t);
       const flata = Math.max(...HANDFLATA.map(([a, b, r]) => -0.002 - (Math.min(l.p[a][1], l.p[b][1]) - r))); if (flata > 0) not(`${namn} handflata i filten`, flata, `${mm1(flata + 0.002)} mm`, t);
       const iBal = armIBalen(x, m.hip, s, doll); if (iBal > BALEN.tol) not(`${namn} arm in i bålen`, iBal, `${mm(iBal)} mm`, t);
+      if (vidVilan) { const {hand, arm} = iRullen(l, doll); if (hand > RULLEN) not(`${namn} hand genom rullen vid hans kant`, hand, `${mm1(hand)} mm`, t); if (arm > RULLEN) not(`${namn} underarm genom rullen eller filten`, arm, `${mm1(arm)} mm`, t); }
     }
     const lagst = Math.min(...horn(x.card).map(p => p[1])); if (t >= lamnar && lagst < -0.002) not('kortet: ett hörn under filten', -lagst, `${mm(-lagst)} mm`, t);
     if (t > lamnar && t < ligger) { const sidor = [...FINGRAR.map(k => mot(x.card, x.R.p[k])), ...FINGRAR.map(k => mot(x.card, x.L.p[k]))].filter(w => w !== null) as number[];
@@ -306,7 +312,9 @@ export function kolla(fil: string) {
   const fynd = [...samla].map(([vad, s]) => ({vad, rutor: s.rutor, varst: s.text, vid: s.vid}));
   const sparrar = fynd.filter(x => !/fingrar i varandra/.test(x.vad));
   const armIBalenMest = Object.fromEntries((['R', 'L'] as const).map(s => [s === 'R' ? 'höger' : 'vänster', mm(Math.max(...f.map(x => armIBalen(x, m.hip, s, doll))))]));
-  return {ansikte: null as null | ReturnType<typeof ansiktet>, fil: path.basename(fil), docka: m.doll, rutor: n, sekunder: Math.round(n / FPS * 100) / 100, lyftetsSekunder: Math.round(L.length / FPS * 100) / 100, landning, fynd, sparrar, handMotLyftet, armIBalenMest, skakighet, ryck, huvudVinkel, blicken, motLyftet, farten};
+  // (hur djupt handen och underarmen som mest går i rullen eller, underarmen, filten: minus är luft. Spärr bara vid vilan, ovan)
+  const iRullenMest = Object.fromEntries((['R', 'L'] as const).map(s => [s === 'R' ? 'höger' : 'vänster', {hand: mm1(Math.max(...f.map(x => iRullen(x[s], doll).hand))), arm: mm1(Math.max(...f.map(x => iRullen(x[s], doll).arm)))}]));
+  return {ansikte: null as null | ReturnType<typeof ansiktet>, fil: path.basename(fil), docka: m.doll, rutor: n, sekunder: Math.round(n / FPS * 100) / 100, lyftetsSekunder: Math.round(L.length / FPS * 100) / 100, landning, fynd, sparrar, handMotLyftet, armIBalenMest, iRullenMest, vidVilan, skakighet, ryck, huvudVinkel, blicken, motLyftet, farten};
 }
 
 /**
@@ -393,6 +401,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const [namn, v] of Object.entries(r.handMotLyftet).filter(([k]) => k !== 'andpunktFlyttadMm') as [string, {lyftet: Sam; kontakt: Sam; brygga: Sam; vilan: Sam; raa: {lyftet: Sam; kontakt: Sam}; langs: {lyftet: Sam; kontakt: Sam}; bildpunkter: {lyftet: Sam; kontakt: Sam}}][])
       console.log(`  ${namn} handled mot lyftet, tvärs synlinjen (mm): lyftet ${sam(v.lyftet)}; kontakt ${sam(v.kontakt)}; brygga ${sam(v.brygga)}; mot det råa ${sam(v.raa.lyftet)} / ${sam(v.raa.kontakt)}; i bilden (px) ${sam(v.bildpunkter.lyftet)} / ${sam(v.bildpunkter.kontakt)}; längs synlinjen (djupet, mm) ${sam(v.langs.lyftet)} / ${sam(v.langs.kontakt)}`);
     console.log(`  arm in i bålen som mest (mm): höger ${r.armIBalenMest.höger}, vänster ${r.armIBalenMest.vänster}`);
+    const ir = (x: number) => Number.isFinite(x) ? String(x) : 'aldrig över den';
+    console.log(`  i rullen vid hans kant som mest (mm; minus är luft${r.vidVilan ? ', spärr över 1' : ', spärr bara i rörelserna vid vilan'}): höger hand ${ir(r.iRullenMest.höger.hand)}, underarm ${ir(r.iRullenMest.höger.arm)}; vänster hand ${ir(r.iRullenMest.vänster.hand)}, underarm ${ir(r.iRullenMest.vänster.arm)}`);
     const sk = r.skakighet as unknown as Record<string, {dockan: {steg: number; andra: number; stilla: number}; lyftet: {steg: number; andra: number}}> & {toppfart: Record<string, {dockan: number; lyftet: number}>};
     console.log(`  skakighet i stillheten (mm steg/ändring, dockan mot lyftet): ${Object.entries(sk).filter(([k]) => k !== 'toppfart').map(([k, v0]) => { const v = v0 as {dockan: {steg: number; andra: number; stilla: number}; lyftet: {steg: number; andra: number}}; return `${k} ${v.dockan.steg}/${v.dockan.andra} mot ${v.lyftet.steg}/${v.lyftet.andra} (${v.dockan.stilla} rutor)`; }).join('; ')}; toppfart (m/s) höger ${sk.toppfart.höger.dockan} mot ${sk.toppfart.höger.lyftet}, vänster ${sk.toppfart.vänster.dockan} mot ${sk.toppfart.vänster.lyftet}`);
     console.log(`  ryck (dockan mot dealern: största fart per ruta / största fartbyte / darr rms, mm; blicken grader): ${Object.entries(r.ryck).map(([k, v]) => `${k} ${v.dockan.mestFart}/${v.dockan.mestByte}/${v.dockan.darr} mot ${v.lyftet.mestFart}/${v.lyftet.mestByte}/${v.lyftet.darr}`).join('; ')}`);

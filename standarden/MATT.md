@@ -232,7 +232,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-p7c2-frasse | P7.C2 | 68 rutor = 2,27 s | 0,37 s | 0,73 s | 1,13 s |
 | lyft-camila-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
 | lyft-camila-till-bytet-frasse | — | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-camila-till-skon | — | 26 rutor = 0,87 s | — | — | — |
+| lyft-camila-till-skon | — | 30 rutor = 1 s | — | — | — |
 | lyft-camila-vantan-danilo-1 | — | 140 rutor = 4,67 s | — | — | — |
 | lyft-camila-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-camila-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
@@ -331,7 +331,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-p7c2-frasse | P7.C2 | 68 rutor = 2,27 s | 0,37 s | 0,73 s | 1,13 s |
 | lyft-grund-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
 | lyft-grund-till-bytet-frasse | — | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-grund-till-skon | — | 26 rutor = 0,87 s | — | — | — |
+| lyft-grund-till-skon | — | 30 rutor = 1 s | — | — | — |
 | lyft-grund-vantan-danilo-1 | — | 140 rutor = 4,67 s | — | — | — |
 | lyft-grund-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-grund-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
@@ -430,7 +430,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-p7c2-frasse | P7.C2 | 68 rutor = 2,27 s | 0,37 s | 0,73 s | 1,13 s |
 | lyft-viktor-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
 | lyft-viktor-till-bytet-frasse | — | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-viktor-till-skon | — | 26 rutor = 0,87 s | — | — | — |
+| lyft-viktor-till-skon | — | 30 rutor = 1 s | — | — | — |
 | lyft-viktor-vantan-danilo-1 | — | 140 rutor = 4,67 s | — | — | — |
 | lyft-viktor-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-viktor-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |

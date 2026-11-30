@@ -31,7 +31,7 @@ dockan/
     kroppens-granser.ts  spärren som håller en ställning inom vad en kropp kan
   kropp/               dockans kropp i kod: doll.ts (grunddockans och persondockornas mått), persondockor.ts (skrivs av
                        ../personen/ny_dealer.py), figure-model.ts (modellen i scenen), body.ts, hand-pose.ts,
-                       hand-rule.ts, handstallningar.ts (handbytets handställningar, satta för hand), lyft.ts (armens
+                       hand-rule.ts, handstallningar.ts (handbytets och vilans handställningar, satta för hand), lyft.ts (armens
                        räckvidd, bordet under armen och armbågens jämna väg), fingertopp.ts, sitter.ts
   bygge/               bygget i Blender av dockorna, livebordet och stolen, och måttfilen det läser (bygge/README.md);
                        modellerna i bygge/modeller/ går inte in i Git
@@ -114,14 +114,26 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   till plats n, kort 1 och 2, delad i `-till-bytet-<källa>` (A2.3 till handbytet A2M) och `-bytet-p<n>-<källa>` (till
   kortplatsen och hem till A2.3); kort 3–7 (standardens regel) har bara den andra halvan, `-bytet-p<n>c<m>-<källa>`,
   från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan. Vårt eget, utan källa: `-till-skon` och
-  `-hem` (mellan vilan och skon) och ankarena `ankare-vila-grund.json` (A1), `ankare-skon-grund.json` (A2.3) och
+  `-hem` (mellan vilan och skon) och vilan `ankare-vila-grund.json` (A1). Ur filmen: ankarena `ankare-skon-grund.json` (A2.3) och
   `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger standardgiven, varianterna per kortplats och förvald väntan. En
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
   händerna är; det som är vårt eget står i verktygets huvud och i rörelsens `made`. Filerna skrivs aldrig för hand.
   Kontrollen är `verktyg/lyft-kolla.ts` och testet `tester/lyft-till-docka.test.ts`.
+- **Vilan (A1) är vår egen** (Jakobs val 2026-11-30): båda händerna liggande på filten framför honom, handflatan ned
+  (handställningen `vilar`), handlederna 10 cm framför filtens kant och 19 cm från kroppens mitt åt var sida (en kropp
+  med bredare axlar: 2,5 cm utanför axelleden), händerna riktade 10° inåt, så att de går fria från hans två första kort
+  med minst 1 cm; underarmarna ligger an mot rullen vid hans kant (`VILAN` och `ankaret` i `verktyg/lyft-till-docka.ts`).
+  Väntorna, `-till-skon` och `-hem` börjar och slutar exakt där. I en väntan lever händerna (`VANTAN`): handleden följer
+  källans små rörelser tvärs synlinjen längs filten, högst 15 mm, och fingrarna lyfter lite då och då, vårt eget; axlar,
+  armbågar, huvud, blick och min är källans. Ankaret vid skon (A2.3) och givarna är byggda från vilan som den var
+  (`vilanForr`) och står tal för tal.
+- **Ingenting går genom rullen vid hans kant** (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid
+  magen") i rörelserna som börjar eller slutar i vilan: bygget lyfter en hand som skulle gå i den (`overBordet`) och
+  vrider en armbåge vars underarm skulle det (`urRullen`), `lyft-kolla.ts` spärrar på mer än 1 mm (`iRullen`), och testet
+  håller det. Att ligga an är tillåtet. Givarna prövas inte så än: talet står i kontrollen för varje rörelse.
 - **Händerna i en giv är satta för hand** (Jakob 2026-11-30): handbytet är samma få ögonblick i varje giv, och vart och
   ett är en ställning med namn i `kropp/handstallningar.ts`: fingrarnas och tummens leder i grader, handens lutning mot
-  filten och var kortet sitter i handen. Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
+  filten och var kortet sitter i handen. Båda: `vilar` (vilan). Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
   `vantar`, `tar` (kortet mellan pekfingrets och tummens toppar), `bar` (en lös näve med kortet under fingrarna),
   `vander` (på kant mellan tummen och pekfingret), `faller` och `lagger` (plant under tummen). Rörelsen går mellan dem
   i lyftets takt (`GANGEN`), handledernas väg är lyftets, och det en källa gör annorlunda står i `KALLANS`. En
