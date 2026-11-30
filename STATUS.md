@@ -192,5 +192,7 @@ det inte står att huvudagenten har prövat eller sett dem.
 - Kortplatserna för kort 3–7 är ur regeln, inte mätta; givarna dit är riktade om 5–24 cm.
 - Den stränga typkontrollen (`tsc -p tsconfig.json`) ger tre fel i två testfiler (`dockan/tester/lyft-till-docka.test.ts`,
   `personen/tester/kroppssparr.test.ts`); testerna själva går igenom.
-- Fullmaktens dagstak räknar bara den här utcheckningens liggare. Beställ visar varje anrops egen beskrivning, med
-  filnamn i.
+- Fullmaktens dagstak räknas ur en liggare per dator: huvudkopians, som alla arbetskopior (`git worktree`) delar. En
+  annan dator eller en egen klon med samma nyckel har sin egen liggare och sitt eget dygn. En uppgift i ett anrop som
+  pristabellen inte känner (något annat än modell, format, kvalitet, längd, filmerna och `outputCount`) prissätts inte.
+- Beställ visar varje anrops egen beskrivning, med filnamn i.

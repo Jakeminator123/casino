@@ -19,8 +19,10 @@ Kommandon körs från repots rot. Vilken modell, vilka fält och vad proven har 
 ## Anropet
 
 `personen/ny_dealer.py` skriver anropen färdiga (skillen `ny-dealer`). Ett eget prov skrivs som en fil
-`{ name, what, endpoint, body, expectCredits }`, där `"$file:<sökväg>"` i `body` laddar upp en fil. Namnet tas en
-enda gång.
+`{ name, what, endpoint, body, expectCredits }`, där `"$file:<sökväg från repots rot>"` i `body` laddar upp en fil.
+Namnet tas en enda gång. Filen säger bara anropet: det programmet skriver i liggaren (`jakob`, `error`, `cost`,
+`taskId`, `status` …) vägras där, och hans ja ges med `--jakob`. `endpoint` är en av adresserna pristabellen gäller för
+(`/v1/text_to_image`, `/v1/image_to_video`, `/v1/text_to_video`, `/v1/video_to_video`, `/v1/character_performance`).
 
 ```text
 node filmen/runway-api.ts place <anrop.json> [--jakob "<hans ord och datum>"]
@@ -30,17 +32,21 @@ node filmen/runway-api.ts collect <namn> <fil>     väntar och sparar det levere
 
 - **Priset** står i pristabellen i `filmen/fullmakt.json` (`prices`: en rad per modell, format och kvalitet, med
   källan). Det är listpriset, och en film som görs om räknas per påbörjad sekund: `expectCredits` är minst tabellens
-  pris, så anropet får säga mer än Runway till slut drar, aldrig mindre. Ett anrop som säger mindre, eller vars modell
-  saknar rad, vägras innan något skickas. En ny modell eller ett nytt format: läs Runways prislista (skillen `runway`)
-  och skriv in raden först.
-- **En film som skickas med** (`videoUri`, `referenceVideos`) är en del av priset. Är den en fil (`$file:`) mäter
-  verktyget längden med ffprobe innan något laddas upp. Är den en adress skriver anropsfilen filmernas längd i
-  sekunder i `inputSeconds`, bredvid `expectCredits`. Utan känd längd vägras anropet: inget läggs på ett lägsta pris.
+  pris, så anropet får säga mer än Runway till slut drar, aldrig mindre. Flera bilder eller filmer i ett anrop
+  (`outputCount`) kostar så många gånger priset. Ett anrop som säger mindre, eller vars modell saknar rad, vägras
+  innan något skickas. En ny modell eller ett nytt format: läs Runways prislista (skillen `runway`) och skriv in
+  raden först.
+- **Allt som skickas är filer i repot** (`$file:`): en bild (PNG, JPEG, WebP) eller en film. En adress (`https://`,
+  `runway://`), en fil utanför repot och allt vars namn börjar med punkt (`.env.local`) vägras: ladda ner filmen och
+  ange filen. En film som skickas med är en del av priset, och verktyget mäter den med ffprobe innan något laddas upp,
+  vad filen än heter. `inputSeconds` i anropsfilen (`ny_dealer.py` skriver det) kan höja priset, aldrig sänka det som
+  mättes. En film som inte går att mäta vägras: inget läggs på ett lägsta pris.
 - **Taken** står i samma fil och hålls av verktyget (`filmen/fullmakt.ts`): strömbrytaren `enabled`, högst
   `maxPerOrder` per anrop och saldots golv `minBalance` gäller alla. En agent lägger själv högst `askAbove` och inom
   agenternas `perDayCredits` per dygn, räknat ur liggaren; ett större anrop går med `--jakob` och hans ord.
-- **Liggaren** (`.runtime/runway-api/ledger.json`) har anropet innan det skickas. Ett anrop som vägras före
-  sändningen skriver inget och kan läggas igen. Sidan `/studio/bestall/` visar liggaren: varje anrop med pris och dag,
+- **Liggaren** (`.runtime/runway-api/ledger.json` i huvudkopian; en arbetskopia räknar mot samma) har anropet innan det
+  skickas. Ett anrop som vägras före sändningen skriver inget och kan läggas igen. Svarar Runway 5xx, eller 200 utan
+  uppdrags-ID, är anropet OSÄKERT som ett utan svar: det räknas i dygnet och läggs inte om. Sidan `/studio/bestall/` visar liggaren: varje anrop med pris och dag,
   det som väntar på att hämtas, senast kända saldo och agenternas dag. Den läser bara.
 
 ## Efter leveransen
