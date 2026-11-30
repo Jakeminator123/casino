@@ -64,7 +64,11 @@ Filmens efterarbete (`lagg-pa-bord.ts`, `i-dockans-takt.ts`) ligger i `../filmen
 Kommandona körs från repots rot.
 
 - Editorn: `node dockan/editor/server.ts --oppna` (Jakob: `STARTA editorn.cmd`), sidan
-  `http://127.0.0.1:4320/dockan/editor/?docka=grund&plats=4`. Studions sida Dockan visar den.
+  `http://127.0.0.1:4320/dockan/editor/?docka=grund&plats=4`. Studions sida Dockan visar den. Servern säger på `/vem`
+  vilken kopia av repot den hör till (dess rot) och sin process, och studion och `titta.ts` använder bara en editor ur
+  sin egen kopia: står en annan arbetskopias editor på 4320 startar studion sin egen på en ledig port och visar den där,
+  och en andra `server.ts` på en port där en annan kopias editor svarar slutar med ett fel (`--port <tal>` väljer en
+  annan). En editor som har dött eller slutat svara startar studion om nästa gång sidan Dockan öppnas.
 - Rörelserna görs om ur lyftet med `node dockan/verktyg/lyft-till-docka.ts --alla` och prövas med
   `node dockan/verktyg/lyft-kolla.ts`. Filernas namn står under Rörelserna nedan; varifrån varje plats är gjord står
   i `rorelsekatalog.json` (`kallor`).
@@ -72,7 +76,10 @@ Kommandona körs från repots rot.
   efter `lyft-grund-`; ett tredje kort till plats 4: `till-bytet-danilo,bytet-p4c3-danilo`): vägen till skon och hem sätts in där den saknas, och två halvor av en giv från olika källor
   vägras. `?sekvens=1` är kort 1 till alla sju platser. Ett kort namn (`p4`, `p4c2`) är standardgiven, Danilos;
   Frasses variant väljs med knapparna Givens källa på sidan, `?kalla=frasse` eller `titta.ts --kalla frasse`, och ett
-  namn som säger sin källa (`p4-frasse`) står som det är.
+  namn som säger sin källa (`p4-frasse`) står som det är. En giv som samlingen går förbi (`kortplatser`, där förvalet
+  inte är standardgiven: Danilos till plats 7 vänder kortet genom kortet som ligger på plats 6) spelas aldrig i en följd
+  av kort, en sekvens, hela sekvensen eller en runda, vilken källa som än är vald: förvalet spelas, och panelen säger
+  varför (`dockval.ts` `forbigangen`). Ensam går den att se.
 - En runda spelas med knappen En runda (två kort till varje plats), `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda
   vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
   (`editor/ordnare.ts`) gör händelserna till en sekvens från vilan och hem till vilan: vägen efter varje kort väljs av
@@ -84,11 +91,17 @@ Kommandona körs från repots rot.
 - Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
   kort 1 och 2 är hela givar, kort 3–7 spelas som samlingen säger (`dockval.ts` `kortval`), och ett kort dockan saknar
   går inte att välja. Under Alla rörelser står rörelseschemats rörelser för dockan: de som finns spelas med ett klick,
-  de andra står som saknas (`schemat.ts`; samma filer och samma schema som studions Karta läser).
+  de andra står som saknas (`schemat.ts`; samma filer och samma schema som studions Karta läser). En rörelse vars filer
+  är för flera kort gäller kortet du står på: handen hem till skon efter kort 3–7 är den sista delen av kortets andra
+  halva (`bytet-p<n>c<m>`), och en rörelse kortet inte har (handen direkt till nästa handbyte efter kort 3–7) står som
+  saknas, aldrig som ett annat korts. `?giv=` spelar en rörelse (`lyft-…`): ett ankare eller en samling, som ligger
+  bland rörelserna, sägs i vanliga ord, och inget visas i stället.
 - En tagning öppnas med listan i panelen, `?tagning=<namn>` eller `titta.ts --tagning <namn>`, och tagningen som en
   film spelades in med öppnas med `?film=<filmens namn>` eller `titta.ts --film <filmens namn>`.
 - Bilder att granska: `node dockan/verktyg/titta.ts --ut <mapp> --plats 4 --kamera spel,sida` (grunddockan är
-  förvald; `--docka <namn>` för en persondocka, `--giv` för en giv).
+  förvald; `--docka <namn>` för en persondocka, `--giv` för en giv). Verktyget startar en egen editor på en ledig port
+  (`--port <tal>` väljer en) och använder bara den; står något annat på porten stannar det med ett fel. Det tar det
+  delade låset för grafikkortet (ett för alla arbetskopior) och ger det puls efter varje bild och klipp.
 - Kroppsprovet: `node dockan/verktyg/kropp-prov.ts --docka viktor` prövar en dockas rörelser mot hennes kropp, och
   utan `--docka` görs samlingen för elva påhittade kroppar (kort och lång bål, smala och breda axlar, korta och långa
   armar, litet och stort huvud, liten och stor kropp) i `slask/dockan/kropp-prov/`, en till flera minuter per kropp.

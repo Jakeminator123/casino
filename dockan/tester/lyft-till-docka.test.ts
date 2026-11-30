@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, VILORDNING, VILSLINGOR, armbageSvang, axelnFram, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
+import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, VILORDNING, VILSLINGOR, armbageSvang, axelnFram, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Kallnamn, type Lyft} from '../verktyg/lyft-till-docka.ts';
 import {BALL, jamnVag, skivan, underarmLuft} from '../kropp/lyft.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA, liveSee} from '../../standarden/table-live.ts';
@@ -47,7 +47,8 @@ test('standardgiven: Danilos giv är förvalet för varje kortplats hos varje do
     const s = JSON.parse(readFileSync(path.join(DATA, `samling-${docka}.json`), 'utf8')) as {standard: {kalla: string}; forval: Record<string, string>; kortplatser: Record<string, {forval: string; varfor: string; varianter: {kalla: string; hela: string}[]}>; rader: Record<string, {kalla: string; bytet: string}>};
     assert.equal(s.standard.kalla, STANDARDGIV, `${docka}: samlingen säger vilken giv som är standard`);
     for (const id of KORTPLATSER) { const namn = givNamn(id), k = s.kortplatser[id];
-      const kalla = INTE_STANDARD[id]?.kalla ?? STANDARDGIV;
+      // (typen skriven ut: assert.equal nedan smalnar av i slingan, och utan den räknar typkontrollen källan i en cirkel)
+      const kalla: Kallnamn = INTE_STANDARD[id]?.kalla ?? STANDARDGIV;
       assert.equal(s.forval[namn], `lyft-${docka}-${namn}-${kalla}`, `${docka} ${id}: förvalet är standardgiven, utom där INTE_STANDARD säger annat`); assert.equal(k.forval, s.forval[namn]);
       if (INTE_STANDARD[id]) assert.match(k.varfor, /^inte standardgiven: /, `${docka} ${id}: samlingen säger varför`);
       assert.deepEqual(k.varianter.map(v => v.kalla).sort(), ['danilo', 'frasse'], `${docka} ${id}: en variant per källa`); }
