@@ -46,7 +46,9 @@ omgång gjord med `--ankarklipp --fran-vilan` skriver `python personen/nyckelbil
 från vilan till kortet på platsen (A1, A2.3, A2M, A3PnC1) utan dockans film: Kling 4 som en film genom alla fyra
 bilderna, och Gemini Omni 1.2 Flash, Kling O3 och Veo 3.1 Fast som ett klipp per steg med första och sista bild
 (`--modell`, `--till`, `--upplosning`). Anropen och `kostnad.json` hamnar i omgångens `anrop/nyckelbilder/`; skriptets
-huvud säger resten.
+huvud säger resten. Omgången görs då med `--kort-efterat` (Jakob 2026-11-30: korten läggs på i efterarbetet och får
+försvinna när de är utlagda): ankarbilderna görs utan kortet liggande på bordet, landningen A3PnC1 som en ändring av A2.3
+med kortet under handen, och steg 6 skriver inga egna filmer.
 
 Givarna i filmen är standardgiven, Danilos. `--kalla frasse` gör filmen med bara Frasses givar till de valda platserna
 (`--ankarklipp --fran-vilan --en-film --plats 3,4,6 --kalla frasse --omgang frasse`): vilans och skons ankarbilder tas

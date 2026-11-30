@@ -154,7 +154,8 @@ En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två giva
 - **Andra filmmodeller genom ankarbilderna**, utan dockans film (`personen/nyckelbilder.py`, förberett 2026-11-30, inget
   lagt): från vilan till kortet på platsen genom A1, A2.3, A2M och A3PnC1, med Kling 4 som en film genom alla fyra och
   med Gemini Omni 1.2 Flash, Kling O3 och Veo 3.1 Fast som ett klipp per steg med första och sista bild. Bara Kling 4 tar
-  mellanbilder; de andra klippen är minst 3–4 s mot stegens 0,5–1,5 s i dockan.
+  mellanbilder; de andra klippen är minst 3–4 s mot stegens 0,5–1,5 s i dockan. Ankarbilderna görs med `ny_dealer.py
+  --kort-efterat`: korten läggs på i efterarbetet, så ingen bild med kortet liggande på bordet behövs.
 - **Given utan dockans film**, bara ankarbilder och text (Viktor, 2026-11-30, 3 s): filmmodellen lade till en egen
   omväg med kortet före handbytet. Det sättet gav också förut modellens egen takt (skillen `runway`).
 - **Ett tidigare försök** med en hel runda i en tagning utan dockans film som referens föll (ansiktet gled och kort som

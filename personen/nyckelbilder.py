@@ -3,15 +3,16 @@ att skapa dealervideos ... en ankarbild där, när hon kommit till A2.3 men seda
 sista ... när hon lagt ut kortet"). Gratis och här på datorn: anropen skrivs färdiga med sin kostnad och läggs av den som
 får betala (filmen/runway-api.ts place, på Jakobs ja).
 
-    python personen/nyckelbilder.py <person> --prov <provmapp> [--omgang <namn>] [--till A3|A2M|A2.3]
+    python personen/nyckelbilder.py <person> [--prov <provmapp>] [--omgang <namn>] [--till A3|A2M|A2.3]
                                     [--modell kling_4,gemini_omni_flash_1.2,klingO3_standard,veo3.1_fast] [--upplosning 720p|1080p]
 
 Läser en omgång som personen/ny_dealer.py har gjort med --ankarklipp --fran-vilan (steg 5-6: dockans film, ankarrutorna
 och ankarbildernas anrop), till exempel
 
-    python personen/ny_dealer.py camila-herrera --ankarklipp --fran-vilan --plats 2 --rygg rod --upplosning 720p --prov <provmapp> --steg 5-6
+    python personen/ny_dealer.py camila-herrera --ankarklipp --fran-vilan --kort-efterat --plats 2 --rygg rod --prov <provmapp> --steg 5-6
 
-och tar ankarna från vilan (A1) fram till --till (förval A3: kortet ligger på sin plats och handen är kvar på det):
+(--kort-efterat: korten läggs på i efterarbetet, så ankarbilderna görs utan kortet liggande på bordet och steg 6 skriver
+inga egna filmer; utan det fungerar det också, med de bilderna beställda i onödan) och tar ankarna från vilan (A1) fram till --till (förval A3: kortet ligger på sin plats och handen är kvar på det):
 A1, A2.3 (redo vid skon), A2M (handbytet, där kortet lyfts och vänds) och A3PnC1. Ankarbilderna är omgångens egna
 (anrop/kostnad.json ankarbilder: också de som togs ur en tidigare omgång), skalade till 1728 x 972 (k-<namn>.png), och
 ska vara lagda, hämtade och sedda innan en film beställs.
@@ -88,7 +89,7 @@ def langd(m, sekunder):
 def main():
     ap = argparse.ArgumentParser(description='En film ur bara ankarbilderna, med andra filmmodeller (se skriptets huvud).')
     ap.add_argument('person', help='personen, som i personen/ny_dealer.py (personen/personer/<person>.json)')
-    ap.add_argument('--prov', required=True, help='provmappen ny_dealer.py --prov skrev omgången i (domen/prov/<prov>/original)')
+    ap.add_argument('--prov', default=None, help='provmappen ny_dealer.py --prov skrev omgången i (domen/prov/<prov>/original); utan den personens körning (personen/korningar/<person>/dockfilm)')
     ap.add_argument('--omgang', default=None, help='omgången i provet (ny_dealer.py --omgang), förval den första')
     ap.add_argument('--till', choices=['A2.3', 'A2M', 'A3'], default='A3', help='sista ankaret (förval A3: kortet ligger på sin plats)')
     ap.add_argument('--modell', default=FORVAL, help=f'modellerna, med komma emellan (förval {FORVAL})')
@@ -100,13 +101,15 @@ def main():
         sys.exit(f'{rel(pfil)} finns inte: personen görs med personen/ny_dealer.py')
     person = json.loads(pfil.read_text(encoding='utf-8'))
     utseende, namn = person.get('utseende'), person['docka']['namn']
-    if not re.fullmatch(r'[a-z0-9-]+', a.prov) or (a.omgang and not re.fullmatch(r'[a-z0-9-]+', a.omgang)):
+    if any(x and not re.fullmatch(r'[a-z0-9-]+', x) for x in (a.prov, a.omgang)):
         sys.exit('--prov och --omgang tar små bokstäver, siffror och bindestreck')
-    UT = CASINO / 'domen' / 'prov' / a.prov / 'original' / (a.omgang or '')
+    # (som ny_dealer.py BAS och UT: provets original, eller personens körning; en omgång i en undermapp)
+    UT = (CASINO / 'domen' / 'prov' / a.prov / 'original' if a.prov else CASINO / 'personen' / 'korningar' / a.person / 'dockfilm') / (a.omgang or '')
     rutorfil, kostfil = UT / 'dockans-rutor.json', UT / 'anrop' / 'kostnad.json'
     for f in (rutorfil, kostfil):
         if not f.exists():
-            sys.exit(f'{rel(f)} finns inte: kör först python personen/ny_dealer.py {a.person} --ankarklipp --fran-vilan --prov {a.prov} --steg 5-6')
+            sys.exit(f'{rel(f)} finns inte: kör först python personen/ny_dealer.py {a.person} --ankarklipp --fran-vilan --kort-efterat'
+                     f'{" --prov " + a.prov if a.prov else ""}{" --omgang " + a.omgang if a.omgang else ""} --steg 5-6')
     R, K = json.loads(rutorfil.read_text(encoding='utf-8')), json.loads(kostfil.read_text(encoding='utf-8'))
     if R.get('lage') != 'ankarklipp' or not R.get('sekvens'):
         sys.exit(f'{rel(rutorfil)}: omgången är inte gjord med --ankarklipp --fran-vilan')
