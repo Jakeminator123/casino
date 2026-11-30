@@ -7,6 +7,7 @@ Kommandona skrivs från repots rot.
 ```
 personen/
   ny_dealer.py           en ny dealer ur bilder, en rad
+  nyckelbilder.py        en film ur bara ankarbilderna, med andra filmmodeller än Kling 4 (läser en omgång av ny_dealer.py)
   matt-ur-bilder/        måtten ur de tre bilderna (ny_dealer.py steg 1): matt_ur_bilder.py, personmatt.py, sam_bild.py
   personer/<namn>.json   en persons mått ur bilderna, bara tal (i Git när det finns några)
   bilder/<namn>/         inte i Git: personens tre bilder (1-portratt, 2-helfigur, 3-halvfigur), och i kalla/ hennes egna
@@ -15,7 +16,7 @@ personen/
                          matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med dockans film, rutorna och anropen)
   personer.ts            läsningen bakom studions sida Avatarer (GET /api/personer), samma svar som --lage
   tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, anropen som steg 0 och 6 skriver,
-                         kroppsprovets spärr före steg 5–6, och valet av kamera
+                         kroppsprovets spärr före steg 5–6, valet av kamera, och anropen nyckelbilder.py skriver
 ```
 
 Personerna i `bilder/` är framställda, inga riktiga människor. Ett foto av en riktig person läggs där bara på Jakobs
@@ -39,6 +40,13 @@ sekvensen från vilan till vilan (sex ankarbilder, fem klipp), `--fart 0.5` låt
 omgång (`--omgang <namn>`) och tar ankarbilderna ur den första. Med `--en-film --plats 4,6` har filmen flera givar,
 platserna i den ordning korten ges: första givens ankarbilder som mellanbilder och vilan med alla korten som sista
 bild. `--upplosning 720p` gör filmen och klippen i 720p (förvalet är 1080p).
+
+**Ur bara ankarbilderna, med andra modeller** (`nyckelbilder.py`, Jakob 2026-11-30: "se om alternativa sätt finns"): ur en
+omgång gjord med `--ankarklipp --fran-vilan` skriver `python personen/nyckelbilder.py <person> --prov <provmapp>` filmer
+från vilan till kortet på platsen (A1, A2.3, A2M, A3PnC1) utan dockans film: Kling 4 som en film genom alla fyra
+bilderna, och Gemini Omni 1.2 Flash, Kling O3 och Veo 3.1 Fast som ett klipp per steg med första och sista bild
+(`--modell`, `--till`, `--upplosning`). Anropen och `kostnad.json` hamnar i omgångens `anrop/nyckelbilder/`; skriptets
+huvud säger resten.
 
 Givarna i filmen är standardgiven, Danilos. `--kalla frasse` gör filmen med bara Frasses givar till de valda platserna
 (`--ankarklipp --fran-vilan --en-film --plats 3,4,6 --kalla frasse --omgang frasse`): vilans och skons ankarbilder tas
