@@ -83,7 +83,8 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ (de betalda anropen ur
   liggaren, bara läsning), Granska (proven), Mått, Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta
   för ruta), Biblioteket och Beslut. Beslut är tomt.
-- **Pengar:** Runway 3 927 krediter (164 använda 2026-11-29: Camilas ankarbilder 51 och första film 113), Meshy 363. Ramarna står i rotens `AGENTS.md`.
+- **Pengar:** Runway 3 719 krediter (208 använda 2026-11-30: två filmer med två givar, 136 och 72; 164 använda 2026-11-29:
+  Camilas ankarbilder 51 och första film 113), Meshy 363. Ramarna står i rotens `AGENTS.md`.
 
 ## Nästa steg
 
@@ -133,8 +134,9 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   661 (`original/malat-rum/`). En ny film där dockan styr (141) görs först när handbytet och handens storlek är rättade i
   dockan. Hans prov 2026-11-30, "en video från vila genom alla steg, men bara dela till två personer", är förberett i
   `original/tva-givar/`: dockan är filmad från vilan med kort till plats 4 och 6 och tillbaka till vilan (8,2 s, fylld till 9), och
-  två anrop väntar på hans ja: Hailuo 3 Lite, modellen molnsessionen använde, med dockans film som referensfilm (högst 94,
-  ett antaget tak: kontot säger från 3 krediter per s och prislistan inget) och Kling 4 i 720p som jämförelse (170). Saldot är 3 927.
+  båda filmerna är gjorda på hans ja 2026-11-30 och ligger i provet: film 10, Kling 4 i 720p med ankarbilder bara för första
+  given (136 krediter), och film 11, Hailuo 3 Lite, modellen molnsessionen använde, med dockans film och två bilder av henne
+  som referens (72). De väntar på hans dom; en oberoende granskare ser på dem först. Saldot är 3 719.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
   ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
   svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning
