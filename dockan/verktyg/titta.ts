@@ -74,7 +74,8 @@
 // bild och varje klipp (pulseLock); ett lås utan puls i 20 minuter tas över av nästa, och då stannar den här vid sin nästa
 // puls. Bara den egna servern används: den svarar /vem med den här kopians rot och processen som startades
 // (editor/server.ts). Står något annat på porten, en editor ur en annan kopia eller en som någon annan har startat,
-// stannar körningen med ett fel i stället för att mäta fel kopia. Allt stängs efter sig, också när starten faller.
+// stannar körningen med ett fel i stället för att mäta fel kopia. Det editorn skriver på sin felström går vidare till
+// körningens, och en editor som inte startade säger varför. Allt stängs efter sig, också när starten faller.
 import {spawn, type ChildProcess} from 'node:child_process';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {createServer as natServer, type AddressInfo} from 'node:net';
@@ -141,8 +142,12 @@ let server: ChildProcess | undefined, chrome: ChildProcess | undefined, profile:
 try {
   const PORT = VALD_PORT ?? await ledigPort();
   let serverFel: string | null = null, chromeFel: string | null = null;
-  server = spawn(process.execPath, [path.join(ROOT, 'dockan/editor/server.ts'), '--port', String(PORT)], {stdio: 'ignore', windowsHide: true});
+  server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(ROOT, 'dockan/editor/server.ts'), '--port', String(PORT)], {stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true});
   server.on('error', e => { serverFel = e.message; });
+  // (det editorn skriver på sin felström, ett fel i en hämtning eller varför den inte startade, går vidare till körningens,
+  // och den sista raden som säger varför står i felet när den inte startade: inte en rad ur stacken eller Nodes egen fot)
+  let serverSa = ''; server.stderr!.on('data', (b: Buffer) => { process.stderr.write(b); serverSa = (serverSa + b.toString('utf8')).slice(-4000); });
+  const sistSagt = () => { const rader = serverSa.split(/\r?\n/).map(x => x.trim()).filter(x => x && !/^at |^Node\.js v\d|^[\^{}[\]]+$/.test(x)).slice(-12); const rad = rader.findLast(x => /^[A-Za-z]*Error\b/.test(x)) ?? rader.at(-1); return rad ? `: ${rad}` : ''; };
   profile = await mkdtemp(path.join(tmpdir(), 'dockans-editor-chrome-'));
   chrome = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars', '--mute-audio', '--ignore-gpu-blocklist', '--use-angle=d3d11', `--window-size=${W},${H}`, 'about:blank'], {stdio: 'ignore', windowsHide: true});
   chrome.on('error', e => { chromeFel = e.message; });
@@ -158,7 +163,9 @@ try {
     if (!egen(vem) && (slutat(server) || serverFel)) break; // (vår har slutat: porten är någon annans)
   }
   if (!egen(vem)) {
-    const vad = !vem ? `Porten ${PORT} svarar inte${serverFel ? ` (editorn startade inte: ${serverFel})` : slutat(server) ? ` (editorn slutade med ${server.exitCode !== null ? `kod ${server.exitCode}` : `signal ${server.signalCode}`})` : ''}.`
+    // (det den skrev sist når hit efter att den har slutat: dess felström väntas in, högst en sekund)
+    if (slutat(server) && !server.stderr!.readableEnded) await Promise.race([new Promise(ok => server!.stderr!.once('close', ok)), sleep(1000)]);
+    const vad = !vem ? `Porten ${PORT} svarar inte${serverFel ? ` (editorn startade inte: ${serverFel})` : slutat(server) ? ` (editorn slutade med ${server.exitCode !== null ? `kod ${server.exitCode}` : `signal ${server.signalCode}`}${sistSagt()})` : sistSagt() ? ` (editorn skrev sist${sistSagt()})` : ''}.`
       : vem.vem === VEM && sammaRot(vem.rot, ROOT) ? `Porten ${PORT} har redan en editor ur den här kopian${vem.pid ? ` (process ${vem.pid})` : ''}, som den här körningen inte har startat.` : annanPaPorten(PORT, vem);
     throw Error(`${vad} Den används inte: ${VALD_PORT === null ? 'kör igen' : 'välj en annan port med --port, eller låt bli --port så tas en ledig'}.`);
   }

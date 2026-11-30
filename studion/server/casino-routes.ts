@@ -12,7 +12,8 @@
 // or by another chat) is left alone and never started twice. When the workshop's port has another checkout's server, or
 // something else, this checkout's is started on a free port of its own, and the studio's page is shown there (the
 // address in the state). A child that died, by an exit code or a signal, or that stopped answering, is started anew, and
-// two starts at once are one (workshopsOf; studion/tester/casino-routes.test.ts). Nothing here costs money or writes.
+// two starts at once are one (workshopsOf; studion/tester/casino-routes.test.ts). What a child writes on its error stream
+// goes on to the studio's, and a start that fails says why in its words (lastSaid). Nothing here costs money or writes.
 import {spawn, type ChildProcess} from 'node:child_process';
 import {createReadStream, statSync} from 'node:fs';
 import type {IncomingMessage, ServerResponse} from 'node:http';
@@ -54,6 +55,20 @@ export async function askPort(port: number): Promise<Answer | null> {
 }
 /** What the workshops need from the world, given in by a test: this checkout, who answers on a port, how a server is started, and how long to wait. */
 export type Io = {root: string; ask(port: number): Promise<Answer | null>; start(w: Workshop, port: number): ChildProcess; freePort(): Promise<number>; wait(ms: number): Promise<void>; tries: number};
+
+/**
+ * What a child writes on its error stream, as a start reads it: `last()` is the line that says why, the last error message
+ * of its last lines (an uncaught error's, not a line of its stack or Node's own footer) or else the last line it wrote (the
+ * line the editor writes before it stops), and `done` settles when the stream has ended. Nothing for a child whose error
+ * stream is not read (stdio 'ignore').
+ */
+export function lastSaid(child: ChildProcess): {last(): string; done: Promise<void>} {
+  const err = child.stderr; if (!err) return {last: () => '', done: Promise.resolve()};
+  let said = ''; err.on('data', (b: Buffer) => { said = (said + b.toString('utf8')).slice(-4000); });
+  const done = new Promise<void>(ok => { err.once('end', () => ok()); err.once('close', () => ok()); err.once('error', () => ok()); });
+  return {done, last: () => { const lines = said.split(/\r?\n/).map(x => x.trim()).filter(x => x && !/^at |^Node\.js v\d|^[\^{}[\]]+$/.test(x)).slice(-12);
+    return lines.findLast(x => /^[A-Za-z]*Error\b/.test(x)) ?? lines.at(-1) ?? ''; }};
+}
 
 /** The same checkout, whatever case the shell wrote the drive letter in (as studion/server/server.ts sameRoot). */
 export const sameRoot = (a: string | null | undefined, b: string) => !!a && (process.platform === 'win32' ? path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase() : path.resolve(a) === path.resolve(b));
@@ -114,19 +129,24 @@ export function workshopsOf(io: Io) {
   async function startOn(w: Workshop, port: number): Promise<{ok: true} | {ok: false; early: boolean; error: string}> {
     if (stopped) return {ok: false, early: false, error: `${w.name} startas inte: studion stängs.`};
     let failed: string | null = null;
-    const child = io.start(w, port), o: Own = {child, port};
+    const child = io.start(w, port), o: Own = {child, port}, said = lastSaid(child);
     own.set(w.id, o);
     const forget = () => { if (own.get(w.id) === o) own.delete(w.id); };
     // (an exit by code or by signal, and a start that failed: none is passed over in silence; the listener stays, since an
     // 'error' with none to hear it, as a kill that fails later, would bring the studio down)
     child.once('exit', forget); child.on('error', e => { failed = e.message; forget(); });
+    const why = (line: string) => line ? `: ${line}` : '';
     for (let i = 0; i < io.tries; i++) {
       await io.wait(250);
-      if (own.get(w.id) !== o) return {ok: false, early: true, error: `${w.name} startade inte: ${failed ?? `den slutade genast (${child.exitCode !== null ? `kod ${child.exitCode}` : `signal ${child.signalCode}`})`}.`};
+      if (own.get(w.id) !== o) {
+        // (what it wrote last reaches the studio after its exit: its error stream is waited for, a moment at most)
+        await Promise.race([said.done, io.wait(1000)]);
+        return {ok: false, early: true, error: `${w.name} startade inte: ${failed ?? `den slutade genast (${child.exitCode !== null ? `kod ${child.exitCode}` : `signal ${child.signalCode}`})${why(said.last())}`}.`};
+      }
       if (isOurs(await io.ask(port), w, child.pid)) return {ok: true};
     }
     end(w, o);
-    return {ok: false, early: false, error: `${w.name} startade inte: den svarade inte på ${Math.round(io.tries / 4)} sekunder.`};
+    return {ok: false, early: false, error: `${w.name} startade inte: den svarade inte på ${Math.round(io.tries / 4)} sekunder${said.last() ? ` (den skrev sist: ${said.last()})` : ''}.`};
   }
 
   /** Stops the workshop servers this server started (the others are not its own), and starts none after that. */
@@ -139,10 +159,19 @@ export function workshopsOf(io: Io) {
 
 /** A free port of this computer, as the system hands one out. */
 export const freePort = () => new Promise<number>((ok, fail) => { const s = createNetServer(); s.unref(); s.on('error', fail); s.listen(0, '127.0.0.1', () => { const {port} = s.address() as AddressInfo; s.close(() => ok(port)); }); });
+/**
+ * Starts a workshop's server of the checkout `root` on the port, as a child of this server without a window: it stops with
+ * the studio (stopWorkshops) and does not keep it running. What it writes on its error stream goes on to the studio's,
+ * and is read by the start (lastSaid), so that a start that fails says why.
+ */
+export const startWorkshop = (w: Workshop, port: number, root = CASINO): ChildProcess => {
+  const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', w.script, '--port', String(port)], {cwd: path.join(root, w.dir), stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true});
+  child.stderr?.on('data', (b: Buffer) => process.stderr.write(b)); (child.stderr as unknown as {unref?: () => void} | null)?.unref?.(); child.unref(); return child;
+};
 /** The studio's own: the workshops of this checkout, started as children of this server without a window. */
 const workshops = workshopsOf({root: CASINO, ask: askPort, freePort, wait: ms => new Promise(r => setTimeout(r, ms)), tries: 80,
   // (a child of this server, without a window: it stops with the studio, stopWorkshops, and does not keep it running)
-  start: (w, port) => { const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', w.script, '--port', String(port)], {cwd: path.join(CASINO, w.dir), stdio: 'ignore', windowsHide: true}); child.unref(); return child; }});
+  start: (w, port) => startWorkshop(w, port)});
 const state = workshops.state, ensure = workshops.ensure;
 /** Stops the workshop servers this server started (the others are not its own). */
 export const stopWorkshops = () => workshops.stop();

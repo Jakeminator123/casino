@@ -3,18 +3,19 @@
 // på /vem (namnet, kopians rot och processen). En editor ur en annan kopia på verkstadens port används aldrig: förr visade
 // en studio i en arbetskopia huvudkopians docka och kunde spara tagningar där. Då startas kopians egen på en ledig port, och
 // sidan Dockan visar den där. En editor som har dött (också genom en signal, där exitCode står kvar som null) eller slutat
-// svara startas om, två starter på en gång blir en, och när studion stängs startas ingen ny.
+// svara startas om, två starter på en gång blir en, och när studion stängs startas ingen ny. En start som faller säger
+// varför, med det editorn skrev sist på sin felström, och inte bara dess slutkod.
 // Portarna lånas av systemet (port 0), så att testet aldrig krockar med studion, editorn eller en annan körning.
 //   node --test studion/tester/casino-routes.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn, type ChildProcess} from 'node:child_process';
-import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {createServer, type Server} from 'node:http';
 import type {AddressInfo} from 'node:net';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {CASINO, WORKSHOPS, askPort, freePort, readAnswer, workshopsOf, type Io, type Workshop} from '../server/casino-routes.ts';
+import {CASINO, WORKSHOPS, askPort, freePort, readAnswer, startWorkshop, workshopsOf, type Io, type Workshop} from '../server/casino-routes.ts';
 
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 const TMP = mkdtempSync(path.join(tmpdir(), 'casino-routes-')), ROT = path.join(TMP, 'den-har-kopian');
@@ -108,6 +109,24 @@ test('two starts at once start one server, and both are shown the same; after th
   assert.equal(t.starter.length, 1); assert.equal(c.address, d.address); assert.equal(c.answers, true, c.error ?? '');
   s.stop(); t.stop(); await Promise.all([dod(s.starter[0].child), dod(t.starter[0].child)]);
   const sedan = await s.ensure(s.w); assert.equal(s.starter.length, 1, 'nothing is started after the stop'); assert.equal(sedan.answers, false); assert.match(sedan.error ?? '', /stängs/);
+});
+
+test('a start that fails says why, in the editor\'s own words: what it wrote last on its error stream, not only its exit code', async () => {
+  // (som studion startar en verkstad, startWorkshop: en editor som skriver varför den inte kan starta och slutar med kod 1,
+  // en som kraschar, och en som skriver en rad och sedan hänger utan att svara; raderna går vidare till testets egen
+  // felström, som till studions, och säger att de är testets)
+  const dir = path.join(TMP, 'trasig'); mkdirSync(dir, {recursive: true});
+  writeFileSync(path.join(dir, 'faller.mjs'), `console.error('(prov i casino-routes.test.ts) three.js är inte installerat: kör npm ci i repots rot.'); process.exit(1);\n`);
+  writeFileSync(path.join(dir, 'krasch.mjs'), `throw new Error('(prov i casino-routes.test.ts) Rörelsen gick inte att läsa');\n`);
+  writeFileSync(path.join(dir, 'hanger.mjs'), `console.error('(prov i casino-routes.test.ts) väntar på något som aldrig kommer'); setInterval(() => {}, 1000);\n`);
+  const prova = async (script: string, tries: number) => {
+    const startade: ChildProcess[] = [], s = workshopsOf({root: dir, ask: askPort, freePort, wait: sleep, tries, start: (w, p) => { const c = startWorkshop(w, p, dir); barn.push(c); startade.push(c); return c; }});
+    const st = await s.ensure({id: 'trasig', name: 'Provets editor', dir: '.', script, port: await freePort(), page: '/', who: 'dockans editor'});
+    s.stop(); await Promise.all(startade.map(dod)); return st;
+  };
+  const faller = await prova('faller.mjs', 40); assert.equal(faller.answers, false); assert.match(faller.error ?? '', /kod 1\): \(prov i casino-routes\.test\.ts\) three\.js är inte installerat: kör npm ci i repots rot\./);
+  const krasch = await prova('krasch.mjs', 40); assert.match(krasch.error ?? '', /: Error: \(prov i casino-routes\.test\.ts\) Rörelsen gick inte att läsa\.$/, 'an uncaught error: its message, not a line of the stack');
+  const hanger = await prova('hanger.mjs', 6); assert.match(hanger.error ?? '', /svarade inte.*\(den skrev sist: \(prov i casino-routes\.test\.ts\) väntar på något som aldrig kommer\)/);
 });
 
 /** Startar dockans editor ur den här kopian på porten och väntar tills den slutar (högst 15 s): koden och det den skrev. */
