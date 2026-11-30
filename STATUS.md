@@ -99,11 +99,20 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    bytet i spårningen är inte med). Kvar av handbytet: filmerna i långsam fart och ett prov för honom, vänsterns pekfinger
    genom kortet i ruta 27 enligt kontrollen, handleden mot underarmen, och handens storlek per person. Hans prioritet samma
    dag: att dealrar kan skapas generellt, för vilken kropp som helst ("tjock/smal/lång/kort/kvinna"); Viktor är provperson,
-   inte målet. Det arbetet går i grenen `wt/kroppar` (arbetskopian `../casino-wt-kroppar`, med länkar till huvudträdets paket,
-   modeller och Python-miljö som tas bort en i taget med `rmdir` före `git worktree remove`): armbågen för andra kroppar än
-   grunddockans, ett kroppsprov med kroppar i ytterkanterna och en spärr i `ny_dealer.py`, Danilos giv som förval för alla
-   platser med Frasses som variant, och ett val för källan på sidan Dockan. Därefter, på hans ja: en film av Viktor med
-   bara Frasses givar till några platser (cirka 200 krediter: nya ankarbilder för Frasses handbyte och filmen i 720p).
+   inte målet. Det arbetet är ihopslaget (2026-11-30, provet `armbagen-for-olika-kroppar-20261130`, agentens läsning, väntar på
+   hans blick): armbågen räknas för hela rörelsen på en gång (`armbagensVag` i `lyft-till-docka.ts`, `jamnVag` i
+   `kropp/lyft.ts`) och sidan vrider den inte längre. I grunddockans filer ändrades bara armbågens fält (R.e, L.e) och
+   kvittots handledsvinkel; händerna, kortet och raderna är tal för tal som förut. Synligt: grunddockans högra armbåge
+   ligger lägre och ut åt sidan på vägen hem (förut lyft framåt vid 0,40–0,80 s), och Viktors arm går inte längre in i
+   bålen. Kroppsprovet (`node dockan/verktyg/kropp-prov.ts`) kör alla rörelser på tio kroppar i ytterkanterna: ingen har
+   en armbåge som hoppar eller en hand som inte når. `ny_dealer.py` steg 4 kör provet på en ny docka och stannar före de
+   betalda stegen vid hårda fel (`--trots-kroppen` går vidare). Danilos giv är förvalet för alla kortplatser utom första
+   kortet till plats 7, som är kvar hos Frasse: Danilos giv dit vänder kortet genom ett kort på plats 6, och det kräver en
+   bestämd ändring av den given. Danilo har ingen egen giv för första kortet till plats 3, 5, 6 och 7: de är hans giv till en
+   grannplats riktad om 10–22 cm. Sidan Dockan har ett val "Givens källa", Danilo eller Frasse, och kommandot `--kalla frasse`.
+   Kvar: armen är nästan rak i 78 av 99 rörelser, handleden över 50° i 62, och kontrollraden "höger armbåge hoppar" gick
+   från 10 till 15 filer (armbågen skjuter i sidled när armen är rak). På hans ja: en film av Viktor med bara Frasses
+   givar till några platser (cirka 200 krediter: nya ankarbilder för Frasses handbyte och filmen i 720p).
 2. **En ny dealer hela vägen är gjord** (2026-11-30, provet `viktor-fran-vilan-20261130`, väntar på hans dom): standardbilderna
    28 krediter, ankarbilderna 51 och filmen med två givar i Kling 4 i 720p 136, alltså 215. Kedjan kördes med dockan som den
    är (det gamla handbytet, grunddockans hand), mot hans ord att anpassningarna skulle göras först, eftersom han inte ville
