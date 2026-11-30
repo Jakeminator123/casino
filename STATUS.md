@@ -40,7 +40,13 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   vänstern ger ensam (alla dealerns egna kort), korten in i lådan, svepet och väntan under insatserna. Filmen har inte
   det dolda kortets vändning eller markerna.
 - **Editorn** (`dockan/editor/`, studions Dockan) spelar en rörelse eller en sekvens och filmar genom sju
-  kameror: livebordets är mätt, de sex andra räknade ur den.
+  kameror: livebordets är mätt, de sex andra räknade ur den. Sedan 2026-11-30: **tagningar** (allt som gör en
+  uppspelning till den den är sparas under ett namn i `dockan/tagningar/`, utanför Git; öppnas igen, också med
+  `?tagning=<namn>`; spelas in genom en kamera eller alla sju, med tagningen sparad bredvid varje film), **kort 1–7** till
+  en plats, och listan **Alla rörelser** med schemats rörelser för dockan som finns eller saknas. Den fria kameran står
+  kvar vid ett byte av docka. Inte prövat i en riktig webbläsare: att dra med musen i en öppnad tagning, och valet i
+  listan med ett klick. Ett byte av plats, kort eller docka lämnar tagningen, och osparat försvinner utan fråga. En film
+  av en tagning räknas inte till en rörelse i Karta, Spegla eller Biblioteket.
 - **En ny dealer ur bilder:** `python personen/ny_dealer.py <person>` (skillen `ny-dealer`) går utan handpåläggning fram till
   de färdiga anropen. Prövat efter ombyggnaden 2026-11-29 på en framställd person (steg 1–6, cirka tio minuter, inget
   betalt lagt): måtten, dockan, rörelserna, dockfilmen och sju anrop för 289 krediter; körningen är återställd.
