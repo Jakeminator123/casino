@@ -164,6 +164,12 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
+- **Hans frågor om de andra rörelserna** (2026-11-30, med tre skärmbilder ur filmen): varför dockans högerhand vänder sig mellan
+  givarna (hans gissning: taget ur när dealern vänder sitt eget kort), vilka rörelser filmen har som inte är intagna (slingan i
+  vila, pekningen på spelaren), om filmen beskärs i kanten och vad det gör med måtten, och att dealerns andra kort ska ges
+  med ryggen upp och vändas när turen går till dealern. Skärmbilden vid 6:26 visar ett dolt kort hos dealern: påståendet
+  längre upp om att det inte finns något dolt kort är fel och rättas när utredningen har talen. En underagent utreder i
+  mätdatat utan att ändra något; bygget (GIV-EGET med ryggen upp, VAND-EGET, PEKA) kommer efter att `wt/kroppar` är ihopslagen.
 - **Hans ja till fler filmer av Camila.** Den första (film 8 i provet `camila-fran-vilan-20261129`) har hans Bra. Förberedda
   och inte lagda, på hans uttryckliga ja: filmen genom bara ankarbilderna 118, dockans film gjord om med hennes foton som
   referensbilder 141 (Kling 4, `/v1/video_to_video`), Act Two med dockan som den som spelar 25, och det målade rummet
