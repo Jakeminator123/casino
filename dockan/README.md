@@ -166,9 +166,12 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   två i rad och ingen slump. I listan Alla rörelser spelar ett klick på Korta slingor genom vilan nästa i ordningen, och en vila i en runda
   tar nästa på samma väg (`editor/dockval.ts` `vilordning` och `slingaEfter`).
 - **Ingenting går genom rullen vid hans kant** (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid
-  magen") i rörelserna som börjar eller slutar i vilan: bygget lyfter en hand som skulle gå i den (`overBordet`) och
-  vrider en armbåge vars underarm skulle det (`urRullen`), `lyft-kolla.ts` spärrar på mer än 1 mm (`iRullen`), och testet
-  håller det. Att ligga an är tillåtet. Givarna prövas inte så än: talet står i kontrollen för varje rörelse.
+  magen"), i någon rörelse: varje rättning av en hand räknar rullen som bordet där en del av handen är över den
+  (`overFilten`; i vilan och väntorna `overBordet`), så att en hand som skulle gå i den vrids upp eller lyfts som ur
+  filten, också i en giv där högern går hem över kanten efter ett kort nära dealern (bytet till plats 2 kort 7 gick förut
+  2,7 mm i den). Underarmen går över rullen genom armbågens väg (`armbagensVag`, rullen är en kostnad), och i rörelserna
+  vid vilan vrids en armbåge vars underarm ändå skulle gå i den (`urRullen`). `lyft-kolla.ts` spärrar på mer än 1 mm
+  (`iRullen`) i alla rörelser, och testet prövar varje rörelse hos varje docka. Att ligga an är tillåtet.
 - **Svansarna** (Jakob 2026-11-30, om handens sväng hem efter varje kort: den "ska kunna finnas, men om den ska finnas
   så ska den varieras med andra"). Från rutan där högern lämnar kortet (givens `made.times.vila`, schemats A3PnCm) har
   varje giv till kort 1 och 2 två svansar som egna filer bredvid given, som står orörd: `-hem-till-skon-p<n>[c2]-<källa>`
@@ -201,6 +204,19 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (mitten 2 cm över filten och 10° från plant i bytet): det glider under vänsterns fingrar ända fram till högern, som
   i hans skon till bytet går ur ankaret och väntar med tummen mot filten, eftersom lyftets höger där kommer från det
   förra kortet (`lyft-till-docka.ts`, `platt` och `tillBytetR`).
+- **Kort 2–7 ligger på korten de täcker:** radens senare kort läggs delvis över de tidigare (standardens regel), så ett
+  kort ligger plant en korttjocklek och 0,15 mm luft över det högsta av korten det täcker, och kort 1 på filten
+  (`kortetsHojd` och `KORT_PA_KORT` i `verktyg/lyft-till-docka.ts`; luften gör att filernas avrundning till 0,1 mm aldrig
+  ritar två kort i varandra). Kort 7 har mitten 2,85 mm över filten. Där handen för kortet över dem bär den det över
+  deras ovansida i stället för över filten (`kortOver`, i bygget och från handbytet), med tummen på kortet, och var i
+  filtens plan kortet landar är detsamma. `tester/kort-pa-kort.test.ts` prövar det ruta för ruta i varje docka, och
+  `tester/editor-sekvens.test.ts` rundan med två kort till plats 4 och 6. Kvar, två saker utanför rörelserna: skon till
+  bytet är samma rörelse för alla platser, och kortet glider där på filten (hos Danilo rutorna 23–26, hos Frasse 12–15)
+  genom platserna för plats 2:s och 3:s kort 5–7, som regeln lägger i dealerns väg; ligger de korten där går kortet
+  1,3–2,1 mm under dem. Rättningen hör hemma i standarden (de platserna utanför vägen, inte gjort än): att lyfta kortet
+  över dem skulle låta det sväva upp till 3 mm över filten i varje giv. Och editorn blandar två rutor med kortets mitt rakt emellan och axlarna för
+  sig (`editor/rorelse.ts` `rutaVid`), så att ett kort som faller plant går upp till en halv millimeter lägre mellan två
+  rutor: kort 2 till plats 1–3 kommer då i några bilder närmare kort 1 än kortets tjocklek.
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
   normal `n`, och där en hand böjer det `b`: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan

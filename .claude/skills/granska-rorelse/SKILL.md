@@ -67,8 +67,9 @@ kortets vinkel i handen, `--kalla frasse` en källas variant), sedan görs röre
 - **Vändningen:** en gång, i handen; kortet byter aldrig sida mellan två rutor.
 - **Landningen:** kortet läggs plant före platsen och skjuts dit av handen; det flyttas aldrig utan att handen
   skjuter det.
-- **Händerna och armarna:** på filten, inte i den; i väntorna, till skon och hem aldrig genom rullen vid hans kant (raden
-  "i rullen vid hans kant" i `lyft-kolla.ts`, spärr över 1 mm; i vilan ligger underarmen an); underarmarna över bordets kant; vänstern lågt och rakt tillbaka
+- **Händerna och armarna:** på filten, inte i den; i ingen rörelse genom rullen vid hans kant, också inte på vägen hem
+  efter ett kort nära honom (raden "i rullen vid hans kant" i `lyft-kolla.ts`, spärr över 1 mm i alla rörelser; i vilan
+  ligger underarmen an); underarmarna över bordets kant; vänstern lågt och rakt tillbaka
   till skon; ingen hand stel eller i luften. Armbågen väljs i bygget för hela rörelsen (`armbagensVag`), och editorn
   ändrar den inte: en armbåge som ser fel ut rättas där, i vad den kostar (`TAL`), inte ruta för ruta.
 - **Huvudet och blicken** som källans i samma ruta; bålen lutar inte mer än räckvidden kräver.

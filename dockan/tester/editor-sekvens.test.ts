@@ -48,7 +48,9 @@ test('every lifted motion that starts or ends at rest or ready at the shoe has i
 /**
  * Två ritade kort i varandra, mätt på korten själva och inte med editorns regel för nästa kort: punkter över hela det ena
  * kortets yta (7 x 9) sedda från det andra. Ligger några av dem innanför det andra kortets yta på båda sidor om dess plan
- * skär korten genom varandra; ligger någon närmare planet än en halv millimeter ligger de i varandra.
+ * skär korten genom varandra; ligger någon närmare planet än kortets tjocklek ligger de i varandra: ett kort ritas som två
+ * ytor en tjocklek isär (scen.ts), så ett kort som ligger på ett annat har mitten en tjocklek över dess, och närmare än så
+ * går ytorna i varandra (dockan/verktyg/lyft-till-docka.ts kortetsHojd lägger det en tjocklek och lite luft över).
  */
 function iVarandra(a: Card, b: Card): boolean {
   if (mm(a.c, b.c) > Math.hypot(CARD.width, CARD.height) * 1000) return false;
@@ -58,7 +60,7 @@ function iVarandra(a: Card, b: Card): boolean {
   const sett = (p: Card, q: Card) => { const P = axlar(p), Q = axlar(q), d: number[] = [];
     for (let i = 0; i < 7; i++) for (let j = 0; j < 9; j++) { const u = (i / 6 - 0.5) * CARD.width, w = (j / 8 - 0.5) * CARD.height, r = v(P.c.map((c, k) => c + P.x[k] * u + P.l[k] * w), Q.c);
       if (Math.abs(dot(r, Q.x)) <= CARD.width / 2 && Math.abs(dot(r, Q.l)) <= CARD.height / 2) d.push(dot(r, Q.n)); }
-    return d.length > 0 && (Math.min(...d) < 0 && Math.max(...d) > 0 || Math.min(...d.map(Math.abs)) < 0.0005); };
+    return d.length > 0 && (Math.min(...d) < 0 && Math.max(...d) > 0 || Math.min(...d.map(Math.abs)) < CARD.thickness); };
   return sett(a, b) || sett(b, a);
 }
 /**
@@ -102,16 +104,24 @@ test('at 240 pictures a second, through every lifted motion and every doll\'s wh
     // (en ordnad runda, dockan/editor/ordnare.ts: ett kort till varje plats, med svansarna emellan och det lagda kortet kvar;
     // och plats 7 före plats 6. Ett andra kort till samma plats prövas i testet nedan, som ännu inte går igenom.)
     ...medSamling.flatMap(d => KALLOR.flatMap(k => ['vila,1,2,3,4,5,6,7,vila', 'vila,7,6,vila'].map(text => [`runda ${text}, ${d}${med(k)}`, rundan(d, text, k)] as [string, Foljd]))),
+    // (och två kort till plats 4 och 6, där det andra läggs över det första och ligger på det. I rörelsernas egna rutor håller sig
+    // kort 2–7 över korten under (dockan/tester/kort-pa-kort.test.ts), men editorn blandar två rutor med kortets mitt rakt
+    // emellan och dess axlar för sig (rorelse.ts rutaVid), så att kortets nedre kant går upp till en halv millimeter lägre
+    // mellan de två rutor där det faller plant (kort 1 lika mycket in i filten). Därför prövas inga fler rundor här än: två
+    // kort till plats 1, 2 eller 3 kommer då närmare kort 1 än kortets tjocklek i några bilder (4, 3 och 6 av omkring 2 400;
+    // till plats 4, 5, 6 och 7 i ingen), sju kort till plats 1–5 likaså, och skon till bytet, som är samma för alla platser,
+    // går under plats 2:s och 3:s kort 5–7 när de ligger där (dockan/README.md). Rundan prövas med samlingens förval.)
+    ...medSamling.map(d => [`runda vila,4,6,4,6,vila, ${d}`, rundan(d, 'vila,4,6,4,6,vila', null)] as [string, Foljd]),
   ];
   for (const [vad, f] of fall) { const fel = forstaFelet(vad, f); assert.equal(fel, null, fel ?? ''); }
 });
 
-// Ett andra kort till samma plats: rörelsen lägger det i samma plan som det första, som det täcker till en del, så de två
-// ligger i varandra, och Danilos andra kort till plats 1–3 och 7 och Frasses till 6 och 7 skär genom det första (granskningen
-// 2026-11-30, rundan knappen En runda spelar: 20 bildpar genom med Danilo och utan källa, 13 med Frasse). Orsaken sitter i
-// bygget av rörelserna, dockan/verktyg/lyft-till-docka.ts: testet står som kvar att göra tills den är rättad, och flyttas
-// då upp till testet ovan.
-test('the round the button En runda plays, two cards to every seat, lays no card through or in another', {todo: 'kort 2 läggs i samma plan som kort 1 (dockan/verktyg/lyft-till-docka.ts)'}, () => {
+// Ett andra kort till alla sju platser: kort 2–7 ligger på korten de täcker i rörelsernas egna rutor (wt/kort2,
+// dockan/tester/kort-pa-kort.test.ts), men editorn blandar två rutor (rorelse.ts rutaVid), så att kortets nedre kant går upp
+// till en halv millimeter lägre mellan de två rutor där det faller plant: två kort till plats 1, 2 eller 3 kommer då närmare
+// kort 1 än kortets tjocklek i några bilder, och skon till bytet går under plats 2:s och 3:s kort 5–7 (dockan/README.md).
+// Testet står som kvar att göra tills det är rättat, och flyttas då upp till testet ovan.
+test('the round the button En runda plays, two cards to every seat, lays no card through or in another', {todo: 'kort 2–7 nära korten under vid plats 1–3 i editorns blandade rutor (rorelse.ts rutaVid)'}, () => {
   const fel = forstaFelet('En runda, grund', rundan('grund', rundtext(oppningen(lyftaPlatser(FINNS, 'grund', samlingen('grund')))), null)); assert.equal(fel, null, fel ?? '');
 });
 

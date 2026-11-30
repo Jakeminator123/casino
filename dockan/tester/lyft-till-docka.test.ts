@@ -9,7 +9,7 @@
 //   node --test dockan/tester/lyft-till-docka.test.ts
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, VILORDNING, VILSLINGOR, armbageSvang, axelnFram, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Kallnamn, type Lyft} from '../verktyg/lyft-till-docka.ts';
@@ -121,12 +121,16 @@ test('vilan (A1) är Jakobs val B: händerna ligger på filten lika långt från
   }
 });
 
-test('ingen hand, handled eller underarm går genom rullen vid dealerns kant i en rörelse som börjar eller slutar i vilan', () => {
-  for (const [docka, doll] of Object.entries(LIVE_DOLLS)) for (const namn of ['vantan-danilo-1', 'vantan-danilo-2', 'vantan-frasse-1', 'vantan-frasse-2', 'till-skon', 'hem', ...VILSLINGOR.map(v => `vila-${v.kalla}-${v.nr}`)]) {
-    const m = JSON.parse(readFileSync(path.join(DATA, `lyft-${docka}-${namn}.json`), 'utf8')) as {ankare: {borjan: string; slut: string}; frames: Frame[]};
-    assert.ok(m.ankare.borjan === 'A1' || m.ankare.slut === 'A1', `${docka} ${namn} börjar eller slutar i vilan`);
-    m.frames.forEach((f, t) => { for (const s of ['R', 'L'] as const) { const {hand, arm} = iRullen(f[s], doll);
-      assert.ok(hand <= 0.001, `${docka} ${namn}, ${s} ruta ${t}: handen ${(hand * 1000).toFixed(1)} mm i rullen`); assert.ok(arm <= 0.001, `${docka} ${namn}, ${s} ruta ${t}: underarmen ${(arm * 1000).toFixed(1)} mm i rullen eller filten`); } });
+test('ingen hand, handled eller underarm går genom rullen vid dealerns kant, i någon rörelse hos någon docka', () => {
+  // (Jakob 2026-11-30: händerna får aldrig gå genom hans egen reling vid magen. Alla rörelser: givarna och deras halvor, där
+  // högern går hem över kanten efter ett kort nära dealern (bytet till plats 2 kort 7 gick 2,7 mm i den), svansarna, väntorna,
+  // slingorna, till skon och hem)
+  for (const [docka, doll] of Object.entries(LIVE_DOLLS)) {
+    const filer = readdirSync(DATA).filter(f => f.startsWith(`lyft-${docka}-`) && f.endsWith('.json'));
+    for (const namn of ['vantan-danilo-1', 'till-skon', 'hem', 'p4-danilo', 'bytet-p2c7-danilo', 'hem-till-skon-p4-danilo', ...VILSLINGOR.map(v => `vila-${v.kalla}-${v.nr}`)]) assert.ok(filer.includes(`lyft-${docka}-${namn}.json`), `${docka}: ${namn} finns`);
+    for (const fil of filer) { const m = JSON.parse(readFileSync(path.join(DATA, fil), 'utf8')) as {frames: Frame[]};
+      m.frames.forEach((f, t) => { for (const s of ['R', 'L'] as const) { const {hand, arm} = iRullen(f[s], doll);
+        assert.ok(hand <= 0.001, `${docka} ${fil}, ${s} ruta ${t}: handen ${(hand * 1000).toFixed(1)} mm i rullen`); assert.ok(arm <= 0.001, `${docka} ${fil}, ${s} ruta ${t}: underarmen ${(arm * 1000).toFixed(1)} mm i rullen eller filten`); } }); }
   }
 });
 
