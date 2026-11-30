@@ -24,6 +24,9 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 - Dockan lär sig spela en giv följd av en svans, och en hel runda efter en ordning som räknas fram.
 - Rycken som är kvar i given till plats 1: handleden och kortet rycker till i några rutor (kort 1 och kort 5).
+- Större varianter av slingorna i vilan, där händerna gör mer och kommer tillbaka (du bad om dem 2026-11-30).
+- Två granskningar du klistrade in 2026-11-30 prövas punkt för punkt, och det som stämmer rättas: först spärrarna
+  kring betalda anrop och vägarna för bilder ut ur datorn, sedan editorn och Scenen.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
@@ -158,6 +161,31 @@ det inte står att huvudagenten har prövat eller sett dem.
   kort. En ordnare för en runda är en ren funktion från spelets händelser till en lista klipp, som säger varför den
   valde och var det saknas något, med ett frö; ett test håller att varje steg börjar där det förra slutade. Fällor: en
   ny ankarbild fick äldre filmer att hoppa vid huvudet, och returerna slutade 2–3 bildpunkter från vilan och ljusare.
+
+### Granskningarnas fynd (2026-11-30)
+
+Två granskningar av andra hjälpare, klistrade in av Jakob; inget i dem är sant förrän det är prövat här. Var och en
+prövas av en underagent i egen arbetskopia, som skriver ett rött test, rättar orsaken och låter testet stå.
+
+- **Pengar** (`wt/pengar`, `filmen/`): fält i anropsfilen som gör att anropet inte räknas mot dygnstaket (`jakob`,
+  `error`, `cost`), `inputSeconds` och `outputCount` i priset, `$file:` utanför repot, dygnstaket per utcheckning,
+  saldogolvet utan lås, och `ny_dealer.py` steg 6 och `--lage`.
+- **Läckor och lås** (`wt/lackor`): länkar under `slask/` och `domen/prov/` till den externa granskaren, `../` i
+  `sam_runpod`, granskarens tak utan lås, Beslut och anteckningarna utan fillås, studions media utan same-origin,
+  lagrets återställning, och låset för grafikkortet som tas över efter 20 minuter.
+- **Editorn och Scenen** (`wt/koll`, läser bara): färgen som duken tar över i Scenen, en arbetskopia som når
+  huvudkopians editor på port 4320, kortet som inte följer handen i en sekvens, det en tagning inte sparar, bytet som
+  kastar osparat, och två flikar som skriver över varandras tagningar.
+- **Inte utdelat än** (tas efter att `wt/koll` har svarat och `wt/ordnare` är inne, eftersom de rör samma filer):
+  editorn startar inte om efter en krasch (`studion/server/casino-routes.ts`), kortet följer inte handen från skon
+  till bytet (`arGiv` kräver `rests`, `dockan/editor/rorelse.ts`), editorn kraschar på ett ankare eller en samling i
+  `?giv=`, HEM-TILL-SKON spelar kort 1:s väg hem för kort 3–7, bordet 91 cm över golvet i Scenens salong
+  (`scenen/rum.ts`), Scenen ritar kortrutor, filten 5,7 mm från livebordets form, `?forval=casino` visar fel utseende
+  tills svaret kommer, skrivningar nekas när sidorna körs på port 4321, två samtidiga starter av editorn,
+  `FilmPlayer` som hänger, `lagret/karta.ts` läser inte `material.json`, `GIV-EGET` satt efter greppet i mätningen,
+  och småsaker (Nodes versionskoll, en kommentar som säger tre timmar, `zoom=abc`, fel som sväljs, `eval` på
+  dockmåtten, `windowsHide`). Redan kända eller rättade i dag: Frasses vänster som hoppade 99 mm (rättad), armen i
+  bålen, `bytet-p2c7` i rullen och den blå kortryggen i mätningen.
 
 ### Kvar utanför ordningen
 
