@@ -48,8 +48,9 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   Kling O3 13 och 17 per s, Veo 3.1 Fast 15 med ljud och 10 utan, Gemini Omni 1.2 7 (720p) och 10 (1080p) per s
   plus 1 per nyckelbild, minst 6. Raderna räknar 8 och 11 per s, vilket täcker första och sista bild i de klipp på
   minst 3 s som `nyckelbilder.py` skriver; ingen rad räknar lägre än Runway.
-- Filmen av Viktor från plats 1:s kamera, 221 krediter (ankarbilderna 51, filmen 170). Anropen är skrivna och inget är
-  lagt. Rådet är att vänta tills vilan är byggd, eftersom filmen börjar och slutar i den.
+- Viktors filmer (plats 1:s kamera, och givarna igen efter armen) väntar tills grunddockan är klar (Jakob 2026-11-30:
+  "vi måste ha grunddockan klar"). De anrop som skrevs för plats 1 (221 krediter) är gjorda före vilan som B och
+  skrivs om då.
 - Vad du tycker om Viktors film 5 (vilan som slinga), Camilas film 12 (alla sju platser) och provet om armbågen.
 - RunPod: får rutor ur filmen av Danilo och Frasse skickas till en hyrd maskin, för bättre djup i mätningen?
 - Vad som ska ligga bakom dockans bord i en film. I dag är det grått; ett målat rum kostar cirka 6 krediter per vinkel.
