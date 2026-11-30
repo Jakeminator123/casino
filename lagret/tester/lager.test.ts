@@ -23,7 +23,7 @@ import {CASINO, PLATSER, UTANFOR, karta, namnFor, osakerSokvag, platsFor, saknas
 import {AGENT, AGENTS_SIDA, JAKOB, STUDIONS_KLICK, fraga, namner, radera, vemAv} from '../radera.ts';
 import {klickAv, utan} from '../../studion/server/lager-routes.ts';
 import {tabRegistry} from '../../studion/server/tab-registry.ts';
-import {DELETION_LOCK, HOLD, MARK_TEXT, setAside, sweep, waiting} from '../set-aside.ts';
+import {DELETION_LOCK, HOLD, MARK_TEXT, WAITING, setAside, sweep, waiting} from '../set-aside.ts';
 import {HalfUndone, textStep, withLock} from '../write-lock.ts';
 
 const VEM = 'en agent på kommandoraden (lager.test)';
@@ -211,7 +211,7 @@ test('what Git has is never offered, also inside a unit; a build\'s input is nev
     const readme = t.put(`domen/prov/med-text/LASMIG.md`, 'om provet'), still = t.put(`domen/prov/med-text/a.png`, 'a still');
     const kept = t.put('slask/dockan/granska/med-text/noter.md', 'noter'), original = t.put('slask/dockan/granska/med-text/a.mp4', 'an original');
     t.put(`domen/anteckningar.json`, JSON.stringify({notes: [{id: 1, proof: 'med-text', file: 'a.png', choice: 'inte-bra'}]}));
-    const git = (...a: string[]) => execFileSync('git', a, {cwd: t.root, stdio: 'ignore'});
+    const git = (...a: string[]) => execFileSync('git', a, {cwd: t.root, stdio: 'ignore', windowsHide: true});
     git('init', '-q'); git('add', '-f', lic, cards[0], log, note, readme, kept);
     const k = karta(t.root);
     const ids = k.platser.flatMap(p => p.enheter.map(e => e.id));
@@ -313,6 +313,70 @@ test('what the scene\'s registers name and is not here is said: its rooms and it
       ['scenen/material.json: scenen/media/materials/runway_felt-diffuse.webp', 'scenen/material.json: scenen/media/materials/wood_table-rough.webp', 'scenen/rum.json: scenen/media/rooms/borta.jpg']);
     assert.equal(karta(t.root).saknas.length, 3, 'and the map says it');
   } finally { t.done(); }
+});
+
+/** readdirSync refuses the folders fails picks while work runs, as a folder another program or the system's rights keep closed (EACCES). */
+async function unlistable<T>(fails: (dir: string) => boolean, work: () => Promise<T>): Promise<T> {
+  const list = fs.readdirSync;
+  fs.readdirSync = ((dir: fs.PathLike, o?: unknown) => {
+    if (fails(String(dir).replace(/\\/g, '/'))) throw Object.assign(new Error(`EACCES: permission denied, scandir '${String(dir)}'`), {code: 'EACCES'});
+    return list(dir, o as never);
+  }) as typeof fs.readdirSync;
+  syncBuiltinESMExports();
+  try { return await work(); } finally { fs.readdirSync = list; syncBuiltinESMExports(); }
+}
+
+test('what a deletion cannot read is never taken for nothing: the scene\'s room register, and the slask where a proof\'s originals lie', async () => {
+  const t = sandbox();
+  try {
+    // A room register that is no JSON: which thumbnails the rooms name is not known, so none is offered.
+    t.put('scenen/rum.json', '{"rooms": [{"id": "monaco"'); const thumb = t.put('scenen/media/thumbs/room-monaco.webp', 'a thumbnail');
+    const f = fraga(t.root, thumb);
+    assert.equal(f.niva, 'vagras'); assert.match(f.vagras ?? '', /scenen\/rum\.json går inte att läsa/);
+    t.put('scenen/rum.json', JSON.stringify({rooms: [{id: 'monaco'}]}));
+    // A proof his word let go, whose originals wait in the slask: a slask that cannot be listed stops it, with the original kept.
+    const proof = t.put('domen/prov/fallt/a.png', 'a still'), original = t.put('slask/dockan/granska/fallt/a.mp4', 'its original');
+    t.put('domen/anteckningar.json', JSON.stringify({notes: [{id: 1, proof: 'fallt', file: null, choice: 'inte-bra'}]}));
+    const r = await unlistable(d => d.endsWith('/slask'), () => radera(t.root, 'domen/prov/fallt', {andra: true, vem: VEM}));
+    assert.deepEqual(r.raderat, []); assert.match(r.vagrat ?? '', /slask\/ går inte att läsa \(EACCES\)/);
+    assert.ok(t.there(proof) && t.there(original));
+  } finally { t.done(); }
+});
+
+test('a folder aside is never left unnamed: a damaged lock is made again, and one that does not say its checkout waits for a decision', async () => {
+  const t = sandbox();
+  try {
+    const base = path.join(t.root, HOLD);
+    // A dead owner's folder whose lock file is damaged (it has content: a lock file is never written).
+    const a = t.put('scenen/media/rooms/a.jpg', 'a room'), first = setAside(t.root, base, [a]);
+    first.release(); writeFileSync(`${first.dir}.agare.sqlite`, 'inte ett lås');
+    // A dead owner's folder whose note of its root is gone, with a file in it; and one stopped before it moved any.
+    const b = t.put('scenen/media/rooms/b.jpg', 'b room'), second = setAside(t.root, base, [b]);
+    second.release(); rmSync(path.join(second.dir, 'vem.json'));
+    const third = setAside(t.root, base, []); third.release(); rmSync(path.join(third.dir, 'vem.json'));
+    const notes = await sweep(t.root);
+    assert.ok(t.there(a), 'the damaged lock is made again, and its file comes back');
+    assert.ok(!existsSync(third.dir), 'the empty folder goes');
+    assert.deepEqual(notes.map(n => [n.dir, n.beslut]), [[second.dir, true]], 'the one that does not say its checkout waits for a decision');
+    assert.match(notes[0].text, /säger inte vilken utcheckning.*vem\.json saknas/);
+    assert.ok(!t.there(b) && existsSync(path.join(second.dir, 'filer', b)), 'its file stays aside: nothing is moved from here');
+    assert.deepEqual(waiting(t.root).map(w => w.dir), [second.dir], 'and the studio shows it');
+    // A list of what waits that cannot be read is said where the studio shows it, never shown as nothing.
+    writeFileSync(path.join(t.root, WAITING), '{"vantar": [');
+    assert.match(waiting(t.root)[0]?.text ?? '', /går inte att läsa/);
+  } finally { t.done(); }
+});
+
+test('a move aside that fails and whose receipt cannot be written says both: the file aside, and the receipt that is missing', async () => {
+  const b = units();
+  try {
+    mkdirSync(path.join(b.t.root, '.runtime'), {recursive: true}); writeFileSync(path.join(b.t.root, '.runtime/cleanup'), 'ingen mapp');
+    await heldWhile(from => from.endsWith('/giv-a/film.mp4') || (from.includes('.runtime/raderas/') && from.endsWith('/giv-a/film.json')),
+      () => assert.rejects(radera(b.t.root, b.unit('giv-a'), {andra: true, vem: VEM}), /kom inte tillbaka.*Kvittot kunde inte skrivas/));
+    rmSync(path.join(b.t.root, '.runtime/cleanup'));
+    assert.deepEqual(await sweep(b.t.root), [], 'the next sweep puts the record back');
+    assert.ok(b.whole('giv-a'));
+  } finally { b.t.done(); }
 });
 
 /**
@@ -453,7 +517,7 @@ function killedAt(b: ReturnType<typeof units>, at: (from: string, to: string) =>
     'syncBuiltinESMExports();',
     "const {radera} = await import(remove);", "await radera(root, film, {andra: true, vem: 'en dödad process (lager.test)'});",
   ].join('\n'));
-  spawnSync(process.execPath, [script, new URL('../radera.ts', import.meta.url).href, b.t.root, b.unit('giv-a')], {stdio: 'ignore'});
+  spawnSync(process.execPath, [script, new URL('../radera.ts', import.meta.url).href, b.t.root, b.unit('giv-a')], {stdio: 'ignore', windowsHide: true});
 }
 /**
  * A deletion of giv-a stopped in a step of two texts, as its dead owner leaves it: the files aside, the register REG
@@ -533,7 +597,7 @@ test('another process deletes while the sweep runs: each of its deletions goes t
         "process.stdout.write('klar\\n');",
         "for (const unit of units) { const r = await radera(root, unit, {andra: true, vem: 'en annan process (lager.test)'}); if (r.vagrat || r.fel) { console.error(r.vagrat ?? r.fel); process.exit(1); } }",
       ].join('\n'));
-      const other = spawn(process.execPath, [script, new URL('../radera.ts', import.meta.url).href, b.t.root, ...['giv-a', ...others].map(b.unit)], {stdio: ['ignore', 'pipe', 'inherit']});
+      const other = spawn(process.execPath, [script, new URL('../radera.ts', import.meta.url).href, b.t.root, ...['giv-a', ...others].map(b.unit)], {stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true});
       const exited = new Promise<number | null>(done => other.on('exit', done));
       await new Promise<void>(ready => other.stdout.on('data', d => { if (String(d).includes('klar')) ready(); }));
       await new Promise(done => setTimeout(done, round * 40)); // the sweep a little later each round

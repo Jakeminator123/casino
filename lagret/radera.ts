@@ -79,9 +79,11 @@ const minuterOrd = (n: number) => n === 1 ? 'en minut' : `${n} minuter`;
 const ord = (error: unknown) => error instanceof Error ? error.message : String(error);
 const slash = (p: string) => p.split(path.sep).join('/');
 
-/** Provets mappar i slasken som väntar på hans dom: slask/<projekt>/granska/<id>. */
+/** Provets mappar i slasken som väntar på hans dom: slask/<projekt>/granska/<id>. En slask som inte går att läsa är ett KanInteLasa: provets original är då okända, aldrig inga. */
 function slaskenAv(casino: string, id: string): string[] {
-  let list: string[] = []; try { list = readdirSync(path.join(casino, 'slask'), {withFileTypes: true}).filter(d => d.isDirectory()).map(d => d.name); } catch { /* ingen slask */ }
+  let list: string[] = [];
+  try { list = readdirSync(path.join(casino, 'slask'), {withFileTypes: true}).filter(d => d.isDirectory()).map(d => d.name); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new KanInteLasa(`slask/ går inte att läsa (${(error as NodeJS.ErrnoException).code ?? ord(error)}): provets original där är okända.`, {cause: error}); }
   return list.map(p => `slask/${p}/granska/${id}`).filter(d => existsSync(path.join(casino, d)));
 }
 // ---- det som håller en enhet kvar tills pekaren är borta: ett kort i Beslut --------------------------------------
@@ -168,7 +170,11 @@ type Tas = {delar: [string, string][]; filer: string[]; fel: string | null; lank
 function detSomTas(casino: string, h: Hittad): Tas {
   const e = h.enhet!, p = h.plats!;
   const delar: [string, string][] = delarAv(e).filter(d => existsSync(path.join(casino, d))).map(d => [d, h.pm!.mappar.find(m => inne(d, m)) ?? p.mapp]);
-  if (p.id === 'prov') for (const d of slaskenAv(casino, e.id.split('/').at(-1)!)) delar.push([d, d.split('/').slice(0, 3).join('/')]);
+  if (p.id === 'prov') {
+    const original = lasbart(() => slaskenAv(casino, e.id.split('/').at(-1)!));
+    if (original.fel !== null) return {delar, filer: [], fel: original.fel, lank: false};
+    for (const d of original.varde) delar.push([d, d.split('/').slice(0, 3).join('/')]);
+  }
   const andra = [...new Set(delar.map(([, mapp]) => mapp))].filter(m => !h.pm!.mappar.includes(m));
   const iAndra = andra.length ? lasbart(() => gitHar(casino, andra)) : {varde: new Set<string>(), fel: null};
   if (iAndra.fel !== null) return {delar, filer: [], fel: iAndra.fel, lank: false};
@@ -285,14 +291,19 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
     };
     // Ett fel före märket som lämnade filer åt sidan: kvittot säger att inget är raderat, vilka filer som ligger åt sidan
     // och var, och vilka som kom tillbaka på sin plats.
-    const kvittoAtSidan = (fel: unknown, kvar: readonly Left[], tillbaka: readonly string[], dir: string) => {
+    // Ett kvitto som inte går att skriva sägs i felet som kastas: '' när det är skrivet.
+    const kvittoAtSidan = (fel: unknown, kvar: readonly Left[], tillbaka: readonly string[], dir: string): string => {
       const mapp = slash(path.relative(casino, dir));
-      try { kvitto({raderat: [], bytes: 0, filer: [], atSidan: {mapp, filer: kvar.map(k => k.rel)}, tillbaka, error: `${ord(fel)} Inget är raderat, men ${leftWords(kvar)} kom inte tillbaka på sin plats: de ligger i ${mapp}, och nästa radering flyttar tillbaka dem.`}); } catch { /* felet kastas ändå */ }
+      try { kvitto({raderat: [], bytes: 0, filer: [], atSidan: {mapp, filer: kvar.map(k => k.rel)}, tillbaka, error: `${ord(fel)} Inget är raderat, men ${leftWords(kvar)} kom inte tillbaka på sin plats: de ligger i ${mapp}, och nästa radering flyttar tillbaka dem.`}); return ''; }
+      catch (error) { return ` Kvittot kunde inte skrivas (${ord(error)}).`; }
     };
     // (2) Åt sidan: en fil som hålls stoppar det här, och de andra kommer tillbaka.
     let aside: Aside;
     try { aside = setAside(casino, path.join(casino, HOLD), tas.filer); }
-    catch (error) { if (error instanceof LeftAside) kvittoAtSidan(error.cause, error.left, error.back, error.dir); throw error; }
+    catch (error) {
+      const utan = error instanceof LeftAside ? kvittoAtSidan(error.cause, error.left, error.back, error.dir) : '';
+      throw utan ? new Error(`${ord(error)}${utan}`, {cause: error}) : error;
+    }
     const filer = aside.files.map(x => ({fil: x.rel, bytes: x.bytes})), bytes = filer.reduce((s, x) => s + x.bytes, 0), ligger = slash(path.relative(casino, aside.dir));
     // (3) Mappens märke, sist och i ett steg (i mappens logg). Det är stegets enda text: går det inte att skriva har
     // steget inte skrivit något, loggen tas bort, och filerna flyttas tillbaka.
@@ -302,8 +313,8 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
       const fel = steg.undo(error);
       const kvar = aside.back();
       if (!kvar.length) throw fel;
-      kvittoAtSidan(fel, kvar, filer.map(x => x.fil).filter(f => !kvar.some(k => k.rel === f)), aside.dir);
-      throw new Error(`${ord(fel)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside.dir}.`, {cause: fel});
+      const utan = kvittoAtSidan(fel, kvar, filer.map(x => x.fil).filter(f => !kvar.some(k => k.rel === f)), aside.dir);
+      throw new Error(`${ord(fel)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside.dir}.${utan}`, {cause: fel});
     }
     // (4) Märket är skrivet: härifrån flyttas inget tillbaka, och kvittot skrivs vad som än händer, med felet i.
     const fel: string[] = [];

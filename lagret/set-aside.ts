@@ -17,10 +17,13 @@
 // So does a folder whose files could not all move back: a file whose place holds something new is never written over, it
 // stays aside, and the sweep says so as a thing that waits for a decision.
 // A sweep writes only inside the checkout it runs in. A folder whose note of its root (vem.json) names another checkout
-// (.runtime/ copied with a checkout, or the checkout's folder moved since), or whose step's log names a file outside this
-// one, is left as it lies and named as a thing that waits for a decision: nothing is moved or written to the other place.
+// (.runtime/ copied with a checkout, or the checkout's folder moved since), or does not say (it cannot be read), or whose
+// step's log names a file outside this one, is left as it lies and named as a thing that waits for a decision: nothing is
+// moved or written to the other place. (One that holds no file yet, stopped before it moved any, is just deleted.)
+// Nothing the sweep cannot read is taken for nothing: a damaged lock file is made again, and a lock or a folder that
+// cannot be read is named and left for the next sweep, its marks kept as a living owner's.
 import {DatabaseSync} from 'node:sqlite';
-import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {replaceFileSync, sha, textOrNull, withLock, type Logged} from './write-lock.ts';
@@ -30,6 +33,7 @@ export const HOLD = '.runtime/raderas';
 /** The lock a hard deletion and a sweep run under (lagret/write-lock.ts withLock): one at a time in a checkout, across processes. */
 export const DELETION_LOCK = 'raderingen';
 const MARK = 'registren-har-slappt', WHO = 'vem.json', FILES = 'filer', LOG = 'steg.jsonl', OWNER = '.agare.sqlite';
+const BUSY = 5; // SQLITE_BUSY: another connection holds the write lock
 export const MARK_TEXT = 'Registren har släppt filerna: mappen raderas.\n';
 
 export type Aside = {
@@ -102,11 +106,25 @@ function replay(log: string, root: string): Replayed {
 }
 
 // ── The owner's lock ────────────────────────────────────────────────────────
-/** The lock on a holding folder, taken now, or null when another holds it (its owner lives, or another sweep repairs it). */
+/**
+ * The lock on a holding folder, taken now, or null when another holds it (its owner lives, or another sweep repairs it).
+ * A lock file is never written, so one with content (or a folder in its place) is damaged: nobody can hold it, and it is
+ * made again, once (as lagret/write-lock.ts withLock does). Any other error is thrown: it is never taken for a living
+ * owner, which would leave the folder aside for good, unnamed.
+ */
 function claim(dir: string): DatabaseSync | null {
-  let db: DatabaseSync | undefined;
-  try { db = new DatabaseSync(dir + OWNER, {timeout: 0}); db.exec('BEGIN IMMEDIATE'); return db; }
-  catch { db?.close(); return null; }
+  for (let mended = false; ; mended = true) {
+    let db: DatabaseSync | undefined;
+    try { db = new DatabaseSync(dir + OWNER, {timeout: 0}); db.exec('BEGIN IMMEDIATE'); return db; }
+    catch (error) {
+      try { db?.close(); } catch { /* not open */ }
+      if (((((error as {errcode?: number}).errcode ?? 0) & 0xff) === BUSY)) return null;
+      let damaged = false;
+      try { const st = statSync(dir + OWNER); damaged = st.isDirectory() || st.size > 0; } catch { /* not there */ }
+      if (mended || !damaged) throw new Error(`Låset på mappen åt sidan ${dir} går inte att ta (${message(error)}).`, {cause: error});
+      rmSync(dir + OWNER, {recursive: true, force: true});
+    }
+  }
 }
 const letGo = (db: DatabaseSync, dir: string, end: boolean) => { try { db.close(); } catch { /* closed */ } if (end) rmSync(dir + OWNER, {force: true}); };
 
@@ -178,7 +196,8 @@ export function setAside(root: string, base: string, files: readonly string[]): 
 export async function sweep(root: string): Promise<Waiting[]> {
   const base = path.join(root, HOLD);
   let names: string[] = [];
-  try { names = readdirSync(base); } catch { /* nothing aside */ }
+  // (no holding folder: nothing aside; one that cannot be read is thrown, never taken for nothing aside)
+  try { names = readdirSync(base); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
   const notes = names.length ? await withLock(root, DELETION_LOCK, async () => sweepNow(base, root)) : [];
   // What waits is kept where the studio reads it (GET /api/lager), as this sweep found it, each note with its folder.
   try { if (notes.length) writeFileSync(path.join(root, WAITING), JSON.stringify({at: new Date().toISOString(), vantar: notes}, null, 2) + '\n'); else rmSync(path.join(root, WAITING), {force: true}); }
@@ -191,10 +210,17 @@ export type Waiting = {dir: string; text: string; beslut: boolean};
 export const WAITING = '.runtime/raderas-vantar.json';
 /** The last sweep's notes whose folder is still there: what the studio shows (GET /api/lager). */
 export function waiting(root: string): Waiting[] {
+  let kept: {vantar?: unknown};
   try {
-    const kept = JSON.parse(readFileSync(path.join(root, WAITING), 'utf8')) as {vantar?: unknown};
-    return (Array.isArray(kept.vantar) ? kept.vantar as Waiting[] : []).filter(v => typeof v?.dir === 'string' && typeof v.text === 'string' && existsSync(v.dir));
-  } catch { return []; }
+    const text = textOrNull(path.join(root, WAITING));
+    if (text === null) return [];
+    kept = JSON.parse(text);
+  } catch (error) {
+    // (a list that cannot be read is said where the studio shows it, never shown as nothing waiting)
+    const hold = path.join(root, HOLD);
+    return existsSync(hold) ? [{dir: hold, beslut: false, text: `Listan över raderingar åt sidan som väntar (${WAITING}) går inte att läsa (${(error as NodeJS.ErrnoException).code ?? message(error)}): nästa radering, eller studion när den startar, gör den igen.`}] : [];
+  }
+  return (Array.isArray(kept?.vantar) ? kept.vantar as Waiting[] : []).filter(v => typeof v?.dir === 'string' && typeof v.text === 'string' && existsSync(v.dir));
 }
 /**
  * What the sweep says of a folder whose files could not all move back, in his words: what lies aside, where, and why.
@@ -210,20 +236,33 @@ function leftNote(dir: string, left: readonly Left[]): Waiting {
 }
 function sweepNow(base: string, here: string): Waiting[] {
   let names: string[] = [];
-  try { names = readdirSync(base); } catch { return []; }
-  const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: Waiting[] = [], living: string[] = [];
+  try { names = readdirSync(base); } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []; throw error; }
+  const held: {dir: string; db: DatabaseSync; root: string | null; whoWhy: string | null}[] = [], notes: Waiting[] = [], living: string[] = [];
   for (const name of names) {
     const dir = path.join(base, name);
     if (name.endsWith(OWNER)) { // a lock whose folder is gone
-      if (!existsSync(dir.slice(0, -OWNER.length))) { const db = claim(dir.slice(0, -OWNER.length)); if (db) letGo(db, dir.slice(0, -OWNER.length), true); }
+      const of = dir.slice(0, -OWNER.length);
+      if (!existsSync(of)) {
+        try { const db = claim(of); if (db) letGo(db, of, true); }
+        catch (error) { notes.push({dir, beslut: false, text: `Ett lås vars mapp åt sidan är borta (${dir}) går inte att ta bort nu (${message(error)}): nästa svep försöker igen.`}); }
+      }
       continue;
     }
     try { if (!lstatSync(dir).isDirectory()) continue; } catch { continue; }
-    const db = claim(dir);
+    let db: DatabaseSync | null;
+    try { db = claim(dir); }
+    catch (error) {
+      // Not known to be dead: its marks are kept as a living one's, and it is named.
+      living.push(dir);
+      notes.push({dir, beslut: false, text: `En radering åt sidan (${dir}) går inte att pröva nu: ${message(error)} Den lämnas som den ligger, och nästa svep försöker igen.`});
+      continue;
+    }
     if (!db) { living.push(dir); continue; } // its owner lives: a deletion under way
-    let root: string | null = null;
-    try { root = (JSON.parse(readFileSync(path.join(dir, WHO), 'utf8')) as {root: string}).root; } catch { /* says nothing of its root */ }
-    held.push({dir, db, root});
+    // Which checkout it belongs to (vem.json): a folder that does not say is never put back from here, and is named below.
+    let root: string | null = null, whoWhy: string | null = null;
+    try { root = (JSON.parse(readFileSync(path.join(dir, WHO), 'utf8')) as {root?: unknown}).root as string; if (typeof root !== 'string') { root = null; whoWhy = `${WHO} säger ingen rot`; } }
+    catch (error) { whoWhy = (error as NodeJS.ErrnoException).code === 'ENOENT' ? `${WHO} saknas` : `${WHO} går inte att läsa (${(error as NodeJS.ErrnoException).code ?? message(error)})`; }
+    held.push({dir, db, root, whoWhy});
   }
   try {
     // 1. Steps that were stopped halfway: put back before anything else, as one may have marked another folder. A step that
@@ -249,7 +288,15 @@ function sweepNow(base: string, here: string): Waiting[] {
     // 2. Folders whose mark was never written: their files back where they lay. What could not go back stays aside and
     // is said: a place that holds something new waits for a decision, anything else for the next sweep.
     for (const h of held) {
-      if (existsSync(path.join(h.dir, MARK)) || !h.root || stuck.has(h.dir)) continue;
+      if (existsSync(path.join(h.dir, MARK)) || stuck.has(h.dir)) continue;
+      if (!h.root) {
+        // (stopped before it moved anything, it holds no file, and goes; one that holds files waits for a decision)
+        let files: string[] | null = null;
+        try { files = filesIn(h.dir); } catch { /* named below */ }
+        if (files && !files.length) { try { rmSync(h.dir, {recursive: true, force: true}); continue; } catch { /* named below */ } }
+        notes.push({dir: h.dir, beslut: true, text: `En radering stoppades innan den var klar, och mappen åt sidan (${h.dir}) säger inte vilken utcheckning den hör till (${h.whoWhy}): inget flyttas tillbaka härifrån. Du avgör: flytta filerna i ${path.join(h.dir, FILES)} för hand dit de hör, eller ta bort mappen om raderingen ska gälla.`});
+        continue;
+      }
       let left: Left[];
       try { left = moveBack(h.dir, h.root, filesIn(h.dir)); } catch (error) { left = [{rel: 'filerna', why: message(error)}]; }
       if (left.length) notes.push(leftNote(h.dir, left));

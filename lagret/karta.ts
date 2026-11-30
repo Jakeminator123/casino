@@ -164,8 +164,12 @@ export const UTANFOR: readonly {ignore: string; varfor: string}[] = [
 const ROTTER = [MO];
 
 // ---- var en enhet används --------------------------------------------------------------------------------------
-/** Rummen i scenens register (scenen/rum.json) har var sin miniatyr i menyn, som koden bygger namnet på: room-<id>. */
-const rummensMiniatyrer = (text: string): string[] => { try { return ((JSON.parse(text) as {rooms?: {id?: unknown}[]}).rooms ?? []).filter(r => typeof r?.id === 'string').map(r => `room-${r.id}`); } catch { return []; } };
+/** Rummen i scenens register (scenen/rum.json) har var sin miniatyr i menyn, som koden bygger namnet på: room-<id>. Ett register som inte är JSON är ett KanInteLasa: miniatyrerna det pekar på är då okända, aldrig inga. */
+const rummensMiniatyrer = (text: string): string[] => {
+  let rum: {rooms?: unknown};
+  try { rum = JSON.parse(text); } catch (error) { throw new KanInteLasa(`${SC}/rum.json går inte att läsa: den är inte giltig JSON.`, {cause: error}); }
+  return (Array.isArray(rum?.rooms) ? rum.rooms as {id?: unknown}[] : []).filter(r => typeof r?.id === 'string').map(r => `room-${r.id}`);
+};
 
 /** Filerna som pekar på det som lagras, med vad de är. En `*` står för en mapp i ledet, eller för en del av filens namn. Läses som text; i koden (kod) utan
  *  kommentarer, så att en kommentar som nämner en modell inte räknas som att koden läser den. bygger: namn som filen står för

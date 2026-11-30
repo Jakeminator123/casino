@@ -10,9 +10,10 @@
 // not re-entrant: work never takes the same lock again.
 // Under it: domen/anteckningar.json (domen/verktyg/proof-notes-store.ts, which domen/verktyg/proof-notes.ts uses),
 // domen/beslut.json (domen/verktyg/decision-store.ts for his answers, domen/verktyg/beslut.ts for an agent's cards), the
-// external judge's ledger and caps (domen/domare/extern-domare.ts), and the deletion's own lock (lagret/set-aside.ts
-// DELETION_LOCK: one hard deletion or sweep at a time, lagret/radera.ts). No writer takes two of them. The ledger of paid
-// calls to Runway has a lock of its own (filmen/liggare.ts).
+// external judge's ledger and caps (domen/domare/extern-domare.ts), the ledgers of machines hired at RunPod
+// (live-bj/verktyg/sam_runpod.ts, taken in the main checkout that every working copy shares), and the deletion's own lock
+// (lagret/set-aside.ts DELETION_LOCK: one hard deletion or sweep at a time, lagret/radera.ts). No writer takes two of
+// them. The ledger of paid calls to Runway has a lock of its own (filmen/liggare.ts).
 import {DatabaseSync} from 'node:sqlite';
 import {appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
 import {appendFile, mkdir, readFile, rename, unlink, writeFile} from 'node:fs/promises';
