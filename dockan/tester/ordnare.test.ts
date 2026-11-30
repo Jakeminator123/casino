@@ -3,7 +3,8 @@
 // slutar i A1." En ordnad runda är en kedja: varje steg börjar i det ankare, och i den ruta, där det förra slutade, för
 // grunddockan och för varje persons docka; en giv följd av sin svans lämnas i rutan där handen lämnar kortet; och det rundan
 // ber om som inte finns sägs (saknas), i stället för att hoppas över tyst eller stoppa rundan. Samma händelser och samma frö
-// ger samma lista. Läser bara det som finns i dockan/rorelser/.
+// ger samma lista, och i vilan spelas de korta slingorna i samlingens skrivna ordning, samma väg som ett klick i listan Alla
+// rörelser. Rutnumren läses ur rörelserna, så att testet står sig när de byggs om. Läser bara det som finns i dockan/rorelser/.
 //   node --test dockan/tester/ordnare.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,8 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {RUNDA_MEST, handelserAv, oppningen, ordna, rundansSekvens, rundtext, type Handelse, type Runda} from '../editor/ordnare.ts';
 import {ankaret, bilden, ensam, klippFor, kortetISkon, sekvens, type Frame, type Motion, type Namngiven} from '../editor/rorelse.ts';
-import {dockorna, rorelsensOrd, type Samling} from '../editor/dockval.ts';
+import {dockorna, rorelsensOrd, slingaEfter, vilordning, type Samling} from '../editor/dockval.ts';
+import {nastaSlinga} from '../editor/schemat.ts';
 
 const DATA = new URL('../rorelser/', import.meta.url);
 const FINNS = new Set(readdirSync(DATA).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)));
@@ -24,6 +26,8 @@ const mm = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[
 const utanKort = (f: Frame) => ({...f, card: null});
 const runda = (docka: string, text: string, o: {kalla?: string; fro?: number; finns?: ReadonlySet<string>} = {}): Runda => { const h = handelserAv(text); assert.equal(h.fel, null, text); return ordna(h.handelser!, {docka, finns: o.finns ?? FINNS, samling: samlingen(docka), kalla: o.kalla, fro: o.fro}); };
 const ALLA = rundtext(oppningen([1, 2, 3, 4, 5, 6, 7]));
+/** Rutan där svansen `svans` tar vid i sin hela giv (made.svans.ruta), som bygget skrev den. */
+const svansensRuta = (svans: string) => las(svans).made!.svans!.ruta;
 
 /**
  * Kedjan: stegen hänger ihop som ordnaren säger dem, filerna säger samma ankare, rutorna möts tal för tal, och editorns
@@ -76,7 +80,7 @@ test('kedjan håller: varje steg i en ordnad runda börjar i det ankare och den 
 test('mönstret: direkt till nästa handbyte när nästa kort följer från samma källa, lugnt hem till skon före en paus, en annan källa och rundans slut', () => {
   const svansar = (r: Runda) => r.steg.filter(s => s.vad === 'svans').map(s => /-hem-till-(skon|bytet)-/.exec(s.rorelse)![1]);
   const r = runda('grund', 'vila,4,6,d,4,6,d,vila');
-  assert.deepEqual(rundansSekvens(r), ['vantan-danilo-1', 'till-skon', 'p4-danilo', 'hem-till-bytet-p4-danilo', 'bytet-p6-danilo', 'hem-till-bytet-p6-danilo', 'bytet-p4c2-danilo', 'hem-till-bytet-p4c2-danilo', 'bytet-p6c2-danilo', 'hem-till-skon-p6c2-danilo', 'hem', 'vantan-frasse-1']);
+  assert.deepEqual(rundansSekvens(r), ['vila-danilo-1', 'till-skon', 'p4-danilo', 'hem-till-bytet-p4-danilo', 'bytet-p6-danilo', 'hem-till-bytet-p6-danilo', 'bytet-p4c2-danilo', 'hem-till-bytet-p4c2-danilo', 'bytet-p6c2-danilo', 'hem-till-skon-p6c2-danilo', 'hem', 'vila-frasse-1']);
   assert.equal(r.kort, 4);
   // (efter direkt spelas nästa kort från handbytet, hos samma källa)
   r.steg.forEach((s, i) => { if (s.till.namn === 'A2M') { assert.equal(r.steg[i + 1].vad, 'kort'); assert.match(r.steg[i + 1].rorelse, new RegExp(`^lyft-grund-bytet-p\\d(?:c\\d)?-${s.till.kalla}$`)); } });
@@ -88,7 +92,7 @@ test('mönstret: direkt till nästa handbyte när nästa kort följer från samm
   assert.deepEqual(svansar(runda('grund', '6,7,1', {kalla: 'frasse'})), ['bytet', 'bytet', 'skon'], 'med en källa för hela rundan går handen direkt');
   // (en svans vald vid namn går före mönstret: grunden är givens egen fil, spelad till sitt slut)
   const vald = ordna([{slag: 'kort', till: 4, svans: 'grund'}, {slag: 'kort', till: 6}], {docka: 'grund', finns: FINNS, samling: samlingen('grund')});
-  assert.deepEqual(vald.steg.map(s => [s.rorelse, s.tillRuta]), [['lyft-grund-till-skon', null], ['lyft-grund-p4-danilo', null], ['lyft-grund-p6-danilo', 64], ['lyft-grund-hem-till-skon-p6-danilo', null], ['lyft-grund-hem', null]]);
+  assert.deepEqual(vald.steg.map(s => [s.rorelse, s.tillRuta]), [['lyft-grund-till-skon', null], ['lyft-grund-p4-danilo', null], ['lyft-grund-p6-danilo', svansensRuta('lyft-grund-hem-till-skon-p6-danilo')], ['lyft-grund-hem-till-skon-p6-danilo', null], ['lyft-grund-hem', null]]);
   assert.match(vald.steg[1].varfor, /grundens väg/); kedjanHaller(vald, 'grunden vald vid namn');
 });
 
@@ -120,20 +124,36 @@ test('det som saknas sägs: dealerns kort, svansen efter kort 3–7, och en rör
   assert.deepEqual(fel.saknas.map(x => x.handelse).slice(0, 3), [0, 1, 2]); assert.equal(fel.kort, 1); kedjanHaller(fel, 'med händelser som inte finns');
 });
 
-test('fröet: samma runda och samma frö ger samma lista, utan frö slumpas ingenting, och dockan vilar aldrig i samma klipp två gånger i rad', () => {
-  const text = 'vila,4,vila,6,vila,4,vila';
+test('vilan och fröet: slingorna spelas i samlingens skrivna ordning, samma väg som ett klick i listan; fröet säger bara var varvet börjar, och utan frö slumpas ingenting', () => {
+  const text = 'vila,4,vila,6,vila,4,vila', vilor = (r: Runda) => r.steg.filter(s => s.vad === 'vila').map(s => s.rorelse);
+  for (const docka of DOCKOR) {
+    const samling = samlingen(docka), ordning = vilordning(docka, samling), n = ordning.length;
+    assert.ok(n >= 6 && ordning.every(x => FINNS.has(x)), `${docka}: samlingen säger ordningen, och slingorna finns`);
+    ordning.forEach((x, i) => assert.notEqual(x, ordning[(i + 1) % n], `${docka}: ordningen har aldrig samma slinga två gånger i rad, varvet runt`));
+    // (utan frö: från ordningens första, en slinga per vila, och varvet börjar om efter den sista)
+    assert.deepEqual(vilor(runda(docka, text)), ordning.slice(0, 4));
+    const varv = vilor(runda(docka, Array(n + 1).fill('vila').join(','))); assert.deepEqual(varv.slice(0, n), ordning); assert.equal(varv[n], ordning[0]);
+    // (med frö: samma ordning, från en annan plats i varvet)
+    const borjan = new Set<number>();
+    for (let fro = 1; fro <= 40; fro++) { const v = vilor(runda(docka, text, {fro})), s = ordning.findIndex((_, i) => v.every((x, k) => x === ordning[(i + k) % n]));
+      assert.ok(s >= 0, `${docka}, frö ${fro}: slingorna följer samlingens ordning`); borjan.add(s); v.forEach((x, i) => assert.ok(!i || x !== v[i - 1], `${docka}, frö ${fro}: ${x} två gånger i rad`)); }
+    assert.ok(borjan.size > 3, `${docka}: olika frön börjar på olika platser i varvet`);
+    // (en väg till nästa slinga: klick efter klick i listan Alla rörelser ger samma slingor som rundans första vilor)
+    const filer = [...new Set(ordning)], klick: string[] = []; for (let i = 0; i < filer.length; i++) klick.push(nastaSlinga(filer, klick.slice(-1), docka, samling)!);
+    assert.deepEqual(klick, vilor(runda(docka, Array(filer.length).fill('vila').join(','))), `${docka}: listans klick och rundans vilor är samma`);
+  }
+  assert.deepEqual(slingaEfter(['a', 'b', 'c'], -1), {rorelse: 'a', plats: 0}); assert.deepEqual(slingaEfter(['a', 'b', 'c'], 2), {rorelse: 'a', plats: 0}); assert.equal(slingaEfter([], -1), null);
   for (const fro of [1, 2, 3, 77, 123456]) assert.deepEqual(runda('grund', text, {fro}), runda('grund', text, {fro}), `frö ${fro}`);
   assert.deepEqual(runda('grund', text), runda('grund', text)); assert.equal(runda('grund', text).fro, null);
-  const vilor = (r: Runda) => r.steg.filter(s => s.vad === 'vila').map(s => s.rorelse), olika = new Set<string>();
-  for (let fro = 1; fro <= 40; fro++) { const v = vilor(runda('grund', text, {fro})); olika.add(v.join()); assert.equal(v.length, 4);
-    v.forEach((n, i) => assert.ok(!i || n !== v[i - 1], `frö ${fro}: ${n} två gånger i rad`)); }
-  assert.ok(olika.size > 3, 'olika frön ger olika val');
-  // (utan frö: samlingens förval, i tur och ordning)
-  assert.deepEqual(vilor(runda('grund', text)), ['lyft-grund-vantan-danilo-1', 'lyft-grund-vantan-frasse-1', 'lyft-grund-vantan-danilo-1', 'lyft-grund-vantan-frasse-1']);
+  // (en docka utan slingor vilar i samlingens förvalda väntor, i tur och ordning)
+  const utanSlingor = ordna(handelserAv('vila,vila,vila').handelser!, {docka: 'grund', finns: FINNS, samling: {...samlingen('grund'), vila: undefined}});
+  assert.deepEqual(vilor(utanSlingor), ['lyft-grund-vantan-danilo-1', 'lyft-grund-vantan-frasse-1', 'lyft-grund-vantan-danilo-1']);
   // (fröet rör bara vilan: korten och vägarna efter dem följer av rundan)
   const utanVila = (r: Runda) => r.steg.filter(s => s.vad !== 'vila').map(s => s.rorelse);
   assert.deepEqual(utanVila(runda('grund', ALLA, {fro: 5})), utanVila(runda('grund', ALLA)));
-  assert.doesNotMatch(readFileSync(fileURLToPath(new URL('../editor/ordnare.ts', import.meta.url)), 'utf8'), /Math\.random|randomInt|crypto|Date\.|readFile|fetch\(/, 'ordnaren slumpar inte utan frö och läser ingenting själv');
+  const kod = readFileSync(fileURLToPath(new URL('../editor/ordnare.ts', import.meta.url)), 'utf8');
+  assert.doesNotMatch(kod, /Math\.random|randomInt|crypto|Date\.|readFile|fetch\(/, 'ordnaren slumpar inte utan frö och läser ingenting själv');
+  assert.doesNotMatch(kod, /\.sort\(|vila\?\.ordning/, 'ordnaren har ingen egen ordning för slingorna: den frågar dockval.ts');
 });
 
 test('rundan i adressens ord: mottagarna i ordning, d för dealern, paus och vila; ett ord som inte är något av dem sägs', () => {
@@ -151,6 +171,8 @@ test('en svans ensam visar det givna kortet och heter som det den är, och en sv
   const d = ensam(direkt, 4), v = ensam(vridning, 4);
   assert.deepEqual(d.delar.map(x => x.namn), ['Handen direkt till nästa kort']); assert.deepEqual(v.delar.map(x => x.namn), ['Handen lugnt hem till skon']);
   assert.deepEqual(ensam(las('lyft-grund-till-skon'), 4).delar.map(x => x.namn), ['Ur vilan till skon']); assert.deepEqual(ensam(las('lyft-grund-vantan-danilo-1'), 4).delar.map(x => x.namn), ['Väntan']);
+  assert.deepEqual(ensam(las('lyft-grund-vila-frasse-2'), 4).delar.map(x => x.namn), ['Slinga genom vilan']); assert.equal(rorelsensOrd('lyft-grund-vila-frasse-2'), 'slingan genom vilan 2 (Frasse)');
+  assert.deepEqual(sekvens([{namn: 'lyft-grund-vila-danilo-1', rorelse: las('lyft-grund-vila-danilo-1')}, {namn: 'lyft-grund-till-skon', rorelse: las('lyft-grund-till-skon')}]).delar.map(x => x.namn), ['Slinga genom vilan 1: Danilo', 'Ur vilan till skon']);
   for (const t of [0, 0.3, (direkt.frames.length - 1) / direkt.fps]) { const b = bilden(d, t); assert.equal(b.lagda.length, 1, 'det givna kortet ritas'); assert.ok(mm(b.lagda[0].c, plats) < 0.01, 'på sin plats'); }
   assert.ok(mm(bilden(v, 0.5).frame.card.c, plats) < 0.01, 'i svansen hem är rörelsens eget kort det givna'); assert.ok(bilden(v, 0.5).nasta, 'och nästa kort står i skon');
   assert.match(rorelsensOrd('lyft-grund-hem-till-bytet-p4-danilo'), /^handen direkt till nästa kort efter första kortet till plats 4 \(Danilo\)$/);
@@ -164,7 +186,7 @@ test('en svans ensam visar det givna kortet och heter som det den är, och en sv
   assert.throws(() => sekvens(n('hem-till-bytet-p4-danilo', 'hem'), broar), /Efter handen direkt till nästa kort följer kortet från handbytet/);
   assert.throws(() => sekvens(n('p6-danilo', 'hem-till-skon-p4-danilo'), broar), /spelas bara efter den/);
   // (en giv följd av sin svans hem: given lämnas i svansens ruta, och kortet ligger kvar hela vägen)
-  const g = sekvens(n('p4-danilo', 'hem-till-skon-p4-danilo', 'hem'));
-  assert.deepEqual(g.sekvens!.klipp, [57, null, null]); assert.equal(g.frames.length, 58 + 33 + 44);
-  for (let i = 30; i < g.frames.length; i++) { const b = bilden(g, i / g.fps), pa = [b.frame.card, ...b.lagda].filter(k => mm(k.c, plats) < 0.01).length; if (i >= 57) assert.equal(pa, 1, `ruta ${i}: exakt ett kort på platsen`); }
+  const g = sekvens(n('p4-danilo', 'hem-till-skon-p4-danilo', 'hem')), ruta = svansensRuta('lyft-grund-hem-till-skon-p4-danilo');
+  assert.deepEqual(g.sekvens!.klipp, [ruta, null, null]); assert.equal(g.frames.length, ruta + 1 + vridning.frames.length - 1 + las('lyft-grund-hem').frames.length - 1);
+  for (let i = ruta; i < g.frames.length; i++) { const b = bilden(g, i / g.fps), pa = [b.frame.card, ...b.lagda].filter(k => mm(k.c, plats) < 0.01).length; assert.equal(pa, 1, `ruta ${i}: exakt ett kort på platsen`); }
 });

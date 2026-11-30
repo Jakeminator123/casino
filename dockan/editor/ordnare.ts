@@ -9,11 +9,13 @@
 // följer från samma källa, då nästa kort spelas från handbytet (givens andra halva); källans lugnare vridning hem till skon
 // före en paus, före ett kort från en annan källa och efter rundans sista kort; grundens väg bara där den väljs vid namn.
 // En giv följd av en svans lämnas i rutan där högern lämnar kortet (`tillRuta`; rorelse.ts sekvens klipper den där).
-// Kort 3–7 till en plats spelas som samlingen säger (rader) och har ingen svans än. Fröet väljer bara det som inte följer av
-// rundan själv: vilket klipp dockan vilar i, aldrig samma två gånger i rad. Utan frö slumpas ingenting.
+// Kort 3–7 till en plats spelas som samlingen säger (rader) och har ingen svans än. I vilan spelas de korta slingorna i
+// samlingens skrivna ordning (vila.ordning; dockval.ts slingaEfter, samma väg som ett klick i listan Alla rörelser), en per
+// vila, varvet runt. Fröet väljer bara det som inte följer av rundan själv: var i det varvet rundan börjar. Utan frö börjar
+// den med den första, och ingenting slumpas.
 // Testet dockan/tester/ordnare.test.ts håller att varje steg börjar där det förra slutade.
 import {svansFor, type Svansslag} from '../kropp/svans.ts';
-import {dockord, fransSkon, kortetsOrd, rorelseFor, rorelseFran, type Samling, type Svansarna} from './dockval.ts';
+import {dockord, fransSkon, kortetsOrd, rorelseFor, rorelseFran, slingaEfter, vilordning, type Samling, type Svansarna} from './dockval.ts';
 import {slump, type Ankaret} from './rorelse.ts';
 
 /**
@@ -81,17 +83,17 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
     else saknas.push({handelse: i, vad: `En händelse av slaget ”${String((h as {slag?: unknown} | null)?.slag)}” finns inte: den spelas inte.`});
   });
 
-  // ---- vilan: vilket klipp dockan vilar i -------------------------------------------------------------------------
-  // (korta slingor genom vilan, lyft-<docka>-vila-…, går före väntorna när dockan har dem)
-  const som = (ord: string) => [...finns].filter(n => new RegExp(`^${pre}${ord}-(?:[a-z]+-)?\\d+$`).test(n)).sort();
-  const slingor = som('vila'), vilor = slingor.length ? slingor : som('vantan'), forvalda = ['vantan-1', 'vantan-2'].map(x => rorelseFor(docka, x, samling)).filter(n => finns.has(n));
-  const tal = fro === null ? null : slump(fro); let senaste: string | null = null, vilat = 0;
+  // ---- vilan: vilken slinga dockan vilar i ------------------------------------------------------------------------
+  // (de korta slingorna genom vilan i samlingens skrivna ordning, de dockan har; en docka utan slingor vilar i samlingens
+  // förvalda väntor, i tur och ordning)
+  const slingor = vilordning(docka, samling).filter(n => finns.has(n)), vantor = ['vantan-1', 'vantan-2'].map(x => rorelseFor(docka, x, samling)).filter(n => finns.has(n));
+  const vilor = slingor.length ? slingor : vantor, vad = slingor.length ? 'slingan' : 'väntan';
+  // (platsen i varvet där den senaste står; fröet säger var varvet börjar, och sedan följer ordningen)
+  let plats = fro === null || !vilor.length ? -1 : Math.floor(slump(fro)() * vilor.length) - 1;
   const vilan = (): {rorelse: string; varfor: string} | null => {
-    if (!vilor.length) return null;
-    const val = vilor.length > 1 ? vilor.filter(n => n !== senaste) : vilor, iTur = slingor.length || !forvalda.length ? vilor : forvalda, vad = slingor.length ? 'korta slingor' : 'väntor';
-    const rorelse = tal ? val[Math.floor(tal() * val.length)] : iTur[vilat % iTur.length];
-    senaste = rorelse; vilat++;
-    return {rorelse, varfor: tal ? `vilan: valt med fröet ${fro} bland ${vilor.length} ${vad}${vilor.length > 1 ? ', aldrig samma två gånger i rad' : ''}` : `vilan: ${iTur === forvalda ? 'samlingens förval' : `${vad} i tur och ordning`}, utan frö`};
+    const nasta = slingaEfter(vilor, plats); if (!nasta) return null;
+    plats = nasta.plats;
+    return {rorelse: nasta.rorelse, varfor: `vilan: ${vad} på plats ${plats + 1} av ${vilor.length} i samlingens ordning${fro === null ? '' : ` (fröet ${fro} säger var varvet börjar)`}`};
   };
 
   // ---- stegen -----------------------------------------------------------------------------------------------------

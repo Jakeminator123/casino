@@ -27,7 +27,7 @@ import {armarOverBordet, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kroppens-granser.ts';
 import {VERSION, adressAv, filmnamn, lasTagning, namnfel, saknade, sammaUppspelning, tagningsnamn, type Tagning} from './tagning.ts';
-import {schemaadress, schemaval, schematFor, type Katalog} from './schemat.ts';
+import {nastaSlinga, schemaadress, schemaval, schematFor, type Katalog} from './schemat.ts';
 import {handelserAv, oppningen, ordna, rundansSekvens, rundtext, type Runda} from './ordnare.ts';
 
 const adress = new URLSearchParams(location.search);
@@ -103,8 +103,9 @@ const VALDGIV = (() => { const namn = query.get('giv') ?? (KORTETS && !KORTETS.s
 /**
  * En runda (?runda=vila,4,6,d,4,6,d,vila: mottagarna i den ordning korten ges, d för dealern, och orden paus och vila;
  * ordnare.ts): ordnaren gör händelserna till rörelserna som spelas, från vilan och hem till vilan, med vägen efter varje kort
- * vald efter vad som följer, och säger varför den valde varje steg och vad som saknas. ?fro=<heltal> är fröet (vilket klipp
- * dockan vilar i); utan det slumpas ingenting. Rundan spelas som en sekvens, och en tagning sparar dess rörelser vid namn.
+ * vald efter vad som följer, och säger varför den valde varje steg och vad som saknas. I varje vila spelas en kort slinga,
+ * nästa i samlingens ordning; ?fro=<heltal> är fröet, som säger var i det varvet rundan börjar (utan det: med den första,
+ * och ingenting slumpas). Rundan spelas som en sekvens, och en tagning sparar dess rörelser vid namn.
  */
 const FRO = /^\d{1,9}$/.test(query.get('fro') ?? '') ? Number(query.get('fro')) : null;
 const rundaAv = (text: string): Runda | string => { const h = handelserAv(text); return h.fel ?? ordna(h.handelser!, {docka: DOCKA, finns: FINNS, samling: SAMLING, kalla: KALLA, fro: FRO}); };
@@ -736,7 +737,7 @@ async function visaSchemat() {
   const stadier = schematFor(kat, FINNS, DOCKA).filter(s => s.rorelser.length), alla = stadier.flatMap(s => s.rorelser), valt = {plats: NUPLATS, kort: NUKORT, kalla: KALLA};
   $('#schemat-antal').textContent = `${alla.filter(r => r.filer.length).length} av ${alla.length} finns`;
   for (const s of stadier) { const rubrik = document.createElement('h3'); rubrik.textContent = s.namn; lista.append(rubrik);
-    for (const r of s.rorelser) { const fil = schemaval(r.filer, DOCKA, valt, SAMLING), rad = document.createElement(fil ? 'button' : 'div'), namn = document.createElement('span'), marke = document.createElement('small');
+    for (const r of s.rorelser) { const fil = nastaSlinga(r.filer, SPELAS, DOCKA, SAMLING) ?? schemaval(r.filer, DOCKA, valt, SAMLING), rad = document.createElement(fil ? 'button' : 'div'), namn = document.createElement('span'), marke = document.createElement('small');
       rad.className = 'rorelse'; namn.textContent = r.namn; rad.append(namn, marke);
       if (!fil) { marke.textContent = 'saknas'; rad.title = `${ORD.namn} har inte den här rörelsen än.`; }
       else { const nu = r.filer.some(f => SPELAS.includes(f)); rad.classList.toggle('vald', nu); marke.textContent = nu ? 'spelas nu' : '▶';

@@ -44,6 +44,8 @@ const PLATSNR = [1, 2, 3, 4, 5, 6, 7];
  * hem), och standardgivens källa (`standard`: Danilo, vars giv är förvalet för varje plats; den andra källans giv är en variant).
  */
 export type Samling = {forval: Record<string, string>; standard?: {kalla: string};
+  /** De korta slingorna genom vilan: ordningen de spelas i (namnen efter lyft-<docka>-), skriven av lyft-till-docka.ts (VILORDNING). */
+  vila?: {ordning?: string[]};
   /** Radens senare kort (kort 3–7 på en plats, P<plats>.C<kort>): bara givens andra halva finns, från en källa, och spelas efter den källans väg till handbytet (`spelas`: namnen efter lyft-<docka>-). */
   rader?: Record<string, {spelas?: string; kalla?: string}>;
   /**
@@ -51,6 +53,18 @@ export type Samling = {forval: Record<string, string>; standard?: {kalla: string
    * kortet (`ruta` i den hela given, `rutaIBytet` i givens andra halva `bytet`) och de två svansarnas rörelser.
    */
   svansar?: {kortplatser?: Record<string, Record<string, Svansarna>>}};
+/**
+ * De korta slingorna genom vilan i samlingens skrivna ordning (`vila.ordning`), som dockans rörelser: ordningen är skriven
+ * så att samma slinga aldrig följer på sig själv, och ingen annan ordning finns. Tom när samlingen inte har någon.
+ */
+export const vilordning = (docka: string, samling?: Samling | null): string[] => (samling?.vila?.ordning ?? []).map(x => `lyft-${docka}-${x}`);
+/**
+ * Slingan som följer i ordningen `ordning` efter platsen `efter` (−1: ingen har spelats, så den första), varvet runt, och
+ * platsen den står på. Den enda vägen till nästa slinga: ett klick i listan Alla rörelser (schemat.ts nastaSlinga) och en
+ * vila i en runda (ordnare.ts) frågar båda här. null när ordningen är tom.
+ */
+export const slingaEfter = (ordning: readonly string[], efter: number): {rorelse: string; plats: number} | null => { if (!ordning.length) return null;
+  const plats = (((Number.isInteger(efter) ? efter : -1) + 1) % ordning.length + ordning.length) % ordning.length; return {rorelse: ordning[plats], plats}; };
 /** En givs svansar som samlingen säger dem: källans vridning hem till skon och direkt till nästa handbyte. */
 export type Svansarna = {giv: string; ruta: number; bytet: string; rutaIBytet: number; vridning?: {rorelse: string}; direkt?: {rorelse: string}};
 /** Rörelsen för det korta namnet `del` (p4, vantan-1, till-skon …): samlingens förval när dockan har en samling, annars lyft-<docka>-<del>. */
@@ -163,12 +177,14 @@ export function vantanTill(finns: ReadonlySet<string>, fran: string, giv: string
 const DEALRAR = KALLORNA.join('|');
 /**
  * En rörelse i hans ord: en lyft giv är "given till plats N" (kort 2: lyft-<docka>-p<N>c2, "andra kortet till plats N"), en väntan
- * "väntan N", givens halvor "kortet ur skon till handbytet" och "tredje kortet från handbytet till plats N", en svans "handen
+ * "väntan N", en kort slinga "slingan genom vilan N", givens halvor "kortet ur skon till handbytet" och "tredje kortet från handbytet till plats N", en svans "handen
  * lugnt hem till skon efter första kortet till plats N" eller "handen direkt till nästa kort efter …", med dealern efter
  * när den är en variant ("given till plats 4 (Danilo)"); ett annat namn står som det är.
  */
 export const rorelsensOrd = (namn: string): string => { if (/^lyft-[a-z0-9]+-till-skon$/.test(namn)) return 'ur vilan till skon'; if (/^lyft-[a-z0-9]+-hem$/.test(namn)) return 'från skon hem till vilan';
   const stor = (dealer: string | undefined) => dealer ? ` (${dealer.charAt(0).toUpperCase()}${dealer.slice(1)})` : '';
+  // (en kort slinga genom vilan)
+  const slinga = new RegExp(`^lyft-[a-z0-9]+-vila-(?:(${DEALRAR})-)?(\\d+)$`).exec(namn); if (slinga) return `slingan genom vilan ${slinga[2]}${stor(slinga[1])}`;
   // (en svans: vad högern gör efter kortet, dockan/kropp/svans.ts)
   const svans = new RegExp(`^lyft-[a-z0-9]+-hem-till-(skon|bytet)-p([1-7])(c2)?-(${DEALRAR})$`).exec(namn);
   if (svans) return `handen ${svans[1] === 'skon' ? 'lugnt hem till skon' : 'direkt till nästa kort'} efter ${svans[3] ? 'andra' : 'första'} kortet till plats ${svans[2]}${stor(svans[4])}`;
