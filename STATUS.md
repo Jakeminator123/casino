@@ -13,6 +13,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   ordning så att ingen följer på sig själv. Rörelserna är små: de syns i närbild men knappt genom livebordets kamera.
 - Frasses väg från skon till handbytet är rättad: kortet skjuts plant över filten och händerna korsar inte varandra.
 - Axeln vinglar inte längre i givarna.
+- Handen skakar inte när kortet läggs: tummen vilar på kortet och lyfter när handen går. Svansen efter kortet tar vid
+  där handen står stillast, i givens fart, och höger axel rätar upp sig i jämna steg medan handen går tillbaka.
 - Andra kortet ligger ovanpå det första (kort 2–7 på korten de täcker), och ingen hand går genom bordskanten.
 - Fyra större slingor genom vilan där händerna gör mer och kommer tillbaka, i en ordning på tio.
 - Viktor i vilan genom plats 1:s kamera (film 10 i hans prov), och samma film klippt i sina sex slingor och ihopsatt i
@@ -34,15 +36,12 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- **Grunddockan:** rycken när kortet läggs och sedan farten in i svansen görs i `wt/ryck` (`../casino-wt-ryck`, en
-  underagent på Opus 5.5 extra hög); huvudagenten slår ihop. Inne i main sedan kvällen 2026-11-30: andra kortet ovanpå
-  det första, Frasses hand ur rullen, de fyra större slingorna och rättningarna i studion, tagningarna och editorn (se
-  "Granskningarnas fynd"). Verktyget som bygger rörelserna är delat i delar under `dockan/verktyg/lyft/`, eftersom
-  kontrollen före push stoppar en text över 300 kB; ombygget gav samma rörelser byte för byte.
-- **Vägen direkt hem till vilan efter varje giv** (HEM-TILL-VILAN): planen är klar (`slask/dockan/hem-till-vilan/plan.md`):
-  en tredje svans per giv till kort 1 och 2, cirka 1 s mot 2,3–2,8 s över skon, med takten ur källornas mätta vägar
-  hem efter ett kort i spelarnas tur. Den byggs när farten in i svansen är inne i main, eftersom den börjar i samma ruta
-  och samma kod. Källornas axlar och huvud rör sig medan handen går hem; en äldre regel från en granskare sa efter.
+- **Vägen direkt hem till vilan efter varje giv** (HEM-TILL-VILAN, `wt/vilan` i `../casino-wt-vilan`, en underagent
+  på Opus 5.5 extra hög, efter planen i `slask/dockan/hem-till-vilan/plan.md`): en tredje svans per giv till kort 1 och
+  2, cirka 1 s mot 2,3–2,8 s över skon, med takten ur källornas mätta vägar hem efter ett kort i spelarnas tur.
+  Källornas axlar och huvud rör sig medan handen går hem; en äldre regel från en granskare sa efter. Grunddockan i övrigt
+  är inne i main sedan kvällen 2026-11-30 (se "Granskningarnas fynd"). Verktyget som bygger rörelserna är delat i delar
+  under `dockan/verktyg/lyft/`, eftersom kontrollen före push stoppar en text över 300 kB.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
@@ -162,10 +161,8 @@ det inte står att huvudagenten har prövat eller sett dem.
   slingornas varv rundan börjar); `titta.ts --runda`. Läget är 0 mm i varje skarv (test för alla tre dockorna).
   Kvar, i rörelserna själva (underagentens tal, `lyft-till-docka.ts`): **andra kortet ligger i det första** (kort 2
   vilar i samma plan som kort 1 över 24–36 % av ytan, i alla 14 `p<n>c2`; testet `iVarandra` fäller rundan `4,6,4,6`,
-  som därför står utanför testet), och **farten in i svansen** (läget är lika i skarven men inte farten: handen går
-  upp till 15,9 mm per ruta in i rutan där svansen börjar och står sedan still; över 3 mm per ruta i 18 av 28
-  direkt-svansar och 20 av 28 vridningar, eftersom rutan `made.times.vila` ofta inte är den där handen står stilla).
-  Kort 3–7 har ingen svans, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och
+  som därför står utanför testet; rättat sedan, se "Granskningarnas fynd"), och farten in i svansen (rättad, se samma
+  ställe: svansen tar nu vid där handen står stillast). Kort 3–7 har ingen svans, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och
   `lyft-grund-p3-frasse` hoppar 39,5 mm i handleden mellan ruta 37 och 38.
 - **Frasses givar: första halvan är rättad** (2026-11-30; huvudagenten har sett plats 4 i närbild, från sidan och
   genom livebordets kamera, före och efter; Jakob: Bra samma dag, provet `frasse-skon-till-bytet-20261130`). Egna handställningar för honom (`KALLANS.frasse` i
@@ -242,7 +239,15 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
   kortet och lyfter när handen går), och testet för rundan, som mätte 5 mm rakt i rummet och fällde kort 3 som ligger
   1,0 mm ovanpå kort 1 vid plats 1. Kvar enligt granskaren: i plats 2 kort 4–6 från Danilo viks högerhanden upp till
   79–98° mot underarmen medan tummen lyfter.
-- **Pågår:** farten in i svansen (`wt/ryck`).
+- **Inne i main också: farten in i svansen** (granskad två gånger, "håller"; underagentens tal, granskaren har sett
+  Danilos svans till plats 2 och plats 4 kort 2 i närbild). Svansen tar vid där handen står stillast vid kortet, och
+  handen går in i den i givens fart: i skarven högst 0,9 mm i handleden och 0,1° i vridningen, i alla 84
+  direkt-svansar. Höger axel dras inte längre med i handens fart direkt till nästa kort: högst 11,9 mm per ruta (förut
+  17,0), och den skjuts fram högst 11 mm (förut 42). Testet `höger axel dras inte med i handens fart` håller det.
+  Priset: direkt-svansarna är i medel 1,7 rutor längre. Kvar: Danilos plats 7 har fingret några mm i filten i 6
+  rutor (orsaken sitter i given), handleden byter fart mer än 3 mm per ruta i rutorna 2–8 i 33 av 84 direkt-svansar
+  (högst 6,8; källans egen start), och vänsterhanden rycker till en gång när kortet kommer ur skon i Danilos givar
+  (34,7 mm i ruta 22; provet att jämna den ändrade Frasses godkända första halva, så den väntar).
 - **Småbuggar lämnas** (Jakob 2026-11-30: "Småskitgrejer som mindre små buggar kan vi skita i"): det granskarna
   nämnde utöver punkterna ovan rättas inte nu; listan finns i Git-historien för `STATUS.md` (commit 6454d12,
   avsnittet "Kvar efter rundan").
