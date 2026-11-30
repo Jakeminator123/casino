@@ -167,11 +167,12 @@ const lagstaTopp = (h: Hand) => { const p = punkter(h); return Math.min(...[8, 1
  * s: 0 plant med ryggen upp, 1 rest): på ryggen nära den övre kortsidan medan kortet ligger, runt kortsidan medan det reses,
  * och bakom kortet mot framsidans övre del när det står (spårningen: långfingret mot framsidan 24 mm över kortets mitt i
  * ruta 8336–8339). Så går fingrarna runt kortets kant och aldrig genom det. Ett kort som knappt reses (`rest` falskt,
- * Frasses) har fingrarna kvar på ryggen.
+ * Frasses) har fingrarna kvar på ryggen, nära den kortsida som är längst från högerns fingrar: den nedre (långsidan pekar
+ * där åt högerns lillfinger, handstallningar.ts liggande).
  */
 /** Hur långt från kortets kant och framsida vänsterns fingertoppar hålls medan kortet reses och står (meter): fingrarna är olika långa och krökta, så med topparnas mitt an mot ytan gick en av dem genom kortet (ruta 27–28 av given till plats 4). */
 const FRI_VID_RESNINGEN = 0.012;
-const vanstersTopp = (K: Kort, s: number, rest: boolean): Vec3 => { const topp = add(K.c, mul(K.l, HK / 2)), r = BALL(8) + T / 2 + 0.0005, pa = add(sub(topp, mul(K.l, 0.012)), mul(K.n, -r)); if (!rest) return pa;
+const vanstersTopp = (K: Kort, s: number, rest: boolean): Vec3 => { const topp = add(K.c, mul(K.l, HK / 2)), r = BALL(8) + T / 2 + 0.0005, pa = add(sub(topp, mul(K.l, 0.012)), mul(K.n, -r)); if (!rest) return add(sub(K.c, mul(K.l, HK / 2 - 0.012)), mul(K.n, -r));
   const fri = r + FRI_VID_RESNINGEN, runt = add(topp, mul(K.l, fri)), bakom = add(sub(topp, mul(K.l, 0.022)), mul(K.n, fri)), u = clamp01(s); return add(add(mul(pa, (1 - u) * (1 - u)), mul(runt, 2 * u * (1 - u))), mul(bakom, u * u)); };
 /** Fingertopparnas trampdynor: mitt emellan pek- och långfingrets toppar, en topps radie ut åt handflatans sida. */
 const dynor = (h: Hand) => add(toppMitt(h), mul(h.a.palm, BALL(8)));
@@ -209,6 +210,14 @@ const SPARAT: Record<Kallnamn, {vant: number[]; vansternFart: number}> = {
 const VANSTER_MIN = 6;
 /** Hur många rutor före bytet högern tar kortet ur vänsterns grepp och vänstern reser det (kortet mjukt från det ena greppet till det andra; dealerns kort ligger plant till ruta 28 och står i 29). */
 const TAG = 3;
+/** Hur långt bakom bytet, i rutornas antal gånger farten därifrån, en hand som ska rakt in i den farten börjar från stillhet (bygg, tillBytetR): under 0,4 går en mjuk väg (brygga) först bakåt. */
+const RAKT_IN = 0.4;
+/**
+ * Hur mycket ett kort som knappt reses i bytet är lyft i rutan x, av vägen från plant på filten till nypets höjd och lutning
+ * (bytet i rutan `meet`, de sista `tag` rutorna): uppe en ruta före bytet, så att kortets kant går över högerns tumme, som
+ * ligger mot filten och väntar, och inte genom den, och kvar på filten tills tummen är intill, så att det aldrig svävar.
+ */
+const lyftsPlatt = (x: number, meet: number, tag: number) => smooth((x - (meet - tag) - 0.75) / Math.max(0.25, tag - 1.75));
 /** Hur högt tummen lyfter rakt upp från kortet innan handen går hem (meter). */
 const LYFT_FINGER = 0.02;
 /** Hur högt kortets nedre kant är över filten medan högern bär det (meter): uppe i luften, som i filmen ruta 50–52. */
@@ -715,9 +724,11 @@ export type Ankare = {namn: 'A1' | 'A2.3'; about: string; doll: string; hip: Vec
 /**
  * sikte: hur mycket högerns mål på kortet flyttas (meter) för att kortet ska landa där målet är, när handens rättningar flyttade
  * det (siktat nedan). mal: kortplatsen och kortet där handen ska lägga det (malet nedan); utan det kortplatsen närmast där
- * lyftets kort lades, och kortet där den riktiga dealerns kort låg.
+ * lyftets kort lades, och kortet där den riktiga dealerns kort låg. tillBytet: skon till bytet görs ur den här given (korGivar),
+ * så dess del före bytet spelas: en höger som i lyftet kommer till bytet från ett annat kort går då ur ankaret ända fram
+ * till bytet (bygg, utanVantan). I en giv som bara är källa till bytet till en plats spelas den delen aldrig.
  */
-type Bygg = {doll: Doll; dealer: Kallnamn; stilFil: Stil; lyft: Lyft; ank: Ankare; minen: ReturnType<typeof minen>; dir?: string; sikte?: Vec3; mal?: Mal};
+type Bygg = {doll: Doll; dealer: Kallnamn; stilFil: Stil; lyft: Lyft; ank: Ankare; minen: ReturnType<typeof minen>; dir?: string; sikte?: Vec3; mal?: Mal; tillBytet?: boolean};
 /** Var en giv lägger kortet: kortplatsen (LIVE.cards), kortet plant där, och om det är där den riktiga dealerns kort låg (lyftet) eller kortplatsen själv. */
 export type Mal = {plats: string; kort: Kort; kalla: 'lyftet' | 'platsen'};
 
@@ -788,6 +799,8 @@ export function bygg(b: Bygg) {
   const bryggor: Record<Sida, {t0: number; t1: number; t2: number; t3: number}> = {R: {t0: 0, t1: 0, t2: n - 1, t3: n - 1}, L: {t0: 0, t1: 0, t2: n - 1, t3: n - 1}};
   let kvittoGir = {iHanden: 0, handenVriden: 0};
   let vidSkonHem = false, huvudSlut: {e0: number; N: number} | null = null;
+  /** Högern väntar inte på kortet före bytet: dess brygga ur ankaret går då ända fram till bytet (nedan). */
+  let utanVantan = false;
   if (giv) {
     ti = tiderna(lyft, L); const t = ti, fR = L.R.w.map((p, i) => i ? length(sub(p, L.R.w[i - 1])) * FPS : 0);
     // vänstern: ur vilan till lyftet där dess resa till skon börjar om ankaret ligger nära den (under 6 cm), annars ända fram till skon
@@ -797,7 +810,13 @@ export function bygg(b: Bygg) {
     // under 0,25 m/s), annars till bytet; den går ut medan vänstern går till skon (som dealern gör i 64 och 94 % av turerna,
     // live-bj/README.md), högst dubbelt så långsamt som stilens fart
     let st = t.meet - 1; while (st > 1 && fR[st] < 0.25) st--; st = Math.min(t.meet - 1, st + 1);
-    const TR0 = bryggTid(length(sub(L.R.w[st], ank.R.w)), vTopp('right_out', 1.0)), t1R = Math.max(st, Math.min(t.meet, TR0));
+    // EN HÖGER SOM KOMMER FRÅN ANDRA HÅLLET (Frasses giv till mitten: han går nästan aldrig hem mellan korten, så lyftets
+    // höger kommer till bytet från det förra kortet, 19 cm åt hans vänster, och väntar aldrig: rutan före bytet går den över
+    // 0,25 m/s, mot ankaret och inte från det) går ur ankaret ända fram till bytet: lyftet före bytet är vägen från ett
+    // annat kort och hör inte till en giv ur ankaret vid skon. När bryggan slutade en ruta före bytet, i lyftets fart från
+    // det hållet, gick handen 13 cm förbi bytet åt hans vänster och tillbaka i en krok, med armen 37 mm in i bålen.
+    utanVantan = !!b.tillBytet && fR[t.meet - 1] >= 0.25 && dot(fart('R', t.meet - 1), sub(L.R.w[t.meet], ank.R.w)) < 0;
+    const TR0 = bryggTid(length(sub(L.R.w[st], ank.R.w)), vTopp('right_out', 1.0)), t1R = utanVantan ? t.meet : Math.max(st, Math.min(t.meet, TR0));
     bryggor.R.t1 = t1R; bryggor.R.t0 = Math.max(0, t1R - 2 * bryggTid(length(sub(L.R.w[t1R], ank.R.w)), vTopp('right_out', 1.0)));
     // hem: högern från rutan den lämnar kortet till vilan; klippet slutar när den är hemma. Vänstern följer lyftet så länge
     // och går hem i en kort brygga från där den då är (står den vid skon efter nästa kort är det märkt).
@@ -922,6 +941,9 @@ export function bygg(b: Bygg) {
     for (let x = t.leaves + 1; x <= t.meet - tagD; x++) { const uX = syn('L', x); skjut.push([x, clamp((T - lagstaTopp(lyftHand('L', x))) / (uX[1] || -1e-6), -0.25, 0.25)]); }
     { const res = resning(KM), kM = sub(KM.c, mul(KM.l, HK / 2));
       for (let x = t.meet - tagD + 1; x < t.meet; x++) { const u = (x - (t.meet - tagD)) / tagD, sx = 0.5 * u + 0.5 * smooth(u), rx = res(sx), mal = vanstersTopp({c: add(kM, mul(rx.l, HK / 2)), l: rx.l, n: rx.n}, sx, reses), P0 = toppMitt(lyftHand('L', x));
+        // (ett kort som knappt reses, Frasses, glider plant under vänsterns fingrar ända fram till bytet: dynorna på ryggen som
+        // rutorna före, och upp med den så högt som högern lyfter den, lyftsPlatt)
+        if (!reses) { const uX = syn('L', x), hB = malB[1] - BALL(8); skjut.push([x, clamp((T + (hB - T) * lyftsPlatt(x, t.meet, tagD) - lagstaTopp(lyftHand('L', x))) / (uX[1] || -1e-6), -0.25, 0.25)]); continue; }
         skjut.push([x, langsMed(P0, syn('L', x), P => length(sub(mal, P)))]); } }
     // (jämnat, 3 Hz, från att kortet är ute till bytet: handen går mjukt från kortet på filten upp med dess övre kortsida)
     const skjutJ = lagpass([lU, ...skjut.map(([, v]) => v), lB], 3), skjutK = skjut.map(([x], i) => [x, skjutJ[i + 1]] as [number, number]);
@@ -971,6 +993,22 @@ export function bygg(b: Bygg) {
   const lyftHandD = (s: Sida, t: number): Hand => flyttHand(lyftHand(s, t), add(mul(syn(s, t), djupF[s](t)), andpunktVid(s, t)));
 
   // ---- händerna: ankaret, bryggorna och lyftet --------------------------------------------------------------------------
+  /**
+   * HÖGERN UR ANKARET TILL BYTET när den inte väntar i lyftet (utanVantan), i två drag. Först går den ut över filten till
+   * ett läge strax bakom bytet och formas på vägen till handen som tar kortet (R.tar), så att den är framme med tummen mot
+   * filten. Därifrån glider den de sista rutorna (gångens: så många som från R.vantar till R.tar) längs filten rakt in i
+   * den fart handen har från bytet, med djupet förankrat, medan vänstern skjuter in kortet mellan tummen och pekfingret.
+   * Läget ligger RAKT_IN gånger rutorna gånger den farten bakom bytet: från minst så långt går en mjuk väg (brygga) in i
+   * farten utan att först gå åt andra hållet. En hand som då skulle gå i filten ligger an mot den.
+   */
+  const tillBytetR = (() => { let lagen: {hQ: Hand; h1: Hand; v1: Vec3; ta: number} | null = null;
+    const paFilten = (h: Hand): Hand => { const under = -overFilten(h); return under > 0 ? flyttHand(h, [0, under, 0]) : h; };
+    return (x: number): Hand => { const B = bryggor.R, Tr = B.t1 - B.t0;
+      if (!lagen) { const h1 = lyftHandD('R', B.t1), v = sub(lyftHandD('R', B.t1 + 1).w, h1.w), v1: Vec3 = [v[0], 0, v[2]], ta = Math.max(2, Math.min(Tr - 2, -Math.min(...GANGEN.R.filter(g => g.vid === 'motet').map(g => g.rutor))));
+        const h0 = flyttHand(h1, mul(v1, -RAKT_IN * ta)); lagen = {hQ: flyttHand(h0, [0, -overFilten(h0), 0]), h1, v1, ta}; }
+      const {hQ, h1, v1, ta} = lagen, T1 = Tr - ta, i = x - B.t0;
+      if (i <= T1) { const m = mjuk(i / T1); return paFilten({a: between(ank.R.a, hQ.a, m), w: brygga(ank.R.w, [0, 0, 0], hQ.w, [0, 0, 0], T1, i), S: formMellan(ank.R.S, hQ.S, m)}); }
+      return paFilten({...h1, w: brygga(hQ.w, [0, 0, 0], h1.w, v1, ta, i - T1)}); }; })();
   const kalla: Record<Sida, Kalla[]> = {R: [], L: []};
   const hander: Record<Sida, Hand[]> = {R: [], L: []};
   const vikt: Record<Sida, number[]> = {R: [], L: []};   // (hur mycket handen är lyftets: 1 i lyftet, 0 i ankaret; för armbågen och kroppen)
@@ -979,6 +1017,7 @@ export function bygg(b: Bygg) {
     for (let t = 0; t < N; t++) {
       if (!giv) { hander[s].push({...ank[s], w: add(ank[s].w, mul(sub(L[s].w[t], refV), tonV(t)))}); kalla[s].push('v'); vikt[s].push(tonV(t)); continue; }
       if (t <= B.t0 || t >= B.t3) { hander[s].push({...ank[s]}); kalla[s].push('v'); vikt[s].push(0); continue; }
+      if (t < B.t1 && s === 'R' && utanVantan) { hander[s].push(tillBytetR(t)); kalla[s].push('b'); vikt[s].push(mjuk((t - B.t0) / (B.t1 - B.t0))); continue; }
       if (t < B.t1) { const Tr = B.t1 - B.t0, u = (t - B.t0) / Tr, m = mjuk(u), h1 = lyftHandD(s, B.t1);
         hander[s].push({a: between(ank[s].a, h1.a, m), w: brygga(ank[s].w, [0, 0, 0], h1.w, fart(s, B.t1), Tr, t - B.t0), S: formMellan(ank[s].S, h1.S, m)}); kalla[s].push('b'); vikt[s].push(m); continue; }
       if (t > B.t2) { const Tr = B.t3 - B.t2, u = (t - B.t2) / Tr, m = mjuk(u), h2 = lyftHandD(s, B.t2);
@@ -1025,7 +1064,12 @@ export function bygg(b: Bygg) {
     // fingrar inte skymmer det: dealerns kort ligger synligt bortom hans fingertoppar i filmens ruta 8330–8332)
     const res2 = resning(K2), kant0 = sub(K2.c, mul(K2.l, HK / 2)), fT = punkter(hander.R[t.meet - tag])[8], kantA: Vec3 = [fT[0] + WK / 2 + 0.005, T / 2, fT[2]];
     const rest = (s: number): Kort => { const r = res2(s); return {c: add(lerp(kantA, kant0, s), mul(r.l, HK / 2)), l: r.l, n: r.n}; };
-    const Kplan = rest(0);
+    // ETT KORT SOM KNAPPT RESES I BYTET (Frasses: spårningen har det 12–17° från plant och mitten högst 1,8 cm över filten i
+    // ruta 44871–44881) står aldrig på sin kortsida vid högerns fingertopp. Det glider plant under vänsterns fingrar ända
+    // fram till där högern tar det (tSkjut är då bytets ruta), in under högerns pekfinger från tumsidan, och lyfts de sista
+    // TAG rutorna bara så mycket som nypet har det.
+    const platt = Math.abs(K2.n[1]) >= 0.7, tSkjut = platt ? t.meet : t.meet - tag;
+    const Kplan: Kort = platt ? {c: [K2.c[0], T / 2, K2.c[2]], l: res2(0).l, n: res2(0).n} : rest(0), lyfts = vridning(Kplan, K2);
     // (medan vänstern skjuter det följer kortet dess fingrar längs filten, med det som skiljer till där det ska resas lagt på
     // mjukt över hela vägen, och vrids i filtens plan mot hur det ska ligga där; ett halvt varv runt räknas inte, kortet ser
     // likadant ut från ryggen)
@@ -1036,8 +1080,10 @@ export function bygg(b: Bygg) {
     // och aldrig byter sida mellan två rutor; ett kort som då når filten står på den.
     const lyft = (k: Kort): Kort => { const under = 0.0005 - kortLagst(k); return under > 0 ? flyttKort(k, [0, under, 0]) : k; };
     const iHogersGrepp = (x: number): Kort => lyft(urHanden(hander.R[x], B2.grepp(x, hander.R[x].S)));
-    const skjuts = (x: number): Kort => { const w = smooth((x - t.leaves) / Math.max(1, t.meet - tag - t.leaves)), rest0 = sub(Kplan.c, foljer(t.meet - tag));
+    const skjuts = (x: number): Kort => { const w = smooth((x - t.leaves) / Math.max(1, tSkjut - t.leaves)), rest0 = sub(Kplan.c, foljer(tSkjut));
       return {c: add(foljer(x), mul([rest0[0], 0, rest0[2]], w)), l: unit(turned(l0, UP, dv * w)), n: mul(UP, -1)}; };
+    /** Det plana kortet k lyft andelen s av vägen till nypets (platt: höjden och lutningen; läget längs filten är k:s). */
+    const lyftMot = (k: Kort, s: number): Kort => ({c: add(k.c, mul(sub(K2.c, Kplan.c), s)), l: unit(turned(k.l, lyfts.ax, lyfts.v * s)), n: unit(turned(k.n, lyfts.ax, lyfts.v * s))});
     kvitto.vandning = {fran: t.vandFran, plant: t.plan, framsidan: t.framsidan, ligger: t.ligger}; kvitto.kortetIHanden = kvittoGir;
     // (i högern, från bytet: under handen och vänt där (bar.pose), fram ur handen med framsidan upp, skjutet plant på filten av
     // fingret, och där handen stannar ligger det: där den riktiga dealerns kort låg (malKort), i den vinkel det kom. På filten
@@ -1059,7 +1105,7 @@ export function bygg(b: Bygg) {
       // rutorna, där högerns fingrar tar det nedifrån: så hoppar det inte i bytets ruta, där skon till bytet och bytet till
       // platsen möts)
       else if (x <= t.meet - tag) { C[x] = skjuts(x); haller.L[x] = true; }
-      else if (x < t.meet) { const u = (x - (t.meet - tag)) / tag; C[x] = rest(0.5 * u + 0.5 * smooth(u)); haller.L[x] = haller.R[x] = true; }
+      else if (x < t.meet) { const u = (x - (t.meet - tag)) / tag, s = 0.5 * u + 0.5 * smooth(u); C[x] = platt ? lyftMot(skjuts(x), lyftsPlatt(x, t.meet, tag)) : rest(s); haller.L[x] = haller.R[x] = true; }
       else if (x === t.meet) { C[x] = K2; haller.L[x] = haller.R[x] = true; }
       else if (x < t.plan) { C[x] = iHogersGrepp(x); haller.R[x] = true; }
       else if (x < t.ligger) { C[x] = underFingret(x); haller.R[x] = true; }
@@ -1646,9 +1692,9 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir, radkort: string[] = []
   const sfx = `-${kallan.dealer}`, varianter: Variant[] = [], rader: Variant[] = [];
   const ankFil = path.join(ut, `ankare-skon-${namn}.json`), bytFil = path.join(ut, `ankare-byte-${namn}${sfx}.json`), forsta = path.join(ut, `lyft-${namn}-till-bytet${sfx}.json`), mittFil = path.join(lyftDir, MITTEN[dealer]);
   const tabell = path.join(CASINO, 'standarden/table-live.ts'), kallor = givarnaI(dealer, zA), mitt = kallor.find(k => k.fil === mittFil)!;
-  const byggPa = (lyft: Lyft, mal: Mal) => siktat({doll, dealer, stilFil, lyft, ank, minen: minen(last(lyft, zA), stilFil), dir: lyftDir, mal});
+  const byggPa = (lyft: Lyft, mal: Mal, tillBytet = false) => siktat({doll, dealer, stilFil, lyft, ank, minen: minen(last(lyft, zA), stilFil), dir: lyftDir, mal, tillBytet});
   // SKON TILL BYTET: stilens giv till mitten fram till bytet, med vänsterns väg ur ankaret mjuk (vanstersStart)
-  const malA = malFor(mitt, mitt.egen!), A = byggPa(mitt.lyft, malA), tA = A.tider!, m = tA.meet, T1 = Math.max(2, Math.min(tA.pull - 3, Math.max(A.bryggor.L.t1, 10)));
+  const malA = malFor(mitt, mitt.egen!), A = byggPa(mitt.lyft, malA, true), tA = A.tider!, m = tA.meet, T1 = Math.max(2, Math.min(tA.pull - 3, Math.max(A.bryggor.L.t1, 10)));
   vanstersStart(A.frames, T1, doll); armbagarnaJamnt(A.frames, ank.hip, doll, {sidor: ['L']});
   const handA = {R: A.handen.R, L: `v${'b'.repeat(T1 - 1)}${A.handen.L.slice(T1)}`};
   const faserA = {R: A.faser.R, L: [{fran: 0, till: T1, vad: 'ur ankaret vid skon in i lyftet', kalla: 'brygga' as const}, ...A.faser.L.filter(x => x.till > T1).map(x => ({...x, fran: Math.max(x.fran, T1)}))]};
