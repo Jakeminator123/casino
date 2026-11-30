@@ -18,7 +18,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 - Varianter mellan givarna: högern direkt till nästa kort, och en lugnare vridning.
 - Frasses första halva: hoppet, kortets höjd i bytet och armen i bålen.
-- Mätningens rättningar: felet "vänstern ensam", riktiga vilor, svepet och dealerns uppvända kort.
+- Ur filmen: 22 nya rörelser är lyfta i tal (vilan med händerna framför sig, svepet, dealerns uppvända kort). Nästa
+  steg är att dockan spelar dem, och att de små rörelserna i vilan lyfts.
 
 **Väntar på dig**
 
@@ -103,13 +104,20 @@ det inte står att huvudagenten har prövat eller sett dem.
 - **Frasses givar** (`wt/frasse`). Felen sitter mest i hans första halva (`lyft-grund-till-bytet-frasse`, 18 rutor mot
   Danilos 30; prövat), som alla hans givar delar: vänstern och kortet hoppar i ruta 9–11, kortet lyfts 6,5 cm i bytet,
   och högerarmen går in i bålen. Landningarna håller.
-- **Ur filmen** (mätningens rättningar görs i huvudkopian, bara i `live-bj/`). Nästan allt som saknas i schemat finns i
-  talen; verktygen fattas. Redan lyft men kastat i bygget: vägen direkt hem till vilan (två lyft) och högern direkt
-  till nästa handbyte (sju lyft). Ordning: väntor valda efter var händerna är, vägen hem till vilan, ett fönsterläge i
-  `lyft.py` (svepet), dealerns uppvända kort, det dolda kortet (vänstern ensam), vändningen, korten in i lådan. Pekning
-  och marker finns inte i filmen. Fel i mätningen: `rorelser.py` kallar 39 av 78 givar "vänstern ensam", väntorna väljs
-  bara efter längd, Frasses lägen ligger 4–9 cm isär och blandas ihop, och de tre kända felen om dealerns kort
-  (`live-bj/README.md`).
+- **Ur filmen** (mätningen görs i huvudkopian, bara i `live-bj/`). Rättat 2026-11-30 av en underagent (huvudagenten har
+  prövat att de 17 gamla lyften står byte för byte och att testerna går; inget nytt lyft är sett i bild): handen som
+  lägger ett kort avgörs av kortet (`rorelser.py`; förr blev 39 av 78 givar "vänstern ensam"), och `lyft.py` har lägena
+  `stilla` (väntor valda efter ankaret händerna ligger i), `fonster` (ett fritt tidsfönster) och `eget` (dealerns första
+  kort). 22 nya lyft ligger i `live-bj/data/lyft/fler/`, dit dockans bygge inte läser än: den första väntan där Danilo
+  vilar med båda händerna framför sig (153,18–156,52 s; Frasse har ingen), vilan under insatserna (A1S), väntan medan
+  spelarna väljer (A1V), grundklippet vid skon, svepet, vägen till skon och hem, och dealerns uppvända kort från båda
+  dealrarna. Nästa: `lyft-till-docka.ts` läser `lyft/fler/` (en väntan börjar och slutar i sitt eget ankare, inte i A1;
+  ett fönster har inget kort; dealerns kort har målet D.C1, och ankarena A1S, A1V och A3DC1 finns inte på dockan än).
+  Redan lyft men kastat i bygget: vägen direkt hem till vilan och högern direkt till nästa handbyte. Inte lyft: det
+  dolda kortet (vänstern ensam), vändningen, Frasses första kort och svep, korten in i lådan. Pekning och marker finns
+  inte i filmen. Kvar av felen i mätningen: de tre om dealerns kort (blå rygg, resan till skon, kortlekens byte) kräver
+  en ny läsning av filmen, Frasses snabba rader parar ibland drag och kort fel, och sex kortplatser till har en ren
+  giv som inte är lyft (`live-bj/README.md`).
 - **Lärdomar ur hans äldre repo `dealer`** (läst av en underagent, inte prövat): vilans klipp måste spela klart före en
   giv, så dess längd blev väntetiden, och korta slingor genom A1 löser det. Ren slump räckte inte i vilan: det blev ett
   mönster, aldrig samma klipp två gånger i rad och ingen av de senaste gesterna. Vad som följer avgör vägen efter ett
