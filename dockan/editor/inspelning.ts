@@ -4,13 +4,16 @@
 // samma namn skriver över den förra. Medan en inspelning med ett namn pågår vägras en till med samma namn (409), så att
 // två inte skriver samma film. En inspelning som har stått still längre än STILLA (sidan gick mitt i den utan att avbryta)
 // stängs när en ny börjar, med sin halva film, så att dess namn inte står upptaget; en som håller på att bli klar rörs
-// aldrig. Ren nog att prövas utan server (dockan/tester/editor-inspelning.test.ts).
+// aldrig. Bredvid filmen läggs tagningen som den var när filmen gjordes (<namn>.tagning.json, tagning.ts), så att filmen
+// kan göras om från en annan kamera också när tagningen har ändrats sedan dess; en film utan tagning tar bort en gammal
+// som låg där. Ren nog att prövas utan server (dockan/tester/editor-inspelning.test.ts).
 import {spawn, type ChildProcessByStdio} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {once} from 'node:events';
-import {mkdir, rename, rm, stat} from 'node:fs/promises';
+import {mkdir, rename, rm, stat, writeFile} from 'node:fs/promises';
 import type {Readable, Writable} from 'node:stream';
 import path from 'node:path';
+import {BREDVID, lasTagning, somText} from './tagning.ts';
 
 /** Det som gör filmen: tar bilderna på sin ingång och skriver filmen till `temp`; felen på sin felutgång. */
 export type Gor = (temp: string, fps: number) => ChildProcessByStdio<Writable, null, Readable>;
@@ -24,7 +27,9 @@ export const STILLA = 60_000;
 /** Ett svar till sidan: HTTP-koden och antingen JSON (`data`) eller en rad text. */
 export type Svar = {kod: number; data?: unknown; text?: string};
 /** En inspelning som pågår: `senast` är klockan vid dess senaste bild (eller start), `blirKlar` att klar() tar hand om den. */
-type Pagaende = {child: ChildProcessByStdio<Writable, null, Readable>; namn: string; file: string; temp: string; frames: number; error: string; closed: Promise<number>; senast: number; blirKlar: boolean};
+type Pagaende = {child: ChildProcessByStdio<Writable, null, Readable>; namn: string; file: string; temp: string; frames: number; error: string; closed: Promise<number>; senast: number; blirKlar: boolean;
+  /** Tagningen filmen görs med, som text, eller null för en film utan (ett verktygs egen). */
+  tagning: string | null};
 /** Klippens namn: små bokstäver, siffror och bindestreck, högst 120 tecken. */
 const NAMN = /^[a-z0-9][a-z0-9-]*$/;
 /** Windows kan vägra ett namnbyte en stund medan någon läser filmen (en spelare har den öppen): några försök till. */
@@ -37,7 +42,7 @@ export const INSPELNINGAR = 'dockan/inspelningar/';
 /**
  * Inspelningarna under `rot` (casino-mappen), filmerna i `klipp` (från rot). `gor` gör filmen (förval FFmpeg; ett prov
  * ger en egen), `klocka` ger tiden i millisekunder och `stilla` hur länge en inspelning får stå still (ett prov ställer
- * dem). start(namn, fps) → {id, fil}; ruta(id, png); klar(id) → {fil, rutor, bytes}; avbryt(id).
+ * dem). start(namn, fps, tagning) → {id, fil}; ruta(id, png); klar(id) → {fil, rutor, bytes}; avbryt(id).
  */
 export function inspelningar(rot: string, {klipp = INSPELNINGAR, gor = ffmpeg(process.env.FFMPEG ?? 'ffmpeg'), klocka = Date.now, stilla = STILLA}: {klipp?: string; gor?: Gor; klocka?: () => number; stilla?: number} = {}) {
   const pagar = new Map<string, Pagaende>();
@@ -48,9 +53,14 @@ export function inspelningar(rot: string, {klipp = INSPELNINGAR, gor = ffmpeg(pr
   return {
     /** De som pågår, efter id: namnet och det tillfälliga namnet (för den som vill se vad som skrivs). */
     pagaende: () => [...pagar].map(([id, r]) => ({id, namn: r.namn, temp: r.temp})),
-    async start(namn: unknown, fpsIn: unknown): Promise<Svar> {
+    async start(namn: unknown, fpsIn: unknown, tagningIn?: unknown): Promise<Svar> {
       const fps = Number(fpsIn);
       if (typeof namn !== 'string' || !NAMN.test(namn) || namn.length > 120 || !(fps >= 1 && fps <= 120)) return {kod: 400, text: 'namn eller fps saknas'};
+      // Tagningen prövas innan något startar: en film får aldrig en text bredvid sig som inte går att öppna.
+      const last = tagningIn === undefined || tagningIn === null ? null : lasTagning(tagningIn);
+      if (last && !last.tagning) return {kod: 400, text: `Tagningen som filmen skulle sparas med håller inte: ${last.fel}.`};
+      // (filmens tagning säger när filmen gjordes, inte när tagningen sparades)
+      const tagning = last?.tagning ? somText({...last.tagning, sparad: new Date(klocka()).toISOString()}) : null;
       const file = `${klipp}${namn}.mp4`, full = path.join(rot, file);
       await mkdir(path.dirname(full), {recursive: true});
       // (från prövningen till att inspelningen står i listan väntas inget, så att två som börjar samtidigt inte båda kommer igenom)
@@ -62,7 +72,7 @@ export function inspelningar(rot: string, {klipp = INSPELNINGAR, gor = ffmpeg(pr
       if ([...pagar.values()].some(r => r.file === file)) { await stangda; return {kod: 409, text: `En inspelning som heter ${namn} pågår redan. Vänta tills den är klar, eller ge den här ett annat namn.`}; }
       // Det tillfälliga namnet bär inspelningens id: två inspelningar skriver aldrig samma fil.
       const id = randomBytes(5).toString('hex'), temp = `${full}.${id}.tmp`, child = gor(temp, fps);
-      const r: Pagaende = {child, namn, file, temp, frames: 0, error: '', senast: klocka(), blirKlar: false, closed: new Promise<number>(resolve => {
+      const r: Pagaende = {child, namn, file, temp, frames: 0, error: '', senast: klocka(), blirKlar: false, tagning, closed: new Promise<number>(resolve => {
         child.on('error', e => { r.error += (e as NodeJS.ErrnoException).code === 'ENOENT' ? 'FFmpeg hittades inte på datorn (det behövs för att göra filmen).' : String(e); resolve(-1); });
         child.on('close', code => resolve(code ?? -1)); })};
       child.stderr.on('data', d => { r.error += String(d); }); child.stdin.on('error', () => {}); // ett avbrutet FFmpeg stänger sin ingång; felet kommer med dess slut
@@ -85,6 +95,10 @@ export function inspelningar(rot: string, {klipp = INSPELNINGAR, gor = ffmpeg(pr
       try { await bytNamn(r.temp, full); }
       catch (e) { await rm(r.temp, {force: true}); return {kod: 500, text: `Filmen kunde inte läggas i ${r.file}: ${(e as Error).message}`}; }
       finally { pagar.delete(id); }
+      // Tagningen bredvid filmen, som den var när filmen gjordes; en film utan tar bort den som låg där från en äldre film.
+      const bredvid = `${full.slice(0, -'.mp4'.length)}${BREDVID}`;
+      try { if (r.tagning) await writeFile(bredvid, r.tagning); else await rm(bredvid, {force: true}); }
+      catch (e) { return {kod: 500, text: `Filmen ligger i ${r.file}, men dess tagning kunde inte sparas bredvid: ${(e as Error).message}`}; }
       return {kod: 200, data: {fil: r.file, rutor: r.frames, bytes: (await stat(full)).size}};
     },
     async avbryt(id: string): Promise<Svar> {

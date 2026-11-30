@@ -1,11 +1,15 @@
 // Skyddar: kontraktet för dockans editor (dockan/editor/dockval.ts): grunddockan är förvald, ett ord som inte passar
 // ger den och en rad på vanlig svenska (aldrig ett tekniskt fel), hela sekvensen går närmast skon först, ur läget och inte ur numret,
 // en väntan följer med till en annan docka med sin källa, och givens källa (Danilos standardgiv eller Frasses variant)
-// byter bara givarna till kort 1 och 2.
+// byter bara givarna till kort 1 och 2. Och valet av kort: en plats tar kort 1–7, kort 1 och 2 som hela givar och kort 3–7 som
+// samlingen säger (källans väg till handbytet följd av givens andra halva); ett kort dockan saknar spelas aldrig som något
+// annat, och varje dockas samling pekar bara på rörelser som finns och som lägger det kort den säger.
 //   node --test dockan/tester/editor-dockval.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dockord, dockorna, dockval, fransSkon, givKallor, givensKalla, helaSekvensen, kallval, lyftPlats, rorelseFor, rorelseFran, rorelsensOrd, sekvensNamn, sekvensUtanKalla, vantanTill} from '../editor/dockval.ts';
+import {readFileSync, readdirSync} from 'node:fs';
+import {dockord, dockorna, dockval, fransSkon, givKallor, givensKalla, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, rorelseFor, rorelseFran, rorelsensOrd, sekvensNamn, sekvensUtanKalla, vantanTill, type Samling} from '../editor/dockval.ts';
+import {ensam, kortFor, sekvens, type Motion} from '../editor/rorelse.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {GRUND} from '../kropp/doll.ts';
 import {LIVE} from '../../standarden/table-live.ts';
@@ -92,4 +96,54 @@ test('the give\'s source: Danilo\'s give is the default, Frasse\'s the variant c
   assert.deepEqual(helaSekvensen(finns, 'grund', samling, 'frasse'), ['vantan-danilo-1', 'till-skon', 'p4-frasse', 'p6-danilo', 'hem']);
   assert.deepEqual([givensKalla('lyft-grund-p4-frasse'), givensKalla('lyft-viktor-p4c2-danilo'), givensKalla('lyft-grund-hem'), givensKalla('lyft-grund-vantan-frasse-1'), givensKalla('lyft-grund-bytet-p4c3-danilo')], ['frasse', 'danilo', null, null, null]);
   assert.equal(sekvensUtanKalla('till-skon,p4-frasse,p6c2-danilo,bytet-p4c3-danilo,hem'), 'till-skon,p4,p6c2,bytet-p4c3-danilo,hem'); assert.equal(sekvensUtanKalla('1'), '1');
+});
+
+test('a seat takes cards 1 to 7: cards 1 and 2 are whole gives, cards 3 to 7 play as the collection says, and a card the doll lacks says why', () => {
+  const samling = {standard: {kalla: 'danilo'}, forval: {p4: 'lyft-grund-p4-danilo', p4c2: 'lyft-grund-p4c2-danilo', p6: 'lyft-grund-p6-danilo'},
+    rader: {'P4.C3': {kalla: 'danilo', spelas: 'till-bytet-danilo,bytet-p4c3-danilo'}, 'P4.C4': {kalla: 'frasse', spelas: 'till-bytet-frasse,bytet-p4c4-frasse'}, 'P4.C5': {kalla: 'frasse', spelas: 'till-bytet-frasse,bytet-p4c5-frasse'}}};
+  const finns = new Set([...Object.values(samling.forval), 'lyft-grund-p4-frasse', 'lyft-grund-p4c2-frasse', 'lyft-grund-till-bytet-danilo', 'lyft-grund-till-bytet-frasse', 'lyft-grund-bytet-p4c3-danilo', 'lyft-grund-bytet-p4c4-frasse']);
+  assert.deepEqual(kortval(finns, 'grund', 4, 1, null, samling), {rorelser: ['lyft-grund-p4-danilo'], sekvens: false});
+  assert.deepEqual(kortval(finns, 'grund', 4, 2, null, samling), {rorelser: ['lyft-grund-p4c2-danilo'], sekvens: false});
+  assert.deepEqual(kortval(finns, 'grund', 4, 2, 'frasse', samling), {rorelser: ['lyft-grund-p4c2-frasse'], sekvens: false}, 'the source he chose, for cards 1 and 2');
+  // cards 3 to 7 come from one source each, whatever source he chose for the gives
+  assert.deepEqual(kortval(finns, 'grund', 4, 3, 'frasse', samling), {rorelser: ['lyft-grund-till-bytet-danilo', 'lyft-grund-bytet-p4c3-danilo'], sekvens: true});
+  assert.deepEqual(kortval(finns, 'grund', 4, 4, null, samling), {rorelser: ['lyft-grund-till-bytet-frasse', 'lyft-grund-bytet-p4c4-frasse'], sekvens: true});
+  // a card she lacks cannot be chosen, and says why in plain words: no row, a row whose motion is gone, a second card that is not lifted, a doll without a collection
+  assert.deepEqual(kortval(finns, 'grund', 4, 6, null, samling), {saknas: 'Grunddockan har inget sjätte kort till plats 4 lyft ur filmen än.'});
+  assert.deepEqual(kortval(finns, 'grund', 4, 5, null, samling), {saknas: 'Grunddockan har inget femte kort till plats 4 lyft ur filmen än.'}, 'the row is there, its motion is not');
+  assert.deepEqual(kortval(finns, 'grund', 6, 2, null, samling), {saknas: 'Grunddockan har inget andra kort till plats 6 lyft ur filmen än.'});
+  assert.deepEqual(kortval(new Set(['lyft-prov-p4']), 'prov', 4, 3), {saknas: 'Prov har inget tredje kort till plats 4 lyft ur filmen än.'});
+  assert.ok('saknas' in kortval(finns, 'grund', 8, 1, null, samling) && 'saknas' in kortval(finns, 'grund', 4, 0, null, samling));
+  for (const v of [kortval(finns, 'grund', 4, 6, null, samling), kortval(finns, 'grund', 6, 2, null, samling)]) assert.doesNotMatch('saknas' in v ? v.saknas : '', /lyft-|\.json|P\d\.C\d/, 'what he reads carries no file names');
+  assert.deepEqual([kortetsOrd(4, 1), kortetsOrd(4, 3), kortetsOrd(1, 7)], ['första kortet till plats 4', 'tredje kortet till plats 4', 'sjunde kortet till plats 1']);
+  assert.deepEqual([rorelsensOrd('lyft-grund-till-bytet-danilo'), rorelsensOrd('lyft-grund-bytet-p4c3-danilo'), rorelsensOrd('lyft-viktor-bytet-p2-frasse')], ['kortet ur skon till handbytet (Danilo)', 'tredje kortet från handbytet till plats 4 (Danilo)', 'kortet från handbytet till plats 2 (Frasse)']);
+});
+
+test('every doll\'s collection: each of the 49 cards is either played by motions the doll has or said to be missing, and a later card goes together and names its card', () => {
+  const DATA = new URL('../rorelser/', import.meta.url), filer = readdirSync(DATA).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)), finns = new Set(filer);
+  const las = <X>(namn: string) => JSON.parse(readFileSync(new URL(`${namn}.json`, DATA), 'utf8')) as X;
+  const dockor = filer.flatMap(f => /^samling-([a-z0-9]+)$/.exec(f)?.[1] ?? []);
+  assert.ok(dockor.includes('grund'), 'grunddockan has a collection');
+  for (const docka of dockor) {
+    const samling = las<Samling>(`samling-${docka}`); let finnsKort = 0;
+    for (const plats of [1, 2, 3, 4, 5, 6, 7]) for (const kort of [1, 2, 3, 4, 5, 6, 7]) {
+      const v = kortval(finns, docka, plats, kort, null, samling);
+      if ('saknas' in v) { assert.match(v.saknas, new RegExp(`kort till plats ${plats} lyft ur filmen än\\.$`)); continue; }
+      finnsKort++;
+      for (const n of v.rorelser) assert.ok(finns.has(n) && n.startsWith(`lyft-${docka}-`), `${docka} P${plats}.C${kort}: ${n}`);
+      assert.equal(v.sekvens, kort > 2, `${docka} P${plats}.C${kort}: only the later cards are two motions`);
+      // (the motion lays the card it is chosen for)
+      assert.deepEqual([las<Motion>(v.rorelser.at(-1)!).to].flat(), [`P${plats}.C${kort}`], `${docka} P${plats}.C${kort}`);
+    }
+    assert.ok(finnsKort >= 14, `${docka}: at least cards 1 and 2 to every seat`);
+  }
+  // grunddockan's third card to seat 4, as the page plays it: the way to the handover and the half after it meet, and the list of parts says which card
+  const grund = las<Samling>('samling-grund'), tredje = kortval(finns, 'grund', 4, 3, null, grund);
+  assert.ok('rorelser' in tredje);
+  const foljd = sekvens(tredje.rorelser.map(namn => ({namn, rorelse: las<Motion>(namn)})));
+  assert.deepEqual(foljd.sekvens!.broar, [], 'nothing has to be put in between');
+  assert.ok(foljd.sekvens!.skarvar.every(s => s.mm < 1), 'the two halves meet in the handover');
+  assert.match(foljd.delar.map(d => d.namn).join(' | '), /^Kortet ur skon till handbytet: \S+ \| Kort 3 till plats 4: \S+$/);
+  assert.deepEqual(ensam(las<Motion>('lyft-grund-p4c2-danilo'), 4).delar.map(d => d.namn), ['Kortet ur skon till handbytet', 'Handbytet till plats 4, kort 2', 'Handen hem till skon']);
+  assert.equal(kortFor(las<Motion>('lyft-grund-p4-danilo')), 1); assert.equal(kortFor(las<Motion>('lyft-grund-vantan-danilo-1')), null);
 });

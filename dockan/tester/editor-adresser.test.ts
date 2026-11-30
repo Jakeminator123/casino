@@ -9,7 +9,7 @@ import {existsSync, readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {DATA, FIXED, HERE, KROPP, VEM, VENDOR, fileFor, threeFolder} from '../editor/server.ts';
+import {DATA, FIXED, HERE, KROPP, TAGNING, VEM, VENDOR, fileFor, threeFolder} from '../editor/server.ts';
 import {INSPELNINGAR} from '../editor/inspelning.ts';
 import {WORKSHOPS} from '../../studion/server/casino-routes.ts';
 
@@ -53,7 +53,13 @@ test('every module the editor\'s page loads is handed out by the editor\'s serve
 test('the page fetches the motions where the server lists them, and the models it names are handed out', () => {
   const editor = las(`${HERE}editor.ts`), hamtar = [...editor.matchAll(/(?:fetch|hämta<\w+>)\(\s*[`'](\/[^`'$]*)/g)].map(m => m[1]);
   assert.ok(hamtar.length >= 3, 'the three fetches of editor.ts are read');
-  for (const h of hamtar) assert.ok(h.startsWith(`/${DATA}`) || h.startsWith('/inspelning/'), `${h}: under ${DATA}`);
+  // (the motions, the recordings, the takes and the motion schema: nothing else is fetched)
+  for (const h of hamtar) assert.ok(h.startsWith(`/${DATA}`) || h.startsWith('/inspelning/') || h.startsWith('/tagning/') || h === '/dockan/rorelsekatalog.json', `${h}: under ${DATA}`);
+  assert.ok(hamtar.some(h => h.startsWith('/tagning/')) && hamtar.includes('/dockan/rorelsekatalog.json'), 'the takes and the schema are fetched');
+  // The takes' addresses: the list, a take, the take a film was recorded with, and taking one away; a name with anything but small letters, digits and hyphens is no take.
+  for (const a of ['/tagning/', '/tagning/bekymrad-plats-4', '/tagning/bekymrad-plats-4/bort', '/tagning/film/tagning-bekymrad-hela-plats-3-grund']) assert.ok(TAGNING.test(a), a);
+  for (const a of ['/tagning', '/tagning/../server', '/tagning/Bekymrad', '/tagning/a/b', '/tagning/film/a/bort', '/tagning/a.json', '/tagning/%2e%2e']) assert.ok(!TAGNING.test(a), a);
+  assert.equal(fileFor('/dockan/rorelsekatalog.json'), 'dockan/rorelsekatalog.json', 'the motion schema is handed out as it lies');
   assert.equal(fileFor(`/${DATA}samling-grund.json`), `${DATA}samling-grund.json`);
   assert.ok(existsSync(path.join(CASINO, DATA, 'samling-grund.json')));
   for (const m of las(`${HERE}scen.ts`).matchAll(/'(\/dockan\/bygge\/modeller\/[^'$]+\.glb)'/g)) assert.ok(fileFor(m[1]), `${m[1]}: modellen lämnas ut`);
@@ -62,8 +68,8 @@ test('the page fetches the motions where the server lists them, and the models i
 });
 
 test('nothing else is handed out: the server\'s own files, tools, tests, recordings, documents and the measures\' printout', () => {
-  for (const a of [`/${HERE}server.ts`, `/${HERE}inspelning.ts`, `/${HERE}Server.ts`, `/${HERE}../verktyg/titta.ts`, '/dockan/verktyg/titta.ts', '/dockan/tester/editor-adresser.test.ts', '/dockan/README.md',
-    '/dockan/rorelsekatalog.json', `/${INSPELNINGAR}live-lyft-grund-p4-danilo-hela-kameran-grund.mp4`, '/standarden/matt.ts', '/standarden/MATT.md', '/standarden/tester/standard.test.ts', '/domen/DOMAR.md',
+  for (const a of [`/${HERE}server.ts`, `/${HERE}inspelning.ts`, `/${HERE}tagningar.ts`, `/${HERE}Server.ts`, `/${HERE}../verktyg/titta.ts`, '/dockan/verktyg/titta.ts', '/dockan/tester/editor-adresser.test.ts', '/dockan/README.md',
+    '/dockan/tagningar/bekymrad.json', '/dockan/tagningar/', `/${INSPELNINGAR}live-lyft-grund-p4-danilo-hela-kameran-grund.tagning.json`, `/${INSPELNINGAR}live-lyft-grund-p4-danilo-hela-kameran-grund.mp4`, '/standarden/matt.ts', '/standarden/MATT.md', '/standarden/tester/standard.test.ts', '/domen/DOMAR.md',
     '/filmen/efterarbete/lagg-pa-bord.ts', '/package.json', '/studion/server/server.ts', '/filmen/fullmakt.json', '/filmen/runway-api.ts', '/.runtime/runway-api/ledger.json', '/.env.local', '/domen/beslut.json', '/dockan/bygge/modeller/docka/annan.glb', '/dockan/bygge/modeller/meshy/stol_meshy_ra.glb', '/dockan/bygge/modeller/bord/kort/kortatlas.png', '/dockan/bygge/bygg_docka.py', '/dockan/bygge/standard.yaml',
     '/personen/bilder/anna/1-portratt.jpg', '/personen/personer/anna.json', '/personen/ny_dealer.py', '/avatar-auto-pipeline/assets/docka/standarddocka_grund.glb', '/avatar-auto-pipeline/assets/bord/standardbord_live.glb', '/standarddocka/editor/', '/scenen/bord.ts', `/${KROPP}../../.env`])
     assert.ok(fileFor(a) === null && !VENDOR[a], a);
