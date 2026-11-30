@@ -114,6 +114,15 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   fortfarande högt värde, men syftet med dem är en bra grunddocka (2026-11-30).
 - Danilos giv är standard för den giv som ges i dag, till alla platser. Frasses giv är en variant till den, och det ska stå
   tydligt vilken giv som har inspirerat grunddockan (2026-11-30).
+- Det han ser på sidan Dockan är utgångspunkten och ska bestå: "väldigt skört med alla mått". Grunddockan är standarden
+  som bär alla sekvenser; det som anpassas är rörelserna när en annan dealer ärver dem, inte dockan. En grundsekvens får
+  få och mycket bestämda ändringar, aldrig "på måfå": den bär det som är "validerat och mycket noga anpassat". Andra
+  justeringar (mer leende, vänster hand, höger armbåge) är "fantastiska" men blir varianter till grundsekvensen, först
+  när grundsekvenserna är vattentäta (2026-11-30; först "ändras aldrig av en justering", släppt lite samma dag).
+- VILA är en grundslinga som utgår från och slutar i A1; Väntan 1 och 2 är samma grundidé. Hans idé: korta klipp på
+  cirka en sekund som alla går genom A1, så att dealern snabbt kan gå vidare till skon (2026-11-30).
+- Kort 2–7 till spelarna och dealerns kort ska gå att granska, och stå i Karta med samma sekvenser och stadier som
+  schemat (2026-11-30).
 - En persons hand får hennes storlek, men handens yta för att hålla och vika över kortet ändras inte (2026-11-30).
   Camilas händer lämnas som de är.
 - Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
@@ -121,6 +130,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   rörelsen filmmodellens egen mellan ankarbilderna), var "så vansinnigt snyggt och bra" och naturligare än
   projektets, men utan grund: bakgrunden var något slumpat. Han vill ha ett rörelseschema där en sådan giv är en av
   cirka 40 rörelser, och kunna byta bakgrund, bord och dealer (2026-11-29).
+  Efter Camilas filmer: dockans film är bra "i och med att det är en docka som skapat den", men molnsessionens är
+  bättre i bord och bakgrund (2026-11-30).
 - För varje film ska kortets storlek, kameran, bordet och vilken docka och rörelse som spelar kunna visas med tal
   (2026-11-27).
 - Det han dömer visar det som används nu. Gammalt material förvirrar och raderas (2026-11-28).

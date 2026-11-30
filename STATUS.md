@@ -83,7 +83,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ (de betalda anropen ur
   liggaren, bara läsning), Granska (proven), Mått, Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta
   för ruta), Biblioteket och Beslut. Beslut är tomt.
-- **Pengar:** Runway 3 029 krediter (898 använda 2026-11-30: två filmer med två givar, 136 och 72, filmen till alla sju
+- **Pengar:** Runway 2 914 krediter (1 013 använda 2026-11-30, varav två prov med den nya dealern 115: två filmer med två givar, 136 och 72, filmen till alla sju
   platser 475, och den nya dealern 215; 164 använda 2026-11-29:
   Camilas ankarbilder 51 och första film 113), Meshy 363. Ramarna står i rotens `AGENTS.md`.
 
@@ -93,22 +93,30 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    mans: 6,9 cm över knogarna mot hennes mätta 5,9, alltså 17 % bredare; längden mäts olika och jämförs inte rakt av), med kortet fäst i handens
    kontaktpunkter; handbytets få rutor görs som handställningar satta för hand som rörelsen går mellan, i stället för ur
    mätningen och regler. Hans påpekanden går in där: kortet mellan högerns pekfinger och tumme, inga utsträckta
-   vänsterfingrar och buktningen åt andra hållet. Läget 2026-11-30: handbytet ligger i grenen `wt/handbytet` (arbetskopian
-   `../casino-wt-handbytet`, med länkar till huvudträdets paket och modeller som tas bort med `rmdir` före `git worktree
-   remove`) och är inte ihopslaget. Danilos byte håller i närbild, med tolv handställningar satta för hand
-   (`dockan/kropp/handstallningar.ts` i grenen). Frasses byte blev sämre än huvudträdets (händerna går i varandra och kortet
-   blir kvar vid skon), och plats 3 och 7 är Frasses givar; en fingertopp går också genom kortet i ruta 27–28. En tredje
-   omgång rättar det. Grenen slås ihop först när Frasses byte är minst lika bra som i huvudträdet; handens storlek tas efter det.
-   Förvalet per plats väljs i dag efter vilken källas kort som landade närmast kortplatsen (`forvalAv` i
-   `lyft-till-docka.ts`), därför är plats 3 och 7 Frasses. Med hans ord att en bra giv per plats räcker kan alla sju tas
-   från Danilo, som har givar till alla platser; det är inte gjort. Ankarbilden i vilan görs om efter dockans ruta, och
-   en hel film får en sista bild (granskarens fynd).
+   vänsterfingrar och buktningen åt andra hållet. Läget 2026-11-30: handbytet av tolv handställningar satta för hand
+   (`dockan/kropp/handstallningar.ts`) är ihopslaget och alla dockor har det. Frasses giv tar kortet som Danilos (det låga
+   bytet i spårningen är inte med). Kvar av handbytet: filmerna i långsam fart och ett prov för honom, vänsterns pekfinger
+   genom kortet i ruta 27 enligt kontrollen, handleden mot underarmen, och handens storlek per person. Hans prioritet samma
+   dag: att dealrar kan skapas generellt, för vilken kropp som helst ("tjock/smal/lång/kort/kvinna"); Viktor är provperson,
+   inte målet. Det arbetet går i grenen `wt/kroppar` (arbetskopian `../casino-wt-kroppar`, med länkar till huvudträdets paket,
+   modeller och Python-miljö som tas bort en i taget med `rmdir` före `git worktree remove`): armbågen för andra kroppar än
+   grunddockans, ett kroppsprov med kroppar i ytterkanterna och en spärr i `ny_dealer.py`, Danilos giv som förval för alla
+   platser med Frasses som variant, och ett val för källan på sidan Dockan. Därefter, på hans ja: en film av Viktor med
+   bara Frasses givar till några platser (cirka 200 krediter: nya ankarbilder för Frasses handbyte och filmen i 720p).
 2. **En ny dealer hela vägen är gjord** (2026-11-30, provet `viktor-fran-vilan-20261130`, väntar på hans dom): standardbilderna
    28 krediter, ankarbilderna 51 och filmen med två givar i Kling 4 i 720p 136, alltså 215. Kedjan kördes med dockan som den
    är (det gamla handbytet, grunddockans hand), mot hans ord att anpassningarna skulle göras först, eftersom han inte ville
    vänta i timmar; anpassningarna nedan gäller nästa film. Fotosteget gjordes för hand och byggs in i kommandot i grenen
    `wt/nydealer`, som är ihopslagen: `--steg 0` gör standardbilderna och `--plats 4,6 --en-film` filmen med flera givar.
-   Hans ord om provet: "Allt ser mycket bra ut", utom dockans sista halva sekund: högra armbågen på vägen hem till vilan.
+   Hans ord om provet i chatten: "Allt ser mycket bra ut", utom dockans sista halva sekund: högra armbågen på vägen hem till
+   vilan. I Granska satte han Inte bra på dockans film ("Viker in arm sista 0,4 sek på onaturligt sätt") och Inte bra på
+   filmen: "just den konstiga armen som fäller". Två prov till med Viktor är lagda på hans ja 2026-11-30 (Kling 4 i 720p):
+   vilan som slinga, med dockans första väntan som referensfilm och A1 som både första och sista bild (76 krediter), och
+   given till plats 4 utan dockans film, bara ankarbilderna A2.3, A2M och A3P4C1 och en text (39). Väntornas klipp är 4–6 s;
+   hans idé är klipp på cirka en sekund som alla går genom A1. Båda proven är levererade och ligger i provet som film 5 och 6,
+   inte granskade i närbild och inte dömda: vilans sista ruta är nästan lik den första (PSNR 39 dB mot 27 dB mot mitten), så
+   slingan sluter sig; i given utan dockans film bär högern först ut kortet åt sidan och tillbaka före handbytet, en
+   rörelse filmmodellen hittade på.
    Mätt i editorn: Viktors armbåge går 17 cm in mot kroppen och 28 cm bakåt och hoppar tillbaka på en ruta (grunddockans
    går 4 cm och 10 cm, jämnt). Dockan har bredare axlar och längre överarm än grunddockan men samma handlägen, och
    armbågens uträkning håller inte för det: den ska följa sin förra ruta och aldrig gå in i bålen. Det rättas först i
@@ -129,9 +137,18 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    (i dag en giv; anropen för två och sju givar skrevs av engångsskript och ligger i provets `original/`), efterarbetet
    (utskärningen och kortens valörer) ska finnas för en enda film, och sedan samma sekvens genom de andra platsernas
    kameror. Betalt, på hans ja.
-4. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
+4. **Styckningen och facken** (hans ord 2026-11-30: styckningar ska vara "exakta och precisa", och sättas in i Karta och
+   dockans schema som "slots som fylls på med material", också från olika vinklar). Inte byggt. Upplägget: ett fack är en
+   rörelse i schemat för en plats och ett kort; det fylls per person och kamera. Ett filmregister har en rad per klipp:
+   fack, person, kamera, fil, ankare i början och slutet, exakta rutor och hans dom. Karta visar facken och vilka som har
+   material. Klippunkter räknas ur dockans rutor (ankarets ruta, filmens bildtakt och den mätta eftersläpningen), aldrig för
+   hand. En skarv är sömlös bara där filmen står i en känd bild: i början och slutet (ankarbilden) och när kortet ligger;
+   vid skon och i handbytet ligger handen upp till 3 cm fel. Byggstenarna är därför slingor genom A1 och klipp med
+   ankarbild i båda ändar. På hans ja samma dag ("kör alternativ 1"): Viktor från plats 1:s kamera med två givar, cirka 220
+   krediter (ankarbilder från den kameran 51, filmen 170), läggs när armbågen är rättad.
+5. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
-5. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
+6. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
    inspelningarna); det som är kvar står under Läget. Sedan plats 1:s
    rad (hans dom ovan), och Dockans ord mot schemat: delarna säger sina ankare (A2.3 → A2M), "Väntan" heter som
    schemats varianter i vila (A1 → A1), kort 2 sägs i en sekvens, en knapp för en hel runda (i dag bara med adressen
@@ -140,23 +157,30 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    varje val), och får ett visningsläge som streckgubbe: lederna och handens 21 punkter som streck, som i spårningens
    ark (hans ord 2026-11-29). Karta räknar bara hela givar: kort 3–7, som bara har givens andra halva, står som
    tomma (14 av 56).
-6. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
+7. **Rörelsernas övriga fel rättas** i `dockan/verktyg/lyft-till-docka.ts`: tummen i vändningen (yttersta leden
    böjs 110° i ruta 36 av given till plats 4, där en tumme klarar cirka 80°, och slår tillbaka 100° på tre rutor:
    det är knölen han ser; benen är rätt till antal och längd, 32, 38 och 24 mm), vänsterns fingrar i bytet, Frasses
    låga byte, landningen (handen står på fingertopparna med handleden 7 cm upp, lyftet har den 2–3 cm), höger axel,
    högerarmen in i bålen (fler rutor i Frasses givar sedan de tar rätt handbyte), väntornas händer och ansikte.
    Stolen tas ur dockans film. Först därefter får grunddockans film en oberoende blick och visas för Jakob.
-7. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
+8. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
-8. **Vänstern som ger ensam** (dealerns egna kort: i filmen får han ett kort med framsidan upp i given och sitt andra
-   först när spelarna är klara, utan dolt kort; sett i ett ark och i talen, 41 av 43 kort landar med framsidan upp), korten in i lådan, svepet, väntorna och en ordnare för en runda.
-9. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
+9. **Dealerns egna kort och de andra rörelserna** (utredningen 2026-11-30; tiderna i filmen står i `live-bj/README.md`): i
+   filmen får dealern sitt första kort öppet av högern, och sitt andra som sista kort i given med ryggen upp, av vänstern
+   ensam; när spelarna är klara vänds det dolda kortet. Ordningen att bygga i: (1) dealerns kort 1 och det dolda kortet
+   (vänstern ger ensam, nytt i `lyft.py`; ankarena A3DC1 och A3DC2), (2) vändningen (kräver spårning av greppet), (3)
+   högern direkt från kortet till nästa handbyte (HEM-TILL-BYTET), som tar bort handsvängen mellan givarna, (4) väntan
+   medan spelarna väljer (A1V) och vilan under insatserna (A1S) som slingor, (5) svepet in i given, (6) handen hem till
+   vilan efter sista kortet, (7) korten in i lådan. Pekningen och markerna finns inte i filmen och ritas för hand.
+   Mätningens tre fel om dealerns kort (blå rygg, resan till skon, kortlekens byte) är inte rättade. Sedan en ordnare
+   för en hel runda.
+10. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
    `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge
    och zoomen. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
-10. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
+11. **Avatarer:** skapa och ta bort en avatar på sidan (allt utom fotona), och en tidslinje över stegen som gör
    dockan, med det varje steg producerar (hans ord 2026-11-29).
-11. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
-12. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
+12. **Media in i Git** när grunddockan är dömd: grunddockans och bordets modeller, så att editorn går utan Blender.
+13. **En persons film med samlingen,** från en kamera tills han säger ja, sedan alla sju. Betalt, på hans ja. Med den
    första filmen skrivs filmregistret, en rad per film som finns (i dag finns ingen film att föra in).
 
 Ombyggnaden av repot är gjord (2026-11-29): den äldre dealern är borta och varje mapp har en uppgift. Planerna, kartorna,
@@ -164,6 +188,17 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
+- **Molnsessionens förslag** (2026-11-30, `OVERLAMNING.md`): det målade rummet som ett prov mot film 10, med film 10:s
+  anrop oförändrat utom ankarbilderna, som målas i ett rum ur 3D-scenen (cirka 180–210 krediter i stället för 661), och
+  dealern utlyft med skuggorna mot den rena rumsbilden, så att rum och bord kan bytas efteråt (inga betalda anrop).
+  Inget är lagt.
+- **Hans frågor om de andra rörelserna** (2026-11-30) är utredda; svaren står i `live-bj/README.md` och under Nästa steg 8.
+  Handen som vänder sig mellan givarna: dockans högerhand svänger 44–129° kring lodlinjen (91° för plats 4) på 0,37 s på
+  vägen hem efter varje kort. Svängen är dockans egen brygga till ankaret A2.3, där handen ligger knäckt 35° mot
+  underarmen; källan vrider handen mindre (64° på 0,7 s) och går oftast direkt till nästa kort. Den tas bort som egen
+  gest: handen följer underarmen i bryggan, och HEM-TILL-BYTET införs. Dealern har ett dolt kort i varje runda (hans
+  skärmbild hade rätt och det tidigare påståendet fel). Filmen zoomas ibland, men bara i partier som inte är mätta.
+  Bygget kommer efter att `wt/kroppar` är ihopslagen.
 - **Hans ja till fler filmer av Camila.** Den första (film 8 i provet `camila-fran-vilan-20261129`) har hans Bra. Förberedda
   och inte lagda, på hans uttryckliga ja: filmen genom bara ankarbilderna 118, dockans film gjord om med hennes foton som
   referensbilder 141 (Kling 4, `/v1/video_to_video`), Act Two med dockan som den som spelar 25, och det målade rummet
