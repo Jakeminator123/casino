@@ -5,9 +5,14 @@
 // hel. Att ta bort går lagrets väg (lagret/radera.ts, repots enda sätt att radera, med kvitto). En tagning Git har står fast
 // (lagrets regel: det Git har raderas inte från studion): den skrivs inte över och tas inte bort härifrån, och hans ändring av
 // den sparas som en egen tagning bredvid. Ren nog att prövas utan server (dockan/tester/editor-tagning.test.ts).
-//   GET  /tagning/                 {tagningar: [{namn, titel, docka, sparad, fast}], filmer: [{film, titel, docka, kamera, gjord}], trasiga}
+// Två flikar (eller två editorer i samma utcheckning) skriver aldrig över varandra utan att få veta det: en tagning skrivs
+// en i taget, under utcheckningens lås (lagret/write-lock.ts), och bara över den version sidan byggde på (tagningens
+// `sparad`, som scenens utseenden jämförs mot sin senast lästa version), annars 409 med versionen som ligger där.
+//   GET  /tagning/                 {version, tagningar: [{namn, titel, docka, sparad, fast}], filmer: [{film, titel, docka, kamera, gjord}], trasiga}
 //   GET  /tagning/<namn>           {tagning, fast}
-//   POST /tagning/<namn>           {tagning, ny}: sparar; ny: true vägrar skriva över en som finns (409); en som står fast vägras alltid (423)
+//   POST /tagning/<namn>           {tagning, ny}: sparar. ny: true vägrar skriva över en som finns; annars skrivs bara den
+//                                  över vars `sparad` tagningen bär. 409 {fel, sparad}: versionen som ligger där (null: ingen).
+//                                  En som står fast vägras alltid (423)
 //   POST /tagning/<namn>/bort      tar bort den (lagret/radera.ts)
 //   GET  /tagning/film/<film>      {tagning}: tagningen som filmen spelades in med
 import {randomBytes} from 'node:crypto';
@@ -15,11 +20,14 @@ import {mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'node:fs/pro
 import path from 'node:path';
 import {gitHar} from '../../lagret/karta.ts';
 import {radera} from '../../lagret/radera.ts';
+import {StoreError, withLock} from '../../lagret/write-lock.ts';
 import {INSPELNINGAR, type Svar} from './inspelning.ts';
-import {BREDVID, lasTagning, namnfel, somText, type Tagning} from './tagning.ts';
+import {BREDVID, VERSION, lasTagning, namnfel, somText, type Tagning} from './tagning.ts';
 
 /** Mappen tagningarna ligger i, från casino-mappen (lagret/karta.ts har stället). */
 export const TAGNINGAR = 'dockan/tagningar/';
+/** Låset tagningarna skrivs under (lagret/write-lock.ts: .runtime/locks/), ett för mappen. */
+export const LAS = 'dockan/tagningar';
 /** Vem kvittot över en radering säger att det var: sidan, där ett klick kan vara hans eller ett verktygs. */
 export const VEM_RADERAR = 'sidan Dockan';
 /** Så många filmers tagningar listan tar med, de senaste först. */
@@ -33,6 +41,8 @@ const FILM = /^[a-z0-9][a-z0-9-]*$/;
 export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: string) => gitHar(rot, [mapp]), klocka = () => new Date()}: {klipp?: string; git?: (mapp: string) => ReadonlySet<string>; klocka?: () => Date} = {}) {
   const mapp = TAGNINGAR, fil = (namn: string) => `${mapp}${namn}.json`, full = (rel: string) => path.join(rot, rel);
   const fasta = () => git(mapp.replace(/\/$/, ''));
+  /** Tiden en tagning sparas med: klockan, men alltid senare än den version den ersätter, eftersom tiden är versionen. */
+  const senare = (forra: string | null) => { const nu = klocka().getTime(), da = forra ? Date.parse(forra) : NaN; return new Date(Number.isFinite(da) && da >= nu ? da + 1 : nu).toISOString(); };
   /** En fils tagning, eller varför den inte går att läsa; null när filen inte finns. */
   const lasFil = async (rel: string): Promise<{tagning: Tagning; fel: null} | {tagning: null; fel: string} | null> => {
     let text: string; try { text = await readFile(full(rel), 'utf8'); } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null; throw e; }
@@ -49,7 +59,8 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
       const medTid = await Promise.all(bredvid.map(async f => ({f, tid: (await stat(full(klipp + f)).catch(() => null))?.mtimeMs ?? 0})));
       const filmer: unknown[] = [];
       for (const {f, tid} of medTid.sort((a, b) => b.tid - a.tid).slice(0, FILMER_MEST)) { const r = await lasFil(klipp + f); if (r?.tagning) filmer.push({film: f.slice(0, -BREDVID.length), titel: r.tagning.titel, docka: r.tagning.docka, kamera: r.tagning.kamera.namn, gjord: new Date(tid).toISOString()}); }
-      return {kod: 200, data: {tagningar: sparade, filmer, trasiga}};
+      // (formen servern skriver: en sida som är nyare än servern ser det och sparar inte genom den)
+      return {kod: 200, data: {version: VERSION, tagningar: sparade, filmer, trasiga}};
     },
     async las(namn: string): Promise<Svar> {
       const fel = namnfel(namn); if (fel) return {kod: 400, text: fel};
@@ -66,19 +77,33 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
       if (!r.tagning) return {kod: 500, text: `Filmens tagning går inte att läsa: ${r.fel}.`};
       return {kod: 200, data: {tagning: r.tagning}};
     },
-    /** Sparar tagningen under `namn`. `ny`: det ska inte finnas någon med namnet (annars 409, så att ingen skrivs över av misstag). */
+    /**
+     * Sparar tagningen under `namn`. `ny`: det ska inte finnas någon med namnet. Annars skrivs bara den över som sidan byggde
+     * på: tagningens `sparad` är tiden för den version sidan öppnade (eller fick veta om i ett 409), och ligger en annan där
+     * nu, sparad i en annan flik sedan dess, eller ingen alls, svarar servern 409 med versionen som ligger där (null: ingen),
+     * så att sidan kan säga det och han välja. Läsningen, jämförelsen och skrivningen är ett steg under låset.
+     */
     async spara(namn: string, varde: unknown, ny: boolean): Promise<Svar> {
       const fel = namnfel(namn); if (fel) return {kod: 400, text: fel};
       const r = lasTagning(varde); if (!r.tagning) return {kod: 400, text: `Tagningen håller inte: ${r.fel}.`};
-      const mal = full(fil(namn)), finns = await stat(mal).then(() => true, () => false);
-      // En som står fast skrivs aldrig över: hans ändring blir en egen tagning bredvid den.
-      if (finns && fasta().has(fil(namn))) return {kod: 423, text: 'Den tagningen står fast och skrivs inte över. Spara din under ett annat namn, så ligger den bredvid.'};
-      if (ny && finns) return {kod: 409, text: `Det finns redan en tagning som heter ${r.tagning.titel || namn}.`};
-      const tagning: Tagning = {...r.tagning, namn, titel: r.tagning.titel || namn, sparad: klocka().toISOString()};
-      await mkdir(path.dirname(mal), {recursive: true});
-      const temp = `${mal}.${randomBytes(5).toString('hex')}.tmp`;
-      try { await writeFile(temp, somText(tagning), {flag: 'wx'}); await rename(temp, mal); } finally { await rm(temp, {force: true}); }
-      return {kod: 200, data: {tagning, fast: false}};
+      const skickad = r.tagning, mal = full(fil(namn));
+      try {
+        return await withLock(rot, LAS, async (): Promise<Svar> => {
+          const dar = await lasFil(fil(namn));
+          // En som står fast skrivs aldrig över: hans ändring blir en egen tagning bredvid den.
+          if (dar && fasta().has(fil(namn))) return {kod: 423, text: 'Den tagningen står fast och skrivs inte över. Spara din under ett annat namn, så ligger den bredvid.'};
+          // Versionen som ligger där: när den sparades ('' för en som inte går att läsa), eller null när ingen ligger där.
+          const version = dar ? dar.tagning?.sparad ?? '' : null;
+          if (ny && version !== null) return {kod: 409, data: {fel: `Det finns redan en tagning som heter ${skickad.titel || namn}.`, sparad: version}};
+          if (!ny && version === null) return {kod: 409, data: {fel: 'Tagningen har tagits bort sedan du öppnade den.', sparad: null}};
+          if (!ny && version !== skickad.sparad) return {kod: 409, data: {fel: 'Tagningen har sparats igen sedan du öppnade den, i en annan flik eller ett annat fönster.', sparad: version}};
+          const tagning: Tagning = {...skickad, namn, titel: skickad.titel || namn, sparad: senare(version)};
+          await mkdir(path.dirname(mal), {recursive: true});
+          const temp = `${mal}.${randomBytes(5).toString('hex')}.tmp`;
+          try { await writeFile(temp, somText(tagning), {flag: 'wx'}); await rename(temp, mal); } finally { await rm(temp, {force: true}); }
+          return {kod: 200, data: {tagning, fast: false}};
+        });
+      } catch (e) { if (e instanceof StoreError) return {kod: 503, text: `Tagningen sparades inte: ${e.message}`}; throw e; }
     },
     /** Tar bort tagningen, lagrets väg: det som står fast (Git har det) vägras, och kvittot säger att det var sidan. */
     async taBort(namn: string): Promise<Svar> {

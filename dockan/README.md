@@ -193,11 +193,19 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
 - **Tagningarna** (Jakob 2026-11-30: "editera egna tagningar som ska kunna återställas", "att de ska kunna
   reproduceras så hela scenen också sparas"): en tagning är allt som gör en uppspelning till den den är, sparat under
   ett namn i `tagningar/<namn>.json`: dockan, rörelsernas namn, farten per del, ändringarna han har dragit, uttrycken,
-  de små egna rörelserna, utseendet och kameran (`editor/tagning.ts` säger formen). Den ligger bredvid rörelserna och
-  ändrar dem aldrig; Återställ till rörelsen tar honom till grunden, och den sparade tagningen ligger kvar. En film
-  av en sparad tagning heter `tagning-<namn>-<delen>-<kameran>-<dockan>`, och bredvid varje film ligger tagningen som
-  den var när filmen gjordes, så att filmen kan göras om från en annan kamera också när tagningen har ändrats. En
-  tagning som pekar på en docka eller rörelse som inte finns längre säger det och spelar inget annat.
+  de små egna rörelserna, utseendet, om bordet, stolen och kortplatserna syns, och kameran, den fria med sitt läge och
+  sin lins (`editor/tagning.ts` säger formen; en tagning sparad före 2026-11-30 öppnas som förut, med allt synligt och
+  livebordets lins). Den ligger bredvid rörelserna och ändrar dem aldrig; Återställ till rörelsen tar honom till
+  grunden, och den sparade tagningen ligger kvar. Den bär ett märke för varje rörelse den spelade: har en rörelse
+  gjorts om sedan dess säger panelen det, och det han ställde in ligger då ovanpå den nya. En film av en sparad tagning
+  heter `tagning-<namn>-<delen>-<kameran>-<dockan>`, och bredvid varje film ligger tagningen som den var när filmen
+  gjordes, så att filmen kan göras om från en annan kamera också när tagningen har ändrats. En tagning som pekar på en
+  docka eller rörelse som inte finns längre säger det och spelar inget annat. Ett byte som laddar om sidan (plats,
+  kort, källa, docka, en rad i Alla rörelser, en annan tagning) frågar först när något han har ställt in inte är
+  sparat, och att stänga eller ladda om fliken frågar med webbläsarens ruta. Två flikar skriver aldrig över varandra
+  utan att få veta det: en sparning skriver bara över den version fliken öppnade, annars säger panelen att den har
+  sparats igen någon annanstans, och ett andra tryck skriver över. Namn som Windows har för sig själv (`con`, `nul`,
+  `com1` …) går inte att ge en tagning.
   **En tagning Git har står fast:** sidan skriver inte över den och tar inte bort den (lagrets regel för det Git har),
   och hans ändring av den sparas som en egen tagning bredvid. Committa därför en tagning bara när den ska stå fast;
   hans egna ligger i mappen utan att vara committade, och tas bort från sidan genom `../lagret/radera.ts`.
