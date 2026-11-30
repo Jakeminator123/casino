@@ -1,6 +1,6 @@
 # Metoden: dockans film blir en film av en person
 
-Så görs en film av en dealer i dag (2026-11-30). Jakob gav filmen med två givar 5/5 och vill bygga vidare på sättet
+Så görs en film av en dealer i dag (2026-11-30). Jakob gav filmen med två givar i Kling 4 5/5 och vill bygga vidare på sättet
 ("ett, kanske av flera, mycket bra"). Här står metoden, vad den kostar, vad som är visat och vad som inte är prövat.
 Hur ett anrop läggs står i skillen `bestalla-film`, modellernas fält och fällor i skillen `runway`, och kommandot för en
 ny avatar i skillen `ny-dealer`.
@@ -64,7 +64,7 @@ Kling 4, `/v1/image_to_video`:
 
 Texten säger bara det som syns, positivt formulerat och utan tider (fällorna står i skillen `runway`).
 
-Ett billigare sätt med samma förlaga: Hailuo 3 Lite, modellen molnsessionen använde, genom `/v1/text_to_video` med
+Ett billigare sätt med samma förlaga, som han fällde (film 11): Hailuo 3 Lite, modellen molnsessionen använde, genom `/v1/text_to_video` med
 dockans film som `referenceVideos` och bilder av personen som `references`. Modellen tar ingen första bild tillsammans
 med en referensfilm, och filmen och referensfilmen får vara högst 15 s.
 
@@ -91,8 +91,8 @@ Alla med Camila (`camila-herrera`), en person som inte hade körts förut, i pro
 | Film | Sekvens | Modell och bilder | Drog | Dom |
 | --- | --- | --- | --- | --- |
 | 8 | Vilan, en giv till plats 4, vilan (5 s) | Kling 4 i 1080p, sex ankarbilder med sista bild | 113 | Jakob: Bra, "bra om än inte perfekt". Granskaren: Nja, för handbytets fem rutor |
-| 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger" (om film 10 eller 11 är inte sagt) |
-| 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Se film 10 |
+| 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger" |
+| 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Jakob 2026-11-30: Inte bra ("Hailuo Lite var skit") |
 | 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Lagd 2026-11-30 på hans ja; resultatet står i `STATUS.md` |
 
 Det filmerna har visat:

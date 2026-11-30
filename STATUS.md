@@ -137,7 +137,7 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   `original/tva-givar/`: dockan är filmad från vilan med kort till plats 4 och 6 och tillbaka till vilan (8,2 s, fylld till 9), och
   båda filmerna är gjorda på hans ja 2026-11-30 och ligger i provet: film 10, Kling 4 i 720p med ankarbilder bara för första
   given (136 krediter), och film 11, Hailuo 3 Lite, modellen molnsessionen använde, med dockans film och två bilder av henne
-  som referens (72). Hans dom 2026-11-30: 5/5 "för Camila och de två givar hon ger" (vilken av de två är inte sagt); en
+  som referens (72). Hans dom 2026-11-30: film 10 (Kling 4) 5/5 "för Camila och de två givar hon ger", film 11 Inte bra; en
   oberoende granskare ser på dem. Metoden står nu i `filmen/METODEN.md`. På hans ja samma dag är film 12 lagd: första
   kortet till alla sju platser i en film på 21 s, Kling 4 i 1080p (475 krediter; `original/alla-platser/`). Saldot är 3 244.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
