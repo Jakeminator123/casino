@@ -176,6 +176,10 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
+- **Molnsessionens förslag** (2026-11-30, `OVERLAMNING.md`): det målade rummet som ett prov mot film 10, med film 10:s
+  anrop oförändrat utom ankarbilderna, som målas i ett rum ur 3D-scenen (cirka 180–210 krediter i stället för 661), och
+  dealern utlyft med skuggorna mot den rena rumsbilden, så att rum och bord kan bytas efteråt (inga betalda anrop).
+  Inget är lagt.
 - **Hans frågor om de andra rörelserna** (2026-11-30) är utredda; svaren står i `live-bj/README.md` och under Nästa steg 8.
   Handen som vänder sig mellan givarna: dockans högerhand svänger 44–129° kring lodlinjen (91° för plats 4) på 0,37 s på
   vägen hem efter varje kort. Svängen är dockans egen brygga till ankaret A2.3, där handen ligger knäckt 35° mot

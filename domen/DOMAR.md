@@ -128,6 +128,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   rörelsen filmmodellens egen mellan ankarbilderna), var "så vansinnigt snyggt och bra" och naturligare än
   projektets, men utan grund: bakgrunden var något slumpat. Han vill ha ett rörelseschema där en sådan giv är en av
   cirka 40 rörelser, och kunna byta bakgrund, bord och dealer (2026-11-29).
+  Efter Camilas filmer: dockans film är bra "i och med att det är en docka som skapat den", men molnsessionens är
+  bättre i bord och bakgrund (2026-11-30).
 - För varje film ska kortets storlek, kameran, bordet och vilken docka och rörelse som spelar kunna visas med tal
   (2026-11-27).
 - Det han dömer visar det som används nu. Gammalt material förvirrar och raderas (2026-11-28).
