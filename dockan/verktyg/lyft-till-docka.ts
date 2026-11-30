@@ -2329,21 +2329,20 @@ import {SVANSMONSTER, SVANSSLAG} from '../kropp/svans.ts';
  * `vikt` i kvadrat, tonat bort), så att den inte hoppar ur ett läge i bålen som given lämnade den i. `handledIn`: på så
  * många rutor från givens ruta tas en hand som står mer än HANDLED_FRI från underarmen in under den (bygg: sex).
  * `lyft`: på så många rutor lyfter tummen LYFT_FINGER rakt upp från kortet när handen går (på tre steg gick handleden 5,3 mm
- * på första rutan ur stillhet och sedan 10, 2026-11-30). `stilla`: en handled som går högst så långt (meter) in i en ruta
- * står stilla där (rutan svansen tar vid i, svansensRuta). `arv`: farten in i svansen (arv): skillnaden mellan givens steg
+ * på första rutan ur stillhet och sedan 10, 2026-11-30). `arv`: farten in i svansen (arv): skillnaden mellan givens steg
  * och svansens tonas bort på minst `rutor` rutor, och på fler där den är större, så att steget ändras högst `andras` meter
  * per ruta av det. `start`: hem till skon går handleden i gång med högst så mycket mer per ruta och ruta (meter) längs
  * vägen, så att steget ändras högst cirka 3 mm per ruta med tummens lyft (svansTillSkon).
  */
 export const SVANS = {vridMest: 6, vridMestDirekt: 8, oppna: 0.75, landar: 0.15, kvar: {danilo: 0.63, frasse: 0.23} as Record<string, number>, tar: TAG, vansterIn: 4, huvudMest: 0.007, axelMest: 0.01, fartDirekt: 1,
-  motet: {hoger: 0.12, vanster: 0.07, skon: 0.08, stilla: 0.3}, armbagen: {vikt: 4000, rutor: 8, per: 10}, handledIn: 6, lyft: 10, stilla: 0.0015, arv: {rutor: 8, andras: 0.002}, start: 0.0025};
+  motet: {hoger: 0.12, vanster: 0.07, skon: 0.08, stilla: 0.3}, armbagen: {vikt: 4000, rutor: 8, per: 10}, handledIn: 6, lyft: 10, arv: {rutor: 8, andras: 0.002}, start: 0.0025};
 /**
  * RUTAN DÄR SVANSEN TAR VID (rörelseschemats A3PnCm): den rutan från att kortet ligger (`ligger`) till att lyftet säger att
  * handen går (`gar`, givens made.times.vila) där högerns handled går minst in i rutan. Där står handen vid kortet med tummen
  * på det, och svansen går därifrån ur stillhet. Förut tog svansen vid i `gar`, där lyftets hand redan går 0,3 m/s: handen
- * gick 2–17 mm per ruta in i skarven och stod sedan stilla i svansen, eller fick en egen fart (2026-11-30). Står den inte
- * stilla någonstans (SVANS.stilla), som i Danilos giv till plats 2 kort 2 där kortet läggs medan handen går, ärver svansen
- * farten (arv). Svaret: rutan, och hur långt handleden går in i den (meter).
+ * gick 2–17 mm per ruta in i skarven och stod sedan stilla i svansen, eller fick en egen fart (2026-11-30). Rutan är den
+ * stillaste också där handen aldrig står stilla, som i Danilos giv till plats 2 kort 2 där kortet läggs medan handen går
+ * (11 mm per ruta): svansen ärver då givens fart (arv). Svaret: rutan, och hur långt handleden går in i den (meter).
  */
 export function svansensRuta(G: Frame[], ligger: number, gar: number): {ruta: number; inM: number} {
   let ruta = gar, inM = Infinity;
@@ -2518,6 +2517,25 @@ function hogernILyftet(B: Byggd, fran: number): {s: number[]; sido: Vec3[]; fran
   return {s, sido, fran, till, vagM: l};
 }
 /**
+ * NÄR HÖGER AXEL KAN DRAS TILLBAKA (direkt till nästa kort): axeln står i givens ruta `o` från första halvans (givens
+ * hållning: bålen lutad över bordet och axeln framskjuten mot kortet), och hållningen tonas bort med en jämn ramp (jamnTon)
+ * från rutan `j0` till rutan `slut`, där högern är framme. Medan armen är sträckt mot en hand som står vid kortet kan axeln
+ * inte gå bakåt. Togs hållningen bort i tid från att handen gick, sköts axeln fram igen mot handen (AXEL_FRAM, upp till
+ * 42 mm), och när handen sedan kom tillbaka följde axeln den i dess fart: 16,8 mm per ruta i Danilos giv till plats 3,
+ * 2026-11-30. `j0` är därför den tidigaste rutan (i fjärdedels rutor) där rampen hela vägen låter armen nå handen inom
+ * AXEL_TOL: `w` handleden ruta för ruta, `x(j)` axeln i första halvans ruta (utan givens hållning), `nar` armens räckvidd.
+ */
+const AXEL_TOL = 0.003;
+function axelnsStart(w: Vec3[], x: (j: number) => Vec3, o: Vec3, slut: number, nar: number): number {
+  const oo = dot(o, o); if (oo < 1e-8) return 0;
+  // (hur mycket av hållningen som minst är kvar i ruta j för att armen ska nå handen: |w - x - o·k| <= nar)
+  const kmin = w.map((h, j) => { if (j === 0 || j >= slut) return 0; const p = sub(h, x(j)), pp = dot(p, p); if (pp <= nar * nar) return 0;
+    const po = dot(p, o), disk = po * po - oo * (pp - nar * nar); return disk < 0 ? 1 : clamp01((po - Math.sqrt(disk)) / oo); });
+  const tol = AXEL_TOL / Math.sqrt(oo);
+  for (let j0 = 0; j0 < slut - 4; j0 += 0.25) if (kmin.every((k, j) => 1 - jamnTon((j - j0) / (slut - j0)) >= k - tol)) return j0;
+  return slut - 4;
+}
+/**
  * DIREKT TILL NÄSTA KORT (HEM-TILL-BYTET): från `G[v]`, givens ruta där handen står stillast vid kortet (svansensRuta), till
  * handbytet (A2M, sista rutan i källans första halva `A`). Allt går in i svansen i givens fart (arv): högerns handled och
  * vridning, huvudet, blicken, axlarna och vänsterns handled. HÖGERN: i lyftets egna rutor där de finns (hogernILyftet,
@@ -2526,7 +2544,9 @@ function hogernILyftet(B: Byggd, fran: number): {s: number[]; sido: Vec3[]; fran
  * räknat från rutan `ligger`) och går sedan i en mjuk väg med toppfarten SVANS.fartDirekt. Den kommer in i första halvans egna
  * rutor SVANS.tar rutor före bytet, med deras fart, och är sedan dem: där tar den kortet. Handen vrids jämnt i tid medan
  * den går; går det fortare än SVANS.vridMestDirekt per ruta dras vägens takt ut (vår handställning i bytet kräver mer
- * vridning än källans egen hand gör på samma väg). VÄNSTERN, KORTET, HUVUDET, BLICKEN OCH MINEN är första halvans rutor,
+ * vridning än källans egen hand gör på samma väg). HÖGER AXEL: givens hållning tonas bort först när armen når handen
+ * (axelnsStart), och går det fortare än SVANS.axelMest per ruta dras vägens takt ut, så att axeln inte dras med i handens
+ * fart. VÄNSTERN, KORTET, HUVUDET, BLICKEN OCH MINEN är första halvans rutor,
  * de sista så många som svansen är lång (är svansen längre väntar vänstern vid skon i ankaret först), med givens hållning
  * i första rutan tonad bort fram till att högern är framme. `pull`: rutan i `A` där vänstern drar kortet; före den går
  * vänstern ur ankaret in i första halvans rutor. Första rutan är givens, utom kortet: svansens kort är nästa kort, i
@@ -2553,9 +2573,10 @@ function svansTillBytet(o: {G: Frame[]; v: number; ligger: number; A: Frame[]; p
   const Tmin = Math.max(Math.ceil(Tt * (egna ? Math.max(1, d / egna.vagM) : 1)), Math.ceil(theta * 4 / 3 / SVANS.vridMestDirekt), Math.ceil(4 / 3 * axel / SVANS.axelMest));
   for (let Tf = o.takt ? o.takt.framme - o.takt.gar : Tmin; ; Tf++) {
     const jl = o.takt ? o.takt.gar : Math.max(0, Dmin - kvar - Tf - SVANS.tar) + kvar, E = jl - kvar, jJ = jl + Tf, D = jJ + SVANS.tar, N = D + 1;
-    // (handen går mjukt i gång: de första rutorna av vägen tas in i takten, så att en hand som har stått still inte rycker i
-    // väg i lyftets fart. Den står still i svansens första ruta (svansensRuta) också när den går genast)
-    const IN = 4, pot = Math.max(2, Tf / IN), uAv = (j: number) => { const u = clamp01((j - jl) / Tf); return u - (1 - u) ** pot * u; };
+    // (handen går mjukt i gång: takten går från stillhet till full på de första IN rutorna av vägen, så att en hand som har
+    // stått still inte rycker i väg i lyftets fart, och hela vägen går sedan jämnt så mycket fortare att den hinner fram.
+    // Förut tog den igen de rutorna strax efter, och farten ändrades upp till 9,8 mm per ruta i svansens ruta 4–8, 2026-11-30)
+    const IN = 4, wIn = Math.min(0.5, IN / Tf), gIn = (u: number) => u < wIn ? wIn * ((u / wIn) ** 3 - (u / wIn) ** 4 / 2) : u - wIn / 2, uAv = (j: number) => gIn(clamp01((j - jl) / Tf)) / gIn(1);
     // HÖGERN
     const sj = Array.from({length: N}, (_, j) => j >= jJ ? 1 : sAv(uAv(j) * Tt)), pos = sj.map((s, j) => add(lerp(h0.w, hJ.w, s), sidoAv(uAv(j) * Tt)));
     const K1 = Math.min(5, jJ - 1), dv = sub(vJ, sub(pos[jJ], pos[jJ - 1]));
@@ -2568,10 +2589,15 @@ function svansTillBytet(o: {G: Frame[]; v: number; ligger: number; A: Frame[]; p
     plan.forEach((p, j) => { if (!('fast' in p)) plan[j] = {...p, w: wArv[j]}; });
     // ALLT ANNAT: första halvans rutor, med givens hållning tonad bort
     const aI = (j: number) => D >= m ? Math.max(0, j - (D - m)) : m - D + j, a0 = A[aI(0)], l0 = handAv(g0.L, -1), sL0 = armbagsSida(g0.L);
+    // (höger axel: givens hållning tonas bort från rutan j0, där armen når handen hela vägen, till att högern är framme)
+    const oR = sub(g0.R.s, a0.R.s), j0 = axelnsStart(wArv, j => A[aI(j)].R.s, oR, jJ, narL);
     const rak0 = Array.from({length: N}, (_, j) => { const x = A[aI(j)], k = 1 - jamnTon(j / jJ), of = (p: Vec3, q: Vec3, r: Vec3, kk = k) => add(p, mul(sub(q, r), kk));
       const hx = handAv(x.L, -1), w = D >= m ? 1 : mjuk(j / SVANS.vansterIn), hL: Hand = w >= 1 ? hx : {a: between(l0.a, hx.a, w), w: lerp(l0.w, hx.w, w), S: formMellan(l0.S, hx.S, w)}, Ls = of(x.L.s, g0.L.s, a0.L.s);
-      // (höger axel står kvar medan handen står vid kortet, armen är sträckt dit, och dras tillbaka först när handen går)
-      return {x, k, hx, hL, Ls, Rs: of(x.R.s, g0.R.s, a0.R.s, 1 - jamnTon(clamp01((j - jl) / Tf))), h: of(x.h, g0.h, a0.h), g: of(x.g, g0.g, a0.g), hv: x.hv ? of(x.hv, g0.hv ?? g0.g, a0.hv ?? a0.g) : undefined, ht: r1((x.ht ?? 0) + ((g0.ht ?? 0) - (a0.ht ?? 0)) * k)}; });
+      // (höger axel står kvar så länge armen är sträckt mot handen, och dras tillbaka i den takt handen låter den: axelnsStart)
+      return {x, k, hx, hL, Ls, Rs: of(x.R.s, g0.R.s, a0.R.s, 1 - jamnTon((j - j0) / (jJ - j0))), h: of(x.h, g0.h, a0.h), g: of(x.g, g0.g, a0.g), hv: x.hv ? of(x.hv, g0.hv ?? g0.g, a0.hv ?? a0.g) : undefined, ht: r1((x.ht ?? 0) + ((g0.ht ?? 0) - (a0.ht ?? 0)) * k)}; });
+    // (axelns största steg från givens hållning till första halvans, rampens topp: över SVANS.axelMest dras vägens takt ut,
+    // så att handen kommer tillbaka långsammare och axeln hinner följa)
+    const axelTopp = 4 / 3 * length(oR) / (jJ - j0);
     // (huvudet, blicken, axlarna och vänsterns handled går in i svansen i den fart de har i givens ruta, och skillnaden mot
     // första halvans fart är borta innan högern är framme: arvet. Utan det bytte huvudet fart med upp till 7 mm per ruta i
     // skarven, 2026-11-30)
@@ -2588,7 +2614,8 @@ function svansTillBytet(o: {G: Frame[]; v: number; ligger: number; A: Frame[]; p
     const forsta: Frame = {...g0, card: {...a0.card}}, armbage = (j: number) => j >= jJ ? A[J0 + j - jJ].R.e : lerp(g0.R.e, A[J0].R.e, jamnTon(j / jJ));
     // (det lagda kortet prövas när tummen har lyft från det, som hem till skon)
     const ut = laggHogern({doll, hip: o.hip, forsta, sista, stomme, plan, mot: hJ, kort: j => j <= jl + SVANS.lyft ? [stomme[j].card] : [lagt, stomme[j].card], armbage, medUnderarmen: false, gar: jl, fore: G[v - 1]}), mest = mestVrid(ut.steg, jJ);
-    if (o.takt || mest.grader <= SVANS.vridMestDirekt + 0.25 || Tf >= 3 * Tt + 30) return {...ut, mest, D, framme: jJ, gar: jl, vantar: E, kvar, kvarIGiven, takt: Math.round(Tf / Tt * 100) / 100, vridGrader: r1(theta), vagM: d, lagt,
+    if (o.takt || (mest.grader <= SVANS.vridMestDirekt + 0.25 && axelTopp <= SVANS.axelMest + 0.00025) || Tf >= 3 * Tt + 30) return {...ut, mest, D, framme: jJ, gar: jl, vantar: E, kvar, kvarIGiven, takt: Math.round(Tf / Tt * 100) / 100, vridGrader: r1(theta), vagM: d, lagt,
+      axeln: {tillbakaFran: j0, vagMm: Math.round(length(oR) * 1000), mestMm: r1(axelTopp * 1000)},
       egna: egna ? {fran: egna.fran, till: egna.till, vagM: egna.vagM} : null, iA: [aI(0), m] as [number, number]};
   }
 }
@@ -2639,10 +2666,10 @@ function korSvansar(o: {doll: Doll; kallan: Kallan; id: string; ut: string; ank:
   const iSvansen = (rutaIA: number) => rutaIA - D.iA[0] + (D.D >= m ? D.D - m : 0), iLyftet = (i: number) => o.liftFrom + i - o.B.tider!.meet, hogern = D.egna ? 'lyftets egna rutor' : 'eget bygge', sedan = `bytet-p<plats>-${dealer}`;
   const hur = D.egna ? `i källans egna rutor (${o.lyft}, ${o.riktad ? 'det riktade lyftets' : 'lyftets'} ruta ${iLyftet(D.egna.fran)}–${iLyftet(D.egna.till)}, där hans hand går från kortet till nästa handbyte: hur länge den står kvar, takten och vägens form, lagda mellan vårt kort och vårt handbyte)` : `i vår egen brygga, sedan handen har stått kvar vid kortet som källans (${SVANS.kvar[dealer] ?? 0.4} s från att kortet ligger, varav ${D.kvarIGiven} rutor redan i given och ${D.kvar} här): lyftet slutar innan högern når nästa handbyte`;
   skriv(filD, {fps: FPS, frameCount: nD, ankare: {borjan: kod, slut: 'A2M'}, leavesShoe: iSvansen(o.leaves), hip, doll: namn, to: [id], marke: {kalla: o.marke}, svans: 'direkt', lagt: {plats: id, card: D.lagt},
-    about: `Dockan ${namn} går från kortet på ${id} ${SVANSSLAG.direkt.vad}: en svans till ${rel(o.hela)}, från dess ruta ${m + v}, där handen står stillast vid kortet (${kod}; handleden går ${handledInMm} mm in i rutan), till handbytet (A2M, ${rel(o.bytFil)}). Givens fil står orörd; den här ligger bredvid och väljs av mönstret i samlingen (svansar.monster). Allt går in i svansen i givens fart. Högern går ${hur}${D.vantar ? `, och väntar ${D.vantar} rutor till vid kortet så att vänstern och huvudet hinner` : ''}${D.takt > 1 ? `; vägens takt är utdragen ${D.takt} gånger så att handen vrids högst ${D.mest.grader}° på en ruta (${D.vridGrader}° i allt: vår handställning i bytet kräver mer vridning än källans hand gör)` : ''}. De sista ${SVANS.tar} rutorna är första halvans egna, där högern tar kortet. Vänstern, kortet, huvudet, blicken och minen är ${kallan.namn}s första halva (${rel(o.forsta)}, ruta ${D.iA[0]}–${D.iA[1]}), med givens hållning tonad bort. Svansens kort är NÄSTA kort (i skon, och ur den i ruta ${iSvansen(o.leaves)}); det givna ligger kvar på ${id} (fältet lagt). Nästa del måste vara ${sedan}.`,
+    about: `Dockan ${namn} går från kortet på ${id} ${SVANSSLAG.direkt.vad}: en svans till ${rel(o.hela)}, från dess ruta ${m + v}, där handen står stillast vid kortet (${kod}; handleden går ${handledInMm} mm in i rutan), till handbytet (A2M, ${rel(o.bytFil)}). Givens fil står orörd; den här ligger bredvid och väljs av mönstret i samlingen (svansar.monster). Allt går in i svansen i givens fart. Höger axel dras tillbaka ${D.axeln.vagMm} mm från givens hållning, med början i ruta ${D.axeln.tillbakaFran} där armen når handen, högst ${D.axeln.mestMm} mm per ruta utöver första halvans egen rörelse. Högern går ${hur}${D.vantar ? `, och väntar ${D.vantar} rutor till vid kortet så att vänstern och huvudet hinner` : ''}${D.takt > 1 ? `; vägens takt är utdragen ${D.takt} gånger så att handen vrids högst ${D.mest.grader}° på en ruta (${D.vridGrader}° i allt: vår handställning i bytet kräver mer vridning än källans hand gör)` : ''}. De sista ${SVANS.tar} rutorna är första halvans egna, där högern tar kortet. Vänstern, kortet, huvudet, blicken och minen är ${kallan.namn}s första halva (${rel(o.forsta)}, ruta ${D.iA[0]}–${D.iA[1]}), med givens hållning tonad bort. Svansens kort är NÄSTA kort (i skon, och ur den i ruta ${iSvansen(o.leaves)}); det givna ligger kvar på ${id} (fältet lagt). Nästa del måste vara ${sedan}.`,
     made: {...gemensamt('direkt'), hand: {R: `${'b'.repeat(nD - 1)}v`, L: `${'b'.repeat(nD - 1)}v`},
       hogern: {slag: hogern, ...(D.egna ? {lyftetsRutor: [iLyftet(D.egna.fran), iLyftet(D.egna.till)], vagILyftetMm: Math.round(D.egna.vagM * 1000)} : {kvarVidKortetS: SVANS.kvar[dealer] ?? 0.4, kvarIGiven: D.kvarIGiven, kvarHar: D.kvar}), vagMm: Math.round(D.vagM * 1000), vantarTill: D.vantar, gar: D.gar, taktUtdragen: D.takt, framme: D.framme,
-        vridGrader: D.vridGrader, vridMest: D.mest.grader, vridMestIRuta: D.mest.vid, handledMest: handledD, lyftUrFiltenMm: D.lyftMm, axelFramMm: D.axelFramMm, handenInMm: D.handenInMm},
+        vridGrader: D.vridGrader, vridMest: D.mest.grader, vridMestIRuta: D.mest.vid, handledMest: handledD, lyftUrFiltenMm: D.lyftMm, axelFramMm: D.axelFramMm, handenInMm: D.handenInMm, axeln: D.axeln},
       ovrigt: {vad: 'källans första halva: vänstern, kortet, huvudet, blicken och minen, med givens hållning i första rutan tonad bort tills högern är framme', rorelse: path.basename(o.forsta, '.json'), rutor: D.iA}, sedan},
     frames: D.frames});
   console.log(`${path.basename(filV)}: ${nV} rutor, hem på ${V.T}, ${V.vridGrader}° och högst ${mestV.grader}° per ruta (grunden ${grund.vridMest}°), handleden ${handledV}°; ${path.basename(filD)}: ${nD} rutor, högern ${hogern}${D.vantar ? `, väntar ${D.vantar}` : ''}${D.takt > 1 ? `, takten ×${D.takt}` : ''}, ${D.vridGrader}° och högst ${D.mest.grader}° per ruta, handleden ${handledD}°`);

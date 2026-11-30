@@ -1,6 +1,6 @@
 // Skyddar: kontraktet för svansarna (Jakob 2026-11-30, om handens sväng på vägen hem efter varje kort: den "ska kunna
 // finnas, men om den ska finnas så ska den varieras med andra"; och en grundsekvens ändras inte av en justering, justeringar
-// blir varianter bredvid). En svans är en egen fil som börjar i givens ruta där handen lämnar kortet, tal för tal, och
+// blir varianter bredvid). En svans är en egen fil som börjar i givens ruta där handen står stillast vid kortet, tal för tal, och
 // slutar exakt i sitt ankare: källans vridning i A2.3, direkt till nästa kort i källans handbyte A2M, så att nästa klipp
 // kan ta vid utan skarv. Given själv står kvar som den är. Samlingen säger vilka svansar varje kortplats har och mönstret
 // som väljer (dockan/kropp/svans.ts), och rörelseschemat nämner filerna. Läser bara det som finns i dockan/rorelser/.
@@ -83,8 +83,9 @@ test('i svansarna vrids handen lugnt: högst SVANS.vridMest grader per ruta hem,
 // handen går, så handen gick upp till 17 mm per ruta in i skarven och stod sedan still i svansen eller fick en egen fart,
 // och huvudet tvärstannade. Svansens första steg är nu givens steg in i rutan: handleden inom 1,5 mm, handens vridning
 // inom 1,5° och huvudet inom 1 mm, som vektorer (riktningen räknas). Därefter ändras handledens steg högst cirka 3 mm
-// (3,5) per ruta: i två rutor till direkt till nästa kort (där följer handen sedan källans egen fart när den går, upp
-// till 10 mm per ruta och ruta, som hans hand i filmen), och hela tiden arvet varar hem till skon (SVANS.arv.rutor).
+// (3,5) per ruta: i två rutor till direkt till nästa kort (där följer handen sedan källans egen start när den går, som
+// ändras upp till 7 mm per ruta och ruta i Danilos giv till plats 1, eller vår egen brygga), och hela tiden arvet varar
+// hem till skon (SVANS.arv.rutor).
 const SKARVEN = {handledMm: 1.5, vridGrader: 1.5, huvudMm: 1, sedanMm: 3.5};
 test('farten i skarven: svansens första steg är givens steg in i rutan, och steget ändras sedan lugnt', () => {
   const fel: string[] = [];
@@ -97,6 +98,22 @@ test('farten i skarven: svansens första steg är givens steg in i rutan, och st
         for (let i = 2; i <= Math.min(till, w.length - 1); i++) { const a = len(sub(w[i], w[i - 1])) * 1000; if (a > SKARVEN.sedanMm) fel.push(`${vem}: handledens steg ändras ${a.toFixed(1)} mm i svansens ruta ${i}`); }
       }
     }
+  }
+  assert.deepEqual(fel, []);
+});
+
+// HÖGER AXEL DIREKT TILL NÄSTA KORT (2026-11-30): givens axel står 30–160 mm fram över bordet, och svansen drar den tillbaka
+// till handbytets. Drogs den tillbaka i tid medan armen var sträckt mot en hand som stod vid kortet, sköts den fram igen mot
+// handen (upp till 42 mm) och drogs sedan med i handens fart, 17 mm per ruta. Nu dras den tillbaka först när armen når
+// handen, högst SVANS.axelMest per ruta (vägens takt dras annars ut); med första halvans egen axel och arvet högst 2,5 mm till.
+const AXELN = {mestMm: SVANS.axelMest * 1000 + 2.5, framMm: 15};
+test('höger axel dras inte med i handens fart direkt till nästa kort', () => {
+  const fel: string[] = [];
+  for (const docka of Object.keys(LIVE_DOLLS)) for (const id of KORTPLATSER) for (const kalla of KALLOR) {
+    const D = las(`lyft-${docka}-hem-till-bytet-${givNamn(id)}-${kalla}`), F = D.frames, J = D.made.hogern!.framme!, vem = `${docka} ${id} ${kalla}`;
+    const mest = Math.max(...F.slice(1, J + 1).map((f, i) => len(sub(f.R.s, F[i].R.s)) * 1000)), fram = (D.made.hogern as {axelFramMm?: number}).axelFramMm ?? 0;
+    if (mest > AXELN.mestMm) fel.push(`${vem}: höger axel går ${mest.toFixed(1)} mm på en ruta`);
+    if (fram > AXELN.framMm) fel.push(`${vem}: höger axel skjuts ${fram} mm fram mot handen`);
   }
   assert.deepEqual(fel, []);
 });

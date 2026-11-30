@@ -161,7 +161,8 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   och allt utom högerarmen är givens egna rutor, grundens väg hem jämnt utdragen över handens), och
   `-hem-till-bytet-p<n>[c2]-<källa>` går direkt till källans handbyte A2M (högern står kvar vid kortet som källan och
   går sedan dit, i lyftets egna rutor där lyftet har vägen och högst 8° per ruta; vänstern, kortet, huvudet och blicken
-  är källans första halva). I den är kortet nästa kort, och det givna står i fältet `lagt`; nästa del måste vara
+  är källans första halva; höger axel dras tillbaka från givens hållning först när armen når handen, högst 10 mm per
+  ruta, annars går handen långsammare). I den är kortet nästa kort, och det givna står i fältet `lagt`; nästa del måste vara
   `bytet-p<m>` från samma källa. Båda går in i svansen i givens fart (arvet): handleden, handens vridning, armbågen,
   huvudet, blicken och axlarna har sitt första steg som givens sista, och skillnaden tonas bort på minst åtta rutor
   (2026-11-30; förut tog svansen vid där lyftet säger att handen går, och handen gick upp till 17 mm per ruta in i

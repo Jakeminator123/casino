@@ -34,7 +34,10 @@ En svans är en egen fil bredvid sin giv, som står orörd: första rutan är gi
 (samlingens `svansar` `ruta`, mellan givens `made.times.ligger` och `vila`), tal för tal och i givens fart
 (`tester/svansar.test.ts`). `samling-grund.json` (`svansar`) säger vilka varje kortplats har, och mönstret som väljer
 står i `dockan/kropp/svans.ts`. `lyft-kolla.ts` säger handens vridning per ruta för varje rörelse; i en svans är dess
-rader "mer än dealerns" mätta mot fel stycke av filmen (svansens lyft är givens lyft från samma ruta).
+rader "mer än dealerns" mätta mot fel stycke av filmen (svansens lyft är givens lyft från samma ruta). "Höger axel rör
+sig mer än dealerns" står på de flesta direkt-svansar: lyftets axel rör sig inte i djupled, men dockans dras tillbaka
+30–160 mm från givens hållning över bordet. Hur långt, från vilken ruta och hur fort står i `made.hogern.axeln`, och
+`axelFramMm` säger hur långt axeln ändå sköts fram mot handen (över ett par cm drogs den sedan med i handens fart).
 
 Händernas form i en giv är inte lyftets: den är ställningarna satta för hand i `dockan/kropp/handstallningar.ts`
 (vänstern vid skon, skjuter, lämnar, släpper, hem; högern väntar, tar, bär, vänder, faller, lägger), med kortets plats i
