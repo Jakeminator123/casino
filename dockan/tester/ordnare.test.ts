@@ -10,6 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {CARD} from '../../standarden/space.ts';
 import {RUNDA_MEST, handelserAv, oppningen, ordna, rundansSekvens, rundtext, type Handelse, type Runda} from '../editor/ordnare.ts';
 import {ankaret, bilden, ensam, klippFor, kortetISkon, sekvens, type Frame, type Motion, type Namngiven} from '../editor/rorelse.ts';
 import {dockorna, rorelsensOrd, slingaEfter, vilordning, type Samling} from '../editor/dockval.ts';
@@ -58,10 +59,17 @@ function kedjanHaller(r: Runda, vad: string) {
   assert.deepEqual(f.sekvens!.klipp, r.steg.map(s => s.tillRuta), `${vad}: sekvensen lämnar givarna i rutorna ordnaren säger`);
   assert.equal(f.delar.length, r.steg.length, `${vad}: en del per steg`);
   // Korten på bordet, ruta för ruta: ett lagt kort ligger kvar, aldrig två på samma ställe, och ett i taget kommer till.
+  // (samma ställe: mitt mot mitt inom 5 mm längs filten. Två lagda kort ligger aldrig så, på vilken höjd de än är, så att
+  // ett kort som ritas två gånger fälls. Kortet som ges får komma dit bara ovanpå det lagda, mitten minst en korttjocklek
+  // över dess (kortet.ts kortetsHojd): det glider efter planet på sin egen höjd, och kort 3 till plats 1 hos Danilo faller
+  // plant 3,5 mm från kort 1:s mitt, 1,0 mm över det. Att korten inte går i varandra prövar kort-pa-kort.test.ts.)
+  const langsFilten = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]) * 1000;
   let lagda = 0;
-  for (let i = 0; i < f.frames.length; i++) { const b = bilden(f, i / f.fps), kort = [b.frame.card, ...b.lagda];
+  for (let i = 0; i < f.frames.length; i++) { const b = bilden(f, i / f.fps), k = b.frame.card;
     assert.ok(b.lagda.length === lagda || b.lagda.length === lagda + 1, `${vad}, ruta ${i}: ${b.lagda.length} lagda kort efter ${lagda}`); lagda = b.lagda.length;
-    for (let x = 0; x < kort.length; x++) for (let y = x + 1; y < kort.length; y++) assert.ok(mm(kort[x].c, kort[y].c) > 5, `${vad}, ruta ${i}: två kort ritas på samma ställe`); }
+    b.lagda.forEach((l, x) => {
+      assert.ok(langsFilten(k.c, l.c) > 5 || k.c[1] - l.c[1] >= CARD.thickness, `${vad}, ruta ${i}: två kort ritas på samma ställe (kortet som ges är inte ovanpå det lagda)`);
+      for (const m of b.lagda.slice(x + 1)) assert.ok(langsFilten(l.c, m.c) > 5, `${vad}, ruta ${i}: två kort ritas på samma ställe (två lagda)`); }); }
   assert.equal(lagda, r.kort, `${vad}: alla rundans kort ligger på bordet när den är slut`);
   return f;
 }
