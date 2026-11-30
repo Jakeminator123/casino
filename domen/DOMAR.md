@@ -107,6 +107,10 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Samma person hela filmen: utseendet glider inte, minst av allt efter handbytet (2026-11-27).
 - Camilas första film, hela sekvensen från vilan till vilan i en tagning på 5 s där dockans film styr: Bra, "bra om
   än inte perfekt". Dockans egen film av samma sekvens: Inte bra (2026-11-30).
+- Två givar i en film, från vilan till vilan, med dockans film som förlaga: "5/5 för Camila och de två givar hon ger".
+  Sättet har "burit bra frukt" och är ett, kanske av flera, som han vill bygga vidare på (2026-11-30; `filmen/METODEN.md`).
+- En enda grunddocka som bär alla kortutdelningar bra räcker som grund. Danilo och Frasse är då referenser: de har
+  fortfarande högt värde, men syftet med dem är en bra grunddocka (2026-11-30).
 - Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
 - Molnsessionens filmer 2026-11-27, gjorda för hand i Runways app (personen, bordet och kasinot målade i en bild,
   rörelsen filmmodellens egen mellan ankarbilderna), var "så vansinnigt snyggt och bra" och naturligare än

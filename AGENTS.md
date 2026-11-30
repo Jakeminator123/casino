@@ -41,7 +41,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | `standarden/` | Måtten som allt annat läser: livebordet, kortet, kortplatserna och kamerorna, med utskriften `MATT.md`. |
 | `dockan/` | Grunddockan: kroppen i kod (`kropp/`), rörelserna (`rorelser/`), rörelseschemat (`rorelsekatalog.json`), editorn där hon spelar och filmas, verktygen, och bygget i Blender av dockan, bordet och stolen (`bygge/`). |
 | `personen/` | Vägen från bilder av en person till en persondocka, med ett kommando: `python personen/ny_dealer.py <person>`. |
-| `filmen/` | Det betalda anropet till Runway (`runway-api.ts`), liggaren, fullmakten (`fullmakt.json`) och efterarbetet (`efterarbete/`). |
+| `filmen/` | Metoden för en film (`METODEN.md`), det betalda anropet till Runway (`runway-api.ts`), liggaren, fullmakten (`fullmakt.json`) och efterarbetet (`efterarbete/`). |
 | `domen/` | `DOMAR.md` (hur han vill att det ska se ut), proven (`prov/`), hans anteckningar, Beslut och domarens verktyg. |
 | `lagret/` | Kartan över allt som lagras (`karta.ts`) och det enda sättet att radera (`radera.ts`). |
 | `live-bj/` | Mätningen av källorna ur filmen, och Python-miljön (`python/`). Bara talen (`data/`) och verktygen går in i Git. |

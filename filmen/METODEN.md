@@ -1,0 +1,143 @@
+# Metoden: dockans film blir en film av en person
+
+Så görs en film av en dealer i dag (2026-11-30). Jakob gav filmen med två givar 5/5 och vill bygga vidare på sättet
+("ett, kanske av flera, mycket bra"). Här står metoden, vad den kostar, vad som är visat och vad som inte är prövat.
+Hur ett anrop läggs står i skillen `bestalla-film`, modellernas fält och fällor i skillen `runway`, och kommandot för en
+ny avatar i skillen `ny-dealer`.
+
+## I korthet
+
+1. **Dockan spelar hela sekvensen i en tagning** och filmas genom livebordets kamera, i rena nyckelfärger.
+2. **Ankarbilder av personen** görs en gång: dockans rutor i schemats ankare, gjorda om till personen.
+3. **En filmmodell gör en enda film** av hela sekvensen. Dockans film är förlagan för rörelsen och takten, och
+   ankarbilderna säger vem det är och hur bordet ser ut.
+4. **En oberoende granskare** ser på filmen ruta för ruta, sedan dömer Jakob i Granska.
+
+Rörelsen kommer alltså ur dockan och utseendet ur bilderna. Filmmodellen hittar inte på vad dealern gör.
+
+## Vad som måste finnas först
+
+- **Grunddockan med rörelserna.** Den enda dockan, med en giv av första kortet till var och en av de sju platserna,
+  kort 2–7 på varje plats, vägen ur vilan till skon och vägen hem. En bra giv per plats räcker (samlingens förval,
+  `dockan/rorelser/samling-grund.json`). Danilo och Frasse, de riktiga dealrarna i filmen, är källor och referenser:
+  de behövs för att göra grunddockan bra, inte i varje film (Jakob 2026-11-30).
+- **Persondockan.** En ny avatar är grunddockan skalad efter personens mått, och den ärver alla rörelser:
+  `python personen/ny_dealer.py <person>` (steg 1–4) gör måtten, dockan och hela samlingen.
+- **Sekvensen** sätts ihop av samlingens namn mellan schemats ankare: `till-skon` (A1 → A2.3), `p1` … `p7` (en giv:
+  A2.3 → A2M → A3PnC1 → A2.3) och `hem` (A2.3 → A1).
+
+## Steg för steg
+
+### 1. Dockans film
+
+```text
+node dockan/verktyg/titta.ts --docka <docka> --sekvens till-skon,p4,p6,hem --spela-in hela --kamera spel --utseende nyckel --rygg rod
+```
+
+- Korten ligger kvar på bordet genom hela tagningen.
+- Bakgrunden och bordet är gröna, så att dealern går att skära ut. Kortet är ett spårkort: röd rygg med vit kant, vit
+  framsida med turkos ram och ett litet rosa märke i ett hörn. Märket visar hur kortet ligger, så att efterarbetet kan
+  lägga den riktiga valören ovanpå.
+- Filmen fylls med stillhet i början och slutet till hela sekunder och klipps aldrig: filmmodellen tar längden i hela
+  sekunder, och takten ska vara dockans.
+
+### 2. Ankarbilderna
+
+- Sex bilder för sekvensen från vilan med en giv till plats 4: A1, A2.3, A2M, A3P4C1, A2.3 med kortet och A1 med kortet.
+  De görs med GPT Image 2.6 Sunburst ur dockans ruta och personens tre foton (`ny_dealer.py --ankarklipp --fran-vilan
+  --rygg rod`, steg 5–6), en gång per person och kamera: 51 krediter.
+- Jakob ser dem innan de används i en film.
+- Filmen behöver inte en bild per ankare. I filmen med två givar hade bara den första given ankarbilder, och filmen till
+  alla sju platser fick bara A1, A2.3 och A2M.
+
+### 3. Filmen
+
+Kling 4, `/v1/image_to_video`:
+
+| Fält | Vad som skickas |
+| --- | --- |
+| `promptImage` | A1 som första bild, ankarbilder som mellanbilder (högst 8), och en sista bild om det finns en |
+| `referenceVideos` | hela dockans film, 3–31 s |
+| `duration` | referensfilmens längd i hela sekunder, 3–30 |
+| `ratio` | `auto_720p` eller `auto_1080p` |
+| `promptText` | att hon gör exakt referensfilmens rörelse i dess takt, att dockan bara ger rörelsen och aldrig utseendet, stegen i ordning, hur kortet ser ut, hur många kort som delas ut och att de ligger kvar |
+
+Texten säger bara det som syns, positivt formulerat och utan tider (fällorna står i skillen `runway`).
+
+Ett billigare sätt med samma förlaga: Hailuo 3 Lite, modellen molnsessionen använde, genom `/v1/text_to_video` med
+dockans film som `referenceVideos` och bilder av personen som `references`. Modellen tar ingen första bild tillsammans
+med en referensfilm, och filmen och referensfilmen får vara högst 15 s.
+
+### 4. Lägga, hämta, granska
+
+- Anropet är en fil med sitt pris (`expectCredits`), prövat mot pristabellen i `filmen/fullmakt.json`. Det läggs på
+  Jakobs ja i chatten: `node filmen/runway-api.ts place <anrop.json> --jakob "<hans ord och datum>"`, och hämtas med
+  `collect <namn> <fil>`.
+- Granskaren är en fristående agent som inte beställde filmen (skillen `granska-film`). Verktyget
+  `node domen/domare/kortet-mot-dockan.ts` varnar i rutor där filmens kort skiljer sig från dockans. Granskarens dom
+  står i provets `proof.json`, märkt som inte hans.
+- Jakob dömer i Granska (`/studio/granska/?prov=<namn>`).
+
+### 5. Efterarbetet
+
+Dealern skärs ut, läggs på vårt bord med vår sko och får kortets riktiga valör ur dockans tal
+(`filmen/efterarbete/lagg-pa-bord.ts`). Det är skrivet för klipp mellan ankare (`ny_dealer.py --steg 7`) och finns inte
+än för en enda film med flera givar.
+
+## Vad som är gjort
+
+Alla med Camila (`camila-herrera`), en person som inte hade körts förut, i provet `camila-fran-vilan-20261129`.
+
+| Film | Sekvens | Modell och bilder | Drog | Dom |
+| --- | --- | --- | --- | --- |
+| 8 | Vilan, en giv till plats 4, vilan (5 s) | Kling 4 i 1080p, sex ankarbilder med sista bild | 113 | Jakob: Bra, "bra om än inte perfekt". Granskaren: Nja, för handbytets fem rutor |
+| 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger" (om film 10 eller 11 är inte sagt) |
+| 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Se film 10 |
+| 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Lagd 2026-11-30 på hans ja; resultatet står i `STATUS.md` |
+
+Det filmerna har visat:
+
+- Takten blir dockans (film 8: likhet 0,98, 0,05 s efter dockan), och det är samma kvinna hela vägen.
+- Första och sista bilden hålls hårt, mellanbilderna löst. En film går att klippa i vilan och när kortet ligger, inte
+  vid skon.
+- Dockans fel blir filmens. Handbytet är den svåra delen, och det är samma få rutor i varje giv.
+- Persondockan har grunddockans hand, som är en mans: Camila fick för stora händer (6,9 cm över knogarna mot hennes
+  mätta 5,9).
+
+## Priserna
+
+Krediter per sekund färdig film, efter Runways listpris (0,01 dollar per kredit). Pristabellen är
+`filmen/fullmakt.json`.
+
+| Modell | Utan referensfilm | Med dockans film som referens |
+| --- | --- | --- |
+| Kling 4, 1080p | 23,5 | 14,1 + 14,1 (28,2) |
+| Kling 4, 720p | 15,7 | 9,4 + 9,4 (18,8) |
+| Hailuo 3 Lite, 768p | från 3 (inte prövat) | 8 (mätt i ett anrop) |
+| Ankarbild, GPT Image 2.6 Sunburst | 8–10 per bild | |
+
+En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två givar blir 9 s, sju givar 21 s.
+
+## Inte prövat och inte gjort
+
+- **Flera kameror.** Målet är samma sekvens sedd från alla sju platser. Varje kamera behöver sin dockfilm och sina
+  ankarbilder.
+- **Efterarbetet för en enda film** med flera givar, alltså utskärningen och kortens valörer.
+- **Rörelser som saknas:** dealerns egna kort, svepet när korten samlas in och väntan mellan givarna.
+- **Handbytet för hand och handen i personens storlek.** Arbetet pågår i dockan; efter det görs ankarbilderna om för
+  de ställningar som ändras.
+- **Kommandot.** `ny_dealer.py --en-film` skriver filmen för en giv. Anropen för två och sju givar skrevs av
+  engångsskript och ligger sparade i provets `original/tva-givar/anrop/` och `original/alla-platser/anrop/`; kommandot
+  ska kunna skriva dem.
+- **Ett tidigare försök** med en hel runda i en tagning utan dockans film som referens föll (ansiktet gled och kort som
+  inte fanns kom till). Med referensfilmen höll nio sekunder; 21 sekunder prövas med film 12.
+
+## Var allt hamnar
+
+| Vad | Var |
+| --- | --- |
+| Dockans film, anropen och de betalda originalen | provets `original/` (`domen/prov/<namn>/original/`), bara på datorn |
+| Filmerna han dömer, med en stillbild var | provets rot, visade i Granska |
+| Vad som är betalt | liggaren `.runtime/runway-api/ledger.json`, visad på Beställ |
+| Hans domar | `domen/anteckningar.json` och `domen/DOMAR.md` |
+| Läget och det som väntar på honom | `STATUS.md` |

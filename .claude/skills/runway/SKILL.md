@@ -55,6 +55,10 @@ Fler finns (Veo 3.1, Nano Banana Pro, MiniMax H3 Image): `guides/models.md`. Det
 
 ## Sättet som gäller: dockans film blir en person
 
+**Metoden står i `filmen/METODEN.md`** (2026-11-30, Jakobs 5/5 på filmen med två givar): en enda film av hela sekvensen, med
+hela dockans film som referensfilm och ankarbilder som första bild och mellanbilder. Här nedan står sättet med klipp
+mellan ankare, som efterarbetet (steg 7) är skrivet för, och det proven har visat.
+
 **Kling 4 mellan ankarbilder, med dockans film av steget som referensfilm** (`ny_dealer.py --ankarklipp --rygg rod`):
 fyra ankarbilder (A2.3, A2M, A3PnC1, A2.3 med kortet) och tre klipp. Takten och rörelsen kommer ur dockan, ansiktet
 och händerna ur bilderna, och klippen går ihop i ankarna. Rörelsens likhet mot dockan var 0,96–0,98, 0,06–0,08 s
