@@ -662,7 +662,7 @@ $('#liv-slumpa').onclick = () => sattLiv(lager.liv?.delar ?? [], Math.floor(Math
   const iStallet = new Set(SEKVENS ? forbiIFoljden(DOCKA, SPELAS.map(n => n.slice(`lyft-${DOCKA}-`.length)), SAMLING).filter(f => f.slag === 'forval').map(f => f.i) : []);
   const givar = SPELAS.filter((_, i) => !iStallet.has(i)).map(givensKalla).filter((k): k is string => !!k), senare = KORTET && KORTET.kort > 2 ? kallor.find(k => SPELAS.at(-1)!.endsWith(`-${k}`)) ?? null : null;
   // (en sekvens skriven med svansar eller givens halvor vid namn, som en sparad runda, bär sina källor: de byts inte en och en)
-  const fast = !!SEKVENS && !RUNDA && !senare && SPELAS.some(n => /-(?:hem-till-(?:skon|bytet)|bytet)-p[1-7]/.test(n));
+  const fast = !!SEKVENS && !RUNDA && !senare && SPELAS.some(n => /-(?:hem-till-(?:skon|bytet|vilan)|bytet)-p[1-7]/.test(n));
   const nu = senare ?? (givar.length && givar.every(k => k === givar[0]) ? givar[0] : null), c2 = KORTET?.kort === 2 ? 'c2' : '';
   for (const k of kallor) { const b = document.createElement('button'); b.className = 'bred'; b.dataset.kalla = k; b.textContent = stor(k); b.classList.toggle('vald', k === nu);
     const dit = senare ? k === senare : fast ? false : SEKVENS ? SPELAS.some(n => { const kort = /-(p[1-7](?:c2)?)-[a-z]+$/.exec(n)?.[1]; return !!kort && !!givensKalla(n) && FINNS.has(`lyft-${DOCKA}-${kort}-${k}`); }) : GIVPLATS !== null && FINNS.has(`lyft-${DOCKA}-p${GIVPLATS}${c2}-${k}`);

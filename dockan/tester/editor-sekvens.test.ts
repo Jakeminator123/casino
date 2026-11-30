@@ -39,7 +39,8 @@ test('every lifted motion that starts or ends at rest or ready at the shoe has i
   const lyfta = [...FINNS].filter(n => n.startsWith('lyft-')).map(lyft);
   assert.ok(lyfta.length > 50, 'de lyfta rörelserna finns');
   for (const {namn, rorelse: m} of lyfta) for (const [vid, kort] of [['borjan', m.frames[0].card], ['slut', m.frames[m.frames.length - 1].card]] as const) {
-    const ankare = ankaret(m, vid).namn; if (ankare !== 'A1' && (ankare !== 'A2.3' || (vid === 'slut' && m.to))) continue; // (en giv slutar med sitt kort på platsen)
+    // (en giv, och en svans hem till skon eller direkt hem till vilan, slutar med sitt kort på platsen)
+    const ankare = ankaret(m, vid).namn; if ((ankare !== 'A1' && ankare !== 'A2.3') || (vid === 'slut' && m.to)) continue;
     assert.ok(mm(kort.c, sko.c) < 1, `${namn} ${vid} (${ankare}): kortet ligger ${mm(kort.c, sko.c).toFixed(2)} mm från standardens kort i skon`);
     assert.ok(Math.abs(dot(kort.l, sko.l)) > 0.999 && dot(kort.n, sko.n) > 0.999, `${namn} ${vid}: samma långsida och samma framsida som standardens kort`);
   }
@@ -123,6 +124,15 @@ test('at 240 pictures a second, through every lifted motion and every doll\'s wh
 // Testet står som kvar att göra tills det är rättat, och flyttas då upp till testet ovan.
 test('the round the button En runda plays, two cards to every seat, lays no card through or in another', {todo: 'kort 2–7 nära korten under vid plats 1–3 i editorns blandade rutor (rorelse.ts rutaVid)'}, () => {
   const fel = forstaFelet('En runda, grund', rundan('grund', rundtext(oppningen(lyftaPlatser(FINNS, 'grund', samlingen('grund')))), null)); assert.equal(fel, null, fel ?? '');
+});
+
+// Vägen direkt hem till vilan (HEM-TILL-VILAN): given lämnas i svansens ruta, svansen bär det givna kortet i sina egna rutor
+// till vilan, och sedan ligger det kvar på platsen medan dockan vilar; nästa kort står i skon hela tiden.
+test('the hand directly home to rest after a card: the given card lies on its seat once in every frame, and the next card stands in the shoe', () => {
+  const f = sekvens(grund('p6-danilo', 'hem-till-vilan-p6-danilo', 'vila-danilo-1')), plats = lyft('lyft-grund-p6-danilo').rorelse.frames.at(-1)!.card.c, ruta = f.sekvens!.klipp[0];
+  assert.deepEqual(f.sekvens!.skarvar.map(x => x.mm), [0, 0]); assert.deepEqual(f.sekvens!.broar, []); assert.ok(Number.isInteger(ruta), 'given lämnas i svansens ruta');
+  for (let i = ruta!; i < f.frames.length; i++) { const b = bilden(f, i / f.fps), pa = [b.frame.card, ...b.lagda].filter(k => mm(k.c, plats) < 0.01).length; assert.equal(pa, 1, `ruta ${i}: exakt ett kort på platsen`); }
+  const fel = forstaFelet('p6, direkt hem till vilan, vilan', f); assert.equal(fel, null, fel ?? '');
 });
 
 test('a sequence without the way to the shoe and home is not accepted silently: the one way that fits is put in and named', () => {

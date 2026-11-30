@@ -195,7 +195,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
 - **Svansarna** (Jakob 2026-11-30, om handens sväng hem efter varje kort: den "ska kunna finnas, men om den ska finnas
   så ska den varieras med andra"). Från rutan där högern står stillast vid kortet med tummen på det, mellan att kortet
   ligger och att handen går (schemats A3PnCm; `svansensRuta`, samlingens `svansar` `ruta`, och `handledInMm` hur långt
-  handleden går in i den) har varje giv till kort 1 och 2 två svansar som egna filer bredvid given, som står orörd:
+  handleden går in i den) har varje giv till kort 1 och 2 tre svansar som egna filer bredvid given, som står orörd:
   `-hem-till-skon-p<n>[c2]-<källa>` är källans vridning hem till A2.3 (handen följer underarmen och vrids högst 6° per
   ruta mot grundens upp till 17, går i gång lugnt och tummen lyfter på tio rutor, näven hålls till sista fjärdedelen,
   och allt utom högerarmen är givens egna rutor, grundens väg hem jämnt utdragen över handens), och
@@ -203,12 +203,21 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   går sedan dit, i lyftets egna rutor där lyftet har vägen och högst 8° per ruta; vänstern, kortet, huvudet och blicken
   är källans första halva; höger axel dras tillbaka från givens hållning först när armen når handen, högst 10 mm per
   ruta, annars går handen långsammare). I den är kortet nästa kort, och det givna står i fältet `lagt`; nästa del måste vara
-  `bytet-p<m>` från samma källa. Båda går in i svansen i givens fart (arvet): handleden, handens vridning, armbågen,
+  `bytet-p<m>` från samma källa. `-hem-till-vilan-p<n>[c2]-<källa>` (HEM-TILL-VILAN, Jakobs idé 2026-11-30) går direkt
+  hem till vilan A1, med det givna kortet kvar på platsen i varje ruta: högern i källans takt och form, ur de två lyft där
+  källans hand går hem efter ett kort (`lyft/vilan.ts` `VILAN_KALLOR`: Frasses låga väg från plats 1 kort 2, Danilos båge
+  upp och ned från plats 2 kort 2), riktad om till de andra platserna, i källans medelfart längs vägen och aldrig fortare
+  än hans topp; handen öppnas i luften och sätts ned på filten, underarmen an mot rullen. Vänstern går samtidigt hem från
+  skon i vägen `hem` (vårt eget), och axlarna och huvudet reser sig medan handen går, som i källornas lyft (inte efter
+  händerna som i `hem`). Handen vrids högst 6° per ruta; därför är den hemma först efter 1,3–1,7 s från plats 1 och
+  0,9–1,3 s från plats 2, där underarmen svänger ut och tillbaka (filmen: 0,5–0,8 s), och efter 0,5–1,1 s från de andra.
+  Alla tre går in i svansen i givens fart (arvet): handleden, handens vridning, armbågen,
   huvudet, blicken och axlarna har sitt första steg som givens sista, och skillnaden tonas bort på minst åtta rutor
   (2026-11-30; förut tog svansen vid där lyftet säger att handen går, och handen gick upp till 17 mm per ruta in i
   skarven och stod sedan still). Där handen aldrig står stilla vid kortet (Danilos giv till plats 2 kort 2) ärver
   svansen farten och bromsar in. En persons docka har svansarna i grunddockans ruta och takt, ruta för ruta. Vilken som spelas säger mönstret i `kropp/svans.ts`, som samlingen bär i fältet `svansar`: direkt när nästa
-  kort följer från samma källa, källans vridning före en paus, grunden bara där den väljs, aldrig slump utan frö.
+  kort följer från samma källa, direkt hem till vilan före en vila och efter rundans sista kort, källans vridning före en
+  paus och före ett kort från en annan källa, grunden bara där den väljs, aldrig slump utan frö.
   Editorn spelar en svans ensam (`?giv=`, med det givna kortet på sin plats) och efter sin giv i en sekvens: given lämnas
   i svansens ruta (`editor/rorelse.ts` `klippFor`), det lagda kortet ligger kvar, och en svans vägras efter en annan giv.
   Vilka svansar en runda får väljer ordnaren (`editor/ordnare.ts`) med mönstret. `lyft-kolla.ts` säger

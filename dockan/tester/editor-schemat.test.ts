@@ -73,6 +73,10 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.deepEqual(schemaadress(rad('GIV-FRAN-BYTET'), 'lyft-grund-bytet-p4c3-danilo', 'grund'), {plats: '4', giv: 'lyft-grund-bytet-p4c3-danilo', spela: '1'});
   assert.deepEqual(schemaadress(rad('HEM-TILL-SKON'), 'lyft-grund-p6-danilo', 'grund'), {plats: '6', giv: 'lyft-grund-p6-danilo', del: 'sist', spela: '1'});
   assert.deepEqual(schemaadress(rad('TILL-SKON'), 'lyft-grund-till-skon', 'grund'), {giv: 'lyft-grund-till-skon', spela: '1'});
+  // the hand directly home to rest after a card (HEM-TILL-VILAN): the seat and the card he has chosen, and the address has the seat
+  assert.equal(val('HEM-TILL-VILAN', 4, 1), 'lyft-grund-hem-till-vilan-p4-danilo'); assert.equal(val('HEM-TILL-VILAN', 4, 2, 'frasse'), 'lyft-grund-hem-till-vilan-p4c2-frasse');
+  assert.equal(val('HEM-TILL-VILAN', 4, 3), null, 'after card 3 it is missing, not another card\'s');
+  assert.deepEqual(schemaadress(rad('HEM-TILL-VILAN'), 'lyft-grund-hem-till-vilan-p4-danilo', 'grund'), {plats: '4', giv: 'lyft-grund-hem-till-vilan-p4-danilo', del: 'sist', spela: '1'});
 });
 
 test('the hand home after a card is that card\'s own: for cards 3 to 7 the last part of the card\'s second half, the one the collection plays, never the first card\'s way home', () => {

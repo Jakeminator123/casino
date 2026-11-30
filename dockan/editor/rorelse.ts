@@ -33,8 +33,8 @@ export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Fr
   made?: {times?: {meet?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
     /**
      * En svans (dockan/kropp/svans.ts): rörelsen börjar i given `giv`s ruta `ruta`, där högern lämnar kortet (rörelseschemats
-     * A3PnCm), tal för tal; i givens andra halva `bytet` är det rutan `rutaIBytet`. `slag`: källans vridning hem till skon
-     * eller direkt till nästa handbyte.
+     * A3PnCm), tal för tal; i givens andra halva `bytet` är det rutan `rutaIBytet`. `slag`: källans vridning hem till skon,
+     * direkt till nästa handbyte, eller direkt hem till vilan.
      */
     svans?: {slag: string; giv: string; ruta: number; bytet: string; rutaIBytet: number} | null};
   /** Kortet som redan ligger på sin plats när rörelsen börjar (svansen direkt till nästa kort: rörelsens eget kort är nästa kort, i skon). */
@@ -222,7 +222,8 @@ export function ensam(m: Motion, plats: number): Foljd {
  * (rutan där det lämnar skon) och `rests` (rutan där det ligger). En hel giv har båda. Klippet från skon till handbytet och
  * svansen direkt till nästa kort har bara den första: kortet är kvar i handen när klippet slutar. Givens andra halva börjar
  * med kortet i handen (dess första ruta har det inte i skon), så där har det lämnat skon före klippet. Svansen hem till skon
- * har bara `rests` 0: kortet ligger från första rutan. En väntan och vägarna mellan vilan och skon har ingetdera.
+ * och svansen direkt hem till vilan har bara `rests` 0: kortet ligger från första rutan. En väntan och vägarna mellan vilan
+ * och skon har ingetdera.
  */
 function kortetsTider(m: Motion): {lamnar: number; ligger: number} {
   const n = m.frames.length, ur = Number.isInteger(m.leavesShoe) && m.leavesShoe >= 0 && m.leavesShoe < n, laggs = Number.isInteger(m.rests) && m.rests >= 0 && m.rests < n;
@@ -232,10 +233,10 @@ function kortetsTider(m: Motion): {lamnar: number; ligger: number} {
 }
 /** Lägger rörelsen ett kort: det lämnar skon (eller handbytet) och ligger på sin plats innan rörelsen är slut. */
 const arGiv = (m: Motion) => Number.isInteger(m.leavesShoe) && Number.isInteger(m.rests) && m.leavesShoe >= 0 && m.rests > m.leavesShoe && m.rests < m.frames.length;
-/** Rörelsens kort ligger på sin plats i varje ruta (svansen med källans vridning hem: kortet är det givna, och ingen hand håller det). */
+/** Rörelsens kort ligger på sin plats i varje ruta (svansen med källans vridning hem och den direkt hem till vilan: kortet är det givna, och ingen hand håller det). */
 const liggerKvar = (m: Motion) => !arGiv(m) && m.rests === 0 && !!m.to;
 /** Svansarna i hans ord (dockan/kropp/svans.ts): vad högern gör från rutan där den lämnar kortet. */
-const SVANSORD: Record<string, string> = {vridning: 'Handen lugnt hem till skon', direkt: 'Handen direkt till nästa kort'};
+const SVANSORD: Record<string, string> = {vridning: 'Handen lugnt hem till skon', direkt: 'Handen direkt till nästa kort', vilan: 'Handen hem till vilan'};
 /** En rörelse utan kort i hans ord, efter ankarena: vägen till skon, vägen hem och skon till handbytet. */
 const VAGORD: Record<string, string> = {'A1>A2.3': 'Ur vilan till skon', 'A2.3>A1': 'Från skon hem till vilan', 'A2.3>A2M': 'Kortet ur skon till handbytet'};
 /** En kort slinga genom vilan: från vilan till vilan, ett stycke ur en väntan i filmen (lyft-<docka>-vila-<källa>-<n>). */
@@ -295,8 +296,8 @@ export function klippFor(fore: Namngiven, x: Namngiven): number | null {
  * `sekvens.skarvar` (0 mm när ankarena är samma).
  *
  * En giv följd av sin svans (dockan/kropp/svans.ts) lämnas i rutan där högern lämnar kortet (klippFor; `sekvens.klipp`), ett
- * ankare mitt i givens fil (A3PnCm), och svansen tar vid där: källans vridning hem till skon, med det givna kortet kvar i
- * sina egna rutor, eller direkt till källans handbyte, där svansens kort är nästa kort (det givna ligger kvar genom
+ * ankare mitt i givens fil (A3PnCm), och svansen tar vid där: källans vridning hem till skon eller direkt hem till vilan, med
+ * det givna kortet kvar i sina egna rutor, eller direkt till källans handbyte, där svansens kort är nästa kort (det givna ligger kvar genom
  * `sekvens.lagda`) och nästa rörelse måste vara kortet från det handbytet till en plats. En svans spelas bara efter sin
  * egen giv, eller först i sekvensen.
  *
@@ -344,8 +345,8 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     // (kortets tider är rörelsens egna, flyttade till dess plats i sekvensen; det som aldrig händer står kvar som oändligt)
     kort.push({fran: off, lamnar: off + e.kort[0].lamnar, ligger: off + e.kort[0].ligger});
     // (det lagda kortet tar över först i nästa rörelses första ruta: till och med rörelsens sista ruta ligger dess eget kort
-    // där, så att exakt ett kort ligger på platsen i varje ruta. Följer svansen med källans vridning bär den kortet vidare i
-    // sina egna rutor, och det lagda tar över efter den.)
+    // där, så att exakt ett kort ligger på platsen i varje ruta. Följer svansen med källans vridning, eller den direkt hem till
+    // vilan, bär den kortet vidare i sina egna rutor, och det lagda tar över efter den.)
     const barVidare = klipp[k] !== null && liggerKvar(rorelser[k + 1].rorelse);
     if ((giv && !barVidare) || liggerKvar(r)) s.lagda.push({ruta: off + n, kort: kopiaKort(e.frames[n - 1].card)});
     delar.push({namn: (giv ? `Kort ${kortFor(r) ?? 1} till plats ${plats}${kalla}` : vila ? `${vila[1] === 'vila' ? 'Slinga genom vilan' : 'Väntan'} ${vila[2]}${kalla}` : utanKortOrd(r) ? `${utanKortOrd(r)}${kalla}` : x.namn) + insatt, fran: off / fps, till: (off + n - 1) / fps});
