@@ -59,7 +59,7 @@ Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finn
 | 1 | måtten ur bilderna | `personer/<person>.json`, arbetet i `korningar/<person>/matt-ur-bilder/` |
 | 2 | dockan, grunddockan skalad efter personen (Blender utan fönster, under låset) | `../dockan/bygge/modeller/docka/standarddocka_<docka>.glb` |
 | 3 | dockan skriven in i systemet | `../dockan/kropp/persondockor.ts` |
-| 4 | grunddockans hela samling på dockan, kontrollen, och kroppsprovet: håller rörelserna för just den här kroppen? Vid en armbåge som hoppar eller en hand som inte når stannar kommandot före steg 5–6 och säger vad (`--trots-kroppen` går vidare ändå) | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json`, `korningar/<person>/kropp-prov.json` |
+| 4 | grunddockans hela samling på dockan, kontrollen, och kroppsprovet: håller rörelserna för just den här kroppen? Vid en armbåge som hoppar eller en hand som inte når stannar kommandot före steg 5–6 och säger vad (`--trots-kroppen` går vidare ändå); steg 6 för sig läser det sparade svaret, och kör provet själv när inget finns | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json`, `korningar/<person>/kropp-prov.json` |
 | 5 | givens (eller sekvensens) dockfilm genom livebordets kamera (med `--kamera` en annan plats), och rutorna ur den | `korningar/<person>/dockfilm/` (med `--prov`: `../domen/prov/<provmapp>/original/`) |
 | 6 | anropen till Runway, färdiga men inte lagda, med kostnaden | `…/anrop/` och `anrop/kostnad.json` |
 | 7 | efterarbetet när klippen ligger (med `--ankarklipp`) | `…/efter/` |
