@@ -4,7 +4,8 @@
 // gång till; filmen genom bara ankarbilderna (--bara-ankarbilder) är ett enda anrop utan referensfilm; och filmen med alla
 // stadier (--en-film) är ett enda anrop med hela dockfilmen som referensfilm, prissatt efter dess längd; med flera givar
 // (--plats 4,6) har den första givens ankarbilder som mellanbilder och vilan med alla korten som sista bild, i den
-// upplösning som väljs (--upplosning). Varje anrop
+// upplösning som väljs (--upplosning); och en film med den andra källans givar (--kalla frasse) beställer bara de
+// ankarbilder som källan har för sig (handbytet, landningen och korten på bordet). Varje anrop
 // säger priset som filmen/fullmakt.ts räknar ur pristabellen, och ankarbildernas anrop ligger först i ordningen.
 // Kör steg 6 i en tillfällig mapp mot en omgång skriven här (steg 5 behöver editorn och Chrome); ingenting frågas av
 // Runway. Utan Python hoppas testerna över och säger det; jämförelsen av dockans rutor mellan omgångar behöver OpenCV.
@@ -296,3 +297,37 @@ test('the clips of one deal in 720p cost the table\'s price for that resolution'
     assert.equal(cost.krediter.A_alla, 34 + 3 * 57);
   } finally { t.done(); }
 });
+
+test('a film with Frasse\'s gives (--kalla frasse) takes rest and the shoe from the round with Danilo\'s and orders the handover and the landing anew, and kostnad.json says which', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const t = sandbox();
+  try {
+    // (the first round is the standard give, Danilo's: every anchor picture is ordered there, and made)
+    deals(t, ROUND, [3, 4, 6], 12); t.run('--plats', '3,4,6', '--fran-vilan', '--en-film');
+    const first = t.calls(ROUND).cost as Cost & {kalla: Kalla};
+    assert.deepEqual([first.kalla.given, first.kalla.standard, first.kalla.variant], ['danilo', 'danilo', false]);
+    assert.deepEqual(first.kalla.ankarbilder.ur_tidigare_omgang, [], 'the first round makes them all');
+    assert.deepEqual(first.kalla.per_kalla, ['A2M', 'A3P3C1']);
+    for (const f of ['a1.png', 'start.png', 'a2m.png', 'a3p3c1.png', 'sista.png', 'a1-korten.png']) { t.put(`${ROUND}/ut/${f}`); t.put(`${ROUND}/ut/k-${f}`); }
+    // (the round with Frasse's gives: the doll stands the same at rest and at the shoe; the handover, the landing and where the cards lie are his own)
+    const dir = `${ROUND}/frasse`; deals(t, dir, [3, 4, 6], 12);
+    const rutor = JSON.parse(readFileSync(path.join(t.root, dir, 'dockans-rutor.json'), 'utf8'));
+    const frasse = (x: string) => x.replace(/-danilo$/, '-frasse');
+    t.put(`${dir}/dockans-rutor.json`, JSON.stringify({...rutor, giv: frasse(rutor.giv), kalla: 'frasse', sekvens: {...rutor.sekvens, rorelser: rutor.sekvens.rorelser.map(frasse), givar: rutor.sekvens.givar.map((g: {rorelse: string}) => ({...g, rorelse: frasse(g.rorelse)}))}}));
+    for (const [ankare, grey] of [['A2M', 200], ['A3P3C1', 210], ['A2.3 med kortet', 220], ['A1 med korten', 230]] as [string, number][]) t.put(`${dir}/${rutor.bilder.find((b: {ankare: string}) => b.ankare === ankare).fil}`, png(grey));
+    t.run('--plats', '3,4,6', '--fran-vilan', '--en-film', '--omgang', 'frasse', '--kalla', 'frasse');
+    const {all, cost} = t.calls(dir), k = (cost as Cost & {kalla: Kalla}).kalla;
+    priced(all);
+    assert.deepEqual([k.given, k.standard, k.variant], ['frasse', 'danilo', true]);
+    assert.deepEqual(k.ankarbilder, {nya: ['A2M', 'A3P3C1', 'A2.3 med kortet', 'A1 med korten'], ur_tidigare_omgang: ['A1', 'A2.3']}, 'what must be made anew when the source changes');
+    assert.match(k.om, /Frasses giv \(en variant till Danilos, standardgiven\)/); assert.match(k.om, /handbytet \(A2M\) är ett per källa/);
+    assert.deepEqual(cost.anrop.filter(x => x.sort === 'ankarbild').map(x => path.basename(x.fil)), ['a23-kort.json', 'a3.json', 'a2m.json', 'a1-korten.json'], 'only those four pictures are ordered');
+    assert.deepEqual([cost.ankarbilder.A1.gjord, cost.ankarbilder['A2.3'].gjord, cost.ankarbilder.A2M.gjord], [true, true, false]);
+    // (the film reads rest and the shoe from the first round and the others from this one)
+    assert.deepEqual(all.film.body.promptImage?.map(p => p.uri), [`$file:${ROUND}/ut/k-a1.png`, `$file:${ROUND}/ut/k-start.png`, ...['a2m', 'a3p3c1', 'sista', 'a1-korten'].map(x => `$file:${dir}/ut/k-${x}.png`)]);
+    assert.match(all.film.what, /lyft-vera-p3-frasse, lyft-vera-p4-frasse, lyft-vera-p6-frasse/);
+    // (a round filmed with one source is not written as the other's)
+    const wrong = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--steg', '6', '--prov', PROV, '--plats', '3,4,6', '--fran-vilan', '--en-film', '--omgang', 'frasse', '--kalla', 'danilo'], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
+    assert.notEqual(wrong.status, 0); assert.match(wrong.stderr, /omgången är filmad med Frasses giv, inte med --kalla danilo/);
+  } finally { t.done(); }
+});
+type Kalla = {given: string; standard: string; variant: boolean; om: string; per_kalla: string[]; ankarbilder: {nya: string[]; ur_tidigare_omgang: string[]}};

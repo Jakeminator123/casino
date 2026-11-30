@@ -21,7 +21,8 @@ har samma filer med sitt namn i stället för `grund`.
 | `lyft-grund-till-skon`, `lyft-grund-hem` | ur vilan till skon och tillbaka (vårt eget) | A1 ↔ A2.3 |
 | `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan | A1 |
 
-`samling-grund.json` säger förvald källa per kortplats, och `made` i filen hur rörelsen är gjord. Filerna skrivs
+`samling-grund.json` säger standardgiven (Danilos, förvalet för varje kortplats utom där `varfor` säger annat; Frasses är
+en variant, `--kalla frasse` i `titta.ts`), och `made` i filen hur rörelsen är gjord. Filerna skrivs
 aldrig för hand: `dockan/verktyg/lyft-till-docka.ts` gör dem ur lyften i `live-bj/data/lyft/`. Ett
 fel rättas där eller i lyftet (`live-bj/verktyg/lyft.py`), och rörelserna görs om med `node
 dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör om dem är ensam om det.
@@ -35,7 +36,8 @@ kortets vinkel i handen, `--kalla frasse` en källas variant), sedan görs röre
 ## Gången
 
 1. **Mät:** `node dockan/verktyg/lyft-kolla.ts dockan/rorelser/<rörelse>.json` (utan filer alla). Raden SPÄRR säger det som inte får finnas. Kroppen: `node dockan/verktyg/kropp-kolla.ts --plats <n>` säger
-   var modellens axlar, armbågar och handleder hoppar.
+   var modellens axlar, armbågar och handleder hoppar, och `node dockan/verktyg/kropp-prov.ts --docka <docka>` om
+   rörelserna håller för dockans kropp (armbågen hoppar, handen når inte, armen i bålen, handleden knäckt), i ord.
 2. **Titta:** `node dockan/verktyg/titta.ts --plats <n> --ut slask/dockan/granska-<rörelse> --kamera
    spel,sida --tider <sekunder>` (`--giv <rörelse>` för en annan än platsens förval, `--sekvens` för flera efter
    varandra). Fingrarna och greppet syns bara i närbild: kamerorna `narahoger`, `naravanster`, `narakort` och
@@ -58,5 +60,6 @@ kortets vinkel i handen, `--kalla frasse` en källas variant), sedan görs röre
 - **Landningen:** kortet läggs plant före platsen och skjuts dit av handen; det flyttas aldrig utan att handen
   skjuter det.
 - **Händerna och armarna:** på filten, inte i den; underarmarna över bordets kant; vänstern lågt och rakt tillbaka
-  till skon; ingen hand stel eller i luften.
+  till skon; ingen hand stel eller i luften. Armbågen väljs i bygget för hela rörelsen (`armbagensVag`), och editorn
+  ändrar den inte: en armbåge som ser fel ut rättas där, i vad den kostar (`TAL`), inte ruta för ruta.
 - **Huvudet och blicken** som källans i samma ruta; bålen lutar inte mer än räckvidden kräver.

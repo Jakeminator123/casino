@@ -1,19 +1,19 @@
-// Armarna över bordets kant: en automatisk rättning av grundrörelsen. Rörelserna är gjorda för ett bord vars kant låg 15 cm
-// längre bort, och där hängde armbågarna under filtens nivå; vid det närmare bordet går underarmen då genom kanten och
-// markerbrickans bakvägg. Jakobs regel (domen/DOMAR.md): armarna går aldrig genom bordets kant. Därför vrids
-// armbågen ut och upp kring linjen axel–handled (handen ligger kvar där den låg), ruta för ruta precis så mycket att
-// underarmen ligger minst ARMAR.luft över skivan där den är över bordet, och vridningen tonas in och ut över tiden.
-// Mätt på mannen själv: hans leder som dockans kod ställer dem och hans underarms tjocklek på huden. Här mäts också
-// kroppens mått för spärren i kroppens-granser.ts (matKropp), på samma sätt.
+// Armarna över bordets kant, mätta på dockan som visas: hur mycket luft underarmens hud har över filten och rullen längs
+// kanten i varje ruta (Jakobs regel, domen/DOMAR.md: armarna går aldrig genom bordets kant). Editorn rättar inget: armbågen
+// läggs över bordet där rörelsen görs (dockan/verktyg/lyft-till-docka.ts armbagensVag, med samma bord och samma tjocklek på
+// underarmen), och här står bara talen, så att det som spelas är rörelsen som den är. (Till 2026-11-30 vreds armbågen här
+// ruta för ruta kring linjen axel–handled tills underarmen gick fri; för en kropp med andra mått än grunddockans vreds den åt
+// fel håll, in i bålen, och hoppade tillbaka på en ruta.)
+// Här mäts också kroppens mått för spärren i kroppens-granser.ts (matKropp), på samma sätt.
 import * as T from 'three';
-import {qexp, qrot, type Foljd, type Frame, type Q, type V3} from './rorelse.ts';
+import {qexp, qrot, type Foljd, type Frame, type V3} from './rorelse.ts';
 import {balensAxlar, iBalensAxlar, skivan, type Arm, type Bord, type Kroppsmatt} from './kroppens-granser.ts';
 
 /**
  * luft: minsta luft under underarmen över bordet (meter). handen: den del av underarmen närmast handleden som får ligga
- * på filten (handen vilar där). utjamning: hur långt (sekunder) en vridning tonas in och ut. mestGrader: mest armbågen vrids.
+ * på filten (handen vilar där). Rörelserna byggs med samma tal (lyft-till-docka.ts kantFor).
  */
-export const ARMAR = {luft: 0.01, handen: 0.2, utjamning: 0.35, mestGrader: 100};
+export const ARMAR = {luft: 0.01, handen: 0.2};
 export type Kropp = {pose(f: Frame, hip: number[]): void; bone(name: string): T.Vector3; hud: T.SkinnedMesh};
 const SIDOR = [['R', 'Right'], ['L', 'Left']] as const;
 
@@ -115,42 +115,14 @@ function luftUnder(E: T.Vector3, W: T.Vector3, r: (s: number) => number, bord: B
   for (let k = 0; k <= 24; k++) { const s = k / 24 * (1 - ARMAR.handen); P.copy(E).lerp(W, s); const y = skivan(bord, P.x, P.z); if (y === null) continue; minst = Math.min(minst, P.y - r(s) - y); }
   return minst;
 }
-const kvat = (axel: number[], vinkel: number): Q => { const s = Math.sin(vinkel / 2); return [axel[0] * s, axel[1] * s, axel[2] * s, Math.cos(vinkel / 2)]; };
-const smooth = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
-
-/** Mäter armarna i varje ruta: minsta luft (meter) och hur många grader armbågen behöver vridas ut för att få ARMAR.luft. */
-function mät(f: Foljd, k: Kropp, r: Record<'R' | 'L', (s: number) => number>, bord: Bord) {
-  return f.frames.map(frame => { k.pose(frame, f.hip);
-    return Object.fromEntries(SIDOR.map(([s, namn]) => {
-      const S = k.bone(`${namn}Arm`), E = k.bone(`${namn}ForeArm`), W = k.bone(`${namn}Hand`), luft = luftUnder(E, W, r[s], bord);
-      // Utåt: den väg kring linjen axel–handled som för armbågen bort från kroppen (hans höger är -x).
-      const dir = W.clone().sub(S).normalize(), C = S.clone().addScaledVector(dir, E.clone().sub(S).dot(dir)), o = E.clone().sub(C), vridd = (g: number) => C.clone().add(o.clone().applyAxisAngle(dir, g * Math.PI / 180));
-      const ut = (vridd(5).x - E.x) * (s === 'R' ? -1 : 1) > 0 ? 1 : -1;
-      let grader = 0; if (luft < ARMAR.luft) { grader = ARMAR.mestGrader; for (let g = 1; g <= ARMAR.mestGrader; g++) if (luftUnder(vridd(ut * g), W, r[s], bord) >= ARMAR.luft) { grader = g; break; } }
-      return [s, {luft, grader: grader * ut}];
-    })) as Record<'R' | 'L', {luft: number; grader: number}>; });
-}
-
 /**
- * Rättar följdens grundrutor på plats och säger hur mycket luft det var före och efter (minsta luft i millimeter, negativ:
- * genom bordet, och hur många rutor som gick genom kanten).
+ * Armarna över bordet genom hela följden, som den är: minsta luft under varje underarm (millimeter, negativ: genom bordet),
+ * hur många rutor den går genom bordet och hur många den har mindre än ARMAR.luft. Ändrar ingenting.
  */
-export function lyftArmar(f: Foljd, k: Kropp, bord: Bord) {
+export function armarOverBordet(f: Foljd, k: Kropp, bord: Bord) {
   k.pose(f.frames[0], f.hip);
-  const r = {R: tjocklek(k, 'Right'), L: tjocklek(k, 'Left')}, summa = (m: ReturnType<typeof mät>) => Object.fromEntries(SIDOR.map(([s]) => {
-    const l = m.map(x => x[s].luft).filter(Number.isFinite); return [s, {minstMm: l.length ? Math.round(Math.min(...l) * 1000) : null, genomRutor: l.filter(x => x < 0).length, underLuftRutor: l.filter(x => x < ARMAR.luft - 0.0005).length}];
-  }));
-  let m = mät(f, k, r, bord); const fore = summa(m), totalt = f.frames.map(() => ({R: 0, L: 0})), N = Math.round(ARMAR.utjamning * f.fps);
-  for (let varv = 0; varv < 3 && m.some(x => x.R.grader || x.L.grader); varv++) {
-    for (const [s] of SIDOR) {
-      // Tonas in och ut: varje ruta får minst den vridning grannarna behöver, avtagande mjukt över ARMAR.utjamning.
-      const vill = m.map(x => x[s].grader), jämnad = vill.map((_, i) => { let bäst = 0; for (let j = Math.max(0, i - N); j <= Math.min(vill.length - 1, i + N); j++) { const g = vill[j] * smooth(1 - Math.abs(i - j) / (N + 1)); if (Math.abs(g) > Math.abs(bäst)) bäst = g; } return bäst; });
-      f.frames.forEach((frame, i) => { if (!jämnad[i]) return; const limb = frame[s], axel = [limb.w[0] - limb.s[0], limb.w[1] - limb.s[1], limb.w[2] - limb.s[2]], l = Math.hypot(...axel);
-        const q = kvat(axel.map(n => n / l), jämnad[i] * Math.PI / 180), e = qrot(q, [limb.e[0] - limb.s[0], limb.e[1] - limb.s[1], limb.e[2] - limb.s[2]]);
-        limb.e = [limb.s[0] + e[0], limb.s[1] + e[1], limb.s[2] + e[2]] as V3; totalt[i][s] += jämnad[i]; });
-    }
-    m = mät(f, k, r, bord);
-  }
-  const mest = Object.fromEntries(SIDOR.map(([s]) => [s, Math.round(Math.max(...totalt.map(t => Math.abs(t[s]))))]));
-  return {fore, efter: summa(m), mestGrader: mest, rutorVridna: totalt.filter(t => t.R || t.L).length};
+  const r = {R: tjocklek(k, 'Right'), L: tjocklek(k, 'Left')};
+  const luft = f.frames.map(frame => { k.pose(frame, f.hip); return Object.fromEntries(SIDOR.map(([s, namn]) => [s, luftUnder(k.bone(`${namn}ForeArm`), k.bone(`${namn}Hand`), r[s], bord)])) as Record<'R' | 'L', number>; });
+  return Object.fromEntries(SIDOR.map(([s]) => { const l = luft.map(x => x[s]).filter(Number.isFinite);
+    return [s, {minstMm: l.length ? Math.round(Math.min(...l) * 1000) : null, genomRutor: l.filter(x => x < 0).length, underLuftRutor: l.filter(x => x < ARMAR.luft - 0.0005).length}]; })) as Record<'R' | 'L', {minstMm: number | null; genomRutor: number; underLuftRutor: number}>;
 }

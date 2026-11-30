@@ -15,8 +15,8 @@ import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, t
 import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, markeText, platsFor, grundensBrott, somDenBlev, stallning, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
 import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../standarden/standard.ts';
-import {dockord, dockorna, dockval, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, sekvensNamn, vantanTill, type Samling} from './dockval.ts';
-import {lyftArmar, matKropp} from './armar.ts';
+import {dockord, dockorna, dockval, givKallor, givensKalla, helaSekvensen, kallval, lyftPlats, rorelseFor, rorelseFran, rorelsensOrd, sekvensNamn, sekvensUtanKalla, vantanTill, type Samling} from './dockval.ts';
+import {armarOverBordet, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kroppens-granser.ts';
 
@@ -47,6 +47,11 @@ const SAMLING: Samling | null = FINNS.has(`samling-${DOCKA}`) ? await fetch(`/do
  * fel rörelse.
  */
 const provFel: string[] = [];
+/**
+ * Givens källa (?kalla=danilo|frasse, dockval.ts): vilken källas giv som spelas till platsen och i en sekvens. Utan ordet
+ * samlingens förval, standardgiven (Danilos); Frasses giv är en variant. Ett namn som säger sin källa står som det är.
+ */
+const KALLVAL = kallval(query.get('kalla')), KALLA = KALLVAL.kalla; if (KALLVAL.rad) inteSa.push(KALLVAL.rad);
 const VALDGIV = (() => { const namn = query.get('giv'); if (!namn) return null;
   if (!/^[a-z0-9][a-z0-9-]*$/.test(namn) || !FINNS.has(namn)) { provFel.push(`Det finns ingen rörelse som heter ${namn}: inget visas i stället för fel rörelse.`); return null; } return namn; })();
 /**
@@ -57,8 +62,8 @@ const VALDGIV = (() => { const namn = query.get('giv'); if (!namn) return null;
  * dockans alla lyfta givar närmast skon först, som en dealer ger dem, vägen hem och väntan 2 (dockval.ts helaSekvensen).
  */
 const SEKVENS: string[] | null = (() => { const text = query.get('sekvens'); if (!text) return null;
-  if (text === '1') return helaSekvensen(FINNS, DOCKA, SAMLING);
-  const lista = text.split(',').filter(Boolean).map(x => sekvensNamn(FINNS, DOCKA, x, SAMLING)), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
+  if (text === '1') return helaSekvensen(FINNS, DOCKA, SAMLING, KALLA);
+  const lista = text.split(',').filter(Boolean).map(x => sekvensNamn(FINNS, DOCKA, x, SAMLING, KALLA)), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
   if (!lista.length || saknas.length) { provFel.push(`Sekvensen tar ${ORD.namn}s rörelser lyfta ur filmen, som vantan-1,till-skon,p1,p4,hem: ${saknas.join(', ') || 'listan är tom'} finns inte.`); return null; } return lista; })();
 /** Platsen han bad om (?plats=), förval 4. */
 const ONSKAD = [1, 2, 3, 4, 5, 6, 7].includes(Number(query.get('plats'))) ? Number(query.get('plats')) : 4;
@@ -69,7 +74,7 @@ if (LYFT?.rad) inteSa.push(LYFT.rad);
 /** Platsen kortet ges till. */
 const PLATS = LYFT?.plats ?? ONSKAD;
 /** Rörelsen som spelas ensam: ?giv eller dockans lyfta giv till platsen (null för en sekvens). */
-const RORELSEN: string | null = SEKVENS ? null : VALDGIV ?? rorelseFor(DOCKA, `p${PLATS}`, SAMLING);
+const RORELSEN: string | null = SEKVENS ? null : VALDGIV ?? rorelseFran(FINNS, DOCKA, `p${PLATS}`, KALLA, SAMLING);
 const PLATSER = [1, 2, 3, 4, 5, 6, 7];
 const KAMERANAMN = (k: Kamera) => { const plats = kameransPlats(k); return k === 'spel' ? 'kameran' : plats ? `plats-${plats}` : ({sida: 'sidan', topp: 'uppifran', fri: 'fri'} as Record<string, string>)[k]; };
 /** Sidan stannar här, med felet synligt. */
@@ -132,7 +137,7 @@ const canvas = $<HTMLCanvasElement>('#bild');
 const UTSEENDE: Utseende = query.get('utseende') === 'nyckel' ? 'nyckel' : 'vanligt';
 /** Sidans adress med ett annat val, och de val som ska följa med när den laddas om. */
 // Dockan står alltid i adressen. Ett tomt värde tar bort ordet.
-const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(PLATS), kamera, ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE} : {}), ...val});
+const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(PLATS), kamera, ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE} : {}), ...(KALLA ? {kalla: KALLA} : {}), ...val});
   for (const [k, v] of [...q]) if (!v) q.delete(k); return q.toString(); };
 const scen: Scen = await byggScen(canvas, foljd.hip, stallning(foljd, 0, []), laddarText, UTSEENDE, DOCKA, FORSTA.doll);
 const {camera, scene, renderer} = scen;
@@ -416,11 +421,9 @@ function visaLista() {
   const linje = $('#tidslinje'); linje.querySelectorAll('.prick').forEach(p => p.remove());
   for (const a of alla) { const p = document.createElement('div'), t = tak.ut(a.tid); p.className = 'prick'; p.style.left = `${t / DUR * 100}%`; p.title = `${LEDNAMN[a.led]}, ${sek(t)}`; linje.append(p); }
 }
-/** Hur många rutor regeln som lyfter armbågarna över bordets kant ändrade (armar.ts lyftArmar); satt när bordet har kommit. */
-let armarVridna = 0;
 function visaStatus() { const s = $('#status'), sv = foljd.sekvens, mm = (n: number) => String(n).replace('.', ',');
   // (givens märke först: vänsterhanden ensam eller handbyte, och vilken version; Jakob 2026-11-26: "det måste markeras")
-  s.textContent = (sv ? '' : markeText(FORSTA, GIVPLATS ?? PLATS)) + `${ORD.namn} spelar ${SPELAS.length > 1 ? `${SPELAS.map(rorelsensOrd).join(', ')} efter varandra i en tagning, var och en som den är` : `${rorelsensOrd(SPELAS[0])} som den är`}, från ankare till ankare i rörelsens egen takt, med den riktiga dealerns blick och min.${sv ? ` Korten som har lagts ligger kvar. Där rörelserna möts hoppar dockan högst ${mm(Math.max(0, ...sv.skarvar.map(x => x.mm)))} mm.` : ''}${sv?.broar.length ? ` Insatt där två rörelser inte möttes: ${sv.broar.map(b => `${rorelsensOrd(b.namn)} mellan ${rorelsensOrd(b.efter)} och ${rorelsensOrd(b.fore)}`).join('; ')}.` : ''}${FORSTA.doll && FORSTA.doll !== DOCKA ? ` Rörelsen är lyft för ${dockord(FORSTA.doll).namn}, inte för ${ORD.namn}.` : ''}${armarVridna ? ` Regeln som lyfter armbågarna över bordets kant ändrade ${armarVridna} rutor.` : ''} Det du drar i syns men sparas inte.`;
+  s.textContent = (sv ? '' : markeText(FORSTA, GIVPLATS ?? PLATS)) + `${ORD.namn} spelar ${SPELAS.length > 1 ? `${SPELAS.map(rorelsensOrd).join(', ')} efter varandra i en tagning, var och en som den är` : `${rorelsensOrd(SPELAS[0])} som den är`}, från ankare till ankare i rörelsens egen takt, med den riktiga dealerns blick och min.${sv ? ` Korten som har lagts ligger kvar. Där rörelserna möts hoppar dockan högst ${mm(Math.max(0, ...sv.skarvar.map(x => x.mm)))} mm.` : ''}${sv?.broar.length ? ` Insatt där två rörelser inte möttes: ${sv.broar.map(b => `${rorelsensOrd(b.namn)} mellan ${rorelsensOrd(b.efter)} och ${rorelsensOrd(b.fore)}`).join('; ')}.` : ''}${FORSTA.doll && FORSTA.doll !== DOCKA ? ` Rörelsen är lyft för ${dockord(FORSTA.doll).namn}, inte för ${ORD.namn}.` : ''} Det du drar i syns men sparas inte.`;
   s.className = sv?.broar.length ? 'obs' : '';
   $<HTMLButtonElement>('#till-grund').disabled = ärGrund(); }
 
@@ -482,10 +485,22 @@ document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').f
 { const lyft = (b: HTMLButtonElement, giv: string, vad: string) => { const ja = FINNS.has(giv); b.disabled = !ja; b.title = ja ? `${ORD.namn}: ${vad}, lyft ur filmen av den riktiga dealern` : `${ORD.namn} har ingen ${vad} lyft ur filmen än.`; };
   document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-plats]').forEach(b => lyft(b, rorelseFor(DOCKA, `p${b.dataset.plats}`, SAMLING), `giv till plats ${b.dataset.plats}`));
   document.querySelectorAll<HTMLButtonElement>('#malplatser button[data-vantan]').forEach(b => { const giv = rorelseFor(DOCKA, `vantan-${b.dataset.vantan}`, SAMLING); lyft(b, giv, rorelsensOrd(giv)); b.classList.toggle('vald', !SEKVENS && SPELAS[0] === giv);
-    b.onclick = () => { if (SEKVENS || SPELAS[0] !== giv) location.search = medVal({giv}); }; });
+    b.onclick = () => { if (SEKVENS || SPELAS[0] !== giv) location.search = medVal({giv, kalla: ''}); }; });
   // Hela sekvensen: väntan 1, vägen till skon, alla dockans lyfta givar närmast skon först, vägen hem och väntan 2 i en
   // tagning, med korten kvar på bordet.
   const hela = document.querySelector<HTMLButtonElement>('#hela-sekvensen'); if (hela) { hela.classList.toggle('vald', !!SEKVENS); hela.disabled = helaSekvensen(FINNS, DOCKA, SAMLING).length < 2; hela.onclick = () => { if (!SEKVENS) location.search = medVal({sekvens: '1'}); }; } }
+// Givens källa: Danilo (standardgiven, samlingens förval) eller Frasse (en variant). Knappen som är vald är källan till den
+// giv som spelas (i en sekvens: när alla dess givar till kort 1 och 2 har samma källa). Ett tryck byter givens variant för
+// platsen, eller för givarna i sekvensen, och inget annat: dockan, platsen, kameran och sekvensen står kvar.
+{ const ruta = $('#givkallor'), kallor = givKallor(SAMLING), std = kallor[0], stor = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
+  const givar = SPELAS.map(givensKalla).filter((k): k is string => !!k), nu = givar.length && givar.every(k => k === givar[0]) ? givar[0] : null;
+  for (const k of kallor) { const b = document.createElement('button'); b.className = 'bred'; b.dataset.kalla = k; b.textContent = stor(k); b.classList.toggle('vald', k === nu);
+    const dit = SEKVENS ? SPELAS.some(n => { const kort = /-(p[1-7](?:c2)?)-[a-z]+$/.exec(n)?.[1]; return !!kort && !!givensKalla(n) && FINNS.has(`lyft-${DOCKA}-${kort}-${k}`); }) : GIVPLATS !== null && FINNS.has(`lyft-${DOCKA}-p${GIVPLATS}-${k}`);
+    b.disabled = !dit;
+    b.title = !dit ? (SEKVENS || GIVPLATS !== null ? `${ORD.namn} har ingen giv från ${stor(k)} här.` : 'En väntan har ingen giv att välja källa för.') : k === std ? `${stor(k)}s giv: standardgiven, den giv grunddockan bygger på.` : `${stor(k)}s giv: en variant till ${stor(std)}s.`;
+    b.onclick = () => { if (k === nu) return; const sekv = query.get('sekvens');
+      location.search = SEKVENS && sekv ? medVal({sekvens: sekvensUtanKalla(sekv), kalla: k, giv: ''}) : medVal({plats: String(GIVPLATS ?? PLATS), giv: '', kalla: k}); };
+    ruta.append(b); } }
 // Dockorna: livebordets (standarden/standard.ts dockor). Det han tittar på följer med till den andra dockan när den har det (hela sekvensen, samma
 // väntan med samma källa: vantanTill), annars platsen eller den närmaste den har en lyft giv till.
 { const ruta = $('#dockor'), visas = SEKVENS ? null : VALDGIV;
@@ -595,16 +610,15 @@ if (query.get('kulor') === '0') { $<HTMLInputElement>('#kulor').checked = false;
   const naraKnapp = document.querySelector<HTMLButtonElement>('#nara-ansiktet'); if (naraKnapp) naraKnapp.onclick = () => { nara('ansikte'); ritaNu(); };
   visaStyrka(); visaUttryck(); }
 const bord = await scen.bord;
-// Armarna över bordskanten: grundrörelsen rättas en gång när bordet (och därmed dess kant) är på plats.
+// Armarna över bordskanten: mäts en gång när bordet (och därmed dess kant) är på plats. Rörelsen ändras inte.
 laddarText('armarna över bordskanten'); await new Promise(r => setTimeout(r, 0));
-const armar = lyftArmar(foljd, scen, bord);
-armarVridna = armar.rutorVridna; visaStatus();
+const armar = armarOverBordet(foljd, scen, bord);
 // Kroppens mått för spärren, på den docka som visas, i vilan (rörelsens första ruta).
 laddarText('kroppens mått');
 granser = {matt: matKropp(scen, foljd.frames[0], foljd.hip), bord};
 $('#laddar').style.display = 'none'; ritaNu(); requestAnimationFrame(steg);
 console.log('Kortplatserna, planen mot bordets tryckta (mm):', JSON.stringify(bord));
-console.log('Armarna över bordskanten, före och efter (minsta luft i mm):', JSON.stringify(armar));
+console.log('Armarna över bordskanten (minsta luft i mm, rutor genom bordet och under luften):', JSON.stringify(armar));
 console.log('Kroppens mått för spärren:', granser.matt);
 
 Object.assign(api, {

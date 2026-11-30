@@ -1,10 +1,11 @@
 // Skyddar: kontraktet för dockans editor (dockan/editor/dockval.ts): grunddockan är förvald, ett ord som inte passar
 // ger den och en rad på vanlig svenska (aldrig ett tekniskt fel), hela sekvensen går närmast skon först, ur läget och inte ur numret,
-// och en väntan följer med till en annan docka med sin källa.
+// en väntan följer med till en annan docka med sin källa, och givens källa (Danilos standardgiv eller Frasses variant)
+// byter bara givarna till kort 1 och 2.
 //   node --test dockan/tester/editor-dockval.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dockord, dockorna, dockval, fransSkon, helaSekvensen, lyftPlats, rorelseFor, rorelsensOrd, sekvensNamn, vantanTill} from '../editor/dockval.ts';
+import {dockord, dockorna, dockval, fransSkon, givKallor, givensKalla, helaSekvensen, kallval, lyftPlats, rorelseFor, rorelseFran, rorelsensOrd, sekvensNamn, sekvensUtanKalla, vantanTill} from '../editor/dockval.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {GRUND} from '../kropp/doll.ts';
 import {LIVE} from '../../standarden/table-live.ts';
@@ -71,4 +72,24 @@ test('a wait follows to the other doll with its source, the whole part after lyf
   assert.equal(vantanTill(finns, 'grund', 'lyft-grund-vantan-danilo-1', 'anna'), null, 'a wait she does not have: the seat follows instead');
   assert.equal(vantanTill(finns, 'grund', 'lyft-grund-p4-danilo', 'anna'), null, 'a give is not a wait');
   assert.equal(vantanTill(finns, 'grund', null, 'anna'), null);
+});
+
+test('the give\'s source: Danilo\'s give is the default, Frasse\'s the variant chosen with ?kalla=, and only the gives to card 1 and 2 follow', () => {
+  const samling = {standard: {kalla: 'danilo'}, forval: {'vantan-1': 'lyft-grund-vantan-danilo-1', 'till-skon': 'lyft-grund-till-skon', hem: 'lyft-grund-hem', p4: 'lyft-grund-p4-danilo', p4c2: 'lyft-grund-p4c2-danilo', p6: 'lyft-grund-p6-danilo'}};
+  const finns = new Set([...Object.values(samling.forval), 'lyft-grund-p4-frasse', 'lyft-grund-p4c2-frasse', 'lyft-grund-vantan-frasse-1', 'lyft-grund-bytet-p4c3-danilo']);
+  assert.deepEqual(givKallor(samling), ['danilo', 'frasse'], 'the standard give\'s source first');
+  assert.deepEqual(givKallor({forval: {}, standard: {kalla: 'frasse'}}), ['frasse', 'danilo']);
+  assert.deepEqual(kallval('Frasse'), {kalla: 'frasse', rad: ''}); assert.deepEqual(kallval(null), {kalla: null, rad: ''});
+  assert.equal(kallval('olle').kalla, null); assert.match(kallval('olle').rad, /ingen källa som heter ”olle”.*Danilo och Frasse/);
+  // (the variant where the doll has it, else the default: seat 6 has no give from Frasse here)
+  assert.equal(rorelseFran(finns, 'grund', 'p4', 'frasse', samling), 'lyft-grund-p4-frasse');
+  assert.equal(rorelseFran(finns, 'grund', 'p6', 'frasse', samling), 'lyft-grund-p6-danilo');
+  assert.equal(rorelseFran(finns, 'grund', 'p4', null, samling), 'lyft-grund-p4-danilo', 'no word: the standard give');
+  assert.equal(rorelseFran(finns, 'grund', 'vantan-1', 'frasse', samling), 'lyft-grund-vantan-danilo-1', 'a wait is no give: the choice leaves it');
+  assert.equal(rorelseFran(finns, 'grund', 'hem', 'frasse', samling), 'lyft-grund-hem');
+  assert.deepEqual(['till-skon', 'p4', 'p4c2', 'p4-danilo', 'p6', 'bytet-p4c3-danilo', 'hem'].map(x => sekvensNamn(finns, 'grund', x, samling, 'frasse')),
+    ['till-skon', 'p4-frasse', 'p4c2-frasse', 'p4-danilo', 'p6-danilo', 'bytet-p4c3-danilo', 'hem'], 'a name that says its source stays');
+  assert.deepEqual(helaSekvensen(finns, 'grund', samling, 'frasse'), ['vantan-danilo-1', 'till-skon', 'p4-frasse', 'p6-danilo', 'hem']);
+  assert.deepEqual([givensKalla('lyft-grund-p4-frasse'), givensKalla('lyft-viktor-p4c2-danilo'), givensKalla('lyft-grund-hem'), givensKalla('lyft-grund-vantan-frasse-1'), givensKalla('lyft-grund-bytet-p4c3-danilo')], ['frasse', 'danilo', null, null, null]);
+  assert.equal(sekvensUtanKalla('till-skon,p4-frasse,p6c2-danilo,bytet-p4c3-danilo,hem'), 'till-skon,p4,p6c2,bytet-p4c3-danilo,hem'); assert.equal(sekvensUtanKalla('1'), '1');
 });

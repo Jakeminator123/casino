@@ -14,7 +14,8 @@ personen/
   korningar/<namn>/      inte i Git: det en körning gör (foton/ med standardbildernas anrop och de omskalade källfotona,
                          matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med dockans film, rutorna och anropen)
   personer.ts            läsningen bakom studions sida Avatarer (GET /api/personer), samma svar som --lage
-  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, och anropen som steg 0 och 6 skriver
+  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, anropen som steg 0 och 6 skriver, och
+                         kroppsprovets spärr före steg 5–6
 ```
 
 Personerna i `bilder/` är framställda, inga riktiga människor. Ett foto av en riktig person läggs där bara på Jakobs
@@ -27,7 +28,7 @@ steg 1 läser ur dem en vanlig vuxen kropps.
 Gratis och här på datorn fram till de färdiga anropen:
 
 ```text
-live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p]]
+live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p]] [--kalla frasse] [--trots-kroppen]
 live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --steg 0 --utseende "a man" [--bara-ansiktet]
 ```
 
@@ -39,6 +40,10 @@ omgång (`--omgang <namn>`) och tar ankarbilderna ur den första. Med `--en-film
 platserna i den ordning korten ges: första givens ankarbilder som mellanbilder och vilan med alla korten som sista
 bild. `--upplosning 720p` gör filmen och klippen i 720p (förvalet är 1080p).
 
+Givarna i filmen är standardgiven, Danilos. `--kalla frasse` gör filmen med bara Frasses givar till de valda platserna
+(`--ankarklipp --fran-vilan --en-film --plats 3,4,6 --kalla frasse --omgang frasse`): vilans och skons ankarbilder tas
+ur en tidigare omgång, handbytets (A2M, ett per källa) och landningens görs nya, och `kostnad.json` säger vilka (`kalla`).
+
 Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finns och vad som saknas):
 
 | Steg | Vad | Var det hamnar |
@@ -47,7 +52,7 @@ Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finn
 | 1 | måtten ur bilderna | `personer/<person>.json`, arbetet i `korningar/<person>/matt-ur-bilder/` |
 | 2 | dockan, grunddockan skalad efter personen (Blender utan fönster, under låset) | `../dockan/bygge/modeller/docka/standarddocka_<docka>.glb` |
 | 3 | dockan skriven in i systemet | `../dockan/kropp/persondockor.ts` |
-| 4 | grunddockans hela samling på dockan, och kontrollen | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json` |
+| 4 | grunddockans hela samling på dockan, kontrollen, och kroppsprovet: håller rörelserna för just den här kroppen? Vid en armbåge som hoppar eller en hand som inte når stannar kommandot före steg 5–6 och säger vad (`--trots-kroppen` går vidare ändå) | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json`, `korningar/<person>/kropp-prov.json` |
 | 5 | givens (eller sekvensens) dockfilm genom livebordets kamera, och rutorna ur den | `korningar/<person>/dockfilm/` (med `--prov`: `../domen/prov/<provmapp>/original/`) |
 | 6 | anropen till Runway, färdiga men inte lagda, med kostnaden | `…/anrop/` och `anrop/kostnad.json` |
 | 7 | efterarbetet när klippen ligger (med `--ankarklipp`) | `…/efter/` |

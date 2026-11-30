@@ -39,10 +39,42 @@ export function dockval(dockaSkriven: string | null | undefined): Dockval {
 // lyft-<docka>-p<plats> och en väntan lyft-<docka>-vantan-<n>. `finns` är rörelserna som finns, som editorns server listar
 // dem (GET /dockan/rorelser/).
 const PLATSNR = [1, 2, 3, 4, 5, 6, 7];
-/** En dockas samling (lyft-till-docka.ts korSamling): rörelsen som är förvald för ett kort namn (p4, p4c2, vantan-1, till-skon, hem). */
-export type Samling = {forval: Record<string, string>};
+/**
+ * En dockas samling (lyft-till-docka.ts korSamling): rörelsen som är förvald för ett kort namn (p4, p4c2, vantan-1, till-skon,
+ * hem), och standardgivens källa (`standard`: Danilo, vars giv är förvalet för varje plats; den andra källans giv är en variant).
+ */
+export type Samling = {forval: Record<string, string>; standard?: {kalla: string}};
 /** Rörelsen för det korta namnet `del` (p4, vantan-1, till-skon …): samlingens förval när dockan har en samling, annars lyft-<docka>-<del>. */
 export const rorelseFor = (docka: string, del: string, samling?: Samling | null): string => samling?.forval[del] ?? `lyft-${docka}-${del}`;
+
+// ---- givens källa -------------------------------------------------------------------------------------------------
+// En giv finns i en variant per källa (lyft-<docka>-p4-danilo, -p4-frasse). Danilos är standardgiven (Jakob 2026-11-30) och
+// samlingens förval; Frasses är en variant, vald med ?kalla=frasse eller knapparna Danilo och Frasse i panelen. Valet
+// gäller givarna till kort 1 och 2 (p4, p4c2), ensam eller i en sekvens: en väntan, vägarna och radens senare kort har en
+// källa var och följer inte med. Ett namn som säger sin källa (p4-danilo) står som det är.
+/** Källorna i den ordning valet visar dem: standardgivens först (samlingens `standard`), sedan de andra. */
+export const givKallor = (samling?: Samling | null): string[] => { const std = samling?.standard?.kalla; return std && KALLORNA.includes(std) ? [std, ...KALLORNA.filter(k => k !== std)] : [...KALLORNA]; };
+/** Källan i ?kalla=, eller null när ordet saknas eller inte är en källa (`rad` säger det då på vanlig svenska). */
+export function kallval(skriven: string | null | undefined): {kalla: string | null; rad: string} {
+  const ord = skriven?.toLowerCase(); if (!ord) return {kalla: null, rad: ''};
+  return KALLORNA.includes(ord) ? {kalla: ord, rad: ''} : {kalla: null, rad: `Det finns ingen källa som heter ${citat(ord)} (källorna är ${KALLORNA.map(stor).join(' och ')}). Här visas standardgiven.`};
+}
+const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Ett kort namn för en giv till kort 1 eller 2 (p4, p4c2): de som finns i en variant per källa. */
+const GIV = /^p\d(?:c2)?$/;
+/**
+ * Givens variant från källan `kalla` för det korta namnet `del` (p4, p4c2): lyft-<docka>-<del>-<kalla> när dockan har den,
+ * annars samlingens förval (rorelseFor). Utan källa, och för allt som inte är en giv till kort 1 eller 2, förvalet.
+ */
+export const rorelseFran = (finns: ReadonlySet<string>, docka: string, del: string, kalla: string | null | undefined, samling?: Samling | null): string => {
+  const egen = `lyft-${docka}-${del}-${kalla}`; return kalla && GIV.test(del) && finns.has(egen) ? egen : rorelseFor(docka, del, samling); };
+/** Källan en giv till kort 1 eller 2 bär sist i namnet (lyft-grund-p4-frasse: frasse), eller null för allt annat. */
+export const givensKalla = (namn: string): string | null => new RegExp(`^lyft-[a-z0-9]+-p[1-7](?:c2)?-(${KALLORNA.join('|')})$`).exec(namn)?.[1] ?? null;
+/**
+ * En sekvens i adressens ord (?sekvens=) med givarna utan källa, så att valet av källa gäller dem: p4-frasse blir p4. '1'
+ * (hela sekvensen) och allt annat står som det är.
+ */
+export const sekvensUtanKalla = (text: string): string => text.split(',').map(x => new RegExp(`^(p[1-7](?:c2)?)-(?:${KALLORNA.join('|')})$`).exec(x)?.[1] ?? x).join(',');
 /** Platserna dockan har en lyft giv till, i nummerordning. */
 export const lyftaPlatser = (finns: ReadonlySet<string>, docka: string, samling?: Samling | null): number[] => PLATSNR.filter(p => finns.has(rorelseFor(docka, `p${p}`, samling)));
 /**
@@ -76,19 +108,19 @@ export function fransSkon(platser: readonly number[]): number[] {
 }
 /**
  * Hela sekvensen (?sekvens=1): väntan 1, dockans alla lyfta givar närmast skon först, och väntan 2; bara de som finns, med
- * namnen efter lyft-<docka>- (med en samling: dess förval, så att Danilos och Frasses givar och väntor blandas).
+ * namnen efter lyft-<docka>- (med en samling: dess förval, standardgiven till varje plats; med `kalla` den källans givar).
  */
-export function helaSekvensen(finns: ReadonlySet<string>, docka: string, samling?: Samling | null): string[] {
+export function helaSekvensen(finns: ReadonlySet<string>, docka: string, samling?: Samling | null, kalla?: string | null): string[] {
   // (givarna går från ankaret vid skon till ankaret vid skon, A2.3: vägen dit ur vilan och hem dit är egna rörelser)
-  return ['vantan-1', 'till-skon', ...fransSkon(lyftaPlatser(finns, docka, samling)).map(p => `p${p}`), 'hem', 'vantan-2'].map(x => rorelseFor(docka, x, samling)).filter(x => finns.has(x)).map(x => x.slice(`lyft-${docka}-`.length));
+  return ['vantan-1', 'till-skon', ...fransSkon(lyftaPlatser(finns, docka, samling)).map(p => `p${p}`), 'hem', 'vantan-2'].map(x => rorelseFran(finns, docka, x, kalla, samling)).filter(x => finns.has(x)).map(x => x.slice(`lyft-${docka}-`.length));
 }
 /**
  * Ett namn i en sekvens (?sekvens=…) som dockans rörelse efter lyft-<docka>-: namnet som det står när dockan har den
  * rörelsen, annars samlingens förval för det korta namnet (p4, p4c2, vantan-1), så att samma adress gäller för grunddockan,
- * vars rörelser bär sin källa (p4-danilo), som för en persons docka.
+ * vars rörelser bär sin källa (p4-danilo), som för en persons docka. Med `kalla` är en giv till kort 1 eller 2 den källans.
  */
-export const sekvensNamn = (finns: ReadonlySet<string>, docka: string, namn: string, samling?: Samling | null): string =>
-  finns.has(`lyft-${docka}-${namn}`) ? namn : rorelseFor(docka, namn, samling).slice(`lyft-${docka}-`.length);
+export const sekvensNamn = (finns: ReadonlySet<string>, docka: string, namn: string, samling?: Samling | null, kalla?: string | null): string =>
+  finns.has(`lyft-${docka}-${namn}`) ? namn : rorelseFran(finns, docka, namn, kalla, samling).slice(`lyft-${docka}-`.length);
 /**
  * Väntan `giv` som följer med när han byter från dockan `fran` till dockan `till`: hela delen efter lyft-<docka>-, med källan
  * (vantan-<dealer>-<n>), när den andra dockan har den rörelsen; annars null (då följer platsen med).

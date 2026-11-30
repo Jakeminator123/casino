@@ -1,8 +1,9 @@
 // Det lyftet av en riktig dealers rörelse (dockan/verktyg/lyft-till-docka.ts) lånar för att lägga den på en docka: hur
-// långt armen sträcks innan bålen tar resten (räckvidden och bålens lutning), underarmens luft över bordets kant, en
-// handform en del av vägen till en annan, kulorna handens punkter ritas med, och två mjuka kurvor. Rent: ingen I/O och
-// ingen three.js.
+// långt armen sträcks innan bålen tar resten (räckvidden och bålens lutning), bordet under armen (filten och rullen längs
+// kanten) och underarmens luft över det, den jämnaste vägen för armbågen genom en rörelse, en handform en del av vägen
+// till en annan, kulorna handens punkter ritas med, och två mjuka kurvor. Rent: ingen I/O och ingen three.js.
 import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
+import {LIVE} from '../../standarden/table-live.ts';
 import {turned} from './body.ts';
 import type {Doll} from './doll.ts';
 import {FINGERS, shapeBetween} from './hand-pose.ts';
@@ -24,18 +25,57 @@ const KNUCKLES = [5, 9, 13, 17];
 /** Radien varje punkt av handen ritas med: handleden, knogarna, tummens första led och de andra lederna och topparna. */
 export const BALL = (k: number) => k === 0 ? 0.0125 : k === 1 || KNUCKLES.includes(k) ? 0.0105 : k === 2 ? 0.0088 : 0.0082;
 
+/** Bordet: kanten mot dealern (filten är framför den, z större) och skivans överkant. */
+export type Bord = {kantZ: number; skivaY: number};
 /**
- * Bordets kant mot dealern för underarmarna (Jakob 2026-11-26: "Armarna går aldrig genom bordets kant"), som editorn i
- * editorn mäter den (dockan/editor/armar.ts): kantens läge `z` och skivans överkant `y`, underarmens radie på
- * huden i tio delar från armbågen till handleden (`radie`, meter), och den luft som minst ska finnas under den där den är
- * över bordet (`luft`). Den del närmast handleden som får vila på filten (`handen`, en andel av underarmen) räknas inte.
+ * Bordets överkant under punkten (x, z): filten framför kanten mot dealern, och bakom kanten rullen som går längs den mellan
+ * bågens två ändar (LIVE.rail: dess övre halva ellips, `width` bred från kanten och `above` hög över filten). null bakom rullen,
+ * där inget bord är under armen. Editorn (dockan/editor/kroppens-granser.ts, armar.ts) och rörelsernas bygge räknar med samma bord.
  */
-export type Kant = {z: number; y: number; radie: number[]; luft: number; handen: number};
-/** Minsta luft under underarmen från armbågen `e` till handleden `w` där den är över bordet (meter); Infinity där den inte är det. */
+export function skivan(b: Bord, x: number, z: number): number | null {
+  if (z > b.kantZ) return b.skivaY;
+  const {width: w, above} = LIVE.rail, o = b.kantZ - z;
+  if (o > w || Math.abs(x - LIVE.felt.centre[0]) > LIVE.felt.widthAtEdge / 2 + w) return null;
+  const u = (o - w / 2) / (w / 2); return b.skivaY + above * Math.sqrt(Math.max(0, 1 - u * u));
+}
+/**
+ * Bordet för underarmarna (Jakob 2026-11-26: "Armarna går aldrig genom bordets kant"): kantens läge `z` och filtens höjd `y`,
+ * underarmens radie i tio delar från armbågen till handleden (`radie`, meter), och den luft som minst ska finnas under den
+ * där den är över bordet (`luft`). Den del närmast handleden som får vila på filten (`handen`, en andel av underarmen)
+ * räknas inte. `rulle`: bordet har rullen längs kanten mot dealern (skivan), som editorn mäter det; utan den räknas bara
+ * filten framför kantlinjen, som armbågen räknades till 2026-11-30 (lyft-till-docka.ts kantForr, för händernas skull).
+ */
+export type Kant = {z: number; y: number; radie: number[]; luft: number; handen: number; rulle: boolean};
+/**
+ * Minsta luft under underarmen från armbågen `e` till handleden `w` där den är över bordet (meter); Infinity där inget bord
+ * är under den. Med `kant.rulle` över filten och över rullen längs kanten (skivan), som editorn mäter den (armar.ts
+ * luftUnder); utan den bara över filten framför kantlinjen.
+ */
 export function underarmLuft(e: Vec3, w: Vec3, kant: Kant): number {
   let minst = Infinity;
-  for (let k = 0; k <= 24; k++) { const s = k / 24 * (1 - kant.handen), p = add(e, mul(sub(w, e), s)); if (p[2] <= kant.z) continue; minst = Math.min(minst, p[1] - kant.radie[Math.min(9, Math.floor(s * 10))] - kant.y); }
+  if (!kant.rulle) { for (let k = 0; k <= 24; k++) { const s = k / 24 * (1 - kant.handen), p = add(e, mul(sub(w, e), s)); if (p[2] <= kant.z) continue; minst = Math.min(minst, p[1] - kant.radie[Math.min(9, Math.floor(s * 10))] - kant.y); } return minst; }
+  const bord = {kantZ: kant.z, skivaY: kant.y};
+  for (let k = 0; k <= 24; k++) { const s = k / 24 * (1 - kant.handen), p = add(e, mul(sub(w, e), s)), y = skivan(bord, p[0], p[2]); if (y === null) continue; minst = Math.min(minst, p[1] - kant.radie[Math.min(9, Math.floor(s * 10))] - y); }
   return minst;
+}
+
+/**
+ * Den billigaste vägen genom en följd av val som ligger jämnt på en cirkel (armbågens vinkel kring linjen axel–handled, ruta
+ * för ruta): `kost[t][g]` är vad valet g kostar i rutan t, och ett byte från ett val till ett annat mellan två rutor kostar
+ * `byte` gånger kvadraten på antalet steg mellan dem (den kortaste vägen runt cirkeln). Så följer varje ruta den förra: ett
+ * hinder som kräver ett annat läge möts i små steg över rutorna före och efter, aldrig med ett hopp. `fast` låser första
+ * och sista rutans val (rörelsens ankare). Svaret är valets nummer i varje ruta.
+ */
+export function jamnVag(kost: number[][], byte: number, fast: {forsta?: number; sista?: number} = {}): number[] {
+  const N = kost.length; if (!N) return []; const G = kost[0].length, steg = (a: number, b: number) => { const d = Math.abs(a - b); return Math.min(d, G - d); };
+  let nu = kost[0].map((c, g) => fast.forsta === undefined || fast.forsta === g ? c : Infinity); const fran: Int32Array[] = [];
+  for (let t = 1; t < N; t++) { const nasta = new Array<number>(G).fill(Infinity), f = new Int32Array(G);
+    for (let g = 0; g < G; g++) { let bast = Infinity, vem = 0; for (let h = 0; h < G; h++) { if (nu[h] === Infinity) continue; const d = steg(g, h), c = nu[h] + byte * d * d; if (c < bast) { bast = c; vem = h; } } nasta[g] = bast + kost[t][g]; f[g] = vem; }
+    if (t === N - 1 && fast.sista !== undefined) for (let g = 0; g < G; g++) if (g !== fast.sista) nasta[g] = Infinity;
+    fran.push(f); nu = nasta; }
+  let g = 0; for (let h = 1; h < G; h++) if (nu[h] < nu[g]) g = h;
+  const ut = new Array<number>(N); ut[N - 1] = g; for (let t = N - 1; t > 0; t--) { g = fran[t - 1][g]; ut[t - 1] = g; }
+  return ut;
 }
 
 /**
