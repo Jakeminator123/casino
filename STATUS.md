@@ -12,11 +12,12 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - En ny dealer ur tre bilder med ett kommando, fram till färdiga anrop. Camila och Viktor är gjorda.
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan ger kort 1–7 till alla sju platser: kort 1 och 2 som hela givar, kort 3–7 riktade om från dem.
+- Efter ett kort finns två varianter bredvid grunden: högern direkt till nästa kort, och en lugnare vridning hem.
+  Dockan kan ännu bara spela dem var för sig, inte efter en giv i en sekvens.
 - Studion: Dockan (spela, dra, spara tagningar, filma genom sju kameror), Karta, Granska, Beslut och Spegla.
 
 **Byggs nu,** var och en i sin egen gren
 
-- Varianter mellan givarna: högern direkt till nästa kort, och en lugnare vridning.
 - Frasses första halva: hoppet, kortets höjd i bytet och armen i bålen.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
@@ -97,10 +98,18 @@ det inte står att huvudagenten har prövat eller sett dem.
   per ruta i cirka åtta rutor; höger armbåge följer med. Mätt av huvudagenten, inte sett i rörlig bild. Bygget jämnar
   bara över två rutor (`kroppen()`), och i `danilo-hoger-plats-6` slår vridningen i taket 20° i alla rutor. Rättas
   efter vilan, i samma del av koden.
-- **Mellan givarna** (`wt/mellan`). Gesten är högerns sväng på vägen hem efter varje kort (41,5–129°, median 89°, i alla
-  91 givfiler; 35° av den sitter i ankaret A2.3). Källorna går aldrig hem när nästa kort följer inom 0,7 s. Grunden står
-  orörd; bredvid byggs svansar från rutan där handen lämnar kortet: källans lugnare vridning, och direkt till nästa
-  handbyte (HEM-TILL-BYTET), valda efter ett skrivet mönster.
+- **Mellan givarna: svansarna finns** (2026-11-30; huvudagenten har sett rutbladet för plats 4). Gesten är högerns sväng
+  på vägen hem efter varje kort (41,5–129°, median 89°, i alla 91 givfiler; 35° av den sitter i ankaret A2.3), och
+  källorna går aldrig hem när nästa kort följer inom 0,7 s. Grunden står orörd. Från rutan där handen lämnar kortet
+  (`made.times.vila`, A3PnCm) har varje giv till kort 1 och 2 två svansar som egna filer, för alla tre dockor:
+  `lyft-<docka>-hem-till-skon-p<n>[c2]-<källa>` (källans vridning hem till A2.3, högst 6° per ruta) och
+  `lyft-<docka>-hem-till-bytet-p<n>[c2]-<källa>` (direkt till källans A2M; högern i lyftets egna rutor i 17 av 28, eget
+  bygge i 11; det givna kortet står i fältet `lagt`). Mönstret står i `dockan/kropp/svans.ts` och samlingens `svansar`:
+  direkt när nästa kort följer från samma källa, vridningen före en paus, grunden bara där den väljs, ingen slump.
+  Kvar: editorn spelar en svans ensam men inte en giv följd av en svans (ett ankare mitt i given, det lagda kortet
+  ritat, och `bytet-p<m>` från samma källa efter direkt), kort 3–7 har ingen svans, direkt-svansarna ärver Frasses
+  första halva, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och `lyft-grund-p3-frasse` hoppar
+  39,5 mm i handleden mellan ruta 37 och 38.
 - **Frasses givar** (`wt/frasse`). Felen sitter mest i hans första halva (`lyft-grund-till-bytet-frasse`, 18 rutor mot
   Danilos 30; prövat), som alla hans givar delar: vänstern och kortet hoppar i ruta 9–11, kortet lyfts 6,5 cm i bytet,
   och högerarmen går in i bålen. Landningarna håller.
