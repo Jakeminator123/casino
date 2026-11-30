@@ -18,6 +18,8 @@ har samma filer med sitt namn i stället för `grund`.
 | `lyft-grund-till-bytet-<källa>` | kortet ur skon till handbytet | A2.3 → A2M |
 | `lyft-grund-bytet-p<n>-<källa>`, `-bytet-p<n>c2-<källa>` | bytet till kort 1 eller 2 på plats n, och handen hem | A2M → A2.3 |
 | `lyft-grund-p<n>-<källa>`, `-p<n>c2-<källa>` | hela given | A2.3 → A2.3 |
+| `lyft-grund-hem-till-skon-p<n>[c2]-<källa>` | svans: från rutan där handen lämnar kortet hem med källans vridning | A3PnCm → A2.3 |
+| `lyft-grund-hem-till-bytet-p<n>[c2]-<källa>` | svans: från samma ruta direkt till nästa handbyte | A3PnCm → A2M |
 | `lyft-grund-till-skon`, `lyft-grund-hem` | ur vilan till skon och tillbaka (vårt eget) | A1 ↔ A2.3 |
 | `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan: händerna ligger på filten och lever lite (handleden källans, fingrarna våra) | A1 |
 
@@ -26,6 +28,11 @@ en variant, `--kalla frasse` i `titta.ts`), och `made` i filen hur rörelsen är
 aldrig för hand: `dockan/verktyg/lyft-till-docka.ts` gör dem ur lyften i `live-bj/data/lyft/`. Ett
 fel rättas där eller i lyftet (`live-bj/verktyg/lyft.py`), och rörelserna görs om med `node
 dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör om dem är ensam om det.
+
+En svans är en egen fil bredvid sin giv, som står orörd: första rutan är givens ruta `made.times.vila`, tal för tal
+(`tester/svansar.test.ts`). `samling-grund.json` (`svansar`) säger vilka varje kortplats har, och mönstret som väljer
+står i `dockan/kropp/svans.ts`. `lyft-kolla.ts` säger handens vridning per ruta för varje rörelse; i en svans är dess
+rader "mer än dealerns" mätta mot fel stycke av filmen (svansens lyft är givens lyft från samma ruta).
 
 Händernas form i en giv är inte lyftets: den är ställningarna satta för hand i `dockan/kropp/handstallningar.ts`
 (vänstern vid skon, skjuter, lämnar, släpper, hem; högern väntar, tar, bär, vänder, faller, lägger), med kortets plats i

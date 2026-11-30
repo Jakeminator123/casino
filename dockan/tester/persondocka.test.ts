@@ -82,7 +82,8 @@ test('en persons docka ärver grunddockans hela samling, räknad på hennes krop
         // 2026-11-30). Där, och emellan, rör de sig som dealerns, och avståndet mellan dem
         // följer grunddockans i samma ruta med hennes extra bredd: bålens lutning och vridning flyttar det några millimeter)
         const ankare = t === 0 ? m.ankare?.borjan ?? m.namn : t === fr.length - 1 ? m.ankare?.slut ?? m.namn : 'A2M';
-        if (ankare !== 'A2M') assert.ok(Math.abs(bredd - PERSON.shouldersApart) < 0.001, `${var_}: axlarna ${bredd.toFixed(4)} m isär i ankaret`);
+        // (en svans börjar i A3PnCm, givens ruta där handen lämnar kortet: också ett ankare mitt i rörelsen, med armen sträckt mot platsen)
+        if (ankare !== 'A2M' && !/^A3P/.test(ankare ?? '')) assert.ok(Math.abs(bredd - PERSON.shouldersApart) < 0.001, `${var_}: axlarna ${bredd.toFixed(4)} m isär i ankaret`);
         assert.ok(Math.abs(bredd - grundens - (PERSON.shouldersApart - GRUND.place.shouldersApart)) < 0.02, `${var_}: axlarna ${bredd.toFixed(4)} m isär mot grunddockans ${grundens.toFixed(4)}`);
         for (const s of ['R', 'L'] as const) {
           assert.ok(Math.abs(avstand(f[s].s, f[s].e) - PERSON.upperArm) < 0.001, `${var_}: överarmen ${s}`);
