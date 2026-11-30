@@ -30,7 +30,15 @@ export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Fr
    * Hur en lyft rörelse är gjord (dockan/verktyg/lyft-till-docka.ts); editorn läser bara rutan där kortet byter hand och,
    * i grunddockans rörelser, källan (`kalla.dealer`: den riktiga dealern rörelsen är lyft ur).
    */
-  made?: {times?: {meet?: number} | null; kalla?: {dealer?: string} | null};
+  made?: {times?: {meet?: number} | null; kalla?: {dealer?: string} | null;
+    /**
+     * En svans (dockan/kropp/svans.ts): rörelsen börjar i given `giv`s ruta `ruta`, där högern lämnar kortet (rörelseschemats
+     * A3PnCm), tal för tal; i givens andra halva `bytet` är det rutan `rutaIBytet`. `slag`: källans vridning hem till skon
+     * eller direkt till nästa handbyte.
+     */
+    svans?: {slag: string; giv: string; ruta: number; bytet: string; rutaIBytet: number} | null};
+  /** Kortet som redan ligger på sin plats när rörelsen börjar (svansen direkt till nästa kort: rörelsens eget kort är nästa kort, i skon). */
+  lagt?: {plats: string; card: Card};
   /** Kortplatsen given går till (P<plats>.C<kort>), i de lyfta rörelserna vid livebordet en lista med en. */
   to?: string | string[];
   /**
@@ -95,6 +103,7 @@ export function qexp(r: readonly number[]): Q {
   const s = Math.sin(v / 2) / v; return [r[0] * s, r[1] * s, r[2] * s, Math.cos(v / 2)];
 }
 const kopia = (f: Frame): Frame => JSON.parse(JSON.stringify(f));
+const kopiaKort = (c: Card): Card => JSON.parse(JSON.stringify(c));
 
 /** Filmens tid ur grundrörelsens (Takt.ut): farten per del gör dem olika. Utan takt är de samma. */
 export type Ut = (grundtid: number) => number;
@@ -119,7 +128,9 @@ export type Del = {namn: string; fran: number; till: number};
  * (greppVid). `kortTecken`: åt vilket håll kortets långsida räknas i varje ruta (1 eller -1, kortTeckenAv). `sekvens`
  * finns när flera rörelser spelas efter varandra.
  */
-export type Foljd = {fps: number; frames: Frame[]; hip: V3; delar: Del[]; held: {R: number; L: number}[]; stilla: {R: number; L: number}[]; kort: {lamnar: number; ligger: number}; kortTecken: number[]; sekvens?: Sekvens};
+export type Foljd = {fps: number; frames: Frame[]; hip: V3; delar: Del[]; held: {R: number; L: number}[]; stilla: {R: number; L: number}[]; kort: {lamnar: number; ligger: number}; kortTecken: number[]; sekvens?: Sekvens;
+  /** Kortet som ligger på sin plats genom hela rörelsen, när den spelas ensam och inte bär det själv (Motion.lagt). */
+  lagt?: Card};
 /** En lyft rörelse med sitt filnamn (utan .json). */
 export type Namngiven = {namn: string; rorelse: Motion};
 /** En väg som sattes in mellan två rörelser i en sekvens (till skon eller hem): dess namn och de två den går mellan. */
@@ -129,8 +140,9 @@ export type Bro = {namn: string; efter: string; fore: string};
  * som sattes in (`broar`). `borjar` är rutorna där en ny rörelse tar över med ett nytt kort i skon (det förra ligger på sin
  * plats och glider inte tillbaka till skon mellan två rutor), `lagda` korten som ligger kvar på sin plats från rutan där
  * de lades, och `skarvar` hur långt dockan hoppar där två rörelser möts (millimeter, bålen, armarna, händerna och huvudet).
+ * `klipp` är, per rörelse, rutan där en giv lämnas för svansen som följer (klippFor), eller null för en som spelas till sitt slut.
  */
-export type Sekvens = {rorelser: string[]; broar: Bro[]; borjar: number[]; lagda: {ruta: number; kort: Card}[]; skarvar: {fran: string; till: string; mm: number}[]};
+export type Sekvens = {rorelser: string[]; broar: Bro[]; borjar: number[]; lagda: {ruta: number; kort: Card}[]; skarvar: {fran: string; till: string; mm: number}[]; klipp: (number | null)[]};
 
 // ---- kortet i skon -------------------------------------------------------------------------------------------
 /**
@@ -185,31 +197,42 @@ function kortTeckenAv(frames: Frame[]): number[] {
  * från redo vid skon, A2.3, till A2.3), och ingen skarv jämnas ut. En giv delas som rörelseschemat: kortet ur skon till
  * handbytet (A2.3 till A2M, till rutan där kortet byter hand), handbytet till platsen (A2M till A3PnCm, tills kortet
  * ligger) och handen hem till skon (A3PnCm till A2.3); ett klipp som bara är en av dem har bara sina delar. En väntan, där
- * kortet står kvar i skon, är en enda del. Takten och blicken är rörelsens egna. `plats` är kortplatsen (1–7) i delens
- * namn för en giv utan ankare.
+ * kortet står kvar i skon, är en enda del, och så är en svans (från rutan där handen lämnar kortet): i svansen direkt till
+ * nästa kort ligger det givna kortet kvar på sin plats (`lagt`). Takten och blicken är rörelsens egna. `plats` är
+ * kortplatsen (1–7) i delens namn för en giv utan ankare.
  */
 export function ensam(m: Motion, plats: number): Foljd {
   const frames = m.frames.map(kopia), n = frames.length, fps = m.fps, slut = (n - 1) / fps, giv = arGiv(m);
   // En väntan har inget kort som lämnar skon: rutorna sätts bortom rörelsen, så att ingen hand håller kortet (greppVid).
   const lamnar = giv ? m.leavesShoe : n, ligger = giv ? m.rests : n;
-  return {fps, frames, hip: [m.hip[0], m.hip[1], m.hip[2]], held: heldAv(frames, giv ? ligger : 0), stilla: stillaAv(frames), kort: {lamnar, ligger}, delar: delarAv(m, plats, giv, lamnar, ligger, slut), kortTecken: kortTeckenAv(frames)};
+  return {fps, frames, hip: [m.hip[0], m.hip[1], m.hip[2]], held: heldAv(frames, giv ? ligger : 0), stilla: stillaAv(frames), kort: {lamnar, ligger}, delar: delarAv(m, plats, giv, lamnar, ligger, slut), kortTecken: kortTeckenAv(frames),
+    ...(m.lagt ? {lagt: kopiaKort(m.lagt.card)} : {})};
 }
 /** Lägger rörelsen ett kort: det lämnar skon (eller handbytet) och ligger på sin plats innan rörelsen är slut. */
 const arGiv = (m: Motion) => Number.isInteger(m.leavesShoe) && Number.isInteger(m.rests) && m.leavesShoe >= 0 && m.rests > m.leavesShoe && m.rests < m.frames.length;
+/** Rörelsens kort ligger på sin plats i varje ruta (svansen med källans vridning hem: kortet är det givna, och ingen hand håller det). */
+const liggerKvar = (m: Motion) => !arGiv(m) && m.rests === 0 && !!m.to;
+/** Svansarna i hans ord (dockan/kropp/svans.ts): vad högern gör från rutan där den lämnar kortet. */
+const SVANSORD: Record<string, string> = {vridning: 'Handen lugnt hem till skon', direkt: 'Handen direkt till nästa kort'};
+/** En rörelse utan kort i hans ord, efter ankarena: vägen till skon, vägen hem och skon till handbytet. */
+const VAGORD: Record<string, string> = {'A1>A2.3': 'Ur vilan till skon', 'A2.3>A1': 'Från skon hem till vilan', 'A2.3>A2M': 'Kortet ur skon till handbytet'};
+/** Vad en rörelse som inte lägger ett kort är, i hans ord: en svans, en väg mellan två ankare, eller null (en väntan i vilan). */
+const utanKortOrd = (m: Motion): string | null => SVANSORD[m.made?.svans?.slag ?? ''] ?? VAGORD[`${m.ankare?.borjan}>${m.ankare?.slut}`] ?? null;
 /** Platsen en lyft giv går till (fältet `to`, P<plats>.C<kort>), eller null för en rörelse som inte lägger ett kort. */
 export const platsFor = (m: Motion) => Number(/^P(\d)\./.exec([m.to ?? []].flat()[0] ?? '')?.[1]) || null;
 /** Vilket av platsens kort (1–7) en lyft giv lägger (fältet `to`, P<plats>.C<kort>), eller null för en rörelse som inte lägger ett kort. */
 export const kortFor = (m: Motion) => Number(/^P\d\.C(\d)$/.exec([m.to ?? []].flat()[0] ?? '')?.[1]) || null;
 /**
  * En rörelses delar (ensam ovan): en lyft giv efter rörelseschemat och sina egna tider; en giv utan ankare: till skon, kortet
- * till platsen och tillbaka. Delen där kortet läggs säger platsen och vilket av platsens kort det är.
+ * till platsen och tillbaka. Delen där kortet läggs säger platsen och vilket av platsens kort det är. En svans och en väg
+ * mellan två ankare är en del med sitt eget ord (utanKortOrd); bara en rörelse i vilan heter Väntan.
  */
 function delarAv(m: Motion, plats: number, giv: boolean, lamnar: number, ligger: number, slut: number): Del[] {
   const fps = m.fps, byte = m.made?.times?.meet, a = m.ankare, kort = kortFor(m), SKON = 'Kortet ur skon till handbytet', PLATSEN = kort ? `Handbytet till plats ${platsFor(m) ?? plats}, kort ${kort}` : 'Handbytet till platsen', HEM = 'Handen hem till skon';
   if (a?.borjan === 'A2.3' && a.slut === 'A2M') return [{namn: SKON, fran: 0, till: slut}];
   if (a?.borjan === 'A2M' && giv) return [{namn: PLATSEN, fran: 0, till: ligger / fps}, {namn: HEM, fran: ligger / fps, till: slut}];
   if (a?.borjan === 'A2.3' && giv && Number.isInteger(byte)) return [{namn: SKON, fran: 0, till: byte! / fps}, {namn: PLATSEN, fran: byte! / fps, till: ligger / fps}, {namn: HEM, fran: ligger / fps, till: slut}];
-  return giv ? [{namn: 'Till skon', fran: 0, till: lamnar / fps}, {namn: `Kortet till plats ${plats}`, fran: lamnar / fps, till: ligger / fps}, {namn: 'Tillbaka till vilan', fran: ligger / fps, till: slut}] : [{namn: 'Väntan', fran: 0, till: slut}];
+  return giv ? [{namn: 'Till skon', fran: 0, till: lamnar / fps}, {namn: `Kortet till plats ${plats}`, fran: lamnar / fps, till: ligger / fps}, {namn: 'Tillbaka till vilan', fran: ligger / fps, till: slut}] : [{namn: utanKortOrd(m) ?? 'Väntan', fran: 0, till: slut}];
 }
 // ---- sekvensen ---------------------------------------------------------------------------------------------------
 /**
@@ -224,9 +247,19 @@ export const ankaret = (m: Motion, vid: 'borjan' | 'slut'): Ankaret => { const n
 const passar = (slut: Ankaret, borjan: Ankaret) => slut.namn !== null && slut.namn === borjan.namn && slut.kalla === borjan.kalla;
 /** Ankarena i hans ord (rörelseschemats namn, dockan/rorelsekatalog.json). */
 const ANKARORD: Record<string, string> = {A1: 'vilan', 'A2.3': 'redo vid skon', A2M: 'handbytet'};
-const sagt = (a: Ankaret) => a.namn === null ? 'ett ankare den inte säger' : `${ANKARORD[a.namn] ?? a.namn} (${a.namn})${a.kalla ? ` hos ${a.kalla.charAt(0).toUpperCase()}${a.kalla.slice(1)}` : ''}`;
-/** En rörelse utan kort i hans ord, efter ankarena: vägen till skon, vägen hem och skon till handbytet. */
-const VAGORD: Record<string, string> = {'A1>A2.3': 'Ur vilan till skon', 'A2.3>A1': 'Från skon hem till vilan', 'A2.3>A2M': 'Kortet ur skon till handbytet'};
+/** Ankaret där ett kort har landat (A3P<plats>C<kort>), i hans ord. */
+const landat = (namn: string) => { const m = /^A3P(\d)C(\d)$/.exec(namn); return m ? `kortet på plats ${m[1]}, där handen lämnar det` : null; };
+const sagt = (a: Ankaret) => a.namn === null ? 'ett ankare den inte säger' : `${ANKARORD[a.namn] ?? landat(a.namn) ?? a.namn} (${a.namn})${a.kalla ? ` hos ${a.kalla.charAt(0).toUpperCase()}${a.kalla.slice(1)}` : ''}`;
+/**
+ * Rutan där given `fore` lämnas när svansen `x` följer den i en sekvens: svansen börjar i givens ruta där högern lämnar
+ * kortet, tal för tal (made.svans: `ruta` i den hela given, `rutaIBytet` i givens andra halva), så given spelas till och
+ * med den rutan och svansen tar vid. null när `x` inte är en svans till just den given, eller kortet inte ligger där än.
+ */
+export function klippFor(fore: Namngiven, x: Namngiven): number | null {
+  const s = x.rorelse.made?.svans, m = fore.rorelse; if (!s) return null;
+  const ruta = s.giv === fore.namn ? s.ruta : s.bytet === fore.namn ? s.rutaIBytet : null;
+  return ruta !== null && Number.isInteger(ruta) && arGiv(m) && ruta >= m.rests && ruta < m.frames.length ? ruta : null;
+}
 /**
  * Flera lyfta rörelser efter varandra i en tagning vid livebordet (en väntan, vägen till skon, givar till några platser, vägen
  * hem, en väntan). Var och en slutar i det ankare nästa börjar i (två halvor av en giv i handbytet hos samma källa); passar
@@ -236,16 +269,24 @@ const VAGORD: Record<string, string> = {'A1>A2.3': 'Ur vilan till skon', 'A2.3>A
  * Varje rörelse spelas som den är (ensam), och är en del. Ett kort som har lagts ligger kvar på sin plats resten av
  * tagningen (`sekvens.lagda`), medan nästa kort står i skon från nästa rörelses första ruta. Hur väl rörelserna möts står i
  * `sekvens.skarvar` (0 mm när ankarena är samma).
+ *
+ * En giv följd av sin svans (dockan/kropp/svans.ts) lämnas i rutan där högern lämnar kortet (klippFor; `sekvens.klipp`), ett
+ * ankare mitt i givens fil (A3PnCm), och svansen tar vid där: källans vridning hem till skon, med det givna kortet kvar i
+ * sina egna rutor, eller direkt till källans handbyte, där svansens kort är nästa kort (det givna ligger kvar genom
+ * `sekvens.lagda`) och nästa rörelse måste vara kortet från det handbytet till en plats. En svans spelas bara efter sin
+ * egen giv, eller först i sekvensen.
  */
 export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven[] = []): Foljd {
   if (!onskade.length) throw Error('En sekvens har minst en rörelse.');
   const rorelser: Namngiven[] = [onskade[0]], insatta: Bro[] = [], insattVid = new Set<number>();
   for (const x of onskade.slice(1)) {
-    const fore = rorelser[rorelser.length - 1], slut = ankaret(fore.rorelse, 'slut'), borjan = ankaret(x.rorelse, 'borjan');
+    const fore = rorelser[rorelser.length - 1], borjan = ankaret(x.rorelse, 'borjan'), slut = klippFor(fore, x) !== null ? borjan : ankaret(fore.rorelse, 'slut');
     if (!passar(slut, borjan)) {
       const passande = broar.filter(b => passar(slut, ankaret(b.rorelse, 'borjan')) && passar(ankaret(b.rorelse, 'slut'), borjan));
       if (passande.length !== 1) {
         const varfor = slut.namn === 'A2M' && borjan.namn === 'A2M' ? 'Två halvor av en giv möts i handbytet, som är ett per källa: de paras bara inom samma källa.'
+          : x.rorelse.made?.svans ? `En svans börjar i rutan där handen lämnar kortet i sin egen giv (${x.rorelse.made.svans.giv}), och spelas bara efter den.`
+          : fore.rorelse.made?.svans?.slag === 'direkt' ? 'Efter handen direkt till nästa kort följer kortet från handbytet till en plats, från samma källa.'
           : passande.length > 1 ? `Flera vägar passar emellan (${passande.map(b => b.namn).join(', ')}): skriv den som ska gå där.`
           : broar.length ? `Ingen väg passar emellan (${broar.map(b => `${b.namn} går från ${sagt(ankaret(b.rorelse, 'borjan'))} till ${sagt(ankaret(b.rorelse, 'slut'))}`).join('; ')}).`
           : 'Ingen väg till skon eller hem finns att sätta emellan.';
@@ -257,21 +298,28 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   }
   const m0 = rorelser[0].rorelse, fps = m0.fps;
   for (const x of rorelser) if (x.rorelse.fps !== fps || dist(x.rorelse.hip, m0.hip) > 1e-6) throw Error(`Sekvensens rörelser är inte gjorda för samma docka: ${x.namn} och ${rorelser[0].namn} har olika höft eller antal rutor per sekund.`);
-  const frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: []};
+  // (rutan där en giv lämnas för svansen som följer den; null: rörelsen spelas till sitt slut)
+  const klipp = rorelser.map((x, k) => k + 1 < rorelser.length ? klippFor(x, rorelser[k + 1]) : null);
+  const frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: [], klipp};
   const kropp = (f: Frame) => [f.h, f.g, ...(['R', 'L'] as const).flatMap(k => [f[k].s, f[k].e, f[k].w, ...f[k].p])];
   rorelser.forEach((x, k) => {
-    const r = x.rorelse, plats = platsFor(r), e = ensam(r, plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vantan = /vantan-(?:[a-z]+-)?(\d+)$/.exec(x.namn)?.[1], giv = arGiv(r);
-    // (grunddockans rörelser säger sin dealer i delens namn: "Kort 1 till plats 4: Danilo", "Väntan 1: Frasse")
+    const r = x.rorelse, plats = platsFor(r), e = ensam(r, plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vila = /-(vantan|vila)-(?:[a-z]+-)?(\d+)$/.exec(x.namn), giv = arGiv(r);
+    // (så många av rörelsens rutor spelas: alla, eller till och med rutan där svansen tar vid)
+    const n = klipp[k] === null ? e.frames.length : klipp[k]! + 1;
+    // (grunddockans rörelser säger sin dealer i delens namn: "Kort 1 till plats 4: Danilo", "Väntan 1: Frasse"; en kort slinga genom vilan heter Vilan)
     const kalla = r.marke?.kalla ? `: ${r.marke.kalla.split(',')[0]}` : '', insatt = insattVid.has(k) ? ' (insatt)' : '';
     if (k) { const a = kropp(frames[off]), b = kropp(e.frames[0]); s.skarvar.push({fran: rorelser[k - 1].namn, till: x.namn, mm: Math.round(Math.max(...a.map((p, i) => dist(p, b[i]))) * 10000) / 10});
       // (ett nytt kort i skon: det förra ligger kvar och glider inte dit; i handbytet och där kortet står kvar i skon är det samma kort)
       if (dist(frames[off].card.c, e.frames[0].card.c) > 0.002) s.borjar.push(off + 1); }
-    frames.push(...e.frames.slice(bort)); held.push(...e.held.slice(bort)); kortTecken.push(...e.kortTecken.slice(bort));
-    // (det lagda kortet tar över först i nästa rörelses första ruta: till och med givens sista ruta ligger rörelsens eget kort
-    // där, så att exakt ett kort ligger på platsen i varje ruta)
-    if (giv) s.lagda.push({ruta: off + e.frames.length, kort: kopia(e.frames[e.frames.length - 1]).card});
-    const vag = VAGORD[`${r.ankare?.borjan}>${r.ankare?.slut}`];
-    delar.push({namn: (giv ? `Kort ${kortFor(r) ?? 1} till plats ${plats}${kalla}` : vantan ? `Väntan ${vantan}${kalla}` : vag ? `${vag}${kalla}` : x.namn) + insatt, fran: off / fps, till: (off + e.frames.length - 1) / fps});
+    // (en svans direkt till nästa kort som inte följer sin giv, först i sekvensen: det givna kortet ligger från första rutan)
+    if (r.lagt && !(k && klipp[k - 1] !== null)) s.lagda.push({ruta: off, kort: kopiaKort(r.lagt.card)});
+    frames.push(...e.frames.slice(bort, n)); held.push(...e.held.slice(bort, n)); kortTecken.push(...e.kortTecken.slice(bort, n));
+    // (det lagda kortet tar över först i nästa rörelses första ruta: till och med rörelsens sista ruta ligger dess eget kort
+    // där, så att exakt ett kort ligger på platsen i varje ruta. Följer svansen med källans vridning bär den kortet vidare i
+    // sina egna rutor, och det lagda tar över efter den.)
+    const barVidare = klipp[k] !== null && liggerKvar(rorelser[k + 1].rorelse);
+    if ((giv && !barVidare) || liggerKvar(r)) s.lagda.push({ruta: off + n, kort: kopiaKort(e.frames[n - 1].card)});
+    delar.push({namn: (giv ? `Kort ${kortFor(r) ?? 1} till plats ${plats}${kalla}` : vila ? `${vila[1] === 'vila' ? 'Vilan' : 'Väntan'} ${vila[2]}${kalla}` : utanKortOrd(r) ? `${utanKortOrd(r)}${kalla}` : x.namn) + insatt, fran: off / fps, till: (off + n - 1) / fps});
   });
   const n = frames.length;
   return {fps, frames, hip: [m0.hip[0], m0.hip[1], m0.hip[2]], held, stilla: stillaAv(frames), kort: {lamnar: n, ligger: n}, delar, kortTecken, sekvens: s};
@@ -389,11 +437,12 @@ export function stallningOchStopp(f: Foljd, t: number, andringar: readonly Andri
 /**
  * Det scenen visar vid tiden t (grundrörelsens tid), som editorn ritar det (editor.ts stall): dockans ställning och vad
  * spärren höll emot (stallningOchStopp), nästa kort i skons mynning (nastaKortet: där standarden har kortet i skon, och
- * bara när rörelsens eget kort inte står där) och korten som har lagts och ligger kvar i en sekvens.
+ * bara när rörelsens eget kort inte står där) och korten som har lagts och ligger kvar: i en sekvens, och i en svans direkt
+ * till nästa kort som spelas ensam (det givna kortet, Foljd.lagt).
  */
 export function bilden(f: Foljd, t: number, andringar: readonly Andring[] = [], liv?: Liv, granser?: Granser, tider: Tider = RAKA): {frame: Frame; stopp: Stopp[]; nasta: Card | null; lagda: Card[]} {
   const {frame, stopp} = stallningOchStopp(f, t, andringar, liv, granser, tider);
-  return {frame, stopp, nasta: nastaKortet(frame.card), lagda: (f.sekvens?.lagda ?? []).filter(x => t * f.fps >= x.ruta - 1e-6).map(x => x.kort)};
+  return {frame, stopp, nasta: nastaKortet(frame.card), lagda: [...(f.lagt ? [f.lagt] : []), ...(f.sekvens?.lagda ?? []).filter(x => t * f.fps >= x.ruta - 1e-6).map(x => x.kort)]};
 }
 /** Vridningen som för en hand (21 punkter) till en annan, kring handleden: ur handens egna axlar (mot långfingrets knoge och tvärs knogarna) i båda. */
 function handvridning(fran: number[][], till: number[][]): Q {
@@ -442,7 +491,7 @@ export function grundensBrott(f: Foljd, granser: Granser, tid: (grundtid: number
 
 // ---- de små egna rörelserna ------------------------------------------------------------------------------------
 /** Slumptal ur ett frö, samma följd varje gång. */
-const slump = (fro: number) => { let a = (Math.round(fro) >>> 0) || 1; return () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
+export const slump =(fro: number) => { let a = (Math.round(fro) >>> 0) || 1; return () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
 /** En mjuk vandring kring noll: tre långsamma svängningar med frekvens (Hz) och fas ur fröet, tillsammans högst 1. */
 type Vag = [styrka: number, hz: number, fas: number][];
 const vag = (v: Vag, t: number) => v.reduce((s, [a, hz, fas]) => s + a * Math.sin(2 * Math.PI * hz * t + fas), 0);

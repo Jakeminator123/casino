@@ -45,7 +45,14 @@ const PLATSNR = [1, 2, 3, 4, 5, 6, 7];
  */
 export type Samling = {forval: Record<string, string>; standard?: {kalla: string};
   /** Radens senare kort (kort 3–7 på en plats, P<plats>.C<kort>): bara givens andra halva finns, från en källa, och spelas efter den källans väg till handbytet (`spelas`: namnen efter lyft-<docka>-). */
-  rader?: Record<string, {spelas?: string; kalla?: string}>};
+  rader?: Record<string, {spelas?: string; kalla?: string}>;
+  /**
+   * Svansarna (dockan/kropp/svans.ts): per kortplats (P<plats>.C<kort>) och källa given de hör till, rutan där högern lämnar
+   * kortet (`ruta` i den hela given, `rutaIBytet` i givens andra halva `bytet`) och de två svansarnas rörelser.
+   */
+  svansar?: {kortplatser?: Record<string, Record<string, Svansarna>>}};
+/** En givs svansar som samlingen säger dem: källans vridning hem till skon och direkt till nästa handbyte. */
+export type Svansarna = {giv: string; ruta: number; bytet: string; rutaIBytet: number; vridning?: {rorelse: string}; direkt?: {rorelse: string}};
 /** Rörelsen för det korta namnet `del` (p4, vantan-1, till-skon …): samlingens förval när dockan har en samling, annars lyft-<docka>-<del>. */
 export const rorelseFor = (docka: string, del: string, samling?: Samling | null): string => samling?.forval[del] ?? `lyft-${docka}-${del}`;
 
@@ -156,11 +163,15 @@ export function vantanTill(finns: ReadonlySet<string>, fran: string, giv: string
 const DEALRAR = KALLORNA.join('|');
 /**
  * En rörelse i hans ord: en lyft giv är "given till plats N" (kort 2: lyft-<docka>-p<N>c2, "andra kortet till plats N"), en väntan
- * "väntan N", givens halvor "kortet ur skon till handbytet" och "tredje kortet från handbytet till plats N", med dealern efter
+ * "väntan N", givens halvor "kortet ur skon till handbytet" och "tredje kortet från handbytet till plats N", en svans "handen
+ * lugnt hem till skon efter första kortet till plats N" eller "handen direkt till nästa kort efter …", med dealern efter
  * när den är en variant ("given till plats 4 (Danilo)"); ett annat namn står som det är.
  */
 export const rorelsensOrd = (namn: string): string => { if (/^lyft-[a-z0-9]+-till-skon$/.test(namn)) return 'ur vilan till skon'; if (/^lyft-[a-z0-9]+-hem$/.test(namn)) return 'från skon hem till vilan';
   const stor = (dealer: string | undefined) => dealer ? ` (${dealer.charAt(0).toUpperCase()}${dealer.slice(1)})` : '';
+  // (en svans: vad högern gör efter kortet, dockan/kropp/svans.ts)
+  const svans = new RegExp(`^lyft-[a-z0-9]+-hem-till-(skon|bytet)-p([1-7])(c2)?-(${DEALRAR})$`).exec(namn);
+  if (svans) return `handen ${svans[1] === 'skon' ? 'lugnt hem till skon' : 'direkt till nästa kort'} efter ${svans[3] ? 'andra' : 'första'} kortet till plats ${svans[2]}${stor(svans[4])}`;
   const halva = new RegExp(`^lyft-[a-z0-9]+-(?:till-bytet|bytet-p([1-7])(?:c([2-7]))?)(?:-(${DEALRAR}))?$`).exec(namn);
   if (halva) return `${!halva[1] ? 'kortet ur skon till handbytet' : `${halva[2] ? `${ORDNING[Number(halva[2]) - 1]} kortet` : 'kortet'} från handbytet till plats ${halva[1]}`}${stor(halva[3])}`;
   const m = new RegExp(`^lyft-[a-z0-9]+-(?:p(\\d+)(c2)?(?:-(${DEALRAR}))?|vantan-(?:(${DEALRAR})-)?(\\d+))$`).exec(namn), efter = stor(m?.[3] ?? m?.[4]);
