@@ -227,8 +227,12 @@ function withFilms(lengths: Record<string, number>) {
 const over = (n: string, film: string, credits: number, more: Record<string, unknown> = {}) => ({ name: `prov-${n}`, what: 'prov', endpoint: '/v1/video_to_video', body: { n, model: 'film-om', videoUri: film }, expectCredits: credits, ...more });
 const clip = (n: string, film: string, credits: number) => ({ name: `prov-${n}`, what: 'prov', endpoint: '/v1/image_to_video', body: { n, model: 'film-med-referens', duration: 3, referenceVideos: [{ uri: film }] }, expectCredits: credits });
 
+/** The films of a test as files in its folder (what is in them does not matter: the stand-in Runway says their length). */
+const films = (root: string, ...names: string[]) => Promise.all(names.map((name) => writeFile(path.join(root, name), 'film')));
+
 test('the length of a film sent with a call is measured before anything is uploaded, and a floor price never places the call', async (t) => {
   const root = await folder(t, 2500), { runway, log } = withFilms({ 'lang.mp4': 80, 'kort.mp4': 3.6, 'ref-20.mp4': 20, 'ref-3.mp4': 3 });
+  await films(root, 'lang.mp4', 'kort.mp4', 'ref-20.mp4', 'ref-3.mp4');
   const refused = (work: Promise<unknown>, why: RegExp) => assert.rejects(work, (error: Error) => error instanceof NotSent && why.test(error.message), String(why));
   // The reviewer's call: a film of 80 s made over, said to cost the floor of 56, on the agent's own word. The file is
   // measured, the table says 28 × 80 = 2 240, and the call is refused; said at its price it is over the cap for everyone.
@@ -237,9 +241,11 @@ test('the length of a film sent with a call is measured before anything is uploa
   await refused(send(over('a', '$file:lang.mp4', 2240), { jakob: 'Jakob: ja' }, root, runway), /Taket per anrop/);
   // The same for a clip with a reference film longer than the clip: 3 s with a 20 s reference is 14,1 × 3 + 14,1 × 20 = 325, not 85.
   await refused(send(clip('b', '$file:ref-20.mp4', 85), {}, root, runway), /Anropet säger 85 krediter, men pristabellen säger 325/);
-  // A film that cannot be measured is no film to price: refused, with why.
-  await refused(send(over('c', '$file:finns-inte.mp4', 56), { jakob: 'Jakob: ja' }, root, runway), /Filmen finns-inte\.mp4 gick inte att mäta \(ingen sådan fil\)/);
-  await refused(send(over('c', '$file:lang.mp4', 2240), {}, root, { ...runway, filmSeconds: () => Number.NaN }), /gick inte att mäta/);
+  // A film that is not there, or that cannot be measured, is no film to price: refused, with why.
+  await refused(send(over('c', '$file:finns-inte.mp4', 56), { jakob: 'Jakob: ja' }, root, runway), /Filen finns-inte\.mp4 finns inte/);
+  await writeFile(path.join(root, 'trasig.mp4'), 'ingen film');
+  await refused(send(over('c', '$file:trasig.mp4', 56), { jakob: 'Jakob: ja' }, root, runway), /Filen trasig\.mp4 är varken en bild \(PNG, JPEG eller WebP\) eller en film som går att mäta \(ingen sådan fil\)/);
+  await refused(send(over('c', '$file:lang.mp4', 2240), {}, root, { ...runway, filmSeconds: () => Number.NaN }), /en film som går att mäta, så anropet går inte att prissätta/);
   // What the call file says of the length never lowers what was measured.
   await refused(send(over('c', '$file:lang.mp4', 56, { inputSeconds: 2 }), {}, root, runway), /pristabellen säger 2\s240/);
   assert.deepEqual(log.filter((l) => !l.startsWith('mätt')), [], 'nothing was uploaded and nothing sent for a refused call');
@@ -255,27 +261,24 @@ test('the length of a film sent with a call is measured before anything is uploa
   await refused(send(two, { jakob: 'Jakob: ja' }, root, runway), /pristabellen säger 367/);
 });
 
-test('a film that is no file on this computer has its length in the call file: an address without inputSeconds is refused', async (t) => {
-  const root = await folder(t, 2500), { runway, log } = withFilms({ 'ref-3.mp4': 3 });
+test('what a call file says of a film\'s length (inputSeconds) may raise the price and never lowers it: the film is measured', async (t) => {
+  const root = await folder(t, 2500), { runway, log } = withFilms({ 'kort.mp4': 3.6, 'ref-3.mp4': 3 });
+  await films(root, 'kort.mp4', 'ref-3.mp4');
   const refused = (work: Promise<unknown>, why: RegExp) => assert.rejects(work, (error: Error) => error instanceof NotSent && why.test(error.message), String(why));
-  for (const address of ['https://exempel.test/in.mp4', 'runway://uppladdad'])
-    for (const extra of [{}, { jakob: 'Jakob: ja' }])
-      await refused(send(over('a', address, 56), extra, root, runway), /inte är en fil på den här datorn.*inputSeconds/);
   // A length that is no length is none.
   for (const inputSeconds of [0, -3, Number.NaN, '80'])
-    await refused(send(over('a', 'runway://uppladdad', 2240, { inputSeconds }), {}, root, runway), /inputSeconds i anropsfilen ska vara/);
-  // With the length said the call is priced by it: 80 s is 2 240 and over the cap, 3,6 s is 112.
-  await refused(send(over('a', 'runway://uppladdad', 56, { inputSeconds: 80 }), {}, root, runway), /pristabellen säger 2\s240/);
-  await refused(send(over('a', 'runway://uppladdad', 84, { inputSeconds: 3.6 }), {}, root, runway), /pristabellen säger 112/);
-  assert.deepEqual(log, [], 'nothing was measured, uploaded or sent');
-  const entry = await send(over('a', 'runway://uppladdad', 112, { inputSeconds: 3.6 }), {}, root, runway);
+    await refused(send(over('a', '$file:kort.mp4', 2240, { inputSeconds }), {}, root, runway), /inputSeconds i anropsfilen ska vara/);
+  // The file says less than was measured: the measurement counts (3,6 s is four started seconds, 112).
+  await refused(send(over('a', '$file:kort.mp4', 56, { inputSeconds: 2 }), {}, root, runway), /pristabellen säger 112/);
+  // The file says more than was measured: the larger counts (80 s is 2 240, over the cap; 23 s of reference film 367).
+  await refused(send(over('a', '$file:kort.mp4', 112, { inputSeconds: 80 }), {}, root, runway), /pristabellen säger 2\s240/);
+  await refused(send({ ...clip('b', '$file:ref-3.mp4', 85), inputSeconds: 23 }, {}, root, runway), /pristabellen säger 367/);
+  assert.deepEqual(log.filter((l) => !l.startsWith('mätt')), [], 'nothing was uploaded or sent');
+  // As personen/ny_dealer.py writes it (the length it filmed, to the millisecond) the call goes, and the length the price
+  // was counted from stands in the ledger with the call.
+  const entry = await send(over('a', '$file:kort.mp4', 112, { inputSeconds: 3.6 }), {}, root, runway);
   assert.equal(entry.taskId, 'task-a');
-  // The length the call file said stands in the ledger with the call.
   assert.deepEqual(((await readLedger(root)) as { orders: { name: string; inputSeconds?: number }[] }).orders.map((e) => [e.name, e.inputSeconds]), [['prov-a', 3.6]]);
-  // A file and an address together: the address needs its length said, and the larger of what was said and measured counts.
-  const both = (inputSeconds?: number) => ({ ...clip('b', '$file:ref-3.mp4', 85), body: { n: 'b', model: 'film-med-referens', duration: 3, referenceVideos: [{ uri: '$file:ref-3.mp4' }, { uri: 'runway://en-till' }] }, ...(inputSeconds === undefined ? {} : { inputSeconds }) });
-  await refused(send(both(), {}, root, runway), /inputSeconds/);
-  await refused(send(both(23), {}, root, runway), /pristabellen säger 367/);
 });
 
 const ffmpeg = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore', windowsHide: true }).status === 0;

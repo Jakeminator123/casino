@@ -25,6 +25,8 @@ dockan/
     tagningar.ts       tagningarna i servern: spara, öppna, lista och ta bort (det sista genom ../lagret/radera.ts)
     dockval.ts         vilken docka, plats, kort, sekvens och källa för given sidan visar ur adressen; ren kod
     schemat.ts         rörelseschemats rörelser för en docka, som finns eller saknas, och vilken ett klick spelar; ren kod
+    ordnare.ts         ordnaren: en rundas händelser blir listan av rörelser att spela, från vilan och hem till vilan, med
+                       varför varje steg valdes och vad som saknas; ren kod
     rorelse.ts         en rörelse som den är (`ensam`) eller flera från ankare till ankare (`sekvens`), takt, uttryck
     scen.ts, rum.ts    scenen och rummet: livebordet ur Blender, stolen och ljuset
     armar.ts           underarmarnas luft över bordets kant, mätt på dockan som visas (ändrar ingenting), och kroppens mått
@@ -32,7 +34,8 @@ dockan/
   kropp/               dockans kropp i kod: doll.ts (grunddockans och persondockornas mått), persondockor.ts (skrivs av
                        ../personen/ny_dealer.py), figure-model.ts (modellen i scenen), body.ts, hand-pose.ts,
                        hand-rule.ts, handstallningar.ts (handbytets och vilans handställningar, satta för hand), lyft.ts (armens
-                       räckvidd, bordet under armen och armbågens jämna väg), fingertopp.ts, sitter.ts
+                       räckvidd, bordet under armen och armbågens jämna väg), svans.ts (svansarna efter ett kort
+                       och mönstret som väljer mellan dem), fingertopp.ts, sitter.ts
   bygge/               bygget i Blender av dockorna, livebordet och stolen, och måttfilen det läser (bygge/README.md);
                        modellerna i bygge/modeller/ går inte in i Git
   rorelser/            rörelsefilerna (lyft-*, ankare-*, samling-*): tal per ruta, skrivna bara av
@@ -70,6 +73,14 @@ Kommandona körs från repots rot.
   vägras. `?sekvens=1` är kort 1 till alla sju platser. Ett kort namn (`p4`, `p4c2`) är standardgiven, Danilos;
   Frasses variant väljs med knapparna Givens källa på sidan, `?kalla=frasse` eller `titta.ts --kalla frasse`, och ett
   namn som säger sin källa (`p4-frasse`) står som det är.
+- En runda spelas med knappen En runda (två kort till varje plats), `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda
+  vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
+  (`editor/ordnare.ts`) gör händelserna till en sekvens från vilan och hem till vilan: vägen efter varje kort väljs av
+  mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där handen lämnar kortet.
+  Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med det som saknas
+  (dealerns kort, svansen efter kort 3–7, vägen direkt hem till vilan). `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
+  som bara säger var i slingornas varv rundan börjar; utan det börjar den med den första, och ingenting slumpas. I varje
+  vila spelas en kort slinga, nästa i samlingens ordning. En tagning sparar rundans rörelser vid namn.
 - Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
   kort 1 och 2 är hela givar, kort 3–7 spelas som samlingen säger (`dockval.ts` `kortval`), och ett kort dockan saknar
   går inte att välja. Under Alla rörelser står rörelseschemats rörelser för dockan: de som finns spelas med ett klick,
@@ -113,7 +124,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (`danilo` eller `frasse`). I `rorelser/`: `lyft-grund-p<n>-<källa>.json` och `-p<n>c2-<källa>.json` är hela given
   till plats n, kort 1 och 2, delad i `-till-bytet-<källa>` (A2.3 till handbytet A2M) och `-bytet-p<n>-<källa>` (till
   kortplatsen och hem till A2.3); kort 3–7 (standardens regel) har bara den andra halvan, `-bytet-p<n>c<m>-<källa>`,
-  från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan. Vårt eget, utan källa: `-till-skon` och
+  från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan (4–6 s) och `-vila-<källa>-<n>` en kort slinga genom vilan (0,8–1,8 s). Vårt eget, utan källa: `-till-skon` och
   `-hem` (mellan vilan och skon) och vilan `ankare-vila-grund.json` (A1). Ur filmen: ankarena `ankare-skon-grund.json` (A2.3) och
   `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger standardgiven, varianterna per kortplats och förvald väntan. En
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
@@ -127,23 +138,51 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   källans små rörelser tvärs synlinjen längs filten, högst 15 mm, och fingrarna lyfter lite då och då, vårt eget; axlar,
   armbågar, huvud, blick och min är källans. Ankaret vid skon (A2.3) och givarna är byggda från vilan som den var
   (`vilanForr`) och står tal för tal.
+- **De korta slingorna genom vilan** (Jakob 2026-11-30: ensekundersklipp där händerna inte är fixerade och som passerar
+  A1 ofta, så att en giv kan börja utan att vänta): sex stycken, `lyft-<docka>-vila-<källa>-<n>`, var och en ett stycke ur
+  en väntan i filmen som börjar och slutar exakt i vilan (`VILSLINGOR` i `verktyg/lyft-till-docka.ts`). Källans är
+  huvudet, blicken, minen, axlarna och handledens rörelse, räknade från styckets första ruta med driften till den sista
+  borttagen (`slingansLyft`); vårt eget är en liten gest i händerna, olika i varje slinga (`Gest`: en hand glider 16 mm
+  och tillbaka, ett finger lyfter, handen vrids lite), lagd efter vad mätningen säger att händer gör i vilan (1–3 cm och
+  tillbaka på en till två sekunder). De spelas i samlingens skrivna ordning (`vila.ordning`, `VILORDNING`): aldrig samma
+  två i rad och ingen slump. I listan Alla rörelser spelar ett klick på Korta slingor genom vilan nästa i ordningen, och en vila i en runda
+  tar nästa på samma väg (`editor/dockval.ts` `vilordning` och `slingaEfter`).
 - **Ingenting går genom rullen vid hans kant** (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid
   magen") i rörelserna som börjar eller slutar i vilan: bygget lyfter en hand som skulle gå i den (`overBordet`) och
   vrider en armbåge vars underarm skulle det (`urRullen`), `lyft-kolla.ts` spärrar på mer än 1 mm (`iRullen`), och testet
   håller det. Att ligga an är tillåtet. Givarna prövas inte så än: talet står i kontrollen för varje rörelse.
+- **Svansarna** (Jakob 2026-11-30, om handens sväng hem efter varje kort: den "ska kunna finnas, men om den ska finnas
+  så ska den varieras med andra"). Från rutan där högern lämnar kortet (givens `made.times.vila`, schemats A3PnCm) har
+  varje giv till kort 1 och 2 två svansar som egna filer bredvid given, som står orörd: `-hem-till-skon-p<n>[c2]-<källa>`
+  är källans vridning hem till A2.3 (handen följer underarmen och vrids högst 6° per ruta mot grundens upp till 17,
+  näven hålls till sista fjärdedelen, och allt utom högerarmen är givens egna rutor i handens takt), och
+  `-hem-till-bytet-p<n>[c2]-<källa>` går direkt till källans handbyte A2M (högern står kvar vid kortet som källan och
+  går sedan dit, i lyftets egna rutor där lyftet har vägen och högst 8° per ruta; vänstern, kortet, huvudet och blicken
+  är källans första halva). I den är kortet nästa kort, och det givna står i fältet `lagt`; nästa del måste vara
+  `bytet-p<m>` från samma källa. En persons docka har svansarna i grunddockans takt, ruta för ruta. Vilken som spelas säger mönstret i `kropp/svans.ts`, som samlingen bär i fältet `svansar`: direkt när nästa
+  kort följer från samma källa, källans vridning före en paus, grunden bara där den väljs, aldrig slump utan frö.
+  Editorn spelar en svans ensam (`?giv=`, med det givna kortet på sin plats) och efter sin giv i en sekvens: given lämnas
+  i svansens ruta (`editor/rorelse.ts` `klippFor`), det lagda kortet ligger kvar, och en svans vägras efter en annan giv.
+  Vilka svansar en runda får väljer ordnaren (`editor/ordnare.ts`) med mönstret. `lyft-kolla.ts` säger
+  handens vridning per ruta. Kort 3–7 har ingen svans än. Kontraktet håller `tester/svansar.test.ts`.
 - **Händerna i en giv är satta för hand** (Jakob 2026-11-30): handbytet är samma få ögonblick i varje giv, och vart och
   ett är en ställning med namn i `kropp/handstallningar.ts`: fingrarnas och tummens leder i grader, handens lutning mot
   filten och var kortet sitter i handen. Båda: `vilar` (vilan). Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
   `vantar`, `tar` (kortet mellan pekfingrets och tummens toppar), `bar` (en lös näve med kortet under fingrarna),
   `vander` (på kant mellan tummen och pekfingret), `faller` och `lagger` (plant under tummen). Rörelsen går mellan dem
-  i lyftets takt (`GANGEN`), handledernas väg är lyftets, och det en källa gör annorlunda står i `KALLANS`. En
+  i lyftets takt (`GANGEN`), handledernas väg är lyftets, och det en källa gör annorlunda står i `KALLANS`: Frasse
+  skjuter kortet med vänstern platt och låg och tar det nästan plant, tvärs högerns fingrar, med tummen under kanten
+  (`stallning.ts R tar --kalla frasse`). En
   ställning justeras genom att ändra talen, se den med `node dockan/verktyg/stallning.ts R tar` (utan namn: alla, med
   fel mot lederna och kortet) och göra om rörelserna; alla givar och alla dockor följer med.
 - **Kortet i händerna** följer spårningen av kort och händer (`../live-bj/data/spar/`): plant under vänsterns fingrar
   till högern, rest bara i bytet, och sedan i högerns hand, fäst i handens kontaktpunkter (pekfingrets topp medan det
   fälls in och vänds upp, tummens dyna på kant, den bortre långsidan på filten medan det faller). Kortets vinkel kring
   handflatans normal är givens; är den större än ställningarna håller för vrids handen mot platsen. En giv tar det
-  sista mötet mellan händerna före landningen; ett lyft kan ha slutet av kortet före.
+  sista mötet mellan händerna före landningen; ett lyft kan ha slutet av kortet före. Frasses kort reses knappt
+  (mitten 2 cm över filten och 10° från plant i bytet): det glider under vänsterns fingrar ända fram till högern, som
+  i hans skon till bytet går ur ankaret och väntar med tummen mot filten, eftersom lyftets höger där kommer från det
+  förra kortet (`lyft-till-docka.ts`, `platt` och `tillBytetR`).
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
   normal `n`, och där en hand böjer det `b`: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan

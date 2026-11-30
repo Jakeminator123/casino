@@ -5,7 +5,7 @@
 // är (fältet lyfta, grunddockans namn), och en persons docka har samma filer med sitt namn i stället för grunddockans. Studions
 // Karta läser samma två saker (studion/server/schema-routes.ts); testet dockan/tester/editor-schemat.test.ts håller dem lika.
 // Rent: ingen I/O.
-import type {Samling} from './dockval.ts';
+import {slingaEfter, vilordning, type Samling} from './dockval.ts';
 
 /** Det editorn läser av rörelseschemat. */
 export type Katalog = {samling?: string; stadier: {id: string; namn: string}[]; rorelser: {id: string; stadium: string; namn: string; fran: string; till: string; lyfta?: string[]}[]};
@@ -37,7 +37,8 @@ export type Valt = {plats: number; kort: number; kalla: string | null};
 export function schemaval(filer: readonly string[], docka: string, valt: Valt, samling?: Samling | null): string | null {
   const forvalda = new Set(Object.values(samling?.forval ?? {})), standard = samling?.standard?.kalla ?? null;
   const poang = (namn: string) => {
-    const del = namn.slice(`lyft-${docka}-`.length), giv = /^(?:bytet-)?p(\d)(?:c(\d))?(?:-|$)/.exec(del), kalla = /-([a-z]+)$/.exec(del)?.[1] ?? /^vantan-([a-z]+)-/.exec(del)?.[1];
+    // (platsen och kortet står i givens namn, i dess andra halvas och i svansens: p4c2, bytet-p4c2, hem-till-bytet-p4c2)
+    const del = namn.slice(`lyft-${docka}-`.length), giv = /^(?:bytet-|hem-till-skon-|hem-till-bytet-)?p(\d)(?:c(\d))?(?:-|$)/.exec(del), kalla = /-([a-z]+)$/.exec(del)?.[1] ?? /^vantan-([a-z]+)-/.exec(del)?.[1];
     return (giv ? (Number(giv[1]) === valt.plats ? 1000 : -100 * Math.abs(Number(giv[1]) - valt.plats)) + (Number(giv[2] ?? 1) === valt.kort ? 10 : 0) : 0)
       + (valt.kalla && kalla === valt.kalla ? 4 : 0) + (forvalda.has(namn) ? 2 : 0) + (standard && kalla === standard ? 1 : 0);
   };
@@ -45,8 +46,19 @@ export function schemaval(filer: readonly string[], docka: string, valt: Valt, s
   for (const namn of filer) { const p = poang(namn); if (p > mest) { mest = p; bast = namn; } }
   return bast;
 }
+/**
+ * De korta slingorna genom vilan spelas i samlingens skrivna ordning (`vila.ordning`, namnen efter lyft-<docka>-): ett klick
+ * på en rörelse vars filer alla är slingor spelar den första i ordningen, och medan en av dem spelas den som följer på den, så
+ * att klick efter klick går varvet runt. null när rörelsen inte är slingorna, eller samlingen inte har någon ordning.
+ */
+export function nastaSlinga(filer: readonly string[], spelas: readonly string[], docka: string, samling?: Samling | null): string | null {
+  const ordning = vilordning(docka, samling).filter(n => filer.includes(n));
+  if (!ordning.length || !filer.every(n => ordning.includes(n))) return null;
+  // (sidan minns inte var i varvet han är: platsen är den första där slingan som spelas står)
+  return slingaEfter(ordning, ordning.findIndex(n => spelas.includes(n)))!.rorelse;
+}
 /** Adressens ord som spelar rörelsens fil `fil`, från början; en rörelse som börjar där kortet har landat börjar i filens sista del. */
 export function schemaadress(rad: Pick<Schemarad, 'franKortet'>, fil: string, docka: string): Record<string, string> {
-  const plats = /^(?:bytet-)?p(\d)/.exec(fil.slice(`lyft-${docka}-`.length))?.[1];
+  const plats = /^(?:bytet-|hem-till-skon-|hem-till-bytet-)?p(\d)/.exec(fil.slice(`lyft-${docka}-`.length))?.[1];
   return {...(plats ? {plats} : {}), giv: fil, ...(rad.franKortet ? {del: 'sist'} : {}), spela: '1'};
 }

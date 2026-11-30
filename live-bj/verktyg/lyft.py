@@ -725,13 +725,50 @@ def fonster(S, name, t0, t1):
                     if p['kat'] not in HOLDS and p['till_s'] > frames[0]['t'] and p['fran_s'] < frames[-1]['t']] for side, word in (('R', 'hoger'), ('L', 'vanster'))}
     said = lambda stand: f"{stand['ankare'] or 'no anchor'} (the right hand in {stand['lagen']['hoger']}, the left in {stand['lagen']['vanster']})"
     found = {side: sum(1 for f in frames if f[side]['p']) for side in 'LR'}
+    # How far each wrist goes from where it began, and how far from there it ends (the lens world; the depth is an estimate).
+    goes = {}
+    for side, word in (('R', 'hoger'), ('L', 'vanster')):
+        away = np.linalg.norm(np.array([f[side]['w'] for f in frames]) - np.array(frames[0][side]['w']), axis=1)
+        goes[word] = {'langst_m': round(float(away.max()), 3), 'vid_s': frames[int(away.argmax())]['t'], 'slutar_m': round(float(away[-1]), 3)}
+    # A window is meant to hold no card. The card's own track says whether one came, went or was moved meanwhile: the
+    # hands' pieces alone do not (a deal whose card was not tied to a hand is cut as a way home and something else).
+    cards = cards_changed(S, frames[0]['t'], frames[-1]['t'])
+    busy = cards is not None and any(cards[k] for k in ('kom', 'forsvann', 'flyttades'))
+    if busy:
+        print(f"lyft.py fonster: mind that the card's own track saw cards change in {name}: {len(cards['kom'])} came, {len(cards['forsvann'])} went, {len(cards['flyttades'])} were moved; the hands are not empty all through")
     result = {'about': f'A window of the live table\'s film, {frames[0]["t"]}-{frames[-1]["t"]} s, with the real dealer {kalla.capitalize()}: both hands and no card, from {said(start)} to {said(end)} as data/segment.json has the hands; '
-                       'lifted by verktyg/lyft.py fonster into the lens world of data/uppsattning.json. The same fields as the lifted deals, without a card; rorelser lists what each hand does in it (the pieces of data/segment.json). '
+                       'lifted by verktyg/lyft.py fonster into the lens world of data/uppsattning.json. The same fields as the lifted deals, without a card; rorelser lists what each hand does in it (the pieces of data/segment.json), '
+                       'handleder_gar how far each wrist goes from where it began and how far from there it ends, and kort what the card\'s own track saw happen on the felt meanwhile'
+                       + (' (cards changed: the hands are not empty all through). ' if busy else ' (nothing: the hands are empty). ' if cards is not None else ' (the stretch has no card track). ')
                        + ('No wrist is held to a height.' if S.free else held_note(held, len(frames)))
                        + (f" The arms are held to {D['arms']}." + (S.sam_note if use else ' The depth is MediaPipe\'s: SAM has not read this piece.') if S.sam else '') + ' ' + GAZE_NOTE + ' ' + FACE_NOTE,
-              'dealer': kalla, 'kind': 'window', 'fran': start, 'till': end, 'rorelser': moves, 'hallna_rutor': {'hoger': len(held['R']), 'vanster': len(held['L'])}, 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': D['armar'],
+              'dealer': kalla, 'kind': 'window', 'fran': start, 'till': end, 'rorelser': moves, 'handleder_gar': goes, 'kort': cards, 'hallna_rutor': {'hoger': len(held['R']), 'vanster': len(held['L'])}, 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': D['armar'],
               'film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': fps, 'frameCount': len(frames), 'hip': hip_of(frames), 'hip_note': HIP_NOTE, 'frames': frames}
-    write_lift(S, f'{name}.json', result, f"{len(frames)} frames, {frames[0]['t']:.2f}-{frames[-1]['t']:.2f} s, from {said(start)} to {said(end)}; wrists held in R {len(held['R'])} L {len(held['L'])} frames, hands found R {found['R']} L {found['L']}")
+    write_lift(S, f'{name}.json', result, f"{len(frames)} frames, {frames[0]['t']:.2f}-{frames[-1]['t']:.2f} s, from {said(start)} to {said(end)}; the wrists go R {goes['hoger']['langst_m']} L {goes['vanster']['langst_m']} m and end R {goes['hoger']['slutar_m']} L {goes['vanster']['slutar_m']} m from where they began; "
+                                              f"wrists held in R {len(held['R'])} L {len(held['L'])} frames, hands found R {found['R']} L {found['L']}; cards " + ('changed' if busy else 'unchanged' if cards is not None else 'not tracked'))
+
+
+def cards_changed(S, t0, t1):
+    """What the card's own track (matt/kort-*.json) saw happen on the felt between two seconds, inside them only: the cards
+    that came (seen in two frames or more, and not lying in the first third of a second), that went (lying then, and not
+    in the last third of a second: a hand lying over a card there reads as one that went) or were moved more than 2 cm;
+    their middles in the lens world. None where the stretch has no card track."""
+    raw, _ = S.stretch(t0, t1)
+    track = S.cards.get(raw['from'])
+    if not track:
+        return None
+
+    def lying(a, b, most=True):
+        frames = [f for f in track['frames'] if a - 1e-6 <= f['t'] <= b + 1e-6]
+        seen = {}
+        for f in frames:
+            for c in f['cards']:
+                seen.setdefault(c['id'], []).append(c['m'])
+        return {i: np.median(m, axis=0) for i, m in seen.items() if (len(m) * 2 >= len(frames) if most else len(m) >= 2)}
+    before, after, ever = lying(t0, t0 + 0.33), lying(t1 - 0.33, t1), lying(t0, t1, most=False)
+    lens = lambda m: [round(float(m[0]), 4), 0.0, round(-float(m[1]), 4)]
+    return {'kom': [lens(m) for i, m in ever.items() if i not in before], 'forsvann': [lens(m) for i, m in before.items() if i not in after],
+            'flyttades': [lens(m) for i, m in after.items() if i in before and np.linalg.norm(m - before[i]) > 0.02]}
 
 
 def clean_deals(S, kalla):

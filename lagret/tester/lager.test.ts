@@ -756,3 +756,30 @@ test('a removal takes the unit out of the last map without counting it again', (
     assert.deepEqual([k.totalt.bytes, plats.enheter.map(e => e.id)], [fore - 'a recording'.length, ['dockan/inspelningar/b.mp4']]);
   } finally { t.done(); }
 });
+
+test('a folder aside that belongs to another checkout is never put back from here: nothing is moved or written outside this checkout, and the sweep says so', async () => {
+  // As when .runtime/ is copied with a checkout, or the checkout's folder has been moved: the folder's note of its root
+  // (vem.json) and its step's log name paths of the other checkout.
+  const here = sandbox(), other = sandbox();
+  try {
+    const base = path.join(here.root, HOLD), file = here.put('scenen/media/rooms/hall.jpg', 'a room');
+    const aside = setAside(here.root, base, [file]);
+    writeFileSync(path.join(aside.dir, 'vem.json'), JSON.stringify({pid: 1, root: other.root}) + '\n');
+    aside.release();
+    const notes = await sweep(here.root);
+    assert.ok(!other.there(file), 'the file is not moved into the other checkout');
+    assert.ok(existsSync(path.join(aside.dir, 'filer', file)), 'it stays aside');
+    assert.equal(notes.length, 1); assert.equal(notes[0].beslut, true); assert.match(notes[0].text, /annan utcheckning/);
+    rmSync(aside.dir, {recursive: true, force: true});
+    // A step's log that names a file outside this checkout: its text is not put back there.
+    const register = other.put('domen/ett-register.json', 'det stoppade steget skrev detta');
+    const second = setAside(here.root, base, [here.put('scenen/media/rooms/sal.jpg', 'another room')]);
+    const {createHash} = await import('node:crypto');
+    writeFileSync(second.log, JSON.stringify({file: path.join(other.root, register), before: 'texten före steget', after: createHash('sha256').update('det stoppade steget skrev detta').digest('hex')}) + '\n');
+    second.release();
+    const again = await sweep(here.root);
+    assert.equal(other.text(register), 'det stoppade steget skrev detta', 'the other checkout\'s register is not written');
+    assert.ok(!here.there('scenen/media/rooms/sal.jpg') && existsSync(path.join(second.dir, 'filer', 'scenen/media/rooms/sal.jpg')), 'and the files stay aside');
+    assert.equal(again.length, 1); assert.equal(again[0].beslut, true); assert.match(again[0].text, /utanför den här utcheckningen/);
+  } finally { here.done(); other.done(); }
+});

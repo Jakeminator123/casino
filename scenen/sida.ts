@@ -3,6 +3,7 @@
 import {createScene, DEFAULTS, type SceneState} from './scen.ts';
 import {readRegister, type RoomId} from './rum.ts';
 import {FELT_MARKS, NATURES, RUNWAY_CLOTHS, TABLE_SIZE, feltMarks, marksText, type FeltMark, type Nature, type RunwayCloth} from './bord.ts';
+import {SCENE_KEYS, inUse} from './nycklar.ts';
 
 const query = new URLSearchParams(location.search), bare = query.get('ui') === '0';
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => { const n = document.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
@@ -14,7 +15,7 @@ const read = async (url: string, what: string) => { const res = await fetch(url)
 
 // The 360-degree rooms: every room of the register.
 const {rooms: panoramas, problems: roomProblems} = readRegister(await read('rum.json', 'Rumsregistret'));
-const missing = new Set<RoomId>(), setters: Partial<Record<keyof SceneState, (value: never) => void>> = {};
+const missing = new Set<RoomId>(), setters: Partial<Record<keyof SceneState, (value: never) => void>> = {}, controls: Partial<Record<keyof SceneState, HTMLElement>> = {};
 // The table stands without a dealer: the room, the table, its shoe and its box (liveProps, below).
 const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, onChange: () => { sync(); hud(); }, onMissingRoom: room => { missing.add(room); hud(); }});
 const state = scene.state;
@@ -33,19 +34,24 @@ function hud() {
 }
 
 // ---- control panel ---------------------------------------------------------------------------------
-function sync() { for (const [key, set] of Object.entries(setters)) (set as (v: unknown) => void)(state[key as keyof SceneState]); }
+// A control whose key does nothing in this state rests (nycklar.ts needs and inUse: the felt's colour under a Runway
+// cloth, whose picture carries its own colour): greyed and not clickable, with the register's own words as its hint.
+// Before, the button lit up and the choice was kept, but nothing on the table changed.
+function sync() { for (const [key, set] of Object.entries(setters)) (set as (v: unknown) => void)(state[key as keyof SceneState]);
+  for (const s of SCENE_KEYS) { const row = controls[s.key]; if (!row || !s.needs) continue; const rests = !inUse(s, state as unknown as Record<string, unknown>);
+    row.classList.toggle('rests', rests); row.title = rests ? s.help : ''; for (const c of row.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,button')) c.disabled = rests; } }
 function build() {
   const group = (title: string, ...kids: Node[]) => panel.append(el('fieldset', {}, el('legend', {textContent: title}), ...kids));
   const slider = (label: string, key: keyof SceneState, min: number, max: number, step: number, unit = '', then: () => void = () => scene.apply()) => {
     const out = el('output'), input = el('input', {type: 'range', min: String(min), max: String(max), step: String(step)}), show = (v: number) => `${decimal(v, step < 0.01 ? 3 : step < 1 ? 2 : 0)}${unit}`;
     input.addEventListener('input', () => { (state as Record<string, unknown>)[key] = Number(input.value); out.textContent = show(Number(input.value)); then(); });
-    setters[key] = ((v: number) => { input.value = String(v); out.textContent = show(v); }) as never; return el('label', {className: 'row'}, el('span', {textContent: label}), input, out);
+    setters[key] = ((v: number) => { input.value = String(v); out.textContent = show(v); }) as never; return controls[key] = el('label', {className: 'row'}, el('span', {textContent: label}), input, out);
   };
   const check = (label: string, key: keyof SceneState) => { const input = el('input', {type: 'checkbox'}); input.addEventListener('change', () => scene.set({[key]: input.checked}));
-    setters[key] = ((v: boolean) => { input.checked = v; }) as never; return el('label', {className: 'check'}, input, el('span', {textContent: label})); };
+    setters[key] = ((v: boolean) => { input.checked = v; }) as never; return controls[key] = el('label', {className: 'check'}, input, el('span', {textContent: label})); };
   const choice = <K extends keyof SceneState>(key: K, options: [SceneState[K], string][], then: (value: SceneState[K]) => void = value => scene.set({[key]: value} as Partial<SceneState>), rows = false) => {
     const box = el('div', {className: rows ? 'seg rows' : 'seg'}), buttons = options.map(([value, text]) => { const b = el('button', {type: 'button', textContent: text}); b.addEventListener('click', () => then(value)); box.append(b); return [value, b] as const; });
-    setters[key] = ((v: SceneState[K]) => buttons.forEach(([value, b]) => b.setAttribute('aria-pressed', String(value === v)))) as never; return box;
+    setters[key] = ((v: SceneState[K]) => buttons.forEach(([value, b]) => b.setAttribute('aria-pressed', String(value === v)))) as never; return controls[key] = box;
   };
   const button = (text: string, onclick: () => void) => el('button', {type: 'button', textContent: text, onclick});
   const live = () => hud();

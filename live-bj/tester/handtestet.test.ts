@@ -121,6 +121,16 @@ test('the lifts beside the doll\'s own (lyft/fler) say their kind, their source 
     } else if (l.kind === 'window') {
       stand(l.fran, `${fil} fran`); stand(l.till, `${fil} till`);
       for (const f of l.frames) assert.equal(f.card, null, fil);
+      // (ett fönster säger om kortspåret såg ett kort komma, försvinna eller flyttas: händerna styckas utan att se korten,
+      // och stycket 157,98–159,02 som segment.json kallar HEM och ANNAT är ett kort till plats 4)
+      assert.ok(l.kort === null || ['kom', 'forsvann', 'flyttades'].every(k => Array.isArray(l.kort[k])), `${fil}: fältet kort`);
+      for (const h of ['hoger', 'vanster']) assert.ok(l.handleder_gar[h].langst_m >= l.handleder_gar[h].slutar_m - 1e-9, `${fil}: handleder_gar ${h}`);
+      // (en variant i vilan börjar och slutar med händerna i ett viloläge och inget kort kommer under tiden)
+      if (/-vila-\d\.json$/.test(fil)) {
+        assert.ok(l.fran.ankare && l.till.ankare, `${fil}: börjar i ${l.fran.ankare}, slutar i ${l.till.ankare}`);
+        assert.deepEqual(l.kort?.kom ?? [], [], `${fil}: ett kort kom under tiden`);
+        assert.ok(l.film_seconds[1] - l.film_seconds[0] <= 2.6, `${fil}: ${l.film_seconds[1] - l.film_seconds[0]} s`);
+      }
     } else {
       assert.match(fil, /^[a-z]+-dealern-kort-1\.json$/); assert.equal(l.to, 'himself', fil); assert.equal(l.hands, HOGERN, fil);
       assert.equal(l.landed.card, 1, `${fil}: landar på dealerns första kortplats`);
