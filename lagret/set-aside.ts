@@ -16,8 +16,11 @@
 // A folder that could not be put back keeps its files and its log, and the sweep names it, for a person or an agent.
 // So does a folder whose files could not all move back: a file whose place holds something new is never written over, it
 // stays aside, and the sweep says so as a thing that waits for a decision.
+// A sweep writes only inside the checkout it runs in. A folder whose note of its root (vem.json) names another checkout
+// (.runtime/ copied with a checkout, or the checkout's folder moved since), or whose step's log names a file outside this
+// one, is left as it lies and named as a thing that waits for a decision: nothing is moved or written to the other place.
 import {DatabaseSync} from 'node:sqlite';
-import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {replaceFileSync, sha, textOrNull, withLock, type Logged} from './write-lock.ts';
@@ -57,6 +60,10 @@ const message = (error: unknown) => error instanceof Error ? error.message : Str
 export const leftWords = (left: readonly Left[]) => left.map(l => `${l.rel} (${l.why})`).join(', ');
 /** A path as it is compared: resolved, and without case on Windows (as studion/server/server.ts sameRoot compares a root). */
 const samePath = (p: string) => process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p);
+/** A folder as it really lies (links followed), for telling two checkouts apart; as written when it is not there. */
+const realRoot = (p: string) => { try { return samePath(realpathSync.native(p)); } catch { return samePath(p); } };
+/** Whether file lies inside the checkout root (by the paths as written: a step logs the paths it wrote under its own root). */
+const within = (root: string, file: string) => { const rel = path.relative(samePath(root), samePath(file)); return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel); };
 
 // ── The step's log (written by lagret/write-lock.ts textStep, logPut) ────────
 /** What putting a stopped step back came to: whole, refused (somebody has written since the stop), or stopped halfway. */
@@ -70,10 +77,13 @@ type Replayed = {whole: true} | {whole: false; refused: boolean; why: string};
  * stops it there (what was written before it stands with it), and the log stays for the next sweep. A last line cut off by
  * the stop is no entry: its text was never written.
  */
-function replay(log: string): Replayed {
+function replay(log: string, root: string): Replayed {
   let text: string | null;
   try { text = textOrNull(log); } catch (error) { return {whole: false, refused: false, why: `stegets logg går inte att läsa (${message(error)})`}; }
   const lines = (text ?? '').split('\n').flatMap(l => { try { return l ? [JSON.parse(l) as Logged] : []; } catch { return []; } });
+  // A step writes its registers inside its own checkout: a log that names a file anywhere else is not this checkout's to put back.
+  const outside = lines.find(l => typeof l.file !== 'string' || !within(root, l.file));
+  if (outside) return {whole: false, refused: true, why: `stegets logg nämner ${outside.file}, som ligger utanför den här utcheckningen`};
   for (const file of new Set(lines.map(l => l.file))) {
     const own = lines.filter(l => l.file === file);
     let now: string | null;
@@ -169,7 +179,7 @@ export async function sweep(root: string): Promise<Waiting[]> {
   const base = path.join(root, HOLD);
   let names: string[] = [];
   try { names = readdirSync(base); } catch { /* nothing aside */ }
-  const notes = names.length ? await withLock(root, DELETION_LOCK, async () => sweepNow(base)) : [];
+  const notes = names.length ? await withLock(root, DELETION_LOCK, async () => sweepNow(base, root)) : [];
   // What waits is kept where the studio reads it (GET /api/lager), as this sweep found it, each note with its folder.
   try { if (notes.length) writeFileSync(path.join(root, WAITING), JSON.stringify({at: new Date().toISOString(), vantar: notes}, null, 2) + '\n'); else rmSync(path.join(root, WAITING), {force: true}); }
   catch { /* said again by the next sweep */ }
@@ -198,7 +208,7 @@ function leftNote(dir: string, left: readonly Left[]): Waiting {
   if (!held.length) return {dir, beslut: false, text: `En radering stoppades innan den var klar. ${again} Det som inte kom tillbaka ligger kvar åt sidan i ${where}.`};
   return {dir, beslut: true, text: `En radering stoppades innan den var klar, och ${count(held.length)} kunde inte läggas tillbaka: det ligger något nytt på samma plats (${names(held)}). Inget är överskrivet: det gamla ligger kvar åt sidan i ${where}. Du avgör vilket som gäller: tas det nya bort lägger nästa radering tillbaka det gamla, och tas mappen åt sidan bort gäller det nya.${again ? ` ${again}` : ''}`};
 }
-function sweepNow(base: string): Waiting[] {
+function sweepNow(base: string, here: string): Waiting[] {
   let names: string[] = [];
   try { names = readdirSync(base); } catch { return []; }
   const held: {dir: string; db: DatabaseSync; root: string | null}[] = [], notes: Waiting[] = [], living: string[] = [];
@@ -221,7 +231,13 @@ function sweepNow(base: string): Waiting[] {
     const stuck = new Set<string>();
     for (const h of held) {
       if (existsSync(path.join(h.dir, MARK))) continue;
-      const r = replay(path.join(h.dir, LOG));
+      // Another checkout's folder: neither its step nor its files are put back from here.
+      if (h.root && realRoot(h.root) !== realRoot(here)) {
+        stuck.add(h.dir);
+        notes.push({dir: h.dir, beslut: true, text: `En radering stoppades innan den var klar, och mappen åt sidan (${h.dir}) hör till en annan utcheckning (${h.root}) än den här: inget flyttas eller skrivs dit härifrån. Du avgör: flytta filerna i ${path.join(h.dir, FILES)} för hand dit de hör, eller ta bort mappen om raderingen ska gälla.`});
+        continue;
+      }
+      const r = replay(path.join(h.dir, LOG), here);
       if (r.whole) { rmSync(path.join(h.dir, LOG), {force: true}); continue; } // put back whole: a folder with no step, before its files move
       stuck.add(h.dir);
       let what = 'filerna';

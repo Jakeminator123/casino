@@ -9,7 +9,8 @@ lagret/
   radera.ts       raderingen, för hans klick i studion och för en agent
   set-aside.ts    raderingens steg åt sidan, så att ett fel aldrig lämnar något halvt
   write-lock.ts   låset mellan processerna, som alla register skrivs under
-  tester/         lager.test.ts (kartan mot .gitignore, raderingens spärrar), write-lock.test.ts
+  may-leave.ts    vad som får lämna datorn till en tjänst på nätet: prövat på filens verkliga plats på disken
+  tester/         lager.test.ts (kartan mot .gitignore, raderingens spärrar), write-lock.test.ts, may-leave.test.ts
 ```
 
 Kommandona körs från repots rot.
@@ -40,5 +41,14 @@ Kommandona körs från repots rot.
 - **Det en stoppad radering lämnade** rättas av nästa radering och när studion startar. Det som inte går att rätta
   sägs i raderingens svar och överst i Biblioteket: en fil vars plats har fått en ny fil skrivs aldrig över, den
   ligger kvar åt sidan och väntar på hans beslut om vilken som gäller.
-- **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det, och en radering
-  eller ett svep i taget går under raderingens; liggaren över betalda anrop har sitt eget lås (`../filmen/liggare.ts`).
+  Svepet skriver bara i den utcheckning det körs i: en mapp åt sidan som hör till en annan utcheckning (`.runtime/`
+  kopierad med repot, eller repots mapp flyttad sedan dess) lämnas som den ligger och sägs som något som väntar på
+  hans beslut.
+- **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det, den externa domarens
+  tak prövas och bokas under det, och en radering eller ett svep i taget går under raderingens; liggaren över betalda
+  anrop till Runway har sitt eget lås (`../filmen/liggare.ts`).
+- **Det som lämnar datorn** (`may-leave.ts`): ett verktyg som skickar en fil till en tjänst på nätet (den externa
+  domaren, den hyrda maskinen hos RunPod) frågar här först. Filens verkliga plats avgör (länkar, junctions och `..`
+  lösta), och den ska ligga under det verktyget får skicka; inget under en mapp som heter `live-bj` eller `private`,
+  ingen nyckelfil och ingen fil med fler än ett namn på disken (en hård länk) släpps. Verktyget läser sedan filen på
+  den verkliga platsen, inte på den skrivna.
