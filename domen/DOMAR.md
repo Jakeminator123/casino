@@ -124,10 +124,19 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Grunddockans rörelser ska hålla för "aningen större eller mindre eller högre/lägre" personer: en arm som åker in i
   sig själv hos en persondocka betyder att grunddockan inte kunde bära rörelsen, och då är det grunddockans rörelse som
   rättas, noga och inte på måfå. "Dockan SKA bära just de bästa rörelserna" (2026-11-30).
-- VILA är en grundslinga som utgår från och slutar i A1; Väntan 1 och 2 är samma grundidé. Hans idé: korta klipp på
-  cirka en sekund som alla går genom A1, så att dealern snabbt kan gå vidare till skon (2026-11-30).
+- VILA är en grundslinga som utgår från och slutar i A1; Väntan 1 och 2 är samma grundidé, och gör blicken och
+  blinkningen "ganska bra". I A1 är dealern "helt och hållet normal med händerna precis framför sig på bordet", och
+  händerna ligger på bordet, inte ovanför det. Varianterna till vila är klipp på cirka en sekund där fler saker sker och
+  dealern rör händerna: de är inte fixerade, och armarna får röra sig. Klippen går genom A1 ofta, så att en giv kan
+  börja utan att vänta. Allt i rörelseschemat går ihop och börjar och slutar i A1 (2026-11-30).
 - Kort 2–7 till spelarna och dealerns kort ska gå att granska, och stå i Karta med samma sekvenser och stadier som
-  schemat (2026-11-30).
+  schemat. De ska gå att spela i Dockan också, och Dockan visar schemats alla rörelser för dockan som finns eller
+  saknas (2026-11-30).
+- Den lilla handrörelsen mellan givarna får finnas, men då varieras den med andra (2026-11-30).
+- Egna tagningar: han ska kunna göra egna klipp, spara dem och återställa till grunden; en tagning ligger bredvid
+  grunden och "cementeras" inte ihop med den. En tagning sparas hel i studion, så att samma tagning kan spelas in från
+  alla sju kamerorna med samma min och samma ändringar. Han vill också kunna skapa och ta bort egna dockor (2026-11-30).
+- När grunddockan bär alla bra rörelser sammanhängande börjar massproduktionen (2026-11-30).
 - En persons hand får hennes storlek, men handens yta för att hålla och vika över kortet ändras inte (2026-11-30).
   Camilas händer lämnas som de är.
 - Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
