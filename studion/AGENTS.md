@@ -16,8 +16,7 @@ står i [README.md](README.md), läget i [../STATUS.md](../STATUS.md).
   `tester/scenens-adresser.test.ts`.
 - **Studion byggs på plats** med `npm --prefix studion/sidor run build`, efter en typkontroll
   (`studion/sidor/node_modules/.bin/tsc --noEmit -p studion/sidor`; koden utanför sidorna prövas från repots rot med
-  `studion/sidor/node_modules/.bin/tsc --noEmit -p tsconfig.json`). Ett bygge och en omstart stör andra chattar: säg
-  det i inkorgen först.
+  `studion/sidor/node_modules/.bin/tsc --noEmit -p tsconfig.json`).
 - **Kod:** TypeScript (Node 24). Testerna är gröna utan media på datorn, och de täcker inte filmerna, som bedöms med
   ögat.
 

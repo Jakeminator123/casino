@@ -146,7 +146,7 @@ test('the tests follow what they read: the repo\'s for the code and data of ever
   assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
   assert.deepEqual(runs('.githooks/check.ts'), ['.githooks'], 'no test of the repo reads the check');
   assert.deepEqual(runs('.gitattributes'), ['.githooks', 'repot'], 'how every file is checked out');
-  assert.deepEqual(runs('inbox/inbox.ts', '.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
+  assert.deepEqual(runs('.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
 });
 
 test('the root\'s npm test names test files that exist, and the measures\' tool and printout lie where the check looks', () => {

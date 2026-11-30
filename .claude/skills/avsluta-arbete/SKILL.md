@@ -15,7 +15,7 @@ description: Använd i casino när ett arbete är färdigt och ska in i Git - te
    eller ersatt (`node lagret/radera.ts <sak>`).
 3. **Dokumenten:** rätta det ändringen gjorde fel, där saken står: mappens README för en karta, ett kommando
    eller ett kontrakt, `STATUS.md` för läget. Ersätt, lägg inte till.
-4. **Commit:** `node inbox/inbox.ts` först; stagea egna filer med namn (aldrig `git add -A` när andra arbetar), med
+4. **Commit:** stagea egna filer med namn (aldrig `git add -A` när andra arbetar), med
    ett kort meddelande om vad och varför.
 5. **Push:** `git push`. Kontrollen före push läser varje fil som de utgående commitarna ändrar, och prövar sedan den
    pushade commiten i en ren kopia: `standarden/MATT.md` mot koden och `npm test` i roten. En rättelse i en senare commit
