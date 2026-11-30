@@ -180,7 +180,8 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    det är knölen han ser; benen är rätt till antal och längd, 32, 38 och 24 mm), vänsterns fingrar i bytet, Frasses
    låga byte, landningen (handen står på fingertopparna med handleden 7 cm upp, lyftet har den 2–3 cm), höger axel,
    högerarmen in i bålen (fler rutor i Frasses givar sedan de tar rätt handbyte), väntornas händer och ansikte.
-   Stolen tas ur dockans film. Först därefter får grunddockans film en oberoende blick och visas för Jakob.
+   Stolen är borta ur dockans film i `ny_dealer.py` (steg 5, 2026-11-30); editorns egna inspelningar har den kvar.
+   Först därefter får grunddockans film en oberoende blick och visas för Jakob.
 8. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
 9. **Dealerns egna kort och de andra rörelserna** (utredningen 2026-11-30; tiderna i filmen står i `live-bj/README.md`): i
@@ -206,6 +207,11 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
+- **Hans ja med priset: Viktor från plats 1:s kamera, 221 krediter** (sex ankarbilder 51, filmen i Kling 4 i 720p 170).
+  Dockan är filmad genom den kameran utan stolen, och de sju anropen ligger skrivna i provets `original/plats1/anrop/`;
+  inget är lagt. Att veta före: i vilan ser han förbi kameran (samma rörelse som från livebordets kamera, sedd från
+  sidan), huvudet ligger nära bildens överkant, och ansiktet ritas cirka 45 grader från sidan ur bilder tagna framifrån,
+  så de två första ankarbilderna (19 krediter) bör ses innan resten läggs.
 - **Bakgrunden för sig, dealern insatt** (hans idé 2026-11-30): bakgrunden görs utan dealer genom samma kamera som
   filmen, och dealern skärs ut ur den gröna filmen och läggs på den. Prövat utan kostnad på Viktors film med två givar
   (film 4) genom livebordets kamera, med `filmen/efterarbete/lagg-pa-bord.ts`: på vårt eget bord, och på en bild av

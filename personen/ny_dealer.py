@@ -1086,7 +1086,8 @@ def filma_given():
     # (farten sätts per del, och både en giv ensam och sekvensens tre rörelser är tre delar i editorn: rorelse.ts delarAv, sekvens)
     r = kor(['node', 'dockan/verktyg/titta.ts', '--docka', NAMN, '--plats', a.plats, *(['--kalla', a.kalla] if a.kalla else []), *(['--sekvens', ','.join(sekvensen())] if a.fran_vilan else []),
              *(['--fart', ','.join(f'{d}:{a.fart:g}' for d in range(len(sekvensen()) if a.fran_vilan else 3))] if SAKTA != 1 else []), '--spela-in', 'hela',
-             '--kamera', a.kamera, '--utseende', 'nyckel', *(['--rygg', 'rod'] if a.rygg == 'rod' else [])], fanga=True)
+             '--kamera', a.kamera, '--utseende', 'nyckel', *(['--rygg', 'rod'] if a.rygg == 'rod' else []),
+             '--utan', 'stol'], fanga=True)   # (stolen tas ur dockans film: dealrarna står, och från sidan fyller den bilden bakom dealern)
     klipp = re.findall(r'(dockan/inspelningar/[^\s]+?\.mp4)', r.stdout.replace('\\', '/'))
     if r.returncode or not klipp:
         sys.exit('steg 5: editorn filmade inte')
