@@ -99,10 +99,16 @@ export const SCENE_FILES: readonly string[] = ['scenen/rum.json', 'scenen/media/
 // The two shapes, each anchored at both ends. The scene's media: rooms and thumbs by name (jpg, and a room's life film),
 // and the table's generated material maps (one per version, made by a tool that is gone). The proofs: finished films,
 // pictures and descriptions under domen/prov/<namn>/, read-only, and only mp4, png, jpg and json. No part of a name
-// begins with a dot, so neither shape reaches a folder above or a hidden file.
+// begins with a dot, so neither shape reaches a folder above or a hidden file. The ending is read in any case, and
+// .jpeg is .jpg (until 2026-11-30 bild.JPG, bild.jpeg and film.MP4 were neither listed in Granska nor handed out).
 export const SCENE_MEDIA_ROOT = 'scenen/media', PROOF_ROOT = 'domen/prov';
-const SCENE_MEDIA = /^scenen\/media\/(rooms|thumbs|materials)\/([a-z0-9][a-z0-9_-]*\.(?:jpg|mp4)|runway_[a-z0-9_-]+-diffuse\.webp)$/;
-const PROOF_FILE = /^domen\/prov\/((?:[a-z0-9][a-z0-9._-]*\/)+[a-z0-9][a-z0-9._-]*\.(?:mp4|png|jpg|json))$/;
+const SCENE_MEDIA = /^scenen\/media\/(rooms|thumbs|materials)\/(([a-z0-9][a-z0-9_-]*)\.([A-Za-z0-9]+))$/;
+const PROOF_FILE = /^domen\/prov\/((?:[a-z0-9][a-z0-9._-]*\/)+[a-z0-9][a-z0-9._-]*\.([A-Za-z0-9]+))$/;
+/** The endings of each shape (a generated material map is runway_<name>-diffuse.webp), read in small letters. */
+const sceneEnding = (name: string, ending: string) => ['jpg', 'jpeg', 'mp4'].includes(ending) || (ending === 'webp' && /^runway_[a-z0-9_-]+-diffuse$/.test(name));
+const PROOF_ENDINGS = new Set(['mp4', 'png', 'jpg', 'jpeg', 'json']);
+/** What a film or picture of a proof is by its ending, in any case: .mp4 a film; .png, .jpg and .jpeg a picture; null for anything else (Granska shows only these, and Spegla only the films). */
+export const mediaKind = (name: string): 'video' | 'image' | null => /\.mp4$/i.test(name) ? 'video' : /\.(?:png|jpe?g)$/i.test(name) ? 'image' : null;
 
 /**
  * A file handed out as it lies. root and parts: for a file found by its shape, the folder it must really lie in and its
@@ -121,9 +127,9 @@ export function staticFile(pathname: string): StaticFile | null {
   if (Object.hasOwn(PAGES, `/${name}`)) return {file: PAGES[`/${name}`], root: null, parts: []};
   if (SCENE_FILES.includes(name)) return {file: name, root: null, parts: []};
   const media = SCENE_MEDIA.exec(name);
-  if (media) return {file: name, root: SCENE_MEDIA_ROOT, parts: [media[1], media[2]]};
+  if (media && sceneEnding(media[3], media[4].toLowerCase())) return {file: name, root: SCENE_MEDIA_ROOT, parts: [media[1], media[2]]};
   const proof = PROOF_FILE.exec(name);
-  if (proof) return {file: name, root: PROOF_ROOT, parts: proof[1].split('/')};
+  if (proof && PROOF_ENDINGS.has(proof[2].toLowerCase())) return {file: name, root: PROOF_ROOT, parts: proof[1].split('/')};
   return null;
 }
 /**
@@ -148,8 +154,8 @@ export type AskedFrom = {host?: string; origin?: string; 'sec-fetch-site'?: stri
  *     web still opens.
  *   - A tool on this computer (Node, curl, a test) sends no Sec-Fetch-Site and is answered; one that names another
  *     Origin is refused.
- * Spegla's routes (spegla-routes.ts inteHar) hold the same rule for themselves; the routes that write also ask for
- * this server's Origin.
+ * Spegla's routes (spegla-routes.ts inteHar) hold the same rule for themselves; the routes that write also ask
+ * fromStudio.
  */
 export function notAnswered(method: string | undefined, pathname: string, headers: AskedFrom, port: number): string | null {
   const own = `127.0.0.1:${port}`, one = (v: string | string[] | undefined) => Array.isArray(v) ? v[0] : v;
@@ -159,4 +165,23 @@ export function notAnswered(method: string | undefined, pathname: string, header
   if (site === 'same-origin' || site === 'none') return null;
   const link = (method === 'GET' || method === 'HEAD') && one(headers['sec-fetch-mode']) === 'navigate' && one(headers['sec-fetch-dest']) === 'document';
   return link && !pathname.startsWith('/api/') ? null : 'Bara från studion på den här datorn.';
+}
+
+/**
+ * The studio's development server (studion/sidor/package.json "dev": next dev on this port). Its pages ask it for
+ * everything that is not its own, and it passes those requests on to the studio's server (next.config.ts rewrites):
+ * with the Host of this server, but the Origin of its own page.
+ */
+export const DEV_PORT = 4321;
+/**
+ * Whether a request that writes (his answer in Beslut, his word on a proof, a saved look, a removal in Biblioteket, a
+ * page's sign of life) comes from one of the studio's own pages: its Origin is this server's, or the development
+ * server's, whose page asked that server itself (Sec-Fetch-Site same-origin, which no page can set) and was passed on
+ * here. A page of another website says cross-site wherever it sends, and a page of another server of this computer (the
+ * doll's editor) same-site: neither is let in. Until 2026-11-30 only this server's own Origin was, so every write from
+ * the studio run in development was refused (403).
+ */
+export function fromStudio(headers: AskedFrom, port: number): boolean {
+  const site = Array.isArray(headers['sec-fetch-site']) ? headers['sec-fetch-site'][0] : headers['sec-fetch-site'];
+  return headers.origin === `http://127.0.0.1:${port}` || (headers.origin === `http://127.0.0.1:${DEV_PORT}` && site === 'same-origin');
 }

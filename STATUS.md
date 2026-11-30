@@ -13,6 +13,10 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   ordning så att ingen följer på sig själv. Rörelserna är små: de syns i närbild men knappt genom livebordets kamera.
 - Frasses väg från skon till handbytet är rättad: kortet skjuts plant över filten och händerna korsar inte varandra.
 - Axeln vinglar inte längre i givarna.
+- Andra kortet ligger ovanpå det första (kort 2–7 på korten de täcker), och ingen hand går genom bordskanten.
+- Fyra större slingor genom vilan där händerna gör mer och kommer tillbaka, i en ordning på tio.
+- Viktor i vilan genom plats 1:s kamera (film 10 i hans prov), och samma film klippt i sina sex slingor och ihopsatt i
+  samlingens ordning (film 11): en film går att klippa upp i vilan mellan slingorna.
 - En ny dealer ur tre bilder med ett kommando, fram till färdiga anrop. Camila och Viktor är gjorda.
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan ger kort 1–7 till alla sju platser: kort 1 och 2 som hela givar, kort 3–7 riktade om från dem.
@@ -30,13 +34,15 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- **Grunddockan, med underagenter på Opus 5.5 extra hög (högst tre samtidigt), var och en i sin arbetskopia och
-  gren; huvudagenten slår ihop:** rycken i plats 1 och sedan farten in i svansen (`wt/ryck`), andra kortet i det
-  första (gjort, granskas) och sedan Frasses hopp vid plats 3 och handen i rullen (`wt/kort2`), och fyra större
-  slingor i vilan (gjorda, granskas; `wt/slingor`). Buggarna i studion, tagningarna och editorn (`wt/studio`,
-  `wt/tagning`, `wt/editor`) lagas eller granskas; se "Granskningarnas fynd". Arbetskopiorna heter
-  `../casino-wt-<namn>`; `../casino-wt-koll` har bara skripten som prövar editorns fel på nytt. Den första
-  körningen 2026-11-30 stoppades av användningsgränsen mitt i; inget av det som gjordes gick förlorat.
+- **Grunddockan:** rycken när kortet läggs och sedan farten in i svansen görs i `wt/ryck` (`../casino-wt-ryck`, en
+  underagent på Opus 5.5 extra hög); huvudagenten slår ihop. Inne i main sedan kvällen 2026-11-30: andra kortet ovanpå
+  det första, Frasses hand ur rullen, de fyra större slingorna och rättningarna i studion, tagningarna och editorn (se
+  "Granskningarnas fynd"). Verktyget som bygger rörelserna är delat i delar under `dockan/verktyg/lyft/`, eftersom
+  kontrollen före push stoppar en text över 300 kB; ombygget gav samma rörelser byte för byte.
+- **Vägen direkt hem till vilan efter varje giv** (HEM-TILL-VILAN): planen är klar (`slask/dockan/hem-till-vilan/plan.md`):
+  en tredje svans per giv till kort 1 och 2, cirka 1 s mot 2,3–2,8 s över skon, med takten ur källornas mätta vägar
+  hem efter ett kort i spelarnas tur. Den byggs när farten in i svansen är inne i main, eftersom den börjar i samma ruta
+  och samma kod. Källornas axlar och huvud rör sig medan handen går hem; en äldre regel från en granskare sa efter.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
@@ -56,10 +62,11 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   3 s), men räknar för lågt om ett anrop skickar fler bilder än klippet har sekunder. Veo 3.1 Fast räknas med ljud
   (15 per s) fast våra anrop skickas utan (10). Rådet: Gemini som 7 och 10 per s plus 1 per bild, och Veo i två rader,
   med ljud 15 och utan 10. Inget förberett anrop berörs.
-- Viktors filmer (plats 1:s kamera, och givarna igen efter armen) väntar tills grunddockan är klar (Jakob 2026-11-30:
-  "vi måste ha grunddockan klar"). De anrop som skrevs för plats 1 (221 krediter) är gjorda före vilan som B och
-  skrivs om då.
-- Vad du tycker om Viktors film 5 (vilan som slinga), Camilas film 12 (alla sju platser) och provet om armbågen.
+- **Viktors film 10 och 11** (provet `viktor-fran-vilan-20261130`): vilan genom plats 1:s kamera (9 s, 136 krediter),
+  och samma film klippt i sina slingor och ihopsatt i samlingens ordning (17 s, inget nytt anrop). Rycker det i
+  skarvarna i film 11? Bilderna redo vid skon och vilan genom plats 1 har din Bra. Viktors film med två givar genom
+  plats 1 skrivs om när rättningen av rycken är inne, och läggs på ditt ja.
+- Vad du tycker om Camilas film 12 (alla sju platser) och provet om armbågen.
 - RunPod: får rutor ur filmen av Danilo och Frasse skickas till en hyrd maskin, för bättre djup i mätningen?
 - Vad som ska ligga bakom dockans bord i en film. I dag är det grått; ett målat rum kostar cirka 6 krediter per vinkel.
 - Fyra äldre förberedda anrop för Camila (118, 141, 25 och 661 krediter): säg till om de ska bort.
@@ -221,12 +228,21 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
     står (låg 0,89 m för lågt), kortrutorna är borta (DOMAR), `?zoom=abc` ger ingen svart bild, och ett reglage som
     inte gäller just nu vilar.
   - *Editorn:* kortet följer handen i sekvenser och för kort 3–7 (`kortetsTider`).
-- **Pågår** (körningen `rent-i-repot-resten`, högst tre agenter samtidigt, startad efter användningsgränsen): studion
-  (granskaren fann att en dockinspelning som misslyckas inte sägs någonstans, `spegla-filma.ts`) och tagningarna (en
-  fri kamera som dragits ur Uppifrån kommer tillbaka med en annan bild) lagas; editorn (fel kopia, omstart efter en
-  krasch, `?giv=` med ankare och samling, HEM-TILL-SKON för kort 3–7, Hela sekvensen med Danilo, puls i `titta.ts`),
-  andra kortet (kort 2–7 ligger på korten de täcker) och de större slingorna (fyra) granskas; rycken i plats 1,
-  farten in i svansen och Frasses hopp vid plats 3 med handen i rullen görs.
+- **Inne i main kvällen 2026-11-30:** studion (en dockinspelning som faller sägs i Spegla, filmspelaren hänger inte,
+  servern och bygget prövade), tagningarna (den fria kameran öppnas med samma bild ur varje kamera), editorn (rätt
+  kopia, omstart efter en krasch, `?giv=` med ankare och samling, handen hem efter kort 3–7 är kortets egen, Hela
+  sekvensen med Danilo, puls i `titta.ts`), andra kortet (kort 2–7 ligger på korten de täcker), Frasses hand ur
+  rullen och de fyra större slingorna.
+- **Kvar av granskarnas fynd** (rättas när filmerna inte väntar på det): Danilos andra kort till plats 7
+  (`p7c2-danilo`, riktat om från plats 6) går genom kortet på plats 6 utan att panelen säger det; fel sväljs i
+  `studion/server/schema-routes.ts`; en fri kamera dragen ur Uppifrån får ännu inte helt samma bild
+  (`dockan/editor/editor.ts`); kort 2–7 kommer närmare korten under än kortets tjocklek vid plats 1–3 i editorns
+  blandade rutor (testet står som kvar att göra).
+- **Inne i main också:** rycken när kortet läggs (högern rycker i 6 av 91 givar och halvor, förut 73; tummen vilar på
+  kortet och lyfter när handen går), och testet för rundan, som mätte 5 mm rakt i rummet och fällde kort 3 som ligger
+  1,0 mm ovanpå kort 1 vid plats 1. Kvar enligt granskaren: i plats 2 kort 4–6 från Danilo viks högerhanden upp till
+  79–98° mot underarmen medan tummen lyfter.
+- **Pågår:** farten in i svansen (`wt/ryck`).
 - **Småbuggar lämnas** (Jakob 2026-11-30: "Småskitgrejer som mindre små buggar kan vi skita i"): det granskarna
   nämnde utöver punkterna ovan rättas inte nu; listan finns i Git-historien för `STATUS.md` (commit 6454d12,
   avsnittet "Kvar efter rundan").
@@ -245,7 +261,8 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
 - **Handens storlek per person** (grunddockans hand är en mans; kräver att modellen byggs om i Blender), och ankarbilden
   i vilan, där högerhanden ligger cirka 6 cm från dockans hos både Camila och Viktor.
 - **Rörelsernas övriga fel:** tummen i vändningen (yttersta leden böjs 110° i ruta 36 av given till plats 4), vänsterns
-  fingrar i bytet, landningen (handen står på fingertopparna), höger axel mot plats 6 och 7, armen nästan rak i 78 av 99
+  fingrar i bytet, landningen (handen står på fingertopparna), högern vid skon (A2.3) som står på böjda fingrar med
+  handleden lyft (sett genom plats 1:s kamera; DOMAR: varken slapp eller lyft och spänd), höger axel mot plats 6 och 7, armen nästan rak i 78 av 99
   rörelser, och ansiktet som blundar och ler i väntorna.
 - **Dockan ställs upp,** eftersom dealrarna står (`LIVE.dealer.sits`, `dockan/kropp/sitter.ts`). Sidan Dockan byter
   rörelse utan att ladda om, och får en vy som streckgubbe.

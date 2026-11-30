@@ -1,6 +1,6 @@
 // Armarna över bordets kant, mätta på dockan som visas: hur mycket luft underarmens hud har över filten och rullen längs
 // kanten i varje ruta (Jakobs regel, domen/DOMAR.md: armarna går aldrig genom bordets kant). Editorn rättar inget: armbågen
-// läggs över bordet där rörelsen görs (dockan/verktyg/lyft-till-docka.ts armbagensVag, med samma bord och samma tjocklek på
+// läggs över bordet där rörelsen görs (dockan/verktyg/lyft/armen.ts armbagensVag, med samma bord och samma tjocklek på
 // underarmen), och här står bara talen, så att det som spelas är rörelsen som den är. (Till 2026-11-30 vreds armbågen här
 // ruta för ruta kring linjen axel–handled tills underarmen gick fri; för en kropp med andra mått än grunddockans vreds den åt
 // fel håll, in i bålen, och hoppade tillbaka på en ruta.)

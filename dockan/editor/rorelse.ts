@@ -156,7 +156,7 @@ export type Sekvens = {rorelser: string[]; broar: Bro[]; borjar: number[]; lagda
 /**
  * Kortet i skons mynning, som livebordets standard har det (standarden/table-live.ts liveShoeCard): mitten,
  * långsidan tvärs skon och framsidan in mot skon (ryggen ut). Det är kortet i ankaret vid skon (A2.3), där varje giv
- * börjar (dockan/verktyg/lyft-till-docka.ts kortISkon räknar det likadant).
+ * börjar (dockan/verktyg/lyft/kortet.ts kortISkon räknar det likadant).
  */
 export const kortetISkon = (): Card => { const s = liveShoeCard(); return {c: [...s.centre], l: norm(s.long), n: mul(norm(s.out), -1)}; };
 /**

@@ -5,25 +5,30 @@
 // "Se till att inte så fruktansvärt mycket text och skit finns i studion"). En sak öppnas i en panel med bilden stor, var den
 // används och hans ord; knappen Radera frågar först (RaderaFraga) och raderar sedan från disken. Livebordets film och bilder
 // visas bara som storlek. ?slag=<slag> väljer ett slag, ?enhet=<id> öppnar en sak och ?fraga=<id> frågan före en radering.
-import { Box, Lock, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Box, ImageOff, Lock, RefreshCw, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Page } from "../shell";
 import { Button, EmptyState, ErrorState, IconButton, Sheet, Skeleton, Spinner, TextField, Tooltip, cn } from "../ui";
 import { ModelView } from "./ModelView";
 import { RaderaFraga } from "./RaderaFraga";
-import { DOM_ORD, anvandsOrd, filUrl, getLager, sokbar, sortAv, storlek, type Enhet, type Lager, type Plats } from "../../lib/bibliotek.ts";
+import { DOM_ORD, anvandsOrd, filUrl, getLager, litenFel, sokbar, sortAv, storlek, type Enhet, type Lager, type Plats } from "../../lib/bibliotek.ts";
 
 const VISA_FORST = 18;
 const param = (name: string) => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(name));
 
-/** Den lilla bilden: en förminskad bild eller en ruta ur filmen, hämtad först när den syns; en modell som en ikon. */
+/**
+ * Den lilla bilden: en förminskad bild eller en ruta ur filmen, hämtad först när den syns; en modell som en ikon. En liten
+ * bild som inte kom visas som en bruten bild, med skälet när musen står på den (servern säger det: lib/bibliotek.ts litenFel).
+ */
 function Liten({ e, className }: { e: Enhet; className?: string }) {
   const sort = sortAv(e.bild);
-  const [fel, setFel] = useState(false);
-  if (!e.bild || !sort || sort === "modell" || fel) return <div className={cn("grid place-items-center bg-raised text-faint", className)}><Box className="size-6" /></div>;
+  const [fel, setFel] = useState<string | null>(null);
+  if (!e.bild || !sort || sort === "modell") return <div className={cn("grid place-items-center bg-raised text-faint", className)}><Box className="size-6" /></div>;
+  if (fel !== null) return <div title={fel} className={cn("grid place-items-center bg-raised text-faint", className)}><ImageOff aria-label={fel} className="size-6" /></div>;
+  const rel = e.bild;
   // eslint-disable-next-line @next/next/no-img-element -- a lab file; a static export cannot optimise
-  return <img src={filUrl(e.bild, true)} alt="" loading="lazy" decoding="async" onError={() => setFel(true)} className={cn("bg-raised object-cover", className)} />;
+  return <img src={filUrl(rel, true)} alt="" loading="lazy" decoding="async" onError={() => { setFel("Ingen liten bild."); void litenFel(rel).then(setFel); }} className={cn("bg-raised object-cover", className)} />;
 }
 
 /** Bilden stor i panelen: filen själv, en film med kontroller, en modell i 3D. */

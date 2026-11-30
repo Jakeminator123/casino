@@ -270,7 +270,7 @@ test('two deals in one film: the first deal\'s anchor pictures as middle picture
     assert.deepEqual(film.body.referenceVideos, [{uri: `$file:${ROUND}/tva/ref-hela.mp4`}]);
     assert.deepEqual(Object.keys(film.body).sort(), ['duration', 'model', 'promptImage', 'promptText', 'ratio', 'referenceVideos'], 'only the fields Runway documents for kling_4 image_to_video');
     assert.equal((film.body as {ratio?: string}).ratio, 'auto_720p');
-    assert.match(film.body.promptText, /ends exactly as the last frame shows her: sitting upright at rest with both hands flat on the felt in front of her and two cards lying face up on the table/);
+    assert.match(film.body.promptText, /ends exactly as the last frame shows her: upright at rest with both hands flat on the felt in front of her, about a shoulder width apart, and two cards lying face up on the table/);
     assert.match(film.body.promptText, /The middle frames show her at four moments of the first part of that movement, until the first card lies on the table/);
     assert.match(film.body.promptText, /In order: Step vilan-till-skon\. Step forsta-given\. Step de-andra-givarna\. Step skon-till-vilan\. She looks straight into the camera/);
     assert.match(film.body.promptText, /Exactly two cards are dealt, one after the other, and each stays exactly where it was laid/);

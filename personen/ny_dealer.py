@@ -897,7 +897,7 @@ def rutorna(rorelse, antal, kamera):
 
 def handens_form(P):
     """En hands form ur dess 21 punkter: hur många av de fyra fingrarna som är inböjda (toppen närmare knogen än 60 % av
-    fingrets längd), i ord."""
+    fingrets längd) eller böjda (under 80 %), i ord."""
     kvoter = [math.dist(P[kn], P[kn + 3]) / sum(math.dist(P[kn + i], P[kn + i + 1]) for i in range(3)) for kn in (5, 9, 13, 17)]
     inbojda = [k for k in kvoter if k < 0.6]
     if len(inbojda) >= 3:
@@ -905,7 +905,11 @@ def handens_form(P):
         # kortet är löst böjd, och "a closed fist" gav en hårt knuten näve i bilden, domaren 2026-11-27)
         return ('a closed fist, the fingers curled in' if sum(inbojda) / len(inbojda) < 0.4 else
                 'loosely closed, the fingers curled under and relaxed, not clenched')
-    return 'half closed' if len(inbojda) == 2 else 'open, the fingers straight'
+    if len(inbojda) == 2:
+        return 'half closed'
+    # (fingrar böjda men inte inböjda, kvoter kring 0,65–0,8: högern i handbytet, där "open, the fingers straight" gick emot
+    # dockans krökta hand, granskaren 2026-11-30)
+    return 'half closed, the fingers bent' if sum(k < 0.8 for k in kvoter) >= 3 else 'open, the fingers straight'
 
 
 def kortets_lage(ruta, kamera):
@@ -956,7 +960,10 @@ def kortets_lage(ruta, kamera):
     hand = min(('R', 'L'), key=lambda h: min(math.dist(ruta[h]['p'][i], c) for i in (4, 8)))
     handflata = sum(ruta[hand]['p'][i][1] for i in (0, 5, 17)) / 3
     handen = 'right' if hand == 'R' else 'left'
-    under = (f'carried under his {handen} hand, below its palm' if c[1] < handflata else f'held up in his {handen} hand, above its palm')
+    # (under handen bara när hela kortet är under handflatan: med mitten under men högsta hörnet över står kortet bredvid
+    # handen, som i handbytet, granskaren 2026-11-30)
+    under = (f'carried under his {handen} hand, below its palm' if hog < handflata else
+             f'held up in his {handen} hand, above its palm' if c[1] > handflata else f'held beside his {handen} hand, at the height of its palm')
     nedre = 'its lower edge touching the felt' if lag < 0.005 else f'its lowest corner {round(lag * 100)} cm above the felt'
     upp = [0, 1, 0] if lutar > 45 else bort   # bildens upp på kortet: lodrätt för ett stående kort, bort från kameran för ett liggande
 
@@ -1003,16 +1010,19 @@ def fas(t, T, plats, sist=False, kort=None):
     if kort and t < T['plan'] and t >= T['vandFran'] and kort['n'][1] > 0.7:
         return f'The right hand, low over the felt, lays the card down toward {p}, face up; the left hand rests at the shoe.'
     if sist:
-        return f'Ready at the shoe again: the dealt card lies face up at {p}, the right hand has come home and rests flat on the felt, and the left hand rests at the mouth of the shoe on the next card.'
+        return f'Ready at the shoe again: the dealt card lies face up at {p}, the right hand has come home and rests on the felt as the mannequin\'s does, and the left hand rests at the mouth of the shoe on the next card.'
     if t < T['pull']:
-        return 'Ready at the shoe: the left hand rests at the mouth of the shoe with its fingertips on the front card; the right hand rests flat on the felt in front of the body.'
+        return 'Ready at the shoe: the left hand rests at the mouth of the shoe with its fingertips on the front card; the right hand rests on the felt in front of the body, exactly as the mannequin\'s does.'
     if t < T['leaves']:
         return 'The left hand draws the front card out of the mouth of the shoe under its fingertips, flat and back up, sliding it along the felt; the right hand still rests on the felt.'
     if t < T['meet'] - 2:
         return 'The left hand has drawn the card out onto the felt and brings it, back up, low toward the middle in front of him; the right hand lifts a little from the felt and comes in toward the card.'
     # (hur kortet står, var det är mot handen och var fingret ligger på det står inte här utan i kortets_lage, ur rörelsens tal)
-    if t <= T['meet'] + 1:
+    if t < T['meet']:
         return 'The handover, low over the felt between the hands: the right hand takes the card from the left hand.'
+    if t <= T['meet'] + 1:
+        # (i bytets ruta har vänstern redan släppt kortet: dess fingertoppar 3–5 cm från kortet, granskaren 2026-11-30)
+        return 'The handover, low over the felt between the hands: the right hand has just taken the card from the left hand, which opens beside it.'
     if t < T['vandFran']:
         return 'The right hand carries the card forward low over the felt; the left hand goes back toward the shoe.'
     if t < T['framsidan']:
@@ -1341,15 +1351,15 @@ def steg_anrop():
     ater_sista = bool(a.omgang) and samma_ruta(sista, -1) and finns('sista.png', 'k-sista.png')
     bas = {'start': FORRA / 'ut' if ater_start else UT / 'ut', 'sista': FORRA / 'ut' if ater_sista else UT / 'ut'}
     ut_bas = lambda namn: f'$file:{rel(bas["sista" if "sista" in namn else "start"] / namn)}'
-    gemensamt = ('Everything else stays exactly as in the first image: his face, hair and shirt, the dark red chair back, the clear card shoe at the same '
+    gemensamt = ('Everything else stays exactly as in the first image: his face, hair and shirt, the clear card shoe at the same '
                  'place, size and angle with the yellow deck in it, the small clear plate in front of the shoe, the flat green background and the plain '
                  'green table with no print and no texture; only soft natural shadows of his arms and hands on the table. The same framing and camera; a photograph.')
     anrop = {}
     anrop['start'] = {'name': f'{NAMN}-ny-dealer-{OMG}start', 'what': f'{vad} Startbilden: dockans första ruta omgjord till personen (GPT Image 2.6 Sunburst, rutan och hans tre bilder). {forsta["text"]}',
                       'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('start'),
                       'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                               'promptText': ('The first image is a 3D render of a white, bald mannequin sitting as a blackjack dealer behind a half-round table, seen from the '
-                                              'players\' side, from the front and from well above, so that he sits in the upper half of the picture and the table fills the '
+                               'promptText': ('The first image is a 3D render of a white, bald mannequin as a blackjack dealer behind a half-round table, seen from the '
+                                              'players\' side, from the front and from well above, so that he is in the upper half of the picture and the table fills the '
                                               'lower half. Everything around him is plain green for chroma keying: a flat green background and a smooth green table with a '
                                               f'padded green rail. Replace the mannequin with the real man shown in the second, third and fourth images: {utseende}, a calm, '
                                               'neutral expression. Keep everything else exactly as in the first image: the same camera, framing and perspective, his head at the '
@@ -1359,7 +1369,7 @@ def steg_anrop():
                                               'table stays exactly as it is, at the same pixels: plain, even green with no print, no lines and no texture, and the background '
                                               'stays the same flat, even green. The clear plastic card shoe at the right of the picture stays exactly as it is, the same place, '
                                               'size and angle, holding the yellow deck, with the front card showing its yellow back in the mouth of the shoe, and the small clear '
-                                              'plate lies on the felt in front of the shoe as in the first image. The dark red chair back behind him stays. A photorealistic '
+                                              'plate lies on the felt in front of the shoe as in the first image. Behind him there is only the flat green background. A photorealistic '
                                               'photograph of the man: natural skin, natural hands with five fingers, no ring, no watch, soft even light from above, and only soft '
                                               'natural shadows of his arms and hands on the green table. Do not add, remove or move any object, and no card lies on the felt.'),
                                'referenceImages': [{'uri': fil(forsta), 'tag': 'scene'}, {'uri': in_('portratt'), 'tag': 'face'},
@@ -1367,14 +1377,14 @@ def steg_anrop():
     anrop['sista'] = {'name': f'{NAMN}-ny-dealer-{OMG}sista', 'what': f'{vad} Sista bilden: startbilden med kortet liggande på plats {a.plats}, framsidan upp, där dockans kort ligger i givens sista ruta ({sista["ruta"]}).',
                       'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'),
                       'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                               'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well above. '
+                               'promptText': ('Edit the first image: a photograph of a casino dealer at a green-screen table, seen from the front and from well above. '
                                               'His left hand (on the right of the picture) is at the mouth of a clear card shoe with its fingertips on the front card, and his '
                                               'right hand (on the left of the picture) rests flat on the table in front of him. No card lies on the table. Add one playing card '
                                               'lying flat on the table, face up, exactly where the card lies in the second image: the same place, size and angle in the picture. '
                                               'The card has a plain white face with a thin cyan border and a small magenta mark in one corner. The second image is a white 3D '
                                               'mannequin at the same table, seen from exactly the same camera; take only the card\'s place, size, angle and look from it. Change '
                                               'nothing else: his pose, his head, his face, hair and shirt, both hands, the clear card shoe with the yellow deck and the front card '
-                                              'showing its yellow back, the small clear plate, the dark red chair back, the flat green background and the plain green table all stay '
+                                              'showing its yellow back, the small clear plate, the flat green background and the plain green table all stay '
                                               'exactly as in the first image, at the same pixels. No other card appears, and there is only a thin soft shadow under the card\'s edge. '
                                               'The same framing and camera; a photograph.'),
                                'referenceImages': [{'uri': ut_bas('start.png'), 'tag': 'edit'}, {'uri': fil(sista), 'tag': 'pose'}]}}
@@ -1398,7 +1408,7 @@ def steg_anrop():
             'name': f'{NAMN}-ny-dealer-{OMG}mellan-{b["ruta"]:02d}', 'what': f'{vad} Mellanbild, dockans ruta {b["ruta"]} av {n}: {b["text"]}',
             'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'),
             'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                     'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well above. {lage} '
+                     'promptText': (f'Edit the first image: a photograph of a casino dealer at a green-screen table, seen from the front and from well above. {lage} '
                                     'The second image is a white 3D mannequin at the same table, seen from exactly the same camera at this very moment; it only shows the '
                                     'pose. Move only his arms, hands and head so that they match the mannequin\'s: the same arm, hand and finger positions and the same bow '
                                     f'of the head, at the same places in the picture. {b["text"]}{kortet} Take nothing else from the second image: not its white skin, its '
@@ -1418,7 +1428,7 @@ def steg_anrop():
                                 'carries the card forward low over the felt, under the hand, never lifting it high in the air, and lays it down onto its place, face up, '
                                 'under the hand. From the moment it lands the card lies completely still at exactly that place and angle, as the last frame shows it; it '
                                 'is not pushed or turned. Then the hand lets go, and his right hand glides back '
-                                'low over the felt and rests flat in front of him, as in the first frame. The card keeps its size all the way; its back is solid yellow with a '
+                                'low over the felt and rests on the felt in front of him, as in the first frame. The card keeps its size all the way; its back is solid yellow with a '
                                 'thin cyan border, and its face is white with a thin cyan border and a small magenta mark in one corner, as the last frame shows it. A yellow '
                                 'card shows in the mouth of the shoe all the time. The background and the table are plain, even green. His head stays bowed toward the table '
                                 'and his eyes follow the card; he does not look up at the camera. No text, no music, no speech.'),
@@ -1506,7 +1516,8 @@ def ankarna(rorelse):
 # hur kortet står i handbytet, ur rörelsens tal (kortets_form och kortets_sida i ankarrutan A2M), så att texten säger samma
 # sak som ankarbilden och referensfilmen. {buret}: hur kortet bärs till platsen (BURET): att det är dolt under handen är
 # sett genom livebordets kamera, snett uppifrån och framifrån; från en annan plats sägs bara det som gäller från varje håll.
-BURET = {True: 'low and hidden under the closed hand', False: 'low under the closed hand'}   # genom livebordets kamera, och genom en annan
+BURET = {True: 'low and hidden under the closed hand', False: 'low under the half-closed hand'}   # genom livebordets kamera, och genom en annan
+# (från en annan plats syns att handen är halvsluten med böjda fingrar, som ankarbildens text säger: granskaren 2026-11-30)
 STEGEN = (('skon-till-bytet', 'A2.3', 'A2M', 'From the ready position at the shoe to the handover: his left hand draws the front card out of the shoe, back up, '
                                               'slides it flat over the felt toward the middle in front of him and {bytet}, '
                                               'while his right hand waits on the felt and then comes in to the card.'),
@@ -1527,12 +1538,12 @@ VILANS_HANDER = ('both hands lie flat and still on the felt in front of him, abo
                  'body, with the forearms resting on the straight edge of the table in front of his body and the fingers a little spread')
 HANDERNA_HEM = ('his left hand leaves the mouth of the card shoe without a card and comes back to lie flat on the felt in front of the left side of '
                 'his body, his right hand glides back low over the felt to lie flat in front of the right side of his body, about a shoulder width '
-                'from the left, and he sits up again')
-VILAN = 'At rest, sitting upright: ' + VILANS_HANDER + ', and neither hand is at the card shoe. The head is raised, and the eyes look {blick}.'
+                'from the left, and he straightens up again')
+VILAN = 'At rest, upright: ' + VILANS_HANDER + ', and neither hand is at the card shoe. The head is raised, and the eyes look {blick}.'
 UR_VILAN = ('vilan-till-skon', 'A1', 'A2.3',
             'From rest to the ready position at the shoe: he leans a little forward, his left hand lifts from the felt and goes to the mouth '
-            'of the card shoe, where it comes to rest with its fingertips on the front card, and his right hand glides forward low over the '
-            'felt and rests flat in front of him.',
+            'of the card shoe, where it comes to rest with its fingertips on the front card, and his right hand glides low over the felt, '
+            'forward and in toward the middle, and rests on its fingertips in front of him.',
             {'huvud': 'He starts looking {blick_kort}, lowers his head toward the table as the reference video does, and ends with his head '
                       'bowed and his eyes on the card at the mouth of the shoe, as the last frame shows him.',
              'kortet': 'No card is drawn, and no card lies on the table.'})
@@ -1837,7 +1848,7 @@ def steg_anrop_ankare():
             f'A {ryggord} card shows in the mouth of the shoe all the time.') if a23.get('kortet_syns', -1) <= -KANT else (
             'with its deck of cards in it exactly as the first image shows it', 'with its deck in it', 'The card shoe keeps its deck in it all the time, as the frames show it.')
     plattan = 'at the mouth of the shoe' if annan else 'in front of the shoe'   # (den klara biten ligger framför skons mynning: "framför" i bilden bara genom livebordets kamera)
-    rest = ('Everything else stays exactly as in the first image: his face, hair and clothes, the dark red chair back, the clear card shoe at the same place, '
+    rest = ('Everything else stays exactly as in the first image: his face, hair and clothes, the clear card shoe at the same place, '
             f'size and angle {skon[1]}, the small clear plate {plattan}, the flat green background and the plain green table '
             'with no print and no texture; only soft natural shadows of his arms and hands on the table. The same framing and camera; a photograph.')
     # Kortets utseende i ord, bara för de sidor kameran ser i bilden eller klippet (ur omgångens rörelse). En persons femte
@@ -1863,8 +1874,8 @@ def steg_anrop_ankare():
         anrop['a23'] = {'name': f'{NAMN}-ny-dealer-{OMG}a23', 'what': f'{vad} Ankarbilden A2.3 (redo vid skon): dockans ruta {a23["ruta"]} omgjord till personen ur personens tre bilder.',
                         'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('start'), 'ut': rel(bild(a23)),
                         'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                 'promptText': ('The first image is a 3D render of a white, bald mannequin sitting as a blackjack dealer behind a half-round table, seen '
-                                                f'from the players\' side, {fran} and from well above, so that he sits in the upper half of the picture and the '
+                                 'promptText': ('The first image is a 3D render of a white, bald mannequin as a blackjack dealer behind a half-round table, seen '
+                                                f'from the players\' side, {fran} and from well above, so that he is in the upper half of the picture and the '
                                                 'table fills the lower half. Everything around him is plain green for chroma keying: a flat green background and a smooth '
                                                 f'green table with a padded green rail. Replace the mannequin with the real man shown in the second, third and fourth images: '
                                                 f'{utseende}, a calm, neutral expression. Keep everything else exactly as in the first image: the same camera, framing and '
@@ -1873,7 +1884,7 @@ def steg_anrop_ankare():
                                                 'elbows are bent as the mannequin\'s, and every finger is in the same position as the mannequin\'s. The table stays plain, '
                                                 'even green with no print, and the background the same flat green. The clear plastic card shoe stays exactly as it is, '
                                                 f'{skon[0]}, and the small clear plate on the felt {"at its mouth" if annan else "in front of it"}. '
-                                                'The dark red chair back behind him stays. A photorealistic photograph of the man: natural skin, natural hands with five '
+                                                'Behind him there is only the flat green background. A photorealistic photograph of the man: natural skin, natural hands with five '
                                                 'fingers, no ring, no watch, soft even light from above. Do not add, remove or move any object, and no card lies on the felt.'),
                                  'referenceImages': [{'uri': fj(UT / a23['fil']), 'tag': 'scene'}, {'uri': in_('portratt'), 'tag': 'face'},
                                                      {'uri': in_('halvfigur'), 'tag': 'half'}, {'uri': in_('helfigur'), 'tag': 'full'}]}}
@@ -1882,7 +1893,7 @@ def steg_anrop_ankare():
         anrop['a23-kort'] = {'name': f'{NAMN}-ny-dealer-{OMG}a23-kort', 'what': f'{vad} Ankarbilden A2.3 med kortet: A2.3 med kortet liggande på plats {a.plats}, framsidan upp, där dockans kort ligger i givens sista ruta ({a23k["ruta"]}).',
                              'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a23k)),
                              'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                      'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
+                                      'promptText': (f'Edit the first image: a photograph of a casino dealer at a green-screen table, seen {fran} and from well '
                                                      'above, ready at the card shoe. No card lies on the table. Add one playing card lying flat on the table, face up, exactly '
                                                      'where the card lies in the second image: the same place, size and angle in the picture. The card has a plain white face '
                                                      'with a thin cyan border and a small magenta mark in one corner. The second image is a white 3D mannequin at the same '
@@ -1902,7 +1913,7 @@ def steg_anrop_ankare():
         anrop['a3'] = {'name': f'{NAMN}-ny-dealer-{OMG}{a3["ankare"].lower()}', 'what': f'{vad} Ankarbilden {a3["ankare"]} (kortet har landat, handen kvar på det): en ändring av {a3_ur["ankare"]}, dockans ruta {a3["ruta"]} som ställning.',
                        'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a3)),
                        'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
+                                'promptText': (f'Edit the first image: a photograph of a casino dealer at a green-screen table, seen {fran} and from well '
                                                f'above; {a3_scen}. The second image is a white 3D mannequin at the same table, seen from exactly '
                                                'the same camera at this very moment; it only shows the pose. Move only his arms, hands and head so that they match the '
                                                'mannequin\'s, at the same places in the picture; his eyes are on the card he has laid. ' + f'{a3["text"]} {a3["kortet"]} {a3_lagd}Take '
@@ -1913,7 +1924,7 @@ def steg_anrop_ankare():
         anrop['a2m'] = {'name': f'{NAMN}-ny-dealer-{OMG}a2m', 'what': f'{vad} Ankarbilden A2M (handbytet): en ändring av A2.3, dockans ruta {a2m["ruta"]} som ställning.',
                         'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a2m)),
                         'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                 'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
+                                 'promptText': (f'Edit the first image: a photograph of a casino dealer at a green-screen table, seen {fran} and from well '
                                                 'above, ready at the card shoe; no card lies on the table. The second image is a white 3D mannequin at the same table, seen '
                                                 'from exactly the same camera at this very moment; it only shows the pose. Move only his arms, hands and head so that they '
                                                 f'match the mannequin\'s, at the same places in the picture; his eyes are on the card in his hands. {a2m["text"]} The card in his hands is at the place, size and '
@@ -1928,7 +1939,7 @@ def steg_anrop_ankare():
         anrop['a1'] = {'name': f'{NAMN}-ny-dealer-{OMG}a1', 'what': f'{vad} Ankarbilden A1 (vilan): en ändring av A2.3, dockans ruta {a1["ruta"]} som ställning och porträttet för ansiktet{"" if blick else " framifrån"}.',
                        'endpoint': '/v1/text_to_image', 'expectCredits': anropets_pris({**BILD, 'referenceImages': [None] * 3}), 'ut': rel(bild(a1)),
                        'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
+                                'promptText': (f'Edit the first image: a photograph of a casino dealer at a green-screen table, seen {fran} and from well '
                                                'above, ready at the card shoe; no card lies on the table. The second image is a white 3D mannequin at the same table, seen '
                                                'from exactly the same camera at this very moment; it only shows the pose. Move only his body, arms, hands and head so that '
                                                'they match the mannequin\'s, at the same places in the picture: his head is at the same place and the same size in the '
@@ -1943,7 +1954,7 @@ def steg_anrop_ankare():
         anrop['a1-kort'] = {'name': f'{NAMN}-ny-dealer-{OMG}a1-kort', 'what': f'{vad} Ankarbilden A1 med kortet: A1 med kortet liggande på plats {a.plats}, framsidan upp, där dockans kort ligger i sekvensens sista ruta ({a1k["ruta"]}).',
                             'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a1k)),
                             'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                     'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
+                                     'promptText': (f'Edit the first image: a photograph of a casino dealer at a green-screen table, seen {fran} and from well '
                                                     'above, at rest with both hands on the table. No card lies on the table. Add one playing card lying flat on the table, face up, exactly '
                                                     'where the card lies in the second image: the same place, size and angle in the picture. The card has a plain white face '
                                                     'with a thin cyan border and a small magenta mark in one corner. The second image is a white 3D mannequin at the same '
@@ -1958,7 +1969,7 @@ def steg_anrop_ankare():
         anrop['a1-korten'] = {'name': f'{NAMN}-ny-dealer-{OMG}a1-korten', 'what': f'{vad} Ankarbilden A1 med korten, filmens sista bild: A1 med {len(platser)} kort liggande på plats {pa_plats}, framsidan upp, där dockans kort ligger i sekvensens sista ruta ({a1kn["ruta"]}).',
                               'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a1kn)),
                               'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                       'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
+                                       'promptText': (f'Edit the first image: a photograph of a casino dealer at a green-screen table, seen {fran} and from well '
                                                       f'above, at rest with both hands on the table. No card lies on the table. Add exactly {antal_kort} playing cards lying flat on the table, '
                                                       f'face up, exactly where the {antal_kort} cards lie in the second image: each at the same place, size and angle in the picture. '
                                                       'Each card has a plain white face with a thin cyan border and a small magenta mark in one corner. The second image is a white '
@@ -2031,7 +2042,7 @@ def steg_anrop_ankare():
             if sek > FILM_HOGST:
                 sys.exit(f'--en-film: filmen blir {sek} s, och Kling 4 gör högst {FILM_HOGST} s: ta färre givar i filmen')
             rorelsen = ('The man in the first frame makes exactly the movement of the reference video, in its timing, moment by moment, and ends exactly as '
-                        f'the last frame shows him: sitting upright at rest with both hands flat on the felt in front of him and {antal_kort} cards lying face up '
+                        f'the last frame shows him: upright at rest with both hands flat on the felt in front of him, about a shoulder width apart, and {antal_kort} cards lying face up '
                         'on the table. The reference video shows a white mannequin: take only its movement, its timing and where its hands and the cards are '
                         'from it, never its look; his face, hair, clothes and hands come from the frames. The middle frames show him at '
                         f'{TAL[mellan]} moments of the first part of that movement, until the first card lies on the table, in order: he is in each of them at '
@@ -2065,7 +2076,9 @@ def steg_anrop_ankare():
                      **({'referenceVideos': [{'uri': fj(UT / hela['ref'])}]} if hela else {}),
                      'promptText': text,
                      'duration': sek, 'ratio': KLING_VAL['ratio']},
-            'efter': (f'filmen sparas som {rel(ut)}; ' + ('den följer dockfilmen i tiden; efterarbetet (steg 7) är skrivet för klippen och finns inte för den' if hela else
+            # (Kling 4 ger alltid ljud, och det har haft andetag och ljud som slår i taket: provets kopia görs utan, granskaren 2026-11-30)
+            'efter': (f'filmen sparas som {rel(ut)}, och provets kopia görs utan ljud (ffmpeg -i <filmen> -an -c:v copy <kopian>); '
+                      + ('den följer dockfilmen i tiden; efterarbetet (steg 7) är skrivet för klippen och finns inte för den' if hela else
                                                          'den har filmmodellens egen takt, och efterarbetet (steg 7) finns inte för den')
                       # (flera givar: hur filmens tid står mot dockans, och hur kortet prövas mot dockans; rörelsen bär ett kort per
                       # ruta i card och de lagda i sekvens.lagda, och verktyget läser card. Prövat på filmen med två givar 2026-11-30.)
@@ -2127,6 +2140,11 @@ def steg_anrop_ankare():
     ordning = [*(x for x in bildordning if x in anrop), *filmer]
     # (ankarbilder som är beställda i en tidigare omgång men inte gjorda: deras anrop där läggs först, i samma ordning)
     forst = sorted(set(VANTAR.values()), key=lambda f_: bildordning.index(Path(f_).stem) if Path(f_).stem in bildordning else len(bildordning))
+    # (det de kostar står för sig, forst, och med omgångens egna anrop i hela: det hela sekvensen kostar; A_alla är omgångens
+    # egna. Granskaren 2026-11-30 fann 178 sagt där 202 gällde)
+    if forst:
+        summa['forst'] = sum(json.loads((CASINO / f_).read_text(encoding='utf-8'))['expectCredits'] for f_ in forst)
+        summa['hela'] = summa['A_alla'] + summa['forst']
     (A / 'kostnad.json').write_text(json.dumps({
         'krediter': summa,
         'om': (f'Runways krediter (0,01 dollar styck). Ankarbilderna (GPT Image 2.6 Sunburst, 2560:1440): A2.3 {kostnad("start")}, de andra '
@@ -2177,6 +2195,8 @@ def steg_anrop_ankare():
        ('en film genom ankarbilderna' if bara else 'en film med alla stadier' if hela else f'{antal} klipp') + f' {klippen} ({per_klipp})') + f', allt {bilderna + klippen} krediter', flush=True)
     for anropet in forst:
         print(f'  läggs först (ankarbild i en tidigare omgång, inte gjord än): {anropet}', flush=True)
+    if forst:
+        print(f'  med dem kostar hela sekvensen {summa["hela"]} krediter', flush=True)
     for vad_, j in JAMFORT.items():
         print(f'  {vad_}: {j}', flush=True)
 
@@ -2392,6 +2412,7 @@ def lage():
         kvar = [x for x in med_ut if not (CASINO / x['ut']).exists()]
         print(f'  de betalda stegen: stillbilderna {s["stillbilder"]} krediter, sedan film A (Kling 4) {s["A_kling4"]}, med bilderna {s["A_alla"]} krediter '
               f'({s["A_alla"] / 100:.2f} dollar)' + (f'; eller B (Aleph 2) {s["B_aleph2"]}, båda {s["bada"]}' if 'B_aleph2' in s else '')
+              + (f'; med bilderna en tidigare omgång beställde och som läggs först ({s["forst"]}) allt {s["hela"]} krediter' if 'hela' in s else '')
               + (f'. {len(med_ut) - len(kvar)} av {len(med_ut)} anrop har sitt resultat på plats'
                  + (f'; kvar att lägga: {sum(x["expectCredits"] for x in kvar)} krediter.' if kvar else ': inget är kvar att lägga.') if med_ut else
                  '. Vad som är lagt står i liggaren (.runtime/runway-api/ledger.json).'))

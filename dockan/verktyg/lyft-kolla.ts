@@ -16,13 +16,13 @@
 // ett steg 15 mm längre än rutorna bredvid, farten som byter 25 mm per ruta mer än bredvid; huvudet 5 och 15 mm; blicken
 // 5 grader); första och sista rutan mer än 0,5 mm från ankaret; kortet landat mer än 3 mm eller 2° från sitt mål (där den
 // riktiga dealerns kort låg, made.chosen.landning), inte plant, inte med framsidan upp, eller rörligt efteråt; kortet som
-// vrids eller glider under tummen medan det ligger på filten (läggs till rätta); kortet i handen efter bytet längre ut än handen
+// vrids eller glider under tummen medan det ligger plant, på filten eller på korten det täcker (läggs till rätta); kortet i handen efter bytet längre ut än handen
 // räcker utan ett finger på sig, som glider mer än 20 mm på en ruta i handen, eller som står mer än TUM_OVER över tumtoppen
 // medan tummen vänder det. Fingrar i varandra räknas men spärrar inte.
-// SPÄRREN MOT RELINGEN (Jakob 2026-11-30: händerna får aldrig gå genom hans egen reling vid magen), i rörelserna som börjar
-// eller slutar i vilan (väntorna, till skon och hem): en hand, handled eller underarm mer än 1 mm i rullen vid dealerns kant
-// (lyft-till-docka.ts iRullen; underarmen också i filten). Att ligga an är tillåtet. Talet står för varje rörelse.
-// HANDEN MOT LYFTET (spärr): varje handled ruta för ruta mot lyftets, jämnat som verktyget jämnar det (lyft-till-docka.ts
+// SPÄRREN MOT RELINGEN (Jakob 2026-11-30: händerna får aldrig gå genom hans egen reling vid magen), i alla rörelser (givarna,
+// halvorna, svansarna, väntorna, slingorna, till skon och hem): en hand, handled eller underarm mer än 1 mm i rullen vid
+// dealerns kant (lyft/armen.ts iRullen; underarmen också i filten). Att ligga an är tillåtet. Talet står för varje rörelse.
+// HANDEN MOT LYFTET (spärr): varje handled ruta för ruta mot lyftets, jämnat som verktyget jämnar det (lyft/jamningen.ts
 // lugna): i de rutor där handen är lyftets (made.hand l) får den inte stå mer än 1 mm därifrån, och där en kontakt har
 // rättat den (k) högst KONTAKT (2 cm). Bryggorna och vilan (b, v) räknas inte, men står i talen. En rörelse utan made.hand
 // (gjord av ett äldre verktyg) räknas som lyftets i alla rutor. Bredvid: avståndet mot det råa lyftet (median, 95 %, mest).
@@ -50,7 +50,7 @@ import {CARD, cross, dot, length, sub, unit, type Vec3} from '../../standarden/s
 import {LIVE, LIVE_CAMERA, liveSee} from '../../standarden/table-live.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {handFaults, boneLengths} from '../kropp/hand-rule.ts';
-import {BALEN, DATA, KONTAKT, armIBalenAv, iRullen, jamna, lugna, riktatLyft, type Frame, type Kort, type Lyft} from './lyft-till-docka.ts';
+import {BALEN, DATA, KONTAKT, armIBalenAv, iRullen, jamna, kortetsHojd, lugna, riktatLyft, type Frame, type Kort, type Lyft} from './lyft-till-docka.ts';
 import {dollFrame} from '../kropp/doll.ts';
 
 const CASINO = path.join(DATA, '../..'); // repots rot
@@ -94,9 +94,9 @@ function rorelsensLyft(m: Motion, doll: ReturnType<typeof dollNamed>) {
   const jamnadW = (s: 'R' | 'L') => bitar.flatMap(b => lugna(b.lyft.frames.map(y => y[s].w)).slice(b.fran, b.fran + b.antal));
   return {lyft: {...forsta!, frames}, jamnadW};
 }
-/** SPÄRREN MOT RELINGEN (lyft-till-docka.ts iRullen), i rörelserna som börjar eller slutar i vilan: att ligga an är tillåtet, mer än så här långt igenom (meter) är ett fel. */
+/** SPÄRREN MOT RELINGEN (lyft/armen.ts iRullen), i alla rörelser: att ligga an är tillåtet, mer än så här långt igenom (meter) är ett fel. */
 const RULLEN = 0.001;
-/** En arm i bålen i rutan `x` (meter; under 0 går den fritt): lyft-till-docka.ts armIBalenAv på rutans axlar och leder. */
+/** En arm i bålen i rutan `x` (meter; under 0 går den fritt): lyft/armen.ts armIBalenAv på rutans axlar och leder. */
 export const armIBalen = (x: Frame, hip: Vec3, s: 'R' | 'L', doll: ReturnType<typeof dollNamed>) => armIBalenAv(x.R.s, x.L.s, hip, x[s].s, x[s].e, x[s].w, doll);
 type Stil = {speed: Record<string, {speed_share_of_top: number[]; top_m_s: {best: {median: number}}}>; handover: {dip_share_of_top: {median: number}}};
 
@@ -128,7 +128,7 @@ export function kolla(fil: string) {
   const lagt = (m as {lagt?: {card: Kort}}).lagt;
   for (const [vad, t] of [['första rutan är inte ankaret', 0], ['sista rutan är inte ankaret', n - 1]] as const) { const d = skillnad(f[t], t === 0 ? ank : ankSlut, t === 0 && !lagt); if (d > ANKARE) not(vad, d, `${mm1(d)} mm`, t); }
   if (lagt && length(sub(lagt.card.c, ank.card.c)) > ANKARE) not('det lagda kortet ligger inte där given lade det', length(sub(lagt.card.c, ank.card.c)), `${mm1(length(sub(lagt.card.c, ank.card.c)))} mm`, 0);
-  const benAnk = {R: boneLengths(ank.R.p), L: boneLengths(ank.L.p)}, rackvidd = doll.upperArm + doll.forearm - 0.002, vidVilan = m.ankare?.borjan === 'A1' || m.ankare?.slut === 'A1';
+  const benAnk = {R: boneLengths(ank.R.p), L: boneLengths(ank.L.p)}, rackvidd = doll.upperArm + doll.forearm - 0.002;
   const lamnar = m.leavesShoe ?? n, ligger = m.rests ?? n;
   const utanStod: number[] = [];
   f.forEach((x, t) => {
@@ -141,7 +141,7 @@ export function kolla(fil: string) {
       for (const fel of handFaults(l.p, sign, null, x.card)) if (fel.kind !== 'ordning' && fel.kind !== 'grannen') not(`${namn} hand: ${fel.kind === 'led' ? 'en led bortom vad ett finger kan' : fel.kind === 'i varandra' ? 'fingrar i varandra' : fel.kind === 'kortet' ? 'ett finger i eller genom kortet' : 'ett finger i filten'}`, fel.by, fel.what, t);
       const flata = Math.max(...HANDFLATA.map(([a, b, r]) => -0.002 - (Math.min(l.p[a][1], l.p[b][1]) - r))); if (flata > 0) not(`${namn} handflata i filten`, flata, `${mm1(flata + 0.002)} mm`, t);
       const iBal = armIBalen(x, m.hip, s, doll); if (iBal > BALEN.tol) not(`${namn} arm in i bålen`, iBal, `${mm(iBal)} mm`, t);
-      if (vidVilan) { const {hand, arm} = iRullen(l, doll); if (hand > RULLEN) not(`${namn} hand genom rullen vid hans kant`, hand, `${mm1(hand)} mm`, t); if (arm > RULLEN) not(`${namn} underarm genom rullen eller filten`, arm, `${mm1(arm)} mm`, t); }
+      { const {hand, arm} = iRullen(l, doll); if (hand > RULLEN) not(`${namn} hand genom rullen vid hans kant`, hand, `${mm1(hand)} mm`, t); if (arm > RULLEN) not(`${namn} underarm genom rullen eller filten`, arm, `${mm1(arm)} mm`, t); }
     }
     const lagst = Math.min(...horn(x.card).map(p => p[1])); if (t >= lamnar && lagst < -0.002) not('kortet: ett hörn under filten', -lagst, `${mm(-lagst)} mm`, t);
     if (t > lamnar && t < ligger) { const sidor = [...FINGRAR.map(k => mot(x.card, x.R.p[k])), ...FINGRAR.map(k => mot(x.card, x.L.p[k]))].filter(w => w !== null) as number[];
@@ -161,18 +161,19 @@ export function kolla(fil: string) {
     for (let i = 1; i < n; i++) { const over = b[i] - Math.max(b[i - 1], b[i + 1] ?? 0); if (over > HACK.blick) not('blicken hoppar', over, `${Math.round(b[i])}° på en ruta`, i); } }
   // landningen (Jakob 2026-11-27: kortet "ska inte automatiskt läggas i rätt vinkel bara för det inte kom exakt rätt"):
   // kortet ska landa där rörelsens mål är (made.chosen.landning.malet: där den riktiga dealerns kort låg; en äldre rörelse
-  // utan det: kortplatsen), inom 3 mm och 2°, plant med framsidan upp och stilla efteråt; och från att det ligger plant på
-  // filten tills det ligger får det inte vridas eller glida under tummen: det rör sig bara med handen (spärr över
-  // 1° eller 1,5 mm). Avståndet till kortplatsen (LIVE.cards) står bredvid.
+  // utan det: kortplatsen), inom 3 mm och 2°, plant med framsidan upp och stilla efteråt; och från att det ligger plant (på
+  // filten, eller på korten det täcker) tills det ligger får det inte vridas eller glida under tummen: det rör sig bara med
+  // handen (spärr över 1° eller 1,5 mm). Avståndet till kortplatsen (LIVE.cards) står bredvid.
   let landning: {franMaletMm: number; vinkelMotMalet: number; franPlatsenMm: number; vinkelMotPlatsen: number; plant: boolean; framsidanUpp: boolean; rorSigMm: number; vridsPaFiltenGrader: number; glider: number} | null = null;
   if (m.rests !== undefined && m.to) { const k = f[m.rests].card, p = LIVE.cards[m.to[0]], mal = (m.made as {chosen?: {landning?: {malet?: {c: Vec3; vinkel: number}}}}).chosen?.landning?.malet ?? {c: p.at, vinkel: p.turn};
     const vinkelAv = (l: Vec3) => { let a = Math.atan2(l[0], l[2]) * 180 / Math.PI; while (a < 0) a += 180; while (a >= 180) a -= 180; return a; }, mellan = (a: number, b: number) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
     const fran = (c: Vec3) => Math.hypot(k.c[0] - c[0], k.c[2] - c[2]), dM = fran(mal.c), r1 = (x: number) => Math.round(x * 10) / 10;
-    // (från rutan kortet först ligger plant på filten till rutan det ligger: dess vinkel och den hållande fingertoppens ställe
-    // på det; den hållande är högerns fingertopp närmast kortets ovansida i den första rutan, tummen hos dealern)
+    // (från rutan kortet först ligger plant, på filten eller på korten det täcker (lyft/kortet.ts kortetsHojd), till
+    // rutan det ligger: dess vinkel och den hållande fingertoppens ställe på det; den hållande är högerns fingertopp
+    // närmast kortets ovansida i den första rutan, tummen hos dealern)
     const TOPPAR_R = [4, 8, 12, 16, 20], overKortet = (x: Frame, k: number) => { const d = sub(x.R.p[k], x.card.c), a = cross(x.card.n, x.card.l);
       return {over: Math.abs(dot(d, x.card.n)) - CARD.thickness / 2, inom: Math.abs(dot(d, x.card.l)) < CARD.height / 2 + 0.005 && Math.abs(dot(d, a)) < CARD.width / 2 + 0.005}; };
-    const plant = (x: Frame) => Math.abs(x.card.n[1]) > Math.cos(1 * Math.PI / 180) && x.card.c[1] < 0.001;
+    const hojdLagt = kortetsHojd(m.to[0]), plant = (x: Frame) => Math.abs(x.card.n[1]) > Math.cos(1 * Math.PI / 180) && x.card.c[1] < hojdLagt + 0.001;
     let t0 = m.rests; while (t0 > (m.leavesShoe ?? 0) + 1 && plant(f[t0 - 1])) t0--;
     const haller = TOPPAR_R.map(k => ({k, ...overKortet(f[t0], k)})).filter(x => x.inom).sort((p, q) => p.over - q.over)[0]?.k ?? 8;
     const paKortet = (x: Frame) => { const d = sub(x.R.p[haller], x.card.c), a = cross(x.card.n, x.card.l); return [dot(d, x.card.l), dot(d, a)]; }, p0 = paKortet(f[t0]);
@@ -330,9 +331,9 @@ export function kolla(fil: string) {
     const ax = f.map(x => { const p = x[s].p, fram = unit(sub(p[9], p[0])), ra = cross(sub(p[5], p[0]), sub(p[17], p[0])).map(v => v * sign) as Vec3, palm = unit(sub(ra, fram.map(v => v * dot(ra, fram)) as Vec3)); return [fram, palm, cross(palm, fram)]; });
     const vinkel = (a: Vec3[], b: Vec3[]) => grader((a.reduce((sum, v, k) => sum + dot(v, b[k]), 0) - 1) / 2), steg = ax.map((a, t) => t ? vinkel(ax[t - 1], a) : 0), mest = Math.max(...steg);
     return [s === 'R' ? 'höger' : 'vänster', {mestPerRuta: r(mest), iRuta: steg.indexOf(mest), iAllt: r(vinkel(ax[0], ax[n - 1])), handledMest: r(Math.max(...f.map(x => grader(dot(unit(sub(x[s].w, x[s].e)), unit(sub(x[s].p[9], x[s].p[0])))))))}]; })) as Record<'höger' | 'vänster', {mestPerRuta: number; iRuta: number; iAllt: number; handledMest: number}>;
-  // (hur djupt handen och underarmen som mest går i rullen eller, underarmen, filten: minus är luft. Spärr bara vid vilan, ovan)
+  // (hur djupt handen och underarmen som mest går i rullen eller, underarmen, filten: minus är luft. Spärren är ovan)
   const iRullenMest = Object.fromEntries((['R', 'L'] as const).map(s => [s === 'R' ? 'höger' : 'vänster', {hand: mm1(Math.max(...f.map(x => iRullen(x[s], doll).hand))), arm: mm1(Math.max(...f.map(x => iRullen(x[s], doll).arm)))}]));
-  return {ansikte: null as null | ReturnType<typeof ansiktet>, fil: path.basename(fil), docka: m.doll, rutor: n, sekunder: Math.round(n / FPS * 100) / 100, lyftetsSekunder: Math.round(L.length / FPS * 100) / 100, landning, fynd, sparrar, handMotLyftet, armIBalenMest, iRullenMest, vidVilan, handensVridning, skakighet, ryck, huvudVinkel, blicken, motLyftet, farten};
+  return {ansikte: null as null | ReturnType<typeof ansiktet>, fil: path.basename(fil), docka: m.doll, rutor: n, sekunder: Math.round(n / FPS * 100) / 100, lyftetsSekunder: Math.round(L.length / FPS * 100) / 100, landning, fynd, sparrar, handMotLyftet, armIBalenMest, iRullenMest, handensVridning, skakighet, ryck, huvudVinkel, blicken, motLyftet, farten};
 }
 
 /**
@@ -421,7 +422,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`  arm in i bålen som mest (mm): höger ${r.armIBalenMest.höger}, vänster ${r.armIBalenMest.vänster}`);
     console.log(`  handens vridning (grader): ${(['höger', 'vänster'] as const).map(s => `${s} högst ${r.handensVridning[s].mestPerRuta} på en ruta (ruta ${r.handensVridning[s].iRuta}), ${r.handensVridning[s].iAllt} från första till sista rutan, handleden högst ${r.handensVridning[s].handledMest} från underarmen`).join('; ')}`);
     const ir = (x: number) => Number.isFinite(x) ? String(x) : 'aldrig över den';
-    console.log(`  i rullen vid hans kant som mest (mm; minus är luft${r.vidVilan ? ', spärr över 1' : ', spärr bara i rörelserna vid vilan'}): höger hand ${ir(r.iRullenMest.höger.hand)}, underarm ${ir(r.iRullenMest.höger.arm)}; vänster hand ${ir(r.iRullenMest.vänster.hand)}, underarm ${ir(r.iRullenMest.vänster.arm)}`);
+    console.log(`  i rullen vid hans kant som mest (mm; minus är luft, spärr över 1): höger hand ${ir(r.iRullenMest.höger.hand)}, underarm ${ir(r.iRullenMest.höger.arm)}; vänster hand ${ir(r.iRullenMest.vänster.hand)}, underarm ${ir(r.iRullenMest.vänster.arm)}`);
     const sk = r.skakighet as unknown as Record<string, {dockan: {steg: number; andra: number; stilla: number}; lyftet: {steg: number; andra: number}}> & {toppfart: Record<string, {dockan: number; lyftet: number}>};
     console.log(`  skakighet i stillheten (mm steg/ändring, dockan mot lyftet): ${Object.entries(sk).filter(([k]) => k !== 'toppfart').map(([k, v0]) => { const v = v0 as {dockan: {steg: number; andra: number; stilla: number}; lyftet: {steg: number; andra: number}}; return `${k} ${v.dockan.steg}/${v.dockan.andra} mot ${v.lyftet.steg}/${v.lyftet.andra} (${v.dockan.stilla} rutor)`; }).join('; ')}; toppfart (m/s) höger ${sk.toppfart.höger.dockan} mot ${sk.toppfart.höger.lyftet}, vänster ${sk.toppfart.vänster.dockan} mot ${sk.toppfart.vänster.lyftet}`);
     console.log(`  ryck (dockan mot dealern: största fart per ruta / största fartbyte / darr rms, mm; blicken grader): ${Object.entries(r.ryck).map(([k, v]) => `${k} ${v.dockan.mestFart}/${v.dockan.mestByte}/${v.dockan.darr} mot ${v.lyftet.mestFart}/${v.lyftet.mestByte}/${v.lyftet.darr}`).join('; ')}`);

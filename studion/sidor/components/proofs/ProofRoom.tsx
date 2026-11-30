@@ -73,6 +73,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
           {subtitle ? <span className="text-dim">{unwrap(subtitle)} · </span> : null}
           {meta} · <span className="font-mono text-xs">{proof.id}</span>
         </span>
+        {proof.problem ? <p className="mt-1 text-sm text-underkand">{proof.problem}</p> : null}
         {proof.description ? (
           <Fold lines={2} className="mt-1 text-sm leading-6 text-dim" more="Visa hela beskrivningen">
             {proof.description}

@@ -31,6 +31,8 @@ export type Proof = {
   updatedAt: number | null;
   chapters: { label: string; frame: number }[] | null;
   fps: number;
+  /** Its description (proof.json) is there but does not read: said in his words, since title and verdicts are missing then. */
+  problem?: string | null;
   files: ProofFile[];
 };
 export type ProofList = { schemaVersion: 1; proofs: Proof[] };

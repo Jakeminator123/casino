@@ -14,7 +14,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Page } from "../shell";
 import { EmptyState, ErrorState, IconButton, SegmentedControl, Select, Skeleton } from "../ui";
 import { cn } from "../ui/cn";
-import { beskarning, clampRuta, filmRuta, filmSekund, getSpegling, mittI, sekunder, valdGiv, type Film, type Giv, type Spegling } from "../../lib/spegla.ts";
+import { FRAGA_IGEN_MS, behall, beskarning, clampRuta, filmRuta, filmSekund, getSpegling, mittI, sekunder, valdGiv, type Film, type Giv, type Spegling } from "../../lib/spegla.ts";
 
 const LAGEN = {
   halv: { mix: 0.5, delning: 0, bredvid: false },
@@ -177,16 +177,18 @@ function useStorlek<T extends HTMLElement>() {
 }
 
 // ---- sidan ---------------------------------------------------------------------------------------------------------
-function Scen({ data }: { data: Spegling & { film: Film } }) {
+/** fraga: varför den senaste frågan till servern föll, medan sidan visar det förra svaret och frågar igen. */
+function Scen({ data, fraga }: { data: Spegling & { film: Film }; fraga: string | null }) {
   const params = useSearchParams();
   const [givId, setGivId] = useState(() => valdGiv(data.givar, params)?.id ?? null);
   const giv = data.givar.find((g) => g.id === givId) ?? data.givar[0];
   const [varId, setVarId] = useState(() => params.get("var"));
-  const vy = giv.var.find((v) => v.id === varId) ?? giv.var[0];
+  // (ingen vy än: dockans inspelning av given görs just nu, och given har inget annat att visa)
+  const vy = giv.var.find((v) => v.id === varId) ?? giv.var[0] ?? null;
   const lage = LAGEN[(params.get("lage") ?? "halv") as keyof typeof LAGEN] ?? LAGEN.halv;
   const [mix, setMix] = useState<number>(lage.mix), [delning, setDelning] = useState<number>(lage.delning), [bredvid, setBredvid] = useState<boolean>(lage.bredvid);
   const start = clampRuta(giv, Number(params.get("ruta") ?? 0) || 0);
-  const spel = useSpel(giv, data.film, vy.url, start);
+  const spel = useSpel(giv, data.film, vy?.url ?? "", start);
   const { setFart } = spel;
   useEffect(() => { const f = Number(params.get("fart")); if (f === 0.5 || f === 0.25) setFart(f); }, [params, setFart]);
 
@@ -196,7 +198,7 @@ function Scen({ data }: { data: Spegling & { film: Film } }) {
     u.searchParams.set("giv", giv.id);
     u.searchParams.delete("docka");
     u.searchParams.delete("plats");
-    if (vy.id === giv.var[0].id) u.searchParams.delete("var"); else u.searchParams.set("var", vy.id);
+    if (!vy || vy.id === giv.var[0]?.id) u.searchParams.delete("var"); else u.searchParams.set("var", vy.id);
     window.history.replaceState(window.history.state, "", u);
   }, [giv, vy]);
 
@@ -225,8 +227,15 @@ function Scen({ data }: { data: Spegling & { film: Film } }) {
   const n = giv.rutor, k = spel.ruta;
 
   const filmVideo = <video ref={spel.filmRef} src={data.film.url} muted playsInline preload="auto" className="absolute max-w-none" style={crop} />;
-  const varVideo = <video key={vy.url} ref={spel.varRef} src={vy.url} muted playsInline preload="auto" className="absolute inset-0 size-full" />;
+  const varVideo = vy ? (
+    <video key={vy.url} ref={spel.varRef} src={vy.url} muted playsInline preload="auto" className="absolute inset-0 size-full" />
+  ) : (
+    <div className="absolute inset-0 grid place-items-center bg-black/60 px-6 text-center text-sm text-soft">{giv.fel ?? "Dockans inspelning görs just nu."}</div>
+  );
   const namn = (text: string) => <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-black/55 px-1.5 py-0.5 text-2xs text-soft">{text}</span>;
+  // Vår vy: det som finns, och dockans inspelning som en rad som inte går att välja medan den görs eller när den föll.
+  const dockan = giv.filmas ? "görs nu" : giv.fel ? "föll" : null;
+  const vyer = [...giv.var.map((v) => ({ value: v.id, label: v.namn })), ...(dockan ? [{ value: "dockan", label: "Dockan", hint: dockan, disabled: true }] : [])];
 
   return (
     <Page
@@ -235,7 +244,7 @@ function Scen({ data }: { data: Spegling & { film: Film } }) {
       actions={
         <>
           <Select size="sm" aria-label="Rörelse" className="w-44" value={giv.id} onChange={(id) => { setGivId(id); setVarId(null); }} options={data.givar.map((g) => ({ value: g.id, label: g.namn }))} />
-          <Select size="sm" aria-label="Vår vy" className="w-32" value={vy.id} onChange={setVarId} options={giv.var.map((v) => ({ value: v.id, label: v.namn }))} />
+          <Select size="sm" aria-label="Vår vy" className="w-32" value={vy?.id ?? "dockan"} onChange={setVarId} options={vyer} />
         </>
       }
     >
@@ -312,6 +321,9 @@ function Scen({ data }: { data: Spegling & { film: Film } }) {
             </span>
             <span title="Youtubefilmens sekund">{sekunder(filmSekund(giv, k))} s</span>
           </div>
+          {[vy ? giv.fel : null, fraga ? `Speglingen gick inte att läsa igen: ${fraga}` : null].filter((t): t is string => !!t).map((text) => (
+            <span key={text} role="status" title={text} className="min-w-0 max-w-96 truncate text-xs text-[#ef8b8b]">{text}</span>
+          ))}
 
           <label className={cn("flex items-center gap-2 text-xs text-dim", bredvid && "opacity-45")}>
             <span>Youtubefilmen</span>
@@ -329,13 +341,22 @@ export function SpeglaView() {
   const [data, setData] = useState<Spegling | null>(null), [error, setError] = useState<string | null>(null), [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
-    getSpegling().then((d) => { if (live) { setData(d); setError(null); } }, (e: Error) => { if (live) setError(e.message); });
+    getSpegling().then((d) => { if (live) { setData((forr) => (forr ? behall(forr, d) : d)); setError(null); } }, (e: Error) => { if (live) setError(e.message); });
     return () => { live = false; };
   }, [round]);
+  // Medan dockans inspelningar görs frågar sidan igen, så att de visas när de är klara (förr stod sidan kvar som den var
+  // tills han laddade om). Det som inte har ändrats står kvar (behall), så en giv som spelar börjar inte om; en fråga som
+  // föll byter inte bort det som visas, den sägs i raden under bilden och frågas igen.
+  const filmas = data?.filmas ?? 0;
+  useEffect(() => {
+    if (!filmas) return;
+    const t = setTimeout(() => setRound((n) => n + 1), FRAGA_IGEN_MS);
+    return () => clearTimeout(t);
+  }, [filmas, round]);
 
-  if (error) return <Page title="Spegla"><ErrorState title="Speglingen gick inte att läsa" error={error} onRetry={() => setRound((n) => n + 1)} /></Page>;
+  if (error && !data) return <Page title="Spegla"><ErrorState title="Speglingen gick inte att läsa" error={error} onRetry={() => setRound((n) => n + 1)} /></Page>;
   if (!data) return <Page title="Spegla" full><div className="grid h-full place-items-center p-10"><Skeleton className="aspect-video w-[80%]" /></div></Page>;
-  if (!data.film) return <Page title="Spegla"><EmptyState title="Youtubefilmen finns inte på den här datorn." /></Page>;
-  if (!data.givar.length) return <Page title="Spegla"><EmptyState title={data.filmas ? `Dockans filmer görs om just nu: ${data.filmas} kvar. Ladda om om en stund.` : "Ingen giv har en inspelning att spegla än."} /></Page>;
-  return <Scen data={data as Spegling & { film: Film }} />;
+  if (!data.film) return <Page title="Spegla"><EmptyState title={data.filmFel ?? "Youtubefilmen finns inte på den här datorn."} /></Page>;
+  if (!data.givar.length) return <Page title="Spegla"><EmptyState title={filmas ? `Dockans filmer görs just nu: ${filmas} kvar. De visas här när de är klara.` : "Ingen giv har en inspelning att spegla än."} /></Page>;
+  return <Scen data={data as Spegling & { film: Film }} fraga={error} />;
 }

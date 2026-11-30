@@ -524,6 +524,33 @@
       "text": "",
       "at": "2026-11-30T10:44:45.338Z",
       "read": "2026-11-30T10:45:13.369Z"
+    },
+    {
+      "id": 273,
+      "proof": "viktor-fran-vilan-20261130",
+      "file": "7-viktor-plats1-redo-vid-skon.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-30T17:35:31.924Z",
+      "read": "2026-11-30T17:41:23.548Z"
+    },
+    {
+      "id": 274,
+      "proof": "viktor-fran-vilan-20261130",
+      "file": "8-viktor-plats1-vilan.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-30T17:35:32.962Z",
+      "read": "2026-11-30T17:41:23.764Z"
+    },
+    {
+      "id": 275,
+      "proof": "viktor-fran-vilan-20261130",
+      "file": "9-dockans-rutor-plats1.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-30T17:35:37.202Z",
+      "read": "2026-11-30T17:41:23.991Z"
     }
   ]
 }

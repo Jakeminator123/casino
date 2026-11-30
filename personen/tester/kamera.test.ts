@@ -114,7 +114,7 @@ test('steg 6 reads the round\'s camera, writes the calls for it, and refuses a -
     assert.deepEqual(pictures(cost), SIX);
     for (const x of Object.values(all)) assert.match(x.what, /vid livebordet i nyckelfärgerna, sedd genom plats 1:s kamera, som/);
     assert.match(all.a23.body.promptText, /seen from the players' side, from about 45 degrees to her left of straight in front and from well above, so that/);
-    for (const x of ['a23-kort', 'a3', 'a2m', 'a1', 'a1-kort']) assert.match(all[x].body.promptText, /^Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from about 45 degrees to her left of straight in front and from well above[,;]/, x);
+    for (const x of ['a23-kort', 'a3', 'a2m', 'a1', 'a1-kort']) assert.match(all[x].body.promptText, /^Edit the first image: a photograph of a casino dealer at a green-screen table, seen from about 45 degrees to her left of straight in front and from well above[,;]/, x);
     // (from the seat by the shoe the camera sees the card in its mouth edge-on: no call says a red back shows there)
     for (const [x, c] of Object.entries(all)) assert.doesNotMatch(c.body.promptText, /red back in its mouth|A red card shows in the mouth/, x);
     assert.match(all.a23.body.promptText, /with its deck of cards in it exactly as the first image shows it, and the small clear plate on the felt at its mouth\./);

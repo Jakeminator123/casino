@@ -1,7 +1,7 @@
 // Scenen's talk with the lab server: the saved looks of the 3D scene (/api/scene-presets, scenen/spara-utseende.ts).
 import { ApiError, asApiError } from "../../lib/api.ts";
 import { labUrl } from "../../lib/lab.ts";
-import { SHIPPED, type ScenePreset } from "../../../../scenen/utseenden.ts";
+import { SHIPPED, lookQuery, type ScenePreset } from "../../../../scenen/utseenden.ts";
 
 export type Preset = ScenePreset & { shipped: boolean; revision: string | null };
 
@@ -23,8 +23,20 @@ async function call<T>(path: string, what: string, init?: RequestInit): Promise<
   return data as T;
 }
 
-/** The look that ships with the studio, as the list gives it: what Scenen shows until the list is read. */
+/** The look that ships with the studio, as the list gives it: what Scenen knows until the list is read. */
 export const shipped = (): Preset[] => SHIPPED.map((p) => ({ ...p, shipped: true, revision: null }));
+
+/**
+ * The 3D page's address for the look chosen (?forval=<name>), played from its keys (scenen/utseenden.ts lookQuery); the
+ * bare page for a look that is not there. null while the list has not been read and the look is not one that ships:
+ * his own looks are known only from the server's answer, and until 2026-11-30 the frame showed the base look until then
+ * (?forval=casino built basgrund first, then casino).
+ */
+export function lookPage(forval: string, presets: readonly Preset[], listed: boolean): string | null {
+  const chosen = presets.find((p) => p.name === forval);
+  if (!chosen && !listed) return null;
+  return `/scenen/${chosen && Object.keys(chosen.state).length ? `?${lookQuery(chosen.state)}` : ""}`;
+}
 
 /** Every saved look. */
 export async function listPresets(): Promise<{ presets: Preset[]; problems: string[] }> {

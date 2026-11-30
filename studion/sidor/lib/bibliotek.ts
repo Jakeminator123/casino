@@ -54,6 +54,17 @@ export const radera = (id: string, andra: boolean) =>
   fetch(labUrl("/api/lager/radera"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, andra, flik: flik() }) }).catch(() => null).then((r) => answer<Raderat>(r, "Raderingen"));
 /** Adressen till en fil; liten: en liten bild av den (en ruta ur en film), som rutorna visar. */
 export const filUrl = (rel: string, liten = false) => labUrl(`/api/lager/fil?p=${encodeURIComponent(rel)}${liten ? "&liten=1" : ""}`);
+/**
+ * Varför den lilla bilden av en fil inte kom: servern säger det i sitt svar (lager-routes.ts miniatyr), som en <img> aldrig
+ * visar, så rutan frågar en gång till när bilden föll. hamta: för provet.
+ */
+export async function litenFel(rel: string, hamta: typeof fetch = fetch): Promise<string> {
+  const svar = await hamta(filUrl(rel, true)).catch(() => null);
+  if (!svar) return "Ingen liten bild: Servern svarar inte.";
+  if (svar.ok) return "Den lilla bilden kom men gick inte att visa i webbläsaren.";
+  const body = (await svar.json().catch(() => null)) as { error?: unknown } | null;
+  return typeof body?.error === "string" ? body.error : `Ingen liten bild (svar ${svar.status}).`;
+}
 
 /** Vad en fil är att visa som. */
 export const sortAv = (rel: string | null): "bild" | "film" | "modell" | null =>

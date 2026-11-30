@@ -1,7 +1,8 @@
 // The studio (studio/, a Next.js app) is built to static files in studion/sidor/out/, and the lab server hands them out
 // under /studio/. This is the one place that turns an address into a file there. It never leaves that folder, it
-// never lists it, and it hands out only the kinds of file a built studio consists of. sendFile is how the lab server
-// sends a file (the studio's and every other), so that no answer leaves one open.
+// never lists it, and it hands out only the kinds of file a built studio consists of. answerFile is how the studio's
+// server answers with a file (the studio's, a proof's, Spegla's films, Biblioteket's files): the whole file or the byte
+// range a player asks for (byteRange), sent so that no answer leaves the file open (sendFile).
 import {createReadStream} from 'node:fs';
 import {realpath,stat} from 'node:fs/promises';
 import type {IncomingMessage,ServerResponse} from 'node:http';
@@ -19,6 +20,40 @@ export function sendFile(req:IncomingMessage,res:ServerResponse,file:string,star
  if(req.method==='HEAD'||end<start||res.writableEnded){if(!res.writableEnded)res.end();return;}
  if(res.destroyed||req.socket.destroyed){res.destroy();return;}
  pipeline(createReadStream(file,{start,end}),res,()=>{});
+}
+
+/**
+ * The bytes of a file of `size` bytes that a request asks for (RFC 9110, 14): start..end, and whether that is a part.
+ *   - The whole file without a Range, and for one this server does not read (another unit, several ranges, an end before
+ *     the start): a server may ignore such a header. Also when If-Range names another version than lastModified.
+ *   - bytes=a- and bytes=a-b from byte a; an end past the file is its last byte. bytes=-n: the last n bytes. The unit
+ *     is read in any case (Bytes=0-1).
+ *   - null: nothing of the file can be sent (416): a range that starts at or past its end, or the last 0 bytes.
+ * Until 2026-11-30 the studio's server answered 416 to a range whose end lay past the file and to the last n bytes, and a
+ * film whose player asked so stopped.
+ */
+export function byteRange(range:string|undefined,size:number,ifRange?:string,lastModified?:string):{start:number;end:number;partial:boolean}|null{
+ const whole={start:0,end:size-1,partial:false};
+ if(!range||(ifRange!==undefined&&ifRange!==lastModified))return whole;
+ const m=/^bytes=(\d*)-(\d*)$/i.exec(range.trim());
+ if(!m||(!m[1]&&!m[2]))return whole;
+ if(!m[1]){const n=Number(m[2]);return n>0&&size>0?{start:Math.max(0,size-n),end:size-1,partial:true}:null;}
+ const start=Number(m[1]),end=m[2]?Number(m[2]):Infinity;
+ if(end<start)return whole;
+ return start<size?{start,end:Math.min(end,size-1),partial:true}:null;
+}
+
+/**
+ * Answers a GET or HEAD with a file whose size the caller has read: the whole file (200), the range asked for (206) or
+ * 416 when nothing of it can be sent. head: the answer's own headers (its type, how it may be kept, Last-Modified, which
+ * an If-Range is held against); Accept-Ranges, the length and the range are set here.
+ */
+export function answerFile(req:IncomingMessage,res:ServerResponse,file:string,size:number,head:Record<string,string>={}):void{
+ const one=(v:string|string[]|undefined)=>Array.isArray(v)?v[0]:v;
+ const bytes=byteRange(one(req.headers.range),size,one(req.headers['if-range']),head['Last-Modified']);
+ if(!bytes){res.writeHead(416,{'Accept-Ranges':'bytes','Content-Range':`bytes */${size}`}).end();return;}
+ res.writeHead(bytes.partial?206:200,{...head,'Accept-Ranges':'bytes','Content-Length':bytes.end-bytes.start+1,...bytes.partial?{'Content-Range':`bytes ${bytes.start}-${bytes.end}/${size}`}:{}});
+ sendFile(req,res,file,bytes.start,bytes.end);
 }
 
 export const STUDIO_TYPES:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};

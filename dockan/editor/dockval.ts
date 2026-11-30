@@ -44,7 +44,7 @@ const PLATSNR = [1, 2, 3, 4, 5, 6, 7];
  * hem), och standardgivens källa (`standard`: Danilo, vars giv är förvalet för varje plats; den andra källans giv är en variant).
  */
 export type Samling = {forval: Record<string, string>; standard?: {kalla: string};
-  /** De korta slingorna genom vilan: ordningen de spelas i (namnen efter lyft-<docka>-), skriven av lyft-till-docka.ts (VILORDNING). */
+  /** De korta slingorna genom vilan: ordningen de spelas i (namnen efter lyft-<docka>-), skriven av lyft-till-docka.ts (VILORDNING, i dockan/verktyg/lyft/vantan.ts). */
   vila?: {ordning?: string[]};
   /** Radens senare kort (kort 3–7 på en plats, P<plats>.C<kort>): bara givens andra halva finns, från en källa, och spelas efter den källans väg till handbytet (`spelas`: namnen efter lyft-<docka>-). */
   rader?: Record<string, {spelas?: string; kalla?: string}>;
@@ -52,7 +52,13 @@ export type Samling = {forval: Record<string, string>; standard?: {kalla: string
    * Svansarna (dockan/kropp/svans.ts): per kortplats (P<plats>.C<kort>) och källa given de hör till, rutan där högern lämnar
    * kortet (`ruta` i den hela given, `rutaIBytet` i givens andra halva `bytet`) och de två svansarnas rörelser.
    */
-  svansar?: {kortplatser?: Record<string, Record<string, Svansarna>>}};
+  svansar?: {kortplatser?: Record<string, Record<string, Svansarna>>};
+  /**
+   * Kort 1 och 2 per kortplats (P<plats>.C<kort>): förvalet, varför (`varfor`, i samlingens ord), och en variant per källa
+   * (`hela`: hela given; `riktadFran`: kortplatsen vars giv den är riktad om från, P6.C2). Där förvalet inte är
+   * standardgivens har samlingen gått förbi den (forbigangen).
+   */
+  kortplatser?: Record<string, {forval?: string; varfor?: string; varianter?: {kalla?: string; hela?: string; riktadFran?: string}[]}>};
 /**
  * De korta slingorna genom vilan i samlingens skrivna ordning (`vila.ordning`), som dockans rörelser: ordningen är skriven
  * så att samma slinga aldrig följer på sig själv, och ingen annan ordning finns. Tom när samlingen inte har någon.
@@ -69,6 +75,20 @@ export const slingaEfter = (ordning: readonly string[], efter: number): {rorelse
 export type Svansarna = {giv: string; ruta: number; bytet: string; rutaIBytet: number; vridning?: {rorelse: string}; direkt?: {rorelse: string}};
 /** Rörelsen för det korta namnet `del` (p4, vantan-1, till-skon …): samlingens förval när dockan har en samling, annars lyft-<docka>-<del>. */
 export const rorelseFor = (docka: string, del: string, samling?: Samling | null): string => samling?.forval[del] ?? `lyft-${docka}-${del}`;
+/**
+ * Rörelsen i ?giv=: namnet när det är en rörelse dockan har (lyft-…), annars varför inte, på vanlig svenska. Ett ankare och
+ * en samling ligger bland rörelserna (editorns lista, GET /dockan/rorelser/) men är ingen rörelse: ett ankare är en enda
+ * ställning som rörelserna börjar och slutar i, och samlingen är listan över dem. Sidan visar då inget i stället.
+ */
+export function givval(namn: string, finns: ReadonlySet<string>): {giv: string; fel: null} | {giv: null; fel: string} {
+  const ingen = {giv: null, fel: `Det finns ingen rörelse som heter ${namn}: inget visas i stället för fel rörelse.`} as const;
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(namn) || !finns.has(namn)) return ingen;
+  if (namn.startsWith('lyft-')) return {giv: namn, fel: null};
+  const ankare = /^ankare-(vila|skon|byte)-([a-z0-9]+)(?:-([a-z]+))?$/.exec(namn), samling = /^samling-([a-z0-9]+)$/.exec(namn);
+  const vad = ankare ? `ankaret ${{vila: 'vilan (A1)', skon: 'redo vid skon (A2.3)', byte: 'handbytet (A2M)'}[ankare[1]]}${ankare[3] ? ` hos ${stor(ankare[3])}` : ''}, en ställning som rörelserna börjar och slutar i,`
+    : samling ? `${dockord(samling[1]).namn}s samling, listan över rörelserna och vilken som är förvald,` : null;
+  return vad ? {giv: null, fel: `${namn} är ${vad} och ingen rörelse att spela: inget visas i stället.`} : ingen;
+}
 
 // ---- givens källa -------------------------------------------------------------------------------------------------
 // En giv finns i en variant per källa (lyft-<docka>-p4-danilo, -p4-frasse). Danilos är standardgiven (Jakob 2026-11-30) och
@@ -87,10 +107,76 @@ const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const GIV = /^p\d(?:c2)?$/;
 /**
  * Givens variant från källan `kalla` för det korta namnet `del` (p4, p4c2): lyft-<docka>-<del>-<kalla> när dockan har den,
- * annars samlingens förval (rorelseFor). Utan källa, och för allt som inte är en giv till kort 1 eller 2, förvalet.
+ * annars samlingens förval (rorelseFor). Utan källa, och för allt som inte är en giv till kort 1 eller 2, förvalet. `lagda`:
+ * platserna där ett kort redan ligger när given spelas i en följd av kort (en sekvens, hela sekvensen, en runda; utan
+ * `lagda` spelas given ensam). En giv samlingen går förbi (forbigangen) spelas inte när ett kort ligger i dess väg (iVagen),
+ * utan förvalet, vilken källa som än är vald; där inget ligger i vägen spelas den valda källans.
  */
-export const rorelseFran = (finns: ReadonlySet<string>, docka: string, del: string, kalla: string | null | undefined, samling?: Samling | null): string => {
-  const egen = `lyft-${docka}-${del}-${kalla}`; return kalla && GIV.test(del) && finns.has(egen) ? egen : rorelseFor(docka, del, samling); };
+export const rorelseFran = (finns: ReadonlySet<string>, docka: string, del: string, kalla: string | null | undefined, samling?: Samling | null, lagda?: ReadonlySet<number>): string => {
+  const egen = `lyft-${docka}-${del}-${kalla}`; if (!kalla || !GIV.test(del) || !finns.has(egen)) return rorelseFor(docka, del, samling);
+  const forbi = lagda ? forbigangen(docka, del, samling) : null; return forbi && forbi.giv === egen && iVagen(forbi, lagda!) && finns.has(forbi.forval) ? forbi.forval : egen; };
+/** Kortplatsen för det korta namnet för en giv till kort 1 eller 2: p7 är P7.C1, p7c2 P7.C2; null för allt annat. */
+const kortplatsAv = (del: string) => { const m = /^p([1-7])(c2)?$/.exec(del); return m ? `P${m[1]}.C${m[2] ? 2 : 1}` : null; };
+/**
+ * En giv samlingen går förbi: standardgivens variant (`giv`), förvalet som spelas i dess ställe där ett kort ligger i dess
+ * väg (`forval`), skälet i samlingens ord (`skal`), och platsen den går över (`over`), där ett kort som ligger är i vägen:
+ * platsen vars giv den är riktad om från (Danilos giv till plats 7 är hans giv till plats 6, och går över den). null när
+ * samlingen inte säger det; då är varje kort som ligger i vägen.
+ */
+export type Forbigangen = {giv: string; forval: string; skal: string; over: number | null};
+/**
+ * Givens variant som samlingen går förbi för kortplatsen i `del` (p7, p7c2): standardgivens, där samlingen har en annan
+ * källas giv som förval (dockan/verktyg/lyft-till-docka.ts INTE_STANDARD: Danilos giv till plats 7 vänder kortet genom ett
+ * kort som ligger på plats 6; mätt 2026-11-30 i dockan/tester/editor-sekvens.test.ts: ett kort på plats 1–5 är inte i dess
+ * väg). Ensam, och i en följd där inget kort ligger i dess väg, går den att se; annars spelas förvalet (rorelseFran). null
+ * när samlingen inte går förbi någon giv dit.
+ */
+export function forbigangen(docka: string, del: string, samling?: Samling | null): Forbigangen | null {
+  const id = kortplatsAv(del), plats = id ? samling?.kortplatser?.[id] : undefined, std = samling?.standard?.kalla;
+  const variant = std ? plats?.varianter?.find(v => v.kalla === std) : undefined, giv = variant?.hela;
+  if (!plats?.forval || !giv || giv === plats.forval || !giv.startsWith(`lyft-${docka}-`)) return null;
+  // (riktad om från en annan plats: den platsens giv, som går över den; samlingen skriver "inte standardgiven: <källans giv
+  // och hur den är gjord>; <skälet>")
+  const fran = Number(/^P([1-7])\.C\d$/.exec(variant?.riktadFran ?? '')?.[1] ?? 0);
+  return {giv, forval: plats.forval, skal: (plats.varfor ?? '').split('; ').slice(1).join('; '), over: fran > 0 && fran !== Number(id!.slice(1, 2)) ? fran : null};
+}
+/** Ett kort ligger i vägen för en giv samlingen går förbi: på platsen den går över, eller var som helst där samlingen inte säger den. */
+export const iVagen = (forbi: Forbigangen, lagda: ReadonlySet<number>): boolean => forbi.over === null ? lagda.size > 0 : lagda.has(forbi.over);
+/** Kortet i vägen i hans ord: "ett kort ligger på plats 6". */
+export const vagensOrd = (forbi: Forbigangen) => forbi.over === null ? 'kort ligger på bordet' : `ett kort ligger på plats ${forbi.over}`;
+/**
+ * Platsen ett kort namn (efter lyft-<docka>-) lägger sitt kort på: en giv (p4, p4c2, p4-danilo) och givens andra halva
+ * (bytet-p4-danilo, bytet-p4c3-danilo); null för vägarna, en väntan, en slinga och en svans.
+ */
+export const lagdPlats = (kort: string): number | null => { const m = /^(?:bytet-)?p([1-7])(?:c[2-7])?(?:-[a-z]+)?$/.exec(kort); return m ? Number(m[1]) : null; };
+/**
+ * Varje ställe i en följd av kort (`foljd`: namnen efter lyft-<docka>-, i den ordning de spelas) där en giv samlingen går
+ * förbi har ett kort i sin väg: given själv (`giv`, en följd som skriver ut den vid namn) eller förvalet i dess ställe
+ * (`forval`), med dess plats i följden (`i`) och kortplatsens korta namn (`del`).
+ */
+export type ForbiIFoljden = {i: number; del: string; slag: 'giv' | 'forval'; forbi: Forbigangen};
+export function forbiIFoljden(docka: string, foljd: readonly string[], samling?: Samling | null): ForbiIFoljden[] {
+  const kort = (namn: string) => namn.slice(`lyft-${docka}-`.length), lagda = new Set<number>();
+  const alla = PLATSNR.flatMap(p => ['', 'c2'].flatMap(c => { const del = `p${p}${c}`, forbi = forbigangen(docka, del, samling); return forbi ? [{del, forbi}] : []; }));
+  return foljd.flatMap((x, i): ForbiIFoljden[] => { const har = alla.flatMap(({del, forbi}): ForbiIFoljden[] => !iVagen(forbi, lagda) ? [] : x === kort(forbi.giv) ? [{i, del, slag: 'giv', forbi}] : x === kort(forbi.forval) ? [{i, del, slag: 'forval', forbi}] : []);
+    const p = lagdPlats(x); if (p) lagda.add(p); return har; });
+}
+/**
+ * Raderna han läser om en giv samlingen går förbi (forbigangen) i en följd av kort (`foljd`: namnen efter lyft-<docka>-),
+ * en per kortplats, med kortet i vägen och skälet, utan filnamn: när förvalet spelas i stället för den giv från källan
+ * `kalla` han valde, och när följden själv skriver ut den given vid namn (en sparad tagning, en sekvens med källan i
+ * namnen), som då spelas fast ett kort ligger i dess väg.
+ */
+export function forbigangnaIFoljden(docka: string, foljd: readonly string[], kalla: string | null | undefined, samling?: Samling | null): string[] {
+  const rader = forbiIFoljden(docka, foljd, samling).flatMap(({del, slag, forbi}) => {
+    const p = Number(del.slice(1, 2)), Kortet = stor(kortetsOrd(p, del.endsWith('c2') ? 2 : 1)), skal = forbi.skal || 'samlingen går förbi den där';
+    if (slag === 'giv') return [`${Kortet} spelas här med ${stor(givensKalla(forbi.giv) ?? kalla ?? '')}s giv, fast ${vagensOrd(forbi)}: ${skal}.`];
+    if (!kalla || forbi.giv !== `lyft-${docka}-${del}-${kalla}`) return [];
+    const ny = givensKalla(forbi.forval);
+    return [`${Kortet} ges med ${ny ? `${stor(ny)}s` : 'samlingens'} giv, eftersom ${vagensOrd(forbi)}: ${skal}.`];
+  });
+  return [...new Set(rader)];
+}
 /** Källan en giv till kort 1 eller 2 bär sist i namnet (lyft-grund-p4-frasse: frasse), eller null för allt annat. */
 export const givensKalla = (namn: string): string | null => new RegExp(`^lyft-[a-z0-9]+-p[1-7](?:c2)?-(${KALLORNA.join('|')})$`).exec(namn)?.[1] ?? null;
 /**
@@ -152,19 +238,27 @@ export function fransSkon(platser: readonly number[]): number[] {
 }
 /**
  * Hela sekvensen (?sekvens=1): väntan 1, dockans alla lyfta givar närmast skon först, och väntan 2; bara de som finns, med
- * namnen efter lyft-<docka>- (med en samling: dess förval, standardgiven till varje plats; med `kalla` den källans givar).
+ * namnen efter lyft-<docka>- (med en samling: dess förval, standardgiven till varje plats; med `kalla` den källans givar,
+ * utom en giv samlingen går förbi där ett kort ligger i dess väg, forbigangen).
  */
 export function helaSekvensen(finns: ReadonlySet<string>, docka: string, samling?: Samling | null, kalla?: string | null): string[] {
   // (givarna går från ankaret vid skon till ankaret vid skon, A2.3: vägen dit ur vilan och hem dit är egna rörelser)
-  return ['vantan-1', 'till-skon', ...fransSkon(lyftaPlatser(finns, docka, samling)).map(p => `p${p}`), 'hem', 'vantan-2'].map(x => rorelseFran(finns, docka, x, kalla, samling)).filter(x => finns.has(x)).map(x => x.slice(`lyft-${docka}-`.length));
+  const lagda = new Set<number>(), kort = (namn: string) => namn.slice(`lyft-${docka}-`.length);
+  return ['vantan-1', 'till-skon', ...fransSkon(lyftaPlatser(finns, docka, samling)).map(p => `p${p}`), 'hem', 'vantan-2'].flatMap(x => {
+    const namn = rorelseFran(finns, docka, x, kalla, samling, lagda); if (!finns.has(namn)) return [];
+    const p = lagdPlats(kort(namn)); if (p) lagda.add(p); return [kort(namn)]; });
 }
 /**
- * Ett namn i en sekvens (?sekvens=…) som dockans rörelse efter lyft-<docka>-: namnet som det står när dockan har den
+ * En sekvens (?sekvens=…) som dockans rörelser efter lyft-<docka>-, i sin ordning: ett namn som det står när dockan har den
  * rörelsen, annars samlingens förval för det korta namnet (p4, p4c2, vantan-1), så att samma adress gäller för grunddockan,
- * vars rörelser bär sin källa (p4-danilo), som för en persons docka. Med `kalla` är en giv till kort 1 eller 2 den källans.
+ * vars rörelser bär sin källa (p4-danilo), som för en persons docka. Med `kalla` är en giv till kort 1 eller 2 den källans,
+ * utom en giv samlingen går förbi där ett kort som lagts tidigare i sekvensen ligger i dess väg (forbigangen).
  */
-export const sekvensNamn = (finns: ReadonlySet<string>, docka: string, namn: string, samling?: Samling | null, kalla?: string | null): string =>
-  finns.has(`lyft-${docka}-${namn}`) ? namn : rorelseFran(finns, docka, namn, kalla, samling).slice(`lyft-${docka}-`.length);
+export function sekvensensNamn(finns: ReadonlySet<string>, docka: string, lista: readonly string[], samling?: Samling | null, kalla?: string | null): string[] {
+  const lagda = new Set<number>();
+  return lista.map(x => { const namn = finns.has(`lyft-${docka}-${x}`) ? x : rorelseFran(finns, docka, x, kalla, samling, lagda).slice(`lyft-${docka}-`.length);
+    const p = lagdPlats(namn); if (p) lagda.add(p); return namn; });
+}
 /**
  * Väntan `giv` som följer med när han byter från dockan `fran` till dockan `till`: hela delen efter lyft-<docka>-, med källan
  * (vantan-<dealer>-<n>), när den andra dockan har den rörelsen; annars null (då följer platsen med).

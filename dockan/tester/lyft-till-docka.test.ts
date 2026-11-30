@@ -1,6 +1,6 @@
 // Skyddar: kontrakten – dockornas rörelser vid livebordet kommer ur filmen av de riktiga dealrarna, inte ur den
 // förra standarddockans koreografi (Jakob 2026-11-27, om vänsterhanden i bytet: "en kvarleva från gamla dockan eller förra
-// standarddockans rörelsemönster"). dockan/verktyg/lyft-till-docka.ts importerar ingenting ur dockan/kropp/koreo-giv.ts
+// standarddockans rörelsemönster"). dockan/verktyg/lyft-till-docka.ts och dess delar (lyft/) importerar ingenting ur dockan/kropp/koreo-giv.ts
 // (KOREO, nyckelgreppet, version A eller B), och i en giv står varje handled där lyftet har den i filmens bild (tvärs
 // synlinjen från livebordets kamera, jämnad som verktyget jämnar det) där handen är lyftets, och högst KONTAKT därifrån där en kontakt har rättat den.
 // Och: standardgiven (Jakob 2026-11-30: Danilos giv är förvalet för varje plats, Frasses en variant), och armbågen (samma
@@ -9,21 +9,28 @@
 //   node --test dockan/tester/lyft-till-docka.test.ts
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync, readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, VILORDNING, VILSLINGOR, armbageSvang, axelnFram, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
+import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, VILORDNING, VILORDNING_SMA, VILORDNING_STORA, VILSLINGOR, armbageSvang, axelnFram, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Kallnamn, type Lyft} from '../verktyg/lyft-till-docka.ts';
 import {BALL, jamnVag, skivan, underarmLuft} from '../kropp/lyft.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
-import {LIVE, LIVE_CAMERA, liveSee} from '../../standarden/table-live.ts';
+import {LIVE, LIVE_CAMERA, liveObstacles, liveSee} from '../../standarden/table-live.ts';
 
-const VERKTYGET = fileURLToPath(new URL('../verktyg/lyft-till-docka.ts', import.meta.url));
+/** Verktyget och dess delar (dockan/verktyg/lyft/). */
+const VERKTYGET = fileURLToPath(new URL('../verktyg/lyft-till-docka.ts', import.meta.url)), DELARNA = fileURLToPath(new URL('../verktyg/lyft/', import.meta.url));
+/** Slingorna genom vilan: de sex små, och de större bredvid dem. */
+const SMA = VILSLINGOR.filter(v => !v.stor), STORA = VILSLINGOR.filter(v => v.stor);
 
-test('lyft-till-docka.ts tar ingenting ur den förra standarddockans koreografi (koreo-giv.ts)', () => {
-  const kod = readFileSync(VERKTYGET, 'utf8'), importer = [...kod.matchAll(/^import[^;]*from\s+'([^']+)'/gm)].map(m => m[1]);
-  assert.ok(importer.length > 0, 'verktyget har importer');
-  assert.deepEqual(importer.filter(x => /koreo-giv/.test(x)), [], 'lyft-till-docka.ts importerar ur koreo-giv.ts');
-  assert.doesNotMatch(kod, /\bKOREO\b\s*[.[]/, 'lyft-till-docka.ts använder KOREO');
+test('lyft-till-docka.ts och dess delar tar ingenting ur den förra standarddockans koreografi (koreo-giv.ts), och en del importerar aldrig ur verktyget', () => {
+  for (const fil of [VERKTYGET, ...readdirSync(DELARNA).filter(f => f.endsWith('.ts')).map(f => path.join(DELARNA, f))]) {
+    const kod = readFileSync(fil, 'utf8'), importer = [...kod.matchAll(/^import[^;]*from\s+'([^']+)'/gm)].map(m => m[1]), namn = path.basename(fil);
+    assert.ok(importer.length > 0, `${namn} har importer`);
+    assert.deepEqual(importer.filter(x => /koreo-giv/.test(x)), [], `${namn} importerar ur koreo-giv.ts`);
+    assert.doesNotMatch(kod, /\bKOREO\b\s*[.[]/, `${namn} använder KOREO`);
+    // (en del som importerade ur lyft-till-docka.ts vore en cirkel, där en del kan köra kod innan det den läser finns)
+    if (fil !== VERKTYGET) assert.deepEqual(importer.filter(x => /lyft-till-docka/.test(x)), [], `${namn} importerar ur lyft-till-docka.ts`);
+  }
 });
 
 test('i grunddockans giv till plats 4 ur Danilos lyft står handlederna där lyftet har dem', () => {
@@ -47,7 +54,8 @@ test('standardgiven: Danilos giv är förvalet för varje kortplats hos varje do
     const s = JSON.parse(readFileSync(path.join(DATA, `samling-${docka}.json`), 'utf8')) as {standard: {kalla: string}; forval: Record<string, string>; kortplatser: Record<string, {forval: string; varfor: string; varianter: {kalla: string; hela: string}[]}>; rader: Record<string, {kalla: string; bytet: string}>};
     assert.equal(s.standard.kalla, STANDARDGIV, `${docka}: samlingen säger vilken giv som är standard`);
     for (const id of KORTPLATSER) { const namn = givNamn(id), k = s.kortplatser[id];
-      const kalla = INTE_STANDARD[id]?.kalla ?? STANDARDGIV;
+      // (typen skriven ut: assert.equal nedan smalnar av i slingan, och utan den räknar typkontrollen källan i en cirkel)
+      const kalla: Kallnamn = INTE_STANDARD[id]?.kalla ?? STANDARDGIV;
       assert.equal(s.forval[namn], `lyft-${docka}-${namn}-${kalla}`, `${docka} ${id}: förvalet är standardgiven, utom där INTE_STANDARD säger annat`); assert.equal(k.forval, s.forval[namn]);
       if (INTE_STANDARD[id]) assert.match(k.varfor, /^inte standardgiven: /, `${docka} ${id}: samlingen säger varför`);
       assert.deepEqual(k.varianter.map(v => v.kalla).sort(), ['danilo', 'frasse'], `${docka} ${id}: en variant per källa`); }
@@ -120,12 +128,16 @@ test('vilan (A1) är Jakobs val B: händerna ligger på filten lika långt från
   }
 });
 
-test('ingen hand, handled eller underarm går genom rullen vid dealerns kant i en rörelse som börjar eller slutar i vilan', () => {
-  for (const [docka, doll] of Object.entries(LIVE_DOLLS)) for (const namn of ['vantan-danilo-1', 'vantan-danilo-2', 'vantan-frasse-1', 'vantan-frasse-2', 'till-skon', 'hem', ...VILSLINGOR.map(v => `vila-${v.kalla}-${v.nr}`)]) {
-    const m = JSON.parse(readFileSync(path.join(DATA, `lyft-${docka}-${namn}.json`), 'utf8')) as {ankare: {borjan: string; slut: string}; frames: Frame[]};
-    assert.ok(m.ankare.borjan === 'A1' || m.ankare.slut === 'A1', `${docka} ${namn} börjar eller slutar i vilan`);
-    m.frames.forEach((f, t) => { for (const s of ['R', 'L'] as const) { const {hand, arm} = iRullen(f[s], doll);
-      assert.ok(hand <= 0.001, `${docka} ${namn}, ${s} ruta ${t}: handen ${(hand * 1000).toFixed(1)} mm i rullen`); assert.ok(arm <= 0.001, `${docka} ${namn}, ${s} ruta ${t}: underarmen ${(arm * 1000).toFixed(1)} mm i rullen eller filten`); } });
+test('ingen hand, handled eller underarm går genom rullen vid dealerns kant, i någon rörelse hos någon docka', () => {
+  // (Jakob 2026-11-30: händerna får aldrig gå genom hans egen reling vid magen. Alla rörelser: givarna och deras halvor, där
+  // högern går hem över kanten efter ett kort nära dealern (bytet till plats 2 kort 7 gick 2,7 mm i den), svansarna, väntorna,
+  // slingorna, till skon och hem)
+  for (const [docka, doll] of Object.entries(LIVE_DOLLS)) {
+    const filer = readdirSync(DATA).filter(f => f.startsWith(`lyft-${docka}-`) && f.endsWith('.json'));
+    for (const namn of ['vantan-danilo-1', 'till-skon', 'hem', 'p4-danilo', 'bytet-p2c7-danilo', 'hem-till-skon-p4-danilo', ...VILSLINGOR.map(v => `vila-${v.kalla}-${v.nr}`)]) assert.ok(filer.includes(`lyft-${docka}-${namn}.json`), `${docka}: ${namn} finns`);
+    for (const fil of filer) { const m = JSON.parse(readFileSync(path.join(DATA, fil), 'utf8')) as {frames: Frame[]};
+      m.frames.forEach((f, t) => { for (const s of ['R', 'L'] as const) { const {hand, arm} = iRullen(f[s], doll);
+        assert.ok(hand <= 0.001, `${docka} ${fil}, ${s} ruta ${t}: handen ${(hand * 1000).toFixed(1)} mm i rullen`); assert.ok(arm <= 0.001, `${docka} ${fil}, ${s} ruta ${t}: underarmen ${(arm * 1000).toFixed(1)} mm i rullen eller filten`); } }); }
   }
 });
 
@@ -215,7 +227,7 @@ test('grunddockans högra tumme glider inte längs kortet medan den vilar på de
 
 test('de korta slingorna genom vilan: var och en börjar och slutar exakt i vilan, är 0,8–1,9 s, och händerna rör sig så att det syns genom livebordets kamera', () => {
   for (const docka of Object.keys(LIVE_DOLLS)) { const vila = (JSON.parse(readFileSync(path.join(DATA, `ankare-vila-${docka}.json`), 'utf8')) as {frame: Frame}).frame, gester: string[] = [];
-    for (const v of VILSLINGOR) { const namn = `lyft-${docka}-vila-${v.kalla}-${v.nr}`, m = JSON.parse(readFileSync(path.join(DATA, `${namn}.json`), 'utf8')) as {ankare: {borjan: string; slut: string}; frames: Frame[]; made: {slinga: {vartEget: string}}}, f = m.frames;
+    for (const v of SMA) { const namn = `lyft-${docka}-vila-${v.kalla}-${v.nr}`, m = JSON.parse(readFileSync(path.join(DATA, `${namn}.json`), 'utf8')) as {ankare: {borjan: string; slut: string}; frames: Frame[]; made: {slinga: {vartEget: string}}}, f = m.frames;
       assert.deepEqual(m.ankare, {borjan: 'A1', slut: 'A1'}, namn); assert.equal(f.length, v.rutor[1] - v.rutor[0] + 1, `${namn}: lyftets rutor`);
       assert.ok(f.length >= 24 && f.length <= 57, `${namn}: ${f.length} rutor är 0,8–1,9 s`);
       // (första och sista rutan är vilan i varje punkt: händerna, armarna och huvudet)
@@ -230,18 +242,61 @@ test('de korta slingorna genom vilan: var och en börjar och slutar exakt i vila
         assert.ok(d < 0.03 && p[1] > q[1] - 0.0005, `${namn}, ${s} ruta ${t}: punkt ${k} ${(d * 1000).toFixed(1)} mm från vilan, ${((p[1] - q[1]) * 1000).toFixed(1)} mm i höjd`); }); });
       assert.ok(mest >= 0.008 && mestPx >= 7, `${namn}: händerna rör sig ${(mest * 1000).toFixed(1)} mm, ${mestPx.toFixed(1)} bildpunkter`);
       gester.push(m.made.slinga.vartEget); }
-    assert.equal(new Set(gester).size, VILSLINGOR.length, `${docka}: varje slinga har sin egen gest`);
+    assert.equal(new Set(gester).size, SMA.length, `${docka}: varje slinga har sin egen gest`);
   }
 });
 
-test('slingornas ordning är skriven, inte slumpad: ingen slinga följer på sig själv, ingen kommer tillbaka förrän tre andra har spelats, och samlingen säger samma ordning', () => {
-  const namn = VILSLINGOR.map(v => `${v.kalla}-${v.nr}`), n = VILORDNING.length;
+test('de större slingorna genom vilan (Jakob 2026-11-30: händerna ska "röra en del saker för att komma tillbaka"): var och en börjar och slutar exakt i vilan med farten noll, är 1,0–3,0 s, syns genom livebordets kamera, och går aldrig i filten, över hans två första kortplatser längs filten eller i skon', () => {
+  assert.ok(STORA.length >= 2 && STORA.length <= SMA.length, `${STORA.length} större slingor: fler än en, och högst lika många som de små, så att de sprids bland dem`);
+  assert.ok(STORA.filter(v => v.egen.some(g => g.slag === 'flytt' || g.slag === 'till') || v.handled).length >= 2, 'minst två rör armen, inte bara fingrarna');
+  assert.ok(STORA.some(v => new Set(v.egen.map(g => g.hand)).size === 2), 'minst en använder båda händerna');
+  const kortRuta = (id: string) => { const c = LIVE.cards[id].at; return (p: number[], r: number) => Math.hypot(Math.max(0, Math.abs(p[0] - c[0]) - 0.0315 - r), Math.max(0, Math.abs(p[2] - c[2]) - 0.044 - r)); };
+  const iPolygon = (p: number[], poly: number[][]) => { let inne = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[2] > p[2]) !== (b[2] > p[2]) && p[0] < (b[0] - a[0]) * (p[2] - a[2]) / (b[2] - a[2]) + a[0]) inne = !inne; } return inne; };
+  const skon = liveObstacles().find(h => h.name === 'skon')!.outline;
+  for (const docka of Object.keys(LIVE_DOLLS)) { const vila = (JSON.parse(readFileSync(path.join(DATA, `ankare-vila-${docka}.json`), 'utf8')) as {frame: Frame}).frame, gester: string[] = [];
+    for (const v of STORA) { const namn = `lyft-${docka}-vila-${v.kalla}-${v.nr}`, m = JSON.parse(readFileSync(path.join(DATA, `${namn}.json`), 'utf8')) as {ankare: {borjan: string; slut: string}; frames: Frame[]; made: {slinga: {vartEget: string; storlek: string}}}, f = m.frames, n = f.length;
+      assert.deepEqual(m.ankare, {borjan: 'A1', slut: 'A1'}, namn); assert.equal(m.made.slinga.storlek, 'stor', namn); assert.equal(n, v.rutor[1] - v.rutor[0] + 1, `${namn}: lyftets rutor`);
+      assert.ok(n >= 30 && n <= 90, `${namn}: ${n} rutor är 1,0–3,0 s`);
+      // (första och sista rutan är vilan i varje punkt, och rutan intill högst 1 mm därifrån: farten är noll i ändarna, så nästa klipp
+      // kan börja direkt. Armbågen får 3 mm: dess väg väljs för hela rörelsen (armbagensVag) och lägger sig 2 mm från vilans redan i
+      // rutan intill, i varje slinga, också de små)
+      for (const [t, intill] of [[0, 1], [n - 1, n - 2]]) { assert.ok(Math.hypot(...f[t].h.map((x, i) => x - vila.h[i])) < 1e-9, `${namn}: huvudet i ruta ${t} är vilans`);
+        for (const s of ['R', 'L'] as const) { const led = (l: Frame['R']) => [l.s, l.e, l.w, ...l.p];
+          led(f[t][s]).forEach((p, k) => assert.ok(Math.hypot(...p.map((x, i) => x - led(vila[s])[k][i])) < 1e-9, `${namn}, ${s}: punkt ${k} i ruta ${t} är vilans`));
+          led(f[intill][s]).forEach((p, k) => { const d = Math.hypot(...p.map((x, i) => x - led(vila[s])[k][i])); assert.ok(d < (k === 1 ? 0.003 : 0.001), `${namn}, ${s}: ${k === 1 ? 'armbågen' : `punkt ${k}`} i ruta ${intill} är ${(d * 1000).toFixed(1)} mm från vilan`); }); } }
+      let mest = 0, mestPx = 0;
+      f.forEach((x, t) => { for (const s of ['R', 'L'] as const) x[s].p.forEach((p, k) => { const q = vila[s].p[k]; mest = Math.max(mest, Math.hypot(...p.map((c, i) => c - q[i])));
+        const a = liveSee(p as [number, number, number]), b = liveSee(q as [number, number, number]); if (a && b) mestPx = Math.max(mestPx, Math.hypot(a.x - b.x, a.y - b.y));
+        const lag = p[1] - BALL(k);
+        // (aldrig i filten; över hans två första kortplatser bara högre än 25 mm, där handen inte kan svepa bort ett kort; aldrig i skons fot)
+        assert.ok(lag > 0.001, `${namn}, ${s} ruta ${t}: punkt ${k} ${(lag * 1000).toFixed(1)} mm över filten`);
+        if (lag < 0.025) for (const id of ['D.C1', 'D.C2']) assert.ok(kortRuta(id)(p, BALL(k)) > 0.005, `${namn}, ${s} ruta ${t}: punkt ${k} lågt över ${id}`);
+        assert.ok(!iPolygon(p, skon), `${namn}, ${s} ruta ${t}: punkt ${k} i skon`); }); });
+      // (det syns: någon punkt på en hand kommer minst 15 mm från vilan och 14 bildpunkter i livebordets bild, dubbelt mot de smås krav)
+      assert.ok(mest >= 0.015 && mestPx >= 14, `${namn}: händerna rör sig ${(mest * 1000).toFixed(1)} mm, ${mestPx.toFixed(1)} bildpunkter`);
+      gester.push(m.made.slinga.vartEget); }
+    assert.equal(new Set(gester).size, STORA.length, `${docka}: varje större slinga har sin egen gest`);
+  }
+});
+
+test('slingornas ordning är skriven, inte slumpad: de större jämnt spridda bland de små, varje slinga en gång per varv så att ingen följer på sig själv och editorns klick når alla, och samlingen säger samma ordning', () => {
+  const sma = SMA.map(v => `${v.kalla}-${v.nr}`), stora = STORA.map(v => `${v.kalla}-${v.nr}`), namn = VILSLINGOR.map(v => `${v.kalla}-${v.nr}`), n = VILORDNING.length;
   assert.deepEqual([...new Set(VILORDNING)].sort(), [...namn].sort(), 'varje slinga är med i ordningen, och inget annat');
-  for (const x of namn) assert.equal(VILORDNING.filter(y => y === x).length, 2, `${x} två gånger per varv`);
-  // (runt varvets skarv också: ordningen börjar om)
-  for (let i = 0; i < n; i++) for (let d = 1; d <= 3; d++) assert.notEqual(VILORDNING[i], VILORDNING[(i + d) % n], `${VILORDNING[i]} kommer tillbaka efter ${d - 1} andra (plats ${i})`);
-  for (let i = 0; i < n; i++) assert.notEqual(VILORDNING[i].split('-')[0], VILORDNING[(i + 1) % n].split('-')[0], `källorna turas om (plats ${i})`);
-  for (const docka of Object.keys(LIVE_DOLLS)) { const s = JSON.parse(readFileSync(path.join(DATA, `samling-${docka}.json`), 'utf8')) as {vila: {slingor: {rorelse: string}[]; ordning: string[]; forval: string}};
+  assert.deepEqual(VILORDNING.filter(x => sma.includes(x)), VILORDNING_SMA, 'de små går sitt eget varv'); assert.deepEqual(VILORDNING.filter(x => stora.includes(x)), VILORDNING_STORA, 'de större sitt');
+  // (regeln: de större jämnt spridda bland de små, aldrig två i rad, varvet runt; varvet börjar med en liten, förvalet)
+  const platser = VILORDNING.flatMap((x, i) => stora.includes(x) ? [i] : []), luckor = platser.map((p, j) => (platser[(j + 1) % platser.length] - p - 1 + n) % n);
+  assert.ok(luckor.every(l => l >= 1), `två större i rad (små mellan dem: ${luckor})`); assert.ok(Math.max(...luckor) - Math.min(...luckor) <= 1, `de större jämnt spridda (små mellan dem: ${luckor})`);
+  assert.ok(sma.includes(VILORDNING[0]), 'varvet börjar med en liten');
+  // (en gång per varv: editorns lista minns bara vilken slinga som spelas och tar den som följer efter dess första plats, så en
+  // slinga som kom två gånger skulle låta klicken gå runt bland dem före den andra gången och aldrig nå resten; ingen följer
+  // då heller på sig själv, inte ens över varvets skarv)
+  assert.equal(n, namn.length); for (const x of namn) assert.equal(VILORDNING.filter(y => y === x).length, 1, `${x} en gång per varv`);
+  // (källorna turas om inom de små och inom de större, och samma ensamma hand gör aldrig två större i följd)
+  for (const varv of [VILORDNING_SMA, VILORDNING_STORA]) varv.forEach((x, i) => assert.notEqual(x.split('-')[0], varv[(i + 1) % varv.length].split('-')[0], `källorna turas om (${x})`));
+  const hander = VILORDNING_STORA.map(x => [...new Set(STORA.find(v => `${v.kalla}-${v.nr}` === x)!.egen.map(g => g.hand))].sort().join(''));
+  hander.forEach((h, i) => assert.ok(h.length === 2 || h !== hander[(i + 1) % hander.length], `${VILORDNING_STORA[i]} och nästa görs av samma ensamma hand (${h})`));
+  for (const docka of Object.keys(LIVE_DOLLS)) { const s = JSON.parse(readFileSync(path.join(DATA, `samling-${docka}.json`), 'utf8')) as {vila: {slingor: {rorelse: string; storlek: string; vartEget: string}[]; ordning: string[]; forval: string}};
     assert.deepEqual(s.vila.ordning, VILORDNING.map(x => `vila-${x}`), `${docka}: samlingens ordning`); assert.deepEqual(s.vila.slingor.map(x => x.rorelse), namn.map(x => `lyft-${docka}-vila-${x}`), `${docka}: samlingens slingor`);
+    assert.deepEqual(s.vila.slingor.map(x => x.storlek), VILSLINGOR.map(v => v.stor ? 'stor' : 'liten'), `${docka}: samlingen säger vilka som är större`); assert.ok(s.vila.slingor.every(x => x.vartEget.length > 10), `${docka}: varje slinga säger i ord vad händerna gör`);
     assert.equal(s.vila.forval, `lyft-${docka}-vila-${VILORDNING[0]}`); }
 });
