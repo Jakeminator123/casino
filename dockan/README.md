@@ -113,7 +113,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (`danilo` eller `frasse`). I `rorelser/`: `lyft-grund-p<n>-<källa>.json` och `-p<n>c2-<källa>.json` är hela given
   till plats n, kort 1 och 2, delad i `-till-bytet-<källa>` (A2.3 till handbytet A2M) och `-bytet-p<n>-<källa>` (till
   kortplatsen och hem till A2.3); kort 3–7 (standardens regel) har bara den andra halvan, `-bytet-p<n>c<m>-<källa>`,
-  från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan. Vårt eget, utan källa: `-till-skon` och
+  från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan (4–6 s) och `-vila-<källa>-<n>` en kort slinga genom vilan (0,8–1,8 s). Vårt eget, utan källa: `-till-skon` och
   `-hem` (mellan vilan och skon) och vilan `ankare-vila-grund.json` (A1). Ur filmen: ankarena `ankare-skon-grund.json` (A2.3) och
   `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger standardgiven, varianterna per kortplats och förvald väntan. En
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
@@ -127,6 +127,14 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   källans små rörelser tvärs synlinjen längs filten, högst 15 mm, och fingrarna lyfter lite då och då, vårt eget; axlar,
   armbågar, huvud, blick och min är källans. Ankaret vid skon (A2.3) och givarna är byggda från vilan som den var
   (`vilanForr`) och står tal för tal.
+- **De korta slingorna genom vilan** (Jakob 2026-11-30: ensekundersklipp där händerna inte är fixerade och som passerar
+  A1 ofta, så att en giv kan börja utan att vänta): sex stycken, `lyft-<docka>-vila-<källa>-<n>`, var och en ett stycke ur
+  en väntan i filmen som börjar och slutar exakt i vilan (`VILSLINGOR` i `verktyg/lyft-till-docka.ts`). Källans är
+  huvudet, blicken, minen, axlarna och handledens rörelse, räknade från styckets första ruta med driften till den sista
+  borttagen (`slingansLyft`); vårt eget är en liten gest i händerna, olika i varje slinga (`Gest`: en hand glider 16 mm
+  och tillbaka, ett finger lyfter, handen vrids lite), lagd efter vad mätningen säger att händer gör i vilan (1–3 cm och
+  tillbaka på en till två sekunder). De spelas i samlingens skrivna ordning (`vila.ordning`, `VILORDNING`): aldrig samma
+  två i rad och ingen slump. I listan Alla rörelser spelar ett klick på Korta slingor genom vilan nästa i ordningen.
 - **Ingenting går genom rullen vid hans kant** (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid
   magen") i rörelserna som börjar eller slutar i vilan: bygget lyfter en hand som skulle gå i den (`overBordet`) och
   vrider en armbåge vars underarm skulle det (`urRullen`), `lyft-kolla.ts` spärrar på mer än 1 mm (`iRullen`), och testet

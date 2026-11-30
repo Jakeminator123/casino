@@ -26,7 +26,7 @@ import {armarOverBordet, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kroppens-granser.ts';
 import {VERSION, adressAv, filmnamn, lasTagning, namnfel, saknade, sammaUppspelning, tagningsnamn, type Tagning} from './tagning.ts';
-import {schemaadress, schemaval, schematFor, type Katalog} from './schemat.ts';
+import {nastaSlinga, schemaadress, schemaval, schematFor, type Katalog} from './schemat.ts';
 
 const adress = new URLSearchParams(location.search);
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector(sel) as E;
@@ -703,7 +703,7 @@ async function visaSchemat() {
   const stadier = schematFor(kat, FINNS, DOCKA).filter(s => s.rorelser.length), alla = stadier.flatMap(s => s.rorelser), valt = {plats: NUPLATS, kort: NUKORT, kalla: KALLA};
   $('#schemat-antal').textContent = `${alla.filter(r => r.filer.length).length} av ${alla.length} finns`;
   for (const s of stadier) { const rubrik = document.createElement('h3'); rubrik.textContent = s.namn; lista.append(rubrik);
-    for (const r of s.rorelser) { const fil = schemaval(r.filer, DOCKA, valt, SAMLING), rad = document.createElement(fil ? 'button' : 'div'), namn = document.createElement('span'), marke = document.createElement('small');
+    for (const r of s.rorelser) { const fil = nastaSlinga(r.filer, SPELAS, DOCKA, SAMLING) ?? schemaval(r.filer, DOCKA, valt, SAMLING), rad = document.createElement(fil ? 'button' : 'div'), namn = document.createElement('span'), marke = document.createElement('small');
       rad.className = 'rorelse'; namn.textContent = r.namn; rad.append(namn, marke);
       if (!fil) { marke.textContent = 'saknas'; rad.title = `${ORD.namn} har inte den här rörelsen än.`; }
       else { const nu = r.filer.some(f => SPELAS.includes(f)); rad.classList.toggle('vald', nu); marke.textContent = nu ? 'spelas nu' : '▶';

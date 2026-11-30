@@ -44,6 +44,8 @@ const PLATSNR = [1, 2, 3, 4, 5, 6, 7];
  * hem), och standardgivens källa (`standard`: Danilo, vars giv är förvalet för varje plats; den andra källans giv är en variant).
  */
 export type Samling = {forval: Record<string, string>; standard?: {kalla: string};
+  /** De korta slingorna genom vilan: ordningen de spelas i (namnen efter lyft-<docka>-), skriven av lyft-till-docka.ts (VILORDNING). */
+  vila?: {ordning?: string[]};
   /** Radens senare kort (kort 3–7 på en plats, P<plats>.C<kort>): bara givens andra halva finns, från en källa, och spelas efter den källans väg till handbytet (`spelas`: namnen efter lyft-<docka>-). */
   rader?: Record<string, {spelas?: string; kalla?: string}>};
 /** Rörelsen för det korta namnet `del` (p4, vantan-1, till-skon …): samlingens förval när dockan har en samling, annars lyft-<docka>-<del>. */

@@ -20,6 +20,7 @@ har samma filer med sitt namn i stället för `grund`.
 | `lyft-grund-p<n>-<källa>`, `-p<n>c2-<källa>` | hela given | A2.3 → A2.3 |
 | `lyft-grund-till-skon`, `lyft-grund-hem` | ur vilan till skon och tillbaka (vårt eget) | A1 ↔ A2.3 |
 | `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan: händerna ligger på filten och lever lite (handleden källans, fingrarna våra) | A1 |
+| `lyft-grund-vila-<källa>-<n>` | en kort slinga genom vilan (0,8–1,8 s): ett stycke ur en väntan, med en liten egen gest i händerna | A1 |
 
 `samling-grund.json` säger standardgiven (Danilos, förvalet för varje kortplats utom där `varfor` säger annat; Frasses är
 en variant, `--kalla frasse` i `titta.ts`), och `made` i filen hur rörelsen är gjord. Filerna skrivs

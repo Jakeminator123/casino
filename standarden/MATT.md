@@ -237,6 +237,12 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-camila-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
 | lyft-camila-vantan-frasse-2 | — | 177 rutor = 5,9 s | — | — | — |
+| lyft-camila-vila-danilo-1 | — | 49 rutor = 1,63 s | — | — | — |
+| lyft-camila-vila-danilo-2 | — | 39 rutor = 1,3 s | — | — | — |
+| lyft-camila-vila-danilo-3 | — | 25 rutor = 0,83 s | — | — | — |
+| lyft-camila-vila-frasse-1 | — | 55 rutor = 1,83 s | — | — | — |
+| lyft-camila-vila-frasse-2 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-camila-vila-frasse-3 | — | 37 rutor = 1,23 s | — | — | — |
 | lyft-grund-bytet-p1-danilo | P1.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
 | lyft-grund-bytet-p1-frasse | P1.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
 | lyft-grund-bytet-p1c2-danilo | P1.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
@@ -336,6 +342,12 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-grund-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
 | lyft-grund-vantan-frasse-2 | — | 177 rutor = 5,9 s | — | — | — |
+| lyft-grund-vila-danilo-1 | — | 49 rutor = 1,63 s | — | — | — |
+| lyft-grund-vila-danilo-2 | — | 39 rutor = 1,3 s | — | — | — |
+| lyft-grund-vila-danilo-3 | — | 25 rutor = 0,83 s | — | — | — |
+| lyft-grund-vila-frasse-1 | — | 55 rutor = 1,83 s | — | — | — |
+| lyft-grund-vila-frasse-2 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-grund-vila-frasse-3 | — | 37 rutor = 1,23 s | — | — | — |
 | lyft-viktor-bytet-p1-danilo | P1.C1 | 58 rutor = 1,93 s | 0 s | 0,53 s | 1,37 s |
 | lyft-viktor-bytet-p1-frasse | P1.C1 | 51 rutor = 1,7 s | 0 s | 0,47 s | 1,2 s |
 | lyft-viktor-bytet-p1c2-danilo | P1.C2 | 57 rutor = 1,9 s | 0 s | 0,53 s | 1,33 s |
@@ -435,6 +447,12 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-viktor-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
 | lyft-viktor-vantan-frasse-2 | — | 177 rutor = 5,9 s | — | — | — |
+| lyft-viktor-vila-danilo-1 | — | 49 rutor = 1,63 s | — | — | — |
+| lyft-viktor-vila-danilo-2 | — | 39 rutor = 1,3 s | — | — | — |
+| lyft-viktor-vila-danilo-3 | — | 25 rutor = 0,83 s | — | — | — |
+| lyft-viktor-vila-frasse-1 | — | 55 rutor = 1,83 s | — | — | — |
+| lyft-viktor-vila-frasse-2 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-viktor-vila-frasse-3 | — | 37 rutor = 1,23 s | — | — | — |
 
 De riktiga dealrarnas takt, medianer (inom parentes det minsta och största där stil-filen har räknat det på mer än en antagen höjd för handen):
 
@@ -512,8 +530,8 @@ I den ordning katalogen har stadierna. "Filerna" är rörelsens lyft i `dockan/r
 
 | Rörelse | Från → till | Händerna | Status | Filerna | Stämmer? | Danilo (dealer A) | Frasse (dealer B) | Kategorin i indelningen | Anteckning |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Grundklippet i vila (VILA-GRUND) | A1 → A1 | stilla, med andning och blinkningar | delvis | — | — (inga lyft att leta efter) | höger 43 st, 1,57 s (0,64–7,13); vänster 60 st, 1,27 s (0,63–5,28) | höger 49 st, 2,23 s (0,69–9,94); vänster 48 st, 2,15 s (0,62–6,76) | `VILA` | ställningen finns; andning, små egna rörelser och blinkning finns som ett val som är avstängt |
-| Korta varianter i vila (VILA-VARIANT) | A1 → A1 | en liten rörelse och tillbaka: rätta till händerna, en hand mot skon och åter, en blick mot en spelare | delvis | `lyft-grund-vantan-danilo-1`, `lyft-grund-vantan-danilo-2`, `lyft-grund-vantan-frasse-1`, `lyft-grund-vantan-frasse-2` | ja | höger 13 st, 5,33 s (1,3–11,83); vänster 22 st, 3,3 s (1,68–6,99) | höger 6 st, 6,55 s (3,18–13,98); vänster 21 st, 3,5 s (1,5–13,03) | `VANTA` | i filmen väntar händerna med små egna rörelser under 5 cm. grunddockan har två väntor från varje källa, lyfta ur filmen: händerna i vilan med dealerns små rörelser, och hans huvud, blick och min. |
+| Grundklippet i vila (VILA-GRUND) | A1 → A1 | liggande på filten, med källans små rörelser i handleden och fingrar som lyfter lite då och då | finns | `lyft-grund-vantan-danilo-1`, `lyft-grund-vantan-danilo-2`, `lyft-grund-vantan-frasse-1`, `lyft-grund-vantan-frasse-2` | ja | höger 43 st, 1,57 s (0,64–7,13); vänster 60 st, 1,27 s (0,63–5,28) | höger 49 st, 2,23 s (0,69–9,94); vänster 48 st, 2,15 s (0,62–6,76) | `VILA` | de fyra långa väntorna (4–6 s), två från varje källa, lyfta ur filmen: händerna i vilan, och hans huvud, blick och min. De är för långa att vänta ut innan en giv ska börja: till det finns de korta slingorna (VILA-VARIANT). Andning och små egna rörelser finns också som ett val i editorn, avstängt. |
+| Korta slingor genom vilan (VILA-VARIANT) | A1 → A1 | en liten rörelse och tillbaka: en hand rättar till sig, ett finger lyfter, huvudet vrids åt sidan, blicken går till bordet | delvis | `lyft-grund-vila-danilo-1`, `lyft-grund-vila-danilo-2`, `lyft-grund-vila-danilo-3`, `lyft-grund-vila-frasse-1`, `lyft-grund-vila-frasse-2`, `lyft-grund-vila-frasse-3` | ja | höger 13 st, 5,33 s (1,3–11,83); vänster 22 st, 3,3 s (1,68–6,99) | höger 6 st, 6,55 s (3,18–13,98); vänster 21 st, 3,5 s (1,5–13,03) | `VANTA` | sex slingor på 0,8–1,8 s som börjar och slutar exakt i A1, så att en giv kan börja efter vilken som helst av dem. Var och en är ett stycke ur en väntan i filmen (källans huvud, blick, min, axlar och handled) med en liten egen gest i händerna, olika i varje. De spelas i samlingens skrivna ordning (vila.ordning): aldrig samma två i rad och ingen slump. Saknas ännu: en hand mot skon och åter, och en blick mot en spelare. |
 
 #### Insatserna läggs (INSATSER): hemankare A1S, från att rundan är uppgjord tills given börjar
 

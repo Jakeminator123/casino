@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import path from 'node:path';
-import {schemaadress, schemaval, schematFor, schematsDocka, type Katalog} from '../editor/schemat.ts';
+import {nastaSlinga, schemaadress, schemaval, schematFor, schematsDocka, type Katalog} from '../editor/schemat.ts';
 import type {Samling} from '../editor/dockval.ts';
 import {schema} from '../../studion/server/schema-routes.ts';
 
@@ -57,7 +57,7 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.equal(val('GIV-FRAN-BYTET', 4, 3), 'lyft-grund-bytet-p4c3-danilo');
   assert.equal(val('GIV-FRAN-BYTET', 4, 4), 'lyft-grund-bytet-p4c4-frasse', 'a later card from the one source that has it');
   assert.equal(val('SKON-TILL-BYTET', 4, 1, 'frasse'), 'lyft-grund-till-bytet-frasse');
-  assert.equal(val('VILA-VARIANT', 4, 1), samling.forval['vantan-1']);
+  assert.equal(val('VILA-GRUND', 4, 1), samling.forval['vantan-1']);
   assert.equal(val('TILL-SKON', 1, 1), 'lyft-grund-till-skon'); assert.equal(val('TILL-VILAN', 1, 1), 'lyft-grund-hem');
   assert.equal(val('PEKA', 4, 1), null, 'a motion that is missing plays nothing');
   for (const r of schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser)) for (const plats of [1, 4, 7]) for (const kort of [1, 2, 5]) {
@@ -68,4 +68,15 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.deepEqual(schemaadress(rad('GIV-FRAN-BYTET'), 'lyft-grund-bytet-p4c3-danilo', 'grund'), {plats: '4', giv: 'lyft-grund-bytet-p4c3-danilo', spela: '1'});
   assert.deepEqual(schemaadress(rad('HEM-TILL-SKON'), 'lyft-grund-p6-danilo', 'grund'), {plats: '6', giv: 'lyft-grund-p6-danilo', del: 'sist', spela: '1'});
   assert.deepEqual(schemaadress(rad('TILL-SKON'), 'lyft-grund-till-skon', 'grund'), {giv: 'lyft-grund-till-skon', spela: '1'});
+});
+
+test('the short loops through the rest are played from the list in the collection\'s written order: a click plays the first, the next click the one after it, round the lap', () => {
+  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-VARIANT')!;
+  assert.equal(rad.filer.length, 6, 'the six loops exist for grunddockan'); assert.ok(samling.vila?.ordning?.length, 'the collection says the order');
+  const ordning = samling.vila!.ordning!.map(x => `lyft-grund-${x}`), spelade: string[] = []; let nu: string[] = [];
+  for (let i = 0; i < 7; i++) { const fil = nastaSlinga(rad.filer, nu, 'grund', samling)!; assert.ok(rad.filer.includes(fil) && FINNS.has(fil), fil); assert.notEqual(fil, nu[0], 'never the same twice in a row'); spelade.push(fil); nu = [fil]; }
+  assert.deepEqual(spelade.slice(0, 6), ordning.slice(0, 6), 'the order is the collection\'s'); assert.equal(new Set(spelade.slice(0, 6)).size, 6, 'six clicks play all six'); assert.equal(spelade[6], spelade[0], 'and the lap begins again');
+  // a motion that is not the loops is chosen as before; a doll without the order too
+  const vantor = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-GRUND')!;
+  assert.equal(nastaSlinga(vantor.filer, [], 'grund', samling), null); assert.equal(nastaSlinga(rad.filer, [], 'grund', {forval: {}}), null);
 });
