@@ -1,15 +1,24 @@
 // Tagningen: allt som gör en uppspelning i editorn till den den är, som en liten text (dockan/tagningar/<namn>.json, och
 // bredvid varje inspelad film som den var när filmen gjordes): dockan, vad som spelas, farten per del, ändringarna han har
-// dragit, uttrycken i ansiktet, de små egna rörelserna, utseendet och kameran. En tagning ligger bredvid rörelserna och
-// ändrar dem aldrig: den säger rörelsernas namn och det som läggs ovanpå dem i bilden (Jakob 2026-11-30: "editera egna
-// tagningar som ska kunna återställas", "att de ska kunna reproduceras så hela scenen också sparas").
+// dragit, uttrycken i ansiktet, de små egna rörelserna, utseendet, det som syns (bordet, stolen och kortplatserna) och
+// kameran, den fria med sin lins och kameran den drogs ur. En tagning ligger bredvid rörelserna och ändrar dem aldrig: den säger rörelsernas namn
+// och det som läggs ovanpå dem i bilden (Jakob 2026-11-30: "editera egna tagningar som ska kunna återställas", "att de ska
+// kunna reproduceras så hela scenen också sparas"), och ett märke för varje rörelse den spelade, så att editorn kan säga
+// till när en rörelse har gjorts om sedan tagningen sparades: det han ställde in ligger då ovanpå den nya.
 // Rent: ingen I/O, så att sidan (editor.ts), editorns server (tagningar.ts, inspelning.ts) och ett test
 // (dockan/tester/editor-tagning.test.ts) läser och skriver en tagning likadant.
 import {LEDER, LIVSDELAR, UTTRYCK, type Andring, type LagtUttryck, type Led, type Liv, type Livsdel, type Uttrycksnamn} from './rorelse.ts';
 import {somKamera, type Kamera} from '../../standarden/kameror.ts';
 
-/** Formens version: en tagning med ett annat tal läses inte. */
-export const VERSION = 1;
+/**
+ * Formens version. Form 2 (2026-11-30) bär det som syns, den fria kamerans lins och kameran den drogs ur, och rörelsernas
+ * märken; en tagning i form 1 läses som den öppnades förut: allt syns, den fria kameran har livebordets lins och bild, och
+ * märkena är okända. Ett annat tal läses inte.
+ */
+export const VERSION = 2;
+/** Det som syns i bilden (panelens rutor): bordet med skon och brickan, stolen och bordets tryckta kortplatser. */
+export type Synligt = {bord: boolean; stol: boolean; platser: boolean};
+export const ALLT_SYNS: Readonly<Synligt> = {bord: true, stol: true, platser: true};
 export type Tagning = {
   version: typeof VERSION;
   /** Namnet i adressen (?tagning=) och filens namn; tomt för en som inte är sparad under ett namn (en films). */
@@ -31,9 +40,25 @@ export type Tagning = {
   liv: Liv | null;
   /** Utseendet: nyckelfärgerna, och kortets rygg med dem (röd, eller null för spårkortets gula). */
   utseende: {nyckel: boolean; rygg: 'rod' | null};
-  /** Kameran: namnet, och för den fria dess läge och punkten den vrids kring (adressens `vy`, sex tal i meter). */
-  kamera: {namn: Kamera; vy: number[] | null};
-  /** När den sparades (ISO), satt av servern; tom innan dess. */
+  synligt: Synligt;
+  /**
+   * Kameran: namnet, och för den fria dess läge och punkten den vrids kring (adressens `vy`, sex tal i meter på tiondels
+   * millimeter), dess lins (adressens `lins`: lodrät bildvinkel i grader, som den fria kameran tog med sig från kameran den
+   * drogs ur, sidans smala eller en närbilds; null är livebordets lins) och kameran den drogs ur (adressens `ur`, där den
+   * inte är livebordets): den fria behåller dess bild i fönstret, och Uppifrån vidgas inte när fönstret är smalare än
+   * filmens ruta, som de andra gör (scen.ts storlek). Den fria står alltid med världens upp. En namngiven kamera har sin egen
+   * lins och bild, och `ur` null.
+   */
+  kamera: {namn: Kamera; vy: number[] | null; lins: number | null; ur: Exclude<Kamera, 'fri'> | null};
+  /**
+   * Varje rörelse som spelades (också en väg som sattes in) och dess märke (rorelsensMarke) när tagningen sparades: så ser
+   * editorn att en rörelse har gjorts om sedan dess (gjordaOm). null: tagningen är äldre än märkena och kan inte säga det.
+   */
+  marken: Record<string, string> | null;
+  /**
+   * När den sparades (ISO), satt av servern; tom innan dess. Det är också versionen: sidan skickar tillbaka tiden för den
+   * tagning den öppnade, och servern skriver bara över den som ligger där om det är den (tagningar.ts spara).
+   */
   sparad: string;
 };
 
@@ -44,10 +69,16 @@ const NAMN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const NAMN_MEST = 40;
 /** Namnet för det han skrev: små bokstäver, å och ä som a, ö som o, allt annat som bindestreck; '' när inget blir kvar. */
 export const tagningsnamn = (titel: string): string => titel.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, NAMN_MEST).replace(/-+$/, '');
+/**
+ * Namnen Windows har för sina enheter. En fil som heter så, också med en ändelse (con.json), går inte att öppna, ta bort
+ * eller lägga i Git med Windows egna verktyg, fast Node kan skriva den.
+ */
+const ENHET = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$/;
 /** Varför ett namn inte kan vara en tagnings, i hans ord, eller null. */
 export function namnfel(namn: unknown): string | null {
   if (typeof namn !== 'string' || !namn) return 'Tagningen behöver ett namn med minst en bokstav eller siffra.';
   if (namn.length > NAMN_MEST || !NAMN.test(namn)) return `Tagningens namn får ha små bokstäver, siffror och bindestreck, högst ${NAMN_MEST} tecken.`;
+  if (ENHET.test(namn)) return `Namnet ”${namn}” har Windows för sig själv, så en fil kan inte heta så. Ge tagningen ett annat namn.`;
   return null;
 }
 
@@ -81,7 +112,9 @@ function lagtAv(x: unknown): LagtUttryck | string {
 export function lasTagning(varde: unknown): {tagning: Tagning; fel: null} | {tagning: null; fel: string} {
   const nej = (fel: string) => ({tagning: null, fel});
   if (!sak(varde)) return nej('den är ingen tagning');
-  if (varde.version !== VERSION) return nej(`den är skriven i en annan form (version ${String(varde.version)}) än den editorn läser`);
+  if (varde.version !== VERSION && varde.version !== 1) return nej(`den är skriven i en annan form (version ${String(varde.version)}) än den editorn läser`);
+  /** Sparad i form 1: utan det som syns, den fria kamerans lins och märkena. */
+  const forsta = varde.version === 1;
   const namn = varde.namn === '' ? '' : varde.namn;
   if (namn !== '' && namnfel(namn)) return nej('dess namn håller inte');
   const titel = typeof varde.titel === 'string' ? varde.titel.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
@@ -117,26 +150,93 @@ export function lasTagning(varde: unknown): {tagning: Tagning; fel: null} | {tag
     const delar = LIVSDELAR.filter(d => (l.delar as unknown[]).includes(d));
     if (delar.length) liv = {fro: l.fro, delar};
   }
-  const ut = varde.utseende, k = varde.kamera;
+  const ut = varde.utseende, k = varde.kamera, sy = varde.synligt;
   if (!sak(ut)) return nej('utseendet saknas');
   const nyckel = ut.nyckel === true, rygg = nyckel && ut.rygg === 'rod' ? 'rod' as const : null;
+  // (form 1 visade allt; form 2 säger alltid vad som syns)
+  const synligt: Synligt | null = forsta ? {...ALLT_SYNS} : sak(sy) && typeof sy.bord === 'boolean' && typeof sy.stol === 'boolean' && typeof sy.platser === 'boolean' ? {bord: sy.bord, stol: sy.stol, platser: sy.platser} : null;
+  if (!synligt) return nej('det som syns håller inte');
   const kamera = sak(k) && typeof k.namn === 'string' ? somKamera(k.namn) : null;
   if (!sak(k) || !kamera) return nej('den säger ingen kamera');
-  const vy = kamera === 'fri' && talen(k.vy, 6) ? [...k.vy] : null;
+  const vy = kamera === 'fri' && talen(k.vy, 6) ? [...k.vy] : null, lins = kamera === 'fri' && tal(k.lins) && k.lins > 0 && k.lins < 180 ? k.lins : null;
+  // (en fri som inte säger kameran den drogs ur, som form 1, drogs ur livebordets: så öppnades den alltid)
+  const fran = typeof k.ur === 'string' ? somKamera(k.ur) : null, ur = kamera !== 'fri' ? null : fran && fran !== 'fri' ? fran : 'spel';
+  const m = forsta ? null : varde.marken;
+  if (m !== null && m !== undefined && !(sak(m) && Object.keys(m).length <= 200 && Object.entries(m).every(([n, v]) => RORELSE.test(n) && n.length <= 120 && typeof v === 'string' && MARKE.test(v)))) return nej('rörelsernas märken håller inte');
+  const marken = sak(m) ? {...m as Record<string, string>} : null;
   return {tagning: {version: VERSION, namn: namn as string, titel, docka: varde.docka, spelas: {rorelser: [...rorelser], sekvens, plats, kort, kalla}, fart: fart as number[] | null, andringar, uttryck: {hallet, lagda}, liv,
-    utseende: {nyckel, rygg}, kamera: {namn: kamera, vy}, sparad: typeof varde.sparad === 'string' ? varde.sparad.slice(0, 40) : ''}, fel: null};
+    utseende: {nyckel, rygg}, synligt, kamera: {namn: kamera, vy, lins, ur}, marken, sparad: typeof varde.sparad === 'string' ? varde.sparad.slice(0, 40) : ''}, fel: null};
 }
 
 /** Tagningen som text, som den ligger i sin fil (JSON, ett tal som är oändligt står som null). */
 export const somText = (t: Tagning): string => JSON.stringify(t, null, 1) + '\n';
-/** Två tagningar är samma uppspelning: allt utom namnet, titeln och när den sparades. */
-export const sammaUppspelning = (a: Tagning, b: Tagning): boolean => { const utan = (t: Tagning) => JSON.stringify({...t, namn: '', titel: '', sparad: ''}); return utan(a) === utan(b); };
+/** Det som ligger ovanpå rörelsen i bilden och sparas med tagningen. */
+type Ovanpa = Pick<Tagning, 'andringar' | 'fart' | 'uttryck' | 'liv'>;
+/** Delarna av det som ligger ovanpå, i hans ord och i panelens ordning, och tomt: rörelsen som den är. */
+const OVANPA: [string, (t: Ovanpa) => unknown][] = [['ändringarna', t => t.andringar], ['farten', t => t.fart], ['uttrycken', t => t.uttryck], ['de små egna rörelserna', t => t.liv]];
+const INGET: Ovanpa = {andringar: [], fart: null, uttryck: {hallet: null, lagda: []}, liv: null};
+const olika = <X>(a: X, b: X, del: (t: X) => unknown) => JSON.stringify(del(a)) !== JSON.stringify(del(b));
+/**
+ * Vad som skiljer två tagningar som uppspelning, i hans ord och i panelens ordning (tomt: samma uppspelning). Namnet, titeln,
+ * när den sparades och rörelsernas märken är inte uppspelningen: en rörelse som har gjorts om säger gjordaOm.
+ */
+export function skillnader(a: Tagning, b: Tagning): string[] {
+  return ([['rörelsen', t => [t.version, t.docka, t.spelas]], ...OVANPA, ['utseendet', t => t.utseende], ['det som syns', t => t.synligt], ['kameran', t => t.kamera]] as [string, (t: Tagning) => unknown][])
+    .filter(([, del]) => olika(a, b, del)).map(([ord]) => ord);
+}
+/**
+ * Det som ligger ovanpå rörelsen (ändringarna, farten, uttrycken, de små egna rörelserna) och inte är tomt, i samma ord och
+ * ordning som skillnader: det en uppspelning utan tagning har att förlora. Den läser bara det som ligger ovanpå, inte vad
+ * som spelas, så den svarar också för en sekvens som är längre än en tagning rymmer.
+ */
+export const ovanpa = (t: Ovanpa): string[] => OVANPA.filter(([, del]) => olika<Ovanpa>(INGET, t, del)).map(([ord]) => ord);
+/** Två tagningar är samma uppspelning: allt utom namnet, titeln, när den sparades och rörelsernas märken. */
+export const sammaUppspelning = (a: Tagning, b: Tagning): boolean => !skillnader(a, b).length;
+
+// ---- rörelsernas märken -----------------------------------------------------------------------------------------
+/** Ett märke: 14 tecken 0–9 och a–f. */
+const MARKE = /^[0-9a-f]{14}$/;
+/** Ett kännetecken av en text, 53 bitar (cyrb53) som 14 tecken: samma text ger alltid samma, en annan nästan aldrig. */
+function kannetecken(s: string): string {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+/**
+ * En rörelses märke: ett kännetecken av det editorn spelar ur filen, läst som JSON: allt utom texten om sig själv (`about`)
+ * och hur den gjordes (`made`), där editorn bara läser händelsernas rutor (`times`), källan (`kalla`) och svansen (`svans`,
+ * rorelse.ts Motion). En rörelse som görs om med andra tal får ett annat märke; en som görs om likadant, också med nya ord
+ * om hur eller ur vilka filer den gjordes (`made.sources`, `made.filter`), samma.
+ */
+export function rorelsensMarke(rorelse: object): string {
+  const {about: _om, made, ...resten} = rorelse as Json, m = sak(made) ? made : {};
+  return kannetecken(JSON.stringify({...resten, made: {times: m.times ?? null, kalla: m.kalla ?? null, svans: m.svans ?? null}}));
+}
+/**
+ * Rörelserna som har gjorts om sedan tagningen sparades: de som spelas nu (`nu`: namnet och märket nu) vars märke är ett
+ * annat än tagningens, eller som tagningen inte har något märke för. null: tagningen är äldre än märkena och kan inte säga det.
+ */
+export function gjordaOm(t: Tagning, nu: Readonly<Record<string, string>>): string[] | null {
+  if (!t.marken) return null;
+  const sparat = t.marken;
+  return Object.keys(nu).filter(n => sparat[n] !== nu[n]);
+}
 
 // ---- att öppna ------------------------------------------------------------------------------------------------
 /**
- * Adressens ord som spelar det tagningen spelar, med dess utseende och kamera: dockan, rörelserna vid sina namn (en ensam
- * som ?giv=, flera som ?sekvens= med namnen efter lyft-<docka>-), så att samlingens förval kan bytas utan att tagningen
- * spelar något annat. Det som ligger ovanpå (farten, ändringarna, uttrycken, de små rörelserna) lägger sidan på efteråt.
+ * Den fria kameran i adressens ord (`vy`, `lins` och `ur`, editor.ts friFranAdressen läser dem): läget och punkten den vrids
+ * kring på tiondels millimeter, linsen när den är en egen, och kameran den drogs ur när den inte är livebordets. Sidan skriver
+ * samma ord när den laddas om av ett byte (editor.ts medVal), så att han ser samma bild efteråt.
+ */
+export const friAdress = (k: Pick<Tagning['kamera'], 'vy' | 'lins' | 'ur'>): Record<string, string> => ({...(k.vy ? {vy: k.vy.map(n => n.toFixed(4)).join(',')} : {}),
+  ...(k.lins !== null ? {lins: k.lins.toFixed(3)} : {}), ...(k.ur && k.ur !== 'spel' ? {ur: k.ur} : {})});
+/**
+ * Adressens ord som spelar det tagningen spelar, med dess utseende och kamera (den fria med sitt läge, sin lins och kameran den
+ * drogs ur): dockan, rörelserna vid sina namn (en ensam som ?giv=, flera som ?sekvens= med namnen efter lyft-<docka>-), så
+ * att samlingens förval kan bytas utan att tagningen spelar något annat. Det som ligger ovanpå (farten, ändringarna,
+ * uttrycken, de små rörelserna) och det som syns lägger sidan på efteråt.
  */
 export function adressAv(t: Tagning): Record<string, string> {
   const efter = `lyft-${t.docka}-`;
@@ -144,7 +244,7 @@ export function adressAv(t: Tagning): Record<string, string> {
     ...(t.spelas.sekvens ? {sekvens: t.spelas.rorelser.map(n => n.slice(efter.length)).join(',')} : {giv: t.spelas.rorelser[0]}),
     ...(t.spelas.kalla ? {kalla: t.spelas.kalla} : {}),
     ...(t.utseende.nyckel ? {utseende: 'nyckel', ...(t.utseende.rygg ? {rygg: t.utseende.rygg} : {})} : {}),
-    kamera: t.kamera.namn, ...(t.kamera.namn === 'fri' && t.kamera.vy ? {vy: t.kamera.vy.map(n => n.toFixed(3)).join(',')} : {})};
+    kamera: t.kamera.namn, ...(t.kamera.namn === 'fri' ? friAdress(t.kamera) : {})};
 }
 /**
  * Varför tagningen inte kan spelas här, i klartext, eller null: dockan finns inte längre, eller en rörelse den spelar gör

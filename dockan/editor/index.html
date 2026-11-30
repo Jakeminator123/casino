@@ -85,6 +85,11 @@
   #schemat-lista button.rorelse.vald small { color: var(--accent); }
   .grupp { display: flex; gap: 4px; }
   .grupp button { padding: 5px 9px; }
+  /* Frågan före ett byte som kastar det han inte har sparat (editor.ts byt): mitt i fönstret, över allt annat. */
+  #byte { max-width: 440px; padding: 18px 20px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
+  #byte::backdrop { background: rgba(8, 10, 12, .55); }
+  #byte p { margin: 0 0 10px; }
+  #byte .knappar { justify-content: flex-end; margin-top: 14px; }
 </style>
 <script type="importmap">{"imports": {"three": "/vendor/three.module.js", "three/addons/": "/vendor/addons/"}}</script>
 </head>
@@ -121,7 +126,7 @@
     <h2>Tagning</h2>
     <select id="tagningar" title="Öppna en sparad tagning, eller tagningen som en film spelades in med"></select>
     <div class="rad2">
-      <input type="text" id="tagning-namn" maxlength="60" placeholder="Namn på tagningen" title="Tagningen sparar allt du har ställt in här: dockan, rörelsen, farten, det du har dragit i, uttrycket, de små egna rörelserna, utseendet och kameran">
+      <input type="text" id="tagning-namn" maxlength="60" placeholder="Namn på tagningen" title="Tagningen sparar allt du har ställt in här: dockan, rörelsen, farten, det du har dragit i, uttrycket, de små egna rörelserna, utseendet, om bordet, stolen och kortplatserna syns, och kameran, den fria med sitt läge, sin lins och sin bild">
       <button id="tagning-spara">Spara</button>
     </div>
     <div class="knappar">
@@ -251,6 +256,15 @@
     <p class="tips" id="inspela-status" style="margin-top:8px"></p>
   </section>
 </aside>
+<!-- Frågan före ett byte (editor.ts byt): det han har ställt in och inte sparat försvinner när sidan laddas om med något annat. -->
+<dialog id="byte" aria-labelledby="byte-text">
+  <p id="byte-text"></p>
+  <p class="tips">Vill du ha kvar det: stanna kvar och spara det som en tagning överst i panelen.</p>
+  <div class="knappar">
+    <button id="byte-stanna" class="vald">Stanna kvar</button>
+    <button id="byte-ja">Byt ändå</button>
+  </div>
+</dialog>
 <script type="module" src="./editor.ts"></script>
 </body>
 </html>
