@@ -61,6 +61,8 @@ export function SchemaView() {
   const pickAnchor = useCallback((id: string) => set({ ankare: id, rorelse: null }), [set]);
   const cells = useMemo(() => (schema && docka ? cellsOf(schema, docka) : null), [schema, docka]);
   const filled = cells ? [...cells.values()].filter((c) => c.slag.length).length : 0;
+  // Cards with only the second half of the deal (played after the source's way to the handover).
+  const halves = cells ? [...cells.values()].filter((c) => !c.slag.length && c.rad).length : 0;
 
   return (
     <Page
@@ -82,7 +84,7 @@ export function SchemaView() {
 
           {schema.runda ? <RoundPath schema={schema} docka={docka.id} onPick={pick} onAnchor={pickAnchor} /> : null}
 
-          <Panel title="Kortplatserna" actions={<span className="text-sm text-dim tabular-nums">{filled} av {docka.platser.length}</span>}>
+          <Panel title="Kortplatserna" actions={<span className="text-sm text-dim tabular-nums">{filled} hela{halves ? ` och ${halves} från bytet` : ""} av {docka.platser.length}</span>}>
             <PlatsGrid schema={schema} docka={docka} cells={cells!} onPick={(id) => pick(id)} />
           </Panel>
 

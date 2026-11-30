@@ -33,6 +33,11 @@ export type Docka = {
   id: string; namn: string; bord: string;
   /** Bordets kortplatser (standarden/standard.ts kortplatser): id som P4.C1 eller D.C1, platsens nummer ur id:t, kortet, och läget på filten i meter (x åt bildens höger, z mot spelaren). */
   platser: { id: string; plats: string; kort: number; x: number; z: number; vinkel: number }[];
+  /**
+   * Kortplatserna där dockan bara har givens andra halva, från handbytet till platsen (kort 3–7; samlingens rader): hur
+   * kortet spelas i Dockan (källans väg från skon till handbytet, sedan halvan), varifrån halvan är riktad om och hur långt.
+   */
+  rader?: Record<string, { oppna: string; marke: string; flyttMm: number | null }>;
 };
 /** Något som finns för en docka och en rörelse. fil: filen det är (för provet; visas aldrig), oppna: sidan i studion där det öppnas. */
 export type Post = { docka: string; rorelse: string; slag: Slag; plats: string | null; text: string; fil: string | null; oppna: string | null; oppnaOrd: string | null };

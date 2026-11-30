@@ -114,7 +114,11 @@ export function dockanFor(docka: string, fil: string, plats: string | null, forv
 
 type Fil = {namn: string; docka: string; rorelser: string[]; plats: string | null; slag: Slag; text: string};
 /** Samlingen så som schemat läser den (lyft-till-docka.ts korSamling): förvalet per kort namn (p4, vantan-1) och per kortplats. */
-type Samling = {forval?: Record<string, string>; kortplatser?: Record<string, {forval?: string}>};
+type Samling = {
+  docka?: string; forval?: Record<string, string>; kortplatser?: Record<string, {forval?: string}>;
+  /** Kort 3–7: bara givens andra halva finns (bytet), och spelas efter källans väg till handbytet (spelas, sekvensens korta namn). */
+  rader?: Record<string, {bytet?: string; spelas?: string; marke?: string; flyttMm?: number}>;
+};
 
 /** Det som finns för varje docka: katalogens filer och editorns klipp av dem; och filerna katalogen inte nämner. */
 async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly string[], samling: Samling | null): Promise<{poster: Post[]; ankaren: Schema['ankaren']; utanfor: Avvikelse[]; fel: string[]}> {
@@ -193,6 +197,15 @@ export async function schema(casino = CASINO): Promise<Schema> {
   const samling = kat.samling ? await lasJson<Samling>(casino, `${KALLOR.data}/${kat.samling}.json`) : null;
   const {poster, ankaren, utanfor, fel: filfel} = await dockornasFiler(casino, kat, dockor.map(d => d.id), samling);
   fel.push(...filfel);
+  // Kort 3–7 för samlingens docka: bara givens andra halva finns, och den spelas efter källans väg från skon till handbytet.
+  // En rad står bara med när halvans fil finns bland dockans rörelser.
+  for (const d of dockor) {
+    if (d.id !== (samling?.docka ?? null)) continue;
+    const rader = Object.entries(samling?.rader ?? {}).flatMap(([plats, r]) =>
+      r.spelas && r.bytet && poster.some(p => p.docka === d.id && p.fil === `${KALLOR.data}/${r.bytet}.json`)
+        ? [[plats, {oppna: `/dockan/?${new URLSearchParams({docka: d.id, sekvens: r.spelas})}`, marke: r.marke ?? '', flyttMm: typeof r.flyttMm === 'number' ? r.flyttMm : null}] as const] : []);
+    if (rader.length) d.rader = Object.fromEntries(rader);
+  }
 
   // Livefilmens tal för varje rörelses segment.
   const segment = new Set(kat.rorelser.flatMap(x => (x.segment ? [x.segment] : [])));

@@ -6,10 +6,12 @@
 // down; a cell is filled where the doll has the deal there, with how (lyft, klipp). Beside it the same places
 // seen from above as in the picture, where they lie on the felt. A click opens the deal's motion. No number is written here:
 // the seats' numbers and places are the source's.
+import Link from "next/link";
 import { cn } from "../ui";
 import { SLAGEN, SLAG_ORD, ar, kodAv, rorelseFor, type Docka, type Post, type Schema, type Slag } from "@/lib/schemat";
 
-type Cell = { id: string; rorelse: string | null; slag: Slag[]; poster: Post[] };
+/** rad: the doll has only the second half of the deal there (cards 3 to 7): how the card is played in Dockan, and what it was re-aimed from. */
+type Cell = { id: string; rorelse: string | null; slag: Slag[]; poster: Post[]; rad?: NonNullable<Docka["rader"]>[string] };
 
 /** The deal into each place of the doll's table: the posts of motions whose end is that place. */
 export function cellsOf(schema: Schema, docka: Docka): Map<string, Cell> {
@@ -20,7 +22,7 @@ export function cellsOf(schema: Schema, docka: Docka): Map<string, Cell> {
     const into = schema.rorelser.filter((r) => ar(kod, r.till));
     const poster = schema.poster.filter((x) => x.docka === docka.id && x.plats === p.id && into.some((r) => r.id === x.rorelse));
     const rorelse = poster[0]?.rorelse ?? rorelseFor(null, kod, schema.rorelser)?.id ?? null;
-    out.set(p.id, { id: p.id, rorelse, slag: SLAGEN.filter((s) => poster.some((x) => x.slag === s)), poster });
+    out.set(p.id, { id: p.id, rorelse, slag: SLAGEN.filter((s) => poster.some((x) => x.slag === s)), poster, rad: docka.rader?.[p.id] });
   }
   return out;
 }
@@ -41,6 +43,22 @@ export function PlatsGrid({ schema, docka, cells, onPick }: { schema: Schema; do
     const place = docka.platser.find((p) => p.plats === s && p.kort === k);
     if (!place) return <td key={`${s}${k}`} />;
     const c = cells.get(place.id), full = !!c?.slag.length;
+    // Only the second half of the deal exists (cards 3 to 7): the cell plays it in Dockan after the source's way to the handover.
+    if (!full && c?.rad)
+      return (
+        <td key={`${s}${k}`} className="p-0">
+          <Link
+            href={c.rad.oppna}
+            title={`${c.rad.marke}${c.rad.flyttMm != null ? `, flyttad ${c.rad.flyttMm} mm` : ""}. Bara vägen från handbytet till platsen finns: kortet spelas efter vägen från skon till handbytet.`}
+            className={cn(
+              "flex w-full items-center justify-center rounded-md border border-dashed border-godkand/50 bg-godkand/10 px-1 text-xs leading-tight font-medium text-[#8fe0b2] transition-colors hover:bg-godkand/20",
+              wide ? "h-12 min-w-[60px]" : "h-9",
+            )}
+          >
+            från bytet
+          </Link>
+        </td>
+      );
     return (
       <td key={`${s}${k}`} className="p-0">
         <button
@@ -123,11 +141,11 @@ function PlatsKarta({ docka, cells, onPick }: { docka: Docka; cells: Map<string,
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full rounded-lg border border-line bg-well" role="img" aria-label={`Kortplatserna vid ${docka.bord}, sedda uppifrån som i bilden`}>
       {docka.platser.map((p) => {
-        const c = cells.get(p.id), full = !!c?.slag.length;
+        const c = cells.get(p.id), full = !!c?.slag.length, half = !full && !!c?.rad;
         return (
           <g key={p.id} transform={`translate(${px(p.x)} ${pz(p.z)}) rotate(${(p.vinkel * 180) / Math.PI})`} className={c?.rorelse ? "cursor-pointer" : undefined} onClick={() => c?.rorelse && onPick(c.rorelse, p.id)}>
-            <title>{`${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort}${c?.slag.length ? `: ${c.slag.map((x) => SLAG_ORD[x].kort).join(", ")}` : ""}`}</title>
-            <rect x={-8} y={-11} width={16} height={22} rx={2} fill={full ? "var(--color-godkand)" : "var(--color-raised)"} fillOpacity={full ? 0.85 : 1} stroke={full ? "var(--color-godkand)" : "var(--color-line-hi)"} strokeWidth={1} />
+            <title>{`${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort}${c?.slag.length ? `: ${c.slag.map((x) => SLAG_ORD[x].kort).join(", ")}` : half ? ": från bytet" : ""}`}</title>
+            <rect x={-8} y={-11} width={16} height={22} rx={2} fill={full || half ? "var(--color-godkand)" : "var(--color-raised)"} fillOpacity={full ? 0.85 : half ? 0.3 : 1} stroke={full || half ? "var(--color-godkand)" : "var(--color-line-hi)"} strokeWidth={1} strokeDasharray={half ? "3 2" : undefined} />
           </g>
         );
       })}

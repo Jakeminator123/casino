@@ -81,6 +81,20 @@ test('what the route says a doll has is files that exist, at a card place of the
   const vid4 = s.poster.filter(p => p.docka === samling.docka && p.slag === 'lyft' && p.plats === 'P4.C1' && p.rorelse === 'GIV-KORT-1');
   assert.ok(vid4.length > 1, 'a variant per source at seat 4');
   for (const p of vid4) assert.equal(new URLSearchParams(p.oppna!.split('?')[1]).get('giv'), path.basename(p.fil!, '.json') === samling.forval.p4 ? null : path.basename(p.fil!, '.json'), p.fil!);
+  // Cards 3 to 7 have only the second half of the deal: the route names them for the collection's doll, each at a card place of
+  // her table that is not a first or second card, with a sequence of her own files that Dockan plays (the source's way to the
+  // handover, then the half).
+  const rader = Object.entries(dockor.get(samling.docka)?.rader ?? {});
+  assert.ok(rader.length > 0, 'the collection\'s doll has halves for the later cards');
+  for (const [plats, rad] of rader) {
+    const p = dockor.get(samling.docka)!.platser.find(x => x.id === plats);
+    assert.ok(p && p.kort >= 3 && p.plats !== 'D', `${plats}: a player's third card or later`);
+    const q = new URLSearchParams(rad.oppna.split('?')[1]), delar = (q.get('sekvens') ?? '').split(',');
+    assert.equal(q.get('docka'), samling.docka, `${plats}: opens the same doll`);
+    assert.equal(delar.length, 2, `${plats}: the way to the handover, then the half`);
+    for (const del of delar) assert.ok(existsSync(path.join(CASINO, KALLOR.data, `lyft-${samling.docka}-${del}.json`)), `${plats}: lyft-${samling.docka}-${del} exists`);
+    assert.ok(!s.poster.some(x => x.docka === samling.docka && x.plats === plats && ['GIV-KORT-1', 'GIV-KORT-2'].includes(x.rorelse)), `${plats}: no whole deal there, or the cell would hide it`);
+  }
   // The round: every step is a motion, and where a doll has every step lifted, Dockan plays it as one sequence of her lifts.
   for (const r of s.runda?.rorelser ?? []) assert.ok(r && rorelser.has(r), 'every step of the round is a motion');
   for (const [docka, adress] of Object.entries(s.runda?.sekvens ?? {})) if (adress) {
