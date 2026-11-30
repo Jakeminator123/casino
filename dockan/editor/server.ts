@@ -1,7 +1,10 @@
 // Editorns egen lilla server: lämnar ut sidan, dess moduler och det den visar, bara till den här datorn (127.0.0.1).
 //   node dockan/editor/server.ts [--port 4320] [--oppna]
-//   --oppna   öppnar sidan i webbläsaren när servern är igång (det STARTA editorn.cmd gör); är en editor redan igång på
-//             porten öppnas den i stället.
+//   --oppna   öppnar sidan i webbläsaren när servern är igång (det STARTA editorn.cmd gör); är en editor ur samma kopia av
+//             repot redan igång på porten öppnas den i stället. En editor ur en annan kopia (en arbetskopia, git worktree)
+//             används aldrig: servern säger det och slutar med ett fel, och en annan port väljs med --port.
+// GET /vem säger vem servern är ({vem: 'dockans editor', rot, pid}: kopian den hör till och processen), så att studion
+// (studion/server/casino-routes.ts) och ../verktyg/titta.ts bara använder en editor ur sin egen kopia.
 // Bara GET, utom POST till /inspelning/ (där Spela in skickar sina bilder; FFmpeg gör filmen av dem i dockan/inspelningar/,
 // inspelning.ts) och till /tagning/ (där han sparar och tar bort sina tagningar, dockan/tagningar/, tagningar.ts). Rörelserna
 // skrivs aldrig härifrån. GET /dockan/rorelser/ är listan över rörelserna som finns ({rorelser: [namn utan .json]}),
@@ -15,6 +18,7 @@ import {createReadStream} from 'node:fs';
 import {readFile, readdir, stat} from 'node:fs/promises';
 import {stripTypeScriptTypes} from 'node:module';
 import {spawn} from 'node:child_process';
+import {pipeline} from 'node:stream';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {inspelningar, type Svar} from './inspelning.ts';
@@ -25,6 +29,21 @@ const PORT = Number(arg('--port') ?? 4320), OPEN = process.argv.includes('--oppn
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw Error('--port tar ett heltal 1–65535.');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)); // casino-mappen, hittad från serverns egen plats
 export const HERE = 'dockan/editor/', DATA = 'dockan/rorelser/', KROPP = 'dockan/kropp/', VEM = 'dockans editor';
+/** Kopian av repot den här servern hör till: dess rot, som /vem säger den (en arbetskopia har sin egen). */
+export const ROT = path.resolve(ROOT);
+/** Vad en server svarar på /vem: namnet, rot för kopian den hör till och processen (null där en äldre editor bara sa namnet). */
+export type Vem = {vem: string; rot: string | null; pid: number | null};
+/** Svaret på /vem läst: en editor av i dag svarar JSON, en äldre bara namnet som text. */
+export function vemAv(text: string): Vem {
+  try { const j = JSON.parse(text) as {vem?: unknown; rot?: unknown; pid?: unknown}; if (j && typeof j.vem === 'string') return {vem: j.vem, rot: typeof j.rot === 'string' ? j.rot : null, pid: Number.isInteger(j.pid) ? j.pid as number : null}; }
+  catch { /* inte JSON: en äldre editor, eller något annat */ }
+  return {vem: text.trim(), rot: null, pid: null};
+}
+/** Samma kopia: samma rot, hur skalet än skrev enhetens bokstav (Windows skiljer inte på stora och små bokstäver i en sökväg). */
+export const sammaRot = (a: string | null | undefined, b: string) => !!a && (process.platform === 'win32' ? path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase() : path.resolve(a) === path.resolve(b));
+/** Raden som säger vad som svarar på porten, när det inte är en editor ur den här kopian. */
+export const annanPaPorten = (port: number, vem: Vem) => vem.vem !== VEM ? `Porten ${port} används av något annat än dockans editor.`
+  : vem.rot ? `Porten ${port} har dockans editor ur en annan kopia av repot (${vem.rot}).` : `Porten ${port} har dockans editor i en äldre version, som inte säger vilken kopia av repot den hör till.`;
 // Servern startar bara när filen körs själv: ett test läser tabellerna och fileFor utan att något lyssnar.
 const startad = !!process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
 
@@ -87,7 +106,8 @@ async function send(req: IncomingMessage, res: ServerResponse, full: string) {
     const s = await stat(full), tag = `"${s.size}-${Math.round(s.mtimeMs)}"`;
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, {etag: tag}).end(); return; }
     res.writeHead(200, {'content-type': TYPES[ext], 'content-length': s.size, etag: tag, 'cache-control': 'no-cache'});
-    createReadStream(full).pipe(res); return;
+    // (ett läsfel mitt i filen klipper svaret och sägs, i stället för att fälla hela servern; en sida som går sin väg är inget fel)
+    pipeline(createReadStream(full), res, e => { if (e && e.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(`${path.basename(full)} gick inte att läsa ut: ${e.message}`); }); return;
   }
   const body = await readFile(full, 'utf8');
   res.writeHead(200, {'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': 'no-store'}).end(ext === '.ts' ? stripTypeScriptTypes(body) : body);
@@ -149,7 +169,7 @@ const server = createServer(async (req, res) => {
     if (tag) { await take(req, res, tag); return; }
     if (url === '/favicon.ico') { res.writeHead(204).end(); return; }
     if (url === '/' || url === '/dockan/editor') { res.writeHead(302, {location: '/' + HERE}).end(); return; }
-    if (url === '/vem') { res.writeHead(200, {'content-type': 'text/plain; charset=utf-8'}).end(VEM); return; }
+    if (url === '/vem') { res.writeHead(200, {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'}).end(JSON.stringify({vem: VEM, rot: ROT, pid: process.pid} satisfies Vem)); return; }
     if (url === `/${DATA}` && req.method === 'GET') {
       const rorelser = (await readdir(path.join(ROOT, DATA))).flatMap(f => new RegExp(`^(${NAME})\\.json$`).exec(f)?.[1] ?? []).sort();
       res.writeHead(200, {'content-type': TYPES['.json'], 'cache-control': 'no-store'}).end(JSON.stringify({rorelser})); return;
@@ -160,6 +180,8 @@ const server = createServer(async (req, res) => {
     await send(req, res, full);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code === 'ENOENT' ? 404 : 500;
+    // (ett fel i servern sägs också i dess eget fönster, inte bara till sidan som frågade)
+    if (code === 500) console.error(`${req.method} ${req.url}: ${(e as Error).stack ?? e}`);
     if (!res.headersSent) res.writeHead(code, {'content-type': 'text/plain; charset=utf-8'}); res.end(code === 404 ? 'finns inte' : String(e));
   }
 });
@@ -173,9 +195,12 @@ const openPage = () => {
 };
 server.on('error', async (e: NodeJS.ErrnoException) => {
   if (e.code === 'EADDRINUSE') {
-    const ours = await fetch(`http://127.0.0.1:${PORT}/vem`, {signal: AbortSignal.timeout(1500)}).then(r => r.text()).catch(() => '');
-    if (ours === VEM) { console.log(`Editorn är redan igång: ${address}`); openPage(); process.exit(0); }
-    console.error(`Porten ${PORT} används redan av något annat. Starta med --port och ett annat tal.`); process.exit(1);
+    // (en editor ur samma kopia används, som STARTA editorn.cmd gör när den redan går; en ur en annan kopia aldrig: den visar
+    // och sparar i sin egen kopias mappar)
+    const svar = await fetch(`http://127.0.0.1:${PORT}/vem`, {signal: AbortSignal.timeout(1500)}).then(r => r.ok ? r.text() : `svar ${r.status}`).catch(() => null);
+    const vem = svar === null ? null : vemAv(svar);
+    if (vem?.vem === VEM && sammaRot(vem.rot, ROT)) { console.log(`Editorn är redan igång: ${address}`); openPage(); process.exit(0); }
+    console.error(`${vem ? annanPaPorten(PORT, vem) : `Porten ${PORT} är upptagen av något som inte svarar.`} Stäng det, eller starta med --port och ett annat tal.`); process.exit(1);
   }
   console.error(e); process.exit(1);
 });

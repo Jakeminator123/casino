@@ -8,7 +8,8 @@
 //        Filmar genom editorn (delarna räknas från 0; given är kortet ut och handen tillbaka): klippen hamnar i
 //        dockan/inspelningar/, och deras namn skrivs ut.
 //   Gemensamt: [--fart 0:1.5,1:1.2]  farten för en del     [--utan platser,stol,bord,docka,kort,sko]  dölj det
-//              [--kulor]  visa handtagen     [--panel]  hela fönstret med panelen     [--storlek 1600x1000]     [--port 4321]
+//              [--kulor]  visa handtagen     [--panel]  hela fönstret med panelen     [--storlek 1600x1000]
+//              [--port <tal>]  porten för körningens egen editor (förval: en ledig, som systemet ger)
 //              [--utseende nyckel]  rena färger på bakgrund, bord och kort (editor/scen.ts), för film där dealern ska skiljas ut
 //              [--rygg rod]         med --utseende nyckel: kortets rygg röd med vit kant i stället för spårkortets gula, så att
 //                                   filmmodellen ritar ryggen själv och efterarbetet bara framsidan
@@ -67,23 +68,30 @@
 //   --nara-vinkel 10 ger samma utsnitt som förvalet från tre gånger avståndet).
 //   Nära ansiktet, för en blinkning eller en min: naraansikte (förval rakt framifrån, lite underifrån).
 //
-// Startar en egen editorserver för körningen och ett headless Chrome under det delade låset för grafikkortet
-// (slask/studion/gpu-och-headless.lock, studion/verktyg/se-sidor.ts LOCK, som takeLock där tar det: väntar högst
-// tre minuter, och ett lås som är äldre än 20 minuter är kvar efter en körning som dog och tas över), och stänger allt
-// efter sig.
-import {spawn} from 'node:child_process';
+// Startar en egen editorserver för körningen, på en ledig port som systemet ger (eller --port), och ett headless Chrome
+// under det delade låset för grafikkortet (slask/studion/gpu-och-headless.lock i huvudkopian, ett för alla arbetskopior,
+// studion/verktyg/se-sidor.ts LOCK: takeLock där väntar högst tre minuter här). Körningen ger låset sin puls efter varje
+// bild och varje klipp (pulseLock); ett lås utan puls i 20 minuter tas över av nästa, och då stannar den här vid sin nästa
+// puls. Bara den egna servern används: den svarar /vem med den här kopians rot och processen som startades
+// (editor/server.ts). Står något annat på porten, en editor ur en annan kopia eller en som någon annan har startat,
+// stannar körningen med ett fel i stället för att mäta fel kopia. Allt stängs efter sig, också när starten faller.
+import {spawn, type ChildProcess} from 'node:child_process';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {createServer as natServer, type AddressInfo} from 'node:net';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {LOCK, chromePath, releaseLock, takeLock} from '../../studion/verktyg/se-sidor.ts';
+import {LOCK, chromePath, pulseLock, releaseLock, takeLock} from '../../studion/verktyg/se-sidor.ts';
 import {dockorna} from '../editor/dockval.ts';
-import {HERE, VEM} from '../editor/server.ts';
+import {HERE, VEM, annanPaPorten, sammaRot, vemAv, type Vem} from '../editor/server.ts';
 
 const arg = (name: string, fallback?: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
 const flag = (name: string) => process.argv.includes(name);
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const PORT = Number(arg('--port', '4321')), plats = Number(arg('--plats', '4')), [W, H] = arg('--storlek', '1600x1000')!.split('x').map(Number);
+/** Porten han gav (--port), eller null: då tas en ledig när servern startas. */
+const VALD_PORT = arg('--port') === undefined ? null : Number(arg('--port'));
+if (VALD_PORT !== null && !(Number.isInteger(VALD_PORT) && VALD_PORT >= 1 && VALD_PORT <= 65535)) throw Error('--port tar ett heltal 1–65535 (utan --port tas en ledig).');
+const plats = Number(arg('--plats', '4')), [W, H] = arg('--storlek', '1600x1000')!.split('x').map(Number);
 const tagning = arg('--tagning'), film = arg('--film'), kort = arg('--kort');
 if (film !== undefined && (tagning !== undefined || !/^[a-z0-9][a-z0-9-]*$/.test(film))) throw Error('--film tar filmens namn utan .mp4 (små bokstäver, siffror och bindestreck), och inte tillsammans med --tagning.');
 if (tagning !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(tagning)) throw Error('--tagning tar tagningens namn: små bokstäver, siffror och bindestreck.');
@@ -108,7 +116,7 @@ if (runda !== undefined && (!/^[a-z0-9][a-z0-9,]*$/.test(runda) || sekvens !== u
 if (rundansFro !== undefined && (!/^\d{1,9}$/.test(rundansFro) || runda === undefined)) throw Error('--rundans-fro tar ett heltal, och bara med --runda.');
 if (naraFran && (naraFran.length !== 3 || !naraFran.every(Number.isFinite))) throw Error('--nara-fran tar tre tal: x,y,z i meter.');
 if (naraVinkel !== undefined && !(naraVinkel >= 2 && naraVinkel <= 90)) throw Error('--nara-vinkel tar bildvinkeln i höjdled i grader, 2–90.');
-if (![PORT, plats, W, H, ...tider].every(Number.isFinite) || plats < 1 || plats > 7) throw Error('--plats tar 1–7, och --tider, --storlek och --port tar tal.');
+if (![plats, W, H, ...tider].every(Number.isFinite) || plats < 1 || plats > 7) throw Error('--plats tar 1–7, och --tider och --storlek tar tal.');
 for (const namn of ['--giv', '--bord', '--modell', '--kalla']) { const v = arg(namn); if (v !== undefined && !/^[a-z0-9][a-z0-9_-]*$/.test(v)) throw Error(`${namn} tar ett namn (små bokstäver, siffror, - och _, utan filändelse), fick ${v}.`); }
 /** Ansiktsuttrycken att ta stillbilder av: [namn, styrka]; 'alla' läses ur sidan. */
 const uttrycksval = (arg('--uttryck', '') ?? '').split(',').filter(Boolean).map(x => { const [namn, s] = x.split(':'); return [namn, s === undefined ? 1 : Number(s)] as [string, number]; });
@@ -117,19 +125,45 @@ if (uttrycksval.length && !ut) throw Error('--uttryck är för stillbilder (med 
 if (spelaIn && kameror.some(k => NARA[k])) throw Error('Närbilderna (narahoger, naravanster, narakort, naraansikte) är stillbilder: de spelas inte in. Välj en vanlig kamera för --spela-in.');
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-// Låset: som studion/verktyg/se-sidor.ts tar det (väntar på den som har det, tar över ett som har legat i 20 minuter).
+/** En ledig port på den här datorn, som systemet ger den. */
+const ledigPort = () => new Promise<number>((ok, fel) => { const s = natServer(); s.on('error', fel); s.listen(0, '127.0.0.1', () => { const {port} = s.address() as AddressInfo; s.close(() => ok(port)); }); });
+/** Ett barn som har slutat, genom en kod eller en signal (ett som dödas med en signal behåller exitCode null). */
+const slutat = (c: ChildProcess) => c.exitCode !== null || c.signalCode !== null;
+/** Stänger ett barn och väntar högst tre sekunder på att det har slutat. */
+const stang = (c: ChildProcess | undefined) => !c || slutat(c) ? Promise.resolve() : new Promise<void>(ok => { const t = setTimeout(ok, 3000); c.once('exit', () => { clearTimeout(t); ok(); }); c.kill(); });
+
+// Låset: som studion/verktyg/se-sidor.ts tar det (väntar på den som har det, tar över ett som har legat i 20 minuter utan puls).
 const LASRAD = `dockan/verktyg/titta.ts, plats ${plats}, ${new Date().toISOString()}, pid ${process.pid}`;
-if (!await takeLock(LOCK, LASRAD, {maxWaitMs: 3 * 60 * 1000, say: rad => console.error(rad)})) throw Error(`Låset ${LOCK} är upptaget: ${await readFile(LOCK, 'utf8').catch(() => '?')}`);
-const server = spawn(process.execPath, [path.join(ROOT, 'dockan/editor/server.ts'), '--port', String(PORT)], {stdio: 'ignore', windowsHide: true});
-const profile = await mkdtemp(path.join(tmpdir(), 'dockans-editor-chrome-'));
-const chrome = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars', '--mute-audio', '--ignore-gpu-blocklist', '--use-angle=d3d11', `--window-size=${W},${H}`, 'about:blank'], {stdio: 'ignore', windowsHide: true});
-let ws: WebSocket | undefined;
+if (!await takeLock(LOCK, LASRAD, {maxWaitMs: 3 * 60 * 1000, say: rad => console.error(rad)})) throw Error(`Låset ${LOCK} är upptaget: ${await readFile(LOCK, 'utf8').catch(e => `(gick inte att läsa: ${(e as Error).message})`)}`);
+/** Pulsen efter ett steg i arbetet (en bild, ett klipp, ett uttryck): ett lås som inte längre är körningens stoppar den, eftersom en annan körning då kan använda grafikkortet. */
+const puls = (efter: string) => { if (!pulseLock(LOCK, LASRAD)) throw Error(`Låset ${LOCK} är inte längre den här körningens (det låg 20 minuter utan puls och togs över, eller togs bort): körningen stannar efter ${efter}.`); };
+let server: ChildProcess | undefined, chrome: ChildProcess | undefined, profile: string | undefined, ws: WebSocket | undefined;
 try {
-  // (servern ska vara editorns: står något annat på porten, till exempel studions utvecklingsserver, startar vår inte)
-  let vem = ''; for (let i = 0; i < 40 && vem !== VEM; i++) { await sleep(250); vem = await fetch(`http://127.0.0.1:${PORT}/vem`, {signal: AbortSignal.timeout(1500)}).then(r => r.ok ? r.text() : `svar ${r.status}`).catch(() => ''); }
-  if (vem !== VEM) throw Error(`Porten ${PORT} ${vem ? 'används av en annan server' : 'svarar inte'}: välj en annan med --port.`);
-  let port = 0; for (let i = 0; i < 80 && !port; i++) { await sleep(250); port = Number((await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '')).split(/\r?\n/)[0]) || 0; }
-  if (!port) throw Error('Chrome startade inte.');
+  const PORT = VALD_PORT ?? await ledigPort();
+  let serverFel: string | null = null, chromeFel: string | null = null;
+  server = spawn(process.execPath, [path.join(ROOT, 'dockan/editor/server.ts'), '--port', String(PORT)], {stdio: 'ignore', windowsHide: true});
+  server.on('error', e => { serverFel = e.message; });
+  profile = await mkdtemp(path.join(tmpdir(), 'dockans-editor-chrome-'));
+  chrome = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars', '--mute-audio', '--ignore-gpu-blocklist', '--use-angle=d3d11', `--window-size=${W},${H}`, 'about:blank'], {stdio: 'ignore', windowsHide: true});
+  chrome.on('error', e => { chromeFel = e.message; });
+  // Servern ska vara den här körningens: dockans editor, ur den här kopian av repot, i processen som startades här. Står
+  // något annat på porten (en editor ur en annan arbetskopia, en som någon annan har startat, studions sidor) slutar vår
+  // med ett fel, och körningen använder aldrig den som svarar i stället.
+  const egen = (v: Vem | null) => !!v && v.vem === VEM && sammaRot(v.rot, ROOT) && v.pid === server!.pid;
+  let vem: Vem | null = null;
+  for (let i = 0; i < 60 && !egen(vem); i++) {
+    await sleep(250);
+    const svar = await fetch(`http://127.0.0.1:${PORT}/vem`, {signal: AbortSignal.timeout(1500)}).then(r => r.ok ? r.text() : `svar ${r.status}`).catch(() => null);
+    vem = svar === null ? null : vemAv(svar);
+    if (!egen(vem) && (slutat(server) || serverFel)) break; // (vår har slutat: porten är någon annans)
+  }
+  if (!egen(vem)) {
+    const vad = !vem ? `Porten ${PORT} svarar inte${serverFel ? ` (editorn startade inte: ${serverFel})` : slutat(server) ? ` (editorn slutade med ${server.exitCode !== null ? `kod ${server.exitCode}` : `signal ${server.signalCode}`})` : ''}.`
+      : vem.vem === VEM && sammaRot(vem.rot, ROOT) ? `Porten ${PORT} har redan en editor ur den här kopian${vem.pid ? ` (process ${vem.pid})` : ''}, som den här körningen inte har startat.` : annanPaPorten(PORT, vem);
+    throw Error(`${vad} Den används inte: ${VALD_PORT === null ? 'kör igen' : 'välj en annan port med --port, eller låt bli --port så tas en ledig'}.`);
+  }
+  let port = 0; for (let i = 0; i < 80 && !port && !chromeFel && !slutat(chrome); i++) { await sleep(250); port = Number((await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '')).split(/\r?\n/)[0]) || 0; }
+  if (!port) throw Error(`Chrome startade inte${chromeFel ? `: ${chromeFel}` : slutat(chrome) ? ` (det slutade med ${chrome.exitCode !== null ? `kod ${chrome.exitCode}` : `signal ${chrome.signalCode}`})` : ''}.`);
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, {method: 'PUT'})).json() as {webSocketDebuggerUrl: string};
   ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise<void>((ok, fel) => { ws!.onopen = () => ok(); ws!.onerror = () => fel(Error('DevTools svarade inte.')); });
   let nr = 0; const väntar = new Map<number, {ok(v: any): void; fel(e: Error): void}>();
@@ -145,16 +179,22 @@ try {
     const stannat = String(await kör('document.documentElement.dataset.stannad ? document.querySelector("#fel").textContent : ""').catch(() => ''));
     if (stannat || i > 240) { if (stannat && ut) { await mkdir(ut, {recursive: true}); await writeFile(path.join(ut, 'fel.png'), Buffer.from((await cdp('Page.captureScreenshot', {format: 'png'})).data, 'base64')); }
       throw Error(`Editorn blev inte klar: ${stannat || '?'}`); } }
+  puls('att sidan blev klar');
   for (const [del, ganger] of fart) await kör(`window.editor.fart(${del}, ${ganger})`);
   for (const vad of utan) await kör(`window.editor.visa(${JSON.stringify(vad)}, false)`);
   if (arg('--liv')) await kör(`window.editor.liv(${JSON.stringify(arg('--liv')!.split(',').filter(Boolean))}, ${Number(arg('--fro', '1'))})`);
   for (const a of andringar) await kör(`window.editor.addChange(${JSON.stringify(a)})`);
 
-  if (kor) console.log(JSON.stringify(await kör(kor), null, 1));
+  if (kor) { console.log(JSON.stringify(await kör(kor), null, 1)); puls('uttrycket i --kor'); }
   if (spelaIn) {
     const antal = await kör('window.editor.state().delar.length'), [forst, sist] = spelaIn === 'hela' ? [0, antal - 1] : spelaIn === 'given' ? [1, antal - 1] : spelaIn.split('-').map(Number);
     const egen = kameror.includes('tagningens') ? await kör('window.editor.state().kamera') as string : '';
-    const klipp = await kör(`window.editor.spelaIn(${JSON.stringify(kameror.map(k => k === 'tagningens' ? egen : k))}, ${forst}, ${sist})`) as {fil: string; rutor: number; bytes: number}[];
+    // (ett klipp per kamera, ett i taget, med låsets puls efter vart och ett)
+    const klipp: {fil: string; rutor: number; bytes: number}[] = [];
+    for (const k of kameror) {
+      const nya = await kör(`window.editor.spelaIn(${JSON.stringify([k === 'tagningens' ? egen : k])}, ${forst}, ${sist})`) as typeof klipp;
+      klipp.push(...nya); puls(`klippet ${nya.map(x => path.basename(x.fil)).join(', ') || `genom ${k}, som inte blev av`}`);
+    }
     console.log(JSON.stringify({klipp, fel: await kör('window.editor.state().fel')}, null, 1));
   } else if (ut) {
     await mkdir(ut, {recursive: true}); const lage: Record<string, unknown> = {};
@@ -164,8 +204,10 @@ try {
       if (u) await kör(`window.editor.uttryck(${JSON.stringify(u)}, ${styrka})`); await sleep(120);
       const r = await kör('(() => { const r = document.querySelector("#yta").getBoundingClientRect(); return {x: r.left, y: r.top, width: r.width, height: r.height}; })()');
       const png = await cdp('Page.captureScreenshot', flag('--panel') ? {format: 'png'} : {format: 'png', clip: {...r, scale: 1}});
-      await writeFile(path.join(ut!, `${k}-${t.toFixed(2)}${u ? `-${u}${styrka !== 1 ? `-${styrka}` : ''}` : ''}.png`), Buffer.from(png.data, 'base64'));
+      const bild = `${k}-${t.toFixed(2)}${u ? `-${u}${styrka !== 1 ? `-${styrka}` : ''}` : ''}.png`;
+      await writeFile(path.join(ut!, bild), Buffer.from(png.data, 'base64'));
       if (k === kameror[0] && u === uttrycken[0][0]) lage[t.toFixed(2)] = await kör('(() => { const s = window.editor.state(); delete s.platser; delete s.stol; return s; })()');
+      puls(`bilden ${bild}`);
     }
     if (uttrycksval.length) await kör('window.editor.uttryck(null)');
     await writeFile(path.join(ut!, 'lage.json'), JSON.stringify(lage, null, 1));
@@ -175,7 +217,7 @@ try {
   await Promise.race([cdp('Browser.close').catch(() => {}), sleep(3000)]);
 } finally {
   try { ws?.close(); } catch { /* redan stängd */ }
-  chrome.kill(); server.kill(); await sleep(800);
-  await rm(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 400}).catch(() => {});
+  await Promise.all([stang(chrome), stang(server)]);
+  if (profile) await rm(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 400}).catch(e => console.error(`Chromes tillfälliga profil ${profile} gick inte att ta bort: ${(e as Error).message}`));
   releaseLock(LOCK, LASRAD);
 }
