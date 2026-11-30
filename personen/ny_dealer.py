@@ -1521,8 +1521,14 @@ STEGEN = (('skon-till-bytet', 'A2.3', 'A2M', 'From the ready position at the sho
 # blicken: texten säger bara det som syns i klippet (att ett kort står i skons mynning säger klippets text för varje steg). {plats}: kortplatsen.
 # {blick}, {blick_kort}: vart blicken går i vilan sedd från den valda kameran (blicken, blick_i_ord): in i livebordets
 # kamera, och förbi en annan plats kamera.
-VILAN = ('At rest, sitting upright: both hands lie flat and still on the felt close in front of the body, side by side with the fingers a little '
-         'spread, and neither hand is at the card shoe. The head is raised, and the eyes look {blick}.')
+# Händerna i vilan är vilan B (Jakob 2026-11-30; VILAN i dockan/verktyg/lyft-till-docka.ts: handlederna 19 cm från
+# kroppens mitt åt var sida och underarmarna an mot bordets kant), sagt på ett ställe för ankarbilden och vägen hem: isär.
+VILANS_HANDER = ('both hands lie flat and still on the felt in front of him, about a shoulder width apart, each in front of its own side of the '
+                 'body, with the forearms resting on the straight edge of the table in front of his body and the fingers a little spread')
+HANDERNA_HEM = ('his left hand leaves the mouth of the card shoe without a card and comes back to lie flat on the felt in front of the left side of '
+                'his body, his right hand glides back low over the felt to lie flat in front of the right side of his body, about a shoulder width '
+                'from the left, and he sits up again')
+VILAN = 'At rest, sitting upright: ' + VILANS_HANDER + ', and neither hand is at the card shoe. The head is raised, and the eyes look {blick}.'
 UR_VILAN = ('vilan-till-skon', 'A1', 'A2.3',
             'From rest to the ready position at the shoe: he leans a little forward, his left hand lifts from the felt and goes to the mouth '
             'of the card shoe, where it comes to rest with its fingertips on the front card, and his right hand glides forward low over the '
@@ -1531,8 +1537,7 @@ UR_VILAN = ('vilan-till-skon', 'A1', 'A2.3',
                       'bowed and his eyes on the card at the mouth of the shoe, as the last frame shows him.',
              'kortet': 'No card is drawn, and no card lies on the table.'})
 TILL_VILAN = ('skon-till-vilan', 'A2.3 med kortet', 'A1 med kortet',
-              'From the ready position at the shoe back to rest: his left hand leaves the mouth of the card shoe without a card and comes back '
-              'to lie flat on the felt close in front of him, his right hand glides back low over the felt to lie beside it, and he sits up again.',
+              'From the ready position at the shoe back to rest: ' + HANDERNA_HEM + '.',
               {'huvud': 'He starts with his head bowed toward the table, raises it as the reference video does, and ends looking {blick}, '
                         'as the last frame shows him.',
                'kortet': 'The one card lying face up at seat {plats} stays exactly where it lies, at the same place, size and angle, all the time; nobody '
@@ -1546,8 +1551,7 @@ FORSTA_GIVEN = ('Then he deals the first card: his left hand draws the front car
                 'middle in front of him and {bytet}, while his right hand comes in to the card; his right hand takes the card, carries it {buret}, '
                 'turns it over under the hand and lays it down face up at its place, holding it with the thumb, while '
                 'his left hand goes back to the shoe; then his right hand lets go of the card and goes back low over the felt to rest in front of him.')
-HEM_MED_KORTEN = ('Then back to rest: his left hand leaves the mouth of the card shoe without a card and comes back to lie flat on the felt close in '
-                  'front of him, his right hand glides back low over the felt to lie beside it, and he sits up again.')
+HEM_MED_KORTEN = 'Then back to rest: ' + HANDERNA_HEM + '.'
 
 
 def de_andra_givarna(platser):
