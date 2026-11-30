@@ -22,7 +22,7 @@ har samma filer med sitt namn i stället för `grund`.
 | `lyft-grund-hem-till-bytet-p<n>[c2]-<källa>` | svans: från samma ruta direkt till nästa handbyte | A3PnCm → A2M |
 | `lyft-grund-till-skon`, `lyft-grund-hem` | ur vilan till skon och tillbaka (vårt eget) | A1 ↔ A2.3 |
 | `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan: händerna ligger på filten och lever lite (handleden källans, fingrarna våra) | A1 |
-| `lyft-grund-vila-<källa>-<n>` | en kort slinga genom vilan (0,8–1,8 s): ett stycke ur en väntan, med en liten egen gest i händerna | A1 |
+| `lyft-grund-vila-<källa>-<n>` | en kort slinga genom vilan: ett stycke ur en väntan med en egen gest i händerna; n 1–3 de små (0,8–1,8 s), n 4–5 de större (1,1–2,0 s), där händerna gör mer och kommer tillbaka | A1 |
 
 `samling-grund.json` säger standardgiven (Danilos, förvalet för varje kortplats utom där `varfor` säger annat; Frasses är
 en variant, `--kalla frasse` i `titta.ts`), och `made` i filen hur rörelsen är gjord. Filerna skrivs
