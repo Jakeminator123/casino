@@ -722,16 +722,27 @@ type Bygg = {doll: Doll; dealer: Kallnamn; stilFil: Stil; lyft: Lyft; ank: Ankar
 export type Mal = {plats: string; kort: Kort; kalla: 'lyftet' | 'platsen'};
 
 /**
+ * Hur mycket smalare än i väntans egen median axlarna får se ut i bilden innan det räknas som en vridning av bålen (andel).
+ * Vinkeln ur bredden är mycket känslig nära noll: 1 % smalare är 8°, och 1 % är också vad axlarna krymper i bilden när
+ * han lutar sig knappt 2 cm från kameran (den står 1,75 m från dem). I de fyra väntorna håller sig bredden inom 1,0 %
+ * av sin median (0,3–1,0 %), så utan marginalen ryckte bålen 5–9° på det; en bål som verkligen vrids 20° är 6 % smalare.
+ */
+const VANTAN_SMALARE = 0.02;
+/**
  * Kroppen i varje ruta av rörelsen (N rutor, lyftets ruta li(t)): axlarna ur lyftet i dockans djup och bredd, och huvudet
  * (blicken sätts av blickMal); tonade mot ankaret i ändarna. Bålens vridning kring lodlinjen är lyftets: axlarna ser smalare ut i bilden när
  * bålen är vriden (live-bj/README.md "Kroppen följer handen": 12 % smalare vid skon), så vinkeln är den som ger lyftets
  * bredd mot stilens fulla (medel.bredd), högst dockans mostTwist; bröstet vänds åt det håll händerna arbetar (`hall`).
+ * I EN VÄNTAN räknas bredden mot väntans egen (medianen, VANTAN_SMALARE): den fulla bredden är mätt i andra stycken av
+ * filmen, där han sitter annorlunda, och mot den vred sig dockan 7–18° ur vilan i varje väntan fast källan satt still.
  */
 function kroppen(b: Bygg, L: Last, medel: ReturnType<typeof kallansMedel>, zHuvud: number, ton: (t: number) => number, N: number, hall: (t: number) => number) {
   const f0 = b.ank.frame, n = L.n, li = (t: number) => Math.min(t, n - 1), halv = b.doll.place.kind === 'seat' ? b.doll.place.shouldersApart / 2 : 0.18;
   // (ankarets egen hållning där rörelsen är ankarets: axlarnas riktning och huvudet mot axlarna, i vilan som vid skon)
   const ankMitt = mitt(f0.R.s, f0.L.s), ankDir = unit(sub(f0.L.s, f0.R.s)), ankHuvud = sub(f0.h, ankMitt), ref = b.ank.axelRef ?? medel.mitt;
-  const vrid = lagpass(Array.from({length: n}, (_, j) => { const v = sub(L.L.s[j], L.R.s[j]), wp = Math.hypot(v[0], v[1]); return Math.min(b.doll.mostTwist, Math.acos(Math.min(1, wp / medel.bredd))); }), 2);
+  const bredder = Array.from({length: n}, (_, j) => { const v = sub(L.L.s[j], L.R.s[j]); return Math.hypot(v[0], v[1]); });
+  const full = b.lyft.leavesShoe === undefined ? median(bredder) * (1 - VANTAN_SMALARE) : medel.bredd;
+  const vrid = lagpass(bredder.map(wp => Math.min(b.doll.mostTwist, Math.acos(Math.min(1, wp / full)))), 2);
   return Array.from({length: N}, (_, t) => {
     const j = li(t), w = ton(t), m = add(ankMitt, mul(sub(axelMitt(L, j), ref), w)), v = sub(L.L.s[j], L.R.s[j]), r2 = unit([v[0], v[1], 0]), y = Math.max(0, vrid[j]) * hall(t);
     // (bröstet åt +x: höger axel fram, mot spelarna)
