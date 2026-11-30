@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {crc32, deflateSync} from 'node:zlib';
@@ -39,7 +39,7 @@ type Cost = {krediter: {standardbilder: number}; kroppen: string; kroppen_matt_u
 function sandbox() {
   const root = mkdtempSync(path.join(tmpdir(), 'casino-standardbilder-'));
   const put = (rel: string, data: string | Buffer = 'x') => { mkdirSync(path.dirname(path.join(root, rel)), {recursive: true}); writeFileSync(path.join(root, rel), data); };
-  for (const f of ['personen/ny_dealer.py', 'personen/matt-ur-bilder/personmatt.py', 'dockan/bygge/bygg_docka.py', 'live-bj/data/kroppar.json', 'filmen/fullmakt.json']) {
+  for (const f of ['personen/ny_dealer.py', 'personen/skydd.py', 'personen/matt-ur-bilder/personmatt.py', 'dockan/bygge/bygg_docka.py', 'live-bj/data/kroppar.json', 'filmen/fullmakt.json']) {
     mkdirSync(path.dirname(path.join(root, f)), {recursive: true}); copyFileSync(path.join(CASINO, f), path.join(root, f));
   }
   put(`${PHOTOS}/1.png`, png([90, 90, 90], 810, 832)); put(`${PHOTOS}/2.png`, png([190, 140, 110], 126, 138)); put(`${PHOTOS}/3.png`, png([180, 130, 100], 140, 128));
@@ -109,6 +109,28 @@ test('photos that show only the face: three calls at the table\'s price, the pho
     // Nothing is placed: no ledger, no result.
     assert.equal(existsSync(path.join(t.root, '.runtime')), false, 'no ledger: nothing was asked of Runway');
     for (const call of Object.values(all)) assert.equal(existsSync(path.join(t.root, call.ut)), false);
+  } finally { t.done(); }
+});
+
+/** Whether a link to a file can be made here (Windows asks for the right to make one). */
+const canLink = (() => { const d = mkdtempSync(path.join(tmpdir(), 'lank-')); try { symlinkSync(path.join(d, 'mal'), path.join(d, 'lank'), 'file'); return true; } catch { return false; } finally { rmSync(d, {recursive: true, force: true}); } })();
+
+test('a link that leads nowhere is said, never passed over: among her photos it is not sent and kostnad.json says so; with a standard picture\'s name it stops steg 0', {skip: skip || (!canLink && 'en länk går inte att göra här')}, () => {
+  const t = sandbox();
+  try {
+    symlinkSync(path.join(t.root, 'finns-inte.png'), path.join(t.root, PHOTOS, '4.png'), 'file');
+    const r = t.run('--steg', '0', '--utseende', 'a man');
+    assert.equal(r.status, 0, r.out);
+    const {cost} = t.calls();
+    assert.match(cost.utanfor?.join('\n') ?? '', /4\.png: en länk som inte leder till någon fil/);
+    assert.deepEqual(cost.kallfoton.map(x => x.fil), [1, 2, 3].map(n => `${PHOTOS}/${n}.png`));
+    // A standard picture that is a link leading nowhere: no call is written that would put a picture through it.
+    symlinkSync(path.join(t.root, 'finns-inte.jpg'), path.join(t.root, PE, 'bilder', WHO, '2-helfigur.jpg'), 'file');
+    const stop = t.run('--steg', '0', '--utseende', 'a man');
+    assert.notEqual(stop.status, 0, stop.out);
+    assert.match(stop.out, /personen\/bilder\/nils-ek\/2-helfigur\.jpg är en länk som inte leder till någon fil/);
+    assert.deepEqual(readdirSync(path.join(t.root, RUN, 'anrop')), [], 'nothing of the run before stays to be placed');
+    assert.doesNotMatch(t.run('--lage').out, /Traceback/);
   } finally { t.done(); }
 });
 

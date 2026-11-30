@@ -10,13 +10,15 @@ domen/
   anteckningar.json    hans ord om proven; skrivs bara av hans klick i studions Granska
   beslut.json          korten i Beslut: det som väntar på hans svar; bara sidan skriver svaret
   verktyg/             registren och lagren bakom dem: proof-notes-register.ts, proof-notes-store.ts,
-                       decision-register.ts, decision-store.ts, och huvudagentens verktyg proof-notes.ts
+                       decision-register.ts, decision-store.ts, och agentens verktyg proof-notes.ts (hans ord) och
+                       beslut.ts (korten)
   domare/              underlag.ts och underlag.py (domarens underlag ur en film eller bild), kortet-mot-dockan.ts
                        med räkningen kortmatt.ts (varnar där en levererad films kort skiljer sig från dockans),
                        extern-domare.ts (en andra blick från en annan tillverkares modell; ett betalt anrop, på
                        hans ord: bara filer som verkligen ligger i provets mapp eller dess underlag skickas,
                        ../lagret/may-leave.ts, och taken prövas och bokas under ../lagret/write-lock.ts)
-  tester/              registrens regler, lagren, den externa domarens spärrar och kortvarningens räkning
+  tester/              registrens regler, lagren, den externa domarens spärrar, var underlagets rutor får skrivas och
+                       kortvarningens räkning
 ```
 
 Kommandona körs från repots rot.
@@ -25,10 +27,16 @@ Kommandona körs från repots rot.
   (`/studio/granska/?prov=<namn>`). En domares dom står i provets `proof.json`, i blocket `domare`, aldrig som hans.
   Den som gör något tar genast bort det som blev underkänt eller ersatt, med `node lagret/radera.ts`.
 - **Hans ord:** läs det han har skrivit om proven med `node domen/verktyg/proof-notes.ts` (`--alla`, `--answer <nr>
-  "<text>"`, `--read <nr>`) före ett svar till honom. Korten i Beslut och hans ord om proven skrivs bara av hans
-  klick, mot den revision sidan läste, under låset i `../lagret/write-lock.ts`; varje ändring loggas i `.runtime/`.
+  "<text>"`, `--read <nr>`) före ett svar till honom. Hans svar på korten i Beslut och hans ord om proven skrivs bara av
+  hans klick, mot den revision sidan läste, under låset i `../lagret/write-lock.ts`; varje ändring loggas i `.runtime/`.
+- **Korten i Beslut** läggs och tas ut med `node domen/verktyg/beslut.ts` (utan val: korten; `lagg <kort.json>
+  [--forst]`: ett kort, utan svar; `ut <id>`: tar ut det och säger vad han svarade, till commit-texten). Verktyget skriver
+  under samma lås som sidan, så ett svar han ger samtidigt tappas aldrig, och registret prövas helt innan det skrivs.
+  Ändra aldrig `beslut.json` för hand: en handredigering tar inget lås och kan skriva över hans svar.
 - **Domaren** (skillen `doma`): `node domen/domare/underlag.ts <film | bild | provmapp>` skriver underlaget i
-  `slask/domen/domare/<prov>/`. Python-miljön lånas av mätningen (`../live-bj/python/`).
+  `slask/domen/domare/<prov>/`. Python-miljön lånas av mätningen (`../live-bj/python/`). En fil som inte verkligen
+  ligger i repot utanför `live-bj/` och `private/`, med ett enda namn på disken (`../lagret/may-leave.ts`), läses bara
+  med `--ut` som verkligen ligger inne i `live-bj/rutor/` (testet `tester/underlag.test.ts`).
 - **Kortet i en levererad film** (skillen `granska-film`): `node domen/domare/kortet-mot-dockan.ts <film.mp4> --docka
   <dockfilm.mp4> --rorelse <rorelse.json>` jämför filmens kort med dockans i samma ögonblick och skriver `kortet.json`
   och blad med de varnade rutorna i `slask/domen/domare/<provet>/kortet/`. En varning säger var granskaren ska

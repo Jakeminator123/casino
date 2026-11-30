@@ -16,7 +16,7 @@ scenen/
   utseenden/         basgrund.json (följer med, skrivs aldrig över), casino.json (hans) och det han sparar
   rum.json           registret över rummen: varje bild med SHA-256 och varifrån den kom; material.json bordets kartor
   media/             bilderna och filmerna (rooms/, thumbs/, materials/, panorama-*.jpg); inte i Git
-  tester/            utseenden.test.ts
+  tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet och kortplatserna)
 ```
 
 Fristående TypeScript-moduler som webbläsaren läser direkt (typavskalade av servern), three.js 0.180.0 via
@@ -38,6 +38,10 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   ingenting bakom dealrarna, och rummens bilder är valda för en nästan vågrät vy (2,5° nedåt, där bordets kamera lutar
   18°). Den vrids, flyttas och zoomas med scenens vy.
 - **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps`).
+- **Bordet** är livebordets filt (`LIVE.felt`: en halvcirkel vars mitt ligger 1,56 cm bakom dealerns kant), och rullen,
+  mugghållarna och trycket följer den kanten (`edgeAt` i `bord.ts`). Kortplatserna får inga ramar: livebordet har
+  inga, och de syns aldrig i Scenen (`../domen/DOMAR.md`). De byggda rummen (salongen och spelhallen) står på bordets
+  golv, `LIVE.floor` under filten (`FLOOR` i `rum.ts`, i rummets egna meter, som är `ROOM_VIEW.unit` av scenens).
 
 ## Utseendet
 
@@ -47,8 +51,10 @@ Ett utseende (rum, duk och filtfärg, bordets storlek, ljuset, kamerans flytt) s
 Lagren, sist vinner: scenens grund (`DEFAULTS` i `scen.ts`) → utseendets nycklar (`effective` i `utseenden.ts`) →
 adressens nycklar. Ett utseende sparar bara det som skiljer sig från grunden (`savedState`), med reglagen och gränserna
 i `nycklar.ts`. Det ändrar aldrig standardens mått och har ingen egen kamera: scenens kamera är alltid livebordets, i
-verkliga meter. En nyckel som har gått (`RETIRED_KEYS`) läses förbi utan ett ord, och ett val som har gått
-(`RETIRED_VALUES`) läses som det som står i dess ställe, så att ett sparat utseende och en gammal adress håller.
+verkliga meter. En nyckel som har gått (`RETIRED_KEYS`) läses förbi utan ett ord, ett val som har gått
+(`RETIRED_VALUES`) läses som det som står i dess ställe och ett tryck som har gått (kortrutorna, `RETIRED_MARKS`)
+lämnas utanför, så att ett sparat utseende och en gammal adress håller. 3D-sidan läser sin adress med samma regler
+(`readQuery` i `nycklar.ts`): ett värde som inte passar sin nyckel (`zoom=abc`) lämnas utanför och sägs i sidans rad.
 
 Görans material (Jakobs fristående blackjack-studio) används inte, utom möbler, panoramarummen och Poly Havens texturer
 (CC0).

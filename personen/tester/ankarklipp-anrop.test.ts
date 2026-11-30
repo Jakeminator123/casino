@@ -39,7 +39,7 @@ function png(grey: number) {
 function sandbox() {
   const root = mkdtempSync(path.join(tmpdir(), 'casino-ankarklipp-'));
   const put = (rel: string, data: string | Buffer = 'x') => { mkdirSync(path.dirname(path.join(root, rel)), {recursive: true}); writeFileSync(path.join(root, rel), data); };
-  for (const f of ['personen/ny_dealer.py', 'personen/matt-ur-bilder/personmatt.py', 'dockan/bygge/bygg_docka.py', 'live-bj/data/kroppar.json', 'filmen/fullmakt.json', 'standarden/table-live.ts', 'standarden/space.ts']) {
+  for (const f of ['personen/ny_dealer.py', 'personen/skydd.py', 'personen/matt-ur-bilder/personmatt.py', 'dockan/bygge/bygg_docka.py', 'live-bj/data/kroppar.json', 'filmen/fullmakt.json', 'standarden/table-live.ts', 'standarden/space.ts']) {
     mkdirSync(path.dirname(path.join(root, f)), {recursive: true}); copyFileSync(path.join(CASINO, f), path.join(root, f));
   }
   for (const f of ['1-portratt.jpg', '2-helfigur.jpg', '3-halvfigur.jpg']) put(`personen/bilder/vera-holm/${f}`);
@@ -306,6 +306,23 @@ test('the first card to all seven seats is one film of 21 s: the anchor pictures
     const small = t.calls(ROUND).all;
     priced(small);
     assert.deepEqual([small.film.expectCredits, (small.film.body as {ratio?: string}).ratio], [395, 'auto_720p']);
+  } finally { t.done(); }
+});
+
+test('the person\'s pictures that are sent are the ones the measuring read: a note beside them is never sent, and a missing one is said by name', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    // (a note whose name holds the picture's word sorts before the picture itself; the measuring reads the last picture by name)
+    t.put('personen/bilder/vera-holm/3-halvfigur-anteckning.txt', 'hennes egna ord');
+    t.put('personen/bilder/vera-holm/1-portratt-gammal.jpg');
+    round(t, ROUND); t.run();
+    const {all} = t.calls(ROUND);
+    assert.deepEqual(all.a23.body.referenceImages?.map(r => r.uri).slice(1), ['personen/bilder/vera-holm/1-portratt.jpg', 'personen/bilder/vera-holm/3-halvfigur.jpg', 'personen/bilder/vera-holm/2-helfigur.jpg'].map(f => `$file:${f}`));
+    rmSync(path.join(t.root, 'personen/bilder/vera-holm/3-halvfigur.jpg'));
+    const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--steg', '6', '--prov', PROV], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /steg 6: halvfiguren \(3-halvfigur\) finns inte i personen\/bilder\/vera-holm\//);
+    assert.doesNotMatch(r.stderr, /StopIteration|Traceback/);
   } finally { t.done(); }
 });
 

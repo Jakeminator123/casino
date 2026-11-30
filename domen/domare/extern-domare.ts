@@ -18,14 +18,18 @@
 // a call whose worst case would pass a cap is not made. The check and the booking are one step under a lock
 // (lagret/write-lock.ts), so that two runs at once cannot both pass a cap: a run books its worst case before it calls
 // (a row with `reserverad`), and the row with what the call cost takes its place (`reservation`). A run that never got
-// an answer leaves its worst case standing for NIGHT_HOURS: whether it was charged is not known.
-import {existsSync, readFileSync, readdirSync, mkdirSync, appendFileSync, writeFileSync, statSync} from 'node:fs';
+// an answer leaves its worst case standing for NIGHT_HOURS: whether it was charged is not known. So does an answer whose
+// usage cannot be read (cut off, not JSON, or a whole answer that does not say it): it is booked at its worst case.
+// A paid verdict is never lost to a half write: extern-dom.json and proof.json are each written to a temporary file that
+// is renamed into place (lagret/write-lock.ts replaceFileSync), the verdict is always printed, and a file that could not be
+// written is named, with exit code 5.
+import {existsSync, readFileSync, readdirSync, mkdirSync, appendFileSync, statSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';
 import {mayLeave, reallyUnder} from '../../lagret/may-leave.ts';
-import {withLock} from '../../lagret/write-lock.ts';
+import {replaceFileSync, withLock} from '../../lagret/write-lock.ts';
 
 export const MODEL = 'gpt-6.2-astra';   // OpenAI's flagship, text and images in (developers.openai.com/api/docs/models, read 2026-11-27)
 // Dollars per token, standard tier, short context (the pricing page, read 2026-11-27): input $8 per million, cache writes
@@ -179,7 +183,12 @@ export async function judge(target: string | undefined, o: {bilder?: string[]; d
     if (spentProof + worst > MAX_PROOF) { console.error(`Stannar: taket ${MAX_PROOF} USD per prov skulle passeras.`); return 3; }
     if (spentNight + worst > MAX_NIGHT) { console.error(`Stannar: taket ${MAX_NIGHT} USD för natten skulle passeras.`); return 3; }
     if (dry) { console.log('--torr: inget skickat.'); return 0; }
-    if (!key) { try { process.loadEnvFile(path.join(CASINO, '.env.local')); } catch { /* not there */ } key = process.env.OPENAI_API_KEY; }
+    if (!key) {
+      // (a key file that is there but cannot be read is said as that, never as no key)
+      try { process.loadEnvFile(path.join(CASINO, '.env.local')); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') { console.error(`Nyckelfilen .env.local i repots rot går inte att läsa (${(error as NodeJS.ErrnoException).code ?? 'okänt fel'}): inget skickat.`); return 4; } }
+      key = process.env.OPENAI_API_KEY;
+    }
     if (!key) { console.error('Ingen OPENAI_API_KEY i miljön eller i .env.local i repots rot: den externa rösten saknas, och domen står på domaren ensam.'); return 4; }
     book({tid: new Date(now()).toISOString(), prov: name, modell: MODEL, filer: images.map((i) => i.name), input: 0, cached: 0, output: 0, reasoning: 0, kostnad: Math.ceil(worst * 1e5) / 1e5, dom: 'reserverad', reserverad: run});
     return null;
@@ -203,32 +212,46 @@ export async function judge(target: string | undefined, o: {bilder?: string[]; d
     console.error(`Inget svar kom (${(error as Error).message}). Om anropet togs emot är inte känt: dess värsta kostnad, ${worst.toFixed(3)} USD, står kvar i liggaren i ${NIGHT_HOURS} timmar.`);
     throw error;
   }
-  const json: any = await res.json().catch(() => ({}));
-  const u = json.usage ?? {};
-  const cached = u.input_tokens_details?.cached_tokens ?? 0;
-  const cost = ((u.input_tokens ?? 0) - cached) * PRICE.input + cached * PRICE.cached + (u.output_tokens ?? 0) * PRICE.output;
+  // The answer, and what it cost: as its usage says, or, where that cannot be read (the body cut off or no JSON, or a
+  // whole answer that does not say it), the worst case, since it may have been charged in full. A refusal that says
+  // why (an error's JSON, no usage) cost nothing.
+  let json: any = null;
+  try { json = await res.json(); } catch { /* cut off or not JSON: what it cost is not known, and the worst case stands below */ }
+  const u = json?.usage, known = typeof u?.input_tokens === 'number' && typeof u?.output_tokens === 'number';
+  const cached = known ? u.input_tokens_details?.cached_tokens ?? 0 : 0;
+  const cost = known ? (u.input_tokens - cached) * PRICE.input + cached * PRICE.cached + u.output_tokens * PRICE.output : res.ok || json === null ? worst : 0;
   let verdict: any = null;
-  const text = (json.output ?? []).flatMap((o: any) => o.type === 'message' ? o.content ?? [] : []).find((c: any) => c.type === 'output_text')?.text;
+  const text = (json?.output ?? []).flatMap((o: any) => o.type === 'message' ? o.content ?? [] : []).find((c: any) => c.type === 'output_text')?.text;
   try { verdict = text ? JSON.parse(text) : null; } catch { verdict = null; }
+  const model = json?.model ?? MODEL;
   // What the call cost, in the place of the worst case booked before it.
-  await withLock(CASINO, LEDGER_LOCK, async () => book({tid: new Date(now()).toISOString(), prov: name, modell: json.model ?? MODEL, filer: images.map((i) => i.name), input: u.input_tokens ?? 0, cached, output: u.output_tokens ?? 0,
-    reasoning: u.output_tokens_details?.reasoning_tokens ?? 0, kostnad: Math.round(cost * 1e5) / 1e5, dom: verdict?.dom ?? `fel ${res.status}`, reservation: run}));
-  if (!res.ok || !verdict) { console.error(`Inget svar att läsa (HTTP ${res.status}): ${String(json.error?.message ?? json.status ?? '').slice(0, 300)}. Kostnad ${cost.toFixed(4)} USD.`); return 1; }
-  mkdirSync(material, {recursive: true});
-  writeFileSync(path.join(material, 'extern-dom.json'), JSON.stringify({modell: json.model ?? MODEL, tid: new Date().toISOString(), kostnad_usd: Math.round(cost * 1e4) / 1e4, filer: images.map((i) => i.name), ...verdict}, null, 1));
-  // The verdict also goes into the proof itself, where the studio shows it: the material in slask is temporary, and a
+  await withLock(CASINO, LEDGER_LOCK, async () => book({tid: new Date(now()).toISOString(), prov: name, modell: model, filer: images.map((i) => i.name), input: known ? u.input_tokens : 0, cached, output: known ? u.output_tokens : 0,
+    reasoning: known ? u.output_tokens_details?.reasoning_tokens ?? 0 : 0, kostnad: Math.ceil(cost * 1e5) / 1e5, dom: verdict?.dom ?? (json === null ? `oläsbart svar ${res.status}` : `fel ${res.status}`), reservation: run}));
+  if (!res.ok || !verdict) {
+    console.error(`Inget svar att läsa (HTTP ${res.status})${json === null ? ': svaret gick inte att läsa, och dess värsta kostnad står i liggaren' : `: ${String(json.error?.message ?? json.status ?? '').slice(0, 300)}`}. Kostnad ${cost.toFixed(4)} USD${known ? '' : ' (den värsta)'}.`);
+    return 1;
+  }
+  // The verdict, said first: it is paid for, and what follows only keeps it.
+  console.log(`Extern domare (OpenAI, ${model}): ${verdict.dom} (${verdict.sakerhet}); ${cost.toFixed(4)} USD.`);
+  for (const s of verdict.skal ?? []) console.log(`- ${s.vad} [${s.fil}, ${s.ruta}]`);
+  if (verdict.ratta?.length) console.log(`Skulle rätta: ${verdict.ratta.join('; ')}`);
+  // Kept in the material, and in the proof itself, where the studio shows it: the material in slask is temporary, and a
   // verdict that lay only there was lost four times in one day (2026-11-27). An earlier round's external verdict is kept
-  // beside the new one, and oenig says whether the two judges differ.
-  if (proofFile) {
+  // beside the new one, and oenig says whether the two judges differ. Each file whole or as it was (replaceFileSync).
+  const unwritten: string[] = [];
+  const keep = (where: string, write: () => void) => { try { write(); } catch (error) { unwritten.push(`${where} (${(error as NodeJS.ErrnoException).code ?? (error as Error).message})`); } };
+  keep(`${MATERIAL}/extern-dom.json`, () => { mkdirSync(material, {recursive: true}); replaceFileSync(path.join(material, 'extern-dom.json'), JSON.stringify({modell: model, tid: new Date().toISOString(), kostnad_usd: Math.round(cost * 1e4) / 1e4, filer: images.map((i) => i.name), ...verdict}, null, 1)); });
+  if (proofFile) keep(`${proofAt.rel}/proof.json`, () => {
     const proof = JSON.parse(readFileSync(proofFile, 'utf8')), judge = proof.domare ?? {}, {extern_obs: _obs, ...rest} = judge;
-    const extern = {av: `Extern domare (OpenAI, ${json.model ?? MODEL})`, dom: verdict.dom, sakerhet: verdict.sakerhet, skal: verdict.skal, ratta: verdict.ratta ?? [],
+    const extern = {av: `Extern domare (OpenAI, ${model})`, dom: verdict.dom, sakerhet: verdict.sakerhet, skal: verdict.skal, ratta: verdict.ratta ?? [],
       filer: images.map((i) => path.basename(i.name)), kostnad_usd: Math.round(cost * 1e4) / 1e4, tid: new Date().toISOString().slice(0, 10)};
     proof.domare = {...rest, ...(judge.extern?.dom ? {extern_forra: judge.extern} : {}), extern, ...(judge.dom ? {oenig: verdict.dom !== judge.dom} : {})};
-    writeFileSync(proofFile, JSON.stringify(proof, null, 2) + '\n');
+    replaceFileSync(proofFile, JSON.stringify(proof, null, 2) + '\n');
+  });
+  if (unwritten.length) {
+    console.error(`Domen ovan är betald och bokförd, men kunde inte skrivas i ${unwritten.join(' och ')}: filen står som den var. För in domen för hand (skillen doma), eller kör om när felet är borta (kostar en gång till).`);
+    return 5;
   }
-  console.log(`Extern domare (OpenAI, ${json.model ?? MODEL}): ${verdict.dom} (${verdict.sakerhet}); ${cost.toFixed(4)} USD.`);
-  for (const s of verdict.skal) console.log(`- ${s.vad} [${s.fil}, ${s.ruta}]`);
-  if (verdict.ratta?.length) console.log(`Skulle rätta: ${verdict.ratta.join('; ')}`);
   return 0;
 }
 

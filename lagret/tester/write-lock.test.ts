@@ -34,7 +34,7 @@ test('a process that takes the lock again and again gives one that waits its tur
     'const {withLock} = await import(lock);',
     "for (let round = 0; round < 4; round++) await withLock(root, 'data/register.json', async () => { if (!round) process.stdout.write('håller\\n'); await new Promise(done => setTimeout(done, 1000)); });",
   ].join('\n'));
-  const child = spawn(process.execPath, [script, new URL('../write-lock.ts', import.meta.url).href, root], {stdio: ['ignore', 'pipe', 'inherit']});
+  const child = spawn(process.execPath, [script, new URL('../write-lock.ts', import.meta.url).href, root], {stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true});
   const exited = new Promise<number | null>(done => child.on('exit', done));
   await new Promise<void>((ready, failed) => { child.stdout.on('data', b => { if (String(b).includes('håller')) ready(); }); child.on('exit', () => failed(new Error('the tool ended before it held the lock'))); });
   // The studio asks once: it gets the lock between two of the tool's rounds, not after all of them.

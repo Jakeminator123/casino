@@ -19,7 +19,7 @@ const PYTHON = [path.join(VENV, 'Scripts/python.exe'), path.join(VENV, 'bin/pyth
 const hasPython = spawnSync(PYTHON, ['-c', 'import sys; sys.exit(sys.version_info < (3, 12))'], {stdio: 'ignore', timeout: 60000}).status === 0;
 
 /** Kroppsprovets svar för en docka, som dockan/verktyg/kropp-prov.ts --docka --json skriver det (ett svar i en lista). */
-const svar = (harda: {rorelse: string; ord: string}[], mjuka: Record<string, {rorelser: number; rutor: number}> = {}, utanfor: string[] = []) => [{kropp: 'vera', ord: 'en persons docka', rorelser: 99, rutor: 6241, utanforGranserna: utanfor, harda,
+const svar = (harda: {rorelse: string; ord: string}[], mjuka: Partial<Record<string, {rorelser: number; rutor: number}>> = {}, utanfor: string[] = []) => [{kropp: 'vera', ord: 'en persons docka', rorelser: 99, rutor: 6241, utanforGranserna: utanfor, harda,
   summa: Object.fromEntries(['armbagen-hoppar', 'handen-nar-inte', 'armen-i-balen', 'handleden-knackt', 'armen-utstrackt'].map(k => [k, {rorelser: 0, rutor: 0, varst: 0, varstI: '', ...mjuka[k]}])), platser: {}, fynd: []}];
 const HOPPAR = {rorelse: 'lyft-vera-hem', ord: 'höger armbåge hoppar 5,5 cm på en ruta medan handen och axeln nästan står still (ruta 32)'};
 const NAR_INTE = {rorelse: 'lyft-vera-p7-danilo', ord: 'höger hand når inte: armen är 2,1 cm för kort som mest (6 rutor, värst ruta 44)'};
@@ -31,7 +31,7 @@ const FILMSTEGET = /steg 5: dockan vera har ingen lyft giv till plats 4/;
 function sandbox(prov: unknown) {
   const root = mkdtempSync(path.join(tmpdir(), 'casino-kroppssparr-'));
   const put = (rel: string, data = 'x') => { mkdirSync(path.dirname(path.join(root, rel)), {recursive: true}); writeFileSync(path.join(root, rel), data); };
-  for (const f of ['personen/ny_dealer.py', 'personen/matt-ur-bilder/personmatt.py', 'dockan/bygge/bygg_docka.py', 'live-bj/data/kroppar.json', 'filmen/fullmakt.json', 'standarden/table-live.ts', 'standarden/space.ts']) {
+  for (const f of ['personen/ny_dealer.py', 'personen/skydd.py', 'personen/matt-ur-bilder/personmatt.py', 'dockan/bygge/bygg_docka.py', 'live-bj/data/kroppar.json', 'filmen/fullmakt.json', 'standarden/table-live.ts', 'standarden/space.ts']) {
     mkdirSync(path.dirname(path.join(root, f)), {recursive: true}); copyFileSync(path.join(CASINO, f), path.join(root, f));
   }
   for (const f of ['1-portratt.jpg', '2-helfigur.jpg', '3-halvfigur.jpg']) put(`personen/bilder/vera-holm/${f}`);

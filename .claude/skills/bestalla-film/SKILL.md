@@ -27,7 +27,7 @@ Namnet tas en enda gång. Filen säger bara anropet: det programmet skriver i li
 ```text
 node filmen/runway-api.ts place <anrop.json> [--jakob "<hans ord och datum>"]
 node filmen/runway-api.ts task <namn>              läget, gratis
-node filmen/runway-api.ts collect <namn> <fil>     väntar och sparar det levererade
+node filmen/runway-api.ts collect <namn> <fil>     väntar och sparar det levererade (flera: <fil>, <namn>-2.<ändelse> …)
 ```
 
 - **Priset** står i pristabellen i `filmen/fullmakt.json` (`prices`: en rad per modell, format och kvalitet, med
@@ -36,14 +36,22 @@ node filmen/runway-api.ts collect <namn> <fil>     väntar och sparar det levere
   (`outputCount`) kostar så många gånger priset. Ett anrop som säger mindre, eller vars modell saknar rad, vägras
   innan något skickas. En ny modell eller ett nytt format: läs Runways prislista (skillen `runway`) och skriv in
   raden först.
-- **Allt som skickas är filer i repot** (`$file:`): en bild (PNG, JPEG, WebP) eller en film. En adress (`https://`,
-  `runway://`), en fil utanför repot och allt vars namn börjar med punkt (`.env.local`) vägras: ladda ner filmen och
-  ange filen. En film som skickas med är en del av priset, och verktyget mäter den med ffprobe innan något laddas upp,
-  vad filen än heter. `inputSeconds` i anropsfilen (`ny_dealer.py` skriver det) kan höja priset, aldrig sänka det som
-  mättes. En film som inte går att mäta vägras: inget läggs på ett lägsta pris.
+- **Allt som skickas är filer i ett prov eller en persons mappar** (`$file:` under `domen/prov/`, `personen/bilder/`
+  eller `personen/korningar/`): en bild (PNG, JPEG, WebP) eller en film. En adress (`https://`, `runway://`), en fil
+  någon annanstans, allt vars namn börjar med punkt (`.env.local`) och allt ur filmen av livebordet (`live-bj/`) eller
+  hans foton (`private/`) vägras, också genom en länk eller en hård länk och också med `--jakob`: lägg filen i provets
+  `original/` och ange den. En film som skickas med är en del av priset, och verktyget mäter den med ffprobe innan
+  något laddas upp, vad filen än heter. `inputSeconds` i anropsfilen (`ny_dealer.py` skriver det) kan höja priset,
+  aldrig sänka det som mättes. En film som inte går att mäta vägras: inget läggs på ett lägsta pris.
+- **Fälten i `body`** ska vara kända av pristabellen (`BODY_FIELDS` i `filmen/fullmakt.ts`): ett fält som kan ändra
+  vad Runway drar men som tabellen inte vet något om (`mode`, `draft`, `seed` …) vägras tills det är inskrivet där med
+  vad prislistan säger.
 - **Taken** står i samma fil och hålls av verktyget (`filmen/fullmakt.ts`): strömbrytaren `enabled`, högst
   `maxPerOrder` per anrop och saldots golv `minBalance` gäller alla. En agent lägger själv högst `askAbove` och inom
   agenternas `perDayCredits` per dygn, räknat ur liggaren; ett större anrop går med `--jakob` och hans ord.
+- **Agenternas dygn** räknar varje anrop till minst priset det lades för (`expectCredits`), också sedan det är hämtat:
+  `collect` skriver bara Runways eget tal som kostnad, aldrig saldots skillnad. Taken och tabellen är huvudkopians
+  `fullmakt.json`, också från en arbetskopia.
 - **Liggaren** (`.runtime/runway-api/ledger.json` i huvudkopian; en arbetskopia räknar mot samma) har anropet innan det
   skickas. Ett anrop som vägras före sändningen skriver inget och kan läggas igen. Svarar Runway 5xx, eller 200 utan
   uppdrags-ID, är anropet OSÄKERT som ett utan svar: det räknas i dygnet och läggs inte om. Sidan `/studio/bestall/` visar liggaren: varje anrop med pris och dag,

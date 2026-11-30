@@ -60,12 +60,36 @@ RESERVERADE = ('man', GRUND, 'danilo', 'frasse')
 NAMNFORM = r'[a-z][a-z0-9]*'
 
 
+def dockans_namn(fil: Path) -> str | None:
+    """Dockans namn i en persons fil (docka.namn), eller None när hon ännu inte har någon docka. En fil som inte går att läsa,
+    eller vars docka eller namn har fel form, stoppar (SystemExit) och säger varför: den tolkas aldrig som en person utan
+    docka, eftersom hennes dockas namn då kunde ges en annan person och två dockor få samma namn."""
+    try:
+        p = json.loads(fil.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as fel:
+        varfor = f'{type(fel).__name__}: {fel}'
+    else:
+        d = p.get('docka') if isinstance(p, dict) else None
+        if not isinstance(p, dict):
+            varfor = 'filen är inget JSON-objekt'
+        elif d is None or (isinstance(d, dict) and d.get('namn') is None):
+            return None
+        elif not isinstance(d, dict):
+            varfor = 'docka är inget objekt'
+        elif not isinstance(d['namn'], str):
+            varfor = 'docka.namn är ingen text'
+        else:
+            return d['namn']
+    raise SystemExit(f'personen/personer/{fil.name} går inte att läsa ({varfor}), och dockans namn prövas mot varje persons fil: '
+                     'rätta den (personen/matt-ur-bilder/matt_ur_bilder.py skriver den) eller ta bort den, och kör igen')
+
+
 def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | None:
     """Varför dockans namn `namn` inte går att ge personen `person` (mappen i personen/bilder/), i vanliga ord; None när det är ledigt
     eller redan hennes eget. Prövas innan något skrivs (ny_dealer.py före steg 1, matt_ur_bilder.py före personfilen): mot
     RESERVERADE, MATT i dockan/bygge/bygg_docka.py, varje annan persons fil i personen/personer/ och `andra` (dockans namn -> personen, som
     dockan/kropp/persondockor.ts har dem), utan hänsyn till stora och små bokstäver (Grund är grunddockans
-    namn). En personfil som inte går att läsa hoppas över."""
+    namn). En annan persons fil som inte går att läsa stoppar (dockans_namn)."""
     n = namn.lower()
     vems = {GRUND: 'grunddockans namn', 'man': 'mannens namn', 'danilo': 'namnet på en av de riktiga dealrarna i filmen', 'frasse': 'namnet på en av de riktiga dealrarna i filmen'}
     if n in RESERVERADE or n in {k.lower() for k in las_matt()}:
@@ -73,11 +97,8 @@ def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | 
     for f in sorted((ROT / 'personer').glob('*.json')):
         if f.stem == person:
             continue
-        try:
-            d = json.loads(f.read_text(encoding='utf-8')).get('docka') or {}
-        except (OSError, ValueError, AttributeError):
-            continue
-        if isinstance(d, dict) and str(d.get('namn', '')).lower() == n:
+        hennes = dockans_namn(f)
+        if hennes is not None and hennes.lower() == n:
             return f'dockan {namn} hör redan till {f.stem} (personen/personer/{f.name})'
     annan = {str(k).lower(): v for k, v in (andra or {}).items()}.get(n)
     if annan and annan != person:

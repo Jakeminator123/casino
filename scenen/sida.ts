@@ -3,7 +3,7 @@
 import {createScene, DEFAULTS, type SceneState} from './scen.ts';
 import {readRegister, type RoomId} from './rum.ts';
 import {FELT_MARKS, NATURES, RUNWAY_CLOTHS, TABLE_SIZE, feltMarks, marksText, type FeltMark, type Nature, type RunwayCloth} from './bord.ts';
-import {SCENE_KEYS, inUse} from './nycklar.ts';
+import {SCENE_KEYS, inUse, readQuery} from './nycklar.ts';
 
 const query = new URLSearchParams(location.search), bare = query.get('ui') === '0';
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => { const n = document.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
@@ -16,10 +16,15 @@ const read = async (url: string, what: string) => { const res = await fetch(url)
 // The 360-degree rooms: every room of the register.
 const {rooms: panoramas, problems: roomProblems} = readRegister(await read('rum.json', 'Rumsregistret'));
 const missing = new Set<RoomId>(), setters: Partial<Record<keyof SceneState, (value: never) => void>> = {}, controls: Partial<Record<keyof SceneState, HTMLElement>> = {};
+// What the page could not show, said in the heads-up line: a picture of the table (its file), and the shoe and box (why).
+const missingPictures = new Set<string>(); let propsFailed = '';
+// The look in the address (nycklar.ts readQuery): a value that does not fit its key is left out and said in the heads-up line.
+const fromAddress = readQuery(query, DEFAULTS);
 // The table stands without a dealer: the room, the table, its shoe and its box (liveProps, below).
-const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, onChange: () => { sync(); hud(); }, onMissingRoom: room => { missing.add(room); hud(); }});
+const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, onChange: () => { sync(); hud(); },
+  onMissingRoom: room => { missing.add(room); hud(); }, onMissingPicture: file => { missingPictures.add(file); hud(); }});
 const state = scene.state;
-for (const [key, value] of query) if (key in DEFAULTS) { const k = key as keyof SceneState, base = DEFAULTS[k]; (state as Record<string, unknown>)[k] = typeof base === 'number' ? Number(value) : typeof base === 'boolean' ? value === '1' : value; }
+Object.assign(state, fromAddress.state);
 if (bare) state.format = 'fill';
 
 // ---- heads-up line ---------------------------------------------------------------------------------
@@ -30,7 +35,10 @@ function hud() {
     ...(s.view === 'moved' ? [chip('Kameran är flyttad: filmen stämmer inte längre', 'warn')] : []),
     ...(s.focus ? [chip(`Skärpan ligger på ${s.focus.what}${Number.isFinite(s.focus.distance) ? ` · ${decimal(s.focus.distance)} m` : ''}`)] : []),
     ...(missing.has(state.room) ? [chip('Miljöns bild saknas på servern', 'warn')] : []),
-    ...(roomProblems.length ? [chip(`Rumsregistret utelämnar: ${roomProblems.join('; ')}`, 'warn')] : []));
+    ...(missingPictures.size ? [chip(`Bordets bild saknas på servern: ${[...missingPictures].join(', ')}`, 'warn')] : []),
+    ...(propsFailed ? [chip(`Skon och lådan kunde inte ritas: ${propsFailed}`, 'warn')] : []),
+    ...(roomProblems.length ? [chip(`Rumsregistret utelämnar: ${roomProblems.join('; ')}`, 'warn')] : []),
+    ...(fromAddress.errors.length ? [chip(`Adressen utelämnar: ${fromAddress.errors.join('; ')}`, 'warn')] : []));
 }
 
 // ---- control panel ---------------------------------------------------------------------------------
@@ -67,7 +75,7 @@ function build() {
     shimmer, slider('Skimrets längd', 'roomShiftSeconds', 1, 5, 0.1, ' s', live));
   const logo = el('input', {type: 'text', value: state.logo, maxLength: 28}); logo.addEventListener('input', () => scene.set({logo: logo.value})); setters.logo = ((v: string) => { if (document.activeElement !== logo) logo.value = v; }) as never;
   // The felt's marks: one box per kind, all held by the state's one word (bord.ts feltMarks).
-  const MARK_NAMES: Record<FeltMark, string> = {trim: 'Dealerkantens list', arc: 'Bågen', text: 'BLACKJACK PAYS 3 TO 2', logo: 'Loggan', boxes: 'Kortrutor', rings: 'Insatsringar', numbers: 'Platsnummer'};
+  const MARK_NAMES: Record<FeltMark, string> = {trim: 'Dealerkantens list', arc: 'Bågen', text: 'BLACKJACK PAYS 3 TO 2', logo: 'Loggan', rings: 'Insatsringar', numbers: 'Platsnummer'};
   const marks = FELT_MARKS.map(mark => { const input = el('input', {type: 'checkbox'});
     input.addEventListener('change', () => { const now = feltMarks(state.marks); if (input.checked) now.add(mark); else now.delete(mark); scene.set({marks: marksText(now)}); });
     return {mark, input, row: el('label', {className: 'check'}, input, el('span', {textContent: MARK_NAMES[mark]}))}; });
@@ -99,7 +107,8 @@ function build() {
 }
 
 // The live table has no tray (LIVE.tray): its clear shoe and discard box are drawn from its measures (sko-och-lada.ts liveProps).
-void import('./sko-och-lada.ts').then(m => { scene.addProp(m.liveProps(scene)); }).catch(() => {});
+// Read by itself, so that the table stands also when they cannot be drawn; then the heads-up line says why.
+void import('./sko-och-lada.ts').then(m => { scene.addProp(m.liveProps(scene)); }).catch((error: unknown) => { propsFailed = (error as Error)?.message || String(error); console.error(error); hud(); });
 
 // ---- mouse and keyboard ------------------------------------------------------------------------------
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

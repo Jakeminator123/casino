@@ -38,6 +38,9 @@ Kommandot ändrar inget annat i omgången: ny_dealer.py steg 6 tar bara bort fil
 import argparse, json, math, os, re, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skydd import i_mappen, namnet   # noqa: E402  (namnen och platserna, som i personen/ny_dealer.py)
+
 CASINO = Path(__file__).resolve().parent.parent
 PRISFIL = CASINO / 'filmen' / 'fullmakt.json'
 rel = lambda p: os.path.relpath(p, CASINO).replace('\\', '/')   # från repots rot: så räknar anropens "$file:"
@@ -95,16 +98,20 @@ def main():
     ap.add_argument('--modell', default=FORVAL, help=f'modellerna, med komma emellan (förval {FORVAL})')
     ap.add_argument('--upplosning', choices=['720p', '1080p'], default='720p')
     a = ap.parse_args()
+    # (namnen heter som repots andra register, som i ny_dealer.py: ett namn blir aldrig en väg ut ur sin mapp)
+    namnet('personen (mappen i personen/bilder/)', a.person)
+    namnet('--prov', a.prov)
+    namnet('--omgang', a.omgang)
 
     pfil = CASINO / 'personen' / 'personer' / f'{a.person}.json'
     if not pfil.exists():
         sys.exit(f'{rel(pfil)} finns inte: personen görs med personen/ny_dealer.py')
     person = json.loads(pfil.read_text(encoding='utf-8'))
     utseende, namn = person.get('utseende'), person['docka']['namn']
-    if any(x and not re.fullmatch(r'[a-z0-9-]+', x) for x in (a.prov, a.omgang)):
-        sys.exit('--prov och --omgang tar små bokstäver, siffror och bindestreck')
-    # (som ny_dealer.py BAS och UT: provets original, eller personens körning; en omgång i en undermapp)
-    UT = (CASINO / 'domen' / 'prov' / a.prov / 'original' if a.prov else CASINO / 'personen' / 'korningar' / a.person / 'dockfilm') / (a.omgang or '')
+    # (som ny_dealer.py BAS och UT: provets original, eller personens körning; en omgång i en undermapp), på verklig plats i
+    # sin egen mapp (skydd.py i_mappen): en länk ut ur domen/prov/ eller personen/korningar/ stannar innan något skrivs
+    UT = (i_mappen(CASINO / 'domen' / 'prov', a.prov, 'original', *filter(None, [a.omgang])) if a.prov else
+          i_mappen(CASINO / 'personen' / 'korningar', a.person, 'dockfilm', *filter(None, [a.omgang])))
     rutorfil, kostfil = UT / 'dockans-rutor.json', UT / 'anrop' / 'kostnad.json'
     for f in (rutorfil, kostfil):
         if not f.exists():
@@ -170,7 +177,7 @@ def main():
     vad0 = (f'Ur bara ankarbilderna (personen/nyckelbilder.py): {namn.capitalize()} (personen/personer/{a.person}.json) från vilan '
             f'{"till kortet på plats " + plats if plats else "till " + a.till}, {", ".join(b["ankare"] for b in ank)}, utan dockans film som referensfilm: '
             f'rörelsen och takten är filmmodellens. Omgången {rel(UT)}.')
-    D, U = UT / 'anrop' / 'nyckelbilder', UT / 'ut' / 'nyckelbilder'
+    D, U = i_mappen(UT, 'anrop', 'nyckelbilder'), UT / 'ut' / 'nyckelbilder'   # (anropen skrivs i D, och de förra tas bort där)
     omg = f'{a.omgang}-' if a.omgang else ''
     anrop = {}
     for x in modeller:

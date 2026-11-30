@@ -11,10 +11,11 @@
 // painted map of the carpet (`light`), so the glow on the floor, on the cabinets and in the smoke agree. Everything that
 // moves is worked out in the shaders from the one clock `update` is given, so a frame at a given time always looks the same.
 import * as T from 'three';
-import type {BuiltRoom} from './rum.ts';
+import {FLOOR, type BuiltRoom} from './rum.ts';
 
-const FLOOR = -0.92, TOP = 2.4; // the carpet as in every room; the ceiling is lower than the salon's
-export const HALL = {halfWidth: 9.6, back: -14, front: 5.4};
+const TOP = 2.4; // the ceiling, lower than the salon's; the carpet is every built room's floor, where the table stands (rum.ts FLOOR)
+// The hall's box: half its width, its back and front wall (z), and its floor.
+export const HALL = {halfWidth: 9.6, back: -14, front: 5.4, floor: FLOOR};
 const MAP = {x: -10, z: -14.4, size: 20}; // the square of carpet that the light map covers
 const WINS = 4; // how many machines can flash a win; each has a slot in the uniforms
 
@@ -95,15 +96,18 @@ function geometry(s: Soup, split: [string, number][] = []) {
 
 // ---- one machine, in its own metres: standing on y = 0, its front toward +z --------------------------------------------------
 const SHELL = [0.05, 0.047, 0.056, 0], TRIM = [0.13, 0.12, 0.115, 0], CHROME = [0.34, 0.34, 0.37, 0], LEATHER = [0.24, 0.055, 0.07, 0];
-function stool(s: Soup, x: number, z: number) { tube(s, x, z, 0, 0.03, 0.2, 10, CHROME); tube(s, x, z, 0.03, 0.6, 0.028, 6, CHROME); tube(s, x, z, 0.6, 0.68, 0.19, 12, LEATHER); }
-function machineBody(): Soup {
+// A bar stool standing on `floor`: 0 in a machine's own metres (the machine is set on the hall's floor where it is placed),
+// FLOOR at the bar, which is built in the hall's metres.
+function stool(s: Soup, x: number, z: number, floor: number) { tube(s, x, z, floor, floor + 0.03, 0.2, 10, CHROME); tube(s, x, z, floor + 0.03, floor + 0.6, 0.028, 6, CHROME); tube(s, x, z, floor + 0.6, floor + 0.68, 0.19, 12, LEATHER); }
+/** One machine with its stool, in its own metres (standing on y = 0): the soup the hall's instanced cabinets are made of. */
+export function machineBody(): Soup {
   const s = soup();
   box(s, 0, 0.36, 0, 0.62, 0.72, 0.56, SHELL);       // the base, with the lower glass on its front
   box(s, 0, 0.755, 0.22, 0.66, 0.07, 0.4, TRIM);     // the button deck juts out over it
   box(s, 0, 1.29, -0.08, 0.62, 1.0, 0.4, SHELL);     // the tower that carries the two glasses
   box(s, 0, 1.82, -0.08, 0.14, 0.06, 0.1, TRIM);     // neck
   box(s, 0, 1.97, -0.08, 0.56, 0.24, 0.1, SHELL);    // the sign on top
-  stool(s, 0, 0.84);
+  stool(s, 0, 0.84, 0);
   return s;
 }
 // The lit faces. extra = which part: 1 reels in their surround, 2 upper glass, 3 top sign, 4 lower glass, 5 buttons, 6 light strips.
@@ -470,7 +474,7 @@ export function buildHall(): BuiltRoom {
   // everything else that is solid: the bar with its stools and the light under its top, the far screen's case, the ceiling lamps
   { const s = soup(), wood = [0.3, 0.16, 0.09, 0], brass = [0.6, 0.44, 0.2, 0];
     box(s, -6.9, FLOOR + 0.55, -12.75, 3.6, 1.1, 0.6, wood); box(s, -6.9, FLOOR + 1.12, -12.7, 3.76, 0.05, 0.78, brass); quad(s, [-6.9, FLOOR + 1.06, -12.44], [1.76, 0, 0], [0, 0.018, 0], [3.2, 1.6, 0.5, 1]);
-    for (let i = 0; i < 5; i++) stool(s, -8.3 + i * 0.7, -11.95);
+    for (let i = 0; i < 5; i++) stool(s, -8.3 + i * 0.7, -11.95, FLOOR);
     box(s, 5.3, 1.72, -9.5, 2.42, 1.07, 0.1, [0.06, 0.055, 0.06, 0]); for (const x of [4.5, 6.1]) box(s, x, 2.33, -9.5, 0.04, 0.16, 0.04, CHROME);
     for (const [x, z] of layout.downlights) quad(s, [x, TOP - 0.004, z], [0.055, 0, 0], [0, 0, 0.055], [2.6, 1.8, 0.95, 1]);   // small square lamps set in the ceiling, facing down
     mesh(geometry(s, [['base', 4]]), shader(BODY_VERTEX, BODY_FRAGMENT, {light: {value: light}})); }

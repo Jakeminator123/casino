@@ -6,7 +6,7 @@
 // her hands lie in it as hands on a table do, and nothing of it is drawn across her body. Sizes are dealer metres on the table as
 // bord.ts has them (x across, z from the dealer's edge toward the players).
 import * as T from 'three';
-import {TABLE, sized, type TableSize} from './bord.ts';
+import {TABLE, feltDepth, sized, type TableSize} from './bord.ts';
 
 // heights of the sheets over the felt and each one's share; reach: how far past the felt's edge the smoke goes, in table halves
 // (1 = the felt's edge); thin: its share in the middle of the table; drift: metres a second the pattern slides; strength: its
@@ -38,7 +38,8 @@ export function createSmoke() {
     group,
     /** Placed with the table: the same edge and size. The sheets are made when they are first wanted. */
     build(edgeZ: number, size: TableSize = 1) {
-      group.position.set(0, 0, edgeZ); const {a, b} = sized(size), key = `${a}:${b}`; if (key === built) return; built = key;
+      // the felt's half width and its depth toward the players (the smoke's oval is soft, so the felt's own middle is not needed)
+      group.position.set(0, 0, edgeZ); const edge = sized(size), a = edge.a, b = feltDepth(edge), key = `${a}:${b}`; if (key === built) return; built = key;
       for (const child of [...group.children]) { group.remove(child); (child as T.Mesh).geometry.dispose(); }
       const wide = a * SMOKE.reach, deep = (b * 0.5 + TABLE.rail) * SMOKE.reach + b * 0.5;
       SMOKE.heights.forEach((h, i) => { const mesh = new T.Mesh(new T.PlaneGeometry(2 * wide, deep).rotateX(-Math.PI / 2).translate(0, h, deep / 2), sheets[i]); mesh.renderOrder = 7 + i * 0.1; mesh.frustumCulled = false;

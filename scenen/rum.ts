@@ -7,6 +7,7 @@
 // Everything here is drawn blurred; nothing in a room may stand in front of the table.
 import * as T from 'three';
 import {clockAngles} from './geometri.ts';
+import {LIVE} from '../standarden/table-live.ts';
 
 // ---- the room's view -------------------------------------------------------------------------------------------------------------
 // What the room behind the dealer is drawn through (scen.ts updateView). It is a look with numbers of its own, not a
@@ -31,13 +32,20 @@ export type RoomId = BuiltRoomId | 'panorama' | 'la' | 'skog' | (string & {});
 type RoomRegister<T> = Record<BuiltRoomId, T> & Record<string, T>;
 const BUILT = ['salong', 'hall'];
 // A room that a module of its own builds (spelhall.ts). Dealer metres around the middle of the dealer-side table edge:
-// the felt is y = 0, the floor and ceiling as FLOOR and CEILING below, -z is away from the camera, behind the dealer. update
+// the felt is y = 0, the floor at FLOOR below, -z is away from the camera, behind the dealer. update
 // runs before every drawn frame (lamp: a flickering lamp's brightness, 1 = steady; air: how much is in the air, 0-1) and
 // returns the factor for the room's brightness. fog: the room's own, in dealer metres.
 export type BuiltRoom = {group: T.Object3D; update(seconds: number, live: {lamp: number; air: number}): number; fog?: {color: number; near: number; far: number}};
 // turn and mirror: a panorama's own (Panorama below); 0 and false for the others.
 export type Room = {group: T.Object3D; follow: boolean; hasDepth: boolean; blur: number; exposure: number; fog: T.Fog | null; turn: number; mirror: boolean};
-const FLOOR = -0.92, CEILING = 3.15; // dealer metres relative to the felt
+/**
+ * The floor of every built room, dealer metres relative to the felt: where the table stands. The table is the live table in the
+ * scene's metres, its felt feltOverFloor over the floor (LIVE.floor, bord.ts BASE.floor), and a metre of a built room is
+ * ROOM_VIEW.unit of the scene's (place below), so the room's floor lies feltOverFloor / unit under the felt in the room's own
+ * metres, not a table's height: that would lay it unit times as deep in the scene's (scenen/tester/bordet.test.ts).
+ */
+export const FLOOR = -LIVE.floor.feltOverFloor / ROOM_VIEW.unit;
+const CEILING = 3.15; // the salon's ceiling, dealer metres over the felt
 
 // ---- the register of panorama rooms (rum.json, in Git; the pictures are local media under media/) ----
 // What the scene reads of an entry. file: the picture, an equirectangular 2:1 JPEG. blur: the page's "Oskärpa längst bort"
@@ -317,7 +325,8 @@ export function createRooms(scene: T.Scene, urls: {panorama: string; la: string;
       // a picture shown the right way round is read backwards across (repeat -1): the sphere would otherwise mirror it
       const wait = later.get(id); if (wait) { const material = wait.mesh.material as T.MeshBasicMaterial, map = load(wait.look.file, [id]); later.delete(id);
         if (!wait.look.mirror) { map.wrapS = T.RepeatWrapping; map.repeat.x = -1; } material.map = map; material.needsUpdate = true; }
-      if (id === 'hall' && !hallAsked) { hallAsked = true; import('./spelhall.ts').then(m => { hall = m.buildHall() as BuiltRoom; hallBox.add(hall.group); hallFog(); }, () => onMissing('hall')); }
+      // a hall that cannot be read or built is said on the page, and why in the console
+      if (id === 'hall' && !hallAsked) { hallAsked = true; import('./spelhall.ts').then(m => { hall = m.buildHall() as BuiltRoom; hallBox.add(hall.group); hallFog(); }).catch((error: unknown) => { console.error(error); onMissing('hall'); }); }
       for (const [name, room] of Object.entries(rooms)) room.group.visible = name === id; scene.fog = rooms[id]?.fog ?? null;
     },
     // The clouds drawn over the film; the caller puts them in its foreground scene.

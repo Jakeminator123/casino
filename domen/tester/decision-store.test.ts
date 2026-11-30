@@ -4,11 +4,25 @@
 // Run: node --test domen/tester/decision-store.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {closeSync, constants, openSync, readFileSync} from 'node:fs';
 import {mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {spawn} from 'node:child_process';
 import {decisionStore} from '../verktyg/decision-store.ts';
 import {formatRegister} from '../verktyg/decision-register.ts';
+import {decisionCards} from '../verktyg/beslut.ts';
+
+/**
+ * Holds file as another program on Windows can (an editor, a virus scan): opened with no sharing, so that a read answers
+ * EBUSY and a rename over it EPERM, until the handle is closed. null where the system has no such lock (not Windows).
+ */
+export function holdExclusive(file: string): (() => void) | null {
+  if (process.platform !== 'win32') return null;
+  const fd = openSync(file, constants.O_RDONLY | ((constants as Record<string, number>).UV_FS_O_EXLOCK ?? 0x10000000));
+  try { readFileSync(file); closeSync(fd); return null; } // (read through: no lock here)
+  catch { let open = true; return () => { if (open) { open = false; closeSync(fd); } }; }
+}
 
 const base = os.tmpdir();
 const AT = '2026-11-17T14:05:00.000Z';
@@ -37,6 +51,9 @@ test('the page reads every entry with its revision and what its card shows', asy
   assert.equal(decisions[1].shown, null); assert.ok(decisions[1].missing?.includes('saknas'), 'a card whose proof is not here says which proof is missing');
   assert.deepEqual(decisions[2].shown, {name: 'b.png', kind: 'image', path: 'domen/prov/ett-prov/b.png'});
   assert.match(decisions[0].revision, /^"[0-9a-f]{64}"$/);
+  // A proof that is here but cannot be read (here a file where its folder should be) says so, never "nothing in it".
+  await rm(path.join(root, 'domen', 'prov', 'ett-prov'), {recursive: true}); await writeFile(path.join(root, 'domen', 'prov', 'ett-prov'), 'ingen mapp');
+  assert.match((await decisionStore(root).answer()).decisions[0].missing ?? '', /ett-prov går inte att läsa just nu \(ENOTDIR\)/);
   // No register yet is an empty one; an unreadable one is refused and named.
   await rm(path.join(root, 'domen', 'beslut.json'));
   assert.deepEqual(await decisionStore(root).answer(), {schemaVersion: 1, decisions: []});
@@ -109,6 +126,49 @@ test('an agent\'s edit of another entry does not stop his answer, and answers to
   await assert.rejects(store.save('andra', {value: 'ja'}, seen), refused(409));
 });
 
+test('a register another program holds a moment is waited out, and his answer lands', async t => {
+  const {root, file} = await temp(t), store = decisionStore(root, () => AT);
+  const {revision} = (await store.answer()).decisions[0];
+  const release = holdExclusive(file);
+  if (!release) return t.skip('no exclusive file lock on this system');
+  setTimeout(release, 300);
+  try {
+    const saved = await store.save('forsta', {value: 'ja', note: ''}, revision);
+    assert.equal(saved.decision.answer?.value, 'ja');
+  } finally { release(); }
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).decisions[0].answer.value, 'ja', 'the answer stands in the register');
+});
+
+test('a register held for longer than the store waits: the answer is refused in words, never silently, and nothing changes', async t => {
+  const {root, file, text} = await temp(t), store = decisionStore(root, () => AT);
+  const {revision} = (await store.answer()).decisions[0];
+  const release = holdExclusive(file);
+  if (!release) return t.skip('no exclusive file lock on this system');
+  try {
+    await assert.rejects(store.save('forsta', {value: 'ja', note: ''}, revision), (error: {status?: number; message: string}) => {
+      assert.equal(error.status, 503, 'a status the page shows as not saved');
+      assert.match(error.message, /domen\/beslut\.json hålls av ett annat program.*inget är ändrat/);
+      assert.doesNotMatch(error.message, /[A-Za-z]:[\\/]|\/Users\//, 'no path of this machine');
+      return true;
+    });
+  } finally { release(); }
+  assert.equal(await readFile(file, 'utf8'), text, 'the register as it was');
+  assert.deepEqual((await readdir(path.join(root, 'domen'))).sort(), ['beslut.json', 'prov'], 'no temporary file is left');
+});
+
+test('a log of answers that cannot be written is said: the answer is saved, and the answer says the log failed', async t => {
+  const {root, file} = await temp(t), store = decisionStore(root, () => AT);
+  const log = path.join(root, '.runtime', 'decision-answers.jsonl');
+  await mkdir(path.dirname(log), {recursive: true}); await writeFile(log, '');
+  const {revision} = (await store.answer()).decisions[0];
+  const release = holdExclusive(log);
+  if (!release) return t.skip('no exclusive file lock on this system');
+  let saved;
+  try { saved = await store.save('forsta', {value: 'ja', note: ''}, revision); } finally { release(); }
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).decisions[0].answer.value, 'ja', 'the answer stands');
+  assert.match(saved.varning ?? '', /decision-answers\.jsonl gick inte att skriva/, 'and the log\'s failure is said');
+});
+
 test('two processes answering at once lose neither answer: the read, the check and the write are one step under the lock', async t => {
   // Two stores on one root, as the studio's server and a second server of the same checkout (a trial server on another
   // port) each make their own: a queue in one does not see the other.
@@ -120,4 +180,64 @@ test('two processes answering at once lose neither answer: the read, the check a
     assert.deepEqual([after.decisions[0].answer?.note, after.decisions[2].answer?.note], [`varv ${round}`, `varv ${round}`], `round ${round}: both answers stand`);
   }
   assert.deepEqual((await readdir(path.join(root, 'domen'))).sort(), ['beslut.json', 'prov'], 'no temporary file is left');
+});
+
+type Card = {id: string; answer: {note: string} | null};
+const ids = (text: string, prefix: string) => (JSON.parse(text).decisions as Card[]).map(d => d.id).filter(id => id.startsWith(prefix));
+
+test('an agent\'s card goes in and out under the studio\'s lock: an answer he gives at the same moment is never lost', async t => {
+  const {root, file} = await temp(t), store = decisionStore(root, () => AT), cards = decisionCards(root);
+  // Each round, all at once: his answer to the first card, a new card in, and the round before's card out.
+  for (let round = 0; round < 10; round++) {
+    const read = await store.answer(), value = round % 2 ? 'ja' : 'nej';
+    await Promise.all([store.save('forsta', {value, note: `varv ${round}`}, read.decisions[0].revision), cards.add(entry(`ny-${round}`)), ...(round ? [cards.remove(`ny-${round - 1}`)] : [])]);
+    const text = await readFile(file, 'utf8');
+    assert.equal((JSON.parse(text).decisions as Card[])[0].answer?.note, `varv ${round}`, `round ${round}: his answer stands`);
+    assert.deepEqual(ids(text, 'ny-'), [`ny-${round}`], `round ${round}: the new card is in and the one before is out`);
+  }
+  // A card first, where the most urgent stands; taking an answered card out says what he answered.
+  await cards.add(entry('bradskande'), true);
+  assert.equal((JSON.parse(await readFile(file, 'utf8')).decisions as Card[])[0].id, 'bradskande');
+  const out = await cards.remove('forsta');
+  assert.equal(out.answer?.value, 'ja'); assert.equal(out.answer?.note, 'varv 9');
+  assert.deepEqual((await readdir(path.join(root, 'domen'))).sort(), ['beslut.json', 'prov'], 'no temporary file is left');
+});
+
+test('the tool in a process of its own puts cards in while the studio answers: nothing is lost on either side', async t => {
+  const {root, file} = await temp(t), rounds = 20;
+  const script = path.join(root, 'verktyget.mjs');
+  await writeFile(script, [
+    'const [tool, root, count] = process.argv.slice(2);',
+    'const {decisionCards} = await import(tool);',
+    'const cards = decisionCards(root);',
+    "process.stdout.write('klar\\n');",
+    'for (let n = 0; n < Number(count); n++) {',
+    "  const card = {id: `fran-verktyget-${n}`, kind: 'beslut', question: `Ska ${n} göras?`, leads: 'Ja gör det.', chips: [{value: 'ja', label: 'Ja'}, {value: 'nej', label: 'Nej'}], asked: '2026-11-17', from: 'verktyget', answer: null};",
+    '  for (let tries = 0; ; tries++) { try { await cards.add(card); break; } catch (error) { if (error.status !== 409 || tries >= 5) throw error; } }',
+    '}',
+  ].join('\n'));
+  const child = spawn(process.execPath, [script, new URL('../verktyg/beslut.ts', import.meta.url).href, root, String(rounds)], {stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true});
+  const exited = new Promise<number | null>(done => child.on('exit', done));
+  await new Promise<void>((ready, failed) => { child.stdout.on('data', b => { if (String(b).includes('klar')) ready(); }); child.on('exit', () => failed(new Error('the tool\'s process ended before it began'))); });
+  const store = decisionStore(root, () => AT);
+  for (let round = 0; round < rounds; round++) {
+    const read = await store.answer();
+    await store.save('tredje', {value: round % 2 ? 'ja' : 'nej', note: `varv ${round}`}, read.decisions.find(d => d.id === 'tredje')!.revision);
+  }
+  assert.equal(await exited, 0, 'the tool\'s process put every card in');
+  const text = await readFile(file, 'utf8');
+  assert.deepEqual(ids(text, 'fran-verktyget-'), Array.from({length: rounds}, (_, n) => `fran-verktyget-${n}`), 'every card of the tool, in its order');
+  assert.equal((JSON.parse(text).decisions as Card[]).find(d => d.id === 'tredje')?.answer?.note, `varv ${rounds - 1}`, 'and his last answer');
+  const log = (await readFile(path.join(root, '.runtime', 'decision-answers.jsonl'), 'utf8')).trim().split('\n');
+  assert.equal(log.length, rounds, 'every answer in the log');
+});
+
+test('the tool refuses a card with an answer, a card whose id is taken and a card the register would not hold, and writes nothing', async t => {
+  const {root, file, text} = await temp(t), cards = decisionCards(root);
+  await assert.rejects(cards.add(entry('med-svar', {answer: {value: 'ja', note: '', at: AT}})), refused(400), 'only the page writes his answer');
+  await assert.rejects(cards.add(entry('forsta')), refused(409), 'the id is taken');
+  await assert.rejects(cards.add(entry('lang', {question: 'Ska vi göra det här och det där och allt det andra som står i listan över allt som ska göras?'})), refused(422), 'a question too long to read');
+  await assert.rejects(cards.add(entry('sokvag', {leads: 'Se C:/Users/x/film.mp4 i morgon.'})), refused(422), 'a path of this machine');
+  await assert.rejects(cards.remove('finns-inte'), refused(404));
+  assert.equal(await readFile(file, 'utf8'), text, 'the register as it was');
 });

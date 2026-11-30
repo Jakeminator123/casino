@@ -30,9 +30,12 @@ räknas från casino-roten.
 ## Stegen
 
 1. **Måtten** ur bilderna, till `personen/personer/<person>.json` (bara tal).
-2. **Dockan:** grunddockan skalad efter personen, byggd i Blender utan fönster under det delade låset
-   (`dockan/bygge/bygg_docka.py`), till `dockan/bygge/modeller/docka/standarddocka_<docka>.glb`.
-3. **Systemet:** dockan skrivs in i `dockan/kropp/persondockor.ts`.
+2. **Dockan:** grunddockan skalad efter personen, byggd i Blender utan fönster under låset för grafikkortet
+   (`dockan/bygge/bygg_docka.py`), till `dockan/bygge/modeller/docka/standarddocka_<docka>.glb`. Låset är samma som
+   `titta.ts` och `se-sidor.ts` tar: ett för alla arbetskopior, i huvudkopians `slask/studion/`, hållet med puls medan
+   Blender arbetar och övertaget efter 20 minuter utan puls (då stängs Blender och steget stannar).
+3. **Systemet:** dockan skrivs in i `dockan/kropp/persondockor.ts`, under registrets skrivlås (samma som
+   `lagret/write-lock.ts`); en rad där som inte går att läsa stoppar steget.
 4. **Rörelserna:** grunddockans hela samling på dockan, kontrollen `lyft-kolla.ts`, och kroppsprovet
    (`dockan/verktyg/kropp-prov.ts --docka <docka>`): håller rörelserna för just den här kroppen? Det säger i klartext
    vad dockan inte klarar. Vid de hårda felen, en armbåge som hoppar eller en hand som inte når, stannar kommandot
@@ -89,6 +92,10 @@ Utan `--ankarklipp` görs en film mellan stillbilder utan referensfilm; det sät
 
 ## Det som är lätt att göra fel
 
+- **Namnen:** `<person>`, `--prov` och `--omgang` tar små bokstäver, siffror och bindestreck (som `camila-herrera`), och
+  allt kommandot skriver ligger på verklig plats i sin egen mapp: en länk eller junction ut ur `personen/korningar/`
+  eller `domen/prov/`, eller en personfil med två namn på disken, stannar innan något skrivs. En annan persons fil i
+  `personen/personer/` som inte går att läsa stoppar också, eftersom dockans namn prövas mot den.
 - **`--rygg rod`:** kortet har sin röda rygg med vit kant redan i dockans film, så att filmmodellen ritar den. Det gula
   spårkortet gick inte att byta ut rent.
 - **`--utseende`** är personens utseende på engelska för bildmodellen, och börjar med "a woman …" eller "a man …".

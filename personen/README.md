@@ -8,6 +8,8 @@ Kommandona skrivs från repots rot.
 personen/
   ny_dealer.py           en ny dealer ur bilder, en rad
   nyckelbilder.py        en film ur bara ankarbilderna, med andra filmmodeller än Kling 4 (läser en omgång av ny_dealer.py)
+  skydd.py               det verktygen här delar: namnens form, att det de skriver ligger på verklig plats i sin egen mapp,
+                         registrets skrivlås, låset för grafikkortet, och att programmen de startar inte öppnar fönster
   matt-ur-bilder/        måtten ur de tre bilderna (ny_dealer.py steg 1): matt_ur_bilder.py, personmatt.py, sam_bild.py
   personer/<namn>.json   en persons mått ur bilderna, bara tal (i Git när det finns några)
   bilder/<namn>/         inte i Git: personens tre bilder (1-portratt, 2-helfigur, 3-halvfigur), och i kalla/ hennes egna
@@ -16,7 +18,9 @@ personen/
                          matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med dockans film, rutorna och anropen)
   personer.ts            läsningen bakom studions sida Avatarer (GET /api/personer), samma svar som --lage
   tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, anropen som steg 0 och 6 skriver,
-                         kroppsprovets spärr före steg 5–6, valet av kamera, och anropen nyckelbilder.py skriver
+                         kroppsprovets spärr före steg 5–6, valet av kamera, anropen nyckelbilder.py skriver, namnen
+                         och platserna verktygen skriver i, registret och dess lås, låset för grafikkortet, och
+                         programmen verktygen startar
 ```
 
 Personerna i `bilder/` är framställda, inga riktiga människor. Ett foto av en riktig person läggs där bara på Jakobs
@@ -74,6 +78,15 @@ Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finn
 | 6 | anropen till Runway, färdiga men inte lagda, med kostnaden | `…/anrop/` och `anrop/kostnad.json` |
 | 7 | efterarbetet när klippen ligger (med `--ankarklipp`) | `…/efter/` |
 
+En person, ett prov och en omgång heter som repots andra register: små bokstäver, siffror och bindestreck
+(`camila-herrera`). Det verktygen skriver ligger på verklig plats i sin egen mapp (`personer/`, `korningar/<person>/`,
+`../domen/prov/<provmapp>/`): en länk eller junction ut ur mappen, eller en personfil med två namn på disken, stannar
+innan något skrivs. En annan persons fil som inte går att läsa stoppar prövningen av dockans namn, och en rad i
+`../dockan/kropp/persondockor.ts` som inte går att läsa stoppar steg 3, som skriver registret under samma skrivlås som
+lagret (`../lagret/write-lock.ts`). Steg 2 tar låset för grafikkortet som `../studion/verktyg/se-sidor.ts` och
+`../dockan/verktyg/titta.ts` tar: ett för alla arbetskopior, i huvudkopians `slask/studion/`, hållet med puls medan
+Blender arbetar.
+
 Steg 5–7 står kvar i samma skript som steg 1–4 och anropar `../filmen/`: priserna tas ur pristabellen
 `../filmen/fullmakt.json`, anropen läggs med `node filmen/runway-api.ts place` av den som får betala, och efterarbetet
 är `../filmen/efterarbete/lagg-pa-bord.ts`. Hela gången står i skillen `ny-dealer` och i skriptets huvud, mätningens
@@ -82,8 +95,8 @@ fel i `matt-ur-bilder/personmatt.py`.
 ## Vilken Python
 
 - `ny_dealer.py` och `matt_ur_bilder.py` körs med mätningens miljö, `live-bj/python/.venv` (MediaPipe och OpenCV;
-  `../live-bj/python/README.md` säger hur den sätts upp). Skriptets egna steg och `--lage` behöver bara
-  standardbiblioteket.
+  `../live-bj/python/README.md` säger hur den sätts upp). Skriptets egna steg, `--lage`, `nyckelbilder.py` och
+  `skydd.py` behöver bara standardbiblioteket.
 - `sam_bild.py` körs av `matt_ur_bilder.py` i SAM 3D Body:s egen miljö, som ligger utanför repot (mappen
   `sam-3d-body` bredvid `casino`, uppsatt som `../live-bj/README.md` säger under "Djup ur SAM 3D Body").
 - Steg 2 kör Blender med `../dockan/bygge/bygg_docka.py`; steg 3–7 kör Node, FFmpeg och dockans verktyg.

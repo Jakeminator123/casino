@@ -7,7 +7,8 @@
 // Kvittot i .runtime/cleanup/ säger vem som raderade (Jakob i studion, en agents sida i studion, eller agenten som körde
 // kommandot) och varje fil som gick; ett fel som lämnade filer åt sidan får också sitt kvitto, med vilka de är och vilka som
 // kom tillbaka. Kommandoradens ord ger aldrig hans namn: bara studions server säger att ett klick var hans (vemAv).
-// Varje ställe i kartan raderas på samma sätt.
+// Varje ställe i kartan raderas på samma sätt. Det som avgör en radering läses aldrig som "inget": svarar inte Git, eller går
+// hans ord eller en fil som pekar på enheten inte att läsa (lagret/karta.ts KanInteLasa), vägras raderingen med de orden.
 // Skyddet mot ett felklick är frågan. Ett andra klick kräver (niva 'skyddad'): det som inte går att göra om gratis, det som
 // är betalt, ett prov som väntar på hans dom eller där han har sagt Bra, original till ett prov, och det som koden laddar
 // eller ett register pekar på. Med ett klick går (niva 'fri'): det som går att göra om gratis, och ett prov han har dömt
@@ -20,10 +21,10 @@
 // program flyttar tillbaka de andra och stoppar raderingen; (3) mappens märke skrivs sist, i ett steg, och faller det
 // flyttas filerna tillbaka; (4) först då raderas mappen åt sidan. Det en stoppad radering lämnade rättas av nästa
 // (sweep), före allt annat. Ingen radering rättar i dag ett register, så märket är stegets enda text.
-import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmdirSync, writeFileSync} from 'node:fs';
+import {existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {PLATSER, avgransad, gitHar, lasFor, okanda, osakerSokvag, platsFor, platsMatt, storlek, talOrd, type Enhet, type Plats, type PlatsMatt, type ProvInfo} from './karta.ts';
+import {KanInteLasa, PLATSER, avgransad, gitHar, lasFor, lasStrikt, okanda, osakerSokvag, platsFor, platsMatt, storlek, talOrd, type Enhet, type Las, type Plats, type PlatsMatt, type ProvInfo} from './karta.ts';
 import {DELETION_LOCK, HOLD, LeftAside, MARK_TEXT, leftWords, setAside, sweep, type Aside, type Left, type Waiting} from './set-aside.ts';
 import {textStep, withLock} from './write-lock.ts';
 
@@ -67,15 +68,22 @@ export function vemAv(argv: readonly string[], env: Readonly<Record<string, stri
 }
 
 // ---- att läsa ---------------------------------------------------------------------------------------------------
-const las = (casino: string, rel: string): string => { try { return readFileSync(path.join(casino, rel), 'utf8'); } catch { return ''; } };
+/** En radering som inte kan läsa det som avgör den: vägran, med vad som inte gick att läsa. */
+const OKANT = (error: KanInteLasa) => `${error.message} Inget raderas förrän det går.`;
+/** Det ett anrop kastar som KanInteLasa, som vägranens ord; annat kastas vidare. */
+function lasbart<T>(las: () => T): {varde: T; fel: null} | {varde: null; fel: string} {
+  try { return {varde: las(), fel: null}; } catch (error) { if (error instanceof KanInteLasa) return {varde: null, fel: OKANT(error)}; throw error; }
+}
 const inne = (rel: string, unit: string) => rel === unit || rel.startsWith(`${unit}/`);
 const minuterOrd = (n: number) => n === 1 ? 'en minut' : `${n} minuter`;
 const ord = (error: unknown) => error instanceof Error ? error.message : String(error);
 const slash = (p: string) => p.split(path.sep).join('/');
 
-/** Provets mappar i slasken som väntar på hans dom: slask/<projekt>/granska/<id>. */
+/** Provets mappar i slasken som väntar på hans dom: slask/<projekt>/granska/<id>. En slask som inte går att läsa är ett KanInteLasa: provets original är då okända, aldrig inga. */
 function slaskenAv(casino: string, id: string): string[] {
-  let list: string[] = []; try { list = readdirSync(path.join(casino, 'slask'), {withFileTypes: true}).filter(d => d.isDirectory()).map(d => d.name); } catch { /* ingen slask */ }
+  let list: string[] = [];
+  try { list = readdirSync(path.join(casino, 'slask'), {withFileTypes: true}).filter(d => d.isDirectory()).map(d => d.name); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new KanInteLasa(`slask/ går inte att läsa (${(error as NodeJS.ErrnoException).code ?? ord(error)}): provets original där är okända.`, {cause: error}); }
   return list.map(p => `slask/${p}/granska/${id}`).filter(d => existsSync(path.join(casino, d)));
 }
 // ---- det som håller en enhet kvar tills pekaren är borta: ett kort i Beslut --------------------------------------
@@ -112,10 +120,14 @@ function hitta(casino: string, id: string): Hittad {
   }
   const p = hit.plats;
   if (p.radera === 'aldrig' || p.git) return {plats: p, ...tom, fel: null};
-  const ctx = lasFor(casino, p);
+  // Vad Git har, hans ord och det som pekar på stället: går något av det inte att läsa raderas inget.
+  const last = lasbart<Las>(() => lasFor(casino, p));
+  if (last.fel !== null) return {plats: p, ...tom, fel: last.fel};
+  const ctx = last.varde;
   if (ctx.git.has(id)) return {plats: p, ...tom, fel: 'Git har den: kod och register raderas inte från studion.'};
-  const pm = platsMatt(casino, p, ctx);
-  const enhet = pm.enheter.find(e => e.id === id) ?? null;
+  const matt = lasbart(() => platsMatt(casino, p, ctx));
+  if (matt.fel !== null) return {plats: p, ...tom, fel: matt.fel};
+  const pm = matt.varde, enhet = pm.enheter.find(e => e.id === id) ?? null;
   return {plats: p, pm, enhet, prov: ctx.prov, git: ctx.git, fel: enhet ? null : existsSync(path.join(casino, id)) ? 'Det är ingen sak i kartan: det raderas inte här.' : 'Det finns inte här.'};
 }
 /** Filerna och mapparna enheten är, från repots rot. */
@@ -159,9 +171,15 @@ type Tas = {delar: [string, string][]; filer: string[]; fel: string | null; lank
 function detSomTas(casino: string, h: Hittad): Tas {
   const e = h.enhet!, p = h.plats!;
   const delar: [string, string][] = delarAv(e).filter(d => existsSync(path.join(casino, d))).map(d => [d, h.pm!.mappar.find(m => inne(d, m)) ?? p.mapp]);
-  if (p.id === 'prov') for (const d of slaskenAv(casino, e.id.split('/').at(-1)!)) delar.push([d, d.split('/').slice(0, 3).join('/')]);
+  if (p.id === 'prov') {
+    const original = lasbart(() => slaskenAv(casino, e.id.split('/').at(-1)!));
+    if (original.fel !== null) return {delar, filer: [], fel: original.fel, lank: false};
+    for (const d of original.varde) delar.push([d, d.split('/').slice(0, 3).join('/')]);
+  }
   const andra = [...new Set(delar.map(([, mapp]) => mapp))].filter(m => !h.pm!.mappar.includes(m));
-  const git = andra.length ? new Set([...h.git, ...gitHar(casino, andra)]) : h.git;
+  const iAndra = andra.length ? lasbart(() => gitHar(casino, andra)) : {varde: new Set<string>(), fel: null};
+  if (iAndra.fel !== null) return {delar, filer: [], fel: iAndra.fel, lank: false};
+  const git = andra.length ? new Set([...h.git, ...iAndra.varde]) : h.git;
   for (const [d, mapp] of delar) { const fel = hinderFor(casino, d, mapp, git); if (fel) return {delar, filer: [], fel, lank: /en länk/.test(fel)}; }
   const filer: string[] = [];
   for (const [d, mapp] of delar) for (const f of filerAv(casino, d, git)) {
@@ -208,8 +226,10 @@ function prova(casino: string, id: string, now: number): {fraga: Fraga; h: Hitta
     else skydda(e.utanProv ? 'Väntar på dig, men inget prov visar dem i Granska.' : 'Väntar på dig.');
     skydda('Kan vara betalt: går inte att göra om.');
   }
-  // Det ett kort i Beslut nämner hålls kvar tills kortet är borta.
-  if (namner(texterI(las(casino, BESLUT)), allt)) vagras ??= 'Ett kort i Beslut frågar om det: svara på kortet, så tas det bort när svaret är utfört.';
+  // Det ett kort i Beslut nämner hålls kvar tills kortet är borta. Går Beslut inte att läsa är korten okända, aldrig inga.
+  const beslut = lasbart(() => lasStrikt(casino, BESLUT) ?? '');
+  if (beslut.fel !== null) vagras ??= beslut.fel;
+  else if (namner(texterI(beslut.varde), allt)) vagras ??= 'Ett kort i Beslut frågar om det: svara på kortet, så tas det bort när svaret är utfört.';
   const minuter = e.andrad ? Math.max(1, Math.round((now - Date.parse(e.andrad)) / 60000)) : Infinity;
   if (p.id === 'arbete' && minuter < 60) skydda(`En chatt kan arbeta i den just nu (ändrad för ${minuterOrd(minuter)} sedan).`);
   if (p.id === 'personer') skydda('Bilderna av en person går inte att göra om.');
@@ -272,14 +292,19 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
     };
     // Ett fel före märket som lämnade filer åt sidan: kvittot säger att inget är raderat, vilka filer som ligger åt sidan
     // och var, och vilka som kom tillbaka på sin plats.
-    const kvittoAtSidan = (fel: unknown, kvar: readonly Left[], tillbaka: readonly string[], dir: string) => {
+    // Ett kvitto som inte går att skriva sägs i felet som kastas: '' när det är skrivet.
+    const kvittoAtSidan = (fel: unknown, kvar: readonly Left[], tillbaka: readonly string[], dir: string): string => {
       const mapp = slash(path.relative(casino, dir));
-      try { kvitto({raderat: [], bytes: 0, filer: [], atSidan: {mapp, filer: kvar.map(k => k.rel)}, tillbaka, error: `${ord(fel)} Inget är raderat, men ${leftWords(kvar)} kom inte tillbaka på sin plats: de ligger i ${mapp}, och nästa radering flyttar tillbaka dem.`}); } catch { /* felet kastas ändå */ }
+      try { kvitto({raderat: [], bytes: 0, filer: [], atSidan: {mapp, filer: kvar.map(k => k.rel)}, tillbaka, error: `${ord(fel)} Inget är raderat, men ${leftWords(kvar)} kom inte tillbaka på sin plats: de ligger i ${mapp}, och nästa radering flyttar tillbaka dem.`}); return ''; }
+      catch (error) { return ` Kvittot kunde inte skrivas (${ord(error)}).`; }
     };
     // (2) Åt sidan: en fil som hålls stoppar det här, och de andra kommer tillbaka.
     let aside: Aside;
     try { aside = setAside(casino, path.join(casino, HOLD), tas.filer); }
-    catch (error) { if (error instanceof LeftAside) kvittoAtSidan(error.cause, error.left, error.back, error.dir); throw error; }
+    catch (error) {
+      const utan = error instanceof LeftAside ? kvittoAtSidan(error.cause, error.left, error.back, error.dir) : '';
+      throw utan ? new Error(`${ord(error)}${utan}`, {cause: error}) : error;
+    }
     const filer = aside.files.map(x => ({fil: x.rel, bytes: x.bytes})), bytes = filer.reduce((s, x) => s + x.bytes, 0), ligger = slash(path.relative(casino, aside.dir));
     // (3) Mappens märke, sist och i ett steg (i mappens logg). Det är stegets enda text: går det inte att skriva har
     // steget inte skrivit något, loggen tas bort, och filerna flyttas tillbaka.
@@ -289,8 +314,8 @@ export async function radera(casino: string, id: string, o: {andra?: boolean; no
       const fel = steg.undo(error);
       const kvar = aside.back();
       if (!kvar.length) throw fel;
-      kvittoAtSidan(fel, kvar, filer.map(x => x.fil).filter(f => !kvar.some(k => k.rel === f)), aside.dir);
-      throw new Error(`${ord(fel)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside.dir}.`, {cause: fel});
+      const utan = kvittoAtSidan(fel, kvar, filer.map(x => x.fil).filter(f => !kvar.some(k => k.rel === f)), aside.dir);
+      throw new Error(`${ord(fel)} Och ${leftWords(kvar)} kom inte tillbaka: de ligger i ${aside.dir}.${utan}`, {cause: fel});
     }
     // (4) Märket är skrivet: härifrån flyttas inget tillbaka, och kvittot skrivs vad som än händer, med felet i.
     const fel: string[] = [];

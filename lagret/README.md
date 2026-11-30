@@ -17,7 +17,7 @@ Kommandona körs från repots rot.
 
 | Kommando | Gör |
 | --- | --- |
-| `node lagret/karta.ts` | storlek per ställe och slag, vad inget pekar på, och vad registren pekar på som saknas (`--json` ger samma som data) |
+| `node lagret/karta.ts` | storlek per ställe och slag, vad inget pekar på, och vad registren (scenens rum och material) pekar på som saknas (`--json` ger samma som data) |
 | `node lagret/radera.ts <sak>` | frågan: vad som raderas, följden i hans ord, och om den kräver ett andra klick |
 | `node lagret/radera.ts <sak> --ja --vem <namn>` | raderar från disken, för gott |
 
@@ -25,6 +25,12 @@ Kommandona körs från repots rot.
   Det som sparas som referens fast ingen kod läser det (källornas egna dockor) står i `REFERENS`: det räknas inte till
   det inget pekar på.
   En ny mapp med media skrivs in i `PLATSER` och i `.gitignore` i samma steg (testet håller dem mot varandra).
+  Ett register vars filer ska finnas på datorn står i `REGISTER` med hur det nämner dem (`scenen/rum.json`: sökvägar i
+  `media/`; `scenen/material.json`: varje `file` i `maps`, i `scenen/media/materials/`).
+- **Det som avgör en radering läses aldrig som "inget"** (`KanInteLasa`): svarar inte Git (git saknas i PATH, mappen
+  `.git` går inte att öppna), eller går hans ord, Beslut, en fil som pekar på något (också scenens rumsregister) eller
+  slasken där ett provs original ligger inte att läsa, görs ingen karta och varje radering vägras med just de orden. En fil som en annan process håller en stund (på Windows EPERM, EBUSY,
+  EACCES) läses igen i ungefär en sekund först (`write-lock.ts textOrNull`). Bara en fil som inte finns är ingen.
   Tagningarna i Dockan (`dockan/tagningar/`) är små texter som Git får ha: en tagning Git har står fast, och bara de
   andra är saker här. Sidan Dockan tar bort en tagning genom `radera.ts` (`../dockan/editor/tagningar.ts`), och kvittot
   säger då att det var sidan Dockan.
@@ -42,11 +48,16 @@ Kommandona körs från repots rot.
   sägs i raderingens svar och överst i Biblioteket: en fil vars plats har fått en ny fil skrivs aldrig över, den
   ligger kvar åt sidan och väntar på hans beslut om vilken som gäller.
   Svepet skriver bara i den utcheckning det körs i: en mapp åt sidan som hör till en annan utcheckning (`.runtime/`
-  kopierad med repot, eller repots mapp flyttad sedan dess) lämnas som den ligger och sägs som något som väntar på
-  hans beslut.
-- **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det, den externa domarens
-  tak prövas och bokas under det, och en radering eller ett svep i taget går under raderingens; liggaren över betalda
-  anrop till Runway har sitt eget lås (`../filmen/liggare.ts`).
+  kopierad med repot, eller repots mapp flyttad sedan dess), eller som inte säger vilken den hör till, lämnas som den
+  ligger och sägs som något som väntar på hans beslut. Ett skadat lås på en mapp åt sidan görs om; ett lås eller en
+  mapp som inte går att läsa sägs och prövas av nästa svep, aldrig tyst. Går kvittot inte att skriva sägs det i felet.
+- **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det (studions sidor, och
+  agentens kort i Beslut med `../domen/verktyg/beslut.ts`), den externa domarens tak prövas och bokas under det, liggarna
+  över maskinerna hos RunPod läses och skrivs under det (`../live-bj/verktyg/sam_runpod.ts`, i huvudkopian), och en
+  radering eller ett svep i taget går under raderingens; liggaren över betalda anrop till Runway har sitt eget lås
+  (`../filmen/liggare.ts`). Ett register som ett annat program håller väntas ut i ett par sekunder; hålls det längre
+  vägras skrivningen med ord (503, `heldFor`) och inget ändras, aldrig tyst. En text skrivs hel eller inte alls
+  (`replaceFileSync`, `replaceText`: en tillfällig fil som byter namn, och som tas bort om skrivningen faller).
 - **Det som lämnar datorn** (`may-leave.ts`): ett verktyg som skickar en fil till en tjänst på nätet (den externa
   domaren, den hyrda maskinen hos RunPod) frågar här först. Filens verkliga plats avgör (länkar, junctions och `..`
   lösta), och den ska ligga under det verktyget får skicka; inget under en mapp som heter `live-bj` eller `private`,

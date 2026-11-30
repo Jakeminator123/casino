@@ -30,6 +30,7 @@ import {spawn, spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import {mayLeave} from '../../lagret/may-leave.ts';
 import {LIVE, LIVE_CAMERA, liveFrame, liveSee, liveShoeCard} from '../../standarden/table-live.ts';
 import {CARD, add, cross, dot, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
 import {BLAND, FALT, GRANSER, RAM, RYGG, delar, inuti, jamfor, klass, kortetIFonstret, kortfarg, matt, minstaRektangel, skal, vidga, yta, type Avvikelse, type Dockkort, type Filmkort, type Kortmatt, type Punkt, type Rygg, type Sida} from './kortmatt.ts';
@@ -50,17 +51,25 @@ if (!film || !dockfilm || !rorelseFil || ![film, dockfilm, rorelseFil].every(f =
   console.error('node domen/domare/kortet-mot-dockan.ts <film.mp4> --docka <dockfilm.mp4> --rorelse <rorelse.json> [--ut <mapp>] [--rygg rod|gul] [--tid 0.07] [--efter 0] [--alla]');
   process.exit(2);
 }
-if ([film, dockfilm].some(f => { const r = path.relative(path.join(CASINO, 'live-bj'), path.resolve(f)); return !r.startsWith('..') && !path.isAbsolute(r); })) {
-  console.error('Filmen av riktiga dealrar (live-bj/) mäts inte här: verktyget jämför en levererad film med dockans film.');
+// The film of real dealers is never measured here, and its frames never land on the sheets in the slask. Where a film
+// lies is decided by its real path (lagret/may-leave.ts: a link, a junction or a hard link to it counts as it, and so
+// does a film outside the repo, which cannot show where it is from); each film is then read at that real path.
+const verklig = (f: string): string => {
+  const ok = mayLeave(f, CASINO, ['']);
+  if (ok.real) return ok.real;
+  console.error(`${path.basename(f)} ${ok.why}: verktyget jämför bara en levererad film med dockans film, båda verkligen i repot; filmen av riktiga dealrar (live-bj/) mäts inte här.`);
   process.exit(2);
-}
+};
+const filmen = verklig(film), dockfilmen = verklig(dockfilm);
 // (the proof's name where the film lies in a proof, .../prov/<namn>/..., else the film's own folder)
 const led = path.resolve(film).split(path.sep), iProv = led.lastIndexOf('prov');
 const ut = path.resolve(val('--ut') ?? path.join(CASINO, 'slask', 'domen', 'domare', iProv >= 0 && iProv < led.length - 2 ? led[iProv + 1] : led[led.length - 2], 'kortet'));
 
 type Film = {w: number; h: number; fps: number};
 function las(fil: string): Film {
-  const [w, h, takt] = spawnSync(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', fil], {encoding: 'utf8'}).stdout.trim().split(',');
+  const r = spawnSync(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', fil], {encoding: 'utf8', windowsHide: true});
+  if (r.error) throw Error(`FFprobe går inte att starta (${(r.error as NodeJS.ErrnoException).code ?? r.error.message}): finns FFmpeg på datorn?`);
+  const [w, h, takt] = (r.stdout ?? '').trim().split(',');
   const [a, b] = (takt ?? '').split('/').map(Number);
   if (!(Number(w) > 0 && Number(h) > 0 && a > 0)) throw Error(`${fil} gick inte att läsa (finns FFmpeg på datorn?).`);
   return {w: Number(w), h: Number(h), fps: a / (b || 1)};
@@ -90,7 +99,7 @@ function utsnitt(px: Buffer, w: number, h: number, cx: number, cy: number, halv:
 // ---- the doll: the card's outline from the motion, and what the doll's film shows inside it ------------------------
 type Rorelse = {fps: number; frameCount: number; frames: {card?: {c: Vec3; l: Vec3; n: Vec3}}[]};
 const rorelse = JSON.parse(readFileSync(rorelseFil, 'utf8')) as Rorelse;
-const D = las(dockfilm), F = las(film);
+const D = las(dockfilmen), F = las(filmen);
 if (Math.abs(D.w / D.h - LIVE_CAMERA.film.width / LIVE_CAMERA.film.height) > 0.01 || Math.abs(F.w / F.h - D.w / D.h) > 0.01) throw Error(`Dockans film (${D.w} × ${D.h}) och filmen (${F.w} × ${F.h}) ska ha livebordets bildformat (${LIVE_CAMERA.film.width} × ${LIVE_CAMERA.film.height}).`);
 if (Math.abs(D.fps - rorelse.fps) > 0.01) throw Error(`Dockans film går i ${D.fps} rutor/s och rörelsen i ${rorelse.fps}: de hör inte ihop.`);
 const TILL_DOCKFILM = D.w / LIVE_CAMERA.film.width, K = F.w / D.w;   // the camera's pixels to the doll film's, the doll film's to the film's
@@ -116,7 +125,7 @@ type Dockruta = Dockkort & {sida: Sida; mitt: Punkt; lada: [number, number, numb
 const docka: (Dockruta | null)[] = [];
 {
   let i = 0;
-  for await (const px of rutor(dockfilm, D)) {
+  for await (const px of rutor(dockfilmen, D)) {
     const k = rorelse.frames[i]?.card, hel = konturer[i];
     if (!k || !hel) { docka.push(null); i++; continue; }
     const vand = dot(unit(k.n), unit(sub(kamera, k.c))), sida: Sida = vand > 0 ? 'framsida' : 'rygg';
@@ -231,7 +240,7 @@ function klar(v: Vantar, fore: Punkt | null, sedan: Punkt | null) {
 }
 {
   let fore: Punkt | null = null, vantar: Vantar | null = null, j = 0;
-  for await (const px of rutor(film, F)) {
+  for await (const px of rutor(filmen, F)) {
     const nu = prova(j++, px);
     if (vantar) { klar(vantar, fore, nu.mitt); fore = vantar.mitt; }
     vantar = nu;

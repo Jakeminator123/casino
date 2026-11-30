@@ -1,5 +1,6 @@
-// What may leave this computer for a service on the net (the external judge at OpenAI, the hired machine at RunPod):
-// one check for every tool that sends a file, made on the file's REAL path, before anything of it is read.
+// What may leave this computer for a service on the net (the external judge at OpenAI, the hired machine at RunPod, the
+// paid calls to Runway in filmen/runway-api.ts): one check for every tool that sends a file, made on the file's REAL
+// path, before anything of it is read.
 // A path as it is written says little: a link or a junction under slask/ can lead into live-bj/ (the film of real
 // dealers and everything cut from it) or private/ (his own photos), and `..` can climb out of a folder. So the path is
 // resolved on the disk first (realpath), and the answer is the resolved path, which is the one the caller then reads.
