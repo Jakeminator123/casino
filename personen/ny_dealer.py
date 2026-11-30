@@ -23,7 +23,9 @@ den som får betala (filmen/runway-api.ts place).
   1 matt     personens mått ur bilderna: SAM 3D Body och MediaPipe (personen/matt-ur-bilder/matt_ur_bilder.py) ->
              personen/personer/<person>.json, och en ritning av mätningen över bilderna
   2 docka    dockan efter måtten, grunddockan skalad efter personen: Blender utan fönster, dockan/bygge/bygg_docka.py --kon <docka>
-             -> dockan/bygge/modeller/docka/standarddocka_<docka>.glb (under låset slask/studion/gpu-och-headless.lock)
+             -> dockan/bygge/modeller/docka/standarddocka_<docka>.glb, under låset för grafikkortet som studion/verktyg/se-sidor.ts
+             och titta.ts tar (ett för alla arbetskopior, i huvudkopians slask/studion/gpu-och-headless.lock; personen/skydd.py):
+             varje rad Blender skriver ger låset sin puls, och tar en annan körning över det stängs Blender och steget stannar
   3 system   dockan mätt på sin egen modell (dockan/verktyg/docka-matt.ts --fil) och skriven i
              dockan/kropp/persondockor.ts: då är den med i LIVE_DOLLS, i editorn och i verktygen
   4 rorelser grunddockans hela samling på dockan (dockan/verktyg/lyft-till-docka.ts --docka <docka>: varje rörelse ur
@@ -117,6 +119,10 @@ personen/korningar/<person>/matt-ur-bilder/ (radera det där för att läsa om b
 som saknas.
 --prov lägger filmen, rutorna och anropen i domen/prov/<provmapp>/original/ i stället för
 personen/korningar/<person>/dockfilm/, så att de visas för Jakob som ett prov.
+<person>, --prov och --omgang heter som repots andra register: små bokstäver, siffror och bindestreck (personen/skydd.py
+namnet), så att ett namn aldrig blir en väg ut ur sin mapp. Varje mapp kommandot skriver i (personens körning i
+personen/korningar/<person>/, provets i domen/prov/<provmapp>/, omgången och personens fil) ska ligga på verklig plats i sin
+egen mapp, och en fil som skrivs över får inte ha två namn på disken (skydd.py i_mappen): annars stannar det innan något skrivs.
 --utseende är personens utseende i ord för bildmodellen (sparas i personfilen vilket steg som än körs, och står kvar);
 utan det säger anropen bara "samma ansikte, hår och kläder som i bilderna". Det säger också vem personen är: börjar det
 med "a woman …" skrivs texterna till modellerna om henne, med "a man …" om honom, och utan det skrivs de utan kön
@@ -131,10 +137,14 @@ from pathlib import Path
 
 ROT = Path(__file__).resolve().parent              # personen
 CASINO = ROT.parent
+sys.path[:0] = [str(ROT), str(ROT / 'matt-ur-bilder')]   # (bara standardbiblioteket i båda: går med vilken Python som helst)
+# (BARN: det varje program kommandot startar får, stängd indata och inget eget fönster i Windows)
+from skydd import BARN, gpu_laset, i_mappen, namnet, puls, skriv_over, skrivlas, slapp, ta_gpu_laset   # noqa: E402  (namnen, platserna och låsen)
+from personmatt import namnet_upptaget   # noqa: E402  (dockans namn mot de andra dockornas)
 BYGGE = CASINO / 'dockan' / 'bygge'                # dockans bygge i Blender (bygg_docka.py) och modellerna det skriver
 PY_MP = CASINO / 'live-bj' / 'python' / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
-LAS = CASINO / 'slask' / 'studion' / 'gpu-och-headless.lock'   # samma lås som studion/verktyg/se-sidor.ts LOCK
-PERSONDOCKOR = CASINO / 'dockan' / 'kropp' / 'persondockor.ts'
+REGISTRET = 'dockan/kropp/persondockor.ts'         # persondockornas register, skrivet under skrivlåset (skydd.py skrivlas)
+PERSONDOCKOR = CASINO / REGISTRET
 STEG = {0: 'bilder', 1: 'matt', 2: 'docka', 3: 'system', 4: 'rorelser', 5: 'film', 6: 'anrop', 7: 'efter'}
 FPS = 30
 # Priserna (Runways krediter, 0,01 dollar styck) står på ett ställe: pristabellen i filmen/fullmakt.json
@@ -150,6 +160,16 @@ KALLFOTON_HOGST = 10   # källfoton som skickas med (GPT Image 2.6 tar 16 refere
 TAL = ('no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight')   # antal i ord för modellerna
 
 
+def prisraden(kropp):
+    """Pristabellens rad för anropets modell, ratio och kvalitet (filmen/fullmakt.json prices; en rad utan ratio eller
+    kvalitet gäller alla), den anropets pris räknas ur."""
+    rad = next((p for p in json.loads(PRISFIL.read_text(encoding='utf-8'))['prices'] if p['model'] == kropp.get('model')
+                and p.get('ratio') in (None, kropp.get('ratio')) and p.get('quality') in (None, kropp.get('quality'))), None)
+    if rad is None:
+        sys.exit(f'pristabellen ({rel(PRISFIL)}, prices) har inget pris för {kropp.get("model")} {kropp.get("ratio") or ""}: skriv in det där med sin källa')
+    return rad
+
+
 def anropets_pris(kropp, in_s=None):
     """Vad ett anrop med den kroppen kostar som mest ur pristabellen, räknat som filmen/fullmakt.ts
     priceOf: per bild plus per referensbild; per sekund film, och med en film skickad med (referenceVideos, videoUri) per
@@ -158,10 +178,7 @@ def anropets_pris(kropp, in_s=None):
     kostar så många gånger det. Tabellen har listpriset, så Runway kan dra mindre, aldrig mer.
     in_s är längden på filmen som skickas med: ett anrop som skickar en film prissätts aldrig utan den."""
     upp = lambda x: math.ceil(x - 1e-9)
-    rad = next((p for p in json.loads(PRISFIL.read_text(encoding='utf-8'))['prices'] if p['model'] == kropp.get('model')
-                and p.get('ratio') in (None, kropp.get('ratio')) and p.get('quality') in (None, kropp.get('quality'))), None)
-    if rad is None:
-        sys.exit(f'pristabellen ({rel(PRISFIL)}, prices) har inget pris för {kropp.get("model")} {kropp.get("ratio") or ""}: skriv in det där med sin källa')
+    rad = prisraden(kropp)
     film = bool(kropp.get('referenceVideos')) or 'videoUri' in kropp
     if film and not in_s and ('perStartedInputSecond' in rad or 'withInputFilm' in rad or not kropp.get('duration')):
         sys.exit(f'{kropp.get("model")}: anropet skickar en film, och priset hänger på dess längd: den måste sägas (inputSeconds)')
@@ -217,6 +234,9 @@ ap.add_argument('--drag', default=None, help='med --steg 0: hår och skägg i or
 ap.add_argument('--steg', default='1-6')
 ap.add_argument('--lage', action='store_true')
 a = ap.parse_args()
+namnet('personen (mappen i personen/bilder/)', a.person)
+namnet('--prov', a.prov)
+namnet('--omgang', a.omgang)
 if (a.fran_vilan or a.fart != 1 or a.bara_ankarbilder or a.en_film) and not a.ankarklipp:
     sys.exit('--fran-vilan, --fart, --en-film och --bara-ankarbilder hör till --ankarklipp')
 PLATS_SAGD = a.plats is not None
@@ -250,7 +270,12 @@ if not m or int(m.group(2) or m.group(1)) > 7:
     sys.exit('--steg tar ett steg eller ett spann, till exempel 3 eller 3-6 (0 är standardbilderna ur källfoton, 7 efterarbetet)')
 KOR = set(range(int(m.group(1)), int(m.group(2) or m.group(1)) + 1))
 IN = ROT / 'bilder' / a.person
-PFIL = ROT / 'personer' / f'{a.person}.json'
+# Det kommandot skriver i, var och en på verklig plats i sin egen mapp (skydd.py i_mappen): personens fil, körningens och
+# provets mappar och omgången här, och i stegen anropens och efterarbetets mappar, där förra körningens filer tas bort. En
+# länk ut ur mappen, eller en personfil med två namn på disken, stannar innan något skrivs.
+PFIL = i_mappen(ROT / 'personer', f'{a.person}.json')
+KORNING = i_mappen(ROT / 'korningar', a.person)
+korning = lambda *delar: i_mappen(ROT / 'korningar', a.person, *delar)   # en mapp eller fil i personens körning
 person = json.loads(PFIL.read_text(encoding='utf-8')) if PFIL.exists() else None
 NAMN = a.namn or (person or {}).get('docka', {}).get('namn') or re.split(r'[^a-z0-9]', a.person.lower())[0]
 # (namnets form först, som måtten ur bilderna kräver den: varje fil dockan får heter efter namnet, och Grund skulle skriva över
@@ -263,21 +288,19 @@ if not IN.is_dir() and not a.lage:   # (--lage läser bara: det säger vad som f
 MODELL = BYGGE / 'modeller' / 'docka' / f'standarddocka_{NAMN}.glb'
 DATA = CASINO / 'dockan' / 'rorelser'
 SAMLING = DATA / f'samling-{NAMN}.json'   # dockans samling, som steg 4 skriver (lyft-till-docka.ts korSamling)
-BAS = (CASINO / 'domen' / 'prov' / a.prov / 'original') if a.prov else (ROT / 'korningar' / a.person / 'dockfilm')
+BAS = i_mappen(CASINO / 'domen' / 'prov', a.prov, 'original') if a.prov else korning('dockfilm')
 if a.om_klipp and not re.fullmatch(r'\d(,\d)*', a.om_klipp):
     sys.exit('--om-klipp tar klippens nummer, till exempel 1 eller 1,3')
-if a.omgang and not re.fullmatch(r'[a-z0-9-]+', a.omgang):
-    sys.exit('--omgang tar små bokstäver, siffror och bindestreck, till exempel v2')
-UT = BAS / a.omgang if a.omgang else BAS   # (en ny omgång skriver aldrig över en förra: den första ligger i BAS, de andra bredvid)
+UT = i_mappen(BAS, a.omgang) if a.omgang else BAS   # (en ny omgång skriver aldrig över en förra: den första ligger i BAS, de andra bredvid)
 # Förra omgången: den senaste som finns före den här (den första i BAS, v2, v3 … i undermappar), den som start- och sista
 # bilden kan tas ur.
 _omg = [BAS, *(d for d in BAS.iterdir() if d.is_dir() and d != UT)] if a.omgang and BAS.is_dir() else []
 _omg = [d for d in _omg if (d / 'dockans-rutor.json').exists()]
 FORRA = max(_omg, key=lambda d: (d / 'dockans-rutor.json').stat().st_mtime) if _omg else BAS
 OMG = f'{a.omgang}-' if a.omgang else ''       # i anropens namn: liggaren tar ett namn en enda gång, så varje omgång har egna
-ARB = ROT / 'korningar' / a.person / 'matt-ur-bilder'
+ARB = korning('matt-ur-bilder')
 KALLA = IN / 'kalla'                                   # personens egna foton, som steg 0 gör standardbilderna ur
-STD = ROT / 'korningar' / a.person / 'foton'           # steg 0: anropen, deras kostnad och de omskalade källfotona
+STD = korning('foton')                                 # steg 0: anropen, deras kostnad och de omskalade källfotona
 RYGGORD = 'red' if a.rygg == 'rod' else 'yellow'   # kortryggens färg i ord för bildmodellen (steg 5; steg 6 läser omgångens val)
 rel = lambda p: os.path.relpath(p, CASINO).replace('\\', '/')   # från repots rot: så räknar också anropens "$file:"
 kamerans_ord = lambda k: 'livebordets kamera' if k == 'spel' else f'plats {k[5:]}:s kamera'   # kameran i ord, i texterna om omgången
@@ -299,8 +322,8 @@ if 5 in KOR and not a.lage and omgangens_kamera(UT) not in (None, a.kamera):
 
 def kor(cmd, cwd=CASINO, fanga=False):
     print('>', ' '.join(str(c) for c in cmd), flush=True)
-    r = subprocess.run([str(c) for c in cmd], cwd=cwd, stdin=subprocess.DEVNULL, text=True, encoding='utf-8', errors='replace',
-                       stdout=subprocess.PIPE if fanga else None, stderr=subprocess.STDOUT if fanga else None)
+    r = subprocess.run([str(c) for c in cmd], cwd=cwd, text=True, encoding='utf-8', errors='replace',
+                       stdout=subprocess.PIPE if fanga else None, stderr=subprocess.STDOUT if fanga else None, **BARN)
     if fanga:
         print(r.stdout[-4000:], flush=True)
     return r
@@ -317,34 +340,20 @@ def blender():
     sys.exit('Hittar inte Blender: lägg den i PATH eller ange BLENDER_EXE')
 
 
-def ta_last(vem):
-    """Det delade låset för Blender och headless Chrome (som studion/verktyg/se-sidor.ts takeLock): skapas bara om
-    det inte finns, väntar högst 20 minuter, och ett lås äldre än 20 minuter är kvar efter en körning som dog."""
-    rad = f'{vem} {time.strftime("%Y-%m-%dT%H:%M:%S")} pid {os.getpid()}'
-    LAS.parent.mkdir(parents=True, exist_ok=True)
-    slut, forsta = time.time() + 20 * 60, True
-    while True:
-        try:
-            if LAS.exists() and time.time() - LAS.stat().st_mtime > 20 * 60:
-                LAS.unlink()
-            with open(LAS, 'x', encoding='utf-8') as f:
-                f.write(rad + '\n')
-            return rad
-        except FileExistsError:
-            if time.time() > slut:
-                sys.exit(f'LÅST: {LAS.read_text(encoding="utf-8").strip()}')
-            if forsta:
-                print('väntar på låset:', LAS.read_text(encoding='utf-8').strip(), flush=True)
-                forsta = False
-            time.sleep(5)
-
-
-def slapp_last(rad):
-    try:
-        if LAS.read_text(encoding='utf-8').strip() == rad:
-            LAS.unlink()
-    except FileNotFoundError:
-        pass
+def kor_med_puls(cmd, pulsen):
+    """Som kor, för ett program som arbetar länge under låset för grafikkortet: varje rad det skriver är ett steg framåt och
+    ger låset sin puls (pulsen). En timer ger den aldrig, eftersom en timer går vidare i en process som hänger. Säger pulsen
+    nej har en annan körning tagit över låset: programmet stängs och None ges tillbaka. Annars programmets exitkod."""
+    print('>', ' '.join(str(c) for c in cmd), flush=True)
+    p = subprocess.Popen([str(c) for c in cmd], cwd=CASINO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, encoding='utf-8', errors='replace', **BARN)
+    with p:
+        for rad in p.stdout:
+            print(rad, end='', flush=True)
+            if not pulsen():
+                p.kill()
+                return None
+        return p.wait()
 
 
 # Orden om personen i texterna till modellerna. Texterna nedan är skrivna om en man; för en kvinna
@@ -403,25 +412,50 @@ KLADER = 'a plain charcoal grey long-sleeved shirt with a collar, buttoned, with
 ORDNING = ('first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth')
 
 
+BILDORD = {'portratt': 'porträttet', 'helfigur': 'helfiguren', 'halvfigur': 'halvfiguren'}
+
+
 def standardbilden(sort):
-    """Personens standardbild av en sort (portratt, helfigur, halvfigur) där steg 1 läser den, eller None: en bildfil i
-    personens mapp med sorten i namnet (matt_ur_bilder.py väljer dem så, och tar den sista i namnordning)."""
-    return next((f for f in sorted(IN.iterdir(), reverse=True) if f.is_file() and sort in f.stem.lower() and f.suffix.lower() in BILDFORM), None) if IN.is_dir() else None
+    """Personens standardbild av en sort (portratt, helfigur, halvfigur) där steg 1 läser den, eller None: den sista i
+    namnordning av bilderna (JPEG, PNG, WebP) i personens mapp med sorten i namnet, som matt_ur_bilder.py och studions sida
+    Avatarer (personen/personer.ts picturesOf) väljer den. Är den en länk som inte leder till någon fil, eller ingen fil,
+    stannar kommandot: den togs förr för en bild som saknas, och en ny bild sparades genom länken dit den pekar."""
+    namn = sorted((f for f in IN.iterdir() if sort in f.stem.lower() and f.suffix.lower() in BILDFORM), reverse=True) if IN.is_dir() else []
+    if namn and not namn[0].is_file():
+        sys.exit(f'{rel(namn[0])} är {"en länk som inte leder till någon fil" if os.path.islink(namn[0]) else "ingen fil"}: ta bort den, eller lägg {BILDORD[sort]} där')
+    return namn[0] if namn else None
+
+
+def bilden(sort):
+    """Personens standardbild av en sort till ett anrop: den mätningen läste (standardbilden). Saknas den stannar steget och
+    säger vilken; en annan fil med sorten i namnet (en anteckning, en äldre bild) skickas aldrig i dess ställe."""
+    f = standardbilden(sort)
+    if not f:
+        sys.exit(f'steg 6: {BILDORD[sort]} ({dict(STANDARD)[sort]}) finns inte i personen/bilder/{a.person}/ som JPEG, PNG eller WebP: lägg den där, '
+                 'den som steg 1 mätte')
+    return f
 
 
 def kallfotona():
-    """Personens egna foton i kalla/, i namnordning: de som går att skicka (JPEG, PNG, WebP), och de andra filerna där."""
-    filer = sorted(f for f in KALLA.iterdir() if f.is_file()) if KALLA.is_dir() else []
-    return [f for f in filer if f.suffix.lower() in BILDFORM], [f for f in filer if f.suffix.lower() not in BILDFORM]
+    """Personens egna foton i kalla/, i namnordning: de som går att skicka (JPEG, PNG, WebP), de andra filerna där, och det där
+    som inte är någon fil (en länk som inte leder till någon fil, en mapp), som sägs i stället för att gå förbi tyst."""
+    alla = sorted(KALLA.iterdir()) if KALLA.is_dir() else []
+    filer = [f for f in alla if f.is_file()]
+    return [f for f in filer if f.suffix.lower() in BILDFORM], [f for f in filer if f.suffix.lower() not in BILDFORM], [f for f in alla if not f.is_file()]
+
+
+def inte_fil(f):
+    """Varför det i kalla/ som inte är någon fil inte skickas, i ord."""
+    return 'en länk som inte leder till någon fil' if os.path.islink(f) else 'en mapp: det som ligger i den skickas inte'
 
 
 def fotots_matt(f):
     """Ett fotos bredd och höjd i bildpunkter, och om det är svartvitt (färgerna skiljer nästan inget i någon bildpunkt)."""
     try:
         w, h = (int(x) for x in subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', str(f)],
-                                               stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True).stdout.strip().split(',')[:2])
+                                               capture_output=True, text=True, check=True, **BARN).stdout.strip().split(',')[:2])
         ra = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-frames:v', '1', '-vf', 'scale=32:32:flags=area,format=rgb24', '-f', 'rawvideo', '-'],
-                            stdin=subprocess.DEVNULL, capture_output=True, check=True).stdout
+                            capture_output=True, check=True, **BARN).stdout
     except (subprocess.CalledProcessError, ValueError):
         sys.exit(f'steg 0: {rel(f)} går inte att läsa som en bild')
     farg = sum(max(ra[i:i + 3]) - min(ra[i:i + 3]) for i in range(0, len(ra) - 2, 3)) / max(1, len(ra) // 3)
@@ -441,7 +475,7 @@ def som_skickas(f, nr, w, h):
     ut = STD / (f'kalla-{nr}-forstorad.png' if k > 1 else f'kalla-{nr}-forminskad.jpg')
     ut.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f), '-frames:v', '1', '-vf', f'scale={nw}:{nh}:flags=lanczos', *(['-q:v', '2'] if k < 1 else []), str(ut)],
-                   stdin=subprocess.DEVNULL, check=True)
+                   check=True, **BARN)
     return ut, [nw, nh]
 
 
@@ -457,10 +491,11 @@ def steg_bilder():
     källfotot, eftersom inget av dem visar kroppen); halvfiguren ur porträttet och helfiguren. Så blir ansiktet, ljuset och
     kläderna desamma i alla tre. Varje bild sparas där steg 1 läser den (personen/bilder/<person>/1-portratt.jpg …). En
     standardbild som redan finns görs inte om. Ingenting läggs här."""
-    foton, andra = kallfotona()
+    foton, andra, trasiga = kallfotona()
     if not foton:
         sys.exit(f'steg 0: inga foton i {rel(KALLA)}/ (JPEG, PNG eller WebP): lägg personens egna foton där'
-                 + (f'; {", ".join(x.name for x in andra)} går inte att skicka (gör om dem till JPEG eller PNG)' if andra else ''))
+                 + (f'; {", ".join(x.name for x in andra)} går inte att skicka (gör om dem till JPEG eller PNG)' if andra else '')
+                 + ''.join(f'; {x.name} är {inte_fil(x)}' for x in trasiga))
     utseende = (person or {}).get('utseende') if a.utseende is None else a.utseende
     if vem(utseende) == 'okand':
         sys.exit('steg 0: säg vem fotona visar med --utseende "a man" eller --utseende "a woman": texten till bildmodellen skrivs om honom eller henne')
@@ -469,13 +504,14 @@ def steg_bilder():
         sys.exit(f'--klader tar överdelen, byxorna och skorna på engelska, med semikolon emellan (förval: "{KLADER}")')
     topp, byxor, skor = klader
     utanfor = [f'{x.name}: formatet går inte att skicka (JPEG, PNG eller WebP går)' for x in andra]
+    utanfor += [f'{x.name}: {inte_fil(x)}' for x in trasiga]
     utanfor += [f'{x.name}: fler än {KALLFOTON_HOGST} källfoton, de första i namnordning skickas' for x in foton[KALLFOTON_HOGST:]]
     foton = foton[:KALLFOTON_HOGST]
-    finns = {sort: standardbilden(sort) for sort, _ in STANDARD}
-    A = STD / 'anrop'
+    A = i_mappen(STD, 'anrop')   # (på verklig plats i körningen: förra körningens anrop tas bort här)
     A.mkdir(parents=True, exist_ok=True)
-    for f in [*A.glob('*.json'), *STD.glob('kalla-*-for*')]:   # (en omkörning: inget från förra körningen står kvar)
+    for f in [*A.glob('*.json'), *STD.glob('kalla-*-for*')]:   # (en omkörning: inget från förra körningen står kvar, också när den stannar nedan)
         f.unlink()
+    finns = {sort: standardbilden(sort) for sort, _ in STANDARD}
     if all(finns.values()):
         print(f'standardbilderna finns redan ({", ".join(rel(f) for f in finns.values())}): inget anrop skrivs. Ta bort en bild för att göra om den.', flush=True)
         return
@@ -510,7 +546,6 @@ def steg_bilder():
     med = [storst] if a.bara_ansiktet else list(range(n))
     kroppen = ('He has an ordinary adult build that fits his face, with natural proportions and normal-sized hands.' if a.bara_ansiktet else
                'His build, shoulders and proportions are as the reference photos show them, with normal-sized hands.')
-    ord_ = {'portratt': 'porträttet', 'helfigur': 'helfiguren', 'halvfigur': 'halvfiguren'}
     fil = lambda sort: finns[sort] or IN / f'{dict(STANDARD)[sort]}.jpg'   # där steg 1 läser den: den som finns, annars den som anropet gör
     foto = lambda i: {'uri': f'$file:{kalla[i]["skickas"]}', 'tag': f'photo{i + 1}'}
     portratt, helfigur = {'uri': f'$file:{rel(fil("portratt"))}', 'tag': 'portrait'}, {'uri': f'$file:{rel(fil("helfigur"))}', 'tag': 'full'}
@@ -549,7 +584,7 @@ def steg_bilder():
     for namn, kropp in anrop.items():
         skriv_anrop(A / f'{namn}.json', kropp, utseende)
     summa = sum(k['expectCredits'] for k in anrop.values())
-    rad = next(p for p in json.loads(PRISFIL.read_text(encoding='utf-8'))['prices'] if p['model'] == STD_BILD['model'] and p.get('ratio') == STD_BILD['ratio'])
+    rad = prisraden(STD_BILD)   # (raden anropen prissattes ur)
     (A / 'kostnad.json').write_text(json.dumps({
         'krediter': {'standardbilder': summa},
         'om': (f'Runways krediter (0,01 dollar styck). Standardbilderna ur personens egna foton (GPT Image 2.6 Sunburst, {STD_BILD["ratio"]}, hög kvalitet, JPEG): '
@@ -589,8 +624,8 @@ def steg_matt():
     ARB.mkdir(parents=True, exist_ok=True)
     if not a.utseende and (STD / 'anrop' / 'kostnad.json').exists():   # (sagt i steg 0: det står kvar i personfilen)
         a.utseende = json.loads((STD / 'anrop' / 'kostnad.json').read_text(encoding='utf-8')).get('utseende')
-    r = kor([PY_MP, '-I', ROT / 'matt-ur-bilder' / 'matt_ur_bilder.py', a.person, '--namn', NAMN,
-             '--ritning', ARB / 'matning.png'])
+    # (mätningen skriver personens fil och ritningen där de hör hemma: personen/personer/<person>.json och ARB/matning.png)
+    r = kor([PY_MP, '-I', ROT / 'matt-ur-bilder' / 'matt_ur_bilder.py', a.person, '--namn', NAMN, '--ritning'])
     if r.returncode:
         sys.exit('steg 1 (måtten) föll')
     p = json.loads(PFIL.read_text(encoding='utf-8'))
@@ -604,9 +639,8 @@ def steg_matt():
 def namnet_ledigt():
     """Stannar, innan något steg skriver något, om dockans namn redan är taget: grunddockans, mannens, en riktig dealers i
     filmen, en dockas i dockan/bygge/bygg_docka.py, eller en annan persons (hennes fil i personen/personer/ eller hennes rad i persondockor.ts).
-    Steg 1 skriver personens fil, och bygg_docka.py läser varje personfil: ett taget namn ska aldrig nå dit."""
-    sys.path.insert(0, str(ROT / 'matt-ur-bilder'))
-    from personmatt import namnet_upptaget   # (bara json och pathlib: går med vilken Python som helst)
+    Steg 1 skriver personens fil, och bygg_docka.py läser varje personfil: ett taget namn ska aldrig nå dit. Steg 3 prövar
+    det igen under registrets skrivlås, när dockan skrivs in."""
     andra = {n: json.loads(j).get('person') for n, j in las_persondockor().items()}
     varfor = namnet_upptaget(NAMN, a.person, andra)
     if varfor:
@@ -614,30 +648,71 @@ def namnet_ledigt():
 
 
 def steg_docka():
-    rad = ta_last(f'ny_dealer.py {a.person} (Blender, bygg_docka.py --kon {NAMN})')
+    """Dockan byggd i Blender under låset för grafikkortet och headless Chrome (skydd.py, samma lås som
+    studion/verktyg/se-sidor.ts och dockan/verktyg/titta.ts): ett för alla arbetskopior, i huvudkopians slask."""
+    las = gpu_laset(CASINO)
+    rad = f'ny_dealer.py {a.person} (Blender, bygg_docka.py --kon {NAMN}) {time.strftime("%Y-%m-%dT%H:%M:%S")} pid {os.getpid()}'
+    if not ta_gpu_laset(las, rad):
+        sys.exit(f'steg 2: låset för grafikkortet ({las}) har varit upptaget i 20 minuter av en körning som ger sin puls: kör steg 2 när den är klar')
     try:
-        r = kor([blender(), '-b', '--python-exit-code', '1', '--python', BYGGE / 'bygg_docka.py', '--', '--kon', NAMN])
+        kod = kor_med_puls([blender(), '-b', '--python-exit-code', '1', '--python', BYGGE / 'bygg_docka.py', '--', '--kon', NAMN], lambda: puls(las, rad))
     finally:
-        slapp_last(rad)
-    if r.returncode or not MODELL.exists():
+        slapp(las, rad)
+    if kod is None:
+        sys.exit(f'steg 2: låset för grafikkortet togs över av en annan körning medan Blender arbetade ({las}: ingen puls på 20 minuter). '
+                 'Blender är stängt och dockan inte byggd; kör steg 2 igen')
+    if kod or not MODELL.exists():
         sys.exit('steg 2 (dockan) föll')
 
 
 # ------------------------------------------------------------------------------------------------ 3 system
 
-def las_persondockor():
-    """Raderna i persondockor.ts, en per docka: {namn: JSON-text}."""
-    if not PERSONDOCKOR.exists():
-        return {}
-    return dict(re.findall(r'^  ([a-z][a-z0-9]*): (\{.*\}),$', PERSONDOCKOR.read_text(encoding='utf-8'), flags=re.M))
+PERSONDOCKOR_START = 'export const PERSONDOCKOR: Record<string, PersonDocka> = {'
 
 
-def skriv_persondockor(rader):
+def persondockornas_text():
+    """persondockor.ts som den ligger: texten, var dockornas rader står i den (text[fran:till], radslutet före första raden
+    och raderna), och raderna, en per docka: {namn: JSON-text}. En rad som inte går att läsa stoppar: registret tolkas
+    aldrig som kortare än det är, så att ingen docka tappas när det skrivs om."""
     text = PERSONDOCKOR.read_text(encoding='utf-8')
-    huvud = text[:text.index('export const PERSONDOCKOR')]
+    i = text.find(PERSONDOCKOR_START)
+    if i < 0 or (i and text[i - 1] != '\n'):
+        sys.exit(f'{REGISTRET}: raden "{PERSONDOCKOR_START}" finns inte; registret skrivs av ny_dealer.py steg 3 och ändras aldrig för hand')
+    fran = i + len(PERSONDOCKOR_START)
+    if text.startswith('};', fran):   # (inga dockor)
+        return text, fran, fran, {}
+    till = text.find('\n};', fran) + 1
+    if not text.startswith('\n', fran) or not till:
+        sys.exit(f'{REGISTRET}: dockornas rader står inte mellan "{PERSONDOCKOR_START}" och en rad "}};"')
+    rader = {}
+    for rad in text[fran + 1:till].splitlines():
+        m_ = re.fullmatch(r'  ([a-z][a-z0-9]*): (\{.*\}),', rad)
+        varfor = None if m_ else 'den har inte formen "  namn: {…},"'
+        if m_:
+            try:
+                d = json.loads(m_.group(2))
+                varfor = ('dockans mått är inget objekt' if not isinstance(d, dict) else
+                          f'dockan {m_.group(1)} står redan på en rad ovanför' if m_.group(1) in rader else None)
+            except ValueError as fel:
+                varfor = f'dockans mått är inte JSON: {fel}'
+        if varfor:
+            sys.exit(f'{REGISTRET}: raden "{rad.strip()[:70]}" går inte att läsa ({varfor}). Registret skrivs bara av ny_dealer.py steg 3: '
+                     'rätta raden för hand, eller ta bort den och kör steg 3 för den personen igen')
+        rader[m_.group(1)] = m_.group(2)
+    return text, fran, till, rader
+
+
+def las_persondockor():
+    """Raderna i persondockor.ts, en per docka: {namn: JSON-text}; inga utan registret (persondockornas_text)."""
+    return persondockornas_text()[3] if PERSONDOCKOR.exists() else {}
+
+
+def skriv_persondockor(text, fran, till, rader):
+    """Registret med dockornas rader bytta mot raderna, i namnordning; det som står före och efter dem står kvar. Skrivs
+    genom en tillfällig fil (skydd.py skriv_over), under skrivlåset som den som läste registret håller, och bara medan
+    filen ännu har texten som lästes (en ändring för hand tar inget lås)."""
     kropp = ''.join(f'  {n}: {j},\n' for n, j in sorted(rader.items()))
-    # (newline: filen ligger i Git med radslutet \n; utan det skriver Windows om varje rad i den, och i personfilen)
-    PERSONDOCKOR.write_text(huvud + 'export const PERSONDOCKOR: Record<string, PersonDocka> = {' + (f'\n{kropp}' if kropp else '') + '};\n', encoding='utf-8', newline='\n')
+    skriv_over(PERSONDOCKOR, text[:fran] + (f'\n{kropp}' if kropp else '') + text[till:], text)
 
 
 def steg_system():
@@ -645,16 +720,16 @@ def steg_system():
     rad = next((x for x in r.stdout.splitlines() if x.startswith('DOCKAN (')), None)
     if r.returncode or not rad:
         sys.exit('steg 3: docka-matt.ts mätte inte modellen')
-    literal = rad.split(' i doll.ts form: ', 1)[1]
-    # (verktyget skriver dockan i doll.ts form, en JavaScript-literal: Node läser den)
-    js = subprocess.run(['node', '-e', 'process.stdout.write(JSON.stringify(eval("(" + require("fs").readFileSync(0, "utf8") + ")")))'],
-                        input=literal, text=True, encoding='utf-8', capture_output=True, check=True).stdout
-    d = json.loads(js)
+    # (verktyget skriver dockans mått som JSON, och de läses som data: ett svar som inte är JSON körs aldrig som kod)
+    try:
+        d = json.loads(rad.split(' i doll.ts form: ', 1)[1])
+        pl = d['place']
+        kroppen = {'shouldersApart': pl['shouldersApart'], 'head': pl['head'], 'headRadius': pl['headRadius'],
+                   'upperArm': d['upperArm'], 'forearm': d['forearm'], 'trunk': pl['trunk'], 'neck': pl['neck'], 'hand': d['hand']}
+    except (ValueError, IndexError, KeyError, TypeError):
+        sys.exit(f'steg 3: docka-matt.ts gav inte dockans mått som JSON (raden "{rad[:120]}"): inget skrevs i {REGISTRET}')
     p = json.loads(PFIL.read_text(encoding='utf-8'))
-    pl = d['place']
-    post = {'person': a.person, 'model': MODELL.name, **({'kvinna': True} if vem(p.get('utseende')) == 'kvinna' else {}),
-            'shouldersApart': pl['shouldersApart'], 'head': pl['head'], 'headRadius': pl['headRadius'],
-            'upperArm': d['upperArm'], 'forearm': d['forearm'], 'trunk': pl['trunk'], 'neck': pl['neck'], 'hand': d['hand'],
+    post = {'person': a.person, 'model': MODELL.name, **({'kvinna': True} if vem(p.get('utseende')) == 'kvinna' else {}), **kroppen,
             'about': {'all': f'{NAMN.capitalize()}: en persons docka ur sina egna bilder ({rel(PFIL)}, mätta av personen/matt-ur-bilder/matt_ur_bilder.py), '
                              f'grunddockan skalad efter personen (dockan/bygge/bygg_docka.py --kon {NAMN}: grunddockans mått utom '
                              f'{", ".join(p["docka"]["passa"]) or "inget"} ur mätningen) och mätt på modellen {rel(MODELL)} '
@@ -662,9 +737,16 @@ def steg_system():
                       'upperArm': f'mätt på modellen: {d["upperArm"]} m', 'forearm': f'mätt på modellen: {d["forearm"]} m',
                       'hand': 'mätt på modellen: den gemensamma kroppens former (doll.ts KROPP) med modellens egna ben och toppar; lägena i hand.at är den gemensamma kroppens och gäller inte vid bordet',
                       'reach': 'armarnas summa gånger 0,972, som mannens'}}
-    rader = las_persondockor()
-    rader[NAMN] = json.dumps(post, ensure_ascii=False, separators=(',', ':'))
-    skriv_persondockor(rader)
+    # Läsningen, prövningen av namnet och skrivningen är ett steg under registrets skrivlås (samma som lagret/write-lock.ts):
+    # två körningar som skriver samtidigt tappar aldrig varandras docka, och ett namn som en annan körning har gett en annan
+    # person sedan namnet prövades skrivs inte över.
+    with skrivlas(CASINO, REGISTRET):
+        text, fran, till, rader = persondockornas_text()
+        varfor = namnet_upptaget(NAMN, a.person, {n: json.loads(j).get('person') for n, j in rader.items()})
+        if varfor:
+            sys.exit(f'{varfor}: en annan körning gav dockan det namnet medan den här arbetade. Ge den här personens docka ett eget namn med --namn')
+        rader[NAMN] = json.dumps(post, ensure_ascii=False, separators=(',', ':'))
+        skriv_persondockor(text, fran, till, rader)
     print(f'skrev {NAMN} i {rel(PERSONDOCKOR)}: axlarna {pl["shouldersApart"]} m, armarna {d["upperArm"]}/{d["forearm"]} m, bålen {pl["trunk"]} m, huvudets radie {pl["headRadius"]} m')
 
 
@@ -676,12 +758,13 @@ def steg_rorelser():
         sys.exit('steg 4: lyft-till-docka.ts föll')
     filer = sorted(str(f.relative_to(CASINO)).replace('\\', '/') for f in DATA.glob(f'lyft-{NAMN}-*.json'))
     r = kor(['node', 'dockan/verktyg/lyft-kolla.ts', *filer], fanga=True)
-    (ARB.parent / 'lyft-kolla.txt').write_text(r.stdout, encoding='utf-8')
+    KORNING.mkdir(parents=True, exist_ok=True)   # (steg 4 för sig, för en person vars mått inte mättes här: mappen finns inte än)
+    (KORNING / 'lyft-kolla.txt').write_text(r.stdout, encoding='utf-8')
     print('lyft-kolla:', 'inga spärrar' if r.returncode == 0 else 'SPÄRRAR (se ovan)', flush=True)
     kroppens_sparr(kroppsprovet())
 
 
-KROPPSPROV = ROT / 'korningar' / a.person / 'kropp-prov.json'   # kroppsprovets svar för dockan (steg 4), som steg 5-6 läser
+KROPPSPROV = korning('kropp-prov.json')   # kroppsprovets svar för dockan (steg 4), som steg 5-6 läser
 
 
 def kroppsprovet():
@@ -944,7 +1027,7 @@ def fas(t, T, plats, sist=False, kort=None):
 def rakna(film):
     """Rutorna i en film (räknade, inte lästa ur huvudet)."""
     return int(subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames',
-                               '-of', 'csv=p=0', str(film)], capture_output=True, text=True, check=True).stdout.strip())
+                               '-of', 'csv=p=0', str(film)], capture_output=True, text=True, check=True, **BARN).stdout.strip())
 
 
 def kameran(namn):
@@ -958,7 +1041,7 @@ def kameran(namn):
     oga = 'liveFrame()' if namn == 'spel' else f'platsensKamera({int(namn[5:])})'
     kod = ("import {LIVE, liveFrame} from './standarden/table-live.ts'; " + ('' if namn == 'spel' else "import {platsensKamera} from './standarden/kameror.ts'; ")
            + f"const k = {oga}; process.stdout.write(JSON.stringify({{position: k.position, forward: k.forward, sitter: [LIVE.edge[0], 0, LIVE.edge[2] - LIVE.dealer.behindEdge]}}))")
-    k = json.loads(subprocess.run(['node', '--input-type=module', '-e', kod], cwd=CASINO, capture_output=True, text=True, check=True).stdout)
+    k = json.loads(subprocess.run(['node', '--input-type=module', '-e', kod], cwd=CASINO, capture_output=True, text=True, check=True, **BARN).stdout)
     pos, plant = k['position'], math.hypot(k['forward'][0], k['forward'][2])
     bort = [k['forward'][0] / plant, 0.0, k['forward'][2] / plant]
     return {'namn': namn, 'position': pos, 'bort': bort, 'hoger': [-bort[2], 0.0, bort[0]],
@@ -1131,9 +1214,22 @@ def filma_given():
 
 
 def ta_ruta(dockfilm, k):
+    """Dockfilmens ruta k som en bild i omgången. En ruta efter filmens slut ger ffmpeg ingen bild, och det slutar ändå
+    utan fel: då stannar steget, så att rutornas lista aldrig säger en bild som inte finns."""
     ut = UT / f'docka-ruta-{k:02d}.png'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(dockfilm), '-vf', f'select=eq(n\\,{k})', '-vframes', '1', str(ut)], check=True)
+    ut.unlink(missing_ok=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(dockfilm), '-vf', f'select=eq(n\\,{k})', '-vframes', '1', str(ut)], check=True, **BARN)
+    if not ut.is_file():
+        sys.exit(f'steg 5: ruta {k} finns inte i dockfilmen {dockfilm.name} ({rakna(dockfilm)} rutor): ffmpeg gav ingen bild')
     return ut
+
+
+def dockfilmen():
+    """Omgångens dockfilm (steg 5), som film B skickar; saknas den stannar steget och säger det."""
+    f = next(iter(sorted(UT.glob('dockfilm-*-nyckel.mp4'))), None)
+    if f is None:
+        sys.exit(f'steg 6: {rel(UT)}/ har ingen dockfilm (dockfilm-…-nyckel.mp4): kör steg 5 först')
+    return f
 
 
 def kortet_i_skon(kort, kamera, dras=False):
@@ -1224,11 +1320,11 @@ def steg_anrop():
     rutor = json.loads((UT / 'dockans-rutor.json').read_text(encoding='utf-8'))
     T, n, bilder = rutor['tider'], rutor['rutor'], rutor['bilder']
     utseende = p.get('utseende') or 'the same face, age, hair and clothes as in those images'
-    A = UT / 'anrop'
+    A = i_mappen(UT, 'anrop')   # (på verklig plats i omgången: förra körningens anrop tas bort här)
     A.mkdir(parents=True, exist_ok=True)
     ut = lambda namn: f'$file:{rel(UT / "ut" / namn)}'
     fil = lambda b: f'$file:{rel(UT / b["fil"])}'
-    in_ = lambda namn: f'$file:{rel(next(IN.glob(f"*{namn}*")))}'
+    in_ = lambda sort: f'$file:{rel(bilden(sort))}'   # (personens standardbild, den mätningen läste)
     vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (personen/bilder/{p["person"]}), dockan grunddockan skalad efter personen '
            f'(personen/ny_dealer.py), gör given till plats {a.plats} ({giv()}) vid livebordet i nyckelfärgerna.')
     # Från och med att kortet ligger plant (plan) görs bilden som en ändring av SISTA bilden, så att kortet är samma
@@ -1334,7 +1430,7 @@ def steg_anrop():
     if a.aleph: anrop['film-b-aleph2'] = {
         'name': f'{NAMN}-ny-dealer-{OMG}b-aleph2', 'what': f'{vad} Film B: Aleph 2 över dockfilmen i nyckelutseendet ({n} rutor, {sek:.1f} s), med startbilden som styrbild vid sekund 0 (receptet från tionde provet).',
         'endpoint': '/v1/video_to_video', 'expectCredits': aleph, 'inputSeconds': round(sek, 3),
-        'body': {'model': 'aleph2', 'videoUri': f'$file:{rel(next(UT.glob("dockfilm-*-nyckel.mp4")))}',
+        'body': {'model': 'aleph2', 'videoUri': f'$file:{rel(dockfilmen())}',
                  'promptText': ('Turn the white mannequin into the real man in the reference picture, with the same face, hair and shirt all through the film. Keep the '
                                 'mannequin\'s movement exactly, frame by frame: the hands, the fingers, the head and the card. The background and the table stay plain, even '
                                 'green with no print; the card shoe, the yellow deck and the clear plate stay as they are. The card\'s back is solid yellow with a thin cyan '
@@ -1559,7 +1655,7 @@ def steg_film_ankare():
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(dockfilm), '-vf',
                             f'trim=start_frame={f0}:end_frame={f1 + 1},setpts=PTS-STARTPTS,'
                             f'tpad=start_mode=clone:start_duration={fore / FPS:.6f}:stop_mode=clone:stop_duration={efter / FPS:.6f}',
-                            '-r', str(FPS), '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', str(ref)], check=True)
+                            '-r', str(FPS), '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', str(ref)], check=True, **BARN)
             fick = rakna(ref)
             if fick != tot:
                 sys.exit(f'{ref.name}: {fick} rutor, väntade {tot}')
@@ -1582,7 +1678,7 @@ def steg_film_ankare():
             ref = UT / 'ref-hela.mp4'
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(dockfilm), '-vf',
                             f'tpad=start_mode=clone:start_duration={fore / FPS:.6f}:stop_mode=clone:stop_duration={efter / FPS:.6f}',
-                            '-r', str(FPS), '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', str(ref)], check=True)
+                            '-r', str(FPS), '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', str(ref)], check=True, **BARN)
             fick = rakna(ref)
             if fick != tot:
                 sys.exit(f'{ref.name}: {fick} rutor, väntade {tot}')
@@ -1681,10 +1777,10 @@ def steg_anrop_ankare():
         sys.exit(f'steg 6: omgången är filmad genom {kamerans_ord(kam)}, inte med --kamera {a.kamera}: kör steg 5 med den kameran först (i en egen omgång, --omgang {a.kamera})')
     annan = kam != 'spel'                   # en annan plats kamera än livebordets
     utseende = p.get('utseende') or 'the same face, age, hair and clothes as in those images'
-    A = UT / 'anrop'
+    A = i_mappen(UT, 'anrop')   # (på verklig plats i omgången: förra körningens anrop tas bort här)
     A.mkdir(parents=True, exist_ok=True)
     fj = lambda f: f'$file:{rel(f)}'
-    in_ = lambda namn: fj(next(IN.glob(f'*{namn}*')))
+    in_ = lambda sort: fj(bilden(sort))   # (personens standardbild, den mätningen läste)
     JAMFORT.clear()
     VANTAR.clear()
     gjord = {b['ankare']: tidigare_bild(b, kam) for b in ank}   # en bild ur en tidigare omgång genom samma kamera, eller None: görs nu
@@ -2087,10 +2183,10 @@ def rorelse_i_film(film):
     bildtakten och talen (det första är 0)."""
     B_, H_ = 160, 90
     mat = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate', '-of', 'json', str(film)],
-                                    capture_output=True, text=True, check=True).stdout)
+                                    capture_output=True, text=True, check=True, **BARN).stdout)
     tal, namn_ = mat['streams'][0]['r_frame_rate'].split('/')
     ra = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(film), '-vf', f'scale={B_}:{H_}:flags=area,format=gray', '-f', 'rawvideo', '-'],
-                        capture_output=True, check=True).stdout
+                        capture_output=True, check=True, **BARN).stdout
     n, fran = len(ra) // (B_ * H_), int(H_ * 0.4) * B_
     rutor = [ra[i * B_ * H_ + fran:(i + 1) * B_ * H_] for i in range(n)]
     return float(tal) / float(namn_), [0.0] + [sum(abs(x - y) for x, y in zip(rutor[i], rutor[i - 1])) / len(rutor[i]) for i in range(1, n)]
@@ -2145,7 +2241,7 @@ def steg_efter(prov=False):
         sys.exit('steg 7: omgången är en enda film med alla stadier; efterarbetet är skrivet för klippen och finns inte för den')
     fart = R.get('fart', 1)                                    # dockans fart i dockfilmen (omgångens, inte kommandots)
     i_filmen = lambda s_: s_.get('filmrutor', s_['dockrutor'])   # stegets rutor i dockfilmen
-    E = UT / ('efter-prov' if prov else 'efter')
+    E = i_mappen(UT, 'efter-prov' if prov else 'efter')   # (på verklig plats i omgången)
     E.mkdir(parents=True, exist_ok=True)
     PLATTOR = CASINO / 'filmen' / 'efterarbete' / 'plattor'
     platta, sko = PLATTOR / 'platta-bord-ensamt.png', PLATTOR / 'platta-bord-med-sko.png'
@@ -2158,7 +2254,7 @@ def steg_efter(prov=False):
     matt = []
     for s, klipp in zip(steg, klippen):
         m_ = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate:format=duration', '-of', 'json', str(klipp)],
-                                       capture_output=True, text=True, check=True).stdout)
+                                       capture_output=True, text=True, check=True, **BARN).stdout)
         tal, namn_ = m_['streams'][0]['r_frame_rate'].split('/')
         senare, likt = forskjutning(klipp, UT / s['ref'])
         matt.append({'takt': m_['streams'][0]['r_frame_rate'], 'f': float(tal) / float(namn_), 'D': float(m_['format']['duration']), 'rutor': rakna(klipp),
@@ -2180,7 +2276,7 @@ def steg_efter(prov=False):
     for s, klipp, m, rutor in zip(steg, klippen, matt, val):
         gron = E / f'gron-{s["nr"]}.mp4'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(klipp), '-vf', f'trim=start_frame={rutor[0]}:end_frame={rutor[-1] + 1},setpts=PTS-STARTPTS',
-                        '-r', m['takt'], '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', str(gron)], check=True)
+                        '-r', m['takt'], '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', str(gron)], check=True, **BARN)
         L = rakna(gron)
         gjorda.append({'nr': s['nr'], 'klipp': rel(klipp), 'bilder_per_s': round(m['f'], 3), 'langd_s': round(m['D'], 3), 'klipprutor': [rutor[0], rutor[-1]],
                        'senare_an_dockan_s': round(m['senare'], 3), 'rorelsens_likhet': round(m['likt'], 2), 'rutor_i_steget': L, 'dockrutor': s['dockrutor'],
@@ -2196,7 +2292,7 @@ def steg_efter(prov=False):
     filer = [E / g['gron'] for g in gjorda]
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *sum((['-i', str(x)] for x in filer), []), '-filter_complex',
                     ''.join(f'[{i}:v]' for i in range(len(filer))) + f'concat=n={len(filer)}:v=1:a=0[ut]', '-map', '[ut]', '-r', matt[0]['takt'],
-                    '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', str(gron_hela)], check=True)
+                    '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', str(gron_hela)], check=True, **BARN)
     hela = rakna(gron_hela)
     # Vilken dockruta varje filmruta är (lagg-pa-bord.ts --takt): jämnt, per dockrutor per filmruta.
     takt = E / 'takt.json'

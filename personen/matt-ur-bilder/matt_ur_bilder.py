@@ -18,19 +18,16 @@ ansiktet.
 
 Körs med MediaPipes miljö (live-bj/python/.venv), från repots rot:
     live-bj\\python\\.venv\\Scripts\\python.exe -I personen/matt-ur-bilder/matt_ur_bilder.py <person>
-        [--namn <docka>] [--ritning <png>]
+        [--namn <docka>] [--ritning]
 --namn är dockans namn (små bokstäver; förval förnamnet ur mappens namn), --ritning ritar mätningen över bilderna (skelettet,
-handens och ansiktets punkter).
-Arbetet (MediaPipes punkter och SAM:s svar med ytan) ligger i personen/korningar/<person>/matt-ur-bilder/; SAM körs bara om
+handens och ansiktets punkter) i personen/korningar/<person>/matt-ur-bilder/matning.png.
+<person> heter som repots andra register (små bokstäver, siffror och bindestreck: personen/skydd.py namnet), och allt
+skrivs där det hör hemma, prövat på verklig plats (skydd.py i_mappen): personens fil i personen/personer/, och arbetet
+(MediaPipes punkter och SAM:s svar med ytan) och ritningen i personen/korningar/<person>/matt-ur-bilder/. SAM körs bara om
 dess svar saknas där (1-2 minuter per bild på processorn).
 """
 import argparse, json, math, os, re, subprocess, sys, time
 from pathlib import Path
-
-import numpy as np
-import cv2
-import mediapipe as mp
-from mediapipe.tasks.python import BaseOptions, vision
 
 ROT = Path(__file__).resolve().parents[1]          # personen
 CASINO = ROT.parent
@@ -48,22 +45,25 @@ IRIS_M = 0.0117      # irisens synliga bredd hos en vuxen, 11,7 mm (spridning ±
 ap = argparse.ArgumentParser()
 ap.add_argument('person')
 ap.add_argument('--namn', default=None)
-ap.add_argument('--ritning', default=None)
-ap.add_argument('--ut', default=None, help='personens datafil (förval personen/personer/<person>.json)')
+ap.add_argument('--ritning', action='store_true', help='ritar mätningen över bilderna i personen/korningar/<person>/matt-ur-bilder/matning.png')
 a = ap.parse_args()
+sys.path[:0] = [str(Path(__file__).parent), str(ROT)]
+from personmatt import NAMNFORM, namnet_upptaget   # noqa: E402
+from skydd import BARN, i_mappen, namnet   # noqa: E402  (namnet och platserna, som i personen/ny_dealer.py)
+namnet('personen (mappen i personen/bilder/)', a.person)
 IN = ROT / 'bilder' / a.person
 if not IN.is_dir():
     sys.exit(f'{IN} finns inte: lägg personens bilder i personen/bilder/{a.person}/')
 NAMN = a.namn or re.split(r'[^a-z0-9]', a.person.lower())[0]
-# (dockans namn prövas innan något skrivs, också med --ut: personfilen läses av dockan/bygge/bygg_docka.py, och ett upptaget namn
-# ska aldrig nå dit)
-sys.path.insert(0, str(Path(__file__).parent))
-from personmatt import NAMNFORM, namnet_upptaget   # noqa: E402
+# (dockans namn prövas innan något skrivs: personfilen läses av dockan/bygge/bygg_docka.py, och ett upptaget namn ska aldrig nå dit)
 if not re.fullmatch(NAMNFORM, NAMN):
     sys.exit('--namn tar små bokstäver och siffror och börjar med en bokstav, till exempel anna')
 if varfor := namnet_upptaget(NAMN, a.person):
     sys.exit(f'{varfor}. Ge personens docka ett eget namn med --namn')
-ARB = ROT / 'korningar' / a.person / 'matt-ur-bilder'
+# Det mätningen skriver, på verklig plats i sin egen mapp: personens fil (som inte får ha två namn på disken), och arbetet
+# med ritningen. En länk ut ur mappen stannar här, innan något skrivs.
+FIL = i_mappen(ROT / 'personer', f'{a.person}.json')
+ARB = i_mappen(ROT / 'korningar', a.person, 'matt-ur-bilder')
 ARB.mkdir(parents=True, exist_ok=True)
 bilder = {}
 for f in sorted(IN.iterdir()):
@@ -73,7 +73,15 @@ for f in sorted(IN.iterdir()):
 if not bilder:
     sys.exit(f'inga bilder i {IN} (namnen ska innehålla portratt, helfigur eller halvfigur)')
 print('BILDER', {k: v.name for k, v in bilder.items()}, flush=True)
+# (MediaPipe och OpenCV tar sekunder att läsa in: de läses först när namnen och platserna är prövade)
+import numpy as np   # noqa: E402
+import cv2   # noqa: E402
+import mediapipe as mp   # noqa: E402
+from mediapipe.tasks.python import BaseOptions, vision   # noqa: E402
 las = {k: cv2.imread(str(v), cv2.IMREAD_COLOR) for k, v in bilder.items()}
+for k, b in las.items():   # (en länk som inte leder till någon fil, eller en fil som inte är en bild: OpenCV ger None)
+    if b is None:
+        sys.exit(f'personen/bilder/{a.person}/{bilder[k].name} går inte att läsa som en bild ({BILDER[k]}): ta bort den, eller lägg bilden där')
 storlek = {k: (b.shape[1], b.shape[0]) for k, b in las.items()}
 
 # ---------------------------------------------------------------------------------------------------------- MediaPipe
@@ -137,7 +145,7 @@ if sam_bilder and any(not (ARB / f'{k}.json').exists() for k in sam_bilder):
     lista = ARB / 'sam-lista.json'
     lista.write_text(json.dumps({'bilder': [{'namn': k, 'fil': str(bilder[k]), 'ruta': ruta(k)} for k in sam_bilder]}), encoding='utf-8')
     t0 = time.time()
-    subprocess.run([str(SAMPY), '-I', str(Path(__file__).with_name('sam_bild.py')), str(lista), str(ARB)], check=True)
+    subprocess.run([str(SAMPY), '-I', str(Path(__file__).with_name('sam_bild.py')), str(lista), str(ARB)], check=True, **BARN)
     print(f'SAM {time.time() - t0:.0f} s', flush=True)
 sam = {k: json.loads((ARB / f'{k}.json').read_text(encoding='utf-8')) for k in sam_bilder if (ARB / f'{k}.json').exists()}
 yta = {k: np.load(ARB / f'{k}.yta.npy').astype(np.float64) for k in sam}
@@ -346,14 +354,13 @@ ut = {'person': a.person, 'docka': docka,
       'hander': {'sam': hand_matt, 'mediapipe': mp_hander,
                  'om': 'SAM:s hand i meter; MediaPipes 21 punkter (0 handleden, 1-4 tummen, 5-8 pek, 9-12 lång, 13-16 ring, 17-20 lill) i bildens andelar, hans egen höger och vänster'},
       'ansiktet': ans}
-fil = Path(a.ut) if a.ut else ROT / 'personer' / f'{a.person}.json'
-fil.parent.mkdir(parents=True, exist_ok=True)
-if fil.exists():   # utseendet i ord (ny_dealer.py --utseende) står kvar när måtten mäts om
-    gammal = json.loads(fil.read_text(encoding='utf-8'))
+FIL.parent.mkdir(parents=True, exist_ok=True)
+if FIL.exists():   # utseendet i ord (ny_dealer.py --utseende) står kvar när måtten mäts om
+    gammal = json.loads(FIL.read_text(encoding='utf-8'))
     if gammal.get('utseende'):
         ut['utseende'] = gammal['utseende']
-fil.write_text(json.dumps(ut, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')   # (filen går in i Git: samma radslut på Windows)
-print('SKREV', fil.relative_to(CASINO) if fil.is_relative_to(CASINO) else fil, flush=True)
+FIL.write_text(json.dumps(ut, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')   # (filen går in i Git: samma radslut på Windows)
+print('SKREV', FIL.relative_to(CASINO), flush=True)
 print('MATT', json.dumps({k: v['varde'] for k, v in matt.items()}, ensure_ascii=False))
 print('DOCKAN', json.dumps({'grund': grund, 'passa': passa}, ensure_ascii=False))
 
@@ -392,5 +399,7 @@ if a.ritning:
         rutor.append(b)
     h = min(r.shape[0] for r in rutor)
     rutor = [cv2.resize(r, (int(r.shape[1] * h / r.shape[0]), h)) for r in rutor]
-    cv2.imwrite(a.ritning, np.concatenate(rutor, axis=1))
-    print('RITNING', a.ritning)
+    ritning = ARB / 'matning.png'
+    if not cv2.imwrite(str(ritning), np.concatenate(rutor, axis=1)):
+        sys.exit(f'ritningen skrevs inte: {ritning.relative_to(CASINO)}')
+    print('RITNING', ritning.relative_to(CASINO))
