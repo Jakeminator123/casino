@@ -5,8 +5,8 @@ den som får betala (filmen/runway-api.ts place).
 
     python personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<text på engelska>"]
                         [--plats 4] [--prov <provmapp>] [--omgang <v2>] [--aleph] [--ankarklipp [--rygg rod] [--om-klipp 1] [--efter-prov]
-                        [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p]] [--kalla frasse]
-                        [--trots-kroppen] [--steg 1-7] [--lage]
+                        [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p] [--kamera plats1]]
+                        [--kalla frasse] [--trots-kroppen] [--steg 1-7] [--lage]
     python personen/ny_dealer.py <person> --steg 0 --utseende "a man" [--bara-ansiktet] [--klader "<överdel; byxor; skor>"] [--drag "<hår och skägg>"]
 
 <person> är mappen i personen/bilder/ med bilderna (1-portratt, 2-helfigur, 3-halvfigur). Stegen, i ordning:
@@ -32,7 +32,8 @@ den som får betala (filmen/runway-api.ts place).
              Det säger i klartext vad dockan inte klarar. Vid de hårda felen (en armbåge som hoppar, en hand som inte når)
              stannar kommandot före steg 5-6, så att inget betalt beställs efter en dockfilm med ett sådant fel;
              --trots-kroppen går vidare ändå. Svaret sparas i personen/korningar/<person>/kropp-prov.json
-  5 film     dockans giv till plats --plats (förval 4, mittplatsen; plats 1 närmast skon; samlingens förval där) genom livebordets kamera i nyckelutseendet,
+  5 film     dockans giv till plats --plats (förval 4, mittplatsen; plats 1 närmast skon; samlingens förval där) genom livebordets kamera
+             (med --ankarklipp --kamera en annan plats kamera) i nyckelutseendet,
              filmad med editorn (dockan/verktyg/titta.ts), och rutorna ur den: första och sista, och emellan
              rutorna vid rörelsens egna händelser (rutorna nedan), med en text per ruta om vad dockan gör och var kortet är,
              ur rörelsens egna tal
@@ -88,6 +89,14 @@ tidigare omgång; handbytet (A2M) är ett per källa och landningen (A3PnC1) kä
 kortet på bordet görs nya där kortet ligger annorlunda. kostnad.json säger vilka (kalla.ankarbilder).
 --upplosning 720p (med --ankarklipp) gör filmen och klippen i 720p i stället för 1080p (förvalet), till två tredjedelar av
 priset; kostnad.json säger filmens pris i båda när den har flera givar.
+--kamera spel|plats1|plats2|plats3|plats5|plats6|plats7 (med --ankarklipp, steg 5-6) väljer kameran dockan filmas genom och
+anropen skrivs för: spel är livebordets kamera (förvalet; plats4 är den), de andra en spelares vy från den platsen
+(standarden/kameror.ts platsensKamera, titta.ts --kamera plats1). En annan kamera görs i en egen omgång (--omgang plats1):
+omgången säger sin kamera (dockans-rutor.json kamera), steg 6 läser den, och en ankarbild tas aldrig ur en omgång genom en
+annan kamera. Det som sägs i bildens termer räknas ur den valda kameran (kameran nedan): vilken sida av kortet den ser, var
+fingret ligger på kortet i bilden, varifrån dealern syns, om kortet i skons mynning visar ryggen, och vart blicken går i
+vilan (dockan ser mot livebordets kamera, alltså förbi en annan plats kamera). Efterarbetet (steg 7) och
+domen/domare/kortet-mot-dockan.ts känner bara livebordets kamera och finns inte för en annan.
 --bara-ankarbilder (med --ankarklipp) gör en enda film i stället för klippen: Kling 4 med första ankarbilden som första bild,
 de mellanliggande som mellanbilder och den sista som sista bild, utan referensfilm, i sekvensens längd i hela sekunder. Takten
 är då filmmodellens egen; efterarbetet (steg 7) finns inte för den.
@@ -190,6 +199,7 @@ ap.add_argument('--en-film', action='store_true', help='med --ankarklipp: en end
 ap.add_argument('--kalla', choices=['danilo', 'frasse'], default=None, help='givens källa: den riktiga dealer vars giv dockan spelar till platserna i filmen (förval samlingens standardgiv, Danilos). frasse: bara Frasses givar till de valda platserna; handbytets ankarbild (A2M) är en per källa och görs då ny, kostnad.json säger vilka')
 ap.add_argument('--trots-kroppen', action='store_true', help='gå vidare till steg 5-6 också när kroppsprovet (steg 4) fann hårda fel för den här kroppen: en armbåge som hoppar eller en hand som inte når. Felen syns då i dockfilmen och i filmen som görs efter den')
 ap.add_argument('--upplosning', choices=['720p', '1080p'], default='1080p', help='med --ankarklipp: filmens och klippens upplösning i Kling 4 (förval 1080p; 720p kostar två tredjedelar, pristabellen i filmen/fullmakt.json)')
+ap.add_argument('--kamera', default=None, help='med --ankarklipp: kameran dockan filmas genom och anropen skrivs för (steg 5-6). spel: livebordets kamera (förval; plats4 är den). plats1, plats2, plats3, plats5, plats6, plats7: en spelares vy från den platsen (standarden/kameror.ts). En annan kamera än livebordets görs i en egen omgång (--omgang), och efterarbetet (steg 7) finns inte för den')
 ap.add_argument('--bara-ansiktet', action='store_true', help='med --steg 0: källfotona visar bara ansiktet. Kroppen och händerna i standardbilderna är då bildmodellens gissning (en vanlig vuxen kropp i neutral hållning), inte mätta ur ett foto')
 ap.add_argument('--klader', default=None, help='med --steg 0: kläderna i standardbilderna, på engelska: överdelen; byxorna; skorna, med semikolon emellan (förval en kolgrå långärmad skjorta, svarta byxor och svarta skor; inget grönt, rött eller turkost, som krockar med nyckelfärgen och kortet)')
 ap.add_argument('--drag', default=None, help='med --steg 0: hår och skägg i ord på engelska, när fotona ska förstärkas i texten (till exempel "short hair and full, short beard with its grey at the chin"); utan det säger texten bara samma hår och skägg som i fotona')
@@ -209,6 +219,13 @@ if len(set(PLATSER)) != len(PLATSER):
     sys.exit('--plats: varje plats en gång (ett andra kort på samma plats, p4c2 i samlingen, skriver kommandot inte än)')
 if a.upplosning != '1080p' and not a.ankarklipp:
     sys.exit('--upplosning hör till --ankarklipp')
+KAMEROR = ('spel', 'plats1', 'plats2', 'plats3', 'plats5', 'plats6', 'plats7')   # kamerorna en film görs genom (standarden/kameror.ts): livebordets, och de sex andra platsernas
+KAMERA_SAGD = a.kamera is not None
+a.kamera = 'spel' if a.kamera in (None, 'plats4') else a.kamera   # (plats 4:s kamera är livebordets egen)
+if a.kamera not in KAMEROR:
+    sys.exit('--kamera tar spel (livebordets kamera, som också är plats4) eller en annan plats kamera: plats1, plats2, plats3, plats5, plats6 eller plats7')
+if a.kamera != 'spel' and not a.ankarklipp:
+    sys.exit('--kamera hör till --ankarklipp')
 KLING_VAL = {'model': 'kling_4', 'ratio': f'auto_{a.upplosning}'}   # klippens och filmens med --ankarklipp: upplösningen är kommandots
 if a.en_film and (a.bara_ankarbilder or a.om_klipp or a.efter_prov):
     sys.exit('--en-film gör en enda film med dockfilmen som referensfilm: --bara-ankarbilder är filmen utan referensfilm, och --om-klipp och --efter-prov gäller klippen')
@@ -250,6 +267,21 @@ KALLA = IN / 'kalla'                                   # personens egna foton, s
 STD = ROT / 'korningar' / a.person / 'foton'           # steg 0: anropen, deras kostnad och de omskalade källfotona
 RYGGORD = 'red' if a.rygg == 'rod' else 'yellow'   # kortryggens färg i ord för bildmodellen (steg 5; steg 6 läser omgångens val)
 rel = lambda p: os.path.relpath(p, CASINO).replace('\\', '/')   # från repots rot: så räknar också anropens "$file:"
+kamerans_ord = lambda k: 'livebordets kamera' if k == 'spel' else f'plats {k[5:]}:s kamera'   # kameran i ord, i texterna om omgången
+
+
+def omgangens_kamera(mapp):
+    """Kameran en omgång är filmad genom, som den själv säger (dockans-rutor.json kamera; utan ordet livebordets, 'spel'),
+    eller None där ingen omgång är filmad."""
+    f = mapp / 'dockans-rutor.json'
+    return json.loads(f.read_text(encoding='utf-8')).get('kamera', 'spel') if f.exists() else None
+
+
+# En omgång har en kamera: dess dockfilm, rutor och ankarbilder är den kamerans vy. En annan kamera filmas därför i en egen
+# omgång, så att den förra kamerans bilder (gjorda och betalda) aldrig står kvar som den nyas.
+if 5 in KOR and not a.lage and omgangens_kamera(UT) not in (None, a.kamera):
+    sys.exit(f'steg 5: omgången i {rel(UT)} är filmad genom {kamerans_ord(omgangens_kamera(UT))}, inte genom {kamerans_ord(a.kamera)}: '
+             'en annan kamera filmas i en egen omgång (--omgang <namn>), så att den förra kamerans dockfilm och ankarbilder står kvar')
 
 
 def kor(cmd, cwd=CASINO, fanga=False):
@@ -709,9 +741,9 @@ def skillnad(f1, f2):
 
 def kanten_mot(kort, kamera):
     """Hur mycket av kortets yta kameran ser: framsidans normal mot riktningen till kameran (0: kortet står med kanten mot
-    kameran och syns bara som ett streck; positivt framsidan, negativt ryggen)."""
+    kameran och syns bara som ett streck; positivt framsidan, negativt ryggen). kamera: den valda kameran (kameran nedan)."""
     c, nn = kort['c'], kort['n']
-    mot = [kamera[i] - c[i] for i in range(3)]
+    mot = [kamera['position'][i] - c[i] for i in range(3)]
     return sum(nn[i] * mot[i] for i in range(3)) / math.sqrt(sum(x * x for x in mot))
 
 
@@ -784,10 +816,14 @@ def kortets_lage(ruta, kamera):
     högt över filten dess lägsta och högsta hörn är, hur det lutar, vilken sida kameran ser, om det är under eller över
     handen som håller det, och var pekfingrets topp är på kortet sett i bilden. Rörelsens card: mitten c, långsidan l,
     framsidans normal n; filten är y = 0; händernas 21 punkter p (4 tummens topp, 8 pekfingrets, 0 handleden, 5 och 17
-    knogarna); bildens höger är +x och bildens överkant bort från kameran (-z)."""
+    knogarna). Det som sägs i bildens termer räknas ur kameran (kameran nedan): bildens höger är kamerans hoger och bildens
+    överkant dess bort, på filten (för livebordets kamera världens +x och -z; från en annan plats är bilden vriden kring
+    lodlinjen), och sidan den ser och vad som är framför och bakom kortet ur var den står. Det som sägs ur dealerns kropp
+    (hans högra hand) och ur bordet (höjden över filten) är detsamma från varje kamera."""
     B, H = 0.063, 0.088   # kortet (standarden/space.ts CARD)
     kort = ruta['card']
     c, l, nn = kort['c'], kort['l'], kort['n']
+    hoger, bort = kamera['hoger'], kamera['bort']
     dot = lambda p, q: sum(x * y for x, y in zip(p, q))
     sub = lambda p, q: [x - y for x, y in zip(p, q)]
     w = [nn[1] * l[2] - nn[2] * l[1], nn[2] * l[0] - nn[0] * l[2], nn[0] * l[1] - nn[1] * l[0]]
@@ -796,9 +832,9 @@ def kortets_lage(ruta, kamera):
     lutar, form = kortets_form(kort)
     sett = kanten_mot(kort, kamera)
     sida = kortets_sida(kort, kamera)
-    # pekfingrets topp på kortet, sett i bilden: dess läge mot kortets mitt i sidled (x) och djupled (z), i andelar av
-    # kortets halva utsträckning åt det hållet
-    ex, ez = (abs(l[0]) * H + abs(w[0]) * B) / 2, (abs(l[2]) * H + abs(w[2]) * B) / 2
+    # pekfingrets topp på kortet, sett i bilden: dess läge mot kortets mitt åt bildens höger och åt bildens överkant (bort
+    # från kameran), i andelar av kortets halva utsträckning åt det hållet
+    ex, ez = (abs(dot(l, hoger)) * H + abs(dot(w, hoger)) * B) / 2, (abs(dot(l, bort)) * H + abs(dot(w, bort)) * B) / 2
 
     def fingret(hand):
         """Var tummens eller pekfingrets topp vilar på kortet (den som ligger på det; tummen först: dealern håller kortet
@@ -806,10 +842,10 @@ def kortets_lage(ruta, kamera):
         P = ruta[hand]['p']
         for i, vem in ((4, 'thumb tip'), (8, 'index fingertip')):
             topp = P[i]
-            fx, fz = (topp[0] - c[0]) / max(ex, 1e-3), (topp[2] - c[2]) / max(ez, 1e-3)
+            fx, fz = dot(sub(topp, c), hoger) / max(ex, 1e-3), dot(sub(topp, c), bort) / max(ez, 1e-3)   # åt bildens höger, och åt dess överkant
             if abs(fx) > 1.15 or abs(fz) > 1.15 or topp[1] - c[1] > 0.012:   # (toppens punkt ligger fingrets radie från det den rör, 6-8 mm)
                 continue
-            upp = 'upper' if fz < -0.35 else 'lower' if fz > 0.35 else ''
+            upp = 'upper' if fz > 0.35 else 'lower' if fz < -0.35 else ''
             sid = 'left' if fx < -0.35 else 'right' if fx > 0.35 else ''
             kant = 'corner' if upp and sid and max(abs(fx), abs(fz)) > 0.7 else 'edge' if max(abs(fx), abs(fz)) > 0.7 else 'part'
             var = f'{upp} {sid}'.strip() or 'middle'
@@ -825,7 +861,7 @@ def kortets_lage(ruta, kamera):
     handen = 'right' if hand == 'R' else 'left'
     under = (f'carried under his {handen} hand, below its palm' if c[1] < handflata else f'held up in his {handen} hand, above its palm')
     nedre = 'its lower edge touching the felt' if lag < 0.005 else f'its lowest corner {round(lag * 100)} cm above the felt'
-    upp = [0, 1, 0] if lutar > 45 else [0, 0, -1]   # bildens upp på kortet: lodrätt för ett stående kort, bort från kameran för ett liggande
+    upp = [0, 1, 0] if lutar > 45 else bort   # bildens upp på kortet: lodrätt för ett stående kort, bort från kameran för ett liggande
 
     def greppet(hand):
         """Hur handen håller ett kort som står på kant, ur var dess fingertoppar är mot kortet: tummen och fingrarna framför
@@ -897,10 +933,48 @@ def rakna(film):
                                '-of', 'csv=p=0', str(film)], capture_output=True, text=True, check=True).stdout.strip())
 
 
-def kamerans_plats():
-    """Livebordets kamera i linsvärlden (meter), ur måtten (standarden/table-live.ts): för vilken sida av kortet den ser."""
-    return json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {liveFrame} from './standarden/table-live.ts'; process.stdout.write(JSON.stringify(liveFrame().position))"],
-                                     cwd=CASINO, capture_output=True, text=True, check=True).stdout)
+def kameran(namn):
+    """Kameran dockan filmas genom, i linsvärlden (meter), ur måtten: livebordets ('spel', standarden/table-live.ts
+    liveFrame) eller en annan plats ('plats1' …, standarden/kameror.ts platsensKamera), och det som sägs om bilden ur den:
+      position     var den står: för vilken sida av kortet den ser, och vad som är framför och bakom kortet
+      bort, hoger  bildens överkant och bildens höger på filten: riktningen den ser åt lagd plant, och vinkelrätt mot den.
+                   För livebordets kamera världens -z och +x; från en annan plats är bilden vriden kring lodlinjen
+      fran_grader  varifrån den ser dealern: bäringen från hans plats bakom bordskanten, i grader från rakt framifrån,
+                   positiv åt hans vänster (0 för livebordets kamera, cirka 46 för plats 1:s, vid skon)"""
+    oga = 'liveFrame()' if namn == 'spel' else f'platsensKamera({int(namn[5:])})'
+    kod = ("import {LIVE, liveFrame} from './standarden/table-live.ts'; " + ('' if namn == 'spel' else "import {platsensKamera} from './standarden/kameror.ts'; ")
+           + f"const k = {oga}; process.stdout.write(JSON.stringify({{position: k.position, forward: k.forward, sitter: [LIVE.edge[0], 0, LIVE.edge[2] - LIVE.dealer.behindEdge]}}))")
+    k = json.loads(subprocess.run(['node', '--input-type=module', '-e', kod], cwd=CASINO, capture_output=True, text=True, check=True).stdout)
+    pos, plant = k['position'], math.hypot(k['forward'][0], k['forward'][2])
+    bort = [k['forward'][0] / plant, 0.0, k['forward'][2] / plant]
+    return {'namn': namn, 'position': pos, 'bort': bort, 'hoger': [-bort[2], 0.0, bort[0]],
+            'fran_grader': math.degrees(math.atan2(pos[0] - k['sitter'][0], pos[2] - k['sitter'][2]))}
+
+
+BLICK = 5   # grader: närmare kameran än så går blicken in i den
+
+
+def blicken(ruta, kamera):
+    """Vart dockan ser i en ruta, sett från kameran: None när blicken går in i kameran (inom BLICK grader), annars hur många
+    grader förbi den (avrundat till fem) och åt vilken sida av bilden. Rörelsens g är punkten blicken går mot och h huvudet.
+    Blicken är rörelsens egen, från vilken kamera dockan än filmas: i vilan ser hon mot livebordets kamera
+    (dockan/rorelsekatalog.json A1), alltså rakt fram över bordet och förbi en annan plats kamera."""
+    ser, mot = ([p[i] - ruta['h'][i] for i in range(3)] for p in (ruta['g'], kamera['position']))
+    dot = lambda p, q: sum(x * y for x, y in zip(p, q))
+    vinkel = math.degrees(math.acos(max(-1.0, min(1.0, dot(ser, mot) / math.sqrt(dot(ser, ser) * dot(mot, mot))))))
+    return None if vinkel < BLICK else {'grader': round(vinkel / 5) * 5, 'at': 'right' if dot(ser, kamera['hoger']) > 0 else 'left'}
+
+
+def blick_i_ord(blick, rakt=True):
+    """Blicken i vilan i ord för modellerna (blicken): in i kameran, eller rakt fram över bordet, förbi kameran åt en sida av bilden."""
+    return f'{"straight " if rakt else ""}into the camera' if not blick else f'straight ahead across the table, past the camera toward the {blick["at"]} of the picture'
+
+
+def vyn(kamera):
+    """Varifrån kameran ser dealern, i ord för bildmodellen: framifrån (livebordets kamera), eller så många grader åt hans
+    vänster eller höger om rakt framifrån (kamerans fran_grader, avrundat till fem)."""
+    v = round(abs(kamera['fran_grader']) / 5) * 5
+    return 'from the front' if not v else f'from about {v} degrees to his {"left" if kamera["fran_grader"] > 0 else "right"} of straight in front'
 
 
 def klippets_fil(nr):
@@ -1000,8 +1074,9 @@ def sekvensens_rorelse():
 
 
 def filma_given():
-    """Givens rörelse (med --fran-vilan hela sekvensen från vilan till vilan) filmad med editorn genom livebordets kamera i
-    nyckelutseendet, flyttad till omgångens mapp; och kamerans plats i linsvärlden (för vilken sida av kortet den ser).
+    """Givens rörelse (med --fran-vilan hela sekvensen från vilan till vilan) filmad med editorn genom den valda kameran
+    (--kamera; förval livebordets) i nyckelutseendet, flyttad till omgångens mapp; och kameran i linsvärlden (kameran: för
+    vilken sida av kortet den ser, och bildens höger och överkant på filten).
     Med --fart spelar dockan varje del i den farten: filmens ruta k × SAKTA är då rörelsens ruta k."""
     if not giv() or not giv_fil().exists():   # (bara de platser som har en lyft giv i samlingen går att filma)
         finns = sorted(k[1:] for k in forvalen() if re.fullmatch(r'p\d', k) and (DATA / f'{forvalen()[k]}.json').exists())
@@ -1011,7 +1086,7 @@ def filma_given():
     # (farten sätts per del, och både en giv ensam och sekvensens tre rörelser är tre delar i editorn: rorelse.ts delarAv, sekvens)
     r = kor(['node', 'dockan/verktyg/titta.ts', '--docka', NAMN, '--plats', a.plats, *(['--kalla', a.kalla] if a.kalla else []), *(['--sekvens', ','.join(sekvensen())] if a.fran_vilan else []),
              *(['--fart', ','.join(f'{d}:{a.fart:g}' for d in range(len(sekvensen()) if a.fran_vilan else 3))] if SAKTA != 1 else []), '--spela-in', 'hela',
-             '--kamera', 'spel', '--utseende', 'nyckel', *(['--rygg', 'rod'] if a.rygg == 'rod' else [])], fanga=True)
+             '--kamera', a.kamera, '--utseende', 'nyckel', *(['--rygg', 'rod'] if a.rygg == 'rod' else [])], fanga=True)
     klipp = re.findall(r'(dockan/inspelningar/[^\s]+?\.mp4)', r.stdout.replace('\\', '/'))
     if r.returncode or not klipp:
         sys.exit('steg 5: editorn filmade inte')
@@ -1024,15 +1099,17 @@ def filma_given():
         shutil.copyfile(giv_fil(), UT / 'rorelse.json')
     for f in UT.glob('dockfilm-*-nyckel.mp4'):   # (en omkörning av samma omgång: ingen dockfilm från förra körningen står kvar)
         f.unlink()
-    # (med flera givar: första givens namn och sedan de andra platserna, dockfilm-lyft-camila-p4-danilo-p6-fran-vilan-nyckel.mp4)
-    dockfilm = UT / f'dockfilm-{giv()}{"".join(f"-p{n}" for n in PLATSER[1:])}{"-fran-vilan" if a.fran_vilan else ""}{f"-fart-{round(a.fart * 100)}" if SAKTA != 1 else ""}-nyckel.mp4'
+    # (med flera givar: första givens namn och sedan de andra platserna, dockfilm-lyft-camila-p4-danilo-p6-fran-vilan-nyckel.mp4;
+    # en annan kamera än livebordets säger sig sist: …-fran-vilan-plats1-nyckel.mp4)
+    dockfilm = UT / (f'dockfilm-{giv()}{"".join(f"-p{n}" for n in PLATSER[1:])}{"-fran-vilan" if a.fran_vilan else ""}{f"-fart-{round(a.fart * 100)}" if SAKTA != 1 else ""}'
+                     f'{f"-{a.kamera}" if a.kamera != "spel" else ""}-nyckel.mp4')
     shutil.move(CASINO / klipp[-1], dockfilm)   # (vår egen inspelning: flyttas dit den visas, ingen kopia blir kvar i dockan/inspelningar/)
     antal = rakna(dockfilm)
     if antal != (rorelse['frameCount'] - 1) * SAKTA + 1 and (a.fran_vilan or SAKTA != 1):   # (ankarna ligger då inte där de räknas)
         sys.exit(f'steg 5: filmen har {antal} rutor, väntade {(rorelse["frameCount"] - 1) * SAKTA + 1} ({rorelse["frameCount"]} rutor i rörelsen, fart {a.fart:g})')
     if antal != rorelse['frameCount'] and SAKTA == 1:
         print(f'OBS: filmen har {antal} rutor, rörelsen {rorelse["frameCount"]}: rutorna tas ur filmen', flush=True)
-    kamera = kamerans_plats()
+    kamera = kameran(a.kamera)
     for f in UT.glob('docka-ruta-*.png'):   # (en omkörning av samma omgång: inga rutor från förra körningen står kvar)
         f.unlink()
     return rorelse, dockfilm, antal, kamera
@@ -1044,13 +1121,22 @@ def ta_ruta(dockfilm, k):
     return ut
 
 
+def kortet_i_skon(kort, kamera, dras=False):
+    """Kortet i skons mynning i ord för bildmodellen: det står med ryggen utåt, och texten säger ryggen bara där kameran ser
+    den (kanten_mot). Från platserna närmast skon ser kameran skon från sidan och kortet på kant, som ett streck.
+    dras: fingertopparna drar kortet ur mynningen."""
+    visar = ', back up' if kanten_mot(kort, kamera) <= -KANT else ''
+    kant = '' if visar else ' Its edge is toward the camera, so only a thin line of it shows, not its back.'
+    return (f'The front card slides out of the mouth of the shoe under the fingertips{visar}, along the felt.' if dras else
+            f'The front card sits in the mouth of the shoe{visar}.') + kant
+
+
 def rutans_text(rorelse, t, sist, kamera):
     """Vad dockan gör i ruta t och var kortet är, i ord för bildmodellen, ur rörelsens tider och tal."""
     T = rorelse['made']['times']
     kort, hog = kortets_lage(rorelse['frames'][t], kamera)
     if t < T['leaves']:   # (kortet i skon: dess lutning är skons)
-        kort = ('The front card sits in the mouth of the shoe, back up.' if t < T['pull'] else
-                'The front card slides out of the mouth of the shoe under the fingertips, back up, along the felt.')
+        kort = kortet_i_skon(rorelse['frames'][t]['card'], kamera, dras=t >= T['pull'])
     return {'text': fas(t, T, a.plats, sist, rorelse['frames'][t]['card']), 'kortet': kort, 'kortets_hogsta_horn_m': round(hog, 4),
             'kortet_syns': round(kanten_mot(rorelse['frames'][t]['card'], kamera), 2)}
 
@@ -1089,6 +1175,9 @@ def samma_ruta(b, i):
     fore_fil = FORRA / 'dockans-rutor.json'
     if not fore_fil.exists():
         JAMFORT[vad] = 'ingen förra omgång'
+        return False
+    if omgangens_kamera(FORRA) != a.kamera:   # (en annan kameras bild är en annan vy, också om rutorna skulle råka jämföras lika)
+        JAMFORT[vad] = f'förra omgången är filmad genom {kamerans_ord(omgangens_kamera(FORRA))}: dess bilder är en annan kameras'
         return False
     fore = json.loads(fore_fil.read_text(encoding='utf-8'))['bilder'][i]
     return samma_bild(UT / b['fil'], FORRA / fore['fil'], vad, f'ruta {b["ruta"]} mot förra omgångens ruta {fore["ruta"]}')
@@ -1304,12 +1393,14 @@ def ankarna(rorelse):
 
 # Vad varje klipp gör, i ord för filmmodellen: namnet, ankaret det börjar och slutar i (A3: A3PnC1) och texten. {bytet}:
 # hur kortet står i handbytet, ur rörelsens tal (kortets_form och kortets_sida i ankarrutan A2M), så att texten säger samma
-# sak som ankarbilden och referensfilmen.
+# sak som ankarbilden och referensfilmen. {buret}: hur kortet bärs till platsen (BURET): att det är dolt under handen är
+# sett genom livebordets kamera, snett uppifrån och framifrån; från en annan plats sägs bara det som gäller från varje håll.
+BURET = {True: 'low and hidden under the closed hand', False: 'low under the closed hand'}   # genom livebordets kamera, och genom en annan
 STEGEN = (('skon-till-bytet', 'A2.3', 'A2M', 'From the ready position at the shoe to the handover: his left hand draws the front card out of the shoe, back up, '
                                               'slides it flat over the felt toward the middle in front of him and {bytet}, '
                                               'while his right hand waits on the felt and then comes in to the card.'),
-          ('bytet-till-platsen', 'A2M', 'A3', 'From the handover to the card lying at its place: his right hand takes the card, carries it low and hidden under the '
-                                               'closed hand, turns it over under the hand and lays it down face up at its place, holding it with the thumb; his left '
+          ('bytet-till-platsen', 'A2M', 'A3', 'From the handover to the card lying at its place: his right hand takes the card, carries it {buret}, '
+                                               'turns it over under the hand and lays it down face up at its place, holding it with the thumb; his left '
                                                'hand goes back to the shoe.'),
           ('handen-hem', 'A3', 'A2.3 med kortet', 'From the card lying at its place to the ready position at the shoe: his right hand lets go of the card and goes back low over '
                                                   'the felt to rest in front of him, and the card stays exactly where it lies.'))
@@ -1317,20 +1408,22 @@ STEGEN = (('skon-till-bytet', 'A2.3', 'A2M', 'From the ready position at the sho
 # blicken mot kameran), och de två stegen mellan vilan och skon (--fran-vilan). De delar inget kort ut, så de säger själva
 # vad huvudet gör (`huvud`) och vad som syns av korten (`kortet`), i stället för givens meningar om kortet som följs med
 # blicken: texten säger bara det som syns i klippet (att ett kort står i skons mynning säger klippets text för varje steg). {plats}: kortplatsen.
+# {blick}, {blick_kort}: vart blicken går i vilan sedd från den valda kameran (blicken, blick_i_ord): in i livebordets
+# kamera, och förbi en annan plats kamera.
 VILAN = ('At rest, sitting upright: both hands lie flat and still on the felt close in front of the body, side by side with the fingers a little '
-         'spread, and neither hand is at the card shoe. The head is raised, and the eyes look straight into the camera.')
+         'spread, and neither hand is at the card shoe. The head is raised, and the eyes look {blick}.')
 UR_VILAN = ('vilan-till-skon', 'A1', 'A2.3',
             'From rest to the ready position at the shoe: he leans a little forward, his left hand lifts from the felt and goes to the mouth '
             'of the card shoe, where it comes to rest with its fingertips on the front card, and his right hand glides forward low over the '
             'felt and rests flat in front of him.',
-            {'huvud': 'He starts looking into the camera, lowers his head toward the table as the reference video does, and ends with his head '
+            {'huvud': 'He starts looking {blick_kort}, lowers his head toward the table as the reference video does, and ends with his head '
                       'bowed and his eyes on the card at the mouth of the shoe, as the last frame shows him.',
              'kortet': 'No card is drawn, and no card lies on the table.'})
 TILL_VILAN = ('skon-till-vilan', 'A2.3 med kortet', 'A1 med kortet',
               'From the ready position at the shoe back to rest: his left hand leaves the mouth of the card shoe without a card and comes back '
               'to lie flat on the felt close in front of him, his right hand glides back low over the felt to lie beside it, and he sits up again.',
-              {'huvud': 'He starts with his head bowed toward the table, raises it as the reference video does, and ends looking straight into '
-                        'the camera, as the last frame shows him.',
+              {'huvud': 'He starts with his head bowed toward the table, raises it as the reference video does, and ends looking {blick}, '
+                        'as the last frame shows him.',
                'kortet': 'The one card lying face up at seat {plats} stays exactly where it lies, at the same place, size and angle, all the time; nobody '
                          'touches it. No card is drawn, and no other card, sheet or object ever appears on the table.'})
 
@@ -1339,8 +1432,8 @@ TILL_VILAN = ('skon-till-vilan', 'A2.3 med kortet', 'A1 med kortet',
 # första kortet till alla sju platser): vägen ur vilan, första given i en mening, de andra givarna som "på samma sätt"
 # (texten säger bara det som syns, och var varje kort landar säger referensfilmen), och vägen hem.
 FORSTA_GIVEN = ('Then he deals the first card: his left hand draws the front card out of the shoe, back up, slides it flat over the felt toward the '
-                'middle in front of him and {bytet}, while his right hand comes in to the card; his right hand takes the card, carries it low and '
-                'hidden under the closed hand, turns it over under the hand and lays it down face up at its place, holding it with the thumb, while '
+                'middle in front of him and {bytet}, while his right hand comes in to the card; his right hand takes the card, carries it {buret}, '
+                'turns it over under the hand and lays it down face up at its place, holding it with the thumb, while '
                 'his left hand goes back to the shoe; then his right hand lets go of the card and goes back low over the felt to rest in front of him.')
 HEM_MED_KORTEN = ('Then back to rest: his left hand leaves the mouth of the card shoe without a card and comes back to lie flat on the felt close in '
                   'front of him, his right hand glides back low over the felt to lie beside it, and he sits up again.')
@@ -1374,21 +1467,46 @@ def stegen(rorelse=None):
     return (UR_VILAN, *STEGEN, TILL_VILAN) if a.fran_vilan else STEGEN
 
 
+def vilans_blick(rorelse, kamera):
+    """Vart dockan ser i vilan, sekvensens första ruta, sett från kameran (blicken); None utan vilan, och när blicken går in i kameran."""
+    return blicken(rorelse['frames'][0], kamera) if a.fran_vilan else None
+
+
+def stegens_ord(rorelse, kamera):
+    """Stegens texter för filmmodellen (stegen), med det som beror på rörelsen och kameran ifyllt: hur kortet står i
+    handbytet och vilken sida av det kameran ser ({bytet}, ur ankarrutan A2M), hur kortet bärs till platsen ({buret}), och
+    för vilans steg kortplatsen och vart blicken går i vilan ({plats}, {blick})."""
+    byteskort = rorelse['frames'][rorelse['made']['times']['meet']]['card']
+    lutar, form = kortets_form(byteskort)
+    bytet = 'keeps it flat on the felt' if lutar < 15 else f'raises it there until it is {form}, {kortets_sida(byteskort, kamera)}'
+    blick = vilans_blick(rorelse, kamera)
+    ord_ = []
+    for _, _, _, gor, *eget in stegen(rorelse):
+        s = {'gor': gor.format(bytet=bytet, buret=BURET[kamera['namn'] == 'spel'])}
+        for e in eget:   # (vilans steg: vad huvudet gör och vad som syns av korten)
+            s.update({k: v.format(plats=a.plats, blick=blick_i_ord(blick), blick_kort=blick_i_ord(blick, rakt=False)) for k, v in e.items()})
+        ord_.append(s)
+    return ord_
+
+
 def ankarets_text(rorelse, b, kamera):
     """Vad dockan gör i ankarrutan b och var kortet är, i ord för bildmodellen: givens ankare ur rörelsens tider och tal
-    (rutans_text), och vilan (A1, som inte hör till given) med sin egen mening."""
+    (rutans_text), och vilan (A1, som inte hör till given) med sin egen mening, där blicken sägs som den valda kameran ser
+    den (blicken)."""
     if not b['ankare'].startswith('A1'):
         return rutans_text(rorelse, b['ruta'], b['ankare'] == 'A2.3 med kortet', kamera)
     kort = rorelse['frames'][b['ruta']]['card']
     ligger = b['ankare'] == 'A1 med kortet'
+    blick = blicken(rorelse['frames'][b['ruta']], kamera)
+    vilan = VILAN.format(blick=blick_i_ord(blick) + (', not into the camera' if blick else ''))
     if b['ankare'] == 'A1 med korten':   # (flera givar: alla korten ligger, vart och ett på sin plats)
         platser = [g['plats'] for g in rorelse['sekvens']['givar']]
         var = f'{", ".join(str(x) for x in platser[:-1])} and {platser[-1]}'
-        return {'text': VILAN + f' The {TAL[len(platser)]} dealt cards lie face up on the table, at seats {var}.',
+        return {'text': vilan + f' The {TAL[len(platser)]} dealt cards lie face up on the table, at seats {var}.',
                 'kortet': f'{TAL[len(platser)].capitalize()} cards lie flat on the felt, face up, one at each of seats {var}; no hand touches them.',
                 'kortets_hogsta_horn_m': round(kortets_lage(rorelse['frames'][b['ruta']], kamera)[1], 4), 'kortet_syns': round(kanten_mot(kort, kamera), 2)}
-    return {'text': VILAN + (f' The dealt card lies face up at seat {a.plats}.' if ligger else ''),
-            'kortet': kortets_lage(rorelse['frames'][b['ruta']], kamera)[0] if ligger else 'The front card sits in the mouth of the shoe, back up.',
+    return {'text': vilan + (f' The dealt card lies face up at seat {a.plats}.' if ligger else ''),
+            'kortet': kortets_lage(rorelse['frames'][b['ruta']], kamera)[0] if ligger else kortet_i_skon(kort, kamera),
             'kortets_hogsta_horn_m': round(kortets_lage(rorelse['frames'][b['ruta']], kamera)[1], 4), 'kortet_syns': round(kanten_mot(kort, kamera), 2)}
 
 
@@ -1407,13 +1525,10 @@ def steg_film_ankare():
     for f in UT.glob('ref-*.mp4'):
         f.unlink()
     N = max(1, math.ceil(REF_MINST * FPS - 1e-9))   # referensfilmens rutor (3 s)
-    byteskort = rorelse['frames'][T['meet']]['card']
-    lutar, form = kortets_form(byteskort)
-    bytet = 'keeps it flat on the felt' if lutar < 15 else f'raises it there until it is {form}, {kortets_sida(byteskort, kamera)}'
     av = {('A3' if b['ankare'].startswith('A3') else b['ankare']): b for b in ank}
     steg = []
     vid = lambda x: (av[x]['ankare'], av[x]['ruta']) if isinstance(x, str) else x   # ett ankare med ankarbild, eller (namn, ruta)
-    for nr, (namn, fran, till, gor, *eget) in enumerate(stegen(rorelse), 1):
+    for nr, ((namn, fran, till, *_), ord_) in enumerate(zip(stegen(rorelse), stegens_ord(rorelse, kamera)), 1):
         (fran_namn, r0), (till_namn, r1) = vid(fran), vid(till)
         s = {'nr': nr, 'namn': namn, 'fran': fran_namn, 'till': till_namn, 'dockrutor': [r0, r1]}
         if not (a.bara_ankarbilder or a.en_film):
@@ -1435,9 +1550,7 @@ def steg_film_ankare():
                 sys.exit(f'{ref.name}: {fick} rutor, väntade {tot}')
             s.update({**({'filmrutor': [f0, f1]} if SAKTA != 1 else {}), 'rutor_i_steget': L,
                       'ref': ref.name, 'ref_rutor': tot, 'ref_s': round(tot / FPS, 3), 'stilla_fore': fore, 'stilla_efter': efter})
-        s['gor'] = gor.format(bytet=bytet)
-        for e in eget:   # (vilans steg: vad huvudet gör och vad som syns av korten)
-            s.update({k: v.format(plats=a.plats) for k, v in e.items()})
+        s.update(ord_)
         steg.append(s)
     hela = None
     if a.en_film:
@@ -1459,19 +1572,25 @@ def steg_film_ankare():
             if fick != tot:
                 sys.exit(f'{ref.name}: {fick} rutor, väntade {tot}')
         hela = {'ref': ref.name, 'ref_rutor': tot, 'ref_s': round(tot / FPS, 3), 'stilla_fore': fore, 'stilla_efter': efter}
+    blick = vilans_blick(rorelse, kamera)   # (None när blicken i vilan går in i kameran, som genom livebordets)
     hur = (f'sekvens från vilan till vilan ({", ".join(rorelse["sekvens"]["rorelser"])}, {n} rutor vid {FPS} rutor/s) som fem klipp' if a.fran_vilan else
            f'giv till plats {a.plats} (dockan/rorelser/{giv()}.json, {n} rutor vid {FPS} rutor/s) som tre klipp')
     (UT / 'dockans-rutor.json').write_text(json.dumps({
         'lage': 'ankarklipp',
         'om': f'{NAMN}s {hur} mellan '
-              f'rörelseschemats ankare, genom livebordets kamera i editorns nyckelutseende, ur dockfilmen {dockfilm.name} (personen/ny_dealer.py '
+              f'rörelseschemats ankare, genom {kamerans_ord(a.kamera)} i editorns nyckelutseende, ur dockfilmen {dockfilm.name} (personen/ny_dealer.py '
               f'--ankarklipp). bilder: ankarrutorna, med texten om vad dockan gör och var kortet är ur rörelsens egna tal; steg: varje klipps '
               f'referensfilm, dockrutorna i steget och hur många stilla rutor som ligger före och efter (stillheten klipps bort efteråt).'
+              + (f' Kameran är {kamerans_ord(a.kamera)} (kamera; standarden/kameror.ts platsensKamera), inte livebordets: det texterna säger i bildens '
+                 'termer är räknat ur den, och ankarbilderna är den kamerans egna.' if a.kamera != 'spel' else '')
+              + (f' I vilan ser dockan mot livebordets kamera, {blick["grader"]} grader förbi den här (blick_i_vilan: åt bildens '
+                 f'{"höger" if blick["at"] == "right" else "vänster"}), och texterna säger det.' if blick else '')
               + (f' Dockan spelar i farten {a.fart:g}: dockfilmens ruta är rörelsens ruta gånger {SAKTA} (filmruta, filmrutor), och ruta och dockrutor är rörelsens.' if SAKTA != 1 else '')
               + (' En enda film genom ankarbilderna, utan referensfilm (--bara-ankarbilder): stegen har ingen referensfilm.' if a.bara_ankarbilder else '')
               + (' En enda film med alla stadier (--en-film): hela dockfilmen är referensfilmen (en_film: filen, och hur många stilla rutor som '
                  'ligger före och efter), och stegen har ingen egen.' if hela else ''),
-        'giv': giv(), 'kalla': kallan_av(giv()), **({'sekvens': rorelse['sekvens']} if a.fran_vilan else {}), **({'fart': a.fart, 'rorelsens_rutor': n} if SAKTA != 1 else {}),
+        'giv': giv(), 'kalla': kallan_av(giv()), **({'kamera': a.kamera} if a.kamera != 'spel' else {}), **({'blick_i_vilan': blick} if blick else {}),
+        **({'sekvens': rorelse['sekvens']} if a.fran_vilan else {}), **({'fart': a.fart, 'rorelsens_rutor': n} if SAKTA != 1 else {}),
         **({'bara_ankarbilder': True} if a.bara_ankarbilder else {}), **({'en_film': hela} if hela else {}),
         'rutor': antal, 'fps': FPS, 'tider': T, 'rygg': a.rygg, 'kortrygg': {'nyckel': 'röd' if a.rygg == 'rod' else 'gul', 'vanlig': 'röd'}, 'bilder': bilder, 'steg': steg},
         ensure_ascii=False, indent=1), encoding='utf-8')
@@ -1493,16 +1612,23 @@ def k_namn(namn):
 VANTAR = {}    # ankarbilder som tas ur en tidigare omgång där de är beställda men inte gjorda än: anropet som ska läggas först
 
 
-def tidigare_bild(b):
-    """Bilden för ankarrutan b ur en tidigare omgång (den senaste först) där dockans ruta för samma ankare är densamma
-    och bilden är gjord, eller beställd där (ett av omgångens anrop har den som sitt "ut"); annars None. En ankarbild görs
+def tidigare_omgangar(kamera):
+    """De tidigare omgångarna bredvid den här som är filmade genom samma kamera, den senaste först. En omgång genom en annan
+    kamera är aldrig med: dess bilder är en annan vy, också där dockans ruta skulle råka jämföras lika."""
+    if not a.omgang or not BAS.is_dir():
+        return []
+    return sorted((d for d in [BAS, *BAS.iterdir()] if d.is_dir() and d != UT and omgangens_kamera(d) == kamera),
+                  key=lambda d: (d / 'dockans-rutor.json').stat().st_mtime, reverse=True)
+
+
+def tidigare_bild(b, kamera):
+    """Bilden för ankarrutan b ur en tidigare omgång genom samma kamera (den senaste först) där dockans ruta för samma ankare
+    är densamma och bilden är gjord, eller beställd där (ett av omgångens anrop har den som sitt "ut"); annars None. En ankarbild görs
     en gång per person och kamera (handbytet och landningen en gång per källa): en omgång i en annan fart, en film genom
     samma ankarbilder eller en omgång med en annan källas givar beställer den inte igen där ställningen är densamma. JAMFORT säger vad jämförelsen fann, och VANTAR vilket anrop som ska läggas först när bilden inte är gjord än."""
     if not a.omgang or not BAS.is_dir():
         return None
-    omg = sorted((d for d in [BAS, *BAS.iterdir()] if d.is_dir() and d != UT and (d / 'dockans-rutor.json').exists()),
-                 key=lambda d: (d / 'dockans-rutor.json').stat().st_mtime, reverse=True)
-    for d in omg:
+    for d in tidigare_omgangar(kamera):
         fore = json.loads((d / 'dockans-rutor.json').read_text(encoding='utf-8'))['bilder']
         for i, f in enumerate(fore):
             namn = f.get('ut') or ('start.png' if i == 0 else 'sista.png' if i == len(fore) - 1 else f'mellan-{f["ruta"]:02d}.png')
@@ -1520,7 +1646,7 @@ def tidigare_bild(b):
                     JAMFORT[b['ankare']] += f' (beställd där, inte gjord än: {rel(bestalld)} läggs först)'
                 return d / 'ut' / namn
             break   # (den omgångens bild av rutan är en annan ställning, till exempel en annan källas handbyte: en äldre omgång kan ha samma)
-    JAMFORT.setdefault(b['ankare'], f'ingen tidigare omgång har en bild av {b["ankare"]} (ruta {b["ruta"]})')
+    JAMFORT.setdefault(b['ankare'], f'ingen tidigare omgång{"" if kamera == "spel" else f" genom {kamerans_ord(kamera)}"} har en bild av {b["ankare"]} (ruta {b["ruta"]})')
     return None
 
 
@@ -1534,6 +1660,11 @@ def steg_anrop_ankare():
     n, ank, steg = R['rutor'], R['bilder'], R['steg']
     rod = R.get('rygg') == 'rod'            # (omgångens val när den filmades, inte kommandots nu)
     ryggord = 'red' if rod else 'yellow'
+    # Kameran: omgångens när den filmades (dockans-rutor.json kamera; utan ordet livebordets), inte kommandots nu.
+    kam = R.get('kamera', 'spel')
+    if KAMERA_SAGD and a.kamera != kam:
+        sys.exit(f'steg 6: omgången är filmad genom {kamerans_ord(kam)}, inte med --kamera {a.kamera}: kör steg 5 med den kameran först (i en egen omgång, --omgang {a.kamera})')
+    annan = kam != 'spel'                   # en annan plats kamera än livebordets
     utseende = p.get('utseende') or 'the same face, age, hair and clothes as in those images'
     A = UT / 'anrop'
     A.mkdir(parents=True, exist_ok=True)
@@ -1541,7 +1672,7 @@ def steg_anrop_ankare():
     in_ = lambda namn: fj(next(IN.glob(f'*{namn}*')))
     JAMFORT.clear()
     VANTAR.clear()
-    gjord = {b['ankare']: tidigare_bild(b) for b in ank}   # en bild ur förra omgången, eller None: görs nu
+    gjord = {b['ankare']: tidigare_bild(b, kam) for b in ank}   # en bild ur en tidigare omgång genom samma kamera, eller None: görs nu
     bild = lambda b: gjord[b['ankare']] or UT / 'ut' / b['ut']
     kbild = lambda b: bild(b).with_name(k_namn(bild(b).name))
     # (omgångens val när den filmades, inte kommandots nu: sekvensen från vilan, farten, och en film utan referensfilm)
@@ -1574,15 +1705,25 @@ def steg_anrop_ankare():
            f'som en film med alla stadier, med hela dockfilmen som referensfilm och {len(ank)} ankarbilder' + (f', med dockan i farten {fart:g}' if fart != 1 else '') if hela else
            f'som{"fem" if fran_vilan else "tre"} klipp mellan ankarbilder' + (f', med dockan i farten {fart:g}' if fart != 1 else ''))
     vad = (f'En ny dealer ur bilder: {NAMN.capitalize()} (personen/bilder/{p["person"]}), dockan grunddockan skalad efter personen '
-           f'(personen/ny_dealer.py --ankarklipp), {hur} vid livebordet i nyckelfärgerna, {som}.')
+           f'(personen/ny_dealer.py --ankarklipp), {hur} vid livebordet i nyckelfärgerna{f", sedd genom {kamerans_ord(kam)}" if annan else ""}, {som}.')
+    # Det bilden visar, sagt som omgångens kamera ser det (livebordets ser dealern framifrån, kortet i skons mynning med
+    # ryggen utåt, och blicken i vilan rakt in i kameran; en annan plats kamera ser honom från sidan, från platserna närmast
+    # skon kortet i mynningen på kant, och blicken i vilan förbi sig):
+    kamera = kameran(kam)
+    fran = vyn(kamera)                 # varifrån dealern syns: 'from the front'
+    blick = R.get('blick_i_vilan')     # vart blicken går i vilan (steg 5, blicken); None: in i kameran
+    # (kortet i skons mynning visar ryggen där kameran ser den, ankarrutan A2.3:s kortet_syns; en omgång från före det säger inget)
+    skon = (f'with the {ryggord} deck and the front card showing its {ryggord} back in its mouth', f'with the {ryggord} deck in it',
+            f'A {ryggord} card shows in the mouth of the shoe all the time.') if a23.get('kortet_syns', -1) <= -KANT else (
+            'with its deck of cards in it exactly as the first image shows it', 'with its deck in it', 'The card shoe keeps its deck in it all the time, as the frames show it.')
+    plattan = 'at the mouth of the shoe' if annan else 'in front of the shoe'   # (den klara biten ligger framför skons mynning: "framför" i bilden bara genom livebordets kamera)
     rest = ('Everything else stays exactly as in the first image: his face, hair and clothes, the dark red chair back, the clear card shoe at the same place, '
-            f'size and angle with the {ryggord} deck in it, the small clear plate in front of the shoe, the flat green background and the plain green table '
+            f'size and angle {skon[1]}, the small clear plate {plattan}, the flat green background and the plain green table '
             'with no print and no texture; only soft natural shadows of his arms and hands on the table. The same framing and camera; a photograph.')
     # Kortets utseende i ord, bara för de sidor kameran ser i bilden eller klippet (ur omgångens rörelse). En persons femte
     # omgång 2026-11-27: första klippets text beskrev också framsidan (vit, turkos ram, rosa märke), som aldrig syns där,
     # och Kling 4 ritade den som ett stort vitt kort liggande på filten genom hela klippet (rörelsens likhet 0,73 mot 0,97).
     rorelse = json.loads(((UT / 'rorelse.json') if (UT / 'rorelse.json').exists() else giv_fil()).read_text(encoding='utf-8'))
-    kamera = kamerans_plats()
     ryggen = ('Its back is plain deep red with a white border all around, like the back of a real playing card but with no pattern' if rod else
               'Its back is solid yellow with a thin cyan border and a small magenta mark')
     framsidan = 'ts face is plain white with a thin cyan border and a small magenta mark in one corner'
@@ -1603,16 +1744,16 @@ def steg_anrop_ankare():
                         'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('start'), 'ut': rel(bild(a23)),
                         'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
                                  'promptText': ('The first image is a 3D render of a white, bald mannequin sitting as a blackjack dealer behind a half-round table, seen '
-                                                'from the players\' side, from the front and from well above, so that he sits in the upper half of the picture and the '
+                                                f'from the players\' side, {fran} and from well above, so that he sits in the upper half of the picture and the '
                                                 'table fills the lower half. Everything around him is plain green for chroma keying: a flat green background and a smooth '
                                                 f'green table with a padded green rail. Replace the mannequin with the real man shown in the second, third and fourth images: '
                                                 f'{utseende}, a calm, neutral expression. Keep everything else exactly as in the first image: the same camera, framing and '
                                                 'perspective, his head at the same height and the same size in the picture, and the same body pose, his head bowed toward '
                                                 f'the table exactly as the mannequin\'s and his eyes on the card at the mouth of the shoe, not on the camera. {a23["text"]} {a23["kortet"]} Both '
                                                 'elbows are bent as the mannequin\'s, and every finger is in the same position as the mannequin\'s. The table stays plain, '
-                                                'even green with no print, and the background the same flat green. The clear plastic card shoe stays exactly as it is, with '
-                                                f'the {ryggord} deck and the front card showing its {ryggord} back in its mouth, and the small clear plate on the felt in front of '
-                                                'it. The dark red chair back behind him stays. A photorealistic photograph of the man: natural skin, natural hands with five '
+                                                'even green with no print, and the background the same flat green. The clear plastic card shoe stays exactly as it is, '
+                                                f'{skon[0]}, and the small clear plate on the felt {"at its mouth" if annan else "in front of it"}. '
+                                                'The dark red chair back behind him stays. A photorealistic photograph of the man: natural skin, natural hands with five '
                                                 'fingers, no ring, no watch, soft even light from above. Do not add, remove or move any object, and no card lies on the felt.'),
                                  'referenceImages': [{'uri': fj(UT / a23['fil']), 'tag': 'scene'}, {'uri': in_('portratt'), 'tag': 'face'},
                                                      {'uri': in_('halvfigur'), 'tag': 'half'}, {'uri': in_('helfigur'), 'tag': 'full'}]}}
@@ -1621,7 +1762,7 @@ def steg_anrop_ankare():
         anrop['a23-kort'] = {'name': f'{NAMN}-ny-dealer-{OMG}a23-kort', 'what': f'{vad} Ankarbilden A2.3 med kortet: A2.3 med kortet liggande på plats {a.plats}, framsidan upp, där dockans kort ligger i givens sista ruta ({a23k["ruta"]}).',
                              'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a23k)),
                              'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                      'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
+                                      'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
                                                      'above, ready at the card shoe. No card lies on the table. Add one playing card lying flat on the table, face up, exactly '
                                                      'where the card lies in the second image: the same place, size and angle in the picture. The card has a plain white face '
                                                      'with a thin cyan border and a small magenta mark in one corner. The second image is a white 3D mannequin at the same '
@@ -1634,7 +1775,7 @@ def steg_anrop_ankare():
         anrop['a3'] = {'name': f'{NAMN}-ny-dealer-{OMG}{a3["ankare"].lower()}', 'what': f'{vad} Ankarbilden {a3["ankare"]} (kortet har landat, handen kvar på det): en ändring av A2.3 med kortet, dockans ruta {a3["ruta"]} som ställning.',
                        'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a3)),
                        'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
+                                'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
                                                f'above; one card lies face up at seat {a.plats}. The second image is a white 3D mannequin at the same table, seen from exactly '
                                                'the same camera at this very moment; it only shows the pose. Move only his arms, hands and head so that they match the '
                                                'mannequin\'s, at the same places in the picture; his eyes are on the card he has laid. ' + f'{a3["text"]} {a3["kortet"]} The card stays exactly as it is in the first '
@@ -1646,7 +1787,7 @@ def steg_anrop_ankare():
         anrop['a2m'] = {'name': f'{NAMN}-ny-dealer-{OMG}a2m', 'what': f'{vad} Ankarbilden A2M (handbytet): en ändring av A2.3, dockans ruta {a2m["ruta"]} som ställning.',
                         'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a2m)),
                         'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                 'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
+                                 'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
                                                 'above, ready at the card shoe; no card lies on the table. The second image is a white 3D mannequin at the same table, seen '
                                                 'from exactly the same camera at this very moment; it only shows the pose. Move only his arms, hands and head so that they '
                                                 f'match the mannequin\'s, at the same places in the picture; his eyes are on the card in his hands. {a2m["text"]} The card in his hands is at the place, size and '
@@ -1654,17 +1795,19 @@ def steg_anrop_ankare():
                                                 f'skin, its bald head or its face. {rest}'),
                                  'referenceImages': [{'uri': fj(bild(a23)), 'tag': 'edit'}, {'uri': fj(UT / a2m['fil']), 'tag': 'pose'}]}}
     # A1 (vilan, --fran-vilan): en ändring av A2.3 (inget kort på filten) med dockans första ruta som ställning. I A2.3 är
-    # huvudet böjt mot bordet; här ser hon in i kameran, så porträttet är med som tredje bild för ansiktet framifrån.
+    # huvudet böjt mot bordet; här ser hon in i kameran, så porträttet är med som tredje bild för ansiktet framifrån. Genom en
+    # annan plats kamera ser hon förbi den (blick), och ansiktet syns så många grader från sidan: texten säger det.
+    ansiktet = 'now seen from the front' if not blick else f'now raised and turned about {blick["grader"]} degrees away from the camera, toward the {blick["at"]} of the picture, as the mannequin\'s head is'
     if a1 and not gjord[a1['ankare']]:
-        anrop['a1'] = {'name': f'{NAMN}-ny-dealer-{OMG}a1', 'what': f'{vad} Ankarbilden A1 (vilan): en ändring av A2.3, dockans ruta {a1["ruta"]} som ställning och porträttet för ansiktet framifrån.',
+        anrop['a1'] = {'name': f'{NAMN}-ny-dealer-{OMG}a1', 'what': f'{vad} Ankarbilden A1 (vilan): en ändring av A2.3, dockans ruta {a1["ruta"]} som ställning och porträttet för ansiktet{"" if blick else " framifrån"}.',
                        'endpoint': '/v1/text_to_image', 'expectCredits': anropets_pris({**BILD, 'referenceImages': [None] * 3}), 'ut': rel(bild(a1)),
                        'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
+                                'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
                                                'above, ready at the card shoe; no card lies on the table. The second image is a white 3D mannequin at the same table, seen '
                                                'from exactly the same camera at this very moment; it only shows the pose. Move only his body, arms, hands and head so that '
                                                'they match the mannequin\'s, at the same places in the picture: his head is at the same place and the same size in the '
                                                f'picture as the mannequin\'s, and every finger is in the same position as the mannequin\'s. {a1["text"]} {a1["kortet"]} No card lies '
-                                               'on the table. The third image is a portrait of the same man: his face, now seen from the front, is the face in the third '
+                                               f'on the table. The third image is a portrait of the same man: his face, {ansiktet}, is the face in the third '
                                                'image, with a calm, neutral expression. Take nothing else from the second image: not its white skin, its bald head or its '
                                                f'face. {rest}'),
                                 'referenceImages': [{'uri': fj(bild(a23)), 'tag': 'edit'}, {'uri': fj(UT / a1['fil']), 'tag': 'pose'}, {'uri': in_('portratt'), 'tag': 'face'}]}}
@@ -1674,7 +1817,7 @@ def steg_anrop_ankare():
         anrop['a1-kort'] = {'name': f'{NAMN}-ny-dealer-{OMG}a1-kort', 'what': f'{vad} Ankarbilden A1 med kortet: A1 med kortet liggande på plats {a.plats}, framsidan upp, där dockans kort ligger i sekvensens sista ruta ({a1k["ruta"]}).',
                             'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a1k)),
                             'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                     'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
+                                     'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
                                                     'above, at rest with both hands on the table. No card lies on the table. Add one playing card lying flat on the table, face up, exactly '
                                                     'where the card lies in the second image: the same place, size and angle in the picture. The card has a plain white face '
                                                     'with a thin cyan border and a small magenta mark in one corner. The second image is a white 3D mannequin at the same '
@@ -1689,7 +1832,7 @@ def steg_anrop_ankare():
         anrop['a1-korten'] = {'name': f'{NAMN}-ny-dealer-{OMG}a1-korten', 'what': f'{vad} Ankarbilden A1 med korten, filmens sista bild: A1 med {len(platser)} kort liggande på plats {pa_plats}, framsidan upp, där dockans kort ligger i sekvensens sista ruta ({a1kn["ruta"]}).',
                               'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a1kn)),
                               'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
-                                       'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
+                                       'promptText': (f'Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen {fran} and from well '
                                                       f'above, at rest with both hands on the table. No card lies on the table. Add exactly {antal_kort} playing cards lying flat on the table, '
                                                       f'face up, exactly where the {antal_kort} cards lie in the second image: each at the same place, size and angle in the picture. '
                                                       'Each card has a plain white face with a thin cyan border and a small magenta mark in one corner. The second image is a white '
@@ -1724,11 +1867,12 @@ def steg_anrop_ankare():
                                     'timing, moment by moment, and ends exactly as the last frame shows him. The reference video shows a white mannequin: take '
                                     'only its movement, its timing and where its hands and the card are from it, never its look; his face, hair, clothes and '
                                     f'hands come from the first and last frames. {s["gor"]}{sakta} He holds still at the start and at the end as the reference video '
-                                    f'does. {huvud} {kort} A {ryggord} card shows in '
-                                    'the mouth of the shoe all the time. The background and the table are plain, even green with no print. Natural hands with '
+                                    f'does. {huvud} {kort} {skon[2]} '
+                                    'The background and the table are plain, even green with no print. Natural hands with '
                                     'five fingers. No text, no music, no speech.'),
                      'duration': klipp_s, 'ratio': KLING_VAL['ratio']},
-            'efter': (f'klippet sparas som {rel(ut)}; steg 7 (--ankarklipp --steg 7) klipper ut steget, lägger dealern på vårt bord och sätter ihop klippen')}
+            'efter': (f'klippet sparas som {rel(ut)}; ' + (f'efterarbetet (steg 7) känner bara livebordets kamera och finns inte för en omgång genom {kamerans_ord(kam)}' if annan else
+                                                          'steg 7 (--ankarklipp --steg 7) klipper ut steget, lägger dealern på vårt bord och sätter ihop klippen'))}
 
     def filmanrop():
         """En enda film genom ankarbilderna: Kling 4 /v1/image_to_video med den första ankarbilden som första bild, de
@@ -1752,7 +1896,7 @@ def steg_anrop_ankare():
                     'The man in the first frame makes one continuous movement and ends exactly as the last frame shows him. The middle frames show him '
                     'on the way, in order: he passes through each of them in turn, without stopping there. He moves like a practised dealer, with soft, '
                     'relaxed arms and hands, at an even, unhurried pace.')
-        huvud = ('He looks straight into the camera at the start and at the end, as the first and last frames show him; in between his head is bowed '
+        huvud = (f'He looks {blick_i_ord(blick)} at the start and at the end, as the first and last frames show him; in between his head is bowed '
                  'toward the table and his eyes follow the card.' if fran_vilan else
                  'His head stays bowed toward the table as in the frames and his eyes follow the card; he does not look up at the camera.')
         if flera:
@@ -1767,17 +1911,17 @@ def steg_anrop_ankare():
                         f'{TAL[mellan]} moments of the first part of that movement, until the first card lies on the table, in order: he is in each of them at '
                         f'the moment the mannequin is in that pose, and he does not stop there.{sakta}')
             text = (f'Locked camera, one continuous shot. {rorelsen} In order: ' + ' '.join(x['gor'] for x in steg)
-                    + ' He looks straight into the camera at the start and at the end, as the first and last frames show him; in between his head is bowed toward '
+                    + f' He looks {blick_i_ord(blick)} at the start and at the end, as the first and last frames show him; in between his head is bowed toward '
                     'the table and his eyes follow the card he is dealing. Each card keeps its size all the way; it is never lifted high in the air. '
                     f'{kortets_utseende(ank[0]["ruta"], ank[-1]["ruta"])} Exactly {antal_kort} cards are dealt, one after the other, and each stays exactly where '
                     'it was laid, at the same place, size and angle, until the end; no other card, sheet or object ever appears on the table. '
-                    f'A {ryggord} card shows in the mouth of the shoe all the time. The background and the table are plain, even green with no print. He is the '
+                    f'{skon[2]} The background and the table are plain, even green with no print. He is the '
                     'same man from the first moment to the last, with the same face, hair and clothes. He has exactly two hands, natural hands with five '
                     'fingers. No text, no music, no speech.')
         else:
             text = (f'Locked camera, one continuous shot. {rorelsen} In order: '
                     + ' '.join(x['gor'] for x in steg) + f' {huvud} The card keeps its size all the way; it is never lifted high in the air. '
-                    f'{kortets_utseende(ank[0]["ruta"], ank[-1]["ruta"])} {ett_kort} A {ryggord} card shows in the mouth of the shoe all the time. '
+                    f'{kortets_utseende(ank[0]["ruta"], ank[-1]["ruta"])} {ett_kort} {skon[2]} '
                     'The background and the table are plain, even green with no print. He has exactly two hands, natural hands with five '
                     'fingers. No text, no music, no speech.')
         return {
@@ -1799,9 +1943,12 @@ def steg_anrop_ankare():
                                                          'den har filmmodellens egen takt, och efterarbetet (steg 7) finns inte för den')
                       # (flera givar: hur filmens tid står mot dockans, och hur kortet prövas mot dockans; rörelsen bär ett kort per
                       # ruta i card och de lagda i sekvens.lagda, och verktyget läser card. Prövat på filmen med två givar 2026-11-30.)
-                      + (f'. Filmens tid är referensfilmens: dockans ruta är filmens tid gånger {FPS} minus {hela["stilla_fore"]} (stillheten före). Kortet mot dockans: '
-                         f'node domen/domare/kortet-mot-dockan.ts {rel(ut)} --docka {rel(next(UT.glob("dockfilm-*-nyckel.mp4"), UT / "dockfilm-…-nyckel.mp4"))} '
-                         f'--rorelse {rel(UT / "rorelse.json")} --efter {hela["stilla_fore"] / FPS + 0.05:.2f} (stillheten före och filmmodellens 0,05 s efter dockan)' if flera and hela else ''))}
+                      # (kortet-mot-dockan.ts lägger dockans kort i bilden genom livebordets kamera: en film genom en annan kamera prövar det inte)
+                      + (f'. Filmens tid är referensfilmens: dockans ruta är filmens tid gånger {FPS} minus {hela["stilla_fore"]} (stillheten före). '
+                         + (f'Kortet mot dockans går inte att pröva med domen/domare/kortet-mot-dockan.ts: verktyget känner bara livebordets kamera, och filmen är sedd genom {kamerans_ord(kam)}' if annan else
+                            'Kortet mot dockans: '
+                            f'node domen/domare/kortet-mot-dockan.ts {rel(ut)} --docka {rel(next(UT.glob("dockfilm-*-nyckel.mp4"), UT / "dockfilm-…-nyckel.mp4"))} '
+                            f'--rorelse {rel(UT / "rorelse.json")} --efter {hela["stilla_fore"] / FPS + 0.05:.2f} (stillheten före och filmmodellens 0,05 s efter dockan)') if flera and hela else ''))}
 
     if a.om_klipp and film:
         sys.exit('--om-klipp: omgången är en film genom ankarbilderna, utan klipp')
@@ -1867,7 +2014,11 @@ def steg_anrop_ankare():
                   f'Varje klipp: Kling 4, {a.upplosning}, lika långt som stegets egen referensfilm (minst {KLIPP_S} s): {per_klipp}. Det är listpriset (per sekund ut plus per sekund av det längre av '
                   f'infilm och utfilm, avrundat uppåt; pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer. {"Sekvensen från vilan till vilan" if fran_vilan else "En giv"}: {antal} klipp, '
                   f'{klippen} krediter, och första gången ankarbilderna.')),
-        'forra_omgangen': ({'mapp': rel(FORRA), **JAMFORT} if JAMFORT else None),
+        # (genom en annan kamera: den senaste tidigare omgången genom samma kamera, eller ingen)
+        'forra_omgangen': ({'mapp': rel(FORRA) if not annan else next((rel(d) for d in tidigare_omgangar(kam)), None), **JAMFORT} if JAMFORT else None),
+        **({'kamera': {'namn': kam, 'om': f'Omgången är filmad genom {kamerans_ord(kam)} (standarden/kameror.ts platsensKamera), inte livebordets: ankarbilderna är den '
+                                          'kamerans egna och tas bara ur en tidigare omgång genom samma kamera. Efterarbetet (steg 7) och '
+                                          'domen/domare/kortet-mot-dockan.ts känner bara livebordets kamera och finns inte för den.'}} if annan else {}),
         'kalla': {'given': kalla, 'standard': standardgiven(), 'variant': kalla != standardgiven(),
                   'om': f'Givens källa: {kalla.capitalize()}s giv' + (' (standardgiven)' if kalla == standardgiven() else f' (en variant till {standardgiven().capitalize()}s, standardgiven)')
                         + '. När källan byts: vilan (A1) och redo vid skon (A2.3) är samma ställning för alla källor, så deras ankarbilder tas ur en tidigare omgång; '
@@ -1889,6 +2040,7 @@ def steg_anrop_ankare():
                  f'bild sparas där anropets "ut" säger, och skalad till 1728 x 972 som k-<namn>.png bredvid (som elfte provet); varje klipp där dess "ut" säger. '
                  + ('Efterarbetet (steg 7) finns inte för en film utan referensfilm.' if bara else
                     'Efterarbetet (steg 7) är skrivet för klippen och finns inte för en enda film.' if hela else
+                    f'Efterarbetet (steg 7) känner bara livebordets kamera och finns inte för en omgång genom {kamerans_ord(kam)}.' if annan else
                     f'Sedan, gratis: python personen/ny_dealer.py {a.person} --ankarklipp --steg 7 {"--prov " + a.prov if a.prov else ""} {"--omgang " + a.omgang if a.omgang else ""}'.strip()))},
         ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'anropen i {rel(A)}: ankarbilderna {bilderna}, ' + ('en film genom ankarbilderna' if bara else 'en film med alla stadier' if hela else f'{antal} klipp') + f' {klippen} ({per_klipp}), allt {bilderna + klippen} krediter', flush=True)
@@ -1953,6 +2105,9 @@ def steg_efter(prov=False):
     R = json.loads((UT / 'dockans-rutor.json').read_text(encoding='utf-8'))
     if R.get('lage') != 'ankarklipp':
         sys.exit('steg 7: omgångens rutor är inte gjorda med --ankarklipp')
+    if R.get('kamera', 'spel') != 'spel':
+        sys.exit(f'steg 7: omgången är filmad genom {kamerans_ord(R["kamera"])}; efterarbetet (filmen/efterarbete/lagg-pa-bord.ts) lägger dealern på vårt bord och '
+                 'ritar kortet som livebordets kamera ser dem, och finns inte för en annan kamera')
     if R.get('bara_ankarbilder'):
         sys.exit('steg 7: omgången är en film genom ankarbilderna utan referensfilm; den har filmmodellens egen takt, och efterarbetet finns inte för den')
     if R.get('en_film'):
