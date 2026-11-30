@@ -202,18 +202,18 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-bytet-p7c6-danilo | P7.C6 | 55 rutor = 1,83 s | 0 s | 0,53 s | 1,27 s |
 | lyft-camila-bytet-p7c7-danilo | P7.C7 | 54 rutor = 1,8 s | 0 s | 0,5 s | 1,27 s |
 | lyft-camila-hem-till-bytet-p1-danilo | P1.C1 | 23 rutor = 0,77 s | 0,5 s | — | — |
-| lyft-camila-hem-till-bytet-p1-frasse | P1.C1 | 21 rutor = 0,7 s | 0,47 s | — | — |
+| lyft-camila-hem-till-bytet-p1-frasse | P1.C1 | 22 rutor = 0,73 s | 0,5 s | — | — |
 | lyft-camila-hem-till-bytet-p1c2-danilo | P1.C2 | 22 rutor = 0,73 s | 0,47 s | — | — |
 | lyft-camila-hem-till-bytet-p1c2-frasse | P1.C2 | 26 rutor = 0,87 s | 0,63 s | — | — |
-| lyft-camila-hem-till-bytet-p2-danilo | P2.C1 | 26 rutor = 0,87 s | 0,6 s | — | — |
-| lyft-camila-hem-till-bytet-p2-frasse | P2.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
+| lyft-camila-hem-till-bytet-p2-danilo | P2.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
+| lyft-camila-hem-till-bytet-p2-frasse | P2.C1 | 28 rutor = 0,93 s | 0,7 s | — | — |
 | lyft-camila-hem-till-bytet-p2c2-danilo | P2.C2 | 28 rutor = 0,93 s | 0,67 s | — | — |
-| lyft-camila-hem-till-bytet-p2c2-frasse | P2.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-camila-hem-till-bytet-p3-danilo | P3.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
-| lyft-camila-hem-till-bytet-p3-frasse | P3.C1 | 23 rutor = 0,77 s | 0,53 s | — | — |
-| lyft-camila-hem-till-bytet-p3c2-danilo | P3.C2 | 20 rutor = 0,67 s | 0,4 s | — | — |
-| lyft-camila-hem-till-bytet-p3c2-frasse | P3.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-camila-hem-till-bytet-p4-danilo | P4.C1 | 24 rutor = 0,8 s | 0,53 s | — | — |
+| lyft-camila-hem-till-bytet-p2c2-frasse | P2.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
+| lyft-camila-hem-till-bytet-p3-danilo | P3.C1 | 34 rutor = 1,13 s | 0,87 s | — | — |
+| lyft-camila-hem-till-bytet-p3-frasse | P3.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
+| lyft-camila-hem-till-bytet-p3c2-danilo | P3.C2 | 21 rutor = 0,7 s | 0,43 s | — | — |
+| lyft-camila-hem-till-bytet-p3c2-frasse | P3.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
+| lyft-camila-hem-till-bytet-p4-danilo | P4.C1 | 28 rutor = 0,93 s | 0,67 s | — | — |
 | lyft-camila-hem-till-bytet-p4-frasse | P4.C1 | 20 rutor = 0,67 s | 0,43 s | — | — |
 | lyft-camila-hem-till-bytet-p4c2-danilo | P4.C2 | 38 rutor = 1,27 s | 1 s | — | — |
 | lyft-camila-hem-till-bytet-p4c2-frasse | P4.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
@@ -363,18 +363,18 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-bytet-p7c6-danilo | P7.C6 | 55 rutor = 1,83 s | 0 s | 0,53 s | 1,27 s |
 | lyft-grund-bytet-p7c7-danilo | P7.C7 | 54 rutor = 1,8 s | 0 s | 0,5 s | 1,27 s |
 | lyft-grund-hem-till-bytet-p1-danilo | P1.C1 | 23 rutor = 0,77 s | 0,5 s | — | — |
-| lyft-grund-hem-till-bytet-p1-frasse | P1.C1 | 21 rutor = 0,7 s | 0,47 s | — | — |
+| lyft-grund-hem-till-bytet-p1-frasse | P1.C1 | 22 rutor = 0,73 s | 0,5 s | — | — |
 | lyft-grund-hem-till-bytet-p1c2-danilo | P1.C2 | 22 rutor = 0,73 s | 0,47 s | — | — |
 | lyft-grund-hem-till-bytet-p1c2-frasse | P1.C2 | 26 rutor = 0,87 s | 0,63 s | — | — |
-| lyft-grund-hem-till-bytet-p2-danilo | P2.C1 | 26 rutor = 0,87 s | 0,6 s | — | — |
-| lyft-grund-hem-till-bytet-p2-frasse | P2.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
+| lyft-grund-hem-till-bytet-p2-danilo | P2.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
+| lyft-grund-hem-till-bytet-p2-frasse | P2.C1 | 28 rutor = 0,93 s | 0,7 s | — | — |
 | lyft-grund-hem-till-bytet-p2c2-danilo | P2.C2 | 28 rutor = 0,93 s | 0,67 s | — | — |
-| lyft-grund-hem-till-bytet-p2c2-frasse | P2.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-grund-hem-till-bytet-p3-danilo | P3.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
-| lyft-grund-hem-till-bytet-p3-frasse | P3.C1 | 23 rutor = 0,77 s | 0,53 s | — | — |
-| lyft-grund-hem-till-bytet-p3c2-danilo | P3.C2 | 20 rutor = 0,67 s | 0,4 s | — | — |
-| lyft-grund-hem-till-bytet-p3c2-frasse | P3.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-grund-hem-till-bytet-p4-danilo | P4.C1 | 24 rutor = 0,8 s | 0,53 s | — | — |
+| lyft-grund-hem-till-bytet-p2c2-frasse | P2.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
+| lyft-grund-hem-till-bytet-p3-danilo | P3.C1 | 34 rutor = 1,13 s | 0,87 s | — | — |
+| lyft-grund-hem-till-bytet-p3-frasse | P3.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
+| lyft-grund-hem-till-bytet-p3c2-danilo | P3.C2 | 21 rutor = 0,7 s | 0,43 s | — | — |
+| lyft-grund-hem-till-bytet-p3c2-frasse | P3.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
+| lyft-grund-hem-till-bytet-p4-danilo | P4.C1 | 28 rutor = 0,93 s | 0,67 s | — | — |
 | lyft-grund-hem-till-bytet-p4-frasse | P4.C1 | 20 rutor = 0,67 s | 0,43 s | — | — |
 | lyft-grund-hem-till-bytet-p4c2-danilo | P4.C2 | 38 rutor = 1,27 s | 1 s | — | — |
 | lyft-grund-hem-till-bytet-p4c2-frasse | P4.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
@@ -524,18 +524,18 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-bytet-p7c6-danilo | P7.C6 | 55 rutor = 1,83 s | 0 s | 0,53 s | 1,27 s |
 | lyft-viktor-bytet-p7c7-danilo | P7.C7 | 54 rutor = 1,8 s | 0 s | 0,5 s | 1,27 s |
 | lyft-viktor-hem-till-bytet-p1-danilo | P1.C1 | 23 rutor = 0,77 s | 0,5 s | — | — |
-| lyft-viktor-hem-till-bytet-p1-frasse | P1.C1 | 21 rutor = 0,7 s | 0,47 s | — | — |
+| lyft-viktor-hem-till-bytet-p1-frasse | P1.C1 | 22 rutor = 0,73 s | 0,5 s | — | — |
 | lyft-viktor-hem-till-bytet-p1c2-danilo | P1.C2 | 22 rutor = 0,73 s | 0,47 s | — | — |
 | lyft-viktor-hem-till-bytet-p1c2-frasse | P1.C2 | 26 rutor = 0,87 s | 0,63 s | — | — |
-| lyft-viktor-hem-till-bytet-p2-danilo | P2.C1 | 26 rutor = 0,87 s | 0,6 s | — | — |
-| lyft-viktor-hem-till-bytet-p2-frasse | P2.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
+| lyft-viktor-hem-till-bytet-p2-danilo | P2.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
+| lyft-viktor-hem-till-bytet-p2-frasse | P2.C1 | 28 rutor = 0,93 s | 0,7 s | — | — |
 | lyft-viktor-hem-till-bytet-p2c2-danilo | P2.C2 | 28 rutor = 0,93 s | 0,67 s | — | — |
-| lyft-viktor-hem-till-bytet-p2c2-frasse | P2.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-viktor-hem-till-bytet-p3-danilo | P3.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
-| lyft-viktor-hem-till-bytet-p3-frasse | P3.C1 | 23 rutor = 0,77 s | 0,53 s | — | — |
-| lyft-viktor-hem-till-bytet-p3c2-danilo | P3.C2 | 20 rutor = 0,67 s | 0,4 s | — | — |
-| lyft-viktor-hem-till-bytet-p3c2-frasse | P3.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
-| lyft-viktor-hem-till-bytet-p4-danilo | P4.C1 | 24 rutor = 0,8 s | 0,53 s | — | — |
+| lyft-viktor-hem-till-bytet-p2c2-frasse | P2.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
+| lyft-viktor-hem-till-bytet-p3-danilo | P3.C1 | 34 rutor = 1,13 s | 0,87 s | — | — |
+| lyft-viktor-hem-till-bytet-p3-frasse | P3.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
+| lyft-viktor-hem-till-bytet-p3c2-danilo | P3.C2 | 21 rutor = 0,7 s | 0,43 s | — | — |
+| lyft-viktor-hem-till-bytet-p3c2-frasse | P3.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
+| lyft-viktor-hem-till-bytet-p4-danilo | P4.C1 | 28 rutor = 0,93 s | 0,67 s | — | — |
 | lyft-viktor-hem-till-bytet-p4-frasse | P4.C1 | 20 rutor = 0,67 s | 0,43 s | — | — |
 | lyft-viktor-hem-till-bytet-p4c2-danilo | P4.C2 | 38 rutor = 1,27 s | 1 s | — | — |
 | lyft-viktor-hem-till-bytet-p4c2-frasse | P4.C2 | 19 rutor = 0,63 s | 0,4 s | — | — |
@@ -674,7 +674,7 @@ Var en hand är när ett klipp börjar och slutar. Bredvid: hur många gånger o
 | A1V | Väntan medan spelarna väljer | H1 + V1S | högern framför kroppen, vänstern mot skon | förslag | filmens vanligaste stillhet mitt i rundan, hos båda dealrarna |
 | A2.3 | Redo vid skon | H1 + V2.3 | vänstern vid skons mynning, högern redo framför dealern, blicken på skon | finns | grunddockans är taget ur filmen, ur Danilos lyft och gemensamt för rörelserna från båda källorna: kroppen, vänstern, huvudet och blicken där dealern har dem när vänstern är vid skon i en giv till plats 4 (dealern ser där inte på skon: huvudet böjt mot bordet, vridet några grader mot skon). Givarna börjar och slutar här |
 | A2M | Handbytet | H2M + V1S | båda händerna vid kortet mitt framför dealern, vänstern håller det och högern tar det | finns | grunddockans är ett per källa, tagna ur filmen: rutan där kortet byter hand i dealerns giv till plats 4, oförändrad (kortet på kant mellan händerna, vänstern på dess övre kortsida och högerns tumme nära dess nedre; kroppen, huvudet och blicken som dealerns). Skon till bytet slutar och bytet till platsen börjar här, samma ställning vart kortet än ska (Jakob 2026-11-27: en universell överlämning). Vänstern är här på väg tillbaka mot skon, inte i vila. Skarven när korten ges i följd: i filmen nästan stannar kortets hand här (6–8 % av toppfarten), och högern går oftast direkt från ett kort till nästa i stället för hem (av de kort hos en spelare som följs av ett nytt kort: Frasse 54 av 56, Danilo 18 av 26). Då behövs två klipp per kort (HEM-TILL-BYTET och GIV-FRAN-BYTET) i stället för ett för varje par av platser |
-| A3PnCm | Kortet har landat hos en spelare | H3Pn + V2.3 | plats n (1–7), kort m; handen ligger kvar vid kortet | finns | grunddockan har kort 1 och kort 2 till alla sju platser, en variant per källa (GIV-KORT-1 och GIV-KORT-2): bytet till platsen går från A2M hit och hem till A2.3, och vänstern ligger vid skon (V2.3) medan högern lägger kortet. I filmen är vänstern oftast redan på väg med nästa kort i detta ögonblick. Svansarna (HEM-TILL-SKON och HEM-TILL-BYTET) börjar här: i givens ruta där högern lämnar kortet (made.times.vila), tal för tal |
+| A3PnCm | Kortet har landat hos en spelare | H3Pn + V2.3 | plats n (1–7), kort m; handen ligger kvar vid kortet | finns | grunddockan har kort 1 och kort 2 till alla sju platser, en variant per källa (GIV-KORT-1 och GIV-KORT-2): bytet till platsen går från A2M hit och hem till A2.3, och vänstern ligger vid skon (V2.3) medan högern lägger kortet. I filmen är vänstern oftast redan på väg med nästa kort i detta ögonblick. Svansarna (HEM-TILL-SKON och HEM-TILL-BYTET) börjar här: i givens ruta där högern står stillast vid kortet, mellan att kortet ligger och att handen går (samlingens svansar, ruta; lyft-till-docka.ts svansensRuta), tal för tal och i givens fart |
 | A3DCm | Kortet har landat hos dealern | H3D + V2.3 | dealerns egna kortplats, kort m | saknas | finns bara för den äldre dockan |
 
 Båda händerna stilla samtidigt hos de riktiga dealrarna, de åtta vanligaste paren av lägen (en hel bild; de vanligaste är kandidaterna till ankare):
