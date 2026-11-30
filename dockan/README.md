@@ -183,6 +183,13 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (mitten 2 cm över filten och 10° från plant i bytet): det glider under vänsterns fingrar ända fram till högern, som
   i hans skon till bytet går ur ankaret och väntar med tummen mot filten, eftersom lyftets höger där kommer från det
   förra kortet (`lyft-till-docka.ts`, `platt` och `tillBytetR`).
+- **När kortet läggs** (Jakob 2026-11-30: dockan "småskakar" i plats 1): djupet längs livebordets synlinje, det lyftet
+  är osäkrast på, går jämnt genom rutan där kortet faller plant och står när kortet ligger. Tummen når kortet och vilar
+  på det genom att handen vrids kring handleden; kommer handleden närmare tumtoppen än handen är lång hålls den ifrån
+  den, och går de andra fingrarna då mot filten rullas handen kring linjen till tumtoppen tills de är ovanför den. Sedan
+  lyfter tummen på fyra rutor, och lyftet tonas bort på vägen hem (`lyft-till-docka.ts`, `FINGRET VILAR`); det görs före
+  rättningarna ur filten, så att de ser handen som den går hem. En fri hand vrids mot underarmen så långt den kan utan
+  att gå i filten eller kortet (högst 48°), inte allt eller inget.
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
   normal `n`, och där en hand böjer det `b`: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan

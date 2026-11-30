@@ -9,7 +9,7 @@
 //   node --test dockan/tester/lyft-till-docka.test.ts
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readdirSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, VILORDNING, VILSLINGOR, armbageSvang, axelnFram, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
@@ -166,6 +166,34 @@ test('axeln som skjuts fram mot handen (axelnFram) rör sig jämnt, täcker det 
   const steg = fram.slice(1).map((x, t) => x - fram[t]), vander = steg.slice(1).filter((d, i) => d * steg[i] < 0 && Math.abs(d) > 0.0002 && Math.abs(steg[i]) > 0.0002).length;
   assert.ok(vander <= 1, `axeln vänder ${vander} gånger`);
   assert.deepEqual(axelnFram(Array<number>(30).fill(0)), Array<number>(30).fill(0), 'ingen arm som saknar något: axeln står still');
+});
+
+test('när kortet faller plant, medan tummen vilar på det och när handen lyfter rycker högerns handled inte mer än dealerns (lyft-kolla.ts: 8 mm över)', () => {
+  // (Jakob 2026-11-30: dockan "småskakar lite för t.ex. plats 1 och C5". Handleden tog tumtoppens 21 mm när kortet föll plant
+  // med djupet längs synlinjen, fartbytet 24 mm mot dealerns 0,9; följde sedan tumtoppen ruta för ruta, 27,6 mot 3,8; och
+  // drogs 31 mm längs synlinjen där handen lyfte från kortet, i plats 2 kort 2.)
+  const andra = (v: number[][], x: number) => Math.hypot(...[0, 1, 2].map(k => v[x + 1][k] + v[x - 1][k] - 2 * v[x][k]));
+  for (const namn of ['danilo-vanster-plats-1', 'danilo-plats-2-kort-2']) {
+    const fil = path.join(LYFT, `${namn}.json`), lyft = JSON.parse(readFileSync(fil, 'utf8')) as Lyft, ut = pa(fil), t = ut.tider!;
+    const dockans = ut.frames.map(f => f.R.w), dealerns = lyft.frames.map(f => f.R.w);
+    for (let x = t.plan - 1; x <= t.vila + 1; x++) {
+      const ref = Math.max(...[-2, -1, 0, 1, 2].map(j => x + j).filter(j => j > 0 && j < dealerns.length - 1).map(j => andra(dealerns, j)));
+      const d = andra(dockans, x);
+      assert.ok(d <= ref + 0.008, `${namn} ruta ${x} (kortet plant ${t.plan}, ligger ${t.ligger}, handen lyfter ${t.vila}): fartbytet ${(d * 1000).toFixed(1)} mm mot dealerns ${(ref * 1000).toFixed(1)}`); }
+  }
+});
+
+test('grunddockans högra fingertoppar hoppar inte från att kortet ligger och hem (lyft-kolla.ts: ett steg 15 mm längre än båda grannarnas)', () => {
+  // (2026-11-30: en fri hand som skulle vridas mot underarmen fick stå som den var i rutor där vridningen gick i filten eller
+  // kortet och vreds i rutan bredvid: fingertopparna hoppade 27–55 mm på en ruta i plats 2 kort 4–6)
+  const fel: string[] = [];
+  for (const fil of readdirSync(DATA).filter(f => /^lyft-grund-(p\d|bytet-p\d)[^/]*\.json$/.test(f))) {
+    const m = JSON.parse(readFileSync(path.join(DATA, fil), 'utf8')) as {rests: number; frames: Frame[]}, F = m.frames;
+    for (const k of [4, 8, 12, 16, 20]) for (let x = Math.max(2, m.rests); x < F.length - 1; x++) {
+      const steg = (t: number) => Math.hypot(...[0, 1, 2].map(i => F[t].R.p[k][i] - F[t - 1].R.p[k][i]));
+      if (steg(x) > Math.max(steg(x - 1), steg(x + 1)) + 0.015) fel.push(`${fil} fingertopp ${k} ruta ${x}: ${(steg(x) * 1000).toFixed(0)} mm`); }
+  }
+  assert.deepEqual(fel, []);
 });
 
 test('de korta slingorna genom vilan: var och en börjar och slutar exakt i vilan, är 0,8–1,9 s, och händerna rör sig så att det syns genom livebordets kamera', () => {
