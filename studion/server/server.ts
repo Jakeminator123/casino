@@ -16,7 +16,7 @@ import {scenePresetStore} from '../../scenen/spara-utseende.ts';
 import {PRESET_BYTES} from '../../scenen/utseenden.ts';
 import {tabRegistry,localPath,openAddress,type Tab,type Reason} from './tab-registry.ts';
 import {resolveStudio,sendFile} from './studio-files.ts';
-import {PORT,SCENE_PAGE,VENDOR as vendor,forBrowser,moduleFile,movedAddress,portOf,staticFile,studioAddress,type StaticFile} from './adresser.ts';
+import {PORT,SCENE_PAGE,VENDOR as vendor,forBrowser,moduleFile,movedAddress,notAnswered,portOf,staticFile,studioAddress,type StaticFile} from './adresser.ts';
 import {SLASK} from './slask.ts';
 import {handleCasino,stopWorkshops} from './casino-routes.ts';
 import {sweep} from '../../lagret/set-aside.ts';
@@ -129,8 +129,9 @@ if(has('--restart')){
  const server=http.createServer(async(req,res)=>{
   try{
    res.setHeader('Cache-Control','no-store');
-   if(req.headers.host!==`127.0.0.1:${port}`){res.writeHead(403).end();return;}
    const url=new URL(req.url??'/',origin);
+   // Only this server's own name, and never a page of another website in his browser (adresser.ts notAnswered).
+   if(notAnswered(req.method,url.pathname,req.headers,port)){res.writeHead(403).end();return;}
    if(url.pathname==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({name:'dealer',root:process.cwd(),pid:process.pid,port,tabs:tabs.status()}));return;}
    if(url.pathname==='/stop'&&req.method==='POST'&&req.headers['x-dealer-token']===token){res.end('Stopped dealer preview');stop(url.searchParams.get('restart')==='1'?'restart':'stop');return;}
    if(url.pathname==='/heartbeat'&&req.method==='POST'&&req.headers.origin===origin){tabs.touch();res.end('ok');return;}

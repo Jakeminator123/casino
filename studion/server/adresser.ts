@@ -129,3 +129,32 @@ export function staticFile(pathname: string): StaticFile | null {
  * The studio's built pages (/studio/…, studion/server/studio-files.ts) and the routes (/api/…) are answered elsewhere.
  */
 export const handedOut = (pathname: string): string | null => moduleFile(pathname) ?? staticFile(pathname)?.file ?? null;
+
+/** The headers of a request that say where it comes from (Node's names: small letters). */
+export type AskedFrom = {host?: string; origin?: string; 'sec-fetch-site'?: string | string[]; 'sec-fetch-mode'?: string | string[]; 'sec-fetch-dest'?: string | string[]};
+/**
+ * Why a request is not answered at all (403), or null. The server answers the studio's own pages, the address bar and
+ * the tools of this computer; a page of another website open in his browser gets nothing: no proof's film or picture,
+ * no person's picture, no file of the library, no route. Such a page could never read an answer (no answer carries a
+ * header that lets another site read it), but until 2026-11-30 it could draw the pictures and films in itself with an
+ * <img> or <video>, learn that they exist and how large they are, and set off the routes that start work.
+ *   - The Host must be this server's own name: a website that points its own name at 127.0.0.1 is refused.
+ *   - A browser says where a request comes from (Sec-Fetch-Site). From this server's own pages (same-origin) and from
+ *     the address bar, a bookmark or another program (none): answered. From anything else (another website, or another
+ *     server of this computer such as the doll's editor on 4320): only a link that opens a page or a file in the tab
+ *     itself (a navigation to a document, GET), and never a route under /api/: a link to the studio in a chat on the
+ *     web still opens.
+ *   - A tool on this computer (Node, curl, a test) sends no Sec-Fetch-Site and is answered; one that names another
+ *     Origin is refused.
+ * Spegla's routes (spegla-routes.ts inteHar) hold the same rule for themselves; the routes that write also ask for
+ * this server's Origin.
+ */
+export function notAnswered(method: string | undefined, pathname: string, headers: AskedFrom, port: number): string | null {
+  const own = `127.0.0.1:${port}`, one = (v: string | string[] | undefined) => Array.isArray(v) ? v[0] : v;
+  if (headers.host !== own) return 'Bara på studions server på den här datorn.';
+  const site = one(headers['sec-fetch-site']);
+  if (site === undefined) return headers.origin !== undefined && headers.origin !== `http://${own}` ? 'Bara från studion på den här datorn.' : null;
+  if (site === 'same-origin' || site === 'none') return null;
+  const link = (method === 'GET' || method === 'HEAD') && one(headers['sec-fetch-mode']) === 'navigate' && one(headers['sec-fetch-dest']) === 'document';
+  return link && !pathname.startsWith('/api/') ? null : 'Bara från studion på den här datorn.';
+}
