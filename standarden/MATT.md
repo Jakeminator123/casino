@@ -167,7 +167,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-bytet-p3c7-danilo | P3.C7 | 46 rutor = 1,53 s | 0 s | 0,57 s | 0,93 s |
 | lyft-camila-bytet-p4-danilo | P4.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
 | lyft-camila-bytet-p4-frasse | P4.C1 | 45 rutor = 1,5 s | 0 s | 0,53 s | 0,93 s |
-| lyft-camila-bytet-p4c2-danilo | P4.C2 | 72 rutor = 2,4 s | 0 s | 1,47 s | 0,9 s |
+| lyft-camila-bytet-p4c2-danilo | P4.C2 | 71 rutor = 2,37 s | 0 s | 1,47 s | 0,87 s |
 | lyft-camila-bytet-p4c2-frasse | P4.C2 | 43 rutor = 1,43 s | 0 s | 0,47 s | 0,93 s |
 | lyft-camila-bytet-p4c3-danilo | P4.C3 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
 | lyft-camila-bytet-p4c4-frasse | P4.C4 | 42 rutor = 1,4 s | 0 s | 0,43 s | 0,93 s |
@@ -201,7 +201,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-bytet-p7c5-danilo | P7.C5 | 56 rutor = 1,87 s | 0 s | 0,57 s | 1,27 s |
 | lyft-camila-bytet-p7c6-danilo | P7.C6 | 55 rutor = 1,83 s | 0 s | 0,53 s | 1,27 s |
 | lyft-camila-bytet-p7c7-danilo | P7.C7 | 54 rutor = 1,8 s | 0 s | 0,5 s | 1,27 s |
-| lyft-camila-hem | — | 44 rutor = 1,47 s | — | — | — |
+| lyft-camila-hem | — | 45 rutor = 1,5 s | — | — | — |
 | lyft-camila-p1-danilo | P1.C1 | 87 rutor = 2,9 s | 0,73 s | 0,77 s | 1,37 s |
 | lyft-camila-p1-frasse | P1.C1 | 68 rutor = 2,27 s | 0,37 s | 0,67 s | 1,2 s |
 | lyft-camila-p1c2-danilo | P1.C2 | 86 rutor = 2,87 s | 0,73 s | 0,77 s | 1,33 s |
@@ -216,7 +216,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-p3c2-frasse | P3.C2 | 60 rutor = 2 s | 0,37 s | 0,67 s | 0,93 s |
 | lyft-camila-p4-danilo | P4.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
 | lyft-camila-p4-frasse | P4.C1 | 62 rutor = 2,07 s | 0,37 s | 0,73 s | 0,93 s |
-| lyft-camila-p4c2-danilo | P4.C2 | 101 rutor = 3,37 s | 0,73 s | 1,7 s | 0,9 s |
+| lyft-camila-p4c2-danilo | P4.C2 | 100 rutor = 3,33 s | 0,73 s | 1,7 s | 0,87 s |
 | lyft-camila-p4c2-frasse | P4.C2 | 60 rutor = 2 s | 0,37 s | 0,67 s | 0,93 s |
 | lyft-camila-p5-danilo | P5.C1 | 84 rutor = 2,8 s | 0,73 s | 0,73 s | 1,3 s |
 | lyft-camila-p5-frasse | P5.C1 | 68 rutor = 2,27 s | 0,37 s | 0,93 s | 0,93 s |
@@ -266,7 +266,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-bytet-p3c7-danilo | P3.C7 | 46 rutor = 1,53 s | 0 s | 0,57 s | 0,93 s |
 | lyft-grund-bytet-p4-danilo | P4.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
 | lyft-grund-bytet-p4-frasse | P4.C1 | 45 rutor = 1,5 s | 0 s | 0,53 s | 0,93 s |
-| lyft-grund-bytet-p4c2-danilo | P4.C2 | 72 rutor = 2,4 s | 0 s | 1,47 s | 0,9 s |
+| lyft-grund-bytet-p4c2-danilo | P4.C2 | 71 rutor = 2,37 s | 0 s | 1,47 s | 0,87 s |
 | lyft-grund-bytet-p4c2-frasse | P4.C2 | 43 rutor = 1,43 s | 0 s | 0,47 s | 0,93 s |
 | lyft-grund-bytet-p4c3-danilo | P4.C3 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
 | lyft-grund-bytet-p4c4-frasse | P4.C4 | 42 rutor = 1,4 s | 0 s | 0,43 s | 0,93 s |
@@ -300,7 +300,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-bytet-p7c5-danilo | P7.C5 | 56 rutor = 1,87 s | 0 s | 0,57 s | 1,27 s |
 | lyft-grund-bytet-p7c6-danilo | P7.C6 | 55 rutor = 1,83 s | 0 s | 0,53 s | 1,27 s |
 | lyft-grund-bytet-p7c7-danilo | P7.C7 | 54 rutor = 1,8 s | 0 s | 0,5 s | 1,27 s |
-| lyft-grund-hem | — | 44 rutor = 1,47 s | — | — | — |
+| lyft-grund-hem | — | 45 rutor = 1,5 s | — | — | — |
 | lyft-grund-p1-danilo | P1.C1 | 87 rutor = 2,9 s | 0,73 s | 0,77 s | 1,37 s |
 | lyft-grund-p1-frasse | P1.C1 | 68 rutor = 2,27 s | 0,37 s | 0,67 s | 1,2 s |
 | lyft-grund-p1c2-danilo | P1.C2 | 86 rutor = 2,87 s | 0,73 s | 0,77 s | 1,33 s |
@@ -315,7 +315,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-p3c2-frasse | P3.C2 | 60 rutor = 2 s | 0,37 s | 0,67 s | 0,93 s |
 | lyft-grund-p4-danilo | P4.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
 | lyft-grund-p4-frasse | P4.C1 | 62 rutor = 2,07 s | 0,37 s | 0,73 s | 0,93 s |
-| lyft-grund-p4c2-danilo | P4.C2 | 101 rutor = 3,37 s | 0,73 s | 1,7 s | 0,9 s |
+| lyft-grund-p4c2-danilo | P4.C2 | 100 rutor = 3,33 s | 0,73 s | 1,7 s | 0,87 s |
 | lyft-grund-p4c2-frasse | P4.C2 | 60 rutor = 2 s | 0,37 s | 0,67 s | 0,93 s |
 | lyft-grund-p5-danilo | P5.C1 | 84 rutor = 2,8 s | 0,73 s | 0,73 s | 1,3 s |
 | lyft-grund-p5-frasse | P5.C1 | 68 rutor = 2,27 s | 0,37 s | 0,93 s | 0,93 s |
@@ -365,7 +365,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-bytet-p3c7-danilo | P3.C7 | 46 rutor = 1,53 s | 0 s | 0,57 s | 0,93 s |
 | lyft-viktor-bytet-p4-danilo | P4.C1 | 53 rutor = 1,77 s | 0 s | 0,47 s | 1,27 s |
 | lyft-viktor-bytet-p4-frasse | P4.C1 | 45 rutor = 1,5 s | 0 s | 0,53 s | 0,93 s |
-| lyft-viktor-bytet-p4c2-danilo | P4.C2 | 72 rutor = 2,4 s | 0 s | 1,47 s | 0,9 s |
+| lyft-viktor-bytet-p4c2-danilo | P4.C2 | 71 rutor = 2,37 s | 0 s | 1,47 s | 0,87 s |
 | lyft-viktor-bytet-p4c2-frasse | P4.C2 | 43 rutor = 1,43 s | 0 s | 0,47 s | 0,93 s |
 | lyft-viktor-bytet-p4c3-danilo | P4.C3 | 50 rutor = 1,67 s | 0 s | 0,4 s | 1,23 s |
 | lyft-viktor-bytet-p4c4-frasse | P4.C4 | 42 rutor = 1,4 s | 0 s | 0,43 s | 0,93 s |
@@ -399,7 +399,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-bytet-p7c5-danilo | P7.C5 | 56 rutor = 1,87 s | 0 s | 0,57 s | 1,27 s |
 | lyft-viktor-bytet-p7c6-danilo | P7.C6 | 55 rutor = 1,83 s | 0 s | 0,53 s | 1,27 s |
 | lyft-viktor-bytet-p7c7-danilo | P7.C7 | 54 rutor = 1,8 s | 0 s | 0,5 s | 1,27 s |
-| lyft-viktor-hem | — | 44 rutor = 1,47 s | — | — | — |
+| lyft-viktor-hem | — | 45 rutor = 1,5 s | — | — | — |
 | lyft-viktor-p1-danilo | P1.C1 | 87 rutor = 2,9 s | 0,73 s | 0,77 s | 1,37 s |
 | lyft-viktor-p1-frasse | P1.C1 | 68 rutor = 2,27 s | 0,37 s | 0,67 s | 1,2 s |
 | lyft-viktor-p1c2-danilo | P1.C2 | 86 rutor = 2,87 s | 0,73 s | 0,77 s | 1,33 s |
@@ -414,7 +414,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-p3c2-frasse | P3.C2 | 60 rutor = 2 s | 0,37 s | 0,67 s | 0,93 s |
 | lyft-viktor-p4-danilo | P4.C1 | 82 rutor = 2,73 s | 0,73 s | 0,7 s | 1,27 s |
 | lyft-viktor-p4-frasse | P4.C1 | 62 rutor = 2,07 s | 0,37 s | 0,73 s | 0,93 s |
-| lyft-viktor-p4c2-danilo | P4.C2 | 101 rutor = 3,37 s | 0,73 s | 1,7 s | 0,9 s |
+| lyft-viktor-p4c2-danilo | P4.C2 | 100 rutor = 3,33 s | 0,73 s | 1,7 s | 0,87 s |
 | lyft-viktor-p4c2-frasse | P4.C2 | 60 rutor = 2 s | 0,37 s | 0,67 s | 0,93 s |
 | lyft-viktor-p5-danilo | P5.C1 | 84 rutor = 2,8 s | 0,73 s | 0,73 s | 1,3 s |
 | lyft-viktor-p5-frasse | P5.C1 | 68 rutor = 2,27 s | 0,37 s | 0,93 s | 0,93 s |
