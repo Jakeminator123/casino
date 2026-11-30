@@ -27,7 +27,8 @@ dockan/
   kropp/               dockans kropp i kod: doll.ts (grunddockans och persondockornas mått), persondockor.ts (skrivs av
                        ../personen/ny_dealer.py), figure-model.ts (modellen i scenen), body.ts, hand-pose.ts,
                        hand-rule.ts, handstallningar.ts (handbytets handställningar, satta för hand), lyft.ts (armens
-                       räckvidd, bordet under armen och armbågens jämna väg), fingertopp.ts, sitter.ts
+                       räckvidd, bordet under armen och armbågens jämna väg), svans.ts (svansarna efter ett kort
+                       och mönstret som väljer mellan dem), fingertopp.ts, sitter.ts
   bygge/               bygget i Blender av dockorna, livebordet och stolen, och måttfilen det läser (bygge/README.md);
                        modellerna i bygge/modeller/ går inte in i Git
   rorelser/            rörelsefilerna (lyft-*, ankare-*, samling-*): tal per ruta, skrivna bara av
@@ -106,6 +107,18 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
   händerna är; det som är vårt eget står i verktygets huvud och i rörelsens `made`. Filerna skrivs aldrig för hand.
   Kontrollen är `verktyg/lyft-kolla.ts` och testet `tester/lyft-till-docka.test.ts`.
+- **Svansarna** (Jakob 2026-11-30, om handens sväng hem efter varje kort: den "ska kunna finnas, men om den ska finnas
+  så ska den varieras med andra"). Från rutan där högern lämnar kortet (givens `made.times.vila`, schemats A3PnCm) har
+  varje giv till kort 1 och 2 två svansar som egna filer bredvid given, som står orörd: `-hem-till-skon-p<n>[c2]-<källa>`
+  är källans vridning hem till A2.3 (handen följer underarmen och vrids högst 6° per ruta mot grundens upp till 17,
+  näven hålls till sista fjärdedelen, och allt utom högerarmen är givens egna rutor i handens takt), och
+  `-hem-till-bytet-p<n>[c2]-<källa>` går direkt till källans handbyte A2M (högern står kvar vid kortet som källan och
+  går sedan dit, i lyftets egna rutor där lyftet har vägen och högst 8° per ruta; vänstern, kortet, huvudet och blicken
+  är källans första halva). I den är kortet nästa kort, och det givna står i fältet `lagt`; nästa del måste vara
+  `bytet-p<m>` från samma källa. En persons docka har svansarna i grunddockans takt, ruta för ruta. Vilken som spelas säger mönstret i `kropp/svans.ts`, som samlingen bär i fältet `svansar`: direkt när nästa
+  kort följer från samma källa, källans vridning före en paus, grunden bara där den väljs, aldrig slump utan frö.
+  Editorn spelar en svans ensam (`?giv=`), ännu inte en giv följd av en svans i en sekvens. `lyft-kolla.ts` säger
+  handens vridning per ruta. Kort 3–7 har ingen svans än. Kontraktet håller `tester/svansar.test.ts`.
 - **Händerna i en giv är satta för hand** (Jakob 2026-11-30): handbytet är samma få ögonblick i varje giv, och vart och
   ett är en ställning med namn i `kropp/handstallningar.ts`: fingrarnas och tummens leder i grader, handens lutning mot
   filten och var kortet sitter i handen. Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
