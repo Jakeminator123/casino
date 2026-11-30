@@ -22,7 +22,7 @@ import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, t
 import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, markeText, platsFor, kortFor, grundensBrott, somDenBlev, stallning, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
 import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../standarden/standard.ts';
-import {dockord, dockorna, dockval, forbigangen, forbigangnaIFoljden, givKallor, givensKalla, givval, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, lyftaPlatser, rorelseFor, rorelseFran, rorelsensOrd, sekvensNamn, sekvensUtanKalla, vantanTill, type Samling} from './dockval.ts';
+import {dockord, dockorna, dockval, forbiIFoljden, forbigangnaIFoljden, givKallor, givensKalla, givval, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, lyftaPlatser, rorelseFor, rorelseFran, rorelsensOrd, sekvensUtanKalla, sekvensensNamn, vantanTill, type Samling} from './dockval.ts';
 import {armarOverBordet, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kroppens-granser.ts';
@@ -126,11 +126,11 @@ const HELRUNDA = rundtext(oppningen(lyftaPlatser(FINNS, DOCKA, SAMLING)));
 const SEKVENS: string[] | null = (() => { if (RUNDA) return rundansSekvens(RUNDA);
   const text = query.get('sekvens') ?? (KORTETS?.sekvens ? KORTETS.rorelser.map(n => n.slice(`lyft-${DOCKA}-`.length)).join(',') : null); if (!text) return null;
   if (text === '1') return helaSekvensen(FINNS, DOCKA, SAMLING, KALLA);
-  const lista = text.split(',').filter(Boolean).map(x => sekvensNamn(FINNS, DOCKA, x, SAMLING, KALLA)), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
+  const lista = sekvensensNamn(FINNS, DOCKA, text.split(',').filter(Boolean), SAMLING, KALLA), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
   if (!lista.length || saknas.length) { provFel.push(`Sekvensen tar ${ORD.namn}s rörelser lyfta ur filmen, som vantan-1,till-skon,p1,p4,hem: ${saknas.join(', ') || 'listan är tom'} finns inte.`); return null; } return lista; })();
-// En giv samlingen går förbi (Danilos till plats 7, som vänder kortet genom kortet på plats 6) spelas inte i en följd av kort,
-// vilken källa som än är vald (dockval.ts forbigangen): raden säger vilken som spelas i stället, och varför. (I en runda
-// säger steget det själv.)
+// En giv samlingen går förbi (Danilos till plats 7, som vänder kortet genom kortet på plats 6) spelas inte där ett kort som
+// redan ligger är i dess väg, vilken källa som än är vald (dockval.ts forbigangen): raden säger vilken som spelas i
+// stället, och varför. (I en runda säger steget det själv.)
 if (SEKVENS && !RUNDA) inteSa.push(...forbigangnaIFoljden(DOCKA, SEKVENS, KALLA, SAMLING));
 /** Platsen vars lyfta giv visas, den han bad om eller den närmaste dockan har (dockval.ts lyftPlats). */
 const LYFT = !VALDGIV && !SEKVENS && !provFel.length ? lyftPlats(FINNS, DOCKA, ONSKAD, query.has('plats'), SAMLING) : null;
@@ -609,10 +609,10 @@ $('#liv-slumpa').onclick = () => sattLiv(lager.liv?.delar ?? [], Math.floor(Math
 // platsen och kortet, eller för givarna i sekvensen, och inget annat: dockan, platsen, kameran och sekvensen står kvar.
 // Kort 3–7 finns från en källa var: den är vald, och den andra går inte att välja.
 { const ruta = $('#givkallor'), kallor = givKallor(SAMLING), std = kallor[0], stor = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
-  // (i en följd av kort räknas inte förvalet som samlingen spelar i stället för en giv den går förbi, dockval.ts forbigangen:
-  // hela sekvensen med Danilo vald är hans, också med Frasses giv till plats 7)
-  const iStallet = new Set(SEKVENS ? PLATSER.flatMap(p => ['', 'c2'].flatMap(c => forbigangen(DOCKA, `p${p}${c}`, SAMLING)?.forval ?? [])) : []);
-  const givar = SPELAS.filter(n => !iStallet.has(n)).map(givensKalla).filter((k): k is string => !!k), senare = KORTET && KORTET.kort > 2 ? kallor.find(k => SPELAS.at(-1)!.endsWith(`-${k}`)) ?? null : null;
+  // (i en följd av kort räknas inte förvalet som samlingen spelar i stället för en giv den går förbi där ett kort ligger i
+  // dess väg, dockval.ts forbiIFoljden: hela sekvensen med Danilo vald är hans, också med Frasses giv till plats 7)
+  const iStallet = new Set(SEKVENS ? forbiIFoljden(DOCKA, SPELAS.map(n => n.slice(`lyft-${DOCKA}-`.length)), SAMLING).filter(f => f.slag === 'forval').map(f => f.i) : []);
+  const givar = SPELAS.filter((_, i) => !iStallet.has(i)).map(givensKalla).filter((k): k is string => !!k), senare = KORTET && KORTET.kort > 2 ? kallor.find(k => SPELAS.at(-1)!.endsWith(`-${k}`)) ?? null : null;
   // (en sekvens skriven med svansar eller givens halvor vid namn, som en sparad runda, bär sina källor: de byts inte en och en)
   const fast = !!SEKVENS && !RUNDA && !senare && SPELAS.some(n => /-(?:hem-till-(?:skon|bytet)|bytet)-p[1-7]/.test(n));
   const nu = senare ?? (givar.length && givar.every(k => k === givar[0]) ? givar[0] : null), c2 = KORTET?.kort === 2 ? 'c2' : '';

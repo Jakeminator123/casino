@@ -77,10 +77,15 @@ Kommandona körs från repots rot.
   vägras. `?sekvens=1` är kort 1 till alla sju platser. Ett kort namn (`p4`, `p4c2`) är standardgiven, Danilos;
   Frasses variant väljs med knapparna Givens källa på sidan, `?kalla=frasse` eller `titta.ts --kalla frasse`, och ett
   namn som säger sin källa (`p4-frasse`) står som det är. En giv som samlingen går förbi (`kortplatser`, där förvalet
-  inte är standardgiven: Danilos till plats 7 vänder kortet genom kortet som ligger på plats 6) spelas aldrig i en följd
-  av kort, en sekvens, hela sekvensen eller en runda, vilken källa som än är vald: förvalet spelas, och panelen säger
-  varför (`dockval.ts` `forbigangen`). Ensam går den att se.
-- En runda spelas med knappen En runda (två kort till varje plats), `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda
+  inte är standardgiven: Danilos till plats 7, riktad om från hans giv till plats 6, vänder kortet genom kortet som
+  ligger på plats 6) spelas inte i en sekvens, hela sekvensen eller en runda där ett kort redan ligger i dess väg (på
+  plats 6), vilken källa som än är vald: förvalet spelas, och panelen säger varför (`dockval.ts` `forbigangen`). Ensam,
+  och där inget kort ligger på plats 6 (`till-skon,p7,hem`), spelas den valda källans, som
+  `../personen/ny_dealer.py --fran-vilan` räknar med. Med plats 6 före plats 7 och `--kalla danilo` räknar `ny_dealer.py`
+  ännu med Danilos giv och stannar i steg 5 på filmens rutor.
+- En runda spelas med knappen En runda (två kort till varje plats; det andra kortet läggs ännu i samma plan som det
+  första och skär till en del genom det, med båda källorna, tills `verktyg/lyft-till-docka.ts` är rättad: testet står
+  som kvar att göra i `tester/editor-sekvens.test.ts`), `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda
   vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
   (`editor/ordnare.ts`) gör händelserna till en sekvens från vilan och hem till vilan: vägen efter varje kort väljs av
   mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där handen lämnar kortet.

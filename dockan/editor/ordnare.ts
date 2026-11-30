@@ -15,7 +15,7 @@
 // den med den första, och ingenting slumpas.
 // Testet dockan/tester/ordnare.test.ts håller att varje steg börjar där det förra slutade.
 import {svansFor, type Svansslag} from '../kropp/svans.ts';
-import {dockord, forbigangen, fransSkon, kortetsOrd, rorelseFor, rorelseFran, slingaEfter, vilordning, type Samling, type Svansarna} from './dockval.ts';
+import {dockord, forbigangen, fransSkon, kortetsOrd, rorelseFor, rorelseFran, slingaEfter, vagensOrd, vilordning, type Samling, type Svansarna} from './dockval.ts';
 import {slump, type Ankaret} from './rorelse.ts';
 
 /**
@@ -55,7 +55,8 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
   const pre = `lyft-${docka}-`, Dockan = dockord(docka).namn, steg: Steg[] = [], saknas: Saknad[] = [];
 
   // ---- korten: vad varje kort är, innan något ordnas (vägen efter ett kort beror på nästa) --------------------------
-  const antal = new Map<number | 'D', number>();
+  // (antal: hur många kort varje mottagare har fått; lagda: platserna där ett kort ligger, de som har spelats)
+  const antal = new Map<number | 'D', number>(), lagda = new Set<number>();
   const kortet = (h: Extract<Handelse, {slag: 'kort'}>, i: number): Kortet | null => {
     const nr = Number.isInteger(h.kort) ? h.kort! : (antal.get(h.till) ?? 0) + 1, raknat = () => antal.set(h.till, Math.max(nr, antal.get(h.till) ?? 0));
     if (h.till === 'D') { raknat(); saknas.push({handelse: i, vad: `Dealerns ${ORDNING[nr - 1] ?? `${nr}:e`} kort: rörelsen är inte byggd än.`}); return null; }
@@ -65,12 +66,12 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
     const id = `P${plats}.C${nr}`, ord = kortetsOrd(plats, nr), onskad = h.kalla ?? o.kalla ?? null, inget = () => { saknas.push({handelse: i, vad: `${stor(ord)}: ${Dockan} har inte den given än.`}); return null; };
     if (nr <= 2) {
       // (kort 1 och 2: en hel giv från skon, en variant per källa, och givens andra halva från handbytet; en giv samlingen
-      // går förbi spelas inte i en runda, där de förra korten ligger kvar, utan förvalet: dockval.ts forbigangen)
-      const del = `p${plats}${nr === 2 ? 'c2' : ''}`, hela = rorelseFran(finns, docka, del, onskad, samling, true); if (!finns.has(hela)) return inget();
+      // går förbi spelas inte där ett kort som redan ligger är i dess väg, utan förvalet: dockval.ts forbigangen)
+      const del = `p${plats}${nr === 2 ? 'c2' : ''}`, hela = rorelseFran(finns, docka, del, onskad, samling, lagda); if (!finns.has(hela)) return inget();
       const kalla = new RegExp(`^${pre}${del}-([a-z]+)$`).exec(hela)?.[1] ?? null, halva = `${pre}bytet-${del}-${kalla}`, s = kalla ? samling?.svansar?.kortplatser?.[id]?.[kalla] : undefined;
       const har = (x?: {rorelse: string}) => x && finns.has(x.rorelse) ? x : undefined, forbi = forbigangen(docka, del, samling);
       return {plats, kort: nr, ord, kalla, franSkon: [hela], franBytet: kalla && finns.has(halva) ? halva : null, svansar: s && s.giv === hela ? {...s, vridning: har(s.vridning), direkt: har(s.direkt)} : null,
-        not: !onskad || kalla === onskad ? '' : forbi?.giv === `${pre}${del}-${onskad}` && forbi.forval === hela ? ` (${stor(onskad)}s giv dit spelas bara ensam: ${forbi.skal || 'samlingen går förbi den i en runda'})` : ` (${stor(onskad)} har ingen giv dit)`};
+        not: !onskad || kalla === onskad ? '' : forbi?.giv === `${pre}${del}-${onskad}` && forbi.forval === hela ? ` (${stor(onskad)}s giv dit spelas inte när ${vagensOrd(forbi)}: ${forbi.skal || 'samlingen går förbi den där'})` : ` (${stor(onskad)} har ingen giv dit)`};
     }
     // (kort 3–7: som samlingen säger, källans väg från skon till handbytet följd av givens andra halva)
     const rad = samling?.rader?.[id], namn = (rad?.spelas ?? '').split(',').filter(Boolean).map(x => pre + x); if (!namn.length || !namn.every(n => finns.has(n))) return inget();
@@ -79,7 +80,7 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
   };
   const saker: Sak[] = [];
   handelser.forEach((h, i) => {
-    if (h?.slag === 'kort') { const k = kortet(h, i); if (k) saker.push({slag: 'kort', i, svans: h.svans ?? null, k}); }
+    if (h?.slag === 'kort') { const k = kortet(h, i); if (k) { lagda.add(k.plats); saker.push({slag: 'kort', i, svans: h.svans ?? null, k}); } }
     else if (h?.slag === 'paus' || h?.slag === 'vila') saker.push({slag: h.slag, i});
     else saknas.push({handelse: i, vad: `En händelse av slaget ”${String((h as {slag?: unknown} | null)?.slag)}” finns inte: den spelas inte.`});
   });
