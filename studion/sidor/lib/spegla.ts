@@ -20,11 +20,16 @@ export type Giv = {
   forval?: boolean;
   /** Dockans inspelning av given görs just nu: sidan säger det, också när given inte har något annat att visa (var tom). */
   filmas?: boolean;
+  /** Varför dockans inspelning av given inte finns: körningen föll, eller den passar inte. Sidan säger det. */
+  fel?: string | null;
   var: VarVy[];
 };
 export type Film = { url: string; bredd: number; hojd: number; fps: number; ruta: { x: number; y: number; bredd: number; hojd: number } };
-/** filmas: how many of the doll's recordings are being made again right now (missing, or older than the motion). */
-export type Spegling = { film: Film | null; givar: Giv[]; filmas?: number };
+/**
+ * filmas: how many of the doll's recordings are being made again right now (missing, older than the motion, or not
+ * fitting). filmFel: why the film is on the computer but cannot be shown (its table picture does not read).
+ */
+export type Spegling = { film: Film | null; filmFel?: string | null; givar: Giv[]; filmas?: number };
 
 /** Så ofta sidan frågar igen medan dockans inspelningar görs, tills de finns. */
 export const FRAGA_IGEN_MS = 5000;

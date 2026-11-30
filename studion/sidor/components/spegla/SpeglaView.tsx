@@ -177,7 +177,8 @@ function useStorlek<T extends HTMLElement>() {
 }
 
 // ---- sidan ---------------------------------------------------------------------------------------------------------
-function Scen({ data }: { data: Spegling & { film: Film } }) {
+/** fraga: varför den senaste frågan till servern föll, medan sidan visar det förra svaret och frågar igen. */
+function Scen({ data, fraga }: { data: Spegling & { film: Film }; fraga: string | null }) {
   const params = useSearchParams();
   const [givId, setGivId] = useState(() => valdGiv(data.givar, params)?.id ?? null);
   const giv = data.givar.find((g) => g.id === givId) ?? data.givar[0];
@@ -229,11 +230,12 @@ function Scen({ data }: { data: Spegling & { film: Film } }) {
   const varVideo = vy ? (
     <video key={vy.url} ref={spel.varRef} src={vy.url} muted playsInline preload="auto" className="absolute inset-0 size-full" />
   ) : (
-    <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm text-soft">Dockans inspelning görs just nu.</div>
+    <div className="absolute inset-0 grid place-items-center bg-black/60 px-6 text-center text-sm text-soft">{giv.fel ?? "Dockans inspelning görs just nu."}</div>
   );
   const namn = (text: string) => <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-black/55 px-1.5 py-0.5 text-2xs text-soft">{text}</span>;
-  // Vår vy: det som finns, och dockans inspelning som en rad som inte går att välja medan den görs.
-  const vyer = [...giv.var.map((v) => ({ value: v.id, label: v.namn })), ...(giv.filmas ? [{ value: "dockan", label: "Dockan", hint: "görs nu", disabled: true }] : [])];
+  // Vår vy: det som finns, och dockans inspelning som en rad som inte går att välja medan den görs eller när den föll.
+  const dockan = giv.filmas ? "görs nu" : giv.fel ? "föll" : null;
+  const vyer = [...giv.var.map((v) => ({ value: v.id, label: v.namn })), ...(dockan ? [{ value: "dockan", label: "Dockan", hint: dockan, disabled: true }] : [])];
 
   return (
     <Page
@@ -319,6 +321,9 @@ function Scen({ data }: { data: Spegling & { film: Film } }) {
             </span>
             <span title="Youtubefilmens sekund">{sekunder(filmSekund(giv, k))} s</span>
           </div>
+          {[vy ? giv.fel : null, fraga ? `Speglingen gick inte att läsa igen: ${fraga}` : null].filter((t): t is string => !!t).map((text) => (
+            <span key={text} role="status" title={text} className="min-w-0 max-w-96 truncate text-xs text-[#ef8b8b]">{text}</span>
+          ))}
 
           <label className={cn("flex items-center gap-2 text-xs text-dim", bredvid && "opacity-45")}>
             <span>Youtubefilmen</span>
@@ -340,7 +345,8 @@ export function SpeglaView() {
     return () => { live = false; };
   }, [round]);
   // Medan dockans inspelningar görs frågar sidan igen, så att de visas när de är klara (förr stod sidan kvar som den var
-  // tills han laddade om). Det som inte har ändrats står kvar (behall), så en giv som spelar börjar inte om.
+  // tills han laddade om). Det som inte har ändrats står kvar (behall), så en giv som spelar börjar inte om; en fråga som
+  // föll byter inte bort det som visas, den sägs i raden under bilden och frågas igen.
   const filmas = data?.filmas ?? 0;
   useEffect(() => {
     if (!filmas) return;
@@ -348,9 +354,9 @@ export function SpeglaView() {
     return () => clearTimeout(t);
   }, [filmas, round]);
 
-  if (error) return <Page title="Spegla"><ErrorState title="Speglingen gick inte att läsa" error={error} onRetry={() => setRound((n) => n + 1)} /></Page>;
+  if (error && !data) return <Page title="Spegla"><ErrorState title="Speglingen gick inte att läsa" error={error} onRetry={() => setRound((n) => n + 1)} /></Page>;
   if (!data) return <Page title="Spegla" full><div className="grid h-full place-items-center p-10"><Skeleton className="aspect-video w-[80%]" /></div></Page>;
-  if (!data.film) return <Page title="Spegla"><EmptyState title="Youtubefilmen finns inte på den här datorn." /></Page>;
+  if (!data.film) return <Page title="Spegla"><EmptyState title={data.filmFel ?? "Youtubefilmen finns inte på den här datorn."} /></Page>;
   if (!data.givar.length) return <Page title="Spegla"><EmptyState title={filmas ? `Dockans filmer görs just nu: ${filmas} kvar. De visas här när de är klara.` : "Ingen giv har en inspelning att spegla än."} /></Page>;
-  return <Scen data={data as Spegling & { film: Film }} />;
+  return <Scen data={data as Spegling & { film: Film }} fraga={error} />;
 }

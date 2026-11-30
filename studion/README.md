@@ -16,7 +16,8 @@ studion/
     casino-routes.ts   dockans editor (startas härifrån), måtten och personerna (läsningen står i ../personen/personer.ts)
     lager-routes.ts    Biblioteket: kartan och raderingen ur ../lagret/
     schema-routes.ts   Karta: rörelseschemat mot filerna på disken
-    spegla-routes.ts   Spegla: livefilmen strömmad där den ligger, bara på den här datorn
+    spegla-routes.ts   Spegla: livefilmen strömmad där den ligger, bara på den här datorn; spegla-filma.ts gör om
+                       dockans inspelningar, en i taget, och säger varför en föll
     slask.ts           var studions slask ligger (slask/studion)
   verktyg/    se-sidor.ts (sidor i headless Chrome, under låset slask/studion/gpu-och-headless.lock i huvudkopians
               slask: ett lås för alla arbetskopior, som den som arbetar håller med sin puls), stada.ts
@@ -69,7 +70,8 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
 - **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.
 - **Scenen**: 3D-sidan (`../scenen/`) i en ram; ett utseende sparas under ett namn (`/api/scene-presets`), och
   `?forval=<namn>` väljer.
-- **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt. En giv vars
-  inspelning görs just nu säger det, och sidan frågar igen tills den finns.
+- **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt. Dockans
+  inspelningar görs om av sig själva, en version av rörelsen en gång (`server/spegla-filma.ts`): en giv vars inspelning
+  görs just nu säger det, och sidan frågar igen tills den finns; en vars inspelning föll eller inte passar säger varför.
 - **Biblioteket** (`GET /api/lager`): allt som lagras i repot ur `../lagret/karta.ts`, med små bilder i
   `.runtime/miniatyrer/`, och raderingen.

@@ -4,7 +4,9 @@
 //                                varje lyft giv grunddockan har (standarden/standard.ts dockor; kort 1 och väntorna, en variant per
 //                                källa) dockans rutor med filmens sekund för varje ruta och vår vy: dockans inspelning
 //                                genom livebordets kamera och filmer av en person i ett prov; en giv vars inspelning
-//                                görs just nu säger det (filmas), också när den inte har något annat att visa
+//                                görs just nu säger det (filmas), och en vars inspelning föll eller inte passar säger
+//                                varför (fel), också när den inte har något annat att visa; filmFel: varför filmen
+//                                finns men inte går att visa (bordsbilden i kalla.json går inte att läsa)
 //   GET /api/spegla/film         Youtubefilmen själv (../live-bj/video/kalla.mp4), med byte-intervall så att sidan kan hoppa
 //                                i tiden; den strömmas där den ligger och kopieras aldrig
 //   GET /api/spegla/klipp/<namn> en inspelning ur ../dockan/inspelningar/
@@ -29,6 +31,7 @@ import {LIVE, LIVE_CAMERA} from '../../standarden/table-live.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {dockNamn} from '../sidor/lib/schemat.ts';
 import {mediaKind} from './adresser.ts';
+import type {Filmning, Lage} from './spegla-filma.ts';
 import {answerFile} from './studio-files.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
@@ -59,15 +62,20 @@ export type Giv = {
   forval: boolean;
   /** Dockans inspelning av given görs just nu (spegla-filma.ts): sidan säger att den är på väg och frågar igen tills den finns. */
   filmas: boolean;
+  /** Varför dockans inspelning av given inte finns: körningen föll, eller inspelningen passar inte (sidan säger det). */
+  fel: string | null;
   var: VarVy[];
 };
-/** filmas: så många av dockans inspelningar som görs om just nu (saknades eller var äldre än rörelsen; spegla-filma.ts). */
-export type Spegling = {film: {url: string; bredd: number; hojd: number; fps: number; ruta: {x: number; y: number; bredd: number; hojd: number}} | null; givar: Giv[]; filmas: number};
+/**
+ * filmas: så många av dockans inspelningar som görs om just nu (saknades, var äldre än rörelsen eller passade inte;
+ * spegla-filma.ts). filmFel: varför filmen finns men inte går att visa; null när den visas, eller inte finns på datorn.
+ */
+export type Spegling = {film: {url: string; bredd: number; hojd: number; fps: number; ruta: {x: number; y: number; bredd: number; hojd: number}} | null; filmFel: string | null; givar: Giv[]; filmas: number};
 
 type Json = Record<string, any>;
 /** host: the studio server's own address when it stands on another port than 4319 (a trial server in a worktree). */
-/** filma: köar en ny inspelning av dockans rörelse och säger om den står i kön (studions server ger spegla-filma.ts koa; utan den görs inget om). */
-export type Options = {casino?: string; probe?: (file: string) => Promise<Probe | null>; host?: string; filma?: (f: {docka: string; rorelse: string}) => boolean};
+/** filma: köar en ny inspelning av dockans rörelse och säger hur det står till med den (studions server ger spegla-filma.ts koa; utan den görs inget om). */
+export type Options = {casino?: string; probe?: (file: string) => Promise<Probe | null>; host?: string; filma?: (f: Filmning) => Lage | null};
 
 // ---- läsa, med en cache per fil och ändringstid ------------------------------------------------------------------
 const cache = new Map<string, {key: string; value: unknown}>();
@@ -162,13 +170,37 @@ export function tiderForDelar(delar: readonly Del[], rutor: number, tiderAv: (li
  * filmens egen: sidan ställer vår film efter tiden, så en film i 24 bilder/s visar rätt ruta för dockans ruta k. */
 const passar = (p: Probe | null, rutor: number) => !!p && p.width === VAR_STORLEK.bredd && p.height === VAR_STORLEK.hojd && p.fps > 0 && Math.abs(p.frames / p.fps - rutor / 30) <= 2 / 30;
 
+/**
+ * Youtubefilmen att visa, med bordsbildens ruta ur kalla.json; eller varför filmen finns men inte går att visa (förr sa
+ * sidan då att filmen inte fanns på datorn). Felet nämner ingen sökväg.
+ */
+async function bordsbild(casino: string): Promise<Pick<Spegling, 'film' | 'filmFel'>> {
+  if (!(await stat(path.join(casino, KALLOR.film)).catch(() => null))?.isFile()) return {film: null, filmFel: null};
+  const om = 'Youtubefilmens bordsbild (kalla.json)';
+  let kalla: Json;
+  try { kalla = JSON.parse(await readFile(path.join(casino, KALLOR.ruta), 'utf8')); }
+  catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return {film: null, filmFel: code === 'ENOENT' ? `${om} finns inte på den här datorn.` : `${om} går inte att läsa (${error instanceof SyntaxError ? 'inte giltig JSON' : code ?? 'okänt fel'}).`};
+  }
+  const c = kalla?.crop;
+  if (!c || ![c.x, c.y, c.width, c.height, kalla.width, kalla.height, kalla.fps].every(Number.isFinite)) return {film: null, filmFel: `${om} saknar bordsbildens ruta (crop), filmens storlek eller dess takt.`};
+  return {film: {url: '/api/spegla/film', bredd: kalla.width, hojd: kalla.height, fps: kalla.fps, ruta: {x: c.x, y: c.y, bredd: c.width, hojd: c.height}}, filmFel: null};
+}
+
+/** Varför en inspelning som just gjordes ändå inte visas (körningen gick igenom; spegla-filma.ts vilar rörelsen). */
+function passarInte(ks: {isFile(): boolean; mtimeMs: number} | null, l: Lyft, p: Probe | null): string {
+  const s = (x: number) => x.toFixed(2).replace('.', ',');
+  if (!ks?.isFile()) return 'Dockans inspelning gjordes, men ingen fil kom till dockan/inspelningar/.';
+  if (ks.mtimeMs < l.mtimeMs) return 'Dockans inspelning är äldre än rörelsen, också efter en ny körning.';
+  if (!p) return 'Dockans inspelning går inte att läsa (ffprobe).';
+  return `Dockans inspelning passar inte: ${p.width}×${p.height}, ${p.fps > 0 ? s(p.frames / p.fps) : '?'} s; rörelsen är ${VAR_STORLEK.bredd}×${VAR_STORLEK.hojd}, ${s(l.rutor / 30)} s.`;
+}
+
 /** Allt sidan behöver, läst ur filerna varje gång. */
 export async function spegling(options: Options = {}): Promise<Spegling> {
   const casino = options.casino ?? CASINO, probe = options.probe ?? ffprobe;
-  const kalla = await json(path.join(casino, KALLOR.ruta)), filmFinns = (await stat(path.join(casino, KALLOR.film)).catch(() => null))?.isFile() ?? false;
-  const c = kalla?.crop;
-  const film = filmFinns && c && [c.x, c.y, c.width, c.height, kalla.width, kalla.height, kalla.fps].every(Number.isFinite)
-    ? {url: '/api/spegla/film', bredd: kalla.width, hojd: kalla.height, fps: kalla.fps, ruta: {x: c.x, y: c.y, bredd: c.width, hojd: c.height}} : null;
+  const {film, filmFel} = await bordsbild(casino);
 
   const alla = await lyften(casino), givar: Giv[] = [];
   let filmas = 0;
@@ -205,12 +237,18 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     const var_: VarVy[] = [];
     const klipp = `live-lyft-${l.docka}-${l.rorelse}-hela-kameran-${l.docka}.mp4`, klippFil = path.join(casino, KALLOR.klipp, klipp);
     const ks = await stat(klippFil).catch(() => null);
-    let paVag = false;
-    if (ks?.isFile() && ks.mtimeMs >= l.mtimeMs && passar(await probe(klippFil), l.rutor))
+    const p = ks?.isFile() && ks.mtimeMs >= l.mtimeMs ? await probe(klippFil) : null;
+    let paVag = false, fel: string | null = null;
+    if (ks && p && passar(p, l.rutor))
       var_.push({id: 'dockan', namn: 'Dockan', url: `/api/spegla/klipp/${klipp}?v=${Math.round(ks.mtimeMs)}`});
-    // (inspelningen saknas eller är äldre än rörelsen: den görs om av sig själv, och visas när den är klar. Utan
+    // (inspelningen saknas, är äldre än rörelsen eller passar inte: den görs om av sig själv, en gång per version av
+    // rörelsen, och visas när den är klar; föll körningen, eller passar den nya inte heller, säger given varför. Utan
     // Youtubefilmen på datorn finns inget att spegla den mot, och ingen görs: den skulle hålla headless Chrome i onödan.)
-    else if (film && options.filma?.({docka: l.docka, rorelse: l.rorelse})) { filmas++; paVag = true; }
+    else if (film && options.filma) {
+      const lage = options.filma({docka: l.docka, rorelse: l.rorelse, andrad: l.mtimeMs});
+      if (lage?.filmas) { filmas++; paVag = true; }
+      else if (lage) fel = lage.fel ? `Dockans inspelning föll: ${lage.fel}` : passarInte(ks, l, p);
+    }
     // En persons filmer heter efter personen och ett löpande nummer över alla prov, i den ordning proven gjordes (Anna 1 är
     // den äldsta), och den senaste står först, så att inga två filmer har samma namn.
     const filmer: VarVy[] = [], antal = new Map<string, number>();
@@ -225,15 +263,15 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
       }
     }
     var_.push(...filmer.reverse());
-    // En giv som inte har något att visa listas medan dockans film av den görs, så att sidan kan säga att den är på väg
-    // (förr fattades den då, och sidan visade en annan giv eller ingen).
-    if (!var_.length && !paVag) continue;
+    // En giv som inte har något att visa listas medan dockans film av den görs, eller när den föll, så att sidan kan säga
+    // det (förr fattades den då, och sidan visade en annan giv eller ingen, utan ett ord).
+    if (!var_.length && !paVag && !fel) continue;
     const tm = l.times ?? {}, ruta = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < l.rutor ? v as number : undefined);
     const marken = Object.fromEntries(Object.entries({skon: ruta(tm.arrive), bytet: ruta(tm.meet ?? tm.narmast), ligger: ruta(tm.ligger)}).filter(([, v]) => v !== undefined));
-    givar.push({id: `${l.docka}-${l.rorelse}`, docka: l.docka, namn: `${dockNamn(l.docka)}, ${rorelseOrd(l.rorelse)}`, fps: l.fps, rutor: l.rutor, tider: t.tider, lyftetTill: t.lyftetTill, marken, forval: forvalda.has(path.basename(l.file, '.json')), filmas: paVag, var: var_});
+    givar.push({id: `${l.docka}-${l.rorelse}`, docka: l.docka, namn: `${dockNamn(l.docka)}, ${rorelseOrd(l.rorelse)}`, fps: l.fps, rutor: l.rutor, tider: t.tider, lyftetTill: t.lyftetTill, marken, forval: forvalda.has(path.basename(l.file, '.json')), filmas: paVag, fel, var: var_});
   }
   givar.sort((a, b) => a.docka.localeCompare(b.docka) || a.id.localeCompare(b.id, 'sv', {numeric: true}));
-  return {film, givar, filmas};
+  return {film, filmFel, givar, filmas};
 }
 
 // ---- svaren --------------------------------------------------------------------------------------------------------
