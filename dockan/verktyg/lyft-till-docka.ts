@@ -2536,8 +2536,11 @@ function hogernILyftet(B: Byggd, fran: number): {s: number[]; sido: Vec3[]; fran
 function svansTillBytet(o: {G: Frame[]; v: number; ligger: number; A: Frame[]; pull: number; B: Byggd; doll: Doll; dealer: Kallnamn; hip: Vec3; takt?: {gar: number; framme: number} | null}) {
   const {G, v, A, doll} = o, g0 = G[v], m = A.length - 1, J0 = m - SVANS.tar, lagt: Kort = g0.card, sista: Frame = {...A[m], card: {...A[m].card}};
   const h0 = handAv(g0.R, 1), hJ = handAv(A[J0].R, 1), vJ = mul(sub(A[J0 + 1].R.w, A[J0 - 1].R.w), 0.5), d = length(sub(hJ.w, h0.w)), theta = grad(handVridning(h0.a, hJ.a).v);
-  // (källans kurva: först står handen kvar K0 rutor, sedan går den på Tt rutor, s från 0 till 1)
-  const egna = hogernILyftet(o.B, v + o.B.tider!.meet), kvarIGiven = v - o.ligger, kvar = egna ? egna.s.filter(s => s < 0.01).length - 1 : Math.max(0, Math.round((SVANS.kvar[o.dealer] ?? 0.4) * FPS) - kvarIGiven);
+  // (källans kurva: först står handen kvar K0 rutor, sedan går den på Tt rutor, s från 0 till 1. Går handen redan in i
+  // svansens ruta, fortare än lyftets gräns för en hand som går (SVANS.motet.stilla), står den inte kvar: i Danilos giv
+  // till plats 2 kort 2, där kortet läggs medan handen går, bar arvet den annars 41 mm förbi kortet och tillbaka dit)
+  const gar0 = length(sub(g0.R.w, G[v - 1].R.w)) * FPS >= SVANS.motet.stilla;
+  const egna = hogernILyftet(o.B, v + o.B.tider!.meet), kvarIGiven = v - o.ligger, kvar = egna ? egna.s.filter(s => s < 0.01).length - 1 : gar0 ? 0 : Math.max(0, Math.round((SVANS.kvar[o.dealer] ?? 0.4) * FPS) - kvarIGiven);
   // (vägen räknas från där lyftets hand står när den går: medan den står vid kortet kryper den i lyftet, upp till 13 mm
   // åt sidan i Danilos giv till plats 5, och hela den krypningen kom annars på en ruta när vår hand gick)
   const s0 = egna ? egna.s[kvar] : 0, sido0: Vec3 = egna ? egna.sido[kvar] : [0, 0, 0];
