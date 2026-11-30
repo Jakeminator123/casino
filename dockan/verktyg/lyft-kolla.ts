@@ -16,7 +16,7 @@
 // ett steg 15 mm längre än rutorna bredvid, farten som byter 25 mm per ruta mer än bredvid; huvudet 5 och 15 mm; blicken
 // 5 grader); första och sista rutan mer än 0,5 mm från ankaret; kortet landat mer än 3 mm eller 2° från sitt mål (där den
 // riktiga dealerns kort låg, made.chosen.landning), inte plant, inte med framsidan upp, eller rörligt efteråt; kortet som
-// vrids eller glider under tummen medan det ligger på filten (läggs till rätta); kortet i handen efter bytet längre ut än handen
+// vrids eller glider under tummen medan det ligger plant, på filten eller på korten det täcker (läggs till rätta); kortet i handen efter bytet längre ut än handen
 // räcker utan ett finger på sig, som glider mer än 20 mm på en ruta i handen, eller som står mer än TUM_OVER över tumtoppen
 // medan tummen vänder det. Fingrar i varandra räknas men spärrar inte.
 // SPÄRREN MOT RELINGEN (Jakob 2026-11-30: händerna får aldrig gå genom hans egen reling vid magen), i rörelserna som börjar

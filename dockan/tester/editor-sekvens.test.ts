@@ -71,12 +71,13 @@ test('at 240 pictures a second, through every lifted motion and every doll\'s wh
     ['med insatta vägar', sekvens(grund('vantan-danilo-1', 'p1-danilo', 'p4-danilo', 'p6-danilo', 'vantan-danilo-2'), grund('till-skon', 'hem'))],
     ...dockor.map(d => [`hela sekvensen, ${d}`, hela(d)] as [string, Foljd]),
     // (ordnade rundor, dockan/editor/ordnare.ts, med svansarna emellan och de lagda korten kvar: ett kort till varje plats, och
-    // två kort till plats 4 och 6, där det andra läggs över det första och ligger på det. Fler kort till en plats prövas inte
-    // här än: i rutorna håller de sig över korten under (dockan/tester/kort-pa-kort.test.ts), men editorn blandar två rutor
-    // med kortets mitt rakt emellan och dess axlar för sig (rorelse.ts rutaVid), så att kortets nedre kant går upp till en halv
-    // millimeter lägre mellan de två rutor där det faller plant (kort 1 lika mycket in i filten); med sju kort till plats 1–5
-    // kommer det då närmare korten under än kortets tjocklek, och till plats 2 och 3 går skon till bytet, som är samma för
-    // alla platser, under kort 5 och 6.)
+    // två kort till plats 4 och 6, där det andra läggs över det första och ligger på det. I rörelsernas egna rutor håller sig
+    // kort 2–7 över korten under (dockan/tester/kort-pa-kort.test.ts), men editorn blandar två rutor med kortets mitt rakt
+    // emellan och dess axlar för sig (rorelse.ts rutaVid), så att kortets nedre kant går upp till en halv millimeter lägre
+    // mellan de två rutor där det faller plant (kort 1 lika mycket in i filten). Därför prövas inga fler rundor här än: två
+    // kort till plats 1, 2 eller 3 kommer då närmare kort 1 än kortets tjocklek i några bilder (4, 3 och 6 av omkring 2 400;
+    // till plats 4, 5, 6 och 7 i ingen), sju kort till plats 1–5 likaså, och skon till bytet, som är samma för alla platser,
+    // går under plats 2:s och 3:s kort 5–7 när de ligger där (dockan/README.md).)
     ...dockor.filter(d => samlingen(d)).flatMap(d => ['vila,1,2,3,4,5,6,7,vila', 'vila,4,6,4,6,vila'].map(r => [`en ordnad runda ${r}, ${d}`, sekvens(ordna(handelserAv(r).handelser!, {docka: d, finns: FINNS, samling: samlingen(d)}).steg.map(s => lyft(s.rorelse)))] as [string, Foljd])),
   ];
   for (const [vad, f] of fall) {
