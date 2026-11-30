@@ -119,6 +119,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   få och mycket bestämda ändringar, aldrig "på måfå": den bär det som är "validerat och mycket noga anpassat". Andra
   justeringar (mer leende, vänster hand, höger armbåge) är "fantastiska" men blir varianter till grundsekvensen, först
   när grundsekvenserna är vattentäta (2026-11-30; först "ändras aldrig av en justering", släppt lite samma dag).
+- Grunddockans rörelser ska hålla för "aningen större eller mindre eller högre/lägre" personer: en arm som åker in i
+  sig själv hos en persondocka betyder att grunddockan inte kunde bära rörelsen, och då är det grunddockans rörelse som
+  rättas, noga och inte på måfå. "Dockan SKA bära just de bästa rörelserna" (2026-11-30).
 - VILA är en grundslinga som utgår från och slutar i A1; Väntan 1 och 2 är samma grundidé. Hans idé: korta klipp på
   cirka en sekund som alla går genom A1, så att dealern snabbt kan gå vidare till skon (2026-11-30).
 - Kort 2–7 till spelarna och dealerns kort ska gå att granska, och stå i Karta med samma sekvenser och stadier som
@@ -131,7 +134,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   projektets, men utan grund: bakgrunden var något slumpat. Han vill ha ett rörelseschema där en sådan giv är en av
   cirka 40 rörelser, och kunna byta bakgrund, bord och dealer (2026-11-29).
   Efter Camilas filmer: dockans film är bra "i och med att det är en docka som skapat den", men molnsessionens är
-  bättre i bord och bakgrund (2026-11-30).
+  bättre i bord och bakgrund (2026-11-30). Molnsessionens sätt "kanske är värd att undersöka, men ska inte vara den
+  enda vägen just nu": filmerna görs i kedjan där dockan styr, och det andra sättet prövas parallellt (2026-11-30).
 - För varje film ska kortets storlek, kameran, bordet och vilken docka och rörelse som spelar kunna visas med tal
   (2026-11-27).
 - Det han dömer visar det som används nu. Gammalt material förvirrar och raderas (2026-11-28).
