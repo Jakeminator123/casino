@@ -27,8 +27,15 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- Rycken som är kvar i given till plats 1: handleden och kortet rycker till i några rutor (kort 1 och kort 5).
-- Större varianter av slingorna i vilan, där händerna gör mer och kommer tillbaka (du bad om dem 2026-11-30).
+- **Stoppade halvvägs 2026-11-30 för att tokens tog slut, och sparade som de var** (lokala grenar med var sin
+  arbetskopia, inte prövade, inte sedda, inte ihopslagna):
+  - Rycken i given till plats 1 (handleden och kortet rycker till i några rutor, kort 1 och kort 5): grenen
+    `wt/ryck` i `../casino-wt-ryck`, commit 9e19d79.
+  - Större varianter av slingorna i vilan, där händerna gör mer och kommer tillbaka (du bad om dem): grenen
+    `wt/slingor` i `../casino-wt-slingor`, commit d5b55a2.
+  Nästa agent läser grenens ändring i `dockan/verktyg/lyft-till-docka.ts`, avgör om den håller, och bygger om
+  rörelsefilerna ur koden; uppdragen står i stycket "Ordningen nu". `../casino-wt-koll` har bara skripten som
+  prövar editorns fel på nytt.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
