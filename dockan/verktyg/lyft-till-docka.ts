@@ -2522,17 +2522,19 @@ function hogernILyftet(B: Byggd, fran: number): {s: number[]; sido: Vec3[]; fran
  * från rutan `j0` till rutan `slut`, där högern är framme. Medan armen är sträckt mot en hand som står vid kortet kan axeln
  * inte gå bakåt. Togs hållningen bort i tid från att handen gick, sköts axeln fram igen mot handen (AXEL_FRAM, upp till
  * 42 mm), och när handen sedan kom tillbaka följde axeln den i dess fart: 16,8 mm per ruta i Danilos giv till plats 3,
- * 2026-11-30. `j0` är därför den tidigaste rutan (i fjärdedels rutor) där rampen hela vägen låter armen nå handen inom
- * AXEL_TOL: `w` handleden ruta för ruta, `x(j)` axeln i första halvans ruta (utan givens hållning), `nar` armens räckvidd.
+ * 2026-11-30. `j0` är därför den tidigaste rutan (i fjärdedels rutor), från `fran` där handen går från kortet, där rampen
+ * hela vägen låter armen nå handen inom AXEL_TOL: `w` handleden ruta för ruta, `x(j)` axeln i första halvans ruta (utan
+ * givens hållning), `nar` armens räckvidd. (Före `fran` står axeln kvar medan handen vilar vid kortet: drogs den tillbaka
+ * redan där gick armen 8 mm djupare in i bålen, 39 mm, i Danilos giv till plats 2 kort 2.)
  */
 const AXEL_TOL = 0.003;
-function axelnsStart(w: Vec3[], x: (j: number) => Vec3, o: Vec3, slut: number, nar: number): number {
+function axelnsStart(w: Vec3[], x: (j: number) => Vec3, o: Vec3, slut: number, nar: number, fran = 0): number {
   const oo = dot(o, o); if (oo < 1e-8) return 0;
   // (hur mycket av hållningen som minst är kvar i ruta j för att armen ska nå handen: |w - x - o·k| <= nar)
   const kmin = w.map((h, j) => { if (j === 0 || j >= slut) return 0; const p = sub(h, x(j)), pp = dot(p, p); if (pp <= nar * nar) return 0;
     const po = dot(p, o), disk = po * po - oo * (pp - nar * nar); return disk < 0 ? 1 : clamp01((po - Math.sqrt(disk)) / oo); });
   const tol = AXEL_TOL / Math.sqrt(oo);
-  for (let j0 = 0; j0 < slut - 4; j0 += 0.25) if (kmin.every((k, j) => 1 - jamnTon((j - j0) / (slut - j0)) >= k - tol)) return j0;
+  for (let j0 = Math.min(fran, slut - 4); j0 < slut - 4; j0 += 0.25) if (kmin.every((k, j) => 1 - jamnTon((j - j0) / (slut - j0)) >= k - tol)) return j0;
   return slut - 4;
 }
 /**
@@ -2568,15 +2570,16 @@ function svansTillBytet(o: {G: Frame[]; v: number; ligger: number; A: Frame[]; p
   const sidoAv = (x: number): Vec3 => egna ? mul(sub(vidBrakV(egna.sido, kvar + x), mul(sido0, 1 - sAv(x))), clamp(d / egna.vagM, 0.5, 1.5)) : [0, 0, 0];
   const huvud = Math.max(length(sub(g0.h, A[0].h)), length(sub(g0.h, A[m].h))), axel = Math.max(length(sub(g0.R.s, A[0].R.s)), length(sub(g0.R.s, A[m].R.s))), narL = doll.upperArm + doll.forearm - 0.003;
   const Dmin = Math.max(m - o.pull + SVANS.vansterIn + 1, Math.ceil(4 / 3 * huvud / SVANS.huvudMest) + SVANS.tar);
-  // (vägen tar minst källans tid, längre där vår väg är längre än hans (hans fart, inte hans tid), där handen annars vreds
-  // fortare än SVANS.vridMestDirekt, och där axeln annars drogs tillbaka fortare än SVANS.axelMest)
-  const Tmin = Math.max(Math.ceil(Tt * (egna ? Math.max(1, d / egna.vagM) : 1)), Math.ceil(theta * 4 / 3 / SVANS.vridMestDirekt), Math.ceil(4 / 3 * axel / SVANS.axelMest));
+  // (vägen tar minst källans tid, längre där vår väg är längre än hans (hans fart, inte hans tid), och IN / 2 rutor till för
+  // den mjuka starten; längre där handen annars vreds fortare än SVANS.vridMestDirekt, och där axeln annars drogs tillbaka
+  // fortare än SVANS.axelMest)
+  const IN = 4, Tmin = Math.max(Math.ceil(Tt * (egna ? Math.max(1, d / egna.vagM) : 1) + IN / 2), Math.ceil(theta * 4 / 3 / SVANS.vridMestDirekt), Math.ceil(4 / 3 * axel / SVANS.axelMest));
   for (let Tf = o.takt ? o.takt.framme - o.takt.gar : Tmin; ; Tf++) {
     const jl = o.takt ? o.takt.gar : Math.max(0, Dmin - kvar - Tf - SVANS.tar) + kvar, E = jl - kvar, jJ = jl + Tf, D = jJ + SVANS.tar, N = D + 1;
     // (handen går mjukt i gång: takten går från stillhet till full på de första IN rutorna av vägen, så att en hand som har
-    // stått still inte rycker i väg i lyftets fart, och hela vägen går sedan jämnt så mycket fortare att den hinner fram.
-    // Förut tog den igen de rutorna strax efter, och farten ändrades upp till 9,8 mm per ruta i svansens ruta 4–8, 2026-11-30)
-    const IN = 4, wIn = Math.min(0.5, IN / Tf), gIn = (u: number) => u < wIn ? wIn * ((u / wIn) ** 3 - (u / wIn) ** 4 / 2) : u - wIn / 2, uAv = (j: number) => gIn(clamp01((j - jl) / Tf)) / gIn(1);
+    // stått still inte rycker i väg i lyftets fart; vägen har IN / 2 rutor till för det (Tmin). Förut tog handen igen de
+    // rutorna strax efter, och farten ändrades upp till 9,8 mm per ruta i svansens ruta 4–8, 2026-11-30)
+    const wIn = Math.min(0.5, IN / Tf), gIn = (u: number) => u < wIn ? wIn * ((u / wIn) ** 3 - (u / wIn) ** 4 / 2) : u - wIn / 2, uAv = (j: number) => gIn(clamp01((j - jl) / Tf)) / gIn(1);
     // HÖGERN
     const sj = Array.from({length: N}, (_, j) => j >= jJ ? 1 : sAv(uAv(j) * Tt)), pos = sj.map((s, j) => add(lerp(h0.w, hJ.w, s), sidoAv(uAv(j) * Tt)));
     const K1 = Math.min(5, jJ - 1), dv = sub(vJ, sub(pos[jJ], pos[jJ - 1]));
@@ -2590,10 +2593,11 @@ function svansTillBytet(o: {G: Frame[]; v: number; ligger: number; A: Frame[]; p
     // ALLT ANNAT: första halvans rutor, med givens hållning tonad bort
     const aI = (j: number) => D >= m ? Math.max(0, j - (D - m)) : m - D + j, a0 = A[aI(0)], l0 = handAv(g0.L, -1), sL0 = armbagsSida(g0.L);
     // (höger axel: givens hållning tonas bort från rutan j0, där armen når handen hela vägen, till att högern är framme)
-    const oR = sub(g0.R.s, a0.R.s), j0 = axelnsStart(wArv, j => A[aI(j)].R.s, oR, jJ, narL);
+    const oR = sub(g0.R.s, a0.R.s), j0 = axelnsStart(wArv, j => A[aI(j)].R.s, oR, jJ, narL, jl);
     const rak0 = Array.from({length: N}, (_, j) => { const x = A[aI(j)], k = 1 - jamnTon(j / jJ), of = (p: Vec3, q: Vec3, r: Vec3, kk = k) => add(p, mul(sub(q, r), kk));
       const hx = handAv(x.L, -1), w = D >= m ? 1 : mjuk(j / SVANS.vansterIn), hL: Hand = w >= 1 ? hx : {a: between(l0.a, hx.a, w), w: lerp(l0.w, hx.w, w), S: formMellan(l0.S, hx.S, w)}, Ls = of(x.L.s, g0.L.s, a0.L.s);
-      // (höger axel står kvar så länge armen är sträckt mot handen, och dras tillbaka i den takt handen låter den: axelnsStart)
+      // (höger axel står kvar medan handen vilar vid kortet och så länge armen är sträckt mot handen, och dras sedan tillbaka
+      // i den takt handen låter den: axelnsStart)
       return {x, k, hx, hL, Ls, Rs: of(x.R.s, g0.R.s, a0.R.s, 1 - jamnTon((j - j0) / (jJ - j0))), h: of(x.h, g0.h, a0.h), g: of(x.g, g0.g, a0.g), hv: x.hv ? of(x.hv, g0.hv ?? g0.g, a0.hv ?? a0.g) : undefined, ht: r1((x.ht ?? 0) + ((g0.ht ?? 0) - (a0.ht ?? 0)) * k)}; });
     // (axelns största steg från givens hållning till första halvans, rampens topp: över SVANS.axelMest dras vägens takt ut,
     // så att handen kommer tillbaka långsammare och axeln hinner följa)
