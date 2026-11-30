@@ -18,8 +18,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 - Varianter mellan givarna: högern direkt till nästa kort, och en lugnare vridning.
 - Frasses första halva: hoppet, kortets höjd i bytet och armen i bålen.
-- Ur filmen: 22 nya rörelser är lyfta i tal (vilan med händerna framför sig, svepet, dealerns uppvända kort). Nästa
-  steg är att dockan spelar dem, och att de små rörelserna i vilan lyfts.
+- Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
+  dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
 **Väntar på dig**
 
@@ -108,10 +108,14 @@ det inte står att huvudagenten har prövat eller sett dem.
   prövat att de 17 gamla lyften står byte för byte och att testerna går; inget nytt lyft är sett i bild): handen som
   lägger ett kort avgörs av kortet (`rorelser.py`; förr blev 39 av 78 givar "vänstern ensam"), och `lyft.py` har lägena
   `stilla` (väntor valda efter ankaret händerna ligger i), `fonster` (ett fritt tidsfönster) och `eget` (dealerns första
-  kort). 22 nya lyft ligger i `live-bj/data/lyft/fler/`, dit dockans bygge inte läser än: den första väntan där Danilo
+  kort). 30 nya lyft ligger i `live-bj/data/lyft/fler/`, dit dockans bygge inte läser än: den första väntan där Danilo
   vilar med båda händerna framför sig (153,18–156,52 s; Frasse har ingen), vilan under insatserna (A1S), väntan medan
-  spelarna väljer (A1V), grundklippet vid skon, svepet, vägen till skon och hem, och dealerns uppvända kort från båda
-  dealrarna. Nästa: `lyft-till-docka.ts` läser `lyft/fler/` (en väntan börjar och slutar i sitt eget ankare, inte i A1;
+  spelarna väljer (A1V), grundklippet vid skon, svepet, vägen till skon, vägen från skon till väntan A1V, dealerns
+  uppvända kort från båda dealrarna, och tio korta varianter i vilan (`<källa>-vila-<n>`, 1,0–2,3 s). En tom väg från
+  skon hem till A1 finns inte i filmen. I vilan rör sig händerna bara 1–3 cm och kommer tillbaka (bara
+  `danilo-vila-1` ligger i A1; `frasse-vila-1` och `-2` går längre men slutar inte där de började), så klipp där fler
+  saker sker får byggas av dockans egna rörelser kring de förlagorna. `lyft.py fonster` prövar nu varje fönster mot
+  kortspåret och varnar när händerna inte är tomma. Nästa: `lyft-till-docka.ts` läser `lyft/fler/` (en väntan börjar och slutar i sitt eget ankare, inte i A1;
   ett fönster har inget kort; dealerns kort har målet D.C1, och ankarena A1S, A1V och A3DC1 finns inte på dockan än).
   Redan lyft men kastat i bygget: vägen direkt hem till vilan och högern direkt till nästa handbyte. Inte lyft: det
   dolda kortet (vänstern ensam), vändningen, Frasses första kort och svep, korten in i lådan. Pekning och marker finns
