@@ -185,13 +185,30 @@ test('när kortet faller plant, medan tummen vilar på det och när handen lyfte
 
 test('grunddockans högra fingertoppar hoppar inte från att kortet ligger och hem (lyft-kolla.ts: ett steg 15 mm längre än båda grannarnas)', () => {
   // (2026-11-30: en fri hand som skulle vridas mot underarmen fick stå som den var i rutor där vridningen gick i filten eller
-  // kortet och vreds i rutan bredvid: fingertopparna hoppade 27–55 mm på en ruta i plats 2 kort 4–6)
+  // kortet och vreds i rutan bredvid: fingertopparna hoppade 27–55 mm på en ruta i plats 2 kort 4–6, och efter en ändring
+  // 31–38 mm i plats 2 kort 4–5, där tummen fick vridas under sitt lyft första gången)
   const fel: string[] = [];
   for (const fil of readdirSync(DATA).filter(f => /^lyft-grund-(p\d|bytet-p\d)[^/]*\.json$/.test(f))) {
     const m = JSON.parse(readFileSync(path.join(DATA, fil), 'utf8')) as {rests: number; frames: Frame[]}, F = m.frames;
     for (const k of [4, 8, 12, 16, 20]) for (let x = Math.max(2, m.rests); x < F.length - 1; x++) {
       const steg = (t: number) => Math.hypot(...[0, 1, 2].map(i => F[t].R.p[k][i] - F[t - 1].R.p[k][i]));
       if (steg(x) > Math.max(steg(x - 1), steg(x + 1)) + 0.015) fel.push(`${fil} fingertopp ${k} ruta ${x}: ${(steg(x) * 1000).toFixed(0)} mm`); }
+  }
+  assert.deepEqual(fel, []);
+});
+
+test('grunddockans högra tumme glider inte längs kortet medan den vilar på det, och går inte ned mot filten på vägen hem', () => {
+  // (2026-11-30: när handleden bara hölls ifrån tumtoppen och aldrig in mot den gled toppen 14–20 mm längs kortet i Frasses
+  // plats 3–5 innan handen gick; när handens vridning tonades bort på hela vägen hem, eller handen vreds mot underarmen så
+  // långt filten tillät, gick tummen ned till 1–3 mm över kortet mitt i svepet hem)
+  const fel: string[] = [];
+  for (const fil of readdirSync(DATA).filter(f => /^lyft-grund-(p\d|bytet-p\d)[^/]*\.json$/.test(f))) {
+    const m = JSON.parse(readFileSync(path.join(DATA, fil), 'utf8')) as {rests: number; frames: Frame[]; made: {times?: {ligger: number; vila: number}; egen?: {R: [number, number]}; hand: {R: string}}}, F = m.frames;
+    const ligger = m.made.times?.ligger ?? m.rests, vila = m.made.times?.vila ?? m.made.egen!.R[1], p0 = F[ligger].R.p[4];
+    for (let x = ligger + 1; x <= vila; x++) { const p = F[x].R.p[4], glid = Math.hypot(p[0] - p0[0], p[2] - p0[2]);
+      if (p[1] - p0[1] < 0.003 && glid > 0.01) fel.push(`${fil} ruta ${x}: tumtoppen glider ${(glid * 1000).toFixed(1)} mm på kortet`); }
+    for (let x = vila + 4; x < F.length - 1 && m.made.hand.R[x] !== 'v'; x++) { const y = F[x].R.p[4][1] - p0[1];
+      if (y < 0.008) fel.push(`${fil} ruta ${x}: tumtoppen ${(y * 1000).toFixed(1)} mm över kortet på vägen hem`); }
   }
   assert.deepEqual(fel, []);
 });

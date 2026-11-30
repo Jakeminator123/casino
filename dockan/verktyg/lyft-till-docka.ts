@@ -241,6 +241,8 @@ const RAKT_IN = 0.4;
 const lyftsPlatt = (x: number, meet: number, tag: number) => smooth((x - (meet - tag) - 0.75) / Math.max(0.25, tag - 1.75));
 /** Hur högt tummen lyfter rakt upp från kortet innan handen går hem (meter). */
 const LYFT_FINGER = 0.02;
+/** Så långt (meter) filmens handled får gå bortom tummens räckvidd från punkten på kortet innan tummen lyfter (bygg, FINGRET VILAR). */
+const TUM_SLAPP = 0.003;
 /** Hur högt kortets nedre kant är över filten medan högern bär det (meter): uppe i luften, som i filmen ruta 50–52. */
 const KORT_LYFT = 0.02;
 type Vandtid = {meet: number; vandFran: number; plan: number; paKant?: number};
@@ -1285,6 +1287,8 @@ export function bygg(b: Bygg) {
   // ---- kontakterna och kortet -------------------------------------------------------------------------------------------
   const C: Kort[] = Array.from({length: N}, () => kortISkon()), boj = Array<number>(N).fill(0);   // (boj: kortets pilhöjd tvärs, se Frame)
   const haller: Record<Sida, boolean[]> = {R: Array(N).fill(false), L: Array(N).fill(false)};
+  /** Höjden högerns tumtopp hålls över på vägen hem efter att kortet lagts (meter; fingret vilar nedan), annars -Infinity. */
+  const tumGolv = Array<number>(N).fill(-Infinity);
   const kvitto = {lutGrader: 0, huvudTon: [0, 0] as number[], handledMest: {R: 0, L: 0}, nadde: {R: 0, L: 0}, kontakt, andpunktMm: 0, langsSynlinjen: {R: {median: 0, mest: 0}, L: {median: 0, mest: 0}}, ur: {R: 0, L: 0}, urFiltenLangs: {R: 0, L: 0}, vridenUrFilten: {R: 0, L: 0}, kortetPaFilten: 0, overGransen: {R: 0, L: 0}, kortetUr: {R: 0, L: 0}, kortetIHanden: {iHanden: 0, handenVriden: 0},
     vandning: null as null | {fran: number; plant: number; framsidan: number; ligger: number}, landning: null as null | {mal: 'lyftet' | 'platsen'; malet: {c: Vec3; vinkel: number}; lagt: {c: Vec3; vinkel: number}; franMaletMm: number; vinkelMotMalet: number; plats: string; franPlatsenMm: number; vinkelMotPlatsen: number; maletFranPlatsenMm: number; sikteMm: number}};
   /** En rättning lagd på handen `s`: `d(t)` meter i rutan t; rutorna med en rättning tvärs synlinjen över en millimeter är kontakter (k). */
@@ -1380,34 +1384,57 @@ export function bygg(b: Bygg) {
     // FINGRET VILAR: från rutan kortet ligger står tumtoppen still där på kortet, till rutan handen börjar gå (dealerns tumme
     // ligger kvar till ruta 58 och lyfter i 59; att lösa den också i rutan efter gav i andra givar ett hopp på 45–100 mm,
     // 2026-11-28). Handleden går som i filmen i bilden, på djupet ovan (det står när kortet ligger), och handen vrids kring
-    // handleden så att toppen når kortet; kommer handleden närmare toppen än handen är lång hålls den ifrån den, kortaste
-    // vägen, högst KONTAKT tvärs synlinjen (tummen vilar på kortet och håller inte fast handen). När handen börjar gå följer
-    // handleden filmen, och toppen släpar efter det som fattas.
+    // handleden så att toppen når kortet; handleden hålls på handens längd från toppen, kortaste vägen, högst KONTAKT tvärs
+    // synlinjen (tummen vilar på kortet och håller inte fast handen).
     // (Jakob 2026-11-30: dockan "småskakar lite för t.ex. plats 1 och C5". Förut ställdes handleden längs synlinjen så att
     // toppen nådde, ruta för ruta, men handen pekar där nästan tvärs synlinjen (65–87° från den), så varje millimeter som
     // filmens handled kröp mot kortet blev 2,5–5 mm längs synlinjen: i plats 1 kort 5 for handleden 19 mm mot kameran och
     // 11 mm upp på rutan efter att kortet låg, fartbytet 27,6 mm mot dealerns 3,8.)
-    // Sedan lyfter tummen LYFT_FINGER rakt upp på fyra rutor (domaren 2026-11-27 såg det glida 4 cm längs kortets kant), och
-    // medan handen går hem tonas handens vridning bort på fem rutor och lyftet på hela vägen hem (när lyftet togs bort efter
-    // sex rutor föll handen 18–19 mm på en ruta mitt i vägen hem; när det kom på två rutor bytte handleden fart 10 mm).
+    // TUMMEN LYFTER där filmens handled har gått mer än TUM_SLAPP bortom tummens räckvidd, och senast i rutan lyftet säger
+    // att handen går (t.vila): dealern drar ofta handen hem en till tre rutor innan den går fort, i Frasses plats 3–5 upp
+    // till 16 mm bortom. Att hålla handleden kvar där gav ett ryck när den släpptes (armbågen 34–42 mm per ruta i plats 1–3),
+    // och att släppa toppen lät den glida 14–20 mm längs kortet där. Tummen lyfter LYFT_FINGER rakt upp på fyra rutor
+    // (domaren 2026-11-27 såg det glida 4 cm längs kortets kant) och pekar till t.vila mot punkten den lyfter till, så att
+    // den inte följer filmens hand när den vrids medan dealern börjar dra den hem (38 mm på två rutor i plats 1). Lyftet och
+    // det handleden hölls tonas bort på vägen hem, och handens vridning på fem rutor (när lyftet togs bort efter sex rutor
+    // föll handen 18–19 mm på en ruta; när det kom på två rutor bytte handleden fart 10 mm; när vridningen tonades bort på
+    // hela vägen hem pekade tummen ned i filten).
     // (Det görs före rättningarna ur filten nedan, så att de ser handen som den går hem, med tummen lyft: när de räknades på
     // handen före lyftet vreds den upp ur en filt den ändå inte nådde: i plats 7 stod den då 58° från underarmen i rutorna
     // efter, nu 53°.)
     const vilar = pekfingret(t.ligger);
-    const tumLyft = (x: number) => LYFT_FINGER * smooth((x - t.vila) / 4) * (1 - mjuk((x - t.vila - 4) / Math.max(1, bryggor.R.t3 - t.vila - 4)));
+    const slapp = (() => { for (let x = t.ligger + 1; x <= t.vila; x++) { const h = hander.R[x]; if (length(sub(h.w, vilar)) - length(sub(punkter(h)[TUMME], h.w)) > TUM_SLAPP) return x - 1; } return t.vila; })();
+    const tumLyft = (x: number) => LYFT_FINGER * smooth((x - slapp) / 4) * (1 - mjuk((x - slapp - 4) / Math.max(1, bryggor.R.t3 - slapp - 4)));
     // (vrids handen ned så att tummen når kortet går de andra fingrarna mot filten: då rullas den kring linjen från handleden
     // till tumtoppen, som står kvar, så lite det går, högst 30°, tills de är ovanför den. Utan det låg långfingret 2–10 mm
     // i filten i rutan handen lyfter, plats 6 och 7, och svansarna därifrån ärvde det.)
-    const rull = (h: Hand): {h: Hand; ax: Vec3; v: number} => { const o0 = overFilten(h); if (o0 >= 0) return {h, ax: [1, 0, 0], v: 0};
-      const ax = unit(sub(vilar, h.w)); let bast = {h, v: 0, o: o0};
+    const rull = (h: Hand, mal: Vec3): {h: Hand; ax: Vec3; v: number} => { const o0 = overFilten(h); if (o0 >= 0) return {h, ax: [1, 0, 0], v: 0};
+      const ax = unit(sub(mal, h.w)); let bast = {h, v: 0, o: o0};
       for (let g = 1; g <= 30 && bast.o < 0; g++) for (const sg of [1, -1]) { const v = rad(g) * sg, h2 = vridHand(h, h.w, ax, v), o = overFilten(h2); if (o > bast.o + 1e-6) bast = {h: h2, v, o}; if (o >= 0) break; }
       return {h: bast.h, ax, v: bast.v}; };
+    const tummenOver = (h: Hand, golv: number): Hand => { if (punkter(h)[TUMME][1] >= golv) return h;
+      const ax = unit(sub(punkter(h)[9], h.w)), o0 = Math.min(0, overFilten(h)), y = (v: number) => punkter(vridHand(h, h.w, ax, v))[TUMME][1];
+      const sg = y(rad(1)) >= y(rad(-1)) ? 1 : -1; let lo = 0, hi = rad(60) * sg;
+      if (y(hi) < golv) { for (let g = 1; g <= 60; g++) if (y(rad(g) * sg) > y(lo)) lo = rad(g) * sg; hi = lo; }
+      else for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (y(m) >= golv) hi = m; else lo = m; }
+      const h2 = vridHand(h, h.w, ax, hi); return overFilten(h2) >= o0 ? h2 : h; };
+    const hem = Math.max(1, bryggor.R.t3 - t.vila);
     let sist = {d: [0, 0, 0] as Vec3, ax: [1, 0, 0] as Vec3, v: 0, rax: [1, 0, 0] as Vec3, rv: 0};
     for (let x = t.ligger + 1; x <= Math.min(N - 2, Math.max(t.vila + 6, bryggor.R.t3 - 1)); x++) { const h0 = hander.R[x];
-      if (x > t.vila) { const f = 1 - smooth((x - t.vila - 1) / 5), h1 = flyttHand(h0, add(mul(sist.d, f), [0, tumLyft(x), 0])); hander.R[x] = f > 0 ? vridHand(vridHand(h1, h1.w, sist.ax, sist.v * f), h1.w, sist.rax, sist.rv * f) : h1; continue; }
-      const u = syn('R', x), r = length(sub(punkter(h0)[TUMME], h0.w)), ifran = sub(h0.w, vilar);
-      let d: Vec3 = length(ifran) < r ? sub(add(vilar, mul(unit(ifran), r)), h0.w) : [0, 0, 0]; const lt = length(tvars(d, u)); if (lt > KONTAKT) d = mul(d, KONTAKT / lt);
-      const m = tummenMot(flyttHand(h0, d), vilar), q = rull(m.h);
+      if (x > t.vila) { const f = 1 - mjuk(Math.min(1, (x - t.vila) / hem)), fv = 1 - smooth((x - t.vila - 1) / 5), h1 = flyttHand(h0, add(mul(sist.d, f), [0, tumLyft(x), 0]));
+        const h2 = fv > 0 ? vridHand(vridHand(h1, h1.w, sist.ax, sist.v * fv), h1.w, sist.rax, sist.rv * fv) : h1;
+        // (tumtoppen hålls lyft, minst tumLyft över där den låg, med handen vriden kring sin egen längd (handleden till
+        // långfingrets rot), så lite det går och utan att något finger går lägre mot filten: filmens hand pekar tummen nedåt
+        // på ett djup den inte hade, och i plats 7 gick tummen annars ned till 11 mm över filten mitt i svepet hem. Kring
+        // handens längd står den lika långt från underarmen; längs synlinjen ryckte handleden i plats 6 och 7, och ett lyft
+        // rakt upp tog taket bort)
+        if (x < bryggor.R.t3) tumGolv[x] = vilar[1] + tumLyft(x);
+        hander.R[x] = tummenOver(h2, vilar[1] + tumLyft(x)); continue; }
+      const mal = add(vilar, [0, tumLyft(x), 0]), hL = flyttHand(h0, [0, tumLyft(x), 0]);
+      const u = syn('R', x), r = length(sub(punkter(hL)[TUMME], hL.w)), ifran = sub(hL.w, mal);
+      // (handleden på handens längd från toppen medan tummen vilar; när den lyfter bara ifrån toppen, aldrig in mot den)
+      let d: Vec3 = x <= slapp || length(ifran) < r ? sub(add(mal, mul(unit(ifran), r)), hL.w) : [0, 0, 0]; const lt = length(tvars(d, u)); if (lt > KONTAKT) d = mul(d, KONTAKT / lt);
+      const m = tummenMot(flyttHand(hL, d), mal), q = rull(m.h, mal);
       sist = {d, ax: m.ax, v: m.v, rax: q.ax, rv: q.v}; hander.R[x] = q.h; if (lt > 0.001 && kalla.R[x] === 'l') kalla.R[x] = 'k'; }
     // (händerna ur filten: först längs synlinjen, mot kameran (djupet är det osäkra), mjukt över rutorna intill; det som då
     // återstår vrids bort kring handleden, fingrarna uppåt, högst 25 grader, och höjs till sist, högst KONTAKT tvärs synlinjen.
@@ -1584,14 +1611,21 @@ export function bygg(b: Bygg) {
       let e = armbageSvang(sh, hand.w, vrid[s][t], doll);
       // (en fri hand högst 48 grader från underarmen: vriden kring handleden mot underarmen, så att handleden står kvar, och
       // högern som just har lämnat kortet mjukt in i det på sex rutor, inte på en: i givar där handen stod mer än 48 grader
-      // från underarmen på kortet hoppade den 45 mm i rutan efter, 2026-11-28. Går den då i filten eller kortet vrids den så
-      // långt den kan utan det: när den i stället fick stå som den var vreds den i vissa rutor och inte i rutan bredvid, och
-      // fingertopparna hoppade 27–55 mm på en ruta (plats 2 kort 4–6, 2026-11-30). En hand som håller kortet eller vilar i ankaret rörs inte)
+      // från underarmen på kortet hoppade den 45 mm i rutan efter, 2026-11-28; går den
+      // då i filten eller kortet blir den som den var. En hand som håller kortet eller vilar i ankaret rörs inte)
+      // HÖGERN PÅ VÄGEN HEM EFTER KORTET (tumGolv) vrids så långt det går utan att tummen går under sitt lyft: att vrida den
+      // allt eller inget gav i plats 2 kort 4–5 ett hopp på 31–38 mm i tumtoppen där den första gången fick vridas, och att
+      // vrida den så långt filten tillät tryckte ned tummen till filten mitt i svepet hem (plats 2 kort 4–6 och plats 7) och
+      // flyttade Frasses godkända skon till bytet 4–6 mm (2026-11-30).
+      const golv = s === 'R' ? tumGolv[t] : -Infinity;
       if (!haller[s][t] && kalla[s][t] !== 'v') for (let gang = 0; gang < 3; gang++) { const fore = unit(sub(hand.w, e)), fram = unit(sub(punkter(hand)[9], hand.w)), x = (vinkel(fram, fore) - rad(48)) * (s === 'R' && ti && t > ti.vila ? smooth((t - ti.vila) / 6) : 1); if (x <= 0) break;
-        const forra = hand, ax = unit(cross(fram, fore)), gar = (f: number) => { const h = vridHand(forra, forra.w, ax, x * f); return !(overFilten(h) < Math.min(0, overFilten(forra)) || (giv && t > (ti?.pull ?? 0) && iKortet(h, kort, sign) > iKortet(forra, kort, sign))); };
-        // (hur stor del av vridningen som går: halverat sju gånger, så att den byter mjukt från ruta till ruta)
-        let f = 1; if (!gar(1)) { let lo = 0, hi = 1; for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (gar(m)) lo = m; else hi = m; } f = lo; }
-        if (f <= 0) break; hand = vridHand(forra, forra.w, ax, x * f); e = armbageSvang(sh, hand.w, vrid[s][t], doll); if (f < 1) break; }
+        const forra = hand, ax = unit(cross(fram, fore)), tumme0 = punkter(forra)[TUMME][1];
+        const gar = (h: Hand) => !(overFilten(h) < Math.min(0, overFilten(forra)) || (giv && t > (ti?.pull ?? 0) && iKortet(h, kort, sign) > iKortet(forra, kort, sign)) || punkter(h)[TUMME][1] < Math.min(golv, tumme0));
+        hand = vridHand(forra, forra.w, ax, x);
+        if (!gar(hand)) { if (golv === -Infinity) { hand = forra; break; }
+          let lo = 0, hi = 1; for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (gar(vridHand(forra, forra.w, ax, x * m))) lo = m; else hi = m; }
+          hand = vridHand(forra, forra.w, ax, x * lo); e = armbageSvang(sh, hand.w, vrid[s][t], doll); break; }
+        e = armbageSvang(sh, hand.w, vrid[s][t], doll); }
       kvitto.handledMest[s] = Math.max(kvitto.handledMest[s], handled(e, hand));
       limbs[s] = {s: r4(sh), e: r4(e), w: r4(hand.w), k: 1, p: punkter(hand).map(r4)};
       if (length(sub(hand.w, sh)) > doll.upperArm + doll.forearm - 0.002) kvitto.nadde[s]++;
