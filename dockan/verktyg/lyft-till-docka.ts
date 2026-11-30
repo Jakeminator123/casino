@@ -45,7 +45,8 @@
 // kortets plats i handen är ställningarna i dockan/kropp/handstallningar.ts, och rörelsen går mellan dem i lyftets takt.
 // VÅRT EGET, och märkt: dockans ben och mått (doll.ts); vilan (A1, dockan/rorelser/ankare-vila-<docka>.json: händerna liggande
 // på filten framför honom, VILAN och handställningen vilar, Jakobs val 2026-11-30) och fingrarnas små lyftningar i en väntan
-// (VANTAN); spärren mot rullen vid hans kant i rörelserna vid vilan (overBordet, urRullen, iRullen); bryggorna mellan ankaret och lyftet
+// (VANTAN); spärren mot rullen vid hans kant (overFilten och overBordet räknar rullen under handen i alla rörelser, urRullen
+// underarmen i rörelserna vid vilan, iRullen mäter); bryggorna mellan ankaret och lyftet
 // i början och slutet (en mjuk rörelse i stilens fart, rörelsens made.faser säger var); händernas ställningar i en giv
 // (handstallningar.ts: lyftets fingrar och handvinkel är osäkra där); handledens djup
 // längs synlinjen (en jämn kurva); rättningar vid en kontakt, högst KONTAKT (2 cm) och bara i de rutorna; bålens lutning där
@@ -426,14 +427,18 @@ const stod = (k: Kort, hs: Hand[]) => { const horn = kortHorn(k); if (horn.every
   return (w.some(x => x > 0) && w.some(x => x < 0)) || (Math.min(...horn.map(p => p[1])) < 0.004 && w.length > 0); };
 /** Hur djupt handens fingrar går i kortet (hand-rule.ts handFaults 'kortet', millimeter sammanlagt, plus en per fel). */
 const iKortet = (h: Hand, k: Kort, sign: number) => handFaults(punkter(h), sign, null, k).filter(f => f.kind === 'kortet').reduce((s, f) => s + f.by + 1, 0);
-/** Handens lägsta del över filten: handleden 18,5 mm (handflatans tjocklek under handleden), fingrarnas kulor 1,5 mm. */
-const overFilten = (h: Hand) => Math.min(h.w[1] - 0.0185, ...punkter(h).map((p, k) => p[1] - BALL(k) - 0.0015));
+/**
+ * Handens lägsta del över filten: handleden 18,5 mm (handflatans tjocklek under handleden), fingrarnas kulor 1,5 mm. Där en
+ * del av handen är över rullen vid dealerns kant räknas den över rullen (bordetUnder), i alla rörelser (Jakob 2026-11-30:
+ * "händerna [får] inte gå igenom dennes egna reling vid magen"): så ser varje rättning av en hand rullen, också i en giv och
+ * en svans, där handen på väg hem går tillbaka över kanten. Bakom rullen räknas filtens plan, som förut.
+ */
+const overFilten = (h: Hand) => Math.min(h.w[1] - 0.0185 - Math.max(0, bordetUnder(h.w)), ...punkter(h).map((p, k) => p[1] - BALL(k) - 0.0015 - Math.max(0, bordetUnder(p))));
 /** Bordets överkant under en punkt (meter över filten): filten, och bakom dess kant mot dealern rullen (kropp/lyft.ts skivan). Bakom rullen finns inget bord. */
 export const bordetUnder = (p: Vec3) => skivan({kantZ: LIVE.edge[2], skivaY: 0}, p[0], p[2]) ?? -Infinity;
 /**
- * Handens lägsta del över bordet under den: som overFilten, men med rullen vid dealerns kant under de delar av handen som
- * är över den (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid magen"). För rörelserna som börjar
- * eller slutar i vilan; givarna räknas med overFilten som förut.
+ * Handens lägsta del över bordet under den: som overFilten (med rullen vid dealerns kant), men bakom rullen finns inget
+ * bord under handen. För vilan och rörelserna som börjar eller slutar i den.
  */
 const overBordet = (h: Hand) => Math.min(h.w[1] - 0.0185 - bordetUnder(h.w), ...punkter(h).map((p, k) => p[1] - BALL(k) - 0.0015 - bordetUnder(p)));
 /**

@@ -148,9 +148,12 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   två i rad och ingen slump. I listan Alla rörelser spelar ett klick på Korta slingor genom vilan nästa i ordningen, och en vila i en runda
   tar nästa på samma väg (`editor/dockval.ts` `vilordning` och `slingaEfter`).
 - **Ingenting går genom rullen vid hans kant** (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid
-  magen") i rörelserna som börjar eller slutar i vilan: bygget lyfter en hand som skulle gå i den (`overBordet`) och
-  vrider en armbåge vars underarm skulle det (`urRullen`), `lyft-kolla.ts` spärrar på mer än 1 mm (`iRullen`), och testet
-  håller det. Att ligga an är tillåtet. Givarna prövas inte så än: talet står i kontrollen för varje rörelse.
+  magen"), i någon rörelse: varje rättning av en hand räknar rullen som bordet där en del av handen är över den
+  (`overFilten`; i vilan och väntorna `overBordet`), så att en hand som skulle gå i den vrids upp eller lyfts som ur
+  filten, också i en giv där högern går hem över kanten efter ett kort nära dealern (bytet till plats 2 kort 7 gick förut
+  2,7 mm i den). Underarmen går över rullen genom armbågens väg (`armbagensVag`, rullen är en kostnad), och i rörelserna
+  vid vilan vrids en armbåge vars underarm ändå skulle gå i den (`urRullen`). `lyft-kolla.ts` spärrar på mer än 1 mm
+  (`iRullen`) i alla rörelser, och testet prövar varje rörelse hos varje docka. Att ligga an är tillåtet.
 - **Svansarna** (Jakob 2026-11-30, om handens sväng hem efter varje kort: den "ska kunna finnas, men om den ska finnas
   så ska den varieras med andra"). Från rutan där högern lämnar kortet (givens `made.times.vila`, schemats A3PnCm) har
   varje giv till kort 1 och 2 två svansar som egna filer bredvid given, som står orörd: `-hem-till-skon-p<n>[c2]-<källa>`
