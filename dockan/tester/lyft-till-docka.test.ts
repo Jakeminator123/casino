@@ -180,6 +180,51 @@ test('axeln som skjuts fram mot handen (axelnFram) rör sig jämnt, täcker det 
   assert.deepEqual(axelnFram(Array<number>(30).fill(0)), Array<number>(30).fill(0), 'ingen arm som saknar något: axeln står still');
 });
 
+test('när kortet faller plant, medan tummen vilar på det och när handen lyfter rycker högerns handled inte mer än dealerns (lyft-kolla.ts: 8 mm över)', () => {
+  // (Jakob 2026-11-30: dockan "småskakar lite för t.ex. plats 1 och C5". Handleden tog tumtoppens 21 mm när kortet föll plant
+  // med djupet längs synlinjen, fartbytet 24 mm mot dealerns 0,9; följde sedan tumtoppen ruta för ruta, 27,6 mot 3,8; och
+  // drogs 31 mm längs synlinjen där handen lyfte från kortet, i plats 2 kort 2.)
+  const andra = (v: number[][], x: number) => Math.hypot(...[0, 1, 2].map(k => v[x + 1][k] + v[x - 1][k] - 2 * v[x][k]));
+  for (const namn of ['danilo-vanster-plats-1', 'danilo-plats-2-kort-2']) {
+    const fil = path.join(LYFT, `${namn}.json`), lyft = JSON.parse(readFileSync(fil, 'utf8')) as Lyft, ut = pa(fil), t = ut.tider!;
+    const dockans = ut.frames.map(f => f.R.w), dealerns = lyft.frames.map(f => f.R.w);
+    for (let x = t.plan - 1; x <= t.vila + 1; x++) {
+      const ref = Math.max(...[-2, -1, 0, 1, 2].map(j => x + j).filter(j => j > 0 && j < dealerns.length - 1).map(j => andra(dealerns, j)));
+      const d = andra(dockans, x);
+      assert.ok(d <= ref + 0.008, `${namn} ruta ${x} (kortet plant ${t.plan}, ligger ${t.ligger}, handen lyfter ${t.vila}): fartbytet ${(d * 1000).toFixed(1)} mm mot dealerns ${(ref * 1000).toFixed(1)}`); }
+  }
+});
+
+test('grunddockans högra fingertoppar hoppar inte från att kortet ligger och hem (lyft-kolla.ts: ett steg 15 mm längre än båda grannarnas)', () => {
+  // (2026-11-30: en fri hand som skulle vridas mot underarmen fick stå som den var i rutor där vridningen gick i filten eller
+  // kortet och vreds i rutan bredvid: fingertopparna hoppade 27–55 mm på en ruta i plats 2 kort 4–6, och efter en ändring
+  // 31–38 mm i plats 2 kort 4–5, där tummen fick vridas under sitt lyft första gången)
+  const fel: string[] = [];
+  for (const fil of readdirSync(DATA).filter(f => /^lyft-grund-(p\d|bytet-p\d)[^/]*\.json$/.test(f))) {
+    const m = JSON.parse(readFileSync(path.join(DATA, fil), 'utf8')) as {rests: number; frames: Frame[]}, F = m.frames;
+    for (const k of [4, 8, 12, 16, 20]) for (let x = Math.max(2, m.rests); x < F.length - 1; x++) {
+      const steg = (t: number) => Math.hypot(...[0, 1, 2].map(i => F[t].R.p[k][i] - F[t - 1].R.p[k][i]));
+      if (steg(x) > Math.max(steg(x - 1), steg(x + 1)) + 0.015) fel.push(`${fil} fingertopp ${k} ruta ${x}: ${(steg(x) * 1000).toFixed(0)} mm`); }
+  }
+  assert.deepEqual(fel, []);
+});
+
+test('grunddockans högra tumme glider inte längs kortet medan den vilar på det, och går inte ned mot filten på vägen hem', () => {
+  // (2026-11-30: när handleden bara hölls ifrån tumtoppen och aldrig in mot den gled toppen 14–20 mm längs kortet i Frasses
+  // plats 3–5 innan handen gick; när handens vridning tonades bort på hela vägen hem, eller handen vreds mot underarmen så
+  // långt filten tillät, gick tummen ned till 1–3 mm över kortet mitt i svepet hem)
+  const fel: string[] = [];
+  for (const fil of readdirSync(DATA).filter(f => /^lyft-grund-(p\d|bytet-p\d)[^/]*\.json$/.test(f))) {
+    const m = JSON.parse(readFileSync(path.join(DATA, fil), 'utf8')) as {rests: number; frames: Frame[]; made: {times?: {ligger: number; vila: number}; egen?: {R: [number, number]}; hand: {R: string}}}, F = m.frames;
+    const ligger = m.made.times?.ligger ?? m.rests, vila = m.made.times?.vila ?? m.made.egen!.R[1], p0 = F[ligger].R.p[4];
+    for (let x = ligger + 1; x <= vila; x++) { const p = F[x].R.p[4], glid = Math.hypot(p[0] - p0[0], p[2] - p0[2]);
+      if (p[1] - p0[1] < 0.003 && glid > 0.01) fel.push(`${fil} ruta ${x}: tumtoppen glider ${(glid * 1000).toFixed(1)} mm på kortet`); }
+    for (let x = vila + 4; x < F.length - 1 && m.made.hand.R[x] !== 'v'; x++) { const y = F[x].R.p[4][1] - p0[1];
+      if (y < 0.008) fel.push(`${fil} ruta ${x}: tumtoppen ${(y * 1000).toFixed(1)} mm över kortet på vägen hem`); }
+  }
+  assert.deepEqual(fel, []);
+});
+
 test('de korta slingorna genom vilan: var och en börjar och slutar exakt i vilan, är 0,8–1,9 s, och händerna rör sig så att det syns genom livebordets kamera', () => {
   for (const docka of Object.keys(LIVE_DOLLS)) { const vila = (JSON.parse(readFileSync(path.join(DATA, `ankare-vila-${docka}.json`), 'utf8')) as {frame: Frame}).frame, gester: string[] = [];
     for (const v of SMA) { const namn = `lyft-${docka}-vila-${v.kalla}-${v.nr}`, m = JSON.parse(readFileSync(path.join(DATA, `${namn}.json`), 'utf8')) as {ankare: {borjan: string; slut: string}; frames: Frame[]; made: {slinga: {vartEget: string}}}, f = m.frames;

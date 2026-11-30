@@ -236,6 +236,14 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   över dem skulle låta det sväva upp till 3 mm över filten i varje giv. Och editorn blandar två rutor med kortets mitt rakt emellan och axlarna för
   sig (`editor/rorelse.ts` `rutaVid`), så att ett kort som faller plant går upp till en halv millimeter lägre mellan två
   rutor: kort 2 till plats 1–3 kommer då i några bilder närmare kort 1 än kortets tjocklek.
+- **När kortet läggs** (Jakob 2026-11-30: dockan "småskakar" i plats 1): djupet längs livebordets synlinje, det lyftet
+  är osäkrast på, går jämnt genom rutan där kortet faller plant och står när kortet ligger. Tummen vilar på kortet genom
+  att handen vrids kring handleden, och handleden hålls på handens längd från tumtoppen (högst 2 cm tvärs synlinjen);
+  går de andra fingrarna då mot filten rullas handen kring linjen till tumtoppen. Tummen lyfter rakt upp på fyra rutor
+  när filmens handled har gått mer än 3 mm bortom tummens räckvidd (`TUM_SLAPP`), senast där handen går, och pekar till
+  dess mot punkten den lyfter till. På vägen hem tonas lyftet bort, och tumtoppen hålls minst så högt över kortet som
+  lyftet säger, med handen vriden kring sin egen längd; den fria högern vrids där mot underarmen (högst 48°) så långt det
+  går utan att tummen går under lyftet (`lyft-till-docka.ts`, `FINGRET VILAR` och `tumGolv`).
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
   normal `n`, och där en hand böjer det `b`: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan
