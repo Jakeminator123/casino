@@ -228,7 +228,9 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (`kortetsHojd` och `KORT_PA_KORT` i `verktyg/lyft/kortet.ts`; luften gör att filernas avrundning till 0,1 mm aldrig
   ritar två kort i varandra). Kort 7 har mitten 2,85 mm över filten. Där handen för kortet över dem bär den det över
   deras ovansida i stället för över filten (`kortOver`, i bygget och från handbytet), med tummen på kortet, och var i
-  filtens plan kortet landar är detsamma. `tester/kort-pa-kort.test.ts` prövar det ruta för ruta i varje docka, och
+  filtens plan kortet landar är detsamma. När kortet har fallit plant glider det på sin egen höjd till platsen, ovanpå
+  korten det passerar (i filerna minst 0,40 mm mitt över mitt; kort 3 till plats 1 faller plant nästan rakt över kort
+  1, 1,0 mm över det). `tester/kort-pa-kort.test.ts` prövar det ruta för ruta i varje docka, och
   `tester/editor-sekvens.test.ts` rundan med två kort till plats 4 och 6. Kvar, två saker utanför rörelserna: skon till
   bytet är samma rörelse för alla platser, och kortet glider där på filten (hos Danilo rutorna 23–26, hos Frasse 12–15)
   genom platserna för plats 2:s och 3:s kort 5–7, som regeln lägger i dealerns väg; ligger de korten där går kortet
