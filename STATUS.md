@@ -3,7 +3,7 @@
 Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre gäller; historien står i Git. Målet står i
 `PROJEKTET.md`, hur han vill att det ska se ut i `domen/DOMAR.md`.
 
-## Läget (2026-11-29)
+## Läget (2026-11-30)
 
 - **Standarden är livebordet,** mätt ur filmen: kameran, bordet, skon, korten och kortplatserna (`standarden/table-live.ts`,
   `space.ts`, `standard.ts`; `standarden/MATT.md`). Antaget och inte mätt: bordets höjd över golvet. Plats 1 är
@@ -36,8 +36,9 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   `dockan/verktyg/lyft-till-docka.ts` (`SPARAT`). Vänsterns tumme är i de två givarna 1–5 cm från kortet medan det
   glider och nära kanten först när det lyfts; om den böjer kortet går inte att mäta där.
 - **Rörelseschemat** (`dockan/rorelsekatalog.json`, studions Karta): 7 ankare, 8 stadier och 22 rörelser,
-  varav 6 finns, 4 delvis och 11 saknas. Saknas: givarna där vänstern ger ensam (alla dealerns egna kort), korten in i
-  lådan, svepet och väntan under insatserna. Filmen har inte det dolda kortets vändning eller markerna.
+  varav 6 finns, 4 delvis, 11 saknas och en är ett förslag (högern direkt till nästa kort). Saknas: givarna där
+  vänstern ger ensam (alla dealerns egna kort), korten in i lådan, svepet och väntan under insatserna. Filmen har inte
+  det dolda kortets vändning eller markerna.
 - **Editorn** (`dockan/editor/`, studions Dockan) spelar en rörelse eller en sekvens och filmar genom sju
   kameror: livebordets är mätt, de sex andra räknade ur den.
 - **En ny dealer ur bilder:** `python personen/ny_dealer.py <person>` (skillen `ny-dealer`) går utan handpåläggning fram till
@@ -106,14 +107,15 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 2. **En ny dealer hela vägen är gjord** (2026-11-30, provet `viktor-fran-vilan-20261130`, väntar på hans dom): standardbilderna
    28 krediter, ankarbilderna 51 och filmen med två givar i Kling 4 i 720p 136, alltså 215. Kedjan kördes med dockan som den
    är (det gamla handbytet, grunddockans hand), mot hans ord att anpassningarna skulle göras först, eftersom han inte ville
-   vänta i timmar; anpassningarna nedan gäller nästa film. Fotosteget gjordes för hand och byggs in i kommandot i grenen
-   `wt/nydealer`, som är ihopslagen: `--steg 0` gör standardbilderna och `--plats 4,6 --en-film` filmen med flera givar.
+   vänta i timmar; anpassningarna nedan gäller nästa film. Fotosteget gjordes för hand och står nu i kommandot:
+   `--steg 0` gör standardbilderna och `--plats 4,6 --en-film` filmen med flera givar.
    Hans ord om provet i chatten: "Allt ser mycket bra ut", utom dockans sista halva sekund: högra armbågen på vägen hem till
    vilan. I Granska satte han Inte bra på dockans film ("Viker in arm sista 0,4 sek på onaturligt sätt") och Inte bra på
    filmen: "just den konstiga armen som fäller". Två prov till med Viktor är lagda på hans ja 2026-11-30 (Kling 4 i 720p):
    vilan som slinga, med dockans första väntan som referensfilm och A1 som både första och sista bild (76 krediter), och
    given till plats 4 utan dockans film, bara ankarbilderna A2.3, A2M och A3P4C1 och en text (39). Väntornas klipp är 4–6 s;
-   hans idé är klipp på cirka en sekund som alla går genom A1. Båda proven är levererade och ligger i provet som film 5 och 6,
+   hans idé är klipp på cirka en sekund som alla går genom A1. Båda proven är levererade och ligger i provet som film 5 och 6
+   (filernas nummer; i Granskas lista, som bara räknar filmerna, står de som nummer 3 och 4),
    inte granskade i närbild och inte dömda: vilans sista ruta är nästan lik den första (PSNR 39 dB mot 27 dB mot mitten), så
    slingan sluter sig; i given utan dockans film bär högern först ut kortet åt sidan och tillbaka före handbytet, en
    rörelse filmmodellen hittade på.
@@ -131,11 +133,10 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    bildmodellens gissning. Hans ja i chatten: "Kör hela vägen, 720p", högst cirka 260 krediter (standardfotona cirka 30,
    ankarbilderna cirka 51, filmen 170 efter listpriset). Före körningen: handbytet för hand ihopslaget, Danilos giv som
    förval för alla sju platser med Frasses som variant, och persondockans hand i personens storlek med samma ställen på
-   handen mot kortet. Fotosteget och filmen med flera givar byggs i `ny_dealer.py` i grenen `wt/nydealer`
-   (arbetskopian `../casino-wt-nydealer`).
-3. **Metoden vidare** (`filmen/METODEN.md`, hans 5/5 på film 10): `ny_dealer.py --en-film` ska skriva filmen för flera givar
-   (i dag en giv; anropen för två och sju givar skrevs av engångsskript och ligger i provets `original/`), efterarbetet
-   (utskärningen och kortens valörer) ska finnas för en enda film, och sedan samma sekvens genom de andra platsernas
+   handen mot kortet.
+3. **Metoden vidare** (`filmen/METODEN.md`, hans 5/5 på film 10): `ny_dealer.py --plats 4,6 --en-film` skriver filmen för
+   flera givar (Camilas anrop för två och sju givar skrevs av engångsskript före det och ligger i provets `original/`).
+   Kvar: efterarbetet (utskärningen och kortens valörer) för en enda film, och samma sekvens genom de andra platsernas
    kameror. Betalt, på hans ja.
 4. **Styckningen och facken** (hans ord 2026-11-30: styckningar ska vara "exakta och precisa", och sättas in i Karta och
    dockans schema som "slots som fylls på med material", också från olika vinklar). Inte byggt. Upplägget: ett fack är en
@@ -188,11 +189,19 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
-- **Molnsessionens förslag** (2026-11-30, `OVERLAMNING.md`): det målade rummet som ett prov mot film 10, med film 10:s
-  anrop oförändrat utom ankarbilderna, som målas i ett rum ur 3D-scenen (cirka 180–210 krediter i stället för 661), och
-  dealern utlyft med skuggorna mot den rena rumsbilden, så att rum och bord kan bytas efteråt (inga betalda anrop).
-  Inget är lagt.
-- **Hans frågor om de andra rörelserna** (2026-11-30) är utredda; svaren står i `live-bj/README.md` och under Nästa steg 8.
+- **Molnsessionens sätt prövas parallellt** (hans ord 2026-11-30: "kanske är värd att undersöka, men ska inte vara den
+  enda vägen just nu"; kedjan där dockan styr är huvudspåret). Förslagen står i `OVERLAMNING.md`: det målade rummet som
+  ett prov mot film 10, med film 10:s anrop oförändrat utom ankarbilderna, som målas i ett rum ur 3D-scenen (cirka
+  180–210 krediter i stället för 661; först rumsbilden ur 3D-scenen, cirka 6 krediter, som han ser innan något mer
+  läggs), och dealern utlyft med skuggorna mot den rena rumsbilden, så att rum och bord kan bytas efteråt (inga betalda
+  anrop). Inget är lagt: varje betalt steg väntar på hans ja i chatten. Molnsessionens två bästa filmer (den nya mannens
+  giv med takten rättad, och samma giv från plats 3 bredvid livekameran) ligger utanför repot, i mappen `cc` på hans
+  skrivbord. En agents läsning i närbild, ingen dom: ljuset, skuggorna på filten och rummet ser ut som ett foto och
+  klippet slutar där det började, men kortet står på högkant mellan händerna i cirka 0,7 s i bytet, högern ligger kvar
+  vid kortet i cirka en sekund, han ser aldrig upp, och bordet är bildmodellens eget. Recepten (texterna till
+  bildmodellen och klippen, skriptet som rättade takten) finns bara i molnsessionen, som en agent på datorn inte når.
+- **Hans frågor om de andra rörelserna** (2026-11-30) är utredda; svaren står i `live-bj/README.md` och under Nästa steg,
+  Dealerns egna kort.
   Handen som vänder sig mellan givarna: dockans högerhand svänger 44–129° kring lodlinjen (91° för plats 4) på 0,37 s på
   vägen hem efter varje kort. Svängen är dockans egen brygga till ankaret A2.3, där handen ligger knäckt 35° mot
   underarmen; källan vrider handen mindre (64° på 0,7 s) och går oftast direkt till nästa kort. Den tas bort som egen
@@ -216,14 +225,14 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   korten landar upp till 2 cm från dockans platser, och filmen slutar 4 cm från där den började (ingen sista bild). Saldot är 3 244.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
   ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
-  svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning
+  svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg, Avatarer), och nästa fria körning
   görs med en person som aldrig har använts. Hans eget Bra har också `livebordet-klonat-20261127`, `danilo-frasse-kroppar-20261127`, tre av bilderna i
   `skon-med-liggande-kort-20261127` (två har hans anteckning utan dom; svaren står under dem) och, sedan 2026-11-29,
   `platserna-20261129`, `scenens-bord-mot-plattan-20261129` (två anteckningar med svar), `hela-filmen-indelad-20261127`
   och `visning-for-chefen-20261127`. `kortplatserna-en-regel-20261129`: Bra på given till plats 5, Inte bra på de två
   bilderna av alla platser, "bra nog att kunna testa": plats 1:s rad ska falla åt samma håll som de andras ("inte
   bakvänt"), plats 2:s kort 5–7 kanske en aning tätare mot spelaren, och dealerns första kort kanske ovänt (inte
-  prio). Rättas när handbytet är inne (Nästa steg 2).
+  prio). Rättas när handbytet är inne (Nästa steg, Handbytet väntar på hans dom).
 - **Frågor:** de fyra öppna i `DOMAR.md` (två ark som bara hans öga avgör; kortet vänds sedan 2026-11-29 åt andra
   hållet, med framsidan mot tummen, efter spårningen: säg nej om det är fel håll); om rutor ur filmen får skickas till den hyrda maskinen hos RunPod (inte brådskande);
   och ett namn som står kvar i Git-historien (skrivs om på hans ord, eller så görs repot privat).
@@ -235,7 +244,7 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
 2. `DOMAR.md` är en rad per sak. Vad dealern gör avgörs av filmen, hur det ska se ut av hans ord.
 3. Där filmen visar annat än hans äldre ord gäller filmen: vändningen är ett halvt varv (inte cirka 100°), kortet
    läggs plant, vänstern drar nästa kort tidigt, pekning är sällsynt, och takten och blicken mellan ankarena är källans.
-4. Dockan satt tills han sa hur det är. Han bekräftade 2026-11-29 att dealrarna står, så dockan ställs upp (Nästa steg 6).
+4. Dockan satt tills han sa hur det är. Han bekräftade 2026-11-29 att dealrarna står, så dockan ställs upp (Nästa steg, Dockan och editorn).
 5. Kortplatsernas ramar syns aldrig i en inspelning eller film, och stolen tas ur dockans film.
 6. Grunddockans hand blir källornas medel (cirka 18,7 cm), inte en medelmans, när dockan byggs om.
 7. Ingen betald jämförelse med en persons egen riggade figur; ansiktet döms i den film som ändå ska göras.
