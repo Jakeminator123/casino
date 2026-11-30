@@ -238,7 +238,11 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
   `studion/server/schema-routes.ts`; en fri kamera dragen ur Uppifrån får ännu inte helt samma bild
   (`dockan/editor/editor.ts`); kort 2–7 kommer närmare korten under än kortets tjocklek vid plats 1–3 i editorns
   blandade rutor (testet står som kvar att göra).
-- **Pågår:** rycken när kortet läggs (ett test om kort 3 till plats 1 rättas) och sedan farten in i svansen (`wt/ryck`).
+- **Inne i main också:** rycken när kortet läggs (högern rycker i 6 av 91 givar och halvor, förut 73; tummen vilar på
+  kortet och lyfter när handen går), och testet för rundan, som mätte 5 mm rakt i rummet och fällde kort 3 som ligger
+  1,0 mm ovanpå kort 1 vid plats 1. Kvar enligt granskaren: i plats 2 kort 4–6 från Danilo viks högerhanden upp till
+  79–98° mot underarmen medan tummen lyfter.
+- **Pågår:** farten in i svansen (`wt/ryck`).
 - **Småbuggar lämnas** (Jakob 2026-11-30: "Småskitgrejer som mindre små buggar kan vi skita i"): det granskarna
   nämnde utöver punkterna ovan rättas inte nu; listan finns i Git-historien för `STATUS.md` (commit 6454d12,
   avsnittet "Kvar efter rundan").
