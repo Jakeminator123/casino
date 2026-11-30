@@ -33,7 +33,11 @@ räknas från casino-roten.
 2. **Dockan:** grunddockan skalad efter personen, byggd i Blender utan fönster under det delade låset
    (`dockan/bygge/bygg_docka.py`), till `dockan/bygge/modeller/docka/standarddocka_<docka>.glb`.
 3. **Systemet:** dockan skrivs in i `dockan/kropp/persondockor.ts`.
-4. **Rörelserna:** grunddockans hela samling på dockan, och kontrollen `lyft-kolla.ts`.
+4. **Rörelserna:** grunddockans hela samling på dockan, kontrollen `lyft-kolla.ts`, och kroppsprovet
+   (`dockan/verktyg/kropp-prov.ts --docka <docka>`): håller rörelserna för just den här kroppen? Det säger i klartext
+   vad dockan inte klarar. Vid de hårda felen, en armbåge som hoppar eller en hand som inte når, stannar kommandot
+   före steg 5–6: rätta orsaken i bygget eller måtten, eller gå vidare med `--trots-kroppen` och säg det till Jakob.
+   En arm i bålen, en knäckt handled och en rak arm sägs men stoppar inte (också grunddockan har dem).
 5. **Dockfilmen** av given till `--plats` (förval 4) genom livebordets kamera, de fyra ankarrutorna (A2.3, A2M, A3PnC1,
    A2.3 med kortet) och dockans film av varje steg som referensfilm.
 6. **Anropen,** färdiga men inte lagda, i körningens `anrop/` (`personen/korningar/<person>/dockfilm/anrop/`) med
@@ -43,7 +47,7 @@ räknas från casino-roten.
    och dealern läggs på vårt bord med vår sko och vårt kort. Under likheten 0,85 mot dockan varnar skriptet: se då på
    klippet innan det används.
 
-Fem val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
+Sex val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
 
 - **`--fran-vilan`:** hela sekvensen från vilan till vilan i stället för bara given (`titta.ts --sekvens
   till-skon,p<plats>,hem`): sex ankarbilder (A1, A2.3, A2M, A3PnC1, A2.3 med kortet, A1 med kortet) och fem klipp.
@@ -63,6 +67,11 @@ Fem val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`,
   `sekvens.lagda`; filmens `efter` säger hur `kortet-mot-dockan.ts` körs mot den. Två givar så fick hans 5/5.
 - **`--bara-ankarbilder`:** en enda film i Kling 4 genom ankarbilderna (första bild, mellanbilder, sista bild) utan
   referensfilm, i rörelsens längd. Takten är filmmodellens egen, och steg 7 finns inte för den.
+- **`--kalla frasse`:** givens källa. Utan ordet spelar dockan standardgiven, Danilos, till varje plats; med det bara
+  Frasses givar till de valda platserna (`--en-film --plats 3,4,6 --kalla frasse --omgang frasse`). Ankarbilderna för
+  vilan och skon (A1, A2.3) är samma för båda källorna och tas ur en tidigare omgång; handbytets (A2M, ett per källa)
+  och landningens (A3PnC1) görs nya, och bilderna med kort på bordet där kortet ligger annorlunda. `kostnad.json`
+  säger vilka (`kalla.ankarbilder`).
 
 `--lage` säger vad som finns, vad som saknas och vad nästa betalda steg kostar; studions sida Avatarer visar samma sak
 för varje person. `--steg 3-6` börjar om efter dockan.

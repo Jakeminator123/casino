@@ -5,7 +5,8 @@ den som får betala (filmen/runway-api.ts place).
 
     python personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<text på engelska>"]
                         [--plats 4] [--prov <provmapp>] [--omgang <v2>] [--aleph] [--ankarklipp [--rygg rod] [--om-klipp 1] [--efter-prov]
-                        [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p]] [--steg 1-7] [--lage]
+                        [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p]] [--kalla frasse]
+                        [--trots-kroppen] [--steg 1-7] [--lage]
     python personen/ny_dealer.py <person> --steg 0 --utseende "a man" [--bara-ansiktet] [--klader "<överdel; byxor; skor>"] [--drag "<hår och skägg>"]
 
 <person> är mappen i personen/bilder/ med bilderna (1-portratt, 2-helfigur, 3-halvfigur). Stegen, i ordning:
@@ -26,7 +27,11 @@ den som får betala (filmen/runway-api.ts place).
   3 system   dockan mätt på sin egen modell (dockan/verktyg/docka-matt.ts --fil) och skriven i
              dockan/kropp/persondockor.ts: då är den med i LIVE_DOLLS, i editorn och i verktygen
   4 rorelser grunddockans hela samling på dockan (dockan/verktyg/lyft-till-docka.ts --docka <docka>: varje rörelse ur
-             filmen från båda dealrarna, och samling-<docka>.json med förvalen) och kontrollen (dockan/verktyg/lyft-kolla.ts)
+             filmen från båda dealrarna, och samling-<docka>.json med förvalen), kontrollen (dockan/verktyg/lyft-kolla.ts)
+             och kroppsprovet (dockan/verktyg/kropp-prov.ts --docka <docka>): håller rörelserna för just den här kroppen?
+             Det säger i klartext vad dockan inte klarar. Vid de hårda felen (en armbåge som hoppar, en hand som inte når)
+             stannar kommandot före steg 5-6, så att inget betalt beställs efter en dockfilm med ett sådant fel;
+             --trots-kroppen går vidare ändå. Svaret sparas i personen/korningar/<person>/kropp-prov.json
   5 film     dockans giv till plats --plats (förval 4, mittplatsen; plats 1 närmast skon; samlingens förval där) genom livebordets kamera i nyckelutseendet,
              filmad med editorn (dockan/verktyg/titta.ts), och rutorna ur den: första och sista, och emellan
              rutorna vid rörelsens egna händelser (rutorna nedan), med en text per ruta om vad dockan gör och var kortet är,
@@ -75,6 +80,12 @@ hela dockfilmen som referensfilm, och dessutom en sista bild, A1 med korten (vil
 A1 med dockans sista ruta som ställning), eftersom filmen utan sista bild slutade cirka 4 cm från där den började. Rörelsen
 (rorelse.json) bär ett kort per ruta i card, det som delas ut just då, och korten som redan ligger i sekvens.lagda
 ({ruta, plats, kort}); sekvens.givar säger varje givs rutor och händelser (sekvensens_rorelse nedan).
+--kalla danilo|frasse väljer givens källa: vilken riktig dealers giv dockan spelar till platserna i filmen. Utan ordet
+samlingens förval, standardgiven (Danilos, Jakob 2026-11-30); --kalla frasse ger en film med bara Frasses givar (varianten
+lyft-<docka>-p<n>-frasse för varje plats i --plats), till exempel --ankarklipp --fran-vilan --en-film --plats 3,4,6 --kalla
+frasse --omgang frasse. Vilan (A1) och redo vid skon (A2.3) är gemensamma för källorna, så deras ankarbilder tas ur en
+tidigare omgång; handbytet (A2M) är ett per källa och landningen (A3PnC1) källans egen, så de görs nya, och bilderna med
+kortet på bordet görs nya där kortet ligger annorlunda. kostnad.json säger vilka (kalla.ankarbilder).
 --upplosning 720p (med --ankarklipp) gör filmen och klippen i 720p i stället för 1080p (förvalet), till två tredjedelar av
 priset; kostnad.json säger filmens pris i båda när den har flera givar.
 --bara-ankarbilder (med --ankarklipp) gör en enda film i stället för klippen: Kling 4 med första ankarbilden som första bild,
@@ -176,6 +187,8 @@ ap.add_argument('--fran-vilan', action='store_true', help='med --ankarklipp: hel
 ap.add_argument('--fart', type=float, choices=[1, 0.5, 0.25], default=1, help='med --ankarklipp: dockans fart i referensfilmerna. 0.5 är halv fart: dockan spelar varje steg långsamt, med en egen ruta för varje ögonblick; ankarbilderna är desamma som i hel fart')
 ap.add_argument('--bara-ankarbilder', action='store_true', help='med --ankarklipp: en enda film genom ankarbilderna (första bild, mellanbilder, sista bild) utan referensfilm, i stället för klippen')
 ap.add_argument('--en-film', action='store_true', help='med --ankarklipp: en enda film med alla stadier i stället för klippen: hela dockfilmen som referensfilm och ankarbilderna som första bild, mellanbilder och sista bild')
+ap.add_argument('--kalla', choices=['danilo', 'frasse'], default=None, help='givens källa: den riktiga dealer vars giv dockan spelar till platserna i filmen (förval samlingens standardgiv, Danilos). frasse: bara Frasses givar till de valda platserna; handbytets ankarbild (A2M) är en per källa och görs då ny, kostnad.json säger vilka')
+ap.add_argument('--trots-kroppen', action='store_true', help='gå vidare till steg 5-6 också när kroppsprovet (steg 4) fann hårda fel för den här kroppen: en armbåge som hoppar eller en hand som inte når. Felen syns då i dockfilmen och i filmen som görs efter den')
 ap.add_argument('--upplosning', choices=['720p', '1080p'], default='1080p', help='med --ankarklipp: filmens och klippens upplösning i Kling 4 (förval 1080p; 720p kostar två tredjedelar, pristabellen i filmen/fullmakt.json)')
 ap.add_argument('--bara-ansiktet', action='store_true', help='med --steg 0: källfotona visar bara ansiktet. Kroppen och händerna i standardbilderna är då bildmodellens gissning (en vanlig vuxen kropp i neutral hållning), inte mätta ur ett foto')
 ap.add_argument('--klader', default=None, help='med --steg 0: kläderna i standardbilderna, på engelska: överdelen; byxorna; skorna, med semikolon emellan (förval en kolgrå långärmad skjorta, svarta byxor och svarta skor; inget grönt, rött eller turkost, som krockar med nyckelfärgen och kortet)')
@@ -620,6 +633,63 @@ def steg_rorelser():
     r = kor(['node', 'dockan/verktyg/lyft-kolla.ts', *filer], fanga=True)
     (ARB.parent / 'lyft-kolla.txt').write_text(r.stdout, encoding='utf-8')
     print('lyft-kolla:', 'inga spärrar' if r.returncode == 0 else 'SPÄRRAR (se ovan)', flush=True)
+    kroppens_sparr(kroppsprovet())
+
+
+KROPPSPROV = ROT / 'korningar' / a.person / 'kropp-prov.json'   # kroppsprovets svar för dockan (steg 4), som steg 5-6 läser
+
+
+def kroppsprovet():
+    """Kroppsprovet på dockan (dockan/verktyg/kropp-prov.ts --docka): varje rörelse i hennes samling prövad mot hennes egen
+    kropp. Svaret sparas bredvid körningens andra filer och ges tillbaka."""
+    r = kor(['node', 'dockan/verktyg/kropp-prov.ts', '--docka', NAMN, '--json'], fanga=True)
+    try:
+        svar = json.loads(r.stdout[r.stdout.index('['):])[0]
+    except (ValueError, IndexError):
+        sys.exit('steg 4: kroppsprovet (dockan/verktyg/kropp-prov.ts) gav inget svar')
+    KROPPSPROV.parent.mkdir(parents=True, exist_ok=True)
+    KROPPSPROV.write_text(json.dumps(svar, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
+    return svar
+
+
+SLAGORD = {'armbagen-hoppar': 'armbågen hoppar', 'handen-nar-inte': 'handen når inte dit den ska', 'armen-i-balen': 'armen går in i bålen',
+           'handleden-knackt': 'handleden är knäckt', 'armen-utstrackt': 'armen är fullt utsträckt (rak)'}
+
+
+def kroppens_sparr(svar):
+    """Säger i klartext vad dockans kropp inte klarar i rörelserna (kroppsprovets svar), och stannar före steg 5-6 vid de
+    hårda felen, en armbåge som hoppar eller en hand som inte når, om inte --trots-kroppen säger att det ska gå ändå."""
+    harda = svar.get('harda', [])
+    for rad in svar.get('utanforGranserna', []):
+        print(f'kroppsprovet: OBS {rad}: kroppen ligger utanför det provet är prövat för', flush=True)
+    for slag, x in svar.get('summa', {}).items():
+        if x['rorelser'] and slag not in ('armbagen-hoppar', 'handen-nar-inte'):
+            print(f'kroppsprovet: {SLAGORD.get(slag, slag)} i {x["rorelser"]} av {svar["rorelser"]} rörelser ({x["rutor"]} rutor): det stoppar inte, men syns i dockans film', flush=True)
+    if not harda:
+        print(f'kroppsprovet: inga hårda fel för {NAMN}: ingen armbåge hoppar, och handen når överallt ({rel(KROPPSPROV)})', flush=True)
+        return
+    print(f'kroppsprovet: HÅRDA FEL för {NAMN} i {len({h["rorelse"] for h in harda})} rörelser:', flush=True)
+    for h in harda[:12]:
+        print(f'  {h["rorelse"]}: {h["ord"]}', flush=True)
+    if len(harda) > 12:
+        print(f'  … och {len(harda) - 12} till ({rel(KROPPSPROV)})', flush=True)
+    if KOR & {5, 6} and not a.trots_kroppen:
+        sys.exit(f'Stannar före steg {min(KOR & {5, 6})}: dockan {NAMN} klarar inte rörelserna med sin kropp (ovan), och felen skulle synas i dockfilmen och i '
+                 f'varje film som görs efter den. Rätta orsaken i bygget (dockan/verktyg/lyft-till-docka.ts) eller måtten och kör steg 4 igen, '
+                 f'eller gå vidare ändå med --trots-kroppen.')
+    if a.trots_kroppen:
+        print('kroppsprovet: --trots-kroppen: går vidare trots de hårda felen', flush=True)
+
+
+def kroppen_provad():
+    """Före dockfilmen (steg 5) och anropen (steg 6): kroppsprovets spärr. Steg 5 kör provet om steg 4 inte just gjorde det;
+    steg 6 ensamt läser svaret som finns sparat (ett prov från före spärren har inget, och går som förut)."""
+    if 4 in KOR:
+        return   # (steg 4 har just prövat och sagt till)
+    if 5 in KOR:
+        kroppens_sparr(kroppsprovet())
+    elif KROPPSPROV.exists():
+        kroppens_sparr(json.loads(KROPPSPROV.read_text(encoding='utf-8')))
 
 
 # ------------------------------------------------------------------------------------------------ 5 film
@@ -846,10 +916,29 @@ def forvalen():
     return json.loads(SAMLING.read_text(encoding='utf-8')).get('forval', {}) if SAMLING.exists() else {}
 
 
+def standardgiven():
+    """Standardgivens källa i dockans samling (samling-<docka>.json standard.kalla, lyft-till-docka.ts STANDARDGIV): danilo."""
+    return (json.loads(SAMLING.read_text(encoding='utf-8')).get('standard') or {}).get('kalla', 'danilo') if SAMLING.exists() else 'danilo'
+
+
+def rorelsen(kort):
+    """Rörelsen för ett kort namn (p4, till-skon, hem): samlingens förval, och med --kalla givens variant från den källan
+    (lyft-<docka>-p4-frasse) för en giv till kort 1 eller 2; None när dockan inte har någon."""
+    if a.kalla and re.fullmatch(r'p[1-7](c2)?', kort):
+        return f'lyft-{NAMN}-{kort}-{a.kalla}' if (DATA / f'lyft-{NAMN}-{kort}-{a.kalla}.json').exists() else None
+    return forvalen().get(kort)
+
+
+def kallan_av(namn):
+    """Källan en giv bär sist i namnet (lyft-vera-p4-frasse: frasse), eller None."""
+    m_ = re.fullmatch(r'lyft-[a-z0-9]+-p[1-7](?:c2)?-([a-z]+)', namn or '')
+    return m_.group(1) if m_ else None
+
+
 def giv():
     """Givens rörelse till plats --plats: samlingens förval för platsens första kort, som editorn visar för platsen
-    (lyft-<docka>-p4-danilo); None när dockan inte har någon."""
-    return forvalen().get(f'p{a.plats}')
+    (lyft-<docka>-p4-danilo), eller med --kalla den källans variant; None när dockan inte har någon."""
+    return rorelsen(f'p{a.plats}')
 
 
 def giv_fil():
@@ -881,10 +970,10 @@ def sekvensens_rorelse():
     ligger stilla på sin plats från och med rutan `ruta` (nästa givs första egna ruta) till filmens slut. I ruta i ligger
     alltså card och varje sekvens.lagda med ruta <= i på bordet. sekvens.givar säger varje giv: platsen, rörelsen, dess
     första och sista ruta och dess händelser i sekvensens rutor; made.times är den FÖRSTA givens, den som ankarbilderna visar."""
-    namn = [forvalen().get(k) for k in sekvensen()]
+    namn = [rorelsen(k) for k in sekvensen()]
     saknas = [k for k, x in zip(sekvensen(), namn) if not x or not (DATA / f'{x}.json').exists()]
     if saknas:
-        sys.exit(f'steg 5: dockan {NAMN} har ingen lyft rörelse för {", ".join(saknas)} i samlingen (kör steg 4 först)')
+        sys.exit(f'steg 5: dockan {NAMN} har ingen lyft rörelse för {", ".join(saknas)}' + (f' från {a.kalla.capitalize()}' if a.kalla else '') + ' i samlingen (kör steg 4 först)')
     F, borjar, T, lagt, givar, lagda = [], [], None, None, [], []
     for kort_namn, x in zip(sekvensen(), namn):
         r = json.loads((DATA / f'{x}.json').read_text(encoding='utf-8'))
@@ -916,11 +1005,11 @@ def filma_given():
     Med --fart spelar dockan varje del i den farten: filmens ruta k × SAKTA är då rörelsens ruta k."""
     if not giv() or not giv_fil().exists():   # (bara de platser som har en lyft giv i samlingen går att filma)
         finns = sorted(k[1:] for k in forvalen() if re.fullmatch(r'p\d', k) and (DATA / f'{forvalen()[k]}.json').exists())
-        sys.exit(f'steg 5: dockan {NAMN} har ingen lyft giv till plats {a.plats}. Samlingen har givar till plats '
+        sys.exit(f'steg 5: dockan {NAMN} har ingen lyft giv till plats {a.plats}' + (f' från {a.kalla.capitalize()}' if a.kalla else '') + '. Samlingen har givar till plats '
                  f'{", ".join(finns) or "ingen (kör steg 4 först)"}: välj en av dem med --plats')
     rorelse = sekvensens_rorelse() if a.fran_vilan else json.loads(giv_fil().read_text(encoding='utf-8'))
     # (farten sätts per del, och både en giv ensam och sekvensens tre rörelser är tre delar i editorn: rorelse.ts delarAv, sekvens)
-    r = kor(['node', 'dockan/verktyg/titta.ts', '--docka', NAMN, '--plats', a.plats, *(['--sekvens', ','.join(sekvensen())] if a.fran_vilan else []),
+    r = kor(['node', 'dockan/verktyg/titta.ts', '--docka', NAMN, '--plats', a.plats, *(['--kalla', a.kalla] if a.kalla else []), *(['--sekvens', ','.join(sekvensen())] if a.fran_vilan else []),
              *(['--fart', ','.join(f'{d}:{a.fart:g}' for d in range(len(sekvensen()) if a.fran_vilan else 3))] if SAKTA != 1 else []), '--spela-in', 'hela',
              '--kamera', 'spel', '--utseende', 'nyckel', *(['--rygg', 'rod'] if a.rygg == 'rod' else [])], fanga=True)
     klipp = re.findall(r'(dockan/inspelningar/[^\s]+?\.mp4)', r.stdout.replace('\\', '/'))
@@ -967,6 +1056,7 @@ def rutans_text(rorelse, t, sist, kamera):
 
 
 def steg_film():
+    kroppen_provad()
     rorelse, dockfilm, antal, kamera = filma_given()
     n, T = rorelse['frameCount'], rorelse['made']['times']
     valda = rutorna(rorelse, antal, kamera)
@@ -1024,6 +1114,8 @@ def samma_bild(ny, gammal, vad, om):
 
 
 def steg_anrop():
+    if 5 not in KOR:
+        kroppen_provad()
     p = json.loads(PFIL.read_text(encoding='utf-8'))
     rutor = json.loads((UT / 'dockans-rutor.json').read_text(encoding='utf-8'))
     T, n, bilder = rutor['tider'], rutor['rutor'], rutor['bilder']
@@ -1301,6 +1393,7 @@ def ankarets_text(rorelse, b, kamera):
 
 
 def steg_film_ankare():
+    kroppen_provad()
     rorelse, dockfilm, antal, kamera = filma_given()
     n, T = rorelse['frameCount'], rorelse['made']['times']
     ank = ankarna(rorelse)
@@ -1378,7 +1471,7 @@ def steg_film_ankare():
               + (' En enda film genom ankarbilderna, utan referensfilm (--bara-ankarbilder): stegen har ingen referensfilm.' if a.bara_ankarbilder else '')
               + (' En enda film med alla stadier (--en-film): hela dockfilmen är referensfilmen (en_film: filen, och hur många stilla rutor som '
                  'ligger före och efter), och stegen har ingen egen.' if hela else ''),
-        'giv': giv(), **({'sekvens': rorelse['sekvens']} if a.fran_vilan else {}), **({'fart': a.fart, 'rorelsens_rutor': n} if SAKTA != 1 else {}),
+        'giv': giv(), 'kalla': kallan_av(giv()), **({'sekvens': rorelse['sekvens']} if a.fran_vilan else {}), **({'fart': a.fart, 'rorelsens_rutor': n} if SAKTA != 1 else {}),
         **({'bara_ankarbilder': True} if a.bara_ankarbilder else {}), **({'en_film': hela} if hela else {}),
         'rutor': antal, 'fps': FPS, 'tider': T, 'rygg': a.rygg, 'kortrygg': {'nyckel': 'röd' if a.rygg == 'rod' else 'gul', 'vanlig': 'röd'}, 'bilder': bilder, 'steg': steg},
         ensure_ascii=False, indent=1), encoding='utf-8')
@@ -1403,8 +1496,8 @@ VANTAR = {}    # ankarbilder som tas ur en tidigare omgång där de är beställ
 def tidigare_bild(b):
     """Bilden för ankarrutan b ur en tidigare omgång (den senaste först) där dockans ruta för samma ankare är densamma
     och bilden är gjord, eller beställd där (ett av omgångens anrop har den som sitt "ut"); annars None. En ankarbild görs
-    en gång per person och kamera: en omgång i en annan fart, eller en film genom samma ankarbilder, beställer den inte
-    igen. JAMFORT säger vad jämförelsen fann, och VANTAR vilket anrop som ska läggas först när bilden inte är gjord än."""
+    en gång per person och kamera (handbytet och landningen en gång per källa): en omgång i en annan fart, en film genom
+    samma ankarbilder eller en omgång med en annan källas givar beställer den inte igen där ställningen är densamma. JAMFORT säger vad jämförelsen fann, och VANTAR vilket anrop som ska läggas först när bilden inte är gjord än."""
     if not a.omgang or not BAS.is_dir():
         return None
     omg = sorted((d for d in [BAS, *BAS.iterdir()] if d.is_dir() and d != UT and (d / 'dockans-rutor.json').exists()),
@@ -1426,12 +1519,14 @@ def tidigare_bild(b):
                     VANTAR[b['ankare']] = rel(bestalld)
                     JAMFORT[b['ankare']] += f' (beställd där, inte gjord än: {rel(bestalld)} läggs först)'
                 return d / 'ut' / namn
-            return None   # (den senaste gjorda bilden av rutan är en annan ställning: en ny bild)
-    JAMFORT[b['ankare']] = f'ingen tidigare omgång har en bild av {b["ankare"]} (ruta {b["ruta"]})'
+            break   # (den omgångens bild av rutan är en annan ställning, till exempel en annan källas handbyte: en äldre omgång kan ha samma)
+    JAMFORT.setdefault(b['ankare'], f'ingen tidigare omgång har en bild av {b["ankare"]} (ruta {b["ruta"]})')
     return None
 
 
 def steg_anrop_ankare():
+    if 5 not in KOR:
+        kroppen_provad()
     p = json.loads(PFIL.read_text(encoding='utf-8'))
     R = json.loads((UT / 'dockans-rutor.json').read_text(encoding='utf-8'))
     if R.get('lage') != 'ankarklipp':
@@ -1466,11 +1561,15 @@ def steg_anrop_ankare():
         sys.exit(f'steg 6: omgången är filmad med {"givar till plats " + ", ".join(map(str, platser)) if flera else "en giv"}, inte med --plats {",".join(map(str, PLATSER))}: '
                  'kör steg 5 med de platserna först' + (f', eller steg 6 med --plats {",".join(map(str, platser))}' if flera else ''))
     a1kn = av.get('A1 med korten')
+    # Givens källa: omgångens när den filmades (dockans-rutor.json), inte kommandots nu.
+    kalla = R.get('kalla') or kallan_av(R.get('giv')) or standardgiven()
+    if a.kalla and a.kalla != kalla:
+        sys.exit(f'steg 6: omgången är filmad med {kalla.capitalize()}s giv, inte med --kalla {a.kalla}: kör steg 5 med den källan först (i en egen omgång, --omgang {a.kalla})')
     antal_kort = TAL[len(platser)] if flera else 'one'
     pa_plats = f'{", ".join(map(str, platser[:-1]))} och {platser[-1]}' if flera else str(a.plats)
     hur = (f'gör sekvensen från vilan till vilan med givar till plats {pa_plats} ({", ".join(R["sekvens"]["rorelser"])})' if flera else
            f'gör sekvensen från vilan till vilan med given till plats {a.plats} ({", ".join(R["sekvens"]["rorelser"])})' if fran_vilan else
-           f'gör given till plats {a.plats} ({giv()})')
+           f'gör given till plats {a.plats} ({R.get("giv") or giv()})')
     som = (f'som en film genom {len(ank)} ankarbilder, utan referensfilm' if bara else
            f'som en film med alla stadier, med hela dockfilmen som referensfilm och {len(ank)} ankarbilder' + (f', med dockan i farten {fart:g}' if fart != 1 else '') if hela else
            f'som{"fem" if fran_vilan else "tre"} klipp mellan ankarbilder' + (f', med dockan i farten {fart:g}' if fart != 1 else ''))
@@ -1769,6 +1868,14 @@ def steg_anrop_ankare():
                   f'infilm och utfilm, avrundat uppåt; pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer. {"Sekvensen från vilan till vilan" if fran_vilan else "En giv"}: {antal} klipp, '
                   f'{klippen} krediter, och första gången ankarbilderna.')),
         'forra_omgangen': ({'mapp': rel(FORRA), **JAMFORT} if JAMFORT else None),
+        'kalla': {'given': kalla, 'standard': standardgiven(), 'variant': kalla != standardgiven(),
+                  'om': f'Givens källa: {kalla.capitalize()}s giv' + (' (standardgiven)' if kalla == standardgiven() else f' (en variant till {standardgiven().capitalize()}s, standardgiven)')
+                        + '. När källan byts: vilan (A1) och redo vid skon (A2.3) är samma ställning för alla källor, så deras ankarbilder tas ur en tidigare omgång; '
+                          'handbytet (A2M) är ett per källa och landningen (A3PnC1) är källans egen, så de görs nya; bilderna med kortet på bordet (A2.3 med kortet, A1 med '
+                          'kortet eller korten) görs nya där kortet ligger annorlunda. Dockans ruta för varje ankare jämförs bild mot bild med de tidigare omgångarnas '
+                          '(forra_omgangen säger vad jämförelsen fann); utan en tidigare omgång (--omgang) görs alla.',
+                  'per_kalla': [b['ankare'] for b in ank if b['ankare'] == 'A2M' or b['ankare'].startswith('A3')],
+                  'ankarbilder': {'nya': [b['ankare'] for b in ank if not gjord[b['ankare']]], 'ur_tidigare_omgang': [b['ankare'] for b in ank if gjord[b['ankare']]]}},
         'ankarbilder': {b['ankare']: {'dockruta': b['ruta'], 'bild': rel(bild(b)), 'gjord': bool(gjord[b['ankare']]) and b['ankare'] not in VANTAR,
                                       **({'bestalld_i': VANTAR[b['ankare']]} if b['ankare'] in VANTAR else {})} for b in ank},
         'ordning': ordning,
@@ -1979,6 +2086,9 @@ def lage():
         print(f'  {"finns  " if f and Path(f).exists() else "SAKNAS "} {vad}' + (f': {rel(f)}' if f and Path(f).exists() else ''))
     if rorelser:
         print(f'  rörelserna: {", ".join(rorelser)}')
+    if KROPPSPROV.exists():   # (kroppsprovets svar från steg 4: håller rörelserna för den här kroppen?)
+        _h = json.loads(KROPPSPROV.read_text(encoding='utf-8')).get('harda', [])
+        print('  kroppsprovet: ' + ('inga hårda fel' if not _h else f'HÅRDA FEL i {len({x["rorelse"] for x in _h})} rörelser (steg 5-6 stannar utan --trots-kroppen): {_h[0]["ord"]}'))
     k = UT / 'anrop' / 'kostnad.json'
     if k.exists():
         s = json.loads(k.read_text(encoding='utf-8'))['krediter']

@@ -44,8 +44,11 @@
 // (handstallningar.ts: lyftets fingrar och handvinkel är osäkra där); handledens djup
 // längs synlinjen (en jämn kurva); rättningar vid en kontakt, högst KONTAKT (2 cm) och bara i de rutorna; bålens lutning där
 // armen inte når (kropp/lyft.ts rackvidd och bal, jämnad); blicken (ett mål per stycke ur lyftets fält blick, blickMal);
-// armbågen (body.ts arm, mot lyftets sida om linjen axel–handled, vriden så att handen står nära underarmens linje och
-// underarmen går över bordets kant); högerns väg böjd mot där den riktiga dealerns kort låg (kortetIFilmen, siktat). Kortet
+// armbågen (body.ts arm; dess vinkel kring linjen axel–handled väljs för hela rörelsen på en gång, armbagensVag: så nära
+// lyftets armbåge i bilden som kroppen tillåter, med underarmen över filten och rullen längs bordets kant, armen utanför
+// bålen, handen nära underarmens linje och armbågen där axeln når, och varje ruta nära den förra: det håller för vilken
+// kropp som helst, dockan/verktyg/kropp-prov.ts prövar det); högerns väg böjd mot där den riktiga dealerns kort låg
+// (kortetIFilmen, siktat). Kortet
 // läggs aldrig till rätta: det ligger där handen lägger det, i den vinkel det kom. Det rättningarna inte når står i made.chosen
 // och i lyft-kolla.ts, som fynd om lyftet eller bordet.
 // Kontrollen är dockan/verktyg/lyft-kolla.ts.
@@ -441,9 +444,10 @@ export function armbageUt(bal: {R: Vec3; L: Vec3; hip: Vec3}, s: Vec3, e: Vec3, 
  * höften i rutan). `fram` är handens riktning från handleden. Svaret har också armbågen i varje läge.
  */
 function armKostnader(s: Vec3, w: Vec3, fram: Vec3, doll: Doll, kant: Kant, bal?: {R: Vec3; L: Vec3; hip: Vec3}): {e: Vec3; kost: number}[] {
+  const balen = bal ? balenI(bal.R, bal.L, bal.hip, doll) : undefined;
   const G = Math.round(360 / VAG.steg), lagen = Array.from({length: G}, (_, g) => { const e = armbageSvang(s, w, rad(g * VAG.steg), doll), luft = underarmLuft(e, w, kant);
     const v = bal ? armbageUt(bal, s, e, w) : 0, utom = Math.max(0, TAL.axeln.inom[0] - v, v - TAL.axeln.inom[1]);
-    return {e, inne: bal ? armIBalenAv(bal.R, bal.L, bal.hip, s, e, w, doll) : -Infinity,
+    return {e, inne: bal ? armIBalenAv(bal.R, bal.L, bal.hip, s, e, w, doll, balen) : -Infinity,
       kost: TAL.genom * Math.max(0, -luft) / 0.01 + TAL.luft * Math.max(0, kant.luft - Math.max(0, luft)) / 0.01 + (Math.max(0, grad(vinkel(sub(w, e), fram)) - TAL.handled.fri) / TAL.handled.per) ** 2 + (utom / TAL.axeln.per) ** 2}; });
   const minst = Math.min(...lagen.map(x => x.inne)), fritt = minst <= TAL.balenFri ? TAL.balenFri : minst + TAL.balenLika;
   return lagen.map(x => ({e: x.e, kost: x.kost + TAL.balen * Math.max(0, x.inne - fritt) / 0.01}));
@@ -503,17 +507,22 @@ export const BALEN = {armTjocklek: 0.85, hoppaOver: 1 / 3, tol: 0.005};
  * mitt, lika bred som axlarna, djupet en andel av bredden. Samma sak som editorns granskaGrund mäter på huden, på den
  * ritade kroppen i stället: ett mått nära, inte samma tal.
  */
-export function iBalen(R: Vec3, L: Vec3, hip: Vec3, p: Vec3, r: number, doll: Doll): number {
-  const tr = doll.shape.trunk; if (tr.kind !== 'profile') return -Infinity;
-  const across = sub(L, R), wide = length(across), ax = unit(across), up0 = sub(mitt(R, L), hip), tall = length(up0), az = unit(cross(ax, unit(up0))), ay = cross(az, ax), pr = tr.profile;
-  const d = sub(p, hip), u = dot(d, ax) / wide, v = dot(d, ay) / tall, z = dot(d, az) / (wide * tr.deep);
-  if (v < pr[0][0] || v > pr[pr.length - 1][0]) return -Infinity;
-  let rd = 0; for (let i = 1; i < pr.length; i++) if (v <= pr[i][0]) { rd = pr[i - 1][1] + (pr[i][1] - pr[i - 1][1]) * (v - pr[i - 1][0]) / (pr[i][0] - pr[i - 1][0]); break; }
-  const phi = Math.atan2(z, u); return (rd - Math.hypot(u, z)) * wide * Math.hypot(Math.cos(phi), tr.deep * Math.sin(phi)) + r;
+export function iBalen(R: Vec3, L: Vec3, hip: Vec3, p: Vec3, r: number, doll: Doll): number { return balenI(R, L, hip, doll)(p, r); }
+/**
+ * Bålen i en ruta (iBalen), ställd en gång för axlarna `R`, `L` och höften: svaret mäter hur djupt en kula med radien `r`
+ * kring `p` går in i den. Armbågens val prövar tusentals punkter mot samma bål i varje ruta.
+ */
+export function balenI(R: Vec3, L: Vec3, hip: Vec3, doll: Doll): (p: Vec3, r: number) => number {
+  const tr = doll.shape.trunk; if (tr.kind !== 'profile') return () => -Infinity;
+  const across = sub(L, R), wide = Math.sqrt(dot(across, across)), ax = mul(across, 1 / wide), up0 = sub(mitt(R, L), hip), tall = Math.sqrt(dot(up0, up0)), az = unit(cross(ax, mul(up0, 1 / tall))), ay = cross(az, ax), pr = tr.profile, deep = tr.deep, n = pr.length;
+  return (p, r) => { const dx = p[0] - hip[0], dy = p[1] - hip[1], dz = p[2] - hip[2], u = (dx * ax[0] + dy * ax[1] + dz * ax[2]) / wide, v = (dx * ay[0] + dy * ay[1] + dz * ay[2]) / tall, z = (dx * az[0] + dy * az[1] + dz * az[2]) / (wide * deep);
+    if (v < pr[0][0] || v > pr[n - 1][0]) return -Infinity;
+    let rd = 0; for (let i = 1; i < n; i++) if (v <= pr[i][0]) { rd = pr[i - 1][1] + (pr[i][1] - pr[i - 1][1]) * (v - pr[i - 1][0]) / (pr[i][0] - pr[i - 1][0]); break; }
+    // (riktningen från bålens mitt, som cosinus och sinus: rakt åt sidan där punkten ligger i mitten)
+    const h = Math.sqrt(u * u + z * z), c = h > 0 ? u / h : 1, sn = h > 0 ? z / h : 0; return (rd - h) * wide * Math.sqrt(c * c + deep * deep * sn * sn) + r; };
 }
 /** Hur djupt armen axel `s`, armbåge `e`, handled `w` går in i bålen (meter; under 0 går den fritt), med dockans armtjocklek. lyft-kolla.ts mäter med det. */
-export function armIBalenAv(R: Vec3, L: Vec3, hip: Vec3, s: Vec3, e: Vec3, w: Vec3, doll: Doll): number {
-  const inne = (p: Vec3, r: number) => iBalen(R, L, hip, p, r, doll);
+export function armIBalenAv(R: Vec3, L: Vec3, hip: Vec3, s: Vec3, e: Vec3, w: Vec3, doll: Doll, inne = balenI(R, L, hip, doll)): number {
   const S = doll.shape; let mest = -Infinity;
   for (let i = 0; i <= 12; i++) { const f = BALEN.hoppaOver + (1 - BALEN.hoppaOver) * i / 12; mest = Math.max(mest, inne(lerp(s, e, f), (S.upperArmRadius[0] + (S.upperArmRadius[1] - S.upperArmRadius[0]) * f) * BALEN.armTjocklek)); }
   for (let i = 0; i <= 12; i++) { const f = i / 12; mest = Math.max(mest, inne(lerp(e, w, f), (S.forearmRadius[0] + (S.forearmRadius[1] - S.forearmRadius[0]) * f) * BALEN.armTjocklek)); }
@@ -1467,7 +1476,11 @@ export function ankaretVidSkon(doll: Doll, dealer: Kallnamn, a1: Ankare): Ankare
   // givens högerhand är när den först är filmens, och vänstern redo vid skon (L.vidSkon), där lyftet har den)
   // (i ankaret pekar högern som lyftets hand: vridningen längs relingen hör till given, där armbågen går ut med den)
   const stalld = (h: Hand, s: Sida, namn: string): Hand => { const st0 = stallning(s, namn, dealer), st = st0.hand ? {...st0, hand: {...st0.hand, langsRelingen: 0}} : st0; return {a: riktad(h.a, st, s === 'R' ? -1 : 1), w: h.w, S: formAv(h.S, st)}; };
-  const fR = ut.frames[ut.bryggor.R.t1].R, hR0 = stalld(hand(fR.p, 1, fR.w), 'R', 'vantar'), hR = flyttHand(hR0, [0, Math.max(0, -overFilten(hR0)), 0]), hL = stalld(hand(f.L.p, -1, f.L.w), 'L', 'vidSkon');
+  const fR = ut.frames[ut.bryggor.R.t1].R, hR0 = stalld(hand(fR.p, 1, fR.w), 'R', 'vantar'), hR1 = flyttHand(hR0, [0, Math.max(0, -overFilten(hR0)), 0]), hL = stalld(hand(f.L.p, -1, f.L.w), 'L', 'vidSkon');
+  // (en kropp med kortare armar når inte dit dealerns hand väntar: högern väntar då närmare kroppen, flyttad längs filten mot
+  // axeln så långt som behövs för en böjd armbåge, som i vilan (ankaret). Vänstern är vid skon och står kvar: dit lutar bålen)
+  const narR = doll.upperArm + doll.forearm - REN.naturlig, motR = flat(sub(S[0], hR1.w)); let hR = hR1, flyttR = 0;
+  while (length(sub(hR.w, S[0])) > narR && flyttR < 0.2) { hR = flyttHand(hR, mul(motR, 0.002)); flyttR += 0.002; }
   const eR = armbageSvang(S[0], hR.w, armbageVinkel(S[0], hR, fR.e, doll, kant, bal0), doll), eL = armbageSvang(S[1], hL.w, armbageVinkel(S[1], hL, f.L.e, doll, kant, bal0), doll);
   // (huvudets hållning och blicken: dealerns egna i samma ruta, när vänstern är vid skon (domaren 2026-11-27: ankaret ett
   // ögonblick ur dealerns egen giv, inte uppe i kameran): huvudets vinklar (lyftets huvud) och ögonen mot huvudet (ogon))
@@ -1476,7 +1489,7 @@ export function ankaretVidSkon(doll: Doll, dealer: Kallnamn, a1: Ankare): Ankare
     h: r4(h), g: r4(blickAv(h, hvA, O)), hv: r4(hvA), ...(V[2] ? {ht: V[2]} : {}), a: {}};
   // (lyftets axlar där ankaret är taget, så att en giv lägger dealerns hållning på samma sätt som från vilan)
   const axelRef = add(kallansMedel(dealer, zA, fr.head[2], lyftDir).mitt, sub(mitt(S[0], S[1]), mitt(a1.frame.R.s, a1.frame.L.s)));
-  const about = `Redo vid skon (A2.3) för dockan ${doll.name} (${namnFor(dealer)}s): ankaret som dockans givar börjar och slutar i. Kroppen och vänsterhanden där dealerns giv till mitten (${rel(lyftFil)}) har dem i rutan ${t}, när vänsterhanden är vid skon och båda händerna är dealerns: framåtlutad, huvudet lätt böjt, vänstern vid skons mynning. Högerhanden en lös knytnäve på filten där givens högerhand är när den först är filmens. Huvudet och blicken är dealerns egna i samma ruta: huvudet nick ${V[0]}°, vridning ${V[1]}°, tippning ${V[2]}° från kameran (huvudVinklar), ögonen ${r1(O[0])}° i höjd och ${r1(O[1])}° i sidled från huvudets håll. Kortet i skons front.`;
+  const about = `Redo vid skon (A2.3) för dockan ${doll.name} (${namnFor(dealer)}s): ankaret som dockans givar börjar och slutar i. Kroppen och vänsterhanden där dealerns giv till mitten (${rel(lyftFil)}) har dem i rutan ${t}, när vänsterhanden är vid skon och båda händerna är dealerns: framåtlutad, huvudet lätt böjt, vänstern vid skons mynning. Högerhanden en lös knytnäve på filten där givens högerhand är när den först är filmens${flyttR ? `, flyttad ${Math.round(flyttR * 1000)} mm mot axeln för att armen ska nå` : ''}. Huvudet och blicken är dealerns egna i samma ruta: huvudet nick ${V[0]}°, vridning ${V[1]}°, tippning ${V[2]}° från kameran (huvudVinklar), ögonen ${r1(O[0])}° i höjd och ${r1(O[1])}° i sidled från huvudets håll. Kortet i skons front.`;
   return {namn: 'A2.3', about, doll: doll.name, hip: a1.hip, frame, axelRef: r4(axelRef), huvudVinklar: V};
 }
 /** Ankarena för dockan: vilan, och (lat) ankaret vid skon. */

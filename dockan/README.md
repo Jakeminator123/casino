@@ -40,6 +40,8 @@ dockan/
     titta.ts           stillbilder ur valda kameror vid valda tider, eller en inspelning, i headless Chrome under det
                        delade låset
     kropp-kolla.ts     var kroppen hoppar: modellens leder mot rörelsens punkter (`--plats <n>` eller `--alla`)
+    kropp-prov.ts      kroppsprovet: håller rörelserna för en annan kropp? Hela samlingen på påhittade kroppar i
+                       ytterkanterna av en vuxens mått, eller en docka som finns (`--docka <namn>`), i vanliga ord
   tester/              testerna för kroppen, rörelserna och editorn; editor-adresser.test.ts håller varje adress sidan
                        laddar mot servern
   inspelningar/        editorns inspelningar; går inte in i Git
@@ -63,6 +65,10 @@ Kommandona körs från repots rot.
   namn som säger sin källa (`p4-frasse`) står som det är.
 - Bilder att granska: `node dockan/verktyg/titta.ts --ut <mapp> --plats 4 --kamera spel,sida` (grunddockan är
   förvald; `--docka <namn>` för en persondocka, `--giv` för en giv).
+- Kroppsprovet: `node dockan/verktyg/kropp-prov.ts --docka viktor` prövar en dockas rörelser mot hennes kropp, och
+  utan `--docka` görs samlingen för elva påhittade kroppar (kort och lång bål, smala och breda axlar, korta och långa
+  armar, litet och stort huvud, liten och stor kropp) i `slask/dockan/kropp-prov/`, en till flera minuter per kropp.
+  Hårda fel är en armbåge som hoppar och en hand som inte når; `../personen/ny_dealer.py` steg 4 stannar på dem.
 - Testerna: `npm test` i repots rot kör dem med standardens och studions; bara dockans:
   `node --test dockan/tester/*.test.ts`.
 
