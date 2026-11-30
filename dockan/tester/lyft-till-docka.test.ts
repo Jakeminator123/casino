@@ -192,7 +192,7 @@ test('de korta slingorna genom vilan: var och en börjar och slutar exakt i vila
 });
 
 test('de större slingorna genom vilan (Jakob 2026-11-30: händerna ska "röra en del saker för att komma tillbaka"): var och en börjar och slutar exakt i vilan med farten noll, är 1,0–3,0 s, syns genom livebordets kamera, och går aldrig i filten, över hans två första kortplatser längs filten eller i skon', () => {
-  assert.ok(STORA.length >= 5 && STORA.length <= 7, `${STORA.length} större slingor`);
+  assert.ok(STORA.length >= 2 && STORA.length <= SMA.length, `${STORA.length} större slingor: fler än en, och högst lika många som de små, så att de sprids bland dem`);
   assert.ok(STORA.filter(v => v.egen.some(g => g.slag === 'flytt' || g.slag === 'till') || v.handled).length >= 2, 'minst två rör armen, inte bara fingrarna');
   assert.ok(STORA.some(v => new Set(v.egen.map(g => g.hand)).size === 2), 'minst en använder båda händerna');
   const kortRuta = (id: string) => { const c = LIVE.cards[id].at; return (p: number[], r: number) => Math.hypot(Math.max(0, Math.abs(p[0] - c[0]) - 0.0315 - r), Math.max(0, Math.abs(p[2] - c[2]) - 0.044 - r)); };
@@ -224,16 +224,18 @@ test('de större slingorna genom vilan (Jakob 2026-11-30: händerna ska "röra e
   }
 });
 
-test('slingornas ordning är skriven, inte slumpad: var tredje är en större, ingen slinga följer på sig själv, de små kommer inte tillbaka förrän tre andra har spelats, och samlingen säger samma ordning', () => {
+test('slingornas ordning är skriven, inte slumpad: de större jämnt spridda bland de små, varje slinga en gång per varv så att ingen följer på sig själv och editorns klick når alla, och samlingen säger samma ordning', () => {
   const sma = SMA.map(v => `${v.kalla}-${v.nr}`), stora = STORA.map(v => `${v.kalla}-${v.nr}`), namn = VILSLINGOR.map(v => `${v.kalla}-${v.nr}`), n = VILORDNING.length;
   assert.deepEqual([...new Set(VILORDNING)].sort(), [...namn].sort(), 'varje slinga är med i ordningen, och inget annat');
-  assert.equal(n, 18); assert.deepEqual(VILORDNING.filter(x => sma.includes(x)), VILORDNING_SMA, 'de små går sitt eget varv'); assert.deepEqual(VILORDNING.filter(x => stora.includes(x)), VILORDNING_STORA, 'de större sitt');
-  // (regeln: två små, sedan en större, varvet runt)
-  VILORDNING.forEach((x, i) => assert.equal(stora.includes(x), i % 3 === 2, `plats ${i}: ${x}`));
-  for (const x of sma) assert.equal(VILORDNING.filter(y => y === x).length, 2, `${x} två gånger per varv`);
-  for (const x of stora) assert.equal(VILORDNING.filter(y => y === x).length, 1, `${x} en gång per varv`);
-  // (runt varvets skarv också: ordningen börjar om)
-  for (let i = 0; i < n; i++) for (let d = 1; d <= 3; d++) assert.notEqual(VILORDNING[i], VILORDNING[(i + d) % n], `${VILORDNING[i]} kommer tillbaka efter ${d - 1} andra (plats ${i})`);
+  assert.deepEqual(VILORDNING.filter(x => sma.includes(x)), VILORDNING_SMA, 'de små går sitt eget varv'); assert.deepEqual(VILORDNING.filter(x => stora.includes(x)), VILORDNING_STORA, 'de större sitt');
+  // (regeln: de större jämnt spridda bland de små, aldrig två i rad, varvet runt; varvet börjar med en liten, förvalet)
+  const platser = VILORDNING.flatMap((x, i) => stora.includes(x) ? [i] : []), luckor = platser.map((p, j) => (platser[(j + 1) % platser.length] - p - 1 + n) % n);
+  assert.ok(luckor.every(l => l >= 1), `två större i rad (små mellan dem: ${luckor})`); assert.ok(Math.max(...luckor) - Math.min(...luckor) <= 1, `de större jämnt spridda (små mellan dem: ${luckor})`);
+  assert.ok(sma.includes(VILORDNING[0]), 'varvet börjar med en liten');
+  // (en gång per varv: editorns lista minns bara vilken slinga som spelas och tar den som följer efter dess första plats, så en
+  // slinga som kom två gånger skulle låta klicken gå runt bland dem före den andra gången och aldrig nå resten; ingen följer
+  // då heller på sig själv, inte ens över varvets skarv)
+  assert.equal(n, namn.length); for (const x of namn) assert.equal(VILORDNING.filter(y => y === x).length, 1, `${x} en gång per varv`);
   // (källorna turas om inom de små och inom de större, och samma ensamma hand gör aldrig två större i följd)
   for (const varv of [VILORDNING_SMA, VILORDNING_STORA]) varv.forEach((x, i) => assert.notEqual(x.split('-')[0], varv[(i + 1) % varv.length].split('-')[0], `källorna turas om (${x})`));
   const hander = VILORDNING_STORA.map(x => [...new Set(STORA.find(v => `${v.kalla}-${v.nr}` === x)!.egen.map(g => g.hand))].sort().join(''));

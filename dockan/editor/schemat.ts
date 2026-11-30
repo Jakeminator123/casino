@@ -50,8 +50,8 @@ export function schemaval(filer: readonly string[], docka: string, valt: Valt, s
  * Slingorna genom vilan (de små och de större) spelas i samlingens skrivna ordning (`vila.ordning`, namnen efter
  * lyft-<docka>-): ett klick på en rörelse vars filer alla är slingor spelar den första i ordningen, och medan en av dem
  * spelas den som följer på den, så att klick efter klick går varvet runt. Sidan minns inte var i varvet den är, bara vilken
- * slinga som spelas: ordningen är därför skriven så att varje slinga står en gång innan någon kommer igen, och den som
- * kommer igen först är den första (lyft-till-docka.ts VILORDNING), så att klicken når alla och börjar om.
+ * slinga som spelas: ordningen är därför skriven med varje slinga en gång per varv (lyft-till-docka.ts VILORDNING), så
+ * att klicken når alla i samma ordning som vilorna i en runda och börjar om.
  * null när rörelsen inte är slingorna, eller samlingen inte har någon ordning.
  */
 export function nastaSlinga(filer: readonly string[], spelas: readonly string[], docka: string, samling?: Samling | null): string | null {

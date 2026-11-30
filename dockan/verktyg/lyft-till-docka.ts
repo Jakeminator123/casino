@@ -13,7 +13,7 @@
 //   dockan/rorelser/lyft-<docka>-vantan-<dealer>-<n>.json   en väntan i vilan (A1): händerna ligger i vilan och lever lite (VANTAN), huvudet, blicken och minen är källans
 //   dockan/rorelser/lyft-<docka>-vila-<dealer>-<n>.json     en kort slinga genom vilan (A1 till A1): ett stycke ur en väntan, källans huvud, blick,
 //                                                            min och handled, och en egen gest i händerna (VILSLINGOR): n 1–3 de små,
-//                                                            n 4–6 de större, där händerna gör mer och kommer tillbaka
+//                                                            n 4–5 de större, där händerna gör mer och kommer tillbaka
 //   dockan/rorelser/lyft-<docka>-till-skon.json             ur vilan till skon (A1 till A2.3), och lyft-<docka>-hem.json tillbaka: vårt eget
 //   dockan/rorelser/ankare-vila-<docka>.json                vilan (A1, vår egen: VILAN), och ankare-skon-<docka>.json redo vid skon (A2.3, ur filmen)
 //   dockan/rorelser/samling-<docka>.json                    varianterna per kortplats, äkta eller omriktade, och förvalet
@@ -791,9 +791,9 @@ function vantanHander(lyft: Lyft, s: Sida, ank: Hand, w: Vec3[], N: number, F: n
  * FÖR DE STÖRRE SLINGORNA (Jakob 2026-11-30: "där ska också händerna röra en del saker för att komma tillbaka"): `hall` är
  * hur många rutor gesten står kvar som störst mellan att den växer och avtar, och
  *   flytt  har ett tredje tal: så många millimeter lyfts handleden från filten.
- *   lut    handen tippas kring handleden: fingertopparna så många grader upp (minus: de hänger medan handleden lyfts).
+ *   lut    handen tippas kring handleden: fingertopparna så många grader upp.
  *   rulle  handen vänds kring sin egen längdriktning med tummen uppåt först, som underarmen vrider den: 180 är handflatan upp.
- *   boj    fingrarna böjs så många grader till i varje led (en hand i luften slappnar av), tummen hälften.
+ *   boj    fingrarna böjs så många grader till i varje led, tummen hälften (minus: de sträcks, som i en hand som visas öppen).
  *   till   handleden glider längs filten till en plats på bordet (x och z i meter, bordets egna mått) och tillbaka: för en
  *          gest som rör vid något på bordet, så att handen kommer dit också på en docka vars vila ligger bredare.
  */
@@ -814,8 +814,12 @@ export type Gest = {hand: Sida; mitt: number; halv: number; hall?: number} & ({s
  *     hand som vrids flyttar fingertopparna 2 cm, så att det syns genom livebordets kamera (en millimeter är knappt en
  *     bildpunkt där) utan att vara större än det en riktig dealer gör.
  * DE STÖRRE (`stor`, Jakob 2026-11-30 om de sex små: "Bra. men vi kan ha lite andra slingor/varianter, där ska också
- * händerna röra en del saker för att komma tillbaka.. men dessa är såklart bra"): en andra grupp bredvid de små, 1,0–2,1 s,
- * där en hand eller båda gör något som syns genom livebordets kamera och kommer tillbaka till vilan. Förlagorna är
+ * händerna röra en del saker för att komma tillbaka.. men dessa är såklart bra"): en andra grupp bredvid de små, 1,1–2,0 s,
+ * där en hand eller båda gör något som syns genom livebordets kamera och kommer tillbaka till vilan. Genom kameran ändras
+ * bilden i de fyra nästan tre gånger så mycket per ruta som i de små (ljusstyrkans skillnad mellan två rutor, medel 0,155
+ * mot 0,056; var och en 0,12–0,20, mot högst 0,086 bland de små; 2026-11-30, ffmpeg tblend och signalstats). Två till
+ * prövades och togs bort samma dag, sedda i närbild: vänstern som lyfts med hängande fingrar och vrids i luften (inget en
+ * dealer gör), och högerns fingrar som trummar (syntes inte mer än de små genom kameran, 0,045). Förlagorna är
  * mätningens korta stycken i vilan (live-bj/data/lyft/fler/, lästa härifrån som `fler/<namn>`):
  *   - Den enda gest filmen bär är Frasses högerhand i frasse-vila-1 (ruta 41–62): handleden glider 6 cm åt hans höger och
  *     tillbaka på 0,7 s, medan långfingertoppen går 12 cm åt sidan och 4–5 cm upp (handen vrids cirka 18° utåt och
@@ -847,31 +851,32 @@ export const VILSLINGOR: {kalla: Kallnamn; nr: number; lyft: string; rutor: [num
   // ---- de större ----
   {kalla: 'frasse', nr: 4, stor: true, lyft: 'fler/frasse-vila-1', rutor: [36, 69], handled: 0.25, utan: ['L'], kallans: 'högerns handled glider 6 cm åt hans höger längs filten och tillbaka på 0,7 s (den enda gest filmen bär i vilan)',
     egetOrd: 'handen vrids 18° utåt och fingrarna lyfter medan den är ute, satt efter hans långfingertopp (12 cm åt sidan och 4–5 cm upp)', egen: [{hand: 'R', slag: 'vrid', grader: 18, mitt: 0.45, halv: 10}, {hand: 'R', slag: 'lut', grader: 12, mitt: 0.45, halv: 9}, {hand: 'R', slag: 'spret', grader: 5, mitt: 0.45, halv: 10}]},
-  {kalla: 'danilo', nr: 4, stor: true, lyft: 'fler/danilo-vila-4', rutor: [0, 42], kallans: 'han blinkar, och huvudet nickar ett par grader',
-    egetOrd: 'vänstern lyfts 6 cm från filten med fingrarna hängande, vrids ett tag i handleden (tummen 40° upp) och läggs ned igen', egen: [{hand: 'L', slag: 'flytt', mm: [12, 6, 60], mitt: 0.5, halv: 12, hall: 6}, {hand: 'L', slag: 'lut', grader: -7, mitt: 0.5, halv: 12, hall: 6}, {hand: 'L', slag: 'boj', grader: 10, mitt: 0.5, halv: 12, hall: 6}, {hand: 'L', slag: 'rulle', grader: 40, mitt: 0.5, halv: 8}]},
+  {kalla: 'danilo', nr: 4, stor: true, lyft: 'fler/danilo-vila-1', rutor: [0, 60], kallans: 'vänsterns handled glider en dryg centimeter åt sidan och tillbaka; han blinkar två gånger',
+    egetOrd: 'vänstern glider ut mot skon (grunddockan 12 cm) och lite hemåt tills handens kant rör vid den klara biten framför skon, ligger där ett ögonblick och kommer tillbaka', egen: [{hand: 'L', slag: 'till', plats: [0.345, -1.48], mitt: 0.5, halv: 18, hall: 6}, {hand: 'L', slag: 'vrid', grader: 4, mitt: 0.5, halv: 18, hall: 6}]},
   {kalla: 'frasse', nr: 5, stor: true, lyft: 'frasse-vantan-2', rutor: [100, 150], kallans: 'nästan stilla; han blinkar en gång',
     egetOrd: 'båda händerna stryker 7 cm utåt över filten och tillbaka, med fingrarna lätt lyfta och lite isär', egen: [{hand: 'R', slag: 'flytt', mm: [70, 5], mitt: 0.48, halv: 16, hall: 2}, {hand: 'R', slag: 'vrid', grader: 8, mitt: 0.48, halv: 16, hall: 2}, {hand: 'R', slag: 'spret', grader: 5, mitt: 0.48, halv: 16},
       {hand: 'L', slag: 'flytt', mm: [70, 5], mitt: 0.52, halv: 16, hall: 2}, {hand: 'L', slag: 'vrid', grader: 8, mitt: 0.52, halv: 16, hall: 2}, {hand: 'L', slag: 'spret', grader: 5, mitt: 0.52, halv: 16}]},
-  {kalla: 'danilo', nr: 5, stor: true, lyft: 'fler/danilo-vila-1', rutor: [0, 60], kallans: 'vänsterns handled glider en dryg centimeter åt sidan och tillbaka; han blinkar två gånger',
-    egetOrd: 'vänstern glider ut mot skon (grunddockan 12 cm) och lite hemåt tills handens kant rör vid den klara biten framför skon, ligger där ett ögonblick och kommer tillbaka', egen: [{hand: 'L', slag: 'till', plats: [0.345, -1.48], mitt: 0.5, halv: 18, hall: 6}, {hand: 'L', slag: 'vrid', grader: 4, mitt: 0.5, halv: 18, hall: 6}]},
-  {kalla: 'frasse', nr: 6, stor: true, lyft: 'fler/frasse-vila-3', rutor: [0, 42], kallans: 'nästan stilla; han blinkar en gång',
-    egetOrd: 'högern trummar mot filten två gånger: fingrarna lyfts 3–4 cm med handloven kvar på filten och slår ned i en rullning från lillfingret till pekfingret',
-    egen: [{hand: 'R', slag: 'lut', grader: 9, mitt: 0.29, halv: 6}, {hand: 'R', slag: 'lyft', fingrar: [3, 2, 1, 0], grader: 6, steg: 1.5, mitt: 0.29, halv: 5}, {hand: 'R', slag: 'lut', grader: 9, mitt: 0.64, halv: 6}, {hand: 'R', slag: 'lyft', fingrar: [3, 2, 1, 0], grader: 6, steg: 1.5, mitt: 0.64, halv: 5}]},
-  {kalla: 'danilo', nr: 6, stor: true, lyft: 'danilo-vantan-2', rutor: [0, 59], kallans: 'han blinkar, och huvudet vrids och tippas ett par grader',
-    egetOrd: 'han lyfter båda händerna 5–6 cm, vänder handflatorna upp och visar dem tomma, vänder tillbaka och lägger ned dem', egen: (['R', 'L'] as Sida[]).flatMap((hand): Gest[] => [{hand, slag: 'flytt', mm: [15, 0, 55], mitt: 0.5, halv: 12, hall: 26}, {hand, slag: 'rulle', grader: 165, mitt: 0.5, halv: 20, hall: 8}, {hand, slag: 'boj', grader: 10, mitt: 0.5, halv: 12, hall: 24}])},
+  {kalla: 'danilo', nr: 5, stor: true, lyft: 'danilo-vantan-2', rutor: [0, 59], kallans: 'han blinkar, och huvudet vrids och tippas ett par grader',
+    egetOrd: 'han lyfter båda händerna 5–6 cm, vänder handflatorna upp och visar dem tomma med fingrarna raka och lite isär, vänder tillbaka och lägger ned dem', egen: (['R', 'L'] as Sida[]).flatMap((hand): Gest[] => [{hand, slag: 'flytt', mm: [15, 0, 55], mitt: 0.5, halv: 12, hall: 26}, {hand, slag: 'rulle', grader: 165, mitt: 0.5, halv: 20, hall: 8}, {hand, slag: 'boj', grader: -4, mitt: 0.5, halv: 12, hall: 24}, {hand, slag: 'spret', grader: 8, mitt: 0.5, halv: 12, hall: 24}])},
 ];
 /**
  * ORDNINGEN SLINGORNA SPELAS I, skriven och inte slumpad (Jakob 2026-11-30 om sitt äldre repo: ren slump räckte inte i
- * vilan; aldrig samma klipp två gånger i rad). DE SMÅ går sitt varv på tolv där varje slinga kommer två gånger, källorna
- * turas om och ingen kommer tillbaka förrän minst tre andra har spelats. DE STÖRRE går sitt varv på sex där källorna
- * turas om och samma ensamma hand aldrig gör två i följd. VILORDNING är de två varven flätade: VAR TREDJE
- * slinga är en större, efter två små. Ett varv är arton, och i det kommer varje liten två gånger och varje större en:
- * ingen slinga följer på sig själv (inte heller över varvets skarv), och två större kommer aldrig efter varandra. Den som
- * spelar vilan går varvet runt från där den slutade förra gången.
+ * vilan; aldrig samma klipp två gånger i rad). DE SMÅ går sitt varv på sex och DE STÖRRE sitt på fyra, i båda turas
+ * källorna om, och bland de större gör samma ensamma hand aldrig två i följd. VILORDNING är de två varven flätade med
+ * DE STÖRRE JÄMNT SPRIDDA bland de små: den k:te större (räknat från 1) kommer efter den lilla med numret k gånger de
+ * smås antal delat med de störres, avrundat uppåt. Med sex och fyra blir det liten, liten, större, liten, större, och
+ * samma igen: varvet börjar med samma två små som förr (danilo-1, frasse-1), efter varje större kommer omväxlande en och
+ * två små, och två större kommer aldrig efter varandra. Ett varv är tio där varje slinga kommer en gång, så ingen följer
+ * på sig själv (inte heller över varvets skarv) och ingen kommer tillbaka förrän de nio andra har spelats.
+ * EN GÅNG PER VARV är för att listan i editorn inte minns var i varvet den är, bara vilken slinga som spelas: ett klick
+ * spelar den som följer efter dess första plats i ordningen (editor/schemat.ts nastaSlinga, dockval.ts slingaEfter). Kom
+ * någon slinga två gånger i varvet skulle klicken gå runt bland dem som står före den andra gången och aldrig nå resten
+ * (ett varv på arton med de små två gånger nådde bara nio av tolv), och listans klick och rundans vilor skulle skiljas
+ * åt. Den som spelar vilan i en runda (editor/ordnare.ts) går varvet runt från där den slutade förra gången.
  */
-export const VILORDNING_SMA = ['danilo-1', 'frasse-1', 'danilo-2', 'frasse-2', 'danilo-3', 'frasse-3', 'danilo-1', 'frasse-2', 'danilo-3', 'frasse-1', 'danilo-2', 'frasse-3'];
-export const VILORDNING_STORA = ['frasse-4', 'danilo-4', 'frasse-6', 'danilo-5', 'frasse-5', 'danilo-6'];
-export const VILORDNING = VILORDNING_SMA.flatMap((x, i) => i % 2 ? [x, VILORDNING_STORA[(i - 1) / 2]] : [x]);
+export const VILORDNING_SMA = ['danilo-1', 'frasse-1', 'danilo-2', 'frasse-2', 'danilo-3', 'frasse-3'];
+export const VILORDNING_STORA = ['frasse-4', 'danilo-4', 'frasse-5', 'danilo-5'];
+export const VILORDNING = VILORDNING_SMA.flatMap((x, i) => [x, ...VILORDNING_STORA.filter((_, k) => Math.ceil((k + 1) * VILORDNING_SMA.length / VILORDNING_STORA.length) - 1 === i)]);
 /**
  * En slingas toning (rutor): händerna, och kroppen, huvudet och minen. Slingan börjar och slutar i vilan av sig själv
  * (slingansLyft, sluten); toningen jämnar bara farten i ändarna. BLICKEN ÄR VILANS I HELA SLINGAN, i kameran: en blick ned
@@ -1926,9 +1931,9 @@ const utanArm = (lyft: Lyft, sidor: Sida[]): Lyft => ({...lyft, frames: lyft.fra
 /**
  * Slingans lyft med AXELLINJEN RÄKNAD FRÅN STYCKETS FÖRSTA RUTA, som allt annat i en slinga: varje rutas axlar vridna kring
  * sin mitt i bildens plan så mycket som första rutans axellinje lutar mot vilans (`vila`: vilans axlar). Utan det tippar
- * axlarna in i källans hållning i just det stycket på slingans första rutor och ur den på de sista: i fler/danilo-vila-4
- * sitter Danilo 1,4° snett, och axlarna gick 8 mm upp och ned på sex rutor (lyft-kolla.ts: fortare än dealerns egna).
- * För de större slingorna; de sex små står som Jakob såg dem.
+ * axlarna in i källans hållning i just det stycket på slingans första rutor och ur den på de sista: i danilo-5 (danilo-vantan-2,
+ * ruta 0–59) lutar Danilos axellinje 2,4° mot vilans, och utan vridningen gick axlarna 1,6–1,9 mm per ruta mot hans egna
+ * 0,4–0,6 (lyft-kolla.ts); med den 0,4. För de större slingorna; de sex små står som Jakob såg dem.
  */
 const franForstaAxlarna = (lyft: Lyft, vila: Frame): Lyft => { const lut = (R: Vec3, L: Vec3) => Math.atan2(L[1] - R[1], L[0] - R[0]), th = lut(vila.R.s, vila.L.s) - lut(lyft.frames[0].R.s, lyft.frames[0].L.s), c = Math.cos(th), s = Math.sin(th);
   const kring = (p: Vec3, m: Vec3): Vec3 => [m[0] + (p[0] - m[0]) * c - (p[1] - m[1]) * s, m[1] + (p[0] - m[0]) * s + (p[1] - m[1]) * c, p[2]];
@@ -1955,7 +1960,7 @@ export function korSlingor(doll: Doll, ut = utDir, bara: (v: typeof VILSLINGOR[n
     console.log(`${rorelse}.json: ${N} rutor (${(N / FPS).toFixed(2)} s) ur ${v.lyft} ruta ${v.rutor[0]}–${v.rutor[1]}; handleden högst ${k.handledMest.R.toFixed(0)}/${k.handledMest.L.toFixed(0)}°, underarmen rättad ur rullen i ${ut0.urRullen.R}/${ut0.urRullen.L} rutor${v.stor ? `, handen lyft ur bordet högst ${k.ur.R}/${k.ur.L} mm` : ''}`);
     slingor.push({rorelse, kalla: v.kalla, marke: namnFor(dealer), storlek: v.stor ? 'stor' : 'liten', lyft: rel(lyftFil), lyftetsRutor: v.rutor, rutor: N, sekunder: Math.round(N / FPS * 100) / 100, kallans: v.kallans, vartEget: v.egetOrd}); }
   return {slingor, forval: `lyft-${namn}-vila-${VILORDNING[0]}`, ordning: VILORDNING.map(x => `vila-${x}`),
-    regel: 'Slingorna genom vilan spelas i den skrivna ordningen, ett varv på arton som börjar om: var tredje är en av de större (storlek stor), efter två små. De små går sitt eget varv på tolv (varje två gånger, källorna turas om, ingen tillbaka förrän minst tre andra har spelats), de större sitt på sex (källorna turas om, och samma ensamma hand gör aldrig två i följd). Ingen slinga följer på sig själv och två större kommer aldrig efter varandra. Den som spelar vilan fortsätter varvet där den slutade; ingen slump. Varje slinga börjar och slutar i vilan (A1), så en giv kan börja efter vilken som helst av dem.'};
+    regel: 'Slingorna genom vilan spelas i den skrivna ordningen, ett varv på tio som börjar om, där varje slinga kommer en gång: de större (storlek stor) står jämnt spridda bland de små, så att efter varje större kommer omväxlande en och två små och två större aldrig följer på varandra. De små går sitt varv och de större sitt, i båda turas källorna om, och bland de större gör samma ensamma hand aldrig två i följd. Ingen slinga följer på sig själv, och ett klick i editorns lista når alla i samma ordning som en runda. Den som spelar vilan fortsätter varvet där den slutade; ingen slump. Varje slinga börjar och slutar i vilan (A1), så en giv kan börja efter vilken som helst av dem.'};
 }
 /** Lyftet `lyftFil` på dockan (grunddockan om ingen ges), som körningen nedan gör men utan att skriva något: en giv från ankaret vid skon, en väntan från vilan. Rörelsen räknas i lyftets stil (dealerns). */
 export function pa(lyftFil: string, doll: Doll = GRUND) {

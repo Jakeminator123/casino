@@ -70,14 +70,16 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.deepEqual(schemaadress(rad('TILL-SKON'), 'lyft-grund-till-skon', 'grund'), {giv: 'lyft-grund-till-skon', spela: '1'});
 });
 
-test('the loops through the rest, the small and the larger, are played from the list in the collection\'s written order: a click plays the first, the next click the one after it, and twelve clicks reach all twelve', () => {
-  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-VARIANT')!;
-  assert.equal(rad.filer.length, 12, 'the six small loops and the six larger exist for grunddockan'); assert.ok(samling.vila?.ordning?.length, 'the collection says the order');
-  // the page does not remember where in the lap it is, and the small loops come twice in it: the clicks go each loop once, in the order they first come
-  const ordning = [...new Set(samling.vila!.ordning!.map(x => `lyft-grund-${x}`))], spelade: string[] = []; let nu: string[] = [];
-  for (let i = 0; i < 13; i++) { const fil = nastaSlinga(rad.filer, nu, 'grund', samling)!; assert.ok(rad.filer.includes(fil) && FINNS.has(fil), fil); assert.notEqual(fil, nu[0], 'never the same twice in a row'); spelade.push(fil); nu = [fil]; }
-  assert.deepEqual(spelade.slice(0, 12), ordning, 'the order is the collection\'s'); assert.equal(new Set(spelade.slice(0, 12)).size, 12, 'twelve clicks play all twelve'); assert.equal(spelade[12], spelade[0], 'and the lap begins again');
-  assert.deepEqual(spelade.slice(0, 3).map(n => /vila-[a-z]+-(\d)$/.exec(n)![1] > '3'), [false, false, true], 'two small ones, then a larger');
+test('the loops through the rest, the small and the larger, are played from the list in the collection\'s written order: a click plays the first, the next click the one after it, and as many clicks as there are loops reach them all', () => {
+  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-VARIANT')!, n = rad.filer.length;
+  assert.ok(rad.filer.filter(f => /vila-[a-z]+-[1-3]$/.test(f)).length === 6 && n > 6, 'the six small loops and the larger exist for grunddockan'); assert.ok(samling.vila?.ordning?.length, 'the collection says the order');
+  // the page does not remember where in the lap it is, only which loop is playing: the lap has each loop once, so the clicks follow it all the way round
+  const ordning = samling.vila!.ordning!.map(x => `lyft-grund-${x}`), spelade: string[] = []; let nu: string[] = [];
+  assert.equal(new Set(ordning).size, ordning.length, 'each loop once in the lap'); assert.equal(ordning.length, n, 'every loop in the lap');
+  for (let i = 0; i <= n; i++) { const fil = nastaSlinga(rad.filer, nu, 'grund', samling)!; assert.ok(rad.filer.includes(fil) && FINNS.has(fil), fil); assert.notEqual(fil, nu[0], 'never the same twice in a row'); spelade.push(fil); nu = [fil]; }
+  assert.deepEqual(spelade.slice(0, n), ordning, 'the order is the collection\'s'); assert.equal(new Set(spelade.slice(0, n)).size, n, 'the clicks play every loop'); assert.equal(spelade[n], spelade[0], 'and the lap begins again');
+  const stor = spelade.slice(0, n).map(f => !/vila-[a-z]+-[1-3]$/.test(f));
+  assert.ok(!stor[0] && stor.every((s, i) => !s || !stor[(i + 1) % n]), 'a small one first, and never two larger ones in a row, round the lap');
   // a motion that is not the loops is chosen as before; a doll without the order too
   const vantor = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-GRUND')!;
   assert.equal(nastaSlinga(vantor.filer, [], 'grund', samling), null); assert.equal(nastaSlinga(rad.filer, [], 'grund', {forval: {}}), null);
