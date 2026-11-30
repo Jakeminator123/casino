@@ -31,7 +31,8 @@ den som får betala (filmen/runway-api.ts place).
              och kroppsprovet (dockan/verktyg/kropp-prov.ts --docka <docka>): håller rörelserna för just den här kroppen?
              Det säger i klartext vad dockan inte klarar. Vid de hårda felen (en armbåge som hoppar, en hand som inte når)
              stannar kommandot före steg 5-6, så att inget betalt beställs efter en dockfilm med ett sådant fel;
-             --trots-kroppen går vidare ändå. Svaret sparas i personen/korningar/<person>/kropp-prov.json
+             --trots-kroppen går vidare ändå. Svaret sparas i personen/korningar/<person>/kropp-prov.json; steg 6 för
+             sig läser det, och kör provet själv när inget svar finns sparat
   5 film     dockans giv till plats --plats (förval 4, mittplatsen; plats 1 närmast skon; samlingens förval där) genom livebordets kamera
              (med --ankarklipp --kamera en annan plats kamera) i nyckelutseendet,
              filmad med editorn (dockan/verktyg/titta.ts), och rutorna ur den: första och sista, och emellan
@@ -148,7 +149,8 @@ def anropets_pris(kropp, in_s=None):
     """Vad ett anrop med den kroppen kostar som mest ur pristabellen, räknat som filmen/fullmakt.ts
     priceOf: per bild plus per referensbild; per sekund film, och med en film skickad med (referenceVideos, videoUri) per
     sekund ut plus per sekund av det längre av infilm och utfilm; eller per påbörjad sekund av filmen som görs om.
-    Avrundat uppåt, och aldrig under radens minsta pris. Tabellen har listpriset, så Runway kan dra mindre, aldrig mer.
+    Avrundat uppåt, och aldrig under radens minsta pris; ett anrop som ber om flera bilder eller filmer (outputCount)
+    kostar så många gånger det. Tabellen har listpriset, så Runway kan dra mindre, aldrig mer.
     in_s är längden på filmen som skickas med: ett anrop som skickar en film prissätts aldrig utan den."""
     upp = lambda x: math.ceil(x - 1e-9)
     rad = next((p for p in json.loads(PRISFIL.read_text(encoding='utf-8'))['prices'] if p['model'] == kropp.get('model')
@@ -170,7 +172,10 @@ def anropets_pris(kropp, in_s=None):
             sys.exit(f'{kropp.get("model")}: anropet säger inte hur lång filmen blir (duration)')
         med = rad.get('withInputFilm') if film else None
         pris = upp(med['perSecond'] * s_ut + med['perInputSecond'] * max(in_s, s_ut)) if med else upp(rad['perSecond'] * s_ut)
-    return max(rad.get('minimum', 0), pris)
+    antal = kropp.get('outputCount', 1)
+    if type(antal) is not int or antal < 1:
+        sys.exit(f'{kropp.get("model")}: outputCount ska vara ett helt antal, minst 1')
+    return max(rad.get('minimum', 0), pris) * antal
 
 
 def kostnad(vad):
@@ -244,7 +249,7 @@ NAMN = a.namn or (person or {}).get('docka', {}).get('namn') or re.split(r'[^a-z
 # grunddockans; om namnet redan är taget prövar namnet_ledigt nedan, före allt som skrivs)
 if not re.fullmatch(r'[a-z][a-z0-9]*', NAMN):
     sys.exit(f'dockan kan inte heta {NAMN}: namnet tar små bokstäver och siffror och börjar med en bokstav, till exempel anna. Ge det med --namn')
-if not IN.is_dir():
+if not IN.is_dir() and not a.lage:   # (--lage läser bara: det säger vad som finns också av en person vars bilder inte ligger här)
     sys.exit(f'personen/bilder/{a.person}/ finns inte: lägg personens bilder där (1-portratt, 2-helfigur, 3-halvfigur), eller hennes egna foton i '
              f'personen/bilder/{a.person}/kalla/ och kör --steg 0')
 MODELL = BYGGE / 'modeller' / 'docka' / f'standarddocka_{NAMN}.glb'
@@ -393,7 +398,7 @@ ORDNING = ('first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'e
 def standardbilden(sort):
     """Personens standardbild av en sort (portratt, helfigur, halvfigur) där steg 1 läser den, eller None: en bildfil i
     personens mapp med sorten i namnet (matt_ur_bilder.py väljer dem så, och tar den sista i namnordning)."""
-    return next((f for f in sorted(IN.iterdir(), reverse=True) if f.is_file() and sort in f.stem.lower() and f.suffix.lower() in BILDFORM), None)
+    return next((f for f in sorted(IN.iterdir(), reverse=True) if f.is_file() and sort in f.stem.lower() and f.suffix.lower() in BILDFORM), None) if IN.is_dir() else None
 
 
 def kallfotona():
@@ -678,7 +683,7 @@ def kroppsprovet():
     try:
         svar = json.loads(r.stdout[r.stdout.index('['):])[0]
     except (ValueError, IndexError):
-        sys.exit('steg 4: kroppsprovet (dockan/verktyg/kropp-prov.ts) gav inget svar')
+        sys.exit(f'kroppsprovet (dockan/verktyg/kropp-prov.ts --docka {NAMN}) gav inget svar: utan det filmas dockan inte och inga anrop skrivs (steg 4 bygger hennes rörelser och prövar dem)')
     KROPPSPROV.parent.mkdir(parents=True, exist_ok=True)
     KROPPSPROV.write_text(json.dumps(svar, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
     return svar
@@ -715,12 +720,13 @@ def kroppens_sparr(svar):
 
 def kroppen_provad():
     """Före dockfilmen (steg 5) och anropen (steg 6): kroppsprovets spärr. Steg 5 kör provet om steg 4 inte just gjorde det;
-    steg 6 ensamt läser svaret som finns sparat (ett prov från före spärren har inget, och går som förut)."""
+    steg 6 ensamt läser svaret som finns sparat, och kör provet själv när inget finns (en körning från före provet, eller en
+    vars svar är borttaget): inget betalt anrop skrivs för en docka som ingen har prövat."""
     if 4 in KOR:
         return   # (steg 4 har just prövat och sagt till)
-    if 5 in KOR:
+    if 5 in KOR or not KROPPSPROV.exists():
         kroppens_sparr(kroppsprovet())
-    elif KROPPSPROV.exists():
+    else:
         kroppens_sparr(json.loads(KROPPSPROV.read_text(encoding='utf-8')))
 
 

@@ -45,7 +45,9 @@ function sandbox() {
   for (const f of ['1-portratt.jpg', '2-helfigur.jpg', '3-halvfigur.jpg']) put(`personen/bilder/vera-holm/${f}`);
   put('personen/personer/vera-holm.json', JSON.stringify({person: 'vera-holm', docka: {namn: 'vera', grund: 'grund', passa: {}}, utseende: 'a woman with short red hair, wearing a grey shirt'}));
   put('dockan/rorelser/samling-vera.json', JSON.stringify({forval: {p4: 'lyft-vera-p4-danilo', 'till-skon': 'lyft-vera-till-skon', hem: 'lyft-vera-hem'}}));
-  const run = (...flags: string[]) => {
+  // (the body proof's answer as steg 4–5 saved it, with no hard faults: steg 6 reads it, and writes no call without one)
+  put('personen/korningar/vera-holm/kropp-prov.json', JSON.stringify({harda: [], summa: {}, utanforGranserna: []}));
+  const run =(...flags: string[]) => {
     const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--steg', '6', '--prov', PROV, ...flags], {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
     assert.equal(r.status, 0, r.stderr || r.stdout);
   };

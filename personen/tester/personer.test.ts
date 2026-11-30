@@ -97,16 +97,20 @@ const CASINO = path.resolve(import.meta.dirname, '../..'), VENV = path.join(CASI
 const PYTHON = [path.join(VENV, 'Scripts/python.exe'), path.join(VENV, 'bin/python')].find(existsSync) ?? 'python';
 const hasPython = !spawnSync(PYTHON, ['-c', 'print(1)'], {stdio: 'ignore', timeout: 60000}).error;
 
-test('the page says what ny_dealer.py --lage says, for a person who is begun and for one who is not', {skip: !hasPython && 'Python saknas'}, () => {
+test('the page says what ny_dealer.py --lage says, for a person who is begun, for one who is not, and for one with measures and no pictures', {skip: !hasPython && 'Python saknas'}, () => {
   const t = sandbox();
   try {
     anna(t); calls(t);
     t.put(`${pe}/bilder/elin-berg/1-portratt.jpg`);
     mkdirSync(path.join(t.root, pe), {recursive: true});
     copyFileSync(path.join(CASINO, pe, 'ny_dealer.py'), path.join(t.root, pe, 'ny_dealer.py'));
-    for (const name of ['anna-lind', 'elin-berg']) {
+    // (omar has measures in Git and no folder of pictures, as every person has in a fresh checkout: --lage only reads,
+    // so it says what exists of him too, and that the pictures are not there)
+    t.put(`${pe}/personer/omar.json`, JSON.stringify({person: 'omar', docka: {namn: 'omar'}, kroppen: {langd: {varde: 1.74}}}));
+    for (const name of ['anna-lind', 'elin-berg', 'omar']) {
       const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', name, '--lage'], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000});
       assert.equal(r.status, 0, r.stderr);
+      if (name === 'omar') { assert.match(r.stdout, /standardbilderna: 1-portratt, 2-helfigur, 3-halvfigur är inte gjorda/); assert.equal(existsSync(path.join(t.root, pe, 'bilder/omar')), false, '--lage writes nothing'); }
       const said = [...r.stdout.matchAll(/^  (finns|SAKNAS)\s/gm)].map(m => m[1] === 'finns'), her = person(t.root, name);
       assert.deepEqual(STEPS.map(s => her.steps[s]), said, `${name}: the same steps exist, in the order the command lists them\n${r.stdout}`);
       assert.match(r.stdout, new RegExp(`\\(dockan ${her.doll.name},`), 'the same doll name');
