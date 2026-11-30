@@ -26,7 +26,8 @@ dockan/
     kroppens-granser.ts  spärren som håller en ställning inom vad en kropp kan
   kropp/               dockans kropp i kod: doll.ts (grunddockans och persondockornas mått), persondockor.ts (skrivs av
                        ../personen/ny_dealer.py), figure-model.ts (modellen i scenen), body.ts, hand-pose.ts,
-                       hand-rule.ts, lyft.ts (armens räckvidd), fingertopp.ts, sitter.ts
+                       hand-rule.ts, handstallningar.ts (handbytets handställningar, satta för hand), lyft.ts (armens
+                       räckvidd), fingertopp.ts, sitter.ts
   bygge/               bygget i Blender av dockorna, livebordet och stolen, och måttfilen det läser (bygge/README.md);
                        modellerna i bygge/modeller/ går inte in i Git
   rorelser/            rörelsefilerna (lyft-*, ankare-*, samling-*): tal per ruta, skrivna bara av
@@ -34,6 +35,7 @@ dockan/
   verktyg/             för agenter, utan fönster (skillen granska-rorelse)
     lyft-till-docka.ts gör rörelserna ur lyften: grunddockans samling och varje persondockas
     lyft-kolla.ts      kontrollen av rörelserna, ruta för ruta, och skarvarna mellan dem
+    stallning.ts       en handställning i tal: lederna, topparna och hur långt varje fingertopp är från kortet
     docka-matt.ts      mäter en dockas modell (modell.ts läser GLB-filen utan three.js)
     titta.ts           stillbilder ur valda kameror vid valda tider, eller en inspelning, i headless Chrome under det
                        delade låset
@@ -81,14 +83,23 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
   händerna är; det som är vårt eget står i verktygets huvud och i rörelsens `made`. Filerna skrivs aldrig för hand.
   Kontrollen är `verktyg/lyft-kolla.ts` och testet `tester/lyft-till-docka.test.ts`.
-- **Kortet i händerna** följer spårningen av kort och händer (`../live-bj/data/spar/`; det den säger per källa står i
-  verktygets `SPARAT`): plant under vänsterns fingrar till högern, rest bara i bytet, och sedan i högerns hand, under
-  de fyra fingrarna med tummen under kanten, vänt kring långsidan vid pekfingret och lagt plant under tummen. En giv
-  tar det sista mötet mellan händerna före landningen; ett lyft kan ha slutet av kortet före.
+- **Händerna i en giv är satta för hand** (Jakob 2026-11-30): handbytet är samma få ögonblick i varje giv, och vart och
+  ett är en ställning med namn i `kropp/handstallningar.ts`: fingrarnas och tummens leder i grader, handens lutning mot
+  filten och var kortet sitter i handen. Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
+  `vantar`, `tar` (kortet mellan pekfingrets och tummens toppar), `bar` (en lös näve med kortet under fingrarna),
+  `vander` (på kant mellan tummen och pekfingret), `faller` och `lagger` (plant under tummen). Rörelsen går mellan dem
+  i lyftets takt (`GANGEN`), handledernas väg är lyftets, och det en källa gör annorlunda står i `KALLANS`. En
+  ställning justeras genom att ändra talen, se den med `node dockan/verktyg/stallning.ts R tar` (utan namn: alla, med
+  fel mot lederna och kortet) och göra om rörelserna; alla givar och alla dockor följer med.
+- **Kortet i händerna** följer spårningen av kort och händer (`../live-bj/data/spar/`): plant under vänsterns fingrar
+  till högern, rest bara i bytet, och sedan i högerns hand, fäst i handens kontaktpunkter (pekfingrets topp medan det
+  fälls in och vänds upp, tummens dyna på kant, den bortre långsidan på filten medan det faller). Kortets vinkel kring
+  handflatans normal är givens; är den större än ställningarna håller för vrids handen mot platsen. En giv tar det
+  sista mötet mellan händerna före landningen; ett lyft kan ha slutet av kortet före.
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
   normal `n`, och där en hand böjer det `b`: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan
-  positivt; utan `b` är kortet plant); rörelsen bär `fps`, `frameCount`, `hip`, `ankare` och i `made.times`
+  positivt, som det buktar i högerns grepp; utan `b` är kortet plant); rörelsen bär `fps`, `frameCount`, `hip`, `ankare` och i `made.times`
   händelsernas rutor.
 - **Editorn** (`editor/`) spelar rörelserna som de är och filmar dem genom livebordets kamera eller en plats kamera
   (`verktyg/titta.ts`); inspelningarna ligger i `inspelningar/`.

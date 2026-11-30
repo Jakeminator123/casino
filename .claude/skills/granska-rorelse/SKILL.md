@@ -26,6 +26,12 @@ aldrig för hand: `dockan/verktyg/lyft-till-docka.ts` gör dem ur lyften i `live
 fel rättas där eller i lyftet (`live-bj/verktyg/lyft.py`), och rörelserna görs om med `node
 dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör om dem är ensam om det.
 
+Händernas form i en giv är inte lyftets: den är ställningarna satta för hand i `dockan/kropp/handstallningar.ts`
+(vänstern vid skon, skjuter, lämnar, släpper, hem; högern väntar, tar, bär, vänder, faller, lägger), med kortets plats i
+handen. Ser en hand fel ut i bytet rättas ställningens tal där, en gång för alla givar och dockor: `node
+dockan/verktyg/stallning.ts <R|L> <namn>` visar lederna och hur långt varje fingertopp är från kortet (`--gir` prövar
+kortets vinkel i handen, `--kalla frasse` en källas variant), sedan görs rörelserna om.
+
 ## Gången
 
 1. **Mät:** `node dockan/verktyg/lyft-kolla.ts dockan/rorelser/<rörelse>.json` (utan filer alla). Raden SPÄRR säger det som inte får finnas. Kroppen: `node dockan/verktyg/kropp-kolla.ts --plats <n>` säger
@@ -44,8 +50,9 @@ dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör om dem är ensam om det.
 
 - **Skarvarna:** slutet av en rörelse är samma ställning och samma fart som början av nästa (`lyft-kolla.ts
   --skarvar grund`).
-- **Handbytet som källans:** kortet glider plant till högerns fingertoppar, lyfts först i bytet, och högern bär det
-  under handen. (Talen i `DOMAR.md` är de två spårade givarnas.)
+- **Handbytet som källans:** kortet glider plant till högerns fingertoppar, lyfts först i bytet, högern tar det mellan
+  pekfingrets och tummens toppar och bär det inne i en lös näve; ingen hand har utsträckta eller pekande fingrar.
+  (Talen i `DOMAR.md` är de två spårade givarnas.)
 - **Greppet:** kortet hålls eller glider under ett finger; aldrig löst bredvid handen, och inget finger genom det.
 - **Vändningen:** en gång, i handen; kortet byter aldrig sida mellan två rutor.
 - **Landningen:** kortet läggs plant före platsen och skjuts dit av handen; det flyttas aldrig utan att handen

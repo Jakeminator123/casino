@@ -68,7 +68,7 @@ test('en persons docka ärver grunddockans hela samling, räknad på hennes krop
     const handR = benen(HAND.right), handL = benen(HAND.left);
     let rutor = 0;
     for (const fil of hennes.filter(n => n !== 'samling-prov.json')) {
-      const m = JSON.parse(readFileSync(path.join(ut, fil), 'utf8')) as {doll: string; frame?: Ruta; frames?: Ruta[]};
+      const m = JSON.parse(readFileSync(path.join(ut, fil), 'utf8')) as {doll: string; namn?: string; ankare?: {borjan: string; slut: string}; frame?: Ruta; frames?: Ruta[]};
       const gm = JSON.parse(readFileSync(path.join(DATA, somGrundens(fil)), 'utf8')) as {frame?: Ruta; frames?: Ruta[]};
       assert.equal(m.doll, 'prov', fil);
       const fr = m.frames ?? [m.frame!], gr = gm.frames ?? [gm.frame!];
@@ -76,9 +76,11 @@ test('en persons docka ärver grunddockans hela samling, räknad på hennes krop
       fr.forEach((f, t) => {
         rutor++;
         const var_ = `${fil} ruta ${t}`, bredd = avstand(f.R.s, f.L.s), grundens = avstand(gr[t].R.s, gr[t].L.s);
-        // (axlarna: i ankaret, första och sista rutan, hennes bredd; emellan rör de sig som dealerns, och avståndet mellan dem
+        // (axlarna: i ankaret, första och sista rutan, hennes bredd; i handbytet A2M, ett ankare mitt i rörelsen, och emellan
+        // rör de sig som dealerns, och avståndet mellan dem
         // följer grunddockans i samma ruta med hennes extra bredd: bålens lutning och vridning flyttar det några millimeter)
-        if (t === 0 || t === fr.length - 1) assert.ok(Math.abs(bredd - PERSON.shouldersApart) < 0.001, `${var_}: axlarna ${bredd.toFixed(4)} m isär i ankaret`);
+        const ankare = t === 0 ? m.ankare?.borjan ?? m.namn : t === fr.length - 1 ? m.ankare?.slut ?? m.namn : 'A2M';
+        if (ankare !== 'A2M') assert.ok(Math.abs(bredd - PERSON.shouldersApart) < 0.001, `${var_}: axlarna ${bredd.toFixed(4)} m isär i ankaret`);
         assert.ok(Math.abs(bredd - grundens - (PERSON.shouldersApart - GRUND.place.shouldersApart)) < 0.02, `${var_}: axlarna ${bredd.toFixed(4)} m isär mot grunddockans ${grundens.toFixed(4)}`);
         for (const s of ['R', 'L'] as const) {
           assert.ok(Math.abs(avstand(f[s].s, f[s].e) - PERSON.upperArm) < 0.001, `${var_}: överarmen ${s}`);
