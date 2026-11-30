@@ -93,16 +93,16 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    mans: 6,9 cm över knogarna mot hennes mätta 5,9, alltså 17 % bredare; längden mäts olika och jämförs inte rakt av), med kortet fäst i handens
    kontaktpunkter; handbytets få rutor görs som handställningar satta för hand som rörelsen går mellan, i stället för ur
    mätningen och regler. Hans påpekanden går in där: kortet mellan högerns pekfinger och tumme, inga utsträckta
-   vänsterfingrar och buktningen åt andra hållet. Läget 2026-11-30: handbytet ligger i grenen `wt/handbytet` (arbetskopian
-   `../casino-wt-handbytet`, med länkar till huvudträdets paket och modeller som tas bort med `rmdir` före `git worktree
-   remove`) och är inte ihopslaget. Danilos byte håller i närbild, med tolv handställningar satta för hand
-   (`dockan/kropp/handstallningar.ts` i grenen). Frasses byte blev sämre än huvudträdets (händerna går i varandra och kortet
-   blir kvar vid skon), och plats 3 och 7 är Frasses givar; en fingertopp går också genom kortet i ruta 27–28. En tredje
-   omgång rättar det. Grenen slås ihop först när Frasses byte är minst lika bra som i huvudträdet; handens storlek tas efter det.
-   Förvalet per plats väljs i dag efter vilken källas kort som landade närmast kortplatsen (`forvalAv` i
-   `lyft-till-docka.ts`), därför är plats 3 och 7 Frasses. Med hans ord att en bra giv per plats räcker kan alla sju tas
-   från Danilo, som har givar till alla platser; det är inte gjort. Ankarbilden i vilan görs om efter dockans ruta, och
-   en hel film får en sista bild (granskarens fynd).
+   vänsterfingrar och buktningen åt andra hållet. Läget 2026-11-30: handbytet av tolv handställningar satta för hand
+   (`dockan/kropp/handstallningar.ts`) är ihopslaget och alla dockor har det. Frasses giv tar kortet som Danilos (det låga
+   bytet i spårningen är inte med). Kvar av handbytet: filmerna i långsam fart och ett prov för honom, vänsterns pekfinger
+   genom kortet i ruta 27 enligt kontrollen, handleden mot underarmen, och handens storlek per person. Hans prioritet samma
+   dag: att dealrar kan skapas generellt, för vilken kropp som helst ("tjock/smal/lång/kort/kvinna"); Viktor är provperson,
+   inte målet. Det arbetet går i grenen `wt/kroppar` (arbetskopian `../casino-wt-kroppar`, med länkar till huvudträdets paket,
+   modeller och Python-miljö som tas bort en i taget med `rmdir` före `git worktree remove`): armbågen för andra kroppar än
+   grunddockans, ett kroppsprov med kroppar i ytterkanterna och en spärr i `ny_dealer.py`, Danilos giv som förval för alla
+   platser med Frasses som variant, och ett val för källan på sidan Dockan. Därefter, på hans ja: en film av Viktor med
+   bara Frasses givar till några platser (cirka 200 krediter: nya ankarbilder för Frasses handbyte och filmen i 720p).
 2. **En ny dealer hela vägen är gjord** (2026-11-30, provet `viktor-fran-vilan-20261130`, väntar på hans dom): standardbilderna
    28 krediter, ankarbilderna 51 och filmen med två givar i Kling 4 i 720p 136, alltså 215. Kedjan kördes med dockan som den
    är (det gamla handbytet, grunddockans hand), mot hans ord att anpassningarna skulle göras först, eftersom han inte ville
