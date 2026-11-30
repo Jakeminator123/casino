@@ -27,15 +27,13 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- **Stoppade halvvägs 2026-11-30 för att tokens tog slut, och sparade som de var** (lokala grenar med var sin
-  arbetskopia, inte prövade, inte sedda, inte ihopslagna):
-  - Rycken i given till plats 1 (handleden och kortet rycker till i några rutor, kort 1 och kort 5): grenen
-    `wt/ryck` i `../casino-wt-ryck`, commit 9e19d79.
-  - Större varianter av slingorna i vilan, där händerna gör mer och kommer tillbaka (du bad om dem): grenen
-    `wt/slingor` i `../casino-wt-slingor`, commit d5b55a2.
-  Nästa agent läser grenens ändring i `dockan/verktyg/lyft-till-docka.ts`, avgör om den håller, och bygger om
-  rörelsefilerna ur koden; uppdragen står i stycket "Ordningen nu". `../casino-wt-koll` har bara skripten som
-  prövar editorns fel på nytt.
+- **Två körningar med underagenter (Opus 5.5, startade 2026-11-30), var grupp i sin arbetskopia och gren, med en
+  oberoende granskning per ändring; huvudagenten slår ihop.** Rörelser: `wt/ryck` (rycken i plats 1, upptaget från
+  den stoppade agentens commit 9e19d79, sedan farten in i svansen), `wt/kort2` (andra kortet i det första, sedan
+  Frasses hopp vid plats 3 och handen i rullen i `bytet-p2c7`), `wt/slingor` (de större slingorna, upptaget från
+  d5b55a2). Buggar: `wt/pengar2`, `wt/personen`, `wt/lager`, `wt/studio`, `wt/tagning`, `wt/editor`, `wt/scen`
+  (uppdragen: de kända punkterna under "Granskningarnas fynd" och "Andra svärmrundan"). Arbetskopiorna heter
+  `../casino-wt-<namn>`; `../casino-wt-koll` har bara skripten som prövar editorns fel på nytt.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
@@ -46,10 +44,10 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film
   (`personen/nyckelbilder.py`): Kling 4 genom alla fyra (högst 63) och Gemini Omni 1.2 Flash (72), som får ett eget
   ja när du har sett bilderna; Kling O3 (117) och Veo 3.1 Fast (180) finns att lägga till. Inget är lagt. De fem nya
-  raderna i pristabellen är molnchattens läsning av Runways prislista och prövas mot Runway före första filmen.
-- Fyra arbeten som väntar på att tokens räcker (du bad mig dra ned 2026-11-30): tagningarna i Dockan (sparar inte
-  allt, två flikar, bytet som kastar osparat, fel kopia av editorn), andra kortet som ligger i det första, farten in
-  i svansen, och resten av den andra granskningens lista.
+  raderna i pristabellen är prövade mot Runways prislista (`guides/pricing.md`, läst av huvudagenten 2026-11-30):
+  Kling O3 13 och 17 per s, Veo 3.1 Fast 15 med ljud och 10 utan, Gemini Omni 1.2 7 (720p) och 10 (1080p) per s
+  plus 1 per nyckelbild, minst 6. Raderna räknar 8 och 11 per s, vilket täcker första och sista bild i de klipp på
+  minst 3 s som `nyckelbilder.py` skriver; ingen rad räknar lägre än Runway.
 - Filmen av Viktor från plats 1:s kamera, 221 krediter (ankarbilderna 51, filmen 170). Anropen är skrivna och inget är
   lagt. Rådet är att vänta tills vilan är byggd, eftersom filmen börjar och slutar i den.
 - Vad du tycker om Viktors film 5 (vilan som slinga), Camilas film 12 (alla sju platser) och provet om armbågen.
