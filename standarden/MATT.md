@@ -207,7 +207,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-hem-till-bytet-p1c2-frasse | P1.C2 | 26 rutor = 0,87 s | 0,63 s | — | — |
 | lyft-camila-hem-till-bytet-p2-danilo | P2.C1 | 26 rutor = 0,87 s | 0,6 s | — | — |
 | lyft-camila-hem-till-bytet-p2-frasse | P2.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
-| lyft-camila-hem-till-bytet-p2c2-danilo | P2.C2 | 41 rutor = 1,37 s | 1,1 s | — | — |
+| lyft-camila-hem-till-bytet-p2c2-danilo | P2.C2 | 28 rutor = 0,93 s | 0,67 s | — | — |
 | lyft-camila-hem-till-bytet-p2c2-frasse | P2.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
 | lyft-camila-hem-till-bytet-p3-danilo | P3.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
 | lyft-camila-hem-till-bytet-p3-frasse | P3.C1 | 23 rutor = 0,77 s | 0,53 s | — | — |
@@ -368,7 +368,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-hem-till-bytet-p1c2-frasse | P1.C2 | 26 rutor = 0,87 s | 0,63 s | — | — |
 | lyft-grund-hem-till-bytet-p2-danilo | P2.C1 | 26 rutor = 0,87 s | 0,6 s | — | — |
 | lyft-grund-hem-till-bytet-p2-frasse | P2.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
-| lyft-grund-hem-till-bytet-p2c2-danilo | P2.C2 | 41 rutor = 1,37 s | 1,1 s | — | — |
+| lyft-grund-hem-till-bytet-p2c2-danilo | P2.C2 | 28 rutor = 0,93 s | 0,67 s | — | — |
 | lyft-grund-hem-till-bytet-p2c2-frasse | P2.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
 | lyft-grund-hem-till-bytet-p3-danilo | P3.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
 | lyft-grund-hem-till-bytet-p3-frasse | P3.C1 | 23 rutor = 0,77 s | 0,53 s | — | — |
@@ -529,7 +529,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-hem-till-bytet-p1c2-frasse | P1.C2 | 26 rutor = 0,87 s | 0,63 s | — | — |
 | lyft-viktor-hem-till-bytet-p2-danilo | P2.C1 | 26 rutor = 0,87 s | 0,6 s | — | — |
 | lyft-viktor-hem-till-bytet-p2-frasse | P2.C1 | 25 rutor = 0,83 s | 0,6 s | — | — |
-| lyft-viktor-hem-till-bytet-p2c2-danilo | P2.C2 | 41 rutor = 1,37 s | 1,1 s | — | — |
+| lyft-viktor-hem-till-bytet-p2c2-danilo | P2.C2 | 28 rutor = 0,93 s | 0,67 s | — | — |
 | lyft-viktor-hem-till-bytet-p2c2-frasse | P2.C2 | 18 rutor = 0,6 s | 0,37 s | — | — |
 | lyft-viktor-hem-till-bytet-p3-danilo | P3.C1 | 27 rutor = 0,9 s | 0,63 s | — | — |
 | lyft-viktor-hem-till-bytet-p3-frasse | P3.C1 | 23 rutor = 0,77 s | 0,53 s | — | — |
