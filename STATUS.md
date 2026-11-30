@@ -155,7 +155,10 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    hand. En skarv är sömlös bara där filmen står i en känd bild: i början och slutet (ankarbilden) och när kortet ligger;
    vid skon och i handbytet ligger handen upp till 3 cm fel. Byggstenarna är därför slingor genom A1 och klipp med
    ankarbild i båda ändar. På hans ja samma dag ("kör alternativ 1"): Viktor från plats 1:s kamera med två givar, cirka 220
-   krediter (ankarbilder från den kameran 51, filmen 170), läggs när armbågen är rättad.
+   krediter (ankarbilder från den kameran 51, filmen i 720p 170). Armbågen är rättad, men filmen är inte påbörjad:
+   `ny_dealer.py` filmar alltid genom livebordets kamera (`--kamera spel` i steg 5) och behöver först ett val för kameran
+   (`titta.ts` har `plats1` … `plats7`; ankarrutorna, `kamerans_plats` och texternas ord om vilken sida av kortet som syns
+   följer kameran). Det exakta priset sägs till honom innan något läggs.
 5. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
 6. **Handbytet väntar på hans dom** (provet `handbytet-som-filmen-20261129`, och Spegla med de två nya
