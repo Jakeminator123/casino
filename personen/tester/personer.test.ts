@@ -102,8 +102,9 @@ test('the page says what ny_dealer.py --lage says, for a person who is begun, fo
   try {
     anna(t); calls(t);
     t.put(`${pe}/bilder/elin-berg/1-portratt.jpg`);
-    mkdirSync(path.join(t.root, pe), {recursive: true});
-    copyFileSync(path.join(CASINO, pe, 'ny_dealer.py'), path.join(t.root, pe, 'ny_dealer.py'));
+    for (const f of ['ny_dealer.py', 'skydd.py', 'matt-ur-bilder/personmatt.py']) {
+      mkdirSync(path.dirname(path.join(t.root, pe, f)), {recursive: true}); copyFileSync(path.join(CASINO, pe, f), path.join(t.root, pe, f));
+    }
     // (omar has measures in Git and no folder of pictures, as every person has in a fresh checkout: --lage only reads,
     // so it says what exists of him too, and that the pictures are not there)
     t.put(`${pe}/personer/omar.json`, JSON.stringify({person: 'omar', docka: {namn: 'omar'}, kroppen: {langd: {varde: 1.74}}}));

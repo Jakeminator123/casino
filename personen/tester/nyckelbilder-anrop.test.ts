@@ -24,7 +24,7 @@ type Call = {name: string; what: string; endpoint: string; expectCredits: number
 function sandbox(made = true) {
   const root = mkdtempSync(path.join(tmpdir(), 'casino-nyckelbilder-'));
   const put = (rel: string, data: string = 'x') => { mkdirSync(path.dirname(path.join(root, rel)), {recursive: true}); writeFileSync(path.join(root, rel), data); };
-  for (const f of ['personen/nyckelbilder.py', 'filmen/fullmakt.json']) { mkdirSync(path.dirname(path.join(root, f)), {recursive: true}); copyFileSync(path.join(CASINO, f), path.join(root, f)); }
+  for (const f of ['personen/nyckelbilder.py', 'personen/skydd.py', 'filmen/fullmakt.json']) { mkdirSync(path.dirname(path.join(root, f)), {recursive: true}); copyFileSync(path.join(CASINO, f), path.join(root, f)); }
   put('personen/personer/vera-holm.json', JSON.stringify({person: 'vera-holm', docka: {namn: 'vera'}, utseende: 'a woman with short red hair, wearing a grey shirt'}));
   // From rest (frame 0) to the shoe (25), the handover (54), the card at seat 2 (68), back at the shoe (106) and at rest (149).
   const anchors = [['A1', 0, 'a1.png'], ['A2.3', 25, 'start.png'], ['A2M', 54, 'a2m.png'], ['A3P2C1', 68, 'a3p2c1.png'], ['A2.3 med kortet', 106, 'sista.png'], ['A1 med kortet', 149, 'a1-kort.png']] as const;
