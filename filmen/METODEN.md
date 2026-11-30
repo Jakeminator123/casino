@@ -24,8 +24,9 @@ Rörelsen kommer alltså ur dockan och utseendet ur bilderna. Filmmodellen hitta
 - **Persondockan.** En ny avatar är grunddockan skalad efter personens mått, och den ärver alla rörelser:
   `python personen/ny_dealer.py <person>` (steg 1–4) gör måtten, dockan och hela samlingen.
 - **Tre standardbilder av personen** (porträtt, helfigur, halvfigur). De kan göras ur några egna foton med en
-  bildmodell: porträttet ur fotona, helfiguren ur porträttet och halvfiguren ur de två (2026-11-30, 28 krediter).
-  Visar fotona bara ansiktet är kroppen bildmodellens gissning, och dockans mått tas ur den.
+  bildmodell (`ny_dealer.py --steg 0`, tre betalda bildanrop): porträttet ur fotona, helfiguren ur porträttet och
+  halvfiguren ur de två (2026-11-30, 28 krediter). Visar fotona bara ansiktet är kroppen bildmodellens gissning, och
+  dockans mått tas ur den.
 - **Sekvensen** sätts ihop av samlingens namn mellan schemats ankare: `till-skon` (A1 → A2.3), `p1` … `p7` (en giv:
   A2.3 → A2M → A3PnC1 → A2.3) och `hem` (A2.3 → A1).
 
@@ -138,9 +139,9 @@ En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två giva
 - **Rörelser som saknas:** dealerns egna kort, svepet när korten samlas in och väntan mellan givarna.
 - **Handbytet för hand och handen i personens storlek.** Arbetet pågår i dockan; efter det görs ankarbilderna om för
   de ställningar som ändras.
-- **Kommandot.** `ny_dealer.py --en-film` skriver filmen för en giv. Anropen för två och sju givar skrevs av
-  engångsskript och ligger sparade i provets `original/tva-givar/anrop/` och `original/alla-platser/anrop/`; kommandot
-  ska kunna skriva dem.
+- **Kommandots film med flera givar.** `ny_dealer.py --ankarklipp --fran-vilan --en-film --plats 4,6` skriver filmen
+  som de två lagda anropen (provets `original/tva-givar/anrop/` och `original/alla-platser/anrop/`), med en sista bild
+  till: A1 med alla korten. Ingen film är gjord med den sista bilden än.
 - **Ett tidigare försök** med en hel runda i en tagning utan dockans film som referens föll (ansiktet gled och kort som
   inte fanns kom till). Med referensfilmen höll nio sekunder, och film 12 går genom alla sju givarna på 21 sekunder; närbilderna är inte granskade än.
 

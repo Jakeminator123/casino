@@ -5,9 +5,20 @@ den som får betala (filmen/runway-api.ts place).
 
     python personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<text på engelska>"]
                         [--plats 4] [--prov <provmapp>] [--omgang <v2>] [--aleph] [--ankarklipp [--rygg rod] [--om-klipp 1] [--efter-prov]
-                        [--fran-vilan] [--fart 0.5] [--en-film | --bara-ankarbilder]] [--steg 1-7] [--lage]
+                        [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p]] [--steg 1-7] [--lage]
+    python personen/ny_dealer.py <person> --steg 0 --utseende "a man" [--bara-ansiktet] [--klader "<överdel; byxor; skor>"] [--drag "<hår och skägg>"]
 
 <person> är mappen i personen/bilder/ med bilderna (1-portratt, 2-helfigur, 3-halvfigur). Stegen, i ordning:
+  0 bilder   bara när det sägs (--steg 0), för en person som inte har standardbilderna än: de tre bilderna gjorda ur
+             personens egna foton i personen/bilder/<person>/kalla/ (JPEG, PNG eller WebP, hur dåliga som helst), som tre
+             betalda bildanrop, färdiga men inte lagda (GPT Image 2.6 Sunburst, stående 1440:1920, JPEG): porträttet ur
+             fotona, helfiguren ur porträttet och fotona, halvfiguren ur porträttet och helfiguren, sparade där steg 1 läser
+             dem. Anropen och kostnaden ligger i personen/korningar/<person>/foton/anrop/. Ett foto under 640 bildpunkter
+             skickas förstorat (en vanlig omskalning bredvid anropen; källfotot rörs aldrig), och texten säger vilka foton
+             som är svartvita och små. --utseende säger om fotona visar en man eller en kvinna. --bara-ansiktet: fotona visar
+             inte kroppen, så den och händerna är bildmodellens gissning (en vanlig vuxen kropp); helfiguren får då bara
+             porträttet och det största fotot, och --lage och kostnad.json säger att kroppen inte är mätt ur ett foto.
+             Stegen 1-6 körs när de tre bilderna är lagda, hämtade och sedda
   1 matt     personens mått ur bilderna: SAM 3D Body och MediaPipe (personen/matt-ur-bilder/matt_ur_bilder.py) ->
              personen/personer/<person>.json, och en ritning av mätningen över bilderna
   2 docka    dockan efter måtten, grunddockan skalad efter personen: Blender utan fönster, dockan/bygge/bygg_docka.py --kon <docka>
@@ -57,6 +68,15 @@ ankarbilderna som första bild, mellanbilder och sista bild. Takten är dockans 
 håller första och sista bilden hårt men mellanbilderna löst när en referensfilm är med (Camilas film 2026-11-29: handen
 3 cm från ankarbilden vid skon), så filmen går att klippa där den börjar och slutar och när kortet ligger, inte vid skon.
 Efterarbetet (steg 7) är skrivet för klippen och finns inte för den.
+--plats 4,6 (med --ankarklipp --fran-vilan --en-film) är en film med flera givar, platserna i den ordning korten ges (alla
+sju: 1,2,3,4,5,6,7; högst 30 s film): dockan filmas i en tagning (titta.ts --sekvens till-skon,p4,p6,hem) och korten ligger
+kvar. Sättet är det som fick Jakobs 5/5 2026-11-30: A1 som första bild, FÖRSTA givens fyra ankarbilder som mellanbilder,
+hela dockfilmen som referensfilm, och dessutom en sista bild, A1 med korten (vilan med alla korten på bordet, en ändring av
+A1 med dockans sista ruta som ställning), eftersom filmen utan sista bild slutade cirka 4 cm från där den började. Rörelsen
+(rorelse.json) bär ett kort per ruta i card, det som delas ut just då, och korten som redan ligger i sekvens.lagda
+({ruta, plats, kort}); sekvens.givar säger varje givs rutor och händelser (sekvensens_rorelse nedan).
+--upplosning 720p (med --ankarklipp) gör filmen och klippen i 720p i stället för 1080p (förvalet), till två tredjedelar av
+priset; kostnad.json säger filmens pris i båda när den har flera givar.
 --bara-ankarbilder (med --ankarklipp) gör en enda film i stället för klippen: Kling 4 med första ankarbilden som första bild,
 de mellanliggande som mellanbilder och den sista som sista bild, utan referensfilm, i sekvensens längd i hela sekunder. Takten
 är då filmmodellens egen; efterarbetet (steg 7) finns inte för den.
@@ -89,13 +109,19 @@ BYGGE = CASINO / 'dockan' / 'bygge'                # dockans bygge i Blender (by
 PY_MP = CASINO / 'live-bj' / 'python' / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 LAS = CASINO / 'slask' / 'studion' / 'gpu-och-headless.lock'   # samma lås som studion/verktyg/se-sidor.ts LOCK
 PERSONDOCKOR = CASINO / 'dockan' / 'kropp' / 'persondockor.ts'
-STEG = {1: 'matt', 2: 'docka', 3: 'system', 4: 'rorelser', 5: 'film', 6: 'anrop', 7: 'efter'}
+STEG = {0: 'bilder', 1: 'matt', 2: 'docka', 3: 'system', 4: 'rorelser', 5: 'film', 6: 'anrop', 7: 'efter'}
 FPS = 30
 # Priserna (Runways krediter, 0,01 dollar styck) står på ett ställe: pristabellen i filmen/fullmakt.json
 # (prices), som filmen/runway-api.ts prövar varje anrop mot innan det läggs. Anropen här prissätts ur samma rader.
 PRISFIL = CASINO / 'filmen' / 'fullmakt.json'
 BILD = {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high'}   # ankar- och stillbildernas modell
 KLING = {'model': 'kling_4', 'ratio': 'auto_1080p'}                                    # klippens
+# Standardbilderna (steg 0): stående 3:4 som de befintliga personernas bilder, 1K (Runways api.md: 1440:1920)
+STD_BILD = {'model': 'gpt_image_2_6_sunburst', 'ratio': '1440:1920', 'quality': 'high'}
+STANDARD = (('portratt', '1-portratt'), ('helfigur', '2-helfigur'), ('halvfigur', '3-halvfigur'))   # sorten och filens namn, i ordningen de görs
+BILDFORM = ('.jpg', '.jpeg', '.png', '.webp')   # det mätningen läser (matt_ur_bilder.py) och Runway tar emot (assets/inputs.md)
+KALLFOTON_HOGST = 10   # källfoton som skickas med (GPT Image 2.6 tar 16 referensbilder; de färdiga standardbilderna är också med)
+TAL = ('no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight')   # antal i ord för modellerna
 
 
 def anropets_pris(kropp, in_s=None):
@@ -138,7 +164,7 @@ ap = argparse.ArgumentParser(description='En ny dealer ur bilder av en person (s
 ap.add_argument('person')
 ap.add_argument('--namn', default=None, help='dockans namn (förval förnamnet ur mappens namn)')
 ap.add_argument('--utseende', default=None)
-ap.add_argument('--plats', type=int, default=4, help='platsen för filmens giv (förval 4, mittplatsen; plats 1 närmast skon, vid dealerns vänster)')
+ap.add_argument('--plats', default=None, help='platsen för filmens giv (förval 4, mittplatsen; plats 1 närmast skon, vid dealerns vänster). Med --ankarklipp --fran-vilan --en-film flera platser i den ordning korten ges, till exempel 4,6 eller 1,2,3,4,5,6,7: en film med flera givar')
 ap.add_argument('--prov', default=None)
 ap.add_argument('--omgang', default=None, help='en ny omgång av filmen och anropen i en egen undermapp (till exempel v2), bredvid den förra')
 ap.add_argument('--aleph', action='store_true', help='förbered också film B, Aleph 2 över dockfilmen')
@@ -150,19 +176,35 @@ ap.add_argument('--fran-vilan', action='store_true', help='med --ankarklipp: hel
 ap.add_argument('--fart', type=float, choices=[1, 0.5, 0.25], default=1, help='med --ankarklipp: dockans fart i referensfilmerna. 0.5 är halv fart: dockan spelar varje steg långsamt, med en egen ruta för varje ögonblick; ankarbilderna är desamma som i hel fart')
 ap.add_argument('--bara-ankarbilder', action='store_true', help='med --ankarklipp: en enda film genom ankarbilderna (första bild, mellanbilder, sista bild) utan referensfilm, i stället för klippen')
 ap.add_argument('--en-film', action='store_true', help='med --ankarklipp: en enda film med alla stadier i stället för klippen: hela dockfilmen som referensfilm och ankarbilderna som första bild, mellanbilder och sista bild')
+ap.add_argument('--upplosning', choices=['720p', '1080p'], default='1080p', help='med --ankarklipp: filmens och klippens upplösning i Kling 4 (förval 1080p; 720p kostar två tredjedelar, pristabellen i filmen/fullmakt.json)')
+ap.add_argument('--bara-ansiktet', action='store_true', help='med --steg 0: källfotona visar bara ansiktet. Kroppen och händerna i standardbilderna är då bildmodellens gissning (en vanlig vuxen kropp i neutral hållning), inte mätta ur ett foto')
+ap.add_argument('--klader', default=None, help='med --steg 0: kläderna i standardbilderna, på engelska: överdelen; byxorna; skorna, med semikolon emellan (förval en kolgrå långärmad skjorta, svarta byxor och svarta skor; inget grönt, rött eller turkost, som krockar med nyckelfärgen och kortet)')
+ap.add_argument('--drag', default=None, help='med --steg 0: hår och skägg i ord på engelska, när fotona ska förstärkas i texten (till exempel "short hair and full, short beard with its grey at the chin"); utan det säger texten bara samma hår och skägg som i fotona')
 ap.add_argument('--steg', default='1-6')
 ap.add_argument('--lage', action='store_true')
 a = ap.parse_args()
 if (a.fran_vilan or a.fart != 1 or a.bara_ankarbilder or a.en_film) and not a.ankarklipp:
     sys.exit('--fran-vilan, --fart, --en-film och --bara-ankarbilder hör till --ankarklipp')
+PLATS_SAGD = a.plats is not None
+if not re.fullmatch(r'[1-7](,[1-7])*', a.plats or '4'):
+    sys.exit('--plats tar en plats 1-7, eller flera i den ordning korten ges, till exempel 4,6')
+PLATSER = [int(x) for x in (a.plats or '4').split(',')]   # platserna i den ordning korten ges; en plats: en giv, som förut
+a.plats = PLATSER[0]                                      # första givens plats: ankarbilderna och deras texter gäller den
+if len(PLATSER) > 1 and not (a.fran_vilan and a.en_film):
+    sys.exit('--plats med flera platser (4,6) är en enda film med flera givar: den görs med --ankarklipp --fran-vilan --en-film')
+if len(set(PLATSER)) != len(PLATSER):
+    sys.exit('--plats: varje plats en gång (ett andra kort på samma plats, p4c2 i samlingen, skriver kommandot inte än)')
+if a.upplosning != '1080p' and not a.ankarklipp:
+    sys.exit('--upplosning hör till --ankarklipp')
+KLING_VAL = {'model': 'kling_4', 'ratio': f'auto_{a.upplosning}'}   # klippens och filmens med --ankarklipp: upplösningen är kommandots
 if a.en_film and (a.bara_ankarbilder or a.om_klipp or a.efter_prov):
     sys.exit('--en-film gör en enda film med dockfilmen som referensfilm: --bara-ankarbilder är filmen utan referensfilm, och --om-klipp och --efter-prov gäller klippen')
 if a.bara_ankarbilder and (a.fart != 1 or a.om_klipp or a.efter_prov):
     sys.exit('--bara-ankarbilder gör en film utan referensfilm: --fart, --om-klipp och --efter-prov gäller klippen med referensfilm')
 SAKTA = round(1 / a.fart)   # dockfilmens rutor per ruta i rörelsen (1 i hel fart, 2 i halv): ankarna ligger då på hela rutor
 m = re.fullmatch(r'(\d)(?:-(\d))?', a.steg)
-if not m:
-    sys.exit('--steg tar ett steg eller ett spann, till exempel 3 eller 3-6')
+if not m or int(m.group(2) or m.group(1)) > 7:
+    sys.exit('--steg tar ett steg eller ett spann, till exempel 3 eller 3-6 (0 är standardbilderna ur källfoton, 7 efterarbetet)')
 KOR = set(range(int(m.group(1)), int(m.group(2) or m.group(1)) + 1))
 IN = ROT / 'bilder' / a.person
 PFIL = ROT / 'personer' / f'{a.person}.json'
@@ -173,7 +215,8 @@ NAMN = a.namn or (person or {}).get('docka', {}).get('namn') or re.split(r'[^a-z
 if not re.fullmatch(r'[a-z][a-z0-9]*', NAMN):
     sys.exit(f'dockan kan inte heta {NAMN}: namnet tar små bokstäver och siffror och börjar med en bokstav, till exempel anna. Ge det med --namn')
 if not IN.is_dir():
-    sys.exit(f'personen/bilder/{a.person}/ finns inte: lägg personens bilder där (1-portratt, 2-helfigur, 3-halvfigur)')
+    sys.exit(f'personen/bilder/{a.person}/ finns inte: lägg personens bilder där (1-portratt, 2-helfigur, 3-halvfigur), eller hennes egna foton i '
+             f'personen/bilder/{a.person}/kalla/ och kör --steg 0')
 MODELL = BYGGE / 'modeller' / 'docka' / f'standarddocka_{NAMN}.glb'
 DATA = CASINO / 'dockan' / 'rorelser'
 SAMLING = DATA / f'samling-{NAMN}.json'   # dockans samling, som steg 4 skriver (lyft-till-docka.ts korSamling)
@@ -190,6 +233,8 @@ _omg = [d for d in _omg if (d / 'dockans-rutor.json').exists()]
 FORRA = max(_omg, key=lambda d: (d / 'dockans-rutor.json').stat().st_mtime) if _omg else BAS
 OMG = f'{a.omgang}-' if a.omgang else ''       # i anropens namn: liggaren tar ett namn en enda gång, så varje omgång har egna
 ARB = ROT / 'korningar' / a.person / 'matt-ur-bilder'
+KALLA = IN / 'kalla'                                   # personens egna foton, som steg 0 gör standardbilderna ur
+STD = ROT / 'korningar' / a.person / 'foton'           # steg 0: anropen, deras kostnad och de omskalade källfotona
 RYGGORD = 'red' if a.rygg == 'rod' else 'yellow'   # kortryggens färg i ord för bildmodellen (steg 5; steg 6 läser omgångens val)
 rel = lambda p: os.path.relpath(p, CASINO).replace('\\', '/')   # från repots rot: så räknar också anropens "$file:"
 
@@ -279,10 +324,213 @@ def skriv_anrop(fil, kropp, utseende):
     fil.write_text(json.dumps(kropp, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
+# ------------------------------------------------------------------------------------------------ 0 bilder
+
+# Standardbilderna ur personens egna foton (Jakob 2026-11-30: "några skitkort som görs om med AI till exakt sådana foton
+# som i dag finns för våra personer"). De befintliga personernas tre bilder är stående 3:4 (864 x 1152), mot en slät
+# ljusgrå bakgrund i mjukt, jämnt ljus: ett porträtt rakt framifrån, en helfigur rakt framifrån med armarna hängande och
+# båda händerna synliga, och en halvfigur med kroppen lite vriden och händerna i bild, i samma enfärgade långärmade skjorta
+# och mörka byxor. Mätningen (matt-ur-bilder/matt_ur_bilder.py) behöver just det: i porträttet ansiktet rakt framifrån med
+# båda irisarna synliga (irisen är ansiktets skala), i helfiguren hela kroppen från hjässan till sulorna, stående rak
+# (längden och bålen ur SAM 3D Body), och i helfiguren och halvfiguren händerna öppna och synliga (handens punkter och
+# mått). Ett foto som bara visar ansiktet säger inget om kroppen: den är då bildmodellens gissning.
+# Sättet är det som gick första gången det prövades, för hand (2026-11-30, tre foton av en man: ett svartvitt i halvprofil
+# och två på cirka 130 bildpunkter): porträttet ur källfotona, helfiguren ur porträttet och ett källfoto, halvfiguren ur
+# porträttet och helfiguren, så att ansiktet, ljuset och kläderna är desamma i alla tre; de små fotona förstorade.
+KALLA_MINST = 640    # bildpunkter på kortaste sidan: Runway avråder från referensbilder under 640 x 640 och över 4K, och
+KALLA_STORST = 3840  # skalar annars själv om dem (assets/inputs.md "Image references", läst 2026-11-30); format JPEG, PNG, WebP
+# Kläderna i standardbilderna: överdelen; byxorna; skorna (--klader). Inget grönt, rött eller turkost: de krockar med
+# nyckelfärgen, kortets rygg och kortets ram.
+KLADER = 'a plain charcoal grey long-sleeved shirt with a collar, buttoned, with the sleeves down to the wrists; plain black trousers; plain black shoes'
+ORDNING = ('first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth')
+
+
+def standardbilden(sort):
+    """Personens standardbild av en sort (portratt, helfigur, halvfigur) där steg 1 läser den, eller None: en bildfil i
+    personens mapp med sorten i namnet (matt_ur_bilder.py väljer dem så, och tar den sista i namnordning)."""
+    return next((f for f in sorted(IN.iterdir(), reverse=True) if f.is_file() and sort in f.stem.lower() and f.suffix.lower() in BILDFORM), None)
+
+
+def kallfotona():
+    """Personens egna foton i kalla/, i namnordning: de som går att skicka (JPEG, PNG, WebP), och de andra filerna där."""
+    filer = sorted(f for f in KALLA.iterdir() if f.is_file()) if KALLA.is_dir() else []
+    return [f for f in filer if f.suffix.lower() in BILDFORM], [f for f in filer if f.suffix.lower() not in BILDFORM]
+
+
+def fotots_matt(f):
+    """Ett fotos bredd och höjd i bildpunkter, och om det är svartvitt (färgerna skiljer nästan inget i någon bildpunkt)."""
+    try:
+        w, h = (int(x) for x in subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', str(f)],
+                                               stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True).stdout.strip().split(',')[:2])
+        ra = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-frames:v', '1', '-vf', 'scale=32:32:flags=area,format=rgb24', '-f', 'rawvideo', '-'],
+                            stdin=subprocess.DEVNULL, capture_output=True, check=True).stdout
+    except (subprocess.CalledProcessError, ValueError):
+        sys.exit(f'steg 0: {rel(f)} går inte att läsa som en bild')
+    farg = sum(max(ra[i:i + 3]) - min(ra[i:i + 3]) for i in range(0, len(ra) - 2, 3)) / max(1, len(ra) // 3)
+    return w, h, farg < 6
+
+
+def som_skickas(f, nr, w, h):
+    """Fotot som det skickas till bildmodellen, och dess nya mått om det skalas om. Ett foto vars kortaste sida är under
+    KALLA_MINST förstoras dit, och ett vars längsta är över KALLA_STORST förminskas dit: en vanlig omskalning (Lanczos)
+    sparad i körningens mapp (personen/korningar/<person>/foton/), aldrig över källfotot. Förstoringen lägger inget till i
+    bilden, men ett litet foto ur en annan vinkel eller i färg ger bildmodellen det de andra fotona saknar, så det skickas
+    hellre förstorat än lämnas utanför (två foton på cirka 130 bildpunkter, förstorade fem gånger, gick igenom 2026-11-30)."""
+    k = KALLA_MINST / min(w, h) if min(w, h) < KALLA_MINST else KALLA_STORST / max(w, h) if max(w, h) > KALLA_STORST else 1
+    if k == 1:
+        return f, None
+    nw, nh = max(1, round(w * k)), max(1, round(h * k))
+    ut = STD / (f'kalla-{nr}-forstorad.png' if k > 1 else f'kalla-{nr}-forminskad.jpg')
+    ut.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f), '-frames:v', '1', '-vf', f'scale={nw}:{nh}:flags=lanczos', *(['-q:v', '2'] if k < 1 else []), str(ut)],
+                   stdin=subprocess.DEVNULL, check=True)
+    return ut, [nw, nh]
+
+
+def vilka(nr):
+    """Bilderna med de numren (från 0) i ord: "the second and third"."""
+    ord_ = [ORDNING[i] for i in nr]
+    return f'the {ord_[0]}' if len(ord_) == 1 else f'the {", ".join(ord_[:-1])} and {ord_[-1]}'
+
+
+def steg_bilder():
+    """De tre standardbilderna ur personens egna foton (personen/bilder/<person>/kalla/), som tre betalda bildanrop, färdiga
+    men inte lagda: porträttet ur fotona; helfiguren ur porträttet och källfotona (med --bara-ansiktet bara det största
+    källfotot, eftersom inget av dem visar kroppen); halvfiguren ur porträttet och helfiguren. Så blir ansiktet, ljuset och
+    kläderna desamma i alla tre. Varje bild sparas där steg 1 läser den (personen/bilder/<person>/1-portratt.jpg …). En
+    standardbild som redan finns görs inte om. Ingenting läggs här."""
+    foton, andra = kallfotona()
+    if not foton:
+        sys.exit(f'steg 0: inga foton i {rel(KALLA)}/ (JPEG, PNG eller WebP): lägg personens egna foton där'
+                 + (f'; {", ".join(x.name for x in andra)} går inte att skicka (gör om dem till JPEG eller PNG)' if andra else ''))
+    utseende = (person or {}).get('utseende') if a.utseende is None else a.utseende
+    if vem(utseende) == 'okand':
+        sys.exit('steg 0: säg vem fotona visar med --utseende "a man" eller --utseende "a woman": texten till bildmodellen skrivs om honom eller henne')
+    klader = [x.strip() for x in (a.klader or KLADER).split(';')]
+    if len(klader) != 3 or not all(klader):
+        sys.exit(f'--klader tar överdelen, byxorna och skorna på engelska, med semikolon emellan (förval: "{KLADER}")')
+    topp, byxor, skor = klader
+    utanfor = [f'{x.name}: formatet går inte att skicka (JPEG, PNG eller WebP går)' for x in andra]
+    utanfor += [f'{x.name}: fler än {KALLFOTON_HOGST} källfoton, de första i namnordning skickas' for x in foton[KALLFOTON_HOGST:]]
+    foton = foton[:KALLFOTON_HOGST]
+    finns = {sort: standardbilden(sort) for sort, _ in STANDARD}
+    A = STD / 'anrop'
+    A.mkdir(parents=True, exist_ok=True)
+    for f in [*A.glob('*.json'), *STD.glob('kalla-*-for*')]:   # (en omkörning: inget från förra körningen står kvar)
+        f.unlink()
+    if all(finns.values()):
+        print(f'standardbilderna finns redan ({", ".join(rel(f) for f in finns.values())}): inget anrop skrivs. Ta bort en bild för att göra om den.', flush=True)
+        return
+    kalla = []
+    for nr, f in enumerate(foton, 1):
+        w, h, svartvitt = fotots_matt(f)
+        skickas, nytt = som_skickas(f, nr, w, h)
+        kalla.append({'fil': rel(f), 'bredd': w, 'hojd': h, 'svartvitt': svartvitt, 'skickas': rel(skickas), **({'omskalat_till': nytt} if nytt else {})})
+    n = len(kalla)
+    sv = [i for i, x in enumerate(kalla) if x['svartvitt']]
+    sma = [i for i, x in enumerate(kalla) if min(x['bredd'], x['hojd']) < KALLA_MINST / 2]   # (så små att förstoringen syns som oskärpa)
+    ar = lambda nr: 'is' if len(nr) == 1 else 'are'
+    # Vad fotona är, som anropet som gick sade det: samma man ur olika vinklar och i olika ljus, vilka som är svartvita och
+    # vilka som är små, och att den nya bilden är i färg.
+    fotona = ('The reference image is a photo of a man.' if n == 1 else
+              f'The {TAL[n] if n < len(TAL) else n} reference images are photos of the same man, from different angles and in different light.')
+    if len(sv) == n:
+        fotona += (' It is' if n == 1 else ' They are all') + ' black and white: give him a natural skin tone, hair colour and eye colour that fit his face.'
+    elif sv:
+        fotona += f' {vilka(sv).capitalize()} {ar(sv)} black and white: take the shape of his face from {"it" if len(sv) == 1 else "them"}, not the lack of colour.'
+    if sma:
+        farg = [i for i in sma if i not in sv]
+        fotona += (f' {vilka(sma).capitalize()} {ar(sma)} {"a small, soft photo" if len(sma) == 1 else "small, soft photos"}, enlarged here'
+                   + (f'; {"it shows" if len(sma) == 1 else "they show"} his skin tone and hair colour' if farg == sma and sv else '') + ': never copy the blur.')
+    drag = f'the same hairline, and the same {a.drag}' if a.drag else 'the same hairline and hair, and the same beard, stubble or clean shave'
+    samma = f'He is the same man as in the reference photos: the same face, the same eyes, nose and mouth, {drag}; the same age.'
+    studion = ('A plain, seamless light grey studio background and soft, even studio light from the front with no hard shadows. Natural colour and natural skin tone. '
+               'A sharp, realistic photograph, taken with a normal lens. No text, no watermark, no frame, nothing else in the picture.')
+    skjortan = f'He wears {topp}'
+    # Helfigurens referenser: porträttet, och källfotona för kroppen; visar de bara ansiktet räcker det största av dem.
+    storst = max(range(n), key=lambda i: kalla[i]['bredd'] * kalla[i]['hojd'])
+    med = [storst] if a.bara_ansiktet else list(range(n))
+    kroppen = ('He has an ordinary adult build that fits his face, with natural proportions and normal-sized hands.' if a.bara_ansiktet else
+               'His build, shoulders and proportions are as the reference photos show them, with normal-sized hands.')
+    ord_ = {'portratt': 'porträttet', 'helfigur': 'helfiguren', 'halvfigur': 'halvfiguren'}
+    fil = lambda sort: finns[sort] or IN / f'{dict(STANDARD)[sort]}.jpg'   # där steg 1 läser den: den som finns, annars den som anropet gör
+    foto = lambda i: {'uri': f'$file:{kalla[i]["skickas"]}', 'tag': f'photo{i + 1}'}
+    portratt, helfigur = {'uri': f'$file:{rel(fil("portratt"))}', 'tag': 'portrait'}, {'uri': f'$file:{rel(fil("helfigur"))}', 'tag': 'full'}
+    recept = {
+        'portratt': ([foto(i) for i in range(n)],
+                     f'{fotona} Make a new studio portrait photograph of this man in colour. {samma} Head and shoulders, seen straight from the front, his head upright and '
+                     'level, looking straight into the camera with a calm, neutral expression and his mouth closed. Both eyes are open and fully visible. No sunglasses and no '
+                     f'hat. {skjortan}; only the collar and shoulders show. {studion}',
+                     f'porträttet rakt framifrån i färg, ur personens {n} egna foton'),
+        'helfigur': ([portratt, *(foto(i) for i in med)],
+                     f'The first reference image is a studio portrait of a man; {"the second is another photo" if len(med) == 1 else "the others are other photos"} of the same man. '
+                     f'Make a full-length studio photograph of him, in the same light and against the same background as the portrait. {samma} He stands upright and '
+                     'relaxed, seen straight from the front, from head to feet with a little room above his head and below his shoes, his feet a little apart, his arms '
+                     'hanging straight down at his sides with both hands open and fully visible, fingers relaxed. He looks straight into the camera with a calm, neutral '
+                     f'expression. {kroppen} {skjortan}, tucked into {byxor}, and {skor}. {studion}',
+                     'helfiguren rakt framifrån, ur porträttet och ' + ('ett källfoto. Kroppen syns inte i fotona och är bildmodellens: en vanlig vuxen kropp' if a.bara_ansiktet else 'källfotona')),
+        'halvfigur': ([portratt, helfigur],
+                      'The first reference image is a studio portrait of a man and the second a full-length photo of the same man. Make a half-length studio photograph of '
+                      f'him, from the top of his head down to his thighs, in the same clothes, the same light and against the same background. {samma} His body is turned a '
+                      'little to one side, about thirty degrees, and his face is turned toward the camera; he looks into the camera with a calm, neutral expression. His arms '
+                      'hang down at his sides, and both hands are open and fully visible, with relaxed fingers. The same build and proportions as in the full-length photo, '
+                      f'with normal-sized hands. {skjortan}, tucked into {byxor}. {studion}',
+                      'halvfiguren, kroppen vriden en aning, ur porträttet och helfiguren')}
+    anrop = {}
+    for nr, (sort, namn) in enumerate(STANDARD, 1):
+        if finns[sort]:
+            continue
+        ref, text, vad = recept[sort]
+        anrop[namn] = {
+            'name': f'{NAMN}-{OMG}standardbild-{namn}',
+            'what': (f'Standardbild {nr} av 3 för en ny dealer (personen/bilder/{a.person}): {vad}. GPT Image 2.6 Sunburst, {STD_BILD["ratio"]}, stående som de befintliga '
+                     'personernas bilder. ' + (f'{sum("omskalat_till" in x for x in kalla)} av fotona är omskalade för anropet. ' if sort == 'portratt' and any('omskalat_till' in x for x in kalla) else '')
+                     + 'Fotona lämnar datorn när anropet läggs: foton av en riktig person bara på Jakobs ord.'),
+            'endpoint': '/v1/text_to_image', 'expectCredits': anropets_pris({**STD_BILD, 'referenceImages': ref}), 'ut': rel(fil(sort)),
+            'body': {**STD_BILD, 'outputFormat': 'jpeg', 'promptText': text, 'referenceImages': ref}}
+    for namn, kropp in anrop.items():
+        skriv_anrop(A / f'{namn}.json', kropp, utseende)
+    summa = sum(k['expectCredits'] for k in anrop.values())
+    rad = next(p for p in json.loads(PRISFIL.read_text(encoding='utf-8'))['prices'] if p['model'] == STD_BILD['model'] and p.get('ratio') == STD_BILD['ratio'])
+    (A / 'kostnad.json').write_text(json.dumps({
+        'krediter': {'standardbilder': summa},
+        'om': (f'Runways krediter (0,01 dollar styck). Standardbilderna ur personens egna foton (GPT Image 2.6 Sunburst, {STD_BILD["ratio"]}, hög kvalitet, JPEG): '
+               f'{rad["perImage"]} per bild och {rad.get("perReferenceImage", 0)} per referensbild (pristabellen i {rel(PRISFIL)}). Porträttet har källfotona som referensbilder, '
+               'helfiguren porträttet och ' + ('det största källfotot' if a.bara_ansiktet else 'källfotona') + ', halvfiguren porträttet och helfiguren. '
+               + ', '.join(f'{k} {v["expectCredits"]}' for k, v in anrop.items()) + f': {summa} krediter.'),
+        'kroppen': ('gissad av bildmodellen: källfotona visar bara ansiktet (--bara-ansiktet), så kroppen och händerna är inte mätta ur ett foto. Måtten steg 1 läser ur '
+                    'helfiguren och halvfiguren (längden, axlarna, armarna, bålen, händerna) är då en vanlig vuxen kropps, inte personens' if a.bara_ansiktet else
+                    'ritad av bildmodellen efter källfotona: måtten steg 1 läser är så nära personens som fotona visar kroppen. Visar de bara ansiktet: kör om med --bara-ansiktet'),
+        'kroppen_matt_ur_foto': not a.bara_ansiktet,
+        'utseende': utseende,
+        'kallfoton': kalla,
+        **({'utanfor': utanfor} if utanfor else {}),
+        'om_fotona': (f'Ett foto vars kortaste sida är under {KALLA_MINST} bildpunkter skickas förstorat dit, och ett vars längsta är över {KALLA_STORST} förminskat dit '
+                      f'(Runway avråder från referensbilder under 640 x 640 och över 4K, assets/inputs.md): en vanlig omskalning i {rel(STD)}/, källfotot rörs inte. '
+                      'Förstoringen lägger inget till i bilden; fotot är med för vinkeln och färgerna. svartvitt: fotot har ingen färg, och anropets text säger det.'),
+        'ordning': list(anrop),
+        'anrop': [{'ordning': i, 'fil': rel(A / f'{x}.json'), 'namn': anrop[x]['name'], 'sort': 'standardbild', 'vad': anrop[x]['what'], 'krediter': anrop[x]['expectCredits'],
+                   'ut': anrop[x]['ut']} for i, x in enumerate(anrop, 1)],
+        'lagg': ('node filmen/runway-api.ts place <anrop.json> från repots rot, i ordningen ovan, på Jakobs ja i chatten; sedan node filmen/runway-api.ts collect <namn> <ut>: '
+                 'varje bild sparas där anropets "ut" säger, och ses innan nästa läggs (den är referensbild i nästa). En bild som inte håller tas bort och görs om med '
+                 f'--steg 0 --omgang <namn> (anropets namn tas en enda gång). Sedan steg 1: python personen/ny_dealer.py {a.person} --steg 1-4')},
+        ensure_ascii=False, indent=1), encoding='utf-8')
+    print(f'standardbildernas anrop i {rel(A)}: ' + ', '.join(f'{k} {v["expectCredits"]}' for k, v in anrop.items()) + f', allt {summa} krediter; {n} källfoton'
+          + (f', {len(sv)} svartvita' if sv else '') + (f', {sum("omskalat_till" in x for x in kalla)} omskalade' if any('omskalat_till' in x for x in kalla) else '')
+          + ('; kroppen är bildmodellens gissning, inte mätt ur ett foto' if a.bara_ansiktet else ''), flush=True)
+    for x in utanfor:
+        print(f'  utanför: {x}', flush=True)
+
+
 # ------------------------------------------------------------------------------------------------ 1 matt
 
 def steg_matt():
+    if not any(standardbilden(sort) for sort, _ in STANDARD):
+        sys.exit(f'steg 1: personen/bilder/{a.person}/ har ingen av standardbilderna (1-portratt, 2-helfigur, 3-halvfigur)'
+                 + (f'. Källfoton finns i {rel(KALLA)}/: kör --steg 0, som skriver anropen som gör standardbilderna, och lägg dem först' if kallfotona()[0] else ''))
     ARB.mkdir(parents=True, exist_ok=True)
+    if not a.utseende and (STD / 'anrop' / 'kostnad.json').exists():   # (sagt i steg 0: det står kvar i personfilen)
+        a.utseende = json.loads((STD / 'anrop' / 'kostnad.json').read_text(encoding='utf-8')).get('utseende')
     r = kor([PY_MP, '-I', ROT / 'matt-ur-bilder' / 'matt_ur_bilder.py', a.person, '--namn', NAMN,
              '--ritning', ARB / 'matning.png'])
     if r.returncode:
@@ -610,9 +858,10 @@ def giv_fil():
 
 def sekvensen():
     """Rörelserna som filmas i en tagning med --fran-vilan, med samlingens korta namn (titta.ts --sekvens): vägen ur vilan
-    till skon, given till platsen och vägen hem till vilan. Rörelseschemat har ingen väg från platsen direkt till vilan
-    (dockan/rorelsekatalog.json), så vägen hem går över A2.3."""
-    return ['till-skon', f'p{a.plats}', 'hem']
+    till skon, given till platsen (med flera platser en giv till var och en, i den ordning korten ges) och vägen hem till
+    vilan. Rörelseschemat har ingen väg från platsen direkt till vilan (dockan/rorelsekatalog.json), så vägen hem går över
+    A2.3, och där börjar också nästa giv."""
+    return ['till-skon', *(f'p{n}' for n in PLATSER), 'hem']
 
 
 HANDELSER = ('arrive', 'pull', 'leaves', 'narmast', 'meet', 'vandFran', 'plan', 'framsidan', 'ligger', 'rests', 'vila')   # givens händelser som är rutor (made.times)
@@ -623,25 +872,42 @@ def sekvensens_rorelse():
     tas nästa rörelses första ruta bort, eftersom den är samma ankare. made.times är givens egna händelser i sekvensens
     rutor, och sekvens.borjar rutan där varje rörelse börjar. Kortet (card) är det som delas ut: i skon på vägen dit, givens
     eget under given, och liggande på sin plats på vägen hem, som i filmen (nästa kort står då i skon, men det lagda är
-    det efterarbetet ritar)."""
+    det efterarbetet ritar).
+
+    Med flera givar (--plats 4,6) bär varje ruta fortfarande ETT kort i card, det som delas ut just då: första kortet i skon
+    på vägen dit, varje givs eget kort under den given (i skon, i handen, på sin plats), och det sist lagda på vägen hem. Det
+    läser filmen/efterarbete/lagg-pa-bord.ts och domen/domare/kortet-mot-dockan.ts som förut. Korten som redan ligger står
+    för sig i sekvens.lagda, i editorns form (dockan/editor/rorelse.ts Sekvens.lagda): {ruta, plats, kort}, där kortet
+    ligger stilla på sin plats från och med rutan `ruta` (nästa givs första egna ruta) till filmens slut. I ruta i ligger
+    alltså card och varje sekvens.lagda med ruta <= i på bordet. sekvens.givar säger varje giv: platsen, rörelsen, dess
+    första och sista ruta och dess händelser i sekvensens rutor; made.times är den FÖRSTA givens, den som ankarbilderna visar."""
     namn = [forvalen().get(k) for k in sekvensen()]
     saknas = [k for k, x in zip(sekvensen(), namn) if not x or not (DATA / f'{x}.json').exists()]
     if saknas:
         sys.exit(f'steg 5: dockan {NAMN} har ingen lyft rörelse för {", ".join(saknas)} i samlingen (kör steg 4 först)')
-    F, borjar, T, lagt = [], [], None, None
-    for x in namn:
+    F, borjar, T, lagt, givar, lagda = [], [], None, None, [], []
+    for kort_namn, x in zip(sekvensen(), namn):
         r = json.loads((DATA / f'{x}.json').read_text(encoding='utf-8'))
         if r['fps'] != FPS:
             sys.exit(f'steg 5: {x} har {r["fps"]} rutor/s, inte {FPS}')
         off = len(F) - 1 if F else 0
         borjar.append(off)
-        F += [{**f, 'card': lagt} if lagt else f for f in r['frames'][1 if F else 0:]]
-        if r.get('made', {}).get('times'):   # (given: dess händelser, och kortet som ligger kvar efter den)
-            T = {k: v + off if k in HANDELSER else v for k, v in r['made']['times'].items()}
+        egna = r.get('made', {}).get('times')   # (en giv: den har sina händelser och sitt eget kort)
+        if egna and lagt:                       # (en giv till: det förra kortet ligger kvar från den här givens första egna ruta)
+            lagda.append({'ruta': off + 1, 'plats': givar[-1]['plats'], 'kort': lagt})
+        F += [{**f, 'card': lagt} if lagt and not egna else f for f in r['frames'][1 if F else 0:]]
+        if egna:   # (given: dess händelser, och kortet som ligger kvar efter den)
+            tider = {k: v + off if k in HANDELSER else v for k, v in egna.items()}
+            T = T or tider
             lagt = r['frames'][-1]['card']
+            givar.append({'plats': int(kort_namn[1:]), 'rorelse': x, 'rutor': [off, off + len(r['frames']) - 1], 'tider': tider})
+    flera = len(givar) > 1
     return {'om': f'{NAMN}s sekvens från vilan till vilan ({", ".join(namn)}) som en rörelse, satt ihop som editorn spelar den '
-                  '(personen/ny_dealer.py --fran-vilan): made.times är givens händelser i sekvensens rutor, och kortet är det som delas ut.',
-            'fps': FPS, 'frameCount': len(F), 'sekvens': {'rorelser': namn, 'borjar': borjar}, 'made': {'times': T}, 'frames': F}
+                  '(personen/ny_dealer.py --fran-vilan): made.times är givens händelser i sekvensens rutor, och kortet är det som delas ut.'
+                  + (f' {len(givar)} givar: card är kortet som delas ut just då, sekvens.lagda korten som redan ligger ({{ruta, plats, kort}}: kortet '
+                     'ligger stilla från och med rutan), sekvens.givar varje giv med sina rutor och händelser, och made.times den första givens.' if flera else ''),
+            'fps': FPS, 'frameCount': len(F), 'sekvens': {'rorelser': namn, 'borjar': borjar, **({'givar': givar, 'lagda': lagda} if flera else {})},
+            'made': {'times': T}, 'frames': F}
 
 
 def filma_given():
@@ -655,7 +921,7 @@ def filma_given():
     rorelse = sekvensens_rorelse() if a.fran_vilan else json.loads(giv_fil().read_text(encoding='utf-8'))
     # (farten sätts per del, och både en giv ensam och sekvensens tre rörelser är tre delar i editorn: rorelse.ts delarAv, sekvens)
     r = kor(['node', 'dockan/verktyg/titta.ts', '--docka', NAMN, '--plats', a.plats, *(['--sekvens', ','.join(sekvensen())] if a.fran_vilan else []),
-             *(['--fart', ','.join(f'{d}:{a.fart:g}' for d in range(3))] if SAKTA != 1 else []), '--spela-in', 'hela',
+             *(['--fart', ','.join(f'{d}:{a.fart:g}' for d in range(len(sekvensen()) if a.fran_vilan else 3))] if SAKTA != 1 else []), '--spela-in', 'hela',
              '--kamera', 'spel', '--utseende', 'nyckel', *(['--rygg', 'rod'] if a.rygg == 'rod' else [])], fanga=True)
     klipp = re.findall(r'(dockan/inspelningar/[^\s]+?\.mp4)', r.stdout.replace('\\', '/'))
     if r.returncode or not klipp:
@@ -669,7 +935,8 @@ def filma_given():
         shutil.copyfile(giv_fil(), UT / 'rorelse.json')
     for f in UT.glob('dockfilm-*-nyckel.mp4'):   # (en omkörning av samma omgång: ingen dockfilm från förra körningen står kvar)
         f.unlink()
-    dockfilm = UT / f'dockfilm-{giv()}{"-fran-vilan" if a.fran_vilan else ""}{f"-fart-{round(a.fart * 100)}" if SAKTA != 1 else ""}-nyckel.mp4'
+    # (med flera givar: första givens namn och sedan de andra platserna, dockfilm-lyft-camila-p4-danilo-p6-fran-vilan-nyckel.mp4)
+    dockfilm = UT / f'dockfilm-{giv()}{"".join(f"-p{n}" for n in PLATSER[1:])}{"-fran-vilan" if a.fran_vilan else ""}{f"-fart-{round(a.fart * 100)}" if SAKTA != 1 else ""}-nyckel.mp4'
     shutil.move(CASINO / klipp[-1], dockfilm)   # (vår egen inspelning: flyttas dit den visas, ingen kopia blir kvar i dockan/inspelningar/)
     antal = rakna(dockfilm)
     if antal != (rorelse['frameCount'] - 1) * SAKTA + 1 and (a.fran_vilan or SAKTA != 1):   # (ankarna ligger då inte där de räknas)
@@ -916,25 +1183,31 @@ def steg_anrop():
 # och ansiktet och händerna ur bilderna; klippen går ihop i ankarbilderna. Ankarbilderna görs en gång per person och kamera.
 REF_MINST = 3.0   # s: Kling 4 tar en referensfilm på 3–31 s, 24–60 bilder/s, minst 700 bildpunkter per sida (assets/inputs.md 2026-11-27)
 KLIPP_S = 3       # s: klippets längd, lika med referensfilmens, så att klippet följer den i tiden
+FILM_HOGST = 30   # s: Kling 4 tar duration 3–30 och referensfilmer på tillsammans högst 30 s (Runways api.md, läst 2026-11-29)
 
 
 def kling_med_ref(s_ut, s_in):
-    """Kling 4 i 1080p med en referensfilm på s_in sekunder, ur pristabellen (anropets_pris): listpriset per sekund ut plus
+    """Kling 4 i kommandots upplösning (--upplosning) med en referensfilm på s_in sekunder, ur pristabellen (anropets_pris): listpriset per sekund ut plus
     per sekund av det längre av infilm och utfilm."""
-    return anropets_pris({**KLING, 'duration': s_ut, 'referenceVideos': [None]}, in_s=s_in)
+    return anropets_pris({**KLING_VAL, 'duration': s_ut, 'referenceVideos': [None]}, in_s=s_in)
 
 
 def ankarna(rorelse):
     """Schemats fyra ankare i givens rutor: A2.3 (redo vid skon, givens första ruta), A2M (handbytet, made.times.meet), A3PnC1
     (kortet har landat och handen ligger kvar, made.times.ligger: där givens fil delas i given och handen hem,
     rorelsekatalog.json GIV-KORT-1) och A2.3 med kortet (givens sista ruta). Med --fran-vilan dessutom vilan före och efter:
-    A1 (sekvensens första ruta) och A1 med kortet (dess sista). Rutan är rörelsens; bilden varje ankare görs till heter `ut`."""
+    A1 (sekvensens första ruta) och A1 med kortet (dess sista). Rutan är rörelsens; bilden varje ankare görs till heter `ut`.
+    Med flera givar är givens fyra ankare den FÖRSTA givens (filmen med två givar som fick 5/5 hade just dem som mellanbilder),
+    och det sista ankaret är A1 med korten: vilan med alla korten på bordet, sekvensens sista ruta. Utan en sista bild
+    slutade filmen cirka 4 cm från där den började (granskaren 2026-11-30)."""
     T, n = rorelse['made']['times'], rorelse['frameCount']
     a3 = f'A3P{a.plats}C1'
     giv0, giv1 = rorelse['sekvens']['borjar'][1:3] if a.fran_vilan else (0, n - 1)
     ank = [{'ankare': 'A2.3', 'ruta': giv0, 'ut': 'start.png'}, {'ankare': 'A2M', 'ruta': T['meet'], 'ut': 'a2m.png'},
            {'ankare': a3, 'ruta': T['ligger'], 'ut': f'{a3.lower()}.png'}, {'ankare': 'A2.3 med kortet', 'ruta': giv1, 'ut': 'sista.png'}]
-    return [{'ankare': 'A1', 'ruta': 0, 'ut': 'a1.png'}, *ank, {'ankare': 'A1 med kortet', 'ruta': n - 1, 'ut': 'a1-kort.png'}] if a.fran_vilan else ank
+    hem = ({'ankare': 'A1 med korten', 'ruta': n - 1, 'ut': 'a1-korten.png'} if len(rorelse['sekvens'].get('givar', [])) > 1 else
+           {'ankare': 'A1 med kortet', 'ruta': n - 1, 'ut': 'a1-kort.png'}) if a.fran_vilan else None
+    return [{'ankare': 'A1', 'ruta': 0, 'ut': 'a1.png'}, *ank, hem] if a.fran_vilan else ank
 
 
 # Vad varje klipp gör, i ord för filmmodellen: namnet, ankaret det börjar och slutar i (A3: A3PnC1) och texten. {bytet}:
@@ -970,8 +1243,42 @@ TILL_VILAN = ('skon-till-vilan', 'A2.3 med kortet', 'A1 med kortet',
                          'touches it. No card is drawn, and no other card, sheet or object ever appears on the table.'})
 
 
-def stegen():
-    """Klippens steg i ordning: givens tre, och med --fran-vilan vägen ur vilan före dem och vägen till vilan efter."""
+# En film med flera givar (--plats 4,6): stegen i ord som i de två anrop som lades 2026-11-30 (två givar, Jakobs 5/5, och
+# första kortet till alla sju platser): vägen ur vilan, första given i en mening, de andra givarna som "på samma sätt"
+# (texten säger bara det som syns, och var varje kort landar säger referensfilmen), och vägen hem.
+FORSTA_GIVEN = ('Then he deals the first card: his left hand draws the front card out of the shoe, back up, slides it flat over the felt toward the '
+                'middle in front of him and {bytet}, while his right hand comes in to the card; his right hand takes the card, carries it low and '
+                'hidden under the closed hand, turns it over under the hand and lays it down face up at its place, holding it with the thumb, while '
+                'his left hand goes back to the shoe; then his right hand lets go of the card and goes back low over the felt to rest in front of him.')
+HEM_MED_KORTEN = ('Then back to rest: his left hand leaves the mouth of the card shoe without a card and comes back to lie flat on the felt close in '
+                  'front of him, his right hand glides back low over the felt to lie beside it, and he sits up again.')
+
+
+def de_andra_givarna(platser):
+    """Givarna efter den första, i ord för filmmodellen: en till som "a second card", flera som "six more cards", med åt
+    vilket håll korten läggs när platserna går åt ett håll (plats 1 är närmast skon)."""
+    fler = len(platser) - 1
+    if fler == 1:
+        return ('Then he deals a second card in exactly the same way, to a second place on the table, exactly where the second card lands in the '
+                'reference video, and his right hand goes back low over the felt to rest in front of him.')
+    par = list(zip(platser, platser[1:]))
+    hall = ('the first card lies nearest the card shoe, and each next card a place further away from the shoe, in an arc across the table, ' if platser == list(range(1, len(platser) + 1)) else
+            'each next card lies further away from the card shoe than the one before, ' if all(y > x for x, y in par) else
+            'each next card lies nearer the card shoe than the one before, ' if all(y < x for x, y in par) else '')
+    return (f'Then he deals {TAL[fler]} more cards in exactly the same way, one after the other without hurry, each to its own place: {hall}exactly where '
+            'each card lands in the reference video. After each card his right hand goes back low over the felt to rest in front of him.')
+
+
+def stegen(rorelse=None):
+    """Klippens steg i ordning: givens tre, och med --fran-vilan vägen ur vilan före dem och vägen till vilan efter. En
+    sekvens med flera givar (en enda film) har fyra: vägen ur vilan, första given, de andra givarna och vägen hem; ett
+    steg som börjar eller slutar där ingen ankarbild finns säger ställningen och rutan själv, (namn, ruta)."""
+    givar = (rorelse or {}).get('sekvens', {}).get('givar', [])
+    if len(givar) > 1:
+        vid_skon = ('A2.3 med korten', givar[-1]['rutor'][1])   # redo vid skon med alla korten lagda: ingen ankarbild
+        return (UR_VILAN, ('forsta-given', 'A2.3', 'A2.3 med kortet', FORSTA_GIVEN),
+                ('de-andra-givarna', 'A2.3 med kortet', vid_skon, de_andra_givarna([g['plats'] for g in givar])),
+                ('skon-till-vilan', vid_skon, 'A1 med korten', HEM_MED_KORTEN))
     return (UR_VILAN, *STEGEN, TILL_VILAN) if a.fran_vilan else STEGEN
 
 
@@ -982,6 +1289,12 @@ def ankarets_text(rorelse, b, kamera):
         return rutans_text(rorelse, b['ruta'], b['ankare'] == 'A2.3 med kortet', kamera)
     kort = rorelse['frames'][b['ruta']]['card']
     ligger = b['ankare'] == 'A1 med kortet'
+    if b['ankare'] == 'A1 med korten':   # (flera givar: alla korten ligger, vart och ett på sin plats)
+        platser = [g['plats'] for g in rorelse['sekvens']['givar']]
+        var = f'{", ".join(str(x) for x in platser[:-1])} and {platser[-1]}'
+        return {'text': VILAN + f' The {TAL[len(platser)]} dealt cards lie face up on the table, at seats {var}.',
+                'kortet': f'{TAL[len(platser)].capitalize()} cards lie flat on the felt, face up, one at each of seats {var}; no hand touches them.',
+                'kortets_hogsta_horn_m': round(kortets_lage(rorelse['frames'][b['ruta']], kamera)[1], 4), 'kortet_syns': round(kanten_mot(kort, kamera), 2)}
     return {'text': VILAN + (f' The dealt card lies face up at seat {a.plats}.' if ligger else ''),
             'kortet': kortets_lage(rorelse['frames'][b['ruta']], kamera)[0] if ligger else 'The front card sits in the mouth of the shoe, back up.',
             'kortets_hogsta_horn_m': round(kortets_lage(rorelse['frames'][b['ruta']], kamera)[1], 4), 'kortet_syns': round(kanten_mot(kort, kamera), 2)}
@@ -1006,9 +1319,10 @@ def steg_film_ankare():
     bytet = 'keeps it flat on the felt' if lutar < 15 else f'raises it there until it is {form}, {kortets_sida(byteskort, kamera)}'
     av = {('A3' if b['ankare'].startswith('A3') else b['ankare']): b for b in ank}
     steg = []
-    for nr, (namn, fran, till, gor, *eget) in enumerate(stegen(), 1):
-        r0, r1 = av[fran]['ruta'], av[till]['ruta']
-        s = {'nr': nr, 'namn': namn, 'fran': av[fran]['ankare'], 'till': av[till]['ankare'], 'dockrutor': [r0, r1]}
+    vid = lambda x: (av[x]['ankare'], av[x]['ruta']) if isinstance(x, str) else x   # ett ankare med ankarbild, eller (namn, ruta)
+    for nr, (namn, fran, till, gor, *eget) in enumerate(stegen(rorelse), 1):
+        (fran_namn, r0), (till_namn, r1) = vid(fran), vid(till)
+        s = {'nr': nr, 'namn': namn, 'fran': fran_namn, 'till': till_namn, 'dockrutor': [r0, r1]}
         if not (a.bara_ankarbilder or a.en_film):
             f0, f1 = r0 * SAKTA, r1 * SAKTA          # stegets rutor i dockfilmen
             L = f1 - f0 + 1
@@ -1037,6 +1351,9 @@ def steg_film_ankare():
         # Hela dockfilmen som en enda referensfilm: i hela sekunder (Kling 4 tar duration som heltal) och minst 3 s, fylld med
         # stillhet i första och sista ankaret. En dockfilm som redan är så lång är själv referensfilmen.
         tot = max(N, math.ceil(antal / FPS - 1e-9) * FPS)
+        if tot > FILM_HOGST * FPS:
+            sys.exit(f'steg 5: dockfilmen är {antal / FPS:.1f} s, och Kling 4 gör en film på högst {FILM_HOGST} s med referensfilmer på tillsammans högst {FILM_HOGST} s: '
+                     'ta färre givar i filmen' + (', eller hel fart' if SAKTA != 1 else ''))
         fore = (tot - antal) // 2
         efter = tot - antal - fore
         ref = dockfilm
@@ -1138,7 +1455,21 @@ def steg_anrop_ankare():
     film = bara or bool(hela)      # omgången är en enda film genom ankarbilderna, utan klipp
     av = {('A3' if b['ankare'].startswith('A3') else b['ankare']): b for b in ank}
     a23, a2m, a3, a23k, a1, a1k = (av.get(x) for x in ('A2.3', 'A2M', 'A3', 'A2.3 med kortet', 'A1', 'A1 med kortet'))
-    hur = (f'gör sekvensen från vilan till vilan med given till plats {a.plats} ({", ".join(R["sekvens"]["rorelser"])})' if fran_vilan else
+    # Flera givar i en film (omgångens val när den filmades, --plats 4,6): givarnas platser i den ordning korten ges. Ankarbilderna
+    # är första givens, och den sista är A1 med alla korten.
+    platser = [g['plats'] for g in R.get('sekvens', {}).get('givar', [])]
+    flera = len(platser) > 1
+    if flera and not PLATS_SAGD:   # (omgångens val när den filmades, inte kommandots förval)
+        PLATSER[:] = platser
+        a.plats = platser[0]
+    elif PLATS_SAGD and PLATSER != (platser or PLATSER[:1]):
+        sys.exit(f'steg 6: omgången är filmad med {"givar till plats " + ", ".join(map(str, platser)) if flera else "en giv"}, inte med --plats {",".join(map(str, PLATSER))}: '
+                 'kör steg 5 med de platserna först' + (f', eller steg 6 med --plats {",".join(map(str, platser))}' if flera else ''))
+    a1kn = av.get('A1 med korten')
+    antal_kort = TAL[len(platser)] if flera else 'one'
+    pa_plats = f'{", ".join(map(str, platser[:-1]))} och {platser[-1]}' if flera else str(a.plats)
+    hur = (f'gör sekvensen från vilan till vilan med givar till plats {pa_plats} ({", ".join(R["sekvens"]["rorelser"])})' if flera else
+           f'gör sekvensen från vilan till vilan med given till plats {a.plats} ({", ".join(R["sekvens"]["rorelser"])})' if fran_vilan else
            f'gör given till plats {a.plats} ({giv()})')
     som = (f'som en film genom {len(ank)} ankarbilder, utan referensfilm' if bara else
            f'som en film med alla stadier, med hela dockfilmen som referensfilm och {len(ank)} ankarbilder' + (f', med dockan i farten {fart:g}' if fart != 1 else '') if hela else
@@ -1252,6 +1583,21 @@ def steg_anrop_ankare():
                                                     'everything stays exactly as in the first image, at the same pixels. No other card appears, and there is only a thin soft '
                                                     'shadow under the card\'s edge. The same framing and camera; a photograph.'),
                                      'referenceImages': [{'uri': fj(bild(a1)), 'tag': 'edit'}, {'uri': fj(UT / a1k['fil']), 'tag': 'pose'}]}}
+    # A1 med korten (flera givar): A1 med alla korten inlagda där dockans kort ligger i sekvensens sista ruta, gjord som A1
+    # med kortet görs för en giv. Den är filmens sista bild: utan en sista bild slutade filmen med två givar cirka 4 cm från
+    # där den började (granskaren 2026-11-30), och första och sista bilden håller Kling 4 hårt.
+    if a1kn and not gjord[a1kn['ankare']]:
+        anrop['a1-korten'] = {'name': f'{NAMN}-ny-dealer-{OMG}a1-korten', 'what': f'{vad} Ankarbilden A1 med korten, filmens sista bild: A1 med {len(platser)} kort liggande på plats {pa_plats}, framsidan upp, där dockans kort ligger i sekvensens sista ruta ({a1kn["ruta"]}).',
+                              'endpoint': '/v1/text_to_image', 'expectCredits': kostnad('andring'), 'ut': rel(bild(a1kn)),
+                              'body': {'model': 'gpt_image_2_6_sunburst', 'ratio': '2560:1440', 'quality': 'high',
+                                       'promptText': ('Edit the first image: a photograph of a casino dealer seated at a green-screen table, seen from the front and from well '
+                                                      f'above, at rest with both hands on the table. No card lies on the table. Add exactly {antal_kort} playing cards lying flat on the table, '
+                                                      f'face up, exactly where the {antal_kort} cards lie in the second image: each at the same place, size and angle in the picture. '
+                                                      'Each card has a plain white face with a thin cyan border and a small magenta mark in one corner. The second image is a white '
+                                                      '3D mannequin at the same table, seen from exactly the same camera; take only the cards\' places, sizes, angles and look from it. '
+                                                      'Change nothing else: everything stays exactly as in the first image, at the same pixels. No other card appears, and there is '
+                                                      'only a thin soft shadow under each card\'s edge. The same framing and camera; a photograph.'),
+                                       'referenceImages': [{'uri': fj(bild(a1)), 'tag': 'edit'}, {'uri': fj(UT / a1kn['fil']), 'tag': 'pose'}]}}
     per_namn = {b['ankare']: b for b in ank}
     sakta = ' The whole movement is slow, exactly as slow and even as in the reference video; he never speeds up.' if fart != 1 else ''
 
@@ -1269,7 +1615,7 @@ def steg_anrop_ankare():
         kort = s.get('kortet') or f'The card keeps its size all the way; it is never lifted high in the air. {kortets_utseende(*s["dockrutor"])} {ett_kort}'
         return {
             'name': f'{NAMN}-ny-dealer-{OMG}klipp-{s["nr"]}-{s["namn"]}{t}',
-            'what': (f'{vad} Klipp {s["nr"]}, {s["fran"]} till {s["till"]}: Kling 4, 1080p, {klipp_s} s, ankarbilderna som första och sista bild och dockans film '
+            'what': (f'{vad} Klipp {s["nr"]}, {s["fran"]} till {s["till"]}: Kling 4, {a.upplosning}, {klipp_s} s, ankarbilderna som första och sista bild och dockans film '
                      f'av samma steg som referensfilm ({s["ref"]}: dockrutorna {s["dockrutor"][0]}–{s["dockrutor"][1]}, med {s["stilla_fore"]} och {s["stilla_efter"]} '
                      f'stilla rutor före och efter till {s["ref_s"]} s).' + (f' Tagning {tagning}.' if tagning > 1 else '')),
             'endpoint': '/v1/image_to_video', 'expectCredits': kling_med_ref(klipp_s, s['ref_s']), 'inputSeconds': s['ref_s'], 'ut': rel(ut),
@@ -1282,7 +1628,7 @@ def steg_anrop_ankare():
                                     f'does. {huvud} {kort} A {ryggord} card shows in '
                                     'the mouth of the shoe all the time. The background and the table are plain, even green with no print. Natural hands with '
                                     'five fingers. No text, no music, no speech.'),
-                     'duration': klipp_s, 'ratio': 'auto_1080p'},
+                     'duration': klipp_s, 'ratio': KLING_VAL['ratio']},
             'efter': (f'klippet sparas som {rel(ut)}; steg 7 (--ankarklipp --steg 7) klipper ut steget, lägger dealern på vårt bord och sätter ihop klippen')}
 
     def filmanrop():
@@ -1310,26 +1656,53 @@ def steg_anrop_ankare():
         huvud = ('He looks straight into the camera at the start and at the end, as the first and last frames show him; in between his head is bowed '
                  'toward the table and his eyes follow the card.' if fran_vilan else
                  'His head stays bowed toward the table as in the frames and his eyes follow the card; he does not look up at the camera.')
+        if flera:
+            # Flera givar: texten som i de två anrop som lades 2026-11-30 (två givar, Jakobs 5/5, och alla sju platserna), med en
+            # sista bild till. Mellanbilderna är första givens; de andra givarna bär referensfilmen ensam.
+            if sek > FILM_HOGST:
+                sys.exit(f'--en-film: filmen blir {sek} s, och Kling 4 gör högst {FILM_HOGST} s: ta färre givar i filmen')
+            rorelsen = ('The man in the first frame makes exactly the movement of the reference video, in its timing, moment by moment, and ends exactly as '
+                        f'the last frame shows him: sitting upright at rest with both hands flat on the felt in front of him and {antal_kort} cards lying face up '
+                        'on the table. The reference video shows a white mannequin: take only its movement, its timing and where its hands and the cards are '
+                        'from it, never its look; his face, hair, clothes and hands come from the frames. The middle frames show him at '
+                        f'{TAL[mellan]} moments of the first part of that movement, until the first card lies on the table, in order: he is in each of them at '
+                        f'the moment the mannequin is in that pose, and he does not stop there.{sakta}')
+            text = (f'Locked camera, one continuous shot. {rorelsen} In order: ' + ' '.join(x['gor'] for x in steg)
+                    + ' He looks straight into the camera at the start and at the end, as the first and last frames show him; in between his head is bowed toward '
+                    'the table and his eyes follow the card he is dealing. Each card keeps its size all the way; it is never lifted high in the air. '
+                    f'{kortets_utseende(ank[0]["ruta"], ank[-1]["ruta"])} Exactly {antal_kort} cards are dealt, one after the other, and each stays exactly where '
+                    'it was laid, at the same place, size and angle, until the end; no other card, sheet or object ever appears on the table. '
+                    f'A {ryggord} card shows in the mouth of the shoe all the time. The background and the table are plain, even green with no print. He is the '
+                    'same man from the first moment to the last, with the same face, hair and clothes. He has exactly two hands, natural hands with five '
+                    'fingers. No text, no music, no speech.')
+        else:
+            text = (f'Locked camera, one continuous shot. {rorelsen} In order: '
+                    + ' '.join(x['gor'] for x in steg) + f' {huvud} The card keeps its size all the way; it is never lifted high in the air. '
+                    f'{kortets_utseende(ank[0]["ruta"], ank[-1]["ruta"])} {ett_kort} A {ryggord} card shows in the mouth of the shoe all the time. '
+                    'The background and the table are plain, even green with no print. He has exactly two hands, natural hands with five '
+                    'fingers. No text, no music, no speech.')
         return {
             'name': f'{NAMN}-ny-dealer-{OMG}film',
-            'what': (f'{vad} Filmen: Kling 4, 1080p, {sek} s, {ank[0]["ankare"]} som första bild, {", ".join(b["ankare"] for b in ank[1:-1])} som mellanbilder '
+            'what': (f'{vad} Filmen: Kling 4, {a.upplosning}, {sek} s, {ank[0]["ankare"]} som första bild, {", ".join(b["ankare"] for b in ank[1:-1])} som mellanbilder '
                      f'i ordning och {ank[-1]["ankare"]} som sista bild. '
                      + (f'Hela dockfilmen som referensfilm ({hela["ref"]}, {hela["ref_rutor"]} rutor, {hela["ref_s"]:g} s'
                         + (f', med {hela["stilla_fore"]} och {hela["stilla_efter"]} stilla rutor före och efter' if hela['stilla_fore'] or hela['stilla_efter'] else '')
-                        + '): takten är dockans.' if hela else 'Ingen referensfilm: takten är filmmodellens egen.')),
+                        + '): takten är dockans.' if hela else 'Ingen referensfilm: takten är filmmodellens egen.')
+                     + (f' Mellanbilderna är första givens (plats {platser[0]}); de andra givarna har bara referensfilmen, och sista bilden säger var hon slutar.' if flera else '')),
             'endpoint': '/v1/image_to_video', 'ut': rel(ut),
-            **({'expectCredits': kling_med_ref(sek, hela['ref_s']), 'inputSeconds': hela['ref_s']} if hela else {'expectCredits': anropets_pris({**KLING, 'duration': sek})}),
+            **({'expectCredits': kling_med_ref(sek, hela['ref_s']), 'inputSeconds': hela['ref_s']} if hela else {'expectCredits': anropets_pris({**KLING_VAL, 'duration': sek})}),
             'body': {'model': 'kling_4', 'promptImage': [{'uri': fj(kbild(ank[0])), 'position': 'first'}, *[{'uri': fj(kbild(b)), 'position': 'middle'} for b in ank[1:-1]],
                                                           {'uri': fj(kbild(ank[-1])), 'position': 'last'}],
                      **({'referenceVideos': [{'uri': fj(UT / hela['ref'])}]} if hela else {}),
-                     'promptText': (f'Locked camera, one continuous shot. {rorelsen} In order: '
-                                    + ' '.join(x['gor'] for x in steg) + f' {huvud} The card keeps its size all the way; it is never lifted high in the air. '
-                                    f'{kortets_utseende(ank[0]["ruta"], ank[-1]["ruta"])} {ett_kort} A {ryggord} card shows in the mouth of the shoe all the time. '
-                                    'The background and the table are plain, even green with no print. He has exactly two hands, natural hands with five '
-                                    'fingers. No text, no music, no speech.'),
-                     'duration': sek, 'ratio': 'auto_1080p'},
+                     'promptText': text,
+                     'duration': sek, 'ratio': KLING_VAL['ratio']},
             'efter': (f'filmen sparas som {rel(ut)}; ' + ('den följer dockfilmen i tiden; efterarbetet (steg 7) är skrivet för klippen och finns inte för den' if hela else
-                                                         'den har filmmodellens egen takt, och efterarbetet (steg 7) finns inte för den'))}
+                                                         'den har filmmodellens egen takt, och efterarbetet (steg 7) finns inte för den')
+                      # (flera givar: hur filmens tid står mot dockans, och hur kortet prövas mot dockans; rörelsen bär ett kort per
+                      # ruta i card och de lagda i sekvens.lagda, och verktyget läser card. Prövat på filmen med två givar 2026-11-30.)
+                      + (f'. Filmens tid är referensfilmens: dockans ruta är filmens tid gånger {FPS} minus {hela["stilla_fore"]} (stillheten före). Kortet mot dockans: '
+                         f'node domen/domare/kortet-mot-dockan.ts {rel(ut)} --docka {rel(next(UT.glob("dockfilm-*-nyckel.mp4"), UT / "dockfilm-…-nyckel.mp4"))} '
+                         f'--rorelse {rel(UT / "rorelse.json")} --efter {hela["stilla_fore"] / FPS + 0.05:.2f} (stillheten före och filmmodellens 0,05 s efter dockan)' if flera and hela else ''))}
 
     if a.om_klipp and film:
         sys.exit('--om-klipp: omgången är en film genom ankarbilderna, utan klipp')
@@ -1374,7 +1747,10 @@ def steg_anrop_ankare():
                  f'filmen {klippen} ({anrop["film"]["body"]["duration"]} s, hela dockfilmen {hela["ref_s"]:g} s som referensfilm)' if hela else
                  ', '.join(f'klipp {s["nr"]} {anrop["klipp-%d" % s["nr"]]["expectCredits"]} (referensfilmen {s["ref_s"]} s)' for s in steg))
     # Ankarbildernas anrop först och för sig: en ankarbild ska vara sedd innan den används i ett betalt klipp.
-    bildordning = ('a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-kort')   # (var och en är en ändring av en tidigare i raden)
+    bildordning = ('a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-kort', 'a1-korten')   # (var och en är en ändring av en tidigare i raden)
+    # Flera givar: vad filmen kostar i den andra upplösningen också, så att valet syns (pristabellens två rader för Kling 4).
+    i_upplosning = ({u: anropets_pris({'model': 'kling_4', 'ratio': f'auto_{u}', 'duration': anrop['film']['body']['duration'], 'referenceVideos': [None]}, in_s=hela['ref_s'])
+                     for u in ('720p', '1080p')} if flera and hela else None)
     ordning = [*(x for x in bildordning if x in anrop), *filmer]
     # (ankarbilder som är beställda i en tidigare omgång men inte gjorda: deras anrop där läggs först, i samma ordning)
     forst = sorted(set(VANTAR.values()), key=lambda f_: bildordning.index(Path(f_).stem) if Path(f_).stem in bildordning else len(bildordning))
@@ -1382,11 +1758,14 @@ def steg_anrop_ankare():
         'krediter': summa,
         'om': (f'Runways krediter (0,01 dollar styck). Ankarbilderna (GPT Image 2.6 Sunburst, 2560:1440): A2.3 {kostnad("start")}, de andra '
                f'{kostnad("andring")} styck' + (f', A1 med porträttet som tredje bild {anropets_pris({**BILD, "referenceImages": [None] * 3})}' if a1 else '') + ', en gång per person och kamera; de som är gjorda eller beställda i en tidigare omgång och har samma dockruta tas därifrån. '
-               + (f'En film genom ankarbilderna: Kling 4, 1080p, utan referensfilm: {per_klipp}. Det är listpriset (per sekund, avrundat uppåt; '
+               + (f'Flera givar (plats {pa_plats}): ankarbilderna är första givens, och filmens sista bild är A1 med korten, vilan med alla {len(platser)} korten på bordet '
+                  f'(en ändring av A1 med dockans sista ruta som ställning): {kostnad("andring")}. Utan en sista bild slutade filmen cirka 4 cm från där den började. '
+                  f'Filmen i 720p {i_upplosning["720p"]} och i 1080p {i_upplosning["1080p"]} (--upplosning; anropet är skrivet i {a.upplosning}). ' if i_upplosning else '')
+               + (f'En film genom ankarbilderna: Kling 4, {a.upplosning}, utan referensfilm: {per_klipp}. Det är listpriset (per sekund, avrundat uppåt; '
                   f'pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer.' if bara else
-                  f'En film med alla stadier: Kling 4, 1080p, lika lång som referensfilmen, som är hela dockfilmen: {per_klipp}. Det är listpriset (per sekund ut plus '
+                  f'En film med alla stadier: Kling 4, {a.upplosning}, lika lång som referensfilmen, som är hela dockfilmen: {per_klipp}. Det är listpriset (per sekund ut plus '
                   f'per sekund av det längre av infilm och utfilm, avrundat uppåt; pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer.' if hela else
-                  f'Varje klipp: Kling 4, 1080p, lika långt som stegets egen referensfilm (minst {KLIPP_S} s): {per_klipp}. Det är listpriset (per sekund ut plus per sekund av det längre av '
+                  f'Varje klipp: Kling 4, {a.upplosning}, lika långt som stegets egen referensfilm (minst {KLIPP_S} s): {per_klipp}. Det är listpriset (per sekund ut plus per sekund av det längre av '
                   f'infilm och utfilm, avrundat uppåt; pristabellen i {rel(PRISFIL)}): Runway kan dra mindre, aldrig mer. {"Sekvensen från vilan till vilan" if fran_vilan else "En giv"}: {antal} klipp, '
                   f'{klippen} krediter, och första gången ankarbilderna.')),
         'forra_omgangen': ({'mapp': rel(FORRA), **JAMFORT} if JAMFORT else None),
@@ -1396,6 +1775,7 @@ def steg_anrop_ankare():
         'anrop': [{'ordning': i, 'fil': rel(A / f'{x}.json'), 'namn': anrop[x]['name'], 'sort': 'film' if x == 'film' else 'klipp' if x in filmer else 'ankarbild',
                    'vad': anrop[x]['what'], 'krediter': anrop[x]['expectCredits'], 'ut': anrop[x]['ut']} for i, x in enumerate(ordning, 1)],
         **({'laggs_forst': forst} if forst else {}),
+        **({'givar': platser, 'upplosning': a.upplosning, 'filmen_i': i_upplosning} if i_upplosning else {}),
         'klippen': steg,
         'lagg': (f'node filmen/runway-api.ts place <anrop.json> från repots rot (inom fullmakten i filmen/fullmakt.json), i ordningen ovan'
                  + (f', efter ankarbildernas anrop i den tidigare omgången ({", ".join(forst)})' if forst else '') + '; varje '
@@ -1554,6 +1934,38 @@ def steg_efter(prov=False):
 
 # ------------------------------------------------------------------------------------------------ läget
 
+def lage_bilder():
+    """Standardbilderna (steg 0) i läget: vilka som finns, och när någon saknas vad steg 0 kostar ur källfotona, eller vad
+    som är kvar att lägga av anropen det har skrivit. Säger också när kroppen i bilderna inte är mätt ur ett foto. Raden
+    börjar inte som stegens rader (finns/SAKNAS): studions sida Avatarer räknar dem (personen/personer.ts STEPS)."""
+    finns = {sort: standardbilden(sort) for sort, _ in STANDARD}
+    saknas = [namn for sort, namn in STANDARD if not finns[sort]]
+    foton = kallfotona()[0][:KALLFOTON_HOGST]
+    k = STD / 'anrop' / 'kostnad.json'
+    skrivet = json.loads(k.read_text(encoding='utf-8')) if k.exists() else None
+    gissad = ('; kroppen i dem är bildmodellens gissning, inte mätt ur ett foto (källfotona visar bara ansiktet)'
+              if skrivet and skrivet.get('kroppen_matt_ur_foto') is False else '')
+    if not saknas:
+        print(f'  standardbilderna: alla tre på plats ({", ".join(f.name for f in finns.values())}){gissad}')
+        return
+    rad = f'  standardbilderna: {", ".join(saknas)} är inte gjorda'
+    if skrivet and skrivet.get('anrop'):
+        kvar = [x for x in skrivet['anrop'] if not (CASINO / x['ut']).exists()]
+        rad += (f'; steg 0 har skrivit anropen ({rel(k.parent)}/): {skrivet["krediter"]["standardbilder"]} krediter, kvar att lägga '
+                f'{sum(x["krediter"] for x in kvar)} krediter ({", ".join(Path(x["fil"]).stem for x in kvar) or "inget"}){gissad}')
+    elif foton and PRISFIL.exists():
+        # (referensbilderna som steg_bilder: porträttet ur fotona, helfiguren ur porträttet och fotona, eller bara det största
+        # av dem när de bara visar ansiktet, halvfiguren ur porträttet och helfiguren)
+        ref = {'portratt': len(foton), 'helfigur': 2 if a.bara_ansiktet else len(foton) + 1, 'halvfigur': 2}
+        pris = sum(anropets_pris({**STD_BILD, 'referenceImages': [None] * ref[sort]}) for sort, _ in STANDARD if not finns[sort])
+        rad += (f'; {len(foton)} källfoton i {rel(KALLA)}/: steg 0 (--steg 0) skriver anropen som gör dem, {pris} krediter ({pris / 100:.2f} dollar)'
+                + ('; fotona visar bara ansiktet (--bara-ansiktet), så kroppen blir bildmodellens gissning, inte mätt ur ett foto' if a.bara_ansiktet else
+                   '. Visar fotona bara ansiktet (--bara-ansiktet) är kroppen bildmodellens gissning, inte mätt ur ett foto'))
+    else:
+        rad += f'; inga källfoton i {rel(KALLA)}/ att göra dem ur'
+    print(rad)
+
+
 def lage():
     rorelser = sorted(f.stem for f in DATA.glob(f'lyft-{NAMN}-*.json'))
     rader = [('personens mått', PFIL), ('ritningen av mätningen', ARB / 'matning.png'), ('dockan', MODELL),
@@ -1562,6 +1974,7 @@ def lage():
              ('dockfilmen', next(UT.glob('dockfilm-*-nyckel.mp4'), None) if UT.exists() else None),
              ('rutorna', UT / 'dockans-rutor.json'), ('anropen', UT / 'anrop' / 'kostnad.json')]
     print(f'\nLÄGET för {a.person} (dockan {NAMN}, grunddockan skalad efter personen):')
+    lage_bilder()
     for vad, f in rader:
         print(f'  {"finns  " if f and Path(f).exists() else "SAKNAS "} {vad}' + (f': {rel(f)}' if f and Path(f).exists() else ''))
     if rorelser:
@@ -1598,6 +2011,6 @@ if not a.lage:
         print(f'\n=== steg {nr}: {STEG[nr]} ===', flush=True)
         if nr == 7 and not a.ankarklipp:
             sys.exit('steg 7 (efterarbetet) finns bara med --ankarklipp')
-        {1: steg_matt, 2: steg_docka, 3: steg_system, 4: steg_rorelser, 5: steg_film_ankare if a.ankarklipp else steg_film,
+        {0: steg_bilder, 1: steg_matt, 2: steg_docka, 3: steg_system, 4: steg_rorelser, 5: steg_film_ankare if a.ankarklipp else steg_film,
          6: steg_anrop_ankare if a.ankarklipp else steg_anrop, 7: lambda: steg_efter(a.efter_prov)}[nr]()
 lage()
