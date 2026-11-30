@@ -27,6 +27,11 @@
 //                         till skon eller hem sätts den in (state().sekvens.broar säger var), och två halvor av en giv
 //                         från olika källor stannar editorn med ett fel. Klippet heter då
 //                         live-sekvens-<namnen>-hela-<kamera>-<docka> (ett namn över 80 tecken kortas och får ett kännetecken).
+//              [--runda vila,4,6,d,4,6,d,vila] [--rundans-fro 3]  en runda som ordnaren sätter ihop (editorns ?runda= och
+//                         ?fro=, editor/ordnare.ts): mottagarna i den ordning korten ges (1–7, d för dealern) och orden paus
+//                         och vila. Vägen efter varje kort väljs efter vad som följer, och en giv lämnas för sin svans i
+//                         rutan där handen lämnar kortet. state().runda säger stegen, varför vart och ett valdes och vad som
+//                         saknas; fröet säger var i slingornas varv rundan börjar. Inte med --sekvens eller --giv.
 //              [--kort 3]  vilket av platsens kort (editorns ?kort=, 1–7): kort 1 och 2 är hela givar, kort 3–7 spelas som
 //                         samlingen säger (källans väg till handbytet följd av givens andra halva)
 //              [--tagning <namn>]  öppnar en sparad tagning (editorns ?tagning=, dockan/tagningar/): dockan, rörelserna,
@@ -98,6 +103,9 @@ const LIVEDOCKOR = dockorna(), docka = arg('--docka') ?? LIVEDOCKOR[0];
 if (!LIVEDOCKOR.includes(docka)) throw Error(`--docka tar ${LIVEDOCKOR.join(', ')}, fick ${docka}.`);
 const sekvens = arg('--sekvens');
 if (sekvens !== undefined && (!/^[a-z0-9][a-z0-9,-]*$/.test(sekvens) || arg('--giv'))) throw Error('--sekvens tar en lista av lyfta rörelser (vantan-1,till-skon,p2,p4,hem eller 1), vid livebordet och utan --giv.');
+const runda = arg('--runda'), rundansFro = arg('--rundans-fro');
+if (runda !== undefined && (!/^[a-z0-9][a-z0-9,]*$/.test(runda) || sekvens !== undefined || arg('--giv'))) throw Error('--runda tar mottagarna i den ordning korten ges (1–7, d för dealern) och orden paus och vila, som vila,4,6,d,4,6,d,vila, och inte med --sekvens eller --giv.');
+if (rundansFro !== undefined && (!/^\d{1,9}$/.test(rundansFro) || runda === undefined)) throw Error('--rundans-fro tar ett heltal, och bara med --runda.');
 if (naraFran && (naraFran.length !== 3 || !naraFran.every(Number.isFinite))) throw Error('--nara-fran tar tre tal: x,y,z i meter.');
 if (naraVinkel !== undefined && !(naraVinkel >= 2 && naraVinkel <= 90)) throw Error('--nara-vinkel tar bildvinkeln i höjdled i grader, 2–90.');
 if (![PORT, plats, W, H, ...tider].every(Number.isFinite) || plats < 1 || plats > 7) throw Error('--plats tar 1–7, och --tider, --storlek och --port tar tal.');
@@ -131,7 +139,7 @@ try {
   const cdp = (method: string, params: object = {}) => new Promise<any>((ok, fel) => { const id = ++nr; väntar.set(id, {ok, fel}); ws!.send(JSON.stringify({id, method, params})); });
   const kör = async (kod: string) => { const r = await cdp('Runtime.evaluate', {expression: kod, awaitPromise: true, returnByValue: true}); if (r.exceptionDetails) throw Error(`${kod.slice(0, 90)}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`); return r.result.value; };
   await cdp('Page.enable'); await cdp('Runtime.enable');
-  await cdp('Page.navigate', {url: tagning || film ? `http://127.0.0.1:${PORT}/${HERE}?${tagning ? `tagning=${tagning}` : `film=${film}`}${flag('--kulor') ? '' : '&kulor=0'}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}` : `http://127.0.0.1:${PORT}/${HERE}?plats=${plats}${kort ? `&kort=${kort}` : ''}&kamera=${kameror[0]}${flag('--kulor') ? '' : '&kulor=0'}${arg('--utseende') === 'nyckel' ? `&utseende=nyckel${arg('--rygg') === 'rod' ? '&rygg=rod' : ''}` : ''}&docka=${docka}${sekvens ? `&sekvens=${sekvens}` : ''}${arg('--giv') ? `&giv=${arg('--giv')}` : ''}${arg('--kalla') ? `&kalla=${arg('--kalla')}` : ''}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}${flag('--utan-vridben') ? '&vridben=0' : ''}${adress.map(ord => `&${ord}`).join('')}`});
+  await cdp('Page.navigate', {url: tagning || film ? `http://127.0.0.1:${PORT}/${HERE}?${tagning ? `tagning=${tagning}` : `film=${film}`}${flag('--kulor') ? '' : '&kulor=0'}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}` : `http://127.0.0.1:${PORT}/${HERE}?plats=${plats}${kort ? `&kort=${kort}` : ''}&kamera=${kameror[0]}${flag('--kulor') ? '' : '&kulor=0'}${arg('--utseende') === 'nyckel' ? `&utseende=nyckel${arg('--rygg') === 'rod' ? '&rygg=rod' : ''}` : ''}&docka=${docka}${sekvens ? `&sekvens=${sekvens}` : ''}${runda ? `&runda=${runda}${rundansFro ? `&fro=${rundansFro}` : ''}` : ''}${arg('--giv') ? `&giv=${arg('--giv')}` : ''}${arg('--kalla') ? `&kalla=${arg('--kalla')}` : ''}${arg('--bord') ? `&bord=${arg('--bord')}` : ''}${arg('--modell') ? `&modell=${arg('--modell')}` : ''}${flag('--utan-vridben') ? '&vridben=0' : ''}${adress.map(ord => `&${ord}`).join('')}`});
   for (let i = 0; ; i++) { await sleep(500); if (await kör('!!(window.editor && window.editor.ready)').catch(() => false)) break; 
     // (en sida som har stannat med ett fel, som en tagning vars rörelse inte finns längre, blir aldrig klar: felet sägs genast, med en bild av fönstret när --ut är givet)
     const stannat = String(await kör('document.documentElement.dataset.stannad ? document.querySelector("#fel").textContent : ""').catch(() => ''));

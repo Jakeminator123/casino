@@ -14,6 +14,7 @@ import {liveShoeCard} from '../../standarden/table-live.ts';
 import {CARD} from '../../standarden/space.ts';
 import {ankaret, bilden, ensam, kortetISkon, langd, sekvens, type Card, type Foljd, type Motion, type Namngiven} from '../editor/rorelse.ts';
 import {helaSekvensen, rorelseFor, type Samling} from '../editor/dockval.ts';
+import {handelserAv, ordna} from '../editor/ordnare.ts';
 
 const DATA = new URL('../rorelser/', import.meta.url);
 const lyft = (namn: string): Namngiven => ({namn, rorelse: JSON.parse(readFileSync(new URL(`${namn}.json`, DATA), 'utf8')) as Motion});
@@ -67,6 +68,11 @@ test('at 240 pictures a second, through every lifted motion and every doll\'s wh
     ['båda halvorna hos Danilo', sekvens([lyft('lyft-grund-till-bytet-danilo'), lyft('lyft-grund-bytet-p4-danilo')])],
     ['med insatta vägar', sekvens(grund('vantan-danilo-1', 'p1-danilo', 'p4-danilo', 'p6-danilo', 'vantan-danilo-2'), grund('till-skon', 'hem'))],
     ...dockor.map(d => [`hela sekvensen, ${d}`, hela(d)] as [string, Foljd]),
+    // (en ordnad runda, dockan/editor/ordnare.ts: ett kort till varje plats, med svansarna emellan och det lagda kortet kvar.
+    // Ett andra kort till samma plats prövas inte här än: rörelsen lägger det i samma plan som det första, som det täcker
+    // till en del, så de två ligger i varandra (4,6,4,6 faller i lyft-grund-bytet-p4c2-danilo, ruta 41). Det rättas i bygget
+    // av rörelserna, dockan/verktyg/lyft-till-docka.ts, och då hör rundan med två kort hit.)
+    ...dockor.filter(d => samlingen(d)).map(d => [`en ordnad runda, ${d}`, sekvens(ordna(handelserAv('vila,1,2,3,4,5,6,7,vila').handelser!, {docka: d, finns: FINNS, samling: samlingen(d)}).steg.map(s => lyft(s.rorelse)))] as [string, Foljd]),
   ];
   for (const [vad, f] of fall) {
     for (let i = 0, n = Math.round(langd(f) * 240); i <= n; i++) {
