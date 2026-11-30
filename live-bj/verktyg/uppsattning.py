@@ -238,7 +238,7 @@ def main():
                            'and what points in depth comes out short. Read them as at least this long; a grown man\'s are about 0.30 and 0.26.',
                     'upper_arm': round(float(np.median(np.concatenate(upper))) * scale, 3), 'forearm': round(float(np.median(np.concatenate(fore))) * scale, 3)},
             'hands_at_rest': {'how': 'measured: the point between the thumb\'s tip and the index finger\'s, laid on the felt, in the waits (both hands still 1.5 s or more), the four commonest by time. '
-                                     'A hand called lifted is off the felt and has no place here. The first is this kalla\'s rest.', 'places': resting},
+                                     'A hand called lifted is off the felt and has no place here. The first is this dealer\'s rest.', 'places': resting},
             'left_hand_at_the_shoe': {'how': 'measured where it is seen, inferred how high: the same point at the end of the left hand\'s reach to the shoe, where the finger takes the card. Laid on the felt it falls behind the '
                                              'shoe\'s front, so the fingertips are lifted: grip_at_the_front is the point on its line of sight nearest the card in the front plate, and off_the_card how far from the card\'s middle that is.',
                                       'reaches': int(len(at_shoe)), 'grip_laid_on_the_felt': lens(np.median(at_shoe, axis=0)) if len(at_shoe) else None, 'spread': [round(float(v), 3) for v in at_shoe.std(axis=0)] if len(at_shoe) else None,

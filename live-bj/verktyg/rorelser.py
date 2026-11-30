@@ -17,9 +17,12 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from monster import Stretch, smooth, runs, stats, sign_at, SWAP   # noqa: E402
 from stil import Camera, NAMES                                    # noqa: E402
+from segment import LAY_NEAR                                      # noqa: E402
 
 OWN, PLAYERS = 0.33, 0.36       # metres from the arc's centre: nearer than OWN is in front of the dealer, beyond PLAYERS the players' cards
 STILL = 1.5                     # seconds both hands lie still before it is called waiting
+NO_REST = 0.25                  # seconds: a hand that sets off again sooner than this has not lain still between
+CLEARLY = 0.05                  # metres: at his own place the right hand laid the card only if it came this much nearer it than the left (in the film 0.04 or less where the left laid it, 0.07 or more where the right did)
 FILM_FPS = 60
 
 
@@ -90,13 +93,42 @@ def main():
         a, b = index(st, t0), index(st, t1)
         return bool(a > 3 and b < len(st.t) - 4 and not np.isnan(st.pose[a:b + 1, 15:17]).any() and st.found[a:b + 1].mean() >= 0.8)
 
+    def laid_by(card, pulled):
+        """The hand that laid a card, L or R, and how near the card's place each grip came on the card's way (metres).
+        The hand is the one whose grip is nearest where the card comes to rest as it does (from a quarter of a second
+        before to a tenth after), within LAY_NEAR: segment.py's test; None where neither is, or the stretch is not
+        measured. At the dealer's own place that is not enough: his two cards lie side by side and both hands lie
+        within reach of either, the right one resting at his first card while the left lays the hidden one beside it.
+        There the left hand laid it alone where its own pull from the shoe (ending at `pulled`) stops at the card,
+        within LAY_NEAR of its place, and the right hand never came clearly nearer it (CLEARLY)."""
+        st = where(card['landed'])
+        if st is None or where(card['left']) is not st:
+            return None, None
+        spot = np.array(card['to']['m'])
+        apart = lambda hand, t0, t1: np.linalg.norm(st.grip[hand][index(st, t0):index(st, t1) + 1] - spot, axis=1)
+        least = lambda d: None if np.isnan(d).all() else float(np.nanmin(d))
+        lying = {hand: least(apart(hand, card['landed'] - 0.25, card['landed'] + 0.1)) for hand in 'LR'}
+        way = {hand: least(apart(hand, card['left'], card['landed'] + 0.1)) for hand in 'LR'}
+        near = {hand: d for hand, d in lying.items() if d is not None}
+        hand = min(near, key=near.get) if near else None
+        hand = hand if hand is not None and near[hand] <= LAY_NEAR else None
+        stops = least(apart('L', pulled, pulled))
+        if hand == 'R' and stops is not None and stops <= LAY_NEAR and way['L'] is not None and way['L'] - way['R'] <= CLEARLY:
+            hand = 'L'
+        return hand, {h: None if d is None else round(d, 3) for h, d in way.items()}
+
     frame = lambda t: int(round(t * FILM_FPS))
-    result = {'about': 'Everything the measured dealers do, cut into pieces and sorted into kinds, written by verktyg/rorelser.py. One catalogue per measured dealer (data/stil-<dealer>.json: danilo, frasse). '
+    result ={'about': 'Everything the measured dealers do, cut into pieces and sorted into kinds, written by verktyg/rorelser.py. One catalogue per measured dealer (data/stil-<dealer>.json: danilo, frasse). '
                        'from and to are seconds of the film, from_frame and to_frame its frames (60 a second). L and R are the dealer\'s own left and right; seats are 1 to 7 from the shoe at the dealer\'s left (the picture\'s right), clockwise seen from above. '
                        'Places: shoe, box (for used cards), own cards (in front of him), toward the shoe and toward the box (the felt beside his own cards), seat N (the players\' cards), behind the edge (off the felt, at his body). '
                        'clean says whether the piece is measured well enough to draw from. Built on the hands, not the card: which side of a card is up, and the turning of his own card, are not told apart here. '
                        'Kinds: card from the shoe to a seat and to himself, where to told by the card\'s own track (data/givar.json, target_from: the card) where it was seen leaving the shoe, else by the hands; '
-                       'card from the shoe, where to not seen (neither the card nor a laying by the right hand was found); hands says whether the left hand did it alone or the right hand laid it; '
+                       'card from the shoe, where to not seen (neither the card nor a laying by the right hand was found); hands says whether the left hand did it alone or the right hand laid it, '
+                       'and hands_from how that was told: the card (the hand at the card as it comes to rest; at his own place, where both hands lie within reach, the left alone if its pull from the shoe stops at the card and the right never came clearly nearer) '
+                       'or the hands (the right hand setting off for a seat as the left comes in, where the card says nothing); grips_from_the_card_m is how near the card\'s place each grip came on the card\'s way; '
+                       'right_straight_from_the_card_before and right_straight_on_to_the_next_card say that the right hand did not lie still between two cards (its way home from the one is the laying of the next), '
+                       'so right_home_s is then no way home and lay_s holds the way from the card before; '
+                       'a card to himself laid by the right hand lies face up (his first card, and each one more), one laid by the left hand alone is his hidden card, or that card back from its trip to the shoe before it is turned; '
                        'cards into the box (the right hand lifted to the box\'s opening); waiting (both hands still 1.5 s or more); '
                        'the other kinds are named after where the hands go and are not yet checked by eye.',
               'styles': {}}
@@ -114,6 +146,7 @@ def main():
                     g0, g1 = st.grip[m['hand']][index(st, m['from_t'])], st.grip[m['hand']][index(st, m['to_t'])]
                     print(f"{m['from_t']:8.2f}-{m['to_t']:8.2f} {m['hand']} {m['seconds']:.2f} s len {m['length']:.2f}  {m['start']} {np.round(g0, 2).tolist()} -> {m['end']} {np.round(g1, 2).tolist()}  wrist {m['from']} -> {m['to']}")
         used = set()
+        went_home = {}   # the right hand's move home after a card (by id): the piece of that card
         pieces = []
 
         # A card out of the shoe: the left hand's pull is the anchor.
@@ -122,22 +155,37 @@ def main():
                 continue
             ti = next((i for i in range(bi - 1, -1, -1) if moves[i]['hand'] == 'L'), None)
             reach = moves[ti] if ti is not None and moves[ti].get('to_zone') == shoe_zone and back['from_t'] - moves[ti]['to_t'] < 3 else None
-            # The right hand lays it if it sets off for a seat as the left hand comes in; else the left hand has laid it itself.
-            carry_i = next((i for i, n in enumerate(moves) if n['hand'] == 'R' and id(n) not in used and back['to_t'] - 0.3 <= n['from_t'] <= back['to_t'] + 0.4 and n['end'] and n['end'].startswith('seat')
-                            and not (n['start'] or '').startswith('seat')), None)
-            if carry_i is not None:
-                carry, by = moves[carry_i], 'left pulls, right lays'
-            else:
-                carry, by = back, 'left alone'
-            start = reach['from_t'] if reach else back['from_t']
-            end = carry['to_t']
-            home = None
-            if carry is not None and carry is not back:
-                home = next((n for n in moves[carry_i + 1:] if n['hand'] == 'R' and n['from_t'] - carry['to_t'] < 2.5), None)
             # Where the card went is the card's own word where data/givar.json saw it leave the shoe as the left hand pulled
             # (the card is out of the mouth about a tenth of a second after the wrist sets off); else the hands' word.
             near = [c for c in cards if id(c) not in taken and -0.5 <= c['left'] - back['from_t'] <= 0.7]
             card = min(near, key=lambda c: abs(c['left'] - back['from_t'] - 0.1)) if near else None
+            # Who laid it. The card's own word first: the hand at the card as it comes to rest (laid_by). The hands' word
+            # where the card says nothing: the right hand lays it if it sets off for a seat as the left hand comes in.
+            # That move alone misses the card the right hand lays on its way straight from the card before (the move
+            # then began at that card's seat, and is already the last card's way home) and every card to the dealer
+            # himself, which ends at no seat.
+            handed_i = next((i for i, n in enumerate(moves) if n['hand'] == 'R' and id(n) not in used and back['to_t'] - 0.3 <= n['from_t'] <= back['to_t'] + 0.4 and n['end'] and n['end'].startswith('seat')
+                             and not (n['start'] or '').startswith('seat')), None)
+            who, grips = laid_by(card, back['to_t']) if card is not None and card['landed'] - back['from_t'] < 4 else (None, None)
+            carry_i, told = (None, 'the card') if who == 'L' else (handed_i, 'the card' if who == 'R' else 'the hands')
+            if who == 'R' and carry_i is None:   # the right hand's move that ends where the card comes to rest, whatever it began as
+                ending = [i for i, n in enumerate(moves) if n['hand'] == 'R' and n['to_t'] >= back['from_t'] and n['from_t'] <= card['landed'] + 0.1 and abs(n['to_t'] - card['landed']) <= 0.6]
+                carry_i = min(ending, key=lambda i: abs(moves[i]['to_t'] - card['landed'])) if ending else None
+            if who == 'R' or carry_i is not None:
+                carry, by = (moves[carry_i] if carry_i is not None else None), 'left pulls, right lays'
+            else:
+                carry, by = back, 'left alone'
+            # Whether the right hand came straight from the card before, without lying still between: its way home from
+            # that card is this card's laying, or ends (at the handover) as this card's laying begins.
+            before = None
+            if carry is not None and carry is not back:
+                last = next((moves[i] for i in range(carry_i - 1, -1, -1) if moves[i]['hand'] == 'R'), None)
+                before = went_home.get(id(carry)) or (went_home.get(id(last)) if last is not None and carry['from_t'] - last['to_t'] < NO_REST else None)
+            start = reach['from_t'] if reach else back['from_t']
+            end = carry['to_t'] if carry is not None else back['to_t']
+            home = None
+            if carry is not None and carry is not back:
+                home = next((n for n in moves[carry_i + 1:] if n['hand'] == 'R' and n['from_t'] - carry['to_t'] < 2.5), None)
             if card is not None:
                 taken.add(id(card))
                 target = 'himself' if card['to']['place'] == 'dealer' else 'seat ' + card['to']['place'][4:]
@@ -145,7 +193,8 @@ def main():
                     end = max(end, card['landed'])   # the piece lasts until the card lies still
             else:
                 target = carry['end'] if carry['end'] and carry['end'].startswith('seat') else 'not seen'
-            piece = {'kind': 'card from the shoe', 'to': target, 'hands': by, 'target_from': 'the card' if card is not None else 'the hands',
+            piece = {'kind': 'card from the shoe', 'to': target, 'hands': by, 'hands_from': told, 'grips_from_the_card_m': grips, 'right_straight_from_the_card_before': before is not None, 'right_straight_on_to_the_next_card': False,
+                     'target_from': 'the card' if card is not None else 'the hands',
                      'card': None if card is None else {'out_of_the_mouth': card['left'], 'lies_still': card['landed'], 'seconds': card['duration'], 'turned_on_the_way': card['turned'], 'face': card['face']}, 'from': round(start, 3), 'to_t': round(end, 3), 'from_frame': frame(start), 'to_frame': frame(end),
                      'seconds': round(end - start, 3), 'begins': 'left hand already at the shoe' if reach is None else f"left hand at {reach['start'] or 'unknown'}", 'sign': back['sign'],
                      'parts': {'to_shoe_s': reach['seconds'] if reach else None, 'at_shoe_s': round(back['from_t'] - reach['to_t'], 3) if reach else None, 'back_s': back['seconds'],
@@ -155,6 +204,10 @@ def main():
                                'right_home_s': home['seconds'] if home else None, 'right_home_to': home['end'] if home else None},
                      'clean': clean(start, end)}
             pieces.append(piece)
+            if before is not None:
+                before['right_straight_on_to_the_next_card'] = True
+            if home is not None:
+                went_home[id(home)] = piece
             used.update(id(x) for x in (reach, back, carry, home) if x is not None)
 
         # Cards into the box: the right hand lifted to the box's opening.
@@ -220,6 +273,8 @@ def main():
             entry = {'count': len(ps), 'clean': sum(1 for p in ps if p['clean']), 'seconds': stats([p['seconds'] for p in ps])}
             if key.startswith('card from the shoe'):
                 entry['by'] = {h: sum(1 for p in ps if p['hands'] == h) for h in sorted({p['hands'] for p in ps})}
+                entry['by_told_by'] = {h: sum(1 for p in ps if p['hands_from'] == h) for h in sorted({p['hands_from'] for p in ps})}
+                entry['right_straight_from_the_card_before'] = sum(1 for p in ps if p['right_straight_from_the_card_before'])
                 entry['parts'] = {part: stats([p['parts'][part] for p in ps if isinstance(p['parts'][part], (int, float))]) for part in ('to_shoe_s', 'at_shoe_s', 'back_s', 'right_sets_off_after_left_arrives_s', 'lay_s', 'lay_length', 'hand_stays_at_card_s', 'right_home_s')}
                 entry['begins'] = {b: sum(1 for p in ps if p['begins'] == b) for b in sorted({p['begins'] for p in ps})}
                 seen = [p['card'] for p in ps if p['card']]
