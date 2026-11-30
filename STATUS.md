@@ -23,11 +23,13 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 **Byggs nu,** var och en i sin egen gren
 
 - Dockan lär sig spela en giv följd av en svans, och en hel runda efter en ordning som räknas fram.
+- Rycken som är kvar i given till plats 1: handleden och kortet rycker till i några rutor (kort 1 och kort 5).
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
 **Väntar på dig**
 
+- Provet om slingorna genom vilan i Granska: räcker händernas rörelse, eller får de göra mer?
 - Filmen av Viktor från plats 1:s kamera, 221 krediter (ankarbilderna 51, filmen 170). Anropen är skrivna och inget är
   lagt. Rådet är att vänta tills vilan är byggd, eftersom filmen börjar och slutar i den.
 - Vad du tycker om Viktors film 5 (vilan som slinga), Camilas film 12 (alla sju platser) och provet om armbågen.
@@ -40,7 +42,6 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 **Sedan**
 
 - Vägen direkt hem till vilan, dealerns kort, vändningen och korten in i lådan.
-- Rycken som är kvar i given till plats 1: handleden och kortet rycker till i några rutor (kort 1 och kort 5).
 - Frasse: armen går 2 cm in i bålen genom hela hans giv, och tummen går genom kortet i tre rutor efter handbytet.
 - Filmer från alla sju kameror, och efterarbetet för en hel film: utskärningen och riktiga kort.
 
@@ -125,7 +126,7 @@ det inte står att huvudagenten har prövat eller sett dem.
   första halva, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och `lyft-grund-p3-frasse` hoppar
   39,5 mm i handleden mellan ruta 37 och 38.
 - **Frasses givar: första halvan är rättad** (2026-11-30; huvudagenten har sett plats 4 i närbild, från sidan och
-  genom livebordets kamera, före och efter). Egna handställningar för honom (`KALLANS.frasse` i
+  genom livebordets kamera, före och efter; Jakob: Bra samma dag, provet `frasse-skon-till-bytet-20261130`). Egna handställningar för honom (`KALLANS.frasse` i
   `dockan/kropp/handstallningar.ts`): vänstern skjuter kortet platt och lågt (handleden 3–5 cm upp, förr 10), kortet
   ligger nästan plant till högern (mitten 21 mm upp, 10°; spårningen 16–19 mm), och högern går rakt ur ankaret till
   bytet och väntar där (`Bygg.tillBytet`). Spärrarna i `lyft-grund-till-bytet-frasse` gick från 20 till 1 (underagentens
