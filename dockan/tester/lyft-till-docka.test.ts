@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, armbageSvang, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
+import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, armbageSvang, axelnFram, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
 import {BALL, jamnVag, skivan, underarmLuft} from '../kropp/lyft.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA} from '../../standarden/table-live.ts';
@@ -152,4 +152,18 @@ test('spärren mot relingen i bygget (urRullen): en underarm som skulle gå i ru
   const vag = Array<number>(9).fill(genom), rattade = urRullen(Array(9).fill(l), vag, doll, kant);
   assert.equal(rattade, 7, 'alla rutor utom ankarena rättas'); assert.equal(vag[0], genom); assert.equal(vag[8], genom);
   for (let t = 1; t < 8; t++) assert.ok(luft(vag[t]) >= 0, `ruta ${t}: underarmens luft ${luft(vag[t])}`);
+});
+
+test('axeln som skjuts fram mot handen (axelnFram) rör sig jämnt, täcker det armen saknar i varje ruta och är noll i ändarna', () => {
+  // (det armen saknar i en giv: växer till 6 cm medan handen går ut, med mätningens brus på ett par millimeter, och tillbaka)
+  const N = 60, brus = (t: number) => 0.002 * Math.sin(t * 2.4) + 0.0015 * Math.sin(t * 5.1 + 1), behov = Array.from({length: N}, (_, t) => t < 10 || t > 48 ? 0 : Math.max(0, 0.06 * Math.sin(Math.PI * (t - 10) / 38) + brus(t)));
+  const fram = axelnFram(behov), andra = (v: number[]) => Math.max(...v.slice(2).map((x, i) => Math.abs(x - 2 * v[i + 1] + v[i])));
+  assert.equal(fram[0], 0); assert.equal(fram[N - 1], 0);
+  fram.forEach((x, t) => assert.ok(x >= behov[t] - 1e-12 && x <= 0.09 + 1e-12, `ruta ${t}: axeln ${x} täcker behovet ${behov[t]}`));
+  // (jämnt: axeln byter fart högst en millimeter på en ruta, där behovet självt byter fem)
+  assert.ok(andra(fram) < 0.001 && andra(behov) > 0.004, `axeln byter fart ${(andra(fram) * 1000).toFixed(2)} mm på en ruta, behovet ${(andra(behov) * 1000).toFixed(2)}`);
+  // (och håll: aldrig fram och tillbaka från en ruta till nästa medan armen är utsträckt)
+  const steg = fram.slice(1).map((x, t) => x - fram[t]), vander = steg.slice(1).filter((d, i) => d * steg[i] < 0 && Math.abs(d) > 0.0002 && Math.abs(steg[i]) > 0.0002).length;
+  assert.ok(vander <= 1, `axeln vänder ${vander} gånger`);
+  assert.deepEqual(axelnFram(Array<number>(30).fill(0)), Array<number>(30).fill(0), 'ingen arm som saknar något: axeln står still');
 });
