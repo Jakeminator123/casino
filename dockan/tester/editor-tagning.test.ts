@@ -1,8 +1,9 @@
 // Skyddar: hans tagningar i dockans editor (dockan/editor/tagning.ts, tagningar.ts, inspelning.ts) – det han har ställt in
 // ovanpå en rörelse sparas under ett namn och kommer tillbaka som det var: formen fram och tillbaka tal för tal (också det
-// som syns, den fria kamerans lins och ett märke för varje rörelse den spelade), en tagning i den äldre formen öppnas som
-// förut, namnens regler (också Windows egna namn), adressen som spelar samma rörelser vid deras namn (aldrig samlingens
-// förval, som kan bytas), och klartext när en docka eller rörelse inte finns längre eller har gjorts om. Serverns vägar: en
+// som syns, den fria kamerans lins och kameran den drogs ur, och ett märke för varje rörelse den spelade), en tagning i den
+// äldre formen öppnas som förut, namnens regler (också Windows egna namn), adressen som spelar samma rörelser vid deras namn
+// (aldrig samlingens förval, som kan bytas) och ger den fria kameran samma bild, det som ligger ovanpå i hans ord (det ett
+// byte frågar om), och klartext när en docka eller rörelse inte finns längre eller har gjorts om. Serverns vägar: en
 // ny tagning skriver aldrig över en annan av misstag, inte heller två på samma gång, en äldre flik skriver aldrig över en
 // nyare utan att få veta det, en som står fast (Git har den) skrivs inte över och tas inte bort, att ta bort går lagrets
 // väg (lagret/radera.ts, med kvitto), en text som inte håller skrivs aldrig, och rörelserna rörs inte. Varje film bär
@@ -15,15 +16,15 @@ import {spawn} from 'node:child_process';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {BREDVID, NAMN_MEST, VERSION, adressAv, filmnamn, gjordaOm, lasTagning, namnfel, rorelsensMarke, saknade, sammaUppspelning, skillnader, somText, tagningsnamn, type Tagning} from '../editor/tagning.ts';
+import {BREDVID, NAMN_MEST, VERSION, adressAv, filmnamn, gjordaOm, lasTagning, namnfel, ovanpa, rorelsensMarke, saknade, sammaUppspelning, skillnader, somText, tagningsnamn, type Tagning} from '../editor/tagning.ts';
 import {TAGNINGAR, VEM_RADERAR, tagningar} from '../editor/tagningar.ts';
 import {inspelningar, type Gor} from '../editor/inspelning.ts';
 import {PLATSER, platsFor} from '../../lagret/karta.ts';
 
 /**
  * En tagning med allt i: en ändring med vridning, farten per del, ett uttryck som hålls och ett som står kvar på tidslinjen,
- * små rörelser, nyckelfärger, bordet och kortplatserna dolda, den fria kameran med sin egen smala lins (från sidan) och
- * rörelsens märke.
+ * små rörelser, nyckelfärger, bordet och kortplatserna dolda, den fria kameran dragen ur sidans kamera med dess smala lins
+ * och rörelsens märke.
  */
 const full = (): Tagning => ({version: 2, namn: 'bekymrad-plats-4', titel: 'Bekymrad plats 4', docka: 'grund',
   spelas: {rorelser: ['lyft-grund-p4-danilo'], sekvens: false, plats: 4, kort: 1, kalla: 'danilo'},
@@ -32,7 +33,7 @@ const full = (): Tagning => ({version: 2, namn: 'bekymrad-plats-4', titel: 'Beky
   uttryck: {hallet: {namn: 'bekymrad', styrka: 0.85}, lagda: [{namn: 'leende', styrka: 1, fran: 0.5, till: 2, in: 0.25, ut: 0.35}, {namn: 'koncentrerad', styrka: 0.5, fran: -Infinity, till: Infinity, in: 0, ut: 0}]},
   liv: {fro: 123456789, delar: ['andning', 'hand']},
   utseende: {nyckel: true, rygg: 'rod'}, synligt: {bord: false, stol: true, platser: false},
-  kamera: {namn: 'fri', vy: [0.1, 1.234, 2.5, 0, 0.9, -0.2], lins: 3.029}, marken: {'lyft-grund-p4-danilo': '1f3a5c7e9b0d24'}, sparad: '2026-11-30T12:00:00.000Z'});
+  kamera: {namn: 'fri', vy: [0.1, 1.234, 2.5, 0, 0.9, -0.2], lins: 3.029, ur: 'sida'}, marken: {'lyft-grund-p4-danilo': '1f3a5c7e9b0d24'}, sparad: '2026-11-30T12:00:00.000Z'});
 /** En tagning som den sparades före 2026-11-30 (formen 1): utan det som syns, utan den fria kamerans lins och utan märken. */
 const gammal = () => ({version: 1, namn: 'gammal', titel: 'Gammal', docka: 'grund', spelas: {rorelser: ['lyft-grund-p4-danilo'], sekvens: false, plats: 4, kort: 1, kalla: null},
   fart: null, andringar: [{id: 'g1', tid: 1, led: 'hogerHand', flytt: [0.02, 0, 0], vrid: null, varar: 0.4}], uttryck: {hallet: null, lagda: []}, liv: null,
@@ -46,11 +47,11 @@ test('a take comes back from its text as it was, number for number, and anything
   assert.deepEqual(tillbaka.tagning, t, 'every number, also the expression that stays on (no end) and the turn of the hand');
   assert.equal(somText(tillbaka.tagning!), somText(t), 'and the text is the same again');
   // the smallest take: a wait, nothing on top, everything shown, a seat's camera
-  const liten: Tagning = {version: 2, namn: '', titel: '', docka: 'viktor', spelas: {rorelser: ['lyft-viktor-vantan-danilo-1'], sekvens: false, plats: null, kort: null, kalla: null}, fart: null, andringar: [], uttryck: {hallet: null, lagda: []}, liv: null, utseende: {nyckel: false, rygg: null}, synligt: {bord: true, stol: true, platser: true}, kamera: {namn: 'plats3', vy: null, lins: null}, marken: null, sparad: ''};
+  const liten: Tagning = {version: 2, namn: '', titel: '', docka: 'viktor', spelas: {rorelser: ['lyft-viktor-vantan-danilo-1'], sekvens: false, plats: null, kort: null, kalla: null}, fart: null, andringar: [], uttryck: {hallet: null, lagda: []}, liv: null, utseende: {nyckel: false, rygg: null}, synligt: {bord: true, stol: true, platser: true}, kamera: {namn: 'plats3', vy: null, lins: null, ur: null}, marken: null, sparad: ''};
   assert.deepEqual(lasTagning(JSON.parse(somText(liten))).tagning, liten);
-  // what the page sends is cleaned: fields of its own only, the small motions in their order, a view and a lens only with the free camera, a red back only with the key colours
-  const stadad = lasTagning({...liten, okant: 1, liv: {fro: 7, delar: ['kropp', 'andning']}, kamera: {namn: 'plats4', vy: [1, 2, 3, 4, 5, 6], lins: 10}, utseende: {nyckel: false, rygg: 'rod'}}).tagning!;
-  assert.deepEqual([stadad.liv, stadad.kamera, stadad.utseende, 'okant' in stadad], [{fro: 7, delar: ['andning', 'kropp']}, {namn: 'spel', vy: null, lins: null}, {nyckel: false, rygg: null}, false]);
+  // what the page sends is cleaned: fields of its own only, the small motions in their order, a view, a lens and the camera it came from only with the free camera, a red back only with the key colours
+  const stadad = lasTagning({...liten, okant: 1, liv: {fro: 7, delar: ['kropp', 'andning']}, kamera: {namn: 'plats4', vy: [1, 2, 3, 4, 5, 6], lins: 10, ur: 'topp'}, utseende: {nyckel: false, rygg: 'rod'}}).tagning!;
+  assert.deepEqual([stadad.liv, stadad.kamera, stadad.utseende, 'okant' in stadad], [{fro: 7, delar: ['andning', 'kropp']}, {namn: 'spel', vy: null, lins: null, ur: null}, {nyckel: false, rygg: null}, false]);
   const fel = (andrat: object) => lasTagning({...JSON.parse(somText(full())), ...andrat}).fel ?? '';
   assert.match(fel({version: 3}), /annan form/);
   assert.match(fel({synligt: {bord: 'nej', stol: true, platser: true}}), /det som syns/);
@@ -97,9 +98,9 @@ test('the names Windows keeps for its devices (con, nul, com1 …) are no names 
 test('a take carries what is shown, the free camera\'s own lens and a mark of every motion it played; the mark tells a motion made again', () => {
   const t = full();
   // the lens goes in the address with the view, so that the page opens the same picture; a camera of its own has its own lens
-  assert.deepEqual(adressAv(t), {docka: 'grund', plats: '4', giv: 'lyft-grund-p4-danilo', kalla: 'danilo', utseende: 'nyckel', rygg: 'rod', kamera: 'fri', vy: '0.100,1.234,2.500,0.000,0.900,-0.200', lins: '3.029'});
-  assert.equal(adressAv({...t, kamera: {namn: 'fri', vy: t.kamera.vy, lins: null}}).lins, undefined, 'no lens of its own: the live table\'s');
-  assert.equal(lasTagning({...t, kamera: {namn: 'fri', vy: null, lins: -2}}).tagning!.kamera.lins, null, 'a lens that is no angle is none');
+  assert.deepEqual(adressAv(t), {docka: 'grund', plats: '4', giv: 'lyft-grund-p4-danilo', kalla: 'danilo', utseende: 'nyckel', rygg: 'rod', kamera: 'fri', vy: '0.1000,1.2340,2.5000,0.0000,0.9000,-0.2000', lins: '3.029', ur: 'sida'});
+  assert.equal(adressAv({...t, kamera: {namn: 'fri', vy: t.kamera.vy, lins: null, ur: 'spel'}}).lins, undefined, 'no lens of its own: the live table\'s');
+  assert.equal(lasTagning({...t, kamera: {namn: 'fri', vy: null, lins: -2, ur: 'spel'}}).tagning!.kamera.lins, null, 'a lens that is no angle is none');
   // what is shown and the lens make another playing; the marks do not (the motion is the same by name: the page says when it was made again)
   assert.ok(!sammaUppspelning(t, {...t, synligt: {bord: true, stol: true, platser: false}}));
   assert.ok(!sammaUppspelning(t, {...t, kamera: {...t.kamera, lins: 48.58}}));
@@ -126,11 +127,37 @@ test('a take carries what is shown, the free camera\'s own lens and a mark of ev
   assert.equal(gjordaOm({...t, marken: null}, nu), null);
 });
 
+test('the free camera comes back as the picture he had: the camera it was dragged from (Uppifrån is not widened in a narrow window), and where it stood to a tenth of a millimetre', () => {
+  const t = full();
+  // dragged from above: the take and the address say so, and where it stands and looks to 0.1 mm (a close-up with a narrow lens moves 5 px for 0.5 mm)
+  const topp: Tagning = {...t, kamera: {namn: 'fri', vy: [0.0433, 2.1601, -1.1973, 0.06, 0.061, -1.251], lins: 42, ur: 'topp'}};
+  assert.deepEqual(lasTagning(JSON.parse(somText(topp))).tagning!.kamera, topp.kamera);
+  assert.deepEqual([adressAv(topp).ur, adressAv(topp).vy, adressAv(topp).lins], ['topp', '0.0433,2.1601,-1.1973,0.0600,0.0610,-1.2510', '42.000']);
+  assert.equal(adressAv({...t, kamera: {...t.kamera, ur: 'spel'}}).ur, undefined, 'from the live table\'s camera: the address is as it always was');
+  assert.deepEqual(skillnader(t, topp), ['kameran']);
+  assert.deepEqual(skillnader(t, {...t, kamera: {...t.kamera, ur: 'topp'}}), ['kameran'], 'the same place and lens from above is another picture in the window');
+  // a free camera that does not say where it came from (a take of the first form, a hand-written one) came from the live table's, as it always opened; a named camera has none
+  for (const ur of [undefined, null, 'drönare', 'fri']) assert.equal(lasTagning({...t, kamera: {namn: 'fri', vy: t.kamera.vy, lins: null, ur}}).tagning!.kamera.ur, 'spel', String(ur));
+  assert.equal(lasTagning({...t, kamera: {namn: 'plats2', vy: null, lins: null, ur: 'topp'}}).tagning!.kamera.ur, null);
+  assert.equal(lasTagning({...t, kamera: {namn: 'fri', vy: t.kamera.vy, lins: null, ur: 'plats4'}}).tagning!.kamera.ur, 'spel', 'plats4 is the live table\'s camera');
+});
+
+test('what lies on top of the motion is said in his words without a take, the same words and order as what differs between two takes', () => {
+  const t = full(), inget = {andringar: [], fart: null, uttryck: {hallet: null, lagda: []}, liv: null};
+  assert.deepEqual(ovanpa(inget), []);
+  assert.deepEqual(ovanpa(t), ['ändringarna', 'farten', 'uttrycken', 'de små egna rörelserna']);
+  assert.deepEqual(ovanpa({...inget, fart: [1, 1.5]}), ['farten']);
+  assert.deepEqual(ovanpa({...inget, uttryck: {hallet: {namn: 'leende', styrka: 1}, lagda: []}}), ['uttrycken']);
+  assert.deepEqual(skillnader({...t, ...inget}, t), ovanpa(t));
+  // (it reads only what lies on top: what plays is not asked for, so a sequence longer than a take holds still has its changes told)
+  assert.deepEqual(ovanpa({...inget, andringar: t.andringar}), ['ändringarna']);
+});
+
 test('a take saved before the second form (without what is shown, the lens and the marks) opens as it opened before, and is saved in the new form', () => medRot(async rot => {
   const t = lasTagning(gammal()).tagning!;
   assert.equal(VERSION, 2);
-  assert.deepEqual([t.version, t.synligt, t.kamera, t.marken, t.andringar.length, t.sparad], [2, {bord: true, stol: true, platser: true}, {namn: 'fri', vy: [-21.33, 4.841, -11.722, 0, -0.15, -1.408], lins: null}, null, 1, '2026-11-29T10:00:00.000Z']);
-  assert.equal(adressAv(t).lins, undefined, 'its free camera opens with the live table\'s lens, as it always did');
+  assert.deepEqual([t.version, t.synligt, t.kamera, t.marken, t.andringar.length, t.sparad], [2, {bord: true, stol: true, platser: true}, {namn: 'fri', vy: [-21.33, 4.841, -11.722, 0, -0.15, -1.408], lins: null, ur: 'spel'}, null, 1, '2026-11-29T10:00:00.000Z']);
+  assert.deepEqual([adressAv(t).lins, adressAv(t).ur], [undefined, undefined], 'its free camera opens with the live table\'s lens and picture, as it always did');
   // on the server: listed, opened, and saved again in the new form against the version it read
   const tg = tagningar(rot, {git: () => new Set(), klocka: () => new Date('2026-11-30T15:00:00Z')});
   mkdirSync(path.join(rot, TAGNINGAR), {recursive: true}); writeFileSync(path.join(rot, TAGNINGAR, 'gammal.json'), JSON.stringify(gammal(), null, 1));
@@ -144,9 +171,9 @@ test('a take saved before the second form (without what is shown, the lens and t
 
 test('a take opens the motions it names, not the collection\'s default, and says in plain words when a doll or a motion is gone', () => {
   const t = full();
-  assert.deepEqual(adressAv(t), {docka: 'grund', plats: '4', giv: 'lyft-grund-p4-danilo', kalla: 'danilo', utseende: 'nyckel', rygg: 'rod', kamera: 'fri', vy: '0.100,1.234,2.500,0.000,0.900,-0.200', lins: '3.029'});
+  assert.deepEqual(adressAv(t), {docka: 'grund', plats: '4', giv: 'lyft-grund-p4-danilo', kalla: 'danilo', utseende: 'nyckel', rygg: 'rod', kamera: 'fri', vy: '0.1000,1.2340,2.5000,0.0000,0.9000,-0.2000', lins: '3.029', ur: 'sida'});
   // a later card is two motions played as a sequence, by their names after lyft-<docka>-; a seat's camera has no view
-  const kort3: Tagning = {...t, spelas: {rorelser: ['lyft-grund-till-bytet-danilo', 'lyft-grund-bytet-p4c3-danilo'], sekvens: true, plats: 4, kort: 3, kalla: null}, utseende: {nyckel: false, rygg: null}, kamera: {namn: 'plats7', vy: null, lins: null}};
+  const kort3: Tagning = {...t, spelas: {rorelser: ['lyft-grund-till-bytet-danilo', 'lyft-grund-bytet-p4c3-danilo'], sekvens: true, plats: 4, kort: 3, kalla: null}, utseende: {nyckel: false, rygg: null}, kamera: {namn: 'plats7', vy: null, lins: null, ur: null}};
   assert.deepEqual(adressAv(kort3), {docka: 'grund', plats: '4', sekvens: 'till-bytet-danilo,bytet-p4c3-danilo', kamera: 'plats7'});
   const finns = new Set(['lyft-grund-p4-danilo', 'lyft-grund-till-bytet-danilo']), ord = (n: string) => n === 'lyft-grund-bytet-p4c3-danilo' ? 'tredje kortet från handbytet till plats 4 (Danilo)' : n;
   assert.equal(saknade(t, ['grund', 'viktor'], finns), null);
@@ -154,7 +181,7 @@ test('a take opens the motions it names, not the collection\'s default, and says
   assert.equal(saknade({...t, docka: 'anna'}, ['grund', 'viktor'], finns), 'Tagningen ”Bekymrad plats 4” är gjord med dockan Anna, som inte finns längre. Inget visas i stället.');
   // the same playing whatever it is called and whenever it was saved; another camera is another take
   assert.ok(sammaUppspelning(t, {...t, namn: 'annat', titel: 'Annat', sparad: ''}));
-  assert.ok(!sammaUppspelning(t, {...t, kamera: {namn: 'plats1', vy: null, lins: null}}));
+  assert.ok(!sammaUppspelning(t, {...t, kamera: {namn: 'plats1', vy: null, lins: null, ur: null}}));
   assert.ok(!sammaUppspelning(t, {...t, uttryck: {...t.uttryck, hallet: null}}));
 });
 
@@ -292,7 +319,7 @@ test('beside every film lies the take as it was when the film was made, so the f
   // the take changes after the films were made: the film's own take is still what it was, with the film's camera
   assert.equal((await t.spara('bekymrad-plats-4', {...full(), uttryck: {hallet: null, lagda: []}, andringar: [], sparad: sparad.sparad}, false)).kod, 200);
   const filmens = data<{tagning: Tagning}>(await t.filmens(filmer[0])).tagning;
-  assert.deepEqual(filmens, {...sparad, kamera: {namn: 'plats3', vy: null, lins: null}, sparad: '2026-11-30T14:00:00.000Z'}, 'with the camera of the film, and when the film was made');
+  assert.deepEqual(filmens, {...sparad, kamera: {namn: 'plats3', vy: null, lins: null, ur: null}, sparad: '2026-11-30T14:00:00.000Z'}, 'with the camera of the film, and when the film was made');
   assert.ok(sammaUppspelning({...filmens, kamera: sparad.kamera}, sparad), 'everything but the camera is the take as it was');
   assert.deepEqual(data<{filmer: {film: string; titel: string; kamera: string}[]}>(await t.lista()).filmer.map(f => [f.film, f.titel, f.kamera]).sort(), filmer.map((f, i) => [f, 'Bekymrad plats 4', `plats${[3, 5][i]}`]).sort());
   // a film is never started with a take that does not hold, and a film made without one takes away the old one beside it
