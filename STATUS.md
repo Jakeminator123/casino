@@ -57,6 +57,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
   118, efter listpriset. Den första filmen är gjord som `--en-film` skriver den (113 krediter) och har hans Bra
   (2026-11-30: "bra om än inte perfekt"); dockans egen film av sekvensen fick Inte bra, och han ser att hon har väldigt
   stora händer (grunddockans hand är en mans, 19,1 cm från handled till långfingrets topp). Efterarbetet är prövat gratis på sekvensen med dockans film i klippens ställe.
+- **Varningen i en levererad film finns** (`node domen/domare/kortet-mot-dockan.ts`, 2026-11-30; hans ord: "om kortet är
+  igenom handen … varnas det"): den jämför filmens kort med dockans i samma ögonblick och varnar för fingrar genom kortet,
+  ett kort som är borta, blekt, i fel storlek eller färg, och ett kort till. På Camilas film varnar den i handbytet (ruta 42,
+  43, 45, 46, 47) och inte i landningen eller vilan. Den ser inte greppet och mäter inte kortet i skon eller på kant i
+  vändningen (47 av 121 rutor där): de granskas med ögat som förut. Gränserna är satta på en enda film.
 - **Det målade rummet är förberett och oprövat** (2026-11-29): molnsessionens sätt med vår docka som ställning.
   Camilas sex gröna ankarbilder görs om med Nano Banana 2.1 till en bild med bord, kasinorum och rummets ljus
   (grundbilden först, de fem andra med den som rum; 36 krediter), och mellan dem fem klipp där MiniMax H3 Max hittar
@@ -85,8 +90,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 1. **Handen och handbytet för hand** (hans ord 2026-11-30): persondockans hand får personens storlek (grunddockans är en
    mans: 6,9 cm över knogarna mot hennes mätta 5,9, alltså 17 % bredare; längden mäts olika och jämförs inte rakt av), med kortet fäst i handens
    kontaktpunkter; handbytets få rutor görs som handställningar satta för hand som rörelsen går mellan, i stället för ur
-   mätningen och regler; och en varning för den levererade filmen där kortet skiljer sig från dockans i samma ruta
-   (fingrar genom kortet). Hans påpekanden går in där: kortet mellan högerns pekfinger och tumme, inga utsträckta
+   mätningen och regler. Hans påpekanden går in där: kortet mellan högerns pekfinger och tumme, inga utsträckta
    vänsterfingrar och buktningen åt andra hållet.
 2. **Spårningen till alla givar** (cirka 90, fem timmar på processorn): ett läge i `spar.py` för alla givar ur
    `live-bj/data/rorelser.json`, med paret giv och kort kontrollerat, och givarna med vänstern ensam.
