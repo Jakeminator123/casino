@@ -1,6 +1,6 @@
 // Skyddar: kontrakten – dockornas rörelser vid livebordet kommer ur filmen av de riktiga dealrarna, inte ur den
 // förra standarddockans koreografi (Jakob 2026-11-27, om vänsterhanden i bytet: "en kvarleva från gamla dockan eller förra
-// standarddockans rörelsemönster"). dockan/verktyg/lyft-till-docka.ts importerar ingenting ur dockan/kropp/koreo-giv.ts
+// standarddockans rörelsemönster"). dockan/verktyg/lyft-till-docka.ts och dess delar (lyft/) importerar ingenting ur dockan/kropp/koreo-giv.ts
 // (KOREO, nyckelgreppet, version A eller B), och i en giv står varje handled där lyftet har den i filmens bild (tvärs
 // synlinjen från livebordets kamera, jämnad som verktyget jämnar det) där handen är lyftets, och högst KONTAKT därifrån där en kontakt har rättat den.
 // Och: standardgiven (Jakob 2026-11-30: Danilos giv är förvalet för varje plats, Frasses en variant), och armbågen (samma
@@ -17,15 +17,20 @@ import {BALL, jamnVag, skivan, underarmLuft} from '../kropp/lyft.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA, liveObstacles, liveSee} from '../../standarden/table-live.ts';
 
-const VERKTYGET = fileURLToPath(new URL('../verktyg/lyft-till-docka.ts', import.meta.url));
+/** Verktyget och dess delar (dockan/verktyg/lyft/). */
+const VERKTYGET = fileURLToPath(new URL('../verktyg/lyft-till-docka.ts', import.meta.url)), DELARNA = fileURLToPath(new URL('../verktyg/lyft/', import.meta.url));
 /** Slingorna genom vilan: de sex små, och de större bredvid dem. */
 const SMA = VILSLINGOR.filter(v => !v.stor), STORA = VILSLINGOR.filter(v => v.stor);
 
-test('lyft-till-docka.ts tar ingenting ur den förra standarddockans koreografi (koreo-giv.ts)', () => {
-  const kod = readFileSync(VERKTYGET, 'utf8'), importer = [...kod.matchAll(/^import[^;]*from\s+'([^']+)'/gm)].map(m => m[1]);
-  assert.ok(importer.length > 0, 'verktyget har importer');
-  assert.deepEqual(importer.filter(x => /koreo-giv/.test(x)), [], 'lyft-till-docka.ts importerar ur koreo-giv.ts');
-  assert.doesNotMatch(kod, /\bKOREO\b\s*[.[]/, 'lyft-till-docka.ts använder KOREO');
+test('lyft-till-docka.ts och dess delar tar ingenting ur den förra standarddockans koreografi (koreo-giv.ts), och en del importerar aldrig ur verktyget', () => {
+  for (const fil of [VERKTYGET, ...readdirSync(DELARNA).filter(f => f.endsWith('.ts')).map(f => path.join(DELARNA, f))]) {
+    const kod = readFileSync(fil, 'utf8'), importer = [...kod.matchAll(/^import[^;]*from\s+'([^']+)'/gm)].map(m => m[1]), namn = path.basename(fil);
+    assert.ok(importer.length > 0, `${namn} har importer`);
+    assert.deepEqual(importer.filter(x => /koreo-giv/.test(x)), [], `${namn} importerar ur koreo-giv.ts`);
+    assert.doesNotMatch(kod, /\bKOREO\b\s*[.[]/, `${namn} använder KOREO`);
+    // (en del som importerade ur lyft-till-docka.ts vore en cirkel, där en del kan köra kod innan det den läser finns)
+    if (fil !== VERKTYGET) assert.deepEqual(importer.filter(x => /lyft-till-docka/.test(x)), [], `${namn} importerar ur lyft-till-docka.ts`);
+  }
 });
 
 test('i grunddockans giv till plats 4 ur Danilos lyft står handlederna där lyftet har dem', () => {

@@ -21,8 +21,8 @@
 // medan tummen vänder det. Fingrar i varandra räknas men spärrar inte.
 // SPÄRREN MOT RELINGEN (Jakob 2026-11-30: händerna får aldrig gå genom hans egen reling vid magen), i alla rörelser (givarna,
 // halvorna, svansarna, väntorna, slingorna, till skon och hem): en hand, handled eller underarm mer än 1 mm i rullen vid
-// dealerns kant (lyft-till-docka.ts iRullen; underarmen också i filten). Att ligga an är tillåtet. Talet står för varje rörelse.
-// HANDEN MOT LYFTET (spärr): varje handled ruta för ruta mot lyftets, jämnat som verktyget jämnar det (lyft-till-docka.ts
+// dealerns kant (lyft/armen.ts iRullen; underarmen också i filten). Att ligga an är tillåtet. Talet står för varje rörelse.
+// HANDEN MOT LYFTET (spärr): varje handled ruta för ruta mot lyftets, jämnat som verktyget jämnar det (lyft/jamningen.ts
 // lugna): i de rutor där handen är lyftets (made.hand l) får den inte stå mer än 1 mm därifrån, och där en kontakt har
 // rättat den (k) högst KONTAKT (2 cm). Bryggorna och vilan (b, v) räknas inte, men står i talen. En rörelse utan made.hand
 // (gjord av ett äldre verktyg) räknas som lyftets i alla rutor. Bredvid: avståndet mot det råa lyftet (median, 95 %, mest).
@@ -94,9 +94,9 @@ function rorelsensLyft(m: Motion, doll: ReturnType<typeof dollNamed>) {
   const jamnadW = (s: 'R' | 'L') => bitar.flatMap(b => lugna(b.lyft.frames.map(y => y[s].w)).slice(b.fran, b.fran + b.antal));
   return {lyft: {...forsta!, frames}, jamnadW};
 }
-/** SPÄRREN MOT RELINGEN (lyft-till-docka.ts iRullen), i alla rörelser: att ligga an är tillåtet, mer än så här långt igenom (meter) är ett fel. */
+/** SPÄRREN MOT RELINGEN (lyft/armen.ts iRullen), i alla rörelser: att ligga an är tillåtet, mer än så här långt igenom (meter) är ett fel. */
 const RULLEN = 0.001;
-/** En arm i bålen i rutan `x` (meter; under 0 går den fritt): lyft-till-docka.ts armIBalenAv på rutans axlar och leder. */
+/** En arm i bålen i rutan `x` (meter; under 0 går den fritt): lyft/armen.ts armIBalenAv på rutans axlar och leder. */
 export const armIBalen = (x: Frame, hip: Vec3, s: 'R' | 'L', doll: ReturnType<typeof dollNamed>) => armIBalenAv(x.R.s, x.L.s, hip, x[s].s, x[s].e, x[s].w, doll);
 type Stil = {speed: Record<string, {speed_share_of_top: number[]; top_m_s: {best: {median: number}}}>; handover: {dip_share_of_top: {median: number}}};
 
@@ -168,7 +168,7 @@ export function kolla(fil: string) {
   if (m.rests !== undefined && m.to) { const k = f[m.rests].card, p = LIVE.cards[m.to[0]], mal = (m.made as {chosen?: {landning?: {malet?: {c: Vec3; vinkel: number}}}}).chosen?.landning?.malet ?? {c: p.at, vinkel: p.turn};
     const vinkelAv = (l: Vec3) => { let a = Math.atan2(l[0], l[2]) * 180 / Math.PI; while (a < 0) a += 180; while (a >= 180) a -= 180; return a; }, mellan = (a: number, b: number) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
     const fran = (c: Vec3) => Math.hypot(k.c[0] - c[0], k.c[2] - c[2]), dM = fran(mal.c), r1 = (x: number) => Math.round(x * 10) / 10;
-    // (från rutan kortet först ligger plant, på filten eller på korten det täcker (lyft-till-docka.ts kortetsHojd), till
+    // (från rutan kortet först ligger plant, på filten eller på korten det täcker (lyft/kortet.ts kortetsHojd), till
     // rutan det ligger: dess vinkel och den hållande fingertoppens ställe på det; den hållande är högerns fingertopp
     // närmast kortets ovansida i den första rutan, tummen hos dealern)
     const TOPPAR_R = [4, 8, 12, 16, 20], overKortet = (x: Frame, k: number) => { const d = sub(x.R.p[k], x.card.c), a = cross(x.card.n, x.card.l);

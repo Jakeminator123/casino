@@ -21,7 +21,7 @@
 //   armen är fullt utsträckt  armen är rak (över 99 % av sin längd): handen når, men bara med låst armbåge
 // De hårda felen är de som syns som ett fel i en film och som ingen filmmodell rättar: de stoppar en ny dealer före
 // dockfilmen. De andra sägs, och jämförs med grunddockans egna tal: också hon har dem (STATUS.md).
-// Bålen här är den ritade (lyft-till-docka.ts iBalen), inte modellens hud: för en docka med en modell mäter editorn
+// Bålen här är den ritade (lyft/armen.ts iBalen), inte modellens hud: för en docka med en modell mäter editorn
 // också på huden (titta.ts --kor "window.editor.granskaGrund()").
 import {mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';

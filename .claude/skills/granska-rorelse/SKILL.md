@@ -26,9 +26,10 @@ har samma filer med sitt namn i stället för `grund`.
 
 `samling-grund.json` säger standardgiven (Danilos, förvalet för varje kortplats utom där `varfor` säger annat; Frasses är
 en variant, `--kalla frasse` i `titta.ts`), och `made` i filen hur rörelsen är gjord. Filerna skrivs
-aldrig för hand: `dockan/verktyg/lyft-till-docka.ts` gör dem ur lyften i `live-bj/data/lyft/`. Ett
-fel rättas där eller i lyftet (`live-bj/verktyg/lyft.py`), och rörelserna görs om med `node
-dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör om dem är ensam om det.
+aldrig för hand: `dockan/verktyg/lyft-till-docka.ts` gör dem ur lyften i `live-bj/data/lyft/`, med sina delar i
+`dockan/verktyg/lyft/` (vad som bor var står överst i verktyget). Ett fel rättas där eller i lyftet
+(`live-bj/verktyg/lyft.py`), och rörelserna görs om med `node dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör
+om dem är ensam om det.
 
 En svans är en egen fil bredvid sin giv, som står orörd: första rutan är givens ruta `made.times.vila`, tal för tal
 (`tester/svansar.test.ts`). `samling-grund.json` (`svansar`) säger vilka varje kortplats har, och mönstret som väljer

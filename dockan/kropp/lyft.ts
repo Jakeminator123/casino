@@ -43,7 +43,7 @@ export function skivan(b: Bord, x: number, z: number): number | null {
  * underarmens radie i tio delar från armbågen till handleden (`radie`, meter), och den luft som minst ska finnas under den
  * där den är över bordet (`luft`). Den del närmast handleden som får vila på filten (`handen`, en andel av underarmen)
  * räknas inte. `rulle`: bordet har rullen längs kanten mot dealern (skivan), som editorn mäter det; utan den räknas bara
- * filten framför kantlinjen, som armbågen räknades till 2026-11-30 (lyft-till-docka.ts kantForr, för händernas skull).
+ * filten framför kantlinjen, som armbågen räknades till 2026-11-30 (dockan/verktyg/lyft/armen.ts kantForr, för händernas skull).
  */
 export type Kant = {z: number; y: number; radie: number[]; luft: number; handen: number; rulle: boolean};
 /**

@@ -42,6 +42,9 @@ dockan/
                        verktyg/lyft-till-docka.ts och dolda för sökningen (.ignore); läs dem med sökväg
   verktyg/             för agenter, utan fönster (skillen granska-rorelse)
     lyft-till-docka.ts gör rörelserna ur lyften: grunddockans samling och varje persondockas
+    lyft/              dess delar: typerna och småsakerna, jämningen, handen och kortet ur lyftet, armen mot bordet
+                       och bålen, lyftet läst, och händerna i en väntan och slingorna genom vilan (vad som bor var
+                       står överst i lyft-till-docka.ts)
     lyft-kolla.ts      kontrollen av rörelserna, ruta för ruta, och skarvarna mellan dem
     stallning.ts       en handställning i tal: lederna, topparna och hur långt varje fingertopp är från kortet
     docka-matt.ts      mäter en dockas modell (modell.ts läser GLB-filen utan three.js)
@@ -158,7 +161,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (`vilanForr`) och står tal för tal.
 - **De korta slingorna genom vilan** (Jakob 2026-11-30: ensekundersklipp där händerna inte är fixerade och som passerar
   A1 ofta, så att en giv kan börja utan att vänta): sex stycken, `lyft-<docka>-vila-<källa>-<n>`, var och en ett stycke ur
-  en väntan i filmen som börjar och slutar exakt i vilan (`VILSLINGOR` i `verktyg/lyft-till-docka.ts`). Källans är
+  en väntan i filmen som börjar och slutar exakt i vilan (`VILSLINGOR` i `verktyg/lyft/vantan.ts`). Källans är
   huvudet, blicken, minen, axlarna och handledens rörelse, räknade från styckets första ruta med driften till den sista
   borttagen (`slingansLyft`); vårt eget är en liten gest i händerna, olika i varje slinga (`Gest`: en hand glider 16 mm
   och tillbaka, ett finger lyfter, handen vrids lite), lagd efter vad mätningen säger att händer gör i vilan (1–3 cm och
@@ -222,7 +225,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   förra kortet (`lyft-till-docka.ts`, `platt` och `tillBytetR`).
 - **Kort 2–7 ligger på korten de täcker:** radens senare kort läggs delvis över de tidigare (standardens regel), så ett
   kort ligger plant en korttjocklek och 0,15 mm luft över det högsta av korten det täcker, och kort 1 på filten
-  (`kortetsHojd` och `KORT_PA_KORT` i `verktyg/lyft-till-docka.ts`; luften gör att filernas avrundning till 0,1 mm aldrig
+  (`kortetsHojd` och `KORT_PA_KORT` i `verktyg/lyft/kortet.ts`; luften gör att filernas avrundning till 0,1 mm aldrig
   ritar två kort i varandra). Kort 7 har mitten 2,85 mm över filten. Där handen för kortet över dem bär den det över
   deras ovansida i stället för över filten (`kortOver`, i bygget och från handbytet), med tummen på kortet, och var i
   filtens plan kortet landar är detsamma. `tester/kort-pa-kort.test.ts` prövar det ruta för ruta i varje docka, och

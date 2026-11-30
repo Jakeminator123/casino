@@ -1,4 +1,4 @@
-// Skyddar: kortet ligger på korten det täcker (dockan/verktyg/lyft-till-docka.ts kortetsHojd och kortOver). Radens senare
+// Skyddar: kortet ligger på korten det täcker (dockan/verktyg/lyft/kortet.ts kortetsHojd och kortOver). Radens senare
 // kort läggs delvis över de tidigare, och andra kortet låg förut i samma plan som det första, så att de ritade korten gick i
 // varandra. Här prövas varje rörelse som lägger kort 2–7 på en plats, hos varje docka och från varje källa, ruta för ruta
 // mot varje kort som kan ligga under det (sista rutan i varje källas giv till radens tidigare kort): de skär aldrig genom

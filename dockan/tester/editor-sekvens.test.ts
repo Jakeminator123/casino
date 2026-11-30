@@ -50,7 +50,7 @@ test('every lifted motion that starts or ends at rest or ready at the shoe has i
  * kortets yta (7 x 9) sedda från det andra. Ligger några av dem innanför det andra kortets yta på båda sidor om dess plan
  * skär korten genom varandra; ligger någon närmare planet än kortets tjocklek ligger de i varandra: ett kort ritas som två
  * ytor en tjocklek isär (scen.ts), så ett kort som ligger på ett annat har mitten en tjocklek över dess, och närmare än så
- * går ytorna i varandra (dockan/verktyg/lyft-till-docka.ts kortetsHojd lägger det en tjocklek och lite luft över).
+ * går ytorna i varandra (dockan/verktyg/lyft/kortet.ts kortetsHojd lägger det en tjocklek och lite luft över).
  */
 function iVarandra(a: Card, b: Card): boolean {
   if (mm(a.c, b.c) > Math.hypot(CARD.width, CARD.height) * 1000) return false;
