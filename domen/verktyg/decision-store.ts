@@ -2,14 +2,16 @@
 // studion/server/server.ts). A write rewrites only the `answer` block of one entry of domen/beslut.json: every other entry, and
 // every other key of that one, stays as it was (the register is kept as JSON.stringify writes it with two spaces, which
 // domen/tester/decision-register.test.ts checks, so the other lines stay byte for byte). The guards:
-// the page must send the entry's revision as it read it, writes are queued, the file is replaced atomically and only from a
-// register the strict reader accepts. If an agent saves the register while an answer is being written, the answer is
+// the page must send the entry's revision as it read it, and the file is replaced atomically and only from a register the
+// strict reader accepts. More than one process can hold a store (the studio's server, a trial server of the same
+// checkout on another port): every write takes the checkout's lock on the register (lagret/write-lock.ts), as his notes
+// do (proof-notes-store.ts), so that the read, the revision check and the write are one step for all of them. An agent
+// edits the register by hand and takes no lock: if it saves the register while an answer is being written, the answer is
 // written again on what lies there now. Every answer is also appended to .runtime/decision-answers.jsonl, outside Git, so
 // that an answer an agent's edit lost can be found again.
-import {appendFile, mkdir, readFile, readdir, realpath, rename, unlink, writeFile} from 'node:fs/promises';
-import {randomUUID} from 'node:crypto';
+import {appendFile, mkdir, readFile, readdir, realpath} from 'node:fs/promises';
 import path from 'node:path';
-import {StoreError} from '../../lagret/write-lock.ts';
+import {StoreError, replaceText, withLock} from '../../lagret/write-lock.ts';
 import {ID, REGISTER_FILE, applyAnswer, entryRevision, formatRegister, pickShown, readRegister, validateAnswer, type Decision, type Register} from './decision-register.ts';
 
 /** The largest answer the server takes (a note of NOTE_LIMIT characters and some room). */
@@ -27,7 +29,6 @@ const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 export function decisionStore(root: string, now: () => string = () => new Date().toISOString()) {
   const file = path.join(root, ...REGISTER_FILE.split('/'));
   const proofs = path.join(root, 'domen', 'prov');
-  let queue: Promise<unknown> = Promise.resolve();
 
   /** The register's text, as parsed, and as checked. No file is an empty register; an unreadable one is refused (422). */
   async function read(): Promise<{text: string | null; raw: Raw | null; register: Register}> {
@@ -64,7 +65,7 @@ export function decisionStore(root: string, now: () => string = () => new Date()
   /** Jakob's answer to one entry (PUT /api/decisions/<id>): {value, note}, value null to take it back. */
   async function save(id: string, value: unknown, expected: string | undefined): Promise<Saved> {
     if (typeof id !== 'string' || id.length > 60 || !ID.test(id)) throw new StoreError(400, 'Ogiltigt id.');
-    const task = queue.then(async () => {
+    return withLock(root, REGISTER_FILE, async () => {
       for (let attempt = 0; ; attempt++) {
         const before = await read();
         const index = before.register.decisions.findIndex(d => d.id === id);
@@ -77,22 +78,17 @@ export function decisionStore(root: string, now: () => string = () => new Date()
         // Spreading keeps every key where it was; only the one entry's answer is new.
         const text = formatRegister({...before.raw, decisions: before.raw.decisions.map((d, i) => (i === index ? next : d))});
         const checked = readRegister(JSON.parse(text));
-        const temporary = path.join(path.dirname(file), `.${randomUUID()}.tmp`);
-        await writeFile(temporary, text, {flag: 'wx'});
-        if ((await readFile(file, 'utf8').catch(() => null)) !== before.text) {
-          await unlink(temporary).catch(() => {});
+        // (replaced only while the file still holds what was read: a hand edit in between is read again, twice)
+        if (!await replaceText(file, text, before.text)) {
           if (attempt < 2) continue;
           throw new StoreError(409, 'Registret ändrades medan svaret sparades. Försök igen.');
         }
-        await rename(temporary, file);
         await mkdir(path.join(root, '.runtime'), {recursive: true});
         await appendFile(path.join(root, '.runtime', 'decision-answers.jsonl'), JSON.stringify({id, before: entry.answer ?? null, after: next.answer, at}) + '\n').catch(() => {});
         const decision = await shown(checked.decisions[index], next);
         return {decision, revision: decision.revision};
       }
     });
-    queue = task.then(() => {}, () => {});
-    return task;
   }
 
   return {read, answer, save};

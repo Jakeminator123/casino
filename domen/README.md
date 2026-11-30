@@ -14,7 +14,8 @@ domen/
   domare/              underlag.ts och underlag.py (domarens underlag ur en film eller bild), kortet-mot-dockan.ts
                        med räkningen kortmatt.ts (varnar där en levererad films kort skiljer sig från dockans),
                        extern-domare.ts (en andra blick från en annan tillverkares modell; ett betalt anrop, på
-                       hans ord)
+                       hans ord: bara filer som verkligen ligger i provets mapp eller dess underlag skickas,
+                       ../lagret/may-leave.ts, och taken prövas och bokas under ../lagret/write-lock.ts)
   tester/              registrens regler, lagren, den externa domarens spärrar och kortvarningens räkning
 ```
 

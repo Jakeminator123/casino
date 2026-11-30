@@ -13,7 +13,8 @@ figure's film on a hired machine at RunPod (sam_runpod.ts hires it and sends thi
       giv lifted: in the waits every --var times --vantan-gles, and with --tatt every frame within that many of the card
       leaving the shoe, the hand-over and the card coming to rest; listed the deals first, then the waits, then the
       denser ones), cut out of the film as mat.py reads it and saved as <ut-mapp>/t<milliseconds>.png, with a box
-      around the dealer from MediaPipe's body and hands in that frame, and <ut-mapp>/lista.json with the camera.
+      around the dealer from MediaPipe's body and hands in that frame, and <ut-mapp>/lista.json with the camera and
+      where the film really lies (filmFran: sam_runpod.ts sends only a list cut from one of our own films).
       <kamera> is `spelet` (the camera our figure is filmed through: the live table's) or a scen.json (a measured camera).
       --som <scen.json> redraws our figure's frames as that camera's picture (its size, focal length and middle), to
       try SAM at the live picture's scale; only for the trial.
@@ -412,6 +413,16 @@ def events(piece):
     return out
 
 
+def film_place(film):
+    """Where the film really lies (links followed), from the repository's root with forward slashes; None outside it.
+    sam_runpod.ts holds it against what may be sent to a hired machine: only frames of one of our own films."""
+    try:
+        rel = os.path.relpath(os.path.realpath(film), os.path.realpath(CASINO))
+    except ValueError:   # another drive
+        return None
+    return None if rel == os.pardir or rel.startswith(os.pardir + os.sep) else rel.replace(os.sep, '/')
+
+
 def rutor(film, source_file, measured, out, camera, times=None, every=5, dense=0, like=None, wait_factor=1):
     import glob
     import numpy as np
@@ -493,7 +504,7 @@ def rutor(film, source_file, measured, out, camera, times=None, every=5, dense=0
     plan.sort(key=lambda p: (order.get(int(round(p['t'] * 1000)), 0), p['t']))   # a reading stopped early has the deals whole
     with open(os.path.join(out, 'lista.json'), 'w', encoding='utf-8') as f:
         json.dump({'about': 'Key frames for SAM 3D Body (sam_runpod.py las), written by sam_runpod.py rutor: the picture, its time in the film, the box around the dealer (x0, y0, x1, y1).',
-                   'film': os.path.basename(film), 'camera': cam, 'pictures': plan}, f, indent=1)
+                   'film': os.path.basename(film), 'filmFran': film_place(film), 'camera': cam, 'pictures': plan}, f, indent=1)
     count = lambda level: sum(1 for p in plan if order.get(int(round(p['t'] * 1000)), 0) == level)
     print(f"{len(plan)} key frames ({count(0)} in the deals, {count(1)} in the waits, {count(2)} denser round the card's moments) in {out}, "
           f"{cam['width']} x {cam['height']}, focal {cam['focalPx']}, middle {cam['cx']}, {cam['cy']}")

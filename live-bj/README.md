@@ -8,8 +8,11 @@ skärminspelning av ett bord med en fast kamera och två dealers efter varandra 
 
 **Det som aldrig lämnar datorn:** filmen (`video/`), rutor, ark och filmer ur den (`rutor/`) och måtten per ruta med
 bilderna av det tomma bordet (`matt/`). SAM 3D Body läser livefilmens rutor här på processorn; den hyrda maskinen hos
-RunPod tar bara vår egen dockfilm och vägrar en lista tagen ur livefilmen. Personerna i filmen är riktiga människor:
-det vi tar med oss är rörelsen i tal, aldrig deras utseende.
+RunPod tar bara rutor ur vår egen dockfilm. Det som skärs ur livefilmen för en körning här ligger i `slask/live-bj/`,
+och inget under en mapp som heter `live-bj` skickas någonstans: verktygen som skickar (`verktyg/sam_runpod.ts`,
+`../domen/domare/extern-domare.ts`) avgör det på filens verkliga plats på disken (`../lagret/may-leave.ts`), så att
+varken en länk, en junction eller `..` leder dit. Personerna i filmen är riktiga människor: det vi tar med oss är
+rörelsen i tal, aldrig deras utseende.
 
 **Arbeta här:** läs filmen rakt igenom (att hoppa ruta för ruta tar tio gånger så lång tid; ett verktyg som bara
 behöver en remsa av bilden låter `ffmpeg` skära ut den, som `verktyg/faser.py`). Mät bara de rena partierna:
@@ -22,7 +25,7 @@ först över filmens rutor (`verktyg/titta.py`) eller som streckfigur bredvid fi
 | --- | --- | --- |
 | `verktyg/` | Verktygen nedan. Användningen står överst i varje fil. | ja |
 | `data/` | Sammanställningarna i tal, var och en skriven av verktyget i Körningen: `kalla.json` (bordsbildens ruta och de rena partierna, som alla verktyg läser), `faser.json`, `monster.json` (en rad på 230 KB, läs den med sin sökväg), `scen.json`, `reling.json`, `givar.json`, `mot-vart-bord.json` (livebordet mot vår kopia av det), `uppsattning.json`, `stil-danilo.json` och `stil-frasse.json`, `rorelser.json`, `segment.json` (ett stycke per rad, läs den med sin sökväg), `lyft/` (de 17 lyft dockans rörelser är byggda på) med `lyft/fler/` (lyft som dockans bygge inte läser än: väntorna per ankare, dealerns första kort och de fria fönstren), `sam-prov/`, `kroppar.json`, `spar/` (en giv per fil, en ruta per rad). | ja |
-| `tester/` | Det som ska bestå i talen: `node --test live-bj/tester/handtestet.test.ts` (vilken hand som lade varje kort, och lyften i `lyft/fler/`). Läser bara `data/`. | ja |
+| `tester/` | Det som ska bestå: `node --test live-bj/tester/*.test.ts`. `handtestet.test.ts` (vilken hand som lade varje kort, och lyften i `lyft/fler/`) läser bara `data/`; `sam-runpod.test.ts` håller vad den hyrda maskinen får (låtsasfiler i en tillfällig mapp, inget anrop). | ja |
 | `video/` | Filmen, `kalla.mp4`. | nej |
 | `matt/` | Måtten per ruta, en fil per rent parti (`rorelse-<start>.json`, `kort-<start>.json`), det tomma bordet (`bord-A.png`, `bord-B.png`) och händerna för en spårad giv (`spar-<giv>-hander.json`). Görs om med `mat.py`, `kort.py`, `scen.py` och `spar.py`. | nej |
 | `rutor/` | Ark och filmer att titta på: `oversikt/`, `kontroll/` (måtten ritade över filmen), `segment/`, `spar/<giv>/`, `streck-*.mp4`. | nej |
@@ -98,19 +101,26 @@ PY live-bj/verktyg/lyft.py kanda live-bj/data/lyft live-bj/data/uppsattning.json
 `lyft.py giv --sam` tar SAM:s djup bara i ett stycke som SAM har läst igenom (`sam_covers`).
 
 **Dockans prov**, där facit finns (mätningen och rutorna i slasken, läsningen på en hyrd maskin, betald: bara på Jakobs
-ord; `RUNPOD_API_KEY` i `.env.local`):
+ord; `RUNPOD_API_KEY` i `.env.local`). Dockans rutor skärs till `slask/dockan/sam/`, aldrig till `slask/live-bj/`:
 
 ```
-PY live-bj/verktyg/mat.py <filmen> <källfil> slask/live-bj/sam/matt --steg 1 --ensam
-PY live-bj/verktyg/sam_runpod.py rutor <filmen> <källfil> slask/live-bj/sam/matt slask/live-bj/sam/docka spelet --var 1
-PY live-bj/verktyg/sam_runpod.py rutor <filmen> <källfil> slask/live-bj/sam/matt slask/live-bj/sam/docka-som-live spelet --var 1 --som live-bj/data/scen.json
-node live-bj/verktyg/sam_runpod.ts kor slask/live-bj/sam/korning slask/live-bj/sam/docka/lista.json slask/live-bj/sam/docka-som-live/lista.json
-PY live-bj/verktyg/sam_runpod.py jamfor slask/live-bj/sam/korning/docka.json <facit> slask/live-bj/sam/matt live-bj/data/sam-prov/jamforelse.json
-PY live-bj/verktyg/lyft.py prov slask/live-bj/sam/matt <facit> --sam live-bj/data/sam-prov/docka-var5-som-livebordet.json --ut live-bj/data/sam-prov/lyft-prov-med-sam.json
+PY live-bj/verktyg/mat.py <filmen> <källfil> slask/dockan/sam/matt --steg 1 --ensam
+PY live-bj/verktyg/sam_runpod.py rutor <filmen> <källfil> slask/dockan/sam/matt slask/dockan/sam/docka spelet --var 1
+PY live-bj/verktyg/sam_runpod.py rutor <filmen> <källfil> slask/dockan/sam/matt slask/dockan/sam/docka-som-live spelet --var 1 --som live-bj/data/scen.json
+node live-bj/verktyg/sam_runpod.ts kor slask/dockan/sam/korning slask/dockan/sam/docka/lista.json slask/dockan/sam/docka-som-live/lista.json
+PY live-bj/verktyg/sam_runpod.py jamfor slask/dockan/sam/korning/docka.json <facit> slask/dockan/sam/matt live-bj/data/sam-prov/jamforelse.json
+PY live-bj/verktyg/lyft.py prov slask/dockan/sam/matt <facit> --sam live-bj/data/sam-prov/docka-var5-som-livebordet.json --ut live-bj/data/sam-prov/lyft-prov-med-sam.json
 ```
 
 `kor` hyr det billigaste NVIDIA-kortet med minst 8 GB för högst 0,35 USD i timmen och förstör maskinen efteråt;
 liggaren i ut-mappen håller alla körningar under 90 minuter och 3 USD sammanlagt, och `--torr` gör allt utom att hyra.
+
+**Vad `kor` skickar** (provet `tester/sam-runpod.test.ts`): bara rutorna i en lista som `sam_runpod.py rutor` har skurit
+ur en egen film. Listan ska verkligen ligga under `slask/` och inte under en mapp som heter `live-bj` eller `private`;
+varje bild är ett filnamn bredvid listan; och listan säger vilken film den är skuren ur (`filmFran`), en film som finns
+kvar och verkligen ligger bland våra egna (`dockan/inspelningar/`, `slask/`, `domen/prov/`, `personen/korningar/`). En
+lista som faller på något av det vägras hel innan en bild har lästs. Rutor ur filmen av Danilo och Frasse skickas inte:
+det väntar på Jakobs ord (`../STATUS.md`), och spärren står kvar tills verktyget ändras på det ordet.
 
 ## Hur säker mätningen är
 
