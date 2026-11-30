@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {scenePresetStore} from '../spara-utseende.ts';
 import {DEFAULTS} from '../scen.ts';
-import {SCENE_KEYS, checkValue} from '../nycklar.ts';
+import {SCENE_KEYS, checkValue, inUse} from '../nycklar.ts';
 import {SHIPPED, asRequest, effective, lookDifferences, lookQuery, matchPreset, overRequest, savedState} from '../utseenden.ts';
 
 const base = os.tmpdir();
@@ -159,4 +159,12 @@ test('a broken file is named, not served as a look', async t => {
   assert.deepEqual(presets.map(p => p.name), ['basgrund']);
   assert.equal(problems.length, 2);
   await assert.rejects(store.load('trasig'), fails(500));
+});
+
+test('a key that does nothing in this state rests: the felt colour belongs to the drawn felt, not to a Runway cloth', () => {
+  const felt = SCENE_KEYS.find(s => s.key === 'felt')!;
+  assert.equal(inUse(felt, {...DEFAULTS, cloth: 'print'}), true);
+  for (const cloth of ['runway', 'runway-2', 'runway-3']) assert.equal(inUse(felt, {...DEFAULTS, cloth}), false, cloth);
+  // a key without a need is always in use
+  assert.equal(inUse(SCENE_KEYS.find(s => s.key === 'cloth')!, {...DEFAULTS}), true);
 });

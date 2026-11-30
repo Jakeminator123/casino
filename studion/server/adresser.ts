@@ -42,8 +42,9 @@ export const PAGES: Record<string, string> = {[SCENE_PAGE]: 'scenen/index.html'}
 /** The 3D page's address until 2026-11-29 and its folder without the closing slash lead to it (302, the query kept). */
 export const movedAddress = (pathname: string): string | null => pathname === '/scene3d.html' || pathname === '/scenen' ? SCENE_PAGE : null;
 
-// The page's own modules, one line each: the tabs' module and the 3D scene's twelve. Nothing else of scenen/ or
-// studion/server/ is a module of the page (not the registers' rules, not the store, not the server).
+// The page's own modules, one line each: the tabs' module and the 3D scene's thirteen (the last is the
+// register of the scene's keys, which the panel asks whether a control does anything right now). Nothing else of scenen/ or
+// studion/server/ is a module of the page (not the store, not the server).
 export const SCRIPTS: Record<string, string> = {
   '/studion/server/flik-sidan.js': 'studion/server/flik-sidan.ts',
   '/scenen/sida.js': 'scenen/sida.ts',
@@ -58,6 +59,7 @@ export const SCRIPTS: Record<string, string> = {
   '/scenen/ljus.js': 'scenen/ljus.ts',
   '/scenen/film.js': 'scenen/film.ts',
   '/scenen/geometri.js': 'scenen/geometri.ts',
+  '/scenen/nycklar.js': 'scenen/nycklar.ts',
 };
 
 // The standard's measures (standarden/): the three pure files the scene's modules import, at the address the browser

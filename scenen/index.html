@@ -35,6 +35,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .seg.rows{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
 .seg button{padding:6px 4px}
 .seg button[aria-pressed=true]{background:var(--acc);color:#1a1404;border-color:var(--acc);font-weight:600}
+/* a control that does nothing right now (sida.ts sync): the felt's colour under a Runway cloth */
+.rests{opacity:.4}.rests button,.rests input{cursor:default}.rests button:hover{border-color:var(--line)}
 @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:58vh auto}#panel{border-left:0;border-top:1px solid var(--line)}}
 </style>
 <!-- three.js 0.180: the lab server decides where the module is served; this map is the single place that names it. -->

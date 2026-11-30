@@ -100,7 +100,7 @@ test('what lies beside the server in the repo root is refused: the keys, the led
     '/domen/prov/../../.env.local', '/domen/prov/..%2f..%2f.env.local', '/domen/prov/x/.env.local', '/domen/prov/x/.dold/a.png', '/domen/prov/a.png', '/domen/prov/x/a.txt', '/domen/prov/x/a.png/',
     '/scenen/media/rooms/..%2f..%2f..%2f.env.local', '/scenen/media/rooms/../../../.env.local', '/scenen/media/x.jpg', '/scenen/media/rooms/x.png', '/scenen/media/hemligt/x.jpg', '/scenen/media/rooms/a/b.jpg',
     // the scene's files that are not the page's, and source as it is written
-    '/scenen/material.json', '/scenen/nycklar.js', '/scenen/utseenden.js', '/scenen/spara-utseende.js', '/scenen/sida.ts', '/scenen/index.html', '/scenen/README.md', '/scenen/tester/utseenden.test.js',
+    '/scenen/material.json', '/scenen/utseenden.js', '/scenen/spara-utseende.js', '/scenen/sida.ts', '/scenen/index.html', '/scenen/README.md', '/scenen/tester/utseenden.test.js',
     // the server's own code, the map, the standard's tool, the root's files
     '/studion/server/server.js', '/studion/server/adresser.js', '/studion/server/flik-sidan.ts', '/studion/sidor/package.json', '/lagret/karta.js', '/lagret/radera.js', '/standarden/matt.js', '/standarden/kameror.js', '/standarden/MATT.md',
     '/package.json', '/package-lock.json', '/AGENTS.md', '/start.ts', '/.git/config', '/.gitignore', '/.claude/settings.json',
@@ -119,7 +119,7 @@ test('what lies beside the server in the repo root is refused: the keys, the led
   // Nothing is handed out for lying in a folder: every file a named address leads to is one of these, and no name begins with a dot.
   const files = [...Object.values(PAGES), ...Object.values(MODULES), ...SCENE_FILES];
   for (const file of files) assert.match(file, /^(?:scenen\/(?:index\.html|rum\.json|[a-z-]+\.ts|media\/[a-z0-9_/-]+\.(?:jpg|webp))|studion\/server\/flik-sidan\.ts|standarden\/(?:space|table-live|standard)\.ts)$/, file);
-  assert.equal(Object.keys(SCRIPTS).filter(a => a.startsWith('/scenen/')).length, 12, 'the 3D scene has twelve modules');
+  assert.equal(Object.keys(SCRIPTS).filter(a => a.startsWith('/scenen/')).length, 13, 'the 3D scene has thirteen modules (the last is the register of its keys, nycklar.ts)');
 });
 
 test('the port: 4319, or the one after --port for a trial server', () => {
