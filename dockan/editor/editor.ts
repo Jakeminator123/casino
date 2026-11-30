@@ -137,7 +137,9 @@ const canvas = $<HTMLCanvasElement>('#bild');
 const UTSEENDE: Utseende = query.get('utseende') === 'nyckel' ? 'nyckel' : 'vanligt';
 /** Sidans adress med ett annat val, och de val som ska följa med när den laddas om. */
 // Dockan står alltid i adressen. Ett tomt värde tar bort ordet.
-const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(PLATS), kamera, ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE} : {}), ...(KALLA ? {kalla: KALLA} : {}), ...val});
+// Den fria kameran följer med som `vy` (dess läge och punkten den vrids kring, sex tal i meter), så att han står kvar där han
+// stod när sidan laddas om av ett byte av docka eller plats (friFranAdressen nedan).
+const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(PLATS), kamera, ...(kamera === 'fri' ? {vy: [...camera.position.toArray(), ...orbit.target.toArray()].map(n => n.toFixed(3)).join(',')} : {}), ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE} : {}), ...(KALLA ? {kalla: KALLA} : {}), ...val});
   for (const [k, v] of [...q]) if (!v) q.delete(k); return q.toString(); };
 const scen: Scen = await byggScen(canvas, foljd.hip, stallning(foljd, 0, []), laddarText, UTSEENDE, DOCKA, FORSTA.doll);
 const {camera, scene, renderer} = scen;
@@ -598,7 +600,19 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
 }
 
 // ---- start -------------------------------------------------------------------------------------------------------
-setKamera(kamera); scen.storlek(); stall(); handtagTill(); visaTid(); visaLista(); visaStatus(); visaVarar(); visaLiv(); välj(null);
+/**
+ * Den fria kameran när sidan laddas: där han stod (adressens `vy`), annars spelets vy. Utan det stod den fria kameran kvar
+ * där scenen skapar den, lågt vid bordskanten och med vridpunkten på fel ställe: så hamnade han efter ett byte av docka när
+ * han hade dragit i bilden (Jakob 2026-11-30: "flyttas kameran nästan alltid längre ned och jag kan inte flytta omkring").
+ */
+function friFranAdressen() {
+  const tal = (query.get('vy') ?? '').split(',').map(Number);
+  setKamera('spel');
+  if (tal.length === 6 && tal.every(Number.isFinite)) { camera.position.set(tal[0], tal[1], tal[2]); orbit.target.set(tal[3], tal[4], tal[5]); camera.up.set(0, 1, 0); camera.lookAt(orbit.target); orbit.update(); }
+  kamera = 'fri'; document.querySelectorAll<HTMLButtonElement>('#kameror button').forEach(b => b.classList.toggle('vald', b.dataset.kamera === 'fri')); ram(); rita();
+}
+if (kamera === 'fri') friFranAdressen(); else setKamera(kamera);
+scen.storlek(); stall(); handtagTill(); visaTid(); visaLista(); visaStatus(); visaVarar(); visaLiv(); välj(null);
 $<HTMLButtonElement>('[data-lage=vrida]').disabled = true;
 if (query.get('kulor') === '0') { $<HTMLInputElement>('#kulor').checked = false; handtagTill(); }
 // Uttrycken i ansiktet: en knapp per uttryck (tonas in, och det förra ut), styrkan, och kameran nära ansiktet.
