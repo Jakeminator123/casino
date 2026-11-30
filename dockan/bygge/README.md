@@ -33,7 +33,10 @@ Tillfälligt arbete ligger i `slask/dockan/bygge/` (byggrapporterna och måttens
 
 Kräver Blender 5.3 (`blender` i PATH, `BLENDER_EXE` eller sin vanliga installationsmapp), tillägget MPFB 2 för dockorna
 och Node 24 för måtten. Blender körs alltid i en egen process utan fönster (`-b`), en i taget under låset
-`slask/studion/gpu-och-headless.lock`; rör aldrig ett Blender-fönster som redan är öppet.
+`slask/studion/gpu-och-headless.lock` i huvudkopian: ett lås för alla arbetskopior (`git worktree`), eftersom grafikkortet
+är ett hur många kopior av repot det än finns (`studion/verktyg/se-sidor.ts` `lockFor`; headless Chrome tar samma lås).
+Den som håller låset ger det puls medan arbetet går (`pulseLock`), och ett lås utan puls i 20 minuter tas över. Rör
+aldrig ett Blender-fönster som redan är öppet.
 
 ```text
 python dockan/bygge/gen_standard.py                                                                måtten ur koden

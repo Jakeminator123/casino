@@ -16,6 +16,9 @@ const CASINO = new URL('../../', import.meta.url);
 const las = <X>(rel: string) => JSON.parse(readFileSync(new URL(rel, CASINO), 'utf8')) as X;
 const KATALOG = las<Katalog>('dockan/rorelsekatalog.json');
 const FINNS = new Set(readdirSync(new URL('dockan/rorelser/', CASINO)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)));
+/** The card place a motion lays its card on, as its file says it (`to`, P<plats>.C<kort>): read from the file, not its name. */
+const kortplatsAv = (namn: string) => /^P(\d)\.C(\d)$/.exec([las<{to?: string | string[]}>(`dockan/rorelser/${namn}.json`).to ?? []].flat()[0] ?? '');
+const kortAv = (namn: string) => { const m = kortplatsAv(namn); return m ? Number(m[2]) : null; }, platsAv = (namn: string) => { const m = kortplatsAv(namn); return m ? Number(m[1]) : null; };
 
 test('Dockan and the studio\'s Karta say the same about which of the schema\'s motions grunddockan has', async () => {
   const studions = await schema(), dockans = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser);
@@ -62,12 +65,31 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.equal(val('PEKA', 4, 1), null, 'a motion that is missing plays nothing');
   for (const r of schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser)) for (const plats of [1, 4, 7]) for (const kort of [1, 2, 5]) {
     const fil = schemaval(r.filer, 'grund', {plats, kort, kalla: null}, samling);
-    assert.equal(fil === null, !r.filer.length); if (fil) assert.ok(r.filer.includes(fil) && FINNS.has(fil), `${r.id}: ${fil}`);
+    // (a motion whose files are for several cards is about the card he stands on: missing when none of them is for it)
+    const kortet = new Set(r.filer.map(kortAv).filter(k => k !== null)), saknas = !r.filer.length || kortet.size > 1 && !kortet.has(kort);
+    assert.equal(fil === null, saknas, `${r.id}, plats ${plats}, kort ${kort}`); if (fil) assert.ok(r.filer.includes(fil) && FINNS.has(fil), `${r.id}: ${fil}`);
   }
   // the address plays it at once; the hand home after the card has landed begins in the give's last part
   assert.deepEqual(schemaadress(rad('GIV-FRAN-BYTET'), 'lyft-grund-bytet-p4c3-danilo', 'grund'), {plats: '4', giv: 'lyft-grund-bytet-p4c3-danilo', spela: '1'});
   assert.deepEqual(schemaadress(rad('HEM-TILL-SKON'), 'lyft-grund-p6-danilo', 'grund'), {plats: '6', giv: 'lyft-grund-p6-danilo', del: 'sist', spela: '1'});
   assert.deepEqual(schemaadress(rad('TILL-SKON'), 'lyft-grund-till-skon', 'grund'), {giv: 'lyft-grund-till-skon', spela: '1'});
+});
+
+test('the hand home after a card is that card\'s own: for cards 3 to 7 the last part of the card\'s second half, the one the collection plays, never the first card\'s way home', () => {
+  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = (id: string) => schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === id)!;
+  const skon = rad('HEM-TILL-SKON'), bytet = rad('HEM-TILL-BYTET');
+  for (let plats = 1; plats <= 7; plats++) for (let kort = 1; kort <= 7; kort++) {
+    const id = `P${plats}.C${kort}`, vid = `${skon.id}, ${id}`, fil = schemaval(skon.filer, 'grund', {plats, kort, kalla: null}, samling);
+    assert.ok(fil, `${vid}: the way home after the card exists`); assert.equal(kortAv(fil), kort, `${vid}: ${fil} is that card's`); assert.equal(platsAv(fil), plats, `${vid}: ${fil}`);
+    // (kort 3–7: the second half the collection plays for the card, whose last part is the hand home; kort 1–2: the default give)
+    const spelas = kort > 2 ? `lyft-grund-${(samling.rader?.[id]?.spelas ?? '').split(',').at(-1)}` : samling.forval[`p${plats}${kort === 2 ? 'c2' : ''}`];
+    assert.equal(fil, spelas, `${vid}: the same file the collection plays for the card`);
+    assert.deepEqual(schemaadress(skon, fil, 'grund'), {plats: String(plats), giv: fil, del: 'sist', spela: '1'}, `${vid}: it begins in the file's last part, where the card has landed`);
+    for (const kalla of ['danilo', 'frasse']) { const egen = schemaval(skon.filer, 'grund', {plats, kort, kalla}, samling)!; assert.equal(kortAv(egen), kort, `${vid}, ${kalla}`); }
+    // (the hand directly to the next handover exists only after cards 1 and 2: after card 3 it is missing, not card 1's)
+    const direkt = schemaval(bytet.filer, 'grund', {plats, kort, kalla: null}, samling);
+    if (kort <= 2) assert.equal(kortAv(direkt!), kort, `${bytet.id}, ${id}`); else assert.equal(direkt, null, `${bytet.id}, ${id}: missing, not another card's`);
+  }
 });
 
 test('the short loops through the rest are played from the list in the collection\'s written order: a click plays the first, the next click the one after it, round the lap', () => {

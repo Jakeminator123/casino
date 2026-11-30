@@ -31,19 +31,26 @@ export function schematFor(kat: Katalog, finns: ReadonlySet<string>, docka: stri
 export type Valt = {plats: number; kort: number; kalla: string | null};
 /**
  * Vilken av en rörelses filer ett klick spelar: den som passar det han har valt i panelen bäst. Platsen väger tyngst (annars
- * den närmaste), sedan kortet, sedan källan han har valt, sedan samlingens förval (det knapparna för plats och väntan spelar)
- * och sist standardgivens källa; lika bra: den första i schemats ordning. null när rörelsen saknas.
+ * den närmaste), sedan kortet, sedan källan han har valt, sedan samlingens förval (det knapparna för plats, kort och väntan
+ * spelar: `forval`, och för kort 3–7 `rader`) och sist standardgivens källa; lika bra: den första i schemats ordning. En
+ * rörelse vars filer är för flera kort (handen hem efter kortet, från vilket kort som helst) gäller kortet han står på: har
+ * ingen av dem det kortet saknas rörelsen för det, och ett annat korts fil spelas aldrig i dess ställe. En rörelse vars
+ * filer alla är för ett och samma kort (andra kortet) är det kortet. null när rörelsen saknas.
  */
 export function schemaval(filer: readonly string[], docka: string, valt: Valt, samling?: Samling | null): string | null {
-  const forvalda = new Set(Object.values(samling?.forval ?? {})), standard = samling?.standard?.kalla ?? null;
+  const pre = `lyft-${docka}-`, standard = samling?.standard?.kalla ?? null;
+  const forvalda = new Set([...Object.values(samling?.forval ?? {}), ...Object.values(samling?.rader ?? {}).flatMap(r => (r.spelas ?? '').split(',').filter(Boolean).map(x => pre + x))]);
+  // (platsen och kortet står i givens namn, i dess andra halvas och i svansens: p4c2, bytet-p4c2, hem-till-bytet-p4c2)
+  const givAv = (namn: string) => { const m = /^(?:bytet-|hem-till-skon-|hem-till-bytet-)?p(\d)(?:c(\d))?(?:-|$)/.exec(namn.slice(pre.length)); return m ? {plats: Number(m[1]), kort: Number(m[2] ?? 1)} : null; };
+  const korten = new Set(filer.flatMap(n => givAv(n)?.kort ?? []));
+  const kandidater = korten.size > 1 ? filer.filter(n => givAv(n)?.kort === valt.kort) : filer;
   const poang = (namn: string) => {
-    // (platsen och kortet står i givens namn, i dess andra halvas och i svansens: p4c2, bytet-p4c2, hem-till-bytet-p4c2)
-    const del = namn.slice(`lyft-${docka}-`.length), giv = /^(?:bytet-|hem-till-skon-|hem-till-bytet-)?p(\d)(?:c(\d))?(?:-|$)/.exec(del), kalla = /-([a-z]+)$/.exec(del)?.[1] ?? /^vantan-([a-z]+)-/.exec(del)?.[1];
-    return (giv ? (Number(giv[1]) === valt.plats ? 1000 : -100 * Math.abs(Number(giv[1]) - valt.plats)) + (Number(giv[2] ?? 1) === valt.kort ? 10 : 0) : 0)
+    const del = namn.slice(pre.length), giv = givAv(namn), kalla = /-([a-z]+)$/.exec(del)?.[1] ?? /^vantan-([a-z]+)-/.exec(del)?.[1];
+    return (giv ? (giv.plats === valt.plats ? 1000 : -100 * Math.abs(giv.plats - valt.plats)) + (giv.kort === valt.kort ? 10 : 0) : 0)
       + (valt.kalla && kalla === valt.kalla ? 4 : 0) + (forvalda.has(namn) ? 2 : 0) + (standard && kalla === standard ? 1 : 0);
   };
   let bast: string | null = null, mest = -Infinity;
-  for (const namn of filer) { const p = poang(namn); if (p > mest) { mest = p; bast = namn; } }
+  for (const namn of kandidater) { const p = poang(namn); if (p > mest) { mest = p; bast = namn; } }
   return bast;
 }
 /**

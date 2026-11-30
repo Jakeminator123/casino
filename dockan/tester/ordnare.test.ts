@@ -90,6 +90,18 @@ test('mönstret: direkt till nästa handbyte när nästa kort följer från samm
   assert.deepEqual(sju.steg.filter(s => s.vad === 'kort').map(s => s.rorelse), ['lyft-grund-p6-danilo', 'lyft-grund-p7-frasse', 'lyft-grund-p1-danilo']);
   assert.deepEqual(svansar(sju), ['skon', 'skon', 'skon']); assert.match(sju.steg[2].varfor, /annan källa/);
   assert.deepEqual(svansar(runda('grund', '6,7,1', {kalla: 'frasse'})), ['bytet', 'bytet', 'skon'], 'med en källa för hela rundan går handen direkt');
+  // (med Danilo vald och ett kort på plats 6 är första kortet till plats 7 ändå Frasses: Danilos giv dit vänder kortet genom
+  // kortet som ligger på plats 6, och samlingen går förbi den där; steget säger varför, och handen går hem före och efter)
+  const danilo = runda('grund', '6,7,1', {kalla: 'danilo'}), sjuan = danilo.steg.find(s => s.vad === 'kort' && /-p7-/.test(s.rorelse))!;
+  assert.deepEqual(danilo.steg.filter(s => s.vad === 'kort').map(s => s.rorelse), ['lyft-grund-p6-danilo', 'lyft-grund-p7-frasse', 'lyft-grund-p1-danilo']);
+  assert.match(sjuan.varfor, /Danilos giv dit spelas inte när ett kort ligger på plats 6: .*genom ett kort som ligger på plats 6/); assert.doesNotMatch(sjuan.varfor, /har ingen giv dit/);
+  assert.deepEqual(svansar(danilo), ['skon', 'skon', 'skon']); kedjanHaller(danilo, 'sex, sju och ett med Danilo vald');
+  // (utan kort på plats 6 när kortet till plats 7 ges, också när plats 6 får sitt efteråt: Danilos egen giv dit, hel från
+  // skon eller dess andra halva från handbytet, dit handen gick direkt från kortet till plats 4)
+  for (const text of ['7,1', '4,7', '7,6']) {
+    const r = runda('grund', text, {kalla: 'danilo'}), forsta7 = r.steg.find(s => s.vad === 'kort' && /-p7-/.test(s.rorelse))!;
+    assert.match(forsta7.rorelse, /^lyft-grund-(?:bytet-)?p7-danilo$/, text); assert.doesNotMatch(forsta7.varfor, /spelas inte/, text); kedjanHaller(r, `${text} med Danilo vald`);
+  }
   // (en svans vald vid namn går före mönstret: grunden är givens egen fil, spelad till sitt slut)
   const vald = ordna([{slag: 'kort', till: 4, svans: 'grund'}, {slag: 'kort', till: 6}], {docka: 'grund', finns: FINNS, samling: samlingen('grund')});
   assert.deepEqual(vald.steg.map(s => [s.rorelse, s.tillRuta]), [['lyft-grund-till-skon', null], ['lyft-grund-p4-danilo', null], ['lyft-grund-p6-danilo', svansensRuta('lyft-grund-hem-till-skon-p6-danilo')], ['lyft-grund-hem-till-skon-p6-danilo', null], ['lyft-grund-hem', null]]);
