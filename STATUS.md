@@ -90,6 +90,36 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 
 ## Nästa steg
 
+**Ordningen nu** (2026-11-30, efter hans tre punkter om vilan, givarna och gesten mellan dem, och tre utredningar av
+underagenter som inte ändrade något; talen är deras, och det huvudagenten själv har prövat eller sett står sagt):
+
+- **Vilan (A1) först.** Ankaret är byggt ur Danilos väntan 1, där vänstern ligger vid plats 2 och högern mot skon
+  (lyftets egna ord; prövat): händernas mitt ligger 9,5 cm åt hans vänster. Handen står på tummens och pekfingrets
+  toppar med handflatan 2,6–3,0 cm över filten (sett i närbild; handledens 4,0 cm är ett antagande i `lyft.py`, och
+  `ankaret()` i `lyft-till-docka.ts` gör handflatan vågrät). I alla fyra väntor lägger bygget till en bålvridning på
+  7–18° som källan inte gör (`kroppen()`: axelbredden i bilden mot en "full bredd" ur andra filmstycken; sett i bild
+  uppifrån), och samma räkning ger armen som viker in på vägen hem. Händerna är låsta i väntorna (prövat: samma
+  punkter i första, mittersta och sista rutan), medan axlar och armbågar rör sig tio gånger källans. Byggordning:
+  vridningen bort i en väntan; A1 med händerna liggande på filten framför honom (läget väljer han ur stillbilder); A2.3
+  och givarna prövade tal för tal; källans små rörelser i händer och armar; sex slingor på 0,8–1,9 s som börjar och
+  slutar exakt i A1. En ny A1 gör om `till-skon`, `hem` och väntorna för alla dockor, och ankarbilderna A1 och A1 med
+  korten görs om vid nästa beställning.
+- **Mellan givarna.** Gesten han ser är högerns sväng på vägen hem efter varje kort (41,5–129°, median 89°, i alla 91
+  givfiler; 35° av den sitter i ankaret A2.3, där handen ligger knäckt mot underarmen). Källorna går aldrig hem när
+  nästa kort följer inom 0,7 s (Danilo 0 av 18, Frasse 0 av 53). Grunden står orörd; bredvid byggs svansar från rutan
+  där handen lämnar kortet: källans lugnare vridning, och direkt till nästa handbyte (HEM-TILL-BYTET), valda efter ett
+  skrivet mönster.
+- **Frasses givar.** Felen sitter mest i hans första halva (`lyft-grund-till-bytet-frasse`, 18 rutor mot Danilos 30;
+  prövat), som alla hans givar delar: vänstern och kortet hoppar i ruta 9–11, kortet lyfts 6,5 cm i bytet (hans egna
+  handställningar saknas), och högerarmen går in i bålen. Landningarna håller (0–5 mm).
+- **Ur filmen.** Nästan allt som saknas i schemat finns i talen; verktygen fattas. Redan lyft men kastat i bygget:
+  vägen hem direkt till vilan (två lyft) och högern direkt till nästa handbyte (sju lyft). Ordning: väntor valda efter
+  var händerna är (ger grundklippet vid skon och vilan under insatserna), vägen hem till vilan, ett fönsterläge i
+  `lyft.py` (svepet), dealerns uppvända kort, det dolda kortet (vänstern ensam), vändningen, korten in i lådan.
+  Pekning och marker finns inte i filmen. Fel i mätningen som står i vägen: `rorelser.py` kallar 39 av 78 givar
+  "vänstern ensam" (högern räknas bara när den går till en spelarplats), väntorna väljs bara efter längd, Frasses
+  lägen ligger 4–9 cm isär och blandas ihop, och de tre kända felen om dealerns kort.
+
 1. **Handen och handbytet för hand** (hans ord 2026-11-30): persondockans hand får personens storlek (grunddockans är en
    mans: 6,9 cm över knogarna mot hennes mätta 5,9, alltså 17 % bredare; längden mäts olika och jämförs inte rakt av), med kortet fäst i handens
    kontaktpunkter; handbytets få rutor görs som handställningar satta för hand som rörelsen går mellan, i stället för ur
@@ -212,7 +242,9 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   Dockan är filmad genom den kameran utan stolen, och de sju anropen ligger skrivna i provets `original/plats1/anrop/`;
   inget är lagt. Att veta före: i vilan ser han förbi kameran (samma rörelse som från livebordets kamera, sedd från
   sidan), huvudet ligger nära bildens överkant, och ansiktet ritas cirka 45 grader från sidan ur bilder tagna framifrån,
-  så de två första ankarbilderna (19 krediter) bör ses innan resten läggs.
+  så de två första ankarbilderna (19 krediter) bör ses innan resten läggs. Huvudagentens råd samma dag: vänta tills
+  vilan (A1) är byggd om, eftersom filmen börjar och slutar i den och två av de sex ankarbilderna är vilan.
+- **Var händerna ska ligga i vilan** väljer han ur två eller tre stillbilder, som tas fram i grenen `wt/vilan`.
 - **Bakgrunden för sig, dealern insatt** (hans idé 2026-11-30): bakgrunden görs utan dealer genom samma kamera som
   filmen, och dealern skärs ut ur den gröna filmen och läggs på den. Prövat utan kostnad på Viktors film med två givar
   (film 4) genom livebordets kamera, med `filmen/efterarbete/lagg-pa-bord.ts`: på vårt eget bord, och på en bild av
