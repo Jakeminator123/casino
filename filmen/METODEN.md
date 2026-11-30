@@ -93,7 +93,7 @@ Alla med Camila (`camila-herrera`), en person som inte hade körts förut, i pro
 | 8 | Vilan, en giv till plats 4, vilan (5 s) | Kling 4 i 1080p, sex ankarbilder med sista bild | 113 | Jakob: Bra, "bra om än inte perfekt". Granskaren: Nja, för handbytets fem rutor |
 | 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger" |
 | 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Jakob 2026-11-30: Inte bra ("Hailuo Lite var skit") |
-| 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Lagd 2026-11-30 på hans ja; resultatet står i `STATUS.md` |
+| 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Levererad 2026-11-30 (21,0 s, 505 rutor): går genom hela sekvensen, och sju kort ligger kvar. Inte granskad i närbild och inte dömd än |
 
 Det filmerna har visat:
 
@@ -130,7 +130,7 @@ En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två giva
   engångsskript och ligger sparade i provets `original/tva-givar/anrop/` och `original/alla-platser/anrop/`; kommandot
   ska kunna skriva dem.
 - **Ett tidigare försök** med en hel runda i en tagning utan dockans film som referens föll (ansiktet gled och kort som
-  inte fanns kom till). Med referensfilmen höll nio sekunder; 21 sekunder prövas med film 12.
+  inte fanns kom till). Med referensfilmen höll nio sekunder, och film 12 går genom alla sju givarna på 21 sekunder; närbilderna är inte granskade än.
 
 ## Var allt hamnar
 
