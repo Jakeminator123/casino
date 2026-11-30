@@ -114,7 +114,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (`danilo` eller `frasse`). I `rorelser/`: `lyft-grund-p<n>-<källa>.json` och `-p<n>c2-<källa>.json` är hela given
   till plats n, kort 1 och 2, delad i `-till-bytet-<källa>` (A2.3 till handbytet A2M) och `-bytet-p<n>-<källa>` (till
   kortplatsen och hem till A2.3); kort 3–7 (standardens regel) har bara den andra halvan, `-bytet-p<n>c<m>-<källa>`,
-  från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan (4–6 s) och `-vila-<källa>-<n>` en kort slinga genom vilan (0,8–1,8 s). Vårt eget, utan källa: `-till-skon` och
+  från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan (4–6 s) och `-vila-<källa>-<n>` en kort slinga genom vilan (n 1–3 de små, 0,8–1,8 s; n 4–6 de större, 1,1–2,0 s). Vårt eget, utan källa: `-till-skon` och
   `-hem` (mellan vilan och skon) och vilan `ankare-vila-grund.json` (A1). Ur filmen: ankarena `ankare-skon-grund.json` (A2.3) och
   `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger standardgiven, varianterna per kortplats och förvald väntan. En
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
@@ -134,8 +134,21 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   huvudet, blicken, minen, axlarna och handledens rörelse, räknade från styckets första ruta med driften till den sista
   borttagen (`slingansLyft`); vårt eget är en liten gest i händerna, olika i varje slinga (`Gest`: en hand glider 16 mm
   och tillbaka, ett finger lyfter, handen vrids lite), lagd efter vad mätningen säger att händer gör i vilan (1–3 cm och
-  tillbaka på en till två sekunder). De spelas i samlingens skrivna ordning (`vila.ordning`, `VILORDNING`): aldrig samma
-  två i rad och ingen slump. I listan Alla rörelser spelar ett klick på Korta slingor genom vilan nästa i ordningen.
+  tillbaka på en till två sekunder).
+- **De större slingorna** (Jakob 2026-11-30 om de små: "vi kan ha lite andra slingor/varianter, där ska också händerna
+  röra en del saker för att komma tillbaka"): sex till, `lyft-<docka>-vila-<källa>-4` till `-6` (`stor` i `VILSLINGOR`),
+  1,1–2,0 s, där en hand eller båda gör något som syns genom livebordets kamera. En är filmens egen: Frasses högerhand
+  som glider 6 cm åt hans höger och tillbaka (`frasse-4`, ur `live-bj/data/lyft/fler/frasse-vila-1`; handleden är
+  lyftets, handens vridning och fingrarnas lyft satta efter hans fingertopp). De fem andra är våra egna gester kring
+  mätningens förlagor, med källans huvud, blick och min: vänstern lyfts 6 cm och vrids i handleden (`danilo-4`),
+  högerns fingrar trummar (`frasse-6`), vänstern glider ut till den klara biten framför skon och åter (`danilo-5`),
+  båda händerna stryker 7 cm utåt över filten (`frasse-5`), och han lyfter båda händerna och visar handflatorna tomma
+  (`danilo-6`). `Gest` har för dem handens lyft från filten, tippning (`lut`), vändning (`rulle`), fingrarnas böjning
+  (`boj`) och en plats på bordet att glida till (`till`). Händerna går aldrig lågt över hans två första kortplatser,
+  aldrig i filten eller rullen, och farten är noll i ändarna (testet håller det för varje docka).
+- **Ordningen** (`vila.ordning`, `VILORDNING`): var tredje slinga är en större, efter två små; de små går sitt varv
+  på tolv och de större sitt på sex, aldrig samma två i rad och ingen slump. I listan Alla rörelser spelar ett klick på
+  Korta slingor genom vilan nästa i ordningen, varje slinga en gång per varv.
 - **Ingenting går genom rullen vid hans kant** (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid
   magen") i rörelserna som börjar eller slutar i vilan: bygget lyfter en hand som skulle gå i den (`overBordet`) och
   vrider en armbåge vars underarm skulle det (`urRullen`), `lyft-kolla.ts` spärrar på mer än 1 mm (`iRullen`), och testet
