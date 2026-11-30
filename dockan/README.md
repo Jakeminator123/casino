@@ -157,14 +157,19 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   filten och var kortet sitter i handen. Båda: `vilar` (vilan). Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
   `vantar`, `tar` (kortet mellan pekfingrets och tummens toppar), `bar` (en lös näve med kortet under fingrarna),
   `vander` (på kant mellan tummen och pekfingret), `faller` och `lagger` (plant under tummen). Rörelsen går mellan dem
-  i lyftets takt (`GANGEN`), handledernas väg är lyftets, och det en källa gör annorlunda står i `KALLANS`. En
+  i lyftets takt (`GANGEN`), handledernas väg är lyftets, och det en källa gör annorlunda står i `KALLANS`: Frasse
+  skjuter kortet med vänstern platt och låg och tar det nästan plant, tvärs högerns fingrar, med tummen under kanten
+  (`stallning.ts R tar --kalla frasse`). En
   ställning justeras genom att ändra talen, se den med `node dockan/verktyg/stallning.ts R tar` (utan namn: alla, med
   fel mot lederna och kortet) och göra om rörelserna; alla givar och alla dockor följer med.
 - **Kortet i händerna** följer spårningen av kort och händer (`../live-bj/data/spar/`): plant under vänsterns fingrar
   till högern, rest bara i bytet, och sedan i högerns hand, fäst i handens kontaktpunkter (pekfingrets topp medan det
   fälls in och vänds upp, tummens dyna på kant, den bortre långsidan på filten medan det faller). Kortets vinkel kring
   handflatans normal är givens; är den större än ställningarna håller för vrids handen mot platsen. En giv tar det
-  sista mötet mellan händerna före landningen; ett lyft kan ha slutet av kortet före.
+  sista mötet mellan händerna före landningen; ett lyft kan ha slutet av kortet före. Frasses kort reses knappt
+  (mitten 2 cm över filten och 10° från plant i bytet): det glider under vänsterns fingrar ända fram till högern, som
+  i hans skon till bytet går ur ankaret och väntar med tummen mot filten, eftersom lyftets höger där kommer från det
+  förra kortet (`lyft-till-docka.ts`, `platt` och `tillBytetR`).
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
   normal `n`, och där en hand böjer det `b`: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan

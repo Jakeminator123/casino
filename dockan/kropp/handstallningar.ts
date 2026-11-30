@@ -61,6 +61,16 @@ const staende = (bak: number, snett: number): {l: Vec3; n: Vec3} => {
   const l0: Vec3 = [0, -Math.cos(rad(bak)), Math.sin(rad(bak))], n: Vec3 = [0, Math.sin(rad(bak)), Math.cos(rad(bak))], fram: Vec3 = [1, 0, 0];
   return {l: unit(add(mul(l0, Math.cos(rad(snett))), mul(fram, Math.sin(rad(snett))))), n};
 };
+/**
+ * Ett kort som ligger i handen, nästan plant med ryggen upp: långsidan tvärs handen, från tumsidan mot lillfingrets sida,
+ * med änden vid lillfingret vriden `snett` grader framåt mot fingertopparna, och långsidan vid fingertopparna `lutar`
+ * grader lägre än den vid handloven; framsidan åt handflatans håll. (Långsidan pekar åt lillfingrets sida: därifrån är det
+ * kortast till hur kortet ligger när handen bär det, längs handen, så det vrids den vägen in under fingrarna.)
+ */
+const liggande = (lutar: number, snett: number): {l: Vec3; n: Vec3} => {
+  const fram: Vec3 = [Math.cos(rad(lutar)), Math.sin(rad(lutar)), 0], n: Vec3 = [-Math.sin(rad(lutar)), Math.cos(rad(lutar)), 0], lill: Vec3 = [0, 0, -1];
+  return {l: unit(add(mul(lill, Math.cos(rad(snett))), mul(fram, Math.sin(rad(snett))))), n};
+};
 
 /**
  * VILAN (A1), samma för båda händerna (Jakob 2026-11-30: händerna liggande på filten framför honom): handflatan ned med
@@ -116,11 +126,30 @@ export const STALLNINGAR: {R: Record<string, Stallning>; L: Record<string, Stall
 };
 /** Det en källa gör annorlunda än Danilo, per hand och ställning: bara det som skiljer. */
 export const KALLANS: Record<string, {R?: Record<string, Partial<Stallning>>; L?: Record<string, Partial<Stallning>>}> = {
-  // (Frasse har ingen egen ställning än. Spårningen har hans kort knappt rest i bytet, 163–168° från framsidan upp i ruta
-  // 44873–44877, och högern platt. En egen R.tar med platt hand och kortet vid tummen prövades 2026-11-30 och togs bort:
-  // tummens topp ligger 6 cm bakom fingertopparna, så kortet hamnade under högerns fingrar och vänstern måste in över
-  // högern. Tills hans nyp är satt så att kortet sitter vid fingertopparna tar han kortet som Danilo, högre rest än i filmen.)
-  frasse: {},
+  // FRASSES HANDBYTE (spårningen av hans giv till plats 4, live-bj/data/spar/frasse-plats-4-kort-1.json, och lyftet av samma
+  // giv). Han reser knappt kortet: det är 7–18° från plant med ryggen upp och mitten 1,6–1,9 cm över filten i ruta
+  // 44877–44881, med långsidan mot högerns handlov högst, och ligger tvärs högerns fingrar, långsidan mot spelarna (2–18°
+  // från det i ruta 44864–44871, där kortet är sett plant). Vänstern skjuter det med handen platt och låg: handleden 3–4 cm
+  // upp i lyftets ruta 56–61, mot Danilos 7–9 cm. Högerns tumme och pekfinger är vid kortets kant från ruta 44871, tummen
+  // under och pekfingret över, och vänsterns fingertoppar ligger kvar på kortets bortre del till 44886.
+  // (En R.tar med platt hand och kortet under alla fingrarna prövades 2026-11-30 och togs bort: kortet låg rutorna före vid
+  // pekfingrets topp och hoppade in under handen, och vänstern måste in över högern. Här ligger kortet på tumsidan av
+  // pekfingret, som i filmen, och glider dit under vänsterns fingrar: lyft-till-docka.ts, platt.)
+  frasse: {
+    R: {tar: {vad: 'Frasses överlämning: högern tar det nästan plana kortet nedifrån med tummen under kanten vid handloven och pekfingrets dyna på ryggen, kortet tvärs handen på tumsidan av pekfingret; handleden över kortet, fingrarna löst böjda ned mot det',
+      fingrar: [[13, 21, 12], [15, 23, 13], [16, 24, 13], [24, 30, 16]], tumme: [[30, 46], [12, 44], [-22, 12]], hand: {lut: 10, rull: 0, langsRelingen: 0.6},
+      kort: {slag: 'nyp', ...liggande(0, 15), tumme: [0.007, -0.026], overFilten: 0.014, boj: 0.001}}},
+    L: {drar: {vad: 'Frasses drag ur skon: pek- och långfingrets dynor mot kortets rygg, ring- och lillfingret rakare och lillfingret lite ut, så att de går utanför kortets kant och inte genom det (hans hand kommer 5 cm längre åt hans höger till skon än Danilos)',
+        fingrar: [[16, 22, 12], [14, 20, 11], [12, 16, 9], [8, 12, 7]], spret: [0, 0, 0, 8]},
+      skjuter: {vad: 'Frasse skjuter kortet med handen platt och låg över filten, fingrarna ihop och nästan raka, dynorna på ryggen',
+        fingrar: [[6, 12, 7], [7, 13, 7], [7, 13, 7], [10, 16, 8]], hand: {lut: 0, rull: 0}},
+      lamnar: {vad: 'Frasses möte: vänsterns fingrar ligger kvar platt på kortets rygg medan högern lyfter kanten vid sin handlov',
+        fingrar: [[6, 12, 7], [7, 13, 7], [7, 13, 7], [10, 16, 8]], tumme: [[28, 8], [22, 14], [16, 22]], hand: {lut: 2, rull: 0}},
+      slapper: {vad: 'Frasse släpper kortet: handen platt och låg, fingrarna löst böjda; högern drar kortet åt sidan under dem',
+        fingrar: [[14, 22, 12], [15, 23, 12], [16, 24, 13], [19, 27, 14]], hand: {lut: 0, rull: 0}},
+      hem: {vad: 'Frasses vänster hem till skon: låg över filten (spårningen: handleden 3,7–8,8 cm upp på vägen), fingrarna ihop och löst böjda',
+        fingrar: [[16, 24, 13], [16, 24, 13], [18, 26, 14], [20, 28, 15]], hand: {lut: 2, rull: 0}}},
+  },
 };
 /**
  * GÅNGEN: vilken ställning varje hand har vid givens händelser, och rörelsen går mjukt mellan dem. Händelserna är lyftets
