@@ -102,10 +102,11 @@ export const STALLNINGAR: {R: Record<string, Stallning>; L: Record<string, Stall
 };
 /** Det en källa gör annorlunda än Danilo, per hand och ställning: bara det som skiljer. */
 export const KALLANS: Record<string, {R?: Record<string, Partial<Stallning>>; L?: Record<string, Partial<Stallning>>}> = {
-  // (Frasse reser knappt kortet i bytet: spårningen har det 163–168° från framsidan upp i ruta 44873–44877, högst 2 cm över filten)
-  // (hans höger är platt med raka fingrar, och kortet glider in mellan tummen, under, och pek- och långfingret, över: ruta 44871–44887)
-  frasse: {R: {tar: {fingrar: [[10, 12, 8], [12, 14, 8], [14, 16, 9], [16, 18, 10]], tumme: [[34, 40], [26, 30], [8, 14]], hand: {lut: 0, rull: 0, langsRelingen: 0.6},
-    kort: {slag: 'nyp', ...staende(78, 10), tumme: [-0.02, -0.027], overFilten: 0.012, boj: 0.002}}}},
+  // (Frasse har ingen egen ställning än. Spårningen har hans kort knappt rest i bytet, 163–168° från framsidan upp i ruta
+  // 44873–44877, och högern platt. En egen R.tar med platt hand och kortet vid tummen prövades 2026-11-30 och togs bort:
+  // tummens topp ligger 6 cm bakom fingertopparna, så kortet hamnade under högerns fingrar och vänstern måste in över
+  // högern. Tills hans nyp är satt så att kortet sitter vid fingertopparna tar han kortet som Danilo, högre rest än i filmen.)
+  frasse: {},
 };
 /**
  * GÅNGEN: vilken ställning varje hand har vid givens händelser, och rörelsen går mjukt mellan dem. Händelserna är lyftets

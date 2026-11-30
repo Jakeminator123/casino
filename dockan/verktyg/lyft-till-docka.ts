@@ -166,8 +166,10 @@ const lagstaTopp = (h: Hand) => { const p = punkter(h); return Math.min(...[8, 1
  * ruta 8336–8339). Så går fingrarna runt kortets kant och aldrig genom det. Ett kort som knappt reses (`rest` falskt,
  * Frasses) har fingrarna kvar på ryggen.
  */
+/** Hur långt från kortets kant och framsida vänsterns fingertoppar hålls medan kortet reses och står (meter): fingrarna är olika långa och krökta, så med topparnas mitt an mot ytan gick en av dem genom kortet (ruta 27–28 av given till plats 4). */
+const FRI_VID_RESNINGEN = 0.012;
 const vanstersTopp = (K: Kort, s: number, rest: boolean): Vec3 => { const topp = add(K.c, mul(K.l, HK / 2)), r = BALL(8) + T / 2 + 0.0005, pa = add(sub(topp, mul(K.l, 0.012)), mul(K.n, -r)); if (!rest) return pa;
-  const runt = add(topp, mul(K.l, r)), bakom = add(sub(topp, mul(K.l, 0.022)), mul(K.n, r)), u = clamp01(s); return add(add(mul(pa, (1 - u) * (1 - u)), mul(runt, 2 * u * (1 - u))), mul(bakom, u * u)); };
+  const fri = r + FRI_VID_RESNINGEN, runt = add(topp, mul(K.l, fri)), bakom = add(sub(topp, mul(K.l, 0.022)), mul(K.n, fri)), u = clamp01(s); return add(add(mul(pa, (1 - u) * (1 - u)), mul(runt, 2 * u * (1 - u))), mul(bakom, u * u)); };
 /** Fingertopparnas trampdynor: mitt emellan pek- och långfingrets toppar, en topps radie ut åt handflatans sida. */
 const dynor = (h: Hand) => add(toppMitt(h), mul(h.a.palm, BALL(8)));
 
