@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {DATA, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, givNamn, lugna, pa, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
+import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, givNamn, lugna, pa, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
 import {jamnVag, skivan, underarmLuft} from '../kropp/lyft.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA} from '../../standarden/table-live.ts';
@@ -41,15 +41,19 @@ test('i grunddockans giv till plats 4 ur Danilos lyft står handlederna där lyf
   }
 });
 
-test('standardgiven: Danilos giv är förvalet för varje kortplats hos varje docka, radens senare kort är hans, och Frasses giv finns kvar som variant', () => {
+test('standardgiven: Danilos giv är förvalet för varje kortplats hos varje docka utom där samlingen säger varför inte, och Frasses giv finns kvar som variant', () => {
   assert.equal(STANDARDGIV, 'danilo');
   for (const docka of Object.keys(LIVE_DOLLS)) {
-    const s = JSON.parse(readFileSync(path.join(DATA, `samling-${docka}.json`), 'utf8')) as {standard: {kalla: string}; forval: Record<string, string>; kortplatser: Record<string, {forval: string; varianter: {kalla: string; hela: string}[]}>; rader: Record<string, {kalla: string; bytet: string}>};
+    const s = JSON.parse(readFileSync(path.join(DATA, `samling-${docka}.json`), 'utf8')) as {standard: {kalla: string}; forval: Record<string, string>; kortplatser: Record<string, {forval: string; varfor: string; varianter: {kalla: string; hela: string}[]}>; rader: Record<string, {kalla: string; bytet: string}>};
     assert.equal(s.standard.kalla, STANDARDGIV, `${docka}: samlingen säger vilken giv som är standard`);
     for (const id of KORTPLATSER) { const namn = givNamn(id), k = s.kortplatser[id];
-      assert.equal(s.forval[namn], `lyft-${docka}-${namn}-${STANDARDGIV}`, `${docka} ${id}: förvalet är standardgiven`); assert.equal(k.forval, s.forval[namn]);
+      const kalla = INTE_STANDARD[id]?.kalla ?? STANDARDGIV;
+      assert.equal(s.forval[namn], `lyft-${docka}-${namn}-${kalla}`, `${docka} ${id}: förvalet är standardgiven, utom där INTE_STANDARD säger annat`); assert.equal(k.forval, s.forval[namn]);
+      if (INTE_STANDARD[id]) assert.match(k.varfor, /^inte standardgiven: /, `${docka} ${id}: samlingen säger varför`);
       assert.deepEqual(k.varianter.map(v => v.kalla).sort(), ['danilo', 'frasse'], `${docka} ${id}: en variant per källa`); }
-    for (const id of RADKORT) assert.equal(s.rader[id].kalla, STANDARDGIV, `${docka} ${id}: radens senare kort görs ur standardgiven`);
+    // (bara valet byttes 2026-11-30: radens senare kort har kvar sin källa och sin fil)
+    for (const id of RADKORT) assert.equal(s.rader[id].bytet, `lyft-${docka}-bytet-${givNamn(id)}-${s.rader[id].kalla}`, `${docka} ${id}`);
+    assert.deepEqual(Object.keys(INTE_STANDARD), ['P7.C1'], 'ett undantag, med sitt skäl');
   }
 });
 
@@ -70,10 +74,12 @@ test('bordet under armen har rullen längs kanten, och underarmens luft räknas 
   const kantZ = LIVE.edge[2], bord = {kantZ, skivaY: 0}, {width, above} = LIVE.rail;
   assert.equal(skivan(bord, 0, kantZ + 0.1), 0, 'över filten');
   assert.ok(Math.abs(skivan(bord, 0, kantZ - width / 2)! - above) < 1e-9, 'rullens högsta punkt mitt på den'); assert.equal(skivan(bord, 0, kantZ - width - 0.01), null, 'bakom rullen finns inget bord');
-  const kant = {z: kantZ, y: 0, radie: new Array<number>(10).fill(0.03), luft: 0.01, handen: 0.2};
+  const kant = {z: kantZ, y: 0, radie: new Array<number>(10).fill(0.03), luft: 0.01, handen: 0.2, rulle: true};
   // (en underarm som ligger vågrätt 4 cm över filten rakt över kanten går genom rullen: 3 cm tjock och 2,1 cm rulle)
   const luft = underarmLuft([0, 0.04, kantZ - 0.2], [0, 0.04, kantZ + 0.06], kant); assert.ok(luft < 0 && luft > -0.015, `luften ${luft}`);
   assert.equal(underarmLuft([0, 0.04, kantZ - 0.4], [0, 0.04, kantZ - 0.14], kant), Infinity, 'en underarm bakom bordet har inget under sig');
+  // (utan rullen, som armbågen räknades förut: bara filten framför kantlinjen)
+  assert.ok(Math.abs(underarmLuft([0, 0.04, kantZ - 0.2], [0, 0.04, kantZ + 0.06], {...kant, rulle: false}) - 0.01) < 1e-9);
 });
 
 test('i varje rörelse hos varje docka följer armbågen sin förra ruta, och underarmen går aldrig genom bordet', () => {
@@ -81,7 +87,7 @@ test('i varje rörelse hos varje docka följer armbågen sin förra ruta, och un
     const line = enhet(sub(l.w, l.s)), tv = (v: number[]) => sub(v, line.map(x => x * dot(v, line))), ned = enhet(tv([0, -1, 0])), sida = enhet(tv(sub(l.e, l.s))), kryss = [line[1] * ned[2] - line[2] * ned[1], line[2] * ned[0] - line[0] * ned[2], line[0] * ned[1] - line[1] * ned[0]];
     return Math.atan2(dot(kryss, sida), dot(ned, sida)) * 180 / Math.PI; };
   for (const [docka, doll] of Object.entries(LIVE_DOLLS)) {
-    const kant = {z: LIVE.edge[2], y: 0, radie: doll.forearmSkin, luft: 0.01, handen: 0.2}; let genom = 0, rutor = 0;
+    const kant = {z: LIVE.edge[2], y: 0, radie: doll.forearmSkin, luft: 0.01, handen: 0.2, rulle: true}; let genom = 0, rutor = 0;
     for (const namn of [...KORTPLATSER.map(id => `${givNamn(id)}-danilo`), ...KORTPLATSER.map(id => `${givNamn(id)}-frasse`), 'till-skon', 'hem', 'vantan-danilo-1']) {
       const m = JSON.parse(readFileSync(path.join(DATA, `lyft-${docka}-${namn}.json`), 'utf8')) as {frames: Frame[]};
       for (const s of ['R', 'L'] as const) m.frames.forEach((f, t) => { rutor++; if (underarmLuft(f[s].e, f[s].w, kant) < -0.002) genom++;

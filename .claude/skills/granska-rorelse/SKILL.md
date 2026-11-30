@@ -21,8 +21,8 @@ har samma filer med sitt namn i stället för `grund`.
 | `lyft-grund-till-skon`, `lyft-grund-hem` | ur vilan till skon och tillbaka (vårt eget) | A1 ↔ A2.3 |
 | `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan | A1 |
 
-`samling-grund.json` säger standardgiven (Danilos, förvalet för varje kortplats; Frasses är en variant, `--kalla frasse`
-i `titta.ts`), och `made` i filen hur rörelsen är gjord. Filerna skrivs
+`samling-grund.json` säger standardgiven (Danilos, förvalet för varje kortplats utom där `varfor` säger annat; Frasses är
+en variant, `--kalla frasse` i `titta.ts`), och `made` i filen hur rörelsen är gjord. Filerna skrivs
 aldrig för hand: `dockan/verktyg/lyft-till-docka.ts` gör dem ur lyften i `live-bj/data/lyft/`. Ett
 fel rättas där eller i lyftet (`live-bj/verktyg/lyft.py`), och rörelserna görs om med `node
 dockan/verktyg/lyft-till-docka.ts --alla`. Den som gör om dem är ensam om det.

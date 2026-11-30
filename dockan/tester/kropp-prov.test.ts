@@ -83,7 +83,7 @@ test('ytterkantskropparna ligger inom gränserna för en vuxen, och en docka uta
 test('grunddockans egen samling har inga hårda fel, och svaret säger det i ord', () => {
   const s = provaSamling(new URL('../rorelser/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), GRUND, 'grunddockan');
   assert.deepEqual(s.harda, []); assert.ok(s.rorelser > 90);
-  assert.deepEqual(Object.keys(s.platser).sort(), ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7']); for (const p of Object.values(s.platser)) { assert.equal(p.nar, true); assert.match(p.rorelse, /-danilo$/); }
+  assert.deepEqual(Object.keys(s.platser).sort(), ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7']); for (const [plats, p] of Object.entries(s.platser)) { assert.equal(p.nar, true); assert.match(p.rorelse, plats === 'p7' ? /-frasse$/ : /-danilo$/); }
   assert.equal(s.summa['armen-i-balen'].rutor, 0, 'ingen armbåge eller underarm i bålen');
   const ord = iOrd(s); assert.match(ord, /Inga hårda fel: ingen armbåge hoppar, och handen når överallt\./); assert.match(ord, /första kortet till varje plats \(standardgiven\): p1 når/);
 });

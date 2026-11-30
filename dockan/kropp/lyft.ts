@@ -40,17 +40,21 @@ export function skivan(b: Bord, x: number, z: number): number | null {
 }
 /**
  * Bordet för underarmarna (Jakob 2026-11-26: "Armarna går aldrig genom bordets kant"): kantens läge `z` och filtens höjd `y`,
- * underarmens radie på huden i tio delar från armbågen till handleden (`radie`, meter), och den luft som minst ska finnas
- * under den där den är över bordet (`luft`). Den del närmast handleden som får vila på filten (`handen`, en andel av
- * underarmen) räknas inte.
+ * underarmens radie i tio delar från armbågen till handleden (`radie`, meter), och den luft som minst ska finnas under den
+ * där den är över bordet (`luft`). Den del närmast handleden som får vila på filten (`handen`, en andel av underarmen)
+ * räknas inte. `rulle`: bordet har rullen längs kanten mot dealern (skivan), som editorn mäter det; utan den räknas bara
+ * filten framför kantlinjen, som armbågen räknades till 2026-11-30 (lyft-till-docka.ts kantForr, för händernas skull).
  */
-export type Kant = {z: number; y: number; radie: number[]; luft: number; handen: number};
+export type Kant = {z: number; y: number; radie: number[]; luft: number; handen: number; rulle: boolean};
 /**
- * Minsta luft under underarmen från armbågen `e` till handleden `w` där den är över bordet: över filten och över rullen längs
- * kanten mot dealern (skivan), meter; Infinity där inget bord är under den. Som editorn mäter den (armar.ts luftUnder).
+ * Minsta luft under underarmen från armbågen `e` till handleden `w` där den är över bordet (meter); Infinity där inget bord
+ * är under den. Med `kant.rulle` över filten och över rullen längs kanten (skivan), som editorn mäter den (armar.ts
+ * luftUnder); utan den bara över filten framför kantlinjen.
  */
 export function underarmLuft(e: Vec3, w: Vec3, kant: Kant): number {
-  let minst = Infinity; const bord = {kantZ: kant.z, skivaY: kant.y};
+  let minst = Infinity;
+  if (!kant.rulle) { for (let k = 0; k <= 24; k++) { const s = k / 24 * (1 - kant.handen), p = add(e, mul(sub(w, e), s)); if (p[2] <= kant.z) continue; minst = Math.min(minst, p[1] - kant.radie[Math.min(9, Math.floor(s * 10))] - kant.y); } return minst; }
+  const bord = {kantZ: kant.z, skivaY: kant.y};
   for (let k = 0; k <= 24; k++) { const s = k / 24 * (1 - kant.handen), p = add(e, mul(sub(w, e), s)), y = skivan(bord, p[0], p[2]); if (y === null) continue; minst = Math.min(minst, p[1] - kant.radie[Math.min(9, Math.floor(s * 10))] - y); }
   return minst;
 }

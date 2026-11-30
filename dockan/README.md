@@ -82,7 +82,9 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
 
 - **Standardgiven är Danilos** (Jakob 2026-11-30: "Danilos giv [är] standard för den giv som ges idag"): grunddockans
   giv bygger på hans. Hans giv är förvalet för varje kortplats (`samling-<docka>.json`, `standard` och `forval`;
-  `STANDARDGIV` i `verktyg/lyft-till-docka.ts`), och radens senare kort görs ur hans. Till plats 1, 2 och 4 är det hans
+  `STANDARDGIV` i `verktyg/lyft-till-docka.ts`), utom första kortet till plats 7: hans giv dit vänder kortet genom ett
+  kort som ligger på plats 6, så där är Frasses egen giv förvalet tills den är rättad (`INTE_STANDARD`). Bara valet
+  byttes 2026-11-30: ingen rörelse, och radens senare kort har kvar sin källa. Till plats 1, 2 och 4 är det hans
   egen giv dit i filmen; till plats 3, 5, 6 och 7 har filmen ingen ren giv av honom till första kortet, så där är det hans
   giv till en grannplats riktad om (10–22 cm; `rorelsekatalog.json` `kallor`). Frasses giv är en variant till samma
   platser (`lyft-<docka>-p<n>-frasse`), med sitt eget handbyte: de två källornas halvor blandas aldrig i en giv.
@@ -90,7 +92,9 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (`armbagensVag`), så nära filmens armbåge i bilden som kroppen tillåter: underarmen över filten och rullen längs
   kanten med modellens tjocklek (`doll.ts` `forearmSkin`), armen utanför bålen, handen högst 40–50 grader från
   underarmen och armbågen där axeln når. Varje ruta följer den förra, från ankare till ankare, för vilken kropp som
-  helst. Editorn ändrar inget; `window.editor.state().armar` och `granskaGrund()` säger vad den mäter på huden.
+  helst. Händerna, handlederna och kortet står efter armbågen som den räknades till 2026-11-30 (`armbageVinkelForr`),
+  så att grundsekvenserna är tal för tal som de var utom i armbågen. Editorn ändrar inget;
+  `window.editor.state().armar` och `granskaGrund()` säger vad den mäter på huden.
 - **Rörelserna** är lyfta ur filmen av livebordet: `verktyg/lyft-till-docka.ts --alla` lägger lyften i
   `../live-bj/data/lyft/` på grunddockan och varje persondocka, i livebordets linsvärld, med källan sist i namnet
   (`danilo` eller `frasse`). I `rorelser/`: `lyft-grund-p<n>-<källa>.json` och `-p<n>c2-<källa>.json` är hela given
