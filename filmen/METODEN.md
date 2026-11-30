@@ -146,6 +146,10 @@ En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två giva
 - **Kommandots film med flera givar.** `ny_dealer.py --ankarklipp --fran-vilan --en-film --plats 4,6` skriver filmen
   som de två lagda anropen (provets `original/tva-givar/anrop/` och `original/alla-platser/anrop/`), med en sista bild
   till: A1 med alla korten. Ingen film är gjord med den sista bilden än.
+- **Vilan som slinga** (Viktor, 2026-11-30): dockans väntan som referensfilm och samma ankarbild i vilan som första och
+  sista bild gav ett klipp vars sista ruta är nästan lik den första. Inte dömt än.
+- **Given utan dockans film**, bara ankarbilder och text (Viktor, 2026-11-30, 3 s): filmmodellen lade till en egen
+  omväg med kortet före handbytet. Det sättet gav också förut modellens egen takt (skillen `runway`).
 - **Ett tidigare försök** med en hel runda i en tagning utan dockans film som referens föll (ansiktet gled och kort som
   inte fanns kom till). Med referensfilmen höll nio sekunder, och film 12 går genom alla sju givarna på 21 sekunder; närbilderna är inte granskade än.
 

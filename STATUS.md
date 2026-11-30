@@ -113,7 +113,10 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    filmen: "just den konstiga armen som fäller". Två prov till med Viktor är lagda på hans ja 2026-11-30 (Kling 4 i 720p):
    vilan som slinga, med dockans första väntan som referensfilm och A1 som både första och sista bild (76 krediter), och
    given till plats 4 utan dockans film, bara ankarbilderna A2.3, A2M och A3P4C1 och en text (39). Väntornas klipp är 4–6 s;
-   hans idé är klipp på cirka en sekund som alla går genom A1.
+   hans idé är klipp på cirka en sekund som alla går genom A1. Båda proven är levererade och ligger i provet som film 5 och 6,
+   inte granskade i närbild och inte dömda: vilans sista ruta är nästan lik den första (PSNR 39 dB mot 27 dB mot mitten), så
+   slingan sluter sig; i given utan dockans film bär högern först ut kortet åt sidan och tillbaka före handbytet, en
+   rörelse filmmodellen hittade på.
    Mätt i editorn: Viktors armbåge går 17 cm in mot kroppen och 28 cm bakåt och hoppar tillbaka på en ruta (grunddockans
    går 4 cm och 10 cm, jämnt). Dockan har bredare axlar och längre överarm än grunddockan men samma handlägen, och
    armbågens uträkning håller inte för det: den ska följa sin förra ruta och aldrig gå in i bålen. Det rättas först i
