@@ -19,26 +19,30 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Efter ett kort finns två varianter bredvid grunden: högern direkt till nästa kort, och en lugnare vridning hem.
   Knappen En runda i Dockan spelar två kort till varje plats med dem emellan, från vilan och hem till vilan, och
   korten ligger kvar på bordet.
+- Drar du i handen följer kortet med, också i en sekvens och för kort 3–7.
 - Studion: Dockan (spela, dra, spara tagningar, filma genom sju kameror), Karta, Granska, Beslut och Spegla.
+- Spärrarna kring betalda anrop och vägarna för bilder ut ur datorn är prövade och rättade efter de två
+  granskningarna (2026-11-30): dygnstaket går inte att gå runt, och inget under filmen av livebordet kan skickas ut
+  genom en länk. I Scenen vilar ett reglage som inte gäller just nu (färgen under en Runway-duk).
 
 **Byggs nu,** var och en i sin egen gren
 
-- Kortet som står kvar i luften när du drar i handen i en sekvens (gäller alltid kort 3–7).
 - Rycken som är kvar i given till plats 1: handleden och kortet rycker till i några rutor (kort 1 och kort 5).
 - Större varianter av slingorna i vilan, där händerna gör mer och kommer tillbaka (du bad om dem 2026-11-30).
-- Två granskningar du klistrade in 2026-11-30 prövas punkt för punkt, och det som stämmer rättas: först spärrarna
-  kring betalda anrop och vägarna för bilder ut ur datorn, sedan editorn och Scenen.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
 **Väntar på dig**
 
-- Provet med andra filmmodeller (grenen `claude/vibrant-gates-63jday`): Camilas docka från vilan till skon, handbytet och
-  kortet på plats 2, som fyra ankarbilder (35 krediter; korten läggs på i efterarbetet, så ingen bild med kortet liggande
-  behövs: `--kort-efterat`), och filmer ur bara dem, utan dockans film: Kling 4 genom alla fyra (högst 63), Gemini Omni 1.2
-  Flash (72), Kling O3 (117) och Veo 3.1 Fast (180 efter listpriset, 120 utan ljud). Rådet är att börja med Kling 4 och
-  Gemini, cirka 170 med bilderna. Görs på din dator (en chatt där): dockan, Camilas bilder och nyckeln finns bara där.
-  Inget är lagt.
+- **Ditt ja till Camilas fyra ankarbilder, 35 krediter** (provet `camila-nyckelbilder-20261130`, där dockans fyra
+  rutor ligger: vilan, redo vid skon, handbytet och kortet på plats 2). Korten läggs på i efterarbetet, så ingen bild
+  med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film
+  (`personen/nyckelbilder.py`): Kling 4 genom alla fyra (högst 63) och Gemini Omni 1.2 Flash (72), som får ett eget
+  ja när du har sett bilderna; Kling O3 (117) och Veo 3.1 Fast (180) finns att lägga till. Inget är lagt. De fem nya
+  raderna i pristabellen är molnchattens läsning av Runways prislista och prövas mot Runway före första filmen.
+- Fyra arbeten som väntar på att tokens räcker (du bad mig dra ned 2026-11-30): tagningarna i Dockan (sparar inte
+  allt, två flikar, bytet som kastar osparat, fel kopia av editorn), andra kortet som ligger i det första, farten in
+  i svansen, och resten av den andra granskningens lista.
 - Filmen av Viktor från plats 1:s kamera, 221 krediter (ankarbilderna 51, filmen 170). Anropen är skrivna och inget är
   lagt. Rådet är att vänta tills vilan är byggd, eftersom filmen börjar och slutar i den.
 - Vad du tycker om Viktors film 5 (vilan som slinga), Camilas film 12 (alla sju platser) och provet om armbågen.
@@ -181,16 +185,29 @@ det inte står att huvudagenten har prövat eller sett dem.
 Två granskningar av andra hjälpare, klistrade in av Jakob; inget i dem är sant förrän det är prövat här. Var och en
 prövas av en underagent i egen arbetskopia, som skriver ett rött test, rättar orsaken och låter testet stå.
 
-- **Pengar** (`wt/pengar`, `filmen/`): fält i anropsfilen som gör att anropet inte räknas mot dygnstaket (`jakob`,
-  `error`, `cost`), `inputSeconds` och `outputCount` i priset, `$file:` utanför repot, dygnstaket per utcheckning,
-  saldogolvet utan lås, och `ny_dealer.py` steg 6 och `--lage`.
-- **Läckor och lås** (`wt/lackor`): länkar under `slask/` och `domen/prov/` till den externa granskaren, `../` i
-  `sam_runpod`, granskarens tak utan lås, Beslut och anteckningarna utan fillås, studions media utan same-origin,
-  lagrets återställning, och låset för grafikkortet som tas över efter 20 minuter.
+- **Pengar: alla åtta stämde och är rättade** (inne i main; varje fel först som ett rött test i
+  `filmen/tester/anropsfilen.test.ts`; underagentens tal, huvudagenten har läst att fullmaktens tal är orörda och kört
+  testerna). En anropsfil kan inte sätta fälten som bara programmet skriver (`jakob`, `error`, `cost`: dygnstaket gick
+  att gå runt helt), allt ett anrop skickar är filer i repot som mäts (ingen adress, ingen nyckelfil, inget utanför),
+  `outputCount` räknas i priset, nyckeln går bara till Runways värd och de fem adresser pristabellen gäller för,
+  ett svar som inte säger om anropet gick är OSÄKERT och räknas, alla arbetskopior räknar mot huvudkopians liggare
+  (`filmen/liggare.ts ledgerHome`), golvet prövas under låset, och `ny_dealer.py` steg 6 kör kroppsprovet själv.
+  Av de 64 förberedda anropen vägras inget av det nya. Kvar: `collect`s bokföring (`settle`) saknar tester, en
+  uppgift i `body` som pristabellen inte känner prissätts inte, och klienten hindrar inte i sig att en bild ur
+  `private/` laddas upp.
+- **Läckor och lås: sex av sju stämde och är rättade** (inne i main; underagentens tal). Den externa granskaren och
+  `sam_runpod.ts` prövar filens verkliga plats innan något läses (`lagret/may-leave.ts`: länk, junction, hård länk och
+  `..`), granskarens tak bokas under lås, Beslut skrivs under `lagret/write-lock.ts` (anteckningarna hade det redan),
+  studions server svarar inte sidor från andra webbplatser (`notAnswered` i `adresser.ts`), lagrets svep håller sig
+  till sin utcheckning, och låset för grafikkortet är ett för alla arbetskopior och hålls med puls (`se-sidor.ts`
+  `pulseLock`). Kvar: `titta.ts` ger ingen puls än (tas över efter 20 minuter som förut), `ny_dealer.py` tar låset i
+  sin egen kopias slask, `domen/domare/underlag.ts` avgör "inne i live-bj" på den skrivna vägen, och en agent som
+  ändrar `beslut.json` för hand tar inget lås.
 - **Editorn och Scenen: prövat, alla sex stämmer** (en underagent körde dem mot 51168c0 och ändrade ingen kod;
   skripten ligger i `../casino-wt-koll/slask/domen/koll/` för omkörning efter en rättning):
   1. *Kortet i en sekvens* (`dockan/editor/rorelse.ts`, `sekvens()` och `greppVid`): handen flyttad 20 mm ger kortet
-     20,00 mm i en giv ensam och 0,00 mm i samma giv som sekvens, och alltid 0 för kort 3–7. Rättas i `wt/ordnare`.
+     20,00 mm i en giv ensam och 0,00 mm i samma giv som sekvens, och alltid 0 för kort 3–7. **Rättat** (varje rörelse säger
+     sina egna tider för kortet, `kortetsTider`; test `dockan/tester/editor-grepp.test.ts`; sett i närbild).
   2. *Fel kopia:* studion och `titta.ts` tar den editor som redan står på porten och frågar bara efter namnet
      (`/vem`), inte vilken mapp den hör till (`studion/server/casino-routes.ts` 39–53, `dockan/editor/server.ts`,
      `titta.ts` 115–122). Två agenter med samma port kan mäta fel kopia; därför får varje agent en egen port.
@@ -202,7 +219,8 @@ prövas av en underagent i egen arbetskopia, som skriver ett rött test, rättar
      Scenens utseenden har skyddet (`scenen/spara-utseende.ts`). Två samtidiga "ny" kräver samma millisekund.
   6. *Färgen i Scenen:* med en Runway-duk tar bilden över färgen, men knappen lyser och färgen sparas ändå
      (`scenen/bord.ts` 492–501, `sida.ts` 71, `nycklar.ts`). Att Dockans ljus och bakgrund är fasta är avsikt.
-  Punkt 2–5 tas av en agent när `wt/ordnare` är inne (samma filer); punkt 6 med Scenens övriga.
+  Punkt 6 är rättad (panelen läser registrets `inUse`, och reglaget vilar). Punkt 2–5 väntar: inga nya agenter
+  startas förrän Jakob säger till (tokens, 2026-11-30).
 - **Inte utdelat än** (tas efter att `wt/koll` har svarat och `wt/ordnare` är inne, eftersom de rör samma filer):
   editorn startar inte om efter en krasch (`studion/server/casino-routes.ts`), kortet följer inte handen från skon
   till bytet (`arGiv` kräver `rests`, `dockan/editor/rorelse.ts`), editorn kraschar på ett ankare eller en samling i
