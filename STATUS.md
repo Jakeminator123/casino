@@ -205,10 +205,11 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   filmen, och dealern skärs ut ur den gröna filmen och läggs på den. Prövat utan kostnad på Viktors film med två givar
   (film 4) genom livebordets kamera, med `filmen/efterarbete/lagg-pa-bord.ts`: på vårt eget bord, och på en bild av
   3D-scenen med hans utseende `casino` (rummet, filten utan tryck). Utskärningen och skuggorna på filten håller hela
-  filmen (217 rutor, sex minuter). Kvar: 3D-scenens bord har en annan kant vid dealern än bordet filmen är gjord mot, så
-  det blir en glipa på cirka 20 bildpunkter mellan honom och bordet; spårkortet står kvar (vårt eget kort är inte prövat
-  på en film med flera givar); stolen syns; ljuset på honom är inte rummets. Den andra vinkeln (plats 1:s kamera) kräver
-  filmen därifrån, scenen genom platsernas kameror och att verktyget mäter det gröna genom den kameran. Filmerna ligger
+  filmen (217 rutor, sex minuter). Hans ord om provet på 3D-scenen: bordet i Dockans vy är den enda standarden för
+  3D-vyer, och Scenens eget bord och rum hör inte in nu. Scenens bord saknar ramen bakom dealerns kant, så provet på det
+  fick en glipa vid hans mage; på Dockans bord finns ingen. Kvar: en bakgrund bakom Dockans bord (grå i dag); spårkortet
+  står kvar (vårt eget kort är inte prövat på en film med flera givar); stolen syns. Den andra vinkeln (plats 1:s
+  kamera) kräver filmen därifrån, en bild av Dockans bord genom den kameran och att verktyget mäter det gröna genom den. Filmerna ligger
   utanför repot, i mappen `cc` på hans skrivbord. En agents läsning, ingen dom.
 - **Molnsessionens sätt prövas parallellt** (hans ord 2026-11-30: "kanske är värd att undersöka, men ska inte vara den
   enda vägen just nu"; kedjan där dockan styr är huvudspåret). Förslagen står i `OVERLAMNING.md`: det målade rummet som
@@ -365,6 +366,9 @@ företräde." Säg nej till enskilda rader, så ändras de tillbaka.
   Var dealerns kort 3–7 ska ligga vilar på en handfull landningar. Givarna till kort 3–7 är riktade om 5–24 cm, och
   till plats 1:s senare kort lutar bålen mer än till det första (axlarna 12–16 cm från ankaret mot 10). På vägen hem
   från plats 1:s sjätte och sjunde kort går tumspetsen en ruta 7 mm in över skons främre hörn.
+- Repot har två bord: Dockans (modellen ur Blender, `standardbord_live.glb`) och Scenens eget, ritat i kod
+  (`scenen/bord.ts`) ur samma mått men med mugghållare och utan ramen bakom dealerns kant. Dockans är standarden (hans
+  ord 2026-11-30); Scenen ska visa det i stället för sitt eget, men inte nu.
 - Scenens bord saknar hyllan bakom dealerns kant vid hans höger (`LIVE.shelf`, mätt; i filmen står en klar ask i den).
 - Fullmaktens dagstak räknar bara den här utcheckningens liggare.
 - Kopian hos Vercel visar ännu den äldre dealern, och ingen kod i repot kan göra om den; den tas ned på hans ord.

@@ -87,9 +87,9 @@ med en referensfilm, och filmen och referensfilmen får vara högst 15 s.
 Dealern skärs ut, läggs på vårt bord med vår sko och får kortets riktiga valör ur dockans tal
 (`filmen/efterarbete/lagg-pa-bord.ts`). Det är skrivet för klipp mellan ankare (`ny_dealer.py --steg 7`). På en enda
 film med flera givar går utskärningen och skuggorna (prövat 2026-11-30 på Viktors film med två givar, utan `--docka` och
-`--egen-sko`); vårt eget kort med valör och vår egen sko är inte prövade där. Bilden filmen läggs på (`--platta`) kan
-vara bordet med ett rum bakom, till exempel 3D-scenen genom livebordets kamera, men bordets kant vid dealern måste då
-vara densamma som i bordet filmen är gjord mot: 3D-scenens ligger cirka 20 bildpunkter lägre, och det syns som en glipa.
+`--egen-sko`); vårt eget kort med valör och vår egen sko är inte prövade där. Bilden filmen läggs på (`--platta`) är
+Dockans bord genom samma kamera som filmen, det enda bordet (hans ord 2026-11-30); en bakgrund läggs bakom det. Scenens
+eget bord saknar ramen bakom dealerns kant, och en film lagd på det får en glipa vid dealerns mage.
 
 ## Vad som är gjort
 

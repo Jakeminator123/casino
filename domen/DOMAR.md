@@ -23,6 +23,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Vid dealerns kant finns ingen remsa filt: hyllan är bordets gräns mot hans mage, som på livebordet (2026-11-26).
 - Kortplatsernas ramar finns inte på filmens bord och syns aldrig i en inspelning, i Scenen eller i en film
   (2026-11-28, agentens läsning).
+- Bordet i Dockans vy är den enda standarden för 3D-vyer: samma bord överallt där något visas i 3D. Scenens eget bord
+  och rum hör inte in i en film nu; de ska in "till något liknande" senare (2026-11-30).
 
 ## Dockan
 
