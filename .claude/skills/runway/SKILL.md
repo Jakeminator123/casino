@@ -37,7 +37,11 @@ en egen guide för nya vinklar (`academy.runwayml.com`); det är inte prövat av
   `filmen/.env.local` och läses bara av `filmen/runway-api.ts`, som lägger varje anrop (skillen
   `bestalla-film`).
 - Priset ett anrop prövas mot står i pristabellen `filmen/fullmakt.json` (`prices`). En modell
-  eller ett format utan rad där går inte att lägga: skriv in raden med källan när prislistan är läst.
+  eller ett format utan rad där går inte att lägga: skriv in raden med källan när prislistan är läst. Detsamma gäller
+  ett fält i `body` som tabellen inte vet vad det kostar (`BODY_FIELDS` i `filmen/fullmakt.ts`, till exempel `mode`,
+  `draft` eller `seed`): klienten vägrar anropet tills fältet är inskrivet där. En rad kan välja på `ratio`, `quality`,
+  `resolution` och `audio`; passar flera rader gäller den dyraste. En filmrad med `perReferenceImage` räknar varje bild
+  anropet skickar (Gemini Omni drar 1 per bild); utan den ligger bilderna i priset per sekund.
 
 ## Modellerna, läst 2026-11-26 (GPT Image och Aleph 2 omlästa 2026-11-27, Kling 4, Nano Banana 2.1 och MiniMax 2026-11-29; första och sista bild, Kling O3, Veo 3.1, Gemini Omni och Seedance 2.5 2026-11-30)
 

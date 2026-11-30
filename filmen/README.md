@@ -18,47 +18,61 @@ filmen/
     plattor/           bordet ensamt och bordet med skon genom livebordets kamera (platta-bord-ensamt.png,
                        platta-bord-med-sko.png): indata som varje film läggs på. Går inte in i Git; receptet för att
                        göra om dem står överst i lagg-pa-bord.ts
-  tester/            klienten, anropsfilen, fullmakten och läsvägen, mot en liggare i en tillfällig mapp: inget anrop
-                     lämnar datorn
+  tester/            klienten, anropsfilen, hämtningen, fullmakten och läsvägen, mot en liggare i en tillfällig mapp
+                     och ett låtsasnät: inget anrop lämnar datorn
   .env.local         Runways nyckel (RUNWAY_API_KEY); inte i Git
 ```
 
-Kommandona körs från repots rot. Allt räknas från roten, ur filernas egen plats: fullmakten och en anropsfils
-`"$file:<sökväg>"` är desamma var kommandot än skrivs, och liggaren är huvudkopians också i en arbetskopia.
-`../personen/ny_dealer.py` skriver anropen för en persons film (steg 5–6) och kör efterarbetet (steg 7).
+Kommandona körs från repots rot. Allt räknas från roten, ur filernas egen plats: en anropsfils `"$file:<sökväg>"` är
+densamma var kommandot än skrivs (också genom en länk eller en junction), och liggaren och fullmakten är huvudkopians
+också i en arbetskopia. `../personen/ny_dealer.py` skriver anropen för en persons film (steg 5–6) och kör
+efterarbetet (steg 7).
 
 ## Det betalda anropet
 
 Till Runway går exakt det anropsfilen säger: text, modell, längd och format, bilderna och ibland en referensfilm.
 Anropet är en fil `{name, what, endpoint, body, expectCredits}`, där en fil i `body` skrivs `"$file:<sökväg från
 repots rot>"`. `node filmen/runway-api.ts place <anrop.json>` lägger anropet, `collect <namn> <fil>` hämtar det
-levererade, `task <namn>` frågar om läget och `org` om saldot (de två sista gratis).
+levererade (flera bilder eller filmer: `<fil>`, `<namn>-2.<ändelse>` …), `task <namn>` frågar om läget och `org` om
+saldot (de två sista gratis).
 
 - **Anropsfilen** litar klienten inte på. Raden i liggaren byggs av de fem fälten (och `inputSeconds`); en fil som
   sätter något programmet själv skriver (`jakob`, `error`, `cost`, `taskId`, `status` …) vägras, och annat i filen
   (`ut`, `efter`) är skrivarens egna anteckningar. `endpoint` är en av Runways adresser som pristabellen gäller för
   (`PRICED_ENDPOINTS` i `fullmakt.ts`), och nyckeln går aldrig till en annan värd än Runways.
-- **Det som skickas** är filer i repot: en bild (PNG, JPEG, WebP, känd på sina första byte) eller en film, som
-  klienten mäter med ffprobe innan något laddas upp, vad filen än heter. En adress (`https://`, `runway://`, `data:`),
-  en fil utanför repot, en länk ut ur det och allt vars namn börjar med punkt (`.env.local`, `.git`, `.runtime`)
-  vägras. `inputSeconds` i en anropsfil är skrivarens egen uppgift om filmernas längd: den kan höja priset, aldrig
-  sänka det som mättes.
+- **Det som skickas** är filer som verkligen ligger i ett prov (`domen/prov/`) eller i en persons mappar
+  (`personen/bilder/`, `personen/korningar/`; `SENDABLE` i `runway-api.ts`): en bild (PNG, JPEG, WebP, känd på sina
+  första byte) eller en film, som klienten mäter med ffprobe innan något laddas upp, vad filen än heter. Platsen avgörs
+  på disken av `../lagret/may-leave.ts`, samma prövning som för den externa granskaren: filmen av livebordet och allt
+  ur den (en mapp `live-bj` var som helst i vägen), hans foton (`private/`), en nyckelfil, en hård länk och allt annat i
+  repot vägras, också genom en länk, en junction eller `..`, och också med hans ja. En adress (`https://`,
+  `runway://`, `data:`, också med blanktecken runt), och i fälten som bär bilder och filmer allt som inte är en fil,
+  vägras, liksom allt vars namn börjar med punkt (`.env.local`, `.git`, `.runtime`). `inputSeconds` i en anropsfil är
+  skrivarens egen uppgift om filmernas längd: den kan höja priset, aldrig sänka det som mättes.
+- **Runways svar** litar klienten inte heller på. En uppladdning utan `runway://`-adress, eller till en adress som inte
+  är https, lägger inget anrop. En leverans som inte är en https-adress hämtas inte: anropet står då som MISSLYCKAD och
+  räknas som lagt. Ett svar som inte är ett uppdrag ger ett fel i ord, och en fråga med nyckeln följer ingen
+  omdirigering. Kostnaden i liggaren (`cost`) är Runways eget tal om vad det drog, eller ingen; aldrig saldots
+  skillnad, som räknade in andra anrop och blev för låg eller negativ när potten fylldes på.
 - **Liggaren** `.runtime/runway-api/ledger.json` (i huvudkopians rot) har anropet innan det skickas, och ett namn tas
   en enda gång. Den är en: en arbetskopia gjord med `git worktree` läser, skriver och låser huvudkopians (`ledgerHome`
   i `liggare.ts`), så dygnet och namnen är gemensamma. Ett anrop utan svar är OSÄKERT och skickas aldrig igen, och
   detsamma gäller ett som Runway svarade på utan att säga om det gick (5xx, eller 200 utan uppdrags-ID): båda räknas
   i agenternas dygn. Bara Runways eget nej (4xx) räknas som inte lagt; ett som vägras före sändningen skriver inget.
-- **Reglerna** står i `fullmakt.json` och räknas av `fullmakt.ts`: strömbrytaren, taket per anrop, saldots golv,
-  fullmakten (en agent själv högst `askAbove` och inom `perDayCredits` per dygn, räknat ur liggaren; större på hans ja
-  med `--jakob`) och pristabellen. Taken hålls mot värsta fallet: tabellen har Runways listpris utan rabatt, en film
-  som görs om räknas per påbörjad sekund, och ett anrop som ber om flera bilder eller filmer (`outputCount`) kostar
-  så många gånger priset. Golvet hålls under liggarens lås, mot det andra anrop på väg kan dra. Ett anrop som säger
-  mindre än tabellens pris, vars modell saknar rad där, eller som skickar en film som raden inte prissätter eller som
-  inte går att mäta, vägras; går reglerna inte att läsa läggs inget. `ny_dealer.py` prissätter sina anrop ur samma
-  rader.
-- **Beställ** i studion visar liggaren (`betalda-anrop.ts`): anropen med pris och dag, senast kända saldo och
-  agenternas dag, med samma räkning som klienten. Vägen läser bara, och varken task-id, anropets innehåll eller hans
-  ord lämnar servern.
+  En liggare som inte går att läsa ger ett fel i ord och tas aldrig som tom.
+- **Reglerna** står i `fullmakt.json` (huvudkopians, också för ett anrop från en arbetskopia) och räknas av
+  `fullmakt.ts`: strömbrytaren, taket per anrop, saldots golv, fullmakten (en agent själv högst `askAbove` och inom
+  `perDayCredits` per dygn, räknat ur liggaren med varje anrop till minst priset det lades för; större på hans ja med
+  `--jakob`) och pristabellen. Taken hålls mot värsta fallet: tabellen har Runways listpris utan rabatt, en film som
+  görs om räknas per påbörjad sekund, och ett anrop som ber om flera bilder eller filmer (`outputCount`) kostar så
+  många gånger priset. Golvet hålls under liggarens lås, mot det andra anrop på väg kan dra. Ett anrop vägras om det
+  säger mindre än tabellens pris, om dess modell saknar rad, om det har ett fält som tabellen inte vet vad det kostar
+  (`BODY_FIELDS` i `fullmakt.ts`), eller om det skickar en film som raden inte prissätter eller som inte går att mäta.
+  Passar flera rader gäller den dyraste, och går reglerna inte att läsa läggs inget. `ny_dealer.py` prissätter sina
+  anrop ur samma rader.
+- **Beställ** i studion visar liggaren (`betalda-anrop.ts`): anropen med pris och dag (liggarens kostnad när den finns,
+  annars priset anropet lades för), senast kända saldo och agenternas dag, med samma räkning som klienten. Vägen läser
+  bara, och varken task-id, anropets innehåll eller hans ord lämnar servern.
 - **Nyckeln** läses ur `filmen/.env.local` och sedan ur rotens `.env.local`. Saknas den säger klienten var den ska
   stå; allt annat än frågorna till Runway går utan den.
 
