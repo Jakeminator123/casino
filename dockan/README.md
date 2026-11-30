@@ -183,6 +183,14 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   (mitten 2 cm över filten och 10° från plant i bytet): det glider under vänsterns fingrar ända fram till högern, som
   i hans skon till bytet går ur ankaret och väntar med tummen mot filten, eftersom lyftets höger där kommer från det
   förra kortet (`lyft-till-docka.ts`, `platt` och `tillBytetR`).
+- **Kort 2–7 ligger på korten de täcker:** radens senare kort läggs delvis över de tidigare (standardens regel), så ett
+  kort ligger plant en korttjocklek och 0,15 mm luft över det högsta av korten det täcker, och kort 1 på filten
+  (`kortetsHojd` och `KORT_PA_KORT` i `verktyg/lyft-till-docka.ts`; luften gör att filernas avrundning till 0,1 mm aldrig
+  ritar två kort i varandra). Kort 7 har mitten 2,85 mm över filten. Där handen för kortet över dem bär den det över
+  deras ovansida i stället för över filten (`kortOver`, i bygget och från handbytet), med tummen på kortet, och var i
+  filtens plan kortet landar är detsamma. `tester/kort-pa-kort.test.ts` prövar det ruta för ruta i varje docka, och
+  `tester/editor-sekvens.test.ts` rundan med två kort till plats 4 och 6. Kvar: skon till bytet, som är samma för alla
+  platser, glider kortet på filten under plats 2:s och 3:s kort 5 och 6 när de ligger där.
 - **Formatet**, per ruta: armarna `R` och `L` (axel `s`, armbåge `e`, handled `w`, `k`, 21 punkter `p` per hand),
   huvudet `h`, blicken `g`, huvudets eget mål `hv`, minen `a` och kortet `card` (mitt `c`, långsida `l`, framsidans
   normal `n`, och där en hand böjer det `b`: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan

@@ -45,7 +45,9 @@ test('every lifted motion that starts or ends at rest or ready at the shoe has i
 /**
  * Två ritade kort i varandra, mätt på korten själva och inte med editorns regel för nästa kort: punkter över hela det ena
  * kortets yta (7 x 9) sedda från det andra. Ligger några av dem innanför det andra kortets yta på båda sidor om dess plan
- * skär korten genom varandra; ligger någon närmare planet än en halv millimeter ligger de i varandra.
+ * skär korten genom varandra; ligger någon närmare planet än kortets tjocklek ligger de i varandra: ett kort ritas som två
+ * ytor en tjocklek isär (scen.ts), så ett kort som ligger på ett annat har mitten en tjocklek över dess, och närmare än så
+ * går ytorna i varandra (dockan/verktyg/lyft-till-docka.ts kortetsHojd lägger det en tjocklek och lite luft över).
  */
 function iVarandra(a: Card, b: Card): boolean {
   if (mm(a.c, b.c) > Math.hypot(CARD.width, CARD.height) * 1000) return false;
@@ -55,7 +57,7 @@ function iVarandra(a: Card, b: Card): boolean {
   const sett = (p: Card, q: Card) => { const P = axlar(p), Q = axlar(q), d: number[] = [];
     for (let i = 0; i < 7; i++) for (let j = 0; j < 9; j++) { const u = (i / 6 - 0.5) * CARD.width, w = (j / 8 - 0.5) * CARD.height, r = v(P.c.map((c, k) => c + P.x[k] * u + P.l[k] * w), Q.c);
       if (Math.abs(dot(r, Q.x)) <= CARD.width / 2 && Math.abs(dot(r, Q.l)) <= CARD.height / 2) d.push(dot(r, Q.n)); }
-    return d.length > 0 && (Math.min(...d) < 0 && Math.max(...d) > 0 || Math.min(...d.map(Math.abs)) < 0.0005); };
+    return d.length > 0 && (Math.min(...d) < 0 && Math.max(...d) > 0 || Math.min(...d.map(Math.abs)) < CARD.thickness); };
   return sett(a, b) || sett(b, a);
 }
 test('at 240 pictures a second, through every lifted motion and every doll\'s whole sequence, no two drawn cards cut through or lie in each other, and the shoe is never empty', () => {
@@ -68,11 +70,14 @@ test('at 240 pictures a second, through every lifted motion and every doll\'s wh
     ['båda halvorna hos Danilo', sekvens([lyft('lyft-grund-till-bytet-danilo'), lyft('lyft-grund-bytet-p4-danilo')])],
     ['med insatta vägar', sekvens(grund('vantan-danilo-1', 'p1-danilo', 'p4-danilo', 'p6-danilo', 'vantan-danilo-2'), grund('till-skon', 'hem'))],
     ...dockor.map(d => [`hela sekvensen, ${d}`, hela(d)] as [string, Foljd]),
-    // (en ordnad runda, dockan/editor/ordnare.ts: ett kort till varje plats, med svansarna emellan och det lagda kortet kvar.
-    // Ett andra kort till samma plats prövas inte här än: rörelsen lägger det i samma plan som det första, som det täcker
-    // till en del, så de två ligger i varandra (4,6,4,6 faller i lyft-grund-bytet-p4c2-danilo, ruta 41). Det rättas i bygget
-    // av rörelserna, dockan/verktyg/lyft-till-docka.ts, och då hör rundan med två kort hit.)
-    ...dockor.filter(d => samlingen(d)).map(d => [`en ordnad runda, ${d}`, sekvens(ordna(handelserAv('vila,1,2,3,4,5,6,7,vila').handelser!, {docka: d, finns: FINNS, samling: samlingen(d)}).steg.map(s => lyft(s.rorelse)))] as [string, Foljd]),
+    // (ordnade rundor, dockan/editor/ordnare.ts, med svansarna emellan och de lagda korten kvar: ett kort till varje plats, och
+    // två kort till plats 4 och 6, där det andra läggs över det första och ligger på det. Fler kort till en plats prövas inte
+    // här än: i rutorna håller de sig över korten under (dockan/tester/kort-pa-kort.test.ts), men editorn blandar två rutor
+    // med kortets mitt rakt emellan och dess axlar för sig (rorelse.ts rutaVid), så att kortets nedre kant går upp till en halv
+    // millimeter lägre mellan de två rutor där det faller plant (kort 1 lika mycket in i filten); med sju kort till plats 1–5
+    // kommer det då närmare korten under än kortets tjocklek, och till plats 2 och 3 går skon till bytet, som är samma för
+    // alla platser, under kort 5 och 6.)
+    ...dockor.filter(d => samlingen(d)).flatMap(d => ['vila,1,2,3,4,5,6,7,vila', 'vila,4,6,4,6,vila'].map(r => [`en ordnad runda ${r}, ${d}`, sekvens(ordna(handelserAv(r).handelser!, {docka: d, finns: FINNS, samling: samlingen(d)}).steg.map(s => lyft(s.rorelse)))] as [string, Foljd])),
   ];
   for (const [vad, f] of fall) {
     for (let i = 0, n = Math.round(langd(f) * 240); i <= n; i++) {

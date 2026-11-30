@@ -50,7 +50,7 @@ import {CARD, cross, dot, length, sub, unit, type Vec3} from '../../standarden/s
 import {LIVE, LIVE_CAMERA, liveSee} from '../../standarden/table-live.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {handFaults, boneLengths} from '../kropp/hand-rule.ts';
-import {BALEN, DATA, KONTAKT, armIBalenAv, iRullen, jamna, lugna, riktatLyft, type Frame, type Kort, type Lyft} from './lyft-till-docka.ts';
+import {BALEN, DATA, KONTAKT, armIBalenAv, iRullen, jamna, kortetsHojd, lugna, riktatLyft, type Frame, type Kort, type Lyft} from './lyft-till-docka.ts';
 import {dollFrame} from '../kropp/doll.ts';
 
 const CASINO = path.join(DATA, '../..'); // repots rot
@@ -161,18 +161,19 @@ export function kolla(fil: string) {
     for (let i = 1; i < n; i++) { const over = b[i] - Math.max(b[i - 1], b[i + 1] ?? 0); if (over > HACK.blick) not('blicken hoppar', over, `${Math.round(b[i])}° på en ruta`, i); } }
   // landningen (Jakob 2026-11-27: kortet "ska inte automatiskt läggas i rätt vinkel bara för det inte kom exakt rätt"):
   // kortet ska landa där rörelsens mål är (made.chosen.landning.malet: där den riktiga dealerns kort låg; en äldre rörelse
-  // utan det: kortplatsen), inom 3 mm och 2°, plant med framsidan upp och stilla efteråt; och från att det ligger plant på
-  // filten tills det ligger får det inte vridas eller glida under tummen: det rör sig bara med handen (spärr över
-  // 1° eller 1,5 mm). Avståndet till kortplatsen (LIVE.cards) står bredvid.
+  // utan det: kortplatsen), inom 3 mm och 2°, plant med framsidan upp och stilla efteråt; och från att det ligger plant (på
+  // filten, eller på korten det täcker) tills det ligger får det inte vridas eller glida under tummen: det rör sig bara med
+  // handen (spärr över 1° eller 1,5 mm). Avståndet till kortplatsen (LIVE.cards) står bredvid.
   let landning: {franMaletMm: number; vinkelMotMalet: number; franPlatsenMm: number; vinkelMotPlatsen: number; plant: boolean; framsidanUpp: boolean; rorSigMm: number; vridsPaFiltenGrader: number; glider: number} | null = null;
   if (m.rests !== undefined && m.to) { const k = f[m.rests].card, p = LIVE.cards[m.to[0]], mal = (m.made as {chosen?: {landning?: {malet?: {c: Vec3; vinkel: number}}}}).chosen?.landning?.malet ?? {c: p.at, vinkel: p.turn};
     const vinkelAv = (l: Vec3) => { let a = Math.atan2(l[0], l[2]) * 180 / Math.PI; while (a < 0) a += 180; while (a >= 180) a -= 180; return a; }, mellan = (a: number, b: number) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
     const fran = (c: Vec3) => Math.hypot(k.c[0] - c[0], k.c[2] - c[2]), dM = fran(mal.c), r1 = (x: number) => Math.round(x * 10) / 10;
-    // (från rutan kortet först ligger plant på filten till rutan det ligger: dess vinkel och den hållande fingertoppens ställe
-    // på det; den hållande är högerns fingertopp närmast kortets ovansida i den första rutan, tummen hos dealern)
+    // (från rutan kortet först ligger plant, på filten eller på korten det täcker (lyft-till-docka.ts kortetsHojd), till
+    // rutan det ligger: dess vinkel och den hållande fingertoppens ställe på det; den hållande är högerns fingertopp
+    // närmast kortets ovansida i den första rutan, tummen hos dealern)
     const TOPPAR_R = [4, 8, 12, 16, 20], overKortet = (x: Frame, k: number) => { const d = sub(x.R.p[k], x.card.c), a = cross(x.card.n, x.card.l);
       return {over: Math.abs(dot(d, x.card.n)) - CARD.thickness / 2, inom: Math.abs(dot(d, x.card.l)) < CARD.height / 2 + 0.005 && Math.abs(dot(d, a)) < CARD.width / 2 + 0.005}; };
-    const plant = (x: Frame) => Math.abs(x.card.n[1]) > Math.cos(1 * Math.PI / 180) && x.card.c[1] < 0.001;
+    const hojdLagt = kortetsHojd(m.to[0]), plant = (x: Frame) => Math.abs(x.card.n[1]) > Math.cos(1 * Math.PI / 180) && x.card.c[1] < hojdLagt + 0.001;
     let t0 = m.rests; while (t0 > (m.leavesShoe ?? 0) + 1 && plant(f[t0 - 1])) t0--;
     const haller = TOPPAR_R.map(k => ({k, ...overKortet(f[t0], k)})).filter(x => x.inom).sort((p, q) => p.over - q.over)[0]?.k ?? 8;
     const paKortet = (x: Frame) => { const d = sub(x.R.p[haller], x.card.c), a = cross(x.card.n, x.card.l); return [dot(d, x.card.l), dot(d, a)]; }, p0 = paKortet(f[t0]);
