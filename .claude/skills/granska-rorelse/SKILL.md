@@ -21,7 +21,7 @@ har samma filer med sitt namn i stället för `grund`.
 | `lyft-grund-hem-till-skon-p<n>[c2]-<källa>` | svans: från rutan där handen lämnar kortet hem med källans vridning | A3PnCm → A2.3 |
 | `lyft-grund-hem-till-bytet-p<n>[c2]-<källa>` | svans: från samma ruta direkt till nästa handbyte | A3PnCm → A2M |
 | `lyft-grund-till-skon`, `lyft-grund-hem` | ur vilan till skon och tillbaka (vårt eget) | A1 ↔ A2.3 |
-| `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan | A1 |
+| `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan: händerna ligger på filten och lever lite (handleden källans, fingrarna våra) | A1 |
 
 `samling-grund.json` säger standardgiven (Danilos, förvalet för varje kortplats utom där `varfor` säger annat; Frasses är
 en variant, `--kalla frasse` i `titta.ts`), och `made` i filen hur rörelsen är gjord. Filerna skrivs
@@ -66,7 +66,8 @@ kortets vinkel i handen, `--kalla frasse` en källas variant), sedan görs röre
 - **Vändningen:** en gång, i handen; kortet byter aldrig sida mellan två rutor.
 - **Landningen:** kortet läggs plant före platsen och skjuts dit av handen; det flyttas aldrig utan att handen
   skjuter det.
-- **Händerna och armarna:** på filten, inte i den; underarmarna över bordets kant; vänstern lågt och rakt tillbaka
+- **Händerna och armarna:** på filten, inte i den; i väntorna, till skon och hem aldrig genom rullen vid hans kant (raden
+  "i rullen vid hans kant" i `lyft-kolla.ts`, spärr över 1 mm; i vilan ligger underarmen an); underarmarna över bordets kant; vänstern lågt och rakt tillbaka
   till skon; ingen hand stel eller i luften. Armbågen väljs i bygget för hela rörelsen (`armbagensVag`), och editorn
   ändrar den inte: en armbåge som ser fel ut rättas där, i vad den kostar (`TAL`), inte ruta för ruta.
 - **Huvudet och blicken** som källans i samma ruta; bålen lutar inte mer än räckvidden kräver.

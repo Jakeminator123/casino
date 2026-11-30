@@ -21,7 +21,8 @@ export type Giv = {
   var: VarVy[];
 };
 export type Film = { url: string; bredd: number; hojd: number; fps: number; ruta: { x: number; y: number; bredd: number; hojd: number } };
-export type Spegling = { film: Film | null; givar: Giv[] };
+/** filmas: how many of the doll's recordings are being made again right now (missing, or older than the motion). */
+export type Spegling = { film: Film | null; givar: Giv[]; filmas?: number };
 
 export async function getSpegling(): Promise<Spegling> {
   const response = await fetch(labUrl("/api/spegla"), { cache: "no-store" }).catch(() => null);

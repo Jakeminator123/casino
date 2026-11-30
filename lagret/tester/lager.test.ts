@@ -111,7 +111,7 @@ test('his click: the guarded asks for a second click, a card in Beslut refuses, 
 
     // A proof that waits for his verdict, and one where he said Bra: two clicks. One he judged Inte bra: one.
     const waits = fraga(root, `domen/prov/nytt-prov`);
-    assert.equal(waits.niva, 'skyddad'); assert.match(ord(waits), /Det väntar på din dom/);
+    assert.equal(waits.niva, 'skyddad'); assert.match(ord(waits), /Det väntar på dig/);
     assert.match((await radera(root, `domen/prov/nytt-prov`, {vem: VEM})).vagrat ?? '', /andra klick/); assert.ok(there(`domen/prov/nytt-prov/c.png`));
     const good = fraga(root, `domen/prov/bra-prov`);
     assert.equal(good.niva, 'skyddad'); assert.match(ord(good), /Du har sagt Bra om en sak i provet/);

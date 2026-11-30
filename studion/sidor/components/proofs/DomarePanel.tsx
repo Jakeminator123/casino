@@ -25,26 +25,28 @@ export function DomarePanel({ proof }: { proof: Proof }) {
   const d = proof.domare;
   const dom = domOf(proof), extern = externOf(proof), split = oense(proof);
   if (!d || (!dom && !extern)) return null;
+  // Folded by default (Jakob 2026-11-30: the reviewer's essays are too much): the picture or film comes first, the reviewer's
+  // word is one line, and its reasons open on a click.
   return (
-    <section aria-label="Domarens dom" className={cn("flex max-w-4xl flex-col gap-3 rounded-lg border p-4", split ? "border-[#f0b07a]/60 bg-[#3a2a1a]/40" : "border-line bg-surface/60")}>
-      <div className="flex flex-wrap items-center gap-2">
-        {split ? <Badge tone="remark">Domarna är oense: titta själv</Badge> : null}
-        {dom ? <Badge tone={domTone(dom)}>Domaren: {dom}</Badge> : null}
-        {extern ? <Badge tone={domTone(extern)}>Extern domare: {extern}</Badge> : null}
-        <span className="text-xs text-faint">Domarens ord, inte dina: din dom ersätter den.</span>
-      </div>
-      <div className={cn("grid gap-4", d.extern ? "md:grid-cols-2" : "")}>
+    <details aria-label="Granskarens ord" className={cn("max-w-4xl rounded-lg border", split ? "border-[#f0b07a]/60 bg-[#3a2a1a]/40" : "border-line bg-surface/60")}>
+      <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-4 py-3">
+        {split ? <Badge tone="remark">Granskarna är oense: titta själv</Badge> : null}
+        {dom ? <Badge tone={domTone(dom)}>Granskaren: {dom}</Badge> : null}
+        {extern ? <Badge tone={domTone(extern)}>Extern granskare: {extern}</Badge> : null}
+        <span className="text-xs text-faint">Granskarens ord, inte dina. Visa skälen</span>
+      </summary>
+      <div className={cn("grid gap-4 border-t border-line p-4", d.extern ? "md:grid-cols-2" : "")}>
         <div className="flex flex-col gap-3">
-          <Lista rubrik={d.extern ? "Domarens skäl" : "Skälen"} rader={d.skal?.slice(0, 3)} />
-          <Lista rubrik="Det domaren skulle rätta" rader={d.ratta} />
+          <Lista rubrik={d.extern ? "Granskarens skäl" : "Skälen"} rader={d.skal} />
+          <Lista rubrik="Det granskaren skulle rätta" rader={d.ratta} />
         </div>
         {d.extern ? (
           <div className="flex flex-col gap-3">
-            <Lista rubrik="Den externa domarens skäl" rader={d.extern.skal?.slice(0, 3)} />
-            <Lista rubrik="Det den externa domaren skulle rätta" rader={d.extern.ratta} />
+            <Lista rubrik="Den externa granskarens skäl" rader={d.extern.skal} />
+            <Lista rubrik="Det den externa granskaren skulle rätta" rader={d.extern.ratta} />
           </div>
         ) : null}
       </div>
-    </section>
+    </details>
   );
 }

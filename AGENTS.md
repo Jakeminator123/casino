@@ -23,8 +23,8 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | kamera | Ett läge, en riktning och en lins. Livebordets är mätt, de sex vid spelarnas platser räknade ur den. |
 | inspelning | Dockans egen film av en rörelse genom en kamera. |
 | film | En framställd film av en person, gjord efter en inspelning. Ett lagt anrop är ingen film. |
-| prov | Det som väntar på hans dom, med sina original (`domen/prov/<namn>/`). |
-| dom | Hans ord om ett prov eller en film. En granskares ord är märkt som inte hans. |
+| prov | Det som väntar på hans bedömning, med sina original (`domen/prov/<namn>/`). |
+| bedömning | Hans ord om ett prov eller en film: Bra eller Inte bra, och det han skriver. En granskares ord är märkt som inte hans. |
 
 - **Höger och vänster är dealerns egna:** skon står vid hans vänster, och i bilden från spelarnas sida är hans vänster
   till höger. Det som räknas från den som tittar skrivs ut ("i bilden"). I koden är +x dealerns vänster, +y upp från
@@ -73,9 +73,10 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   byggskript, rörelser och dokument ändras utan att fråga. Ett beslut som går emot något han har sagt får en rad under
   "Väntar på Jakob" i `STATUS.md`, så att han kan säga nej. En regel eller ett äldre ord som låser fel ger vika.
 - **Rätta orsaken** där felet uppstår, inte med en lapp ovanpå, en ny spärr eller en ny regel.
-- **Titta själv, och visa honom i bild.** Ett mått som går igenom är ingen dom: se på resultatet i närbild. En film
-  eller figur som han ska döma får först en oberoende blick (skillen `doma`), märkt som inte hans ord. Vad dealern
-  gör avgörs av källan där den är mätt, hur det ska se ut av `domen/DOMAR.md`.
+- **Titta själv, och visa honom i bild.** Ett mått som går igenom räcker inte: se på resultatet i närbild, och säg vad
+  som är sett och vad som bara är mätt. En betald film får en oberoende blick innan han ser den (skillen `doma`), märkt
+  som inte hans ord och högst tre rader lång; för stillbilder och rörelser räcker det att den som byggde har sett dem.
+  Vad dealern gör avgörs av källan där den är mätt, hur det ska se ut av `domen/DOMAR.md`.
 - **Måtten har en källa, koden** (`standarden/table-live.ts`, `standarden/space.ts` och `dockan/kropp/doll.ts`).
   Livebordet är den enda standarden; utseende läggs ovanpå. `standarden/MATT.md` skrivs av `node standarden/matt.ts`,
   aldrig för hand.
@@ -88,18 +89,22 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   mapparna). Ett rött test som inte skyddar något sådant tas bort; säg vilket.
 - **Städa i samma steg:** ta bort det ändringen gjorde överflödigt och rätta dokumenten den gjorde fel. Dokumenten
   beskriver det som gäller nu; historien står i Git. Ett register pekar bara på det som finns.
-- **Tillfälligt och producerat:** arbetsfiler ligger i `slask/<mapp>/<uppgift>/` (orört i tre timmar raderas av sig
-  självt). Det som produceras raderas som regel; kvar blir det som väntar på hans dom, i ett prov, och det som
-  används. Radera med `node lagret/radera.ts <sak>`.
+- **Det som är bra sparas, resten går** (Jakob 2026-11-30). Arbetsfiler ligger i `slask/<mapp>/<uppgift>/` och tas bort
+  när arbetet är klart (`node slask/slask.ts klar <mapp>/<uppgift>`); det som glöms går av sig självt efter tre dygn. Det
+  han ska se ligger i ett prov tills han har svarat: Bra stannar, Inte bra går när ersättaren visas. Det som räknas fram
+  (inspelningar, utskrifter) görs om när det det bygger på ändras, och sparas inte för hand. Annat raderas med
+  `node lagret/radera.ts <sak>`.
 - **Sökningen:** `.ignore` döljer maskindata som Git har, så en tom sökträff betyder inte att filen saknas.
 
 ## Flera chattar och underagenter
 
-- Kör `node inbox/inbox.ts` när du börjar och före en commit, säg vilka filer du tar med `node inbox/inbox.ts skriv
-  <namn> "<text>"`, och ta bort lappen med `klar` när arbetet är pushat. En chatt i taget committar och pushar.
+- Arbetar flera chattar samtidigt: `node inbox/inbox.ts` visar vem som har vad, `skriv <namn> "<text>"` säger vilka
+  filer du tar, och `klar` tar bort lappen. En chatt i taget committar och pushar i huvudkopian.
 - Ett större arbete och varje underagent som skriver får en egen arbetskopia (`git worktree add ../casino-wt-<namn>`):
   studion visar arbetsträdet, så ett halvfärdigt träd syns i hans flik. Huvudagenten läser ändringen och slår ihop.
 - Blender (`blender -b`) och headless Chrome körs en i taget, under låset
   `slask/studion/gpu-och-headless.lock`. Rör aldrig ett Blender-fönster som redan är öppet.
-- En underagent får målet, filerna, kontrollen och vad som ska rapporteras. Parallella underagenter får skilda filer,
-  och bara en skriver i en genererad samling (rörelsefilerna).
+- En underagent får målet, filerna, kontrollen och vad som ska rapporteras. Flera arbetar samtidigt, var och en i sin
+  gren och arbetskopia (Jakob 2026-11-30: "måste kunna parallelliseras med brancher och worktrees"). En genererad samling
+  (rörelsefilerna) slås aldrig ihop för hand: koden slås ihop, och filerna byggs om ur den
+  (`node dockan/verktyg/lyft-till-docka.ts --alla`). Två som ändrar samma del av koden säger det till varandra först.

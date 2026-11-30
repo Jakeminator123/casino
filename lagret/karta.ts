@@ -30,7 +30,7 @@ export const SLAG = {
   rorelser: {ord: 'Rörelser som data'},
   dockfilmer: {ord: 'Dockfilmer'},
   prov: {ord: 'Prov'},
-  vantar: {ord: 'Väntar på din dom'},
+  vantar: {ord: 'Väntar på dig'},
   matdata: {ord: 'Mätdata'},
   tillfalligt: {ord: 'Tillfälligt'},
   program: {ord: 'Program och byggen'},
@@ -111,7 +111,11 @@ export const PLATSER: readonly Plats[] = [
   {id: 'bordets-texturer', mapp: `${MO}/bord/texturer`, namn: 'Filtens, trämassans och läderkantens texturer till bordets bygge', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${MO}/bord/texturer/kallor.json`], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Indata till bordets bygge: skriptet läser den.'},
   {id: 'stol', mapp: `${MO}/stol`, namn: 'Dealerns stol', slag: 'foremal', projekt: DK, git: false, ignore: null, register: [`${DK}/editor/server.ts`], lasare: ['dockan', 'studion'], gratis: false, betald: true, delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
   {id: 'kontrollbilder', mapp: `${BY}/qc`, namn: 'Kontrollbilderna från Blender-skripten', slag: 'tillfalligt', projekt: DK, git: false, ignore: `/${BY}/qc/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'skripten gör dem igen vid nästa bygge', delning: 'barn', visas: 'media', radera: 'ja'},
-  // ── dockan: dockans editor. Inspelningarna heter efter lyftet de är gjorda av (lyftetFor nedan). ──
+  // ── dockan: dockans editor. Tagningarna är det han har ställt in ovanpå en rörelse, sparat under ett namn (små texter,
+  // dockan/editor/tagning.ts): de är gjorda för hand och går inte att göra om. Git får ha dem: en tagning Git har står fast och
+  // är då ingen enhet här, så den skrivs inte över och tas inte bort från sidan. Inspelningarna heter efter tagningen eller
+  // lyftet de är gjorda av (lyftetFor nedan), och filmens tagning (<filmen>.tagning.json) är samma enhet som filmen. ──
+  {id: 'tagningar', listas: {sida: 'Dockan', text: 'Dockan visar den'}, mapp: `${DK}/tagningar`, namn: 'Tagningarna i Dockan: det du har ställt in ovanpå en rörelse', slag: 'rorelser', projekt: DK, git: false, ignore: null, register: [], lasare: ['dockan'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
   {id: 'inspelningar', mapp: `${DK}/inspelningar`, namn: 'Dockans inspelningar i editorn', slag: 'dockfilmer', projekt: DK, git: false, ignore: `/${DK}/inspelningar/`, register: [`${DK}/rorelser/lyft-*.json`], lasare: ['dockan', 'studion'], gratis: true, hur: 'editorn filmar rörelsen igen', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
   // ── filmen: efterarbetet. Plattorna är bordet ensamt och bordet med skon genom livebordets kamera: indata, inga inspelningar. ──
   {id: 'plattor', mapp: `${FI}/efterarbete/plattor`, namn: 'Bordets plattor till filmens efterarbete', slag: 'foremal', projekt: FI, git: false, ignore: `/${FI}/efterarbete/plattor/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'editorn filmar bordet igen (receptet står i filmen/efterarbete/lagg-pa-bord.ts)', delning: 'barn', visas: 'media', radera: 'aldrig', aldrig: 'Indata till filmens efterarbete: varje film läggs på dem.'},
@@ -121,8 +125,8 @@ export const PLATSER: readonly Plats[] = [
   {id: 'livematten', mapp: `${LB}/matt`, namn: 'Måtten per ruta ur livefilmen', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/matt/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'mäts om med verktyget', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Sköts i livebordets mätning.'},
   {id: 'livedata', mapp: `${LB}/data`, namn: 'Livebordets mått: takt, hållning, blick, bord och kamera', slag: 'matdata', projekt: LB, git: true, ignore: null, register: [], lasare: ['dockan', 'studion', 'verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
   // ── slasken ──
-  {id: 'vantar', mapp: 'slask/*/granska', namn: 'Original och arbetsmappar som väntar på din dom', slag: 'vantar', projekt: 'slask', git: false, ignore: '/slask/*', register: [`${DO}/prov/*/proof.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', vantar: true},
-  {id: 'arbete', mapp: 'slask/*', namn: 'Pågående arbete (raderas efter tre timmar orört)', slag: 'tillfalligt', projekt: 'slask', git: false, ignore: '/slask/*', register: [], lasare: ['verktyg'], gratis: true, hur: 'det är arbete på väg', delning: 'barn', utom: ['granska'], visas: 'media', radera: 'ja'},
+  {id: 'vantar', mapp: 'slask/*/granska', namn: 'Original och arbetsmappar som väntar på dig', slag: 'vantar', projekt: 'slask', git: false, ignore: '/slask/*', register: [`${DO}/prov/*/proof.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', vantar: true},
+  {id: 'arbete', mapp: 'slask/*', namn: 'Pågående arbete (raderas när arbetet är klart, annars efter tre dygn orört)', slag: 'tillfalligt', projekt: 'slask', git: false, ignore: '/slask/*', register: [], lasare: ['verktyg'], gratis: true, hur: 'det är arbete på väg', delning: 'barn', utom: ['granska'], visas: 'media', radera: 'ja'},
 ];
 
 /** Rader i .gitignore som håller tillbaka en mapp som inte är lagring, med skälet. */

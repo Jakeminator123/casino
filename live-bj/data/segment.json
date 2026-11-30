@@ -5,7 +5,8 @@
   "lage": "var en hand är när ett stycke börjar eller slutar; ett ankare är ett läge för varje hand",
   "otakt": "vänstern börjar nästa kort innan högern är hemma efter det förra: händerna har var sin tidslinje",
   "brygga": "en kort rörelse som dockan gör själv, från ett ankarläge till där ett lyft stycke börjar, eller därifrån tillbaka",
-  "ersattning": "där dealern gör något som inte ska härmas (ANNAT, SKON) väntar dockan i sitt läge tills dealern börjar nästa liknande stycke"
+  "ersattning": "där dealern gör något som inte ska härmas (ANNAT, SKON) väntar dockan i sitt läge tills dealern börjar nästa liknande stycke",
+  "bada_stilla_fonster": "varje gång båda händerna är stilla i var sitt läge minst 2 s och hittas i minst fyra rutor av fem, i tidsordning; par säger lägena (ett ankare). verktyg/lyft.py stilla väljer väntor ur dem"
  },
  "kategorier": {
   "GIV": {
@@ -780,6 +781,250 @@
      "sma_rorelser": 0
     }
    ],
+   "bada_stilla_fonster": [
+    {
+     "par": "H3D + V3D",
+     "fran_s": 110.8,
+     "till_s": 113.567,
+     "fran_ruta": 6648,
+     "till_ruta": 6814,
+     "sek": 2.77,
+     "hoger": "A-H-39",
+     "vanster": "A-V-38",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1S + V1",
+     "fran_s": 132.75,
+     "till_s": 136.917,
+     "fran_ruta": 7965,
+     "till_ruta": 8215,
+     "sek": 4.17,
+     "hoger": "A-H-49",
+     "vanster": "A-V-51",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1",
+     "fran_s": 153.017,
+     "till_s": 156.65,
+     "fran_ruta": 9181,
+     "till_ruta": 9399,
+     "sek": 3.63,
+     "hoger": "A-H-63",
+     "vanster": "A-V-68",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1S + V1",
+     "fran_s": 169.75,
+     "till_s": 173.75,
+     "fran_ruta": 10185,
+     "till_ruta": 10425,
+     "sek": 4.0,
+     "hoger": "A-H-71",
+     "vanster": "A-V-80",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 181.383,
+     "till_s": 186.35,
+     "fran_ruta": 10883,
+     "till_ruta": 11181,
+     "sek": 4.97,
+     "hoger": "A-H-79",
+     "vanster": "A-V-95",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H2M + V1S",
+     "fran_s": 192.05,
+     "till_s": 199.15,
+     "fran_ruta": 11523,
+     "till_ruta": 11949,
+     "sek": 7.1,
+     "hoger": "A-H-82",
+     "vanster": "A-V-110",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H2 + V2.3",
+     "fran_s": 260.15,
+     "till_s": 262.583,
+     "fran_ruta": 15609,
+     "till_ruta": 15755,
+     "sek": 2.43,
+     "hoger": "A-H-120",
+     "vanster": "A-V-164",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H2 + V2.3",
+     "fran_s": 264.317,
+     "till_s": 266.717,
+     "fran_ruta": 15859,
+     "till_ruta": 16003,
+     "sek": 2.4,
+     "hoger": "A-H-120",
+     "vanster": "A-V-166",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H2 + V2.3",
+     "fran_s": 268.617,
+     "till_s": 283.083,
+     "fran_ruta": 16117,
+     "till_ruta": 16985,
+     "sek": 14.47,
+     "hoger": "A-H-120",
+     "vanster": "A-V-170",
+     "sma_rorelser": 6
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 298.717,
+     "till_s": 303.583,
+     "fran_ruta": 17923,
+     "till_ruta": 18215,
+     "sek": 4.87,
+     "hoger": "A-H-138",
+     "vanster": "A-V-195",
+     "sma_rorelser": 4
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 307.117,
+     "till_s": 310.983,
+     "fran_ruta": 18427,
+     "till_ruta": 18659,
+     "sek": 3.87,
+     "hoger": "A-H-140",
+     "vanster": "A-V-200",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 313.583,
+     "till_s": 317.95,
+     "fran_ruta": 18815,
+     "till_ruta": 19077,
+     "sek": 4.37,
+     "hoger": "A-H-143",
+     "vanster": "A-V-207",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1S + V2.3",
+     "fran_s": 335.217,
+     "till_s": 343.383,
+     "fran_ruta": 20113,
+     "till_ruta": 20603,
+     "sek": 8.17,
+     "hoger": "A-H-147",
+     "vanster": "A-V-221",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H1S + V1",
+     "fran_s": 344.817,
+     "till_s": 349.05,
+     "fran_ruta": 20689,
+     "till_ruta": 20943,
+     "sek": 4.23,
+     "hoger": "A-H-147",
+     "vanster": "A-V-225",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 360.083,
+     "till_s": 364.183,
+     "fran_ruta": 21605,
+     "till_ruta": 21851,
+     "sek": 4.1,
+     "hoger": "A-H-155",
+     "vanster": "A-V-235",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 372.383,
+     "till_s": 379.583,
+     "fran_ruta": 22343,
+     "till_ruta": 22775,
+     "sek": 7.2,
+     "hoger": "A-H-158",
+     "vanster": "A-V-248",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 382.35,
+     "till_s": 386.717,
+     "fran_ruta": 22941,
+     "till_ruta": 23203,
+     "sek": 4.37,
+     "hoger": "A-H-161",
+     "vanster": "A-V-254",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H3Pn + V1",
+     "fran_s": 390.983,
+     "till_s": 396.117,
+     "fran_ruta": 23459,
+     "till_ruta": 23767,
+     "sek": 5.13,
+     "hoger": "A-H-163",
+     "vanster": "A-V-260",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1S + V1",
+     "fran_s": 418.45,
+     "till_s": 430.383,
+     "fran_ruta": 25107,
+     "till_ruta": 25823,
+     "sek": 11.93,
+     "hoger": "A-H-175",
+     "vanster": "A-V-276",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 438.35,
+     "till_s": 445.75,
+     "fran_ruta": 26301,
+     "till_ruta": 26745,
+     "sek": 7.4,
+     "hoger": "A-H-187",
+     "vanster": "A-V-289",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V3Pn",
+     "fran_s": 448.817,
+     "till_s": 451.117,
+     "fran_ruta": 26929,
+     "till_ruta": 27067,
+     "sek": 2.3,
+     "hoger": "A-H-190",
+     "vanster": "A-V-299",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 453.55,
+     "till_s": 458.35,
+     "fran_ruta": 27213,
+     "till_ruta": 27501,
+     "sek": 4.8,
+     "hoger": "A-H-190",
+     "vanster": "A-V-303",
+     "sma_rorelser": 3
+    }
+   ],
    "overgangar": {
     "H": {
      "H1 -> H3Pn": 12,
@@ -1433,7 +1678,9 @@
       "TILL-SKON",
       "VILA"
      ],
-     "redan_lyft": [],
+     "redan_lyft": [
+      "danilo-plats-1-kort-2"
+     ],
      "brygga_fore_m": 0.012,
      "brygga_fore_s": 0.0,
      "ovantat_efter": "ANNAT",
@@ -1535,6 +1782,7 @@
       "STOPP"
      ],
      "redan_lyft": [
+      "danilo-plats-2-kort-1",
       "danilo-vanster-plats-1"
      ],
      "brygga_fore_m": 0.066,
@@ -1733,7 +1981,9 @@
       "DRA",
       "VILA"
      ],
-     "redan_lyft": [],
+     "redan_lyft": [
+      "danilo-plats-2-kort-2"
+     ],
      "brygga_fore_m": 0.003,
      "brygga_fore_s": 0.0,
      "klipp_fran_s": 380.483,
@@ -1930,7 +2180,9 @@
       "DRA",
       "VILA"
      ],
-     "redan_lyft": [],
+     "redan_lyft": [
+      "danilo-plats-4-kort-2"
+     ],
      "brygga_fore_m": 0.129,
      "brygga_fore_s": 0.26,
      "brygga_efter_m": 0.055,
@@ -2175,7 +2427,9 @@
      "andra_handen": [
       "DRA"
      ],
-     "redan_lyft": [],
+     "redan_lyft": [
+      "danilo-plats-4-kort-2"
+     ],
      "brygga_fore_m": 0.053,
      "brygga_fore_s": 0.2,
      "brygga_efter_m": 0.019,
@@ -4018,6 +4272,360 @@
      "sma_rorelser": 0
     }
    ],
+   "bada_stilla_fonster": [
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 523.75,
+     "till_s": 530.25,
+     "fran_ruta": 31425,
+     "till_ruta": 31815,
+     "sek": 6.5,
+     "hoger": "B-H-24",
+     "vanster": "B-V-24",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 548.75,
+     "till_s": 557.25,
+     "fran_ruta": 32925,
+     "till_ruta": 33435,
+     "sek": 8.5,
+     "hoger": "B-H-25",
+     "vanster": "B-V-25",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 577.283,
+     "till_s": 583.65,
+     "fran_ruta": 34637,
+     "till_ruta": 35019,
+     "sek": 6.37,
+     "hoger": "B-H-41",
+     "vanster": "B-V-50",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 586.983,
+     "till_s": 591.15,
+     "fran_ruta": 35219,
+     "till_ruta": 35469,
+     "sek": 4.17,
+     "hoger": "B-H-44",
+     "vanster": "B-V-61",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H1S + V1S",
+     "fran_s": 609.583,
+     "till_s": 614.983,
+     "fran_ruta": 36575,
+     "till_ruta": 36899,
+     "sek": 5.4,
+     "hoger": "B-H-48",
+     "vanster": "B-V-75",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 626.917,
+     "till_s": 632.483,
+     "fran_ruta": 37615,
+     "till_ruta": 37949,
+     "sek": 5.57,
+     "hoger": "B-H-63",
+     "vanster": "B-V-92",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V3Pn",
+     "fran_s": 636.05,
+     "till_s": 641.017,
+     "fran_ruta": 38163,
+     "till_ruta": 38461,
+     "sek": 4.97,
+     "hoger": "B-H-65",
+     "vanster": "B-V-100",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 660.817,
+     "till_s": 664.917,
+     "fran_ruta": 39649,
+     "till_ruta": 39895,
+     "sek": 4.1,
+     "hoger": "B-H-81",
+     "vanster": "B-V-126",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1S + V1S",
+     "fran_s": 673.333,
+     "till_s": 685.733,
+     "fran_ruta": 40400,
+     "till_ruta": 41144,
+     "sek": 12.4,
+     "hoger": "B-H-84",
+     "vanster": "B-V-130",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 697.267,
+     "till_s": 703.233,
+     "fran_ruta": 41836,
+     "till_ruta": 42194,
+     "sek": 5.97,
+     "hoger": "B-H-100",
+     "vanster": "B-V-147",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 707.5,
+     "till_s": 710.5,
+     "fran_ruta": 42450,
+     "till_ruta": 42630,
+     "sek": 3.0,
+     "hoger": "B-H-104",
+     "vanster": "B-V-156",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 724.5,
+     "till_s": 727.433,
+     "fran_ruta": 43470,
+     "till_ruta": 43646,
+     "sek": 2.93,
+     "hoger": "B-H-106",
+     "vanster": "B-V-158",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1S + V1S",
+     "fran_s": 735.033,
+     "till_s": 744.6,
+     "fran_ruta": 44102,
+     "till_ruta": 44676,
+     "sek": 9.57,
+     "hoger": "B-H-108",
+     "vanster": "B-V-164",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 756.433,
+     "till_s": 767.633,
+     "fran_ruta": 45386,
+     "till_ruta": 46058,
+     "sek": 11.2,
+     "hoger": "B-H-124",
+     "vanster": "B-V-182",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 770.7,
+     "till_s": 776.267,
+     "fran_ruta": 46242,
+     "till_ruta": 46576,
+     "sek": 5.57,
+     "hoger": "B-H-128",
+     "vanster": "B-V-187",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 787.85,
+     "till_s": 789.95,
+     "fran_ruta": 47271,
+     "till_ruta": 47397,
+     "sek": 2.1,
+     "hoger": "B-H-134",
+     "vanster": "B-V-193",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1S + V1S",
+     "fran_s": 797.217,
+     "till_s": 811.25,
+     "fran_ruta": 47833,
+     "till_ruta": 48675,
+     "sek": 14.03,
+     "hoger": "B-H-136",
+     "vanster": "B-V-195",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H3D + V2.3",
+     "fran_s": 837.25,
+     "till_s": 840.383,
+     "fran_ruta": 50235,
+     "till_ruta": 50423,
+     "sek": 3.13,
+     "hoger": "B-H-154",
+     "vanster": "B-V-212",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 844.083,
+     "till_s": 847.417,
+     "fran_ruta": 50645,
+     "till_ruta": 50845,
+     "sek": 3.33,
+     "hoger": "B-H-156",
+     "vanster": "B-V-221",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 847.65,
+     "till_s": 852.983,
+     "fran_ruta": 50859,
+     "till_ruta": 51179,
+     "sek": 5.33,
+     "hoger": "B-H-156",
+     "vanster": "B-V-223",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 853.383,
+     "till_s": 858.683,
+     "fran_ruta": 51203,
+     "till_ruta": 51521,
+     "sek": 5.3,
+     "hoger": "B-H-156",
+     "vanster": "B-V-225",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 860.983,
+     "till_s": 864.383,
+     "fran_ruta": 51659,
+     "till_ruta": 51863,
+     "sek": 3.4,
+     "hoger": "B-H-160",
+     "vanster": "B-V-228",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1S + V1S",
+     "fran_s": 879.883,
+     "till_s": 891.75,
+     "fran_ruta": 52793,
+     "till_ruta": 53505,
+     "sek": 11.87,
+     "hoger": "B-H-170",
+     "vanster": "B-V-243",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 903.65,
+     "till_s": 908.217,
+     "fran_ruta": 54219,
+     "till_ruta": 54493,
+     "sek": 4.57,
+     "hoger": "B-H-177",
+     "vanster": "B-V-248",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 908.383,
+     "till_s": 914.817,
+     "fran_ruta": 54503,
+     "till_ruta": 54889,
+     "sek": 6.43,
+     "hoger": "B-H-177",
+     "vanster": "B-V-250",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 924.217,
+     "till_s": 927.717,
+     "fran_ruta": 55453,
+     "till_ruta": 55663,
+     "sek": 3.5,
+     "hoger": "B-H-187",
+     "vanster": "B-V-260",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1S + V1S",
+     "fran_s": 936.517,
+     "till_s": 944.183,
+     "fran_ruta": 56191,
+     "till_ruta": 56651,
+     "sek": 7.67,
+     "hoger": "B-H-191",
+     "vanster": "B-V-264",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V2.3",
+     "fran_s": 954.617,
+     "till_s": 959.783,
+     "fran_ruta": 57277,
+     "till_ruta": 57587,
+     "sek": 5.17,
+     "hoger": "B-H-202",
+     "vanster": "B-V-279",
+     "sma_rorelser": 0
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 960.017,
+     "till_s": 965.083,
+     "fran_ruta": 57601,
+     "till_ruta": 57905,
+     "sek": 5.07,
+     "hoger": "B-H-202",
+     "vanster": "B-V-281",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1 + V1S",
+     "fran_s": 967.75,
+     "till_s": 970.683,
+     "fran_ruta": 58065,
+     "till_ruta": 58241,
+     "sek": 2.93,
+     "hoger": "B-H-205",
+     "vanster": "B-V-284",
+     "sma_rorelser": 2
+    },
+    {
+     "par": "H1S + V1S",
+     "fran_s": 985.167,
+     "till_s": 993.233,
+     "fran_ruta": 59110,
+     "till_ruta": 59594,
+     "sek": 8.07,
+     "hoger": "B-H-219",
+     "vanster": "B-V-295",
+     "sma_rorelser": 1
+    },
+    {
+     "par": "H1S + V1S",
+     "fran_s": 996.0,
+     "till_s": 998.967,
+     "fran_ruta": 59760,
+     "till_ruta": 59938,
+     "sek": 2.97,
+     "hoger": "B-H-220",
+     "vanster": "B-V-296",
+     "sma_rorelser": 0
+    }
+   ],
    "overgangar": {
     "H": {
      "H3Pn -> H3Pn": 38,
@@ -4771,7 +5379,9 @@
       "HEM",
       "VANTA"
      ],
-     "redan_lyft": [],
+     "redan_lyft": [
+      "frasse-plats-1-kort-2"
+     ],
      "brygga_efter_m": 0.157,
      "brygga_efter_s": 0.31
     },
@@ -5091,7 +5701,9 @@
       "DRA",
       "DRA"
      ],
-     "redan_lyft": [],
+     "redan_lyft": [
+      "frasse-plats-2-kort-1"
+     ],
      "klipp_fran_s": 947.283,
      "klipp_till_s": 948.283,
      "klipp_fran_ruta": 56837,
@@ -5346,7 +5958,9 @@
      "andra_handen": [
       "DRA"
      ],
-     "redan_lyft": [],
+     "redan_lyft": [
+      "frasse-plats-3-kort-1"
+     ],
      "klipp_fran_s": 815.183,
      "klipp_till_s": 816.117,
      "klipp_fran_ruta": 48911,
@@ -6510,64 +7124,12 @@
   {
    "kat": "GIV",
    "varfor": "första kortet till varje plats",
-   "dealer": "frasse",
-   "plats": 2,
-   "kort": 1,
-   "hand": "höger",
-   "id": "B-H-10",
-   "fran_s": 513.25,
-   "till_s": 514.25,
-   "fran_ruta": 30795,
-   "till_ruta": 30855,
-   "sek": 1.0,
-   "fran_lage": "H3P1",
-   "till_lage": "H3P2",
-   "syns": 1.0,
-   "klipp_fran_s": 513.25,
-   "klipp_till_s": 514.25,
-   "klipp_fran_ruta": 30795,
-   "klipp_till_ruta": 30855,
-   "vanstern_drar": "B-V-10",
-   "redan_lyft": [],
-   "ordning": 1
-  },
-  {
-   "kat": "GIV",
-   "varfor": "första kortet till varje plats",
-   "dealer": "frasse",
-   "plats": 3,
-   "kort": 1,
-   "hand": "höger",
-   "id": "B-H-125",
-   "fran_s": 769.1,
-   "till_s": 770.0,
-   "fran_ruta": 46146,
-   "till_ruta": 46200,
-   "sek": 0.9,
-   "fran_lage": "H1",
-   "till_lage": "H3P3",
-   "syns": 0.86,
-   "klipp_fran_s": 769.1,
-   "klipp_till_s": 770.3,
-   "klipp_fran_ruta": 46146,
-   "klipp_till_ruta": 46218,
-   "vanstern_drar": "B-V-186",
-   "brygga_fore_m": 0.009,
-   "brygga_fore_s": 0.0,
-   "brygga_efter_m": 0.059,
-   "brygga_efter_s": 0.2,
-   "redan_lyft": [],
-   "ordning": 2
-  },
-  {
-   "kat": "GIV",
-   "varfor": "första kortet till varje plats",
    "kort": 1,
    "saknas_for_platserna": [
     5
    ],
    "finns_i_filmen": false,
-   "ordning": 3
+   "ordning": 1
   },
   {
    "kat": "GIV-EGET",
@@ -6594,7 +7156,7 @@
    "brygga_fore_s": 0.0,
    "brygga_efter_m": 0.004,
    "brygga_efter_s": 0.0,
-   "ordning": 4
+   "ordning": 2
   },
   {
    "kat": "GIV-EGET",
@@ -6619,7 +7181,7 @@
    "vanstern_drar": "B-V-270",
    "brygga_efter_m": 0.061,
    "brygga_efter_s": 0.2,
-   "ordning": 5
+   "ordning": 3
   },
   {
    "kat": "GIV",
@@ -6647,7 +7209,7 @@
    "brygga_efter_m": 0.134,
    "brygga_efter_s": 0.27,
    "redan_lyft": [],
-   "ordning": 6
+   "ordning": 4
   },
   {
    "kat": "GIV",
@@ -6673,7 +7235,7 @@
    "brygga_fore_m": 0.134,
    "brygga_fore_s": 0.27,
    "redan_lyft": [],
-   "ordning": 7
+   "ordning": 5
   },
   {
    "kat": "GIV",
@@ -6699,7 +7261,7 @@
    "brygga_efter_m": 0.053,
    "brygga_efter_s": 0.2,
    "redan_lyft": [],
-   "ordning": 8
+   "ordning": 6
   },
   {
    "kat": "GIV",
@@ -6727,7 +7289,7 @@
    "brygga_efter_m": 0.016,
    "brygga_efter_s": 0.0,
    "redan_lyft": [],
-   "ordning": 9
+   "ordning": 7
   },
   {
    "kat": "GIV",
@@ -6751,7 +7313,7 @@
    "klipp_till_ruta": 48967,
    "vanstern_drar": "B-V-201",
    "redan_lyft": [],
-   "ordning": 10
+   "ordning": 8
   },
   {
    "kat": "GIV",
@@ -6779,7 +7341,7 @@
    "brygga_efter_m": 0.006,
    "brygga_efter_s": 0.0,
    "redan_lyft": [],
-   "ordning": 11
+   "ordning": 9
   },
   {
    "kat": "GIV",
@@ -6789,7 +7351,7 @@
     6
    ],
    "finns_i_filmen": false,
-   "ordning": 12
+   "ordning": 10
   },
   {
    "kat": "GIV-EGET",
@@ -6816,7 +7378,7 @@
    "brygga_fore_s": 0.2,
    "brygga_efter_m": 0.019,
    "brygga_efter_s": 0.0,
-   "ordning": 13
+   "ordning": 11
   },
   {
    "kat": "GIV-EGET",
@@ -6838,7 +7400,7 @@
    "brygga_fore_s": 0.2,
    "brygga_efter_m": 0.011,
    "brygga_efter_s": 0.0,
-   "ordning": 14
+   "ordning": 12
   },
   {
    "kat": "VANTA",
@@ -6856,7 +7418,7 @@
    "fran_lage": "H1 + V1",
    "till_lage": "H1 + V1",
    "syns": 1.0,
-   "ordning": 15
+   "ordning": 13
   },
   {
    "kat": "VANTA",
@@ -6874,7 +7436,7 @@
    "fran_lage": "H1 + V1S",
    "till_lage": "H1 + V1S",
    "syns": 1.0,
-   "ordning": 16
+   "ordning": 14
   },
   {
    "kat": "VANTA",
@@ -6892,7 +7454,7 @@
    "fran_lage": "H1S + V1S",
    "till_lage": "H1S + V1S",
    "syns": 1.0,
-   "ordning": 17
+   "ordning": 15
   },
   {
    "kat": "VANTA",
@@ -6910,7 +7472,7 @@
    "fran_lage": "H1 + V1S",
    "till_lage": "H1 + V1S",
    "syns": 1.0,
-   "ordning": 18
+   "ordning": 16
   },
   {
    "kat": "PEKA",
@@ -6932,7 +7494,7 @@
    "brygga_fore_s": 0.8,
    "brygga_efter_m": 0.023,
    "brygga_efter_s": 0.0,
-   "ordning": 19
+   "ordning": 17
   },
   {
    "kat": "SVEP",
@@ -6954,7 +7516,7 @@
    "brygga_fore_s": 0.2,
    "brygga_efter_m": 0.139,
    "brygga_efter_s": 0.28,
-   "ordning": 20
+   "ordning": 18
   },
   {
    "kat": "SVEP",
@@ -6976,7 +7538,7 @@
    "brygga_fore_s": 0.0,
    "brygga_efter_m": 0.025,
    "brygga_efter_s": 0.0,
-   "ordning": 21
+   "ordning": 19
   },
   {
    "kat": "KORT-IN",
@@ -6998,7 +7560,7 @@
    "brygga_fore_s": 0.93,
    "brygga_efter_m": 0.281,
    "brygga_efter_s": 0.56,
-   "ordning": 22
+   "ordning": 20
   },
   {
    "kat": "KORT-IN",
@@ -7020,7 +7582,7 @@
    "brygga_fore_s": 0.0,
    "brygga_efter_m": 0.015,
    "brygga_efter_s": 0.0,
-   "ordning": 23
+   "ordning": 21
   },
   {
    "kat": "HEM",
@@ -7042,7 +7604,7 @@
    "brygga_fore_s": 0.0,
    "brygga_efter_m": 0.006,
    "brygga_efter_s": 0.0,
-   "ordning": 24
+   "ordning": 22
   },
   {
    "kat": "HEM",
@@ -7064,7 +7626,7 @@
    "brygga_fore_s": 0.2,
    "brygga_efter_m": 0.207,
    "brygga_efter_s": 0.41,
-   "ordning": 25
+   "ordning": 23
   },
   {
    "kat": "TILL-SKON",
@@ -7086,7 +7648,7 @@
    "brygga_fore_s": 0.0,
    "brygga_efter_m": 0.081,
    "brygga_efter_s": 0.2,
-   "ordning": 26
+   "ordning": 24
   },
   {
    "kat": "TILL-SKON",
@@ -7108,7 +7670,7 @@
    "brygga_fore_s": 0.47,
    "brygga_efter_m": 0.132,
    "brygga_efter_s": 0.26,
-   "ordning": 27
+   "ordning": 25
   },
   {
    "kat": "GIV",
@@ -7134,7 +7696,7 @@
    "brygga_fore_m": 0.008,
    "brygga_fore_s": 0.0,
    "redan_lyft": [],
-   "ordning": 28
+   "ordning": 26
   },
   {
    "kat": "GIV",
@@ -7162,7 +7724,7 @@
    "brygga_efter_m": 0.055,
    "brygga_efter_s": 0.2,
    "redan_lyft": [],
-   "ordning": 29
+   "ordning": 27
   },
   {
    "kat": "GIV",
@@ -7190,7 +7752,7 @@
    "brygga_efter_m": 0.049,
    "brygga_efter_s": 0.2,
    "redan_lyft": [],
-   "ordning": 30
+   "ordning": 28
   },
   {
    "kat": "GIV",
@@ -7218,7 +7780,7 @@
    "brygga_efter_m": 0.037,
    "brygga_efter_s": 0.2,
    "redan_lyft": [],
-   "ordning": 31
+   "ordning": 29
   },
   {
    "kat": "GIV",
@@ -7230,7 +7792,7 @@
     6
    ],
    "finns_i_filmen": false,
-   "ordning": 32
+   "ordning": 30
   },
   {
    "kat": "GIV",
@@ -7256,8 +7818,68 @@
    "brygga_fore_m": 0.276,
    "brygga_fore_s": 0.55,
    "redan_lyft": [
-    "frasse-vanster-plats-1",
-    "danilo-vanster-plats-1"
+    "danilo-plats-1-kort-2",
+    "danilo-vanster-plats-1",
+    "frasse-plats-1-kort-2",
+    "frasse-vanster-plats-1"
+   ],
+   "ordning": 31
+  },
+  {
+   "kat": "GIV",
+   "varfor": "första kortet till varje plats",
+   "dealer": "frasse",
+   "plats": 2,
+   "kort": 1,
+   "hand": "höger",
+   "id": "B-H-10",
+   "fran_s": 513.25,
+   "till_s": 514.25,
+   "fran_ruta": 30795,
+   "till_ruta": 30855,
+   "sek": 1.0,
+   "fran_lage": "H3P1",
+   "till_lage": "H3P2",
+   "syns": 1.0,
+   "klipp_fran_s": 513.25,
+   "klipp_till_s": 514.25,
+   "klipp_fran_ruta": 30795,
+   "klipp_till_ruta": 30855,
+   "vanstern_drar": "B-V-10",
+   "redan_lyft": [
+    "danilo-plats-2-kort-1",
+    "danilo-plats-2-kort-2",
+    "frasse-plats-2-kort-1"
+   ],
+   "ordning": 32
+  },
+  {
+   "kat": "GIV",
+   "varfor": "första kortet till varje plats",
+   "dealer": "frasse",
+   "plats": 3,
+   "kort": 1,
+   "hand": "höger",
+   "id": "B-H-125",
+   "fran_s": 769.1,
+   "till_s": 770.0,
+   "fran_ruta": 46146,
+   "till_ruta": 46200,
+   "sek": 0.9,
+   "fran_lage": "H1",
+   "till_lage": "H3P3",
+   "syns": 0.86,
+   "klipp_fran_s": 769.1,
+   "klipp_till_s": 770.3,
+   "klipp_fran_ruta": 46146,
+   "klipp_till_ruta": 46218,
+   "vanstern_drar": "B-V-186",
+   "brygga_fore_m": 0.009,
+   "brygga_fore_s": 0.0,
+   "brygga_efter_m": 0.059,
+   "brygga_efter_s": 0.2,
+   "redan_lyft": [
+    "frasse-plats-3-kort-1"
    ],
    "ordning": 33
   },
@@ -7287,8 +7909,9 @@
    "brygga_efter_m": 0.004,
    "brygga_efter_s": 0.0,
    "redan_lyft": [
-    "frasse-mitten-plats-4",
-    "danilo-mitten-plats-4"
+    "danilo-mitten-plats-4",
+    "danilo-plats-4-kort-2",
+    "frasse-mitten-plats-4"
    ],
    "ordning": 34
   },

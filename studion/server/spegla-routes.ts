@@ -58,11 +58,13 @@ export type Giv = {
   forval: boolean;
   var: VarVy[];
 };
-export type Spegling = {film: {url: string; bredd: number; hojd: number; fps: number; ruta: {x: number; y: number; bredd: number; hojd: number}} | null; givar: Giv[]};
+/** filmas: så många av dockans inspelningar som görs om just nu (saknades eller var äldre än rörelsen; spegla-filma.ts). */
+export type Spegling = {film: {url: string; bredd: number; hojd: number; fps: number; ruta: {x: number; y: number; bredd: number; hojd: number}} | null; givar: Giv[]; filmas: number};
 
 type Json = Record<string, any>;
 /** host: the studio server's own address when it stands on another port than 4319 (a trial server in a worktree). */
-export type Options = {casino?: string; probe?: (file: string) => Promise<Probe | null>; host?: string};
+/** filma: köar en ny inspelning av dockans rörelse och säger om den står i kön (studions server ger spegla-filma.ts koa; utan den görs inget om). */
+export type Options = {casino?: string; probe?: (file: string) => Promise<Probe | null>; host?: string; filma?: (f: {docka: string; rorelse: string}) => boolean};
 
 // ---- läsa, med en cache per fil och ändringstid ------------------------------------------------------------------
 const cache = new Map<string, {key: string; value: unknown}>();
@@ -166,6 +168,7 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     ? {url: '/api/spegla/film', bredd: kalla.width, hojd: kalla.height, fps: kalla.fps, ruta: {x: c.x, y: c.y, bredd: c.width, hojd: c.height}} : null;
 
   const alla = await lyften(casino), givar: Giv[] = [];
+  let filmas = 0;
   // (varje docka med en samling: rörelserna som är förvalda för en plats eller en väntan)
   const forvalda = new Set<string>();
   for (const d of new Set(alla.map(l => l.docka))) for (const r of Object.values((await json(path.join(casino, KALLOR.dockorna, `samling-${d}.json`)))?.forval ?? {})) if (typeof r === 'string') forvalda.add(r);
@@ -200,6 +203,8 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     const ks = await stat(klippFil).catch(() => null);
     if (ks?.isFile() && ks.mtimeMs >= l.mtimeMs && passar(await probe(klippFil), l.rutor))
       var_.push({id: 'dockan', namn: 'Dockan', url: `/api/spegla/klipp/${klipp}?v=${Math.round(ks.mtimeMs)}`});
+    // (inspelningen saknas eller är äldre än rörelsen: den görs om av sig själv, och visas när den är klar)
+    else if (options.filma?.({docka: l.docka, rorelse: l.rorelse})) filmas++;
     // En persons filmer heter efter personen och ett löpande nummer över alla prov, i den ordning proven gjordes (Anna 1 är
     // den äldsta), och den senaste står först, så att inga två filmer har samma namn.
     const filmer: VarVy[] = [], antal = new Map<string, number>();
@@ -220,7 +225,7 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     givar.push({id: `${l.docka}-${l.rorelse}`, docka: l.docka, namn: `${dockNamn(l.docka)}, ${rorelseOrd(l.rorelse)}`, fps: l.fps, rutor: l.rutor, tider: t.tider, lyftetTill: t.lyftetTill, marken, forval: forvalda.has(path.basename(l.file, '.json')), var: var_});
   }
   givar.sort((a, b) => a.docka.localeCompare(b.docka) || a.id.localeCompare(b.id, 'sv', {numeric: true}));
-  return {film, givar};
+  return {film, givar, filmas};
 }
 
 // ---- svaren --------------------------------------------------------------------------------------------------------

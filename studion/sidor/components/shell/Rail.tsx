@@ -32,7 +32,7 @@ export const VIEWS: readonly View[] = [
   { href: "/karta/", label: "Karta", hint: "Rörelseschemat: ankarena, rörelserna och vad som finns för varje docka", icon: Workflow },
   { href: "/bestall/", label: "Beställ", short: "Beställ", hint: "De betalda anropen hos Runway: pris och dag, saldot och agenternas dag", icon: Clapperboard, group: "Filmerna" },
   // Granska is the proofs; the count beside it is the proofs without his word.
-  { href: "/granska/", label: "Granska", hint: "Proven: filmer och bilder som väntar på din dom", icon: ScanEye },
+  { href: "/granska/", label: "Granska", hint: "Proven: filmer och bilder som väntar på dig", icon: ScanEye },
   { href: "/matt/", label: "Mått", hint: "Alla mått ur koden: kameror, bord, kortplatser, dockor och rörelser, bredvid livebordet", icon: Ruler, group: "Grunden" },
   { href: "/scenen/", label: "Scenen", hint: "Bordet, skon och rummet i 3D: byt utseende, spara det under ett namn och välj ett sparat", icon: Box },
   { href: "/spegla/", label: "Spegla", hint: "Vår vy lagd på Youtubefilmen som livebordet är mätt ur, ruta för ruta", icon: SquareSplitHorizontal },

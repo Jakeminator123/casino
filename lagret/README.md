@@ -24,6 +24,9 @@ Kommandona körs från repots rot.
   Det som sparas som referens fast ingen kod läser det (källornas egna dockor) står i `REFERENS`: det räknas inte till
   det inget pekar på.
   En ny mapp med media skrivs in i `PLATSER` och i `.gitignore` i samma steg (testet håller dem mot varandra).
+  Tagningarna i Dockan (`dockan/tagningar/`) är små texter som Git får ha: en tagning Git har står fast, och bara de
+  andra är saker här. Sidan Dockan tar bort en tagning genom `radera.ts` (`../dockan/editor/tagningar.ts`), och kvittot
+  säger då att det var sidan Dockan.
 - **Raderingen** sker aldrig av sig själv. Frågan säger följden; det som inte går att göra om gratis, det betalda, det
   koden laddar eller ett register nämner och det som väntar på hans dom kräver ett andra klick. Det Git har, hans
   anteckningar och Beslut, hans sparade utseenden, liggarna över betalda anrop och livebordets film erbjuds aldrig.

@@ -4,7 +4,8 @@ Grunddockan och allt hon gör: kroppen i kod, rörelserna lyfta ur filmen av liv
 (eller en persondocka) spelar och filmas, och verktygen för agenter. Mappen lånar och kopierar inte: måtten kommer ur
 `../standarden/` och lyften ur `../live-bj/data/lyft/`. Modellerna byggs i Blender av `bygge/` och ligger i
 `bygge/modeller/` (inte i Git; `bygge/README.md`). Editorn spelar
-rörelserna som de är och sparar inget; de görs och rättas i `verktyg/lyft-till-docka.ts` (skillen `granska-rorelse`).
+rörelserna som de är och ändrar dem aldrig; de görs och rättas i `verktyg/lyft-till-docka.ts` (skillen `granska-rorelse`).
+Det han ställer in ovanpå en rörelse i editorn sparar han som en tagning (`tagningar/`).
 Hur Jakob vill att det ska se ut står i `../domen/DOMAR.md`.
 
 ## Mappar
@@ -18,15 +19,19 @@ dockan/
                        (också från de sju platserna, ../standarden/kameror.ts), uttrycken i ansiktet och inspelningen
     server.ts          editorns server (bara den här datorn, port 4320): sidan, dess moduler, rörelserna och modellerna,
                        var och en mot en lista eller ett mönster; three.js ur paketen i repots rot
-    inspelning.ts      inspelningarna: film av bilderna (FFmpeg), en i taget per namn, i inspelningar/
-    dockval.ts         vilken docka, plats, sekvens och källa för given sidan visar ur adressen; ren kod
+    inspelning.ts      inspelningarna: film av bilderna (FFmpeg), en i taget per namn, i inspelningar/, och bredvid varje
+                       film tagningen som den var när filmen gjordes (<filmen>.tagning.json)
+    tagning.ts         en tagnings form, namnens regler, adressen som öppnar den och filmens namn; ren kod
+    tagningar.ts       tagningarna i servern: spara, öppna, lista och ta bort (det sista genom ../lagret/radera.ts)
+    dockval.ts         vilken docka, plats, kort, sekvens och källa för given sidan visar ur adressen; ren kod
+    schemat.ts         rörelseschemats rörelser för en docka, som finns eller saknas, och vilken ett klick spelar; ren kod
     rorelse.ts         en rörelse som den är (`ensam`) eller flera från ankare till ankare (`sekvens`), takt, uttryck
     scen.ts, rum.ts    scenen och rummet: livebordet ur Blender, stolen och ljuset
     armar.ts           underarmarnas luft över bordets kant, mätt på dockan som visas (ändrar ingenting), och kroppens mått
     kroppens-granser.ts  spärren som håller en ställning inom vad en kropp kan
   kropp/               dockans kropp i kod: doll.ts (grunddockans och persondockornas mått), persondockor.ts (skrivs av
                        ../personen/ny_dealer.py), figure-model.ts (modellen i scenen), body.ts, hand-pose.ts,
-                       hand-rule.ts, handstallningar.ts (handbytets handställningar, satta för hand), lyft.ts (armens
+                       hand-rule.ts, handstallningar.ts (handbytets och vilans handställningar, satta för hand), lyft.ts (armens
                        räckvidd, bordet under armen och armbågens jämna väg), svans.ts (svansarna efter ett kort
                        och mönstret som väljer mellan dem), fingertopp.ts, sitter.ts
   bygge/               bygget i Blender av dockorna, livebordet och stolen, och måttfilen det läser (bygge/README.md);
@@ -45,7 +50,9 @@ dockan/
                        ytterkanterna av en vuxens mått, eller en docka som finns (`--docka <namn>`), i vanliga ord
   tester/              testerna för kroppen, rörelserna och editorn; editor-adresser.test.ts håller varje adress sidan
                        laddar mot servern
-  inspelningar/        editorns inspelningar; går inte in i Git
+  tagningar/           hans tagningar, en liten text var (<namn>.json), skrivna bara av editorns server; mappen finns
+                       när den första är sparad
+  inspelningar/        editorns inspelningar, var och en med sin tagning bredvid; går inte in i Git
 ```
 
 Filmens efterarbete (`lagg-pa-bord.ts`, `i-dockans-takt.ts`) ligger i `../filmen/efterarbete/`.
@@ -64,6 +71,12 @@ Kommandona körs från repots rot.
   vägras. `?sekvens=1` är kort 1 till alla sju platser. Ett kort namn (`p4`, `p4c2`) är standardgiven, Danilos;
   Frasses variant väljs med knapparna Givens källa på sidan, `?kalla=frasse` eller `titta.ts --kalla frasse`, och ett
   namn som säger sin källa (`p4-frasse`) står som det är.
+- Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
+  kort 1 och 2 är hela givar, kort 3–7 spelas som samlingen säger (`dockval.ts` `kortval`), och ett kort dockan saknar
+  går inte att välja. Under Alla rörelser står rörelseschemats rörelser för dockan: de som finns spelas med ett klick,
+  de andra står som saknas (`schemat.ts`; samma filer och samma schema som studions Karta läser).
+- En tagning öppnas med listan i panelen, `?tagning=<namn>` eller `titta.ts --tagning <namn>`, och tagningen som en
+  film spelades in med öppnas med `?film=<filmens namn>` eller `titta.ts --film <filmens namn>`.
 - Bilder att granska: `node dockan/verktyg/titta.ts --ut <mapp> --plats 4 --kamera spel,sida` (grunddockan är
   förvald; `--docka <namn>` för en persondocka, `--giv` för en giv).
 - Kroppsprovet: `node dockan/verktyg/kropp-prov.ts --docka viktor` prövar en dockas rörelser mot hennes kropp, och
@@ -102,11 +115,23 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   till plats n, kort 1 och 2, delad i `-till-bytet-<källa>` (A2.3 till handbytet A2M) och `-bytet-p<n>-<källa>` (till
   kortplatsen och hem till A2.3); kort 3–7 (standardens regel) har bara den andra halvan, `-bytet-p<n>c<m>-<källa>`,
   från en källa per kort, och spelas efter den källans första halva (`samling-grund.json` `rader`, fältet `spelas`); `-vantan-<källa>-<n>` är en väntan i vilan. Vårt eget, utan källa: `-till-skon` och
-  `-hem` (mellan vilan och skon) och ankarena `ankare-vila-grund.json` (A1), `ankare-skon-grund.json` (A2.3) och
+  `-hem` (mellan vilan och skon) och vilan `ankare-vila-grund.json` (A1). Ur filmen: ankarena `ankare-skon-grund.json` (A2.3) och
   `ankare-byte-grund-<källa>.json` (A2M). `samling-grund.json` säger standardgiven, varianterna per kortplats och förvald väntan. En
   persondockas filer heter likadant med hennes namn i stället för `grund`. Det råa lyftet är sanningen om var
   händerna är; det som är vårt eget står i verktygets huvud och i rörelsens `made`. Filerna skrivs aldrig för hand.
   Kontrollen är `verktyg/lyft-kolla.ts` och testet `tester/lyft-till-docka.test.ts`.
+- **Vilan (A1) är vår egen** (Jakobs val 2026-11-30): båda händerna liggande på filten framför honom, handflatan ned
+  (handställningen `vilar`), handlederna 10 cm framför filtens kant och 19 cm från kroppens mitt åt var sida (en kropp
+  med bredare axlar: 2,5 cm utanför axelleden), händerna riktade 10° inåt, så att de går fria från hans två första kort
+  med minst 1 cm; underarmarna ligger an mot rullen vid hans kant (`VILAN` och `ankaret` i `verktyg/lyft-till-docka.ts`).
+  Väntorna, `-till-skon` och `-hem` börjar och slutar exakt där. I en väntan lever händerna (`VANTAN`): handleden följer
+  källans små rörelser tvärs synlinjen längs filten, högst 15 mm, och fingrarna lyfter lite då och då, vårt eget; axlar,
+  armbågar, huvud, blick och min är källans. Ankaret vid skon (A2.3) och givarna är byggda från vilan som den var
+  (`vilanForr`) och står tal för tal.
+- **Ingenting går genom rullen vid hans kant** (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid
+  magen") i rörelserna som börjar eller slutar i vilan: bygget lyfter en hand som skulle gå i den (`overBordet`) och
+  vrider en armbåge vars underarm skulle det (`urRullen`), `lyft-kolla.ts` spärrar på mer än 1 mm (`iRullen`), och testet
+  håller det. Att ligga an är tillåtet. Givarna prövas inte så än: talet står i kontrollen för varje rörelse.
 - **Svansarna** (Jakob 2026-11-30, om handens sväng hem efter varje kort: den "ska kunna finnas, men om den ska finnas
   så ska den varieras med andra"). Från rutan där högern lämnar kortet (givens `made.times.vila`, schemats A3PnCm) har
   varje giv till kort 1 och 2 två svansar som egna filer bredvid given, som står orörd: `-hem-till-skon-p<n>[c2]-<källa>`
@@ -121,7 +146,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   handens vridning per ruta. Kort 3–7 har ingen svans än. Kontraktet håller `tester/svansar.test.ts`.
 - **Händerna i en giv är satta för hand** (Jakob 2026-11-30): handbytet är samma få ögonblick i varje giv, och vart och
   ett är en ställning med namn i `kropp/handstallningar.ts`: fingrarnas och tummens leder i grader, handens lutning mot
-  filten och var kortet sitter i handen. Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
+  filten och var kortet sitter i handen. Båda: `vilar` (vilan). Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
   `vantar`, `tar` (kortet mellan pekfingrets och tummens toppar), `bar` (en lös näve med kortet under fingrarna),
   `vander` (på kant mellan tummen och pekfingret), `faller` och `lagger` (plant under tummen). Rörelsen går mellan dem
   i lyftets takt (`GANGEN`), handledernas väg är lyftets, och det en källa gör annorlunda står i `KALLANS`. En
@@ -139,6 +164,17 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   händelsernas rutor.
 - **Editorn** (`editor/`) spelar rörelserna som de är och filmar dem genom livebordets kamera eller en plats kamera
   (`verktyg/titta.ts`); inspelningarna ligger i `inspelningar/`.
+- **Tagningarna** (Jakob 2026-11-30: "editera egna tagningar som ska kunna återställas", "att de ska kunna
+  reproduceras så hela scenen också sparas"): en tagning är allt som gör en uppspelning till den den är, sparat under
+  ett namn i `tagningar/<namn>.json`: dockan, rörelsernas namn, farten per del, ändringarna han har dragit, uttrycken,
+  de små egna rörelserna, utseendet och kameran (`editor/tagning.ts` säger formen). Den ligger bredvid rörelserna och
+  ändrar dem aldrig; Återställ till rörelsen tar honom till grunden, och den sparade tagningen ligger kvar. En film
+  av en sparad tagning heter `tagning-<namn>-<delen>-<kameran>-<dockan>`, och bredvid varje film ligger tagningen som
+  den var när filmen gjordes, så att filmen kan göras om från en annan kamera också när tagningen har ändrats. En
+  tagning som pekar på en docka eller rörelse som inte finns längre säger det och spelar inget annat.
+  **En tagning Git har står fast:** sidan skriver inte över den och tar inte bort den (lagrets regel för det Git har),
+  och hans ändring av den sparas som en egen tagning bredvid. Committa därför en tagning bara när den ska stå fast;
+  hans egna ligger i mappen utan att vara committade, och tas bort från sidan genom `../lagret/radera.ts`.
 
 | Ord | Betydelse |
 | --- | --- |
