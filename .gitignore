@@ -107,3 +107,7 @@ next-env.d.ts
 # filmen: the two plates of the table (the table alone, and with the shoe, through the live table's camera) that the
 # after-work lays every film on; kept inputs, made again with the recipe in filmen/efterarbete/lagg-pa-bord.ts
 /filmen/efterarbete/plattor/
+
+# Hans sparade tagningar i Dockan: hans egna arbetsfiler, som sidan skriver om och tar bort. En tagning som Git har står
+# fast för sidan (lagret raderar aldrig det Git har), så de hålls utanför.
+dockan/tagningar/
