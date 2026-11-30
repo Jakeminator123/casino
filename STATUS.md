@@ -99,6 +99,10 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    (`dockan/kropp/handstallningar.ts` i grenen). Frasses byte blev sämre än huvudträdets (händerna går i varandra och kortet
    blir kvar vid skon), och plats 3 och 7 är Frasses givar; en fingertopp går också genom kortet i ruta 27–28. En tredje
    omgång rättar det. Grenen slås ihop först när Frasses byte är minst lika bra som i huvudträdet; handens storlek tas efter det.
+   Förvalet per plats väljs i dag efter vilken källas kort som landade närmast kortplatsen (`forvalAv` i
+   `lyft-till-docka.ts`), därför är plats 3 och 7 Frasses. Med hans ord att en bra giv per plats räcker kan alla sju tas
+   från Danilo, som har givar till alla platser; det är inte gjort. Ankarbilden i vilan görs om efter dockans ruta, och
+   en hel film får en sista bild (granskarens fynd).
 2. **Metoden vidare** (`filmen/METODEN.md`, hans 5/5 på film 10): `ny_dealer.py --en-film` ska skriva filmen för flera givar
    (i dag en giv; anropen för två och sju givar skrevs av engångsskript och ligger i provets `original/`), efterarbetet
    (utskärningen och kortens valörer) ska finnas för en enda film, och sedan samma sekvens genom de andra platsernas
@@ -149,8 +153,10 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   som referens (72). Hans dom 2026-11-30: film 10 (Kling 4) 5/5 "för Camila och de två givar hon ger", film 11 Inte bra; en
   oberoende granskare ser på dem. Metoden står nu i `filmen/METODEN.md`. På hans ja samma dag är film 12 lagd: första
   kortet till alla sju platser i en film på 21 s, Kling 4 i 1080p (475 krediter; `original/alla-platser/`). Den är levererad och
-  ligger i provet som film 12: den går genom hela sekvensen och sju kort ligger kvar, men den är inte granskad i närbild och
-  väntar på hans dom. Saldot är 3 244.
+  ligger i provet som film 12 och väntar på hans dom. En oberoende granskare (inte hans ord) säger Nja om film 10 och 12 och
+  Inte bra om film 11: film 12 håller lika bra i sjunde given som i första, och alla sju korten ligger kvar, men varje
+  handbyte har en till fyra felritade rutor (fler i Frasses givar till plats 3 och 7), händerna är 10–20 % större än dockans,
+  korten landar upp till 2 cm från dockans platser, och filmen slutar 4 cm från där den började (ingen sista bild). Saldot är 3 244.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
   ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
   svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning

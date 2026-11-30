@@ -91,9 +91,9 @@ Alla med Camila (`camila-herrera`), en person som inte hade körts förut, i pro
 | Film | Sekvens | Modell och bilder | Drog | Dom |
 | --- | --- | --- | --- | --- |
 | 8 | Vilan, en giv till plats 4, vilan (5 s) | Kling 4 i 1080p, sex ankarbilder med sista bild | 113 | Jakob: Bra, "bra om än inte perfekt". Granskaren: Nja, för handbytets fem rutor |
-| 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger" |
-| 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Jakob 2026-11-30: Inte bra ("Hailuo Lite var skit") |
-| 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Levererad 2026-11-30 (21,0 s, 505 rutor): går genom hela sekvensen, och sju kort ligger kvar. Inte granskad i närbild och inte dömd än |
+| 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger". Granskaren: Nja |
+| 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Jakob 2026-11-30: Inte bra ("Hailuo Lite var skit"). Granskaren: Inte bra, ansiktet byts och takten tappas |
+| 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Väntar på Jakobs dom. Granskaren: Nja, samma nivå som film 10 giv för giv |
 
 Det filmerna har visat:
 
@@ -102,7 +102,15 @@ Det filmerna har visat:
   vid skon.
 - Dockans fel blir filmens. Handbytet är den svåra delen, och det är samma få rutor i varje giv.
 - Persondockan har grunddockans hand, som är en mans: Camila fick för stora händer (6,9 cm över knogarna mot hennes
-  mätta 5,9).
+  mätta 5,9). Ankarbilden gör dem ännu bredare än dockans, och i filmen är högerhanden 10–20 % större än dockans
+  (granskaren, film 10 och 12).
+- En film på 21 s med sju givar håller lika bra i sjunde given som i första: takten (0,96, 0,09 s efter dockan),
+  ansiktet och korten, som alla ligger kvar (granskaren, film 12).
+- Varje handbyte har en till fyra felritade rutor där fingrar syns genom kortet, och fler i givarna mätta från
+  Frasse (plats 3 och 7) än från Danilo. Felen kommer ur dockans handbyte.
+- Korten landar upp till 2 cm från dockans platser, och utan sista bild stannar handen cirka 4 cm från där den
+  började. Efterarbetet ska alltså följa filmens kort, och en hel film bör få en sista bild.
+- Ankarbilden i vilan följer inte dockans ruta (högerhanden 6 cm åt sidan): den görs om.
 
 ## Priserna
 
