@@ -107,7 +107,12 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    28 krediter, ankarbilderna 51 och filmen med två givar i Kling 4 i 720p 136, alltså 215. Kedjan kördes med dockan som den
    är (det gamla handbytet, grunddockans hand), mot hans ord att anpassningarna skulle göras först, eftersom han inte ville
    vänta i timmar; anpassningarna nedan gäller nästa film. Fotosteget gjordes för hand och byggs in i kommandot i grenen
-   `wt/nydealer`. Bakgrunden (hans ord 2026-11-30): en person som inte har körts förut, ur tre dåliga foton som görs om
+   `wt/nydealer`, som är ihopslagen: `--steg 0` gör standardbilderna och `--plats 4,6 --en-film` filmen med flera givar.
+   Hans ord om provet: "Allt ser mycket bra ut", utom dockans sista halva sekund: högra armbågen på vägen hem till vilan.
+   Mätt i editorn: Viktors armbåge går 17 cm in mot kroppen och 28 cm bakåt och hoppar tillbaka på en ruta (grunddockans
+   går 4 cm och 10 cm, jämnt). Dockan har bredare axlar och längre överarm än grunddockan men samma handlägen, och
+   armbågens uträkning håller inte för det: den ska följa sin förra ruta och aldrig gå in i bålen. Det rättas först i
+   nästa omgång på dockan. Bakgrunden (hans ord 2026-11-30): en person som inte har körts förut, ur tre dåliga foton som görs om
    med AI till de tre standardbilderna, sedan mått, docka, rörelser, dockans film, ankarbilder och filmen med två givar
    (vilan, plats 4, plats 6, vilan) i Kling 4. Personen är hans vän, som enligt honom har samtyckt; fotona ligger i
    `personen/bilder/viktor-berg/kalla/` (utanför Git, artistnamn) och visar bara ansiktet, så kroppen i standardbilderna blir
