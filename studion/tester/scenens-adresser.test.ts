@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {PAGES, PORT, SCENE_FILES, SCRIPTS, STANDARD_FILES, STANDARD_ROOT, VENDOR, forBrowser, handedOut, movedAddress, portOf, staticFile, studioAddress} from '../server/adresser.ts';
+import {PAGES, PORT, SCENE_FILES, SCRIPTS, STANDARD_FILES, STANDARD_ROOT, VENDOR, forBrowser, handedOut, movedAddress, notAnswered, portOf, staticFile, studioAddress} from '../server/adresser.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /** Every module of our own that the server hands out: address → file, from the repo root. */
@@ -100,7 +100,7 @@ test('what lies beside the server in the repo root is refused: the keys, the led
     '/domen/prov/../../.env.local', '/domen/prov/..%2f..%2f.env.local', '/domen/prov/x/.env.local', '/domen/prov/x/.dold/a.png', '/domen/prov/a.png', '/domen/prov/x/a.txt', '/domen/prov/x/a.png/',
     '/scenen/media/rooms/..%2f..%2f..%2f.env.local', '/scenen/media/rooms/../../../.env.local', '/scenen/media/x.jpg', '/scenen/media/rooms/x.png', '/scenen/media/hemligt/x.jpg', '/scenen/media/rooms/a/b.jpg',
     // the scene's files that are not the page's, and source as it is written
-    '/scenen/material.json', '/scenen/nycklar.js', '/scenen/utseenden.js', '/scenen/spara-utseende.js', '/scenen/sida.ts', '/scenen/index.html', '/scenen/README.md', '/scenen/tester/utseenden.test.js',
+    '/scenen/material.json', '/scenen/utseenden.js', '/scenen/spara-utseende.js', '/scenen/sida.ts', '/scenen/index.html', '/scenen/README.md', '/scenen/tester/utseenden.test.js',
     // the server's own code, the map, the standard's tool, the root's files
     '/studion/server/server.js', '/studion/server/adresser.js', '/studion/server/flik-sidan.ts', '/studion/sidor/package.json', '/lagret/karta.js', '/lagret/radera.js', '/standarden/matt.js', '/standarden/kameror.js', '/standarden/MATT.md',
     '/package.json', '/package-lock.json', '/AGENTS.md', '/start.ts', '/.git/config', '/.gitignore', '/.claude/settings.json',
@@ -119,7 +119,7 @@ test('what lies beside the server in the repo root is refused: the keys, the led
   // Nothing is handed out for lying in a folder: every file a named address leads to is one of these, and no name begins with a dot.
   const files = [...Object.values(PAGES), ...Object.values(MODULES), ...SCENE_FILES];
   for (const file of files) assert.match(file, /^(?:scenen\/(?:index\.html|rum\.json|[a-z-]+\.ts|media\/[a-z0-9_/-]+\.(?:jpg|webp))|studion\/server\/flik-sidan\.ts|standarden\/(?:space|table-live|standard)\.ts)$/, file);
-  assert.equal(Object.keys(SCRIPTS).filter(a => a.startsWith('/scenen/')).length, 12, 'the 3D scene has twelve modules');
+  assert.equal(Object.keys(SCRIPTS).filter(a => a.startsWith('/scenen/')).length, 13, 'the 3D scene has thirteen modules (the last is the register of its keys, nycklar.ts)');
 });
 
 test('the port: 4319, or the one after --port for a trial server', () => {
@@ -129,4 +129,36 @@ test('the port: 4319, or the one after --port for a trial server', () => {
   assert.equal(portOf(['--port', '4331']), 4331);
   assert.equal(portOf(['--status', '--port', '4331']), 4331);
   for (const bad of [['--port'], ['--port', 'x'], ['--port', '80'], ['--port', '70000'], ['--port', '43 31'], ['--port', '--open']]) assert.throws(() => portOf(bad), /Ange porten efter --port/, bad.join(' '));
+});
+
+test('a page of another website in his browser is answered nothing: no proof, no person\'s picture, no route; the studio, the address bar and this computer\'s tools are', () => {
+  const own = {host: '127.0.0.1:4319'}, ask = (pathname: string, headers: Record<string, string>, method = 'GET') => notAnswered(method, pathname, {...own, ...headers}, 4319);
+  const FILES = ['/domen/prov/ett-prov/film.mp4', '/domen/prov/ett-prov/a.png', '/api/personer/bild', '/api/lager/fil', '/api/proofs', '/api/proof-notes', '/api/decisions', '/api/matt', '/scenen/media/rooms/hall.jpg', '/studio/', '/health'];
+  for (const p of FILES) {
+    // (as the studio's own page asks, as the address bar or another program opens it, and as Node or curl asks)
+    assert.equal(ask(p, {'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty'}), null, `${p} from the studio`);
+    assert.equal(ask(p, {'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document'}), null, `${p} from the address bar`);
+    assert.equal(ask(p, {}), null, `${p} from a tool on this computer`);
+    // (another website: an <img>, a <video>, a fetch, a frame; and another server of this computer, as the editor on 4320)
+    for (const site of ['cross-site', 'same-site']) for (const [mode, dest] of [['no-cors', 'image'], ['no-cors', 'video'], ['no-cors', 'script'], ['cors', 'empty'], ['navigate', 'iframe']])
+      assert.ok(ask(p, {'sec-fetch-site': site, 'sec-fetch-mode': mode, 'sec-fetch-dest': dest}), `${p} as ${dest} from a ${site} page`);
+    assert.ok(ask(p, {origin: 'https://example.com'}), `${p} with another Origin and no word from a browser`);
+    assert.equal(ask(p, {origin: 'http://127.0.0.1:4319'}), null);
+  }
+  // A link to the studio in a chat on the web still opens it; a route never opens from another site, and nothing is posted from one.
+  const link = {'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document'};
+  assert.equal(ask('/studio/granska/', link), null);
+  assert.equal(ask('/', link), null);
+  assert.ok(ask('/api/proofs', link)); assert.ok(ask('/api/personer/bild', link));
+  assert.ok(ask('/studio/granska/', link, 'POST'));
+  // Another name for this computer (a website that points its name here), and another port's server, are refused whatever they say.
+  assert.ok(notAnswered('GET', '/studio/', {host: 'evil.example:4319', 'sec-fetch-site': 'same-origin'}, 4319));
+  assert.ok(notAnswered('GET', '/studio/', {host: '127.0.0.1:4319', 'sec-fetch-site': 'same-origin'}, 4331));
+  assert.ok(notAnswered('GET', '/studio/', {}, 4319), 'no Host at all');
+});
+
+test('the server asks notAnswered before it answers anything', () => {
+  const code = readFileSync(path.join(repo, 'studion/server/server.ts'), 'utf8'), at = code.indexOf('if(notAnswered(req.method,url.pathname,req.headers,port)){res.writeHead(403).end();return;}');
+  assert.ok(at > 0, 'the check stands in the request handler');
+  for (const route of ["url.pathname==='/health'", "'/api/", 'staticFile(url.pathname)', 'resolveStudio(url.pathname)', 'handleCasino(']) assert.ok(code.indexOf(route, code.indexOf('http.createServer')) > at, `${route} is answered after the check`);
 });

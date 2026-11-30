@@ -14,7 +14,8 @@
  * - perSecond of the film made (body.duration); with films sent along (filmsOf) withInputFilm holds instead: perSecond
  *   of the film made plus perInputSecond of the longer of the films sent, together, and the film made;
  * - perStartedInputSecond of the film that is made over, every started second of it.
- * The price is rounded up to whole credits; minimum is the least a call costs.
+ * The price is rounded up to whole credits; minimum is the least a call costs. That is the price of one output: a call
+ * that asks for several (body.outputCount) costs that many times it.
  */
 export type Price = {
   model: string; ratio?: string; quality?: string;
@@ -63,11 +64,26 @@ export function rulesProblem(policy: unknown): string | null {
   return null;
 }
 
+/**
+ * The addresses of Runway's API a call may go to: the ones where the model the body names (body.model) is what is made
+ * and paid for, so that the price table's row for that model is the call's price. At any other address (a saved model
+ * router, a workflow, a recipe) something else decides what is run, and the table has no price for it. A new address
+ * is written here with the first price row for a model of it.
+ */
+export const PRICED_ENDPOINTS: readonly string[] = ['/v1/text_to_image', '/v1/image_to_video', '/v1/text_to_video', '/v1/video_to_video', '/v1/character_performance'];
+/** Why a call may not go to `endpoint`, or null. */
+export function endpointProblem(endpoint: unknown): string | null {
+  return typeof endpoint === 'string' && PRICED_ENDPOINTS.includes(endpoint) ? null
+    : `endpoint ska vara en av Runways adresser som pristabellen gäller för (${PRICED_ENDPOINTS.join(', ')}), inte ${String(JSON.stringify(endpoint)).slice(0, 80)}: bara där är det modellen i anropet som görs och betalas.`;
+}
+
 const FILM_KEYS = new Set(['videoUri', 'promptVideo', 'referenceVideos']), FILM_FILE = /^(?:\$file:|https?:\/\/|runway:\/\/).*\.(?:mp4|mov|webm|mkv|m4v|avi)(?:[?#]|$)/i;
 /**
- * The films a call sends along: what stands under videoUri, promptVideo and referenceVideos, and any other file or
- * address in the body that names a film (.mp4, .mov, …). files: the ones that are files on this computer ("$file:<path>", the path); others: how many are
- * not (an address), whose length only the call file can say (inputSeconds).
+ * The films a call sends along, as its body names them: what stands under videoUri, promptVideo and referenceVideos, and
+ * any other file or address in the body that names a film (.mp4, .mov, …). files: the ones that are files on this
+ * computer ("$file:<path>", the path); others: how many are not (an address). This is the reading of a body alone, for
+ * the one that writes a call; the client (filmen/runway-api.ts sentOf) goes by what the files ARE, measures every film
+ * whatever it is called, and sends no address at all.
  */
 export function filmsOf(body: unknown): { files: string[]; others: number } {
   const files: string[] = [];
@@ -83,19 +99,25 @@ export function filmsOf(body: unknown): { files: string[]; others: number } {
   return { files, others };
 }
 
-/** What a call costs at most by the table, or what is lacking to say it: no row for it, the length of the film made, or the length of the films sent. */
-export type CallPrice = { credits: number; basis: string } | { lacks: 'row' | 'duration' | 'inputSeconds' };
+/** What a call costs at most by the table, or what is lacking to say it: no row for it, the length of the film made, the length of the films sent, a count of outputs that is a count, or (film) a row that prices the film the call sends. */
+export type CallPrice = { credits: number; basis: string } | { lacks: 'row' | 'duration' | 'inputSeconds' | 'outputCount' | 'film' };
 /**
  * The price of a call from the table, by what its body says (model, ratio, quality, duration, the pictures and films it
- * sends). inputSeconds: the length of the films sent with the call, together (the client measures the files and takes
- * an address's length from the call file; ny_dealer.py knows its own). A price that hangs on a length nobody has said is
- * no price: there is no "at least" that a call can be placed on.
+ * sends, and how many outputs it asks for). inputSeconds: the length of the films sent with the call, together (the
+ * client measures every file that is a film; ny_dealer.py knows its own). A length that is given means a film is sent,
+ * whatever the body calls it. A price that hangs on a length nobody has said is no price: there is no "at least" that a
+ * call can be placed on.
  */
 export function priceOf(body: unknown, prices: readonly Price[], inputSeconds?: number): CallPrice {
   const b = isRecord(body) ? body : {};
   const row = prices.find((p) => p.model === b.model && (p.ratio === undefined || p.ratio === b.ratio) && (p.quality === undefined || p.quality === b.quality));
   if (!row) return { lacks: 'row' };
-  const sent = filmsOf(b), film = sent.files.length + sent.others > 0, known = length(inputSeconds);
+  const sent = filmsOf(b), known = length(inputSeconds), film = known || sent.files.length + sent.others > 0;
+  // Every output is a run of its own: the price below is for one, and the call costs that many times it.
+  const outputs = b.outputCount === undefined ? 1 : b.outputCount;
+  if (!(typeof outputs === 'number' && Number.isSafeInteger(outputs) && outputs >= 1)) return { lacks: 'outputCount' };
+  // A row for a picture or with a fixed price says nothing of a film sent along: it is no price for a call that sends one.
+  if (film && (row.perImage !== undefined || row.perCall !== undefined)) return { lacks: 'film' };
   let price: number, basis: string;
   if (row.perImage !== undefined) {
     const pictures = Array.isArray(b.referenceImages) ? b.referenceImages.length : 0;
@@ -122,7 +144,7 @@ export function priceOf(body: unknown, prices: readonly Price[], inputSeconds?: 
       price = up(row.perSecond * out); basis = `${comma(row.perSecond)} per s × ${comma(out)} s`;
     }
   } else return { lacks: 'row' };
-  return { credits: Math.max(row.minimum ?? 0, price), basis: `${basis}${row.minimum !== undefined ? `, minst ${row.minimum}` : ''}` };
+  return { credits: Math.max(row.minimum ?? 0, price) * outputs, basis: `${basis}${row.minimum !== undefined ? `, minst ${row.minimum}` : ''}${outputs > 1 ? `, gånger ${outputs} (outputCount)` : ''}` };
 }
 
 /** The calendar day of a moment in the policy's time zone: "2026-11-12". */
@@ -145,9 +167,11 @@ export function callsOf(book: unknown): DirectCall[] | null {
   return Array.isArray(rows) && rows.every(isCall) ? rows : null;
 }
 /**
- * What agents placed on a day: every call in the ledger that did not answer with an error, at what Runway drew for it
- * once it is collected and until then at the price it was placed at. A call on Jakob's own yes is his, not the agents';
- * every other row counts, also a take of an order from the time there were orders (a row with `order`).
+ * What agents placed on a day: every call in the ledger that Runway did not refuse (error: its own no, a 4xx, written
+ * by the client and never by a call file), at what Runway drew for it once it is collected and until then at the price
+ * it was placed at. A call with no answer, or with an answer that does not say whether it went, counts. A call on
+ * Jakob's own yes (jakob: his words from `place --jakob`, never from a call file) is his, not the agents'; every other
+ * row counts, also a take of an order from the time there were orders (a row with `order`).
  */
 export function agentSpentOn(calls: readonly DirectCall[], day: string, timeZone = 'Europe/Stockholm'): number {
   return calls.filter((c) => !c.error && !c.jakob && dayOf(c.requestedAt, timeZone) === day).reduce((sum, c) => sum + (c.cost ?? c.expectCredits), 0);
@@ -185,8 +209,8 @@ export function mandateRefusal(budget: MandateBudget, cost: number): string | nu
 /**
  * Why one more call may not be placed, or null: rules that cannot be read (rulesProblem), the switch, the call's own
  * price against the table (a call that says less than the table is refused, and so is one the table has no price for or
- * whose price hangs on a length nobody has said), and the cap per call, for everyone. inputSeconds: the length of the
- * films the call sends, together, as the client found it. own: the agent decides the call itself (no yes of Jakob's with
+ * whose price hangs on a length nobody has said or a count of outputs that is none), and the cap per call, for everyone.
+ * inputSeconds: the length of the films the call sends, together, as the client measured them. own: the agent decides the call itself (no yes of Jakob's with
  * it); then the standing mandate holds too, counted over the ledger's calls of the day (calls, from callsOf: null when
  * the ledger cannot be read).
  */
@@ -202,6 +226,8 @@ export function capRefusal(policy: unknown, calls: readonly DirectCall[] | null,
     const b = isRecord(call.body) ? call.body : {};
     if (price.lacks === 'row') return `Pristabellen (filmen/fullmakt.json, prices) har inget pris för ${[b.model, b.ratio, b.quality].filter((x) => typeof x === 'string').join(', ') || 'ett anrop utan modell'}: skriv in priset med sin källa där innan anropet läggs.`;
     if (price.lacks === 'duration') return 'Anropet säger inte hur lång filmen blir (duration), så det går inte att prissätta: inget läggs på ett lägsta pris.';
+    if (price.lacks === 'film') return `Anropet skickar en film, men pristabellens rad för ${String(b.model)} prissätter ingen film som skickas med: skriv in priset med sin källa (filmen/fullmakt.json, prices) innan anropet läggs.`;
+    if (price.lacks === 'outputCount') return 'outputCount i anropet ska vara ett helt antal, minst 1: priset är per bild eller film gånger antalet, så utan ett antal går anropet inte att prissätta.';
     return 'Anropet skickar en film vars längd inte är känd, så det går inte att prissätta: inget läggs på ett lägsta pris.';
   }
   if (said < price.credits) return `Anropet säger ${credits(said)} krediter, men pristabellen säger ${credits(price.credits)} (${price.basis}): rätta expectCredits.`;
@@ -211,10 +237,14 @@ export function capRefusal(policy: unknown, calls: readonly DirectCall[] | null,
   return refusal && `${refusal} Med hans ja: place <call.json> --jakob "<hans ord och datum>".`;
 }
 
-/** Why the pot may not pay for the call: the rules cannot be read, or its balance now, minus the call, would go under the floor (minBalance). Or null. */
-export function floorRefusal(policy: unknown, balance: number, cost: number): string | null {
+/**
+ * Why the pot may not pay for the call: the rules cannot be read, or its balance as it was asked, minus the call, would
+ * go under the floor (minBalance). underWay: what other calls may still draw that the balance does not show yet (calls
+ * placed at the same time, filmen/runway-api.ts send). Or null.
+ */
+export function floorRefusal(policy: unknown, balance: number, cost: number, underWay = 0): string | null {
   const problem = rulesProblem(policy);
   if (problem) return problem;
   const floor = (policy as Policy).minBalance;
-  return balance - cost < floor ? `Saldot ${balance} minus ${cost} går under golvet ${floor} (filmen/fullmakt.json minBalance).` : null;
+  return balance - underWay - cost < floor ? `Saldot ${balance}${underWay > 0 ? ` minus ${underWay} för anrop som är på väg och` : ''} minus ${cost} går under golvet ${floor} (filmen/fullmakt.json minBalance).` : null;
 }

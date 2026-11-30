@@ -2,7 +2,8 @@
 // person är tjock/smal/lång/kort/kvinna"). Kroppsprovet (dockan/verktyg/kropp-prov.ts --docka) prövar den nya dockans
 // rörelser mot hennes egen kropp; hittar det ett hårt fel, en armbåge som hoppar eller en hand som inte når, säger
 // kommandot i klartext vad och stannar före dockfilmen och de betalda anropen (steg 5–6), om inte --trots-kroppen säger
-// att det ska gå ändå. De andra fynden sägs och stoppar inte. Steg 6 ensamt läser det sparade svaret.
+// att det ska gå ändå. De andra fynden sägs och stoppar inte. Steg 6 ensamt läser det sparade svaret, och kör provet
+// själv när inget finns sparat: inget betalt anrop skrivs för en docka som ingen har prövat.
 // Kör kommandot i en tillfällig mapp där verktygen i Node är ersatta av små skript som svarar som de riktiga (bygget av en
 // samling tar en minut, och provets räkning prövas i dockan/tester/kropp-prov.test.ts). Utan Python hoppas testerna över.
 //   node --test personen/tester/kroppssparr.test.ts
@@ -63,6 +64,32 @@ test('a doll whose elbow jumps or whose hand does not reach stops before the fil
     const trots = t.run('--ankarklipp', '--steg', '4-5', '--trots-kroppen');
     assert.match(trots.stdout, /--trots-kroppen: går vidare trots de hårda felen/); assert.match(trots.stderr, FILMSTEGET, 'the film step is reached');
   } finally { t.done(); }
+});
+
+test('step 6 alone with no saved answer runs the proof itself: no paid call is written for a doll nobody has tried', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  // (a run from before the proof, or one whose answer was removed: there is no kropp-prov.json for step 6 to read)
+  const t = sandbox(svar([HOPPAR], {'armbagen-hoppar': {rorelser: 1, rutor: 1}}));
+  try {
+    for (const flags of [['--ankarklipp', '--steg', '6'], ['--steg', '6'], ['--ankarklipp', '--steg', '6', '--om-klipp', '1']]) {
+      assert.equal(t.has('personen/korningar/vera-holm/kropp-prov.json'), false);
+      const r = t.run(...flags);
+      assert.notEqual(r.status, 0);
+      assert.match(r.stdout, /kroppsprovet: HÅRDA FEL för vera i 1 rörelser:/, flags.join(' '));
+      assert.match(r.stderr, /Stannar före steg 6: dockan vera klarar inte rörelserna med sin kropp/, flags.join(' '));
+      assert.deepEqual(t.json('personen/korningar/vera-holm/kropp-prov.json').harda, [HOPPAR], 'the answer is kept beside the run');
+      assert.equal(t.has('personen/korningar/vera-holm/dockfilm/anrop'), false, 'no call file was written');
+      rmSync(path.join(t.root, 'personen/korningar/vera-holm/kropp-prov.json'));
+    }
+    // (with the flag the proof is still run and said, and step 6 goes on: here it stops on the sandbox having no film to write calls for)
+    const trots = t.run('--ankarklipp', '--steg', '6', '--trots-kroppen');
+    assert.match(trots.stdout, /HÅRDA FEL för vera/); assert.match(trots.stdout, /--trots-kroppen: går vidare trots de hårda felen/); assert.doesNotMatch(trots.stderr, /Stannar före steg/);
+  } finally { t.done(); }
+  const sound = sandbox(svar([]));
+  try {
+    const r = sound.run('--ankarklipp', '--steg', '6');
+    assert.match(r.stdout, /kroppsprovet: inga hårda fel för vera/); assert.doesNotMatch(r.stderr, /Stannar före steg/);
+    assert.deepEqual(sound.json('personen/korningar/vera-holm/kropp-prov.json').harda, []);
+  } finally { sound.done(); }
 });
 
 test('a doll without hard faults goes on, and what does not stop her is said', {skip: !hasPython && 'Python 3.12 saknas'}, () => {

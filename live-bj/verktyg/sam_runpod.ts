@@ -1,8 +1,15 @@
 // SAM 3D Body on a hired machine at RunPod, for our own figure's film only (live-bj/README.md, "Djup ur SAM 3D Body"):
-// the live table's frames are read on this computer's processor (sam_runpod.py las) and never sent, and this tool
-// refuses a list cut from that film. Hires the cheapest card that is enough, sets the model up there, sends the
-// pictures of each list that sam_runpod.py rutor wrote, reads them with sam_runpod.py las, brings each answer home as
-// <ut-mapp>/<the list's folder>.json and destroys the machine.
+// the live table's frames are read on this computer's processor (sam_runpod.py las) and never sent. Hires the cheapest
+// card that is enough, sets the model up there, sends the pictures of each list that sam_runpod.py rutor wrote, reads
+// them with sam_runpod.py las, brings each answer home as <ut-mapp>/<the list's folder>.json and destroys the machine.
+//
+// What may be sent (plans, held by live-bj/tester/sam-runpod.test.ts): only the frames of a list that sam_runpod.py
+// rutor cut from one of our own films. Where things lie is decided by their real paths on the disk
+// (lagret/may-leave.ts), before any picture is read: the list really lies under slask/ and never under a folder named
+// live-bj or private (so not in slask/live-bj/, where the live film's frames are cut for the run on this computer); each
+// picture is a plain file name beside the list, with one name on the disk; and the list says which film it was cut
+// from (filmFran), a film that is still there and really lies among our own (OWN_FILMS), not the live table's. A list
+// that fails any of it is refused whole, and nothing of it is read.
 //
 //   node live-bj/verktyg/sam_runpod.ts lista                     the balance and the account's machines (none is touched)
 //   node live-bj/verktyg/sam_runpod.ts kor <ut-mapp> <lista.json> [<lista.json> ...] [--torr]   --torr: everything but the hiring
@@ -24,18 +31,23 @@ import {randomBytes} from 'node:crypto';
 import {parseEnv} from 'node:util';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {mayLeave, reallyUnder} from '../../lagret/may-leave.ts';
 
 const SELF = fileURLToPath(import.meta.url), HERE = path.dirname(SELF), CASINO = path.resolve(HERE, '..', '..');
 const KEY_FILE = path.join(CASINO, '.env.local');
 const SERVER = path.join(HERE, 'sam_runpod.py');
 const LIVE_FILM = 'kalla.mp4';   // the live table's film (data/kalla.json): its frames stay on this computer
+/** Where a list of frames to send may lie, and where a film of our own lies (the doll's recordings, a trial's film, a proof's, a person's doll film), from the repo root. */
+const LISTS = ['slask'], OWN_FILMS = ['dockan/inspelningar', 'slask', 'domen/prov', 'personen/korningar'];
+/** A picture of a list: a file name as sam_runpod.py rutor writes it (t0000100.png), nothing that names a folder. */
+const PICTURE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpg)$/;
 const API = 'https://api.runpod.io/v2';
 // PyTorch's own small image (3.4 GB): Python 3.11 as sam-3d-body's INSTALL.md asks, and PyTorch 2.7.1, the least DINOv3 asks.
 const IMAGE = 'pytorch/pytorch:2.7.1-cuda12.6-cudnn9-runtime', CUDA = '12.6';
 const NAME = 'casino-sam-prov';
 const PORT = 8000;
 
-class Halt extends Error {}
+export class Halt extends Error {}
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 let runpodKey = '', hfToken = '', secret = '';
 const hide = (text: string) => [runpodKey, hfToken, secret].filter(v => v.length > 6).reduce((t, v) => t.split(v).join('***'), String(text));
@@ -148,17 +160,34 @@ function options(argv: string[]) {
   return {named, plain};
 }
 
-type Plan = {name: string; folder: string; film: string; camera: any; pictures: {picture: string; t: number; box: number[]}[]};
+/** real: where the picture really lies, the path that is read and sent. */
+type Plan = {name: string; folder: string; film: string; camera: any; pictures: {picture: string; t: number; box: number[]; real: string}[]};
 
-/** The lists sam_runpod.py rutor wrote: each is sent under its folder's name. A list cut from the live table's film is refused. */
-function plans(files: string[]): Plan[] {
+/**
+ * The lists sam_runpod.py rutor wrote: each is sent under its folder's name. Refused, before any picture is read (see
+ * the head of this file): a list that does not really lie under slask/, or lies among what never leaves; one cut from
+ * the live table's film, or that cannot show a film of our own it was cut from; a picture that is not a plain file
+ * beside the list.
+ */
+export function plans(files: string[], root: string = CASINO): Plan[] {
   return files.map(file => {
     if (!existsSync(file)) throw new Halt(`${file} finns inte.`);
-    const list = JSON.parse(readFileSync(file, 'utf8')), folder = path.dirname(path.resolve(file));
+    const listAt = mayLeave(file, root, LISTS);
+    if (!listAt.real) throw new Halt(`${file} ${listAt.why}: listans rutor lämnar inte datorn. Rutor ur vår egen dockfilm skärs till en mapp under slask/ som inte heter live-bj.`);
+    const list = JSON.parse(readFileSync(listAt.real, 'utf8')), folder = path.dirname(listAt.real), within = [path.posix.dirname(listAt.rel)];
     const name = path.basename(folder).replace(/[^A-Za-z0-9._-]/g, '-');
     if (String(list.film) === LIVE_FILM) throw new Halt(`${file} är tagen ur livebordets film: de rutorna lämnar inte datorn. Läs dem här med sam_runpod.py las.`);
-    for (const p of list.pictures) if (!existsSync(path.join(folder, p.picture))) throw new Halt(`${path.join(folder, p.picture)} finns inte.`);
-    return {name, folder, film: list.film, camera: list.camera, pictures: list.pictures};
+    if (typeof list.filmFran !== 'string' || !list.filmFran) throw new Halt(`${file} säger inte vilken film den är tagen ur (filmFran): skriv den igen med sam_runpod.py rutor, så att det går att se att rutorna är ur vår egen film.`);
+    const filmAt = mayLeave(path.join(root, list.filmFran), root, OWN_FILMS);
+    if (!filmAt.real) throw new Halt(`${file} är tagen ur ${list.filmFran}, som ${filmAt.why}: bara rutor ur vår egen dockfilm skickas.`);
+    if (!Array.isArray(list.pictures)) throw new Halt(`${file} har inga bilder.`);
+    const pictures = list.pictures.map((p: {picture: unknown; t: number; box: number[]}) => {
+      if (typeof p?.picture !== 'string' || !PICTURE.test(p.picture)) throw new Halt(`${file}: bilden ${String(p?.picture)} är inget filnamn bredvid listan (bokstäver, siffror, . _ -, .png eller .jpg).`);
+      const at = mayLeave(path.join(folder, p.picture), root, within);
+      if (!at.real || path.dirname(at.real) !== folder) throw new Halt(`${path.join(folder, p.picture)} ${at.why ?? 'ligger inte bredvid listan'}.`);
+      return {...p, picture: p.picture, real: at.real};
+    });
+    return {name, folder, film: list.film, camera: list.camera, pictures};
   });
 }
 
@@ -171,7 +200,7 @@ async function kor(argv: string[]) {
   const work = plans(lists);
   if (new Set(work.map(w => w.name)).size !== work.length) throw new Halt('Två listor ligger i mappar med samma namn.');
   const count = work.reduce((s, w) => s + w.pictures.length, 0);
-  const bytes = work.reduce((s, w) => s + w.pictures.reduce((t, p) => t + readFileSync(path.join(w.folder, p.picture)).length, 0), 0);
+  const bytes = work.reduce((s, w) => s + w.pictures.reduce((t, p) => t + readFileSync(p.real).length, 0), 0);
   say(`Att skicka: ${work.map(w => `${w.name} (${w.film}, ${w.pictures.length} rutor)`).join(', ')}; ${count} rutor, ${(bytes / 1e6).toFixed(1)} MB.`);
   keys();
   if (!hfToken) throw new Halt('HF_TOKEN saknas i nyckelfilen; modellen är spärrad utan den.');
@@ -285,8 +314,9 @@ async function kor(argv: string[]) {
       if (!r.ok) throw new Halt(`Uppladdningen av ${as}: ${r.status}`);
     };
     for (const w of work) {
-      for (const p of w.pictures) await send(readFileSync(path.join(w.folder, p.picture)), `${w.name}-${p.picture}`);
-      await send(Buffer.from(JSON.stringify({film: w.film, camera: w.camera, pictures: w.pictures.map(p => ({...p, file: `${w.name}-${p.picture}`}))})), `${w.name}.json`);
+      for (const p of w.pictures) await send(readFileSync(p.real), `${w.name}-${p.picture}`);
+      // (the list as the machine reads it: the picture's name, time and box, never a path of this computer)
+      await send(Buffer.from(JSON.stringify({film: w.film, camera: w.camera, pictures: w.pictures.map(p => ({picture: p.picture, t: p.t, box: p.box, file: `${w.name}-${p.picture}`}))})), `${w.name}.json`);
       say(`${mins()} uppe: ${w.name}, ${w.pictures.length} rutor`);
       const r = await call('POST', '/job', JSON.stringify({cmd: ['PYTHON', '-I', '-B', '/work/sam_runpod.py', 'las', `/work/out/${w.name}`, `/work/in/${w.name}.json`]}), 'application/json');
       if (!r.ok) throw new Halt(`Läsningen startade inte: ${r.status}`);
@@ -344,15 +374,18 @@ async function stang(out: string) {
   say(`Liggaren: ${readLedger(out).pods.map(e => `${e.id} ${e.gpu} ${e.minutes} min ${e.usd} USD`).join('; ') || 'tom'}`);
 }
 
-const [command, ...rest] = process.argv.slice(2);
-try {
-  if (command === 'lista') await lista();
-  else if (command === 'kor') await kor(rest);
-  else if (command === 'stang') await stang(rest[0]);
-  else if (command === 'vakt') await vakt(rest[0], rest[1], Number(rest[2]));
-  else throw new Halt('Använd: lista, kor, stang (se överst i filen).');
-  process.exit(0);
-} catch (e) {
-  console.error(hide(e instanceof Halt ? e.message : `${(e as Error).stack ?? e}`));
-  process.exit(1);
+// (run as a command; a test imports plans without starting anything)
+if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
+  const [command, ...rest] = process.argv.slice(2);
+  try {
+    if (command === 'lista') await lista();
+    else if (command === 'kor') await kor(rest);
+    else if (command === 'stang') await stang(rest[0]);
+    else if (command === 'vakt') await vakt(rest[0], rest[1], Number(rest[2]));
+    else throw new Halt('Använd: lista, kor, stang (se överst i filen).');
+    process.exit(0);
+  } catch (e) {
+    console.error(hide(e instanceof Halt ? e.message : `${(e as Error).stack ?? e}`));
+    process.exit(1);
+  }
 }

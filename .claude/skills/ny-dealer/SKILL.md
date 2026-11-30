@@ -37,6 +37,7 @@ räknas från casino-roten.
    (`dockan/verktyg/kropp-prov.ts --docka <docka>`): håller rörelserna för just den här kroppen? Det säger i klartext
    vad dockan inte klarar. Vid de hårda felen, en armbåge som hoppar eller en hand som inte når, stannar kommandot
    före steg 5–6: rätta orsaken i bygget eller måtten, eller gå vidare med `--trots-kroppen` och säg det till Jakob.
+   Steg 6 för sig läser det sparade svaret och kör provet själv när inget finns: inga anrop skrivs för en oprövad docka.
    En arm i bålen, en knäckt handled och en rak arm sägs men stoppar inte (också grunddockan har dem).
 5. **Dockfilmen** av given till `--plats` (förval 4) genom livebordets kamera (eller en annan plats, `--kamera`), de
    fyra ankarrutorna (A2.3, A2M, A3PnC1, A2.3 med kortet) och dockans film av varje steg som referensfilm.

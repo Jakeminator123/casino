@@ -103,7 +103,8 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 - Ett större arbete och varje underagent som skriver får en egen arbetskopia (`git worktree add ../casino-wt-<namn>`):
   studion visar arbetsträdet, så ett halvfärdigt träd syns i hans flik. Huvudagenten läser ändringen och slår ihop.
 - Blender (`blender -b`) och headless Chrome körs en i taget, under låset
-  `slask/studion/gpu-och-headless.lock`. Rör aldrig ett Blender-fönster som redan är öppet.
+  `slask/studion/gpu-och-headless.lock` i huvudkopians slask: alla arbetskopior delar det
+  (`studion/verktyg/se-sidor.ts`). Rör aldrig ett Blender-fönster som redan är öppet.
 - En underagent får målet, filerna, kontrollen och vad som ska rapporteras. Flera arbetar samtidigt, var och en i sin
   gren och arbetskopia (Jakob 2026-11-30: "måste kunna parallelliseras med brancher och worktrees"). En genererad samling
   (rörelsefilerna) slås aldrig ihop för hand: koden slås ihop, och filerna byggs om ur den

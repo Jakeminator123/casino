@@ -45,7 +45,9 @@ function sandbox() {
   for (const f of ['1-portratt.jpg', '2-helfigur.jpg', '3-halvfigur.jpg']) put(`personen/bilder/vera-holm/${f}`);
   put('personen/personer/vera-holm.json', JSON.stringify({person: 'vera-holm', docka: {namn: 'vera', grund: 'grund', passa: {}}, utseende: 'a woman with short red hair, wearing a grey shirt'}));
   put('dockan/rorelser/samling-vera.json', JSON.stringify({forval: {p4: 'lyft-vera-p4-danilo', 'till-skon': 'lyft-vera-till-skon', hem: 'lyft-vera-hem'}}));
-  const run = (...flags: string[]) => {
+  // (the body proof's answer as steg 4–5 saved it, with no hard faults: steg 6 reads it, and writes no call without one)
+  put('personen/korningar/vera-holm/kropp-prov.json', JSON.stringify({harda: [], summa: {}, utanforGranserna: []}));
+  const run =(...flags: string[]) => {
     const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--steg', '6', '--prov', PROV, ...flags], {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
     assert.equal(r.status, 0, r.stderr || r.stdout);
   };
@@ -155,6 +157,26 @@ test('from rest to rest: six anchor pictures and five clips, the two steps at re
     assert.match(all['klipp-2'].body.promptText, /Her head stays bowed toward the table/);
     assert.deepEqual([all['klipp-5'].body.duration, all['klipp-5'].inputSeconds, all['klipp-4'].body.duration], [4, 4, 3]);
     assert.equal(cost.krediter.A_alla, 51 + 4 * 85 + 113);
+  } finally { t.done(); }
+});
+
+test('with the cards laid on afterwards (--kort-efterat): four anchor pictures and no film, the landing an edit of A2.3 with the card under the hand, and nothing with a card lying on the table', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND, {rest: true}); t.run('--fran-vilan', '--kort-efterat');
+    const {all, cost} = t.calls(ROUND);
+    priced(all);
+    assert.deepEqual(cost.ordning, ['a23', 'a3', 'a2m', 'a1']);
+    assert.deepEqual(cost.anrop.map(x => x.krediter), [10, 8, 8, 9]);
+    assert.equal(cost.krediter.A_alla, 35);
+    assert.deepEqual(Object.keys(cost.ankarbilder), ['A1', 'A2.3', 'A2M', 'A3P4C1']);
+    assert.deepEqual(all.a3.body.referenceImages?.map(r => path.basename(r.uri)), ['start.png', 'docka-ruta-68.png']);
+    assert.match(all.a3.body.promptText, /ready at the card shoe; no card lies on the table\. /);
+    assert.match(all.a3.body.promptText, /The card she has laid lies face up at seat 4 under her hand/);
+    assert.doesNotMatch(all.a3.body.promptText, /at the same pixels, the same place, size and angle: it does not move/);
+    assert.match(all.a3.what, /en ändring av A2\.3, dockans ruta/);
+    const wrong = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--fran-vilan', '--kort-efterat', '--en-film', '--steg', '6', '--prov', PROV], {cwd: t.root, encoding: 'utf8'});
+    assert.notEqual(wrong.status, 0, '--kort-efterat writes no film of its own');
   } finally { t.done(); }
 });
 
