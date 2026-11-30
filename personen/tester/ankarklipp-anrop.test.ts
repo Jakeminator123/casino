@@ -2,7 +2,9 @@
 // ankarbilder och tre klipp); sekvensen från vilan till vilan (--fran-vilan) ger sex ankarbilder och fem klipp; ett steg
 // över 3 s ger ett längre klipp som kostar därefter; en omgång i en annan fart (--fart) beställer inte ankarbilderna en
 // gång till; filmen genom bara ankarbilderna (--bara-ankarbilder) är ett enda anrop utan referensfilm; och filmen med alla
-// stadier (--en-film) är ett enda anrop med hela dockfilmen som referensfilm, prissatt efter dess längd. Varje anrop
+// stadier (--en-film) är ett enda anrop med hela dockfilmen som referensfilm, prissatt efter dess längd; med flera givar
+// (--plats 4,6) har den första givens ankarbilder som mellanbilder och vilan med alla korten som sista bild, i den
+// upplösning som väljs (--upplosning). Varje anrop
 // säger priset som filmen/fullmakt.ts räknar ur pristabellen, och ankarbildernas anrop ligger först i ordningen.
 // Kör steg 6 i en tillfällig mapp mot en omgång skriven här (steg 5 behöver editorn och Chrome); ingenting frågas av
 // Runway. Utan Python hoppas testerna över och säger det; jämförelsen av dockans rutor mellan omgångar behöver OpenCV.
@@ -81,6 +83,27 @@ function round(t: ReturnType<typeof sandbox>, dir: string, o: {rest?: boolean; s
         ...(o.only || o.one ? {} : {...(k !== 1 ? {filmrutor: [at[fran] * k, at[till] * k]} : {}), rutor_i_steget: (at[till] - at[fran]) * k + 1, ref: `ref-${i + 1}-${namn}.mp4`, ref_rutor: s * 30, ref_s: s, stilla_fore: 5, stilla_efter: 5}),
         ...(namn.includes('vilan') ? {huvud: 'He looks up.', kortet: 'No card is drawn.'} : {})}; })}));
 }
+/**
+ * A round with several deals in one film, as steg 5 leaves it (--plats 4,6 --fran-vilan --en-film): each deal is 81 frames
+ * after the 25 to the shoe, the way home 38; the anchors are the first deal's, and the last one is rest with every card on
+ * the table. `seconds` is the reference film's length, the doll's whole film filled to whole seconds.
+ */
+function deals(t: ReturnType<typeof sandbox>, dir: string, seats: number[], seconds: number) {
+  const starts = seats.map((_, i) => 25 + 81 * i), home = 25 + 81 * seats.length, n = home + 38, a3 = `A3P${seats[0]}C1`;
+  const anchors = [['A1', 0, 'a1.png'], ['A2.3', 25, 'start.png'], ['A2M', 54, 'a2m.png'], [a3, 68, `${a3.toLowerCase()}.png`], ['A2.3 med kortet', 106, 'sista.png'], ['A1 med korten', n - 1, 'a1-korten.png']] as [string, number, string][];
+  for (const [, frame] of anchors) t.put(`${dir}/docka-ruta-${String(frame).padStart(2, '0')}.png`, png(40 + frame));
+  const card = {c: [0, 0.05, -1], l: [0, 0, 1], n: [0, 0.6, 0.8]};
+  t.put(`${dir}/rorelse.json`, JSON.stringify({frameCount: n, frames: Array.from({length: n}, () => ({card}))}));
+  const steps = [['vilan-till-skon', 'A1', 'A2.3', 0, 25], ['forsta-given', 'A2.3', 'A2.3 med kortet', 25, 106], ['de-andra-givarna', 'A2.3 med kortet', 'A2.3 med korten', 106, home], ['skon-till-vilan', 'A2.3 med korten', 'A1 med korten', home, n - 1]] as [string, string, string, number, number][];
+  t.put(`${dir}/dockans-rutor.json`, JSON.stringify({lage: 'ankarklipp', giv: `lyft-vera-p${seats[0]}-danilo`, rutor: n, fps: 30, rygg: 'rod', tider: {meet: 54, ligger: 68},
+    sekvens: {rorelser: ['lyft-vera-till-skon', ...seats.map(s => `lyft-vera-p${s}-danilo`), 'lyft-vera-hem'], borjar: [0, ...starts, home],
+      givar: seats.map((plats, i) => ({plats, rorelse: `lyft-vera-p${plats}-danilo`, rutor: [starts[i], starts[i] + 81], tider: {meet: starts[i] + 29, ligger: starts[i] + 43}})),
+      lagda: seats.slice(0, -1).map((plats, i) => ({ruta: starts[i] + 82, plats, kort: card}))},
+    en_film: {ref: 'ref-hela.mp4', ref_rutor: seconds * 30, ref_s: seconds, stilla_fore: Math.floor((seconds * 30 - n) / 2), stilla_efter: Math.ceil((seconds * 30 - n) / 2)},
+    bilder: anchors.map(([ankare, ruta, ut]) => ({ankare, ruta, ut, fil: `docka-ruta-${String(ruta).padStart(2, '0')}.png`, text: `Pose ${ankare}.`, kortet: 'The card.'})),
+    steg: steps.map(([namn, fran, till, r0, r1], i) => ({nr: i + 1, namn, fran, till, dockrutor: [r0, r1], gor: `Step ${namn}.`}))}));
+}
+const FRAMES = (seat: number) => [['first', 'k-a1.png'], ['middle', 'k-start.png'], ['middle', 'k-a2m.png'], ['middle', `k-a3p${seat}c1.png`], ['middle', 'k-sista.png'], ['last', 'k-a1-korten.png']];
 /** Every call says the price the client holds it to (filmen/fullmakt.ts priceOf): a call that says less is refused when it is placed. */
 function priced(all: Record<string, Call>) {
   for (const [file, call] of Object.entries(all)) {
@@ -200,5 +223,76 @@ test('one film with every stage is one call: the whole film of the doll as the r
     priced(slow);
     assert.deepEqual([Object.keys(slow), slow.film.body.duration, slow.film.inputSeconds, slow.film.expectCredits], [['film'], 10, 10, 282]);
     assert.match(slow.film.body.promptText, /The whole movement is slow, exactly as slow and even as in the reference video/);
+  } finally { t.done(); }
+});
+
+test('two deals in one film: the first deal\'s anchor pictures as middle pictures, rest with both cards as the last, the doll\'s whole film as the reference film, in the resolution chosen', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND, {rest: true}); t.run();
+    deals(t, `${ROUND}/tva`, [4, 6], 9); t.run('--omgang', 'tva', '--upplosning', '720p');
+    const {all, cost} = t.calls(`${ROUND}/tva`);
+    priced(all);
+    // The first deal is the one already made for the same person and camera: only the last picture is new, and it is ordered before the film.
+    assert.deepEqual(Object.keys(all).sort(), ['a1-korten', 'film']);
+    assert.deepEqual([cost.ordning, cost.anrop.map(x => [x.sort, x.krediter]), cost.laggs_forst?.length], [['a1-korten', 'film'], [['ankarbild', 8], ['film', 170]], 5]);
+    const last = all['a1-korten'], film = all.film;
+    assert.deepEqual(last.body.referenceImages?.map(r => path.basename(r.uri)), ['a1.png', 'docka-ruta-224.png'], 'rest with the cards is an edit of rest, the doll\'s last frame as the pose');
+    assert.match(last.body.promptText, /Add exactly two playing cards lying flat on the table, face up, exactly where the two cards lie in the second image/);
+    assert.equal(last.ut, `${ROUND}/tva/ut/a1-korten.png`);
+    assert.deepEqual([film.endpoint, film.body.model, film.body.duration, film.inputSeconds, film.expectCredits], ['/v1/image_to_video', 'kling_4', 9, 9, 170]);
+    assert.deepEqual(film.body.promptImage?.map(p => [p.position, path.basename(p.uri)]), FRAMES(4));
+    assert.equal(film.body.promptImage?.at(-1)?.uri, `$file:${ROUND}/tva/ut/k-a1-korten.png`);
+    assert.equal(film.body.promptImage?.[0].uri, `$file:${ROUND}/ut/k-a1.png`, 'the pictures of the first deal come from the round that has them');
+    assert.deepEqual(film.body.referenceVideos, [{uri: `$file:${ROUND}/tva/ref-hela.mp4`}]);
+    assert.deepEqual(Object.keys(film.body).sort(), ['duration', 'model', 'promptImage', 'promptText', 'ratio', 'referenceVideos'], 'only the fields Runway documents for kling_4 image_to_video');
+    assert.equal((film.body as {ratio?: string}).ratio, 'auto_720p');
+    assert.match(film.body.promptText, /ends exactly as the last frame shows her: sitting upright at rest with both hands flat on the felt in front of her and two cards lying face up on the table/);
+    assert.match(film.body.promptText, /The middle frames show her at four moments of the first part of that movement, until the first card lies on the table/);
+    assert.match(film.body.promptText, /In order: Step vilan-till-skon\. Step forsta-given\. Step de-andra-givarna\. Step skon-till-vilan\. She looks straight into the camera/);
+    assert.match(film.body.promptText, /Exactly two cards are dealt, one after the other, and each stays exactly where it was laid/);
+    assert.deepEqual([(cost as Cost & {filmen_i: unknown}).filmen_i, (cost as Cost & {givar: unknown}).givar, cost.krediter.A_alla], [{'720p': 170, '1080p': 254}, [4, 6], 178]);
+    // 1080p is the default, as before, and the seats may be said again; other seats than the round was filmed with are refused.
+    t.run('--omgang', 'tva', '--plats', '4,6', '--fran-vilan', '--en-film');
+    const full = t.calls(`${ROUND}/tva`).all;
+    priced(full);
+    assert.deepEqual([full.film.expectCredits, (full.film.body as {ratio?: string}).ratio, full.film.body.duration], [254, 'auto_1080p', 9]);
+    const other = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--steg', '6', '--prov', PROV, '--omgang', 'tva', '--plats', '4,5', '--fran-vilan', '--en-film'], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
+    assert.match(`${other.stdout}${other.stderr}`, /omgången är filmad med givar till plats 4, 6, inte med --plats 4,5/);
+    const clips = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--steg', '6', '--prov', PROV, '--plats', '4,6'], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
+    assert.match(`${clips.stdout}${clips.stderr}`, /en enda film med flera givar: den görs med --ankarklipp --fran-vilan --en-film/);
+  } finally { t.done(); }
+});
+
+test('the first card to all seven seats is one film of 21 s: the anchor pictures first, then the film at the table\'s price in either resolution', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    deals(t, ROUND, [1, 2, 3, 4, 5, 6, 7], 21); t.run();
+    const {all, cost} = t.calls(ROUND);
+    priced(all);
+    assert.deepEqual(cost.ordning, ['a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-korten', 'film']);
+    assert.deepEqual(cost.anrop.map(x => [x.ordning, x.sort, x.krediter]), [[1, 'ankarbild', 10], [2, 'ankarbild', 8], [3, 'ankarbild', 8], [4, 'ankarbild', 8], [5, 'ankarbild', 9], [6, 'ankarbild', 8], [7, 'film', 593]]);
+    const film = all.film;
+    assert.deepEqual([film.body.duration, film.inputSeconds, film.expectCredits, film.body.referenceVideos?.length, (film.body as {ratio?: string}).ratio], [21, 21, 593, 1, 'auto_1080p']);
+    assert.deepEqual(film.body.promptImage?.map(p => [p.position, path.basename(p.uri)]), FRAMES(1));
+    assert.match(film.body.promptText, /seven cards lying face up on the table.+Exactly seven cards are dealt/);
+    assert.match(all['a1-korten'].body.promptText, /Add exactly seven playing cards/);
+    assert.match(all.a3.what, /Ankarbilden A3P1C1/);
+    assert.deepEqual([cost.krediter.ankarbilder, cost.krediter.A_alla, (cost as Cost & {filmen_i: unknown}).filmen_i], [51, 644, {'720p': 395, '1080p': 593}]);
+    t.run('--upplosning', '720p');
+    const small = t.calls(ROUND).all;
+    priced(small);
+    assert.deepEqual([small.film.expectCredits, (small.film.body as {ratio?: string}).ratio], [395, 'auto_720p']);
+  } finally { t.done(); }
+});
+
+test('the clips of one deal in 720p cost the table\'s price for that resolution', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND); t.run('--upplosning', '720p');
+    const {all, cost} = t.calls(ROUND);
+    priced(all);
+    for (const x of ['klipp-1', 'klipp-2', 'klipp-3']) assert.deepEqual([all[x].expectCredits, (all[x].body as {ratio?: string}).ratio, all[x].body.duration], [57, 'auto_720p', 3], x);
+    assert.equal(cost.krediter.A_alla, 34 + 3 * 57);
   } finally { t.done(); }
 });

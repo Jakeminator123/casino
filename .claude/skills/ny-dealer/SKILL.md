@@ -13,6 +13,13 @@ räknas från casino-roten.
 
 - Tre bilder i `personen/bilder/<person>/` (`1-portratt`, `2-helfigur`, `3-halvfigur`). Personerna där är
   framställda; ett foto av en riktig person går in bara på Jakobs ord.
+- **Finns bara personens egna foton** (hur dåliga som helst) läggs de i `personen/bilder/<person>/kalla/`, och steg 0
+  skriver de tre betalda bildanropen som gör standardbilderna: `… ny_dealer.py <person> --steg 0 --utseende "a man"
+  [--bara-ansiktet]` (28 krediter med tre foton som bara visar ansiktet). De läggs i ordning, och varje bild ses
+  innan nästa läggs: porträttet är referensbild i helfiguren, och båda i halvfiguren. Ett foto under 640 bildpunkter
+  skickas förstorat, och texten säger vilka som är svartvita och små. Med `--bara-ansiktet` är kroppen och händerna
+  bildmodellens gissning, och måtten ur dem en vanlig vuxen kropps: `--lage` säger det. Fotona lämnar datorn när
+  anropen läggs.
 - Blender med MPFB 2, FFmpeg, Node, SAM 3D Body i sin egen miljö och MediaPipe-miljön (`live-bj/python/.venv`), som
   skriptet körs med från repots rot:
 
@@ -36,7 +43,7 @@ räknas från casino-roten.
    och dealern läggs på vårt bord med vår sko och vårt kort. Under likheten 0,85 mot dockan varnar skriptet: se då på
    klippet innan det används.
 
-Fyra val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
+Fem val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`, en undermapp bredvid den första):
 
 - **`--fran-vilan`:** hela sekvensen från vilan till vilan i stället för bara given (`titta.ts --sekvens
   till-skon,p<plats>,hem`): sex ankarbilder (A1, A2.3, A2M, A3PnC1, A2.3 med kortet, A1 med kortet) och fem klipp.
@@ -49,6 +56,11 @@ Fyra val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`
   ankarbilderna som första bild, mellanbilder och sista bild (5 s från vilan till vilan: 141 mot 425 för fem klipp).
   Takten är dockans. Mellanbilderna hålls löst, så filmen går att klippa i vilan och när kortet ligger, inte vid
   skon, och steg 7 finns inte för den. Camilas film gjord så fick hans Bra, "bra om än inte perfekt" (2026-11-30).
+- **`--en-film --plats 4,6`:** en film med flera givar, platserna i den ordning korten ges (`1,2,3,4,5,6,7` är första
+  kortet till alla; högst 30 s). Första givens ankarbilder är mellanbilder, och sista bilden är A1 med korten: vilan
+  med alla korten på bordet, en ändring av A1 (8 krediter). Två givar är 9 s: 170 i 720p, 254 i 1080p
+  (`--upplosning 720p`; förvalet är 1080p). Rörelsen bär ett kort per ruta (`card`) och de som redan ligger i
+  `sekvens.lagda`; filmens `efter` säger hur `kortet-mot-dockan.ts` körs mot den. Två givar så fick hans 5/5.
 - **`--bara-ankarbilder`:** en enda film i Kling 4 genom ankarbilderna (första bild, mellanbilder, sista bild) utan
   referensfilm, i rörelsens längd. Takten är filmmodellens egen, och steg 7 finns inte för den.
 

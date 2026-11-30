@@ -1,41 +1,49 @@
 # Personen: från bilder till en persondocka
 
 Vägen från tre bilder av en person till hennes docka, hennes rörelser, dockans film och de färdiga anropen till
-Runway. Det finns ett kommando, `ny_dealer.py`. Kommandona skrivs från repots rot.
+Runway. De tre bilderna kan göras ur personens egna foton (steg 0). Det finns ett kommando, `ny_dealer.py`.
+Kommandona skrivs från repots rot.
 
 ```
 personen/
   ny_dealer.py           en ny dealer ur bilder, en rad
   matt-ur-bilder/        måtten ur de tre bilderna (ny_dealer.py steg 1): matt_ur_bilder.py, personmatt.py, sam_bild.py
   personer/<namn>.json   en persons mått ur bilderna, bara tal (i Git när det finns några)
-  bilder/<namn>/         inte i Git: personens tre bilder (1-portratt, 2-helfigur, 3-halvfigur)
-  korningar/<namn>/      inte i Git: det en körning gör (matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med
-                         dockans film, rutorna och anropen)
+  bilder/<namn>/         inte i Git: personens tre bilder (1-portratt, 2-helfigur, 3-halvfigur), och i kalla/ hennes egna
+                         foton när bilderna görs ur dem (steg 0)
+  korningar/<namn>/      inte i Git: det en körning gör (foton/ med standardbildernas anrop och de omskalade källfotona,
+                         matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med dockans film, rutorna och anropen)
   personer.ts            läsningen bakom studions sida Avatarer (GET /api/personer), samma svar som --lage
-  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, och anropen som steg 6 skriver
+  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, och anropen som steg 0 och 6 skriver
 ```
 
 Personerna i `bilder/` är framställda, inga riktiga människor. Ett foto av en riktig person läggs där bara på Jakobs
-ord, och går aldrig in i Git.
+ord, och går aldrig in i Git. Steg 0 skickar källfotona till bildmodellen när anropen läggs: också det bara på hans
+ord. Visar fotona bara ansiktet (`--bara-ansiktet`) är kroppen i standardbilderna bildmodellens gissning, och måtten
+steg 1 läser ur dem en vanlig vuxen kropps.
 
 ## Kommandot
 
 Gratis och här på datorn fram till de färdiga anropen:
 
 ```text
-live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--en-film | --bara-ankarbilder]]
+live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p]]
+live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --steg 0 --utseende "a man" [--bara-ansiktet]
 ```
 
 Med `--ankarklipp` görs given som klipp mellan ankarbilder, med dockans film som referensfilm. `--fran-vilan` tar hela
 sekvensen från vilan till vilan (sex ankarbilder, fem klipp), `--fart 0.5` låter dockan spela stegen i halv fart, och
 `--en-film` skriver i stället en enda film med alla stadier, med hela dockfilmen som referensfilm, och
 `--bara-ankarbilder` en enda film genom ankarbilderna utan referensfilm. De tre sista görs i en egen
-omgång (`--omgang <namn>`) och tar ankarbilderna ur den första.
+omgång (`--omgang <namn>`) och tar ankarbilderna ur den första. Med `--en-film --plats 4,6` har filmen flera givar,
+platserna i den ordning korten ges: första givens ankarbilder som mellanbilder och vilan med alla korten som sista
+bild. `--upplosning 720p` gör filmen och klippen i 720p (förvalet är 1080p).
 
-Stegen (`--steg 1-7`; `--lage` säger bara vad som finns och vad som saknas):
+Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finns och vad som saknas):
 
 | Steg | Vad | Var det hamnar |
 | --- | --- | --- |
+| 0 | standardbilderna ur personens egna foton i `bilder/<person>/kalla/`: tre betalda bildanrop, färdiga men inte lagda (bara med `--steg 0`) | `korningar/<person>/foton/anrop/` och `kostnad.json`; bilderna hamnar i `bilder/<person>/` |
 | 1 | måtten ur bilderna | `personer/<person>.json`, arbetet i `korningar/<person>/matt-ur-bilder/` |
 | 2 | dockan, grunddockan skalad efter personen (Blender utan fönster, under låset) | `../dockan/bygge/modeller/docka/standarddocka_<docka>.glb` |
 | 3 | dockan skriven in i systemet | `../dockan/kropp/persondockor.ts` |
