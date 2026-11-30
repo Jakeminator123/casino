@@ -10,15 +10,20 @@
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
+import {nodeProblem} from './studion/server/node-version.ts';
 
 const CASINO = import.meta.dirname;
 const word = (process.argv[2] ?? '').toLowerCase();
 
-const [major] = process.versions.node.split('.').map(Number);
-if (major < 24) { console.error(`Studion behöver Node 24 (den här datorn har ${process.versions.node}). Installera Node 24 från nodejs.org.`); process.exit(1); }
+// The Node of package.json engines, the same check the server makes (studion/server/node-version.ts).
+const wrongNode = nodeProblem();
+if (wrongNode) { console.error(wrongNode); process.exit(1); }
 
-/** Studions server, körd med repots rot som arbetsmapp, med sin utskrift i det här fönstret. */
-const tool = (...args: string[]) => spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'studion/server/server.ts', ...args], {cwd: CASINO, stdio: 'inherit'}).status ?? 1;
+/**
+ * Studions server, körd med repots rot som arbetsmapp, med sin utskrift i det här fönstret. windowsHide: körs start.ts
+ * av ett program utan eget fönster får servern och npm ingen svart ruta var (utskriften kommer hit ändå).
+ */
+const tool = (...args: string[]) => spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'studion/server/server.ts', ...args], {cwd: CASINO, stdio: 'inherit', windowsHide: true}).status ?? 1;
 
 if (word === 'stoppa' || word === 'stop') process.exit(tool('--stop'));
 if (word === 'status') process.exit(tool('--status'));
@@ -29,7 +34,7 @@ if (word) { console.error(`Okänt ord: ${word}. Skriv node start.ts, node start.
 if (!existsSync(path.join(CASINO, 'node_modules'))) {
   console.log('Installerar paketen (en gång).');
   // npm is a .cmd on Windows and runs only through the shell there; the words are fixed.
-  const r = process.platform === 'win32' ? spawnSync('npm ci', {cwd: CASINO, stdio: 'inherit', shell: true}) : spawnSync('npm', ['ci'], {cwd: CASINO, stdio: 'inherit'});
+  const r = process.platform === 'win32' ? spawnSync('npm ci', {cwd: CASINO, stdio: 'inherit', shell: true, windowsHide: true}) : spawnSync('npm', ['ci'], {cwd: CASINO, stdio: 'inherit'});
   if (r.status !== 0) { console.error('npm ci misslyckades i repots rot.'); process.exit(1); }
 }
 process.exit(tool('--open', '/studio/'));

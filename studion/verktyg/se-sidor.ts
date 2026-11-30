@@ -139,10 +139,12 @@ export function releaseLock(file: string, line: string): boolean {
 export const chromeArgs = (port: number, profile: string) =>
   ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--hide-scrollbars', '--mute-audio', '--window-size=1440,900', 'about:blank'];
 
-// The Chrome processes started with a profile (by its folder in the command line), never by name or port alone.
+// The Chrome processes started with a profile (by its folder in the command line), never by name or port alone. Every
+// program here starts without a window of its own (windowsHide): run by an agent without a console, PowerShell and
+// taskkill would each flash a black window on his screen.
 const withProfile = (profile: string): number[] => {
   const needle = path.basename(profile);
-  const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${needle}*' } | ForEach-Object { $_.ProcessId }`], {encoding: 'utf8'});
+  const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${needle}*' } | ForEach-Object { $_.ProcessId }`], {encoding: 'utf8', windowsHide: true});
   return out.split(/\s+/).filter(Boolean).map(Number);
 };
 
@@ -153,7 +155,7 @@ async function look(list: Item[], out: string, say: (line: string) => void, puls
   const executable = chromePath();
   mkdirSync(PROFILES, {recursive: true});
   const profile = path.join(PROFILES, `profil-${process.pid}-${Date.now()}`);
-  const chrome = spawn(executable, chromeArgs(PORT, profile), {stdio: 'ignore'});
+  const chrome = spawn(executable, chromeArgs(PORT, profile), {stdio: 'ignore', windowsHide: true});
   let ws: WebSocket | undefined;
   try {
     let target: {type: string; webSocketDebuggerUrl: string} | undefined;
@@ -200,7 +202,7 @@ async function look(list: Item[], out: string, say: (line: string) => void, puls
       b.send(JSON.stringify({id: 1, method: 'Browser.close'})); await sleep(1500);
     } catch {}
     for (let i = 0; i < 20 && withProfile(profile).length; i++) await sleep(250);
-    for (const pid of withProfile(profile)) try { execFileSync('taskkill', ['/PID', String(pid), '/F']); } catch {}
+    for (const pid of withProfile(profile)) try { execFileSync('taskkill', ['/PID', String(pid), '/F'], {windowsHide: true, stdio: 'ignore'}); } catch { /* gone already: what is left is said on the next line */ }
     const left = withProfile(profile);
     say(`chrome stängd (pid ${chrome.pid}); kvar nu: ${left.length ? left.join(' ') : 'inga'}`);
     rmSync(profile, {recursive: true, force: true});

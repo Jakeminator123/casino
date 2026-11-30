@@ -13,10 +13,10 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SceneState } from "../../../../scenen/scen.ts";
 import { asApiError } from "../../lib/api.ts";
-import { BASE, LABEL_LIMIT, asRequest, effective, lookDifferences, lookQuery, overRequest, type Listed, type SaveRequest } from "../../../../scenen/utseenden.ts";
+import { BASE, LABEL_LIMIT, asRequest, effective, lookDifferences, overRequest, type Listed, type SaveRequest } from "../../../../scenen/utseenden.ts";
 import { Page } from "../shell";
 import { Button, Dialog, Select, Spinner, TextField, useToast } from "../ui";
-import { listPresets, savePreset, shipped, type Preset } from "./presetApi.ts";
+import { listPresets, lookPage, savePreset, shipped, type Preset } from "./presetApi.ts";
 
 /** What the 3D page in the frame lays on its window (scenen/sida.ts). */
 type Framed = { scene3d?: { scene: { state: SceneState }; defaults: SceneState } };
@@ -40,18 +40,23 @@ export function SceneView() {
   const [problems, setProblems] = useState<string[]>([]);
   const [forval, setForval] = useState(() => params.get("forval") || BASE);
   const chosen = presets.find((p) => p.name === forval) ?? null;
+  // Whether the server's list has been read (or could not be): until then only the looks that ship are known.
+  const [listed, setListed] = useState(false);
   const reload = useCallback(
     () =>
-      listPresets().then(
-        (answer) => (setPresets(answer.presets), setProblems(answer.problems)),
-        (error) => toast({ tone: "bad", title: "Utseendena kunde inte läsas", detail: asApiError(error).message }),
-      ),
+      listPresets()
+        .then(
+          (answer) => (setPresets(answer.presets), setProblems(answer.problems)),
+          (error) => toast({ tone: "bad", title: "Utseendena kunde inte läsas", detail: asApiError(error).message }),
+        )
+        .finally(() => setListed(true)),
     [toast],
   );
   useEffect(() => void reload(), [reload]);
 
-  // The frame plays the chosen look from the 3D page's address; another look is another page in the frame.
-  const src = `/scenen/${chosen && Object.keys(chosen.state).length ? `?${lookQuery(chosen.state)}` : ""}`;
+  // The frame plays the chosen look from the 3D page's address; another look is another page in the frame. A look of his
+  // own that the address names waits for the list (presetApi.ts lookPage): no other look is built in the frame first.
+  const src = lookPage(forval, presets, listed);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
   // How many controls in the frame differ from the chosen look, read off the page every second and a half.
@@ -112,8 +117,8 @@ export function SceneView() {
     const list = presets.map((p) => ({ value: p.name, label: p.label, hint: p.shipped ? undefined : "eget" }));
     const failing = [...broken.keys()].filter((name) => !list.some((o) => o.value === name)).map((name) => ({ value: name, label: name, hint: "håller inte", disabled: name !== forval }));
     const all = [...list, ...failing];
-    return all.some((o) => o.value === forval) ? all : [...all, { value: forval, label: forval, hint: "finns inte" }];
-  }, [presets, broken, forval]);
+    return all.some((o) => o.value === forval) ? all : [...all, { value: forval, label: forval, hint: listed ? "finns inte" : undefined }];
+  }, [presets, broken, forval, listed]);
   const reason = chosen ? null : (broken.get(forval) ?? null);
 
   return (
@@ -136,10 +141,10 @@ export function SceneView() {
       }
     >
       <div className="absolute inset-0 bg-well">
-        <iframe key={src} ref={frame} src={src} title="Scenen" onLoad={() => setLoaded(src)} className="absolute inset-0 size-full border-0" />
-        {loaded !== src ? (
+        {src ? <iframe key={src} ref={frame} src={src} title="Scenen" onLoad={() => setLoaded(src)} className="absolute inset-0 size-full border-0" /> : null}
+        {!src || loaded !== src ? (
           <div className="pointer-events-none absolute inset-0 grid place-items-center bg-well">
-            <Spinner size="sm" label="Bygger scenen" />
+            <Spinner size="sm" label={src ? "Bygger scenen" : "Läser utseendet"} />
           </div>
         ) : null}
       </div>

@@ -6,14 +6,16 @@
 // ±1 frame, the scrub bar, "ruta 88 / 120", speed 0,25 / 0,5 / 1 and loop. A derived take is frames A–B of a longer film:
 // `range` keeps the player inside them, numbered as in the film. `speed` is the speed the take is meant to be watched at
 // (a clip made in slow motion says 2); the chosen speed is multiplied by it.
-// The frame shown is read with requestVideoFrameCallback; a seek goes to the middle of the frame. Keys (with `keys`, on
-// the whole page, not while typing): Space plays/pauses, ← → one frame, Shift+← → ten.
+// The frame shown is read with requestVideoFrameCallback; a seek goes to the middle of the frame, one at a time
+// (lib/seeks.ts, which also answers a cue or step that no seeked will end). Keys (with `keys`, on the whole page, not while
+// typing): Space plays/pauses, ← → one frame, Shift+← → ten.
 // Give the root a height (h-full in a flex column, or h-[70vh]): the picture fills what is left above the controls.
 // The ref (FilmPlayerHandle) lets a page drive it: play, pause, cue(frame), step(n), frame(), and setRate for Jämför.
 import { Film, Play } from "lucide-react";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { labUrl } from "../../lib/lab.ts";
-import { clampFrame, filmRange, frameOfMediaTime, frameOfTime, playbackRate, seekTime, type Range } from "../../lib/sync.ts";
+import { Seeks } from "../../lib/seeks.ts";
+import { clampFrame, filmRange, frameOfMediaTime, frameOfTime, playbackRate, type Range } from "../../lib/sync.ts";
 import { cn } from "../ui/cn";
 import type { FilmMark } from "./ScrubBar";
 import { Transport } from "./Transport";
@@ -159,9 +161,9 @@ export function FilmPlayer({
   live.current = { fps, range, loop, base, startFrame, onFrame, onPlayingChange, onLoaded };
   const shown = useRef(range?.start ?? 0); // the frame on screen
   const target = useRef<number | null>(null); // the frame a cue is on its way to
-  const want = useRef<number | null>(null); // a seek waiting for the one in flight
-  const seeking = useRef(false);
-  const waiters = useRef<((frame: number) => void)[]>([]);
+  // The seeks: one in flight, the newest wish waiting for it, and the callers answered when they are over (lib/seeks.ts;
+  // what a seek that is over does on screen is attached with the video's events below).
+  const [seeks] = useState(() => new Seeks(() => live.current.fps));
   const loopTimer = useRef<number | null>(null);
 
   const report = useCallback((f: number) => {
@@ -171,14 +173,11 @@ export function FilmPlayer({
     live.current.onFrame?.(f);
   }, []);
 
+  // Applied now, after the seek in flight (seeked), or once the film can seek (loadedmetadata). Where the paused film
+  // already stands nothing is asked of it, and the seek is over at once (lib/seeks.ts).
   const seekTo = useCallback((f: number) => {
-    const v = video.current;
-    want.current = f;
-    if (!v || v.readyState < 1 || seeking.current) return; // applied on loadedmetadata / seeked
-    seeking.current = true;
-    want.current = null;
-    v.currentTime = Math.min(seekTime(f, live.current.fps), Math.max(0, (v.duration || Infinity) - 0.001));
-  }, []);
+    seeks.to(video.current, f);
+  }, [seeks]);
 
   const cue = useCallback(
     (f: number): Promise<number> => {
@@ -190,10 +189,14 @@ export function FilmPlayer({
       shown.current = at;
       setFrame(at);
       live.current.onFrame?.(at);
-      seekTo(at);
-      return new Promise((resolve) => waiters.current.push(resolve));
+      if (!v) {
+        // No film to move: the frame is said, and nobody waits for a seek.
+        target.current = null;
+        return Promise.resolve(at);
+      }
+      return seeks.cue(v, at);
     },
-    [seekTo],
+    [seeks],
   );
 
   const play = useCallback(async ({ restart = true }: { restart?: boolean } = {}) => {
@@ -202,7 +205,7 @@ export function FilmPlayer({
     if (!v) return;
     const at = target.current ?? shown.current;
     if (r && ((restart && at >= r.end) || at < r.start || at > r.end)) await cue(r.start);
-    else if (seeking.current || want.current !== null) await new Promise<number>((resolve) => waiters.current.push(resolve));
+    else if (seeks.busy()) await seeks.done();
     target.current = null;
     v.playbackRate = live.current.base;
     try {
@@ -210,7 +213,7 @@ export function FilmPlayer({
     } catch {
       /* the browser refused (no click yet): the button stays "Spela" */
     }
-  }, [cue]);
+  }, [cue, seeks]);
 
   const pause = useCallback(() => video.current?.pause(), []);
   const toggle = useCallback(() => {
@@ -247,14 +250,13 @@ export function FilmPlayer({
   useEffect(() => {
     shown.current = live.current.startFrame ?? live.current.range?.start ?? 0;
     target.current = shown.current;
-    want.current = null;
-    seeking.current = false;
+    seeks.drop(shown.current);
     setFrame(shown.current);
     setPlaying(false);
     setLoaded(false);
     setFailed(false);
     setPlayed(false);
-  }, [src]);
+  }, [src, seeks]);
 
   // The chosen speed: the film plays at it (a nudge from Jämför lasts until it changes).
   useEffect(() => {
@@ -297,13 +299,9 @@ export function FilmPlayer({
     let poll = 0;
     let lastCallback = 0;
 
-    const settle = () => {
-      const done = waiters.current.splice(0);
-      for (const resolve of done) resolve(shown.current);
-    };
     const keepInside = (f: number) => {
       const r = live.current.range;
-      if (!r || v.paused || seeking.current) return;
+      if (!r || v.paused || seeks.inFlight()) return;
       if (f < r.start) seekTo(r.start);
       else if (f > r.end) {
         if (live.current.loop) seekTo(r.start);
@@ -326,8 +324,8 @@ export function FilmPlayer({
       if (!alive) return;
       lastCallback = performance.now();
       const f = frameOfMediaTime(meta.mediaTime, live.current.fps);
-      if (!seeking.current && target.current === null) report(f);
-      if (!seeking.current) drawFrame.current?.(f);
+      if (!seeks.inFlight() && target.current === null) report(f);
+      if (!seeks.inFlight()) drawFrame.current?.(f);
       keepInside(f);
       handle = v.requestVideoFrameCallback(onVideoFrame);
     };
@@ -335,7 +333,7 @@ export function FilmPlayer({
     // While it plays and no frame callback has come for a while (a covered layer, an older browser): read the time.
     const watch = () => {
       if (!alive) return;
-      if (!v.paused && !seeking.current && performance.now() - lastCallback > 150) {
+      if (!v.paused && !seeks.inFlight() && performance.now() - lastCallback > 150) {
         const f = frameOfTime(v.currentTime, live.current.fps);
         report(f);
         drawFrame.current?.(f);
@@ -352,15 +350,12 @@ export function FilmPlayer({
       live.current.onLoaded?.({ frames: count, width: v.videoWidth, height: v.videoHeight });
       v.playbackRate = live.current.base;
       // The first frame shown is exact too: a seek to its middle.
-      const first = want.current ?? target.current ?? shown.current;
+      const first = seeks.wish() ?? target.current ?? shown.current;
       seekTo(first);
     };
-    const onSeeked = () => {
-      seeking.current = false;
-      if (want.current !== null) {
-        seekTo(want.current);
-        return;
-      }
+    // A seek is over (the video's seeked, or none was needed): the frame on screen is said, and the seeks answer the
+    // callers with it.
+    const over = () => {
       const f = frameOfTime(v.currentTime, live.current.fps);
       if (target.current !== null && v.paused) {
         // A cue: its frame is now on screen.
@@ -370,8 +365,11 @@ export function FilmPlayer({
       }
       target.current = v.paused ? target.current : null;
       drawFrame.current?.(f);
-      settle();
+      return shown.current;
     };
+    seeks.attach(over);
+    // The next wish goes, or the seeks are over (lib/seeks.ts).
+    const onSeeked = () => seeks.seeked(v);
     const onPlay = () => {
       target.current = null;
       setPlaying(true);
@@ -399,7 +397,11 @@ export function FilmPlayer({
       setLoaded(true);
       drawFrame.current?.(frameOfTime(v.currentTime, live.current.fps));
     };
-    const onError = () => setFailed(true);
+    // A film that fails says no seeked for the seek in flight: what waits for it is answered, so nothing hangs.
+    const onError = () => {
+      setFailed(true);
+      seeks.drop(shown.current);
+    };
     v.addEventListener("loadedmetadata", onMeta);
     v.addEventListener("loadeddata", onData);
     v.addEventListener("seeked", onSeeked);
@@ -411,6 +413,9 @@ export function FilmPlayer({
     if (v.readyState >= 2) onData();
     return () => {
       alive = false;
+      // Another film or no player: what waits for this film's seeks is answered.
+      seeks.attach(null);
+      seeks.drop(shown.current);
       if (typeof v.cancelVideoFrameCallback === "function") v.cancelVideoFrameCallback(handle);
       cancelAnimationFrame(poll);
       if (loopTimer.current !== null) window.clearTimeout(loopTimer.current);
@@ -423,7 +428,7 @@ export function FilmPlayer({
       v.removeEventListener("ended", onEnded);
       v.removeEventListener("error", onError);
     };
-  }, [src, report, seekTo, cue]);
+  }, [src, report, seekTo, cue, seeks]);
 
   // A range or start frame that changes under the same film: show its start.
   const rangeKey = range ? `${range.start}-${range.end}` : "";

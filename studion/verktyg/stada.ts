@@ -1,5 +1,5 @@
 // npm run stada: the casino slask's net for forgotten work (slask/slask.ts: three days) on this project's part of the slask (studion/server/slask.ts).
-// Each top-level entry whose newest file is older than --timmar hours (default 3) is deleted; --torr lists what would go
+// Each top-level entry whose newest file is older than --timmar hours (default 72) is deleted; --torr lists what would go
 // and deletes nothing. granska/ is never touched: what lies there waits for Jakob's verdict, however old it is
 // (casino/AGENTS.md, "Tillfälligt och producerat"). Links are never followed. The server runs the rule when it starts and every third hour
 // (studion/server/server.ts);
