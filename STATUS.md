@@ -71,9 +71,9 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   (`filmen/efterarbete/lagg-pa-bord.ts`) skär ut dealern och lägger honom med skuggorna på Dockans bord; det går på en
   hel film, men vårt eget kort med valör och vår egen sko är inte prövade där. Varningen
   `domen/domare/kortet-mot-dockan.ts` jämför filmens kort med dockans.
-- **Spegla** visar filmen av den riktiga dealern bredvid dockans inspelning av samma giv. Den behöver en inspelning som
-  är nyare än rörelsen (`dockan/inspelningar/live-lyft-<docka>-<rörelse>-hela-kameran-<docka>.mp4`); de 14 givarna till
-  kort 1 är filmade 2026-11-30, och väntorna filmas om när vilan är byggd.
+- **Spegla** visar filmen av den riktiga dealern bredvid dockans inspelning av samma giv, för de 14 givarna till kort 1
+  och de fyra väntorna. En inspelning som saknas eller är äldre än rörelsen görs om av sig själv när sidan frågar
+  (`studion/server/spegla-filma.ts`: en i taget, genom livebordets kamera), så sidan står aldrig tom efter ett ombygge.
 - **Lagret:** kartan över allt som lagras är `lagret/karta.ts` (studions Biblioteket). Arbetsfiler i slasken tas bort när
   arbetet är klart (`node slask/slask.ts klar <mapp>/<uppgift>`), annars efter tre dygn.
 
@@ -121,8 +121,7 @@ det inte står att huvudagenten har prövat eller sett dem.
 - **Städningens andra del** (när grenarna för rörelserna är ihopslagna): mappen `domen/`, filen `DOMAR.md`, skillen
   `doma` och fältet `domare` byter namn efter orden bedömning och granskare; gamla prov tas bort med det bestående i
   hans anteckningar fört till `DOMAR.md`; `AGENTS.md` kortas.
-- **Spegla av sig själv:** inspelningarna görs om när rörelserna ändras, i stället för för hand; kort 2–7, sekvenser och
-  tagningar går inte att spegla än.
+- **Spegla** kan bara hela givar till kort 1 och väntorna: kort 2–7, sekvenser och tagningar går inte att spegla än.
 - **Filmen från två vinklar med en bakgrund för sig** (hans idé): dealern skuren ur den gröna filmen och lagd på en bild
   av Dockans bord genom samma kamera. Prövat utan kostnad från livebordets kamera. Kvar: en bakgrund bakom bordet,
   bordets bild och verktygets mätning genom en annan plats kamera, och vårt eget kort på en film med flera givar.
