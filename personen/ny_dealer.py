@@ -897,7 +897,7 @@ def rutorna(rorelse, antal, kamera):
 
 def handens_form(P):
     """En hands form ur dess 21 punkter: hur många av de fyra fingrarna som är inböjda (toppen närmare knogen än 60 % av
-    fingrets längd), i ord."""
+    fingrets längd) eller böjda (under 80 %), i ord."""
     kvoter = [math.dist(P[kn], P[kn + 3]) / sum(math.dist(P[kn + i], P[kn + i + 1]) for i in range(3)) for kn in (5, 9, 13, 17)]
     inbojda = [k for k in kvoter if k < 0.6]
     if len(inbojda) >= 3:
@@ -905,7 +905,11 @@ def handens_form(P):
         # kortet är löst böjd, och "a closed fist" gav en hårt knuten näve i bilden, domaren 2026-11-27)
         return ('a closed fist, the fingers curled in' if sum(inbojda) / len(inbojda) < 0.4 else
                 'loosely closed, the fingers curled under and relaxed, not clenched')
-    return 'half closed' if len(inbojda) == 2 else 'open, the fingers straight'
+    if len(inbojda) == 2:
+        return 'half closed'
+    # (fingrar böjda men inte inböjda, kvoter kring 0,65–0,8: högern i handbytet, där "open, the fingers straight" gick emot
+    # dockans krökta hand, granskaren 2026-11-30)
+    return 'half closed, the fingers bent' if sum(k < 0.8 for k in kvoter) >= 3 else 'open, the fingers straight'
 
 
 def kortets_lage(ruta, kamera):
@@ -956,7 +960,10 @@ def kortets_lage(ruta, kamera):
     hand = min(('R', 'L'), key=lambda h: min(math.dist(ruta[h]['p'][i], c) for i in (4, 8)))
     handflata = sum(ruta[hand]['p'][i][1] for i in (0, 5, 17)) / 3
     handen = 'right' if hand == 'R' else 'left'
-    under = (f'carried under his {handen} hand, below its palm' if c[1] < handflata else f'held up in his {handen} hand, above its palm')
+    # (under handen bara när hela kortet är under handflatan: med mitten under men högsta hörnet över står kortet bredvid
+    # handen, som i handbytet, granskaren 2026-11-30)
+    under = (f'carried under his {handen} hand, below its palm' if hog < handflata else
+             f'held up in his {handen} hand, above its palm' if c[1] > handflata else f'held beside his {handen} hand, at the height of its palm')
     nedre = 'its lower edge touching the felt' if lag < 0.005 else f'its lowest corner {round(lag * 100)} cm above the felt'
     upp = [0, 1, 0] if lutar > 45 else bort   # bildens upp på kortet: lodrätt för ett stående kort, bort från kameran för ett liggande
 
@@ -1003,7 +1010,7 @@ def fas(t, T, plats, sist=False, kort=None):
     if kort and t < T['plan'] and t >= T['vandFran'] and kort['n'][1] > 0.7:
         return f'The right hand, low over the felt, lays the card down toward {p}, face up; the left hand rests at the shoe.'
     if sist:
-        return f'Ready at the shoe again: the dealt card lies face up at {p}, the right hand has come home and rests flat on the felt, and the left hand rests at the mouth of the shoe on the next card.'
+        return f'Ready at the shoe again: the dealt card lies face up at {p}, the right hand has come home and rests on the felt as the mannequin\'s does, and the left hand rests at the mouth of the shoe on the next card.'
     if t < T['pull']:
         return 'Ready at the shoe: the left hand rests at the mouth of the shoe with its fingertips on the front card; the right hand rests on the felt in front of the body, exactly as the mannequin\'s does.'
     if t < T['leaves']:
@@ -1011,8 +1018,11 @@ def fas(t, T, plats, sist=False, kort=None):
     if t < T['meet'] - 2:
         return 'The left hand has drawn the card out onto the felt and brings it, back up, low toward the middle in front of him; the right hand lifts a little from the felt and comes in toward the card.'
     # (hur kortet står, var det är mot handen och var fingret ligger på det står inte här utan i kortets_lage, ur rörelsens tal)
-    if t <= T['meet'] + 1:
+    if t < T['meet']:
         return 'The handover, low over the felt between the hands: the right hand takes the card from the left hand.'
+    if t <= T['meet'] + 1:
+        # (i bytets ruta har vänstern redan släppt kortet: dess fingertoppar 3–5 cm från kortet, granskaren 2026-11-30)
+        return 'The handover, low over the felt between the hands: the right hand has just taken the card from the left hand, which opens beside it.'
     if t < T['vandFran']:
         return 'The right hand carries the card forward low over the felt; the left hand goes back toward the shoe.'
     if t < T['framsidan']:
@@ -1418,7 +1428,7 @@ def steg_anrop():
                                 'carries the card forward low over the felt, under the hand, never lifting it high in the air, and lays it down onto its place, face up, '
                                 'under the hand. From the moment it lands the card lies completely still at exactly that place and angle, as the last frame shows it; it '
                                 'is not pushed or turned. Then the hand lets go, and his right hand glides back '
-                                'low over the felt and rests flat in front of him, as in the first frame. The card keeps its size all the way; its back is solid yellow with a '
+                                'low over the felt and rests on the felt in front of him, as in the first frame. The card keeps its size all the way; its back is solid yellow with a '
                                 'thin cyan border, and its face is white with a thin cyan border and a small magenta mark in one corner, as the last frame shows it. A yellow '
                                 'card shows in the mouth of the shoe all the time. The background and the table are plain, even green. His head stays bowed toward the table '
                                 'and his eyes follow the card; he does not look up at the camera. No text, no music, no speech.'),
@@ -1506,7 +1516,8 @@ def ankarna(rorelse):
 # hur kortet står i handbytet, ur rörelsens tal (kortets_form och kortets_sida i ankarrutan A2M), så att texten säger samma
 # sak som ankarbilden och referensfilmen. {buret}: hur kortet bärs till platsen (BURET): att det är dolt under handen är
 # sett genom livebordets kamera, snett uppifrån och framifrån; från en annan plats sägs bara det som gäller från varje håll.
-BURET = {True: 'low and hidden under the closed hand', False: 'low under the closed hand'}   # genom livebordets kamera, och genom en annan
+BURET = {True: 'low and hidden under the closed hand', False: 'low under the half-closed hand'}   # genom livebordets kamera, och genom en annan
+# (från en annan plats syns att handen är halvsluten med böjda fingrar, som ankarbildens text säger: granskaren 2026-11-30)
 STEGEN = (('skon-till-bytet', 'A2.3', 'A2M', 'From the ready position at the shoe to the handover: his left hand draws the front card out of the shoe, back up, '
                                               'slides it flat over the felt toward the middle in front of him and {bytet}, '
                                               'while his right hand waits on the felt and then comes in to the card.'),
@@ -1531,8 +1542,8 @@ HANDERNA_HEM = ('his left hand leaves the mouth of the card shoe without a card 
 VILAN = 'At rest, upright: ' + VILANS_HANDER + ', and neither hand is at the card shoe. The head is raised, and the eyes look {blick}.'
 UR_VILAN = ('vilan-till-skon', 'A1', 'A2.3',
             'From rest to the ready position at the shoe: he leans a little forward, his left hand lifts from the felt and goes to the mouth '
-            'of the card shoe, where it comes to rest with its fingertips on the front card, and his right hand glides forward low over the '
-            'felt and rests flat in front of him.',
+            'of the card shoe, where it comes to rest with its fingertips on the front card, and his right hand glides low over the felt, '
+            'forward and in toward the middle, and rests on its fingertips in front of him.',
             {'huvud': 'He starts looking {blick_kort}, lowers his head toward the table as the reference video does, and ends with his head '
                       'bowed and his eyes on the card at the mouth of the shoe, as the last frame shows him.',
              'kortet': 'No card is drawn, and no card lies on the table.'})
@@ -2065,7 +2076,9 @@ def steg_anrop_ankare():
                      **({'referenceVideos': [{'uri': fj(UT / hela['ref'])}]} if hela else {}),
                      'promptText': text,
                      'duration': sek, 'ratio': KLING_VAL['ratio']},
-            'efter': (f'filmen sparas som {rel(ut)}; ' + ('den följer dockfilmen i tiden; efterarbetet (steg 7) är skrivet för klippen och finns inte för den' if hela else
+            # (Kling 4 ger alltid ljud, och det har haft andetag och ljud som slår i taket: provets kopia görs utan, granskaren 2026-11-30)
+            'efter': (f'filmen sparas som {rel(ut)}, och provets kopia görs utan ljud (ffmpeg -i <filmen> -an -c:v copy <kopian>); '
+                      + ('den följer dockfilmen i tiden; efterarbetet (steg 7) är skrivet för klippen och finns inte för den' if hela else
                                                          'den har filmmodellens egen takt, och efterarbetet (steg 7) finns inte för den')
                       # (flera givar: hur filmens tid står mot dockans, och hur kortet prövas mot dockans; rörelsen bär ett kort per
                       # ruta i card och de lagda i sekvens.lagda, och verktyget läser card. Prövat på filmen med två givar 2026-11-30.)
@@ -2127,6 +2140,11 @@ def steg_anrop_ankare():
     ordning = [*(x for x in bildordning if x in anrop), *filmer]
     # (ankarbilder som är beställda i en tidigare omgång men inte gjorda: deras anrop där läggs först, i samma ordning)
     forst = sorted(set(VANTAR.values()), key=lambda f_: bildordning.index(Path(f_).stem) if Path(f_).stem in bildordning else len(bildordning))
+    # (det de kostar står för sig, forst, och med omgångens egna anrop i hela: det hela sekvensen kostar; A_alla är omgångens
+    # egna. Granskaren 2026-11-30 fann 178 sagt där 202 gällde)
+    if forst:
+        summa['forst'] = sum(json.loads((CASINO / f_).read_text(encoding='utf-8'))['expectCredits'] for f_ in forst)
+        summa['hela'] = summa['A_alla'] + summa['forst']
     (A / 'kostnad.json').write_text(json.dumps({
         'krediter': summa,
         'om': (f'Runways krediter (0,01 dollar styck). Ankarbilderna (GPT Image 2.6 Sunburst, 2560:1440): A2.3 {kostnad("start")}, de andra '
@@ -2177,6 +2195,8 @@ def steg_anrop_ankare():
        ('en film genom ankarbilderna' if bara else 'en film med alla stadier' if hela else f'{antal} klipp') + f' {klippen} ({per_klipp})') + f', allt {bilderna + klippen} krediter', flush=True)
     for anropet in forst:
         print(f'  läggs först (ankarbild i en tidigare omgång, inte gjord än): {anropet}', flush=True)
+    if forst:
+        print(f'  med dem kostar hela sekvensen {summa["hela"]} krediter', flush=True)
     for vad_, j in JAMFORT.items():
         print(f'  {vad_}: {j}', flush=True)
 
@@ -2392,6 +2412,7 @@ def lage():
         kvar = [x for x in med_ut if not (CASINO / x['ut']).exists()]
         print(f'  de betalda stegen: stillbilderna {s["stillbilder"]} krediter, sedan film A (Kling 4) {s["A_kling4"]}, med bilderna {s["A_alla"]} krediter '
               f'({s["A_alla"] / 100:.2f} dollar)' + (f'; eller B (Aleph 2) {s["B_aleph2"]}, båda {s["bada"]}' if 'B_aleph2' in s else '')
+              + (f'; med bilderna en tidigare omgång beställde och som läggs först ({s["forst"]}) allt {s["hela"]} krediter' if 'hela' in s else '')
               + (f'. {len(med_ut) - len(kvar)} av {len(med_ut)} anrop har sitt resultat på plats'
                  + (f'; kvar att lägga: {sum(x["expectCredits"] for x in kvar)} krediter.' if kvar else ': inget är kvar att lägga.') if med_ut else
                  '. Vad som är lagt står i liggaren (.runtime/runway-api/ledger.json).'))
