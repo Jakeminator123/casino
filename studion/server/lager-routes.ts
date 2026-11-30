@@ -89,27 +89,48 @@ async function tur<T>(gor: () => Promise<T>): Promise<T> {
   try { return await gor(); } finally { igang--; ko.shift()?.(); }
 }
 /**
- * En liten bild av en fil: en bild förminskad, en film som sin ruta vid en halv sekund; sparad efter filens namn, storlek
- * och tid. null för en fil som inte är en bild eller film; en som inte gick att göra (ffmpeg saknas, filen går inte att
- * läsa) ger sitt skäl som fel, som svaret säger.
+ * Filmens ruta vid en halv sekund, med ffmpeg (FFMPEG, annars den i PATH). Föll det är skälet ffmpegs eget sista ord, eller
+ * att ffmpeg inte finns; förr kastades ffmpegs utskrift, och felet sa bara slutkoden eller sökvägen till ett program som
+ * inte fanns.
  */
-async function miniatyr(abs: string, size: number, mtimeMs: number): Promise<string | null> {
+function rutaUrFilm(abs: string, ut: string): Promise<void> {
+  return new Promise((done, fail) => {
+    const c = spawn(process.env.FFMPEG ?? 'ffmpeg', ['-v', 'error', '-ss', '0.5', '-i', abs, '-frames:v', '1', '-vf', `scale=${MINIATYR_BREDD}:-2`, '-y', ut], {stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true});
+    let ord = '';
+    c.stderr.on('data', (b: Buffer) => { ord = (ord + b.toString('utf8')).slice(-4000); });
+    c.on('error', (e: NodeJS.ErrnoException) => fail(new Error(e.code === 'ENOENT' ? 'ffmpeg finns inte på datorn (FFMPEG eller PATH).' : `ffmpeg gick inte att starta (${e.code ?? e.message}).`)));
+    c.on('close', code => {
+      if (code === 0) { done(); return; }
+      // ffmpeg nämner filen i sina rader; skälet sägs utan sökvägen.
+      const sista = ord.split(/\r?\n/).map(r => r.trim()).filter(Boolean).pop()?.split(abs).join('filmen');
+      fail(new Error(`ffmpeg: ${sista || `slutade med kod ${code}`}`));
+    });
+  });
+}
+
+/**
+ * En liten bild av en fil: en bild förminskad, en film som sin ruta vid en halv sekund; sparad efter filens namn, storlek
+ * och tid i mapp (.runtime/miniatyrer/). null för en fil som inte är en bild eller film; en som inte gick att göra
+ * (ffmpeg saknas, filen går inte att läsa) ger sitt skäl som fel: svaret säger det, och Bibliotekets ruta visar det
+ * (studion/sidor/lib/bibliotek.ts litenFel).
+ */
+export async function miniatyr(abs: string, size: number, mtimeMs: number, mapp = MINIATYRER): Promise<string | null> {
   const film = /\.mp4$/i.test(abs), bild = /\.(?:png|jpe?g|webp)$/i.test(abs);
   if (!film && !bild) return null;
-  const nyckel = createHash('sha1').update(`${abs}|${size}|${Math.round(mtimeMs)}`).digest('hex').slice(0, 24), ut = path.join(MINIATYRER, `${nyckel}.${film ? 'jpg' : 'webp'}`);
+  const nyckel = createHash('sha1').update(`${abs}|${size}|${Math.round(mtimeMs)}`).digest('hex').slice(0, 24), ut = path.join(mapp, `${nyckel}.${film ? 'jpg' : 'webp'}`);
   if (await stat(ut).then(() => true, () => false)) return ut;
-  await mkdir(MINIATYRER, {recursive: true});
+  await mkdir(mapp, {recursive: true});
   const tmp = `${ut}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp${film ? '.jpg' : '.webp'}`;
   try {
     await tur(async () => {
       if (bild) { const sharp = (await import('sharp')).default; await sharp(abs).resize({width: MINIATYR_BREDD, withoutEnlargement: true}).webp({quality: 72}).toFile(tmp); }
-      else await new Promise<void>((done, fail) => { const c = spawn(process.env.FFMPEG ?? 'ffmpeg', ['-v', 'error', '-ss', '0.5', '-i', abs, '-frames:v', '1', '-vf', `scale=${MINIATYR_BREDD}:-2`, '-y', tmp], {stdio: 'ignore', windowsHide: true}); c.on('error', fail); c.on('exit', code => code === 0 ? done() : fail(new Error(`ffmpeg ${code}`))); });
+      else await rutaUrFilm(abs, tmp);
     });
     await rename(tmp, ut);
   } catch (error) { await unlink(tmp).catch(() => {}); throw error; }
   // Mappen hålls liten: de äldsta tas när den är full (de görs om när de behövs).
-  const alla = await readdir(MINIATYRER).catch(() => [] as string[]);
-  if (alla.length > MINIATYRER_HOGST) { const med = await Promise.all(alla.map(async n => ({n, t: (await stat(path.join(MINIATYRER, n)).catch(() => null))?.mtimeMs ?? 0}))); for (const {n} of med.sort((a, b) => a.t - b.t).slice(0, alla.length - MINIATYRER_HOGST + 200)) await unlink(path.join(MINIATYRER, n)).catch(() => {}); }
+  const alla = await readdir(mapp).catch(() => [] as string[]);
+  if (alla.length > MINIATYRER_HOGST) { const med = await Promise.all(alla.map(async n => ({n, t: (await stat(path.join(mapp, n)).catch(() => null))?.mtimeMs ?? 0}))); for (const {n} of med.sort((a, b) => a.t - b.t).slice(0, alla.length - MINIATYRER_HOGST + 200)) await unlink(path.join(mapp, n)).catch(() => {}); }
   return ut;
 }
 

@@ -161,9 +161,9 @@ export function FilmPlayer({
   live.current = { fps, range, loop, base, startFrame, onFrame, onPlayingChange, onLoaded };
   const shown = useRef(range?.start ?? 0); // the frame on screen
   const target = useRef<number | null>(null); // the frame a cue is on its way to
-  // The seeks: one in flight, the newest wish waiting for it, and the callers answered when they are over (lib/seeks.ts).
+  // The seeks: one in flight, the newest wish waiting for it, and the callers answered when they are over (lib/seeks.ts;
+  // what a seek that is over does on screen is attached with the video's events below).
   const [seeks] = useState(() => new Seeks(() => live.current.fps));
-  const afterSeek = useRef<() => void>(() => {}); // what a seek that is over does (the video's events below)
   const loopTimer = useRef<number | null>(null);
 
   const report = useCallback((f: number) => {
@@ -174,9 +174,9 @@ export function FilmPlayer({
   }, []);
 
   // Applied now, after the seek in flight (seeked), or once the film can seek (loadedmetadata). Where the paused film
-  // already stands nothing is asked of it, and the seek is over at once.
+  // already stands nothing is asked of it, and the seek is over at once (lib/seeks.ts).
   const seekTo = useCallback((f: number) => {
-    if (seeks.to(video.current, f) === "there") afterSeek.current();
+    seeks.to(video.current, f);
   }, [seeks]);
 
   const cue = useCallback(
@@ -194,11 +194,9 @@ export function FilmPlayer({
         target.current = null;
         return Promise.resolve(at);
       }
-      const answered = seeks.done();
-      seekTo(at);
-      return answered;
+      return seeks.cue(v, at);
     },
-    [seeks, seekTo],
+    [seeks],
   );
 
   const play = useCallback(async ({ restart = true }: { restart?: boolean } = {}) => {
@@ -355,7 +353,8 @@ export function FilmPlayer({
       const first = seeks.wish() ?? target.current ?? shown.current;
       seekTo(first);
     };
-    // A seek is over (the video's seeked, or none was needed): the frame on screen is said, and the callers answered.
+    // A seek is over (the video's seeked, or none was needed): the frame on screen is said, and the seeks answer the
+    // callers with it.
     const over = () => {
       const f = frameOfTime(v.currentTime, live.current.fps);
       if (target.current !== null && v.paused) {
@@ -366,13 +365,11 @@ export function FilmPlayer({
       }
       target.current = v.paused ? target.current : null;
       drawFrame.current?.(f);
-      seeks.settle(shown.current);
+      return shown.current;
     };
-    afterSeek.current = over;
-    const onSeeked = () => {
-      if (seeks.seeked(v) === "seeking") return; // the wish that waited is on its way
-      over();
-    };
+    seeks.attach(over);
+    // The next wish goes, or the seeks are over (lib/seeks.ts).
+    const onSeeked = () => seeks.seeked(v);
     const onPlay = () => {
       target.current = null;
       setPlaying(true);
@@ -417,7 +414,7 @@ export function FilmPlayer({
     return () => {
       alive = false;
       // Another film or no player: what waits for this film's seeks is answered.
-      afterSeek.current = () => {};
+      seeks.attach(null);
       seeks.drop(shown.current);
       if (typeof v.cancelVideoFrameCallback === "function") v.cancelVideoFrameCallback(handle);
       cancelAnimationFrame(poll);

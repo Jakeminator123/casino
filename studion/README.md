@@ -22,7 +22,8 @@ studion/
   verktyg/    se-sidor.ts (sidor i headless Chrome, under låset slask/studion/gpu-och-headless.lock i huvudkopians
               slask: ett lås för alla arbetskopior, som den som arbetar håller med sin puls), stada.ts
   tester/     adresserna (också det som ska vägras), servern som en webbläsare möter den (byte-intervall, ändelser,
-              hjärtslaget, vilka som får skriva), vägarna, filmspelaren, Scenens förval, Node-versionen, städningen
+              hjärtslaget, vilka som får skriva), vägarna, filmspelaren, Scenens förval, Bibliotekets små bilder,
+              Node-versionen, städningen
 ```
 
 ## Köra
@@ -74,4 +75,5 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   inspelningar görs om av sig själva, en version av rörelsen en gång (`server/spegla-filma.ts`): en giv vars inspelning
   görs just nu säger det, och sidan frågar igen tills den finns; en vars inspelning föll eller inte passar säger varför.
 - **Biblioteket** (`GET /api/lager`): allt som lagras i repot ur `../lagret/karta.ts`, med små bilder i
-  `.runtime/miniatyrer/`, och raderingen.
+  `.runtime/miniatyrer/` (en som inte gick att göra visas som en bruten bild, med skälet när musen står på den), och
+  raderingen.
