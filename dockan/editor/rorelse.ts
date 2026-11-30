@@ -122,13 +122,21 @@ const iOrdning = (a: Andring, b: Andring) => a.tid - b.tid || (a.id < b.id ? -1 
 // ---- följden --------------------------------------------------------------------------------------------------
 export type Del = {namn: string; fran: number; till: number};
 /**
+ * Kortets tider i en rörelse som spelas, i följdens rutor: `fran` är rutan där rörelsen börjar, `lamnar` rutan där dess kort
+ * lämnar skon och `ligger` rutan där det har lagts. `lamnar` är -Infinity när kortet redan är ur skon i rörelsens första
+ * ruta (ett klipp som börjar i handbytet, eller med kortet på sin plats), och Infinity när det aldrig lämnar skon (en väntan,
+ * vägen till skon och hem); `ligger` är Infinity när kortet inte läggs i rörelsen (ett klipp som slutar i handbytet har
+ * det kvar i handen i sin sista ruta).
+ */
+export type Korttid = {fran: number; lamnar: number; ligger: number};
+/**
  * Det editorn spelar: rutorna efter varandra och deras delar (sekunder i grundrörelsens tid). `held`: hur mycket var hand
- * håller kortet i varje ruta; `stilla`: hur stilla var hand ligger (1: handleden rör sig inte). `kort`: rutan där
- * rörelsens kort lämnar skon och rutan där det ligger; en ändring som flyttar en hand drar kortet med sig bara däremellan
- * (greppVid). `kortTecken`: åt vilket håll kortets långsida räknas i varje ruta (1 eller -1, kortTeckenAv). `sekvens`
+ * håller kortet i varje ruta; `stilla`: hur stilla var hand ligger (1: handleden rör sig inte). `kort`: kortets tider,
+ * en per rörelse som spelas (Korttid): rutan där dess kort lämnar skon och rutan där det ligger; en ändring som flyttar en
+ * hand drar kortet med sig bara däremellan (greppVid). `kortTecken`: åt vilket håll kortets långsida räknas i varje ruta (1 eller -1, kortTeckenAv). `sekvens`
  * finns när flera rörelser spelas efter varandra.
  */
-export type Foljd = {fps: number; frames: Frame[]; hip: V3; delar: Del[]; held: {R: number; L: number}[]; stilla: {R: number; L: number}[]; kort: {lamnar: number; ligger: number}; kortTecken: number[]; sekvens?: Sekvens;
+export type Foljd = {fps: number; frames: Frame[]; hip: V3; delar: Del[]; held: {R: number; L: number}[]; stilla: {R: number; L: number}[]; kort: Korttid[]; kortTecken: number[]; sekvens?: Sekvens;
   /** Kortet som ligger på sin plats genom hela rörelsen, när den spelas ensam och inte bär det själv (Motion.lagt). */
   lagt?: Card};
 /** En lyft rörelse med sitt filnamn (utan .json). */
@@ -202,11 +210,25 @@ function kortTeckenAv(frames: Frame[]): number[] {
  * kortplatsen (1–7) i delens namn för en giv utan ankare.
  */
 export function ensam(m: Motion, plats: number): Foljd {
-  const frames = m.frames.map(kopia), n = frames.length, fps = m.fps, slut = (n - 1) / fps, giv = arGiv(m);
-  // En väntan har inget kort som lämnar skon: rutorna sätts bortom rörelsen, så att ingen hand håller kortet (greppVid).
+  const frames = m.frames.map(kopia), n = frames.length, fps = m.fps, slut = (n - 1) / fps, giv = arGiv(m), tider = kortetsTider(m);
+  // (delarna: en giv delas vid rutan där kortet lämnar skon och där det ligger; en rörelse utan giv är en del)
   const lamnar = giv ? m.leavesShoe : n, ligger = giv ? m.rests : n;
-  return {fps, frames, hip: [m.hip[0], m.hip[1], m.hip[2]], held: heldAv(frames, giv ? ligger : 0), stilla: stillaAv(frames), kort: {lamnar, ligger}, delar: delarAv(m, plats, giv, lamnar, ligger, slut), kortTecken: kortTeckenAv(frames),
+  // (ett kort som aldrig lämnar skon håller ingen hand; annars håller händerna det tills det ligger)
+  return {fps, frames, hip: [m.hip[0], m.hip[1], m.hip[2]], held: heldAv(frames, tider.lamnar === Infinity ? 0 : tider.ligger), stilla: stillaAv(frames), kort: [{fran: 0, ...tider}], delar: delarAv(m, plats, giv, lamnar, ligger, slut), kortTecken: kortTeckenAv(frames),
     ...(m.lagt ? {lagt: kopiaKort(m.lagt.card)} : {})};
+}
+/**
+ * Kortets tider i rörelsen `m`, i dess egna rutor (Korttid utan `fran`), ur det rörelsen säger om sitt kort: `leavesShoe`
+ * (rutan där det lämnar skon) och `rests` (rutan där det ligger). En hel giv har båda. Klippet från skon till handbytet och
+ * svansen direkt till nästa kort har bara den första: kortet är kvar i handen när klippet slutar. Givens andra halva börjar
+ * med kortet i handen (dess första ruta har det inte i skon), så där har det lämnat skon före klippet. Svansen hem till skon
+ * har bara `rests` 0: kortet ligger från första rutan. En väntan och vägarna mellan vilan och skon har ingetdera.
+ */
+function kortetsTider(m: Motion): {lamnar: number; ligger: number} {
+  const n = m.frames.length, ur = Number.isInteger(m.leavesShoe) && m.leavesShoe >= 0 && m.leavesShoe < n, laggs = Number.isInteger(m.rests) && m.rests >= 0 && m.rests < n;
+  if (!ur) return laggs ? {lamnar: -Infinity, ligger: m.rests} : {lamnar: Infinity, ligger: Infinity};
+  const iHanden = dist(m.frames[0].card.c, kortetISkon().c) > 0.002;
+  return {lamnar: iHanden ? -Infinity : m.leavesShoe, ligger: laggs && m.rests > m.leavesShoe ? m.rests : Infinity};
 }
 /** Lägger rörelsen ett kort: det lämnar skon (eller handbytet) och ligger på sin plats innan rörelsen är slut. */
 const arGiv = (m: Motion) => Number.isInteger(m.leavesShoe) && Number.isInteger(m.rests) && m.leavesShoe >= 0 && m.rests > m.leavesShoe && m.rests < m.frames.length;
@@ -277,6 +299,9 @@ export function klippFor(fore: Namngiven, x: Namngiven): number | null {
  * sina egna rutor, eller direkt till källans handbyte, där svansens kort är nästa kort (det givna ligger kvar genom
  * `sekvens.lagda`) och nästa rörelse måste vara kortet från det handbytet till en plats. En svans spelas bara efter sin
  * egen giv, eller först i sekvensen.
+ *
+ * Varje rörelse behåller sitt eget grepp om kortet och sina egna tider för det (`kort`, en Korttid per rörelse, räknad till
+ * sekvensens rutor): en hand som flyttas drar kortet med sig i en sekvens precis som i rörelsen ensam (greppVid).
  */
 export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven[] = []): Foljd {
   if (!onskade.length) throw Error('En sekvens har minst en rörelse.');
@@ -302,7 +327,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   for (const x of rorelser) if (x.rorelse.fps !== fps || dist(x.rorelse.hip, m0.hip) > 1e-6) throw Error(`Sekvensens rörelser är inte gjorda för samma docka: ${x.namn} och ${rorelser[0].namn} har olika höft eller antal rutor per sekund.`);
   // (rutan där en giv lämnas för svansen som följer den; null: rörelsen spelas till sitt slut)
   const klipp = rorelser.map((x, k) => k + 1 < rorelser.length ? klippFor(x, rorelser[k + 1]) : null);
-  const frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: [], klipp};
+  const frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], kort: Korttid[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: [], klipp};
   const kropp = (f: Frame) => [f.h, f.g, ...(['R', 'L'] as const).flatMap(k => [f[k].s, f[k].e, f[k].w, ...f[k].p])];
   rorelser.forEach((x, k) => {
     const r = x.rorelse, plats = platsFor(r), e = ensam(r, plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vila = /-(vantan|vila)-(?:[a-z]+-)?(\d+)$/.exec(x.namn), giv = arGiv(r);
@@ -316,6 +341,8 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     // (en svans direkt till nästa kort som inte följer sin giv, först i sekvensen: det givna kortet ligger från första rutan)
     if (r.lagt && !(k && klipp[k - 1] !== null)) s.lagda.push({ruta: off, kort: kopiaKort(r.lagt.card)});
     frames.push(...e.frames.slice(bort, n)); held.push(...e.held.slice(bort, n)); kortTecken.push(...e.kortTecken.slice(bort, n));
+    // (kortets tider är rörelsens egna, flyttade till dess plats i sekvensen; det som aldrig händer står kvar som oändligt)
+    kort.push({fran: off, lamnar: off + e.kort[0].lamnar, ligger: off + e.kort[0].ligger});
     // (det lagda kortet tar över först i nästa rörelses första ruta: till och med rörelsens sista ruta ligger dess eget kort
     // där, så att exakt ett kort ligger på platsen i varje ruta. Följer svansen med källans vridning bär den kortet vidare i
     // sina egna rutor, och det lagda tar över efter den.)
@@ -323,8 +350,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     if ((giv && !barVidare) || liggerKvar(r)) s.lagda.push({ruta: off + n, kort: kopiaKort(e.frames[n - 1].card)});
     delar.push({namn: (giv ? `Kort ${kortFor(r) ?? 1} till plats ${plats}${kalla}` : vila ? `${vila[1] === 'vila' ? 'Slinga genom vilan' : 'Väntan'} ${vila[2]}${kalla}` : utanKortOrd(r) ? `${utanKortOrd(r)}${kalla}` : x.namn) + insatt, fran: off / fps, till: (off + n - 1) / fps});
   });
-  const n = frames.length;
-  return {fps, frames, hip: [m0.hip[0], m0.hip[1], m0.hip[2]], held, stilla: stillaAv(frames), kort: {lamnar: n, ligger: n}, delar, kortTecken, sekvens: s};
+  return {fps, frames, hip: [m0.hip[0], m0.hip[1], m0.hip[2]], held, stilla: stillaAv(frames), kort, delar, kortTecken, sekvens: s};
 }
 export const langd = (f: Foljd) => (f.frames.length - 1) / f.fps;
 
@@ -408,11 +434,14 @@ export function medAndringar(frame: Frame, grepp: {R: number; L: number}, t: num
  * Hur mycket kortet följer var hand när en ändring flyttar den: lika mycket som handen håller kortet (Foljd.held), men
  * inte alls medan kortet står i skon och inte alls när det har lagts, och däremellan tonat in efter skon och ut före
  * landningen, GREPP sekunder åt var sitt håll. Kortet har ingen egen fysik; så lämnar det skon där det står och landar
- * på sin plats på filten, och hoppar inte på en ruta när handen släpper det.
+ * på sin plats på filten, och hoppar inte på en ruta när handen släpper det. Tiderna är de för rörelsen som spelas vid t
+ * (Foljd.kort): i en sekvens den del tiden står i, och i rutan där två delar möts den som slutar där. Ett kort som redan
+ * är i handen när rörelsen börjar, eller är kvar i handen när den slutar, tonas inte där: det följer handen fullt.
  */
 export const GREPP = 0.25;
 export function greppVid(f: Foljd, t: number, held: {R: number; L: number}): {R: number; L: number} {
-  const k = smooth((t - f.kort.lamnar / f.fps) / GREPP) * smooth((f.kort.ligger / f.fps - t) / GREPP);
+  const at = t * f.fps; let d = f.kort[0]; for (const x of f.kort) if (at > x.fran + 1e-9) d = x;
+  const k = (d.lamnar === -Infinity ? 1 : smooth((t - d.lamnar / f.fps) / GREPP)) * (d.ligger === Infinity ? 1 : smooth((d.ligger / f.fps - t) / GREPP));
   return {R: held.R * k, L: held.L * k};
 }
 /**
