@@ -112,7 +112,11 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    Mätt i editorn: Viktors armbåge går 17 cm in mot kroppen och 28 cm bakåt och hoppar tillbaka på en ruta (grunddockans
    går 4 cm och 10 cm, jämnt). Dockan har bredare axlar och längre överarm än grunddockan men samma handlägen, och
    armbågens uträkning håller inte för det: den ska följa sin förra ruta och aldrig gå in i bålen. Det rättas först i
-   nästa omgång på dockan. Bakgrunden (hans ord 2026-11-30): en person som inte har körts förut, ur tre dåliga foton som görs om
+   nästa omgång på dockan. En oberoende granskare (inte hans ord) säger Nja om filmen, på samma nivå som Camilas film 10:
+   takten 0,07 s efter dockan, en felritad ruta per handbyte, korten kvar, och slutet går tillbaka till början. Nytt: filmens
+   första ruta är inte ankarbilden (ansiktet är omritat med slätare hud och högre hårfäste), och ankarbilden i vilan har
+   högerhanden 51 bildpunkter fel hos både Camila och Viktor, så felet sitter i steget som gör den bilden.
+   Bakgrunden (hans ord 2026-11-30): en person som inte har körts förut, ur tre dåliga foton som görs om
    med AI till de tre standardbilderna, sedan mått, docka, rörelser, dockans film, ankarbilder och filmen med två givar
    (vilan, plats 4, plats 6, vilan) i Kling 4. Personen är hans vän, som enligt honom har samtyckt; fotona ligger i
    `personen/bilder/viktor-berg/kalla/` (utanför Git, artistnamn) och visar bara ansiktet, så kroppen i standardbilderna blir

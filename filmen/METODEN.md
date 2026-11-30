@@ -98,7 +98,7 @@ Film 8 till 12 är Camila (`camila-herrera`), en person som inte hade körts fö
 | 10 | Vilan, givar till plats 4 och 6, vilan (9 s) | Kling 4 i 720p, ankarbilder bara för första given, ingen sista bild | 136 | Jakob 2026-11-30: 5/5 "för Camila och de två givar hon ger". Granskaren: Nja |
 | 11 | Samma som film 10 | Hailuo 3 Lite i 768p, dockans film och två referensbilder | 72 | Jakob 2026-11-30: Inte bra ("Hailuo Lite var skit"). Granskaren: Inte bra, ansiktet byts och takten tappas |
 | 12 | Vilan, första kortet till alla sju platser, vilan (21 s) | Kling 4 i 1080p, A1, A2.3 och A2M, ingen sista bild | 475 | Väntar på Jakobs dom. Granskaren: Nja, samma nivå som film 10 giv för giv |
-| Viktor | En ny dealer hela vägen: vilan, givar till plats 4 och 6, vilan (9 s), i provet `viktor-fran-vilan-20261130` | Kling 4 i 720p, samma sätt som film 10; standardbilderna gjorda ur tre egna foton | 215 (bilder 28, ankarbilder 51, film 136) | Väntar på Jakobs dom; inte granskad i närbild |
+| Viktor | En ny dealer hela vägen: vilan, givar till plats 4 och 6, vilan (9 s), i provet `viktor-fran-vilan-20261130` | Kling 4 i 720p, samma sätt som film 10; standardbilderna gjorda ur tre egna foton | 215 (bilder 28, ankarbilder 51, film 136) | Jakob 2026-11-30: "Allt ser mycket bra ut", utom dockans armbåge i sista halva sekunden. Granskaren: Nja, samma nivå som film 10 |
 
 Det filmerna har visat:
 
@@ -115,7 +115,11 @@ Det filmerna har visat:
   Frasse (plats 3 och 7) än från Danilo. Felen kommer ur dockans handbyte.
 - Korten landar upp till 2 cm från dockans platser, och utan sista bild stannar handen cirka 4 cm från där den
   började. Efterarbetet ska alltså följa filmens kort, och en hel film bör få en sista bild.
-- Ankarbilden i vilan följer inte dockans ruta (högerhanden 6 cm åt sidan): den görs om.
+- Ankarbilden i vilan följer inte dockans ruta (högerhanden 6 cm åt sidan), lika hos Camila och Viktor: felet sitter i
+  steget som gör den bilden. Filmen drar handen rätt själv, men börjar då inte på sin ankarbild, och i Viktors film
+  ritades ansiktet om redan i första rutan (slätare hud, högre hårfäste). Likheten döms på filmens första ruta.
+- En persondocka med andra mått än grunddockan kan få armbågen fel: Viktors (bredare axlar, längre överarm) gick 17 cm
+  in mot kroppen och 28 cm bakåt på vägen hem och hoppade tillbaka på en ruta. Filmen jämnade ut det.
 
 ## Priserna
 
