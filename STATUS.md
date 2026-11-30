@@ -8,6 +8,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Fungerar**
 
+- Vilan är B sedan 2026-11-30: händerna plant på filten framför honom, och de rör sig lite i Väntan.
 - En ny dealer ur tre bilder med ett kommando, fram till färdiga anrop. Camila och Viktor är gjorda.
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan ger kort 1–7 till alla sju platser: kort 1 och 2 som hela givar, kort 3–7 riktade om från dem.
@@ -15,7 +16,6 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- Vilan som B: händerna på filten framför honom, en spärr mot kanten vid magen, och händer som rör sig i Väntan.
 - Varianter mellan givarna: högern direkt till nästa kort, och en lugnare vridning.
 - Frasses första halva: hoppet, kortets höjd i bytet och armen i bålen.
 - Mätningens rättningar: felet "vänstern ensam", riktiga vilor, svepet och dealerns uppvända kort.
@@ -82,15 +82,16 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 Efter hans tre punkter om vilan, givarna och gesten mellan dem, och tre utredningar av underagenter. Talen är deras, om
 det inte står att huvudagenten har prövat eller sett dem.
 
-- **Vilan (A1) först.** Han valde B i Beslut: båda händerna på filten mitt framför honom, i rörelse lite titt som tätt,
-  aldrig genom relingen vid magen. I dag är ankaret byggt ur Danilos väntan 1, där vänstern ligger vid plats 2 och högern
-  mot skon (prövat): händernas mitt ligger 9,5 cm åt hans vänster, och handen står på tummens och pekfingrets toppar
-  med handflatan 2,6–3,0 cm över filten (sett i närbild). Bålvridningen på 7–18° i väntorna är borta (sett före och
-  efter). Händerna är ännu låsta i väntorna (prövat). Byggs i `wt/vilan`: A1 som B med händerna fria från dealerns två
-  första kort, spärren mot rullen i bygget och i `lyft-kolla.ts`, A2.3 och givarna orörda tal för tal, och händer som
-  rör sig i väntorna. Därefter sex slingor på 0,8–1,9 s som börjar och slutar exakt i A1. En ny A1 gör om 21 filer
-  (vilan, väntorna, `till-skon` och `hem` för tre dockor), och ankarbilderna A1 och A1 med korten görs om vid nästa
-  beställning.
+- **Vilan (A1) är B och byggd** (2026-11-30, hans val i Beslut; sedd före och efter av huvudagenten, provet
+  `vilan-var-handerna-ligger-20261130`): händerna plant på filten, handlederna 10 cm framför filtens kant och 19 cm från
+  kroppens mitt åt var sida, fria från hans två första kortplatser (högern med 1,0 cm). Underarmen ligger an mot rullen,
+  och varken hand eller underarm går genom den: bygget håller det (`overBordet`, `urRullen`) och `lyft-kolla.ts` spärrar
+  på mer än 1 mm i rörelserna vid vilan. I väntorna rör sig handleden som källans (högst 15 mm tvärs synlinjen) och
+  fingrarna lite för sig, med ett frö per väntan; det syns i närbild men knappt genom livebordets kamera. A2.3 och
+  givarna står tal för tal (`vilanForr`). Kvar: de sex korta slingorna på 0,8–1,9 s genom A1, ankarbilderna A1 och A1
+  med korten vid nästa beställning, samlingens `about` som ännu säger att båda ankarena är Danilos, och en giv
+  (`bytet-p2c7-danilo`) där handen går 2,7 mm i rullen i tre rutor (givarna spärras inte än). I vägen hem börjar kroppen
+  resa sig medan högern gör sina sista nio rutor.
 - **Bålen i givarna.** I given till plats 1 vrids bålen 30–36° (19° till plats 4) och axellinjen vinglar sedan 0,3–0,8°
   per ruta i cirka åtta rutor; höger armbåge följer med. Mätt av huvudagenten, inte sett i rörlig bild. Bygget jämnar
   bara över två rutor (`kroppen()`), och i `danilo-hoger-plats-6` slår vridningen i taket 20° i alla rutor. Rättas
