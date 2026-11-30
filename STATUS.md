@@ -119,6 +119,16 @@ underagenter som inte ändrade något; talen är deras, och det huvudagenten sj�
   Pekning och marker finns inte i filmen. Fel i mätningen som står i vägen: `rorelser.py` kallar 39 av 78 givar
   "vänstern ensam" (högern räknas bara när den går till en spelarplats), väntorna väljs bara efter längd, Frasses
   lägen ligger 4–9 cm isär och blandas ihop, och de tre kända felen om dealerns kort.
+- **Lärdomar ur hans äldre repo `dealer`** (läst av en underagent 2026-11-30, för logiken och inte för att efterlikna;
+  inte prövat av huvudagenten). Där måste vilans klipp spela klart innan en giv kan börja, så klippets längd blev
+  väntetiden (4–5 s, upp till 8); att klippa in mitt i vilan eller spela ut den fortare gav de upp. Korta slingor genom
+  A1 löser det. Bara viktad slump räckte inte i vilan (de ovanliga gesterna kom aldrig): det blev ett mönster, aldrig
+  samma klipp två gånger i rad, två lugna och sedan en gest, och ingen av de senaste gesterna. Vad som följer avgör
+  vägen efter ett kort: nästa kort direkt ger högern till nästa handbyte, rundans sista kort vägen hem till vilan. En
+  ordnare för en runda är en ren funktion från spelets händelser till en lista klipp, som säger varför den valde och
+  var det saknas något, med ett frö så att samma runda kan spelas om; ett test håller att varje steg börjar där det
+  förra slutade. Fällor där: en ny ankarbild fick äldre filmer att hoppa vid huvudet, och returerna slutade 2–3
+  bildpunkter från vilan och ljusare, så att skarven syntes.
 
 1. **Handen och handbytet för hand** (hans ord 2026-11-30): persondockans hand får personens storlek (grunddockans är en
    mans: 6,9 cm över knogarna mot hennes mätta 5,9, alltså 17 % bredare; längden mäts olika och jämförs inte rakt av), med kortet fäst i handens
