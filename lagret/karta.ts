@@ -471,7 +471,8 @@ export function platsMatt(casino: string, p: Plats, ctx: Las): PlatsMatt {
   // Hans ord om ett prov (hisWord), och om originalen i slasken som bär ett provs namn; de senare säger också när inget prov visar dem.
   const domOf = (namn: string) => ({dom: hisWord(namn, ctx.ord.cards, ctx.ord.notes), ...(p.vantar && !ctx.prov.has(namn) ? {utanProv: true} : {})});
   if (ctx.enheter !== false && p.delning !== 'ingen') {
-    const lyften = p.id === 'inspelningar' ? (() => { try { return readdirSync(path.join(casino, DK, 'rorelser')).filter(f => /^lyft-.*\.json$/.test(f)).map(f => f.slice(0, -5)); } catch { return []; } })() : null;
+    // (the lifts a recording is made of, which Spegla and Schemat show: a folder of motions that cannot be read is a KanInteLasa, never no lifts)
+    const lyften = p.id === 'inspelningar' ? listaStrikt(casino, `${DK}/rorelser`).map(e => e.name).filter(f => /^lyft-.*\.json$/.test(f)).map(f => f.slice(0, -5)) : null;
     for (const mapp of mappar) for (const r of poster(casino, p, mapp, ctx.git)) {
       const mm = r.filer.length ? r.filer.map(f => mat(path.join(casino, f))).reduce((a, b) => ({bytes: a.bytes + b.bytes, files: a.files + b.files, newest: Math.max(a.newest, b.newest)}), {bytes: 0, files: 0, newest: 0}) : mat(path.join(casino, r.rel), [], avGit);
       const git = r.filer.length ? 0 : [...ctx.git].filter(g => g.startsWith(`${r.rel}/`)).length;

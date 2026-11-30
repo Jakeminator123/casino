@@ -125,8 +125,9 @@ function hitta(casino: string, id: string): Hittad {
   if (last.fel !== null) return {plats: p, ...tom, fel: last.fel};
   const ctx = last.varde;
   if (ctx.git.has(id)) return {plats: p, ...tom, fel: 'Git har den: kod och register raderas inte från studion.'};
-  const pm = platsMatt(casino, p, ctx);
-  const enhet = pm.enheter.find(e => e.id === id) ?? null;
+  const matt = lasbart(() => platsMatt(casino, p, ctx));
+  if (matt.fel !== null) return {plats: p, ...tom, fel: matt.fel};
+  const pm = matt.varde, enhet = pm.enheter.find(e => e.id === id) ?? null;
   return {plats: p, pm, enhet, prov: ctx.prov, git: ctx.git, fel: enhet ? null : existsSync(path.join(casino, id)) ? 'Det är ingen sak i kartan: det raderas inte här.' : 'Det finns inte här.'};
 }
 /** Filerna och mapparna enheten är, från repots rot. */

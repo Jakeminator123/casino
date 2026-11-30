@@ -340,6 +340,14 @@ test('what a deletion cannot read is never taken for nothing: the scene\'s room 
     const r = await unlistable(d => d.endsWith('/slask'), () => radera(t.root, 'domen/prov/fallt', {andra: true, vem: VEM}));
     assert.deepEqual(r.raderat, []); assert.match(r.vagrat ?? '', /slask\/ går inte att läsa \(EACCES\)/);
     assert.ok(t.there(proof) && t.there(original));
+    // A recording that Spegla shows asks for the second click; with the motions' folder unreadable, which lift it is of is not known: refused.
+    t.put('dockan/rorelser/lyft-grund-p1-danilo.json', '{}'); const film = t.put('dockan/inspelningar/live-lyft-grund-p1-danilo-liv.mp4', 'a recording');
+    assert.equal(fraga(t.root, film).niva, 'skyddad');
+    await unlistable(d => d.endsWith('/dockan/rorelser'), async () => {
+      const g = fraga(t.root, film);
+      assert.equal(g.niva, 'vagras'); assert.match(g.vagras ?? '', /dockan\/rorelser går inte att läsa/);
+    });
+    assert.ok(t.there(film));
   } finally { t.done(); }
 });
 
