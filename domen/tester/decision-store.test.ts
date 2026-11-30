@@ -108,3 +108,16 @@ test('an agent\'s edit of another entry does not stop his answer, and answers to
   await writeFile(file, formatRegister(changed));
   await assert.rejects(store.save('andra', {value: 'ja'}, seen), refused(409));
 });
+
+test('two processes answering at once lose neither answer: the read, the check and the write are one step under the lock', async t => {
+  // Two stores on one root, as the studio's server and a second server of the same checkout (a trial server on another
+  // port) each make their own: a queue in one does not see the other.
+  const {root, file} = await temp(t), a = decisionStore(root, () => AT), b = decisionStore(root, () => AT);
+  for (let round = 0; round < 12; round++) {
+    const read = await a.answer(), value = round % 2 ? 'ja' : 'nej';
+    await Promise.all([a.save('forsta', {value, note: `varv ${round}`}, read.decisions[0].revision), b.save('tredje', {value, note: `varv ${round}`}, read.decisions[2].revision)]);
+    const after = JSON.parse(await readFile(file, 'utf8'));
+    assert.deepEqual([after.decisions[0].answer?.note, after.decisions[2].answer?.note], [`varv ${round}`, `varv ${round}`], `round ${round}: both answers stand`);
+  }
+  assert.deepEqual((await readdir(path.join(root, 'domen'))).sort(), ['beslut.json', 'prov'], 'no temporary file is left');
+});

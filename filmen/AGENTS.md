@@ -12,7 +12,12 @@ Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för 
   krediter och inom `perDayCredits` per dygn, räknat ur liggaren; ett större bara på hans ja i chatten
   (`place --jakob "<hans ord och datum>"`). Talen i filen ändrar bara han.
 - **Bara huvudagenten lägger anrop.** En underagent förbereder dem och säger kostnaden.
-- **Liggaren** (`.runtime/runway-api/ledger.json` i repots rot, inte i Git) har varje anrop innan det skickas. Den
-  rättas aldrig för hand. Ett anrop utan svar är OSÄKERT och skickas aldrig igen.
+- **Anropsfilen säger bara anropet:** `name`, `what`, `endpoint`, `body`, `expectCredits`. Det programmet själv skriver i
+  liggaren (hans ja, svaret, kostnaden) går inte att sätta där, och allt anropet skickar är bilder och filmer i repot
+  (`"$file:<sökväg>"`), som verktyget ser och mäter innan något går: aldrig en adress, en nyckelfil eller något utanför.
+- **Liggaren** (`.runtime/runway-api/ledger.json` i huvudkopians rot, inte i Git) har varje anrop innan det skickas. Det
+  finns en enda: en arbetskopia (`git worktree`) räknar mot huvudkopians, så dygnet är ett. Den rättas aldrig för hand.
+  Ett anrop utan svar, eller med ett svar som inte säger om det gick, är OSÄKERT: det räknas som lagt och skickas
+  aldrig igen.
 - **Nyckeln** står i `filmen/.env.local` (eller i rotens `.env.local`), som Git ignorerar; den skrivs aldrig ut.
   Signerade adresser från Runway skrivs aldrig i repot.

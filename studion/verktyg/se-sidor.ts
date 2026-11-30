@@ -4,21 +4,50 @@
 // checked free first), never Jakob's tab or his logged-in windows: every address is the lab's (127.0.0.1:4319) with
 // robot=1, so the page never takes the place of his lab tab (studion/server/flik-sidan.ts). Chrome is closed with Browser.close,
 // checked by its profile afterwards and its profile removed; the lock is released only if it is still this run's.
+//
+// The lock (LOCK, takeLock, pulseLock, releaseLock; dockan/verktyg/titta.ts takes the same one, personen/ny_dealer.py
+// a lock of the same name by its own code):
+//   - One lock for every worktree of the repo: it lies in the MAIN checkout's slask (lockFor, found through the
+//     worktree's .git file), since the graphics card is one however many copies of the repo there are.
+//   - The one who holds it gives its pulse as its work goes forward (pulseLock: after each page here). A lock with no
+//     pulse for STALE_MS (20 minutes) is taken over, whether its process lives or not: a run that hangs with its process
+//     alive (a run of titta.ts did for an hour and a half on 2026-11-30) gives no pulse and does not stop the others,
+//     and a run that works for longer than 20 minutes keeps its lock. The pulse is given at steps of the work, never
+//     by a timer: a timer goes on in a process that hangs.
+//   - A run whose lock was taken over learns it at its next pulse (false) and stops; it never removes another's lock.
 // Nothing that saves is pressed by this tool; a list presses only what sets view state. It does not start the lab server.
 //
 //   node studion/verktyg/se-sidor.ts <lista.json> <utmapp> [--vad "<vad>"] [--vem <namn>] [--minuter <n>]
 //   lista.json: [{name, url (after http://127.0.0.1:4319), wait (ms, default 2500), width, height,
 //                 clicks: [{sel, text, wait}], facts: "<js expression>"}]
 import {spawn, execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {SLASK} from '../server/slask.ts';
+import {REPO, SLASK} from '../server/slask.ts';
 
 export const LAB = 'http://127.0.0.1:4319';
-// The lock lies in the slask.
-export const LOCK = path.join(SLASK, 'gpu-och-headless.lock');
-export const STALE_MS = 20 * 60 * 1000; // a lock older than 20 minutes was left by a run that died (as tools of the lanes read it)
+const LOCK_NAME = 'gpu-och-headless.lock';
+/**
+ * The checkout every worktree of a repo shares: the main one. A worktree's .git is a file that names its own folder
+ * inside the main checkout's .git (gitdir: <main>/.git/worktrees/<name>), whose file commondir leads to that .git (what
+ * `git rev-parse --git-common-dir` answers, read here without starting git). The main checkout, and a folder that is no
+ * checkout, is itself.
+ */
+export function mainCheckout(checkout: string): string {
+  try {
+    const dotGit = path.join(checkout, '.git');
+    if (statSync(dotGit).isDirectory()) return checkout;
+    const gitDir = path.resolve(checkout, /^gitdir:\s*(.+)$/m.exec(readFileSync(dotGit, 'utf8'))![1].trim());
+    const common = path.resolve(gitDir, readFileSync(path.join(gitDir, 'commondir'), 'utf8').trim());
+    return path.basename(common) === '.git' ? path.dirname(common) : checkout;
+  } catch { return checkout; }
+}
+/** The lock of a checkout: in the main checkout's slask (slask/studion/), the same file for every worktree; where DEALER_SLASK moves the slask, there. */
+export const lockFor = (checkout: string, env: NodeJS.ProcessEnv = process.env) =>
+  env.DEALER_SLASK ? path.join(path.resolve(env.DEALER_SLASK), LOCK_NAME) : path.join(mainCheckout(checkout), 'slask', 'studion', LOCK_NAME);
+export const LOCK = lockFor(path.resolve(REPO, '..'));
+export const STALE_MS = 20 * 60 * 1000; // a lock with no pulse for 20 minutes is taken over: its run died, or hangs
 export const PROFILES = path.join(SLASK, 'labbtitt');
 const PORT = 9591;
 
@@ -65,7 +94,7 @@ export function labUrl(url: unknown): string {
 }
 
 export type LockState = 'free' | 'stale' | 'held';
-/** The lock's state from its file's age (undefined: no file). */
+/** The lock's state from the time of its last pulse, which is its file's time (undefined: no file). */
 export const lockState = (mtimeMs: number | undefined, now: number): LockState => mtimeMs === undefined ? 'free' : now - mtimeMs > STALE_MS ? 'stale' : 'held';
 /** The line written in the lock: who, when, what, for how long, and this process. */
 export const lockLine = (who: string, what: string, minutes: number, at: Date, pid = process.pid) =>
@@ -74,8 +103,8 @@ export const lockLine = (who: string, what: string, minutes: number, at: Date, p
 type LockIo = {now?: () => number; sleep?: (ms: number) => Promise<void>; maxWaitMs?: number; say?: (line: string) => void};
 const mtimeOf = (file: string) => { try { return statSync(file).mtimeMs; } catch { return undefined; } };
 
-/** Takes the lock: waits while another run holds it (at most maxWaitMs, default 20 minutes), takes over a stale one.
- *  Returns false when it was still held at the end, with its line said. */
+/** Takes the lock: waits while another run holds it (at most maxWaitMs, default 20 minutes), takes over one with no
+ *  pulse for STALE_MS. Returns false when it was still held at the end, with its line said. */
 export async function takeLock(file: string, line: string, io: LockIo = {}): Promise<boolean> {
   const now = io.now ?? Date.now, sleep = io.sleep ?? (ms => new Promise(r => setTimeout(r, ms))), say = io.say ?? console.log;
   const until = now() + (io.maxWaitMs ?? STALE_MS);
@@ -85,11 +114,20 @@ export async function takeLock(file: string, line: string, io: LockIo = {}): Pro
     if (state !== 'held') {
       try { writeFileSync(file, line + '\n', {flag: state === 'free' ? 'wx' : 'w'}); }
       catch (error) { if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue; throw error; }
-      if (readFileSync(file, 'utf8').trim() === line) return true;
+      if (readFileSync(file, 'utf8').trim() === line) { const at = new Date(now()); utimesSync(file, at, at); return true; } // its first pulse
     } else if (now() >= until) { say(`LÅST: ${readFileSync(file, 'utf8').trim()}`); return false; }
     else if (first) say(`väntar på låset: ${readFileSync(file, 'utf8').trim()}`);
     await sleep(5000);
   }
+}
+
+/**
+ * The holder's pulse, given at a step of its work (a page looked at, a frame taken): the lock counts as held for
+ * STALE_MS from it. false when the lock is no longer this run's (it went silent for too long and another run took the
+ * lock over, or the file is gone): the run must then stop, since another one may be working.
+ */
+export function pulseLock(file: string, line: string, now: () => number = Date.now): boolean {
+  try { if (readFileSync(file, 'utf8').trim() !== line) return false; const at = new Date(now()); utimesSync(file, at, at); return true; } catch { return false; }
 }
 
 /** Removes the lock only if it still holds this run's line. */
@@ -108,7 +146,7 @@ const withProfile = (profile: string): number[] => {
   return out.split(/\s+/).filter(Boolean).map(Number);
 };
 
-async function look(list: Item[], out: string, say: (line: string) => void): Promise<void> {
+async function look(list: Item[], out: string, say: (line: string) => void, pulse: () => boolean = () => true): Promise<void> {
   const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
   try { await fetch(`http://127.0.0.1:${PORT}/json/version`); throw Error(`något svarar redan på port ${PORT}; ingen titt startas`); } catch (error) { if ((error as Error).message.includes('svarar redan')) throw error; }
   try { await fetch(`${LAB}/studio/`); } catch { throw Error('labbservern svarar inte; starta den inte härifrån (node studion/server/server.ts --ensure är huvudagentens)'); }
@@ -151,6 +189,8 @@ async function look(list: Item[], out: string, say: (line: string) => void): Pro
       writeFileSync(path.join(out, `${item.name}.png`), Buffer.from(shot.data, 'base64'));
       const where = await run('location.pathname + location.search');
       say(`${item.name} → ${where} ${item.facts ? JSON.stringify(await run(item.facts)) : ''} ${errors.length ? 'FEL: ' + errors.join(' | ') : 'inga fel'}`);
+      // A page done is a step of the work: the pulse. A lock that another run has taken over meanwhile stops this one.
+      if (!pulse()) throw Error('låset togs över av en annan körning (ingen puls på 20 minuter): titten avbryts');
     }
   } finally {
     try {
@@ -180,7 +220,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!await takeLock(LOCK, line, {say})) process.exitCode = 75;
     else {
       say(`lås taget ${new Date().toTimeString().slice(0, 8)}`);
-      try { await look(list, out, say); }
+      try { await look(list, out, say, () => pulseLock(LOCK, line)); }
       finally { say(releaseLock(LOCK, line) ? `lås släppt ${new Date().toTimeString().slice(0, 8)}` : 'låset är inte längre mitt; det lämnas'); }
     }
   } catch (error) { console.error(`[RÖD] ${(error as Error).message}`); process.exitCode = 1; }

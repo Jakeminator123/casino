@@ -506,6 +506,24 @@
         "at": "2026-11-30T10:00:50.944Z"
       },
       "read": "2026-11-30T10:00:50.944Z"
+    },
+    {
+      "id": 271,
+      "proof": "camila-nyckelbilder-20261130",
+      "file": null,
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-30T10:43:21.588Z",
+      "read": "2026-11-30T10:45:13.661Z"
+    },
+    {
+      "id": 272,
+      "proof": "camila-nyckelbilder-20261130",
+      "file": "1-dockans-fyra-rutor.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-11-30T10:44:45.338Z",
+      "read": "2026-11-30T10:45:13.369Z"
     }
   ]
 }
