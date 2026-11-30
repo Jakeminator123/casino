@@ -259,7 +259,14 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   sidan), huvudet ligger nära bildens överkant, och ansiktet ritas cirka 45 grader från sidan ur bilder tagna framifrån,
   så de två första ankarbilderna (19 krediter) bör ses innan resten läggs. Huvudagentens råd samma dag: vänta tills
   vilan (A1) är byggd om, eftersom filmen börjar och slutar i den och två av de sex ankarbilderna är vilan.
-- **Var händerna ska ligga i vilan** väljer han ur två eller tre stillbilder, som tas fram i grenen `wt/vilan`.
+- **Var händerna ska ligga i vilan** väljer han i Beslut (kortet `vilan-handernas-lage`) ur provet
+  `vilan-var-handerna-ligger-20261130`: A där de ligger i dag men liggande (sned: händernas mitt 9,5 cm åt hans vänster,
+  och högerns handlov får inte plats på filten), B båda på filten 10 cm framför kanten (över hans egna kortplatser), D
+  handlederna på bordets kant med fingrarna på filten (hans tanke om kanten; håller bäst och ser mest avslappnad ut,
+  agentens läsning). C, där Danilo har händerna, håller inte: händerna går genom varandra. Inget är inbyggt. B och A:s
+  vänster kräver att bygget låter underarmen ligga an mot rullen i vilan; D kräver att `ankaret()` och `lyft-kolla.ts`
+  känner rullen under handen. En vald A1 gör om 21 filer (vilan, fyra väntor, `till-skon` och `hem` för tre dockor); A2.3
+  och givarna rörs inte.
 - **Bakgrunden för sig, dealern insatt** (hans idé 2026-11-30): bakgrunden görs utan dealer genom samma kamera som
   filmen, och dealern skärs ut ur den gröna filmen och läggs på den. Prövat utan kostnad på Viktors film med två givar
   (film 4) genom livebordets kamera, med `filmen/efterarbete/lagg-pa-bord.ts`: på vårt eget bord, och på en bild av
