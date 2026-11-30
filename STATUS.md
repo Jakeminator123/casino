@@ -96,11 +96,16 @@ underagenter som inte ändrade något; talen är deras, och det huvudagenten sj�
 - **Vilan (A1) först.** Ankaret är byggt ur Danilos väntan 1, där vänstern ligger vid plats 2 och högern mot skon
   (lyftets egna ord; prövat): händernas mitt ligger 9,5 cm åt hans vänster. Handen står på tummens och pekfingrets
   toppar med handflatan 2,6–3,0 cm över filten (sett i närbild; handledens 4,0 cm är ett antagande i `lyft.py`, och
-  `ankaret()` i `lyft-till-docka.ts` gör handflatan vågrät). I alla fyra väntor lägger bygget till en bålvridning på
-  7–18° som källan inte gör (`kroppen()`: axelbredden i bilden mot en "full bredd" ur andra filmstycken; sett i bild
-  uppifrån), och samma räkning ger armen som viker in på vägen hem. Händerna är låsta i väntorna (prövat: samma
-  punkter i första, mittersta och sista rutan), medan axlar och armbågar rör sig tio gånger källans. Byggordning:
-  vridningen bort i en väntan; A1 med händerna liggande på filten framför honom (läget väljer han ur stillbilder); A2.3
+  `ankaret()` i `lyft-till-docka.ts` gör handflatan vågrät). Bålvridningen på 7–18° som bygget lade till i alla fyra
+  väntor är borta (2026-11-30, sett i bild uppifrån före och efter): `kroppen()` räknar en väntans vridning mot väntans
+  egen axelbredd (medianen, med 2 % marginal: 1 % smalare axlar är redan 8°) i stället för mot en "full bredd" ur andra
+  filmstycken. Axlarna går nu 4–12 mm från A1 (förr 24–56; källans 3–7), och bara de tolv väntfilerna ändrades. Givarna
+  är orörda: där står den fulla bredden kvar, och i `danilo-hoger-plats-6` slår den i taket 20° i alla rutor (bredden
+  35,6–36,9 cm mot 39,2), så det som syns i given till plats 6 är bara åt vilket håll händerna är (axellinjen svänger
+  −5° till +10°); utredningen lade också armen som viker in på vägen hem på den räkningen. Händerna är låsta i väntorna
+  (prövat: samma punkter i första, mittersta och sista rutan), medan höger armbåge ännu går 30–50 mm från A1 i tre av
+  väntorna (källans 15–24). Byggordning:
+  A1 med händerna liggande på filten framför honom (läget väljer han ur stillbilder); A2.3
   och givarna prövade tal för tal; källans små rörelser i händer och armar; sex slingor på 0,8–1,9 s som börjar och
   slutar exakt i A1. En ny A1 gör om `till-skon`, `hem` och väntorna för alla dockor, och ankarbilderna A1 och A1 med
   korten görs om vid nästa beställning.
