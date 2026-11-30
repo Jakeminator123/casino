@@ -12,8 +12,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, givNamn, lugna, pa, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
-import {jamnVag, skivan, underarmLuft} from '../kropp/lyft.ts';
+import {DATA, INTE_STANDARD, KONTAKT, KORTPLATSER, LYFT, RADKORT, STANDARDGIV, VANTAN, VILAN, armbageSvang, givNamn, iRullen, lugna, pa, urRullen, type Frame, type Lyft} from '../verktyg/lyft-till-docka.ts';
+import {BALL, jamnVag, skivan, underarmLuft} from '../kropp/lyft.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA} from '../../standarden/table-live.ts';
 
@@ -98,4 +98,58 @@ test('i varje rörelse hos varje docka följer armbågen sin förra ruta, och un
     }
     assert.ok(genom <= rutor * 0.002, `${docka}: underarmen går genom bordet i ${genom} av ${rutor} rutor`);
   }
+});
+
+test('vilan (A1) är Jakobs val B: händerna ligger på filten lika långt från kroppens mitt, fria från dealerns två första kort, och underarmarna ligger an mot rullen', () => {
+  for (const [docka, doll] of Object.entries(LIVE_DOLLS)) {
+    const f = (JSON.parse(readFileSync(path.join(DATA, `ankare-vila-${docka}.json`), 'utf8')) as {frame: Frame}).frame, mitt = (f.R.s[0] + f.L.s[0]) / 2;
+    assert.ok(Math.abs((mitt - f.R.w[0]) - (f.L.w[0] - mitt)) < 0.001 && Math.abs(f.R.w[2] - f.L.w[2]) < 0.001, `${docka}: handlederna lika långt från kroppens mitt och lika långt fram`);
+    assert.ok(Math.abs(f.R.w[2] - (LIVE.edge[2] + VILAN.framfor)) < 0.001 && f.L.w[0] - mitt > VILAN.isar - 0.001, `${docka}: handlederna där VILAN säger`);
+    for (const s of ['R', 'L'] as const) { const l = f[s];
+      // (liggande: handloven, den lägsta knogen och varje fingertopp högst 3 mm över filten, och ingenting i den)
+      const under = (k: number) => l.p[k][1] - BALL(k), lagst = Math.min(l.w[1] - 0.0185, ...l.p.map((_, k) => under(k)));
+      assert.ok(lagst > 0.0005 && l.w[1] - 0.0185 < 0.003 && Math.min(...[5, 9, 13, 17].map(under)) < 0.003, `${docka} ${s}: handloven och knogarna ligger på filten (lägst ${lagst})`);
+      for (const k of [4, 8, 12, 16, 20]) assert.ok(under(k) < 0.003, `${docka} ${s}: fingertoppen ${k} ligger an mot filten (${under(k)})`);
+      // (fri från hans två första kort, D.C1 och D.C2, med minst en knapp centimeter i filtens plan, handens tjocklek räknad)
+      for (const id of ['D.C1', 'D.C2']) { const c = LIVE.cards[id].at; l.p.forEach((q, k) => { const dx = Math.abs(q[0] - c[0]) - 0.0315 - BALL(k), dz = Math.abs(q[2] - c[2]) - 0.044 - BALL(k);
+        assert.ok(Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) > 0.009, `${docka} ${s}: handens punkt ${k} går fri från ${id}`); }); }
+      // (underarmen ligger an mot rullen: varken genom den eller mer än 6 mm över, och handleden högst cirka 30° från underarmen)
+      const luft = -iRullen(l, doll).arm; assert.ok(luft >= 0 && luft < 0.006, `${docka} ${s}: underarmens luft över rullen ${luft}`);
+      const u = l.w.map((x, k) => x - l.e[k]), h = l.p[9].map((x, k) => x - l.w[k]), v = Math.acos(u.reduce((a, x, k) => a + x * h[k], 0) / Math.hypot(...u) / Math.hypot(...h)) * 180 / Math.PI;
+      assert.ok(v <= 32, `${docka} ${s}: handleden ${v.toFixed(1)}° från underarmen`); }
+  }
+});
+
+test('ingen hand, handled eller underarm går genom rullen vid dealerns kant i en rörelse som börjar eller slutar i vilan', () => {
+  for (const [docka, doll] of Object.entries(LIVE_DOLLS)) for (const namn of ['vantan-danilo-1', 'vantan-danilo-2', 'vantan-frasse-1', 'vantan-frasse-2', 'till-skon', 'hem']) {
+    const m = JSON.parse(readFileSync(path.join(DATA, `lyft-${docka}-${namn}.json`), 'utf8')) as {ankare: {borjan: string; slut: string}; frames: Frame[]};
+    assert.ok(m.ankare.borjan === 'A1' || m.ankare.slut === 'A1', `${docka} ${namn} börjar eller slutar i vilan`);
+    m.frames.forEach((f, t) => { for (const s of ['R', 'L'] as const) { const {hand, arm} = iRullen(f[s], doll);
+      assert.ok(hand <= 0.001, `${docka} ${namn}, ${s} ruta ${t}: handen ${(hand * 1000).toFixed(1)} mm i rullen`); assert.ok(arm <= 0.001, `${docka} ${namn}, ${s} ruta ${t}: underarmen ${(arm * 1000).toFixed(1)} mm i rullen eller filten`); } });
+  }
+});
+
+test('i en väntan lever händerna: handleden håller sig nära vilan, fingrarna lyfter och går aldrig under den, och väntan börjar och slutar exakt i vilan', () => {
+  for (const docka of Object.keys(LIVE_DOLLS)) { const vila = (JSON.parse(readFileSync(path.join(DATA, `ankare-vila-${docka}.json`), 'utf8')) as {frame: Frame}).frame;
+    for (const namn of ['vantan-danilo-1', 'vantan-danilo-2', 'vantan-frasse-1', 'vantan-frasse-2']) { const f = (JSON.parse(readFileSync(path.join(DATA, `lyft-${docka}-${namn}.json`), 'utf8')) as {frames: Frame[]}).frames;
+      for (const s of ['R', 'L'] as const) {
+        for (const t of [0, f.length - 1]) f[t][s].p.forEach((p, k) => assert.ok(Math.hypot(...p.map((x, i) => x - vila[s].p[k][i])) < 1e-9, `${docka} ${namn}, ${s}: ruta ${t} är vilan`));
+        let mestLyft = 0;
+        f.forEach((x, t) => { const l = x[s], d = Math.hypot(...l.w.map((v, i) => v - vila[s].w[i]));
+          assert.ok(d <= VANTAN.handled + 0.0005 && Math.abs(l.w[1] - vila[s].w[1]) < 0.0005, `${docka} ${namn}, ${s} ruta ${t}: handleden ${(d * 1000).toFixed(1)} mm från vilan, längs filten`);
+          for (const k of [4, 8, 12, 16, 20]) { const lyft = (l.p[k][1] - l.w[1]) - (vila[s].p[k][1] - vila[s].w[1]); mestLyft = Math.max(mestLyft, lyft);
+            assert.ok(lyft > -0.0003 && lyft < 0.012, `${docka} ${namn}, ${s} ruta ${t}: fingertoppen ${k} ${(lyft * 1000).toFixed(1)} mm över vilans`); } });
+        assert.ok(mestLyft > 0.001, `${docka} ${namn}, ${s}: något finger lyfter mer än en millimeter (${(mestLyft * 1000).toFixed(1)})`); }
+    }
+  }
+});
+
+test('spärren mot relingen i bygget (urRullen): en underarm som skulle gå i rullen vrids till det närmaste läge där den ligger an, och ankarena rörs inte', () => {
+  const doll = LIVE_DOLLS.grund, l = (JSON.parse(readFileSync(path.join(DATA, 'ankare-vila-grund.json'), 'utf8')) as {frame: Frame}).frame.R;
+  const kant = {z: LIVE.edge[2], y: 0, radie: doll.forearmSkin, luft: 0, handen: 0.2, rulle: true}, luft = (v: number) => underarmLuft(armbageSvang(l.s, l.w, v, doll), l.w, kant);
+  // (vilans arm med armbågen vriden dit underarmen går en halv centimeter eller mer genom rullen, i nio rutor)
+  const genom = Array.from({length: 360}, (_, g) => g * Math.PI / 180).find(v => luft(v) < -0.005 && luft(v) > -0.02)!; assert.ok(genom !== undefined, 'det finns ett läge genom rullen att pröva med');
+  const vag = Array<number>(9).fill(genom), rattade = urRullen(Array(9).fill(l), vag, doll, kant);
+  assert.equal(rattade, 7, 'alla rutor utom ankarena rättas'); assert.equal(vag[0], genom); assert.equal(vag[8], genom);
+  for (let t = 1; t < 8; t++) assert.ok(luft(vag[t]) >= 0, `ruta ${t}: underarmens luft ${luft(vag[t])}`);
 });

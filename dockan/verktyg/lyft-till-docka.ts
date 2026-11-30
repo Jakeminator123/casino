@@ -7,9 +7,9 @@
 //                                                            -bytet-p<n>c3 … c7 till radens senare kort, från en källa (RADKORT)
 //   dockan/rorelser/lyft-<docka>-p<n>-<dealer>.json         hela given till P<n>.C1 (de två efter varandra, A2.3 till A2.3); -p<n>c2 till P<n>.C2
 //   dockan/rorelser/ankare-byte-<docka>-<dealer>.json       handbytet (A2M), ett per dealer
-//   dockan/rorelser/lyft-<docka>-vantan-<dealer>-<n>.json   en väntan i vilan (A1): händerna i vilan, huvudet, blicken och minen lever
+//   dockan/rorelser/lyft-<docka>-vantan-<dealer>-<n>.json   en väntan i vilan (A1): händerna ligger i vilan och lever lite (VANTAN), huvudet, blicken och minen är källans
 //   dockan/rorelser/lyft-<docka>-till-skon.json             ur vilan till skon (A1 till A2.3), och lyft-<docka>-hem.json tillbaka: vårt eget
-//   dockan/rorelser/ankare-vila-<docka>.json                vilan (A1), och ankare-skon-<docka>.json redo vid skon (A2.3, ur filmen)
+//   dockan/rorelser/ankare-vila-<docka>.json                vilan (A1, vår egen: VILAN), och ankare-skon-<docka>.json redo vid skon (A2.3, ur filmen)
 //   dockan/rorelser/samling-<docka>.json                    varianterna per kortplats, äkta eller omriktade, och förvalet
 //   (rörelserna säger sina ankaren i fältet ankare; huvudets eget mål står i rutornas hv, ögonens i g)
 //   Grunddockan (doll.ts GRUND) har samlingen på sin kropp, och en persons docka (doll.ts persondocka: grunddockan skalad efter
@@ -38,8 +38,9 @@
 // lågt och rakt tillbaka till skon i källans fart.
 // HÄNDERNAS FORM I EN GIV ÄR SATT FÖR HAND (Jakob 2026-11-30): fingrarnas och tummens leder, handens lutning mot filten och
 // kortets plats i handen är ställningarna i dockan/kropp/handstallningar.ts, och rörelsen går mellan dem i lyftets takt.
-// VÅRT EGET, och märkt: dockans ben och mått (doll.ts); ankaret (vilan, dockan/rorelser/ankare-vila-<docka>.json: handlederna
-// där väntans lyft har dem, händerna plant på filten med lätt böjda, samlade fingrar); bryggorna mellan ankaret och lyftet
+// VÅRT EGET, och märkt: dockans ben och mått (doll.ts); vilan (A1, dockan/rorelser/ankare-vila-<docka>.json: händerna liggande
+// på filten framför honom, VILAN och handställningen vilar, Jakobs val 2026-11-30) och fingrarnas små lyftningar i en väntan
+// (VANTAN); spärren mot rullen vid hans kant i rörelserna vid vilan (overBordet, urRullen, iRullen); bryggorna mellan ankaret och lyftet
 // i början och slutet (en mjuk rörelse i stilens fart, rörelsens made.faser säger var); händernas ställningar i en giv
 // (handstallningar.ts: lyftets fingrar och handvinkel är osäkra där); handledens djup
 // längs synlinjen (en jämn kurva); rättningar vid en kontakt, högst KONTAKT (2 cm) och bara i de rutorna; bålens lutning där
@@ -64,8 +65,8 @@ import {PERSONDOCKOR} from '../kropp/persondockor.ts';
 import {axesOf, between, local, placed, type Axes} from '../kropp/hand-pose.ts';
 import {FINGERS} from '../kropp/hand-pose.ts';
 import {LIMITS, bendsOf, fingerFrom, handFaults} from '../kropp/hand-rule.ts';
-import {GANGEN, GIR_I_HANDEN, INNE, VANT_VID, axlarMellan, formAv, hogernsGrepp, kortINypet, riktad, stallning, tummenAn, type Handelse} from '../kropp/handstallningar.ts';
-import {BALL, REN, bal, formMellan, jamnVag, mjuk, rackvidd, smooth, underarmLuft, type Kant} from '../kropp/lyft.ts';
+import {GANGEN, GIR_I_HANDEN, INNE, VANT_VID, axlarMellan, formAv, hogernsGrepp, kortINypet, riktad, stallning, tummenAn, type Handelse, type Stallning} from '../kropp/handstallningar.ts';
+import {BALL, REN, bal, formMellan, jamnVag, mjuk, rackvidd, skivan, smooth, underarmLuft, type Kant} from '../kropp/lyft.ts';
 
 const CASINO = fileURLToPath(new URL('../../', import.meta.url)); // repots rot, hittad från verktygets egen plats
 export const DATA = path.join(CASINO, 'dockan/rorelser'), LYFT = path.join(CASINO, 'live-bj/data/lyft');
@@ -397,14 +398,36 @@ const stod = (k: Kort, hs: Hand[]) => { const horn = kortHorn(k); if (horn.every
 const iKortet = (h: Hand, k: Kort, sign: number) => handFaults(punkter(h), sign, null, k).filter(f => f.kind === 'kortet').reduce((s, f) => s + f.by + 1, 0);
 /** Handens lägsta del över filten: handleden 18,5 mm (handflatans tjocklek under handleden), fingrarnas kulor 1,5 mm. */
 const overFilten = (h: Hand) => Math.min(h.w[1] - 0.0185, ...punkter(h).map((p, k) => p[1] - BALL(k) - 0.0015));
+/** Bordets överkant under en punkt (meter över filten): filten, och bakom dess kant mot dealern rullen (kropp/lyft.ts skivan). Bakom rullen finns inget bord. */
+export const bordetUnder = (p: Vec3) => skivan({kantZ: LIVE.edge[2], skivaY: 0}, p[0], p[2]) ?? -Infinity;
+/**
+ * Handens lägsta del över bordet under den: som overFilten, men med rullen vid dealerns kant under de delar av handen som
+ * är över den (Jakob 2026-11-30: "händerna [får] inte gå igenom dennes egna reling vid magen"). För rörelserna som börjar
+ * eller slutar i vilan; givarna räknas med overFilten som förut.
+ */
+const overBordet = (h: Hand) => Math.min(h.w[1] - 0.0185 - bordetUnder(h.w), ...punkter(h).map((p, k) => p[1] - BALL(k) - 0.0015 - bordetUnder(p)));
+/**
+ * SPÄRREN MOT RELINGEN, som lyft-kolla.ts och testerna mäter den: hur djupt en arm (en rutas R eller L) går i rullen vid
+ * dealerns kant (meter; 0 och under: fritt, -Infinity: aldrig över den). `hand`: handens punkter med sin tjocklek, och
+ * handloven under handleden (18,5 mm), där de är över rullen (i filten prövas de av de andra spärrarna). `arm`:
+ * underarmen med modellens tjocklek över filten och rullen (kropp/lyft.ts underarmLuft, byggets mått utan luft), och den
+ * femtedel närmast handleden, som får ligga på filten, med handlovens tjocklek över rullen.
+ */
+export function iRullen(l: Limb, doll: Doll): {hand: number; arm: number} {
+  const over = (p: Vec3, tjock: number) => { const b = bordetUnder(p); return b > 0 ? b - (p[1] - tjock) : -Infinity; };
+  const hand = Math.max(over(l.w, 0.0185), ...l.p.map((p, k) => over(p, BALL(k))));
+  const narmast = Math.max(...[0.8, 0.85, 0.9, 0.95].map(u => over(lerp(l.e, l.w, u), 0.0185)));
+  return {hand, arm: Math.max(narmast, -underarmLuft(l.e, l.w, {z: LIVE.edge[2], y: 0, radie: doll.forearmSkin, luft: 0, handen: 0.2, rulle: true}))};
+}
 
 // ---- armen, armbågen och handleden ---------------------------------------------------------------------------------------
 /**
  * Bordet för underarmarna (kropp/lyft.ts underarmLuft), som editorn mäter det (editor/armar.ts ARMAR): underarmen så tjock
  * som modellens hud (doll.forearmSkin), minst 1 cm luft under den över filten och över rullen längs kanten, och den
- * femtedel närmast handleden får vila på filten.
+ * femtedel närmast handleden får vila på filten. `vila`: för vilan och rörelserna som börjar eller slutar i den (väntorna,
+ * till skon och hem) ligger underarmen an mot rullen (VILAN.luft) i stället för att hållas en centimeter över den.
  */
-const kantFor = (doll: Doll): Kant => ({z: LIVE.edge[2], y: 0, radie: doll.forearmSkin, luft: 0.01, handen: 0.2, rulle: true});
+const kantFor = (doll: Doll, vila = false): Kant => ({z: LIVE.edge[2], y: 0, radie: doll.forearmSkin, luft: vila ? VILAN.luft : 0.01, handen: 0.2, rulle: true});
 /**
  * Bordet som armbågen räknades mot till 2026-11-30 (underarmens radie ur dockans form, 4 mm luft över filtens kantlinje,
  * utan rullen): bara för armbageVinkelForr, som händerna i en giv står efter.
@@ -414,7 +437,7 @@ const kantForr = (doll: Doll): Kant => ({z: LIVE.edge[2], y: 0, radie: Array.fro
 const handled = (e: Vec3, h: Hand) => grad(vinkel(sub(h.w, e), sub(punkter(h)[9], h.w)));
 /** Riktningen rakt nedåt vinkelrätt mot linjen axel–handled: där armbågens vinkel räknas från. */
 const lodratt = (line: Vec3): Vec3 => { const d = sub([0, -1, 0], mul(line, -line[1])); return length(d) > 1e-6 ? unit(d) : [0, 0, 1]; };
-const armbageSvang = (s: Vec3, w: Vec3, th: number, doll: Doll) => { const line = unit(sub(w, s)); return arm(s, w, turned(lodratt(line), line, th), doll).elbow; };
+export const armbageSvang = (s: Vec3, w: Vec3, th: number, doll: Doll) => { const line = unit(sub(w, s)); return arm(s, w, turned(lodratt(line), line, th), doll).elbow; };
 /**
  * Vad kroppen tål av en armbåge, som armKostnader räknar det. `genom`: underarmen genom bordet, per centimeter. `luft`: den
  * luft som saknas upp till bordets (kantFor), per centimeter: en underarm får stryka nära filten när armen sträcks långt
@@ -443,9 +466,9 @@ export function armbageUt(bal: {R: Vec3; L: Vec3; hip: Vec3}, s: Vec3, e: Vec3, 
  * det än bordets, handen långt från underarmens linje, armbågen där axeln inte når, och armen in i bålen (`bal`: axlarna och
  * höften i rutan). `fram` är handens riktning från handleden. Svaret har också armbågen i varje läge.
  */
-function armKostnader(s: Vec3, w: Vec3, fram: Vec3, doll: Doll, kant: Kant, bal?: {R: Vec3; L: Vec3; hip: Vec3}): {e: Vec3; kost: number}[] {
+function armKostnader(s: Vec3, w: Vec3, fram: Vec3, doll: Doll, kant: Kant, bal?: {R: Vec3; L: Vec3; hip: Vec3}, steg = VAG.steg): {e: Vec3; kost: number}[] {
   const balen = bal ? balenI(bal.R, bal.L, bal.hip, doll) : undefined;
-  const G = Math.round(360 / VAG.steg), lagen = Array.from({length: G}, (_, g) => { const e = armbageSvang(s, w, rad(g * VAG.steg), doll), luft = underarmLuft(e, w, kant);
+  const G = Math.round(360 / steg), lagen = Array.from({length: G}, (_, g) => { const e = armbageSvang(s, w, rad(g * steg), doll), luft = underarmLuft(e, w, kant);
     const v = bal ? armbageUt(bal, s, e, w) : 0, utom = Math.max(0, TAL.axeln.inom[0] - v, v - TAL.axeln.inom[1]);
     return {e, inne: bal ? armIBalenAv(bal.R, bal.L, bal.hip, s, e, w, doll, balen) : -Infinity,
       kost: TAL.genom * Math.max(0, -luft) / 0.01 + TAL.luft * Math.max(0, kant.luft - Math.max(0, luft)) / 0.01 + (Math.max(0, grad(vinkel(sub(w, e), fram)) - TAL.handled.fri) / TAL.handled.per) ** 2 + (utom / TAL.axeln.per) ** 2}; });
@@ -601,12 +624,15 @@ function vilform(bas: Vec3[]): Vec3[] {
   return S;
 }
 /**
- * Ankaret: dockans vila vid livebordet. Axlarna där doll.ts har dem (LIVE.dealer), handlederna där väntans lyft har dem
- * (medianen), handen plant på filten med handflatan nedåt i den riktning väntans hand pekar längs filten, fingrarna lätt
- * böjda och samlade (vilform), lutad så att handloven och fingertopparna ligger lika lågt, och flyttad i höjd så att dess
- * lägsta del är 1,5 mm över filten (hur mycket står i about); blicken mot kameran; kortet i skon.
+ * VILAN SOM DEN VAR TILL 2026-11-30, då Jakob valde en annan (ankaret nedan): handlederna där väntans lyft har dem
+ * (medianen), handen med handflatan nedåt i den riktning väntans hand pekar längs filten, fingrarna lätt böjda och samlade
+ * (vilform), lutad så att handloven och knogarna ligger lika lågt, och flyttad i höjd så att dess lägsta del är 1,5 mm
+ * över filten. Den är inte längre dockans vila, men ANKARET VID SKON (A2.3) ÄR BYGGT FRÅN DEN (ankaretVidSkon: stilens giv
+ * till mitten lagd med den som ankare, dess hand som handens ben och dess handleder som bryggornas början), och givarna
+ * från A2.3. De är grundsekvenser och ska stå tal för tal (Jakob 2026-11-30: få och mycket bestämda ändringar), så den
+ * räknas här som förut och går bara dit.
  */
-export function ankaret(doll: Doll, dealer: Kallnamn, vantan: Lyft, vantanNamn: string, dir = LYFT) {
+function vilanForr(doll: Doll, dealer: Kallnamn, vantan: Lyft, vantanNamn: string, dir = LYFT) {
   const fr = dollFrame(doll), H = doll.hand!, kant = kantFor(doll), nar = doll.upperArm + doll.forearm - REN.naturlig;
   const limb = (side: Sida) => {
     const sign = side === 'R' ? 1 : -1, s = side === 'R' ? fr.shoulders[0] : fr.shoulders[1], fr2 = vantan.frames.filter(f => f[side].p);
@@ -632,6 +658,94 @@ export function ankaret(doll: Doll, dealer: Kallnamn, vantan: Lyft, vantanNamn: 
   const mm = (x: number) => Math.round(x * 1000);
   const about = `Vilan vid livebordet för dockan ${doll.name} (${namnFor(dealer)}s): ankaret som dockans alla rörelser (dockan/rorelser/lyft-${doll.name}-*.json) börjar och slutar exakt i. Axlarna där doll.ts har dem (LIVE.dealer.styles.${dealer}). Handlederna där dealerns väntan i ${vantanNamn} har dem (medianen), händerna plant på filten med handflatan nedåt i den riktning väntans hand pekar, fingrarna lätt böjda och samlade, och flyttade i höjd så att handens lägsta del är 1,5 mm över filten: höger ${mm(R.hojd)} mm, vänster ${mm(L.hojd)} mm${R.flytt || L.flytt ? `; flyttad mot axeln så att armen når utan att bålen lutar: höger ${mm(R.flytt)} mm, vänster ${mm(L.flytt)} mm` : ''}. Huvudet där dealern brukar hålla det mot axlarna (medel över stilens lyft, i modellens huvuds djup), blicken mot livebordets kamera, kortet i skons front (liveShoeCard), minen i vila.`;
   return {namn: 'A1' as const, about, doll: doll.name, hip: r4(fr.hip), frame, fran: {R: R.fran, L: L.fran}, armbageForr: {R: R.eForr, L: L.eForr}};
+}
+/**
+ * VILAN (A1) ÄR VÅR EGEN (Jakob 2026-11-30, bland fyra stillbilder: "B kanske bäst som A1"; "dealern helt normal med
+ * händerna precis framför sig på bordet"): båda händerna liggande på filten framför honom, lika långt från kroppens mitt.
+ *   framfor  handlederna så här långt framför filtens kant mot dealern (meter): underarmen når då över rullen.
+ *   isar     handlederna så här långt från kroppens mitt åt var sida, och `inat` grader är handen riktad in mot mitten.
+ *            Med 13 cm låg högern 4 cm in över hans första kort (D.C1) när korten ligger på bordet; med 19 cm och 10°
+ *            går den fri med 1 cm (vänstern med 7,6: han sitter 4 cm åt sin vänster om kortens mitt), och handleden står
+ *            26° från underarmen. Närmare mitten når handen korten, rakare fram knäcks handleden över 30°.
+ *            En kropp med bredare axlar än grunddockans har handlederna `utanforAxeln` utanför axelleden i stället (för
+ *            grunddockan är det samma 19 cm): annars kommer underarmen snedare in och handleden knäcks (Viktor: 35°).
+ *   luft     så mycket luft har underarmen över rullen i vilan med byggets mått (kantFor): den ligger an (Jakob
+ *            2026-11-30 om relingen vid magen: händer och armar får inte gå igenom den). Med byggets vanliga centimeter
+ *            lyfts armbågarna drygt 3 cm till och handleden knäcks 35°.
+ */
+export const VILAN = {framfor: 0.10, isar: 0.19, utanforAxeln: 0.025, inat: 10, luft: 0.002};
+/**
+ * Ankaret: dockans vila vid livebordet. Axlarna där doll.ts har dem (LIVE.dealer); händerna där VILAN säger, liggande på
+ * filten i ställningen `vilar` (kropp/handstallningar.ts), lutade så att handloven och knogarna ligger lika lågt och
+ * flyttade i höjd så att handens lägsta del är 1,5 mm över filten; armbågen där handleden står minst från underarmen med
+ * underarmen an mot rullen och armen utanför bålen; huvudet där källan `dealer` brukar hålla det mot axlarna; blicken
+ * mot kameran; kortet i skon.
+ */
+export function ankaret(doll: Doll, dealer: Kallnamn, dir = LYFT) {
+  const fr = dollFrame(doll), H = doll.hand!, kant = kantFor(doll, true), nar = doll.upperArm + doll.forearm - REN.naturlig, bal = {R: fr.shoulders[0], L: fr.shoulders[1], hip: fr.hip};
+  const mittX = mitt(fr.shoulders[0], fr.shoulders[1])[0], isar = Math.max(VILAN.isar, (fr.shoulders[1][0] - fr.shoulders[0][0]) / 2 + VILAN.utanforAxeln);
+  const limb = (side: Sida) => {
+    const ut = side === 'R' ? -1 : 1, s = side === 'R' ? fr.shoulders[0] : fr.shoulders[1], gir = rad(-ut * VILAN.inat);
+    const fw0: Vec3 = [Math.sin(gir), 0, Math.cos(gir)], palm0: Vec3 = [0, -1, 0], A0: Axes = {forward: fw0, palm: palm0, across: cross(palm0, fw0)};
+    const S = formAv(side === 'R' ? H.rest!.right : H.rest!.left, stallning(side, 'vilar'));
+    const W0: Vec3 = [mittX + ut * isar, 0.02, LIVE.edge[2] + VILAN.framfor];
+    // (lutad kring sin tvärled så att handloven och knogarna ligger lika lågt, och sedan så högt att dess lägsta del är 1,5 mm över filten)
+    const lagt = (b: number) => { const h0: Hand = {a: vridAxlar(A0, A0.across, b), w: W0, S}, p = punkter(h0); return {h0, skillnad: (h0.w[1] - 0.0185) - Math.min(...[5, 9, 13, 17].map(k => p[k][1] - BALL(k)))}; };
+    let b0 = 0, minst = Infinity; for (let g = -30; g <= 30; g += 0.1) { const x = Math.abs(lagt(rad(g)).skillnad); if (x < minst) { minst = x; b0 = rad(g); } }
+    let h: Hand = lagt(b0).h0; h = flyttHand(h, [0, -overBordet(h), 0]);
+    // (når armen inte dit utan att bålen lutar, flyttas handen längs filten mot axeln så långt som behövs)
+    let flytt = 0; const mot = flat(sub(s, h.w)); while (length(sub(h.w, s)) > nar && flytt < 0.2) { h = flyttHand(h, mul(mot, 0.002)); flytt += 0.002; }
+    // (armbågen: av lägena kring linjen axel–handled det där handen står minst från underarmen, med underarmen an mot rullen och armen utanför bålen)
+    const fram = unit(sub(punkter(h)[9], h.w)); let e = armbageSvang(s, h.w, 0, doll), kost = Infinity;
+    for (const x of armKostnader(s, h.w, fram, doll, kant, bal, 0.5)) { const c = x.kost * 100 + grad(vinkel(sub(h.w, x.e), fram)); if (c < kost) { kost = c; e = x.e; } }
+    return {limb: {s: r4(s), e: r4(e), w: r4(h.w), k: 1, p: punkter(h).map(r4)} as Limb, flytt, lut: grad(b0), handled: handled(e, h), luft: underarmLuft(e, h.w, kant)};
+  };
+  const R = limb('R'), L = limb('L'), k = kortISkon();
+  const huvud = add(mitt(fr.shoulders[0], fr.shoulders[1]), kallansMedel(dealer, fr.shoulders[0][2], fr.head[2], dir).huvud);
+  const frame: Frame = {card: {c: r4(k.c), l: r4(k.l), n: r4(k.n), id: 0}, R: R.limb, L: L.limb, h: r4(huvud), g: [0, LIVE_CAMERA.height, 0], a: {}};
+  const mm = (x: number) => Math.round(x * 1000), cm1 = (x: number) => Math.round(x * 1000) / 10;
+  const about = `Vilan vid livebordet för dockan ${doll.name}: ankaret som dockans väntor och vägarna till och från skon (dockan/rorelser/lyft-${doll.name}-vantan-*, -till-skon, -hem) börjar och slutar exakt i. Vår egen ställning (Jakobs val 2026-11-30): båda händerna liggande på filten framför honom med handflatan ned (handställningen vilar), handlederna ${cm1(VILAN.framfor)} cm framför filtens kant och ${cm1(isar)} cm från kroppens mitt åt var sida, händerna riktade ${VILAN.inat}° in mot mitten, så att de går fria från hans två första kort; handledens mitt ${mm(R.limb.w[1])} mm över filten (höger) och ${mm(L.limb.w[1])} mm (vänster), handens lägsta del 1,5 mm över den${R.flytt || L.flytt ? `; flyttad mot axeln så att armen når utan att bålen lutar: höger ${mm(R.flytt)} mm, vänster ${mm(L.flytt)} mm` : ''}. Underarmarna ligger an mot rullen vid hans kant (luft ${mm(R.luft)} och ${mm(L.luft)} mm), handleden ${Math.round(R.handled)}° och ${Math.round(L.handled)}° från underarmen. Axlarna där doll.ts har dem, huvudet där ${namnFor(dealer)} brukar hålla det mot axlarna (medel över stilens lyft, i modellens huvuds djup), blicken mot livebordets kamera, kortet i skons front (liveShoeCard), minen i vila.`;
+  return {namn: 'A1' as const, about, doll: doll.name, hip: r4(fr.hip), frame};
+}
+/**
+ * HÄNDERNA I EN VÄNTAN (Jakob 2026-11-30: "händerna ska vara i rörelse lite titt som tätt så det ska gå enkelt att återvända
+ * hit"): handen ligger i vilan och lever lite. Vad som är källans och vad som är vårt eget:
+ *   handled       KÄLLANS: lyftets handled mot sin egen median i väntan (lugnad som lyftet lugnas), den del som går tvärs
+ *                 synlinjen och längs filten, lagd på vilans handled. Djupet längs synlinjen tas inte med: en kamera
+ *                 skiljer inte höjd från djup (1 cm höjd är 2,5 cm djup). Högst så här långt från vilan (meter), mjukt.
+ *   lyft          VÅRT EGET (lyftets fingrar bär inte: handen är 40–55 bildpunkter och fingrarna darrar 14–24 mm mot
+ *                 handleden): varje finger sträcks då och då lite i knogen ur viloställningen och sjunker tillbaka, så
+ *                 många grader som mest (minst, mest; toppen lyfter cirka 1,4 mm per grad, alltså 3,5–8 mm: med 1,2–3,2
+ *                 grader lyfte den 2–4 mm, som är 2–4 bildpunkter genom livebordets kamera och inte syns). Aldrig åt
+ *                 andra hållet: ett finger går inte i filten.
+ *   langd, mellan en lyftnings längd i rutor, och rutorna mellan två lyftningar av samma finger (minst, mest), ur ett frö
+ *                 som är väntans eget: samma väntan blir samma varje gång den görs.
+ *   medHandleden  så många grader lyfter alla fingrar när handleden glider `glid` m/s längs filten eller fortare: handen
+ *                 släpar inte fingrarna över filten.
+ *   tumme         tummen lyfter så här stor del av ett fingers.
+ * De första och sista F rutorna tonas allt till vilan, som väntan börjar och slutar exakt i.
+ */
+export const VANTAN = {handled: 0.015, lyft: [2.5, 5.5], langd: [26, 46], mellan: [40, 110], glid: 0.03, medHandleden: 1.5, tumme: 0.6};
+/** Jämnt fördelade tal 0–1 ur ett frö (mulberry32 på en FNV-summa av fröets tecken). */
+const slump = (fro: string) => { let a = [...fro].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261); return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+/** Fingrarnas egna lyftningar i en väntan på N rutor (VANTAN): grader sträckning i knogen per finger (pek- till lillfingret, tummen sist) och ruta; `glid` är hur mycket handen glider i rutan (0–1). */
+function fingrarnasLiv(N: number, F: number, fro: string, glid: number[]): number[][] {
+  const r = slump(fro), mellan = (a: number[]) => a[0] + (a[1] - a[0]) * r();
+  return [0, 1, 2, 3, 4].map(f => { const v = Array<number>(N).fill(0), del = f === 4 ? VANTAN.tumme : 1;
+    for (let c = F + mellan(VANTAN.mellan) * r(); c < N - F; c += mellan(VANTAN.mellan)) { const halv = mellan(VANTAN.langd) / 2, topp = mellan(VANTAN.lyft) * del;
+      for (let t = Math.max(0, Math.floor(c - halv)); t <= Math.min(N - 1, Math.ceil(c + halv)); t++) v[t] = Math.max(v[t], topp * 0.5 * (1 + Math.cos(Math.PI * clamp((t - c) / halv, -1, 1)))); }
+    return v.map((x, t) => (x + VANTAN.medHandleden * del * glid[t]) * smooth(Math.min(t, N - 1 - t) / F)); });
+}
+/** Handen `s` i varje ruta av en väntan (VANTAN): vilans hand `ank` med källans handled (`w`, lyftets, lugnad) och våra egna fingrar. */
+function vantanHander(lyft: Lyft, s: Sida, ank: Hand, w: Vec3[], N: number, F: number): Hand[] {
+  const ref = medianV(w), syn = unit(sub(ref, KAMERA)), ton = (t: number) => smooth(Math.min(t, N - 1 - t) / F), n = w.length;
+  // KÄLLANS: handledens rörelse tvärs synlinjen, längs filten
+  const flytt = Array.from({length: N}, (_, t): Vec3 => { const x = sub(w[Math.min(t, n - 1)], ref), tv = sub(x, mul(syn, dot(x, syn))), pl: Vec3 = [tv[0], 0, tv[2]], l = length(pl); return l > 1e-9 ? mul(pl, VANTAN.handled * Math.tanh(l / VANTAN.handled) / l * ton(t)) : pl; });
+  const glid = lagpass(flytt.map((_, t) => clamp01(length(sub(flytt[Math.min(N - 1, t + 1)], flytt[Math.max(0, t - 1)])) * FPS / 2 / VANTAN.glid)), 2).map(clamp01);
+  // VÅRT EGET: fingrarnas lyftningar kring viloställningen
+  const liv = fingrarnasLiv(N, F, `${lyft.dealer} ${lyft.film_seconds.join('-')} ${s}`, glid), vila = stallning(s, 'vilar');
+  return flytt.map((d, t) => { const st: Stallning = {...vila, fingrar: vila.fingrar.map((f, i) => [f[0] - liv[i][t], f[1], f[2]]) as Stallning['fingrar'], tumme: vila.tumme.map(([ut, ned]) => [ut, ned - liv[4][t]]) as Stallning['tumme']};
+    return {a: ank.a, w: add(ank.w, d), S: formAv(ank.S, st)}; });
 }
 
 // ---- en giv ------------------------------------------------------------------------------------------------------------
@@ -975,9 +1089,11 @@ export function bygg(b: Bygg) {
   const hander: Record<Sida, Hand[]> = {R: [], L: []};
   const vikt: Record<Sida, number[]> = {R: [], L: []};   // (hur mycket handen är lyftets: 1 i lyftet, 0 i ankaret; för armbågen och kroppen)
   for (const [s] of SIDOR) {
-    const B = bryggor[s], refV = medianV(L[s].w), tonV = (t: number) => smooth(Math.min(t, N - 1 - t) / F);
+    const B = bryggor[s], tonV = (t: number) => smooth(Math.min(t, N - 1 - t) / F);
+    // (en väntan: handen ligger i vilan och lever lite, vantanHander; handleden är källans små rörelser, fingrarna våra egna)
+    const lever = giv ? null : vantanHander(lyft, s, ank[s], L[s].w, N, F);
     for (let t = 0; t < N; t++) {
-      if (!giv) { hander[s].push({...ank[s], w: add(ank[s].w, mul(sub(L[s].w[t], refV), tonV(t)))}); kalla[s].push('v'); vikt[s].push(tonV(t)); continue; }
+      if (lever) { hander[s].push(lever[t]); kalla[s].push('v'); vikt[s].push(tonV(t)); continue; }
       if (t <= B.t0 || t >= B.t3) { hander[s].push({...ank[s]}); kalla[s].push('v'); vikt[s].push(0); continue; }
       if (t < B.t1) { const Tr = B.t1 - B.t0, u = (t - B.t0) / Tr, m = mjuk(u), h1 = lyftHandD(s, B.t1);
         hander[s].push({a: between(ank[s].a, h1.a, m), w: brygga(ank[s].w, [0, 0, 0], h1.w, fart(s, B.t1), Tr, t - B.t0), S: formMellan(ank[s].S, h1.S, m)}); kalla[s].push('b'); vikt[s].push(m); continue; }
@@ -1153,7 +1269,8 @@ export function bygg(b: Bygg) {
       const bristJ = brist.map((_, x) => x <= t.pull ? 0 : Math.max(0, ...brist.map((y, j) => y * smooth(1 - Math.abs(x - j) / 3))));
       for (let x = 0; x < N; x++) if (bristJ[x] > 0) C[x] = flyttKort(C[x], mul(ut0, bristJ[x])); }
   } else if (!giv) {
-    for (const [s] of SIDOR) { const brist = hander[s].map(h => Math.max(0, -overFilten(h))); kvitto.ur[s] = Math.round(Math.max(0, ...brist) * 1000); ratta(s, x => [0, brist[x], 0]); }
+    // (en väntan: över filten och över rullen vid hans kant, overBordet)
+    for (const [s] of SIDOR) { const brist = hander[s].map(h => Math.max(0, -overBordet(h))); kvitto.ur[s] = Math.round(Math.max(0, ...brist) * 1000); ratta(s, x => [0, brist[x], 0]); }
   }
 
   // ---- kroppen: bålen lutar mot den hand som inte når (kropp/lyft.ts rackvidd), jämnat; armbågarna ----------------------
@@ -1218,14 +1335,15 @@ export function bygg(b: Bygg) {
   // bilden där handen är lyftets, ankarets i vilan, emellan i bryggorna; vinkeln vald ruta för ruta, utvecklad och jämnad).
   // Rutorna nedan byggs med den, så att händerna, handlederna och kortet blir tal för tal som de var; rörelsens armbåge
   // väljs sedan för hela rörelsen (siktat: armbagensVag, mot målen i armbagsmal) och är det enda som byttes.
-  const vrid: Record<Sida, number[]> = {R: [], L: []}, kantF = kantForr(doll), armbagsmal: Record<Sida, Vec3[]> = {R: [], L: []};
+  const vrid: Record<Sida, number[]> = {R: [], L: []}, kantF = kantForr(doll), armbagsmal: Record<Sida, Vec3[]> = {R: [], L: []}, vantansArmbage = {R: medianV(L.R.e), L: medianV(L.L.e)};
   /** Ankarets armbågar som de räknades förut (Ankare.armbageForr). */
   const eForr: Record<Sida, Vec3> = {R: b.ank.armbageForr?.R ?? f0.R.e, L: b.ank.armbageForr?.L ?? f0.L.e};
   // (medan högern väntar platt ligger underarmen längs relingen med armbågen ut från kroppen och lågt, som dealerns i
   // förlagans ruta 0–29: armbågens mål där en vågrät underarm åt dealerns höger från handleden skulle ha den)
   for (const [s] of SIDOR) { const ra = hander[s].map((hand, t) => { const S = torsos[t].S, sh = S[s === 'R' ? 0 : 1], j = Math.min(t, n - 1), mal0 = lerp(eForr[s], L[s].e[j], vikt[s][t]), vag = s === 'R' && giv ? vantarR[j] * vikt[s][t] : 0;
     // (målet för rörelsens armbåge, armbagensVag i siktat: samma, men från ankarets armbåge som den är nu)
-    const malNu = lerp(f0[s].e, L[s].e[j], vikt[s][t]); armbagsmal[s][t] = vag > 0 ? lerp(malNu, add(hand.w, [-doll.forearm, 0, 0]), vag) : malNu;
+    // (i en väntan ligger händerna i vilan och inte där källans låg: armbågen vill dit vilans är, med källans egen lilla rörelse kring sin median)
+    const malNu = giv ? lerp(f0[s].e, L[s].e[j], vikt[s][t]) : add(f0[s].e, mul(sub(L[s].e[j], vantansArmbage[s]), vikt[s][t])); armbagsmal[s][t] = vag > 0 ? lerp(malNu, add(hand.w, [-doll.forearm, 0, 0]), vag) : malNu;
     return armbageVinkelForr(sh, hand, vag > 0 ? lerp(mal0, add(hand.w, [-doll.forearm, 0, 0]), vag) : mal0, doll, kantF, {R: S[0], L: S[1], hip}); });
     for (let t = 1; t < N; t++) { let d = ra[t] - ra[t - 1]; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; ra[t] = ra[t - 1] + d; }
     vrid[s] = lagpass(ra, 2.5);
@@ -1272,7 +1390,7 @@ export function bygg(b: Bygg) {
   kvitto.andpunktMm = Math.round(length(andpunkt.v) * 1000);
   for (const [s] of SIDOR) { const v = frames.flatMap((f, t) => t < n && (kalla[s][t] === 'l' || kalla[s][t] === 'k' || kalla[s][t] === 'a') ? [Math.abs(dot(sub(f[s].w, L[s].w[t]), syn(s, t)))] : []).sort((a, b) => a - b); if (v.length) kvitto.langsSynlinjen[s] = {median: Math.round(v[v.length >> 1] * 1000), mest: Math.round(v[v.length - 1] * 1000)}; }
   const handen = {R: kalla.R.join(''), L: kalla.L.join('')};
-  return {frames, armbagsmal, kropp: kropp.map(k => ({S: k.S, h: k.h})), L, tider: ti, plats, kvitto, faser, egen, bryggor, handen, vand: ti ? {fran: ti.vandFran, till: ti.plan} : null, vidSkonHem, hander: {R: {godkand: fri.R.godkand, saknas: fri.R.saknas}, L: {godkand: fri.L.godkand, saknas: fri.L.saknas}}};
+  return {frames, armbagsmal, urRullen: {R: 0, L: 0} as Record<Sida, number>, kropp: kropp.map(k => ({S: k.S, h: k.h})), L, tider: ti, plats, kvitto, faser, egen, bryggor, handen, vand: ti ? {fran: ti.vandFran, till: ti.plan} : null, vidSkonHem, hander: {R: {godkand: fri.R.godkand, saknas: fri.R.saknas}, L: {godkand: fri.L.godkand, saknas: fri.L.saknas}}};
 }
 
 /**
@@ -1287,7 +1405,8 @@ export function siktat(b: Bygg) {
     const l = ut.kvitto.landning; b = {...b, sikte: add(b.sikte ?? [0, 0, 0], [l.malet.c[0] - l.lagt.c[0], 0, l.malet.c[2] - l.lagt.c[2]])}; ut = bygg(b); }
   // RÖRELSENS ARMBÅGAR: valda för hela rörelsen (armbagensVag), mot samma mål i bilden som förut; händerna, handlederna,
   // axlarna och kortet står som bygg lade dem. Kvittots högsta handledsvinkel räknas om mot den armbågen.
-  const mal = ut.armbagsmal; armbagarnaJamnt(ut.frames, b.ank.hip, b.doll, {vill: (s, t) => e => franMalet(e, mal[s][t])});
+  const mal = ut.armbagsmal, rullen = armbagarnaJamnt(ut.frames, b.ank.hip, b.doll, {vila: b.lyft.leavesShoe === undefined, vill: (s, t) => e => franMalet(e, mal[s][t])});
+  ut.urRullen = rullen;
   for (const [s] of SIDOR) ut.kvitto.handledMest[s] = Math.max(0, ...ut.frames.slice(1, -1).map(f => grad(vinkel(sub(f[s].w, f[s].e), sub(f[s].p[9], f[s].w)))));
   return ut;
 }
@@ -1332,13 +1451,30 @@ const armVinkel = (l: Limb): number => { const line = unit(sub(l.w, l.s)), lod =
  * säger), och vägen går från första rutans vinkel till sista rutans, som är ankare och inte rörs. Rutorna emellan får nya
  * armbågar; axlar, händer och allt annat står kvar. `sidor`: vilka armar (förval båda).
  */
-function armbagarnaJamnt(frames: Frame[], hip: Vec3, doll: Doll, val: {sidor?: Sida[]; vill?: (s: Sida, t: number) => (e: Vec3) => number} = {}) {
-  const N = frames.length, kant = kantFor(doll); if (N < 3) return;
+function armbagarnaJamnt(frames: Frame[], hip: Vec3, doll: Doll, val: {sidor?: Sida[]; vila?: boolean; vill?: (s: Sida, t: number) => (e: Vec3) => number} = {}): Record<Sida, number> {
+  const N = frames.length, kant = kantFor(doll, val.vila), rattade: Record<Sida, number> = {R: 0, L: 0}; if (N < 3) return rattade;
   for (const s of val.sidor ?? (['R', 'L'] as Sida[])) {
     const vag = armbagensVag(frames.map((f, t) => { const l = f[s], e0 = l.e;
       return {s: l.s, w: l.w, fram: unit(sub(l.p[9], l.w)), bal: {R: f.R.s, L: f.L.s, hip}, vill: val.vill ? val.vill(s, t) : (e: Vec3) => (length(sub(e, e0)) / VAG.onskan) ** 2}; }), doll, kant, {forsta: armVinkel(frames[0][s]), sista: armVinkel(frames[N - 1][s])});
+    if (val.vila) rattade[s] = urRullen(frames.map(f => f[s]), vag, doll, kant);
     for (let t = 1; t < N - 1; t++) { const l = frames[t][s]; frames[t] = {...frames[t], [s]: {...l, e: r4(armbageSvang(l.s, l.w, vag[t], doll))}}; }
   }
+  return rattade;
+}
+/**
+ * SPÄRREN MOT RELINGEN (Jakob 2026-11-30: "Se bara till att händerna inte kan gå igenom dennes egna reling vid magen"), för
+ * underarmen i rörelserna som börjar eller slutar i vilan: armbågens väg (`vag`, vinkeln kring linjen axel–handled i varje
+ * ruta) väljs redan så att underarmen går över rullen (armKostnader), men det är en kostnad bland flera. Här är det en
+ * spärr: i en ruta där underarmen ändå skulle gå i filten eller rullen (underarmLuft under noll, byggets mått) vrids
+ * armbågen till det närmaste läge där den ligger an, och vridningen tonas över rutorna intill så att inget hoppar.
+ * Första och sista rutan är ankare och rörs inte. Svaret är hur många rutor som rättades.
+ */
+export function urRullen(armar: Limb[], vag: number[], doll: Doll, kant: Kant): number {
+  const N = armar.length, luft = (t: number, v: number) => underarmLuft(armbageSvang(armar[t].s, armar[t].w, v, doll), armar[t].w, kant);
+  const behov = vag.map((v, t) => { if (t === 0 || t === N - 1 || luft(t, v) >= 0) return 0; for (let g = 0.5; g <= 60; g += 0.5) for (const h of [1, -1]) if (luft(t, v + h * rad(g)) >= 0.0005) return h * rad(g); return 0; });
+  const rattade = behov.filter(x => x !== 0).length; if (!rattade) return 0;
+  for (let t = 1; t < N - 1; t++) { let d = 0; behov.forEach((x, j) => { const y = x * smooth(1 - Math.abs(t - j) / 6); if (Math.abs(y) > Math.abs(d)) d = y; }); vag[t] += d; }
+  return rattade;
 }
 /** Vridningen som för handens axlar A till B (handens fram och handflata som en ram). */
 const handVridning = (A: Axes, B: Axes) => vridning({l: A.forward, n: A.palm}, {l: B.forward, n: B.palm});
@@ -1501,7 +1637,8 @@ const MITTEN: Record<Kallnamn, string> = {danilo: 'danilo-mitten-plats-4.json', 
 const stilFor = (lyft: Lyft) => las<Stil>(path.join(CASINO, `live-bj/data/stil-${lyft.dealer}.json`));
 /**
  * Ankaret vid skon (A2.3, rörelseschemats "Redo vid skon": vänstern vid skons mynning, högern redo) för dockan, ur filmen:
- * stilens giv till mitten lagd med vilan som ankare, i en ruta när vänsterhanden är vid skon. Kroppen, vänsterhanden,
+ * stilens giv till mitten lagd med vilan som den var till 2026-11-30 som ankare (`a1`: vilanForr, så att A2.3 står tal för
+ * tal när vilan byts), i en ruta när vänsterhanden är vid skon. Kroppen, vänsterhanden,
  * huvudet och blicken är dealerns egna i den rutan (framåtlutad, huvudet böjt mot bordet, ögonen där han ser; han ser inte
  * på skon), högerhanden där givens är när den först är filmens. Givarna börjar och slutar här, och rörelserna till-skon och
  * hem går mellan det och vilan.
@@ -1534,17 +1671,18 @@ export function ankaretVidSkon(doll: Doll, dealer: Kallnamn, a1: Ankare): Ankare
   const about = `Redo vid skon (A2.3) för dockan ${doll.name} (${namnFor(dealer)}s): ankaret som dockans givar börjar och slutar i. Kroppen och vänsterhanden där dealerns giv till mitten (${rel(lyftFil)}) har dem i rutan ${t}, när vänsterhanden är vid skon och båda händerna är dealerns: framåtlutad, huvudet lätt böjt, vänstern vid skons mynning. Högerhanden en lös knytnäve på filten där givens högerhand är när den först är filmens${flyttR ? `, flyttad ${Math.round(flyttR * 1000)} mm mot axeln för att armen ska nå` : ''}. Huvudet och blicken är dealerns egna i samma ruta: huvudet nick ${V[0]}°, vridning ${V[1]}°, tippning ${V[2]}° från kameran (huvudVinklar), ögonen ${r1(O[0])}° i höjd och ${r1(O[1])}° i sidled från huvudets håll. Kortet i skons front.`;
   return {namn: 'A2.3', about, doll: doll.name, hip: a1.hip, frame, axelRef: r4(axelRef), huvudVinklar: V, armbageForr};
 }
-/** Ankarena för dockan: vilan, och (lat) ankaret vid skon. */
-const ANKARE = new Map<Doll, {a1: Ankare; a23?: Ankare}>();
+/** Ankarena för dockan: vilan, vilan som den var (bara för ankaret vid skon, vilanForr), och (lat) ankaret vid skon. */
+const ANKARE = new Map<Doll, {a1: Ankare; forr: Ankare; a23?: Ankare}>();
 /**
- * Dockans ankaren (vilan och redo vid skon), i ankarets stil (GRUND_ANKARE, Danilos) för grunddockan och varje persons docka:
- * vilan ur stilens första väntan, redo vid skon ur stilens giv till mitten.
+ * Dockans ankaren (vilan och redo vid skon) för grunddockan och varje persons docka: vilan vår egen (ankaret, med huvudet
+ * som ankarets källa GRUND_ANKARE, Danilo, håller det), redo vid skon ur hans giv till mitten, byggd från vilan som den
+ * var (`forr`), så att den och givarna står tal för tal.
  */
 export function ankaretFor(doll: Doll) {
   const dealer: Kallnamn = GRUND_ANKARE, vantan = `${dealer}-vantan-1`, vantanFil = path.join(lyftDir, `${vantan}.json`);
-  if (!ANKARE.has(doll)) ANKARE.set(doll, {a1: ankaret(doll, dealer, lasLyft(vantanFil), vantan, lyftDir)});
-  const a = ANKARE.get(doll)!, vidSkon = () => a.a23 ??= ankaretVidSkon(doll, dealer, a.a1);
-  return {doll, dealer, ank: a.a1, vidSkon, vantanFil};
+  if (!ANKARE.has(doll)) ANKARE.set(doll, {a1: ankaret(doll, dealer, lyftDir), forr: vilanForr(doll, dealer, lasLyft(vantanFil), vantan, lyftDir)});
+  const a = ANKARE.get(doll)!, vidSkon = () => a.a23 ??= ankaretVidSkon(doll, dealer, a.forr);
+  return {doll, dealer, ank: a.a1, forr: a.forr, vidSkon, vantanFil};
 }
 const AXELREF = new Map<Doll, Map<string, Vec3>>();
 /**
@@ -1554,9 +1692,9 @@ const AXELREF = new Map<Doll, Map<string, Vec3>>();
  * rörde sig från hans, och inte med skillnaden mellan var de två satt i filmen.
  */
 function ankaretVidSkonFor(doll: Doll, dealer: Kallnamn): Ankare {
-  const {dealer: egen, ank, vidSkon} = ankaretFor(doll), a23 = vidSkon(); if (dealer === egen) return a23;
+  const {dealer: egen, forr, vidSkon} = ankaretFor(doll), a23 = vidSkon(); if (dealer === egen) return a23;
   const refs = AXELREF.get(doll) ?? new Map<string, Vec3>(), nyckel = `${dealer}|${lyftDir}`; AXELREF.set(doll, refs);
-  if (!refs.has(nyckel)) refs.set(nyckel, ankaretVidSkon(doll, dealer, ank).axelRef!);
+  if (!refs.has(nyckel)) refs.set(nyckel, ankaretVidSkon(doll, dealer, forr).axelRef!);
   return {...a23, axelRef: refs.get(nyckel)!};
 }
 /** Lyftet `lyftFil` på dockan (grunddockan om ingen ges), som körningen nedan gör men utan att skriva något: en giv från ankaret vid skon, en väntan från vilan. Rörelsen räknas i lyftets stil (dealerns). */
@@ -1570,18 +1708,19 @@ export function pa(lyftFil: string, doll: Doll = GRUND) {
  * Rörelsen räknas i lyftets stil: dealerns axlar och huvud kring hans eget medel, lagda på dockans vila.
  */
 function kor(lyftFil: string, doll: Doll, kallan: Kallan, ut = utDir) {
-  const lyft = lasLyft(lyftFil), namn = doll.name, {dealer: ankarDealer, ank, vantanFil} = ankaretFor(doll), dealer = lyft.dealer;
+  const lyft = lasLyft(lyftFil), namn = doll.name, {ank} = ankaretFor(doll), dealer = lyft.dealer;
   const stilFil = las<Stil>(path.join(CASINO, `live-bj/data/stil-${dealer}.json`)), L = last(lyft, dollFrame(doll).shoulders[0][2]);
   const ut0 = siktat({doll, dealer, stilFil, lyft, ank, minen: minen(L, stilFil), dir: lyftDir});
   const nr = /vantan-(\d)/.exec(lyftFil)![1], fil = path.join(ut, `lyft-${namn}-vantan-${kallan.dealer}-${nr}.json`), ankFil = path.join(ut, `ankare-vila-${namn}.json`), k = ut0.kvitto, N = ut0.frames.length;
-  const about = `Dockan ${namn} väntar, lyftat ur livebordets film (${rel(lyftFil)}, filmens sekunder ${lyft.film_seconds.join('–')}; där har dealern vänsterhanden vid "${lyft.left_at}" och högerhanden vid "${lyft.right_at}"): ${kallan.namn}s väntan. Dockan är i sin vila (${rel(ankFil)}), vars handleder är där ${namnFor(ankarDealer)}s väntan i ${rel(vantanFil)} har dem, med lyftets små rörelser av handlederna och axlarna (jämnade lugnt), och huvudet, blicken och minen som dealerns. Börjar och slutar i vilan.`;
+  const about = `Dockan ${namn} väntar, lyftat ur livebordets film (${rel(lyftFil)}, filmens sekunder ${lyft.film_seconds.join('–')}; där har dealern vänsterhanden vid "${lyft.left_at}" och högerhanden vid "${lyft.right_at}"): ${kallan.namn}s väntan. Dockan är i sin vila (${rel(ankFil)}) med händerna liggande på filten: handlederna följer hans små rörelser tvärs synlinjen (högst ${Math.round(VANTAN.handled * 1000)} mm från vilan), fingrarna lyfter lite då och då (vårt eget), axlarna och armbågarna följer lyftets små rörelser (jämnade lugnt), och huvudet, blicken och minen är hans. Börjar och slutar exakt i vilan.`;
   // (ankaret i början och slutet, med rörelseschemats namn (dockan/rorelsekatalog.json): en väntan vilan, A1)
   skriv(fil, {fps: FPS, frameCount: N, ankare: {borjan: ank.namn, slut: ank.namn}, hip: ank.hip, doll: namn, marke: {kalla: kallan.namn}, about,
-    made: {tool: 'dockan/verktyg/lyft-till-docka.ts', lift: rel(lyftFil), liftFrom: 0, doll: namn, from: rel(ankFil), to: rel(ankFil), sources: {[rel(lyftFil)]: sha(lyftFil), [rel(vantanFil)]: sha(vantanFil), 'standarden/table-live.ts': sha(path.join(CASINO, 'standarden/table-live.ts'))},
+    made: {tool: 'dockan/verktyg/lyft-till-docka.ts', lift: rel(lyftFil), liftFrom: 0, doll: namn, from: rel(ankFil), to: rel(ankFil), sources: {[rel(lyftFil)]: sha(lyftFil), 'standarden/table-live.ts': sha(path.join(CASINO, 'standarden/table-live.ts'))},
       kalla: {dealer, slag: 'dealerns väntan', lyft: rel(lyftFil), filmensSekunder: lyft.film_seconds},
-      times: null, liftFrames: 'rörelsens ruta t är lyftets ruta t (efter lyftets sista ruta: dess sista)', faser: ut0.faser, egen: ut0.egen, hand: ut0.handen, filter: FILTER, hands: ut0.hander, chosen: k},
+      times: null, liftFrames: 'rörelsens ruta t är lyftets ruta t (efter lyftets sista ruta: dess sista)', faser: ut0.faser, egen: ut0.egen, hand: ut0.handen, filter: FILTER, hands: ut0.hander,
+      vantan: {kallans: 'handledens rörelse tvärs synlinjen och längs filten, mot sin egen median i väntan; axlarnas och armbågarnas små rörelser; huvudet, blicken och minen', vartEget: 'vilan (ankaret) och fingrarnas lyftningar kring den', tal: VANTAN, underarmenRattadUrRullen: ut0.urRullen}, chosen: k},
     frames: ut0.frames});
-  console.log(`${path.basename(fil)}: ${N} rutor (lyftet ${lyft.frames.length}); ur filten ${k.ur.R}/${k.ur.L} mm, ur kortet ${k.kortetUr.R}/${k.kortetUr.L} mm, bålen högst ${k.lutGrader.toFixed(1)}°, handleden högst ${k.handledMest.R.toFixed(0)}/${k.handledMest.L.toFixed(0)}°, når inte ${k.nadde.R}/${k.nadde.L}; lyftets händer godkända ${Math.round(ut0.hander.R.godkand * 100)}/${Math.round(ut0.hander.L.godkand * 100)} %`);
+  console.log(`${path.basename(fil)}: ${N} rutor (lyftet ${lyft.frames.length}); ur filten ${k.ur.R}/${k.ur.L} mm, ur kortet ${k.kortetUr.R}/${k.kortetUr.L} mm, bålen högst ${k.lutGrader.toFixed(1)}°, handleden högst ${k.handledMest.R.toFixed(0)}/${k.handledMest.L.toFixed(0)}°, når inte ${k.nadde.R}/${k.nadde.L}; underarmen rättad ur rullen i ${ut0.urRullen.R}/${ut0.urRullen.L} rutor`);
   return {fil, N};
 }
 const FILTER = `handlederna, händernas vinkel, axlarna och huvudet: Butterworth 2:a ordningen framåt och bakåt (nollfas), ${LUGN.lag} Hz där handen är stilla och ${LUGN.hog} Hz där den rör sig (lugna)`;
@@ -1714,6 +1853,13 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir, radkort: string[] = []
 }
 
 /**
+ * Hur många grader per ruta en hand i medel högst vrids på vägen mellan vilan och skon (overgang): i vilan pekar händerna
+ * rakt fram och vid skon pekar högern längs kanten, 72° ifrån. På handledens 17 rutor vreds den 4 grader per ruta och
+ * pekfingertoppen for 23 mm per ruta mot handleden (lyft-kolla.ts fällde det som darr, och ännu med 3 grader och 24 rutor
+ * på vägen till skon); med 2,6 tar högern 28 rutor på sig.
+ */
+const HAND_VRID = 2.6;
+/**
  * Vägen mellan vilan (A1) och ankaret vid skon (A2.3), åt något håll: VÅRT EGET, en mjuk rörelse mellan ankarena (filmen har
  * inget lyft av den). Till skon: blicken och huvudet går ned mot skon först, kroppen lutar sig fram och vänstern går till
  * skon. Hem: vänstern går hem från skon, och först när händerna är hemma reser sig kroppen och huvudet mot kameran, på
@@ -1723,23 +1869,33 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir, radkort: string[] = []
 export function overgang(doll: Doll, fran: Ankare, till: Ankare, hem: boolean) {
   const A = fran.frame, B = till.frame, fr = dollFrame(doll);
   const hand = (l: Limb, sign: number): Hand => ({a: axesOf(l.p, sign), w: l.w, S: local(l.p, axesOf(l.p, sign))});
-  const T = Math.max(...SIDOR.map(([s]) => bryggTid(length(sub(B[s].w, A[s].w)), 1.0))), start = hem ? 0 : 6, kropp0 = hem ? T + 2 : 0, KT = hem ? KROPP_HEM : Math.max(KROPP_HEM, T + start);
-  const N = Math.max(start + T, kropp0 + KT) + 2, frames: Frame[] = [], hv = (f: Frame) => f.hv ?? f.g, mal: Record<Sida, Vec3[]> = {R: [], L: []};
+  // (takten är grunddockans för varje kropp: tiderna räknas på hennes ankaren, så att en persons docka, vars vila ligger
+  // efter hennes axlar, får lika många rutor och samma takt som grunddockan)
+  const tid = doll === GRUND ? {A, B} : (() => { const g = ankaretFor(GRUND), a1 = g.ank.frame, a23 = g.vidSkon().frame; return hem ? {A: a23, B: a1} : {A: a1, B: a23}; })();
+  const T = Math.max(...SIDOR.map(([s]) => bryggTid(length(sub(tid.B[s].w, tid.A[s].w)), 1.0))), start = hem ? 0 : 6, kropp0 = hem ? T + 2 : 0, KT = hem ? KROPP_HEM : Math.max(KROPP_HEM, T + start);
+  // (varje hand för sig: på T rutor, handledernas väg i stilens fart, eller så många fler som den behöver för att inte vridas
+  // fortare än HAND_VRID. En hand som behöver fler börjar tidigare på vägen till skon och är framme senare på vägen hem;
+  // rörelsen blir inte längre för det, och vänstern går till skon och hem i samma takt som förut)
+  const Ts = Object.fromEntries(SIDOR.map(([s, sign]) => [s, Math.max(T, Math.ceil(grad(handVridning(hand(tid.A[s], sign).a, hand(tid.B[s], sign).a).v) / HAND_VRID))])) as Record<Sida, number>;
+  const starts = Object.fromEntries(SIDOR.map(([s]) => [s, Math.max(0, start + T - Ts[s])])) as Record<Sida, number>;
+  const N = Math.max(...SIDOR.map(([s]) => starts[s] + Ts[s]), kropp0 + KT) + 2, frames: Frame[] = [], hv = (f: Frame) => f.hv ?? f.g, mal: Record<Sida, Vec3[]> = {R: [], L: []}, lyft: Record<Sida, number> = {R: 0, L: 0};
   for (let t = 0; t < N; t++) {
     if (t === 0 || t === N - 1) { frames.push(t === 0 ? A : B); mal.R[t] = (t === 0 ? A : B).R.e; mal.L[t] = (t === 0 ? A : B).L.e; continue; }
     const mb = mjuk(clamp01((t - kropp0) / KT)), S: [Vec3, Vec3] = [lerp(A.R.s, B.R.s, mb), lerp(A.L.s, B.L.s, mb)], h = lerp(A.h, B.h, mb);
     const mg = mjuk(clamp01((t - (hem ? kropp0 : 0)) / (hem ? KT : 18))), g = lerp(A.g, B.g, mg), hvt = lerp(hv(A), hv(B), mb);
     const limbs = {} as Record<Sida, Limb>;
-    for (const [s, sign] of SIDOR) { const hA = hand(A[s], sign), hB = hand(B[s], sign), u = clamp01((t - start) / T), m = mjuk(u);
-      const h1: Hand = {a: between(hA.a, hB.a, m), w: brygga(hA.w, [0, 0, 0], hB.w, [0, 0, 0], T, t - start), S: formMellan(hA.S, hB.S, m)}, sh = s === 'R' ? S[0] : S[1];
+    for (const [s, sign] of SIDOR) { const hA = hand(A[s], sign), hB = hand(B[s], sign), u = clamp01((t - starts[s]) / Ts[s]), m = mjuk(u);
+      const h0: Hand = {a: between(hA.a, hB.a, m), w: brygga(hA.w, [0, 0, 0], hB.w, [0, 0, 0], Ts[s], t - starts[s]), S: formMellan(hA.S, hB.S, m)}, sh = s === 'R' ? S[0] : S[1];
+      // (handen över filten och över rullen vid hans kant hela vägen: det som saknas lyfter den, overBordet)
+      const brist = Math.max(0, -overBordet(h0)), h1 = brist > 0 ? flyttHand(h0, [0, brist, 0]) : h0; lyft[s] = Math.max(lyft[s], brist);
       // (armbågen där ankarenas armbågar är i bilden, emellan på vägen; vägen genom rutorna väljs nedan)
       mal[s][t] = lerp(A[s].e, B[s].e, m);
       limbs[s] = {s: r4(sh), e: r4(armbageSvang(sh, h1.w, 0, doll)), w: r4(h1.w), k: 1, p: punkter(h1).map(r4)}; }
     const ht = r1((A.ht ?? 0) + ((B.ht ?? 0) - (A.ht ?? 0)) * mb);
     frames.push({card: {...A.card}, R: limbs.R, L: limbs.L, h: r4(h), g: r4(g), hv: r4(hvt), ...(ht ? {ht} : {}), a: {}});
   }
-  armbagarnaJamnt(frames, fr.hip, doll, {vill: (s, t) => e => franMalet(e, mal[s][t])});
-  return {frames, T, kropp0, KT};
+  const rullen = armbagarnaJamnt(frames, fr.hip, doll, {vila: true, vill: (s, t) => e => franMalet(e, mal[s][t])});
+  return {frames, T, Ts, kropp0, KT, rullen, lyft};
 }
 function korOvergangar(doll: Doll, ut = utDir) {
   const namn = doll.name, {ank: a1, vidSkon, vantanFil} = ankaretFor(doll), a23 = vidSkon();
@@ -1749,7 +1905,7 @@ function korOvergangar(doll: Doll, ut = utDir) {
       : `Dockan ${namn} går ur vilan (A1) till ankaret vid skon (A2.3): blicken och huvudet går ned mot skon, kroppen lutar sig fram och vänstern går till skon på ${ut0.T} rutor. Vårt eget: en mjuk rörelse mellan ankarena, inget lyft ur filmen.`;
     skriv(path.join(ut, fil), {fps: FPS, frameCount: N, ankare: {borjan: fran.namn, slut: till.namn}, hip: a1.hip, doll: namn, about,
       made: {tool: 'dockan/verktyg/lyft-till-docka.ts', lift: rel(vantanFil), doll: namn, from: filA(fran), to: filA(till), hand: {R: 'b'.repeat(N), L: 'b'.repeat(N)}, times: null, egen: 'hela rörelsen är vår egen (made.lift är bara stilens väntan, som rycken mäts mot)'}, frames: ut0.frames});
-    console.log(`${fil}: ${N} rutor (${fran.namn} till ${till.namn}), händerna på ${ut0.T} rutor, kroppen ${ut0.kropp0}–${ut0.kropp0 + ut0.KT}`);
+    console.log(`${fil}: ${N} rutor (${fran.namn} till ${till.namn}), händerna på ${ut0.Ts.R}/${ut0.Ts.L} rutor, kroppen ${ut0.kropp0}–${ut0.kropp0 + ut0.KT}; händerna lyfta ur bordet ${Math.round(ut0.lyft.R * 1000)}/${Math.round(ut0.lyft.L * 1000)} mm, underarmen rättad ur rullen i ${ut0.rullen.R}/${ut0.rullen.L} rutor`);
   }
 }
 
@@ -1827,8 +1983,8 @@ export function korSamling(doll: Doll, ut = utDir) {
   const kallorna = KALLORNA(), mittFil = path.join(lyftDir, MITTEN[ankarDealer]);
   const vilaFil = path.join(ut, `ankare-vila-${namn}.json`), skonFil = path.join(ut, `ankare-skon-${namn}.json`), sources = (...f: string[]) => Object.fromEntries([...f.map(x => [rel(x), sha(x)]), ['standarden/table-live.ts', sha(tabell)]]);
   // ANKARENA: ett av varje, gemensamma för alla rörelser oavsett källa
-  skriv(vilaFil, {namn: a1.namn, about: `${a1.about} Gemensam för alla ${egen} rörelser, från vilken dealer de än kommer: ${stort(ankarDealer)}s vila lagd på ${egen} kropp.`, doll: namn, hip: a1.hip, frame: a1.frame,
-    made: {tool, waiting: rel(vantanFil), kalla: {dealer: ankarDealer, lyft: rel(vantanFil), vad: 'handlederna där hans väntan har dem (medianen), händerna plant på filten; blicken mot kameran'}, sources: sources(vantanFil)}});
+  skriv(vilaFil, {namn: a1.namn, about: `${a1.about} Gemensam för alla ${egen} väntor, från vilken källa de än kommer.`, doll: namn, hip: a1.hip, frame: a1.frame,
+    made: {tool, vilan: VILAN, kalla: {dealer: ankarDealer, vad: 'bara huvudet: där han brukar hålla det mot axlarna (medel över stilens lyft). Händerna och armarna är vår egen ställning (VILAN, handställningen vilar); blicken mot kameran'}, sources: sources()}});
   skriv(skonFil, {namn: a23.namn, about: `${a23.about} Gemensamt för alla ${egen} givar och vägarna till och från skon, från vilken dealer de än kommer: ${stort(ankarDealer)}s ställning vid skon lagd på ${egen} kropp; en annan dealers giv räknar sin bål från hans egen hållning vid skon.`, doll: namn, hip: a23.hip, frame: a23.frame, axelRef: a23.axelRef, huvudVinklar: a23.huvudVinklar,
     made: {tool, give: rel(mittFil), kalla: {dealer: ankarDealer, lyft: rel(mittFil), vad: 'kroppen, vänstern vid skon, huvudet och blicken som hans i rutan när vänstern är vid skon; högern platt på filten'}, sources: sources(vantanFil)}});
   const vantor: {rorelse: string; kalla: string; marke: string; lyft: string; rutor: number}[] = [], givar: Variant[] = [], radgivar: Variant[] = [], halvor: Record<string, {tillBytet: string; byte: string}> = {};
