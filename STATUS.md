@@ -33,7 +33,9 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - **Grunddockan, med underagenter på Opus 5.5 extra hög (högst tre samtidigt), var och en i sin arbetskopia och
   gren; huvudagenten slår ihop:** rycken i plats 1 och sedan farten in i svansen (`wt/ryck`), andra kortet i det
   första (gjort, granskas) och sedan Frasses hopp vid plats 3 och handen i rullen (`wt/kort2`), och fyra större
-  slingor i vilan (gjorda, granskas; `wt/slingor`). Buggarna i studion, tagningarna och editorn (`wt/studio`,
+  slingor i vilan (gjorda, granskas; `wt/slingor`). Vägen direkt hem till vilan efter varje giv (HEM-TILL-VILAN):
+  grundarbetet görs nu (källans väg hem och en plan i `slask/dockan/hem-till-vilan/`), och bygget när farten in i
+  svansen är inne i main, eftersom den nya vägen börjar i samma ruta och samma kod. Buggarna i studion, tagningarna och editorn (`wt/studio`,
   `wt/tagning`, `wt/editor`) lagas eller granskas; se "Granskningarnas fynd". Arbetskopiorna heter
   `../casino-wt-<namn>`; `../casino-wt-koll` har bara skripten som prövar editorns fel på nytt. Den första
   körningen 2026-11-30 stoppades av användningsgränsen mitt i; inget av det som gjordes gick förlorat.
@@ -56,9 +58,12 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   3 s), men räknar för lågt om ett anrop skickar fler bilder än klippet har sekunder. Veo 3.1 Fast räknas med ljud
   (15 per s) fast våra anrop skickas utan (10). Rådet: Gemini som 7 och 10 per s plus 1 per bild, och Veo i två rader,
   med ljud 15 och utan 10. Inget förberett anrop berörs.
-- Viktors filmer (plats 1:s kamera, och givarna igen efter armen) väntar tills grunddockan är klar (Jakob 2026-11-30:
-  "vi måste ha grunddockan klar"). De anrop som skrevs för plats 1 (221 krediter) är gjorda före vilan som B och
-  skrivs om då.
+- **Ditt ja till Viktor i vilan genom plats 1:s kamera,** de sex slingorna som har din Bra, i två steg. Först två
+  bilder, redo vid skon och vilan (19 krediter), som du ser innan de används. Sedan filmen med Kling 4, 9 s i 720p
+  (170 krediter; Runway drar 136 om den läggs före kl. 01 natten mot 1 december). Anropen är skrivna med vilan B, utan
+  stol och med kortets röda rygg, och tre granskare har letat fel i dem (`domen/prov/viktor-fran-vilan-20261130/original/`:
+  `plats1/anrop/a23.json`, `a1.json` och `vila-plats1/anrop/vila-slingor.json`). Viktors filmer med givar väntar på
+  rättningen av rycken (Jakob 2026-11-30: "vi måste ha grunddockan klar"); anropen för plats 1 skrivs om efter den.
 - Vad du tycker om Viktors film 5 (vilan som slinga), Camilas film 12 (alla sju platser) och provet om armbågen.
 - RunPod: får rutor ur filmen av Danilo och Frasse skickas till en hyrd maskin, för bättre djup i mätningen?
 - Vad som ska ligga bakom dockans bord i en film. I dag är det grått; ett målat rum kostar cirka 6 krediter per vinkel.
@@ -245,7 +250,8 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
 - **Handens storlek per person** (grunddockans hand är en mans; kräver att modellen byggs om i Blender), och ankarbilden
   i vilan, där högerhanden ligger cirka 6 cm från dockans hos både Camila och Viktor.
 - **Rörelsernas övriga fel:** tummen i vändningen (yttersta leden böjs 110° i ruta 36 av given till plats 4), vänsterns
-  fingrar i bytet, landningen (handen står på fingertopparna), höger axel mot plats 6 och 7, armen nästan rak i 78 av 99
+  fingrar i bytet, landningen (handen står på fingertopparna), högern vid skon (A2.3) som står på böjda fingrar med
+  handleden lyft (sett genom plats 1:s kamera; DOMAR: varken slapp eller lyft och spänd), höger axel mot plats 6 och 7, armen nästan rak i 78 av 99
   rörelser, och ansiktet som blundar och ler i väntorna.
 - **Dockan ställs upp,** eftersom dealrarna står (`LIVE.dealer.sits`, `dockan/kropp/sitter.ts`). Sidan Dockan byter
   rörelse utan att ladda om, och får en vy som streckgubbe.
