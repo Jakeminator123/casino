@@ -49,16 +49,21 @@ export const BUILT_BLUR: Readonly<Record<string, number>> = { salong: 11, hall: 
 /** A room id as the register allows it (scenen/rum.ts readRegister). */
 export const ROOM_ID = /^[a-z0-9-]{1,30}$/;
 
-/** The felt's marks (FELT_MARKS in scenen/bord.ts, which brings three and so cannot be built in; the test compares). */
+/** The felt's marks (FELT_MARKS in scenen/bord.ts, which brings three and so cannot be built in here). */
 export const MARKS: readonly Option[] = opts(
   ["trim", "Dealerkantens list"],
   ["arc", "Bågen"],
   ["text", "BLACKJACK PAYS 3 TO 2"],
   ["logo", "Loggan"],
-  ["boxes", "Kortrutor"],
   ["rings", "Insatsringar"],
   ["numbers", "Platsnummer"],
 );
+/**
+ * Marks a look could carry and no longer has: the card places' frames (boxes, "Kortrutor"), gone 2026-11-30, since the live
+ * table has none and they never show in the scene (domen/DOMAR.md). A saved look or an address that names one is read
+ * without it and without a word, as a retired key is (scenen/utseenden.ts validateState, scenen/bord.ts feltMarks).
+ */
+export const RETIRED_MARKS: readonly string[] = ["boxes"];
 
 // What each key needs to do anything, read off the scene (scenen/scen.ts, rum.ts, bord.ts): the
 // shimmer's length only with the shimmer, the depth ramp only with depth blur, the room's light on the table only on the
@@ -174,6 +179,47 @@ export function marksText(marks: Iterable<string>): string {
   const on = new Set(marks);
   if (MARKS.every((m) => on.has(m.value))) return "all";
   return MARKS.filter((m) => on.has(m.value)).map((m) => m.value).join(",") || "none";
+}
+/**
+ * A marks word without the retired marks (RETIRED_MARKS), written as marksText writes it: "boxes,rings" is "rings", "boxes"
+ * alone "none" and every mark with the frames "all". A word without one stays as it is, and so does one that also names a
+ * mark the scene never had, so that the check still refuses it.
+ */
+export function withoutRetiredMarks(text: string): string {
+  const words = text.trim().toLowerCase().split(/[\s,+]+/).filter(Boolean);
+  if (!words.some((w) => RETIRED_MARKS.includes(w))) return text;
+  const rest = words.filter((w) => !RETIRED_MARKS.includes(w));
+  return rest.every((w) => MARKS.some((m) => m.value === w)) ? marksText(rest) : rest.join(",");
+}
+/**
+ * A value as a saved look or an address may still hold it, read as the scene reads it now: a choice that has gone
+ * (RETIRED_VALUES) as the one that stands in its place, a set of marks without the marks that have gone (withoutRetiredMarks).
+ */
+export function currentValue(s: KeySpec, value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  if (Object.hasOwn(RETIRED_VALUES, s.key) && Object.hasOwn(RETIRED_VALUES[s.key], value)) return RETIRED_VALUES[s.key][value];
+  return s.kind === "set" ? withoutRetiredMarks(value) : value;
+}
+
+/**
+ * The look the 3D page's address gives (scenen/sida.ts; lookQuery in utseenden.ts writes it): every key of the scene's state
+ * that it names, read as its kind (a number, a switch 1/0, a word), as the scene reads it now (currentValue) and checked
+ * against its control (checkValue), so that a value that does not fit its key (zoom=abc, dz=9) is left out and named in
+ * `errors` instead of drawing a broken picture. Words that are no key of the state (the page's own ui and robot, a key that
+ * has gone) are not the look's and are passed over; a room is not held against the register here (the scene shows the salon
+ * for one it lacks, scen.ts apply).
+ */
+export function readQuery(query: Iterable<[string, string]>, defaults: SceneState): { state: Partial<SceneState>; errors: string[] } {
+  const state: Record<string, unknown> = {}, errors: string[] = [];
+  for (const [key, text] of query) {
+    const s = Object.hasOwn(defaults, key) ? keySpec(key) : null;
+    if (!s) continue;
+    const base = defaults[s.key], value = currentValue(s, typeof base === "number" ? Number(text) : typeof base === "boolean" ? text === "1" : text);
+    const wrong = checkValue(s, value);
+    if (wrong) errors.push(`${key} ${wrong}`);
+    else state[key] = value;
+  }
+  return { state: state as Partial<SceneState>, errors };
 }
 
 // ── Values ──

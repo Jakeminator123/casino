@@ -12,6 +12,7 @@ import {CHANGE_FRAGMENT, SHIMMER_GLSL, readyFrom, retake, roomChange, shiftProgr
 import {createTable, isRunwayCloth, lightFromAbove, tableUnder, type TableBase, type TableCloth, type TableSurface} from './bord.ts';
 import {createRailExtras} from './mugghallare.ts';
 import {createSmoke} from './rok.ts';
+import {withoutRetiredMarks} from './nycklar.ts';
 
 export type SceneState = {
   room: RoomId; blur: number; depthBlur: boolean; dofRange: number; exposure: number; panoramaTurn: number;
@@ -49,7 +50,8 @@ export const DEFAULTS: SceneState = {
 };
 // rooms: the panorama rooms of the register (rum.json, readRegister in rum.ts); without it the first three, at urls.
 // The scene is built at the live table (standarden/standard.ts): its own camera, picture, table, card places and bet marks.
-export type SceneData = {urls: {panorama: string; la: string; skog: string}; rooms?: Panorama[]; onChange: () => void; onMissingRoom: (room: RoomId) => void};
+// onMissingRoom, onMissingPicture: a room's picture, or a picture of the table (its file), that cannot be read, for the page to say.
+export type SceneData = {urls: {panorama: string; la: string; skog: string}; rooms?: Panorama[]; onChange: () => void; onMissingRoom: (room: RoomId) => void; onMissingPicture?: (file: string) => void};
 
 // The film frame the cameras start with, before the scene is built under its film camera (rebuild): the live table's.
 const W = STANDARD.bild.width, H = STANDARD.bild.height, RAD = Math.PI / 180;
@@ -103,7 +105,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   // roomCam: the camera the room behind the dealer is drawn through, the room's view (ROOM_VIEW in rum.ts; updateView).
   const roomCam = new T.PerspectiveCamera(40, W / H, 0.05, 200);
   const bg = new T.Scene(), fg = new T.Scene(), view = new T.PerspectiveCamera(40, W / H, 0.05, 200), filmCam = new T.PerspectiveCamera(40, W / H, 0.05, 200), filmVP = new T.Matrix4();
-  const light = createFanLight(), film = createFilmLayers(filmVP, light.uniforms), table = createTable(light.hook), rail = createRailExtras(light.hook), smoke = createSmoke(), rooms = createRooms(bg, data.urls, data.onMissingRoom, data.rooms);
+  const light = createFanLight(), film = createFilmLayers(filmVP, light.uniforms), table = createTable(light.hook, data.onMissingPicture), rail = createRailExtras(light.hook), smoke = createSmoke(), rooms = createRooms(bg, data.urls, data.onMissingRoom, data.rooms);
   const sun = new T.DirectionalLight(0xfff1dd, 1.6); sun.position.set(-1.5, 3, 2.5);
   fg.add(film.body, film.table, table.group, rail.group, smoke.group, new T.AmbientLight(0xffe6cc, 1.1), sun, ...rooms.front);
   const players = createPlayers(texture => film.setTexture(texture), data.onChange);
@@ -186,6 +188,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     // What the scene does not have (an old address or saved look; a room taken out of the register) is the choice that gives the same picture.
     if (!rooms.rooms[state.room]) state.room = 'salong';
     if (state.cloth !== 'print' && !isRunwayCloth(state.cloth)) state.cloth = 'print';
+    state.marks = withoutRetiredMarks(state.marks); // the card places' frames, which the scene no longer draws
     if (state.focus !== 'off' && state.focus !== 'manual') state.focus = 'dealer';
     rooms.show(state.room); rail.set({cups: state.cups}); film.place(edgeZ, state.focus !== 'off'); film.setShadow(state.shadow); film.setGrade(state.filmBright, state.filmWarm);
     table.setLamp(state.lamp);

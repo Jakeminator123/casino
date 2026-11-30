@@ -19,7 +19,12 @@ export function scenePresetStore(root: string) {
  const revision=(text:string)=>'"'+createHash('sha256').update(text).digest('hex')+'"';
  const fileOf=(name:string)=>{if(!PRESET_NAME.test(name)||name.length>NAME_LIMIT)throw new StoreError(400,'Namnet får bara ha a–z, 0–9 och bindestreck.');return path.join(dir,name+'.json');};
  // The rooms the scene has: the built ones and every entry of the register that has an id (the scene leaves out a broken entry; a preset naming it falls back to the salon there).
- const rooms=async()=>{let ids:string[]=[];try{const list=JSON.parse(await readFile(path.join(root,'scenen/rum.json'),'utf8'))?.rooms;if(Array.isArray(list))ids=list.map((r:{id?:unknown})=>r?.id).filter((id:unknown):id is string=>typeof id==='string');}catch{}return [...BUILT_ROOMS.map(r=>r.value),...ids];};
+ // A register that cannot be read is said as that: guessing that it holds no rooms called every look with a 360° room broken.
+ const rooms=async()=>{
+  let list:unknown;try{list=JSON.parse(await readFile(path.join(root,'scenen/rum.json'),'utf8'))?.rooms;}catch(error){throw new StoreError(500,`Rumsregistret (scenen/rum.json) kunde inte läsas: ${(error as Error).message}`);}
+  if(!Array.isArray(list))throw new StoreError(500,'Rumsregistret (scenen/rum.json) saknar listan rooms.');
+  return [...BUILT_ROOMS.map(r=>r.value),...list.map((r:{id?:unknown})=>r?.id).filter((id:unknown):id is string=>typeof id==='string')];
+ };
  const readText=async(name:string)=>{try{return await readFile(fileOf(name),'utf8');}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return null;throw e;}};
  // A file as the pages get it. A file that does not hold up is an error of the lab, not of the page.
  function parse(name:string,text:string,known:string[]):StoredPreset{
@@ -31,7 +36,8 @@ export function scenePresetStore(root: string) {
  /** Every preset: the shipped ones in their order, then his own, newest first. A file that does not hold up is named in problems. */
  async function list(){
   const known=await rooms(),presets:StoredPreset[]=[],problems:string[]=[];
-  const names=(await readdir(dir).catch(()=>[] as string[])).filter(file=>file.endsWith('.json')).map(file=>file.slice(0,-5)).filter(name=>PRESET_NAME.test(name)&&name.length<=NAME_LIMIT);
+  // no folder of looks is no look; a folder that cannot be read is an error, not an empty list
+  const names=(await readdir(dir).catch((error:NodeJS.ErrnoException)=>{if(error.code==='ENOENT')return [] as string[];throw new StoreError(500,`Utseendena (scenen/utseenden) kunde inte läsas: ${error.message}`);})).filter(file=>file.endsWith('.json')).map(file=>file.slice(0,-5)).filter(name=>PRESET_NAME.test(name)&&name.length<=NAME_LIMIT);
   for(const name of names){const text=await readText(name);if(text===null)continue;try{presets.push(parse(name,text,known));}catch(error){problems.push((error as Error).message);}}
   const order=(p:StoredPreset)=>p.shipped?SHIPPED_NAMES.indexOf(p.name):SHIPPED_NAMES.length;
   presets.sort((a,b)=>order(a)-order(b)||b.updatedAt.localeCompare(a.updatedAt)||a.name.localeCompare(b.name));
