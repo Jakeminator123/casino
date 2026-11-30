@@ -17,12 +17,13 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan ger kort 1–7 till alla sju platser: kort 1 och 2 som hela givar, kort 3–7 riktade om från dem.
 - Efter ett kort finns två varianter bredvid grunden: högern direkt till nästa kort, och en lugnare vridning hem.
-  Dockan kan ännu bara spela dem var för sig, inte efter en giv i en sekvens.
+  Knappen En runda i Dockan spelar två kort till varje plats med dem emellan, från vilan och hem till vilan, och
+  korten ligger kvar på bordet.
 - Studion: Dockan (spela, dra, spara tagningar, filma genom sju kameror), Karta, Granska, Beslut och Spegla.
 
 **Byggs nu,** var och en i sin egen gren
 
-- Dockan lär sig spela en giv följd av en svans, och en hel runda efter en ordning som räknas fram.
+- Kortet som står kvar i luften när du drar i handen i en sekvens (gäller alltid kort 3–7).
 - Rycken som är kvar i given till plats 1: handleden och kortet rycker till i några rutor (kort 1 och kort 5).
 - Större varianter av slingorna i vilan, där händerna gör mer och kommer tillbaka (du bad om dem 2026-11-30).
 - Två granskningar du klistrade in 2026-11-30 prövas punkt för punkt, och det som stämmer rättas: först spärrarna
@@ -124,10 +125,18 @@ det inte står att huvudagenten har prövat eller sett dem.
   `lyft-<docka>-hem-till-bytet-p<n>[c2]-<källa>` (direkt till källans A2M; högern i lyftets egna rutor i 17 av 28, eget
   bygge i 11; det givna kortet står i fältet `lagt`). Mönstret står i `dockan/kropp/svans.ts` och samlingens `svansar`:
   direkt när nästa kort följer från samma källa, vridningen före en paus, grunden bara där den väljs, ingen slump.
-  Kvar: editorn spelar en svans ensam men inte en giv följd av en svans (ett ankare mitt i given, det lagda kortet
-  ritat, och `bytet-p<m>` från samma källa efter direkt), kort 3–7 har ingen svans, direkt-svansarna ärver Frasses
-  första halva, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och `lyft-grund-p3-frasse` hoppar
-  39,5 mm i handleden mellan ruta 37 och 38.
+  **Ordnaren finns** (`dockan/editor/ordnare.ts`, en ren funktion; huvudagenten har sett rundan `vila,4,6,d,4,6,d,vila`
+  var åttonde ruta och i Dockans panel): `ordna(händelser, …)` ger stegen med ankare, rutan där given lämnas för
+  svansen och varför den valde, och säger vad som saknas (dealerns kort, svansen efter kort 3–7, vägen direkt hem till
+  vilan, en väntan vid skon under en paus). Knappen En runda och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
+  slingornas varv rundan börjar); `titta.ts --runda`. Läget är 0 mm i varje skarv (test för alla tre dockorna).
+  Kvar, i rörelserna själva (underagentens tal, `lyft-till-docka.ts`): **andra kortet ligger i det första** (kort 2
+  vilar i samma plan som kort 1 över 24–36 % av ytan, i alla 14 `p<n>c2`; testet `iVarandra` fäller rundan `4,6,4,6`,
+  som därför står utanför testet), och **farten in i svansen** (läget är lika i skarven men inte farten: handen går
+  upp till 15,9 mm per ruta in i rutan där svansen börjar och står sedan still; över 3 mm per ruta i 18 av 28
+  direkt-svansar och 20 av 28 vridningar, eftersom rutan `made.times.vila` ofta inte är den där handen står stilla).
+  Kort 3–7 har ingen svans, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och
+  `lyft-grund-p3-frasse` hoppar 39,5 mm i handleden mellan ruta 37 och 38.
 - **Frasses givar: första halvan är rättad** (2026-11-30; huvudagenten har sett plats 4 i närbild, från sidan och
   genom livebordets kamera, före och efter; Jakob: Bra samma dag, provet `frasse-skon-till-bytet-20261130`). Egna handställningar för honom (`KALLANS.frasse` i
   `dockan/kropp/handstallningar.ts`): vänstern skjuter kortet platt och lågt (handleden 3–5 cm upp, förr 10), kortet
@@ -173,9 +182,22 @@ prövas av en underagent i egen arbetskopia, som skriver ett rött test, rättar
 - **Läckor och lås** (`wt/lackor`): länkar under `slask/` och `domen/prov/` till den externa granskaren, `../` i
   `sam_runpod`, granskarens tak utan lås, Beslut och anteckningarna utan fillås, studions media utan same-origin,
   lagrets återställning, och låset för grafikkortet som tas över efter 20 minuter.
-- **Editorn och Scenen** (`wt/koll`, läser bara): färgen som duken tar över i Scenen, en arbetskopia som når
-  huvudkopians editor på port 4320, kortet som inte följer handen i en sekvens, det en tagning inte sparar, bytet som
-  kastar osparat, och två flikar som skriver över varandras tagningar.
+- **Editorn och Scenen: prövat, alla sex stämmer** (en underagent körde dem mot 51168c0 och ändrade ingen kod;
+  skripten ligger i `../casino-wt-koll/slask/domen/koll/` för omkörning efter en rättning):
+  1. *Kortet i en sekvens* (`dockan/editor/rorelse.ts`, `sekvens()` och `greppVid`): handen flyttad 20 mm ger kortet
+     20,00 mm i en giv ensam och 0,00 mm i samma giv som sekvens, och alltid 0 för kort 3–7. Rättas i `wt/ordnare`.
+  2. *Fel kopia:* studion och `titta.ts` tar den editor som redan står på porten och frågar bara efter namnet
+     (`/vem`), inte vilken mapp den hör till (`studion/server/casino-routes.ts` 39–53, `dockan/editor/server.ts`,
+     `titta.ts` 115–122). Två agenter med samma port kan mäta fel kopia; därför får varje agent en egen port.
+  3. *En tagning sparar inte allt* (`dockan/editor/editor.ts`, `tagning.ts`): inte om bordet och stolen syns och inte
+     den fria kamerans lins (sedd: en närbild öppnades som en prick mitt i golvet), och inget märke för vilken
+     version av rörelsen den gjordes på.
+  4. *Ett byte kastar osparat* utan fråga: plats, kort, källa, docka och rörelse (`editor.ts`, åtta ställen).
+  5. *Två flikar:* en gammal flik skriver över en nyare tagning utan varning (`dockan/editor/tagningar.ts` 70–82);
+     Scenens utseenden har skyddet (`scenen/spara-utseende.ts`). Två samtidiga "ny" kräver samma millisekund.
+  6. *Färgen i Scenen:* med en Runway-duk tar bilden över färgen, men knappen lyser och färgen sparas ändå
+     (`scenen/bord.ts` 492–501, `sida.ts` 71, `nycklar.ts`). Att Dockans ljus och bakgrund är fasta är avsikt.
+  Punkt 2–5 tas av en agent när `wt/ordnare` är inne (samma filer); punkt 6 med Scenens övriga.
 - **Inte utdelat än** (tas efter att `wt/koll` har svarat och `wt/ordnare` är inne, eftersom de rör samma filer):
   editorn startar inte om efter en krasch (`studion/server/casino-routes.ts`), kortet följer inte handen från skon
   till bytet (`arGiv` kräver `rests`, `dockan/editor/rorelse.ts`), editorn kraschar på ett ankare eller en samling i
