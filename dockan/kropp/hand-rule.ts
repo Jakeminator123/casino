@@ -15,6 +15,14 @@ const deg = (r: number) => r * 180 / Math.PI, rad = (d: number) => d * Math.PI /
  */
 export const LIMITS = {mcp: {flex: [-30, 90], side: 30}, pip: {flex: [-5, 105], side: 15}, dip: {flex: [-10, 80], side: 15}} as const;
 const JOINT = ['mcp', 'pip', 'dip'] as const;
+/**
+ * A human thumb's two outer joints (degrees, toward the palm): the middle joint (MCP) from a little back to 60, the end
+ * joint (IP) from a little back to 80 (Jakob 2026-11-29 saw the end joint bent 110 as a "knöl"). Its root is a saddle
+ * joint and is not limited here.
+ */
+export const TUMME = {mcp: [-15, 60], ip: [-20, 80]} as const;
+/** How far the thumb's middle and end joints are bent (degrees, the angle between the bones on each side; unsigned). */
+export const thumbBends = (q: Vec3[]): [number, number] => { const c = FINGERS[0], b = [1, 2, 3].map(k => unit(sub(q[c[k]], q[c[k - 1]]))); return [deg(Math.acos(Math.max(-1, Math.min(1, dot(b[0], b[1]))))), deg(Math.acos(Math.max(-1, Math.min(1, dot(b[1], b[2])))))]; };
 /** How thick the doll draws a hand (dockan/kropp/stage.ts pointHand), metres: a finger's bones from the knuckle out, the thumb's. */
 export const DRAWN = {finger: [0.0078, 0.0071, 0.0064], thumb: [0.0088, 0.0082, 0.0076]};
 /** Two fingers' bones closer than this (centre line to centre line, metres) are in each other as drawn; two neighbours' joints and tips less than this apart across the hand are not side by side. */
@@ -84,7 +92,7 @@ const FREE = [3, 4]; // the ring and the little finger (FINGERS): in a deal the 
  * What in one hand breaks what a hand can do: `p` the hand's 21 points in the room, `sign` +1 her right and -1 her left,
  * `bones` the lengths its 20 bones should have (FINGERS order, the wrist to each knuckle first; null: not checked),
  * `card` the card (null: none). The felt is y = 0. Each fault says what and by how much (degrees or millimetres):
- * a joint beyond its limit, a bone that changes length, two fingers in each other, two neighbours not side by side in
+ * a joint beyond its limit (the fingers' LIMITS, the thumb's TUMME), a bone that changes length, two fingers in each other, two neighbours not side by side in
  * order, a free finger bent far more than its neighbour, a bone through the card or into the felt.
  */
 export function handFaults(p: Vec3[], sign: number, bones: number[] | null, card: Card | null): Fault[] {
@@ -92,6 +100,7 @@ export function handFaults(p: Vec3[], sign: number, bones: number[] | null, card
   bends.forEach((b, i) => JOINT.forEach((j, k) => { const L = LIMITS[j], f = b.flex[k], s = b.side[k];
     if (f < L.flex[0] || f > L.flex[1]) out.push({kind: 'led', what: `${NAMES[i + 1]} ${j} böjd ${Math.round(f)}°`, by: Math.round(f < L.flex[0] ? L.flex[0] - f : f - L.flex[1]), fingers: [i + 1]});
     if (Math.abs(s) > L.side) out.push({kind: 'led', what: `${NAMES[i + 1]} ${j} i sidled ${Math.round(s)}°`, by: Math.round(Math.abs(s) - L.side), fingers: [i + 1]}); }));
+  thumbBends(q).forEach((b, k) => { const most = k ? TUMME.ip[1] : TUMME.mcp[1]; if (b > most + 0.5) out.push({kind: 'led', what: `tummens ${k ? 'ytterled' : 'mellanled'} böjd ${Math.round(b)}°`, by: Math.round(b - most), fingers: [0]}); });
   if (bones) boneLengths(p).forEach((l, k) => { if (Math.abs(l - bones[k]) > 0.0005) out.push({kind: 'ben', what: `ben ${k} ${mm(l)} mm (ska vara ${mm(bones[k])})`, by: mm(Math.abs(l - bones[k])), fingers: k % 4 ? [Math.floor(k / 4)] : []}); });
   for (let x = 0; x < BONES.length; x++) for (let y = x + 1; y < BONES.length; y++) { const A = BONES[x], B = BONES[y]; if (A.finger === B.finger) continue;
     const g = segmentGap(p[A.a], p[A.b], p[B.a], p[B.b]); if (g < APART) out.push({kind: 'i varandra', what: `${NAMES[A.finger]} och ${NAMES[B.finger]} ${mm(g)} mm`, by: mm(APART - g), fingers: [A.finger, B.finger]}); }

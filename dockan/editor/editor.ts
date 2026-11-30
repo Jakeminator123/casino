@@ -80,7 +80,7 @@ const sek = (t: number) => t.toFixed(2).replace('.', ',') + ' s';
 
 type Visa = 'bord' | 'stol' | 'platser';
 type Klipp = {fil: string; rutor: number; bytes: number};
-type Api = {ready: boolean; setTime(t: number): void; setKamera(k: Kamera): void; nara(vad: 'hogerHand' | 'vansterHand' | 'kort' | 'ansikte', fran?: V3): void; ansikte(former: Ansikte | null): void; state(): unknown; addChange(a: Partial<Andring> & {led: Led}): string; slapp(id: string): Andring | null; removeChange(id: string): void; undo(): void; visa(vad: Visa, på: boolean): void; kula(led: Led): {x: number; y: number};
+type Api = {ready: boolean; setTime(t: number): void; setKamera(k: Kamera): void; nara(vad: 'hogerHand' | 'vansterHand' | 'kort' | 'ansikte', fran?: V3, vinkel?: number): void; ansikte(former: Ansikte | null): void; state(): unknown; addChange(a: Partial<Andring> & {led: Led}): string; slapp(id: string): Andring | null; removeChange(id: string): void; undo(): void; visa(vad: Visa, på: boolean): void; kula(led: Led): {x: number; y: number};
   tillGrund(): void; fart(del: number, ganger: number): void; liv(delar: Livsdel[], fro?: number): void; spelaIn(kameror: Kamera[], fran: number, till: number, val?: Inspelningsval): Promise<Klipp[]>; granskaGrund(): unknown;
   uttryck(namn: Uttrycksnamn | null, styrka?: number, nar?: {fran: number; till?: number; in?: number; ut?: number}): unknown; uttrycksserie(namn?: Uttrycksnamn[], fran?: number, per?: number): {skyltar: Skylt[]; langd: number}};
 /** En text i filmens bild från en tid till en annan (filmens sekunder; i en stilla inspelning från inspelningens början). */
@@ -88,10 +88,10 @@ type Skylt = {fran: number; till: number; text: string};
 /**
  * Det en inspelning kan ta utöver kamerorna och delarna: `namn` är klippets namn i stället för rörelsens (kameran och
  * dockan läggs till), `stilla` sekunder spelar in dockan stilla där tidslinjen står medan bara uttrycken går (från 0),
- * `skyltar` skriver en text i bilden, och `foljAnsiktet` låter den fria kameran följa ansiktet i varje ruta, så många
+ * `rutor` tar bara de rutorna av delarna (i den fart som är ställd), `skyltar` skriver en text i bilden, och `foljAnsiktet` låter den fria kameran följa ansiktet i varje ruta, så många
  * meter från dess mitt (som nara('ansikte', från)), så att en min syns nära också medan han rör sig.
  */
-type Inspelningsval = {namn?: string; stilla?: number; skyltar?: Skylt[]; foljAnsiktet?: V3};
+type Inspelningsval = {namn?: string; stilla?: number; skyltar?: Skylt[]; foljAnsiktet?: V3; rutor?: [number, number]};
 declare global { interface Window { editor: Api } }
 const api: Api = {ready: false} as Api; window.editor = api;
 
@@ -265,7 +265,7 @@ function ram() { const r = scen.filmRam(), box = $('#ram'), plats = kameransPlat
  * också när han ser ned mot skon.
  */
 type Nara = 'hogerHand' | 'vansterHand' | 'kort' | 'ansikte';
-function nara(vad: Nara, fran?: V3) {
+function nara(vad: Nara, fran?: V3, vinkel?: number) {
   const v = (p: number[]) => new T.Vector3(p[0], p[1], p[2]), hand = vad === 'kort' || vad === 'ansikte' ? null : nu[vad === 'hogerHand' ? 'R' : 'L'];
   // Ansiktets mitt: strax under linjen mellan ögonen (ögonens leder), eller för en modell utan dem framför huvudets led.
   const ogon = ['eyeL', 'eyeR'].map(n => scen.figure.root.getObjectByName(n)?.getWorldPosition(new T.Vector3())).filter((p): p is T.Vector3 => !!p);
@@ -273,6 +273,7 @@ function nara(vad: Nara, fran?: V3) {
   const mal = hand ? v(hand.w).add(v(hand.p[9])).multiplyScalar(0.5) : vad === 'kort' ? v(nu.card.c) : ansikte();
   const franNu = fran ? v(fran) : vad === 'ansikte' ? v(nu.g).sub(mal).normalize().multiplyScalar(0.42) : new T.Vector3(0, 0.2, 0.36);
   scen.setKamera('spel'); // spelets bildvinkel, inte den förra kamerans (sidans eller uppifrån)
+  if (vinkel) scen.bildvinkel(vinkel); // (eller en smalare, för en närbild längre ifrån: nära med spelets lins ser handen bred och utdragen ut)
   kamera = 'fri'; camera.position.copy(mal).add(franNu); camera.up.set(0, 1, 0); camera.lookAt(mal); orbit.target.copy(mal); orbit.update(); scen.storlek();
   document.querySelectorAll<HTMLButtonElement>('#kameror button').forEach(b => b.classList.toggle('vald', b.dataset.kamera === 'fri')); ram(); rita();
 }
@@ -539,7 +540,7 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   // Stilla: dockan står där tidslinjen står, och bara uttrycken går, på sin egen klocka från 0.
   const stilla = val.stilla && val.stilla > 0 ? Math.round(val.stilla * foljd.fps) : 0;
   const a = tak.delar[forst], b = tak.delar[sist]; if (!stilla && (!a || !b || sist < forst)) throw Error('Det finns ingen sådan del att spela in.');
-  const [fran, till] = stilla ? [0, stilla - 1] : [Math.round(a.fran * foljd.fps), Math.round(b.till * foljd.fps)], antal = (till - fran + 1) * kameror.length;
+  const [fran, till] = stilla ? [0, stilla - 1] : val.rutor ? [Math.max(Math.round(a.fran * foljd.fps), val.rutor[0]), Math.min(Math.round(b.till * foljd.fps), val.rutor[1])] : [Math.round(a.fran * foljd.fps), Math.round(b.till * foljd.fps)], antal = (till - fran + 1) * kameror.length;
   const delnamn = OMFANG().find(o => o.varde === `${forst}-${sist}`)?.namn ?? `del-${forst + 1}-${sist + 1}`;
   const före = {tid, kamera, pos: camera.position.clone(), kvat: camera.quaternion.clone(), mot: orbit.target.clone()}, klara: Klipp[] = [], text = $('#laddar'), status = $('#inspela-status');
   const post = async <X>(url: string, body: BodyInit | null): Promise<X> => { const r = await fetch(url, {method: 'POST', body}); if (!r.ok) throw Error(`Inspelningen stannade: ${(await r.text()).slice(0, 300)}`); return r.json() as Promise<X>; };
@@ -609,7 +610,7 @@ console.log('Kroppens mått för spärren:', granser.matt);
 Object.assign(api, {
   setTime: (t: number) => { spela(false); setTime(t); ritaNu(); },
   setKamera: (k: Kamera) => { setKamera(somKamera(k) ?? 'spel'); ritaNu(); },
-  nara: (vad: Nara, fran?: V3) => { nara(vad, fran); ritaNu(); },
+  nara: (vad: Nara, fran?: V3, vinkel?: number) => { nara(vad, fran, vinkel); ritaNu(); },
   addChange: (a: Partial<Andring> & {led: Led}) => { const id = läggTill(a); ritaNu(); return id; },
   // Som när han släpper musen efter ett drag (slapp ovan): ändringen som den blev, eller null om den inte syns och togs bort.
   slapp: (id: string) => { const a = lager.andringar.find(x => x.id === id); if (!a) return null; minns(); const kvar = slapp(a); ändrat(); ritaNu(); return kvar ? a : null; },

@@ -80,6 +80,7 @@ export type Scen = {
   storlek(): void;
   /** Inspelningens läge på eller av: bilden ritas i filmens storlek (FILMBILD, 1728 x 972) i stället för fönstrets. */
   filmstorlek(pa: boolean): void;
+  bildvinkel(grader: number): void;
   /** Ritar bilden som den står nu och lämnar den som PNG (för inspelningen, i filmens storlek). */
   bild(): Promise<Blob>;
   filmRam(): {left: number; top: number; width: number; height: number};
@@ -243,8 +244,10 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
     camera.position.set(...vy.pos); camera.up.set(...(vy.upp ?? [0, 1, 0] as V3)); camera.lookAt(v(vy.mot)); storlek(); // (livebordets kamera är rullad: dess upp)
   }
   const filmstorlek = (pa: boolean) => { spelasIn = pa; storlek(); };
+  /** Bildvinkeln i höjdled (grader) för den kamera som står nu, tills nästa setKamera: en närbild längre ifrån med smalare lins. */
+  const bildvinkel = (grader: number) => { fovNu = grader; storlek(); };
   // Bilden tas i samma steg som den ritas: efter det får webbläsaren tömma ritytan.
   const bild = () => { renderer.render(scene, camera); return new Promise<Blob>((klar, fel) => canvas.toBlob(b => b ? klar(b) : fel(Error('Bilden kunde inte läsas ur ritytan.')), 'image/png')); };
   return {renderer, scene, camera, figure, card, bord, stol: {sank: satt.lowered, flytt: satt.moved as V3, sitsUppe: satt.seatModel, sitsNu: satt.seatNow, ryggstod: satt.backrest, knaveck: satt.knee, hoft: satt.hip as V3},
-    pose, bone, hud: hud!, synlig, lagda, nasta, render: () => renderer.render(scene, camera), setKamera, storlek, filmstorlek, bild, filmRam: ram, kortet: () => nyckel ? 'spårkortet (nyckelfärgerna)' : 'ritat (röd mönstrad rygg med vit kant)'};
+    pose, bone, hud: hud!, synlig, lagda, nasta, render: () => renderer.render(scene, camera), setKamera, storlek, filmstorlek, bildvinkel, bild, filmRam: ram, kortet: () => nyckel ? 'spårkortet (nyckelfärgerna)' : 'ritat (röd mönstrad rygg med vit kant)'};
 }

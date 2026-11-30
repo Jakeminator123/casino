@@ -44,6 +44,9 @@
 //   Tider är filmens sekunder.
 //   Nära en hand eller kortet, för fingrarna: narahoger, naravanster, narakort. Kameran står då --nara-fran x,y,z meter
 //   från handens mitt i varje bild (förval 0,0.2,0.36: snett uppifrån spelarnas sida; -0.3,0.1,0 är från hans högra sida).
+//   Med --nara-vinkel <grader> har närkameran den bildvinkeln i höjdled i stället för spelets (livebordets lins): längre
+//   ifrån med smalare lins ser en hand ut som den är, nära med spelets ser den bred och utdragen ut (--nara-fran 0,0.6,1.08
+//   --nara-vinkel 10 ger samma utsnitt som förvalet från tre gånger avståndet).
 //   Nära ansiktet, för en blinkning eller en min: naraansikte (förval rakt framifrån, lite underifrån).
 //
 // Startar en egen editorserver för körningen och ett headless Chrome under det delade låset för grafikkortet
@@ -67,7 +70,7 @@ const kameror = arg('--kamera', 'spel')!.split(',').filter(Boolean), tider = arg
 const fart = (arg('--fart', '') ?? '').split(',').filter(Boolean).map(x => x.split(':').map(Number)), utan = (arg('--utan', '') ?? '').split(',').filter(Boolean);
 const andringar = process.argv.flatMap((x, i) => x === '--andring' ? [JSON.parse(process.argv[i + 1] ?? 'null')] : []);
 if (andringar.some(a => !a || typeof a !== 'object' || typeof a.led !== 'string')) throw Error('--andring tar en ändring som JSON med minst "led".');
-const kor = arg('--kor'), naraFran = arg('--nara-fran')?.split(',').map(Number), NARA: Record<string, string> = {narahoger: 'hogerHand', naravanster: 'vansterHand', narakort: 'kort', naraansikte: 'ansikte'};
+const kor = arg('--kor'), naraFran = arg('--nara-fran')?.split(',').map(Number), naraVinkel = arg('--nara-vinkel') === undefined ? undefined : Number(arg('--nara-vinkel')), NARA: Record<string, string> = {narahoger: 'hogerHand', naravanster: 'vansterHand', narakort: 'kort', naraansikte: 'ansikte'};
 if (!spelaIn && !ut && !kor) throw Error('Säg vart bilderna ska: --ut <mapp>, eller --spela-in hela|given|<första>-<sista>, eller --kor "<uttryck>".');
 if (spelaIn && !/^(?:hela|given|\d+-\d+)$/.test(spelaIn)) throw Error('--spela-in tar hela, given eller <första>-<sista>: vid livebordet spelas en lyft rörelse i taget, från ankare till ankare.');
 /** Dockan (editorns ?docka=): grunddockan eller en persons docka vid livebordet (editor/dockval.ts dockorna), grunddockan utan --docka. */
@@ -76,6 +79,7 @@ if (!LIVEDOCKOR.includes(docka)) throw Error(`--docka tar ${LIVEDOCKOR.join(', '
 const sekvens = arg('--sekvens');
 if (sekvens !== undefined && (!/^[a-z0-9][a-z0-9,-]*$/.test(sekvens) || arg('--giv'))) throw Error('--sekvens tar en lista av lyfta rörelser (vantan-1,till-skon,p2,p4,hem eller 1), vid livebordet och utan --giv.');
 if (naraFran && (naraFran.length !== 3 || !naraFran.every(Number.isFinite))) throw Error('--nara-fran tar tre tal: x,y,z i meter.');
+if (naraVinkel !== undefined && !(naraVinkel >= 2 && naraVinkel <= 90)) throw Error('--nara-vinkel tar bildvinkeln i höjdled i grader, 2–90.');
 if (![PORT, plats, W, H, ...tider].every(Number.isFinite) || plats < 1 || plats > 7) throw Error('--plats tar 1–7, och --tider, --storlek och --port tar tal.');
 for (const namn of ['--giv', '--bord', '--modell']) { const v = arg(namn); if (v !== undefined && !/^[a-z0-9][a-z0-9_-]*$/.test(v)) throw Error(`${namn} tar ett namn (små bokstäver, siffror, - och _, utan filändelse), fick ${v}.`); }
 /** Ansiktsuttrycken att ta stillbilder av: [namn, styrka]; 'alla' läses ur sidan. */
@@ -121,7 +125,7 @@ try {
     await mkdir(ut, {recursive: true}); const lage: Record<string, unknown> = {};
     const uttrycken: [string | null, number][] = uttrycksval.some(([n]) => n === 'alla') ? (await kör('window.editor.state().uttryck.finns') as string[]).map(n => [n, 1]) : uttrycksval.length ? uttrycksval : [[null, 1]];
     for (const k of kameror) for (const t of tider) for (const [u, styrka] of uttrycken) {
-      await kör(NARA[k] ? `window.editor.setTime(${t}); window.editor.nara(${JSON.stringify(NARA[k])}${naraFran ? `, ${JSON.stringify(naraFran)}` : ''})` : `window.editor.setKamera(${JSON.stringify(k)}); window.editor.setTime(${t})`);
+      await kör(NARA[k] ? `window.editor.setTime(${t}); window.editor.nara(${JSON.stringify(NARA[k])}, ${naraFran ? JSON.stringify(naraFran) : 'undefined'}, ${naraVinkel ?? 'undefined'})` : `window.editor.setKamera(${JSON.stringify(k)}); window.editor.setTime(${t})`);
       if (u) await kör(`window.editor.uttryck(${JSON.stringify(u)}, ${styrka})`); await sleep(120);
       const r = await kör('(() => { const r = document.querySelector("#yta").getBoundingClientRect(); return {x: r.left, y: r.top, width: r.width, height: r.height}; })()');
       const png = await cdp('Page.captureScreenshot', flag('--panel') ? {format: 'png'} : {format: 'png', clip: {...r, scale: 1}});
