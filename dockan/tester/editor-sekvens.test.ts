@@ -4,13 +4,14 @@
 // samma källa). Saknas vägen till skon eller hem sätts den enda som passar in; annars stannar det med ett fel. Och bilden
 // editorn ritar (rorelse.ts bilden, som editor.ts stall ritar) har nästa kort i skon där standarden har kortet i skon,
 // aldrig där ett klipps första ruta har kortet (ett klipp ur handbytet har det i handen, 342 mm därifrån), och inga två
-// ritade kort skär genom varandra, genom varje lyft rörelse och dockornas hela sekvenser (det dragna kortet går framför
-// nästa kort i skon, dockan/verktyg/lyft-till-docka.ts).
+// ritade kort skär genom varandra, genom varje lyft rörelse och dockornas hela sekvenser och rundor, med varje källa vald
+// och utan (det dragna kortet går framför nästa kort i skon, dockan/verktyg/lyft-till-docka.ts; en giv samlingen går förbi
+// i en följd av kort spelas inte där, dockan/editor/dockval.ts forbigangen).
 //   node --test dockan/tester/editor-sekvens.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
-import {liveShoeCard} from '../../standarden/table-live.ts';
+import {LIVE, liveShoeCard} from '../../standarden/table-live.ts';
 import {CARD} from '../../standarden/space.ts';
 import {ankaret, bilden, ensam, kortetISkon, langd, sekvens, type Card, type Foljd, type Motion, type Namngiven} from '../editor/rorelse.ts';
 import {helaSekvensen, rorelseFor, type Samling} from '../editor/dockval.ts';
@@ -58,21 +59,23 @@ function iVarandra(a: Card, b: Card): boolean {
     return d.length > 0 && (Math.min(...d) < 0 && Math.max(...d) > 0 || Math.min(...d.map(Math.abs)) < 0.0005); };
   return sett(a, b) || sett(b, a);
 }
-test('at 240 pictures a second, through every lifted motion and every doll\'s whole sequence, no two drawn cards cut through or lie in each other, and the shoe is never empty', () => {
+test('at 240 pictures a second, through every lifted motion and every doll\'s whole sequence and round, with each source chosen and without, no two drawn cards cut through or lie in each other, and the shoe is never empty', () => {
   const sko = liveShoeCard().centre, samlingen = (docka: string) => FINNS.has(`samling-${docka}`) ? JSON.parse(readFileSync(new URL(`samling-${docka}.json`, DATA), 'utf8')) as Samling : null;
-  const hela = (docka: string) => { const s = samlingen(docka); return sekvens(helaSekvensen(FINNS, docka, s).map(x => lyft(`lyft-${docka}-${x}`)), ['till-skon', 'hem'].map(x => rorelseFor(docka, x, s)).map(lyft)); };
+  // (utan källa är det samlingens förval; med en källa den källans givar, som knapparna Danilo och Frasse väljer dem)
+  const KALLOR = [null, ...Object.keys(LIVE.dealer.styles)], med = (kalla: string | null) => kalla ? `, ${kalla}` : '';
+  const hela = (docka: string, kalla: string | null) => { const s = samlingen(docka); return sekvens(helaSekvensen(FINNS, docka, s, kalla).map(x => lyft(`lyft-${docka}-${x}`)), ['till-skon', 'hem'].map(x => rorelseFor(docka, x, s)).map(lyft)); };
   // (varje docka som har lyfta rörelser i dockan/rorelser, vilka dockor editorn än visar)
   const lyfta = [...FINNS].filter(n => n.startsWith('lyft-')).sort(), dockor = [...new Set(lyfta.map(n => n.split('-')[1]))];
   const fall: [string, Foljd][] = [
     ...lyfta.map(n => [n, ensam(lyft(n).rorelse, 4)] as [string, Foljd]),
     ['båda halvorna hos Danilo', sekvens([lyft('lyft-grund-till-bytet-danilo'), lyft('lyft-grund-bytet-p4-danilo')])],
     ['med insatta vägar', sekvens(grund('vantan-danilo-1', 'p1-danilo', 'p4-danilo', 'p6-danilo', 'vantan-danilo-2'), grund('till-skon', 'hem'))],
-    ...dockor.map(d => [`hela sekvensen, ${d}`, hela(d)] as [string, Foljd]),
+    ...dockor.flatMap(d => KALLOR.map(k => [`hela sekvensen, ${d}${med(k)}`, hela(d, k)] as [string, Foljd])),
     // (en ordnad runda, dockan/editor/ordnare.ts: ett kort till varje plats, med svansarna emellan och det lagda kortet kvar.
     // Ett andra kort till samma plats prövas inte här än: rörelsen lägger det i samma plan som det första, som det täcker
     // till en del, så de två ligger i varandra (4,6,4,6 faller i lyft-grund-bytet-p4c2-danilo, ruta 41). Det rättas i bygget
     // av rörelserna, dockan/verktyg/lyft-till-docka.ts, och då hör rundan med två kort hit.)
-    ...dockor.filter(d => samlingen(d)).map(d => [`en ordnad runda, ${d}`, sekvens(ordna(handelserAv('vila,1,2,3,4,5,6,7,vila').handelser!, {docka: d, finns: FINNS, samling: samlingen(d)}).steg.map(s => lyft(s.rorelse)))] as [string, Foljd]),
+    ...dockor.filter(d => samlingen(d)).flatMap(d => KALLOR.map(k => [`en ordnad runda, ${d}${med(k)}`, sekvens(ordna(handelserAv('vila,1,2,3,4,5,6,7,vila').handelser!, {docka: d, finns: FINNS, samling: samlingen(d), kalla: k}).steg.map(s => lyft(s.rorelse)))] as [string, Foljd])),
   ];
   for (const [vad, f] of fall) {
     for (let i = 0, n = Math.round(langd(f) * 240); i <= n; i++) {

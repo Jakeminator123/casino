@@ -15,7 +15,7 @@
 // den med den första, och ingenting slumpas.
 // Testet dockan/tester/ordnare.test.ts håller att varje steg börjar där det förra slutade.
 import {svansFor, type Svansslag} from '../kropp/svans.ts';
-import {dockord, fransSkon, kortetsOrd, rorelseFor, rorelseFran, slingaEfter, vilordning, type Samling, type Svansarna} from './dockval.ts';
+import {dockord, forbigangen, fransSkon, kortetsOrd, rorelseFor, rorelseFran, slingaEfter, vilordning, type Samling, type Svansarna} from './dockval.ts';
 import {slump, type Ankaret} from './rorelse.ts';
 
 /**
@@ -64,12 +64,13 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
     raknat();
     const id = `P${plats}.C${nr}`, ord = kortetsOrd(plats, nr), onskad = h.kalla ?? o.kalla ?? null, inget = () => { saknas.push({handelse: i, vad: `${stor(ord)}: ${Dockan} har inte den given än.`}); return null; };
     if (nr <= 2) {
-      // (kort 1 och 2: en hel giv från skon, en variant per källa, och givens andra halva från handbytet)
-      const del = `p${plats}${nr === 2 ? 'c2' : ''}`, hela = rorelseFran(finns, docka, del, onskad, samling); if (!finns.has(hela)) return inget();
+      // (kort 1 och 2: en hel giv från skon, en variant per källa, och givens andra halva från handbytet; en giv samlingen
+      // går förbi spelas inte i en runda, där de förra korten ligger kvar, utan förvalet: dockval.ts forbigangen)
+      const del = `p${plats}${nr === 2 ? 'c2' : ''}`, hela = rorelseFran(finns, docka, del, onskad, samling, true); if (!finns.has(hela)) return inget();
       const kalla = new RegExp(`^${pre}${del}-([a-z]+)$`).exec(hela)?.[1] ?? null, halva = `${pre}bytet-${del}-${kalla}`, s = kalla ? samling?.svansar?.kortplatser?.[id]?.[kalla] : undefined;
-      const har = (x?: {rorelse: string}) => x && finns.has(x.rorelse) ? x : undefined;
+      const har = (x?: {rorelse: string}) => x && finns.has(x.rorelse) ? x : undefined, forbi = forbigangen(docka, del, samling);
       return {plats, kort: nr, ord, kalla, franSkon: [hela], franBytet: kalla && finns.has(halva) ? halva : null, svansar: s && s.giv === hela ? {...s, vridning: har(s.vridning), direkt: har(s.direkt)} : null,
-        not: onskad && kalla !== onskad ? ` (${stor(onskad)} har ingen giv dit)` : ''};
+        not: !onskad || kalla === onskad ? '' : forbi?.giv === `${pre}${del}-${onskad}` && forbi.forval === hela ? ` (${stor(onskad)}s giv dit spelas bara ensam: ${forbi.skal || 'samlingen går förbi den i en runda'})` : ` (${stor(onskad)} har ingen giv dit)`};
     }
     // (kort 3–7: som samlingen säger, källans väg från skon till handbytet följd av givens andra halva)
     const rad = samling?.rader?.[id], namn = (rad?.spelas ?? '').split(',').filter(Boolean).map(x => pre + x); if (!namn.length || !namn.every(n => finns.has(n))) return inget();

@@ -3,12 +3,14 @@
 // en väntan följer med till en annan docka med sin källa, och givens källa (Danilos standardgiv eller Frasses variant)
 // byter bara givarna till kort 1 och 2. Och valet av kort: en plats tar kort 1–7, kort 1 och 2 som hela givar och kort 3–7 som
 // samlingen säger (källans väg till handbytet följd av givens andra halva); ett kort dockan saknar spelas aldrig som något
-// annat, och varje dockas samling pekar bara på rörelser som finns och som lägger det kort den säger.
+// annat, och varje dockas samling pekar bara på rörelser som finns och som lägger det kort den säger. En giv samlingen går
+// förbi (Danilos till plats 7, som vänder kortet genom kortet på plats 6) spelas aldrig i en följd av kort, med vilken källa
+// som helst. Och ?giv= spelar en rörelse: ett ankare och en samling ligger bland rörelserna men sägs i vanliga ord.
 //   node --test dockan/tester/editor-dockval.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
-import {dockord, dockorna, dockval, fransSkon, givKallor, givensKalla, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, rorelseFor, rorelseFran, rorelsensOrd, sekvensNamn, sekvensUtanKalla, vantanTill, type Samling} from '../editor/dockval.ts';
+import {dockord, dockorna, dockval, forbigangen, forbigangnaIFoljden, fransSkon, givKallor, givensKalla, givval, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, rorelseFor, rorelseFran, rorelsensOrd, sekvensNamn, sekvensUtanKalla, vantanTill, type Samling} from '../editor/dockval.ts';
 import {ensam, kortFor, sekvens, type Motion} from '../editor/rorelse.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {GRUND} from '../kropp/doll.ts';
@@ -96,6 +98,57 @@ test('the give\'s source: Danilo\'s give is the default, Frasse\'s the variant c
   assert.deepEqual(helaSekvensen(finns, 'grund', samling, 'frasse'), ['vantan-danilo-1', 'till-skon', 'p4-frasse', 'p6-danilo', 'hem']);
   assert.deepEqual([givensKalla('lyft-grund-p4-frasse'), givensKalla('lyft-viktor-p4c2-danilo'), givensKalla('lyft-grund-hem'), givensKalla('lyft-grund-vantan-frasse-1'), givensKalla('lyft-grund-bytet-p4c3-danilo')], ['frasse', 'danilo', null, null, null]);
   assert.equal(sekvensUtanKalla('till-skon,p4-frasse,p6c2-danilo,bytet-p4c3-danilo,hem'), 'till-skon,p4,p6c2,bytet-p4c3-danilo,hem'); assert.equal(sekvensUtanKalla('1'), '1');
+});
+
+test('a give the collection passes over is never played in a run of cards, whatever source is chosen; alone it can be seen, and a name that says its source stands', () => {
+  // (som samlingen har det: Frasses giv är förvalet till plats 7, och Danilos, standardgivens, finns som variant)
+  const samling: Samling = {standard: {kalla: 'danilo'}, forval: {'till-skon': 'lyft-grund-till-skon', hem: 'lyft-grund-hem', p6: 'lyft-grund-p6-danilo', p7: 'lyft-grund-p7-frasse', p7c2: 'lyft-grund-p7c2-danilo'},
+    kortplatser: {'P7.C1': {forval: 'lyft-grund-p7-frasse', varfor: 'inte standardgiven: Frasses, hans giv riktad om från P7.C2 (47 mm); Danilos giv dit (riktad om från plats 6) vänder kortet genom ett kort som ligger på plats 6; Frasses egen giv dit tills den är rättad',
+      varianter: [{kalla: 'danilo', hela: 'lyft-grund-p7-danilo'}, {kalla: 'frasse', hela: 'lyft-grund-p7-frasse'}]},
+    'P6.C1': {forval: 'lyft-grund-p6-danilo', varfor: 'standardgiven: Danilos', varianter: [{kalla: 'danilo', hela: 'lyft-grund-p6-danilo'}, {kalla: 'frasse', hela: 'lyft-grund-p6-frasse'}]}}};
+  const finns = new Set([...Object.values(samling.forval), 'lyft-grund-p6-frasse', 'lyft-grund-p7-danilo', 'lyft-grund-p7c2-frasse']);
+  assert.deepEqual(forbigangen('grund', 'p7', samling), {giv: 'lyft-grund-p7-danilo', forval: 'lyft-grund-p7-frasse', skal: 'Danilos giv dit (riktad om från plats 6) vänder kortet genom ett kort som ligger på plats 6; Frasses egen giv dit tills den är rättad'});
+  assert.equal(forbigangen('grund', 'p6', samling), null, 'the standard give is the default there'); assert.equal(forbigangen('grund', 'p7c2', samling), null, 'no word for the card place'); assert.equal(forbigangen('grund', 'vantan-1', samling), null);
+  for (const kalla of [null, 'danilo', 'frasse']) {
+    // (hela sekvensen och en sekvens i adressens korta namn: förvalet till plats 7, vilken källa som än är vald)
+    assert.equal(helaSekvensen(finns, 'grund', samling, kalla).find(x => x.startsWith('p7')), 'p7-frasse', `hela sekvensen, ${kalla}`);
+    assert.equal(sekvensNamn(finns, 'grund', 'p7', samling, kalla), 'p7-frasse', `?sekvens=p7, ${kalla}`);
+  }
+  assert.deepEqual(helaSekvensen(finns, 'grund', samling, 'danilo'), ['till-skon', 'p6-danilo', 'p7-frasse', 'hem']);
+  assert.deepEqual(helaSekvensen(finns, 'grund', samling, 'frasse'), ['till-skon', 'p6-frasse', 'p7-frasse', 'hem']);
+  // (ensam ligger inget kort på bordet: den valda källans giv går att se, och ett namn som säger sin källa står som det är)
+  assert.equal(rorelseFran(finns, 'grund', 'p7', 'danilo', samling), 'lyft-grund-p7-danilo');
+  assert.deepEqual(kortval(finns, 'grund', 7, 1, 'danilo', samling), {rorelser: ['lyft-grund-p7-danilo'], sekvens: false});
+  assert.equal(sekvensNamn(finns, 'grund', 'p7-danilo', samling, 'danilo'), 'p7-danilo');
+  assert.equal(rorelseFran(finns, 'grund', 'p7c2', 'frasse', samling, true), 'lyft-grund-p7c2-frasse', 'only the give the collection passes over');
+  // (raden han läser när källan han valde inte spelas: kortet och skälet i samlingens ord, inga filnamn)
+  const rad = forbigangnaIFoljden('grund', helaSekvensen(finns, 'grund', samling, 'danilo'), 'danilo', samling);
+  assert.deepEqual(rad, ['Första kortet till plats 7 ges med Frasses giv i en följd av kort: Danilos giv dit (riktad om från plats 6) vänder kortet genom ett kort som ligger på plats 6; Frasses egen giv dit tills den är rättad.']);
+  assert.deepEqual(forbigangnaIFoljden('grund', helaSekvensen(finns, 'grund', samling, 'frasse'), 'frasse', samling), [], 'Frasse\'s own give plays there');
+  assert.deepEqual(forbigangnaIFoljden('grund', helaSekvensen(finns, 'grund', samling), null, samling), [], 'without a source the default plays, as always');
+  // (en följd som själv skriver ut given vid namn, som en tagning sparad före rättningen, spelar den, och raden säger det)
+  assert.deepEqual(forbigangnaIFoljden('grund', ['till-skon', 'p6-danilo', 'p7-danilo', 'hem'], null, samling), ['Första kortet till plats 7 spelas här med Danilos giv, som samlingen annars bara spelar ensam: Danilos giv dit (riktad om från plats 6) vänder kortet genom ett kort som ligger på plats 6; Frasses egen giv dit tills den är rättad.']);
+  // (som byggt: varje dockas samling går förbi samma giv, och hela sekvensen med Danilo vald spelar förvalet dit)
+  const DATA = new URL('../rorelser/', import.meta.url), alla = new Set(readdirSync(DATA).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)));
+  for (const docka of [...alla].flatMap(f => /^samling-([a-z0-9]+)$/.exec(f)?.[1] ?? [])) {
+    const s = JSON.parse(readFileSync(new URL(`samling-${docka}.json`, DATA), 'utf8')) as Samling, forbi = forbigangen(docka, 'p7', s);
+    assert.ok(forbi && alla.has(forbi.giv) && alla.has(forbi.forval), `${docka}: the collection passes over a give to seat 7 that exists, for one that exists`);
+    assert.ok(!helaSekvensen(alla, docka, s, 'danilo').includes(forbi!.giv.slice(`lyft-${docka}-`.length)), `${docka}: not in the whole sequence with Danilo`);
+  }
+});
+
+test('?giv= plays a motion; an anchor or a collection, which lie among the motions, is said in plain words and nothing else is shown', () => {
+  const finns = new Set(['lyft-grund-p4-danilo', 'ankare-vila-grund', 'ankare-skon-grund', 'ankare-byte-grund-frasse', 'samling-grund', 'samling-camila']);
+  assert.deepEqual(givval('lyft-grund-p4-danilo', finns), {giv: 'lyft-grund-p4-danilo', fel: null});
+  for (const [namn, ord] of [['ankare-vila-grund', /vilan \(A1\)/], ['ankare-skon-grund', /redo vid skon \(A2\.3\)/], ['ankare-byte-grund-frasse', /handbytet \(A2M\) hos Frasse/], ['samling-grund', /Grunddockans samling/], ['samling-camila', /Camilas samling/]] as const) {
+    const v = givval(namn, finns); assert.equal(v.giv, null, namn); assert.match(v.fel ?? '', ord, namn); assert.match(v.fel ?? '', /ingen rörelse/, namn);
+  }
+  assert.deepEqual(givval('lyft-grund-p9', finns), {giv: null, fel: 'Det finns ingen rörelse som heter lyft-grund-p9: inget visas i stället för fel rörelse.'});
+  assert.equal(givval('Lyft-grund-p4-danilo', finns).giv, null, 'the names are written in small letters'); assert.equal(givval('../server', finns).giv, null);
+  // (bland filerna som de ligger: allt som inte heter lyft- är ett ankare eller en samling, och sägs)
+  const DATA = new URL('../rorelser/', import.meta.url), filer = readdirSync(DATA).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)), alla = new Set(filer);
+  for (const namn of filer.filter(f => !f.startsWith('lyft-'))) { const v = givval(namn, alla); assert.equal(v.giv, null, namn); assert.match(v.fel ?? '', /(ankare|samling).*ingen rörelse/i, namn); }
+  for (const namn of filer.filter(f => f.startsWith('lyft-')).slice(0, 20)) assert.equal(givval(namn, alla).giv, namn);
 });
 
 test('a seat takes cards 1 to 7: cards 1 and 2 are whole gives, cards 3 to 7 play as the collection says, and a card the doll lacks says why', () => {
