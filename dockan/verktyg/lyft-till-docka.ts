@@ -1225,6 +1225,9 @@ export function bygg(b: Bygg) {
     djupF.R = x => x < fran ? djup0(x) : djupSlut[Math.min(x, t.vila) - fran];
   }
   const andpunktVid = (s: Sida, t: number): Vec3 => s === 'R' ? mul(andpunkt.v, andpunkt.w(t)) : [0, 0, 0];
+  /** Handen `h` vriden kring handleden, kortaste vägen, så att tumtoppen pekar mot `mal`; `v` är vridningen (radianer). */
+  const tummenMot = (h: Hand, mal: Vec3): {h: Hand; ax: Vec3; v: number} => { const v1 = sub(punkter(h)[TUMME], h.w), v2 = sub(mal, h.w), ax = cross(v1, v2);
+    if (length(ax) < 1e-9) return {h, ax: [1, 0, 0], v: 0}; const v = Math.atan2(length(ax), dot(v1, v2)); return {h: vridHand(h, h.w, unit(ax), v), ax: unit(ax), v}; };
   /** Lyftets hand med djupet förankrat (längs synlinjen) och, för högern, ändpunkten på vår plats. */
   const lyftHandD = (s: Sida, t: number): Hand => flyttHand(lyftHand(s, t), add(mul(syn(s, t), djupF[s](t)), andpunktVid(s, t)));
 
@@ -1375,22 +1378,33 @@ export function bygg(b: Bygg) {
       kvitto.ur[s] = Math.round(Math.max(0, ...hoj) * 1000);
       ratta(s, x => [0, hoj[x], 0]);
     }
-    // (fingret vilar: från rutan kortet ligger står tumtoppen still där på kortet, medan handleden går som i filmen i
-    // bilden; handen står längs synlinjen och vrids kring handleden så att den når toppen, till rutan handen börjar gå (dealerns
-    // tumme ligger kvar till ruta 58 och lyfter i 59; att lösa den också i rutan efter gav i andra givar ett hopp på 45–100 mm,
-    // 2026-11-28). Sedan lyfter tummen LYFT_FINGER rakt upp (domaren 2026-11-27 såg det glida
-    // 4 cm längs kortets kant), och först därefter, på fem rutor medan handen går hem, tonas handens vridning bort.)
-    const vilar = pekfingret(t.ligger);
-    let sist = {l: 0, ax: [1, 0, 0] as Vec3, v: 0};
-    for (let x = t.ligger + 1; x <= Math.min(N - 2, t.vila + 6); x++) { const h0 = hander.R[x], fri0 = punkter(h0)[TUMME];
-      if (x > t.vila) { const f = 1 - smooth((x - t.vila - 1) / 5), h1 = flyttHand(h0, add(mul(syn('R', x), sist.l * f), [0, LYFT_FINGER * smooth((x - t.vila - 1) / 2), 0])); hander.R[x] = vridHand(h1, h1.w, sist.ax, sist.v * f); continue; }
-      const mal = vilar;
-      const u = syn('R', x), r = length(sub(fri0, h0.w)), d = sub(mal, h0.w), bb = dot(u, d), disk = bb * bb - dot(d, d) + r * r;
-      // (av de två lägena längs synlinjen det som ligger närmast förra rutans, så att handen aldrig byter läge på en ruta)
-      const l = disk >= 0 ? [bb - Math.sqrt(disk), bb + Math.sqrt(disk)].sort((p, q) => Math.abs(p - sist.l) - Math.abs(q - sist.l))[0] : bb, h1 = flyttHand(h0, mul(u, l));
-      const v1 = sub(punkter(h1)[TUMME], h1.w), v2 = sub(mal, h1.w), ax = cross(v1, v2), v = Math.atan2(length(ax), dot(v1, v2));
-      sist = {l, ax: length(ax) > 1e-9 ? unit(ax) : [1, 0, 0], v: length(ax) > 1e-9 ? v : 0};
-      hander.R[x] = length(ax) > 1e-9 ? vridHand(h1, h1.w, unit(ax), v) : h1; }
+    // (fingret vilar: från rutan kortet ligger står tumtoppen still där på kortet, och handen vrids kring handleden så att
+    // den når toppen, till rutan handen börjar gå (dealerns tumme ligger kvar till ruta 58 och lyfter i 59; att lösa den
+    // också i rutan efter gav i andra givar ett hopp på 45–100 mm, 2026-11-28). Sedan lyfter tummen LYFT_FINGER rakt upp
+    // (domaren 2026-11-27 såg det glida 4 cm längs kortets kant), och först därefter, på fem rutor medan handen går hem,
+    // tonas handens vridning bort.)
+    // HANDEN STANNAR MED KORTET (Jakob 2026-11-30: dockan "småskakar lite för t.ex. plats 1 och C5"). Förut ställdes
+    // handleden längs synlinjen så att toppen nådde, ruta för ruta. Men handen pekar där nästan tvärs synlinjen (65–87° från
+    // den), så varje millimeter som filmens handled kryper mot kortet sedan det ligger blev 2,5–5 mm längs synlinjen: i
+    // rutan efter att kortet låg for handleden 19 mm mot kameran och 11 mm upp och handen vreds 9° (plats 1, kort 5), och
+    // där handen börjar gå finns ingen lösning alls (fartbyten upp till 51 mm). Nu står handleden kvar på djupet den hade
+    // när kortet lades, och kommer den då närmare toppen än handen är lång hålls den ifrån den, kortaste vägen, som de
+    // andra kontakterna (högst KONTAKT tvärs synlinjen).
+    const vilar = pekfingret(t.ligger), djupLigger = djupF.R(t.ligger);
+    // (tummens lyft från kortet bärs med på vägen hem och sätts ned mjukt till ankaret: när det togs bort efter sex rutor
+    // föll handen 19 mm på en ruta mitt i vägen hem)
+    const tumLyft = (x: number) => LYFT_FINGER * smooth((x - t.vila - 1) / 2) * (1 - mjuk((x - t.vila - 3) / Math.max(1, bryggor.R.t3 - t.vila - 3)));
+    let sist = {d: [0, 0, 0] as Vec3, ax: [1, 0, 0] as Vec3, v: 0};
+    for (let x = t.ligger + 1; x <= Math.min(N - 2, Math.max(t.vila + 6, bryggor.R.t3 - 1)); x++) { const h0 = hander.R[x];
+      if (x > t.vila) { const f = 1 - smooth((x - t.vila - 1) / 5), h1 = flyttHand(h0, add(mul(sist.d, f), [0, tumLyft(x), 0])); hander.R[x] = f > 0 ? vridHand(h1, h1.w, sist.ax, sist.v * f) : h1; continue; }
+      // (djupets krav i de här rutorna håller tumtoppen på kortets höjd med handen ovriden, och skulle föra handleden
+      // 2,5 mm längs synlinjen för varje millimeter filmens handled stiger i bilden)
+      const u = syn('R', x), bas = add(h0.w, mul(u, djupLigger - djupF.R(x))), r = length(sub(punkter(h0)[TUMME], h0.w));
+      // (bara ifrån toppen: tummen vilar på kortet och håller inte fast handen. När handen börjar gå följer handleden
+      // filmen, och toppen släpar efter det som fattas, som förut.)
+      const ifran = sub(bas, vilar); let rakt: Vec3 = length(ifran) < r ? sub(add(vilar, mul(unit(ifran), r)), bas) : [0, 0, 0]; const lt = length(tvars(rakt, u)); if (lt > KONTAKT) rakt = mul(rakt, KONTAKT / lt);
+      const d = add(sub(bas, h0.w), rakt), m = tummenMot(flyttHand(h0, d), vilar);
+      sist = {d, ax: m.ax, v: m.v}; hander.R[x] = m.h; if (lt > 0.001 && kalla.R[x] === 'l') kalla.R[x] = 'k'; }
     tak(); kortet();
     // TUMMEN AN MOT KORTET medan högern bär och vänder det: ställningarna har tummen där den ska vara, men kortets vinkel i
     // handen är givens, så toppen kan stå någon millimeter från ytan eller i den. Hela tummen vrids då kring sin rot tills
