@@ -83,7 +83,7 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
 - **Studion** (`http://127.0.0.1:4319/studio/`): Start, Avatarer, Dockan, Karta, Beställ (de betalda anropen ur
   liggaren, bara läsning), Granska (proven), Mått, Scenen (3D-bordet utan dealer), Spegla (vår vy över filmen, ruta
   för ruta), Biblioteket och Beslut. Beslut är tomt.
-- **Pengar:** Runway 3 029 krediter (898 använda 2026-11-30: två filmer med två givar, 136 och 72, filmen till alla sju
+- **Pengar:** Runway 2 914 krediter (1 013 använda 2026-11-30, varav två prov med den nya dealern 115: två filmer med två givar, 136 och 72, filmen till alla sju
   platser 475, och den nya dealern 215; 164 använda 2026-11-29:
   Camilas ankarbilder 51 och första film 113), Meshy 363. Ramarna står i rotens `AGENTS.md`.
 
@@ -110,7 +110,10 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    `wt/nydealer`, som är ihopslagen: `--steg 0` gör standardbilderna och `--plats 4,6 --en-film` filmen med flera givar.
    Hans ord om provet i chatten: "Allt ser mycket bra ut", utom dockans sista halva sekund: högra armbågen på vägen hem till
    vilan. I Granska satte han Inte bra på dockans film ("Viker in arm sista 0,4 sek på onaturligt sätt") och Inte bra på
-   filmen, utan text: vad i filmen som fäller är frågat och inte besvarat.
+   filmen: "just den konstiga armen som fäller". Två prov till med Viktor är lagda på hans ja 2026-11-30 (Kling 4 i 720p):
+   vilan som slinga, med dockans första väntan som referensfilm och A1 som både första och sista bild (76 krediter), och
+   given till plats 4 utan dockans film, bara ankarbilderna A2.3, A2M och A3P4C1 och en text (39). Väntornas klipp är 4–6 s;
+   hans idé är klipp på cirka en sekund som alla går genom A1.
    Mätt i editorn: Viktors armbåge går 17 cm in mot kroppen och 28 cm bakåt och hoppar tillbaka på en ruta (grunddockans
    går 4 cm och 10 cm, jämnt). Dockan har bredare axlar och längre överarm än grunddockan men samma handlägen, och
    armbågens uträkning håller inte för det: den ska följa sin förra ruta och aldrig gå in i bålen. Det rättas först i
