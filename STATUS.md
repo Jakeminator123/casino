@@ -148,8 +148,15 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    Stolen tas ur dockans film. Först därefter får grunddockans film en oberoende blick och visas för Jakob.
 7. **Scenen får sina nya delar:** dealerns utskurna film, korten ur dockans tal och platsernas kameror; kortplatsernas
    ramar bort ur bilden. Det måste ses i bild.
-8. **Vänstern som ger ensam** (dealerns egna kort: i filmen får han ett kort med framsidan upp i given och sitt andra
-   först när spelarna är klara, utan dolt kort; sett i ett ark och i talen, 41 av 43 kort landar med framsidan upp), korten in i lådan, svepet, väntorna och en ordnare för en runda.
+8. **Dealerns egna kort och de andra rörelserna** (utredningen 2026-11-30; tiderna i filmen står i `live-bj/README.md`): i
+   filmen får dealern sitt första kort öppet av högern, och sitt andra som sista kort i given med ryggen upp, av vänstern
+   ensam; när spelarna är klara vänds det dolda kortet. Ordningen att bygga i: (1) dealerns kort 1 och det dolda kortet
+   (vänstern ger ensam, nytt i `lyft.py`; ankarena A3DC1 och A3DC2), (2) vändningen (kräver spårning av greppet), (3)
+   högern direkt från kortet till nästa handbyte (HEM-TILL-BYTET), som tar bort handsvängen mellan givarna, (4) väntan
+   medan spelarna väljer (A1V) och vilan under insatserna (A1S) som slingor, (5) svepet in i given, (6) handen hem till
+   vilan efter sista kortet, (7) korten in i lådan. Pekningen och markerna finns inte i filmen och ritas för hand.
+   Mätningens tre fel om dealerns kort (blå rygg, resan till skon, kortlekens byte) är inte rättade. Sedan en ordnare
+   för en hel runda.
 9. **Dockan och editorn:** dockan ställs upp, eftersom dealrarna står (hans ord 2026-11-29; `LIVE.dealer.sits`,
    `dockan/kropp/sitter.ts` och stolen säger ännu att hon sitter); händerna och axelns yta, en persons kön, längd och form; handens leder som visningsläge
    och zoomen. Källornas egna dockor (Danilos och Frasses) kan göras valbara i editorn som referens.
@@ -164,12 +171,13 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
 
 ## Väntar på Jakob
 
-- **Hans frågor om de andra rörelserna** (2026-11-30, med tre skärmbilder ur filmen): varför dockans högerhand vänder sig mellan
-  givarna (hans gissning: taget ur när dealern vänder sitt eget kort), vilka rörelser filmen har som inte är intagna (slingan i
-  vila, pekningen på spelaren), om filmen beskärs i kanten och vad det gör med måtten, och att dealerns andra kort ska ges
-  med ryggen upp och vändas när turen går till dealern. Skärmbilden vid 6:26 visar ett dolt kort hos dealern: påståendet
-  längre upp om att det inte finns något dolt kort är fel och rättas när utredningen har talen. En underagent utreder i
-  mätdatat utan att ändra något; bygget (GIV-EGET med ryggen upp, VAND-EGET, PEKA) kommer efter att `wt/kroppar` är ihopslagen.
+- **Hans frågor om de andra rörelserna** (2026-11-30) är utredda; svaren står i `live-bj/README.md` och under Nästa steg 8.
+  Handen som vänder sig mellan givarna: dockans högerhand svänger 44–129° kring lodlinjen (91° för plats 4) på 0,37 s på
+  vägen hem efter varje kort. Svängen är dockans egen brygga till ankaret A2.3, där handen ligger knäckt 35° mot
+  underarmen; källan vrider handen mindre (64° på 0,7 s) och går oftast direkt till nästa kort. Den tas bort som egen
+  gest: handen följer underarmen i bryggan, och HEM-TILL-BYTET införs. Dealern har ett dolt kort i varje runda (hans
+  skärmbild hade rätt och det tidigare påståendet fel). Filmen zoomas ibland, men bara i partier som inte är mätta.
+  Bygget kommer efter att `wt/kroppar` är ihopslagen.
 - **Hans ja till fler filmer av Camila.** Den första (film 8 i provet `camila-fran-vilan-20261129`) har hans Bra. Förberedda
   och inte lagda, på hans uttryckliga ja: filmen genom bara ankarbilderna 118, dockans film gjord om med hennes foton som
   referensbilder 141 (Kling 4, `/v1/video_to_video`), Act Two med dockan som den som spelar 25, och det målade rummet

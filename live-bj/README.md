@@ -165,8 +165,25 @@ Talen står i `data/` (medianer i `monster.json`, meter och hur säkra de är i 
   ligger plant framför skon. Hur kortet rör sig i bytet och på platsen står i `data/spar/`.
 - **Händerna i otakt:** vänstern griper nästa kort när det förra ligger. Frasse går nästan aldrig hem mellan korten,
   Danilo ibland (`segment.json`, `otakt`).
-- **Dealerns egna kort** ges oftast som en spelares, med handbyte och högern som lägger (14 och 21 gånger, mot vänstern
-  ensam 4 och 4); `rorelser.json` räknar dem som vänsterns. Bordet ger dealerns kort med framsidan upp, utan hålkort.
+- **Dealerns egna kort** (utredningen 2026-11-30, ur `matt/kort-*.json` och `rorelse-*.json`; båda dealrarna, varje runda):
+  det första får han efter spelarnas första kort, med framsidan upp, med handbyte och högern som lägger (till exempel
+  67,2–68,3 s och 568,7–570,6 s). Det andra läggs som sista kort i given med ryggen upp, av vänstern ensam rakt från
+  skon, utan handbyte och utan vändning, cirka 6,5 cm åt hans vänster om det första (69,80–70,40, 110,17–110,80,
+  141,72–142,45; 574,98–576,55, 754,70–755,90, 952,70–953,90). När spelarna är klara drar vänstern det dolda kortet
+  till plattan framför skon och tillbaka (cirka 1,1 s) och vänder upp det över långsidan åt sin vänster (0,25–0,4 s;
+  160,1–161,9 utan resan, 203,7–205,7, 460,7–462,0; 593,2–595,0, 971,1–973,2). Fler kort ges som det första, vid hans
+  höger. Vilken hand som vänder och med vilket grepp är inte mätt: det kräver `spar.py`.
+- **Det mätningen läser fel där:** `kort.py` läser blå kortrygg som framsida, det dolda kortets resa till skon läses som
+  ett nytt kort ur skon, och `scen.py` (`ERAS`) säger röd rygg för Danilo och blå för Frasse fast kortleken byttes vid
+  222–289 s. Därför säger `givar.json` att 41 av 43 kort till dealern landar med framsidan upp, och `segment.json` kallar
+  resan TILL-SKON, DRA eller GIV-EGET. Det är inte rättat.
+- **Rörelser filmen har som inte är lyfta** (bästa exemplen): väntan medan spelarna väljer (372,38–379,58; 548,75–557,25),
+  vilan under insatserna (418,45–430,38; 797,22–811,25), svepet in i given (136,92–138,15; Frasse 614,98, 685,73, 744,60,
+  811,25, 944,18), högern direkt från kortet till nästa handbyte (54 av 56 kort hos Frasse, 18 av 26 hos Danilo; ligger
+  redan i 6 av 13 lyft), handen hem till vilan (381,68–382,35; 585,68–586,45) och korten in i lådan (230,32–238,48;
+  927,72–934,38). Filmen har ingen pekning på spelaren och inga marker: de ritas för hand om de ska med.
+- **Zoomen:** streamaren zoomar ibland (17 luckor, 164 av 1 040 s, som `ram.py` håller utanför; skärmbilden vid 6:42 är
+  förstorad cirka 5 %). Bordet, kortet, kortplatserna och kameran är mätta i de godkända partierna och påverkas inte.
 - **Kroppen följer handen:** bålen börjar med handen och flyttar sig 2–5 cm i sidled. När Danilos vänster är vid skon
   är bålen vriden så att axlarna ser 12 % smalare ut, och huvudet vridet 20° dit; Frasse når skon utan att flytta
   bålen, med huvudet 15°. Högern rör sig medan vänstern sträcker sig mot skon i 64 % (Danilo) och 94 % (Frasse) av
