@@ -160,6 +160,26 @@ test('from rest to rest: six anchor pictures and five clips, the two steps at re
   } finally { t.done(); }
 });
 
+test('with the cards laid on afterwards (--kort-efterat): four anchor pictures and no film, the landing an edit of A2.3 with the card under the hand, and nothing with a card lying on the table', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND, {rest: true}); t.run('--fran-vilan', '--kort-efterat');
+    const {all, cost} = t.calls(ROUND);
+    priced(all);
+    assert.deepEqual(cost.ordning, ['a23', 'a3', 'a2m', 'a1']);
+    assert.deepEqual(cost.anrop.map(x => x.krediter), [10, 8, 8, 9]);
+    assert.equal(cost.krediter.A_alla, 35);
+    assert.deepEqual(Object.keys(cost.ankarbilder), ['A1', 'A2.3', 'A2M', 'A3P4C1']);
+    assert.deepEqual(all.a3.body.referenceImages?.map(r => path.basename(r.uri)), ['start.png', 'docka-ruta-68.png']);
+    assert.match(all.a3.body.promptText, /ready at the card shoe; no card lies on the table\. /);
+    assert.match(all.a3.body.promptText, /The card she has laid lies face up at seat 4 under her hand/);
+    assert.doesNotMatch(all.a3.body.promptText, /at the same pixels, the same place, size and angle: it does not move/);
+    assert.match(all.a3.what, /en ändring av A2\.3, dockans ruta/);
+    const wrong = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--fran-vilan', '--kort-efterat', '--en-film', '--steg', '6', '--prov', PROV], {cwd: t.root, encoding: 'utf8'});
+    assert.notEqual(wrong.status, 0, '--kort-efterat writes no film of its own');
+  } finally { t.done(); }
+});
+
 test('a round at half speed orders no anchor picture again: it takes them from the round at full speed, ordered or made', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
   const t = sandbox();
   try {

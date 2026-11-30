@@ -39,17 +39,19 @@ en egen guide för nya vinklar (`academy.runwayml.com`); det är inte prövat av
 - Priset ett anrop prövas mot står i pristabellen `filmen/fullmakt.json` (`prices`). En modell
   eller ett format utan rad där går inte att lägga: skriv in raden med källan när prislistan är läst.
 
-## Modellerna, läst 2026-11-26 (GPT Image och Aleph 2 omlästa 2026-11-27, Kling 4, Nano Banana 2.1 och MiniMax 2026-11-29)
+## Modellerna, läst 2026-11-26 (GPT Image och Aleph 2 omlästa 2026-11-27, Kling 4, Nano Banana 2.1 och MiniMax 2026-11-29; första och sista bild, Kling O3, Veo 3.1, Gemini Omni och Seedance 2.5 2026-11-30)
 
 Krediter per sekund färdig film om inget annat står.
 
 | Modell, ID | Gör | Gränser | Pris |
 | --- | --- | --- | --- |
-| Kling 4.0, `kling_4` | `/v1/image_to_video`: `promptImage` med exakt en `first`, upp till 8 `middle` i listans ordning (ingen tid per bild) och en valfri `last`; `referenceVideos` (högst 5, tillsammans högst 30 s) för rörelsen; `references` högst 10 bilder med rutorna inräknade. `/v1/video_to_video` redigerar en film. | `duration` ett heltal 3–30 s, `ratio` `auto_720p` eller `auto_1080p`, 24 bilder/s. Referensfilm 3–31 s, minst 700 px per sida; bilder minst 300 px per sida. | 1080p: 23,5 per s (3 s: 71); med infilm 14,1 ut + 14,1 per s av det längre av in och ut (3 s med 3 s referens: 85). Det är listpriset, som taken hålls mot; till och med 2026-11-30 drar Runway mindre (18,8, och 11,28 + 11,28: 68). |
+| Kling 4.0, `kling_4` | `/v1/image_to_video`: `promptImage` med exakt en `first`, upp till 8 `middle` i listans ordning (ingen tid per bild) och en valfri `last`; `referenceVideos` (högst 5, tillsammans högst 30 s) för rörelsen; `references` högst 10 bilder med rutorna inräknade. `/v1/video_to_video` redigerar en film. | `duration` ett heltal 3–30 s, `ratio` `auto_720p` eller `auto_1080p`, 24 bilder/s. Referensfilm 3–31 s, minst 700 px per sida; bilder minst 300 px per sida. | 1080p: 23,5 per s (3 s: 71); med infilm 14,1 ut + 14,1 per s av det längre av in och ut (3 s med 3 s referens: 85). Det är listpriset, som taken hålls mot; till och med 2026-11-30 UTC drog Runway mindre (18,8, och 11,28 + 11,28: 68), från 2026-12-01 listpriset. Den enda modellen som tar mellanbilder. |
 | Kling 4.0 Flash, `kling_4_flash` | Som Kling 4, bara 720p och första bild; alltid med ljud. För sållning. | 3–20 s | 9,4; minst 29 |
 | Aleph 2.0, `aleph2` | `/v1/video_to_video`: gör om en film med text och 1–5 styrbilder (`keyframes`) vid tider i filmen. | In 2–30 s, högst 30 bilder/s; ut samma rutor, högst 1080p. | 28 per hel sekund, minst 56 |
-| Seedance 2.5, `seedance2_5` | `/v1/video_to_video` med `mode` `reference`, `edit` eller `extend`; eller första och sista bild. | 4–30 s, 480p–4K | 1080p: 68 + 34 per s infilm; minst 80 |
-| Gemini Omni 1.2 Flash, `gemini_omni_flash_1.2` | Text, första och sista bild, eller `video_to_video` (`reference`, `edit`, `extend`). | 3–15 s; `edit` under 10 s infilm | 1080p: 10, + 1 per bild och per s infilm |
+| Seedance 2.5, `seedance2_5` | `/v1/video_to_video` med `mode` `reference`, `edit` eller `extend`; eller första och sista bild (`promptImage` med `position`, eller bilder utan `position` som referenser; går inte att blanda). `draft: true` gör en billig förhandsfilm i 480p som kan göras om till 1080p (`draftTaskId`). | 4–30 s, 480p–4K | 480p 20, 720p 30, 1080p 68 per s, + hälften per s infilm; minst 80 per anrop, också ett utkast |
+| Gemini Omni 1.2 Flash, `gemini_omni_flash_1.2` | Text, första och sista bild (`promptImage` med `position` `first` och `last`, `promptText` krävs, högst 4 000 tecken), eller `video_to_video` (`reference`, `edit`, `extend`). | 3–15 s eller `auto`; `ratio` `1280:720`, `1920:1080` med flera; `edit` under 10 s infilm | 720p 7, 1080p 10, + 1 per bild och per s infilm, minst 6 |
+| Kling O3, `klingO3_standard` (720p) och `klingO3_pro` (1080p) | `/v1/image_to_video`: första och valfri sista bild, och upp till 7 referensbilder (`references`, rutorna inräknade); `audio` (förval på). | 3–15 s; `1280:720` och `1920:1080` | 13 och 17, också utan ljud |
+| Veo 3.1 Fast, `veo3.1_fast` (och `veo3.1`) | `/v1/image_to_video`: första och valfri sista bild; `promptText` högst 1 000 tecken, `negativePrompt`; `audio` förval på. | 4, 6 eller 8 s; `1280:720`, `1920:1080` | Fast 10 utan ljud och 15 med; `veo3.1` 20 och 40 |
 | WAN 3.0, `wan3` (`wan3_prime` snabbare) | Första och sista bild, eller referenser: upp till 10 bilder och 5 referensfilmer. | 2–30 s, 480p–1080p; referensfilm minst 854 × 480 | 1080p 20, 720p 10, 480p 5 (Prime 28, 14, 6,8) |
 | GPT Image 2.6, `gpt_image_2_6_sunburst` | Bild ur text och upp till 16 referensbilder, som texten pekar på i ordning. | 1K–4K | 3:2 hög kvalitet: 6 i 1K, 8 i 2K, 13 i 4K; 3:4 (stående `1440:1920`, en persons standardbilder, `ny_dealer.py --steg 0`) 7 i 1K; + 1 per referensbild. `outputFormat` `png` (förval), `jpeg` eller `webp` till samma pris (läst 2026-11-30) |
 | Nano Banana 2.1, `nano_banana_2.1` | `/v1/text_to_image`: bild ur text och upp till 14 referensbilder (`referenceImages`, med valfri `tag`), också som ändring av en bild; `thinkingLevel` `minimal`, `medium` (förval) eller `high`; `outputCount` 1–4. | `ratio` krävs: 42 storlekar i 1K, 2K och 4K. Modellens 16:9 är `1376:768`, `2752:1536` och `5504:3072`, lite bredare än exakt 16:9 (1,792 mot 1,778). Text högst 5 500 tecken enligt changelog (45 000 enligt `api.md`). | 4 per bild i 1K, 6 i 2K, 12 i 4K, gånger `outputCount`; inget tillägg för referensbilder |
@@ -119,7 +121,8 @@ en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
 - **3D ur bild:** Hunyuan var bäst av Runways, men Jakob: "meshy/vår docka bäst", och om händerna "Våra händer /mesy
   sämst (men är det påklistrat i efterhand?)".
 
-Inte prövat: Seedance 2.5 som redigerare, Act-Two med dockan som den som spelar, flera kameror i samma film, klipp
+Inte prövat: andra modeller genom ankarbilderna utan dockans film (`personen/nyckelbilder.py`: Kling 4 genom alla, och
+Gemini Omni 1.2 Flash, Kling O3 och Veo 3.1 Fast med första och sista bild per steg; förberett 2026-11-30), Seedance 2.5 som redigerare, Act-Two med dockan som den som spelar, flera kameror i samma film, klipp
 efter dockan i halv fart, och en film genom sex ankarbilder utan referensfilm (`ny_dealer.py --bara-ankarbilder`: första
 bild, fyra mellanbilder och sista bild, 5 s för 118; anropet är skrivet, inte lagt).
 

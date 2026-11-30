@@ -33,7 +33,12 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Väntar på dig**
 
-- Provet om slingorna genom vilan i Granska: räcker händernas rörelse, eller får de göra mer?
+- Provet med andra filmmodeller (grenen `claude/vibrant-gates-63jday`): Camilas docka från vilan till skon, handbytet och
+  kortet på plats 2, som fyra ankarbilder (35 krediter; korten läggs på i efterarbetet, så ingen bild med kortet liggande
+  behövs: `--kort-efterat`), och filmer ur bara dem, utan dockans film: Kling 4 genom alla fyra (högst 63), Gemini Omni 1.2
+  Flash (72), Kling O3 (117) och Veo 3.1 Fast (180 efter listpriset, 120 utan ljud). Rådet är att börja med Kling 4 och
+  Gemini, cirka 170 med bilderna. Görs på din dator (en chatt där): dockan, Camilas bilder och nyckeln finns bara där.
+  Inget är lagt.
 - Filmen av Viktor från plats 1:s kamera, 221 krediter (ankarbilderna 51, filmen 170). Anropen är skrivna och inget är
   lagt. Rådet är att vänta tills vilan är byggd, eftersom filmen börjar och slutar i den.
 - Vad du tycker om Viktors film 5 (vilan som slinga), Camilas film 12 (alla sju platser) och provet om armbågen.
