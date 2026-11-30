@@ -101,5 +101,7 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   studion visar arbetsträdet, så ett halvfärdigt träd syns i hans flik. Huvudagenten läser ändringen och slår ihop.
 - Blender (`blender -b`) och headless Chrome körs en i taget, under låset
   `slask/studion/gpu-och-headless.lock`. Rör aldrig ett Blender-fönster som redan är öppet.
-- En underagent får målet, filerna, kontrollen och vad som ska rapporteras. Parallella underagenter får skilda filer,
-  och bara en skriver i en genererad samling (rörelsefilerna).
+- En underagent får målet, filerna, kontrollen och vad som ska rapporteras. Flera arbetar samtidigt, var och en i sin
+  gren och arbetskopia (Jakob 2026-11-30: "måste kunna parallelliseras med brancher och worktrees"). En genererad samling
+  (rörelsefilerna) slås aldrig ihop för hand: koden slås ihop, och filerna byggs om ur den
+  (`node dockan/verktyg/lyft-till-docka.ts --alla`). Två som ändrar samma del av koden säger det till varandra först.
