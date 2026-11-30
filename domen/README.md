@@ -11,9 +11,11 @@ domen/
   beslut.json          korten i Beslut: det som väntar på hans svar; bara sidan skriver svaret
   verktyg/             registren och lagren bakom dem: proof-notes-register.ts, proof-notes-store.ts,
                        decision-register.ts, decision-store.ts, och huvudagentens verktyg proof-notes.ts
-  domare/              underlag.ts och underlag.py (domarens underlag ur en film eller bild), extern-domare.ts
-                       (en andra blick från en annan tillverkares modell; ett betalt anrop, på hans ord)
-  tester/              registrens regler, lagren och den externa domarens spärrar
+  domare/              underlag.ts och underlag.py (domarens underlag ur en film eller bild), kortet-mot-dockan.ts
+                       med räkningen kortmatt.ts (varnar där en levererad films kort skiljer sig från dockans),
+                       extern-domare.ts (en andra blick från en annan tillverkares modell; ett betalt anrop, på
+                       hans ord)
+  tester/              registrens regler, lagren, den externa domarens spärrar och kortvarningens räkning
 ```
 
 Kommandona körs från repots rot.
@@ -26,3 +28,7 @@ Kommandona körs från repots rot.
   klick, mot den revision sidan läste, under låset i `../lagret/write-lock.ts`; varje ändring loggas i `.runtime/`.
 - **Domaren** (skillen `doma`): `node domen/domare/underlag.ts <film | bild | provmapp>` skriver underlaget i
   `slask/domen/domare/<prov>/`. Python-miljön lånas av mätningen (`../live-bj/python/`).
+- **Kortet i en levererad film** (skillen `granska-film`): `node domen/domare/kortet-mot-dockan.ts <film.mp4> --docka
+  <dockfilm.mp4> --rorelse <rorelse.json>` jämför filmens kort med dockans i samma ögonblick och skriver `kortet.json`
+  och blad med de varnade rutorna i `slask/domen/domare/<provet>/kortet/`. En varning säger var granskaren ska
+  titta; den är ingen dom.
