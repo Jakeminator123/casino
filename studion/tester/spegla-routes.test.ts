@@ -6,7 +6,8 @@ import http from 'node:http';
 import {mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {handleSpegla, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from '../server/spegla-routes.ts';
+import {handleSpegla, spegling, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from '../server/spegla-routes.ts';
+import {koa} from '../server/spegla-filma.ts';
 import {valdGiv} from '../sidor/lib/spegla.ts';
 
 // ── En egen liten casino-mapp med en film, två lyft, grunddockans rörelse, en inspelning och ett prov med en persons film ──
@@ -127,11 +128,36 @@ test("our frame k is shown against the film's second the lift has for it, and on
   // A recording older than the motion is not offered; a give with nothing to show is not listed.
   utimesSync(path.join(root, 'dockan/inspelningar/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4'), T - 60, T - 60);
   assert.deepEqual((await list()).givar[0].var.map(v => v.id), ['prov-a/05-anna-ger.mp4', 'prov-b/01-anna-tre-klipp.mp4']);   // (prov-a är det senare gjorda)
+  // The stale recording is asked to be made again, by the standard doll's motion only (a person's doll is a view of it), and
+  // the answer says how many are on their way; without the studio's queue nothing is asked and none is counted.
+  assert.equal((await list()).filmas, 0);
+  const asked: string[] = [];
+  const again = await spegling({casino: root, probe, filma: f => { asked.push(`${f.docka}/${f.rorelse}`); return true; }});
+  assert.deepEqual(asked, ['grund/p4-danilo']); assert.equal(again.filmas, 1);
+  assert.equal((await spegling({casino: root, probe, filma: () => false})).filmas, 0, 'a motion whose last run failed is not counted as on its way');
   for (const [prov, fil] of [['prov-a', '05-anna-ger.mp4'], ['prov-b', '01-anna-tre-klipp.mp4']]) {
     PROBES[fil] = {width: 1728, height: 972, fps: 30, frames: 12};   // (dubbelt så lång som rörelsen)
     utimesSync(path.join(root, `domen/prov/${prov}/${fil}`), T + 1, T + 1);
   }
   assert.deepEqual((await list()).givar, []);
+});
+
+test('the queue films one motion at a time, never the same twice, and rests a motion whose run failed', async () => {
+  const kort: string[] = [], klara: (() => void)[] = [];
+  let nu = 1_000_000;
+  const med = (f: {docka: string; rorelse: string}) => new Promise<number>(done => { kort.push(f.rorelse); klara.push(() => done(f.rorelse === 'faller' ? 1 : 0)); });
+  const ko = (rorelse: string) => koa({docka: 'grund', rorelse}, med, () => nu);
+  const tick = () => new Promise(r => setTimeout(r, 5));
+  assert.equal(ko('p1-danilo'), true); assert.equal(ko('p1-danilo'), true, 'already waiting: still on its way, not queued twice');
+  assert.equal(ko('faller'), true); assert.equal(koa({docka: '../x', rorelse: 'p1'}, med, () => nu), false, 'not a name of a motion');
+  await tick(); assert.deepEqual(kort, ['p1-danilo'], 'one at a time');
+  klara[0](); await tick(); assert.deepEqual(kort, ['p1-danilo', 'faller']);
+  klara[1](); await tick();
+  assert.equal(ko('faller'), false, 'a run that failed is not asked again at once');
+  nu += 11 * 60_000; assert.equal(ko('faller'), true, 'but after a while it is');
+  await tick(); klara[2](); await tick();
+  assert.equal(ko('p1-danilo'), true, 'a finished motion can be filmed again when it goes stale');
+  await tick(); klara[3](); await tick();
 });
 
 test('without the film on the machine there is no film, and its route finds nothing', async () => {
