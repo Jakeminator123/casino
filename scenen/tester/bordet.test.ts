@@ -1,0 +1,79 @@
+// Skyddar: kontrakten mellan scenen och standarden, och hans ord i domen/DOMAR.md – scenens filt och reling ligger där livebordets
+// filt är mätt, rummen står på samma golv som bordet, och kortplatsernas ramar syns aldrig i Scenen.
+//   node --test scenen/tester/bordet.test.ts
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {LIVE} from '../../standarden/table-live.ts';
+import * as bord from '../bord.ts';
+import * as rum from '../rum.ts';
+import * as hall from '../spelhall.ts';
+import {RAIL, railPoint, section, sweep, tableUnder} from '../bord.ts';
+import {railTop} from '../mugghallare.ts';
+import {DEFAULTS} from '../scen.ts';
+import {MARKS, checkValue, keySpec} from '../nycklar.ts';
+import {validateState} from '../utseenden.ts';
+
+const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} mot ${b}`);
+// Livebordets filt i scenens tal: x tvärs, s från dealerns kant mot spelarna (scenen lägger bordet vid livebordets kant).
+const F = LIVE.felt, CX = F.centre[0] - LIVE.edge[0], CS = F.centre[2] - LIVE.edge[2], R = F.radius;
+const offEdge = (x: number, s: number) => Math.hypot(x - CX, s - CS) - R;
+const MM = 2e-4; // 0,2 mm: filtens kant ritas med raka stycken, och livebordets cirkel stämmer på 1,8 mm mot filmen
+
+test('the felt the scene draws is the live table\'s half circle: the rail stands on its edge, and the edge meets the dealer\'s edge where the live felt does', () => {
+  const size = tableUnder(1);
+  // the rail's inner foot: a section with one point on the felt's edge, swept round the arc as the roll is
+  const foot = sweep(section([[0, 0], [0.001, 0]], () => 1), 96, 1, null, size).getAttribute('position');
+  let worst = 0, where = 0;
+  for (let i = 0; i < foot.count; i += 2) { const d = offEdge(foot.getX(i), foot.getZ(i)); if (Math.abs(d) > Math.abs(worst)) { worst = d; where = i; } }
+  assert.ok(Math.abs(worst) <= MM, `relingen står ${(worst * 1000).toFixed(2)} mm ${worst > 0 ? 'utanför' : 'innanför'} livebordets filtkant vid x ${foot.getX(where).toFixed(3)}, s ${foot.getZ(where).toFixed(3)}`);
+  // the ends: on the dealer's edge, as wide as the live felt there (its circle's middle lies 1,56 cm behind that edge)
+  const half = Math.sqrt(R * R - CS * CS), last = foot.count - 2;
+  near(foot.getZ(0), 0, 1e-9, 'vänstra änden i kanten'); near(foot.getZ(last), 0, 1e-9, 'högra änden i kanten');
+  near(foot.getX(0), CX + half, MM, 'vänstra änden (dealerns vänster, skon)'); near(foot.getX(last), CX - half, MM, 'högra änden');
+  // what is set into the rail finds the same edge: a point on the live felt's edge is on the roll's inner foot, and the
+  // roll's top runs RAIL.centre out from it (the cup holders, mugghallare.ts)
+  for (const deg of [5, 30, 60, 90, 120, 150, 175]) {
+    const q = deg * Math.PI / 180, p = railPoint(CX + R * Math.cos(q), CS + R * Math.sin(q), size, q);
+    assert.ok(Math.abs(p.o) <= MM, `${deg}°: punkten på livebordets kant ligger ${(p.o * 1000).toFixed(2)} mm från relingens fot`);
+  }
+  for (const t of [0.2, 0.8, Math.PI / 2, 2.3, 2.9]) { const top = railTop(t, size); near(Math.hypot(top[0] - CX, top[2] - CS), R + RAIL.centre, MM, `relingens mitt vid t ${t.toFixed(2)}`); }
+});
+
+test('the felt itself, as the table lays it, covers the live felt and nothing more', () => {
+  const felt = (bord as {feltGeometry?: (size: unknown) => {getAttribute(name: string): {count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number}}}).feltGeometry;
+  assert.ok(felt, 'bord.ts lägger filten med feltGeometry, som går att pröva utan webbläsare');
+  const p = felt(tableUnder(1)).getAttribute('position');
+  for (let i = 1; i < p.count; i++) { assert.equal(p.getY(i), 0); assert.ok(Math.abs(offEdge(p.getX(i), p.getZ(i))) <= MM && p.getZ(i) >= -1e-9, `filtens punkt ${i} ligger på livebordets kant`); }
+  assert.ok(offEdge(p.getX(0), p.getZ(0)) < -0.1 && p.getZ(0) > 0, 'solfjäderns mitt ligger inne på filten');
+});
+
+test('the built rooms stand on the table\'s floor: the salon\'s and the hall\'s floor, at the room\'s unit, is where the table\'s base stands', () => {
+  // the table's floor is the live table's: its felt feltOverFloor over the floor (slutlett from the dealers' eyes)
+  assert.equal(bord.BASE.floor, -LIVE.floor.feltOverFloor);
+  const floor = (rum as {FLOOR?: number}).FLOOR;
+  assert.equal(typeof floor, 'number', 'rum.ts säger var de byggda rummens golv ligger');
+  // a built room is drawn at ROOM_VIEW.unit of the scene's metres a metre (rum.ts place)
+  near(floor! * rum.ROOM_VIEW.unit, bord.BASE.floor, 1e-9, 'salongens golv i scenens meter');
+  near((hall.HALL as {floor?: number}).floor ?? NaN, floor!, 1e-9, 'spelhallens golv är rummens');
+  // a machine with its stool is built in its own metres, standing on y = 0, and the hall sets it on the floor: nothing of it
+  // reaches under that floor
+  const body = hall.machineBody().position, lowest = Math.min(...body.filter((_, i) => i % 3 === 1));
+  near(lowest, 0, 1e-9, 'spelautomaten och dess pall står på sitt eget golv');
+});
+
+test('the card places\' frames never show in the scene (domen/DOMAR.md): no mark draws them, and an old look or address that names them is read without them', () => {
+  assert.ok(!(bord.FELT_MARKS as readonly string[]).includes('boxes'), 'filten har inga kortrutor att rita');
+  assert.ok(!MARKS.some(m => m.value === 'boxes'), 'panelen har ingen ruta för kortrutor');
+  assert.ok(!(bord.feltMarks(DEFAULTS.marks) as Set<string>).has('boxes'), 'scenens grund ritar inga kortrutor');
+  assert.ok(!(bord.feltMarks('boxes,rings') as Set<string>).has('boxes'));
+  // his saved looks and old addresses: the word is read past without an error, as a retired key is
+  assert.deepEqual(validateState({marks: 'boxes,rings'}), {state: {marks: 'rings'}, errors: []});
+  assert.deepEqual(validateState({marks: 'trim,boxes'}), {state: {marks: 'trim'}, errors: []});
+  assert.deepEqual(validateState({marks: 'boxes'}), {state: {marks: 'none'}, errors: []});
+  assert.deepEqual(validateState({marks: 'all'}), {state: {marks: 'all'}, errors: []});
+  // every mark written out, the frames with them, is every mark the scene has: the same picture as the scene's grund
+  assert.deepEqual(validateState({marks: 'trim,arc,text,logo,boxes,rings,numbers'}), {state: {marks: 'all'}, errors: []});
+  // a word the scene never had is still refused, also beside the frames
+  assert.match(checkValue(keySpec('marks')!, 'rings,stars') ?? '', /stars/);
+  assert.match(validateState({marks: 'boxes,stars'}).errors.join(), /stars/);
+});

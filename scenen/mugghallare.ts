@@ -10,27 +10,26 @@
 // (A line of light along the felt edge stood here until 2026-11-11; Jakob turned it down as not natural light. Light on the
 // table comes from the room: the table's surface 'photo' and roomLight.)
 import * as T from 'three';
-import {RAIL, railPoint, roomReflection, sized, type RailLink, type TableSize} from './bord.ts';
+import {RAIL, edgeAt, edgeT, railPoint, roomReflection, sized, type RailLink, type TableSize} from './bord.ts';
 
 /**
- * Where cup holders sit along the rail: the angle on the players' arc (0 at the +x end, π at the -x end) of one between
- * each pair of neighbouring seats and one outside each end seat, as far out as the seats are apart. `seats` are the bet rings
- * (dealer metres: x across, s from the dealer-side edge). One that would land on the rail's rounded ends is left out. The angles
- * are those of the oval the table is built with (`size`, sized): under the standard's lens the table is a real table's depth
- * (tableUnder in bord.ts), almost twice TABLE's, and angles read against TABLE's own oval put the holders
- * decimetres from the gaps between the seats.
+ * Where cup holders sit along the rail: the t of the felt's edge (bord.ts edgeAt: 0 at the +x end, π at the -x end) of one
+ * between each pair of neighbouring seats and one outside each end seat, as far out as the seats are apart. `seats` are the bet
+ * rings (dealer metres: x across, s from the dealer-side edge), each read in its direction from the middle of the felt's edge
+ * (edgeT). One that would land on the rail's rounded ends is left out. The edge is the one the table is built with (`size`,
+ * sized): read against another, the holders would stand decimetres from the gaps between the seats.
  */
 export function cupAngles(seats: {x: number; s: number}[], size: TableSize = 1): number[] {
-  const {a, b} = sized(size), at = seats.map(p => Math.atan2(p.s / b, p.x / a)).sort((p, q) => p - q); if (at.length < 2) return [];
+  const edge = sized(size), at = seats.map(p => edgeT(edge, p.x, p.s)).sort((p, q) => p - q); if (at.length < 2) return [];
   const step = (at[at.length - 1] - at[0]) / (at.length - 1), out = [at[0] - step / 2];
   for (let i = 0; i < at.length - 1; i++) out.push((at[i] + at[i + 1]) / 2);
   out.push(at[at.length - 1] + step / 2);
   return out.filter(t => t > 0.12 && t < Math.PI - 0.12);
 }
-/** The middle of the leather roll's top at arc angle t: [x, y, z] in the table's own metres (z from the dealer-side edge toward the players), for a table of `size` (sized). */
+/** The middle of the leather roll's top at t of the felt's edge (edgeAt): [x, y, z] in the table's own metres (z from the dealer-side edge toward the players), for a table of `size` (sized). */
 export function railTop(t: number, size: TableSize = 1): number[] {
-  const {a, b} = sized(size), l = Math.hypot(b * Math.cos(t), a * Math.sin(t));
-  return [a * Math.cos(t) + RAIL.centre * b * Math.cos(t) / l, RAIL.top, b * Math.sin(t) + RAIL.centre * a * Math.sin(t) / l];
+  const at = edgeAt(sized(size), t);
+  return [at.x + RAIL.centre * at.nx, RAIL.top, at.s + RAIL.centre * at.ns];
 }
 
 // A cup holder. radius: the well's inner wall; depth: from the lip down to its bottom, which has a rounded corner `corner` wide.
@@ -76,10 +75,10 @@ const wobble = (q: number) => 0.6 * Math.sin(3 * q + 1.1) + 0.4 * Math.sin(5 * q
  * (the roll's texture coordinates; shade = the dark line where it meets the rim) and the cover over all of it at the roll's surface.
  */
 export function cupParts(angles: number[], size: TableSize = 1) {
-  const well = part(), lip = part(), collar = part(), cover = part(), {radius: R, depth, corner, lip: L, bend, sink} = CUP, rim = R + L.width, {a, b} = sized(size);
+  const well = part(), lip = part(), collar = part(), cover = part(), {radius: R, depth, corner, lip: L, bend, sink} = CUP, rim = R + L.width, edge = sized(size);
   for (const t of angles) {
-    const [cx, , cz] = railTop(t, size), l = Math.hypot(b * Math.cos(t), a * Math.sin(t)), m = Math.hypot(a * Math.sin(t), b * Math.cos(t));
-    const out = [b * Math.cos(t) / l, a * Math.sin(t) / l], along = [-a * Math.sin(t) / m, b * Math.cos(t) / m]; // across the rail (away from the felt) and along it
+    const [cx, , cz] = railTop(t, size), at = edgeAt(edge, t);
+    const out = [at.nx, at.ns], along = [at.tx, at.ts]; // across the rail (away from the felt) and along it
     const turns = Array.from({length: AROUND + 1}, (_, i) => 2 * Math.PI * i / AROUND);
     const dir = (q: number) => [Math.cos(q) * out[0] + Math.sin(q) * along[0], Math.cos(q) * out[1] + Math.sin(q) * along[1]]; // the plan direction at q round the cup
     const roll = (q: number, r: number) => { const d = dir(q); return railPoint(cx + r * d[0], cz + r * d[1], size, t); };

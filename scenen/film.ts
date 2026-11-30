@@ -146,6 +146,10 @@ export function createPlayers(onShow: (texture: T.Texture, path: string) => void
   // An element let go of: stopped, its frame requests cancelled, its source dropped (the browser frees the decoder) and its texture freed.
   const drop = (video: HTMLVideoElement, texture: T.Texture) => { video.pause(); for (const id of asked.get(video) ?? []) video.cancelVideoFrameCallback(id); asked.delete(video); video.removeAttribute('src'); video.load(); texture.dispose(); };
   const show = (i: number) => { current = i; onShow(players[i].texture, players[i].path); onChange(); };
+  // A start the browser refuses (a page that must be touched first, a film it cannot play) leaves the queue paused, and the page
+  // is told, so that it never shows a film as playing that stands still; Space starts it again (toggle). A start that a pause cut
+  // short (AbortError) is no refusal.
+  const start = (video: HTMLVideoElement) => { video.play().catch((error: unknown) => { if (gone || (error as {name?: string} | null)?.name === 'AbortError') return; paused = true; onChange(); }); };
   // The middle of the part's first frame, also for frame 0: an element that has never been seeked takes about a quarter
   // of a second to get going and drops its first frames; one that waits on a seeked frame starts on the next frame.
   const startTime = (p: Player) => (p.start + 0.5) / p.fps;
@@ -167,7 +171,7 @@ export function createPlayers(onShow: (texture: T.Texture, path: string) => void
     const n = (i + 1) % list.length, next = list[n]; list[i].video.pause(); moveTo(next.video, startTime(next));
     const swap = () => { if (list === players) show(n); };
     if (typeof next.video.requestVideoFrameCallback === 'function') frameCall(next.video, swap); else later(swap, 40);
-    next.video.play().catch(() => {});
+    start(next.video);
   }
   async function load(parts: Part[]) {
     if (gone) return;
@@ -183,7 +187,7 @@ export function createPlayers(onShow: (texture: T.Texture, path: string) => void
     // After dispose() neither listener is left, and the promise stays open: nothing waits on a queue that is gone.
     await Promise.all(list.map(p => new Promise<void>((resolve, reject) => { if (p.video.readyState >= 2) resolve(); else { listen(p.video, 'loadeddata', () => resolve(), true); listen(p.video, 'error', () => reject(Error(`Filmen kunde inte läsas: ${p.path}`)), true); } })));
     if (list !== players) return;
-    moveTo(list[0].video, startTime(list[0])); show(0); if (!paused) list[0].video.play().catch(() => {});
+    moveTo(list[0].video, startTime(list[0])); show(0); if (!paused) start(list[0].video);
   }
   async function seek(i: number, seconds: number) {
     if (gone) return;
@@ -194,7 +198,7 @@ export function createPlayers(onShow: (texture: T.Texture, path: string) => void
     if (gone || players[i] !== player) return;
     player.texture.needsUpdate = true; show(i);
   }
-  function toggle(force?: boolean) { if (gone) return; paused = force ?? !paused; const v = players[current]?.video; if (v) { if (paused) v.pause(); else v.play().catch(() => {}); } onChange(); }
+  function toggle(force?: boolean) { if (gone) return; paused = force ?? !paused; const v = players[current]?.video; if (v) { if (paused) v.pause(); else start(v); } onChange(); }
   return {
     load, toggle,
     // Takes the queue down for good, for a page that goes away: every element it made is stopped and emptied, its frame

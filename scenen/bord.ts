@@ -7,29 +7,58 @@
 // roll's leather and the room's light from the table's group (userData.rail).
 import * as T from 'three';
 import {BET, type BetSpot, type Spot} from './geometri.ts';
-import {STANDARD} from '../standarden/standard.ts';
 import {LIVE} from '../standarden/table-live.ts';
 
 export const FELTS: Record<string, [string, string]> = {green: ['#134232', '#0a2a20'], blue: ['#16325e', '#0b1c38'], vin: ['#571a26', '#330d15'], svart: ['#23272a', '#101214']};
-// The drawn table's own oval, which a size multiplies and the legs and the smoke are laid against: half width, depth toward the
-// players and rail width (the live table's, LIVE.rail). The table that stands is the live table's (tableUnder, STANDARD.bord in
-// standarden/standard.ts) in its place.
+// The drawn table's own oval, which a size given as one number multiplies, and which the legs are laid against: half width, depth
+// toward the players and rail width (the live table's, LIVE.rail). The table that stands is the live table's (tableUnder,
+// LIVE_FELT) in its place.
 export const TABLE = {a: 0.95, b: 0.6, rail: LIVE.rail.width};
-// The table's size (state key tableSize): how many times TABLE's half width and depth the felt is. The dealer's edge stays where the
+// The table's size (state key tableSize): how many times its felt's width and depth the felt is. The dealer's edge stays where the
 // film has it (the felt grows sideways and toward the players), the rail keeps its own width, and the print stays where the film
 // deals: a larger table has more plain felt round it. Below 1 the outer bet rings reach the rail; above 1.4 the felt image ends.
 export const TABLE_SIZE = {min: 0.9, max: 1.4};
-/** The felt's half width and depth at a size (held within TABLE_SIZE; anything that is no number is 1). */
-// A size is one number for the whole oval, or the oval's width and depth each by itself, in real metres. `base`: another table's
-// half width and depth in TABLE's place (the live table's half circle, STANDARD.bord in standarden/standard.ts), which the size then
-// multiplies as it multiplies TABLE.
-export type TableSize = number | {wide: number; deep: number; base?: {a: number; b: number}};
-export function sized(size: TableSize = 1): {a: number; b: number} {
+/**
+ * The felt's edge toward the players: the arc of an oval round (x, s), a across and b toward the players, as far as it lies in
+ * front of the dealer's edge (s = 0), where it is cut by that straight edge. Table metres: x across, s from the dealer's edge.
+ */
+export type Oval = {x: number; s: number; a: number; b: number};
+/**
+ * The live table's felt (standarden/table-live.ts LIVE.felt, mätt): a half circle whose middle lies 1.56 cm behind the dealer's
+ * edge and 2 mm toward his left, so that it meets that edge a little short of its widest point (scenen/tester/bordet.test.ts).
+ */
+export const LIVE_FELT: Oval = {x: LIVE.felt.centre[0] - LIVE.edge[0], s: LIVE.felt.centre[2] - LIVE.edge[2], a: LIVE.felt.radius, b: LIVE.felt.radius};
+// A size is one number for TABLE's oval, or the oval's width and depth each by itself, in real metres. `base`: another table's
+// felt in TABLE's place (the live table's, LIVE_FELT), which the size multiplies about the middle of the dealer's edge.
+export type TableSize = number | {wide: number; deep: number; base?: Oval};
+/** The felt's edge at a size (held within TABLE_SIZE; anything that is no number is 1). */
+export function sized(size: TableSize = 1): Oval {
   const within = (v: number) => Number.isFinite(v) ? Math.min(TABLE_SIZE.max, Math.max(TABLE_SIZE.min, v)) : 1;
-  return typeof size === 'number' ? {a: TABLE.a * within(size), b: TABLE.b * within(size)} : {a: (size.base?.a ?? TABLE.a) * within(size.wide), b: (size.base?.b ?? TABLE.b) * within(size.wide) * (size.deep > 0 ? size.deep : 1)};
+  if (typeof size === 'number') { const k = within(size); return {x: 0, s: 0, a: TABLE.a * k, b: TABLE.b * k}; }
+  const base = size.base ?? {x: 0, s: 0, a: TABLE.a, b: TABLE.b}, k = within(size.wide), deep = size.deep > 0 ? size.deep : 1;
+  return {x: base.x * k, s: base.s * k * deep, a: base.a * k, b: base.b * k * deep};
 }
-/** The table that stands: the live table's half circle in its own metres (STANDARD.bord), as wide as `size` asks. */
-export const tableUnder = (size: number): TableSize => ({wide: size, deep: 1, base: {a: STANDARD.bord.halfWidth, b: STANDARD.bord.depth}});
+/** The table that stands: the live table's felt (LIVE_FELT), as wide as `size` asks. */
+export const tableUnder = (size: number): TableSize => ({wide: size, deep: 1, base: LIVE_FELT});
+/** How far the felt reaches toward the players from the dealer's edge. */
+export const feltDepth = (o: Oval) => o.s + o.b;
+// The angle round the oval's middle where its arc leaves the dealer's edge at his left (the arc runs from there over the players
+// to π less it, at his right).
+const leaves = (o: Oval) => Math.asin(Math.max(-1, Math.min(1, -o.s / o.b)));
+/**
+ * The felt's edge at t, from 0 where it leaves the dealer's edge at his left (+x, the shoe) over the players to π where it
+ * meets that edge at his right: the point (x, s), the outward normal (nx, ns) and the direction along the edge toward his
+ * right (tx, ts). Every part of the table that follows the edge (the felt, the rail's sweep, railPoint, the print's shade
+ * of the rail, the cup holders) takes it from here.
+ */
+export function edgeAt(o: Oval, t: number) {
+  const q0 = leaves(o), q = q0 + (Math.PI - 2 * q0) * t / Math.PI, c = Math.cos(q), s = Math.sin(q), n = Math.hypot(o.b * c, o.a * s), m = Math.hypot(o.a * s, o.b * c);
+  return {x: o.x + o.a * c, s: o.s + o.b * s, nx: o.b * c / n, ns: o.a * s / n, tx: -o.a * s / m, ts: o.b * c / m};
+}
+/** The t of edgeAt for the angle q round the oval's middle (the inverse of its mapping). */
+const tOfAngle = (o: Oval, q: number) => { const q0 = leaves(o); return (q - q0) * Math.PI / (Math.PI - 2 * q0); };
+/** The t of edgeAt in the direction of a point of the plan as seen from the oval's middle (x across, s from the dealer's edge). */
+export const edgeT = (o: Oval, x: number, s: number) => tOfAngle(o, Math.atan2((s - o.s) / o.b, (x - o.x) / o.a));
 // What the table stands on. column: the first base, one thick leg on a brass foot; it was never meant to be seen, and from a
 // camera that has backed away it is ugly (Jakob, 2026-11-11). legs: two tapered legs of photographed wood on brass plinths with
 // a stretcher between them, a brass foot rail on the players' side, a board that closes the underside, and the table's shadow
@@ -49,8 +78,10 @@ export type TableSurface = 'painted' | 'photo' | Nature;
 export type TableCloth = 'print' | RunwayCloth;
 // The kinds of print on the felt, each its own switch. The state key holds them as one word: "all", "none" or a comma list.
 // trim: the dark list along the dealer's edge and its gold line; arc: the gold arc in front of the card places; text: BLACKJACK
-// PAYS 3 TO 2; logo: the logo text and its two lines; boxes: the card places; rings: the bet rings; numbers: the seat numbers in them.
-export const FELT_MARKS = ['trim', 'arc', 'text', 'logo', 'boxes', 'rings', 'numbers'] as const;
+// PAYS 3 TO 2; logo: the logo text and its two lines; rings: the bet rings; numbers: the seat numbers in them. The card places
+// have no frames: the live table has none, and they never show in the scene (domen/DOMAR.md); a word that names them
+// (boxes, until 2026-11-30) is read past (feltMarks, and RETIRED_MARKS in nycklar.ts).
+export const FELT_MARKS = ['trim', 'arc', 'text', 'logo', 'rings', 'numbers'] as const;
 export type FeltMark = typeof FELT_MARKS[number];
 export function feltMarks(text: string | null | undefined): Set<FeltMark> {
   const words = (text ?? 'all').trim().toLowerCase(); if (words === 'all') return new Set(FELT_MARKS);
@@ -167,8 +198,9 @@ float lampLight(vec3 p){
   return 1. - lampOn + lampOn * min(1., max(l.y, 0.) / d / d2 * smoothstep(lampCone, 1., dot(-l / d, lampAxis)) * lampRef);
 }`;
 // What the table stands on: heights above the felt (floor, the underside of the top, where the rail's apron ends) and where the
-// two legs stand (legX from the middle, legZ from the dealer's edge toward the players), dealer metres. Ours: no film shows them.
-export const BASE = {floor: -0.95, under: -0.15, legX: 0.58, legZ: 0.25, rail: -0.72};
+// two legs stand (legX from the middle, legZ from the dealer's edge toward the players), dealer metres. Ours: no film shows them;
+// the floor is the live table's (LIVE.floor, slutlett), and the built rooms stand on it (rum.ts FLOOR).
+export const BASE = {floor: -LIVE.floor.feltOverFloor, under: -0.15, legX: 0.58, legZ: 0.25, rail: -0.72};
 export const PRINT = {width: 2.8, depth: 1.4, back: 0.1, pxW: 4096, pxH: 2048}; // the felt image covers width x depth metres and starts `back` behind the dealer edge
 export const FELT_PX_PER_M = PRINT.pxW / PRINT.width; // what a cloth tile is stored at, to be drawn into the felt image as it is
 const GOLD = '#d8b665';
@@ -214,25 +246,29 @@ const BEAD = section([[-0.0022, -0.003], [-0.0022, 0.0008], [-0.0012, 0.0032], [
 const APRON = section([[-0.006, -0.002], [-0.003, -0.01], [-0.002, -0.03], [-0.002, -0.075], [-0.002, -0.118], [-0.0027, -0.126], [-0.006, -0.1305], [-0.014, -0.133], [-0.052, -0.15]].map(([o, y]) => [RL.width + o, y]),
   (o, y) => (0.28 + 0.72 * Math.min(1, Math.max(0, (-RL.below - 0.001 - y) / 0.034))) * (y < -0.128 ? 0.7 : 1));
 
-// Sweeps a section along the players' arc. Each ring sits at the felt-edge point P(t) and the section's `out` runs along the edge's
-// true outward normal, so the rail keeps its width round the tight ends. `cap` rounds the two ends off past the dealer's edge: the
-// section shrinks toward `core` while it moves `length` on. u runs along the arc in tiles of `tile` metres (the length along that line
-// of the section, so the grain does not stretch round the ends); v runs once round the section, 0 to 1, so textures can follow it.
+// The length of the felt's edge from t0 to t1, in eight straight pieces (as sweep sums it, and ringAlong after it).
+const edgeLength = (o: Oval, t0: number, t1: number) => { let sum = 0;
+  for (let k = 0; k < 8; k++) { const p = edgeAt(o, t0 + (t1 - t0) * k / 8), q = edgeAt(o, t0 + (t1 - t0) * (k + 1) / 8); sum += Math.hypot(q.x - p.x, q.s - p.s); }
+  return sum; };
+// Sweeps a section along the players' arc. Each ring sits at the felt-edge point P(t) (edgeAt) and the section's `out` runs along the
+// edge's true outward normal, so the rail keeps its width round the tight ends. `cap` rounds the two ends off past the dealer's edge:
+// the section shrinks toward `core` while it moves `length` on. u runs along the arc in tiles of `tile` metres (the length along that
+// line of the section, so the grain does not stretch round the ends); v runs once round the section, 0 to 1, so textures can follow it.
 type Cap = {length: number; core: number[]; steps: number};
 export function sweep(sec: Section, rings: number, tile: number, cap: Cap | null, size: TableSize = 1) {
-  const {a, b} = sized(size), M = sec.points.length, K = cap ? cap.steps : 0, position: number[] = [], uv: number[] = [], index: number[] = [];
+  const edge = sized(size), M = sec.points.length, K = cap ? cap.steps : 0, position: number[] = [], uv: number[] = [], index: number[] = [];
   const list: {t: number; push: number; shrink: number}[] = [];
   for (let k = K; k >= 1; k--) list.push({t: 0, push: cap!.length * Math.sin(k / K * Math.PI / 2), shrink: Math.cos(k / K * Math.PI / 2)});
   for (let i = 0; i <= rings; i++) list.push({t: Math.PI * i / rings, push: 0, shrink: 1});
   for (let k = 1; k <= K; k++) list.push({t: Math.PI, push: cap!.length * Math.sin(k / K * Math.PI / 2), shrink: Math.cos(k / K * Math.PI / 2)});
   let along = 0, last = 0;
   for (const ring of list) {
-    for (let k = 0; k < 8 && ring.t > last; k++) { const t0 = last + (ring.t - last) * k / 8, t1 = last + (ring.t - last) * (k + 1) / 8; along += Math.hypot(a * (Math.cos(t1) - Math.cos(t0)), b * (Math.sin(t1) - Math.sin(t0))); }
+    if (ring.t > last) along += edgeLength(edge, last, ring.t);
     last = ring.t;
-    const t = ring.t, nl = Math.hypot(b * Math.cos(t), a * Math.sin(t)), nx = b * Math.cos(t) / nl, nz = a * Math.sin(t) / nl, phi = Math.atan2(nz, nx), past = t < 1 ? -ring.push : ring.push;
+    const at = edgeAt(edge, ring.t), nx = at.nx, nz = at.ns, phi = Math.atan2(nz, nx), past = ring.t < 1 ? -ring.push : ring.push;
     for (let j = 0; j < M; j++) {
       let [o, y] = sec.points[j]; if (cap) { o = cap.core[0] + (o - cap.core[0]) * ring.shrink; y = cap.core[1] + (y - cap.core[1]) * ring.shrink; }
-      position.push(a * Math.cos(t) + o * nx, y, b * Math.sin(t) + o * nz - ring.push); uv.push((along + o * phi + past) / tile, sec.v[j]);
+      position.push(at.x + o * nx, y, at.s + o * nz - ring.push); uv.push((along + o * phi + past) / tile, sec.v[j]);
     }
   }
   for (let r = 0; r < list.length - 1; r++) for (let j = 0; j < M - 1; j++) { const q = r * M + j; index.push(q, q + M, q + 1, q + 1, q + M, q + M + 1); }
@@ -253,6 +289,19 @@ export function sweep(sec: Section, rings: number, tile: number, cap: Cap | null
 const ROLL_RINGS = 128;
 /** The leather roll round the players' arc with its rounded ends past the dealer's edge, as build() draws it for a table of `size`. */
 export const rollGeometry = (size: TableSize = 1) => sweep(ROLL, ROLL_RINGS, ROLL.length, {length: 0.036, core: CORE, steps: 9}, size);
+/**
+ * The felt as build() lays it for a table of `size`, in the table's own metres: a fan of triangles from a point well inside it
+ * over the N + 1 points of its edge (edgeAt), and the triangle along the dealer's edge between the edge's two ends; its texture
+ * coordinates are the print's (PRINT).
+ */
+export function feltGeometry(size: TableSize = 1, N = 96) {
+  const edge = sized(size), uvOf = (x: number, s: number) => [(x + PRINT.width / 2) / PRINT.width, 1 - (s + PRINT.back) / PRINT.depth];
+  const inside = 0.4 * feltDepth(edge), position = [edge.x, 0, inside], uv = [...uvOf(edge.x, inside)], index: number[] = [];
+  for (let i = 0; i <= N; i++) { const at = edgeAt(edge, Math.PI * i / N); position.push(at.x, 0, at.s); uv.push(...uvOf(at.x, at.s)); if (i) index.push(0, i, i + 1); }
+  index.push(0, N + 1, 1); // the dealer-side triangle between the two ends of the arc
+  const geometry = new T.BufferGeometry(); geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geometry.setIndex(index);
+  return geometry;
+}
 // The top half of the roll's section, out from the felt edge, with each point's normal as the mesh has it: computeVertexNormals adds
 // the faces' normals, each as long as its face is large, so a point's normal is the sum of its two segments' normals, each as long
 // as its segment. [out, up].
@@ -264,29 +313,27 @@ const ROLL_TOP = ROLL.points.flatMap((p, j, points) => {
 // The arc's length at each of the roll's rings for a table's size, summed as sweep sums it.
 const RING_ALONG = new Map<string, Float64Array>();
 function ringAlong(size: TableSize): Float64Array {
-  const {a, b} = sized(size), key = `${a}:${b}`; let along = RING_ALONG.get(key); if (along) return along; along = new Float64Array(ROLL_RINGS + 1);
-  for (let i = 1; i <= ROLL_RINGS; i++) { const t0 = Math.PI * (i - 1) / ROLL_RINGS, t1 = Math.PI * i / ROLL_RINGS; let s = along[i - 1];
-    for (let k = 0; k < 8; k++) { const p = t0 + (t1 - t0) * k / 8, q = t0 + (t1 - t0) * (k + 1) / 8; s += Math.hypot(a * (Math.cos(q) - Math.cos(p)), b * (Math.sin(q) - Math.sin(p))); }
-    along[i] = s; }
+  const edge = sized(size), key = `${edge.x}:${edge.s}:${edge.a}:${edge.b}`; let along = RING_ALONG.get(key); if (along) return along; along = new Float64Array(ROLL_RINGS + 1);
+  for (let i = 1; i <= ROLL_RINGS; i++) along[i] = along[i - 1] + edgeLength(edge, Math.PI * (i - 1) / ROLL_RINGS, Math.PI * i / ROLL_RINGS);
   RING_ALONG.set(key, along); return along;
 }
 /**
  * Where a point of the table's plan (x across, z toward the players, table metres as the table's group has them) lies on the rail's
- * roll for a table of `size`: the angle t of the felt edge it stands out from (Newton's method from `near`) and how far out along
+ * roll for a table of `size`: the t of the felt edge it stands out from (edgeAt; Newton's method from `near`) and how far out along
  * that edge's normal (o); the roll's top there, as the mesh draws it: its height above the felt (y), the leather's texture
  * coordinates (u, v, as sweep gives them) and its normal [x, y, z]. For points over the top half of the roll (o from about 0.005 to
  * the roll's width, RL.width); beyond it the top's last segment goes on.
  */
 export function railPoint(x: number, z: number, size: TableSize = 1, near = Math.PI / 2) {
-  const {a, b} = sized(size); let t = near;
-  for (let i = 0; i < 8; i++) { const c = Math.cos(t), s = Math.sin(t), dx = x - a * c, dz = z - b * s; t -= (dz * b * c - dx * a * s) / (-(a * a * s * s + b * b * c * c) - dx * a * c - dz * b * s); }
-  const normalAt = (q: number) => { const l = Math.hypot(b * Math.cos(q), a * Math.sin(q)); return [b * Math.cos(q) / l, a * Math.sin(q) / l]; };
-  const [nx, nz] = normalAt(t), o = (x - a * Math.cos(t)) * nx + (z - b * Math.sin(t)) * nz;
+  // Newton's method on the angle round the oval's middle, to where the line from the edge to the point stands square on the edge
+  const edge = sized(size), {a, b} = edge, q0 = leaves(edge); let angle = q0 + (Math.PI - 2 * q0) * near / Math.PI;
+  for (let i = 0; i < 8; i++) { const c = Math.cos(angle), s = Math.sin(angle), dx = x - edge.x - a * c, dz = z - edge.s - b * s; angle -= (dz * b * c - dx * a * s) / (-(a * a * s * s + b * b * c * c) - dx * a * c - dz * b * s); }
+  const t = tOfAngle(edge, angle), at = edgeAt(edge, t), nx = at.nx, nz = at.ns, o = (x - at.x) * nx + (z - at.s) * nz;
   let j = 0; while (j < ROLL_TOP.length - 2 && ROLL_TOP[j + 1].o < o) j++;
   const p = ROLL_TOP[j], q = ROLL_TOP[j + 1], f = (o - p.o) / (q.o - p.o), out = p.n[0] + (q.n[0] - p.n[0]) * f, up = p.n[1] + (q.n[1] - p.n[1]) * f, l = Math.hypot(out, up);
   // u between the two rings round the point, each with its own normal's angle (the o * phi of sweep)
   const along = ringAlong(size), step = Math.PI / ROLL_RINGS, r = Math.min(ROLL_RINGS - 1, Math.max(0, Math.floor(t / step))), g = t / step - r;
-  const uAt = (i: number) => { const [ix, iz] = normalAt(i * step); return (along[i] + o * Math.atan2(iz, ix)) / ROLL.length; };
+  const uAt = (i: number) => { const n = edgeAt(edge, i * step); return (along[i] + o * Math.atan2(n.ns, n.nx)) / ROLL.length; };
   return {t, o, y: p.y + (q.y - p.y) * f, u: uAt(r) + (uAt(r + 1) - uAt(r)) * g, v: p.v + (q.v - p.v) * f, normal: [out / l * nx, up / l, out / l * nz]};
 }
 
@@ -394,13 +441,16 @@ export function roomReflection() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping; return t;
 }
 
-// marks: the kinds of print drawn (feltMarks; absent = all).
+// spots: the card places, which the print is laid out from (the logo past the dealer's cards, the arc and the text before the seats'
+// cards); none of them is drawn. marks: the kinds of print drawn (feltMarks; absent = all).
 // size: the table's size (sized); the rail's shadow on the felt follows the felt's edge.
-// bets: the bet rings, round the live table's measured bet marks (geometri.ts setupBets). A spot's turn turns its printed card place.
+// bets: the bet rings, round the live table's measured bet marks (geometri.ts setupBets).
 export type FeltPrint = {spots: Spot[]; logo: string; felt: string; marks?: string; cloth?: TableCloth; size?: TableSize; bets: BetSpot[]};
 // What the table offers what is set into its rail (createTable's group.userData.rail).
 export type RailLink = {leather: T.Material; follow(material: T.MeshStandardMaterial, own: number): void};
-export function createTable(lit: <M extends T.Material>(material: M) => M = m => m) {
+// `missing`: told the file of a picture of the table that cannot be read (a material map, a hide, a Runway felt), so that the page
+// says so; the table then wears what it wore before the picture came (the painted walnut, the drawn leather, the code's felt).
+export function createTable(lit: <M extends T.Material>(material: M) => M = m => m, missing: (file: string) => void = () => {}) {
   const canvas = document.createElement('canvas'); canvas.width = PRINT.pxW; canvas.height = PRINT.pxH;
   const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace; texture.anisotropy = 16;
   const group = new T.Group(), k = PRINT.pxW / PRINT.width, X = (x: number) => (x + PRINT.width / 2) * k, Y = (s: number) => (s + PRINT.back) * k;
@@ -447,7 +497,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     if (woven) return; woven = true;
     const loader = new T.TextureLoader(), read = (name: string) => loader.loadAsync(`media/materials/denim_fabric-${name}.webp`).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(16, 8); t.anisotropy = 8; return t; });
     Promise.all([read('nor_gl'), read('rough')]).then(([normalMap, roughnessMap]) => { Object.assign(cloth, {normalMap, roughnessMap}); cloth.normalScale.set(0.6, 0.6); cloth.needsUpdate = true;
-      if (wool) { Object.assign(wool, {normalMap, roughnessMap}); wool.needsUpdate = true; } }, () => {});
+      if (wool) { Object.assign(wool, {normalMap, roughnessMap}); wool.needsUpdate = true; } }, () => missing('denim_fabric-*.webp'));
   }
   // A surface "natur" (NATURES), made the first time it is asked for: the felt as the lit cloth with a napped cloth's sheen (a pale
   // green that shows where the felt is seen at a low angle; its weave is laid on more faintly, since a felt has none of its own),
@@ -464,7 +514,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
       const image = new Image(); image.src = finish.hide;
       image.decode().then(() => { const c = document.createElement('canvas'); c.width = c.height = LEATHER_PX; const g = c.getContext('2d', {willReadFrequently: true})!, cell = LEATHER_PX / finish.repeat; g.imageSmoothingQuality = 'high';
         for (let j = 0; j < finish.repeat; j++) for (let i = 0; i < finish.repeat; i++) g.drawImage(image, i * cell, j * cell, cell, cell);
-        Object.assign(upholstered, leatherTextures(ROLL, ROLL.seams, {data: g.getImageData(0, 0, LEATHER_PX, LEATHER_PX).data, width: LEATHER_PX, depth: finish.depth, grain: finish.grain, rough: finish.rough, folds: finish.folds})); upholstered.needsUpdate = true; }, () => {});
+        Object.assign(upholstered, leatherTextures(ROLL, ROLL.seams, {data: g.getImageData(0, 0, LEATHER_PX, LEATHER_PX).data, width: LEATHER_PX, depth: finish.depth, grain: finish.grain, rough: finish.rough, folds: finish.folds})); upholstered.needsUpdate = true; }, () => missing(finish.hide.slice(MATERIALS.length)));
     }
     return {wool: wool!, hide};
   }
@@ -474,7 +524,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     const loader = new T.TextureLoader(), read = (name: string, colour: boolean) => loader.loadAsync(`media/materials/wood_table-${name}.webp`).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 1.5); t.anisotropy = 8; if (colour) t.colorSpace = T.SRGBColorSpace; return t; });
     Promise.all([read('diffuse', true), read('nor_gl', false), read('rough', false)]).then(([map, normalMap, roughnessMap]) => {
       Object.assign(timber, {map, normalMap, roughnessMap, roughness: 0.85}); timber.color.set(0x9a7052); timber.normalScale.set(0.45, 0.45); timber.needsUpdate = true;
-      const along = map.clone(); along.repeat.set(1, 0.4); along.needsUpdate = true; skirt.map = along; skirt.color.set(0xa67a58); skirt.needsUpdate = true; }, () => {});
+      const along = map.clone(); along.repeat.set(1, 0.4); along.needsUpdate = true; skirt.map = along; skirt.color.set(0xa67a58); skirt.needsUpdate = true; }, () => missing('wood_table-*.webp'));
   }
 
   // A generated photograph's felt (RUNWAY_CLOTHS): a finished tile at the print's own pixels per metre, read the first time the
@@ -483,7 +533,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   const runwayTiles = new Map<RunwayCloth, CanvasPattern | null>();
   function runwayPattern(g: CanvasRenderingContext2D, which: RunwayCloth): CanvasPattern | null {
     if (!runwayTiles.has(which)) { runwayTiles.set(which, null); const image = new Image(); image.src = RUNWAY_CLOTHS[which].url;
-      image.decode().then(() => { runwayTiles.set(which, g.createPattern(image, 'repeat')); if (lastPrint?.cloth === which) draw(lastPrint); }, () => {}); }
+      image.decode().then(() => { runwayTiles.set(which, g.createPattern(image, 'repeat')); if (lastPrint?.cloth === which) draw(lastPrint); }, () => missing(RUNWAY_CLOTHS[which].url.slice(MATERIALS.length))); }
     return runwayTiles.get(which) ?? null;
   }
 
@@ -503,9 +553,9 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     if (on.has('trim')) { g.fillStyle = '#17110c'; g.fillRect(0, 0, PRINT.pxW, Y(0.016)); g.fillStyle = GOLD; g.globalAlpha = 0.55; g.fillRect(0, Y(0.016), PRINT.pxW, 3); g.globalAlpha = 1; }
     // the rail's soft shadow on the felt along the arc: a dark band just outside the felt edge, blurred inward and clipped to the felt
     const edge = sized(print.size);
-    g.save(); g.beginPath(); g.ellipse(X(0), Y(0), edge.a * k, edge.b * k, 0, 0, 2 * Math.PI); g.clip();
+    g.save(); g.beginPath(); g.ellipse(X(edge.x), Y(edge.s), edge.a * k, edge.b * k, 0, 0, 2 * Math.PI); g.clip();
     for (const [width, blur, alpha] of [[0.04, 0.016, 0.55], [0.01, 0.0035, 0.65]]) { g.filter = `blur(${Math.round(blur * k)}px)`; g.strokeStyle = `rgba(3,2,1,${alpha})`; g.lineWidth = 2 * width * k;
-      g.beginPath(); g.ellipse(X(0), Y(0), (edge.a + width) * k, (edge.b + width) * k, 0, 0, 2 * Math.PI); g.stroke(); }
+      g.beginPath(); g.ellipse(X(edge.x), Y(edge.s), (edge.a + width) * k, (edge.b + width) * k, 0, 0, 2 * Math.PI); g.stroke(); }
     g.restore();
     const seats = print.spots.filter(p => /^P\d\.C1$/.test(p.id)), row = seats.length ? seats.reduce((t, p) => t + p.s, 0) / seats.length : 0.35, span = Math.max(0.3, ...seats.map(p => Math.abs(p.x))) * 1.5;
     // The cards are real cards, 88 mm long, and the dealer's own lie near his edge: the print is laid in the order his cards, the
@@ -523,14 +573,10 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
       g.save(); g.fillStyle = GOLD; g.globalAlpha = 0.9; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(REAL_PRINT.logo * k)}px Georgia, 'Times New Roman', serif`; g.fillText(logo, X(0), logoY);
       const half = g.measureText(logo).width / 2; g.lineWidth = 2; g.strokeStyle = GOLD; g.globalAlpha = 0.6; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(X(0) + d * (half + 24), logoY); g.lineTo(X(0) + d * (half + 110), logoY); g.stroke(); }
       g.restore(); }
-    // the card places of the first two cards (a row's later cards lie over them and have no frame, as on Blender's table,
-    // dockan/bygge/bygg_bord.py), each a real card's size; a bet circle at each seat's bet mark, with the seat's number
-    const cardW = 0.063 * k, cardH = REAL_PRINT.card * k, betRadius = BET.radius * k;
+    // a bet circle at each seat's bet mark, with the seat's number (the card places get no frame: FELT_MARKS)
+    const betRadius = BET.radius * k;
     const ring = (seat: string, at: number) => { g.globalAlpha = 0.5; if (on.has('rings')) { g.beginPath(); g.arc(0, at, betRadius, 0, 7); g.stroke(); }
       if (on.has('numbers')) { g.font = `600 ${Math.round(0.02 * k)}px Georgia, serif`; g.fillStyle = GOLD; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(seat, 0, at); } };
-    for (const p of print.spots.filter(p => /C[12]$/.test(p.id))) { const first = p.id.endsWith('C1'); g.save(); g.translate(X(p.x), Y(p.s)); if (p.turn) g.rotate(p.turn); g.strokeStyle = GOLD; g.globalAlpha = first ? 0.6 : 0.25; g.lineWidth = 3;
-      if (on.has('boxes')) { g.beginPath(); g.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 8); g.stroke(); }
-      g.restore(); }
     for (const b of print.bets) { g.save(); g.translate(X(b.x), Y(b.s)); g.strokeStyle = GOLD; g.lineWidth = 3; ring(b.id.slice(1), 0); g.restore(); }
     texture.needsUpdate = true;
   }
@@ -539,29 +585,25 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   function build(edgeZ: number, base: TableBase = 'column', surface: TableSurface = 'painted', size: TableSize = 1) {
     for (const child of [...group.children]) { group.remove(child); (child as T.Mesh).geometry?.dispose(); }
     group.position.set(0, 0, edgeZ); setLamp(lampStrength);
-    const N = 96, {a, b} = sized(size), grown = a / TABLE.a, {rail} = TABLE, uvOf = (x: number, s: number) => [(x + PRINT.width / 2) / PRINT.width, 1 - (s + PRINT.back) / PRINT.depth];
-    const position = [0, 0, b * 0.4], uv = [...uvOf(0, b * 0.4)], index: number[] = [];
-    for (let i = 0; i <= N; i++) { const t = Math.PI * i / N, x = a * Math.cos(t), s = b * Math.sin(t); position.push(x, 0, s); uv.push(...uvOf(x, s)); if (i) index.push(0, i, i + 1); }
-    index.push(0, N + 1, 1); // the dealer-side triangle between the two ends of the arc
-    const feltGeometry = new T.BufferGeometry(); feltGeometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); feltGeometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); feltGeometry.setIndex(index);
+    const edge = sized(size), {a} = edge, depth = feltDepth(edge), grown = a / TABLE.a, {rail} = TABLE, sheet = feltGeometry(size);
     const nature = isNature(surface) ? natural(surface) : null;
-    if (surface !== 'painted') { weave(); feltGeometry.computeVertexNormals(); const normal = feltGeometry.getAttribute('normal') as T.BufferAttribute; for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); } // the cloth faces up
-    group.add(new T.Mesh(feltGeometry, nature ? ((NATURES[surface as Nature] as Finish).duk ? dukFelt : nature.wool) : surface === 'photo' ? cloth : felt));
+    if (surface !== 'painted') { weave(); sheet.computeVertexNormals(); const normal = sheet.getAttribute('normal') as T.BufferAttribute; for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); } // the cloth faces up
+    group.add(new T.Mesh(sheet, nature ? ((NATURES[surface as Nature] as Finish).duk ? dukFelt : nature.wool) : surface === 'photo' ? cloth : felt));
     // padded rail round the players' arc with rounded ends past the dealer's edge, the brass bead along the felt, then the apron
     railLink.leather = nature ? nature.hide : leather;
     group.add(new T.Mesh(rollGeometry(size), railLink.leather));
     group.add(new T.Mesh(sweep(BEAD, 128, 1, {length: 0.004, core: [0.0035, 0], steps: 3}, size), bead));
     group.add(new T.Mesh(sweep(APRON, 96, 0.6, null, size), base === 'legs' ? skirt : apron));
     const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => { const m = new T.Mesh(geometry, material); m.position.set(x, y, z); group.add(m); return m; };
-    add(new T.BoxGeometry(2 * (a + rail), 0.16, 0.02), wood, 0, -0.082, -0.011);
-    if (base === 'column') { add(new T.CylinderGeometry(0.16, 0.24, 0.78, 32), wood, 0, -0.55, b * 0.45); add(new T.CylinderGeometry(0.42, 0.46, 0.05, 48), brass, 0, -0.93, b * 0.45); return; }
+    add(new T.BoxGeometry(2 * (a + rail), 0.16, 0.02), wood, edge.x, -0.082, -0.011);
+    if (base === 'column') { add(new T.CylinderGeometry(0.16, 0.24, 0.78, 32), wood, 0, -0.55, depth * 0.45); add(new T.CylinderGeometry(0.42, 0.46, 0.05, 48), brass, 0, -0.93, depth * 0.45); return; }
     photographed();
     // the legs stand as far in under a larger top as under this one
     const {floor, under} = BASE, legX = BASE.legX * grown, legZ = BASE.legZ * grown, height = under - floor - 0.02, oval = (geometry: T.BufferGeometry, deep: number) => geometry.scale(1, 1, deep);
     // the grain runs up a leg, not round it: the cylinder's texture coordinates change places
     const upright = (geometry: T.BufferGeometry) => { const uv = geometry.getAttribute('uv') as T.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * 0.9, uv.getX(i) * 1.6); return geometry; };
     // a board under the top, so that nothing looks up into the table
-    const closed = new T.Shape(Array.from({length: 65}, (_, i) => new T.Vector2((a + 0.05) * Math.cos(Math.PI * i / 64), (b + 0.05) * Math.sin(Math.PI * i / 64))));
+    const board: Oval = {...edge, a: a + 0.05, b: edge.b + 0.05}, closed = new T.Shape(Array.from({length: 65}, (_, i) => { const at = edgeAt(board, Math.PI * i / 64); return new T.Vector2(at.x, at.s); }));
     add(new T.ShapeGeometry(closed).rotateX(Math.PI / 2), timber, 0, under + 0.004, 0);
     for (const side of [-1, 1]) {
       add(upright(oval(new T.CylinderGeometry(0.082, 0.112, height, 40), 1.9)), timber, side * legX, floor + 0.02 + height / 2, legZ); // a leg, oval in plan, wider at the floor
@@ -570,10 +612,11 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     }
     add(new T.BoxGeometry(2 * legX, 0.07, 0.05), timber, 0, floor + 0.3, legZ); // the stretcher between the legs
     // the brass foot rail on the players' side, on four short posts
-    const railPath = new T.CatmullRomCurve3(Array.from({length: 33}, (_, i) => { const t = Math.PI * (0.13 + 0.74 * i / 32); return new T.Vector3((a - 0.06) * Math.cos(t), BASE.rail, (b + 0.02) * Math.sin(t)); }));
+    const footRail: Oval = {...edge, a: a - 0.06, b: edge.b + 0.02};
+    const railPath = new T.CatmullRomCurve3(Array.from({length: 33}, (_, i) => { const at = edgeAt(footRail, Math.PI * (0.13 + 0.74 * i / 32)); return new T.Vector3(at.x, BASE.rail, at.s); }));
     add(new T.TubeGeometry(railPath, 96, 0.013, 12), polished, 0, 0, 0);
     for (const u of [0.02, 0.34, 0.66, 0.98]) { const p = railPath.getPoint(u); add(new T.CylinderGeometry(0.009, 0.009, BASE.rail - floor, 12), polished, p.x, (BASE.rail + floor) / 2, p.z); }
-    add(new T.PlaneGeometry(3.3 * grown, 2.5 * grown).rotateX(-Math.PI / 2), shadow, 0, floor + 0.001, b * 0.42).renderOrder = -2; // the table's own shadow on the floor
+    add(new T.PlaneGeometry(3.3 * grown, 2.5 * grown).rotateX(-Math.PI / 2), shadow, 0, floor + 0.001, depth * 0.42).renderOrder = -2; // the table's own shadow on the floor
   }
   // The room the table reflects and is lit by: a prefiltered map of the room that is showing, turned as that room is, or null
   // for the room painted for the table. Only the photographed surfaces ask for it. `lights`: the lit materials and how much of

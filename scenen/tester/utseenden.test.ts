@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {scenePresetStore} from '../spara-utseende.ts';
 import {DEFAULTS} from '../scen.ts';
-import {SCENE_KEYS, checkValue, inUse} from '../nycklar.ts';
+import {SCENE_KEYS, checkValue, inUse, readQuery} from '../nycklar.ts';
 import {SHIPPED, asRequest, effective, lookDifferences, lookQuery, matchPreset, overRequest, savedState} from '../utseenden.ts';
 
 const base = os.tmpdir();
@@ -89,10 +89,17 @@ test('a dragged slider is kept as the address writes it: right after a save, the
   const dragged = {...DEFAULTS, zoom: 37 * 45 / 972, yaw: -37 * 45 / 972 * 7, dust: 0.123456789};
   const kept = savedState(dragged, DEFAULTS);
   assert.deepEqual(kept, {dust: 0.1235, yaw: -11.9907, zoom: 1.713});
-  // the 3D page reads its address as scenen/sida.ts does: a number for a number, 1 for true, the word as it stands
-  const read: Record<string, unknown> = {...DEFAULTS};
-  for (const [key, value] of new URLSearchParams(lookQuery(kept))) { const base = (DEFAULTS as Record<string, unknown>)[key]; read[key] = typeof base === 'number' ? Number(value) : typeof base === 'boolean' ? value === '1' : value; }
-  assert.deepEqual(lookDifferences(read as typeof DEFAULTS, effective(DEFAULTS, kept)), []);
+  // the 3D page reads its address with readQuery (scenen/sida.ts): a number for a number, 1 for true, the word as it stands
+  const read = readQuery(new URLSearchParams(lookQuery(kept)), DEFAULTS);
+  assert.deepEqual(read.errors, []);
+  assert.deepEqual(lookDifferences(effective(DEFAULTS, read.state), effective(DEFAULTS, kept)), []);
+});
+
+test('an address the 3D page cannot use is said, not drawn: a value that does not fit its key is left out and named, the rest is read', () => {
+  const read = readQuery(new URLSearchParams('zoom=abc&pitch=-12&dz=9&ui=0&robot=1&lins=bred&toString=1&room=kuliss&marks=boxes,rings&sway=1'), DEFAULTS);
+  // ui and robot are the page's own words, lins a key that has gone; kuliss and the card places' frames are read as what stands in their place
+  assert.deepEqual(read.state, {pitch: -12, room: 'salong', marks: 'rings', sway: true});
+  assert.deepEqual(read.errors, ['zoom ska vara ett tal', 'dz ska ligga mellan −0,5 och 1,6']);
 });
 
 test('his own look: saved, listed after the shipped one, overwritten only against its revision, taken away', async t => {
@@ -159,6 +166,31 @@ test('a broken file is named, not served as a look', async t => {
   assert.deepEqual(presets.map(p => p.name), ['basgrund']);
   assert.equal(problems.length, 2);
   await assert.rejects(store.load('trasig'), fails(500));
+});
+
+test('a register of rooms that cannot be read is said as that: his looks are not called broken, and nothing is saved against a guess', async t => {
+  const root = await temp(t), store = scenePresetStore(root), register = path.join(root, 'scenen/rum.json');
+  await copyFile('scenen/utseenden/casino.json', path.join(root, 'scenen/utseenden/casino.json'));
+  const saysRegister = (error: unknown) => fails(500)(error) && /Rumsregistret/.test((error as Error).message);
+  for (const text of ['{', '{"rooms": 3}']) {
+    await writeFile(register, text);
+    await assert.rejects(store.list(), saysRegister, text);
+    await assert.rejects(store.load('casino'), saysRegister, text);
+    await assert.rejects(store.save('kvall-i-skogen', mine, undefined), saysRegister, text);
+  }
+  await rm(register);
+  await assert.rejects(store.list(), saysRegister, 'utan register');
+  assert.deepEqual((await readdir(path.join(root, 'scenen/utseenden'))).sort(), ['basgrund.json', 'casino.json'], 'nothing was written');
+});
+
+test('a folder of looks that cannot be read is an error, not an empty list', async t => {
+  const root = await mkdtemp(path.join(base, 'scene-presets-')); t.after(() => rm(root, {recursive: true, force: true}));
+  await mkdir(path.join(root, 'scenen'), {recursive: true}); await copyFile('scenen/rum.json', path.join(root, 'scenen/rum.json'));
+  await writeFile(path.join(root, 'scenen/utseenden'), 'en fil där mappen ska vara');
+  await assert.rejects(scenePresetStore(root).list(), (error: unknown) => fails(500)(error) && /Utseendena/.test((error as Error).message));
+  // a checkout with no looks at all is an empty list
+  await rm(path.join(root, 'scenen/utseenden'));
+  assert.deepEqual((await scenePresetStore(root).list()).presets, []);
 });
 
 test('a key that does nothing in this state rests: the felt colour belongs to the drawn felt, not to a Runway cloth', () => {
