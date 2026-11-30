@@ -208,7 +208,8 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   källans hand går hem efter ett kort (`lyft/vilan.ts` `VILAN_KALLOR`: Frasses låga väg från plats 1 kort 2, Danilos båge
   upp och ned från plats 2 kort 2), riktad om till de andra platserna, i källans medelfart längs vägen och aldrig fortare
   än hans topp; handen öppnas i luften och sätts ned på filten, underarmen an mot rullen. Vänstern går samtidigt hem från
-  skon i vägen `hem` (vårt eget), och axlarna och huvudet reser sig medan handen går, som i källornas lyft (inte efter
+  skon i vägen `hem` (vårt eget; från plats 1, där högerns arm ligger över dess väg, först när den har passerat, så att
+  armarna inte korsar varandra), och axlarna och huvudet reser sig medan handen går, som i källornas lyft (inte efter
   händerna som i `hem`). Handen vrids högst 6° per ruta; därför är den hemma först efter 1,3–1,7 s från plats 1 och
   0,9–1,3 s från plats 2, där underarmen svänger ut och tillbaka (filmen: 0,5–0,8 s), och efter 0,5–1,1 s från de andra.
   Alla tre går in i svansen i givens fart (arvet): handleden, handens vridning, armbågen,

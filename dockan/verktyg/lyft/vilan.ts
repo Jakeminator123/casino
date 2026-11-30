@@ -30,11 +30,13 @@ export const VILAN_KALLOR: Record<Kallnamn, {kortplats: string; lyft: string}> =
  * från och till de andelarna av vägen, i luften innan handen sätts ned (Frasses handflata är nedåt hela vägen hem; Danilos
  * hand syns inte i 14 av 30 rutor); öppnad som hem till skon (0,75–0,96) gick fingrarna upp till 36 mm i filten. `landar`:
  * handen sätts ned på minst så många rutor (annars SVANS.landar av vägen). `efter`: axlarna och huvudet går högst så många
- * rutor efter att handen är hemma (i lyften rör de sig 10 och 9 rutor efter, till lyftets slut). `handledMarginal`: taket
+ * rutor efter att handen är hemma (i lyften rör de sig 10 och 9 rutor efter, till lyftets slut). `armarIsar`: sedda uppifrån
+ * håller sig armarna två underarmars tjocklek vid handleden och så många meter till isär: vänstern väntar vid skon tills
+ * högerns arm har passerat (från plats 1 korsade armarna annars varandra). `handledMarginal`: taket
  * för handen mot underarmen tas in mjukt så många grader under HANDLED_FRI (laggHogern). `blickByte`: blickens fart ändras
  * högst så många grader per ruta när den går till kameran (lyft-kolla.ts spärrar över 3).
  */
-export const VILAN_SVANS = {stilla: 0.1, skala: {minst: 0.5, mest: 1}, minst: 12, blicken: 4, ryck: {forst: 0.003, sedan: 0.008}, oppna: {fran: 0.35, till: 0.75}, landar: 5, efter: 12, handledMarginal: 2, blickByte: 2.5};
+export const VILAN_SVANS = {stilla: 0.1, skala: {minst: 0.5, mest: 1}, minst: 12, blicken: 4, ryck: {forst: 0.003, sedan: 0.008}, oppna: {fran: 0.35, till: 0.75}, landar: 5, efter: 12, armarIsar: 0.02, handledMarginal: 2, blickByte: 2.5};
 
 /** Riktningen åt kroppen (−z) vinkelrätt mot vägens riktning `u` längs filten; dess längd är |u.x| (noll där vägen går rakt mot kroppen). */
 export const motKroppen = (u: Vec3): Vec3 => [u[2] * u[0], 0, -1 + u[2] * u[2]];

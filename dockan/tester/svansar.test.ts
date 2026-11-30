@@ -221,6 +221,19 @@ test('vägen direkt hem till vilan: handen vrids lugnt och hålls nära underarm
   assert.deepEqual(fel, []);
 });
 
+// ARMARNA KORSAR INTE VARANDRA (Jakob om Frasses väg till handbytet: händerna korsar inte varandra): sedda uppifrån håller sig
+// höger och vänster underarm och hand minst två underarmars tjocklek vid handleden och VILAN_SVANS.armarIsar isär. Från plats 1
+// ligger högerns underarm över vänsterns väg hem från skon, så där väntar vänstern tills den har passerat.
+test('vägen direkt hem till vilan: armarna korsar inte varandra, sedda uppifrån', () => {
+  const fel: string[] = [], pts = (l: Frame['R']) => [0, 0.25, 0.5, 0.75, 1].flatMap(k => [l.e.map((v, i) => v + (l.w[i] - v) * k), l.w.map((v, i) => v + (l.p[9][i] - v) * k)]);
+  for (const [docka, doll] of Object.entries(LIVE_DOLLS)) { const krav = 2 * Math.min(...doll.forearmSkin) + SVANS.vilan.armarIsar - 0.0005;
+    for (const kalla of KALLOR) for (const id of KORTPLATSER) { const F = hemTillVilan(docka, id, kalla).frames;
+      // (från ruta 1: ruta 0 är givens)
+      let minst = Infinity, vid = 0; F.forEach((f, t) => { if (t) for (const p of pts(f.L)) for (const q of pts(f.R)) { const d = Math.hypot(p[0] - q[0], p[2] - q[2]); if (d < minst) { minst = d; vid = t; } } });
+      if (minst < krav) fel.push(`${docka} ${id} ${kalla}: armarna ${(minst * 1000).toFixed(0)} mm isär i ruta ${vid}`); } }
+  assert.deepEqual(fel, []);
+});
+
 // KROPPEN FÖLJER KÄLLAN: i båda källornas lyfta vägar hem rör sig axlarna och huvudet medan handen går, och har gått det mesta
 // när den stannar (live-bj/data/lyft/danilo-plats-2-kort-2 och frasse-plats-1-kort-2). Det går emot en äldre regel för
 // vägen från skon (kroppen först när händerna är hemma), som saknade förlaga. Huvudet går högst SVANS.huvudMest per ruta.

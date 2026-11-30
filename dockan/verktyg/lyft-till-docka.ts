@@ -2093,8 +2093,9 @@ function svansTillBytet(o: {G: Frame[]; v: number; ligger: number; A: Frame[]; p
  * att handen går i källans fart längs vägen (inte hans tid), vrids högst SVANS.vridMest per ruta, och minst
  * VILAN_SVANS.minst rutor. Tummen lyfts först ur kortet (LYFT_FINGER), handen vrids med underarmen (laggHogern) och öppnas
  * till vilans platta hand som hem till skon, och underarmen läggs an mot rullen (vila). Den går in i svansen i givens fart
- * (arv). VÄNSTERN går samtidigt från skon hem i vägen hem från skon (`hem`, overgang: dess hand ruta för ruta, armen mot
- * axeln i rutan). AXLARNA OCH HUVUDET går från givens ställning till vilans medan handen går, som källans (kroppensTid: när
+ * (arv). VÄNSTERN går från skon hem i vägen hem från skon (`hem`, overgang: dess hand ruta för ruta, armen mot axeln i
+ * rutan), samtidigt med högern eller, där högerns arm ligger över dess väg (plats 1), när den har passerat
+ * (VILAN_SVANS.armarIsar). AXLARNA OCH HUVUDET går från givens ställning till vilans medan handen går, som källans (kroppensTid: när
  * handen är hemma har de gått källans andel), högst SVANS.axelMest och SVANS.huvudMest per ruta, i givens fart in i
  * svansen; blicken går till kameran kring rutan där handen är hemma (VILAN_SVANS.blicken), och huvudets mål, lutningen och
  * minen i huvudets takt. Sista rutan är vilan. `takt`: rutan där handen är hemma och svansens längd, givna (en persons
@@ -2115,10 +2116,11 @@ function svansTillVilan(o: {G: Frame[]; v: number; a1: Frame; hem: ReturnType<ty
   // än SVANS.axelMest och SVANS.huvudMest per ruta. Följde resten handens takt tog den 34 rutor efter handen från plats 1, där
   // handen är långsammare än källans, och vägen blev lika lång som över skon)
   const dS = Math.max(length(sub(g0.R.s, A.R.s)), length(sub(g0.L.s, A.L.s))), dH = length(sub(g0.h, A.h));
+  let nMinst = 0;
   for (let T = T0; ; T += 2) {
     const kropp = (andel: number, d: number, mest: number) => Math.max(Math.min(kroppensTid(T, andel), T + VILAN_SVANS.efter), 1.875 * d / mest);
     const DS = kropp(vag.axlar, dS, SVANS.axelMest), DH = kropp(vag.huvud, dH, SVANS.huvudMest);
-    const N = o.takt ? o.takt.rutor : Math.max(Math.ceil(DS), Math.ceil(DH), TL + 2, T + 2) + 1, ds = Math.min(DS, N - 1), dh = Math.min(DH, N - 1);
+    const N = o.takt ? o.takt.rutor : Math.max(Math.ceil(DS), Math.ceil(DH), TL + 2, T + 2, nMinst) + 1, ds = Math.min(DS, N - 1), dh = Math.min(DH, N - 1);
     const bs = (j: number) => mjuk(j / ds), bh = (j: number) => mjuk(j / dh), b = VILAN_SVANS.blicken, J = Array.from({length: N}, (_, j) => j);
     // (i givens fart in i svansen: arvet)
     const RsA = medArv(J.map(j => lerp(g0.R.s, A.R.s, bs(j))), sub(g0.R.s, g1.R.s), N - 1), LsA = medArv(J.map(j => lerp(g0.L.s, A.L.s, bs(j))), sub(g0.L.s, g1.L.s), N - 1);
@@ -2131,11 +2133,14 @@ function svansTillVilan(o: {G: Frame[]; v: number; a1: Frame; hem: ReturnType<ty
       return length(axB) < 1e-9 ? lerp(g0.g, A.g, m) : add(hA0[j], mul(unit(turned(d0, unit(axB), vb * m)), L)); }), sub(g0.g, g1.g), N - 1);
     const hvA = medArv(J.map(j => lerp(g0.hv ?? g0.g, A.hv ?? A.g, bh(j))), sub(g0.hv ?? g0.g, g1.hv ?? g1.g), N - 1);
     const minerna = [...new Set([...Object.keys(g0.a ?? {}), ...Object.keys(A.a ?? {})])], sL0 = armbagsSida(g0.L), sLA = armbagsSida(A.L);
-    // VÄNSTERN: vägen hem från skon, ruta för ruta, armen mot axeln i rutan (skjuten fram där den annars inte når)
-    const hL = J.map(j => handAv(hem[Math.min(j, hem.length - 1)].L, -1)), utL = J.map(j => Math.max(0, length(sub(hL[j].w, LsA[j])) - narL));
-    const framL = J.map(j => j === 0 || j === N - 1 ? 0 : Math.min(AXEL_FRAM, Math.max(0, ...utL.map((x, i) => x * smooth(1 - Math.abs(j - i) / 5)))));
-    const stomme = J.map((j): Stomruta => { const Ls = framL[j] > 0 ? add(LsA[j], mul(unit(sub(hL[j].w, LsA[j])), framL[j])) : LsA[j], k = bh(j);
-      return {card: {...g0.card}, L: j === 0 ? g0.L : armAv(Ls, hL[j], unit(lerp(sL0, sLA, mjuk(j / TL))), doll), Rs: RsA[j], h: hA0[j], g: gA[j], hv: hvA[j], ht: r1((g0.ht ?? 0) + ((A.ht ?? 0) - (g0.ht ?? 0)) * k),
+    // VÄNSTERN: vägen hem från skon, ruta för ruta, efter `s` rutor vid skon (nedan), armen mot axeln i rutan (skjuten fram där
+    // den annars inte når)
+    const vansterArmar = (s: number) => { const hL = J.map(j => handAv(hem[clamp(j - s, 0, hem.length - 1)].L, -1)), utL = J.map(j => Math.max(0, length(sub(hL[j].w, LsA[j])) - narL));
+      const framL = J.map(j => j === 0 || j === N - 1 ? 0 : Math.min(AXEL_FRAM, Math.max(0, ...utL.map((x, i) => x * smooth(1 - Math.abs(j - i) / 5)))));
+      return J.map((j): Limb => j === 0 ? g0.L : armAv(framL[j] > 0 ? add(LsA[j], mul(unit(sub(hL[j].w, LsA[j])), framL[j])) : LsA[j], hL[j], unit(lerp(sL0, sLA, mjuk((j - s) / TL))), doll)); };
+    const armar0 = vansterArmar(0);
+    const stomme = J.map((j): Stomruta => { const k = bh(j);
+      return {card: {...g0.card}, L: armar0[j], Rs: RsA[j], h: hA0[j], g: gA[j], hv: hvA[j], ht: r1((g0.ht ?? 0) + ((A.ht ?? 0) - (g0.ht ?? 0)) * k),
         a: Object.fromEntries(minerna.map(nm => [nm, Math.round(clamp01((g0.a?.[nm] ?? 0) + ((A.a?.[nm] ?? 0) - (g0.a?.[nm] ?? 0)) * k) * 1000) / 1000]))}; });
     // HÖGERN: källans väg i dockans takt; tummen rakt upp ur kortet på SVANS.lyft rutor, och ned på filten de sista SVANS.landar.
     // Källans hand är redan på väg i rutan där vägen tas, och den ökar farten fort (Frasse från 0,13 till 0,88 m/s på fyra
@@ -2162,11 +2167,24 @@ function svansTillVilan(o: {G: Frame[]; v: number; a1: Frame; hem: ReturnType<ty
     // (grunddockan håller taket med en halv grads marginal: en persons docka går i hennes takt, och hennes hand vrids upp till en
     // grad mer, 6,9° i Viktors väg från plats 1 när grunddockans var 5,9°)
     if (!o.takt && mestVrid(ut.steg).grader > SVANS.vridMest - 0.5 && T < T0 + 24) continue;
+    // VÄNSTERN VÄNTAR VID SKON tills högerns arm har passerat: från plats 1 ligger högerns underarm tvärs över vänsterns väg
+    // hem, och gick vänstern genast korsade armarna varandra i en halv sekund (plats 1, båda källorna; i rummet 4–5 cm över
+    // varandra, sett uppifrån i varandra). Vänstern går från den rutan där armarna (underarm och hand), sedda uppifrån längs
+    // filten, kommer minst närmare varandra än två underarmars tjocklek vid handleden och VILAN_SVANS.armarIsar (summan över
+    // rutorna; medan högern lämnar kortet vid skon ligger de nära varandra hur länge vänstern än väntar, som i given)
+    const pts = (l: Limb) => [0, 0.25, 0.5, 0.75, 1].flatMap(k => [lerp(l.e, l.w, k), lerp(l.w, l.p[9], k)]);
+    const isar = (a: Limb, b: Limb) => { let m = Infinity; for (const p of pts(a)) for (const q of pts(b)) m = Math.min(m, Math.hypot(p[0] - q[0], p[2] - q[2])); return m; };
+    const krav = 2 * Math.min(...doll.forearmSkin) + VILAN_SVANS.armarIsar, sMest = o.takt ? Math.max(0, N - TL - 3) : T;
+    const forNara = (L: Limb[]) => J.reduce((x, j) => j > 0 && j < N - 1 ? x + Math.max(0, krav - isar(L[j], ut.frames[j].R)) : x, 0);
+    let s = 0, armarL = armar0, bast = forNara(armar0);
+    for (let x = 1; x <= sMest && bast > 0; x++) { const L = vansterArmar(x), f = forNara(L); if (f < bast - 1e-9) { bast = f; s = x; armarL = L; } }
+    if (!o.takt && s + TL + 2 > N - 1) { nMinst = s + TL + 3; T -= 2; continue; }
+    armarL.forEach((l, j) => { if (j > 0 && j < N - 1) ut.frames[j] = {...ut.frames[j], L: l}; });
     // (vänsterns armbåge lagd som en väg, an mot rullen nära vilan)
     armbagarnaJamnt(ut.frames, o.hip, doll, {sidor: ['L'], vila: true});
     const gatt = (q: (f: Frame) => Vec3) => Math.round((1 - length(sub(q(ut.frames[T]), q(sista))) / Math.max(1e-9, length(sub(q(g0), q(sista))))) * 100);
     const bage = Math.max(...J.slice(0, T).map(j => Math.abs(vidBrak(vag.sido, j / T * vag.rutor)) * skala)) * Math.hypot(P[0], P[2]);
-    return {...ut, T, TL, N, IN, E: N - 1 - Math.max(T, TL), vridGrader: r1(theta), mest: mestVrid(ut.steg), vagM: d, langdM: langd, skala: Math.round(skala * 100) / 100, bageMm: Math.round(bage * 1000),
+    return {...ut, T, TL, vantar: s, N, IN, E: N - 1 - Math.max(T, s + TL), armarMinstMm: Math.round(Math.min(...J.slice(1, N - 1).map(j => isar(armarL[j], ut.frames[j].R))) * 1000), vridGrader: r1(theta), mest: mestVrid(ut.steg), vagM: d, langdM: langd, skala: Math.round(skala * 100) / 100, bageMm: Math.round(bage * 1000),
       hogstMm: Math.round(Math.max(...ut.frames.map(f => f.R.w[1])) * 1000), axlarVidHemma: gatt(f => f.R.s), huvudVidHemma: gatt(f => f.h)};
   }
 }
@@ -2251,18 +2269,18 @@ function korVilan(doll: Doll, kallan: Kallan, ut: string, givar: {rad: Svans; o:
     const lyftets = id === kall.kortplats, hogern = lyftets ? 'lyftets egna rutor' : `riktad om från ${kall.kortplats} (${kallan.namn})`;
     const hur = lyftets ? `i ${kallansOrd}, lyftets egna rutor från samma ruta som given lämnas` : `som ${kallansOrd}, riktad om hit från ${kortplatsOrd(kall.kortplats)}`;
     skriv(fil, {fps: FPS, frameCount: S.N, ankare: {borjan: kod, slut: 'A1'}, rests: 0, hip: o.ank.hip, doll: namn, to: [id], marke: {kalla: o.marke}, svans: 'vilan',
-      about: `Dockan ${namn} går från kortet på ${id} ${SVANSSLAG.vilan.vad}: en svans till ${rel(o.hela)}, från dess ruta ${m + v}, där handen står stillast vid kortet (${kod}; samma ruta som de två andra svansarna), till vilan (A1, ${rel(vilaFil)}). Givens fil står orörd; den här ligger bredvid och väljs av mönstret i samlingen (svansar.monster) före en vila och efter rundans sista kort. Högern går hem på ${S.T} rutor ${hur}: hur långt längs vägen den har kommit, böjen åt kroppen (här ${S.bageMm} mm, ${S.skala} gånger källans) och höjden (högst ${S.hogstMm} mm över filten), i källans fart längs vägen (${Math.round(vag.fart * 100) / 100} m/s), inte hans tid. Den går in i svansen i givens fart, tummen lyfts först ur kortet, och handen vrids ${S.vridGrader}°, högst ${S.mest.grader}° på en ruta, med underarmen och öppnas till vilans platta hand. Vänstern går samtidigt från skon hem till vilan på ${S.TL} rutor, i vägen hem från skon (${rel(hemFil)}; vårt eget: i filmen ligger den redan i vilan). Axlarna och huvudet reser sig medan handen går, som källans: när handen är hemma har höger axel gått ${S.axlarVidHemma} % och huvudets mitt ${S.huvudVidHemma} % av vägen (i lyftet som mest ${Math.round(vag.axlar * 100)} och ${Math.round(vag.huvud * 100)} %), och resten går på ${S.E} rutor; blicken går till kameran när handen är hemma. Det givna kortet ligger kvar på platsen i varje ruta, också den sista.`,
+      about: `Dockan ${namn} går från kortet på ${id} ${SVANSSLAG.vilan.vad}: en svans till ${rel(o.hela)}, från dess ruta ${m + v}, där handen står stillast vid kortet (${kod}; samma ruta som de två andra svansarna), till vilan (A1, ${rel(vilaFil)}). Givens fil står orörd; den här ligger bredvid och väljs av mönstret i samlingen (svansar.monster) före en vila och efter rundans sista kort. Högern går hem på ${S.T} rutor ${hur}: hur långt längs vägen den har kommit, böjen åt kroppen (här ${S.bageMm} mm, ${S.skala} gånger källans) och höjden (högst ${S.hogstMm} mm över filten), i källans fart längs vägen (${Math.round(vag.fart * 100) / 100} m/s), inte hans tid. Den går in i svansen i givens fart, tummen lyfts först ur kortet, och handen vrids ${S.vridGrader}°, högst ${S.mest.grader}° på en ruta, med underarmen och öppnas till vilans platta hand. Vänstern går ${S.vantar ? `från skon hem till vilan på ${S.TL} rutor, när högerns arm har passerat (efter ${S.vantar} rutor vid skon; armarna minst ${S.armarMinstMm} mm isär)` : `samtidigt från skon hem till vilan på ${S.TL} rutor`}, i vägen hem från skon (${rel(hemFil)}; vårt eget: i filmen ligger den redan i vilan). Axlarna och huvudet reser sig medan handen går, som källans: när handen är hemma har höger axel gått ${S.axlarVidHemma} % och huvudets mitt ${S.huvudVidHemma} % av vägen (i lyftet som mest ${Math.round(vag.axlar * 100)} och ${Math.round(vag.huvud * 100)} %), och resten går på ${S.E} rutor; blicken går till kameran när handen är hemma. Det givna kortet ligger kvar på platsen i varje ruta, också den sista.`,
       made: {tool, ...lyftet, doll: namn, from: `${rel(o.hela)}#${m + v}`, to: rel(vilaFil), sources: {...o.sources, [rel(kallFil)]: sha(kallFil)}, kalla: o.kalla,
         svans: {slag: 'vilan', schema: SVANSSLAG.vilan.schema, giv: rad.giv, ruta: m + v, bytet: rad.bytet, rutaIBytet: v}, times: null,
         liftFrames: `lyftet är källans väg hem till vilan från liftFrom (${egen.o.riktad ? 'det riktade lyftets ruta, som svansarna till källans giv dit; ' : ''}made.hogern), lagd i dockans takt mellan kortet och vilan: svansens ruta t är inte lyftets ruta liftFrom + t; bara första rutan är givens`,
-        hand: {R: `${'b'.repeat(S.T)}${'v'.repeat(S.N - S.T)}`, L: `${'b'.repeat(S.TL)}${'v'.repeat(S.N - S.TL)}`},
+        hand: {R: `${'b'.repeat(S.T)}${'v'.repeat(S.N - S.T)}`, L: `${'v'.repeat(S.vantar)}${'b'.repeat(S.TL)}${'v'.repeat(S.N - S.vantar - S.TL)}`},
         hogern: {slag: hogern, lyft: rel(kallFil), lyftetsRutor: lyftets, hemPa: S.T, vagMm: Math.round(S.vagM * 1000), langdMm: Math.round(S.langdM * 1000), kallansVagMm: Math.round(vag.vagM * 1000), kallansFart: Math.round(vag.fart * 100) / 100,
           mjukStart: S.IN, skala: S.skala, bageMm: S.bageMm, hogstMm: S.hogstMm, vridGrader: S.vridGrader, vridMest: S.mest.grader, vridMestIRuta: S.mest.vid, handledMest: handled, lyftUrFiltenMm: S.lyftMm, axelFramMm: S.axelFramMm, handenInMm: S.handenInMm},
-        vanstern: {slag: 'vårt eget', som: rel(hemFil), hemPa: S.TL},
+        vanstern: {slag: 'vårt eget', som: rel(hemFil), vantarVidSkon: S.vantar, hemPa: S.vantar + S.TL, armarMinstMm: S.armarMinstMm},
         kroppen: {takt: 'källans', axlarVidHemma: S.axlarVidHemma, huvudVidHemma: S.huvudVidHemma, kallansAxlar: Math.round(vag.axlar * 100), kallansHuvud: Math.round(vag.huvud * 100), efter: S.E}, chosen: {landning: o.landning}},
       frames: S.frames});
-    rad.vilan = {rorelse: path.basename(fil, '.json'), rutor: S.N, hemPa: S.T, vanstern: S.TL, efter: S.E, hogern, vridGrader: S.vridGrader, vridMest: S.mest.grader, handledMest: handled};
-    console.log(`${path.basename(fil)}: ${S.N} rutor, högern hemma i ${S.T} (${hogern}), vänstern ${S.TL}, kroppen ${S.E} till; ${S.vridGrader}° och högst ${S.mest.grader}° per ruta, handleden ${handled}°; axeln ${S.axlarVidHemma} % och huvudet ${S.huvudVidHemma} % när handen är hemma`);
+    rad.vilan = {rorelse: path.basename(fil, '.json'), rutor: S.N, hemPa: S.T, vanstern: S.vantar + S.TL, efter: S.E, hogern, vridGrader: S.vridGrader, vridMest: S.mest.grader, handledMest: handled};
+    console.log(`${path.basename(fil)}: ${S.N} rutor, högern hemma i ${S.T} (${hogern}), vänstern ${S.vantar ? `väntar ${S.vantar}, sedan ` : ''}${S.TL} (armarna minst ${S.armarMinstMm} mm isär), kroppen ${S.E} till; ${S.vridGrader}° och högst ${S.mest.grader}° per ruta, handleden ${handled}°; axeln ${S.axlarVidHemma} % och huvudet ${S.huvudVidHemma} % när handen är hemma`);
   }
 }
 /** Samlingens fält svansar: slagen och mönstret (dockan/kropp/svans.ts), talen, och för varje kortplats och källa raden från korSvansar. */
