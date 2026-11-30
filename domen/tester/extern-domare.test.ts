@@ -7,7 +7,8 @@
 // Run: node --test domen/tester/extern-domare.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import fs, {existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {syncBuiltinESMExports} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -128,6 +129,49 @@ test('a run that never got its answer keeps its worst case in the ledger; an ans
   const other = await repo(t), n = net();
   for (let i = 0; i < 2; i++) assert.equal(await judge(path.join(other.root, 'domen/prov/p'), {root: other.root, fetch: n.fetch, key: 'lats', ...quiet}), 0);
   assert.equal(n.sent.length, 2);
+});
+
+/** The disk fills while work runs: a write to a file `fails` picks lands half its text, then fails (ENOSPC). */
+async function halfWritten<T>(fails: (file: string) => boolean, work: () => Promise<T>): Promise<T> {
+  const write = fs.writeFileSync;
+  fs.writeFileSync = ((file: fs.PathOrFileDescriptor, data: string | NodeJS.ArrayBufferView, o?: fs.WriteFileOptions) => {
+    if (typeof file === 'string' && fails(file.replace(/\\/g, '/'))) {
+      write(file, String(data).slice(0, Math.floor(String(data).length / 2)), o);
+      throw Object.assign(new Error(`ENOSPC: no space left on device, write '${file}'`), {code: 'ENOSPC'});
+    }
+    return write(file, data, o);
+  }) as typeof fs.writeFileSync;
+  syncBuiltinESMExports();
+  try { return await work(); } finally { fs.writeFileSync = write; syncBuiltinESMExports(); }
+}
+
+test('a paid verdict is never lost to a half write: proof.json stays whole, the verdict is kept in the material and said', async t => {
+  const {root} = await repo(t), {fetch, sent} = net({dom: 'Inte bra'}), said: string[] = [];
+  const proofDir = path.join(root, 'domen/prov/p'), proof = path.join(proofDir, 'proof.json'), before = readFileSync(proof, 'utf8');
+  const code = await halfWritten(f => f.startsWith(proofDir.replace(/\\/g, '/') + '/'), () =>
+    judge(proofDir, {root, fetch, key: 'lats', say: l => said.push(l), err: l => said.push(l)}));
+  assert.equal(sent.length, 1, 'the call was made and paid');
+  assert.notEqual(code, 0, 'the run says it did not finish');
+  assert.equal(readFileSync(proof, 'utf8'), before, 'proof.json as it was: whole, with its title');
+  assert.equal(JSON.parse(readFileSync(path.join(root, 'slask/domen/domare/p/extern-dom.json'), 'utf8')).dom, 'Inte bra', 'the verdict kept in the material');
+  assert.match(said.join('\n'), /Inte bra/, 'and said');
+  assert.match(said.join('\n'), /proof\.json/, 'with what could not be written');
+  assert.deepEqual(readdirSync(proofDir).filter(n => n.endsWith('.tmp')), [], 'no temporary file is left in the proof');
+  assert.equal(ledger(root).filter(r => r.reservation).length, 1, 'the cost is booked');
+});
+
+test('a paid answer that cannot be read books the call\'s worst case, never nothing: the cap still counts it', async t => {
+  const {root} = await repo(t), sent: string[] = [];
+  // The proof has 0.10 USD behind it. A call whose answer cannot be read (cut off, not JSON) may have been charged in full.
+  text(path.join(root, '.runtime/extern-domare/liggare.jsonl'), JSON.stringify({tid: new Date().toISOString(), prov: 'p', modell: 'm', filer: [], input: 0, cached: 0, output: 0, reasoning: 0, kostnad: 0.1, dom: 'Nja'}) + '\n');
+  const cut = (async (_url: unknown, init?: {body?: unknown}) => { sent.push(String(init?.body ?? '')); return {ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected end of JSON input'); }}; }) as unknown as typeof globalThis.fetch;
+  assert.notEqual(await judge(path.join(root, 'domen/prov/p'), {root, fetch: cut, key: 'lats', ...quiet}), 0, 'no verdict');
+  const booked = ledger(root).filter(r => r.reservation);
+  assert.equal(booked.length, 1); assert.ok(booked[0].kostnad > 0.2, `the worst case is booked, not ${booked[0].kostnad}`);
+  // So a second run, whose worst case would pass the cap per proof, is refused before it calls.
+  const {fetch} = net();
+  assert.equal(await judge(path.join(root, 'domen/prov/p'), {root, fetch, key: 'lats', ...quiet}), 3);
+  assert.equal(sent.length, 1, 'one call only');
 });
 
 test('--torr sends nothing and books nothing', async t => {

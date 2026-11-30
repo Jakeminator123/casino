@@ -147,7 +147,7 @@ test("two writers at once in two processes, as the studio's server and the main 
       "for (let id = 1; id <= Number(count); id++)",
       "  for (let tries = 0; ; tries++) { try { await tool.markRead(id); break; } catch (error) { if (error.status !== 409 || tries >= 5) throw error; } }",
     ].join("\n"));
-    const child = spawn(process.execPath, [script, new URL("../verktyg/proof-notes-store.ts", import.meta.url).href, root, String(rounds)], { stdio: ["ignore", "pipe", "inherit"] });
+    const child = spawn(process.execPath, [script, new URL("../verktyg/proof-notes-store.ts", import.meta.url).href, root, String(rounds)], { stdio: ["ignore", "pipe", "inherit"], windowsHide: true });
     const exited = new Promise<number | null>((done) => child.on("exit", done));
     await new Promise<void>((ready, failed) => { child.stdout.on("data", (b) => { if (String(b).includes("klar")) ready(); }); child.on("exit", () => failed(new Error("the tool's process ended before it began"))); });
     const studio = proofNotesStore(root);

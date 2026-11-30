@@ -17,7 +17,9 @@ Kommandon körs från repots rot.
 - **Visa i bild eller film,** i filmens storlek, med en stillbild bredvid varje film (filmer kan se utfrätta ut i hans
   flik). En film eller figur får en oberoende blick först (skillen `doma`).
 - **Det som väntar på honom** står under "Väntar på Jakob" i `STATUS.md`; ett prov som väntar på hans dom får också
-  ett kort i Beslut (`domen/beslut.json`), som tas ut när svaret är utfört. Teknik frågas inte: bestäm, och säg det.
+  ett kort i Beslut (`domen/beslut.json`), som tas ut när svaret är utfört. Kort läggs med `node domen/verktyg/beslut.ts
+  lagg <kort.json>` och tas ut med `node domen/verktyg/beslut.ts ut <id>`, aldrig för hand: verktyget skriver under
+  samma lås som sidan, så hans svar tappas inte. Teknik frågas inte: bestäm, och säg det.
 - **Hans ord:** läs anteckningarna i Granska före ett svar (`node domen/verktyg/proof-notes.ts`; `--answer <nr> "<text>"` svarar,
   `--read <nr>` markerar läst) och fältet `answer` på korten i Beslut. Bara sidan skriver hans ord. Det som består i en
   anteckning får sin rad i `domen/DOMAR.md` innan provet raderas; raderna om ett raderat prov tas då bort.

@@ -13,7 +13,8 @@ dom ersätter det. Kommandon körs från repots rot.
   och händer och `titta-har.txt` till `slask/domen/domare/<prov>/`. Måtten säger var det är värt att
   titta, de avgör inte. Döm aldrig på bladen ensamma: se närbilderna och provets bilder i full storlek.
 - **Mot förlagan:** gör dockan det källan gör i samma ögonblick? Källan ses bara på den här datorn (`--ut` inne i
-  `live-bj/rutor/`), och rutor ur filmen hamnar aldrig i ett prov eller hos en tjänst.
+  `live-bj/rutor/`), och rutor ur filmen hamnar aldrig i ett prov eller hos en tjänst. Filens verkliga plats avgör: en
+  länk, junction eller hård länk till filmen räknas som filmen, och en fil utanför repot också.
 - **En andra röst** hos OpenAI (`node domen/domare/extern-domare.ts <provmapp> [--bilder a.png] [--torr]`) är ett val för en
   film av en person. Den är betald (regel 1 i rotens `AGENTS.md`) och skriver sitt svar i provets `proof.json` själv.
 
