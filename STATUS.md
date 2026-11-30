@@ -228,6 +228,24 @@ prövas av en underagent i egen arbetskopia, som skriver ett rött test, rättar
      (`scenen/bord.ts` 492–501, `sida.ts` 71, `nycklar.ts`). Att Dockans ljus och bakgrund är fasta är avsikt.
   Punkt 6 är rättad (panelen läser registrets `inUse`, och reglaget vilar). Punkt 2–5 väntar: inga nya agenter
   startas förrän Jakob säger till (tokens, 2026-11-30).
+- **Andra svärmrundan** (17 punkter, klistrad in av Jakob 2026-11-30; gjord mot äldre kod, och bara punkt 1 är prövad
+  här). *Redan rättad:* 1, `endpoint` som `@annan.värd/...` skickade nyckeln till en annan server (rättad samma dag
+  i `filmen/runway-api.ts runwayUrl`, testet "the key goes only to Runway's own host" i `anropsfilen.test.ts`).
+  *Känd, inte rättad:* 3, `collect` räknar kostnaden ur saldots skillnad när Runway inte säger den, upp till 25
+  minuter senare (`runway-api.ts settle`, `fullmakt.ts`). *Inte prövade, tas i den här ordningen* (pengar, nycklar
+  och radering först): 2, `person` och `--prov` utan namnspärr (`../` kan skapa mappar i `.git/`) och
+  `matt_ur_bilder --ut` som skriver var som helst (`personen/ny_dealer.py`, `matt_ur_bilder.py`); 4, raderingen i
+  lagret tar filer som Git har när `git` saknas i PATH (`lagret/karta.ts gitHar` sväljer felet); 5, `sam_runpod.ts`
+  läser liggaren och pod-listan utan lås; 6, "Hela sekvensen" med Danilo som källa spelar `p7-danilo` där kortet går
+  genom kortet på plats 6 (`dockan/editor/dockval.ts`, `editor.ts`; testet körs utan källa); 7, Granska svarar 416 på
+  vanliga byte-intervall (`studion/server/server.ts`); 8, filer som slutar på `.JPG`, `.jpeg`, `.PNG`, `.MP4` syns
+  inte i Granska (`adresser.ts`); 9, filmens CLI jämför sökvägar med stora och små bokstäver, så `place` och
+  `collect` kan tyst göra ingenting på Windows (`runway-api.ts`); 10, en oläsbar person-JSON hoppas över
+  (`personmatt.py`); 11, `skriv_persondockor` utan lås (`ny_dealer.py`); 12, Beslut sparas utan nytt försök när
+  Windows har filen låst (`decision-store.ts`); 13, `proof.json` skrivs utan skydd mot halv skrivning efter ett
+  betalt granskarsvar (`extern-domare.ts`); 14, Windows-namn som `con` och `nul` som tagningsnamn (`tagning.ts`);
+  15–16, `collect` och `ledger()` kraschar på svar utan `output` och utan felhantering; 17, Spegla säger "filmen
+  saknas" medan en ny görs (`SpeglaView.tsx`).
 - **Inte utdelat än** (tas efter att `wt/koll` har svarat och `wt/ordnare` är inne, eftersom de rör samma filer):
   editorn startar inte om efter en krasch (`studion/server/casino-routes.ts`), kortet följer inte handen från skon
   till bytet (`arGiv` kräver `rests`, `dockan/editor/rorelse.ts`), editorn kraschar på ett ankare eller en samling i
