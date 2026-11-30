@@ -92,8 +92,8 @@ function Panel({ e, p, lager, onClose, onRadera }: { e: Enhet | null; p: Plats |
             <dt className="text-faint">Storlek</dt><dd className="tabular-nums text-ink">{storlek(e.bytes)} · {e.files} {e.files === 1 ? "fil" : "filer"}</dd>
             <dt className="text-faint">Ändrad</dt><dd className="text-ink">{e.andrad ? new Date(e.andrad).toLocaleString("sv-SE", { dateStyle: "medium", timeStyle: "short" }) : "–"}</dd>
             <dt className="text-faint">Göra om</dt><dd className="text-ink">{e.gratis ? "Gratis" : p.betald ? "Betalt, går inte" : "Går inte gratis"}</dd>
-            {e.dom ? <><dt className="text-faint">Din dom</dt><dd className="text-ink">{DOM_ORD[e.dom]}{e.utanProv ? " · inget prov visar den" : ""}</dd></> : null}
-            {prov?.domare ? <><dt className="text-faint">Domaren</dt><dd className="text-ink">{prov.domare}{prov.extern ? ` · extern: ${prov.extern}` : ""}</dd></> : null}
+            {e.dom ? <><dt className="text-faint">Din bedömning</dt><dd className="text-ink">{DOM_ORD[e.dom]}{e.utanProv ? " · inget prov visar den" : ""}</dd></> : null}
+            {prov?.domare ? <><dt className="text-faint">Granskaren</dt><dd className="text-ink">{prov.domare}{prov.extern ? ` · extern: ${prov.extern}` : ""}</dd></> : null}
             {e.git ? <><dt className="text-faint">Git</dt><dd className="text-ink">{e.git} {e.git === 1 ? "fil står kvar" : "filer står kvar"}</dd></> : null}
           </dl>
           {ord.length ? <ul className="flex flex-col gap-1 text-sm text-soft">{ord.map((o) => <li key={o} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brass" />{o}</li>)}</ul> : <p className="text-sm text-dim">Inget pekar på den.</p>}
@@ -148,7 +148,7 @@ export function BibliotekView() {
             {[
               { tal: storlek(t!.bytes), ord: "lagrat" },
               { tal: storlek(t!.utanPekareBytes), ord: "inget pekar på" },
-              { tal: storlek(t!.vantarBytes), ord: "väntar på din dom" },
+              { tal: storlek(t!.vantarBytes), ord: "väntar på dig" },
               { tal: String(lager.saknas.length), ord: "saknas här" },
             ].map((x) => (
               <div key={x.ord} className="flex items-baseline gap-2 rounded-lg border border-line bg-surface px-4 py-3">

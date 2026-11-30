@@ -61,10 +61,10 @@ function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; sai
           </span>
           {second ? <span className="line-clamp-2 text-xs leading-4 text-dim">{second}</span> : null}
           {dom || split ? (
-            <span className="flex flex-wrap items-center gap-1" title="Domarens ord, inte dina: din dom ersätter den.">
+            <span className="flex flex-wrap items-center gap-1" title="Granskarens ord, inte dina.">
               {split ? <Badge tone="remark" size="sm">Domarna är oense</Badge> : null}
-              {dom ? <Badge tone={domTone(dom)} size="sm">Domaren: {dom}</Badge> : null}
-              {extern ? <Badge tone={domTone(extern)} size="sm">Extern domare: {extern}</Badge> : null}
+              {dom ? <Badge tone={domTone(dom)} size="sm">Granskaren: {dom}</Badge> : null}
+              {extern ? <Badge tone={domTone(extern)} size="sm">Extern granskare: {extern}</Badge> : null}
             </span>
           ) : null}
           <span className="mt-auto flex items-center gap-2 text-xs text-faint">

@@ -30,7 +30,7 @@ export const SLAG = {
   rorelser: {ord: 'Rörelser som data'},
   dockfilmer: {ord: 'Dockfilmer'},
   prov: {ord: 'Prov'},
-  vantar: {ord: 'Väntar på din dom'},
+  vantar: {ord: 'Väntar på dig'},
   matdata: {ord: 'Mätdata'},
   tillfalligt: {ord: 'Tillfälligt'},
   program: {ord: 'Program och byggen'},
@@ -125,8 +125,8 @@ export const PLATSER: readonly Plats[] = [
   {id: 'livematten', mapp: `${LB}/matt`, namn: 'Måtten per ruta ur livefilmen', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/matt/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'mäts om med verktyget', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Sköts i livebordets mätning.'},
   {id: 'livedata', mapp: `${LB}/data`, namn: 'Livebordets mått: takt, hållning, blick, bord och kamera', slag: 'matdata', projekt: LB, git: true, ignore: null, register: [], lasare: ['dockan', 'studion', 'verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
   // ── slasken ──
-  {id: 'vantar', mapp: 'slask/*/granska', namn: 'Original och arbetsmappar som väntar på din dom', slag: 'vantar', projekt: 'slask', git: false, ignore: '/slask/*', register: [`${DO}/prov/*/proof.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', vantar: true},
-  {id: 'arbete', mapp: 'slask/*', namn: 'Pågående arbete (raderas efter tre timmar orört)', slag: 'tillfalligt', projekt: 'slask', git: false, ignore: '/slask/*', register: [], lasare: ['verktyg'], gratis: true, hur: 'det är arbete på väg', delning: 'barn', utom: ['granska'], visas: 'media', radera: 'ja'},
+  {id: 'vantar', mapp: 'slask/*/granska', namn: 'Original och arbetsmappar som väntar på dig', slag: 'vantar', projekt: 'slask', git: false, ignore: '/slask/*', register: [`${DO}/prov/*/proof.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barn', visas: 'media', radera: 'ja', vantar: true},
+  {id: 'arbete', mapp: 'slask/*', namn: 'Pågående arbete (raderas när arbetet är klart, annars efter tre dygn orört)', slag: 'tillfalligt', projekt: 'slask', git: false, ignore: '/slask/*', register: [], lasare: ['verktyg'], gratis: true, hur: 'det är arbete på väg', delning: 'barn', utom: ['granska'], visas: 'media', radera: 'ja'},
 ];
 
 /** Rader i .gitignore som håller tillbaka en mapp som inte är lagring, med skälet. */

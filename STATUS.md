@@ -284,7 +284,7 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   kamera) kräver filmen därifrån, en bild av Dockans bord genom den kameran och att verktyget mäter det gröna genom den. Filmerna ligger
   utanför repot, i mappen `cc` på hans skrivbord. En agents läsning, ingen dom.
 - **Molnsessionens sätt prövas parallellt** (hans ord 2026-11-30: "kanske är värd att undersöka, men ska inte vara den
-  enda vägen just nu"; kedjan där dockan styr är huvudspåret). Förslagen står i `OVERLAMNING.md`: det målade rummet som
+  enda vägen just nu"; kedjan där dockan styr är huvudspåret). Förslagen (ur molnsessionens överlämning, som står kvar i Git-historien): det målade rummet som
   ett prov mot film 10, med film 10:s anrop oförändrat utom ankarbilderna, som målas i ett rum ur 3D-scenen (cirka
   180–210 krediter i stället för 661; först rumsbilden ur 3D-scenen, cirka 6 krediter, som han ser innan något mer
   läggs), och dealern utlyft med skuggorna mot den rena rumsbilden, så att rum och bord kan bytas efteråt (inga betalda

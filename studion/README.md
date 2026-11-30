@@ -34,7 +34,7 @@ Kommandona körs från repots rot. Node 24.22.3 (Volta). Paketen (three.js, shar
 | `npm --prefix studion/sidor run build` | bygger studion till `studion/sidor/out/` |
 | `npm test` | alla tester i repot, offline och utan media |
 | `npm run check`, `npm run hooks:install` | kontrollen före push, och dess installation |
-| `npm run stada` | raderar studions del av slasken som inte har ändrats på tre timmar, utom `granska/` (`-- --torr` listar bara) |
+| `npm run stada` | raderar studions del av slasken som inte har ändrats på tre dygn, utom `granska/` (`-- --torr` listar bara) |
 
 Utan media på datorn visar studion inga filmer.
 
