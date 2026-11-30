@@ -125,7 +125,10 @@ Läget, nästa steg och det som väntar på Jakob. Ersätt det som inte längre 
    given till plats 4 utan dockans film, bara ankarbilderna A2.3, A2M och A3P4C1 och en text (39). Väntornas klipp är 4–6 s;
    hans idé är klipp på cirka en sekund som alla går genom A1. Båda proven är levererade och ligger i provet som film 5 och 6
    (filernas nummer; i Granskas lista, som bara räknar filmerna, står de som nummer 3 och 4),
-   inte granskade i närbild och inte dömda: vilans sista ruta är nästan lik den första (PSNR 39 dB mot 27 dB mot mitten), så
+   granskade i närbild av en agent som inte beställde dem (film 5 Bra som vila; film 6 Inte bra: kortet dyker upp vid
+   högerhanden ur tomma luften i ruta 6 och kommer aldrig ur skon; det står i provet). Film 6 har hans Inte bra
+   (2026-11-30: ankarbilderna "så fel"; han läste den påhittade omvägen som en ankarbild till. Filmen fick tre: vid skon,
+   handbytet och kortet på plats 4). Film 5 är inte bedömd av honom: vilans sista ruta är nästan lik den första (PSNR 39 dB mot 27 dB mot mitten), så
    slingan sluter sig; i given utan dockans film bär högern först ut kortet åt sidan och tillbaka före handbytet, en
    rörelse filmmodellen hittade på.
    Mätt i editorn: Viktors armbåge går 17 cm in mot kroppen och 28 cm bakåt och hoppar tillbaka på en ruta (grunddockans

@@ -138,6 +138,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   Efter Camilas filmer: dockans film är bra "i och med att det är en docka som skapat den", men molnsessionens är
   bättre i bord och bakgrund (2026-11-30). Molnsessionens sätt "kanske är värd att undersöka, men ska inte vara den
   enda vägen just nu": filmerna görs i kedjan där dockan styr, och det andra sättet prövas parallellt (2026-11-30).
+- Ankarbilder för en enda giv: en ingångsbild där han börjar och en där han slutar, kanske en emellan om en vridning
+  "måste uppmärksammas". Given till plats 4 med bara tre ankarbilder och en text, utan dockans film: Inte bra
+  (2026-11-30; filmmodellen hittade på en omväg med kortet före handbytet).
 - För varje film ska kortets storlek, kameran, bordet och vilken docka och rörelse som spelar kunna visas med tal
   (2026-11-27).
 - Det han dömer visar det som används nu. Gammalt material förvirrar och raderas (2026-11-28).
