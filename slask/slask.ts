@@ -12,16 +12,16 @@
 //   node slask/slask.ts stada [--torr] [--timmar N]  the net in every project; --torr lists and deletes nothing
 //
 // Work files go when the work is done, not by the clock (Jakob 2026-11-30: "Gör detta med sparning/radering var 3 timme
-// mer smart och naturligt"; the first rule, 2026-11-26, deleted what had not changed for three hours, and took pictures
-// that were about to be shown to him): the one who did the work says `klar`, and its folder is deleted. The net under
-// that is for what was forgotten: an entry at the top of a project's folder whose newest file is older than N hours (72,
-// three days) is deleted, whole;
+// mer smart och naturligt"): the one who did the work says `klar`, and its folder is deleted. The net under that is for
+// what was forgotten: an entry at the top of a project's folder whose newest file has not changed for 72 hours (UNUSED,
+// three days: Jakob's choice) is deleted, whole;
 // granska/ never, however old, and nothing that lies beside this file. A file counts from the later of its last write and
 // its last change, so one copied or moved in with an old write time counts from when it arrived. Links and junctions are
 // never followed: one is judged by its own date and removed as a link, whatever it points at. The studio's
 // npm run stada (studion/verktyg/stada.ts) is this rule on its own part of the slask (slask/studion), or on the folder
-// DEALER_SLASK names; its server runs the rule at start and every third hour while it is up (studion/server/server.ts:
-// on every project, or on that folder). The register sees only this folder. Tested in studion/tester/stada.test.ts.
+// DEALER_SLASK names. Its server looks at start and then every third hour while it is up (studion/server/server.ts: on
+// every project, or on that folder), and takes only what has not changed for the 72 hours. The register sees only this
+// folder. Tested in studion/tester/stada.test.ts.
 import {existsSync, lstatSync, readdirSync, rmdirSync, unlinkSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
