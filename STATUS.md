@@ -131,7 +131,10 @@ granskarnas svar och bilderna före och efter ligger bredvid repot i `casino-ark
   och inte lagda, på hans uttryckliga ja: filmen genom bara ankarbilderna 118, dockans film gjord om med hennes foton som
   referensbilder 141 (Kling 4, `/v1/video_to_video`), Act Two med dockan som den som spelar 25, och det målade rummet
   661 (`original/malat-rum/`). En ny film där dockan styr (141) görs först när handbytet och handens storlek är rättade i
-  dockan. Saldot är 3 927.
+  dockan. Hans prov 2026-11-30, "en video från vila genom alla steg, men bara dela till två personer", är förberett i
+  `original/tva-givar/`: dockan är filmad från vilan med kort till plats 4 och 6 och tillbaka till vilan (8,2 s, fylld till 9), och
+  två anrop väntar på hans ja: Hailuo 3 Lite, modellen molnsessionen använde, med dockans film som referensfilm (högst 94,
+  ett antaget tak: kontot säger från 3 krediter per s och prislistan inget) och Kling 4 i 720p som jämförelse (170). Saldot är 3 927.
 - **Prov:** `handbytet-som-filmen-20261129` väntar på hans dom (dockans närbilder före och efter; agentens läsning,
   ingen domare; filmen jämförs i Spegla). `ny-dealer-fri-korning-20261129` har hans Bra (2026-11-29) med tre anteckningar och
   svar: han vill skapa och ta bort avatarer och följa stegen som en tidslinje (Nästa steg 7), och nästa fria körning
