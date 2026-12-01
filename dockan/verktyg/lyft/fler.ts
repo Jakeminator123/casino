@@ -4,19 +4,18 @@ import path from 'node:path';
 import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
 import {LIVE} from '../../../standarden/table-live.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
-import {arm} from '../../kropp/body.ts';
 import {axesOf, between, local} from '../../kropp/hand-pose.ts';
 import {formMellan, smooth, type Kant} from '../../kropp/lyft.ts';
 import {lyftetsHander} from './handen.ts';
-import {armbageSvang, armbagensVag, franMalet, lodratt, overBordet} from './armen.ts';
+import {armbageSvang, armbageVinkel, armbagensVag, franMalet, lodratt, overBordet} from './armen.ts';
 import {last, tillDjup} from './lyftet.ts';
-import {CASINO, SIDOR, huvudMot, lerp, medianV, mitt, punkter, r4, sha, vinkelSkillnad, type Frame, type Hand, type Kallnamn, type Limb, type Lyft, type Sida} from './smasaker.ts';
+import {CASINO, SIDOR, huvudMot, lerp, medianV, mitt, punkter, r4, rad, sha, vinkel, vinkelSkillnad, vridHand, type Frame, type Hand, type Kallnamn, type Limb, type Lyft, type Sida} from './smasaker.ts';
 
 type Pose = {hip: Vec3; frame: Frame};
 type Matning = Lyft & {ankare?: string; fran?: {ankare: string | null}; till?: {ankare: string | null}; kort?: unknown};
 type Tider = {leaves: number; vandFran: number; plan: number; ligger: number; vila: number};
 type In = {a1: Pose; a23: Pose; giv: (lyft: Lyft, kalla: Kallnamn, fil: string) => {frames: Frame[]; hip: Vec3; times: Tider; liftFrom?: number}};
-export type FlerPost = {id: string; fil: string; fran: string; till: string; kalla: Kallnamn; lyft: string; rutor: number; plats?: string};
+export type FlerPost = {id: string; fil: string; fran: string; till: string; kalla: Kallnamn; lyft: string; rutor: number; plats?: string; kort?: number};
 const skriv = (fil: string, v: unknown) => writeFileSync(fil, JSON.stringify(v) + '\n');
 const kortSokvag = (fil: string) => path.relative(CASINO, fil).split(path.sep).join('/');
 const handAv = (l: Limb, sida: Sida): Hand => {
@@ -27,7 +26,7 @@ const kantFor = (d: Doll): Kant => ({z: LIVE.edge[2], y: 0, radie: d.forearmSkin
 const armMal = (d: Doll, s: Vec3, hand: Hand) => {
   const hojd = Math.max(0, -overBordet(hand) + 0.0007);
   const w = add(hand.w, [0, hojd, 0]), till = sub(w, s);
-  const langd = Math.min(length(till), d.upperArm + d.forearm - 0.002);
+  const langd = Math.min(length(till), d.upperArm + d.forearm - 0.012);
   return {...hand, w: add(s, mul(unit(till), langd))};
 };
 
@@ -42,18 +41,32 @@ function pack(s: Vec3, e: Vec3, hand: Hand): Limb {
   return {s: r4(s), e: r4(e), w: r4(hand.w), k: 1, p: punkter(hand).map(r4)};
 }
 
+/** Hela handens form vrids mjukt mot underarmen där den bortvända handen i filmens bild annars
+ * skulle knäcka handleden. Bara de rutor som överskrider dockans arbetsvinkel rättas. */
+function armOchHand(doll: Doll, s: Vec3, h: Hand, th: number): Limb {
+  let hand = h, e = armbageSvang(s, hand.w, th, doll);
+  for (let varv = 0; varv < 4; varv++) {
+    const fore = unit(sub(hand.w, e)), fram = unit(sub(punkter(hand)[9], hand.w)), over = vinkel(fram, fore) - rad(48);
+    if (over <= 0.0001) break;
+    hand = armMal(doll, s, vridHand(hand, hand.w, unit(cross(fram, fore)), over));
+    e = armbageSvang(s, hand.w, th, doll);
+  }
+  return pack(s, e, hand);
+}
+
 /** Det gemensamma ankaret i insatsvilan eller spelarvilan. Placeringen följer medianen i Danilos längsta
- * klara väntan, räknad från hans uppmätta A1. Händerna börjar med grundvilans avslappnade form. */
+ * klara väntan i bordets egna koordinater. Höjden räknas från hans uppmätta A1 och handens avslappnade form. */
 function stillaAnkare(doll: Doll, vila: Pose, lyft: Lyft, a1Lyft: Lyft): Pose {
   const frame: Frame = structuredClone(vila.frame);
   for (const [sida] of SIDOR) {
     const l = vila.frame[sida], h = handAv(l, sida);
     const mal = (klipp: Lyft) => medianV(klipp.frames.map(f => f[sida].w));
-    const delta = sub(mal(lyft), mal(a1Lyft));
-    h.w = add(h.w, delta);
+    const bord = mal(lyft), vilaY = mal(a1Lyft)[1];
+    h.w = [bord[0], h.w[1] + bord[1] - vilaY, bord[2]];
     const hand = armMal(doll, l.s, h);
-    const e = arm(l.s, hand.w, sub(l.e, l.s), doll).elbow;
-    frame[sida] = pack(l.s, e, hand);
+    const malArmbage = medianV(lyft.frames.map(f => f[sida].e));
+    const th = armbageVinkel(l.s, hand, malArmbage, doll, kantFor(doll), {R: frame.R.s, L: frame.L.s, hip: vila.hip});
+    frame[sida] = armOchHand(doll, l.s, hand, th);
   }
   return {hip: vila.hip, frame};
 }
@@ -99,14 +112,14 @@ function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[] {
       const e = folj(sp.e, t, a[sida].e, b[sida].e);
       return {s: axel[t][sida], w: h.w, fram: h.a.forward, bal: {...axel[t], hip: fran.hip}, vill: (x: Vec3) => franMalet(x, e)};
     });
-    const vinkel = (l: Limb) => {
+    const armVinkel = (l: Limb) => {
       const rak = unit(sub(l.w, l.s)), lod = lodratt(rak), mot = sub(l.e, l.s);
       return Math.atan2(dot(mot, cross(rak, lod)), dot(mot, lod));
     };
-    const vag = armbagensVag(armar, doll, kantFor(doll), {forsta: vinkel(a[sida]), sista: vinkel(b[sida])});
+    const vag = armbagensVag(armar, doll, kantFor(doll), {forsta: armVinkel(a[sida]), sista: armVinkel(b[sida])});
     for (let t = 0; t < n; t++) {
-      const e = armbageSvang(axel[t][sida], hander[t].w, vag[t], doll);
-      frames[t][sida] = pack(axel[t][sida], e, hander[t]);
+      const s = axel[t][sida];
+      frames[t][sida] = armOchHand(doll, s, hander[t], vag[t]);
     }
   }
   frames[0] = a;
@@ -143,7 +156,7 @@ export function korFler(doll: Doll, ut: string, lyftDir: string, indata: In): Fl
     poses[id] = stillaAnkare(doll, indata.a1, las(kalla), franA1);
     ankarfiler[id] = `ankare-fler-${doll.name}-${id.toLowerCase()}`;
     skriv(path.join(ut, ankarfiler[id] + '.json'), {namn: id, doll: doll.name, ...poses[id],
-      about: 'Handledens läge ur Danilos stilla händer vid bordet, räknat från hans uppmätta vila.',
+      about: 'Handledernas läge på filten ur Danilos stilla händer. Höjden räknas från hans uppmätta vila.',
       made: {lift: kortSokvag(path.join(dir, kalla)), vila: kortSokvag(path.join(dir, bas))}});
   }
   const poster: FlerPost[] = [];
@@ -180,7 +193,7 @@ export function korFler(doll: Doll, ut: string, lyftDir: string, indata: In): Fl
         kortfalt = {rests: 0, to: ['D.C1']};
       }
     }
-    const post: FlerPost = {id, fil, fran, till, kalla, lyft, rutor: frames.length, ...(medKort || hemMedKort ? {plats: 'D.C1'} : {})};
+    const post: FlerPost = {id, fil, fran, till, kalla, lyft, rutor: frames.length, ...(medKort || hemMedKort ? {plats: 'D.C1'} : {}), ...(medKort ? {kort: 1} : {})};
     poster.push(post);
     const kind = medKort ? 'uppmätt giv till dealern, kortet riktat till bordets standardplats'
       : hemMedKort ? 'uppmätt hemväg efter dealerns sista kort, riktad från första kortets ställning'
@@ -189,7 +202,7 @@ export function korFler(doll: Doll, ut: string, lyftDir: string, indata: In): Fl
     skriv(path.join(ut, fil + '.json'), {fps: m.fps, frameCount: frames.length, ankare: {borjan: fran, slut: till}, hip: start.hip,
       doll: doll.name, marke, ...kortfalt, about: `${marke.kalla}: ${kind} (${m.film_seconds.join('–')} s).`,
       made: {tool: 'dockan/verktyg/lyft-till-docka.ts', lift: lyft, liftFrom, doll: doll.name, from: ankarfil(fran), to: ankarfil(till),
-        sources: {[lyft]: sha(lyftFil)}, kalla: {dealer: kalla, slag: kind, lyft, filmensSekunder: m.film_seconds}, times, ...(m.kort ? {kortsparet: m.kort} : {})}, frames});
+        moment: {id}, sources: {[lyft]: sha(lyftFil)}, kalla: {dealer: kalla, slag: kind, lyft, filmensSekunder: m.film_seconds}, times, ...(m.kort ? {kortsparet: m.kort} : {})}, frames});
   }
   return poster;
 }
