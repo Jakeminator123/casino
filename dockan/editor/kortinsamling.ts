@@ -126,7 +126,11 @@ function underHanden(f: Frame, bunt: Bordssak, mal: Lage, hip: Vec3): Frame {
 /** Håll ett slutet tumgrepp även när den verkliga bunten är tjockare eller tunnare. */
 export function tummeVidBunt(f: Frame, bunt: Bordssak, antal: number) {
   if (!bunt.tumgrepp || !antal || antal === bunt.antal) return;
-  const p = f.R.p as Vec3[], hojd = (antal - bunt.antal) * CARD.thickness * bunt.tumgrepp;
+  const p = f.R.p as Vec3[], tjocklek = (antal - bunt.antal) * CARD.thickness;
+  // En tunn bunt böjer tummen längre under handflatan. Under den första
+  // uppvridningen flyttas kontaktpunkten från dynans kant mot dess mitt.
+  const iVridningen = f.kallruta === undefined ? Math.max(0, Math.min(1, bunt.c[1]/0.040, (0.198-bunt.c[1])/0.045)) : 0;
+  const hojd = (tjocklek + Math.min(0, Math.max(-0.0012,tjocklek/3)) * iVridningen) * bunt.tumgrepp;
   const pol = f.kallruta === undefined ? add(sub(p[2], p[1]), mul([0, 5.4, 6.25], Math.max(0, hojd))) : sub(p[2], p[1]);
   f.R = {...f.R, p: anpassatNyp(p, add(p[4], [0, hojd, 0]), pol, bunt)};
   f.anpassadTumme = true;
