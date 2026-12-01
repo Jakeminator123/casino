@@ -1,0 +1,82 @@
+// Dealerns andra kort. Vänstern skjuter kortet från skon till D.C2 med ryggen upp.
+import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
+import {arm, turned} from '../../kropp/body.ts';
+import type {Doll} from '../../kropp/doll.ts';
+import {axesOf, between, local, placed} from '../../kropp/hand-pose.ts';
+import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
+import {kortPaPlats, paKortet} from './kortet.ts';
+import {HK, T, UP, WK, clamp01, kortLagst, lerp, r4, type Frame, type Limb} from './smasaker.ts';
+
+type Punkt = {t: number; L: Vec3};
+
+function medHand(docka: Doll, led: Limb, axel: Vec3, handled: Vec3, punkter: Vec3[], armbage: Vec3): Limb {
+  const ben = arm(axel, handled, sub(armbage, axel), docka);
+  const justering = sub(ben.wrist, handled);
+  return {...led, s: axel, e: r4(ben.elbow), w: r4(ben.wrist), p: punkter.map(p => r4(add(p, justering)))};
+}
+
+// När filten bär kortets underkant räcker en dyna på ryggen för att skjuta det.
+// Flytta handen som en helhet, så att fingrarnas uppmätta leder och ben följer med.
+function dynansFlytt(p: Vec3[], kort: Frame['card']): Vec3 {
+  const langs = unit(kort.l), ut = mul(unit(kort.n), -1), tvars = unit(cross(kort.n, langs));
+  const flyttar = [8, 12, 16, 20].map(j => {
+    const dynansMitt = add(paKortet(kort, p[j], 0.002), mul(ut, BALL(j) + T / 2));
+    const d = sub(dynansMitt, p[j]);
+    let intrang = 0;
+    p.forEach((q, k) => {
+      const ny = add(q, d), relativ = sub(ny, kort.c);
+      intrang = Math.max(intrang, BALL(k) - ny[1]);
+      if (Math.abs(dot(relativ, langs)) <= HK / 2 + BALL(k) && Math.abs(dot(relativ, tvars)) <= WK / 2 + BALL(k)) {
+        intrang = Math.max(intrang, BALL(k) + T / 2 - dot(relativ, ut));
+      }
+    });
+    return {d, kostnad: 10 * intrang + length(d)};
+  });
+  return flyttar.sort((a, b) => a.kostnad - b.kostnad)[0].d;
+}
+
+export function doltKort(docka: Doll, skon: Frame, uttag: Frame[], punkter: Punkt[]) {
+  // Samma ruta för persondockorna: kortet har just kommit ur mynningen och ligger plant, ännu i vänsterns hand.
+  const plan = uttag.findIndex(f => f.card.n[1] < -0.999 && f.card.c[1] < 0.0015);
+  if (plan < 0 || punkter.length < 2) throw Error('Det dolda kortet behöver ett plant uttag och en uppmätt handledsbana.');
+  const leavesShoe = uttag.findIndex(f => length(sub(f.card.c, skon.card.c)) > 0.002);
+  if (leavesShoe <= 0 || leavesShoe > plan) throw Error('Det dolda kortet behöver ett uttag ur skon före glidningen.');
+  const filRuta = (L: Limb, card: Frame['card'], blick: Vec3): Frame => ({...skon, L, card, g: blick});
+  const frames = uttag.slice(0, plan + 1).map((f, i) => {
+    const kontakt = mjuk(clamp01((i - leavesShoe + 8) / 8));
+    const card = i < leavesShoe ? f.card
+      : {...f.card, c: r4(add(f.card.c, [0, 0.0001 - kortLagst(f.card), 0]))};
+    const d = mul(dynansFlytt(f.L.p, card), kontakt);
+    const L = medHand(docka, f.L, skon.L.s, add(f.L.w, d), f.L.p.map(p => add(p, d)), f.L.e);
+    return filRuta(L, card, skon.g);
+  });
+  const drag = frames[plan], mal = kortPaPlats('D.C2');
+  mal.c[1] = drag.card.c[1];
+  const lang = dot(mal.l, drag.card.l) < 0 ? mul(mal.l, -1) : mal.l;
+  const vrid = Math.atan2(drag.card.l[2] * lang[0] - drag.card.l[0] * lang[2], dot(drag.card.l, lang));
+  const forsta = punkter[0].L, sista = punkter.at(-1)!.L, stracka = sub(sista, forsta);
+  const grip = sub(drag.L.w, drag.card.c);
+  const centrum = (u: number) => lerp(drag.card.c, mal.c, u);
+  const malblick = [...mal.c] as Vec3;
+  for (const punkt of punkter.slice(1)) {
+    // Längs filten följer kortet den andel av sträckan filmens handled redan har gått.
+    const u = clamp01(dot(sub(punkt.L, forsta), stracka) / dot(stracka, stracka));
+    const c = centrum(u), yaw = vrid * mjuk(u);
+    const w = add(c, turned(grip, UP, yaw));
+    const p = drag.L.p.map(q => add(w, turned(sub(q, drag.L.w), UP, yaw)));
+    const L = medHand(docka, drag.L, skon.L.s, w, p, drag.L.e);
+    frames.push(filRuta(L, {...drag.card, c: r4(c), l: r4(unit(turned(drag.card.l, UP, yaw))), n: [0,-1,0]}, lerp(skon.g, malblick, mjuk(u))));
+  }
+  const rests = frames.length - 1, landat = frames[rests];
+  const A = landat.L, B = skon.L, a = axesOf(A.p,-1), b = axesOf(B.p,-1);
+  const formA = local(A.p,a), formB = local(B.p,b);
+  const tillbaka = 23;
+  for (let j = 1; j < tillbaka; j++) {
+    const u = j / tillbaka, k = mjuk(u);
+    const w = add(lerp(A.w,B.w,k), [0,0.038*Math.sin(Math.PI*u)**2,0]);
+    const p = placed(formMellan(formA,formB,k), between(a,b,k),w);
+    frames.push(filRuta(medHand(docka,A,B.s,w,p,lerp(A.e,B.e,k)), landat.card, lerp(malblick,skon.g,k)));
+  }
+  frames.push({...skon,card:landat.card});
+  return {frames, rests, leavesShoe};
+}
