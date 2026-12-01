@@ -16,6 +16,35 @@ type Kort = Frame['card'];
 const flytta = (h: Limb, d: Vec3): Limb => ({...h, w: r4(add(h.w, d)), p: h.p.map(p => r4(add(p, d)))});
 const kortkoordinat = (v: Vec3, n: Vec3, l: Vec3, tv: Vec3): Vec3 => [dot(v, l), dot(v, tv), dot(v, n)];
 
+// När kortets båda sidor är i luften sluter sig den närmaste fria dynan om ryggen. Rotationen vid
+// knogen behåller fingerbenens längder. Pröva fingerregeln före valet, också där två fingrar är nära.
+function slutNypet(p: Vec3[], card: Kort): Vec3[] {
+  const avstand = (q: Vec3, j: number) => length(sub(q, paKortet(card, q, 0))) - BALL(j) - T/2;
+  const fingrar = FINGERS.slice(1);
+  const narmast = Math.min(...fingrar.flatMap(f => f.slice(1).map(j => dot(sub(p[j],card.c),card.n) < 0 ? avstand(p[j],j) : Infinity)));
+  if (narmast <= 0.0004) return p;
+  let best = p, kost = narmast;
+  for (const finger of fingrar) {
+    const rot = p[finger[0]];
+    for (const j of finger.slice(1)) {
+      if (dot(sub(p[j],card.c),card.n) >= 0 || avstand(p[j],j) > narmast + 0.012) continue;
+      const dynan = sub(paKortet(card,p[j],0.0005),mul(card.n,BALL(j) + T/2));
+      const axel = unit(cross(sub(p[j],rot),sub(dynan,rot)));
+      for (let grad = 0.5; grad <= 15; grad += 0.5) {
+        const q = [...p];
+        for (const k of finger.slice(1)) q[k] = add(rot,turned(sub(p[k],rot), axel,rad(grad)));
+        const luft = avstand(q[j],j);
+        const ny = Math.abs(luft) + 0.00002 * grad;
+        if (luft < -0.0005 || ny >= kost) continue;
+        const fel = handFaults(q,1,null,card).some(f => f.fingers.includes(Math.floor((j-1)/4))
+          && ['led','kortet','filten','i varandra','ordning','grannen'].includes(f.kind));
+        if (!fel) {best = q; kost = ny;}
+      }
+    }
+  }
+  return best;
+}
+
 // Pröva tummens fäste längs kanten och handens vridning kring tumdynan. En förflyttning eller vridning
 // av hela handen behåller den uppmätta fingerformen och alla benlängder. När kortet bärs griper en
 // annan dyna om ryggen. Vid landningen kan tummen ensam pressa kortet mot filten.
@@ -75,7 +104,8 @@ function hogerGrepp(doll: Doll, h: Limb, card: Kort, villNypa: boolean, forra: V
       if (ny.kost < best.kost) best = ny;
     }
   }
-  return {...h, w: r4(best.p[0]), p: best.p.map(r4)};
+  const p = villNypa ? slutNypet(best.p, card) : best.p;
+  return {...h, w: r4(p[0]), p: p.map(r4)};
 }
 
 function vinkelI(h: Limb): number {
