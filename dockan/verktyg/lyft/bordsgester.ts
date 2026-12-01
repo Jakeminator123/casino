@@ -6,8 +6,9 @@ import {arm, turned} from '../../kropp/body.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
 import {axesOf, between, local, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
 import {formAv, stallning} from '../../kropp/handstallningar.ts';
-import {BALL, jamnVag, mjuk} from '../../kropp/lyft.ts';
-import {armIBalenAv, balenI, bordetUnder, iRullen} from './armen.ts';
+import {BALL, mjuk} from '../../kropp/lyft.ts';
+import {bordetUnder, iRullen} from './armen.ts';
+import {frigoraArmar} from './fria-armar.ts';
 import {kortPaPlats, paKortet} from './kortet.ts';
 import {clamp01, lerp, r4, UP, type Frame, type Limb, type Sida} from './smasaker.ts';
 
@@ -41,38 +42,6 @@ function klipp(id: Moment, namn: string, fran: string, till: string, frames: Rut
 function handensForm(limb: Limb, sida: Sida) {
   const a = axesOf(limb.p, sidorTecken(sida));
   return {a, q: local(limb.p, a)};
-}
-
-// Välj armbågens närmaste ställning kring axel–handled som ger plats åt bålen,
-// bordskanten och handledens böjning. Handen och dess kontaktpunkt ligger kvar.
-function frigoraArmar(frames: Frame[], docka: Doll, hip: Vec3): void {
-  for (const sida of Sidor) {
-    const rutor = frames.map(f => {
-      const h = f[sida], fram = unit(sub(h.p[9], h.p[0]));
-      const kropp = balenI(f.R.s, f.L.s, hip, docka);
-      const linje = unit(sub(h.w, h.s)), fore = sub(h.e, h.s);
-      const bage = (v: number) => r4(add(h.s, turned(fore, linje, v)));
-      const fel = (e: Vec3) => {
-        const bal = armIBalenAv(f.R.s, f.L.s, hip, h.s, e, h.w, docka, kropp);
-        const rulle = iRullen({...h, e}, docka).arm;
-        const handled = Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(h.w, e)), fram))));
-        return Math.max(0, bal - 0.003, rulle, (handled - 49 * Math.PI / 180) * 0.15);
-      };
-      return {bage, fel, h};
-    });
-    if (rutor.every(r => r.fel(r.h.e) <= 0)) continue;
-    // Rättningen väljs för hela rörelsen. Då tar armbågen samma väg runt
-    // kroppen i intilliggande rutor och börjar och slutar i det givna ankaret.
-    const steg = 3 * Math.PI / 180;
-    const kost = rutor.map(r => Array.from({length: 120}, (_, i) => {
-      const e = r.bage(i * steg);
-      return (length(sub(e, r.h.e)) / 0.04) ** 2 + r.fel(e) * 45000;
-    }));
-    const val = jamnVag(kost, 0.5, {forsta: 0, sista: 0});
-    for (let t = 1; t < frames.length - 1; t++) {
-      if (val[t]) frames[t][sida] = {...rutor[t].h, e: rutor[t].bage(val[t] * steg)};
-    }
-  }
 }
 
 // Handen följer den begärda handleden. Armbågen löses mellan dockans båda ben.

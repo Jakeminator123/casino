@@ -11,7 +11,10 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {DATA, KORTPLATSER, SVANS, givNamn, svansensRuta, type Frame} from '../verktyg/lyft-till-docka.ts';
+import {DATA, KORTPLATSER, RADKORT, SVANS, givNamn, svansensRuta, type Frame} from '../verktyg/lyft-till-docka.ts';
+import {armIBalenAv, BALEN} from '../verktyg/lyft/armen.ts';
+import {provaRorelse} from '../verktyg/kropp-prov.ts';
+import type {Vec3} from '../../standarden/space.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {SVANSMONSTER, SVANSSLAG, svansFor} from '../kropp/svans.ts';
 
@@ -22,6 +25,19 @@ const KALLOR = ['danilo', 'frasse'], utanKort = (f: Frame) => ({...f, card: null
 type Rad = {giv: string; ruta: number; bytet: string; rutaIBytet: number; handledInMm: number; grund: {vridMest: number}; vridning: {rorelse: string; rutor: number; vridMest: number}; direkt: {rorelse: string; rutor: number; hogern: string; gar: number; sedan: string};
   vilan: {rorelse: string; rutor: number; hemPa: number; vanstern: number; efter: number; hogern: string; vridMest: number}};
 const svansarna = (docka: string) => las<{svansar: {slag: unknown; monster: unknown; forval: Record<string, string>; kortplatser: Record<string, Record<string, Rad>>}}>(`samling-${docka}`).svansar;
+test('radkortens vägar hem har jämna armar, även in i Frasses handbyte', () => {
+  for (const [namn, docka] of Object.entries(LIVE_DOLLS)) {
+    const rader = svansarna(namn).kortplatser;
+    for (const id of RADKORT) for (const [kalla, rad] of Object.entries(rader[id])) for (const slag of ['direkt', 'vilan'] as const) {
+      const m = las<Rorelse & {hip: Vec3}>(rad[slag].rorelse);
+      assert.deepEqual(provaRorelse({frames: m.frames, hip: m.hip}, docka).filter(x => x.hard), [], rad[slag].rorelse);
+      if (namn !== 'grund' || slag !== 'direkt' || kalla !== 'frasse' || !['P5.C6', 'P7.C3'].includes(id)) continue;
+      const djup = m.frames.map(f => armIBalenAv(f.R.s, f.L.s, m.hip, f.R.s, f.R.e, f.R.w, docka));
+      const ankare = Math.max(BALEN.tol, djup[0], djup.at(-1)!);
+      assert.ok(Math.max(...djup) <= ankare + 0.001, id + ' passerar bröstet utan att gå djupare än handbytet');
+    }
+  }
+});
 type V = number[];
 const sub = (x: V, y: V) => x.map((v, k) => v - y[k]), len = (x: V) => Math.hypot(...x), dot = (x: V, y: V) => x.reduce((s, v, k) => s + v * y[k], 0);
 const kryss = (x: V, y: V) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], enhet = (x: V) => { const n = len(x); return x.map(v => v / n); };
