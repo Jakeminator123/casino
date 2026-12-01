@@ -82,7 +82,9 @@ function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
         <h3 className="mt-1 font-display text-xl font-semibold text-ink">{aktiv.namn}</h3>
         <p className="mt-3 text-sm text-ink">{ankare.namn}</p>
         <p className="text-sm text-brass-hi">{ankare.fran} → {ankare.till}</p></div>
-        <div className="mt-4"><p className="mb-2 text-sm text-dim">I slasken nu · {ruta.iLadan} av {prov.kort} kort</p>
+        <div className="mt-4">
+        {ruta.bunthojd !== null && <p className="mb-2 text-sm text-dim">Buntens undersida · {(ruta.bunthojd/10).toLocaleString("sv")} cm över filten<br/>Slaskens kant · {(prov.ladkant/10).toLocaleString("sv")} cm</p>}
+        <p className="mb-2 text-sm text-dim">I slasken nu · {ruta.iLadan} av {prov.kort} kort</p>
         <Link href={prov.oppna+"&t="+ruta.t} className={buttonClasses({variant:"secondary",size:"sm"})}>Se ögonblicket i Dockan <ArrowUpRight className="size-4"/></Link></div>
       </section>
     </div>

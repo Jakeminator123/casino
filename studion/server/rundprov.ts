@@ -63,12 +63,15 @@ export async function provrundan(docka: string, text: string, lage: string) {
       const yaw = b.yaw ?? 0, co = Math.cos(yaw), si = Math.sin(yaw);
       for (const k of b.kortlagen ?? []) kort.push([mm(b.c[0]+co*k.x+si*k.z),mm(b.c[2]-si*k.x+co*k.z),Math.round((yaw+k.yaw)*180/Math.PI),Number(!!k.rygg)]);
     }
-    return {t:i/foljd.fps, hoger:punkt(f.R.p[9]), vanster:punkt(f.L.p[9]), kort:kort.map(kortindex), iLadan:f.bord?.find(b=>b.plats==='lada')?.antal ?? 0};
+    const lada = f.bord?.find(b=>b.plats === 'lada');
+    const bunt = f.bord?.find(b=>b.plats === 'hand') ?? lada;
+    return {t:i/foljd.fps, hoger:punkt(f.R.p[9]), vanster:punkt(f.L.p[9]), kort:kort.map(kortindex),
+      iLadan:lada?.antal ?? 0, bunthojd:bunt ? mm(bunt.c[1]) : null};
   });
   const ord = namn.map(n=>n.slice(('lyft-'+docka+'-').length));
   return {docka, delar, rutor, ytor, fps:foljd.fps, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
     skarvar:s.skarvar.length, hoppMm:Math.max(0,...s.skarvar.map(s=>s.mm)), fel,
     oppna:'/dockan/?'+new URLSearchParams({docka, sekvens:ord.join(','), kamera:'plats1'}), sko:punkt(sko),
-    platser:LIVE.betMarks.map(punkt), lada:slutbunt ? punkt(slutbunt.c) : null};
+    platser:LIVE.betMarks.map(punkt), lada:slutbunt ? punkt(slutbunt.c) : null, ladkant:mm(LIVE.box.height)};
 }
 export type Rundprov = Awaited<ReturnType<typeof provrundan>>;
