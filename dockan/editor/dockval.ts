@@ -86,7 +86,9 @@ export function givval(namn: string, finns: ReadonlySet<string>): {giv: string; 
   if (!/^[a-z0-9][a-z0-9-]*$/.test(namn) || !finns.has(namn)) return ingen;
   if (namn.startsWith('lyft-')) return {giv: namn, fel: null};
   const ankare = /^ankare-(vila|skon|byte)-([a-z0-9]+)(?:-([a-z]+))?$/.exec(namn), samling = /^samling-([a-z0-9]+)$/.exec(namn);
+  const fler = /^ankare-fler-[a-z0-9]+-(a1s|a1v|a3dc[1-7])(?:-([a-z]+))?$/.exec(namn);
   const vad = ankare ? `ankaret ${{vila: 'vilan (A1)', skon: 'redo vid skon (A2.3)', byte: 'handbytet (A2M)'}[ankare[1]]}${ankare[3] ? ` hos ${stor(ankare[3])}` : ''}, en ställning som rörelserna börjar och slutar i,`
+    : fler ? `ankaret ${fler[1].toUpperCase()}${fler[2] ? ` hos ${stor(fler[2])}` : ''}, en ställning som rörelserna börjar och slutar i,`
     : samling ? `${dockord(samling[1]).namn}s samling, listan över rörelserna och vilken som är förvald,` : null;
   return vad ? {giv: null, fel: `${namn} är ${vad} och ingen rörelse att spela: inget visas i stället.`} : ingen;
 }
