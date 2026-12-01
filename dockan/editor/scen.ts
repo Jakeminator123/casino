@@ -7,7 +7,7 @@ import {dollNamed} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA, liveFrame} from '../../standarden/table-live.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {CARD} from '../../standarden/space.ts';
-import {RUMMETS_Z, loadTable, roomLight, seatStool} from './rum.ts';
+import {RUMMETS_Z, loadTable, roomLight, parkStool} from './rum.ts';
 import {cross, type Frame, type V3} from './rorelse.ts';
 import {dockorna} from './dockval.ts';
 import {kameransPlats, platsensKamera, type Kamera} from '../../standarden/kameror.ts';
@@ -19,7 +19,7 @@ export const arLivedocka = (namn: string | null | undefined): namn is Livedocka 
 /** Filmens bild (livebordets egen, 1728 x 972): inspelningen görs i den. */
 export const FILMBILD = LIVE_CAMERA.film;
 
-// Rummet (bordet med skon, stolen under honom, golvet och ljuset) står i rum.ts.
+// Rummet (bordet med skon, stolen bakom honom, golvet och ljuset) står i rum.ts.
 const MODELLER = {grund: '/dockan/bygge/modeller/docka/standarddocka_grund.glb',
   bord: '/dockan/bygge/modeller/bord/standardbord_live.glb', stol: '/dockan/bygge/modeller/stol/dealerstol.glb'};
 
@@ -37,9 +37,9 @@ export function kameraVy(k: Exclude<Kamera, 'fri'>): {pos: V3; mot: V3; fov: num
   const film = LIVE_CAMERA.film, fov = 2 * Math.atan(film.height / 2 / LIVE_CAMERA.focalPx) * 180 / Math.PI, z = RUMMETS_Z, lf = liveFrame();
   const oga = (e: {position: V3; forward: V3}) => ({pos: e.position, mot: [e.position[0] + e.forward[0] * 2, e.position[1] + e.forward[1] * 2, e.position[2] + e.forward[2] * 2] as V3, fov});
   // Från hans högra sida: Blenders kamera 'sida' (ortografisk, bilden 2,5 m bred, från X -3,0 m, 0,05 m bakom
-  // och 1,20 m över golvet, mot X 0 och 0,80 m över golvet). Den här kameran har perspektiv, så den står SIDA.langre gånger
+  // och 0,25 m över filten, mot X 0 och 0,15 m under filten). Den här kameran har perspektiv, så den står SIDA.langre gånger
   // längre bort längs samma siktlinje med en så smal vinkel att bilden blir lika stor.
-  if (k === 'sida') { const golv = LIVE.floor.feltOverFloor, mot: V3 = [0, 0.80 - golv, z - 0.05], fran: V3 = [-3.0, 1.20 - golv, z - 0.05], d = fran.map((n, i) => (n - mot[i]) * SIDA.langre), avst = Math.hypot(...d);
+  if (k === 'sida') { const mot: V3 = [0, -0.15, z - 0.05], fran: V3 = [-3.0, 0.25, z - 0.05], d = fran.map((n, i) => (n - mot[i]) * SIDA.langre), avst = Math.hypot(...d);
     return {pos: mot.map((n, i) => n + d[i]) as V3, mot, fov: 2 * Math.atan(SIDA.bredd / (film.width / film.height) / 2 / avst) * 180 / Math.PI}; }
   if (k === 'topp') return {pos: [0.06, 2.15, z + 0.32], mot: [0.06, 0, z + 0.1], fov: 42}; // uppifrån, han överst i bilden
   const plats = kameransPlats(k);
@@ -70,7 +70,7 @@ export type Scen = {
   hud: T.SkinnedMesh;
   /** Visar eller döljer bordet (med skon och brickan), stolen eller bordets tryckta kortplatser. */
   synlig(vad: Synligt, pa: boolean): void;
-  /** Hur stolen ställdes: sänkt, flyttad, sitsens överkant i modellen och nu (över golvet), luften från hans rygg till ryggstödet och från sitsens framkant till vaderna, och hans höftled i vilan. */
+  /** Hur stolen ställdes: sänkt, flyttad, sitsens överkant i modellen och nu (över golvet), djupet från höften till ryggstödet och från knäleden till sitsens framkant, och hans höftled i vilan. */
   stol: {sank: number; flytt: V3; sitsUppe: number; sitsNu: number; ryggstod: number; knaveck: number; hoft: V3};
   /** Ställer dockan i en ruta. */
   pose(f: Frame, hip: number[]): void;
@@ -96,7 +96,7 @@ export type Scen = {
  *  lägen i rummet: kroppen ställs efter dem. */
 export type Docka = Livedocka;
 
-export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: Frame, laddar: (text: string) => void, utseende: Utseende, docka: Docka, rorelsensDocka: string | null | undefined): Promise<Scen> {
+export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: Frame, laddar: (text: string) => void, utseende: Utseende, docka: Docka, rorelsensDocka: string | null | undefined, utanSkokort = false): Promise<Scen> {
   const nyckel = utseende === 'nyckel', film = FILMBILD;
   const renderer = new T.WebGLRenderer({canvas, antialias: true}); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   // Ljuset, bakgrunden, golvet och bildens tonkurva är rummets (rum.ts); nyckelfärgerna får en ren bakgrund och inget golv.
@@ -133,11 +133,39 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
       hands: [hand(f.R.p, 1), hand(f.L.p, -1)], looks: [looks.x, looks.y, looks.z], lookAt: f.g as V3, face: f.a ?? {}, // ansiktet i vila där rutan inte har något
       ...(f.hv ? {headAt: f.hv as V3} : {}), ...(f.ht ? {headTilt: f.ht} : {})}); // (en lyft rörelse kan ge huvudets eget mål, hv, och dess tippning, ht: då ser ögonen på blickpunkten och huvudet dit)
     kortLage(card, f.card); bojKort(card, f.card.b);
+    if (kortmall !== card) bordssaker(f.bord ?? []);
   }
   /** Kortet: lokalt x tvärs, y ut ur framsidan (normalen), z längs långsidan. */
   function kortLage(o: T.Object3D, k: Frame['card']) {
     const n = v(k.n).normalize(), l = v(k.l).normalize(), x = new T.Vector3().crossVectors(n, l);
     o.matrix.makeBasis(x, n, l).setPosition(v(k.c)); o.matrixWorldNeedsUpdate = true;
+  }
+  // Marker och kortbuntar som handen flyttar. Geometrier och material delas mellan de spelade rutorna.
+  const saker = new T.Group(); scene.add(saker);
+  const marker = new T.Mesh(new T.CylinderGeometry(0.0195, 0.0195, 0.0033, 32),
+    new T.MeshStandardMaterial({color: 0xa73937, roughness: 0.72}));
+  function bordssaker(lista: NonNullable<Frame['bord']>) {
+    while (saker.children.length > lista.length) saker.remove(saker.children[saker.children.length - 1]);
+    lista.forEach((s, i) => {
+      let bunt = saker.children[i];
+      if (!bunt) { bunt = new T.Group(); saker.add(bunt); }
+      if (bunt.userData.slag !== s.slag) { bunt.clear(); bunt.userData.slag = s.slag; }
+      const antal = Math.max(0, Math.floor(s.antal));
+      const tjocklek = s.slag === 'marker' ? 0.0033 : CARD.thickness;
+      while (bunt.children.length > antal) bunt.remove(bunt.children[bunt.children.length - 1]);
+      while (bunt.children.length < antal) {
+        const o = s.slag === 'marker' ? marker.clone() : kortmall.clone();
+        o.position.y = (bunt.children.length + 0.5) * tjocklek; bunt.add(o);
+      }
+      bunt.children.forEach((kort, j) => {
+        const lage = s.kortlagen?.[j];
+        kort.position.x = lage?.x ?? 0;
+        kort.position.z = lage?.z ?? 0;
+        kort.rotation.y = lage?.yaw ?? 0;
+      });
+      bunt.position.set(s.c[0], s.c[1], s.c[2]); bunt.rotation.y = s.yaw ?? 0;
+    });
+    saker.visible = card.visible;
   }
   // De lagda korten (lagda nedan): en grupp som läggs i scenen först när det finns något att lägga; kloner av kortet som delas.
   let lagdaGrupp: T.Group | null = null;
@@ -155,10 +183,10 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
     kortLage(nastaKort, k); nastaKort.visible = card.visible;
   }
 
-  // Stolen under honom som han sitter i vilan (rörelsens första ruta), ställd efter rummets regel (rum.ts STOOL).
+  // Stolen står bakom honom om en sparad tagning eller panelens val visar den.
   laddar('stolen');
   pose(vila, hip);
-  const {stool: stolen, set: satt} = await seatStool(MODELLER.stol, scene, figure.root);
+  const {stool: stolen, set: satt} = await parkStool(MODELLER.stol, scene, figure.root);
   let hud: T.SkinnedMesh | null = null; figure.root.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) hud = o as T.SkinnedMesh; });
 
   // Spårkortets två sidor (utseendet 'nyckel'), ritade: ram, fält och märken.
@@ -220,13 +248,13 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   // dealern och skivans överkant.
   let bordRot: T.Object3D | null = null; const markeringar: T.Object3D[] = [];
   const bordUrl = prov('bord') ? `/dockan/bygge/modeller/bord/standardbord_${prov('bord')}.glb` : MODELLER.bord;
-  const bord = loadTable(bordUrl, scene, {key: nyckel ? {table: NYCKEL.bord, cardBack: rodRygg ? NYCKEL.rodRygg : NYCKEL.kortrygg} : undefined, progress: share => laddar(`bordet ${Math.round(share * 100)} %`)}).then(b => {
+  const bord = loadTable(bordUrl, scene, {utanSkokort, key: nyckel ? {table: NYCKEL.bord, cardBack: rodRygg ? NYCKEL.rodRygg : NYCKEL.kortrygg} : undefined, progress: share => laddar(`bordet ${Math.round(share * 100)} %`)}).then(b => {
     bordRot = b.root; markeringar.push(...b.marks);
     return {platser: b.places, maxMm: b.maxMm, kortP4Mm: b.cardP4Mm, kantZ: b.edgeZ, skivaY: b.topY};
   });
   // Dockan, kortet och skon döljs bara av ett verktyg (titta.ts --utan): bilden av bordet ensamt, som en utskuren dealer läggs på.
   const synlig = (vad: Synligt, pa: boolean) => { if (vad === 'stol') stolen.visible = pa; else if (vad === 'bord') { if (bordRot) bordRot.visible = pa; } else if (vad === 'docka') figure.root.visible = pa; else if (vad === 'kort') card.visible = pa;
-    else if (vad === 'sko') bordRot?.traverse(o => { if (/^sko/.test(o.name)) o.visible = pa; }); else markeringar.forEach(o => { o.visible = pa; }); };
+    else if (vad === 'sko') bordRot?.traverse(o => { if (/^sko/.test(o.name)) o.visible = pa && !(utanSkokort && /^sko_kort/.test(o.name)); }); else markeringar.forEach(o => { o.visible = pa; }); };
 
   const ram = () => { const W = canvas.clientWidth, H = canvas.clientHeight, a = film.width / film.height;
     return W / H >= a ? {width: H * a, height: H, left: (W - H * a) / 2, top: 0} : {width: W, height: W / a, left: 0, top: (H - W / a) / 2}; };

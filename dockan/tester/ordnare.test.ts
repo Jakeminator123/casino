@@ -91,7 +91,7 @@ test('kedjan håller: varje steg i en ordnad runda börjar i det ankare och den 
 
 test('mönstret: direkt till nästa handbyte när nästa kort följer från samma källa, lugnt hem till skon före en paus och en annan källa, och direkt hem till vilan före en vila och efter rundans sista kort', () => {
   const svansar = (r: Runda) => r.steg.filter(s => s.vad === 'svans').map(s => /-hem-till-(skon|bytet|vilan)-/.exec(s.rorelse)![1]);
-  const r = runda('grund', 'vila,4,6,d,4,6,d,vila');
+  const r = runda('grund', 'vila,4,6,4,6,vila');
   assert.deepEqual(rundansSekvens(r), ['vila-danilo-1', 'till-skon', 'p4-danilo', 'hem-till-bytet-p4-danilo', 'bytet-p6-danilo', 'hem-till-bytet-p6-danilo', 'bytet-p4c2-danilo', 'hem-till-bytet-p4c2-danilo', 'bytet-p6c2-danilo', 'hem-till-vilan-p6c2-danilo', 'vila-frasse-1']);
   assert.equal(r.kort, 4); assert.ok(!rundansSekvens(r).includes('hem'), 'handen går inte över skon hem');
   // (efter vilan-svansen står dockan i vilan: nästa steg är vilan själv, och vägen över skon hem läggs inte till)
@@ -123,20 +123,44 @@ test('mönstret: direkt till nästa handbyte när nästa kort följer från samm
   assert.match(vald.steg[1].varfor, /grundens väg/); kedjanHaller(vald, 'grunden vald vid namn');
 });
 
-test('det som saknas sägs: dealerns kort, svansen efter kort 3–7, och en rörelse dockan inte har, utan att rundan kraschar eller hoppar över det tyst', () => {
-  const r = runda('grund', 'vila,4,6,d,4,6,d,vila');
+test('kort 3–7 lämnar sin andra halva i rätt ruta direkt till nästa handbyte eller hem till vilan', () => {
+  for (const docka of DOCKOR) {
+    const samling = samlingen(docka);
+    for (let plats = 1; plats <= 7; plats++) for (let nr = 3; nr <= 7; nr++) {
+      const id = `P${plats}.C${nr}`, kalla = samling.rader![id].kalla!;
+      const post = samling.svansar!.kortplatser![id][kalla];
+      assert.equal(post.giv, post.bytet);
+      assert.equal(post.ruta, post.rutaIBytet);
+      const halva = las(post.bytet), rutan = halva.frames[post.ruta];
+      const kort: Handelse = {slag: 'kort', till: plats, kort: nr, kalla};
+      for (const [slag, efter] of [['vilan', []], ['direkt', [{slag:'kort', till:4, kort:1, kalla}]]] as const) {
+        const vald = post[slag]!.rorelse;
+        const motion = las(vald);
+        assert.equal(klippFor({namn: post.bytet, rorelse: halva}, {namn: vald, rorelse: motion}), post.ruta);
+        assert.deepEqual(utanKort(motion.frames[0]), utanKort(rutan));
+        assert.deepEqual(slag === 'vilan' ? motion.frames[0].card : motion.lagt?.card, rutan.card);
+        const plan = ordna([kort, ...efter], {docka, finns: FINNS, samling});
+        assert.deepEqual(plan.saknas, [], `${docka} ${id} ${slag}`);
+        assert.equal(plan.steg.find(s => s.handelse === 0 && s.vad === 'kort')?.tillRuta, post.ruta);
+        assert.equal(plan.steg.find(s => s.handelse === 0 && s.vad === 'svans')?.rorelse, vald);
+        assert.match(rorelsensOrd(vald), new RegExp(`kortet till plats ${plats}`));
+      }
+    }
+  }
+  const vidare = runda('grund', '4,4,4,6');
+  assert.deepEqual(rundansSekvens(vidare).slice(-4), ['bytet-p4c3-danilo', 'hem-till-bytet-p4c3-danilo', 'bytet-p6-danilo', 'hem-till-vilan-p6-danilo']);
+  kedjanHaller(vidare, 'direkt vidare efter tredje kortet');
+  const tillVila = runda('grund', '4,4,paus,4');
+  assert.deepEqual(rundansSekvens(tillVila).slice(-3), ['till-bytet-danilo', 'bytet-p4c3-danilo', 'hem-till-vilan-p4c3-danilo']);
+  kedjanHaller(tillVila, 'direkt vila efter tredje kortet');
+});
+
+test('det som saknas sägs: dealerns kort och en rörelse dockan inte har, utan att rundan kraschar eller hoppar över det tyst', () => {
+  const r = ordna(handelserAv('vila,4,6,d,4,6,d,vila').handelser!, {docka: 'grund', finns: FINNS, samling: {...samlingen('grund'), moment: []}});
   assert.deepEqual(r.saknas.filter(x => /Dealerns/.test(x.vad)).map(x => [x.handelse, x.vad]), [[3, 'Dealerns första kort: rörelsen är inte byggd än.'], [6, 'Dealerns andra kort: rörelsen är inte byggd än.']]);
   assert.ok(r.steg.every(s => s.handelse !== 3 && s.handelse !== 6), 'inget steg spelas för dealerns kort');
   assert.match(r.steg.find(s => s.handelse === 2 && s.vad === 'svans')!.varfor, /en händelse däremellan saknas/, 'steget före säger att något hoppas över');
   assert.ok(!r.saknas.some(x => /direkt hem till vilan/.test(x.vad)), 'vägen direkt hem till vilan finns: ingen rad säger att den saknas');
-  // (kort 3–7 spelas som samlingen säger, och har ingen svans)
-  const tre = runda('grund', '4,4,4,6');
-  assert.deepEqual(rundansSekvens(tre), ['till-skon', 'p4-danilo', 'hem-till-bytet-p4-danilo', 'bytet-p4c2-danilo', 'hem-till-bytet-p4c2-danilo', 'bytet-p4c3-danilo', 'p6-danilo', 'hem-till-vilan-p6-danilo']);
-  assert.deepEqual(tre.saknas.filter(x => x.handelse === 2).map(x => x.vad), ['Tredje kortet till plats 4 har ingen svans än: handen går grundens väg hem till skon, också när nästa kort följer.']);
-  // (från skon spelas kort 3 med källans väg till handbytet först; ett tredje kort sist går över skon hem, och det sägs)
-  const tredjeSist = runda('grund', '4,4,paus,4');
-  assert.deepEqual(rundansSekvens(tredjeSist).slice(-4), ['hem-till-skon-p4c2-danilo', 'till-bytet-danilo', 'bytet-p4c3-danilo', 'hem']);
-  assert.deepEqual(tredjeSist.saknas.filter(x => /direkt hem till vilan/.test(x.vad)).map(x => x.handelse), [3], 'efter ett tredje kort sist sägs att vägen direkt hem till vilan saknas');
   // En runda som pekar på något som saknas: utan svansen direkt går handen hem, utan vägen hem sägs det, och en docka utan rörelser ger en tom runda.
   const utan = (...bort: string[]) => new Set([...FINNS].filter(n => !bort.includes(n)));
   const utanDirekt = runda('grund', '4,6', {finns: utan('lyft-grund-hem-till-bytet-p4-danilo')});
@@ -156,6 +180,21 @@ test('det som saknas sägs: dealerns kort, svansen efter kort 3–7, och en rör
   // (händelser som inte finns: en plats utanför bordet, ett åttonde kort, ett okänt slag)
   const fel = ordna([{slag: 'kort', till: 9}, {slag: 'kort', till: 4, kort: 8}, {slag: 'marker'} as unknown as Handelse, {slag: 'kort', till: 4}], {docka: 'grund', finns: FINNS, samling: samlingen('grund')});
   assert.deepEqual(fel.saknas.map(x => x.handelse).slice(0, 3), [0, 1, 2]); assert.equal(fel.kort, 1); kedjanHaller(fel, 'med händelser som inte finns');
+});
+
+test('dealerns två kort och pausen spelas ur samlingen när de finns', () => {
+  const moment = [
+    {id: 'GIV-EGET', fil: 'lyft-grund-dealerkort-1', fran: 'A2.3', till: 'A3DC1', kort: 1},
+    {id: 'TILL-VILAN', fil: 'lyft-grund-dealerkort-1-hem', fran: 'A3DC1', till: 'A1'},
+    {id: 'GIV-EGET', fil: 'lyft-grund-dealerkort-2', fran: 'A2.3', till: 'A2.3', kort: 2},
+    {id: 'REDO-GRUND', fil: 'lyft-grund-vanta-vid-skon', fran: 'A2.3', till: 'A2.3'},
+  ];
+  const finns = new Set([...FINNS, ...moment.map(m => m.fil)]);
+  const r = ordna(handelserAv('4,d,6,d,paus').handelser!, {docka: 'grund', finns, samling: {...samlingen('grund'), moment}});
+  assert.equal(r.kort, 4); assert.deepEqual(r.saknas, []);
+  assert.deepEqual(r.steg.filter(s => moment.some(m => m.fil === s.rorelse)).map(s => s.rorelse), moment.map(m => m.fil));
+  for (let i = 1; i < r.steg.length; i++) assert.deepEqual(r.steg[i].fran, r.steg[i - 1].till);
+  assert.equal(r.steg.at(-1)?.till.namn, 'A1');
 });
 
 test('vilan och fröet: slingorna spelas i samlingens skrivna ordning, samma väg som ett klick i listan; fröet säger bara var varvet börjar, och utan frö slumpas ingenting', () => {

@@ -7,6 +7,8 @@
 // till när en rörelse har gjorts om sedan tagningen sparades: det han ställde in ligger då ovanpå den nya.
 // Rent: ingen I/O, så att sidan (editor.ts), editorns server (tagningar.ts, inspelning.ts) och ett test
 // (dockan/tester/editor-tagning.test.ts) läser och skriver en tagning likadant.
+import {valdaLivsdelar} from './livsdelar.ts';
+import {arKallmoment} from './kallmoment.ts';
 import {LEDER, LIVSDELAR, UTTRYCK, type Andring, type LagtUttryck, type Led, type Liv, type Livsdel, type Uttrycksnamn} from './rorelse.ts';
 import {somKamera, type Kamera} from '../../standarden/kameror.ts';
 
@@ -238,10 +240,16 @@ export const friAdress = (k: Pick<Tagning['kamera'], 'vy' | 'lins' | 'ur'>): Rec
  * att samlingens förval kan bytas utan att tagningen spelar något annat. Det som ligger ovanpå (farten, ändringarna,
  * uttrycken, de små rörelserna) och det som syns lägger sidan på efteråt.
  */
+export function kallsegmentAv(namn: string): string | null {
+  const moment = namn.startsWith('kallsegment-') ? namn.slice('kallsegment-'.length).toUpperCase() : '';
+  if (arKallmoment(moment)) return moment;
+  const m = /^kallsegment-([ab])-(h|v|huvud)-([1-9]\d*)$/.exec(namn);
+  return m ? `${m[1].toUpperCase()}-${m[2] === 'huvud' ? m[2] : m[2].toUpperCase()}-${m[3]}` : null;
+}
 export function adressAv(t: Tagning): Record<string, string> {
-  const efter = `lyft-${t.docka}-`;
+  const efter = `lyft-${t.docka}-`, kallsegment = kallsegmentAv(t.spelas.rorelser[0]);
   return {docka: t.docka, ...(t.spelas.plats ? {plats: String(t.spelas.plats)} : {}),
-    ...(t.spelas.sekvens ? {sekvens: t.spelas.rorelser.map(n => n.slice(efter.length)).join(',')} : {giv: t.spelas.rorelser[0]}),
+    ...(t.spelas.sekvens ? {sekvens: t.spelas.rorelser.map(n => n.slice(efter.length)).join(',')} : kallsegment ? {kallsegment} : {giv: t.spelas.rorelser[0]}),
     ...(t.spelas.kalla ? {kalla: t.spelas.kalla} : {}),
     ...(t.utseende.nyckel ? {utseende: 'nyckel', ...(t.utseende.rygg ? {rygg: t.utseende.rygg} : {})} : {}),
     kamera: t.kamera.namn, ...(t.kamera.namn === 'fri' ? friAdress(t.kamera) : {})};
@@ -253,7 +261,7 @@ export function adressAv(t: Tagning): Record<string, string> {
 export function saknade(t: Tagning, dockor: readonly string[], finns: ReadonlySet<string>, ord: (rorelse: string) => string = n => n): string | null {
   const vad = `Tagningen ${t.titel ? `”${t.titel}”` : 'som filmen spelades in med'}`;
   if (!dockor.includes(t.docka)) return `${vad} är gjord med dockan ${t.docka.charAt(0).toUpperCase()}${t.docka.slice(1)}, som inte finns längre. Inget visas i stället.`;
-  const borta = t.spelas.rorelser.filter(n => !finns.has(n));
+  const borta = t.spelas.rorelser.filter(n => !finns.has(n) && !kallsegmentAv(n));
   return borta.length ? `${vad} spelar ${borta.map(ord).join(' och ')}, som inte finns längre. Inget visas i stället.` : null;
 }
 
@@ -276,3 +284,13 @@ export function filmnamn(o: {tagning: string | null; rorelse: string; del: strin
 }
 /** Ändelsen på filen bredvid en film som bär tagningen som den var när filmen gjordes (<filmens namn>.tagning.json). */
 export const BREDVID = '.tagning.json';
+
+/** Sparade tagningar återger sitt eget frö och sina kryss. Samma adress ger samma rörelse genom alla kameror. */
+export function livVidOppning(adress: URLSearchParams, tagning?: Pick<Tagning, 'liv'> | null): Liv | undefined {
+  if (tagning) return tagning.liv ? structuredClone(tagning.liv) : undefined;
+  const delar = valdaLivsdelar(adress.get('liv'));
+  if (!delar.length) return undefined;
+  const raw = adress.get('livfro') ?? adress.get('fro') ?? '';
+  const fro = /^-?\d{1,10}$/.test(raw) ? Number(raw) : 1;
+  return {fro, delar};
+}

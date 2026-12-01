@@ -4,7 +4,7 @@
 Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR.md`, och metoden för en film i
 `filmen/METODEN.md`.
 
-## För Jakob (2026-11-30)
+## För Jakob (2026-12-01)
 
 **Fungerar**
 
@@ -23,7 +23,10 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   samlingens ordning (film 11): en film går att klippa upp i vilan mellan slingorna.
 - En ny dealer ur tre bilder med ett kommando, fram till färdiga anrop. Camila och Viktor är gjorda.
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
-- Grunddockan ger kort 1–7 till alla sju platser: kort 1 och 2 som hela givar, kort 3–7 riktade om från dem.
+- Grunddockan, Viktor och Camila har alla 22 rörelsetyper i Karta. De ger kort 1–7 till spelarna och till sig själva, vänder sitt dolda kort, pekar, hanterar marker och samlar in korten. Karta öppnar varje variant i Dockan.
+- I Karta → Källsegment spelar grunddockan Danilos 706 och Frasses 892 segment i filmens tempo.
+- I Granska visar `kallhander-och-kort-20261201` grunddockans kortvändning och insamling före och efter handmätningen. Vänster långfinger följer Danilos kort över på framsidan. I insamlingen går tolv kort från filten till slasken. Greppet bakom kortet och släppet i slasken är rekonstruerade där filmen skymmer dem.
+- Dockorna står vid bordet. Kortens höjd över filten, kamerorna och ankarena är desamma. Den skattade höjden från golv till filt är 1,05 m. Sidobilden i provet visar Viktors ställning.
 - Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,
   och en runda blir upp till 1,8 s kortare. Från plats 1–3 rätar dealern på sig medan handen går hem, och höger
   armbåge hänger minst 4 cm under axeln (förut stod den ute i axelns höjd). Gäller alla tre dockorna.
@@ -41,10 +44,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- Repot städas från det som saknar värde (Jakob 2026-12-01). Sedan grundrörelserna
-  i Kartan, så att en hel runda kan spelas in.
-- Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
-  dealerns uppvända kort). Nästa steg är att dockan spelar dem.
+- Repot städas från det som saknar värde. De 30 tidigare uppmätta rörelserna går nu att spela i Dockan.
+- I Granska finns `grunddockans-rorelser-20261201` med Viktors kortvändning genom sju kameror, grunddockans svep och insamlingen från plats 1. Tidigare inspelningar med bedömningar har egna filnamn.
 
 **Väntar på dig**
 
@@ -74,7 +75,6 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Sedan**
 
-- Dealerns kort, vändningen och korten in i lådan.
 - Frasse: armen går 2 cm in i bålen genom hela hans giv, och tummen går genom kortet i tre rutor efter handbytet.
 - Filmer från alla sju kameror, och efterarbetet för en hel film: utskärningen och riktiga kort.
 
@@ -89,19 +89,17 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   mätta, resten ett steg från kortet före. Bordets höjd över golvet är antagen.
 - **Ett bord:** bordet i Dockans vy (`standardbord_live.glb`, byggt i Blender) är den enda standarden för 3D-vyer.
   Scenen (`scenen/bord.ts`) ritar ännu ett eget, utan ramen bakom dealerns kant; den ska visa Dockans.
-- **Grunddockan** (`grund`): kroppen är källornas medel, och samlingen (`dockan/rorelser/samling-grund.json`) har 28
-  givar (kort 1 och 2 till plats 1–7, en per källa; 12 äkta, resten riktade om), 35 andra halvor för kort 3–7 (spelas
-  efter källans väg från skon till handbytet), fyra väntor, sex korta slingor genom vilan (fältet `vila`: ordningen
-  de spelas i), tre svansar efter varje giv till kort 1 och 2 (fältet `svansar`): hem till skon, direkt till handbytet och direkt
-  hem till vilan. Allt börjar och slutar i A1 eller A2.3;
-  handbytet A2M är ett per källa. Danilos giv är förvalet utom första kortet till plats 7. En persondocka (`camila`,
-  `viktor`) får hela samlingen. Rörelserna byggs ur lyften med `node dockan/verktyg/lyft-till-docka.ts --alla` och är
-  genererade: samma kod ger samma filer.
+- **Grunddockan** har 374 rörelsefiler. Schemat samlar dem i 22 rörelsetyper.
+  Till spelarna finns två källor för kort 1–2 och en vald källa för varje kort 3–7. Från alla 49 kortlägen finns en väg
+  till nästa handbyte och en väg till vilan. Samlingen innehåller även dealerns sju egna kort, vilor, kortjustering,
+  vändning, pekning, marker och insamling. Camila och Viktor ärver hela samlingen med sina egna kroppsmått.
+  I 30 av grunddockans 35 landningsställningar för spelarkort 3–7 varnar den stränga kroppskontrollen för handledens
+  vinkel eller för att armen går in i bålen. De går att spela och de båda hemvägarna börjar i samma ruta som given.
+  `node dockan/verktyg/lyft-till-docka.ts --alla` bygger om allt. `--alla --moment` bygger bordsmomenten från de befintliga givarna.
 - **Handbytet** är tolv handställningar satta för hand (`dockan/kropp/handstallningar.ts`). **Armbågen** räknas för hela
   rörelsen på en gång (`armbagensVag`). **Kroppsprovet** (`dockan/verktyg/kropp-prov.ts`) kör alla rörelser på tio
   kroppar i ytterkanterna, och `ny_dealer.py` steg 4 stannar vid hårda fel.
-- **Rörelseschemat** (`dockan/rorelsekatalog.json`, studions Karta): 7 ankare, 8 stadier, 22 rörelser, varav 8 finns, 3
-  delvis och 11 saknas. Karta visar kort 3–7 som rutor "från bytet".
+- **Rörelseschemat** har 22 spelbara rörelsetyper över åtta stadier. Karta visar varje källa och kortplats och öppnar rörelsen på vald docka.
 - **Dockan** (`dockan/editor/`): spelar en rörelse eller sekvens och filmar genom sju kameror. Tagningar sparas i
   `dockan/tagningar/` (utanför Git) och öppnas med `?tagning=<namn>`; bredvid varje film ligger tagningen som den var.
   Kort 1–7 till en plats, och listan Alla rörelser. Inte prövat i en riktig webbläsare: att dra med musen i en öppnad
@@ -159,14 +157,10 @@ det inte står att huvudagenten har prövat eller sett dem.
   direkt när nästa kort följer från samma källa, vridningen före en paus, grunden bara där den väljs, ingen slump.
   **Ordnaren finns** (`dockan/editor/ordnare.ts`, en ren funktion; huvudagenten har sett rundan `vila,4,6,d,4,6,d,vila`
   var åttonde ruta och i Dockans panel): `ordna(händelser, …)` ger stegen med ankare, rutan där given lämnas för
-  svansen och varför den valde, och säger vad som saknas (dealerns kort, svansen efter kort 3–7, en väntan vid skon
-  under en paus). Knappen En runda och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
+  svansen och varför den valde. Även från kort 3–7 går handen direkt till nästa handbyte eller hem till vilan. Knappen En runda och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
   slingornas varv rundan börjar); `titta.ts --runda`. Läget är 0 mm i varje skarv (test för alla tre dockorna).
-  Kvar, i rörelserna själva (underagentens tal, `lyft-till-docka.ts`): **andra kortet ligger i det första** (kort 2
-  vilar i samma plan som kort 1 över 24–36 % av ytan, i alla 14 `p<n>c2`; testet `iVarandra` fäller rundan `4,6,4,6`,
-  som därför står utanför testet; rättat sedan, se "Granskningarnas fynd"), och farten in i svansen (rättad, se samma
-  ställe: svansen tar nu vid där handen står stillast). Kort 3–7 har ingen svans, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och
-  `lyft-grund-p3-frasse` hoppar 39,5 mm i handleden mellan ruta 37 och 38.
+  Kort och hand hålls över tidigare kort även mellan bildrutorna. Öppningen är prövad i 240 bilder per sekund.
+  Äldre givar har fortfarande kroppsfynd, bland annat i Frasses hand och handled (se nedan).
 - **Frasses givar: första halvan är rättad** (2026-11-30; huvudagenten har sett plats 4 i närbild, från sidan och
   genom livebordets kamera, före och efter; Jakob: Bra samma dag, provet `frasse-skon-till-bytet-20261130`). Egna handställningar för honom (`KALLANS.frasse` i
   `dockan/kropp/handstallningar.ts`): vänstern skjuter kortet platt och lågt (handleden 3–5 cm upp, förr 10), kortet
@@ -180,18 +174,8 @@ det inte står att huvudagenten har prövat eller sett dem.
   prövat att de 17 gamla lyften står byte för byte och att testerna går; inget nytt lyft är sett i bild): handen som
   lägger ett kort avgörs av kortet (`rorelser.py`; förr blev 39 av 78 givar "vänstern ensam"), och `lyft.py` har lägena
   `stilla` (väntor valda efter ankaret händerna ligger i), `fonster` (ett fritt tidsfönster) och `eget` (dealerns första
-  kort). 30 nya lyft ligger i `live-bj/data/lyft/fler/`, dit dockans bygge inte läser än: den första väntan där Danilo
-  vilar med båda händerna framför sig (153,18–156,52 s; Frasse har ingen), vilan under insatserna (A1S), väntan medan
-  spelarna väljer (A1V), grundklippet vid skon, svepet, vägen till skon, vägen från skon till väntan A1V, dealerns
-  uppvända kort från båda dealrarna, och tio korta varianter i vilan (`<källa>-vila-<n>`, 1,0–2,3 s). En tom väg från
-  skon hem till A1 finns inte i filmen. I vilan rör sig händerna bara 1–3 cm och kommer tillbaka (bara
-  `danilo-vila-1` ligger i A1; `frasse-vila-1` och `-2` går längre men slutar inte där de började), så klipp där fler
-  saker sker får byggas av dockans egna rörelser kring de förlagorna. `lyft.py fonster` prövar nu varje fönster mot
-  kortspåret och varnar när händerna inte är tomma. Nästa: `lyft-till-docka.ts` läser `lyft/fler/` (en väntan börjar och slutar i sitt eget ankare, inte i A1;
-  ett fönster har inget kort; dealerns kort har målet D.C1, och ankarena A1S, A1V och A3DC1 finns inte på dockan än).
-  Inte lyft: det
-  dolda kortet (vänstern ensam), vändningen, Frasses första kort och svep, korten in i lådan. Pekning och marker finns
-  inte i filmen. Kvar av felen i mätningen: de tre om dealerns kort (blå rygg, resan till skon, kortlekens byte) kräver
+  kort). Dockans bygge läser alla 30 lyft i `live-bj/data/lyft/fler/`, inklusive väntan i A1S och A1V, svepet, vägen till och från skon och båda källornas första dealerkort.
+  `live-bj/data/handbanor.json` pekar på kroppsspår med händer, fingrar och huvud i fyra moment. För kortvändningen och insamlingen finns synliga kort och tidpunkter i `live-bj/data/kortkontakt.json`. Vid skymd kontakt rekonstrueras greppet på dockans bord. Pekning och marker är byggda. Kvar av felen i mätningen: de tre om dealerns kort (blå rygg, resan till skon, kortlekens byte) kräver
   en ny läsning av filmen, Frasses snabba rader parar ibland drag och kort fel, och sex kortplatser till har en ren
   giv som inte är lyft (`live-bj/README.md`).
 - **Lärdomar ur hans äldre repo `dealer`** (läst av en underagent, inte prövat): vilans klipp måste spela klart före en
@@ -271,8 +255,8 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
   fingrar i bytet, landningen (handen står på fingertopparna), högern vid skon (A2.3) som står på böjda fingrar med
   handleden lyft (sett genom plats 1:s kamera; DOMAR: varken slapp eller lyft och spänd), höger axel mot plats 6 och 7, armen nästan rak i 78 av 99
   rörelser, och ansiktet som blundar och ler i väntorna.
-- **Dockan ställs upp,** eftersom dealrarna står (`LIVE.dealer.sits`, `dockan/kropp/sitter.ts`). Sidan Dockan byter
-  rörelse utan att ladda om, och får en vy som streckgubbe.
+- Dockan står med fötterna på golvet. Avståndet från filten till golvet är satt till 1,05 m inom den tidigare
+  uppskattningen eftersom golvet aldrig syns i filmen. Höften och händernas ankare ligger kvar på samma plats.
 - **Avatarer:** skapa och ta bort en docka på sidan, och en tidslinje över stegen som gör den.
 - **Facken och filmregistret:** ett fack är en rörelse i schemat för en plats och ett kort, fyllt per person och kamera;
   ett register har en rad per klipp med ankare, rutor och hans bedömning; klippunkter räknas ur dockans rutor.

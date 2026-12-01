@@ -23,7 +23,7 @@ def smooth(x, k=5):
     x = np.asarray(x, float)
     flat = x.reshape(len(x), -1)
     ok = ~np.isnan(flat)
-    kernel = np.ones(k)
+    kernel = np.ones(min(k, len(flat)))
     out = np.empty_like(flat)
     for c in range(flat.shape[1]):
         total = np.convolve(np.where(ok[:, c], flat[:, c], 0.0), kernel, 'same')

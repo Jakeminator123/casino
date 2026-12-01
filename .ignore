@@ -46,6 +46,8 @@ package-lock.json
 # searchable
 /live-bj/data/monster.json
 /live-bj/data/rorelser.json
+/live-bj/data/handbanor.json
+/live-bj/data/kortkontakt.json
 /live-bj/data/segment.json
 # live-bj: the motions lifted out of the film (numbers per frame, up to 0.4 MB each) and the depth samples they rest on;
 # read by path, for example live-bj/data/lyft/danilo-mitten-plats-4.json

@@ -221,7 +221,7 @@ rubrik('## 4. Dockorna');
   drad('höften under filten', d => m(d.hipBelowFelt), '—', '—', k('doll.ts', 'hipBelowFelt'));
   drad('mest lutning framåt; mest vridning', d => `${gr(d.mostLean * DEG)}; ${gr(d.mostTwist * DEG)}`, '—', '—', k('doll.ts', 'mostLean, mostTwist'));
   drad('vänsterhandens grepp vid skon: höjd över filten', () => '—', cm(stil('danilo').leftAtShoe.atFront[1]), cm(stil('frasse').leftAtShoe.atFront[1]), lk('LIVE.dealer.styles.*.leftAtShoe'));
-  ut.push(`Dockornas mått står i ${k('dockan/kropp/doll.ts')}: grunddockan (Grund), som bär båda dealrarnas rörelser, har medelvärdet av deras kroppar mätta ur filmen (${k('live-bj/data/kroppar.json', 'passa')}) och sitter mitt emellan dem; en persons docka är grunddockan skalad efter personen (${k('dockan/kropp/persondockor.ts')}) och sitter där hon sitter. De riktiga dealrarna är mätta i bilden, axlarna på ett plan antaget bakom kanten; armarnas längd går inte att mäta (dockans egna används).`, '',
+  ut.push(`Grunddockans kropp bygger på medelvärdet av Danilos och Frasses mått i filmen (${k('live-bj/data/kroppar.json', 'passa')}, ${k('dockan/kropp/doll.ts')}). Persondockorna använder personens mått och grunddockans plats vid bordet (${k('dockan/kropp/persondockor.ts')}). Fötterna står på golvet. Axlarna är mätta i bilden på ett antaget plan bakom bordskanten. Armarnas längder kommer från dockornas modeller.`, '',
     tabell(['Mått', ...dockor.map(d => d.name[0].toUpperCase() + d.name.slice(1)), LIVE_A, LIVE_B, 'Källa'], dr));
 }
 
@@ -330,8 +330,8 @@ else {
 rubrik('## 7. Det som inte har något mått i kod än');
 saknas.unshift(
   'Livebordets sko: kortleken ligger på en bädd som stiger bakåt, och korten lutar bakåt som fronten med långsidan tvärs skon. Bara kortlekens längd längs bädden är skattad: den krymper när korten delas ut (`table-live.ts LIVE.shoe`). Rullen är bara mätt i bildpunkter. Livebordet har ingen markerbricka; insatsmärkena är spelets ritade knappar i bilden.',
-  'Dealrarna: hur långt bakom kanten de sitter är antaget (0,2 m; skattat 0,07–0,16 m), och armarnas längd går inte att mäta (dockans egna används).',
-  'Golvet syns inte i bilden; filtens och sitsens höjd över golvet är slutledda ur dealrarnas ögon när de står, inte mätta.',
+  'Dealrarnas avstånd bakom kanten är antaget (0,2 m, skattat 0,07–0,16 m). Armarnas längd kommer från dockan.',
+  'Golvet syns aldrig i filmen. Höjden under filten är vald inom uppskattningen för att dockornas fötter ska nå golvet och händerna behålla sitt läge vid bordet.',
   'Dockornas ögon har ingen höjd i koden: ögonen är ben i modellerna (eyeL, eyeR i .glb-filerna), och närmast i koden är huvudets mitt.',
   'Antaget, inte mätt (`dockan/bygge/standard.yaml`, skrivet av gen_standard.py): stolen, kortbunten i skon, kortplatsernas ram (bara kort 1 och 2 har en) och Blenders extra kameror.',
   'Dockornas räckvidd, mest lutning och mest vridning är gissade (doll.ts säger det själv i `about`).',

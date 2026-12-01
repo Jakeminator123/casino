@@ -46,7 +46,7 @@ w('#   Vinkel "yaw" = grader moturs sett ovanifrån, 0 = längs +X.')
 w('')
 w('enhet: m')
 w('format_version: 2')
-w(f'filt_z: {FZ:.4f}  # slutlett, inte mätt (golvet syns aldrig): ur dealrarnas ögon när de står, ±{LV["floor"]["giveOrTake"]} m; {ls} LIVE.floor')
+w(f'filt_z: {FZ:.4f}  # modellerad golvhöjd för stående dockor; golvet syns aldrig i filmen, osäkerhet {LV["floor"]["giveOrTake"]} m; {ls} LIVE.floor')
 w('')
 cam = LV['camera']; sens = 36.0
 w(f'lins:  # livebordets kamera, mätt ur 29 kort på filten (0,54 bildpunkter per hörn); ärlig osäkerhet 5 % på brännvidden, 2-3 cm på höjden, 0,3 grader på lutningen. källa: {ls} LIVE.camera, liveFrame()')
@@ -177,7 +177,7 @@ w('  rad_valorer: [5, 5, 25, 25, 100, 100, 500, 1000, 500, 100, 25, 5]  # antage
 w('')
 # ---------------- DEALERN OCH DOCKORNA
 dl = LV['dealer']
-w(f'dealer:  # mätt: han sitter, på en hög stol. Djupet är antaget ({dl["behindEdge"]} m bakom kanten); armarna går inte att mäta (dockans egna används). källa: LIVE.dealer')
+w(f'dealer:  # stående vid bordet. Djupet är antaget ({dl["behindEdge"]} m bakom kanten); armarna går inte att mäta (dockans egna används). källa: LIVE.dealer')
 w(f'  bakom_kant: {dl["behindEdge"]}  # antaget')
 for nm, st in dl['styles'].items():
     w(f'  {nm}: {{axlar_mitt: {fmt(B(st["shouldersMiddle"]))}, axelbredd: {st["shoulderWidth"]}, ogon_over_filt: {st["eyesOverFelt"]}, bakom_kant_skattat: {st["behindEdgeEstimated"]}}}')

@@ -14,7 +14,7 @@ En ny person är en ny fil i personen/personer/ (eller en nyckel i MATT: grund, 
 Utan --kon byggs inget: skriptet säger vilka dockor som finns.
 Med --namn N skrivs standarddocka_<docka>_N.blend/.glb och docka-rapport-<docka>_N.json i stället, så att de modeller som
 används inte skrivs över medan en ny prövas. En docka per körning av bygg_en: allt från den förra (också dess vila
-sitt_vila) tas bort först, så att varje fil bara har sin egen.
+sta_vila) tas bort först, så att varje fil bara har sin egen.
 
 Kräver MPFB2 som Blender-tillägg i användarprofilen (bl_ext.user_default.mpfb).
 Kör (utan --factory-startup, annars laddas inte tillägget):
@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _bpy_hjalp import *  # noqa
 import addon_utils
 import numpy as np
-from riggverktyg import sikta_ben, tvaled_ik, SIDOR, KRAVDA_BEN, satt_rotation_varld, hand_axlar
+from riggverktyg import tvaled_ik, SIDOR, KRAVDA_BEN, satt_rotation_varld, hand_axlar
 
 OUT = MODELLER / 'docka'
 D = STD['docka']; FZ = STD['filt_z']
@@ -210,16 +210,97 @@ _personer()
 # som inte känner vridbenen (de följer ForeArm) ställer dockan exakt som förut.
 VRID_NOD = (0.0, 0.5, 1.0)
 
-# Vilan i Blender (sitt_vila) står som dockan sitter i editorn och studion, så att samma scen inte ställs med två tal.
-# Standardramen: meter, Y bakåt från spelets dealerkant, Z upp; höjderna här över filten. Talen ska följa spelet:
-# - axellederna: den förra standardens docka (MAN i dockan/kropp/doll.ts, som inte finns kvar), rak bål
-#   under dem; varje docka vid livebordet sitter där doll.ts seatedDoll ställer den (LIVE.dealer), och det är inte infört här än;
-# - låren: LAR i dockan/kropp/sitter.ts (larRiktning), med rörelsens höft (hoft_under_filt) som där;
-#   smalbenen som figure-model.ts ställer dem;
-# - handlederna: vilan (ankare 1) som editorn spelade den för den dockan, på filten framför markerbrickan.
-SITT = {'axlar_over_filt': 0.31, 'axlar_bakom_kant': 0.38, 'x': -0.0159, 'hoft_under_filt': 0.162,
-        'lar': {'ut': 0.12, 'fall': 0.08, 'fran': -0.19, 'brant': 6},
-        'handled': {'Right': (-0.207, 0.0963, 0.0341), 'Left': (0.1793, 0.0948, 0.0294)}}
+def _sta_vila(rig, body, kon):
+    """Ställ den fristående Blender-dockan vid bordet. Rörelsernas A1 och modellens egen hud bestämmer stödet."""
+    pbs = rig.pose.bones
+    uppdatera = bpy.context.view_layer.update
+
+    def position(ben):
+        return (rig.matrix_world @ pbs[ben].matrix).translation.copy()
+
+    def fran_lins(p):
+        return Vector((p[0], STD['lins']['dealerkant_lins_z'] - p[2], FZ + p[1]))
+
+    def sikta(ben, nasta, mal):
+        # Mixamo-ledernas centrum är det som mäts i editorn, också när nästa led ligger en bit från benets spets.
+        led = position(ben)
+        mat = rig.matrix_world @ pbs[ben].matrix
+        q = (position(nasta) - led).rotation_difference(mal - led)
+        satt_rotation_varld(rig, pbs[ben], (q @ mat.to_quaternion()).to_matrix())
+        uppdatera()
+
+    for pb in pbs:
+        pb.matrix_basis = Matrix.Identity(4)
+    uppdatera()
+    hips = pbs['Hips']
+    armar = [[(position(sida + a) - position(sida + b)).length for a, b in [('Arm', 'ForeArm'), ('ForeArm', 'Hand')]]
+             for sida in ('Right', 'Left')]
+    # Editorns skala: de två armsidornas medel avrundade till mm (docka-matt.ts), delat med vänsterarmsmåttet.
+    arm_matt = sum(round((r + l) / 2, 3) for r, l in zip(*armar))
+    skala = arm_matt / sum(armar[1])
+    hips.scale = (skala,) * 3
+    uppdatera()
+    mapp = CASINO / 'dockan' / 'rorelser'
+    ankare = mapp / f'ankare-vila-{kon}.json'
+    if not ankare.is_file():  # ny_dealer bygger den nya kroppen före hennes första rörelse
+        ankare = mapp / 'ankare-vila-grund.json'
+    vila = json.loads(ankare.read_text(encoding='utf-8'))
+    frame = vila['frame']
+    axelmal = (fran_lins(frame['R']['s']) + fran_lins(frame['L']['s'])) * 0.5
+    mid = (position('RightArm') + position('LeftArm')) * 0.5
+    ankarhoft = (fran_lins(vila['hip']) if vila['doll'] == kon else
+                 axelmal - Vector((0, 0, (mid - position('Hips')).length)))
+    flytt = axelmal - mid
+    hoftmat = rig.matrix_world @ hips.matrix
+    hoftmat.translation += flytt
+    hips.matrix = rig.matrix_world.inverted() @ hoftmat
+    uppdatera()
+
+    skin = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    bengrupper = {g.index: g.name for g in body.vertex_groups if g.name in rig.data.bones and rig.data.bones[g.name].use_deform}
+    sulor = {}
+    for sida in ('Right', 'Left'):
+        fot = pbs[sida + 'Foot']
+        fotben = {b.name for b in [fot, *fot.children_recursive]}
+        fotpunkter = [v.index for v in body.data.vertices if (g := max(
+            (g for g in v.groups if g.group in bengrupper), key=lambda g: g.weight, default=None
+        )) and bengrupper[g.group] in fotben]
+        if not fotpunkter:
+            raise ValueError(f'{kon}: huden på {sida} fot saknas')
+        sula = min((skin.matrix_world @ skin.data.vertices[i].co).z for i in fotpunkter)
+        sulor[sida] = position(sida + 'Foot').z - sula
+
+    for sida, kort, tecken in [('Right', 'R', -1), ('Left', 'L', 1)]:
+        lar, vad, fot = (sida + n for n in ('UpLeg', 'Leg', 'Foot'))
+        l1, l2 = (position(lar) - position(vad)).length, (position(vad) - position(fot)).length
+        fotrotation = (rig.matrix_world @ pbs[fot].matrix).to_quaternion()
+        mitt = ankarhoft + position(lar) - position('Hips')
+        # Samma stans som figure-model.ts plantLeg. Golvet är Z=0, +Y bakåt från spelarna.
+        knavinkel = 20 if sida == 'Right' else 24
+        avslappnat = l1**2 + l2**2 + 2*l1*l2 * math.cos(math.radians(knavinkel))
+        steg = math.sqrt(max(0, avslappnat - (mitt.z - sulor[sida])**2))
+        utat = min(0.065, steg)
+        fram = math.sqrt(max(0, steg*steg - utat*utat))
+        mal = Vector((mitt.x + tecken * utat, mitt.y + tecken * fram, sulor[sida]))
+        kna, _ = tvaled_ik(position(lar), mal, position(lar) + Vector((0, -1, 0)), l1, l2)
+        sikta(lar, vad, kna)
+        sikta(vad, fot, mal)
+        satt_rotation_varld(rig, pbs[fot], fotrotation.to_matrix())
+        uppdatera()
+
+        arm, underarm, hand = (sida + n for n in ('Arm', 'ForeArm', 'Hand'))
+        handled = fran_lins(frame[kort]['w'])
+        ua, fa = [(position(a) - position(b)).length for a, b in ((arm, underarm), (underarm, hand))]
+        armbage, _ = tvaled_ik(position(arm), handled, fran_lins(frame[kort]['e']), ua, fa)
+        sikta(arm, underarm, armbage)
+        sikta(underarm, hand, handled)
+        egen = hand_axlar(position(hand), *(position(hand + finger + '1') for finger in ('Index', 'Middle', 'Pinky')))
+        malram = hand_axlar(*(fran_lins(frame[kort]['p'][i]) for i in (0, 5, 9, 17)))
+        rot = (rig.matrix_world @ pbs[hand].matrix).to_quaternion().to_matrix()
+        satt_rotation_varld(rig, pbs[hand], malram @ egen.transposed() @ rot)
+        uppdatera()
+    return (position('RightUpLeg') + position('LeftUpLeg')) * 0.5
+
 
 # Ansiktet (Jakob 2026-11-27: dockan ska kunna titta på spelaren, le och lyfta brynen, och det ska synas i spelets vy).
 # Färgerna är hörnfärger (färgattributet 'farg', ett värde per ythörn så att kanterna blir skarpa) på dockans enda
@@ -258,7 +339,7 @@ def las_target(path: Path):
 
 
 def _rensa():
-    """Tar bort allt från en tidigare docka i samma Blender: objekten och all data, också aktionerna (sitt_vila har en
+    """Tar bort allt från en tidigare docka i samma Blender: objekten och all data, också aktionerna (sta_vila har en
     falsk användare och följde annars med in i nästa dockas fil)."""
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
@@ -948,35 +1029,11 @@ def bygg_en(kon: str, suffix: str = ''):
         c.influence = 0.0
     bpy.context.view_layer.update()
 
-    # ---------------------------------------------------------------- 6. sittande vila (Action "sitt_vila"), som i editorn (SITT)
-    hoft = Vector(D['hoft'])
-    rig.location = (hoft.x, hoft.y, 0.0)  # objektets läge som förut; dockan ställs med Hips nedan
-    bpy.context.view_layer.update()
-    for p in pbs:
-        p.matrix_basis = Matrix.Identity(4)
-    bpy.context.view_layer.update()
-    W = lambda n: (rig.matrix_world @ pbs[n].matrix).translation.copy()
-    axlar_mal = Vector((SITT['x'], SITT['axlar_bakom_kant'], FZ + SITT['axlar_over_filt']))
-    hips = pbs['Hips']
-    mw_h = rig.matrix_world @ hips.matrix
-    mw_h.translation += axlar_mal - (W('RightArm') + W('LeftArm')) / 2  # rak bål: axellederna där rörelsen har dem
-    hips.matrix = rig.matrix_world.inverted() @ mw_h
-    bpy.context.view_layer.update()
-    fall = SITT['lar']['fall'] + max(0.0, -SITT['hoft_under_filt'] - SITT['lar']['fran']) * SITT['lar']['brant']
-    for side, ut in (('Right', -1), ('Left', 1)):
-        sikta_ben(rig, pbs[side + 'UpLeg'], Vector((ut * SITT['lar']['ut'], -1, -fall))); bpy.context.view_layer.update()
-        sikta_ben(rig, pbs[side + 'Leg'], Vector((0, -0.08, -1))); bpy.context.view_layer.update()
-    for side in ('Right', 'Left'):
-        mal = Vector(SITT['handled'][side]) + Vector((0, 0, FZ))
-        sh = W(side + 'Arm')
-        pol = sh + Vector((0.5 * (-1 if side == 'Right' else 1), 0.4, -0.6))
-        el, ok = tvaled_ik(sh, mal, pol, ua, fa)
-        sikta_ben(rig, pbs[side + 'Arm'], el - sh); bpy.context.view_layer.update()
-        sikta_ben(rig, pbs[side + 'ForeArm'], mal - el); bpy.context.view_layer.update()
-        f = (mal - el); f.z = 0; f = f.normalized() + Vector((0, 0, -0.1))  # handen som underarmen, lite ned mot filten
-        sikta_ben(rig, pbs[side + 'Hand'], f); bpy.context.view_layer.update()
-    hoft = (W('RightUpLeg') + W('LeftUpLeg')) / 2  # höftledernas mitt i vilan (räckvidden och rapporten nedan)
-    act = bpy.data.actions.new('sitt_vila'); rig.animation_data_create(); rig.animation_data.action = act
+    # ---------------------------------------------------------------- 6. stående vilopose i Blender
+    rig.location = (D['hoft'][0], D['hoft'][1], 0.0)
+    hoft = _sta_vila(rig, body, kon)
+    act = bpy.data.actions.new('sta_vila'); rig.animation_data_create(); rig.animation_data.action = act
+    pbs['Hips'].keyframe_insert('scale', frame=1)
     for p in pbs:
         p.keyframe_insert('location', frame=1)
         p.keyframe_insert('rotation_quaternion' if p.rotation_mode == 'QUATERNION' else 'rotation_euler', frame=1)
@@ -1021,7 +1078,7 @@ def bygg_en(kon: str, suffix: str = ''):
         'skalfaktor_fran_mpfb': round(s, 4), 'langd_staende_m': round(langd, 4),
         'over_arm_m': round(ua, 4), 'underarm_m': round(fa, 4),
         'axelbredd_led_m': round((skuld['hoger'] - skuld['vanster']).length, 4),
-        'axlar_sittande': {k: [round(c, 4) for c in v] for k, v in skuld.items()},
+        'axlar_staende': {k: [round(c, 4) for c in v] for k, v in skuld.items()},
         'hoft_till_axel_m': round(skuld['hoger'].z - hoft.z, 4),
         'hoft_led_mitt': [round(c, 4) for c in hoft], 'rackvidd_arm_m': round(ua + fa, 4), 'rackvidd': rack,
         'ben': len(rig.data.bones), 'deformerande': sum(1 for b in rig.data.bones if b.use_deform),
@@ -1048,7 +1105,7 @@ def bygg_en(kon: str, suffix: str = ''):
     # GLB:n skrivs under ett annat namn och byts in hel, så att editorn och studion (som läser den) aldrig får en halv fil
     ny = OUT / f'standarddocka_{namn}.ny.glb'
     bpy.ops.export_scene.gltf(filepath=str(ny), export_format='GLB', export_apply=True, export_animations=True,
-                              export_yup=True, use_selection=False)
+                              export_yup=True, export_rest_position_armature=True, use_selection=False)
     for forsok in range(40):
         try:
             os.replace(ny, glb_kon); break

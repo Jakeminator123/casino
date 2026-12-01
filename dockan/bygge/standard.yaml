@@ -15,7 +15,7 @@
 
 enhet: m
 format_version: 2
-filt_z: 0.9500  # slutlett, inte mätt (golvet syns aldrig): ur dealrarnas ögon när de står, ±0.1 m; standarden/table-live.ts LIVE.floor
+filt_z: 1.0500  # modellerad golvhöjd för stående dockor; golvet syns aldrig i filmen, osäkerhet 0.1 m; standarden/table-live.ts LIVE.floor
 
 lins:  # livebordets kamera, mätt ur 29 kort på filten (0,54 bildpunkter per hörn); ärlig osäkerhet 5 % på brännvidden, 2-3 cm på höjden, 0,3 grader på lutningen. källa: standarden/table-live.ts LIVE.camera, liveFrame()
   focal_px: 1290.3
@@ -27,7 +27,7 @@ lins:  # livebordets kamera, mätt ur 29 kort på filten (0,54 bildpunkter per h
   dealerkant_lins_z: -1.5375  # mätt: dealerkantens z i livebordets linsvärld (LIVE.edge), för omräkningen i huvudet
   sensor_mm: 36.0  # antaget: Blender-standard, sensor_fit HORIZONTAL; brännvidden nedan räknas om så att bilden blir exakt kamerans
   brannvidd_mm: 26.8812  # härlett: focal_px / bild_bredd * sensor_mm
-  pos: [0.0000, -1.5375, 1.5675]
+  pos: [0.0000, -1.5375, 1.6675]
   fram: [0.000000, 0.950353, -0.311174]  # kamerans riktning
   hoger: [0.999996, 0.000869, 0.002654]  # bildens höger (med rullningen)
   upp: [-0.002793, 0.311173, 0.950349]  # bildens upp (med rullningen)
@@ -79,79 +79,79 @@ kort:
 platser:  # kortplatserna, sju per plats och sju för dealern: kortets mitt; yaw_kort = långsidans vridning i grader moturs uppifrån (0 = rakt mot spelaren). källa: standarden/table-live.ts LIVE.cards
   # fran: varifrån platsen kommer (LIVE.cards[id].turnFrom): mätt i filmen, spegel av platsen mitt emot, eller ur regeln (LIVE.cardRule: ett steg från kortet före)
   # P1 närmast skon, vid dealerns vänster (bildens höger), och platserna medurs sett uppifrån till P7 vid hans höger; D är dealerns egen plats
-  D.C1: {pos: [-0.0272, -0.1774, 0.9500], yaw_kort: 0.50, landningar: 18, fran: "mätt, vridningen ur de tio rundor där hans två första kort syns lämna skon"}
-  D.C2: {pos: [0.0398, -0.1770, 0.9500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C1, ett steg åt dealerns vänster"}
-  D.C3: {pos: [-0.0942, -0.1778, 0.9500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C1, ett steg åt dealerns höger"}
-  D.C4: {pos: [-0.1612, -0.1781, 0.9500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C3, ett steg åt dealerns höger"}
-  D.C5: {pos: [-0.2282, -0.1785, 0.9500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C4, ett steg åt dealerns höger"}
-  D.C6: {pos: [-0.2952, -0.1788, 0.9500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C5, ett steg åt dealerns höger"}
-  D.C7: {pos: [-0.3622, -0.1792, 0.9500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C6, ett steg åt dealerns höger"}
-  P1.C1: {pos: [0.4265, -0.3069, 0.9500], yaw_kort: 51.30, landningar: 14, fran: "mätt"}
-  P1.C2: {pos: [0.4156, -0.2613, 0.9500], yaw_kort: 51.30, landningar: 11, fran: "mätt, vridningen som P1.C1"}
-  P1.C3: {pos: [0.4612, -0.2636, 0.9500], yaw_kort: 55.10, landningar: 5, fran: "mätt"}
-  P1.C4: {pos: [0.5090, -0.2647, 0.9500], yaw_kort: 51.30, landningar: 0, fran: "ur regeln: i sidled och ut från P1.C3, som P1.C3 i filmen (den klara biten i vägen)"}
-  P1.C5: {pos: [0.5205, -0.3111, 0.9500], yaw_kort: 51.30, landningar: 0, fran: "ur regeln: ut åt andra sidan från P1.C4 (skon står i armens väg)"}
-  P1.C6: {pos: [0.5683, -0.3122, 0.9500], yaw_kort: 51.30, landningar: 0, fran: "ur regeln: i sidled och ut från P1.C5, som P1.C3 i filmen (P1.C4 i vägen)"}
-  P1.C7: {pos: [0.5535, -0.3003, 0.9500], yaw_kort: 51.30, landningar: 0, fran: "ur regeln: ett halvt steg rakt in från P1.C6, tätare (skon står i armens väg)"}
-  P2.C1: {pos: [0.2922, -0.4331, 0.9500], yaw_kort: 30.00, landningar: 14, fran: "mätt"}
-  P2.C2: {pos: [0.2974, -0.3866, 0.9500], yaw_kort: 30.10, landningar: 11, fran: "mätt"}
-  P2.C3: {pos: [0.3035, -0.3392, 0.9500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: ett steg från P2.C2"}
-  P2.C4: {pos: [0.3096, -0.2918, 0.9500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: ett steg från P2.C3"}
-  P2.C5: {pos: [0.2906, -0.2589, 0.9500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: rakt in från P2.C4 (P1.C2 i vägen)"}
-  P2.C6: {pos: [0.2967, -0.2115, 0.9500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: ett steg från P2.C5"}
-  P2.C7: {pos: [0.3028, -0.1641, 0.9500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: ett steg från P2.C6"}
-  P3.C1: {pos: [0.1575, -0.4973, 0.9500], yaw_kort: 13.90, landningar: 6, fran: "mätt"}
-  P3.C2: {pos: [0.1804, -0.4536, 0.9500], yaw_kort: 12.40, landningar: 4, fran: "mätt"}
-  P3.C3: {pos: [0.1994, -0.4097, 0.9500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: ett steg från P3.C2"}
-  P3.C4: {pos: [0.1903, -0.3728, 0.9500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: rakt in från P3.C3 (P2.C1 i vägen)"}
-  P3.C5: {pos: [0.1812, -0.3359, 0.9500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: rakt in från P3.C4 (P2.C2 i vägen)"}
-  P3.C6: {pos: [0.2002, -0.2920, 0.9500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: ett steg från P3.C5"}
-  P3.C7: {pos: [0.1911, -0.2551, 0.9500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: rakt in från P3.C6 (P2.C5 i vägen)"}
-  P4.C1: {pos: [0.0155, -0.5124, 0.9500], yaw_kort: -2.30, landningar: 11, fran: "mätt"}
-  P4.C2: {pos: [0.0440, -0.4727, 0.9500], yaw_kort: -1.00, landningar: 9, fran: "mätt"}
-  P4.C3: {pos: [0.0745, -0.4359, 0.9500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: ett steg från P4.C2"}
-  P4.C4: {pos: [0.1050, -0.3991, 0.9500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: ett steg från P4.C3"}
-  P4.C5: {pos: [0.1065, -0.3611, 0.9500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: rakt in från P4.C4 (P3.C3 i vägen)"}
-  P4.C6: {pos: [0.0790, -0.3220, 0.9500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: in och åt andra sidan från P4.C5 (P3.C3 i vägen)"}
-  P4.C7: {pos: [0.0805, -0.2840, 0.9500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: rakt in från P4.C6 (P3.C5 i vägen)"}
-  P5.C1: {pos: [-0.1563, -0.4990, 0.9500], yaw_kort: -13.30, landningar: 0, fran: "spegel av P3.C1"}
-  P5.C2: {pos: [-0.1193, -0.4687, 0.9500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: ett steg från P5.C1"}
-  P5.C3: {pos: [-0.0823, -0.4384, 0.9500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: ett steg från P5.C2"}
-  P5.C4: {pos: [-0.0453, -0.4081, 0.9500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: ett steg från P5.C3"}
-  P5.C5: {pos: [-0.0366, -0.3711, 0.9500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: rakt in från P5.C4 (P4.C2 i vägen)"}
-  P5.C6: {pos: [0.0004, -0.3408, 0.9500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: ett steg från P5.C5"}
-  P5.C7: {pos: [-0.0191, -0.2971, 0.9500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: in och åt andra sidan från P5.C6 (P4.C6 i vägen)"}
-  P6.C1: {pos: [-0.2917, -0.4362, 0.9500], yaw_kort: -29.40, landningar: 0, fran: "spegel av P2.C1"}
-  P6.C2: {pos: [-0.2478, -0.4173, 0.9500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: ett steg från P6.C1"}
-  P6.C3: {pos: [-0.2039, -0.3984, 0.9500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: ett steg från P6.C2"}
-  P6.C4: {pos: [-0.1600, -0.3795, 0.9500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: ett steg från P6.C3"}
-  P6.C5: {pos: [-0.1413, -0.3464, 0.9500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: rakt in från P6.C4 (P5.C3 i vägen)"}
-  P6.C6: {pos: [-0.1226, -0.3133, 0.9500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: rakt in från P6.C5 (P5.C5 i vägen)"}
-  P6.C7: {pos: [-0.1039, -0.2802, 0.9500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: rakt in från P6.C6 (P5.C5 i vägen)"}
-  P7.C1: {pos: [-0.4206, -0.3190, 0.9500], yaw_kort: -50.70, landningar: 6, fran: "mätt, vridningen spegel av P1.C1"}
-  P7.C2: {pos: [-0.3732, -0.3218, 0.9500], yaw_kort: -44.00, landningar: 5, fran: "mätt"}
-  P7.C3: {pos: [-0.3254, -0.3202, 0.9500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: ett steg från P7.C2"}
-  P7.C4: {pos: [-0.2776, -0.3186, 0.9500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: ett steg från P7.C3"}
-  P7.C5: {pos: [-0.2482, -0.2945, 0.9500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: rakt in från P7.C4 (P6.C2 i vägen)"}
-  P7.C6: {pos: [-0.2243, -0.2937, 0.9500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: ett halvt steg från P7.C5, tätare (P6.C3 i vägen)"}
-  P7.C7: {pos: [-0.2096, -0.2817, 0.9500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: ett halvt steg rakt in från P7.C6, tätare (P6.C4 i vägen)"}
+  D.C1: {pos: [-0.0272, -0.1774, 1.0500], yaw_kort: 0.50, landningar: 18, fran: "mätt, vridningen ur de tio rundor där hans två första kort syns lämna skon"}
+  D.C2: {pos: [0.0398, -0.1770, 1.0500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C1, ett steg åt dealerns vänster"}
+  D.C3: {pos: [-0.0942, -0.1778, 1.0500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C1, ett steg åt dealerns höger"}
+  D.C4: {pos: [-0.1612, -0.1781, 1.0500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C3, ett steg åt dealerns höger"}
+  D.C5: {pos: [-0.2282, -0.1785, 1.0500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C4, ett steg åt dealerns höger"}
+  D.C6: {pos: [-0.2952, -0.1788, 1.0500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C5, ett steg åt dealerns höger"}
+  D.C7: {pos: [-0.3622, -0.1792, 1.0500], yaw_kort: 0.50, landningar: 0, fran: "ur regeln: bredvid D.C6, ett steg åt dealerns höger"}
+  P1.C1: {pos: [0.4265, -0.3069, 1.0500], yaw_kort: 51.30, landningar: 14, fran: "mätt"}
+  P1.C2: {pos: [0.4156, -0.2613, 1.0500], yaw_kort: 51.30, landningar: 11, fran: "mätt, vridningen som P1.C1"}
+  P1.C3: {pos: [0.4612, -0.2636, 1.0500], yaw_kort: 55.10, landningar: 5, fran: "mätt"}
+  P1.C4: {pos: [0.5090, -0.2647, 1.0500], yaw_kort: 51.30, landningar: 0, fran: "ur regeln: i sidled och ut från P1.C3, som P1.C3 i filmen (den klara biten i vägen)"}
+  P1.C5: {pos: [0.5205, -0.3111, 1.0500], yaw_kort: 51.30, landningar: 0, fran: "ur regeln: ut åt andra sidan från P1.C4 (skon står i armens väg)"}
+  P1.C6: {pos: [0.5683, -0.3122, 1.0500], yaw_kort: 51.30, landningar: 0, fran: "ur regeln: i sidled och ut från P1.C5, som P1.C3 i filmen (P1.C4 i vägen)"}
+  P1.C7: {pos: [0.5535, -0.3003, 1.0500], yaw_kort: 51.30, landningar: 0, fran: "ur regeln: ett halvt steg rakt in från P1.C6, tätare (skon står i armens väg)"}
+  P2.C1: {pos: [0.2922, -0.4331, 1.0500], yaw_kort: 30.00, landningar: 14, fran: "mätt"}
+  P2.C2: {pos: [0.2974, -0.3866, 1.0500], yaw_kort: 30.10, landningar: 11, fran: "mätt"}
+  P2.C3: {pos: [0.3035, -0.3392, 1.0500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: ett steg från P2.C2"}
+  P2.C4: {pos: [0.3096, -0.2918, 1.0500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: ett steg från P2.C3"}
+  P2.C5: {pos: [0.2906, -0.2589, 1.0500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: rakt in från P2.C4 (P1.C2 i vägen)"}
+  P2.C6: {pos: [0.2967, -0.2115, 1.0500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: ett steg från P2.C5"}
+  P2.C7: {pos: [0.3028, -0.1641, 1.0500], yaw_kort: 30.00, landningar: 0, fran: "ur regeln: ett steg från P2.C6"}
+  P3.C1: {pos: [0.1575, -0.4973, 1.0500], yaw_kort: 13.90, landningar: 6, fran: "mätt"}
+  P3.C2: {pos: [0.1804, -0.4536, 1.0500], yaw_kort: 12.40, landningar: 4, fran: "mätt"}
+  P3.C3: {pos: [0.1994, -0.4097, 1.0500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: ett steg från P3.C2"}
+  P3.C4: {pos: [0.1903, -0.3728, 1.0500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: rakt in från P3.C3 (P2.C1 i vägen)"}
+  P3.C5: {pos: [0.1812, -0.3359, 1.0500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: rakt in från P3.C4 (P2.C2 i vägen)"}
+  P3.C6: {pos: [0.2002, -0.2920, 1.0500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: ett steg från P3.C5"}
+  P3.C7: {pos: [0.1911, -0.2551, 1.0500], yaw_kort: 13.90, landningar: 0, fran: "ur regeln: rakt in från P3.C6 (P2.C5 i vägen)"}
+  P4.C1: {pos: [0.0155, -0.5124, 1.0500], yaw_kort: -2.30, landningar: 11, fran: "mätt"}
+  P4.C2: {pos: [0.0440, -0.4727, 1.0500], yaw_kort: -1.00, landningar: 9, fran: "mätt"}
+  P4.C3: {pos: [0.0745, -0.4359, 1.0500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: ett steg från P4.C2"}
+  P4.C4: {pos: [0.1050, -0.3991, 1.0500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: ett steg från P4.C3"}
+  P4.C5: {pos: [0.1065, -0.3611, 1.0500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: rakt in från P4.C4 (P3.C3 i vägen)"}
+  P4.C6: {pos: [0.0790, -0.3220, 1.0500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: in och åt andra sidan från P4.C5 (P3.C3 i vägen)"}
+  P4.C7: {pos: [0.0805, -0.2840, 1.0500], yaw_kort: -2.30, landningar: 0, fran: "ur regeln: rakt in från P4.C6 (P3.C5 i vägen)"}
+  P5.C1: {pos: [-0.1563, -0.4990, 1.0500], yaw_kort: -13.30, landningar: 0, fran: "spegel av P3.C1"}
+  P5.C2: {pos: [-0.1193, -0.4687, 1.0500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: ett steg från P5.C1"}
+  P5.C3: {pos: [-0.0823, -0.4384, 1.0500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: ett steg från P5.C2"}
+  P5.C4: {pos: [-0.0453, -0.4081, 1.0500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: ett steg från P5.C3"}
+  P5.C5: {pos: [-0.0366, -0.3711, 1.0500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: rakt in från P5.C4 (P4.C2 i vägen)"}
+  P5.C6: {pos: [0.0004, -0.3408, 1.0500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: ett steg från P5.C5"}
+  P5.C7: {pos: [-0.0191, -0.2971, 1.0500], yaw_kort: -13.30, landningar: 0, fran: "ur regeln: in och åt andra sidan från P5.C6 (P4.C6 i vägen)"}
+  P6.C1: {pos: [-0.2917, -0.4362, 1.0500], yaw_kort: -29.40, landningar: 0, fran: "spegel av P2.C1"}
+  P6.C2: {pos: [-0.2478, -0.4173, 1.0500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: ett steg från P6.C1"}
+  P6.C3: {pos: [-0.2039, -0.3984, 1.0500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: ett steg från P6.C2"}
+  P6.C4: {pos: [-0.1600, -0.3795, 1.0500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: ett steg från P6.C3"}
+  P6.C5: {pos: [-0.1413, -0.3464, 1.0500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: rakt in från P6.C4 (P5.C3 i vägen)"}
+  P6.C6: {pos: [-0.1226, -0.3133, 1.0500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: rakt in från P6.C5 (P5.C5 i vägen)"}
+  P6.C7: {pos: [-0.1039, -0.2802, 1.0500], yaw_kort: -29.40, landningar: 0, fran: "ur regeln: rakt in från P6.C6 (P5.C5 i vägen)"}
+  P7.C1: {pos: [-0.4206, -0.3190, 1.0500], yaw_kort: -50.70, landningar: 6, fran: "mätt, vridningen spegel av P1.C1"}
+  P7.C2: {pos: [-0.3732, -0.3218, 1.0500], yaw_kort: -44.00, landningar: 5, fran: "mätt"}
+  P7.C3: {pos: [-0.3254, -0.3202, 1.0500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: ett steg från P7.C2"}
+  P7.C4: {pos: [-0.2776, -0.3186, 1.0500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: ett steg från P7.C3"}
+  P7.C5: {pos: [-0.2482, -0.2945, 1.0500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: rakt in från P7.C4 (P6.C2 i vägen)"}
+  P7.C6: {pos: [-0.2243, -0.2937, 1.0500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: ett halvt steg från P7.C5, tätare (P6.C3 i vägen)"}
+  P7.C7: {pos: [-0.2096, -0.2817, 1.0500], yaw_kort: -50.70, landningar: 0, fran: "ur regeln: ett halvt steg rakt in från P7.C6, tätare (P6.C4 i vägen)"}
 
 bet_ringar:  # våra insatsringar kring livebordets insatsmärken. källa: standarden/standard.ts (BET)
   radie: 0.027
   linjebredd: 0.003  # antaget: samma tryckbredd som kortmarkeringen
   platser:  # mätt: mitten av spelets platsknappar, plats 1 närmast skon (dealerns vänster, bildens höger). källa: standarden/table-live.ts LIVE.betMarks
-    P1: [0.4991, -0.3983, 0.9500]
-    P2: [0.3363, -0.5362, 0.9500]
-    P3: [0.1730, -0.6080, 0.9500]
-    P4: [0.0004, -0.6301, 0.9500]
-    P5: [-0.1711, -0.6096, 0.9500]
-    P6: [-0.3347, -0.5397, 0.9500]
-    P7: [-0.4967, -0.4040, 0.9500]
+    P1: [0.4991, -0.3983, 1.0500]
+    P2: [0.3363, -0.5362, 1.0500]
+    P3: [0.1730, -0.6080, 1.0500]
+    P4: [0.0004, -0.6301, 1.0500]
+    P5: [-0.1711, -0.6096, 1.0500]
+    P6: [-0.3347, -0.5397, 1.0500]
+    P7: [-0.4967, -0.4040, 1.0500]
 
 sko:  # en lång genomskinlig låda, öppen upptill: fronten är en klar ram som lutar bakåt från fotens två främre hörn, med ett fönster där nästa kort syns; kortleken ligger på en bädd som stiger bakåt, varje kort lutat som fronten med långsidan tvärs skon. källa: standarden/table-live.ts LIVE.shoe, liveShoePose(), liveShoeCard()
   genomskinlig: true
-  fot_fram: [0.4521, -0.1531, 0.9500]  # mätt: fotens främre hörn mot spelarna (hörnen lästa för ögat, 1-2 cm)
-  fot_horn: [[0.4270, -0.0533, 0.9500], [0.4521, -0.1531, 0.9500], [0.7162, -0.0798, 0.9500]]  # mätt: främre vid dealern, främre mot spelarna, bakre mot spelarna
+  fot_fram: [0.4521, -0.1531, 1.0500]  # mätt: fotens främre hörn mot spelarna (hörnen lästa för ögat, 1-2 cm)
+  fot_horn: [[0.4270, -0.0533, 1.0500], [0.4521, -0.1531, 1.0500], [0.7162, -0.0798, 1.0500]]  # mätt: främre vid dealern, främre mot spelarna, bakre mot spelarna
   yaw_bakat: 15.512  # härlett ur foten: bakänden vriden mot dealern
   langd: 0.274  # mätt (foten)
   bredd: 0.103  # mätt (foten)
@@ -161,19 +161,19 @@ sko:  # en lång genomskinlig låda, öppen upptill: fronten är en klar ram som
   fonster_lyft: 0.003  # mätt: där bädden börjar framtill, kortets underkant över filten
   badd_lutning_grader: 13.40  # mätt: bädden stiger bakåt, sedd genom den nära väggen
   lek_langd: 0.18  # skattat: hur långt längs bädden kortleken når (0,14 m vid 62 s, 0,23 m vid 600 s i filmen; 0,18 är åtta lekar)
-  front_horn: [[0.4270, -0.0533, 0.9500], [0.4521, -0.1531, 0.9500], [0.4907, -0.1434, 1.0117], [0.4663, -0.0434, 1.0101]]  # mätt: fot vid dealern, fot mot spelarna, topp mot spelarna, topp vid dealern
-  fonsterkort_mitt: [0.4577, -0.0981, 0.9787]  # nästa kort i frontens fönster, ryggen utåt; inom 2 mm från mätningens mitt
+  front_horn: [[0.4270, -0.0533, 1.0500], [0.4521, -0.1531, 1.0500], [0.4907, -0.1434, 1.1117], [0.4663, -0.0434, 1.1101]]  # mätt: fot vid dealern, fot mot spelarna, topp mot spelarna, topp vid dealern
+  fonsterkort_mitt: [0.4577, -0.0981, 1.0787]  # nästa kort i frontens fönster, ryggen utåt; inom 2 mm från mätningens mitt
   fonsterkort_langsida: [-0.2674, 0.9636, 0.0000]  # kortets långsida, tvärs skon (mot den bortre väggen)
   fonsterkort_kortsida: [0.5304, 0.1472, 0.8348]  # kortets kortsida, uppför fronten
-los_bit: {horn: [[0.3652, -0.0915, 0.9500], [0.4017, -0.0757, 0.9500], [0.4311, -0.1701, 0.9500], [0.3977, -0.1786, 0.9500]], mitt: [0.3989, -0.1290, 0.9500]}  # mätt: en lös klar bit som ligger plant på filten strax framför skon; kortet som dras ut glider över den. källa: LIVE.clearPiece
+los_bit: {horn: [[0.3652, -0.0915, 1.0500], [0.4017, -0.0757, 1.0500], [0.4311, -0.1701, 1.0500], [0.3977, -0.1786, 1.0500]], mitt: [0.3989, -0.1290, 1.0500]}  # mätt: en lös klar bit som ligger plant på filten strax framför skon; kortet som dras ut glider över den. källa: LIVE.clearPiece
 
 kassering:  # mätt: en klar låda vid dealerns högra hörn, öppen upptill; de använda korten ligger plant i den, ryggen upp. källa: LIVE.box, liveBox()
-  fot_mitt: [-0.6115, -0.0351, 0.9500]
+  fot_mitt: [-0.6115, -0.0351, 1.0500]
   yaw: 2.143
   yttermatt: [0.076, 0.093, 0.1575]  # foten mätt; höjden mätt ur bilden (0,156-0,159)
   vaggtjocklek: 0.004  # antaget: 4 mm akryl
   kort_hog: 0.03  # skattat: de använda kortens hög, liggande med ryggen upp (2-5 cm genom filmen)
-skarkort: {mitt: [-0.5737, -0.1333, 0.9500], storlek: [0.0479, 0.0863]}  # mätt, men ligger bara ute ibland: byggs inte
+skarkort: {mitt: [-0.5737, -0.1333, 1.0500], storlek: [0.0479, 0.0863]}  # mätt, men ligger bara ute ibland: byggs inte
 
 markerbricka:  # mätt: livebordet har ingen (markerna är spelets grafik). Det här är vår, ett tillägg som bara bygg_bord.py --med-bricka lägger in vid dealerkanten
   x0: -0.3  # antaget (vår): metrar tvärs bordet (X)
@@ -189,10 +189,10 @@ markerbricka:  # mätt: livebordet har ingen (markerna är spelets grafik). Det 
   fyllnad_start: 20  # antaget (vår): 20 marker i en full rad
   rad_valorer: [5, 5, 25, 25, 100, 100, 500, 1000, 500, 100, 25, 5]  # antaget (vår): valören per rad
 
-dealer:  # mätt: han sitter, på en hög stol. Djupet är antaget (0.2 m bakom kanten); armarna går inte att mäta (dockans egna används). källa: LIVE.dealer
+dealer:  # stående vid bordet. Djupet är antaget (0.2 m bakom kanten); armarna går inte att mäta (dockans egna används). källa: LIVE.dealer
   bakom_kant: 0.2  # antaget
-  danilo: {axlar_mitt: [0.0330, 0.2005, 1.2680], axelbredd: 0.357, ogon_over_filt: 0.509, bakom_kant_skattat: 0.065}
-  frasse: {axlar_mitt: [0.0460, 0.2005, 1.2600], axelbredd: 0.348, ogon_over_filt: 0.514, bakom_kant_skattat: 0.158}
+  danilo: {axlar_mitt: [0.0330, 0.2005, 1.3680], axelbredd: 0.357, ogon_over_filt: 0.509, bakom_kant_skattat: 0.065}
+  frasse: {axlar_mitt: [0.0460, 0.2005, 1.3600], axelbredd: 0.348, ogon_over_filt: 0.514, bakom_kant_skattat: 0.158}
 
 dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i filmen; en persons docka byggs på henne. källa: dockan/kropp/doll.ts (GRUND; standarden/standard.ts dockor)
   grund:
@@ -204,9 +204,9 @@ dockor:  # grunddockan vid livebordet, med rörelserna från båda dealrarna i f
     mest_vridning_rad: 0.3490658503988659
     axlar_bakom_kant: 0.2  # dealer.bakom_kant
     axlar_over_filt: 0.314
-    hoft: [0.0395, 0.2000, 0.8315]  # härlett: rakt under axlarnas mitt, hoft_under_filt under filten
+    hoft: [0.0395, 0.2000, 0.9315]  # härlett: rakt under axlarnas mitt, hoft_under_filt under filten
 docka:  # dockan dockan/bygge/bygg_docka.py ställer vid bordet: grunds plats och mått (dockor.grund)
-  hoft: [0.0395, 0.2000, 0.8315]
+  hoft: [0.0395, 0.2000, 0.9315]
   mest_lutning_rad: 0.4363323129985824
   axlar_bakom_kant: 0.2
   benamning:  # exportnamn som dockans kod kräver; källa: dockan/kropp/figure-model.ts
@@ -220,37 +220,37 @@ stol:  # dealerns stol – syns inte i filmen
   sits_djup: 0.40  # antaget
   ryggstod_hojd_over_sits: 0.35  # antaget
   fotstod_z: 0.22  # antaget: barstolens fotring
-golv: {filt_over_golv: 0.95, plus_minus: 0.1, sits_over_golv: 0.67}  # slutlett, inte mätt
+golv: {filt_over_golv: 1.05, plus_minus: 0.1, sits_over_golv: 0.67}  # slutlett, inte mätt
 
 kameror:  # sensor 36 mm horisontellt, upplösning lins.bild_px; mål = där optiska axeln möter filten (dockan/bygge/_bpy_hjalp.py make_cameras siktar utan rullning)
   film:
     typ: perspektiv
-    pos: [0.0000, -1.5375, 1.5675]
-    mal: [0.0000, 0.3484, 0.9500]
+    pos: [0.0000, -1.5375, 1.6675]
+    mal: [0.0000, 0.3484, 1.0500]
     brannvidd_mm: 26.8812
     kalla: "standarden/table-live.ts LIVE_CAMERA, liveFrame(): livebordets kamera; rullningen (-0.16 grader) tas inte med"
   dealer_ogon:
     typ: perspektiv
-    pos: [0.0330, 0.1105, 1.4590]
-    mal: [0.0155, -0.5124, 0.9500]
+    pos: [0.0330, 0.1105, 1.5590]
+    mal: [0.0155, -0.5124, 1.0500]
     brannvidd_mm: 24.0000
     kalla: "antaget: danilos ögon 9 cm framför axlarnas plan, i den mätta höjden; tittar på plats 4; 24 mm vidvinkel"
   hander:
     typ: perspektiv
-    pos: [0.0000, -1.0500, 1.3500]
-    mal: [0.1200, -0.1000, 0.9700]
+    pos: [0.0000, -1.0500, 1.4500]
+    mal: [0.1200, -0.1000, 1.0700]
     brannvidd_mm: 85.0000
     kalla: "antaget: närbild händer/sko/kort från spelarsidan"
   hel:
     typ: perspektiv
-    pos: [1.7000, -2.5000, 1.7000]
-    mal: [0.0000, 0.1500, 0.8500]
+    pos: [1.7000, -2.5000, 1.8000]
+    mal: [0.0000, 0.1500, 0.9500]
     brannvidd_mm: 35.0000
     kalla: "antaget: docka, stol och bord för QC"
   topp:
     typ: ortografisk
     pos: [0.0000, -0.4000, 4.0000]
-    mal: [0.0000, -0.4000, 0.9500]
+    mal: [0.0000, -0.4000, 1.0500]
     ortho_skala: 2.3
     kalla: "antaget: ortografisk QC rakt uppifrån, täcker 2,3 m"
 

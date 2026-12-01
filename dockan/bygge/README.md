@@ -91,7 +91,8 @@ Två saker i `modeller/` kan inte göras om med ett kommando och måste finnas p
 - **Licenser:** MPFB 2.0.18 med kropp och former CC0; kortens framsidor (Wikimedia Commons) och texturerna (Poly Haven)
   CC0, med adresserna i `kallor.json` och detaljerna i `modeller/bord/LICENSER.md`; stolen under Meshys villkor för den
   betalda uppgiften.
-- **Känt:** Blenders vila `sitt_vila` står inte på dockans plats i `standard.yaml`; knogarna sitter för långt ut i
+- Blenders vila `sta_vila` använder handleds- och axellägena i A1 och den byggda dockans egen fot på golvet.
+- **Känt:** Knogarna sitter för långt ut i
   handen (långfingrets knoge 107 mm från handleden, mot en människas 86–95); sargen, benen, stolen och kamerorna
   utöver `film` är antagna.
 
@@ -101,7 +102,7 @@ Bilder genom de fasta kamerorna (`film` är livebordets kamera), och en textdump
 
 ```text
 blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/qc_render.py -- --kameror topp film --tagg bord
-blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/qc_render.py -- --docka dockan/bygge/modeller/docka/standarddocka_grund.blend --extra dockan/bygge/modeller/stol/dealerstol.blend --action sitt_vila --bildruta 1 --kameror film hel --tagg docka_grund
+blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/qc_render.py -- --docka dockan/bygge/modeller/docka/standarddocka_grund.blend --action sta_vila --bildruta 1 --kameror film hel --tagg docka_grund
 blender -b --python-exit-code 1 --python dockan/bygge/inspektera.py -- dockan/bygge/modeller/docka/standarddocka_grund.glb
 ```
 

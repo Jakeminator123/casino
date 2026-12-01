@@ -30,7 +30,7 @@ test('Dockan and the studio\'s Karta say the same about which of the schema\'s m
     const kartans = studions.poster.filter(p => p.docka === 'grund' && p.slag === 'lyft' && p.rorelse === r.id).map(p => path.basename(p.fil ?? '', '.json')).sort();
     assert.deepEqual([...r.filer].sort(), kartans, `${r.id}: the same files in Dockan as in Karta`);
   }
-  assert.ok(dockans.filter(r => r.filer.length).length >= 8 && dockans.some(r => !r.filer.length), 'some exist and some are missing');
+  assert.ok(dockans.filter(r => r.filer.length).length >= 8, 'grunddockans etablerade rörelser går att öppna');
   // nothing the schema says exists is missing in the files, so no button leads nowhere
   assert.deepEqual(studions.fel, []);
 });
@@ -62,7 +62,12 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.equal(val('SKON-TILL-BYTET', 4, 1, 'frasse'), 'lyft-grund-till-bytet-frasse');
   assert.equal(val('VILA-GRUND', 4, 1), samling.forval['vantan-1']);
   assert.equal(val('TILL-SKON', 1, 1), 'lyft-grund-till-skon'); assert.equal(val('TILL-VILAN', 1, 1), 'lyft-grund-hem');
-  assert.equal(val('PEKA', 4, 1), null, 'a motion that is missing plays nothing');
+  for (let plats = 1; plats <= 7; plats++) {
+    assert.equal(val('PEKA', plats, 1), 'lyft-grund-peka-p' + plats);
+    assert.equal(val('MARKER-UT', plats, 1), 'lyft-grund-marker-ut-p' + plats);
+    for (let kort = 1; kort <= 7; kort++) assert.equal(val('RATTA', plats, kort), 'lyft-grund-ratta-p' + plats + 'c' + kort);
+  }
+  assert.equal(schemaval([], 'grund', {plats: 4, kort: 1, kalla: null}, samling), null, 'a motion that is missing plays nothing');
   for (const r of schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser)) for (const plats of [1, 4, 7]) for (const kort of [1, 2, 5]) {
     const fil = schemaval(r.filer, 'grund', {plats, kort, kalla: null}, samling);
     // (a motion whose files are for several cards is about the card he stands on: missing when none of them is for it)
@@ -75,7 +80,7 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.deepEqual(schemaadress(rad('TILL-SKON'), 'lyft-grund-till-skon', 'grund'), {giv: 'lyft-grund-till-skon', spela: '1'});
   // the hand directly home to rest after a card (HEM-TILL-VILAN): the seat and the card he has chosen, and the address has the seat
   assert.equal(val('HEM-TILL-VILAN', 4, 1), 'lyft-grund-hem-till-vilan-p4-danilo'); assert.equal(val('HEM-TILL-VILAN', 4, 2, 'frasse'), 'lyft-grund-hem-till-vilan-p4c2-frasse');
-  assert.equal(val('HEM-TILL-VILAN', 4, 3), null, 'after card 3 it is missing, not another card\'s');
+  assert.equal(val('HEM-TILL-VILAN', 4, 3), 'lyft-grund-hem-till-vilan-p4c3-danilo');
   assert.deepEqual(schemaadress(rad('HEM-TILL-VILAN'), 'lyft-grund-hem-till-vilan-p4-danilo', 'grund'), {plats: '4', giv: 'lyft-grund-hem-till-vilan-p4-danilo', del: 'sist', spela: '1'});
 });
 
@@ -90,18 +95,20 @@ test('the hand home after a card is that card\'s own: for cards 3 to 7 the last 
     assert.equal(fil, spelas, `${vid}: the same file the collection plays for the card`);
     assert.deepEqual(schemaadress(skon, fil, 'grund'), {plats: String(plats), giv: fil, del: 'sist', spela: '1'}, `${vid}: it begins in the file's last part, where the card has landed`);
     for (const kalla of ['danilo', 'frasse']) { const egen = schemaval(skon.filer, 'grund', {plats, kort, kalla}, samling)!; assert.equal(kortAv(egen), kort, `${vid}, ${kalla}`); }
-    // (the hand directly to the next handover exists only after cards 1 and 2: after card 3 it is missing, not card 1's)
+    // The hand can go directly from each of the seven cards to the next handover.
     const direkt = schemaval(bytet.filer, 'grund', {plats, kort, kalla: null}, samling);
-    if (kort <= 2) assert.equal(kortAv(direkt!), kort, `${bytet.id}, ${id}`); else assert.equal(direkt, null, `${bytet.id}, ${id}: missing, not another card's`);
+    assert.ok(direkt); assert.equal(kortAv(direkt), kort, `${bytet.id}, ${id}`);
   }
 });
 
 test('the loops through the rest, the small and the larger, are played from the list in the collection\'s written order: a click plays the first, the next click the one after it, and as many clicks as there are loops reach them all', () => {
-  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-VARIANT')!, n = rad.filer.length;
+  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-VARIANT')!, n = samling.vila?.ordning?.length ?? 0;
   assert.ok(rad.filer.filter(f => /vila-[a-z]+-[1-3]$/.test(f)).length === 6 && n > 6, 'the six small loops and the larger exist for grunddockan'); assert.ok(samling.vila?.ordning?.length, 'the collection says the order');
   // the page does not remember where in the lap it is, only which loop is playing: the lap has each loop once, so the clicks follow it all the way round
   const ordning = samling.vila!.ordning!.map(x => `lyft-grund-${x}`), spelade: string[] = []; let nu: string[] = [];
-  assert.equal(new Set(ordning).size, ordning.length, 'each loop once in the lap'); assert.equal(ordning.length, n, 'every loop in the lap');
+  assert.equal(new Set(ordning).size, ordning.length, 'each loop once in the lap'); assert.ok(ordning.every(fil => rad.filer.includes(fil)), 'every ordered loop is playable');
+  const fonster = {id: 'VILA-VARIANT', fil: 'lyft-grund-uppmatt-vila', fran: 'A1S', till: 'A1S'};
+  assert.equal(nastaSlinga([...rad.filer, fonster.fil], [], 'grund', {...samling, moment: [...samling.moment ?? [], fonster]}), ordning[0], 'källfönstren ändrar inte klickvarvet');
   for (let i = 0; i <= n; i++) { const fil = nastaSlinga(rad.filer, nu, 'grund', samling)!; assert.ok(rad.filer.includes(fil) && FINNS.has(fil), fil); assert.notEqual(fil, nu[0], 'never the same twice in a row'); spelade.push(fil); nu = [fil]; }
   assert.deepEqual(spelade.slice(0, n), ordning, 'the order is the collection\'s'); assert.equal(new Set(spelade.slice(0, n)).size, n, 'the clicks play every loop'); assert.equal(spelade[n], spelade[0], 'and the lap begins again');
   const stor = spelade.slice(0, n).map(f => !/vila-[a-z]+-[1-3]$/.test(f));

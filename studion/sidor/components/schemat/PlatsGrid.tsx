@@ -7,6 +7,7 @@
 // seen from above as in the picture, where they lie on the felt. A click opens the deal's motion. No number is written here:
 // the seats' numbers and places are the source's.
 import Link from "next/link";
+import { medLivsval } from "@/lib/workshops";
 import { cn } from "../ui";
 import { SLAGEN, SLAG_ORD, ar, kodAv, rorelseFor, type Docka, type Post, type Schema, type Slag } from "@/lib/schemat";
 
@@ -27,7 +28,7 @@ export function cellsOf(schema: Schema, docka: Docka): Map<string, Cell> {
   return out;
 }
 
-export function PlatsGrid({ schema, docka, cells, onPick }: { schema: Schema; docka: Docka; cells: Map<string, Cell>; onPick: (rorelse: string, plats: string) => void }) {
+export function PlatsGrid({ schema, docka, cells, onPick, liv }: { liv: string | null; schema: Schema; docka: Docka; cells: Map<string, Cell>; onPick: (rorelse: string, plats: string) => void }) {
   // The seats in the order they lie in the picture, by the mean x of their places (x toward the picture's right, the
   // dealer's left, where the shoe and plats 1 are), the dealer's own last.
   const seats = [...new Set(docka.platser.map((p) => p.plats))];
@@ -48,7 +49,7 @@ export function PlatsGrid({ schema, docka, cells, onPick }: { schema: Schema; do
       return (
         <td key={`${s}${k}`} className="p-0">
           <Link
-            href={c.rad.oppna}
+            href={medLivsval(c.rad.oppna, liv)}
             title={`${c.rad.marke}${c.rad.flyttMm != null ? `, flyttad ${c.rad.flyttMm} mm` : ""}. Bara vägen från handbytet till platsen finns: kortet spelas efter vägen från skon till handbytet.`}
             className={cn(
               "flex w-full items-center justify-center rounded-md border border-dashed border-godkand/50 bg-godkand/10 px-1 text-xs leading-tight font-medium text-[#8fe0b2] transition-colors hover:bg-godkand/20",

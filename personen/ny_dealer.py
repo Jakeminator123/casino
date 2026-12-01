@@ -756,8 +756,7 @@ def steg_rorelser():
     r = kor(['node', 'dockan/verktyg/lyft-till-docka.ts', '--docka', NAMN])
     if r.returncode or not SAMLING.exists():
         sys.exit('steg 4: lyft-till-docka.ts föll')
-    filer = sorted(str(f.relative_to(CASINO)).replace('\\', '/') for f in DATA.glob(f'lyft-{NAMN}-*.json'))
-    r = kor(['node', 'dockan/verktyg/lyft-kolla.ts', *filer], fanga=True)
+    r = kor(['node', 'dockan/verktyg/lyft-kolla.ts', '--docka', NAMN], fanga=True)
     KORNING.mkdir(parents=True, exist_ok=True)   # (steg 4 för sig, för en person vars mått inte mättes här: mappen finns inte än)
     (KORNING / 'lyft-kolla.txt').write_text(r.stdout, encoding='utf-8')
     print('lyft-kolla:', 'inga spärrar' if r.returncode == 0 else 'SPÄRRAR (se ovan)', flush=True)

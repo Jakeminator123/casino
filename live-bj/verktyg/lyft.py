@@ -5,6 +5,7 @@
 #        frasse; vanster is the seat nearest the shoe), then one for each other card place (the first and second card of a seat) the film has a clean
 #        deal to (<dealer>-plats-<n>-kort-<m>.json); the field landed says where the card landed and which card place's it is. Seat 1 is nearest the
 #        shoe, at the dealer's left, and the seats run clockwise seen from above to seat 7 at his right
+#   python -I live-bj/verktyg/lyft.py handbanor live-bj/data live-bj/matt live-bj/data/handbanor.json [--sam <sam.json>]     timed wrist positions for the hole card, reveal, adjustment and collection
 #   python -I live-bj/verktyg/lyft.py eget live-bj/data live-bj/matt <ut-mapp> [--sam <sam.json>]     the dealer's own first card, face up, laid by the right hand after a handover: <dealer>-dealern-kort-1.json
 #   python -I live-bj/verktyg/lyft.py stilla live-bj/data live-bj/matt <ut-mapp> [--sam <sam.json>]     the waits, chosen by where the hands are: for each anchor both hands lie still in (A1 the rest, A1S the
 #        rest while the bets are laid, A1V the wait while the players choose, A2.3 ready at the shoe) the two longest clear times, <dealer>-stilla-<anchor>-<n>.json
@@ -450,6 +451,23 @@ def dockhuvud(film, out):
     print(f'{out}: the face found in {found} of {len(raw)} frames')
 
 
+def huvudrutor(frames, observed, rest, cam):
+    """Head direction and gaze in the film's lens coordinates. Missing faces remain distinguishable in a."""
+    relative = evened_angles([np.array(f['face']['turn'], float) - rest if f['face'] else [np.nan] * 3 for f in observed])
+    absolute = evened_angles([np.array(f['face']['turn'], float) if f['face'] else [np.nan] * 3 for f in observed], 5, 7)
+    for frame, (nod, turn, tilt), angles in zip(frames, relative, absolute):
+        frame['ansikte'] = [round(float(v), 1) for v in angles]
+        frame['huvud'] = [round(float(v), 1) for v in (nod, turn, tilt)]
+        if frame['h'] is None:
+            frame['hv'] = None
+            continue
+        head = np.array([frame['h'][0], -frame['h'][2], frame['h'][1]])
+        ray = np.array([0.0, 0.0, cam.h]) - head
+        yaw = math.atan2(ray[0], -ray[1]) + math.radians(turn)
+        pitch = math.atan2(-ray[2], math.hypot(ray[0], ray[1])) + math.radians(nod)
+        frame['hv'] = to_lens(head + np.array([math.sin(yaw) * math.cos(pitch), -math.cos(yaw) * math.cos(pitch), -math.sin(pitch)]))
+
+
 def huvud(data_dir, measures, lift_dir):
     """The head's own turn, without the eyes, into the lifted pieces already in lift_dir (nothing else in them changes): per
     frame 'huvud', the nod (down +), turn and tilt in degrees from the head's rest (the betting phases, where the dealer looks
@@ -468,21 +486,7 @@ def huvud(data_dir, measures, lift_dir):
         raw = next(r for r in files if r['frames'][0]['t'] - 1e-3 <= t0 and t1 <= r['frames'][-1]['t'] + 1e-3)
         ts = np.array([f['t'] for f in raw['frames']])
         near = [raw['frames'][int(np.argmin(np.abs(ts - fr['t'])))] for fr in lf['frames']]
-        ang = evened_angles([np.array(f['face']['turn'], float) - rest if f['face'] else [np.nan] * 3 for f in near])
-        # (and the face mesh's own angles toward the camera, not from rest, evened lightly (median 5, mean 7): what a
-        # picture of him shows, and what lyft-kolla.ts --ansikte holds a doll's film to)
-        absolut = evened_angles([np.array(f['face']['turn'], float) if f['face'] else [np.nan] * 3 for f in near], 5, 7)
-        for fr, (nod, turn, tilt), ab in zip(lf['frames'], ang, absolut):
-            fr['ansikte'] = [round(float(v), 1) for v in ab]
-            fr['huvud'] = [round(float(nod), 1), round(float(turn), 1), round(float(tilt), 1)]
-            if fr['h'] is None:
-                fr['hv'] = None
-                continue
-            head = np.array([fr['h'][0], -fr['h'][2], fr['h'][1]])      # back from the lens world (to_lens)
-            to_camera = np.array([0.0, 0.0, cam.h]) - head
-            a = math.atan2(to_camera[0], -to_camera[1]) + math.radians(turn)
-            low = math.atan2(-to_camera[2], math.hypot(to_camera[0], to_camera[1])) + math.radians(nod)
-            fr['hv'] = to_lens(head + np.array([math.sin(a) * math.cos(low), -math.cos(a) * math.cos(low), -math.sin(low)]))
+        huvudrutor(lf['frames'], near, rest, cam)
         lf['huvud_note'] = huvud.__doc__.split('\n')[0] + ' (verktyg/lyft.py huvud): huvud is nod, turn, tilt in degrees from rest, hv the point the head faces, ansikte the face mesh own nod, turn, tilt toward the camera (not from rest, evened lightly).'
         with open(name, 'w', encoding='utf-8') as f:
             json.dump(lf, f, separators=(',', ':'))
@@ -931,6 +935,42 @@ def eget(S):
             lift_deal(S, kalla, D, f'{kalla}-dealern-kort-1.json', choose(S, deals, target), target)
 
 
+def handbanor(S, target):
+    """Keep the full measured skeleton alongside the wrist paths used for the card contacts."""
+    windows = {
+        'GIV-DOLT': ('A', 69.80, 70.40),
+        'VAND-EGET': ('A', 160.10, 163.917),
+        'KORT-IN': ('A', 216.983, 222.917),
+        'RATTA': ('B', 822.25, 822.517),
+    }
+    motions = {}
+    for action, (dealer, start, end) in windows.items():
+        source = NAMES[dealer]
+        d = S.dealer(dealer, source)
+        frames, sam, fps, _ = lift_hands(S, source, d, start, end)
+        if not frames:
+            raise ValueError(f'{action}: no complete body track at {start}–{end} s')
+        first = frames[0]['t']
+        raw, tider = S.stretch(start, end)
+        a = int(np.searchsorted(tider, start - 1e-6))
+        huvudrutor(frames, raw['frames'][a:a + len(frames)], np.array(d['rest_head']), S.cam)
+        namn = 'lyft/handmoment/' + action.lower() + '.json'
+        fil = os.path.join(os.path.dirname(target), *namn.split('/'))
+        os.makedirs(os.path.dirname(fil), exist_ok=True)
+        with open(fil, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump({'dealer': source, 'kind': action, 'film_seconds': [first, frames[-1]['t']],
+                       'fps': fps, 'frameCount': len(frames), 'sam': bool(sam), 'frames': frames},
+                      f, separators=(',', ':'), allow_nan=False)
+            f.write('\n')
+        points = [{'t': round(f['t'] - first, 4), 'R': f['R']['w'], 'L': f['L']['w']} for f in frames]
+        motions[action] = {'kalla': source, 'franSekund': first, 'tillSekund': frames[-1]['t'], 'punkter': points,
+                           'kroppslyft': 'live-bj/data/' + namn}
+    with open(target, 'w', encoding='utf-8', newline='\n') as output:
+        json.dump(motions, output, ensure_ascii=False, separators=(',', ':'))
+        output.write('\n')
+    print(f'{target}: ' + ', '.join(f'{k} {len(v["punkter"])} rutor' for k, v in motions.items()))
+
+
 def main():
     option = lambda name: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
     mode = sys.argv[1]
@@ -944,9 +984,12 @@ def main():
         return rita(sys.argv[2], sys.argv[3], sys.argv[4])
     if mode == 'kanda':
         return kanda(sys.argv[2], sys.argv[3], option('--ut'))
-    if mode not in ('giv', 'eget', 'stilla', 'fonster'):
+    if mode not in ('giv', 'eget', 'stilla', 'fonster', 'handbanor'):
         sys.exit(f'lyft.py: no mode {mode} (the usage stands first in the file)')
-    S = Setting(sys.argv[2], sys.argv[3], sys.argv[4], option('--sam'), '--fri' in sys.argv, '--om' in sys.argv)
+    out_dir = (os.path.dirname(sys.argv[4]) or '.') if mode == 'handbanor' else sys.argv[4]
+    S = Setting(sys.argv[2], sys.argv[3], out_dir, option('--sam'), '--fri' in sys.argv, '--om' in sys.argv)
+    if mode == 'handbanor':
+        return handbanor(S, sys.argv[4])
     if mode == 'giv':
         return giv(S)
     if mode == 'eget':

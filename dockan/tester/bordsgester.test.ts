@@ -1,0 +1,98 @@
+// Bestående kontrakt mellan rörelsebygget och uppspelaren: föremål rör sig i
+// handens takt, högarna försvinner först vid insamling och omriktningen finns
+// på varje persondocka. Allt i provet är tal ur Git.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
+import {LIVE} from '../../standarden/table-live.ts';
+import {LIVE_DOLLS} from '../kropp/doll.ts';
+import {provaRorelse} from '../verktyg/kropp-prov.ts';
+import {paKortet} from '../verktyg/lyft/kortet.ts';
+import {armIBalenAv, BALEN, iRullen} from '../verktyg/lyft/armen.ts';
+import type {Frame} from '../verktyg/lyft/smasaker.ts';
+import type {Bordssak} from '../verktyg/lyft/bordsgester.ts';
+
+type Ruta = Frame & {bord?: Bordssak[]};
+type Klipp = {frames: Ruta[]; hip: Vec3; made: {moment: {id: string; plats?: string}}; insamling?: {kallplatser: string[]; allaPlatser: Ruta[]}};
+const las = (docka: string, namn: string): Klipp => JSON.parse(readFileSync(new URL('../rorelser/lyft-' + docka + '-' + namn + '.json', import.meta.url), 'utf8'));
+const avstand = (a: Vec3, b: Vec3) => length(sub(a, b));
+const fingerAv = (f: Frame, c: Vec3) => Math.min(...[...f.R.p, ...f.L.p].map(p => avstand(p, c)));
+const platser = Array.from({length: 7}, (_, i) => i + 1);
+
+for (const [namn, docka] of Object.entries(LIVE_DOLLS)) {
+  test(namn + ': bordsgesterna håller för kroppen, alla sju platser och alla sju kort', () => {
+    const filer = ['byt-vila', 'vand-eget', 'kort-in', ...platser.flatMap(n =>
+      ['peka-p' + n, 'marker-ut-p' + n, 'marker-in-p' + n, ...platser.map(m => 'ratta-p' + n + 'c' + m)])];
+    for (const fil of filer) {
+      const klipp = las(namn, fil);
+      assert.deepEqual(provaRorelse({frames: klipp.frames, hip: klipp.hip}, docka).filter(x => x.hard), [], fil);
+      for (const sida of ['R', 'L'] as const) {
+        const matt = (f: Frame) => {
+          const h = f[sida];
+          return {
+            bal: armIBalenAv(f.R.s, f.L.s, klipp.hip, h.s, h.e, h.w, docka),
+            handled: Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(h.w, h.e)), unit(sub(h.p[9], h.p[0])))))) * 180 / Math.PI
+          };
+        };
+        // Rättningen börjar i givens egen handställning. Den får aldrig öka
+        // ett överskridande som redan finns i den ställningen.
+        const arv = fil.startsWith('ratta-') ? matt(klipp.frames[0]) : {bal: 0, handled: 0};
+        for (const [t, f] of klipp.frames.entries()) {
+          const m = matt(f);
+          assert.ok(m.bal <= Math.max(BALEN.tol, arv.bal) + 1e-8, fil + ' ' + sida + ' bål i ruta ' + t);
+          assert.ok(m.handled <= Math.max(50, arv.handled) + 0.05, fil + ' ' + sida + ' handled i ruta ' + t);
+          assert.ok(iRullen(f[sida], docka).arm <= 0.001, fil + ' ' + sida + ' bordskant i ruta ' + t);
+        }
+      }
+    }
+    for (const n of platser) {
+      for (const m of platser) {
+        const {frames, made} = las(namn, 'ratta-p' + n + 'c' + m), start = frames[0], slut = frames.at(-1)!;
+        assert.equal(made.moment.plats, 'P' + n + '.C' + m);
+        assert.ok(avstand(start.card.l, slut.card.l) > 0.04, 'kortet rättas till');
+        assert.deepEqual(start.R, slut.R, 'högern slutar i givens egen ställning');
+      }
+    }
+  });
+
+  test(namn + ': högen och markernas väg går att spela utan att ett föremål försvinner', () => {
+    for (const n of platser) {
+      const ut = las(namn, 'marker-ut-p' + n), in0 = las(namn, 'marker-in-p' + n);
+      assert.deepEqual(ut.frames[0].bord, in0.frames.at(-1)!.bord);
+      assert.deepEqual(ut.frames.at(-1)!.bord, in0.frames[0].bord);
+      const satt = ut.frames.at(-1)!.bord![0];
+      assert.equal(satt.slag, 'marker');
+      assert.ok(avstand(satt.c, LIVE.betMarks[n - 1]) < 0.0002);
+      for (const klipp of [ut, in0]) {
+        klipp.frames.forEach((f, i) => {
+          assert.equal(f.bord!.length, 1);
+          const m = f.bord![0]; assert.equal(m.antal, 3); assert.equal(m.c[1], 0);
+          if (i && avstand(m.c, klipp.frames[i - 1].bord![0].c) > 0.0002)
+            assert.ok(fingerAv(f, m.c) < 0.03, 'ett finger vid markernas kant medan de skjuts');
+        });
+      }
+    }
+    const insamling = las(namn, 'kort-in');
+    assert.deepEqual(insamling.insamling!.kallplatser, ['D', 'P4', 'P2', 'P1']);
+    assert.equal(insamling.insamling!.allaPlatser.length, insamling.frames.length);
+    for (const [samling, antal] of [[insamling.frames, 12], [insamling.insamling!.allaPlatser, 16]] as const) {
+      for (const f of samling) {
+        assert.equal(f.bord!.reduce((sum, h) => sum + h.antal, 0), antal);
+        const buren = f.bord!.find(h => h.plats === 'hand');
+        if (buren) assert.ok(fingerAv(f, buren.c) < 0.035);
+      }
+      assert.equal(samling.at(-1)!.bord![0].plats, 'lada');
+      assert.equal(samling.at(-1)!.bord![0].antal, antal);
+      assert.ok(samling.some(f => f.bord!.some(h => h.plats === 'hand' && h.c[1] > LIVE.box.height)));
+    }
+
+    const v = las(namn, 'vand-eget').frames;
+    assert.ok(v[0].card.n[1] < -0.99 && v.at(-1)!.card.n[1] > 0.99);
+    for (const f of v.filter(f => Math.abs(f.card.n[1]) < 0.98)) {
+      const kontakt = Math.min(...f.L.p.map(p => avstand(p, paKortet(f.card, p, 0))));
+      assert.ok(kontakt < 0.018, 'vänsterhanden följer kortkanten vid vändningen');
+    }
+    assert.deepEqual(v[0].L, v.at(-1)!.L);
+  });
+}

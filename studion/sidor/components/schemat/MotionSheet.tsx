@@ -7,6 +7,10 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { Badge, Sheet, buttonClasses, cn, type BadgeTone } from "../ui";
+import type { Livsdel } from "../../../../dockan/editor/livsdelar.ts";
+import { arKallmoment, KALLMOMENT } from "../../../../dockan/editor/kallmoment.ts";
+import { Smarorelser } from "./Smarorelser";
+import { medLivsval } from "@/lib/workshops";
 import { drawn } from "./SchemaGraph";
 import { SLAG_ORD, STATUS_ORD, finnsFor, platsOchKort, type Post, type Schema, type Status } from "@/lib/schemat";
 
@@ -34,13 +38,14 @@ const anchorName = (schema: Schema, id: string | null) => {
 
 /** A link's word: "plats 4", "plats 2, kort 2", "dealern", or "öppna". */
 function chipOf(p: Post): string {
+  if (p.etikett) return p.etikett;
   const pk = p.plats ? platsOchKort(p.plats) : null;
   if (!pk) return "öppna";
   return `${pk.plats === "D" ? "dealern" : `plats ${pk.plats}`}${pk.kort > 1 ? `, kort ${pk.kort}` : ""}`;
 }
 
 /** What one doll has of a motion: a row per kind, with a link per place. */
-function DollRow({ schema, docka, rorelse }: { schema: Schema; docka: Schema["dockor"][number]; rorelse: string }) {
+function DollRow({ schema, docka, rorelse, liv }: { liv: string | null; schema: Schema; docka: Schema["dockor"][number]; rorelse: string }) {
   const { poster, slag } = finnsFor(schema, docka.id, rorelse);
   return (
     <li className="flex flex-col gap-1.5 py-2.5 first:pt-0">
@@ -62,7 +67,7 @@ function DollRow({ schema, docka, rorelse }: { schema: Schema; docka: Schema["do
             <span className="w-14 text-sm text-[#7fd3a5]">{SLAG_ORD[s].kort}</span>
             {links.map((p) =>
               p.oppna ? (
-                <Link key={p.oppna} href={p.oppna} className={buttonClasses({ variant: "secondary", size: "sm" })} title={`${p.oppnaOrd ?? "Öppna"}: ${chipOf(p)}`}>
+                <Link key={p.oppna} href={medLivsval(p.oppna, liv)} className={buttonClasses({ variant: "secondary", size: "sm" })} title={`${p.oppnaOrd ?? "Öppna"}: ${chipOf(p)}`}>
                   {chipOf(p)}
                 </Link>
               ) : (
@@ -121,7 +126,7 @@ function FilmTable({ schema, segment }: { schema: Schema; segment: string | null
   );
 }
 
-export function MotionSheet({ schema, id, onClose, onAnchor }: { schema: Schema; id: string | null; onClose: () => void; onAnchor: (id: string) => void }) {
+export function MotionSheet({ schema, id, onClose, onAnchor, liv, onLiv }: { liv: string | null; onLiv: (val: Livsdel | "alla") => void; schema: Schema; id: string | null; onClose: () => void; onAnchor: (id: string) => void }) {
   const r = id ? schema.rorelser.find((x) => x.id === id) ?? null : null;
   return (
     <Sheet
@@ -151,11 +156,18 @@ export function MotionSheet({ schema, id, onClose, onAnchor }: { schema: Schema;
           </Section>
           <Section title="Händerna">
             <p className="text-sm text-soft">{r.hander}</p>
+            {arKallmoment(r.id) ? <Link className={buttonClasses({variant:"secondary", size:"sm", className:"mt-2"})}
+              href={"/dockan/?" + new URLSearchParams({docka:"grund", kallsegment:r.id, liv:"av"})}>
+              Spela {KALLMOMENT[r.id].kalla}s uppmätta händer
+            </Link> : null}
           </Section>
           <Section title="Dockorna">
+            {schema.poster.some((p) => p.rorelse === r.id && p.oppna && p.slag !== "klipp") ? (
+              <div className="mb-4"><Smarorelser liv={liv} onChange={onLiv} /></div>
+            ) : null}
             <ul className="divide-y divide-line">
               {schema.dockor.map((d) => (
-                <DollRow key={d.id} schema={schema} docka={d} rorelse={r.id} />
+                <DollRow liv={liv} key={d.id} schema={schema} docka={d} rorelse={r.id} />
               ))}
             </ul>
           </Section>

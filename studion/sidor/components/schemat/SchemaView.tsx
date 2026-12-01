@@ -12,8 +12,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Page } from "../shell";
-import { Button, ErrorState, Panel, SegmentedControl, Skeleton, buttonClasses, cn } from "../ui";
+import { Button, ErrorState, Panel, SegmentedControl, Skeleton, Tabs, buttonClasses, cn } from "../ui";
 import { AnchorSheet, MotionSheet } from "./MotionSheet";
+import { LIVSDELAR, valdaLivsdelar, type Livsdel } from "../../../../dockan/editor/livsdelar.ts";
+import { Kallsegmentslista } from "./Kallsegmentslista";
+import { Smarorelser } from "./Smarorelser";
+import { medLivsval } from "@/lib/workshops";
 import { PlatsGrid, cellsOf } from "./PlatsGrid";
 import { SchemaGraph, SchemaList, drawn } from "./SchemaGraph";
 
@@ -34,10 +38,12 @@ function useAddress() {
 
 export function SchemaView() {
   const { params, set } = useAddress();
+  const kallvy = params.get("vy") === "kallsegment";
   const [schema, setSchema] = useState<Schema | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   useEffect(() => {
+    if (kallvy) return;
     let live = true;
     setError(null);
     getSchema()
@@ -50,11 +56,19 @@ export function SchemaView() {
     return () => {
       live = false;
     };
-  }, [round]);
+  }, [round, kallvy]);
 
   const docka = schema ? (schema.dockor.find((d) => d.id === params.get("docka")) ?? schema.dockor[0] ?? null) : null;
   const stadium = schema?.stadier.find((s) => s.id === params.get("stadium"))?.id ?? null;
   const rorelse = params.get("rorelse");
+  const liv = params.get("liv");
+  const valjLiv = (del: Livsdel | "alla") => {
+    const aktuella = valdaLivsdelar(new URLSearchParams(window.location.search).get("liv"));
+    const valda = del === "alla"
+      ? (aktuella.length ? [] : LIVSDELAR)
+      : LIVSDELAR.filter(d => d === del ? !aktuella.includes(d) : aktuella.includes(d));
+    set({ liv: valda.join(",") || "av" });
+  };
   const ankare = params.get("ankare");
   const missing = params.get("saknas") === "1";
   const pick = useCallback((id: string) => set({ rorelse: id, ankare: null }), [set]);
@@ -74,7 +88,12 @@ export function SchemaView() {
         </Button>
       }
     >
-      {error ? (
+      <Tabs label="Visa i Karta" value={kallvy ? "kallsegment" : "schema"} onChange={vy => set({vy, rorelse: null, ankare: null})} items={[
+        {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"},
+      ]} className="mb-4" />
+      {kallvy ? (
+        <Kallsegmentslista params={params} satt={set} round={round} retry={() => setRound((n) => n + 1)} />
+      ) : error ? (
         <ErrorState title="Schemat kunde inte läsas" error={error} onRetry={() => setRound((n) => n + 1)} />
       ) : !schema || !docka ? (
         <Skeleton className="h-[520px] w-full" />
@@ -82,10 +101,12 @@ export function SchemaView() {
         <div className="space-y-5">
           <SegmentedControl label="Docka" value={docka.id} onChange={(v) => set({ docka: v })} options={schema.dockor.map((d) => ({ value: d.id, label: d.namn }))} />
 
-          {schema.runda ? <RoundPath schema={schema} docka={docka.id} onPick={pick} onAnchor={pickAnchor} /> : null}
+          <Smarorelser liv={liv} onChange={valjLiv} />
+
+          {schema.runda ? <RoundPath liv={liv} schema={schema} docka={docka.id} onPick={pick} onAnchor={pickAnchor} /> : null}
 
           <Panel title="Kortplatserna" actions={<span className="text-sm text-dim tabular-nums">{filled} hela{halves ? ` och ${halves} från bytet` : ""} av {docka.platser.length}</span>}>
-            <PlatsGrid schema={schema} docka={docka} cells={cells!} onPick={(id) => pick(id)} />
+            <PlatsGrid liv={liv} schema={schema} docka={docka} cells={cells!} onPick={(id) => pick(id)} />
           </Panel>
 
           <Panel
@@ -127,9 +148,9 @@ export function SchemaView() {
           </Panel>
         </div>
       )}
-      {schema && docka ? (
+      {!kallvy && schema && docka ? (
         <>
-          <MotionSheet schema={schema} id={rorelse} onClose={() => set({ rorelse: null })} onAnchor={pickAnchor} />
+          <MotionSheet liv={liv} onLiv={valjLiv} schema={schema} id={rorelse} onClose={() => set({ rorelse: null })} onAnchor={pickAnchor} />
           <AnchorSheet schema={schema} id={ankare} docka={docka.id} onClose={() => set({ ankare: null })} onPick={pick} />
         </>
       ) : null}
@@ -138,7 +159,7 @@ export function SchemaView() {
 }
 
 /** A round as a path through the scheme for the doll: the anchors, and the motions between them, what is missing in red. */
-function RoundPath({ schema, docka, onPick, onAnchor }: { schema: Schema; docka: string; onPick: (id: string) => void; onAnchor: (id: string) => void }) {
+function RoundPath({ schema, docka, onPick, onAnchor, liv }: { liv: string | null; schema: Schema; docka: string; onPick: (id: string) => void; onAnchor: (id: string) => void }) {
   const runda = schema.runda!;
   const play = runda.sekvens[docka];
   const step = (i: number) => {
@@ -152,7 +173,7 @@ function RoundPath({ schema, docka, onPick, onAnchor }: { schema: Schema; docka:
       title="En runda"
       actions={
         play ? (
-          <Link href={play} className={buttonClasses({ variant: "primary", size: "sm" })}>
+          <Link href={medLivsval(play, liv)} className={buttonClasses({ variant: "primary", size: "sm" })}>
             <Play className="size-4" />
             Spela i Dockan
           </Link>

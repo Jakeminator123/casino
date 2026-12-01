@@ -10,6 +10,34 @@ import {turned} from './body.ts';
 export const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 
 export type Axes = {forward: Vec3; palm: Vec3; across: Vec3};
+// Tummens tre ben böjs i planet mellan målet och den valda riktningen. Bestäm först
+// böjningen som når målet och rikta sedan hela kedjan från tumroten till dynan.
+export function nypMedTummen(p: Vec3[], mal: Vec3, pol: Vec3): Vec3[] {
+  const mot = sub(mal, p[1]), avstand = length(mot), fram = unit(mot);
+  const ut = unit(sub(pol, mul(fram, dot(pol, fram))));
+  const ben = [2, 3, 4].map(k => length(sub(p[k], p[k - 1])));
+  // Vid största böjningen är lederna 54° och 75°. En rak tumme når längst.
+  const lage = (boj: number) => {
+    const vinklar = [0, 0.94 * boj, 2.25 * boj];
+    const x = vinklar.reduce((summa, v, i) => summa + ben[i] * Math.cos(v), 0);
+    const y = vinklar.reduce((summa, v, i) => summa + ben[i] * Math.sin(v), 0);
+    return {vinklar, x, y};
+  };
+  let min = 0, max = 1;
+  for (let i = 0; i < 16; i++) {
+    const mitt = (min + max) / 2, {x, y} = lage(mitt);
+    if (Math.hypot(x, y) > avstand) min = mitt;
+    else max = mitt;
+  }
+  const {vinklar, x, y} = lage((min + max) / 2), grundvinkel = Math.atan2(y, x);
+  const hand = [...p];
+  for (const [i, v] of vinklar.entries()) {
+    const a = grundvinkel - v, riktning = add(mul(fram, Math.cos(a)), mul(ut, Math.sin(a)));
+    hand[i + 2] = add(hand[i + 1], mul(riktning, ben[i]));
+  }
+  return hand;
+}
+
 /** A hand's own axes: along wrist to middle knuckle, the way its palm looks (`sign` as in the read deals: +1 her right, -1 her left), and across. */
 export const axesOf = (p: Vec3[], sign: number): Axes => { const forward = unit(sub(p[9], p[0])), raw = mul(unit(cross(sub(p[5], p[0]), sub(p[17], p[0]))), sign), palm = unit(sub(raw, mul(forward, dot(raw, forward)))); return {forward, palm, across: cross(palm, forward)}; };
 /** The hand's points against its wrist, in its own axes. */

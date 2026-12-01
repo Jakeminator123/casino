@@ -6,6 +6,16 @@ Grunddockan och allt hon gör: kroppen i kod, rörelserna lyfta ur filmen av liv
 `bygge/modeller/` (inte i Git; `bygge/README.md`). Editorn spelar
 rörelserna som de är och ändrar dem aldrig; de görs och rättas i `verktyg/lyft-till-docka.ts` (skillen `granska-rorelse`).
 Det han ställer in ovanpå en rörelse i editorn sparar han som en tagning (`tagningar/`).
+I studions Karta väljer du Grund, Camila eller Viktor och öppnar en av de 22 rörelsetyperna i Dockan.
+Där kan du spela den och spela in den genom de sju spelarkamerorna. Varianterna av en rörelse har varsin fil.
+I Karta → Källsegment finns också Danilos och Frasses 1 598 tidsmärkta segment. Där kan du välja källa, hand och rörelse och se båda händerna på grunddockan i filmens tempo. Hand- och huvudsegment kan överlappa i tiden. Kort har ett eget spår i de färdiga bordsmomenten.
+Samma källsegment kan spelas in med `node dockan/verktyg/titta.ts --docka grund --kallsegment A-H-66 --kamera plats4 --spela-in hela`.
+I kortvändningen och insamlingen öppnar **Spela Danilos uppmätta händer** hela det kontrollerade filmfönstret. I samma ruta under **Dockorna** öppnar du rörelsen med kort och ankarpassning.
+De nya vilorna, dealerns kort, kortvändningen, kortjusteringen, pekningen, markerna och insamlingen står i
+`samling-<docka>.json` under `moment`, med filnamn, rörelsetyp, start, slut och eventuell källa eller kortplats.
+`node dockan/verktyg/lyft-till-docka.ts --alla` bygger samma repertoar på varje kropp. Med `--alla --moment` bygger du bara bordsmomenten ur de befintliga givarna och ankarena. Kör hela bygget när personens mått eller spelargivarna har ändrats.
+Med `--alla --handmoment` kan du göra om kortvändningen och insamlingen från deras mätningar. Resultatet blir samma filer som i hela bygget.
+
 Hur Jakob vill att det ska se ut står i `../domen/DOMAR.md`.
 
 ## Mappar
@@ -86,16 +96,13 @@ Kommandona körs från repots rot.
   och där inget kort ligger på plats 6 (`till-skon,p7,hem`), spelas den valda källans, som
   `../personen/ny_dealer.py --fran-vilan` räknar med. Med plats 6 före plats 7 och `--kalla danilo` räknar `ny_dealer.py`
   ännu med Danilos giv och stannar i steg 5 på filmens rutor.
-- En runda spelas med knappen En runda (två kort till varje plats; det andra kortet läggs ännu i samma plan som det
-  första och skär till en del genom det, med båda källorna, tills `verktyg/lyft-till-docka.ts` är rättad: testet står
-  som kvar att göra i `tester/editor-sekvens.test.ts`), `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda
-  vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
+- Knappen En runda spelar två kort till varje spelare och till dealern. Samma öppning kan spelas med
+  `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
   (`editor/ordnare.ts`) gör händelserna till en sekvens från vilan och hem till vilan: vägen efter varje kort väljs av
   mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där svansen tar vid
   (där handen står stillast vid kortet). Efter rundans sista kort och före en vila går handen direkt hem till vilan; en
   paus efter rundans sista kort (`4,paus`) är en paus i spelet, och där går handen hem till skon och sedan hem.
-  Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med det som saknas
-  (dealerns kort, och svansarna efter kort 3–7: där går handen hem över skon). `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
+  Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med eventuella saknade filer. `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
   som bara säger var i slingornas varv rundan börjar; utan det börjar den med den första, och ingenting slumpas. I varje
   vila spelas en kort slinga, nästa i samlingens ordning. En tagning sparar rundans rörelser vid namn.
 - Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
@@ -103,8 +110,7 @@ Kommandona körs från repots rot.
   går inte att välja. Under Alla rörelser står rörelseschemats rörelser för dockan: de som finns spelas med ett klick,
   de andra står som saknas (`schemat.ts`; samma filer och samma schema som studions Karta läser). En rörelse vars filer
   är för flera kort gäller kortet du står på: handen hem till skon efter kort 3–7 är den sista delen av kortets andra
-  halva (`bytet-p<n>c<m>`), och en rörelse kortet inte har (handen direkt till nästa handbyte efter kort 3–7) står som
-  saknas, aldrig som ett annat korts. `?giv=` spelar en rörelse (`lyft-…`): ett ankare eller en samling, som ligger
+  halva (`bytet-p<n>c<m>`). Därifrån finns även en direkt väg till nästa handbyte och en väg tillbaka till vilan. `?giv=` spelar en rörelse (`lyft-…`): ett ankare eller en samling, som ligger
   bland rörelserna, sägs i vanliga ord, och inget visas i stället.
 - En tagning öppnas med listan i panelen, `?tagning=<namn>` eller `titta.ts --tagning <namn>`, och tagningen som en
   film spelades in med öppnas med `?film=<filmens namn>` eller `titta.ts --film <filmens namn>`.
@@ -225,7 +231,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   Editorn spelar en svans ensam (`?giv=`, med det givna kortet på sin plats) och efter sin giv i en sekvens: given lämnas
   i svansens ruta (`editor/rorelse.ts` `klippFor`), det lagda kortet ligger kvar, och en svans vägras efter en annan giv.
   Vilka svansar en runda får väljer ordnaren (`editor/ordnare.ts`) med mönstret. `lyft-kolla.ts` säger
-  handens vridning per ruta. Kort 3–7 har ingen svans än. Kontraktet håller `tester/svansar.test.ts`.
+  handens vridning per ruta. För kort 3–7 börjar vägen till nästa handbyte och vägen direkt till vilan i samma ruta i kortets giv från bytet. Kontraktet håller `tester/svansar.test.ts`.
 - **Händerna i en giv är satta för hand** (Jakob 2026-11-30): handbytet är samma få ögonblick i varje giv, och vart och
   ett är en ställning med namn i `kropp/handstallningar.ts`: fingrarnas och tummens leder i grader, handens lutning mot
   filten och var kortet sitter i handen. Båda: `vilar` (vilan). Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
@@ -253,13 +259,9 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   korten det passerar (i filerna minst 0,40 mm mitt över mitt; kort 3 till plats 1 faller plant nästan rakt över kort
   1, 1,0 mm över det). `tester/kort-pa-kort.test.ts` prövar det ruta för ruta i varje docka,
   `tester/editor-sekvens.test.ts` rundan med två kort till plats 4 och 6, och `tester/ordnare.test.ts` att kortet som
-  ges i en ordnad runda bara kommer nära ett lagt korts mitt ovanpå det. Kvar, två saker utanför rörelserna: skon till
-  bytet är samma rörelse för alla platser, och kortet glider där på filten (hos Danilo rutorna 23–26, hos Frasse 12–15)
-  genom platserna för plats 2:s och 3:s kort 5–7, som regeln lägger i dealerns väg; ligger de korten där går kortet
-  1,3–2,1 mm under dem. Rättningen hör hemma i standarden (de platserna utanför vägen, inte gjort än): att lyfta kortet
-  över dem skulle låta det sväva upp till 3 mm över filten i varje giv. Och editorn blandar två rutor med kortets mitt rakt emellan och axlarna för
-  sig (`editor/rorelse.ts` `rutaVid`), så att ett kort som faller plant går upp till en halv millimeter lägre mellan två
-  rutor: kort 2 till plats 1–3 kommer då i några bilder närmare kort 1 än kortets tjocklek.
+  ges i en ordnad runda bara kommer nära ett lagt korts mitt ovanpå det. Mellan rutorna räknar editorn med kortets böjda underkant. Där kortet passerar en hög bär handen
+  och kortet samma extra höjd tills vägen är fri. Sekvensprovet spelar öppningen med alla tre dockorna i 240 bilder
+  per sekund och prövar även en ny giv förbi sju redan lagda kort på plats två respektive tre.
 - **När kortet läggs** (Jakob 2026-11-30: dockan "småskakar" i plats 1): djupet längs livebordets synlinje, det lyftet
   är osäkrast på, går jämnt genom rutan där kortet faller plant och står när kortet ligger. Tummen vilar på kortet genom
   att handen vrids kring handleden, och handleden hålls på handens längd från tumtoppen (högst 2 cm tvärs synlinjen);
@@ -275,6 +277,9 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   händelsernas rutor.
 - **Editorn** (`editor/`) spelar rörelserna som de är och filmar dem genom livebordets kamera eller en plats kamera
   (`verktyg/titta.ts`); inspelningarna ligger i `inspelningar/`.
+- **Små rörelser** finns i Karta och Dockan. Andning, huvud, fri hand, överkropp och blinkning kan väljas var för sig
+  eller tillsammans. Nya tagningar börjar med alla fem och frö 1. `?liv=hand,blinkning&fro=831` upprepar samma variant
+  i varje kamera. `?liv=av` visar grundrörelsen. En sparad tagning återger sina egna val.
 - **Tagningarna** (Jakob 2026-11-30: "editera egna tagningar som ska kunna återställas", "att de ska kunna
   reproduceras så hela scenen också sparas"): en tagning är allt som gör en uppspelning till den den är, sparat under
   ett namn i `tagningar/<namn>.json`: dockan, rörelsernas namn, farten per del, ändringarna han har dragit, uttrycken,

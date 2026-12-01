@@ -43,7 +43,8 @@ const PLATSNR = [1, 2, 3, 4, 5, 6, 7];
  * En dockas samling (lyft-till-docka.ts korSamling): rörelsen som är förvald för ett kort namn (p4, p4c2, vantan-1, till-skon,
  * hem), och standardgivens källa (`standard`: Danilo, vars giv är förvalet för varje plats; den andra källans giv är en variant).
  */
-export type Samling = {forval: Record<string, string>; standard?: {kalla: string};
+export type Moment = {id: string; fil: string; fran: string; till: string; kort?: number; plats?: string; kalla?: string | null};
+export type Samling = {moment?: Moment[]; forval: Record<string, string>; standard?: {kalla: string};
   /** De korta slingorna genom vilan: ordningen de spelas i (namnen efter lyft-<docka>-), skriven av lyft-till-docka.ts (VILORDNING, i dockan/verktyg/lyft/vantan.ts). */
   vila?: {ordning?: string[]};
   /** Radens senare kort (kort 3–7 på en plats, P<plats>.C<kort>): bara givens andra halva finns, från en källa, och spelas efter den källans väg till handbytet (`spelas`: namnen efter lyft-<docka>-). */
@@ -85,7 +86,9 @@ export function givval(namn: string, finns: ReadonlySet<string>): {giv: string; 
   if (!/^[a-z0-9][a-z0-9-]*$/.test(namn) || !finns.has(namn)) return ingen;
   if (namn.startsWith('lyft-')) return {giv: namn, fel: null};
   const ankare = /^ankare-(vila|skon|byte)-([a-z0-9]+)(?:-([a-z]+))?$/.exec(namn), samling = /^samling-([a-z0-9]+)$/.exec(namn);
+  const fler = /^ankare-fler-[a-z0-9]+-(a1s|a1v|a3dc[1-7])(?:-([a-z]+))?$/.exec(namn);
   const vad = ankare ? `ankaret ${{vila: 'vilan (A1)', skon: 'redo vid skon (A2.3)', byte: 'handbytet (A2M)'}[ankare[1]]}${ankare[3] ? ` hos ${stor(ankare[3])}` : ''}, en ställning som rörelserna börjar och slutar i,`
+    : fler ? `ankaret ${fler[1].toUpperCase()}${fler[2] ? ` hos ${stor(fler[2])}` : ''}, en ställning som rörelserna börjar och slutar i,`
     : samling ? `${dockord(samling[1]).namn}s samling, listan över rörelserna och vilken som är förvald,` : null;
   return vad ? {giv: null, fel: `${namn} är ${vad} och ingen rörelse att spela: inget visas i stället.`} : ingen;
 }
@@ -280,8 +283,8 @@ export const rorelsensOrd = (namn: string): string => { if (/^lyft-[a-z0-9]+-til
   // (en kort slinga genom vilan)
   const slinga = new RegExp(`^lyft-[a-z0-9]+-vila-(?:(${DEALRAR})-)?(\\d+)$`).exec(namn); if (slinga) return `slingan genom vilan ${slinga[2]}${stor(slinga[1])}`;
   // (en svans: vad högern gör efter kortet, dockan/kropp/svans.ts)
-  const svans = new RegExp(`^lyft-[a-z0-9]+-hem-till-(skon|bytet|vilan)-p([1-7])(c2)?-(${DEALRAR})$`).exec(namn);
-  if (svans) return `handen ${svans[1] === 'skon' ? 'lugnt hem till skon' : svans[1] === 'vilan' ? 'direkt hem till vilan' : 'direkt till nästa kort'} efter ${svans[3] ? 'andra' : 'första'} kortet till plats ${svans[2]}${stor(svans[4])}`;
+  const svans = new RegExp(`^lyft-[a-z0-9]+-hem-till-(skon|bytet|vilan)-p([1-7])(?:c([2-7]))?-(${DEALRAR})$`).exec(namn);
+  if (svans) return `handen ${svans[1] === 'skon' ? 'lugnt hem till skon' : svans[1] === 'vilan' ? 'direkt hem till vilan' : 'direkt till nästa kort'} efter ${kortetsOrd(Number(svans[2]), Number(svans[3] ?? 1))}${stor(svans[4])}`;
   const halva = new RegExp(`^lyft-[a-z0-9]+-(?:till-bytet|bytet-p([1-7])(?:c([2-7]))?)(?:-(${DEALRAR}))?$`).exec(namn);
   if (halva) return `${!halva[1] ? 'kortet ur skon till handbytet' : `${halva[2] ? `${ORDNING[Number(halva[2]) - 1]} kortet` : 'kortet'} från handbytet till plats ${halva[1]}`}${stor(halva[3])}`;
   const m = new RegExp(`^lyft-[a-z0-9]+-(?:p(\\d+)(c2)?(?:-(${DEALRAR}))?|vantan-(?:(${DEALRAR})-)?(\\d+))$`).exec(namn), efter = stor(m?.[3] ?? m?.[4]);
