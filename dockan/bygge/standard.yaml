@@ -171,7 +171,7 @@ kassering:  # mätt: en klar låda vid dealerns högra hörn, öppen upptill; de
   fot_mitt: [-0.6115, -0.0351, 1.0500]
   yaw: 2.143
   yttermatt: [0.076, 0.093, 0.1575]  # foten mätt; höjden mätt ur bilden (0,156-0,159)
-  vaggtjocklek: 0.004  # antaget: 4 mm akryl
+  vaggtjocklek: 0.0015  # antaget: akryl med frigång för hela kort i den uppmätta lådan
   kort_hog: 0.03  # skattat: de använda kortens hög, liggande med ryggen upp (2-5 cm genom filmen)
 skarkort: {mitt: [-0.5737, -0.1333, 1.0500], storlek: [0.0479, 0.0863]}  # mätt, men ligger bara ute ibland: byggs inte
 

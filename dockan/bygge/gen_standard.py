@@ -156,7 +156,7 @@ w('kassering:  # mätt: en klar låda vid dealerns högra hörn, öppen upptill;
 w(f'  fot_mitt: {fmt(B(bc["centre"]))}')
 w(f'  yaw: {deg(bc["turn"]):.3f}')
 w(f'  yttermatt: [{bx["width"]}, {bx["depth"]}, {bx["height"]:.4f}]  # foten mätt; höjden mätt ur bilden (0,156-0,159)')
-w('  vaggtjocklek: 0.004  # antaget: 4 mm akryl')
+w(f'  vaggtjocklek: {bx["wall"]}  # antaget: akryl med frigång för hela kort i den uppmätta lådan')
 w(f'  kort_hog: {bx["pile"]}  # skattat: de använda kortens hög, liggande med ryggen upp (2-5 cm genom filmen)')
 w(f'skarkort: {{mitt: {fmt(B(LV["cutCard"]["middle"]))}, storlek: {fmt(LV["cutCard"]["size"])}}}  # mätt, men ligger bara ute ibland: byggs inte')
 w('')

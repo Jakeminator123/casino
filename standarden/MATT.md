@@ -41,6 +41,7 @@ Livebordet i koden (`standarden/table-live.ts LIVE`), i kamerans linsvärld (kam
 |  | den lösa klara biten framför skon: hörnen, största avstånd |  |  | 0 mm | mätt | `table-live.ts LIVE.clearPiece` |  |
 | Lådan för använda kort | fotens mått; höjden | 0,076 m × 0,093 m; 0,1575 m | 0,076 m × 0,093 m; 0,159 m och 0,156 m | ±0 m (±0 %) | mätt | `table-live.ts LIVE.box` |  |
 |  | mitten åt sidan; från kanten | −0,611 m; 0,035 m |  | hörnen 0 mm | mätt | `table-live.ts liveBox` |  |
+|  | öppning invändigt | 73 mm × 90 mm med 1,5 mm akryl | — | — | väggtjocklek antagen | `table-live.ts LIVE.box.wall` |  |
 |  | de använda korten | ligger plant, ryggen upp; högen 3 cm | ligger plant, ryggen upp | — | mätt; högen skattad | `table-live.ts LIVE.box.pile` |  |
 | Skärkortet | mitten åt sidan; från kanten | −0,574 m; 0,133 m |  |  | mätt | `table-live.ts LIVE.cutCard` |  |
 | Markerbrickan |  | ingen (vår kan läggas till i Blender som ett tillägg: bygg_bord.py --med-bricka) | ingen | — | mätt | `table-live.ts LIVE.tray` |  |

@@ -141,7 +141,7 @@ export type LiveSetup = {
   /** mätt: a separate clear piece lying flat on the felt just before the shoe's front: its corners and middle. The drawn card slides out over it. */
   clearPiece: {corners: Vec3[]; middle: Vec3};
   /** mätt where it stands: a clear box at the dealer's right, open at the top. Foot, in the dealer's sides (front toward the players): front right, front left, back left. The used cards lie flat in it, back up, in a pile `pile` metres high (skattat: 2 to 5 cm through the film). */
-  box: {foot: [Vec3, Vec3, Vec3]; width: number; depth: number; height: number; pile: number};
+  box: {foot: [Vec3, Vec3, Vec3]; width: number; depth: number; height: number; wall: number; pile: number};
   /** mätt in the 8 keyframes where it lies out (it is not always there): the red cut card before the box. */
   cutCard: {middle: Vec3; size: [number, number]};
   /** mätt: there is none, the chips are the game's graphics. The Blender build can add ours (bygg_bord.py --live --med-bricka), marked as ours. */
@@ -234,7 +234,7 @@ export const LIVE: LiveSetup = {
     frontCorners: [[0.427, 0, -1.4842], [0.4521, 0, -1.3844], [0.4907, 0.0617, -1.3941], [0.4663, 0.0601, -1.4941]],
   },
   clearPiece: {corners: [[0.3652, 0, -1.446], [0.4017, 0, -1.4618], [0.4311, 0, -1.3674], [0.3977, 0, -1.3589]], middle: [0.3989, 0, -1.4085]},
-  box: {foot: [[-0.6481, 0, -1.4543], [-0.5725, 0, -1.458], [-0.5749, 0, -1.5506]], width: 0.076, depth: 0.093, height: (0.159 + 0.156) / 2, pile: 0.03},
+  box: {foot: [[-0.6481, 0, -1.4543], [-0.5725, 0, -1.458], [-0.5749, 0, -1.5506]], width: 0.076, depth: 0.093, height: (0.159 + 0.156) / 2, wall: 0.0015, pile: 0.03},
   cutCard: {middle: [-0.5737, 0, -1.4042], size: [0.0479, 0.0863]},
   tray: null,
   betMarks: [[0.4991, 0, -1.1392], [0.3363, 0, -1.0013], [0.173, 0, -0.9295], [0.0004, 0, -0.9074], [-0.1711, 0, -0.9279], [-0.3347, 0, -0.9978], [-0.4967, 0, -1.1335]],

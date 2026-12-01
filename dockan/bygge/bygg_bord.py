@@ -482,13 +482,15 @@ def main():
         o = Vector(off); o.rotate(Matrix.Rotation(yk, 3, 'Z'))
         box('kassering_' + nm, sz, fm + o, c_bord, m_acryl, rot_z=yk)
     if ks.get('kort_hog'):  # de använda korten ligger plant i lådan, ryggen upp, långsidan längs lådans djup
-        hh = ks['kort_hog']; hog = box('kassering_korthog', (K['bredd'], K['langd'], hh), fm + Vector((0, 0, t + hh / 2)), c_bord, _rand_material(), rot_z=yk)
+        # kort_hog anger toppen över filten, där den nya bunten landar.
+        toppkort = ks['kort_hog'] - K['tjocklek']; hh = toppkort - t
+        hog = box('kassering_korthog', (K['bredd'], K['langd'], hh), fm + Vector((0, 0, t + hh / 2)), c_bord, _rand_material(), rot_z=yk)
         lay = hog.data.uv_layers.active.data
         for poly in hog.data.polygons:
             for li in poly.loop_indices:
                 lay[li].uv = (0.5, hog.data.vertices[hog.data.loops[li].vertex_index].co.z / LEK_RAND)
         ob = bpy.data.objects.new('kassering_overst', meb); c_bord.objects.link(ob)
-        ob.location = fm + Vector((0, 0, t + hh)); ob.rotation_euler = (0, 0, yk)
+        ob.location = fm + Vector((0, 0, toppkort)); ob.rotation_euler = (0, 0, yk)
 
     # ---- exempelgiv: ett kort per C1 och dealerns två (länkade kopior = instanser)
     demo = {'P1.C1': 'D9', 'P2.C1': 'SQ', 'P3.C1': 'H5', 'P4.C1': 'CK', 'P5.C1': 'D7', 'P6.C1': 'S10', 'P7.C1': 'HA', 'D.C1': 'C8'}   # (från skon)
