@@ -285,5 +285,5 @@ export function livVidOppning(adress: URLSearchParams, tagning?: Pick<Tagning, '
   if (!delar.length) return undefined;
   const raw = adress.get('livfro') ?? adress.get('fro') ?? '';
   const fro = /^-?\d{1,10}$/.test(raw) ? Number(raw) : 1;
-  return {delar, fro};
+  return {fro, delar};
 }

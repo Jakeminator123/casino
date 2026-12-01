@@ -700,6 +700,7 @@ export function medLiv(frame: Frame, t: number, f: Foljd, liv: Liv | undefined, 
       const vinkel = 0.045 * smooth(1 - Math.abs(t-l.t)/0.28) * ton * fri * stilla[sida];
       if (!vinkel) continue;
       const led = l.finger ? 9 : 5, pivot = h.p[led], ax = norm(kryss(sub(h.p[led+3],pivot), [0,1,0]));
+      if (!ax.some(v => v !== 0)) continue;
       for (let j = led+1; j <= led+3; j++) h.p[j] = add(pivot, turned(sub(h.p[j],pivot), ax, vinkel));
     }
   }
