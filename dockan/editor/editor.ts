@@ -701,9 +701,9 @@ $('#liv-slumpa').onclick = () => sattLiv(lager.liv?.delar ?? [], Math.floor(Math
   $('#kamera-tips').textContent = `Dra i bilden för att vrida runt ${ORD.honom}, rulla för att komma närmare. ${Han} tittar dit den riktiga dealern tittade i filmen.`;
   $('#standard').textContent = `${STANDARD.namn}.`;
   const inte = $('#inte-sa'); inte.textContent = inteSa.join(' '); inte.style.display = inteSa.length ? '' : 'none'; }
-// Det som syns: bordet (med skon och brickan), stolen och kortplatserna, panelens rutor. En öppnad tagnings, annars allt;
+// Det som syns: bordet (med skon och brickan), stolen och kortplatserna, panelens rutor. En öppnad tagnings, annars bord och kortplatser;
 // bordet och kortplatserna döljs i scenen först när bordet har kommit (nedan, efter scen.bord). Tagningen bär det.
-const synligt: Synligt = {...(OPPNAD?.tagning.synligt ?? ALLT_SYNS)};
+const synligt: Synligt = {...ALLT_SYNS, stol: false, ...OPPNAD?.tagning.synligt};
 function visaDel(vad: Visa, på: boolean) { synligt[vad] = på; scen.synlig(vad, på); $<HTMLInputElement>(`#visa-${vad}`).checked = på; rita(); visaTagning(); }
 (['bord', 'stol', 'platser'] as Visa[]).forEach(vad => { const ruta = $<HTMLInputElement>(`#visa-${vad}`); ruta.checked = synligt[vad]; ruta.onchange = () => visaDel(vad, ruta.checked); });
 if (!synligt.stol) scen.synlig('stol', false); // (stolen finns redan)

@@ -3,7 +3,7 @@
 // measuring workshop live-bj/ (its live-bj/data/uppsattning.json and scen.json, 2026-11-27), copied in here so that this
 // is our set-up: nothing here reads live-bj/ when it runs. The camera, the table, the shoe, the card places and the bet
 // marks that the game, the doll, the editor, recording and every order use; the two real dealers of the film, Danilo and
-// Frasse, were measured at it, and grunddockan sits at it. The seats: 1 nearest the shoe at the dealer's own left (the
+// Frasse, were measured at it, and grunddockan stands at it. The seats: 1 nearest the shoe at the dealer's own left (the
 // picture's right), clockwise seen from above to 7 at his right; the dealer's own place is D. The Blender build is dockan/bygge/bygg_bord.py (through dockan/bygge/standard.yaml, written by dockan/bygge/gen_standard.py
 // out of this file).
 //
@@ -69,7 +69,7 @@ export type LiveCard = {
   /** The landings' spread, sideways and in depth, in metres. */
   spread: [number, number];
 };
-/** One of the two measured dealers: how he sits, his hands at rest, and his left hand where it takes the card. */
+/** One of the two measured dealers: where he stands, his hands at rest, and his left hand where it takes the card. */
 export type LiveDealer = {
   /** The shoulders' middle, mätt in height and sideways through the camera with the depth antaget (behindEdge). */
   shouldersMiddle: Vec3; shoulderWidth: number; eyesOverFelt: number;
@@ -171,8 +171,8 @@ export type LiveSetup = {
    */
   cards: Record<string, LiveCard>;
   dealer: {
-    /** mätt: he sits, on a high chair. */
-    sits: true;
+    /** The dealer stands when he deals, per Jakob. The source camera cannot see his legs or the floor. */
+    sits: false;
     /** antaget: how far behind the felt's edge his trunk is, the plane the heights are measured on. */
     behindEdge: number;
     /** The two real dealers of the film, the källor, by name. */
@@ -241,7 +241,7 @@ export const LIVE: LiveSetup = {
   cardRule: {right: 0.029, toDealer: 0.038, dealerSide: 0.067, clear: 0.003, tight: 0.018, armRoom: 0.05, ringClear: 0.039},
   cards: {}, // (laid just below, by layCards: the measured places and the rule need the table they lie on)
   dealer: {
-    sits: true,
+    sits: false,
     behindEdge: 0.2,
     styles: {
       danilo: {
@@ -268,7 +268,8 @@ export const LIVE: LiveSetup = {
       },
     },
   },
-  floor: {feltOverFloor: 0.95, giveOrTake: 0.1, seatOverFloor: 0.67},
+  // The source estimate is 0.95 ± 0.10 m; its upper end lets the measured rigs stand with both soles on the floor.
+  floor: {feltOverFloor: 1.05, giveOrTake: 0.1, seatOverFloor: 0.67},
 };
 
 // ---- the card places: one rule -----------------------------------------------------------------------------------

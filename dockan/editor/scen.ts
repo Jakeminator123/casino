@@ -7,7 +7,7 @@ import {dollNamed} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA, liveFrame} from '../../standarden/table-live.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {CARD} from '../../standarden/space.ts';
-import {RUMMETS_Z, loadTable, roomLight, seatStool} from './rum.ts';
+import {RUMMETS_Z, loadTable, roomLight, parkStool} from './rum.ts';
 import {cross, type Frame, type V3} from './rorelse.ts';
 import {dockorna} from './dockval.ts';
 import {kameransPlats, platsensKamera, type Kamera} from '../../standarden/kameror.ts';
@@ -19,7 +19,7 @@ export const arLivedocka = (namn: string | null | undefined): namn is Livedocka 
 /** Filmens bild (livebordets egen, 1728 x 972): inspelningen görs i den. */
 export const FILMBILD = LIVE_CAMERA.film;
 
-// Rummet (bordet med skon, stolen under honom, golvet och ljuset) står i rum.ts.
+// Rummet (bordet med skon, stolen bakom honom, golvet och ljuset) står i rum.ts.
 const MODELLER = {grund: '/dockan/bygge/modeller/docka/standarddocka_grund.glb',
   bord: '/dockan/bygge/modeller/bord/standardbord_live.glb', stol: '/dockan/bygge/modeller/stol/dealerstol.glb'};
 
@@ -37,9 +37,9 @@ export function kameraVy(k: Exclude<Kamera, 'fri'>): {pos: V3; mot: V3; fov: num
   const film = LIVE_CAMERA.film, fov = 2 * Math.atan(film.height / 2 / LIVE_CAMERA.focalPx) * 180 / Math.PI, z = RUMMETS_Z, lf = liveFrame();
   const oga = (e: {position: V3; forward: V3}) => ({pos: e.position, mot: [e.position[0] + e.forward[0] * 2, e.position[1] + e.forward[1] * 2, e.position[2] + e.forward[2] * 2] as V3, fov});
   // Från hans högra sida: Blenders kamera 'sida' (ortografisk, bilden 2,5 m bred, från X -3,0 m, 0,05 m bakom
-  // och 1,20 m över golvet, mot X 0 och 0,80 m över golvet). Den här kameran har perspektiv, så den står SIDA.langre gånger
+  // och 0,25 m över filten, mot X 0 och 0,15 m under filten). Den här kameran har perspektiv, så den står SIDA.langre gånger
   // längre bort längs samma siktlinje med en så smal vinkel att bilden blir lika stor.
-  if (k === 'sida') { const golv = LIVE.floor.feltOverFloor, mot: V3 = [0, 0.80 - golv, z - 0.05], fran: V3 = [-3.0, 1.20 - golv, z - 0.05], d = fran.map((n, i) => (n - mot[i]) * SIDA.langre), avst = Math.hypot(...d);
+  if (k === 'sida') { const mot: V3 = [0, -0.15, z - 0.05], fran: V3 = [-3.0, 0.25, z - 0.05], d = fran.map((n, i) => (n - mot[i]) * SIDA.langre), avst = Math.hypot(...d);
     return {pos: mot.map((n, i) => n + d[i]) as V3, mot, fov: 2 * Math.atan(SIDA.bredd / (film.width / film.height) / 2 / avst) * 180 / Math.PI}; }
   if (k === 'topp') return {pos: [0.06, 2.15, z + 0.32], mot: [0.06, 0, z + 0.1], fov: 42}; // uppifrån, han överst i bilden
   const plats = kameransPlats(k);
@@ -70,7 +70,7 @@ export type Scen = {
   hud: T.SkinnedMesh;
   /** Visar eller döljer bordet (med skon och brickan), stolen eller bordets tryckta kortplatser. */
   synlig(vad: Synligt, pa: boolean): void;
-  /** Hur stolen ställdes: sänkt, flyttad, sitsens överkant i modellen och nu (över golvet), luften från hans rygg till ryggstödet och från sitsens framkant till vaderna, och hans höftled i vilan. */
+  /** Hur stolen ställdes: sänkt, flyttad, sitsens överkant i modellen och nu (över golvet), djupet från höften till ryggstödet och från knäleden till sitsens framkant, och hans höftled i vilan. */
   stol: {sank: number; flytt: V3; sitsUppe: number; sitsNu: number; ryggstod: number; knaveck: number; hoft: V3};
   /** Ställer dockan i en ruta. */
   pose(f: Frame, hip: number[]): void;
@@ -177,10 +177,10 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
     kortLage(nastaKort, k); nastaKort.visible = card.visible;
   }
 
-  // Stolen under honom som han sitter i vilan (rörelsens första ruta), ställd efter rummets regel (rum.ts STOOL).
+  // Stolen står bakom honom om en sparad tagning eller panelens val visar den.
   laddar('stolen');
   pose(vila, hip);
-  const {stool: stolen, set: satt} = await seatStool(MODELLER.stol, scene, figure.root);
+  const {stool: stolen, set: satt} = await parkStool(MODELLER.stol, scene, figure.root);
   let hud: T.SkinnedMesh | null = null; figure.root.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) hud = o as T.SkinnedMesh; });
 
   // Spårkortets två sidor (utseendet 'nyckel'), ritade: ram, fält och märken.

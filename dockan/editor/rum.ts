@@ -1,5 +1,5 @@
 // Rummet runt dockan vid livebordet: Blenders livebord med sko och kasseringslåda (dockan/bygge/modeller/bord/
-// standardbord_live.glb), dealerns stol under honom som han sitter, golvet och ljuset. Modellerna är byggets
+// standardbord_live.glb), dealerns stol som rekvisita bakom honom, golvet och ljuset. Modellerna är byggets
 // lokala media (dockan/bygge/modeller/): editorns server lämnar ut dem, och en dator där de inte är byggda har inget rum.
 import * as T from 'three';
 import {GLTFLoader, type GLTF} from 'three/addons/loaders/GLTFLoader.js';
@@ -7,26 +7,16 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {LIVE} from '../../standarden/table-live.ts';
 
 type V3 = [number, number, number];
-/** Golvet under filten (livebordets, LIVE.floor: filten 0,95 m över golvet). */
+/** Golvet under filten (livebordets, LIVE.floor.feltOverFloor). */
 export const GOLV = -LIVE.floor.feltOverFloor;
 /**
  * Där rummets ljus och kamerorna från sidan och uppifrån räknas från (z, meter): 0,38 m framför dealerns axlar (LIVE.edge
- * och LIVE.dealer.behindEdge): så står de till dealern som Blenders ljus står till en dealer som sitter 0,38 m bakom
+ * och LIVE.dealer.behindEdge): så står de till dealern som Blenders ljus står till en dealer som står 0,38 m bakom
  * bordets kant.
  */
 export const RUMMETS_Z = LIVE.edge[2] - LIVE.dealer.behindEdge + 0.38;
-/** Livebordets modell har sitt origo på golvet under dess egen kant mot dealern (LIVE.edge; dockan/bygge/bygg_bord.py). */
-const BORDETS_ORIGO: V3 = [LIVE.edge[0], GOLV, LIVE.edge[2]];
-/**
- * Stolen under honom, som han sitter när den ställs (seatStool). Talen är Blenders:
- * - i sidled: sitsens mitt under hans höft;
- * - framåt: ryggstödet backAir meter bakom hans bakersta punkt vid sitsen (stussen och nedre ryggen), men aldrig så långt
- *   fram att sitsens framkant kommer närmare än kneeAir till vadernas baksida;
- * - höjden: sitsens överkant `sink` över lårens undersida (dynan ger efter så mycket).
- * Var sitsen, dess framkant och ryggstödet ligger i stolens modell hittas med strålar genom sitsens mitt (seatMid, modellens
- * x och z). Är sitsen för hög trycks stolens ben ihop mellan golvet och legsTo (meter över golvet) och allt ovanför sänks.
- */
-export const STOOL = {backAir: 0.03, kneeAir: 0.02, sink: 0.005, seatMid: [-0.0152, -0.46], legsTo: 0.5};
+/** Stolen ställs bakom dealerns högra sida; sitsens mitt anges i stolens lokala koordinater. */
+const STOOL = {side: 0.60, behind: 0.35, seatMid: [-0.0152, -0.46]};
 
 const v = (p: number[]) => new T.Vector3(p[0], p[1], p[2]);
 const shadows = (o: T.Object3D) => o.traverse(m => { if ((m as T.Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true; } });
@@ -83,6 +73,25 @@ export function roomLight(scene: T.Scene, renderer: T.WebGLRenderer, key?: {back
  * mot dealern och skivans överkant (filtens närmaste kant och dess höjd).
  */
 export type RoomTable = {root: T.Object3D; marks: T.Object3D[]; places: {id: string; mm: number}[]; maxMm: number; cardP4Mm: number; edgeZ: number; topY: number};
+/** Filten är bordets fasta höjd. I ett äldre bygge förlängs bara de två benen nedåt och deras fotplattor läggs på golvet. */
+export function stallBordet(root: T.Object3D): void {
+  root.updateMatrixWorld(true);
+  const felt = root.getObjectByName('bord_filt');
+  if (!felt) throw Error('Bordets filt saknas.');
+  const feltY = new T.Box3().setFromObject(felt).max.y, extra = LIVE.floor.feltOverFloor - feltY;
+  if (Math.abs(extra) > 0.0001) {
+    for (const side of ['h', 'v']) {
+      const leg = root.getObjectByName('bord_ben_' + side), foot = root.getObjectByName('bord_benplatta_' + side);
+      if (!leg || !foot) throw Error('Bordets underrede saknas.');
+      const bounds = new T.Box3().setFromObject(leg), height = bounds.max.y - bounds.min.y;
+      leg.scale.y *= (height + extra) / height;
+      leg.position.y -= extra * (bounds.max.y - leg.position.y) / height;
+      foot.position.y -= extra;
+    }
+  }
+  root.position.set(LIVE.edge[0], -feltY, LIVE.edge[2]); root.updateMatrixWorld(true);
+}
+
 /**
  * Läser Blenders livebord och lägger det i scenen. Dess exempelkort (en giv på platserna och en kortlek bredvid) döljs: bara
  * rörelsens kort ska synas; skon och dess kort står kvar. `key`: bordet i en färg och utan tryck, kasseringslådan borta,
@@ -97,7 +106,7 @@ export async function loadTable(url: string, scene: T.Scene, options: {key?: {ta
     const of = (o: T.Object3D, name: RegExp) => name.test(o.name) || name.test(o.parent?.name ?? '');
     root.traverse(o => { if (/^(kassering_|markering_)/.test(o.name)) o.visible = false; const m = o as T.Mesh; if (!m.isMesh) return;
       if (of(o, /^(bord_|bricka_)/)) m.material = green; else if (of(o, /^sko_kort/)) m.material = yellow; }); }
-  root.position.set(...BORDETS_ORIGO); shadows(root); scene.add(root); root.updateMatrixWorld(true);
+  stallBordet(root); shadows(root); scene.add(root); root.updateMatrixWorld(true);
   const mitt = (o: T.Object3D) => new T.Box3().setFromObject(o).getCenter(new T.Vector3()), mm = (p: T.Vector3, at: readonly number[]) => Math.round(Math.hypot(p.x - at[0], p.z - at[2]) * 10000) / 10;
   const places = Object.entries(LIVE.cards).flatMap(([id, c]) => { const o = root.getObjectByName(`markering_${id.replace('.', '')}`); return o ? [{id, mm: mm(mitt(o), c.at)}] : []; });
   const felt = root.getObjectByName('bord_filt'), fb = felt ? new T.Box3().setFromObject(felt) : null, marks: T.Object3D[] = [];
@@ -106,37 +115,26 @@ export async function loadTable(url: string, scene: T.Scene, options: {key?: {ta
     edgeZ: fb ? fb.min.z : LIVE.edge[2], topY: fb ? fb.max.y : 0};
 }
 
-/** Hur stolen ställdes: sänkt, var dess origo står i rummet, sitsens överkant i modellen och nu (över golvet), luften från hans rygg till ryggstödet och från sitsens framkant till vaderna, och hans höftled. */
+/** Stolen har sin ursprungliga höjd och golvet bär dess fötter, också när en sparad tagning visar den. */
 export type StoolSet = {lowered: number; moved: V3; seatModel: number; seatNow: number; backrest: number; knee: number; hip: V3};
-/**
- * Läser dealerns stol och ställer den under `figure` som han sitter nu (regeln STOOL ovan), så ställ honom i vilan först.
- * `figure` är en riggad modells rot med en hud och benen Hips, RightLeg och LeftLeg. Strålarna går i stolens egen modell
- * (golvet vid y = 0).
- */
-export async function seatStool(url: string, scene: T.Scene, figure: T.Object3D): Promise<{stool: T.Object3D; set: StoolSet}> {
-  const bone = (name: string) => { const b = figure.getObjectByName(name); if (!b) throw Error(`Modellen saknar benet ${name}.`); return b.getWorldPosition(new T.Vector3()); };
-  // Hans kropp som han sitter, i världen (huden som skelettet böjer den): tagen innan stolen laddas, medan han sitter som han ställdes.
-  let skin: T.SkinnedMesh | null = null; figure.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) skin = o as T.SkinnedMesh; });
-  if (!skin) throw Error('Modellen har ingen hud.'); const body: T.Vector3[] = [], m = skin as T.SkinnedMesh; figure.updateMatrixWorld(true); m.skeleton.update();
-  for (let i = 0; i < m.geometry.attributes.position.count; i++) body.push(m.getVertexPosition(i, new T.Vector3()).applyMatrix4(m.matrixWorld));
-  const hip = bone('Hips'), knee = Math.min(bone('RightLeg').y, bone('LeftLeg').y), kneeZ = Math.min(bone('RightLeg').z, bone('LeftLeg').z);
-  // (dess hörn flyttas nedan: den här stolens egen geometri, inte kopian som sparas till nästa scen)
-  const stool = await load(url); stool.traverse(o => { const part = o as T.Mesh; if (part.isMesh) part.geometry = part.geometry.clone(); }); stool.updateMatrixWorld(true);
-  const hit = (from: V3, dir: V3, what: string) => { const t = new T.Raycaster(v(from), v(dir)).intersectObject(stool, true)[0]; if (!t) throw Error(`Stolens ${what} hittades inte.`); return t.point; };
-  const [sx, sz] = STOOL.seatMid, seatModel = hit([sx, 3, sz], [0, -1, 0], 'sits').y;
-  const backrest = hit([sx, seatModel + 0.2, 1], [0, 0, -1], 'ryggstöd').z, front = hit([sx, seatModel - 0.03, 1], [0, 0, -1], 'framkant').z;
-  // Hans bakersta punkt vid sitsen (stussen och nedre ryggen) och vadernas baksida under knäna.
-  const back = Math.min(...body.filter(p => Math.abs(p.x - hip.x) < 0.15 && p.y > hip.y - 0.12 && p.y < hip.y + 0.25).map(p => p.z));
-  const calf = Math.min(...body.filter(p => Math.abs(p.x - hip.x) < 0.25 && p.z > kneeZ - 0.15 && p.y < knee - 0.05 && p.y > knee - 0.3).map(p => p.z));
-  const moved: V3 = [hip.x - sx, 0, Math.min((back - STOOL.backAir) - backrest, (calf - STOOL.kneeAir) - front)];
-  // Höjden: lårens undersida mellan höften och knäna. (Stussen under höftleden sjunker när dockans kod vinklar låren framåt,
-  // och ligger då i dynan, som på en sits.)
-  const lowest = Math.min(...body.filter(p => Math.abs(p.x - hip.x) < 0.19 && p.z > hip.z + 0.05 && p.z < kneeZ - 0.1 && p.y < hip.y).map(p => p.y));
-  const seatNow = lowest + STOOL.sink - GOLV, lowered = seatModel - seatNow;
-  stool.traverse(o => { const part = o as T.Mesh; if (!part.isMesh) return; const pos = part.geometry.attributes.position, to = part.matrixWorld, from = to.clone().invert(), p = new T.Vector3();
-    for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i).applyMatrix4(to); p.y = p.y > STOOL.legsTo ? p.y - lowered : p.y * (STOOL.legsTo - lowered) / STOOL.legsTo; p.applyMatrix4(from); pos.setXYZ(i, p.x, p.y, p.z); }
-    pos.needsUpdate = true; part.geometry.computeBoundingBox(); part.geometry.computeBoundingSphere(); });
-  stool.position.set(moved[0], GOLV, moved[2]); shadows(stool); scene.add(stool);
-  const mm = (n: number) => Math.round(n * 1000) / 1000;
-  return {stool, set: {lowered: mm(lowered), moved: moved.map(mm) as V3, seatModel: mm(seatModel), seatNow: mm(seatNow), backrest: mm(back - (backrest + moved[2])), knee: mm(calf - (front + moved[2])), hip: [hip.x, hip.y, hip.z].map(mm) as V3}};
+export async function parkStool(url: string, scene: T.Scene, figure: T.Object3D): Promise<{stool: T.Object3D; set: StoolSet}> {
+  const bone = (name: string) => {
+    const b = figure.getObjectByName(name);
+    if (!b) throw Error(`Modellen saknar benet ${name}.`);
+    return b.getWorldPosition(new T.Vector3());
+  };
+  const stool = await load(url), hip = bone('Hips'); stool.updateMatrixWorld(true);
+  const bounds = new T.Box3().setFromObject(stool), [sx, sz] = STOOL.seatMid;
+  const hit = (from: V3, dir: V3, what: string) => {
+    const t = new T.Raycaster(v(from), v(dir)).intersectObject(stool, true)[0];
+    if (!t) throw Error(`Stolens ${what} hittades inte.`);
+    return t.point;
+  };
+  const seat = hit([sx, 3, sz], [0, -1, 0], 'sits').y;
+  const back = hit([sx, seat + 0.2, 1], [0, 0, -1], 'ryggstöd').z, front = hit([sx, seat - 0.03, 1], [0, 0, -1], 'framkant').z;
+  const moved: V3 = [hip.x - sx - STOOL.side, GOLV - bounds.min.y, hip.z - STOOL.behind - bounds.max.z];
+  stool.position.set(...moved); shadows(stool); scene.add(stool);
+  const knees = Math.min(bone('RightLeg').z, bone('LeftLeg').z);
+  return {stool, set: {lowered: 0, moved, seatModel: seat, seatNow: seat - bounds.min.y,
+    backrest: hip.z - back - moved[2], knee: knees - front - moved[2], hip: [hip.x, hip.y, hip.z]}};
 }

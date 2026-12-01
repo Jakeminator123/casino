@@ -1,6 +1,6 @@
 // A rigged model of the dealer (a GLB with a skeleton, as Meshy rigs one or as dockan/bygge/ builds the standard
-// doll) seated at the table and posed from the same joints the white figure is drawn from. For looking at how such a
-// model sits in the scene, not for a reference film. The model's bones are found by name (Mixamo's, without a prefix).
+// doll) standing at the table and posed from the same joints the white figure is drawn from. For looking at how such a
+// model moves in the scene, not for a reference film. The model's bones are found by name (Mixamo's, without a prefix).
 // A model with finger bones (<Side>Hand<Finger>1-3, as the standard doll has) bends each finger as the doll's hand does;
 // one without them (Meshy's) has its hands aimed and turned as a whole, its fingers stay as they were modelled and it
 // never holds the card. Loaded only when the page asks for it (?model=1). It is made as large as its arm needs to be to
@@ -12,7 +12,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import type {Vec3} from '../../standarden/space.ts';
 import {GRUND} from './doll.ts';
-import {larRiktning} from './sitter.ts';
+import {LIVE} from '../../standarden/table-live.ts';
 import {fingertopp} from './fingertopp.ts';
 
 /**
@@ -49,7 +49,7 @@ const FOREARM_TWISTED = {full: 100 * Math.PI / 180, most: 120 * Math.PI / 180};
 /**
  * Her spine from the hip up (each bone by its Mixamo name, or the name Meshy's rig gives it), with how stiff it is
  * against turning about the world's three axes (x: bowing forward and back, y: turning about the spine, z: leaning
- * sideways), against one another. The hip is the stiffest: it sits on the stool; the lean and the turn are shared out
+ * sideways), against one another. The hip is the stiffest: the legs support it; the lean and the turn are shared out
  * up the spine, most of them in the chest. (Chosen 2026-11-26 on the standard man's deal to seat 4: his belly by the
  * table's edge moves at most 4 cm where it swung 11 cm with the trunk as one piece, and keeps 13 mm from the edge where
  * it went 23 mm into it; a stiffer lower back keeps it stiller still, but bends the chest alone.)
@@ -162,7 +162,7 @@ export async function loadFigure(url: string, {twistBones = true, arm = GRUND.up
   // eyes' line starts between her eyes ('eye.L' and 'eye.R', which three.js names eyeL and eyeR).
   const neck = bone('neck'), head = bone('Head'), eyes = ['eyeL', 'eyeR'].map(n => gltf.scene.getObjectByName(n)).filter((e): e is T.Object3D => !!e);
   const headRest = worldQ0(head), headForward = new T.Vector3(0, 0, 1).applyQuaternion(headRest.clone().invert()), eyeForward = eyes.map(e => new T.Vector3(0, 0, 1).applyQuaternion(worldQ0(e).invert()));
-  const posed = [...spine.map(s => s.bone), ...arms.flatMap(a => [a.upper, a.fore, a.hand, a.thigh, a.shin]), ...twists.flatMap(t => t ?? []), neck, head, ...eyes, ...fingers.flatMap(side => side ? side.flatMap(f => f.bones) : [])], bind = new Map(posed.map(b => [b, b.quaternion.clone()]));
+  const posed = [...spine.map(s => s.bone), ...arms.flatMap(a => [a.upper, a.fore, a.hand, a.thigh, a.shin, a.foot]), ...twists.flatMap(t => t ?? []), neck, head, ...eyes, ...fingers.flatMap(side => side ? side.flatMap(f => f.bones) : [])], bind = new Map(posed.map(b => [b, b.quaternion.clone()]));
   // As she was modelled: the lengths of her arm bones, and each hand's own forward and palm directions, read off the
   // vertices that hang on the hand bone (their long axis and their flat one), kept in the hand bone's own frame. Which way
   // along the flat axis the palm is, the thumb tells: it is the side the hand's width leans to (the long tail of the
@@ -199,6 +199,23 @@ export async function loadFigure(url: string, {twistBones = true, arm = GRUND.up
     return n.normalize().applyQuaternion(a.upper.getWorldQuaternion(new T.Quaternion()).invert()); });
   const last = {roll: [0, 0], elbow: [0, 0], wrist: [0, 0], wristAsked: [0, 0], twist: [0, 0], wristTwist: [0, 0], gazeShort: 0}, degrees = (n: number) => Math.round(n * 1800 / Math.PI) / 10;
   root.scale.setScalar(scale); root.updateMatrixWorld(true); about.arm = lengths.map(l => l.map(n => Math.round(n * 1000) / 1000)); about.shouldersApart = Math.round(at(arms[0].upper).distanceTo(at(arms[1].upper)) * 1000) / 1000; about.forearmTwistBones = twists.map(t => !!t); about.faceShapes = [...new Set(shaped.flatMap(m => Object.keys(m.morphTargetDictionary!)))];
+  // The actual sole on this skin, including the toes, measured with the foot flat in the model's rest orientation.
+  mesh.skeleton.update();
+  const legs = arms.map((a, i) => {
+    const footBones = new Set(mesh.skeleton.bones.flatMap((b, n) => above(b, a.foot) ? [n] : []));
+    let bottom = Infinity;
+    const vertex = new T.Vector3();
+    for (let n = 0; n < position.count; n++) {
+      let main = 0;
+      for (let k = 1; k < 4; k++) if (weight.getComponent(n, k) > weight.getComponent(n, main)) main = k;
+      if (footBones.has(index.getComponent(n, main))) bottom = Math.min(bottom, mesh.getVertexPosition(n, vertex).applyMatrix4(mesh.matrixWorld).y);
+    }
+    if (!Number.isFinite(bottom)) throw Error(`The model has no skin on its ${SIDES[i]} foot.`);
+    return {
+      hipOffset: at(a.thigh).sub(at(spine[0].bone)), thigh: at(a.thigh).distanceTo(at(a.shin)), shin: at(a.shin).distanceTo(at(a.foot)),
+      sole: at(a.foot).y - bottom, footRotation: worldQ0(a.foot),
+    };
+  });
   // From her hip joint to her shoulders' middle, as modelled (her size).
   const trunk = at(arms[0].upper).add(at(arms[1].upper)).multiplyScalar(0.5).distanceTo(at(spine[0].bone));
   /** Each forearm's turn in the last pose, for the next: it is chosen near the last where a hand turns past half a turn. */
@@ -214,9 +231,29 @@ export async function loadFigure(url: string, {twistBones = true, arm = GRUND.up
   const arr = (p: T.Vector3): Vec3 => [p.x, p.y, p.z];
   /** A softly bounded turn: the whole of `a` up to `full`, then less and less, never past `most` (FOREARM, or FOREARM_TWISTED for a forearm with twist bones). */
   const forearmShare = (a: number, {full, most} = FOREARM) => { const m = Math.abs(a); return Math.sign(a) * (m <= full ? m : full + (most - full) * Math.tanh((m - full) / (most - full))); };
+  function plantLeg(a: typeof arms[number], i: number, anchorHip: Vec3) {
+    // Plant the soles relative to the motion's original hip, even when the spine turns or leans during the give.
+    // A small outward step and one foot ahead of the other keep the centre of the pelvis inside the stance.
+    const leg = legs[i], restHip = v(anchorHip).add(leg.hipOffset), ankleY = -LIVE.floor.feltOverFloor + leg.sole;
+    // The front knee is relaxed by 20°, the rear by 24° to keep its sole supported when the dealer reaches after his own cards.
+    const relaxed = Math.sqrt(leg.thigh ** 2 + leg.shin ** 2 + 2 * leg.thigh * leg.shin * Math.cos((i ? 24 : 20) * Math.PI / 180));
+    const step = Math.sqrt(Math.max(0, relaxed ** 2 - (restHip.y - ankleY) ** 2));
+    const outside = Math.min(0.065, step), ahead = Math.sqrt(Math.max(0, step ** 2 - outside ** 2));
+    const footSide = i ? 1 : -1;
+    const ankle = new T.Vector3(restHip.x + footSide * outside, ankleY, restHip.z - footSide * ahead);
+    const thigh = at(a.thigh), towards = ankle.clone().sub(thigh), distance = towards.length();
+    towards.normalize();
+    const forward = flatten(new T.Vector3(0, 0, 1), towards);
+    const along = (leg.thigh ** 2 - leg.shin ** 2 + distance ** 2) / (2 * distance);
+    const knee = thigh.clone().addScaledVector(towards, along).addScaledVector(forward, Math.sqrt(Math.max(0, leg.thigh ** 2 - along ** 2)));
+    aimAt(a.thigh, a.shin, knee);
+    aimAt(a.shin, a.foot, ankle);
+    a.foot.parent!.getWorldQuaternion(parentQ);
+    a.foot.quaternion.copy(parentQ.invert().multiply(leg.footRotation)); a.foot.updateMatrixWorld(true);
+  }
   function pose(p: FigurePose) {
     for (const [b, q] of bind) b.quaternion.copy(q);
-    // Her trunk. Her hip sits on the figure's hip, still on the stool and upright, facing the table; her spine bends so
+    // Her trunk. Her hip follows the motion’s hip, upright and facing the table; her spine bends so
     // that her shoulders come onto the figure's, the lean and the turn shared out up the spine (SPINE), so that her
     // belly by the table's edge stays nearly where it is. (Until 2026-11-26 her whole body was turned about her
     // shoulders as one piece, and her belly swung forward into the edge and the chip tray when she leaned.) A figure whose
@@ -230,8 +267,7 @@ export async function loadFigure(url: string, {twistBones = true, arm = GRUND.up
     const left = want[0].clone().sub(at(arms[0].upper)).add(want[1].clone().sub(at(arms[1].upper))).multiplyScalar(0.5);
     if (left.lengthSq() > 1e-10) { root.position.add(left); root.updateMatrixWorld(true); }
     arms.forEach((a, i) => {
-      // Seated on a high stool: thighs forward under the table, sloping down more the higher the hip sits (sitter.ts), shins down.
-      swing(a.thigh, at(a.shin).sub(at(a.thigh)), new T.Vector3(...larRiktning(p.hip[1], !i))); swing(a.shin, at(a.foot).sub(at(a.shin)), new T.Vector3(0, -1, 0.08));
+      plantLeg(a, i, p.hip);
       // Her arm: from her own shoulder to the figure's wrist, her own bone lengths, the elbow out the way the figure's elbow is.
       const s = at(a.upper), w = v(p.arms[i].wrist), l1 = lengths[i][0] * scale, l2 = lengths[i][1] * scale, far = Math.min(l1 + l2 - 0.002, Math.max(Math.abs(l1 - l2) + 0.002, s.distanceTo(w)));
       // The side her elbow is on is the figure's own: the figure's elbow off the figure's own line from shoulder to wrist.
