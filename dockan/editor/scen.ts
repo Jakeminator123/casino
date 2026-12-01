@@ -157,6 +157,12 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
         const o = s.slag === 'marker' ? marker.clone() : kortmall.clone();
         o.position.y = (bunt.children.length + 0.5) * tjocklek; bunt.add(o);
       }
+      bunt.children.forEach((kort, j) => {
+        const lage = s.kortlagen?.[j];
+        kort.position.x = lage?.x ?? 0;
+        kort.position.z = lage?.z ?? 0;
+        kort.rotation.y = lage?.yaw ?? 0;
+      });
       bunt.position.set(s.c[0], s.c[1], s.c[2]); bunt.rotation.y = s.yaw ?? 0;
     });
     saker.visible = card.visible;

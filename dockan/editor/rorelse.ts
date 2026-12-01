@@ -582,10 +582,15 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
   // och femte försöket av lyftet 2026-11-27)
   const huvud = a.hv || b.hv ? {hv: mix(a.hv ?? a.g, b.hv ?? b.g, k)} : {}, tipp = a.ht !== undefined || b.ht !== undefined ? {ht: (a.ht ?? 0) + ((b.ht ?? 0) - (a.ht ?? 0)) * k} : {};
   const bord = k === 1 ? b.bord : a.bord?.map((sak, j) => {
-    const nasta = b.bord?.[j];
+    const nasta = sak.plats ? b.bord?.find(s => s.plats === sak.plats && s.slag === sak.slag) : b.bord?.[j];
     if (!nasta || sak.slag !== nasta.slag || sak.plats !== nasta.plats) return sak;
     const vinkel = (nasta.yaw ?? 0) - (sak.yaw ?? 0);
-    return {...sak, c: mix(sak.c, nasta.c, k), yaw: (sak.yaw ?? 0) + Math.atan2(Math.sin(vinkel), Math.cos(vinkel)) * k};
+    const kortlagen=sak.kortlagen?.map((q,i)=>{
+      const r=(q.id===undefined?nasta.kortlagen?.[i]:nasta.kortlagen?.find(s=>s.id===q.id))??q;
+      const vinkel=r.yaw-q.yaw;
+      return {id:q.id,x:q.x+(r.x-q.x)*k,z:q.z+(r.z-q.z)*k,yaw:q.yaw+Math.atan2(Math.sin(2*vinkel),Math.cos(2*vinkel))*k/2};
+    });
+    return {...sak, c: mix(sak.c, nasta.c, k), yaw: (sak.yaw ?? 0) + Math.atan2(Math.sin(vinkel), Math.cos(vinkel)) * k,...(kortlagen?{kortlagen}:{})};
   });
   return {frame: {card, ...(bord ? {bord} : {}), R, L, h: mix(a.h, b.h, k), g: mix(a.g, b.g, k), ...huvud, ...tipp, ...(ansikte ? {a: ansikte} : {})}, held,
     stilla: {R: si.R + (sj.R - si.R) * k, L: si.L + (sj.L - si.L) * k}};
