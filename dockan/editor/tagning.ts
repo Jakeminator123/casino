@@ -239,10 +239,14 @@ export const friAdress = (k: Pick<Tagning['kamera'], 'vy' | 'lins' | 'ur'>): Rec
  * att samlingens förval kan bytas utan att tagningen spelar något annat. Det som ligger ovanpå (farten, ändringarna,
  * uttrycken, de små rörelserna) och det som syns lägger sidan på efteråt.
  */
+export function kallsegmentAv(namn: string): string | null {
+  const m = /^kallsegment-([ab])-(h|v|huvud)-([1-9]\d*)$/.exec(namn);
+  return m ? `${m[1].toUpperCase()}-${m[2] === 'huvud' ? m[2] : m[2].toUpperCase()}-${m[3]}` : null;
+}
 export function adressAv(t: Tagning): Record<string, string> {
-  const efter = `lyft-${t.docka}-`;
+  const efter = `lyft-${t.docka}-`, kallsegment = kallsegmentAv(t.spelas.rorelser[0]);
   return {docka: t.docka, ...(t.spelas.plats ? {plats: String(t.spelas.plats)} : {}),
-    ...(t.spelas.sekvens ? {sekvens: t.spelas.rorelser.map(n => n.slice(efter.length)).join(',')} : {giv: t.spelas.rorelser[0]}),
+    ...(t.spelas.sekvens ? {sekvens: t.spelas.rorelser.map(n => n.slice(efter.length)).join(',')} : kallsegment ? {kallsegment} : {giv: t.spelas.rorelser[0]}),
     ...(t.spelas.kalla ? {kalla: t.spelas.kalla} : {}),
     ...(t.utseende.nyckel ? {utseende: 'nyckel', ...(t.utseende.rygg ? {rygg: t.utseende.rygg} : {})} : {}),
     kamera: t.kamera.namn, ...(t.kamera.namn === 'fri' ? friAdress(t.kamera) : {})};
@@ -254,7 +258,7 @@ export function adressAv(t: Tagning): Record<string, string> {
 export function saknade(t: Tagning, dockor: readonly string[], finns: ReadonlySet<string>, ord: (rorelse: string) => string = n => n): string | null {
   const vad = `Tagningen ${t.titel ? `”${t.titel}”` : 'som filmen spelades in med'}`;
   if (!dockor.includes(t.docka)) return `${vad} är gjord med dockan ${t.docka.charAt(0).toUpperCase()}${t.docka.slice(1)}, som inte finns längre. Inget visas i stället.`;
-  const borta = t.spelas.rorelser.filter(n => !finns.has(n));
+  const borta = t.spelas.rorelser.filter(n => !finns.has(n) && !kallsegmentAv(n));
   return borta.length ? `${vad} spelar ${borta.map(ord).join(' och ')}, som inte finns längre. Inget visas i stället.` : null;
 }
 

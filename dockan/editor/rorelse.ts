@@ -28,9 +28,17 @@ export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: numb
 export type Ansikte = Record<string, number>;
 /** tumgrepp är andelen av höger tumgrepp som ligger mot buntens översta kort. */
 export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number};
-export type Frame = {card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
+export type Frame = {t?: number; card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
+/** Ett mätt avsnitt av filmen. Saknade handpunkter har en neutral fingerform på dockan. */
+export type Kallsegment = {id: string; kat: string; hand: string; dealer: string; sekunder: [number, number]; antalRutor: number; saknadeHandrutor: {R: number; L: number}};
+export type Kallrorelse = Omit<Motion, 'frames' | 'kallsegment'> & {kallsegment: Kallsegment; frames: (Omit<Frame, 'card'> & {card: null; t: number; synligaFingrar: {R: boolean; L: boolean}})[]};
+/** Interpolatorn delar matematik med givarna. Skons kort är här bara dess interna koordinater. Källfilen och bilden saknar kort. */
+export function spelbartKallsegment(m: Kallrorelse): Motion {
+  const sko = kortetISkon();
+  return {...m, frames: m.frames.map(f => ({...f, card: sko}))};
+}
 /** En lyft rörelse som den ligger i dockan/rorelser (bara det editorn läser). */
-export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Frame[]; leavesShoe: number; edge: number[]; folds: number; rests: number; doll?: string; film?: string;
+export type Motion = {kallsegment?: Kallsegment; fps: number; frameCount: number; hip: number[]; frames: Frame[]; leavesShoe: number; edge: number[]; folds: number; rests: number; doll?: string; film?: string;
   /** Ankaret rörelsen börjar och slutar i (rörelseschemats namn: A1, A2.3, A2M), i de lyfta rörelserna vid livebordet. */
   ankare?: {borjan: string; slut: string};
   /**
@@ -143,7 +151,7 @@ export type Korttid = {fran: number; lamnar: number; ligger: number};
  * finns när flera rörelser spelas efter varandra.
  */
 type Livstycke = {fran: number; till: number; verksam?: 'L' | 'R'; ankare: number[]};
-export type Foljd = {livstycken?: Livstycke[]; fps: number; frames: Frame[]; hip: V3; delar: Del[]; held: {R: number; L: number}[]; stilla: {R: number; L: number}[]; kort: Korttid[]; kortTecken: number[]; sekvens?: Sekvens;
+export type Foljd = {kalltider?: number[]; kallsegment?: Kallsegment; livstycken?: Livstycke[]; fps: number; frames: Frame[]; hip: V3; delar: Del[]; held: {R: number; L: number}[]; stilla: {R: number; L: number}[]; kort: Korttid[]; kortTecken: number[]; sekvens?: Sekvens;
   /** Kortet som ligger på sin plats genom hela rörelsen, när den spelas ensam och inte bär det själv (Motion.lagt). */
   lagt?: Card};
 /** En lyft rörelse med sitt filnamn (utan .json). */
@@ -228,11 +236,13 @@ function livstycke(m: Motion, off: number, n: number): Livstycke {
 }
 
 export function ensam(m: Motion, plats: number): Foljd {
-  const frames = m.frames.map(kopia), n = frames.length, fps = m.fps, slut = (n - 1) / fps, giv = arGiv(m), tider = kortetsTider(m);
+  const frames = m.frames.map(kopia), n = frames.length, fps = m.fps;
+  const kalltider = m.kallsegment ? frames.map(f => f.t! - frames[0].t!) : undefined;
+  const slut = kalltider?.at(-1) ?? (n - 1) / fps, giv = arGiv(m), tider = kortetsTider(m);
   // (delarna: en giv delas vid rutan där kortet lämnar skon och där det ligger; en rörelse utan giv är en del)
   const lamnar = giv ? m.leavesShoe : n, ligger = giv ? m.rests : n;
   // (ett kort som aldrig lämnar skon håller ingen hand; annars håller händerna det tills det ligger)
-  return {fps, frames, livstycken: [livstycke(m, 0, n)], hip: [m.hip[0], m.hip[1], m.hip[2]], held: heldAv(frames, tider.lamnar === Infinity ? 0 : tider.ligger), stilla: stillaAv(frames), kort: [{fran: 0, ...tider}], delar: delarAv(m, plats, giv, lamnar, ligger, slut), kortTecken: kortTeckenAv(frames),
+  return {fps, frames, ...(m.kallsegment ? {kallsegment: m.kallsegment, kalltider} : {}), livstycken: [kalltider ? {fran: 0, till: slut, ankare: [0, slut]} : livstycke(m, 0, n)], hip: [m.hip[0], m.hip[1], m.hip[2]], held: heldAv(frames, tider.lamnar === Infinity ? 0 : tider.ligger), stilla: stillaAv(frames), kort: [{fran: 0, ...tider}], delar: delarAv(m, plats, giv, lamnar, ligger, slut), kortTecken: kortTeckenAv(frames),
     ...(m.lagt ? {lagt: kopiaKort(m.lagt.card)} : {})};
 }
 /**
@@ -272,6 +282,7 @@ export const kortFor = (m: Motion) => Number(/^(?:P\d|D)\.C(\d)$/.exec([m.to ?? 
  */
 function delarAv(m: Motion, plats: number, giv: boolean, lamnar: number, ligger: number, slut: number): Del[] {
   const fps = m.fps, byte = m.made?.times?.meet, a = m.ankare, kort = kortFor(m), SKON = 'Kortet ur skon till handbytet', PLATSEN = kort ? `Handbytet till plats ${platsFor(m) ?? plats}, kort ${kort}` : 'Handbytet till platsen', HEM = 'Handen hem till skon';
+  if (m.kallsegment) return [{namn: `Källsegment ${m.kallsegment.id} · ${m.kallsegment.kat}`, fran: 0, till: slut}];
   if (m.made?.moment) {
     const ord: Record<string, string> = {'GIV-EGET': 'Ge eget kort', 'REDO-GRUND': 'Vänta vid skon', 'TILL-SKON': 'Till skon', 'TILL-VILAN': 'Till vilan', 'INSATS-VILA': 'Vänta på insatserna', 'VILA-GRUND': 'Vila', 'VILA-VARIANT': 'Slinga genom vilan', 'BYT-VILA': 'Byt viloställning', 'SVEP': 'Svep bordet', 'RATTA': 'Rätta till kortet', 'VAND-EGET': 'Vänd eget kort', 'PEKA': 'Peka på spelaren', 'MARKER-IN': 'Ta in marker', 'MARKER-UT': 'Betala ut marker', 'KORT-IN': 'Samla in korten'};
     return [{namn: ord[m.made.moment.id] ?? 'Rörelse', fran: 0, till: slut}];
@@ -425,10 +436,19 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   });
   return {fps, frames, livstycken, hip: [m0.hip[0], m0.hip[1], m0.hip[2]], held, stilla: stillaAv(frames), kort, delar, kortTecken, sekvens: s};
 }
-export const langd = (f: Foljd) => (f.frames.length - 1) / f.fps;
+export const langd = (f: Foljd) => f.kalltider?.at(-1) ?? (f.frames.length - 1) / f.fps;
 
 /** Var i rutorna tiden t är. I en sekvens är en tid som är en hel ruta, sånär som på räkningens avrundning, den rutan: där byter kortet rörelse mellan två rutor (rutaVid). */
-const rutplats = (f: Foljd, t: number) => { const at = Math.max(0, Math.min(f.frames.length - 1, t * f.fps)), hel = Math.round(at); return f.sekvens && Math.abs(at - hel) < 1e-6 ? hel : at; };
+const rutplats = (f: Foljd, t: number) => {
+  const tider = f.kalltider;
+  if (tider) {
+    if (t <= 0 || tider.length === 1) return 0;
+    if (t >= tider[tider.length - 1]) return tider.length - 1;
+    let a = 0, b = tider.length - 1;
+    while (b - a > 1) { const i = Math.floor((a + b) / 2); if (tider[i] <= t) a = i; else b = i; }
+    return a + (t - tider[a]) / (tider[b] - tider[a]);
+  }
+  const at = Math.max(0, Math.min(f.frames.length - 1, t * f.fps)), hel = Math.round(at); return f.sekvens && Math.abs(at - hel) < 1e-6 ? hel : at; };
 
 // ---- takten ----------------------------------------------------------------------------------------------------
 /** Hur mycket fortare eller långsammare än grundrörelsen en del får gå. */
@@ -485,6 +505,7 @@ function kortOverlappar(a: Card, b: Card): boolean {
 
 /** Grundrörelsen vid tiden t, mellan två rutor (som dockan/kropp/stage.ts setTime), och hur mycket var hand håller kortet. */
 export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L: number}; stilla: {R: number; L: number}} {
+  if (f.frames.length === 1) return {frame: kopia(f.frames[0]), held: f.held[0], stilla: f.stilla[0]};
   const at = rutplats(f, t), i = Math.min(f.frames.length - 2, Math.floor(at)), k = at - i, a = f.frames[i], b = f.frames[i + 1];
   const limb = (s: 'R' | 'L'): Limb => ({s: mix(a[s].s, b[s].s, k), e: mix(a[s].e, b[s].e, k), w: mix(a[s].w, b[s].w, k), k: a[s].k, p: a[s].p.map((p, j) => mix(p, b[s].p[j], k))});
   // I en sekvens glider kortet inte från sin plats tillbaka till skon där nästa rörelse tar ett nytt kort: det ligger kvar
@@ -598,7 +619,7 @@ export function stallningOchStopp(f: Foljd, t: number, andringar: readonly Andri
  */
 export function bilden(f: Foljd, t: number, andringar: readonly Andring[] = [], liv?: Liv, granser?: Granser, tider: Tider = RAKA): {frame: Frame; stopp: Stopp[]; nasta: Card | null; lagda: Card[]} {
   const {frame, stopp} = stallningOchStopp(f, t, andringar, liv, granser, tider);
-  return {frame, stopp, nasta: nastaKortet(frame.card), lagda: lagdaVid(f, t * f.fps)};
+  return {frame, stopp, nasta: f.kallsegment ? null : nastaKortet(frame.card), lagda: lagdaVid(f, t * f.fps)};
 }
 /** Vridningen som för en hand (21 punkter) till en annan, kring handleden: ur handens egna axlar (mot långfingrets knoge och tvärs knogarna) i båda. */
 function handvridning(fran: number[][], till: number[][]): Q {
