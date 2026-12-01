@@ -13,26 +13,9 @@
   },
   "permissions": {
     "deny": [
-      "Read(**/*.glb)",
-      "Read(**/*.gltf)",
-      "Read(**/*.bin)",
-      "Read(**/*.fbx)",
-      "Read(**/*.obj)",
-      "Read(**/*.blend)",
-      "Read(**/*.usdz)",
-      "Read(**/*.onnx)",
-      "Read(**/*.task)",
-      "Read(**/*.safetensors)",
-      "Read(**/*.hdr)",
-      "Read(**/*.exr)",
       "Read(**/live-bj/**/*.mp4)",
       "Read(**/live-bj/**/*.mov)",
       "Read(**/live-bj/**/*.webm)",
-      "Read(**/*.wav)",
-      "Read(**/*.mp3)",
-      "Read(**/*.zip)",
-      "Read(**/package-lock.json)",
-      "Read(**/node_modules/**)",
       "Read(**/.env)",
       "Read(**/.env.*)"
     ]
