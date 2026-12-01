@@ -67,7 +67,7 @@ const OPPNAD: {tagning: Tagning; fast: boolean; film: string | null} | null = aw
  * utseendet och kameran), och av adressen bara det som inte hör till en tagning. Adressen skrivs då om till det, så att det
  * som läser adressen själv (scen.ts: kortets rygg) läser samma sak, och en omladdning öppnar tagningen igen.
  */
-const query = OPPNAD ? new URLSearchParams({...adressAv(OPPNAD.tagning), ...Object.fromEntries(['t', 'del', 'spela', 'kulor', 'fingerleder', 'bord', 'modell', 'vridben'].flatMap(k => adress.has(k) ? [[k, adress.get(k)!]] : []))}) : adress;
+const query = OPPNAD ? new URLSearchParams({...adressAv(OPPNAD.tagning), ...Object.fromEntries(['t', 'del', 'spela', 'kulor', 'fingerleder', 'panel', 'studioport', 'bord', 'modell', 'vridben'].flatMap(k => adress.has(k) ? [[k, adress.get(k)!]] : []))}) : adress;
 if (OPPNAD) history.replaceState(null, '', `${location.pathname}?${new URLSearchParams([...query, OPPNAD.film ? ['film', OPPNAD.film] : ['tagning', OPPNAD.tagning.namn]])}`);
 /** Dockan (dockval.ts): ?docka=grund eller en persons docka, förval grunddockan; ett okänt ord ger förvalet och en rad i panelen (VAL.rad), aldrig ett fel. */
 const insamlingsdocka = query.has('bordskort') ? /^lyft-([a-z0-9]+)-kort-in$/.exec(query.get('giv') ?? '')?.[1] : undefined;
