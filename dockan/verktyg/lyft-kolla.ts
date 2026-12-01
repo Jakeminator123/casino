@@ -45,7 +45,7 @@
 // BLICKEN I VILAN: vinkeln mellan blicken och riktningen till livebordets kamera (LIVE_CAMERA) i rutorna där båda händerna
 // vilar (i en väntan alla rutor, i en giv vilan i början och slutet), dockans bredvid lyftets, och hur mycket av den som är
 // uppåt (+) eller nedåt.
-import {readFileSync, readdirSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {CARD, cross, dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
@@ -54,6 +54,7 @@ import {dollNamed} from '../kropp/doll.ts';
 import {handFaults, boneLengths} from '../kropp/hand-rule.ts';
 import {BALEN, DATA, KONTAKT, armIBalenAv, iRullen, jamna, kortetsHojd, lugna, riktatLyft, type Frame, type Kort, type Lyft} from './lyft-till-docka.ts';
 import {dollFrame} from '../kropp/doll.ts';
+import {kollaMoment, type MomentMotion, type Samling} from './moment-kolla.ts';
 
 const CASINO = path.join(DATA, '../..'); // repots rot
 /** Hur många rutor efter bytet kortet får vara längre bort än handen medan det går in i den (rörelsedomaren 2026-11-27). */
@@ -113,8 +114,26 @@ function kurva(f: number[], a: number, b: number) {
 const borjan = (f: number[], fran: number, till: number) => { let top = fran; for (let t = fran; t <= till; t++) if (f[t] > f[top]) top = t; let s = top; while (s > fran && f[s - 1] > 0.15 * f[top]) s--; return s; };
 const slutet = (f: number[], fran: number, till: number) => { let top = fran; for (let t = fran; t <= till; t++) if (f[t] > f[top]) top = t; let s = top; while (s < till && f[s + 1] > 0.15 * f[top]) s++; return s; };
 
-export function kolla(fil: string) {
-  const m = JSON.parse(readFileSync(fil, 'utf8')) as Motion, doll = dollNamed(m.doll), f = m.frames, n = f.length;
+/** Samma anatomi och reling gäller för uppmätta och för byggda rörelser. */
+function kroppskontroll(ank: Frame, hip: Vec3, doll: ReturnType<typeof dollNamed>, not: (vad: string, by: number, text: string, t: number) => void) {
+  const benAnk = {R: boneLengths(ank.R.p), L: boneLengths(ank.L.p)}, rackvidd = doll.upperArm + doll.forearm - 0.002;
+  return (x: Frame, t: number) => {
+    for (const [s, sign] of SIDOR) { const l = x[s], namn = s === 'R' ? 'höger' : 'vänster';
+      const ua = length(sub(l.e, l.s)) - doll.upperArm, fa = length(sub(l.w, l.e)) - doll.forearm;
+      if (Math.abs(ua) > 0.001) not(`${namn} överarm ändrar längd`, Math.abs(ua), `${mm1(ua)} mm`, t); if (Math.abs(fa) > 0.001) not(`${namn} underarm ändrar längd`, Math.abs(fa), `${mm1(fa)} mm`, t);
+      boneLengths(l.p).forEach((b, k) => { const d = b - benAnk[s][k]; if (Math.abs(d) > 0.001) not(`${namn} hand: ett fingerben ändrar längd`, Math.abs(d), `ben ${k} ${mm1(d)} mm`, t); });
+      const bort = length(sub(l.w, l.s)) - rackvidd; if (bort > 0.001) not(`${namn} handled bortom armens räckvidd`, bort, `${mm(bort)} mm`, t);
+      const led = grader(dot(unit(sub(l.w, l.e)), unit(sub(l.p[9], l.p[0])))); if (led > HANDLED) not(`${namn} hand mer än 50° från underarmen`, led, `${Math.round(led)}°`, t);
+      for (const fel of handFaults(l.p, sign, null, x.card)) if (fel.kind !== 'ordning' && fel.kind !== 'grannen') not(`${namn} hand: ${fel.kind === 'led' ? 'en led bortom vad ett finger kan' : fel.kind === 'i varandra' ? 'fingrar i varandra' : fel.kind === 'kortet' ? 'ett finger i eller genom kortet' : 'ett finger i filten'}`, fel.by, fel.what, t);
+      const flata = Math.max(...HANDFLATA.map(([a, b, r]) => -0.002 - (Math.min(l.p[a][1], l.p[b][1]) - r))); if (flata > 0) not(`${namn} handflata i filten`, flata, `${mm1(flata + 0.002)} mm`, t);
+      const iBal = armIBalen(x, hip, s, doll); if (iBal > BALEN.tol) not(`${namn} arm in i bålen`, iBal, `${mm(iBal)} mm`, t);
+      { const {hand, arm} = iRullen(l, doll); if (hand > RULLEN) not(`${namn} hand genom rullen vid hans kant`, hand, `${mm1(hand)} mm`, t); if (arm > RULLEN) not(`${namn} underarm genom rullen eller filten`, arm, `${mm1(arm)} mm`, t); }
+    }
+  };
+}
+
+export function kolla(fil: string, m: Motion = JSON.parse(readFileSync(fil, 'utf8'))) {
+  const doll = dollNamed(m.doll), f = m.frames, n = f.length;
   // (ett ankare är en fil med en ruta; en svans börjar i en ruta av sin giv, skriven <givens fil>#<rutan>: lyft-till-docka.ts korSvansar)
   const ankAv = (fil: string) => { const [f, ruta] = fil.split('#'), j = JSON.parse(readFileSync(path.join(CASINO, f), 'utf8')) as {frame: Frame; frames: Frame[]}; return ruta === undefined ? j.frame : j.frames[Number(ruta)]; };
   const ank = ankAv(m.made.from), ankSlut = m.made.to ? ankAv(m.made.to) : ank;
@@ -130,21 +149,11 @@ export function kolla(fil: string) {
   const lagt = (m as {lagt?: {card: Kort}}).lagt;
   for (const [vad, t] of [['första rutan är inte ankaret', 0], ['sista rutan är inte ankaret', n - 1]] as const) { const d = skillnad(f[t], t === 0 ? ank : ankSlut, t === 0 && !lagt); if (d > ANKARE) not(vad, d, `${mm1(d)} mm`, t); }
   if (lagt && length(sub(lagt.card.c, ank.card.c)) > ANKARE) not('det lagda kortet ligger inte där given lade det', length(sub(lagt.card.c, ank.card.c)), `${mm1(length(sub(lagt.card.c, ank.card.c)))} mm`, 0);
-  const benAnk = {R: boneLengths(ank.R.p), L: boneLengths(ank.L.p)}, rackvidd = doll.upperArm + doll.forearm - 0.002;
   const lamnar = m.leavesShoe ?? n, ligger = m.rests ?? n;
+  const kropp = kroppskontroll(ank, m.hip, doll, not);
   const utanStod: number[] = [];
   f.forEach((x, t) => {
-    for (const [s, sign] of SIDOR) { const l = x[s], namn = s === 'R' ? 'höger' : 'vänster';
-      const ua = length(sub(l.e, l.s)) - doll.upperArm, fa = length(sub(l.w, l.e)) - doll.forearm;
-      if (Math.abs(ua) > 0.001) not(`${namn} överarm ändrar längd`, Math.abs(ua), `${mm1(ua)} mm`, t); if (Math.abs(fa) > 0.001) not(`${namn} underarm ändrar längd`, Math.abs(fa), `${mm1(fa)} mm`, t);
-      boneLengths(l.p).forEach((b, k) => { const d = b - benAnk[s][k]; if (Math.abs(d) > 0.001) not(`${namn} hand: ett fingerben ändrar längd`, Math.abs(d), `ben ${k} ${mm1(d)} mm`, t); });
-      const bort = length(sub(l.w, l.s)) - rackvidd; if (bort > 0.001) not(`${namn} handled bortom armens räckvidd`, bort, `${mm(bort)} mm`, t);
-      const led = grader(dot(unit(sub(l.w, l.e)), unit(sub(l.p[9], l.p[0])))); if (led > HANDLED) not(`${namn} hand mer än 50° från underarmen`, led, `${Math.round(led)}°`, t);
-      for (const fel of handFaults(l.p, sign, null, x.card)) if (fel.kind !== 'ordning' && fel.kind !== 'grannen') not(`${namn} hand: ${fel.kind === 'led' ? 'en led bortom vad ett finger kan' : fel.kind === 'i varandra' ? 'fingrar i varandra' : fel.kind === 'kortet' ? 'ett finger i eller genom kortet' : 'ett finger i filten'}`, fel.by, fel.what, t);
-      const flata = Math.max(...HANDFLATA.map(([a, b, r]) => -0.002 - (Math.min(l.p[a][1], l.p[b][1]) - r))); if (flata > 0) not(`${namn} handflata i filten`, flata, `${mm1(flata + 0.002)} mm`, t);
-      const iBal = armIBalen(x, m.hip, s, doll); if (iBal > BALEN.tol) not(`${namn} arm in i bålen`, iBal, `${mm(iBal)} mm`, t);
-      { const {hand, arm} = iRullen(l, doll); if (hand > RULLEN) not(`${namn} hand genom rullen vid hans kant`, hand, `${mm1(hand)} mm`, t); if (arm > RULLEN) not(`${namn} underarm genom rullen eller filten`, arm, `${mm1(arm)} mm`, t); }
-    }
+    kropp(x, t);
     const lagst = Math.min(...horn(x.card).map(p => p[1])); if (t >= lamnar && lagst < -0.002) not('kortet: ett hörn under filten', -lagst, `${mm(-lagst)} mm`, t);
     if (t > lamnar && t < ligger) { const sidor = [...FINGRAR.map(k => mot(x.card, x.R.p[k])), ...FINGRAR.map(k => mot(x.card, x.L.p[k]))].filter(w => w !== null) as number[];
       const hallet = sidor.some(w => w > 0) && sidor.some(w => w < 0), motFilten = lagst < 0.004 && sidor.length > 0, liggande = horn(x.card).every(p => p[1] < 0.004);
@@ -369,10 +378,19 @@ function ansiktet(fil: string, ansikteFil: string, sparrar: {vad: string; rutor:
  * (editorn lägger bara samma dockas rörelser efter varandra).
  */
 export function skarvar(docka: string, dir = DATA) {
-  type Del = {namn: string; ankare: {borjan: string; slut: string}; kalla: string | null; hip: Vec3; giv: boolean; forsta: Frame; andra: Frame; nastSista: Frame; sista: Frame};
+  const fil = path.join(dir, 'samling-' + docka + '.json');
+  const samling: Samling = existsSync(fil) ? JSON.parse(readFileSync(fil, 'utf8')) : {};
+  type Del = {franRuta?: string; tillRuta?: string; namn: string; ankare: {borjan: string; slut: string}; kalla: string | null; hip: Vec3; giv: boolean; egetKort: boolean; startkort: string | undefined; slutkort: string | undefined; forsta: Frame; andra: Frame; nastSista: Frame; sista: Frame};
   const delar: Del[] = readdirSync(dir).filter(f => f.startsWith(`lyft-${docka}-`) && f.endsWith('.json')).sort().flatMap(f => { const m = JSON.parse(readFileSync(path.join(dir, f), 'utf8')) as Motion & {made: {kalla?: {dealer?: string}}};
     if (!m.ankare || m.frames.length < 2) return []; const n = m.frames.length;
-    return [{namn: f.replace(/\.json$/, ''), ankare: m.ankare, kalla: m.made.kalla?.dealer ?? null, hip: m.hip, giv: m.rests !== undefined && !!m.to, forsta: m.frames[0], andra: m.frames[1], nastSista: m.frames[n - 2], sista: m.frames[n - 1]}]; });
+    const post = samling.moment?.find(r => r.fil + '.json' === f);
+    const meta = (m as unknown as MomentMotion).made.moment, id = meta?.id ?? post?.id;
+    const plats = meta?.plats ?? post?.plats ?? m.to?.[0];
+    const giv = m.rests !== undefined && Boolean(m.to?.length);
+    // Ett lagt kort finns kvar när nästa rörelse tar ett annat kort. Rättningen börjar med ett snett kort på platsen.
+    const startkort = id === 'RATTA' ? 'snett-' + plats : id === 'VAND-EGET' ? 'dolt-' + plats : m.rests === 0 && plats ? plats : 'skon';
+    const slutkort = id === 'GIV-EGET' && plats === 'D.C2' ? 'dolt-' + plats : giv || id === 'RATTA' || id === 'VAND-EGET' ? plats : 'skon';
+    return [{namn: f.replace(/\.json$/, ''), ankare: m.ankare, kalla: m.made.kalla?.dealer ?? null, hip: m.hip, giv, egetKort: Boolean(id), startkort, slutkort, franRuta: m.made.from, tillRuta: m.made.to, forsta: m.frames[0], andra: m.frames[1], nastSista: m.frames[n - 2], sista: m.frames[n - 1]}]; });
   const NAMN = [...SIDOR.flatMap(([s]) => { const sida = s === 'R' ? 'höger' : 'vänster'; return [`${sida} axel`, `${sida} armbåge`, ...Array.from({length: 21}, (_, k) => `${sida} handpunkt ${k}`)]; }), 'huvudet'];
   const punkter = (x: Frame) => [...SIDOR.flatMap(([s]) => [x[s].s, x[s].e, ...x[s].p]), x.h];
   const blick = (x: Frame) => unit(sub(x.g, x.h)), blickGrader = (a: Frame, b: Frame) => grader(dot(blick(a), blick(b)));
@@ -381,10 +399,11 @@ export function skarvar(docka: string, dir = DATA) {
   const sparrar: string[] = [], hip0 = delar[0]?.hip;
   for (const d of delar) if (length(sub(d.hip, hip0)) > 1e-6) sparrar.push(`${d.namn} har en annan höft än ${delar[0].namn}`);
   const perAnkare = [...new Set(delar.map(d => d.ankare.slut))].sort().map(ankare => {
-    const slut = delar.filter(d => d.ankare.slut === ankare), borjan = delar.filter(d => d.ankare.borjan === ankare), iRorelse = ankare === 'A2M';
+    const slut = delar.filter(d => d.ankare.slut === ankare), borjan = delar.filter(d => d.ankare.borjan === ankare), iRorelse = ankare === 'A2M' || typeof samling.ankare?.[ankare] === 'object' || ankare === 'A3DC1';
     let par = 0, mellanKallor = 0, hopp = {mm: 0, vad: '', fran: '', till: ''}, blickHopp = 0, kort = {mm: 0, fran: '', till: ''}, ryck = {mm: 0, vad: '', fran: '', till: ''}, blickRyck = 0;
     for (const a of slut) for (const b of borjan) {
       if (iRorelse && a.kalla !== b.kalla) continue;
+      if (/^A3P/.test(ankare) && a.tillRuta?.includes('#') && b.franRuta?.includes('#') && a.tillRuta !== b.franRuta) continue;
       par++; if (a.kalla && b.kalla && a.kalla !== b.kalla) mellanKallor++;
       const A = punkter(a.sista), B = punkter(b.forsta), A0 = punkter(a.nastSista), B1 = punkter(b.andra);
       const h = storst(i => length(sub(A[i], B[i]))); if (h.mm > hopp.mm) hopp = {...h, fran: a.namn, till: b.namn};
@@ -392,7 +411,9 @@ export function skarvar(docka: string, dir = DATA) {
       const r = storst(i => length(sub(sub(B1[i], B[i]), sub(A[i], A0[i])))); if (r.mm > ryck.mm) ryck = {...r, fran: a.namn, till: b.namn};
       blickHopp = Math.max(blickHopp, blickGrader(a.sista, b.forsta)); blickRyck = Math.max(blickRyck, Math.abs(blickGrader(b.forsta, b.andra) - blickGrader(a.nastSista, a.sista)));
       // (kortet: i skon i båda, eller ankarets efter en giv; ankarets kort är det i första rutan av en rörelse ur ankaret)
-      const k = length(sub(b.forsta.card.c, a.giv ? borjan[0].forsta.card.c : a.sista.card.c)); if (k > kort.mm) kort = {mm: k, fran: a.namn, till: b.namn};
+      const byteAvKort = (a.egetKort || b.egetKort) && a.slutkort !== b.startkort;
+      const ref = !a.egetKort && !b.egetKort && a.giv ? borjan.find(d => !d.egetKort)!.forsta.card : a.sista.card;
+      const k = byteAvKort ? 0 : length(sub(b.forsta.card.c, ref.c)); if (k > kort.mm) kort = {mm: k, fran: a.namn, till: b.namn};
     }
     if (hopp.mm > ANKARE) sparrar.push(`${ankare}: ${hopp.fran} till ${hopp.till} hoppar ${mm1(hopp.mm)} mm (${hopp.vad})`);
     if (blickHopp > 0.1) sparrar.push(`${ankare}: blicken hoppar ${Math.round(blickHopp * 10) / 10}° i en skarv`);
@@ -407,12 +428,30 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   // (--skarvar <docka> [<mapp>]: bara skarvarna mellan dockans rörelser, i dockan/rorelser eller mappen)
   if (skarvDocka) { const dir = process.argv[si + 2] && !process.argv[si + 2].startsWith('--') ? path.resolve(process.argv[si + 2]) : DATA, s = skarvar(skarvDocka, dir); skrivSkarvar(s); process.exit(s.sparrar.length ? 1 : 0); }
   const filer = process.argv.slice(2).filter((a, i, v) => !a.startsWith('--') && v[i - 1] !== '--ansikte'), alla = filer.length ? filer.map(f => path.resolve(f)) : readdirSync(DATA).filter(f => /^lyft-.*\.json$/.test(f)).sort().map(f => path.join(DATA, f));
-  const ut = alla.map(f => kolla(f));
+  const samlingar = new Map<string, Samling>();
+  const ut = alla.map(fil => {
+    const m = JSON.parse(readFileSync(fil, 'utf8')) as MomentMotion;
+    const dir = path.dirname(fil), samlingsfil = path.join(dir, 'samling-' + m.doll + '.json');
+    if (!samlingar.has(samlingsfil)) samlingar.set(samlingsfil, existsSync(samlingsfil) ? JSON.parse(readFileSync(samlingsfil, 'utf8')) : {});
+    const samling = samlingar.get(samlingsfil)!, post = samling.moment?.find(r => r.fil === path.basename(fil, '.json'));
+    if (m.made.moment || post) return {...kollaMoment(fil, m, samling, post, kroppskontroll), ansikte: null as null | ReturnType<typeof ansiktet>};
+    return kolla(fil, m as Motion);
+  });
   // (utan filer också skarvarna mellan källor, för varje docka som har en samling: grunddockan)
   const skarvarna = filer.length ? [] : readdirSync(DATA).flatMap(f => /^samling-([a-z0-9]+)\.json$/.exec(f)?.[1] ?? []).map(d => skarvar(d));
-  if (ansikteFil && ut.length === 1) ut[0].ansikte = ansiktet(alla[0], ansikteFil, ut[0].sparrar);
+  if (ansikteFil && ut.length === 1) {
+    const r = ut[0];
+    const m = JSON.parse(readFileSync(alla[0], 'utf8')) as MomentMotion;
+    if ('moment' in r && (!m.made.lift || m.made.handbana)) r.sparrar.push({vad: 'Ansiktsjämförelsen kräver ett lyft med motsvarande ansiktsrutor.', varst: '–', rutor: 1, vid: 0});
+    else r.ansikte = ansiktet(alla[0], ansikteFil, r.sparrar);
+  }
   if (process.argv.includes('--json')) console.log(JSON.stringify(ut, null, 1));
   else for (const r of ut) {
+    if ('moment' in r) {
+      console.log(`${r.fil}: ${r.moment} · ${r.rutor} rutor · ${r.underlag} · ${r.sparrar.length ? 'SPÄRR: ' + r.sparrar.map(x => x.vad + ' (' + x.rutor + ' rutor, värst ' + x.varst + ' i ruta ' + x.vid + ')').join('; ') : 'grön'}`);
+      if (r.ansikte) console.log('  ansiktet i bilden: ' + r.ansikte.map(a => a.namn + ' ' + a.skillnad + '° i ruta ' + a.vid).join(', '));
+      continue;
+    }
     console.log(`${r.fil}: ${r.rutor} rutor (${r.sekunder} s; lyftet ${r.lyftetsSekunder} s) ${r.sparrar.length ? `SPÄRR: ${r.sparrar.map(x => `${x.vad} (${x.rutor} rutor, värst ${x.varst} i ruta ${x.vid})`).join('; ')}` : 'grön'}`);
     const iv = r.fynd.filter(x => /fingrar i varandra/.test(x.vad)); if (iv.length) console.log(`  märkt, ingen spärr: ${iv.map(x => `${x.vad} ${x.rutor} rutor`).join('; ')}`);
     if (r.landning) console.log(`  landningen: ${r.landning.franMaletMm} mm och ${r.landning.vinkelMotMalet}° från målet (där den riktiga dealerns kort låg), ${r.landning.franPlatsenMm} mm och ${r.landning.vinkelMotPlatsen}° från kortplatsen, ${r.landning.plant ? 'plant' : 'inte plant'}, framsidan ${r.landning.framsidanUpp ? 'upp' : 'NED'}, på filten vriden ${r.landning.vridsPaFiltenGrader}° och glidit ${r.landning.glider} mm under tummen, rör sig ${r.landning.rorSigMm} mm efteråt`);

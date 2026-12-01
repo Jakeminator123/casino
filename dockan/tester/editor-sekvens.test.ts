@@ -43,6 +43,22 @@ test('en rättning tar över rätt kort och insamlingen räknar bara kort som fa
   assert.deepEqual(bilden(f, langd(f)).lagda, [], 'insamlade kort dyker inte upp igen efteråt');
 });
 
+test('en giv kan rättas i sitt eget A3-ankare och fortsätta i sin hemväg', () => {
+  const [giv, hem, annan] = grund('p1-danilo', 'hem-till-bytet-p1-danilo', 'hem-till-bytet-p1-frasse');
+  const ref = hem.rorelse.made!.from!, i = hem.rorelse.made!.svans!.ruta;
+  const slut = giv.rorelse.frames[i], ank = hem.rorelse.ankare!.borjan;
+  const snett = {...slut, card: {...slut.card, c: [slut.card.c[0] + 0.008, ...slut.card.c.slice(1)]}};
+  const ratta: Namngiven = {namn: 'rätta', rorelse: {...giv.rorelse, frameCount: 12, frames: [...Array(5).fill(snett), ...Array(7).fill(slut)], to: [],
+    ankare: {borjan: ank, slut: ank}, made: {from: ref, to: ref, moment: {id: 'RATTA', plats: 'P1.C1'}}}};
+  const f = sekvens([giv, ratta, hem]);
+  assert.deepEqual(f.sekvens!.klipp, [i, null, null]);
+  assert.deepEqual(f.sekvens!.skarvar.map(x => x.mm), [0, 0]);
+  assert.ok(!f.sekvens!.borjar.includes(i + 1), 'det redan lagda kortet byts inte i skarven till rättningen');
+  assert.ok(mm(f.frames[i + 1].card.c, f.frames[i].card.c) < 1, 'ansatsen följer faktiskt läge på kortet');
+  assert.equal(bilden(f, langd(f)).lagda.length, 1, 'det rättade kortet ligger kvar exakt en gång vid handbytet');
+  assert.throws(() => sekvens([giv, ratta, annan]), /Sekvensen går inte ihop/);
+});
+
 test('the editor\'s picture of a part clip that starts in the handover has the next card where the standard has the shoe card, not at its own first frame', () => {
   const m = lyft('lyft-grund-bytet-p4-danilo').rorelse, b = bilden(ensam(m, 4), 0), sko = liveShoeCard().centre;
   assert.equal(ankaret(m, 'borjan').namn, 'A2M');
@@ -162,7 +178,9 @@ test('the held card and the fingertips rise together as the card folds flat on t
 // till vilan, och sedan ligger det kvar på platsen medan dockan vilar; nästa kort står i skon hela tiden.
 test('the hand directly home to rest after a card: the given card lies on its seat once in every frame, and the next card stands in the shoe', () => {
   const f = sekvens(grund('p6-danilo', 'hem-till-vilan-p6-danilo', 'vila-danilo-1')), plats = lyft('lyft-grund-p6-danilo').rorelse.frames.at(-1)!.card.c, ruta = f.sekvens!.klipp[0];
-  assert.deepEqual(f.sekvens!.skarvar.map(x => x.mm), [0, 0]); assert.deepEqual(f.sekvens!.broar, []); assert.ok(Number.isInteger(ruta), 'given lämnas i svansens ruta');
+  assert.deepEqual(f.sekvens!.skarvar.map(x => x.mm), [0, 0]);
+  assert.ok(!f.sekvens!.borjar.includes(i + 1), 'det redan lagda kortet byts inte i skarven till rättningen');
+  assert.ok(mm(f.frames[i + 1].card.c, f.frames[i].card.c) < 1, 'ansatsen följer faktiskt läge på kortet'); assert.deepEqual(f.sekvens!.broar, []); assert.ok(Number.isInteger(ruta), 'given lämnas i svansens ruta');
   for (let i = ruta!; i < f.frames.length; i++) { const b = bilden(f, i / f.fps), pa = [b.frame.card, ...b.lagda].filter(k => mm(k.c, plats) < 0.01).length; assert.equal(pa, 1, `ruta ${i}: exakt ett kort på platsen`); }
   const fel = forstaFelet('p6, direkt hem till vilan, vilan', f); assert.equal(fel, null, fel ?? '');
 });

@@ -32,7 +32,7 @@ export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Fr
    * Hur en lyft rörelse är gjord (dockan/verktyg/lyft-till-docka.ts); editorn läser bara rutan där kortet byter hand och,
    * i grunddockans rörelser, källan (`kalla.dealer`: den riktiga dealern rörelsen är lyft ur).
    */
-  made?: {moment?: {id: string; plats?: string}; times?: {meet?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
+  made?: {from?: string; to?: string; moment?: {id: string; plats?: string}; times?: {meet?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
     /**
      * En svans (dockan/kropp/svans.ts): rörelsen börjar i given `giv`s ruta `ruta`, där högern lämnar kortet (rörelseschemats
      * A3PnCm), tal för tal; i givens andra halva `bytet` är det rutan `rutaIBytet`. `slag`: källans vridning hem till skon,
@@ -270,12 +270,16 @@ function delarAv(m: Motion, plats: number, giv: boolean, lamnar: number, ligger:
  * Ett ankare en rörelse börjar eller slutar i: rörelseschemats namn (A1, A2.3, A2M; null när rörelsen inte säger det),
  * och för handbytet källan, eftersom A2M är ett per källa (Danilos och Frasses handbyte är olika ställningar).
  */
-export type Ankaret = {namn: string | null; kalla: string | null};
+export type Ankaret = {namn: string | null; kalla: string | null; ruta?: string};
 /** Källan, den riktiga dealern rörelsen är lyft ur: grunddockans rörelser säger den (made.kalla.dealer); Danilos och Frasses egna dockor är sin egen dealers. */
 const kallaAv = (m: Motion) => m.made?.kalla?.dealer ?? m.doll ?? null;
-export const ankaret = (m: Motion, vid: 'borjan' | 'slut'): Ankaret => { const namn = m.ankare?.[vid] ?? null; return {namn, kalla: namn === 'A2M' ? kallaAv(m) : null}; };
+export const ankaret = (m: Motion, vid: 'borjan' | 'slut'): Ankaret => {
+  const namn = m.ankare?.[vid] ?? null, ref = vid === 'borjan' ? m.made?.from : m.made?.to;
+  return {namn, kalla: namn === 'A2M' || namn === 'A3DC1' ? kallaAv(m) : null,
+    ...(/^A3P/.test(namn ?? '') && ref?.includes('#') ? {ruta: ref} : {})};
+};
 /** Två rörelser möts där den förra slutar i samma ankare som nästa börjar i (handbytet: hos samma källa). */
-const passar = (slut: Ankaret, borjan: Ankaret) => slut.namn !== null && slut.namn === borjan.namn && slut.kalla === borjan.kalla;
+const passar = (slut: Ankaret, borjan: Ankaret) => slut.namn !== null && slut.namn === borjan.namn && slut.kalla === borjan.kalla && (!slut.ruta || !borjan.ruta || slut.ruta === borjan.ruta);
 /** Ankarena i hans ord (rörelseschemats namn, dockan/rorelsekatalog.json). */
 const ANKARORD: Record<string, string> = {A1: 'vilan', 'A2.3': 'redo vid skon', A2M: 'handbytet'};
 /** Ankaret där ett kort har landat (A3P<plats>C<kort>), i hans ord. */
@@ -287,8 +291,13 @@ const sagt = (a: Ankaret) => a.namn === null ? 'ett ankare den inte säger' : `$
  * med den rutan och svansen tar vid. null när `x` inte är en svans till just den given, eller kortet inte ligger där än.
  */
 export function klippFor(fore: Namngiven, x: Namngiven): number | null {
-  const s = x.rorelse.made?.svans, m = fore.rorelse; if (!s) return null;
-  const ruta = s.giv === fore.namn ? s.ruta : s.bytet === fore.namn ? s.rutaIBytet : null;
+  const byggd = x.rorelse.made, s = byggd?.svans, m = fore.rorelse;
+  let ruta: number | null = null;
+  if (s) ruta = s.giv === fore.namn ? s.ruta : s.bytet === fore.namn ? s.rutaIBytet : null;
+  else if (byggd?.moment?.id === 'RATTA') {
+    const ref = /(?:^|\/)([^/]+)\.json#(\d+)$/.exec(byggd.from ?? '');
+    if (ref?.[1] === fore.namn) ruta = Number(ref[2]);
+  }
   return ruta !== null && Number.isInteger(ruta) && arGiv(m) && ruta >= m.rests && ruta < m.frames.length ? ruta : null;
 }
 /**
@@ -342,11 +351,22 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     const n = klipp[k] === null ? e.frames.length : klipp[k]! + 1;
     // (grunddockans rörelser säger sin dealer i delens namn: "Kort 1 till plats 4: Danilo", "Väntan 1: Frasse", "Slinga genom vilan 2: Danilo")
     const kalla = r.marke?.kalla ? `: ${r.marke.kalla.split(',')[0]}` : '', insatt = insattVid.has(k) ? ' (insatt)' : '';
+    if (k && klipp[k - 1] !== null && r.made?.moment?.id === 'RATTA') {
+      // I en tagning börjar rättningen med kortet precis där given lade det. Behåll handens rörelse och
+      // tona in rättningens egen kortställning under dess ansats. Ensam kan den börja med ett snett kort.
+      const fore = frames[off].card, start = e.frames[0].card;
+      const dc = sub(fore.c, start.c), dl = sub(fore.l, start.l);
+      for (let t = 0; t < n; t++) {
+        const kvar = 1 - smooth(t / Math.min(n - 1, Math.max(2, Math.round(0.2 * fps))));
+        const c = e.frames[t].card;
+        c.c = add(c.c, mul(dc, kvar)); c.l = norm(add(c.l, mul(dl, kvar)));
+      }
+    }
     if (k) { const a = kropp(frames[off]), b = kropp(e.frames[0]); s.skarvar.push({fran: rorelser[k - 1].namn, till: x.namn, mm: Math.round(Math.max(...a.map((p, i) => dist(p, b[i]))) * 10000) / 10});
       // (ett nytt kort i skon: det förra ligger kvar och glider inte dit; i handbytet och där kortet står kvar i skon är det samma kort)
       if (dist(frames[off].card.c, e.frames[0].card.c) > 0.002) s.borjar.push(off + 1); }
     // (en svans direkt till nästa kort som inte följer sin giv, först i sekvensen: det givna kortet ligger från första rutan)
-    if (r.lagt && !(k && klipp[k - 1] !== null)) s.lagda.push({ruta: off, plats: r.lagt.plats, kort: kopiaKort(r.lagt.card)});
+    if (r.lagt && !(k && klipp[k - 1] !== null) && !s.lagda.some(c => c.plats === r.lagt!.plats && c.tillRuta === undefined)) s.lagda.push({ruta: off, plats: r.lagt.plats, kort: kopiaKort(r.lagt.card)});
     const moment = r.made?.moment, platsId = moment?.plats ?? [r.to ?? []].flat()[0];
     const tarKort = moment?.id === 'RATTA' || moment?.id === 'VAND-EGET', samlar = moment?.id === 'KORT-IN';
     if (tarKort || samlar) {

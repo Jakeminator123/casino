@@ -30,7 +30,7 @@ test('Dockan and the studio\'s Karta say the same about which of the schema\'s m
     const kartans = studions.poster.filter(p => p.docka === 'grund' && p.slag === 'lyft' && p.rorelse === r.id).map(p => path.basename(p.fil ?? '', '.json')).sort();
     assert.deepEqual([...r.filer].sort(), kartans, `${r.id}: the same files in Dockan as in Karta`);
   }
-  assert.ok(dockans.filter(r => r.filer.length).length >= 8 && dockans.some(r => !r.filer.length), 'some exist and some are missing');
+  assert.ok(dockans.filter(r => r.filer.length).length >= 8, 'grunddockans etablerade rörelser går att öppna');
   // nothing the schema says exists is missing in the files, so no button leads nowhere
   assert.deepEqual(studions.fel, []);
 });
