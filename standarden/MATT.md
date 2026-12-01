@@ -395,7 +395,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-hem-till-vilan-p7c6-danilo | P7.C6 | 50 rutor = 1,67 s | — | — | 1,63 s |
 | lyft-camila-hem-till-vilan-p7c7-danilo | P7.C7 | 51 rutor = 1,7 s | — | — | 1,67 s |
 | lyft-camila-hem | — | 45 rutor = 1,5 s | — | — | — |
-| lyft-camila-kort-in | — | 246 rutor = 8,2 s | — | — | — |
+| lyft-camila-kort-in | — | 200 rutor = 6,67 s | — | — | — |
 | lyft-camila-marker-in-p1 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-camila-marker-in-p2 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-camila-marker-in-p3 | — | 91 rutor = 3,03 s | — | — | — |
@@ -497,7 +497,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
 | lyft-camila-till-bytet-frasse | — | 18 rutor = 0,6 s | 0,37 s | — | — |
 | lyft-camila-till-skon | — | 30 rutor = 1 s | — | — | — |
-| lyft-camila-vand-eget | — | 55 rutor = 1,83 s | — | — | 0,7 s |
+| lyft-camila-vand-eget | — | 115 rutor = 3,83 s | — | — | 0,63 s |
 | lyft-camila-vantan-danilo-1 | — | 140 rutor = 4,67 s | — | — | — |
 | lyft-camila-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-camila-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
@@ -769,7 +769,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-hem-till-vilan-p7c6-danilo | P7.C6 | 50 rutor = 1,67 s | — | — | 1,63 s |
 | lyft-grund-hem-till-vilan-p7c7-danilo | P7.C7 | 51 rutor = 1,7 s | — | — | 1,67 s |
 | lyft-grund-hem | — | 45 rutor = 1,5 s | — | — | — |
-| lyft-grund-kort-in | — | 246 rutor = 8,2 s | — | — | — |
+| lyft-grund-kort-in | — | 200 rutor = 6,67 s | — | — | — |
 | lyft-grund-marker-in-p1 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-grund-marker-in-p2 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-grund-marker-in-p3 | — | 91 rutor = 3,03 s | — | — | — |
@@ -871,7 +871,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
 | lyft-grund-till-bytet-frasse | — | 18 rutor = 0,6 s | 0,37 s | — | — |
 | lyft-grund-till-skon | — | 30 rutor = 1 s | — | — | — |
-| lyft-grund-vand-eget | — | 55 rutor = 1,83 s | — | — | 0,7 s |
+| lyft-grund-vand-eget | — | 115 rutor = 3,83 s | — | — | 0,63 s |
 | lyft-grund-vantan-danilo-1 | — | 140 rutor = 4,67 s | — | — | — |
 | lyft-grund-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-grund-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
@@ -1143,7 +1143,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-hem-till-vilan-p7c6-danilo | P7.C6 | 50 rutor = 1,67 s | — | — | 1,63 s |
 | lyft-viktor-hem-till-vilan-p7c7-danilo | P7.C7 | 51 rutor = 1,7 s | — | — | 1,67 s |
 | lyft-viktor-hem | — | 45 rutor = 1,5 s | — | — | — |
-| lyft-viktor-kort-in | — | 246 rutor = 8,2 s | — | — | — |
+| lyft-viktor-kort-in | — | 200 rutor = 6,67 s | — | — | — |
 | lyft-viktor-marker-in-p1 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-viktor-marker-in-p2 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-viktor-marker-in-p3 | — | 91 rutor = 3,03 s | — | — | — |
@@ -1245,7 +1245,7 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-till-bytet-danilo | — | 30 rutor = 1 s | 0,73 s | — | — |
 | lyft-viktor-till-bytet-frasse | — | 18 rutor = 0,6 s | 0,37 s | — | — |
 | lyft-viktor-till-skon | — | 30 rutor = 1 s | — | — | — |
-| lyft-viktor-vand-eget | — | 115 rutor = 3,83 s | — | — | 1,83 s |
+| lyft-viktor-vand-eget | — | 115 rutor = 3,83 s | — | — | 0,63 s |
 | lyft-viktor-vantan-danilo-1 | — | 140 rutor = 4,67 s | — | — | — |
 | lyft-viktor-vantan-danilo-2 | — | 123 rutor = 4,1 s | — | — | — |
 | lyft-viktor-vantan-frasse-1 | — | 177 rutor = 5,9 s | — | — | — |
