@@ -217,7 +217,7 @@ Talen står i `data/` (medianer i `monster.json`, meter och hur säkra de är i 
   den enda klara på minst 3 s är 153,02–156,65.
 - **Fler exempel ur filmen** (handbanorna för Danilos dolda kort, vändningen, insamlingen och Frasses rättning finns i `data/handbanor.json`): Frasses svep, som går rakt in i första kortet (614,98, 685,73,
   744,60, 811,25, 944,18), det dolda kortet (vänstern ensam: 69,80–70,40; 574,98–576,55), vändningen, och korten in i
-  lådan (230,32–238,48; 927,72–934,38). Högern direkt från kortet till nästa handbyte ligger i lyften som de är (också i
+  lådan (Danilo 216,983–222,917, Frasse 557,75–563,117). Danilos händer och tolv synliga kort går att följa från filten till lådan. Det äldre Danilo-stycket vid 230,32 har inga synliga startkonturer och Frasses film vid 927,72 har ett bildklipp. Högern direkt från kortet till nästa handbyte ligger i lyften som de är (också i
   båda lyften av dealerns första kort). Sex kortplatser till har en ren giv sedan handen rättades (Danilo plats 6 kort 2;
   Frasse plats 2, 3 och 4 kort 2, plats 5 och 7 kort 1): `lyft.py giv` skriver dem i `lyft/` när den körs, och de går då
   in i dockans bygge. Filmen har ingen pekning på spelaren och inga marker: de byggs på dockans bord.

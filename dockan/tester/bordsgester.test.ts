@@ -14,7 +14,7 @@ import type {Frame} from '../verktyg/lyft/smasaker.ts';
 import type {Bordssak} from '../verktyg/lyft/bordsgester.ts';
 
 type Ruta = Frame & {bord?: Bordssak[]};
-type Klipp = {frames: Ruta[]; hip: Vec3; made: {moment: {id: string; plats?: string}}};
+type Klipp = {frames: Ruta[]; hip: Vec3; made: {moment: {id: string; plats?: string}}; insamling?: {kallplatser: string[]; allaPlatser: Ruta[]}};
 const las = (docka: string, namn: string): Klipp => JSON.parse(readFileSync(new URL('../rorelser/lyft-' + docka + '-' + namn + '.json', import.meta.url), 'utf8'));
 const avstand = (a: Vec3, b: Vec3) => length(sub(a, b));
 const fingerAv = (f: Frame, c: Vec3) => Math.min(...[...f.R.p, ...f.L.p].map(p => avstand(p, c)));
@@ -73,15 +73,19 @@ for (const [namn, docka] of Object.entries(LIVE_DOLLS)) {
         });
       }
     }
-    const samling = las(namn, 'kort-in').frames;
-    for (const f of samling) {
-      assert.equal(f.bord!.reduce((sum, h) => sum + h.antal, 0), 16);
-      const buren = f.bord!.find(h => h.plats === 'hand');
-      if (buren) assert.ok(fingerAv(f, buren.c) < 0.035);
+    const insamling = las(namn, 'kort-in');
+    assert.deepEqual(insamling.insamling!.kallplatser, ['D', 'P4', 'P2', 'P1']);
+    assert.equal(insamling.insamling!.allaPlatser.length, insamling.frames.length);
+    for (const [samling, antal] of [[insamling.frames, 12], [insamling.insamling!.allaPlatser, 16]] as const) {
+      for (const f of samling) {
+        assert.equal(f.bord!.reduce((sum, h) => sum + h.antal, 0), antal);
+        const buren = f.bord!.find(h => h.plats === 'hand');
+        if (buren) assert.ok(fingerAv(f, buren.c) < 0.035);
+      }
+      assert.equal(samling.at(-1)!.bord![0].plats, 'lada');
+      assert.equal(samling.at(-1)!.bord![0].antal, antal);
+      assert.ok(samling.some(f => f.bord!.some(h => h.plats === 'hand' && h.c[1] > LIVE.box.height)));
     }
-    assert.equal(samling.at(-1)!.bord![0].plats, 'lada');
-    assert.equal(samling.at(-1)!.bord![0].antal, 16);
-    assert.ok(samling.some(f => f.bord!.some(h => h.plats === 'hand' && h.c[1] > LIVE.box.height)));
 
     const v = las(namn, 'vand-eget').frames;
     assert.ok(v[0].card.n[1] < -0.99 && v.at(-1)!.card.n[1] > 0.99);

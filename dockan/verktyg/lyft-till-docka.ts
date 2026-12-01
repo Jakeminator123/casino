@@ -1760,15 +1760,20 @@ function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (pl
       {leavesShoe: tid.leaves, edge: [tid.vandFran, tid.plan], folds: tid.plan, rests: tid.ligger, to: [plats]}, {kalla: {dealer: 'danilo', slag: 'riktad om', grepp: 'anpassat till dockans hand, kortet och filten', lyft: rel(lyftFil), filmensSekunder: grund.film_seconds}});
   }
   const vilolage = (id: string) => las<{frame: Frame}>(path.join(ut, `ankare-fler-${namn}-${id}.json`)).frame;
-  for (const gest of byggBordsgester({docka: doll, a1: a1.frame, a1s: vilolage('a1s'), a1v: vilolage('a1v'), giv: id => givRuta(id).frame, handbanor})) {
+  const helkropp = Object.fromEntries((['VAND-EGET', 'KORT-IN'] as const).map(id => [id, las<Lyft>(path.join(CASINO, handbanor[id].kroppslyft!))]));
+  const kontaktfil = 'live-bj/data/kortkontakt.json';
+  const kortkontakt = las<NonNullable<Parameters<typeof byggBordsgester>[0]['kortkontakt']>>(path.join(CASINO, kontaktfil));
+  for (const gest of byggBordsgester({docka: doll, a1: a1.frame, a1s: vilolage('a1s'), a1v: vilolage('a1v'), giv: id => givRuta(id).frame, handbanor, helkropp, kortkontakt})) {
     const {id, fran, till, plats, frames, about, made} = gest;
     const post = {id, fil: `lyft-${namn}-${gest.namn}`, fran, till, plats, kalla: made.handbana?.kalla};
     if (id === 'RATTA') {
       const {fil, ruta} = givRuta(plats!), referens = `${rel(fil)}#${ruta}`;
       skrivMoment(post, frames, about, {rests: frames.length - 1}, {...made, from: referens, to: referens});
     } else {
-      const falt = id === 'VAND-EGET' ? {rests: frames.findIndex(f => f.card.n[1] > 0.999)} : {};
-      skrivMoment(post, frames, about, falt, made);
+      const falt = id === 'VAND-EGET' ? {rests: gest.rests ?? frames.findIndex(f => f.card.n[1] > 0.999)} : gest.insamling ? {insamling: gest.insamling} : {};
+      const underlag = id === 'VAND-EGET' || id === 'KORT-IN' ? [rel(handfil), handbanor[id].kroppslyft!, kontaktfil] : [];
+      const sources = Object.fromEntries(underlag.map(fil => [fil, sha(path.join(CASINO, fil))]));
+      skrivMoment(post, frames, about, falt, underlag.length ? {...made, sources} : made);
     }
   }
   return moment;

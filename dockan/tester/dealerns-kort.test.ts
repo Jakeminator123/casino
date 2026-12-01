@@ -36,18 +36,19 @@ for (const docka of Object.keys(LIVE_DOLLS)) {
 
   test(docka + ' håller kvar kortet i vändningen även mellan filmrutorna', () => {
     const m = las<Motion>('lyft-' + docka + '-vand-eget'), foljd = ensam(m, 4);
+    const {hand, topp, mot} = m.made?.kontakt ?? {hand: 'L', topp: 8, mot: 4};
     let uppratt = false;
     for (let i = 0; i <= (m.frameCount - 1) * 8; i++) {
-      const {frame} = bilden(foljd, i / (m.fps * 8)), {card, L} = frame;
+      const {frame} = bilden(foljd, i / (m.fps * 8)), {card} = frame, p = frame[hand].p;
       const kort = {c: card.c as Vec3, l: card.l as Vec3, n: card.n as Vec3};
       const halva = (Math.abs(kort.l[1]) * CARD.height + Math.abs(cross(kort.n, kort.l)[1]) * CARD.width) / 2;
       const toppen = kort.c[1] + halva, var_ = docka + ' ruta ' + i / 8;
       assert.ok(kort.c[1] - halva >= -0.001, var_ + ': kortet skär genom bordet');
       if (toppen < 0.002) continue;
-      const tumme = dynansKontakt(kort, L.p[4] as Vec3, 4), pek = dynansKontakt(kort, L.p[8] as Vec3, 8);
-      assert.ok(Math.min(tumme.gap, pek.gap) <= 0.0015, var_ + ': handen har släppt kortet i luften');
+      const motstod = dynansKontakt(kort, p[mot] as Vec3, mot), finger = dynansKontakt(kort, p[topp] as Vec3, topp);
+      assert.ok(Math.min(motstod.gap, finger.gap) <= 0.0015, var_ + ': handen har släppt kortet i luften');
       if (halva <= 0.008) continue;
-      assert.ok(tumme.sida * pek.sida < 0 && Math.max(tumme.gap, pek.gap) <= 0.0015, var_ + ': grepp på bägge sidor');
+      assert.ok(motstod.sida * finger.sida < 0 && Math.max(motstod.gap, finger.gap) <= 0.0015, var_ + ': grepp på bägge sidor');
       if (Math.abs(kort.n[1]) < 0.1) uppratt = true;
     }
     assert.ok(uppratt, 'vändningen passerar högkant');

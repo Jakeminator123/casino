@@ -27,7 +27,7 @@ export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: numb
  */
 export type Ansikte = Record<string, number>;
 /** tumgrepp är andelen av höger tumgrepp som ligger mot buntens översta kort. */
-export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number};
+export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number; kortlagen?: {id?: number; x: number; z: number; yaw: number}[]};
 export type Frame = {t?: number; card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
 /** Ett mätt avsnitt av filmen. Saknade handpunkter har en neutral fingerform på dockan. */
 export type Kallsegment = {id: string; kat: string; hand: string; dealer: string; sekunder: [number, number]; antalRutor: number; saknadeHandrutor: {R: number; L: number}};
@@ -39,13 +39,14 @@ export function spelbartKallsegment(m: Kallrorelse): Motion {
 }
 /** En lyft rörelse som den ligger i dockan/rorelser (bara det editorn läser). */
 export type Motion = {kallsegment?: Kallsegment; fps: number; frameCount: number; hip: number[]; frames: Frame[]; leavesShoe: number; edge: number[]; folds: number; rests: number; doll?: string; film?: string;
+  insamling?: {kallplatser: string[]; allaPlatser: Frame[]; underlag: string};
   /** Ankaret rörelsen börjar och slutar i (rörelseschemats namn: A1, A2.3, A2M), i de lyfta rörelserna vid livebordet. */
   ankare?: {borjan: string; slut: string};
   /**
    * Hur en lyft rörelse är gjord (dockan/verktyg/lyft-till-docka.ts); editorn läser bara rutan där kortet byter hand och,
    * i grunddockans rörelser, källan (`kalla.dealer`: den riktiga dealern rörelsen är lyft ur).
    */
-  made?: {from?: string; to?: string; moment?: {id: string; plats?: string}; times?: {meet?: number; vila?: number; ligger?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
+  made?: {from?: string; to?: string; kontakt?: {hand: 'R' | 'L'; topp: number; mot: number}; moment?: {id: string; plats?: string}; times?: {meet?: number; vila?: number; ligger?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
     /**
      * En svans (dockan/kropp/svans.ts): rörelsen börjar i given `giv`s ruta `ruta`, där högern lämnar kortet (rörelseschemats
      * A3PnCm), tal för tal; i givens andra halva `bytet` är det rutan `rutaIBytet`. `slag`: källans vridning hem till skon,
@@ -326,6 +327,41 @@ export function klippFor(fore: Namngiven, x: Namngiven): number | null {
   }
   return ruta !== null && Number.isInteger(ruta) && arGiv(m) && ruta >= m.rests && ruta < m.frames.length ? ruta : null;
 }
+function behallKortensLagen(frames: Frame[], lagda: Sekvens['lagda']) {
+  for (const {plats, kort} of lagda) {
+    if (!plats) continue;
+    const stol = plats.split('.')[0];
+    const sista = frames.findLastIndex(f => f.bord?.some(b => b.plats === stol));
+    if (sista < 0) continue;
+    // Gruppen samlas när handen eller den burna bunten når de utspelade korten.
+    // Före kontakten behåller varje kort sin tidigare mittpunkt och riktning.
+    const bredd = norm(kryss3(kort.n as V3, kort.l as V3));
+    const vidKort = (p: number[], radie: number) => {
+      const d = sub(p, kort.c);
+      return Math.hypot(Math.max(0, Math.abs(dot(d, bredd)) - CARD.width / 2),
+        Math.max(0, Math.abs(dot(d, kort.l)) - CARD.height / 2), dot(d, kort.n)) <= radie;
+    };
+    let kontakt = sista;
+    for (let i = sista; i >= 0; i--) {
+      const f = frames[i], bunt = f.bord?.find(b => b.plats === 'hand');
+      if (![...f.L.p, ...f.R.p].some(p => vidKort(p, 0.012)) && !(bunt && vidKort(bunt.c, CARD.width / 2))) {
+        if (kontakt < sista) break;
+        continue;
+      }
+      kontakt = i;
+    }
+    for (let i = 0; i <= sista; i++) {
+      const bunt = frames[i].bord?.find(b => b.plats === stol);
+      if (!bunt) continue;
+      const v = bunt.yaw ?? 0, dx = kort.c[0] - bunt.c[0], dz = kort.c[2] - bunt.c[2];
+      const kvar = 1 - smooth((i - kontakt) / Math.max(1, sista - kontakt));
+      const yaw = Math.atan2(kort.l[0], kort.l[2]) - v;
+      (bunt.kortlagen ??= []).push({x: (dx * Math.cos(v) - dz * Math.sin(v)) * kvar,
+        z: (dx * Math.sin(v) + dz * Math.cos(v)) * kvar, yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)) * kvar});
+    }
+  }
+}
+
 /**
  * Flera lyfta rörelser efter varandra i en tagning vid livebordet (en väntan, vägen till skon, givar till några platser, vägen
  * hem, en väntan). Var och en slutar i det ankare nästa börjar i (två halvor av en giv i handbytet hos samma källa); passar
@@ -374,7 +410,10 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   const livstycken: Livstycke[] = [], frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], kort: Korttid[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: [], klipp};
   const kropp = (f: Frame) => [f.h, f.g, ...(['R', 'L'] as const).flatMap(k => [f[k].s, f[k].e, f[k].w, ...f[k].p])];
   rorelser.forEach((x, k) => {
-    const r = x.rorelse, plats = platsFor(r), e = ensam(r, plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vila = /-(vantan|vila)-(?:[a-z]+-)?(\d+)$/.exec(x.namn), giv = arGiv(r);
+    const r = x.rorelse, plats = platsFor(r);
+    // I en spelad runda ligger de faktiskt utdelade korten på vårt bords kortplatser.
+    const insamling = k > 0 ? r.insamling?.allaPlatser : undefined;
+    const e = ensam(insamling ? {...r, frames: insamling} : r, plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vila = /-(vantan|vila)-(?:[a-z]+-)?(\d+)$/.exec(x.namn), giv = arGiv(r);
     // (så många av rörelsens rutor spelas: alla, eller till och med rutan där svansen tar vid)
     const n = klipp[k] === null ? e.frames.length : klipp[k]! + 1;
     // (grunddockans rörelser säger sin dealer i delens namn: "Kort 1 till plats 4: Danilo", "Väntan 1: Frasse", "Slinga genom vilan 2: Danilo")
@@ -403,6 +442,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
       if (samlar && k > 0) {
         const antal = new Map<string, number>();
         for (const c of upptagna) if (c.plats) { const stol = c.plats.split('.')[0]; antal.set(stol, (antal.get(stol) ?? 0) + 1); }
+        if (insamling) behallKortensLagen(e.frames, upptagna);
         for (const frame of e.frames) if (frame.bord) {
           const kvar = frame.bord.filter(b => b.slag === 'kortbunt' && b.plats && antal.has(b.plats)).reduce((sum, b) => sum + antal.get(b.plats!)!, 0);
           frame.bord = frame.bord.map(b => {

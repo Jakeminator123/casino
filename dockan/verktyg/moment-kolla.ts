@@ -17,7 +17,7 @@ export type MomentMotion = {
   frames: (Frame & {bord?: Bord[]})[]; frameCount: number; fps: number; doll: string; hip: Vec3;
   ankare: {borjan: string; slut: string}; leavesShoe?: number; rests?: number; to?: string[];
   made: {moment?: {id: string; plats?: string}; from?: string; to?: string; lift?: string; liftFrom?: number;
-    sources?: Record<string, string>; egen?: string; handbana?: Bana;
+    sources?: Record<string, string>; egen?: string; handbana?: Bana; kontakt?: {hand: 'R' | 'L'; topp: number; mot: number};
     kalla?: {dealer?: string; slag?: string; lyft?: string; filmensSekunder?: number[]}};
 };
 type Fynd = {vad: string; rutor: number; varst: string; vid: number};
@@ -77,6 +77,9 @@ export function kollaMoment(fil: string, m: MomentMotion, samling: Samling, post
     const lokalt = path.resolve(d, '../..');
     const lift = m.made.lift || kalla?.lyft;
     const sok = (p: string) => existsSync(path.join(lokalt, p)) ? path.join(lokalt, p) : path.join(CASINO, p);
+    for (const [filnamn, fingeravtryck] of Object.entries(m.made.sources ?? {})) {
+      if (sha(sok(filnamn)) !== fingeravtryck) throw Error('Det uppmätta underlaget har ändrats efter bygget: ' + filnamn);
+    }
     const handfil = m.made.handbana?.fil || (lift?.endsWith('/handbanor.json') ? lift : undefined);
     if (handfil) {
       const key = m.made.handbana?.id ?? (id === 'GIV-EGET' && plats === 'D.C2' ? 'GIV-DOLT' : id);
@@ -86,12 +89,13 @@ export function kollaMoment(fil: string, m: MomentMotion, samling: Samling, post
           !Array.isArray(h.punkter) || h.punkter.length < 2 || !h.punkter.every((p: {R: Vec3; L: Vec3; t: number}, i: number) => vec(p.R) && vec(p.L) && Number.isFinite(p.t) && (!i || h.punkter[i - 1].t < p.t)))
         throw Error('Handbanans källa, tidsfönster eller handledspunkter stämmer inte för ' + key);
       underlag = 'uppmätt handledsbana för takten, byggda grepp och föremål · ' + h.kalla + ' ' + fran + '–' + till + ' s';
+      if (h.kroppslyft && m.made.sources?.[h.kroppslyft] && m.made.sources['live-bj/data/kortkontakt.json'])
+        underlag = 'uppmätt kropp, synliga fingrar och kortspår, rekonstruerad skymd kontakt · ' + h.kalla + ' ' + fran + '–' + till + ' s';
     } else if (lift) {
       const src = sok(lift), raw = las(src) as Lyft;
       const window = kalla?.filmensSekunder, [a, b] = raw.film_seconds ?? [];
       if (raw.dealer !== dealer || raw.frameCount !== raw.frames?.length || raw.frames.length < 2 || !Number.isFinite(a) || !Number.isFinite(b) ||
           window && (window.length !== 2 || window[0] < a - 0.002 || window[1] > b + 0.002 || window[0] >= window[1])) throw Error('Lyftets källa eller tidsfönster stämmer inte.');
-      if (m.made.sources?.[lift] && sha(src) !== m.made.sources[lift]) throw Error('Det uppmätta underlaget har ändrats efter bygget.');
       underlag = (kalla?.slag || 'byggd rörelse med angivet lyft') + ' · ' + dealer + ' ' + (window || [a, b]).join('–') + ' s';
       if (m.made.lift && id !== 'GIV-EGET' && (m.made.liftFrom ?? 0) === 0) {
         if (raw.frames.length !== antal || raw.fps !== m.fps) throw Error('Filmfönstrets rutor eller tempo avviker från dockans.');
@@ -126,10 +130,11 @@ export function kollaMoment(fil: string, m: MomentMotion, samling: Samling, post
         const c = r.card, prev = R[t - 1].card, sida = cross(c.n, c.l);
         const halvaHojden = Math.abs(c.l[1]) * CARD.height / 2 + Math.abs(sida[1]) * CARD.width / 2;
         if (id === 'VAND-EGET' && halvaHojden > 0.008) {
-          const tumme = dynansKontakt(c, r.L.p[4], 4), pek = dynansKontakt(c, r.L.p[8], 8);
-          const luft = Math.max(tumme.gap, pek.gap);
-          if (luft > 0.0015 || tumme.sida * pek.sida >= 0)
-            not('det lyfta kortet saknar nyp mellan tumme och pekfinger', Math.max(luft, 0), mm(Math.max(luft, 0)), t);
+          const {hand, topp, mot} = m.made.kontakt ?? {hand: 'L', topp: 8, mot: 4};
+          const finger = dynansKontakt(c, r[hand].p[topp], topp), motstod = dynansKontakt(c, r[hand].p[mot], mot);
+          const luft = Math.max(finger.gap, motstod.gap);
+          if (luft > 0.0015 || finger.sida * motstod.sida >= 0)
+            not('det lyfta kortet saknar grepp på bägge sidor', Math.max(luft, 0), mm(Math.max(luft, 0)), t);
         }
         if (c.c[1] - halvaHojden < -0.002) not('kortet går genom filten', halvaHojden - c.c[1], mm(halvaHojden - c.c[1]), t);
         const andras = avstand(c.c, prev.c) > 0.0002 || dot(c.n, prev.n) < 0.99999 || dot(c.l, prev.l) < 0.99999;
