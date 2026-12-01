@@ -4,12 +4,12 @@ import path from 'node:path';
 import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
 import {LIVE} from '../../../standarden/table-live.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
-import {axesOf, between, local} from '../../kropp/hand-pose.ts';
-import {formMellan, smooth, type Kant} from '../../kropp/lyft.ts';
+import {FINGERS, axesOf, between, local} from '../../kropp/hand-pose.ts';
+import {BALL, formMellan, smooth, type Kant} from '../../kropp/lyft.ts';
 import {lyftetsHander} from './handen.ts';
 import {armbageSvang, armbageVinkel, armbagensVag, franMalet, lodratt, overBordet} from './armen.ts';
 import {last, tillDjup} from './lyftet.ts';
-import {CASINO, SIDOR, huvudMot, lerp, medianV, mitt, punkter, r4, rad, sha, vinkel, vinkelSkillnad, vridHand, type Frame, type Hand, type Kallnamn, type Limb, type Lyft, type Sida} from './smasaker.ts';
+import {CASINO, HK, SIDOR, T, WK, clamp01, huvudMot, lerp, medianV, mitt, punkter, r4, rad, sha, vinkel, vinkelSkillnad, vridHand, type Frame, type Hand, type Kallnamn, type Kort, type Limb, type Lyft, type Sida} from './smasaker.ts';
 
 type Pose = {hip: Vec3; frame: Frame};
 type Matning = Lyft & {ankare?: string; fran?: {ankare: string | null}; till?: {ankare: string | null}; kort?: unknown};
@@ -43,15 +43,32 @@ function pack(s: Vec3, e: Vec3, hand: Hand): Limb {
 
 /** Hela handens form vrids mjukt mot underarmen där den bortvända handen i filmens bild annars
  * skulle knäcka handleden. Bara de rutor som överskrider dockans arbetsvinkel rättas. */
-function armOchHand(doll: Doll, s: Vec3, h: Hand, th: number): Limb {
-  let hand = h, e = armbageSvang(s, hand.w, th, doll);
+function armOchHand(doll: Doll, s: Vec3, h: Hand, th: number, skokort?: Kort): Limb {
+  const friHand = (hand: Hand) => armMal(doll, s, skokort ? framforSkon(hand, skokort) : hand);
+  let hand = friHand(h), e = armbageSvang(s, hand.w, th, doll);
   for (let varv = 0; varv < 4; varv++) {
     const fore = unit(sub(hand.w, e)), fram = unit(sub(punkter(hand)[9], hand.w)), over = vinkel(fram, fore) - rad(48);
     if (over <= 0.0001) break;
-    hand = armMal(doll, s, vridHand(hand, hand.w, unit(cross(fram, fore)), over));
+    hand = friHand(vridHand(hand, hand.w, unit(cross(fram, fore)), over));
     e = armbageSvang(s, hand.w, th, doll);
   }
   return pack(s, e, hand);
+}
+
+// I en väntan bär skon kortet. Hela handen måste stanna framför dess rygg också mellan två fingerleder.
+function framforSkon(h: Hand, kort: Kort): Hand {
+  const p = punkter(h), tvars = cross(kort.n, kort.l);
+  let flytt = 0;
+  for (const finger of FINGERS) for (let k = 1; k < finger.length; k++) {
+    const j = finger[k], radie = Math.max(BALL(j), BALL(j - 1));
+    for (let del = 0; del <= 4; del++) {
+      const v = sub(lerp(p[j - 1], p[j], del / 4), kort.c);
+      const vidKant = Math.max(Math.abs(dot(v, kort.l)) - HK / 2, Math.abs(dot(v, tvars)) - WK / 2) - radie;
+      const ton = smooth(clamp01(1 - Math.max(0, vidKant) / 0.025));
+      flytt = Math.max(flytt, ton * (dot(v, kort.n) + radie + T / 2));
+    }
+  }
+  return {...h, w: add(h.w, mul(kort.n, -flytt))};
 }
 
 /** Det gemensamma ankaret i insatsvilan eller spelarvilan. Placeringen följer medianen i Danilos längsta
@@ -119,7 +136,8 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
     const vag = armbagensVag(armar, doll, kantFor(doll), {forsta: armVinkel(a[sida]), sista: armVinkel(b[sida])});
     for (let t = 0; t < n; t++) {
       const s = axel[t][sida];
-      frames[t][sida] = armOchHand(doll, s, hander[t], vag[t]);
+      const skokort = a.card.n[1] < 0 && sida === 'L' ? a.card : undefined;
+      frames[t][sida] = armOchHand(doll, s, hander[t], vag[t], skokort);
     }
   }
   frames[0] = a;
