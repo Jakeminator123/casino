@@ -11,7 +11,9 @@ räknas från casino-roten, och kommandona körs därifrån; verktygens huvud s�
 ## Rörelserna
 
 En fil per rörelse i `dockan/rorelser/`, med källan sist i namnet (`danilo`, `frasse`). En persondocka
-har samma filer med sitt namn i stället för `grund`.
+har samma filer med sitt namn i stället för `grund`. Granska grunddockan med ögat; persondockorna prövas bara i tal
+(testerna och kroppsprovet) och finslipas aldrig för sig. Ett fel som bara syns hos en persondocka rättas i
+grunddockans rörelse eller i koden som skalar den (`domen/DOMAR.md`, 2026-12-01).
 
 | Fil | Rörelsen | Ankarena |
 | --- | --- | --- |

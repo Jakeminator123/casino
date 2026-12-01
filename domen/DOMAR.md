@@ -29,7 +29,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 ## Dockan
 
 - En grunddocka bär alla rörelser, plockade från olika dealrar; persondockan ärver dem, och utseendet är ett lager
-  ovanpå. Alla dockor har samma leder och punkter; bara måtten skiljer (2026-11-28).
+  ovanpå. Alla dockor har samma leder och punkter; bara måtten skiljer (2026-11-28). Det är grunddockan som finslipas:
+  ingen tid läggs på att förfina en persondocka, som bara ska ärva rörelserna snabbt och enkelt (2026-12-01).
 - Kroppen är dealrarnas, inte en medelmans; en klumpig docka är fel. Bara det filmen inte visar (höften, benen,
   bålens längd) får vara en medelmans (2026-11-27, 2026-11-28).
 - Dealrarna står vid bordet, och dockan ska stå: "dealern står upp, men dockan sitter ju" (2026-11-28, bekräftat
