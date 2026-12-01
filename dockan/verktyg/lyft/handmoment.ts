@@ -104,13 +104,16 @@ function armarGenomKlippet(frames: Ruta[], doll: Doll, hip: Vec3, insamling?: Ly
         fall = h.s[1] + doll.upperArm * unit(sub(matt.e, matt.s))[1];
       }
       const lagen = Array.from({length: 120}, (_, i) => armbageSvang(h.s, h.w, i * steg, doll));
+      const bar = f.bord?.find(b => b.plats === 'hand');
+      const fallskala = bar && bar.c[1] > 0.03 ? 0.012 : 0.021;
       const kost = lagen.map((e) => {
         const bal = armIBalenAv(f.R.s, f.L.s, hip, h.s, e, h.w, doll, inne),
           rulle = iRullen({...h, e}, doll).arm;
         const v = Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(h.w, e)), fram))));
         return (
-          (length(sub(mal, e)) / 0.04) ** 2 + ton * ((e[1] - fall) / 0.021) ** 2 +
-          45000 * Math.max(0, bal - 0.0025, rulle, (v - (49 * Math.PI) / 180) * 0.15)
+          (length(sub(mal, e)) / 0.04) ** 2 + ton * ((e[1] - fall) / fallskala) ** 2 +
+          (insamling && sida === 'R' && ton > 0 ? 450000 : 45000)
+            * Math.max(0, bal - (ton > 0 ? 0.0005 : 0.0025), rulle, (v - (49 * Math.PI) / 180) * 0.15)
         );
       });
       return {eget, lagen, kost};
@@ -126,7 +129,7 @@ function armarGenomKlippet(frames: Ruta[], doll: Doll, hip: Vec3, insamling?: Ly
   }
 }
 
-function laglig(doll: Doll, h: Limb, sida: Sida, k: Kontakt, skuldror: {R: Vec3; L: Vec3}, hip: Vec3, id: Handmoment) {
+function laglig(doll: Doll, h: Limb, sida: Sida, k: Kontakt, skuldror: {R: Vec3; L: Vec3}, hip: Vec3, id: Handmoment, fall = 0) {
   if (length(sub(h.w, h.s)) > (doll.upperArm + doll.forearm) * 0.989) return false;
   const sign = sida === 'R' ? 1 : -1,
     kollar = k.ytor.length ? k.ytor : [null];
@@ -137,8 +140,9 @@ function laglig(doll: Doll, h: Limb, sida: Sida, k: Kontakt, skuldror: {R: Vec3;
   const inne = balenI(skuldror.R, skuldror.L, hip, doll),
     fram = unit(sub(h.p[9], h.w));
   const fri = (e: Vec3) =>
+    (!fall || e[1] <= h.s[1] - fall) &&
     iRullen({...h, e}, doll).arm < 0.0007 &&
-    armIBalenAv(skuldror.R, skuldror.L, hip, h.s, e, h.w, doll, inne) < 0.004 &&
+    armIBalenAv(skuldror.R, skuldror.L, hip, h.s, e, h.w, doll, inne) < (fall ? 0.0005 : 0.004) &&
     dot(unit(sub(h.w, e)), fram) > Math.cos((49 * Math.PI) / 180);
   if (fri(h.e)) return true;
   for (let steg = -170; steg <= 180; steg += 10) if (fri(armbageSvang(h.s, h.w, (steg * Math.PI) / 180, doll))) return true;
@@ -161,12 +165,15 @@ export function sattHandmoment(id: Handmoment, bas: Ruta[], film: Lyft, doll: Do
     const luta = sub(mitt(b.R.s, b.L.s), ref);
     const skuldror = (k: number) => ({R: lerp(b.R.s, add(m.R.s, luta), k), L: lerp(b.L.s, add(m.L.s, luta), k)});
     const K = {R: kontakt(id, bas, t, 'R', vander), L: kontakt(id, bas, t, 'L', vander)};
+    const samlatPaFilten = id === 'KORT-IN' && b.bord?.length === 1 && b.bord[0].plats === 'hand' && b.bord[0].c[1] < 0.001;
+    const kallarm = film.frames[t]?.R;
+    const fall = samlatPaFilten && kallarm ? Math.max(0, -unit(sub(kallarm.e, kallarm.s))[1] * doll.upperArm * 0.55) : 0;
     const ler = (sida: Sida, k: number, kg: number, handled = k) =>
       handbild(doll, skuldror(kg)[sida], b[sida], m[sida], sida, K[sida], k, handled);
     const ok = (sida: Sida, k: number, kg: number, handled = k) => {
       const h = ler(sida, k, kg, handled);
       if (K[sida].nyp && K[sida].vikt === 1 && length(sub(h.p[4], b[sida].p[4])) > 0.0007) return false;
-      return laglig(doll, h, sida, K[sida], skuldror(kg), hip, id);
+      return laglig(doll, h, sida, K[sida], skuldror(kg), hip, id, sida === 'R' ? fall : 0);
     };
     return {skuldror, K, ler, ok};
   });
