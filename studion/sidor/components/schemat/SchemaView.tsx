@@ -12,9 +12,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Page } from "../shell";
-import { Button, ErrorState, Panel, SegmentedControl, Skeleton, buttonClasses, cn } from "../ui";
+import { Button, ErrorState, Panel, SegmentedControl, Skeleton, Tabs, buttonClasses, cn } from "../ui";
 import { AnchorSheet, MotionSheet } from "./MotionSheet";
 import { LIVSDELAR, valdaLivsdelar, type Livsdel } from "../../../../dockan/editor/livsdelar.ts";
+import { Kallsegmentslista } from "./Kallsegmentslista";
 import { Smarorelser } from "./Smarorelser";
 import { medLivsval } from "@/lib/workshops";
 import { PlatsGrid, cellsOf } from "./PlatsGrid";
@@ -37,10 +38,12 @@ function useAddress() {
 
 export function SchemaView() {
   const { params, set } = useAddress();
+  const kallvy = params.get("vy") === "kallsegment";
   const [schema, setSchema] = useState<Schema | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   useEffect(() => {
+    if (kallvy) return;
     let live = true;
     setError(null);
     getSchema()
@@ -53,7 +56,7 @@ export function SchemaView() {
     return () => {
       live = false;
     };
-  }, [round]);
+  }, [round, kallvy]);
 
   const docka = schema ? (schema.dockor.find((d) => d.id === params.get("docka")) ?? schema.dockor[0] ?? null) : null;
   const stadium = schema?.stadier.find((s) => s.id === params.get("stadium"))?.id ?? null;
@@ -85,7 +88,12 @@ export function SchemaView() {
         </Button>
       }
     >
-      {error ? (
+      <Tabs label="Visa i Karta" value={kallvy ? "kallsegment" : "schema"} onChange={vy => set({vy, rorelse: null, ankare: null})} items={[
+        {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"},
+      ]} className="mb-4" />
+      {kallvy ? (
+        <Kallsegmentslista params={params} satt={set} round={round} retry={() => setRound((n) => n + 1)} />
+      ) : error ? (
         <ErrorState title="Schemat kunde inte läsas" error={error} onRetry={() => setRound((n) => n + 1)} />
       ) : !schema || !docka ? (
         <Skeleton className="h-[520px] w-full" />
@@ -140,7 +148,7 @@ export function SchemaView() {
           </Panel>
         </div>
       )}
-      {schema && docka ? (
+      {!kallvy && schema && docka ? (
         <>
           <MotionSheet liv={liv} onLiv={valjLiv} schema={schema} id={rorelse} onClose={() => set({ rorelse: null })} onAnchor={pickAnchor} />
           <AnchorSheet schema={schema} id={ankare} docka={docka.id} onClose={() => set({ ankare: null })} onPick={pick} />
