@@ -70,6 +70,6 @@ export function byggKallrorelse(docka: Doll, lyft: Lyft, segment: {id: string; k
       ...(f.a ? {a: {...f.a}} : {}), card: null, synligaFingrar: {R: R.syns, L: L.syns}};
   });
   return {fps: lyft.fps, frameCount: frames.length, hip: grund.hip, doll: docka.name, frames, leavesShoe: -1, edge: [], folds: -1, rests: -1,
-    kallsegment: {...segment, dealer: lyft.dealer, sekunder: [frames[0].t, frames.at(-1)!.t], antalRutor: frames.length, saknadeHandrutor: handfel},
+    kallsegment: {id: segment.id, kat: segment.kat, hand: segment.hand, dealer: lyft.dealer, sekunder: [frames[0].t, frames.at(-1)!.t], antalRutor: frames.length, saknadeHandrutor: handfel},
     made: {kalla: {dealer: lyft.dealer}}};
 }

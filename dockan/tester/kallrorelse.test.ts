@@ -8,7 +8,7 @@ import {bilden, ensam, spelbartKallsegment, takt} from '../editor/rorelse.ts';
 import {adressAv, kallsegmentAv, lasTagning, saknade} from '../editor/tagning.ts';
 
 const lyft: Lyft = JSON.parse(readFileSync(new URL('../../live-bj/data/lyft/danilo-mitten-plats-4.json', import.meta.url), 'utf8'));
-const segment = {id: 'A-H-66', hand: 'H', kat: 'GIV'};
+const segment = {id: 'prov-mitten-plats-4', hand: 'H', kat: 'GIV'};
 const dist = (a: number[], b: number[]) => Math.hypot(...a.map((x, i) => x - b[i]));
 
 test('källan behåller båda armarna, ansiktet, filmens tider och redovisar varje saknad fingerform', () => {
