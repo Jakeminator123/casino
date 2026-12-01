@@ -4,7 +4,7 @@ import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../..
 import {LIVE, liveBox, liveOnFelt} from '../../../standarden/table-live.ts';
 import {arm, turned} from '../../kropp/body.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
-import {axesOf, between, local, nypMedTummen, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
+import {axesOf, between, local, nypMedTummen, nypPaKortytan, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
 import {formAv, stallning} from '../../kropp/handstallningar.ts';
 import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {bordetUnder, iRullen} from './armen.ts';
@@ -389,20 +389,28 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
   }
   const form = stallning('R', 'bar'), bas = o.docka.hand?.right ?? handensForm(A.R, 'R').q;
   const fingrar = formAv(bas, {...form, spret: [0, 5, 6, 6], fingrar: [[46, 28, 61], [72, 81, 52], [66, 75, 50], form.fingrar[3]]});
+  const kantform = formAv(bas, {...form, spret: [-25, 5, 6, 6], fingrar: [[54, 75, 70], [40, 96, 70], [66, 75, 50], form.fingrar[3]]});
+  const barform = formAv(bas, {...form, spret: [0, 5, 6, 6], fingrar: [[36, 68, 72], [40, 96, 70], [66, 75, 50], form.fingrar[3]]});
   const oppen = formAv(bas, stallning('R', 'vilar'));
-  const oppnarPeket = formMellan(fingrar, oppen, 0.35);
-  const slappForm = fingrar.map((q, i) => i <= 4 ? oppen[i] : i <= 8 && handVidLadan ? oppnarPeket[i] : q);
+  const oppnarPeket = formMellan(barform, oppen, 0.45);
+  const slappForm = barform.map((q, i) => i <= 4 ? oppen[i] : i <= 8 && handVidLadan ? oppnarPeket[i] : q);
   const friHand = handensForm(A.L, 'L'), rad = Math.PI / 180;
-  const barBunt = (c: Vec3, antal: number, yaw: number, slapper = false, skjuter = 0, tumstod = 0, motLadan = 0): Frame => {
+  type Barhand = {slapper?: boolean; skjuter?: number; tumstod?: number; motLadan?: number; oppnarTummen?: number; vikForeLyftet?: number};
+  const barBunt = (c: Vec3, antal: number, yaw: number, bild: Barhand = {}): Frame => {
+    const {slapper = false, skjuter = 0, tumstod = 0, motLadan = 0, oppnarTummen = 0, vikForeLyftet = 0} = bild;
     const lang: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)], ut = cross(lang, UP);
     const kant = add(add(c, mul(lang, 0.005)), mul(ut, CARD.width / 2)), dyna = 0.0068;
     // Pekfingret får fäste längs långkanten på filten. När bunten lyfts
     // rullar dynan in under den. Tummen ligger på översta kortets framsida.
-    const under = mjuk((c[1] - 0.021) / 0.025);
-    const pek = lyft(add(kant, mul(ut, dyna * (1 - under) - 0.003 * under)), Math.max(dyna - c[1], -dyna));
+    const under = mjuk((c[1] - 0.009) / 0.021);
+    const pekY = Math.max(dyna - c[1], -0.0085) + (gang ? 0 : 0.0014 * franTill(c[1], 0.007, 0.016) * (1-motLadan));
+    const runt = Math.sqrt(Math.max(0, 0.0099**2 - pekY**2));
+    const radial = dyna + (runt-dyna)*vikForeLyftet;
+    const pek = lyft(add(kant, mul(ut, radial * (1 - under) - 0.002 * under)), pekY);
     // När handflatan följer svepet vilar tummen längre in på översta kortet.
     // Fingerdynorna får plats att vrida sig på var sin sida av långkanten.
-    const tumme = lyft(add(add(kant, mul(ut, -0.009 - 0.018 * tumstod)), mul(lang, 0.005 - 0.018 * tumstod)), antal * CARD.thickness + dyna);
+    const motFilten = tumstod * (1 - under) * (1-vikForeLyftet);
+    const tumme = lyft(add(add(kant, mul(ut, -0.009 - 0.018 * motFilten - 0.012 * oppnarTummen)), mul(lang, 0.005 + 0.005 * under - 0.018 * motFilten)), antal * CARD.thickness + dyna + 0.0014 - 0.0002 * under + 0.014 * oppnarTummen);
     // Handen riktas längs buntens väg från sista platsen mot lådan.
     const over=observationer?mjuk(c[0]/0.36):0;
     const [kurs2,lut2,rull2,bal2]=[22.6,-11.3,44.2,65.6];
@@ -417,9 +425,12 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
     }
     const forward: Vec3 = [Math.sin(handkurs) * Math.cos(handlut), Math.sin(handlut), Math.cos(handkurs) * Math.cos(handlut)];
     const ned: Vec3 = [0, -1, 0], palm = turned(unit(sub(ned, mul(forward, dot(ned, forward)))), forward, (-13.5+rull2*over-20*skjuter*(1-motLadan)) * rad);
-    const axlar = {forward, palm, across: cross(palm, forward)}, rel = placed(fingrar, axlar, [0, 0, 0]), w = sub(pek, rel[8]);
+    const axlar = {forward, palm, across: cross(palm, forward)};
+    const kringKanten = formMellan(fingrar, kantform, vikForeLyftet);
+    const rel = placed(formMellan(kringKanten, barform, mjuk((c[1] - 0.005) / 0.010)), axlar, [0, 0, 0]), w = sub(pek, rel[8]);
+    const lagda = rel.map(q => add(w, q)), tumriktning: Vec3 = [1.39, 1.75, -0.51];
     const p = slapper ? placed(slappForm, axlar, w)
-      : nypMedTummen(rel.map(q => add(w, q)), tumme, [1.39, 1.75, -0.51]);
+      : gang ? nypMedTummen(lagda, tumme, tumriktning) : nypPaKortytan(lagda, tumme, tumriktning, c, yaw, CARD.width, CARD.height);
     const kroppMitt=mul(add(A.R.s,A.L.s),0.5), frama=add(kroppMitt,turned(sub(A.R.s,kroppMitt),UP,over*bal2*rad));
     const vana=add(kroppMitt,turned(sub(A.L.s,kroppMitt),UP,over*bal2*rad));
     const led = sub(w, frama), extra = Math.max(0, length(led) - o.docka.upperArm - o.docka.forearm + 0.035);
@@ -431,7 +442,7 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
       h: r4(add(A.h, luta)), g: r4(pek), hv: r4(lerp(A.hv ?? A.g, pek, 0.82))};
   };
   const antalKort = hogar.reduce((sum, h) => sum + h.antal, 0);
-  const handOverBunten = gang ? barBunt(fri, antalKort, ladYaw, false, 0, 0, 1).R.w[1] - fri[1] : 0;
+  const handOverBunten = gang ? barBunt(fri, antalKort, ladYaw, {motLadan: 1}).R.w[1] - fri[1] : 0;
   const F = delar(N, i => {
     const t = b.punkter[i]?.t??mattslut+(i-b.punkter.length+1)/30;
     let nasta = tur.findIndex(s => s > t + 1e-8);
@@ -441,6 +452,8 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
       return {...mellanRuta(o.docka, A, pad(hogar[0].c, hogar[0].antal, observationer?'R':'L'), franTill(t, 0, tur[0])), bord};
     }
     const antal = hogar.slice(0,nasta).reduce((sum,h)=>sum+h.antal,0), start = hogar[nasta - 1].c;
+    const vikForeLyftet = gang ? franTill(t, tur.at(-1)! + 0.33, tur.at(-1)! + 0.50)
+      : franTill(t, tur.at(-1)! - 0.18, tur.at(-1)! + 0.035);
     if (nasta < hogar.length) {
       const sida: Sida = !observationer && nasta <= byteVid ? 'L' : 'R', fran = tur[nasta - 1], till = tur[nasta], rak = (t - fran) / (till - fran);
       const u = mjuk(clamp01(0.75 * rak + 0.25 * mattGang(b, sida, fran, till, t)));
@@ -461,7 +474,7 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
       const tumgrepp = observationer ? franTill(t, sistaPlats-0.44, sistaPlats)
         : nasta === hogar.length-1 ? franTill(t, till - 0.36, till) : 0;
       if (tumgrepp > 0) {
-        hand = mellanRuta(o.docka, hand, barBunt(c, antal, yaw), tumgrepp, undefined, formMellan);
+        hand = mellanRuta(o.docka, hand, barBunt(c, antal, yaw, {vikForeLyftet}), tumgrepp, undefined, gang ? formMellan : shapeBetween);
         const h = hand.R, kortyta = observationer ? antal*CARD.thickness : 0;
         const luft = Math.max(0, 0.0185 - h.w[1], ...h.p.map((p, j) => kortyta*(1-franTill(tumgrepp,0.82,1))+BALL(j) - p[1]));
         // Pekdynan glider längs ovansidan innan den rullar av kanten. Under
@@ -471,6 +484,13 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
           const {a, q} = handensForm(h, 'R');
           const w=add(h.w,[Math.cos(yaw)*inPaKortet,luft,-Math.sin(yaw)*inPaKortet]);
           hand.R = stallArm(o.docka, h.s, w, sub(h.e, h.s), a, q, h.k);
+        }
+        if (!gang && tumgrepp > 0.5) {
+          // Handflatan lyfter över filten när pekfingret kommer runt
+          // kortkanten. Låt tumdynan vila kvar på den översta framsidan.
+          const p = hand.R.p, mal = [...p[4]] as Vec3;
+          mal[1] += (c[1] + antal * CARD.thickness + 0.008 - mal[1]) * franTill(tumgrepp, 0.5, 1);
+          hand.R = {...hand.R, p: nypPaKortytan(p, mal, sub(p[2], p[1]), c, yaw, CARD.width, CARD.height).map(r4)};
         }
       }
       bord.push({slag: 'kortbunt', plats: 'hand', c: r4(c), antal, yaw, ...(tumgrepp > 0 ? {tumgrepp} : {})});
@@ -489,7 +509,7 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
     const tillKanten = tillMitten - (LIVE.box.width + CARD.width)/2;
     const passera = 1 - franTill(tillKanten, 0, CARD.height);
     const kallHojd = Math.max(0, (b.punkter[i]?.R[1] ?? topp) - handOverBunten);
-    const uppTillKant = gang ? Math.min(topp * stiger, kallHojd) : topp * stiger;
+    const uppTillKant = gang ? Math.max(Math.min(topp * stiger, kallHojd), Math.min(topp * stiger / 3, 0.014)) : topp * stiger;
     const ingangen = lyft(planlage, gang ? uppTillKant * (1-passera) + topp * passera : uppTillKant);
     const mittVid = gang ? slapp - 1/30 : oppnarVidKanten ? innanfor - 0.09 : innanfor;
     const c = t <= lift ? ingangen : t <= slapp ? lerp(lyft(kant, ingangen[1]), lamnat, franTill(t, lift, mittVid))
@@ -498,17 +518,19 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
     // Gripa under → dra ut pekfingret åt sidan → falla i den fria öppningen.
     // Lådan är bara 13 mm bredare än kortet. Båda fingertopparna behöver
     // därför passera dess överkant innan handen kan dras upp på samma sida.
-    const motKanten=oppnarVidKanten?-0.018*franTill(t,slapp-0.125,slapp+0.075):0;
+    const motKanten=oppnarVidKanten?-0.018*franTill(t,slapp-0.012,slapp+0.052):0;
     const skjutgrepp = gang && skjutriktning ? franTill(t, tur.at(-1)!, tur.at(-1)! + 0.20) : 0;
     const skjuter = handVidLadan ? skjutgrepp : skjutgrepp * (1 - franTill(stiger, 0, 1));
     // Riktningen över lådan är medianen av tio synliga källrutor. Handen
     // når den kring fönstrets mitt när den har passerat kanten.
     const vidKanten = handVidLadan ? franTill(t, tur.at(-1)! + (gang ? 0.46 : 0), lift + (gang ? 4/30 : 0)) : 0;
     const tumstod = skjutgrepp * (1 - franTill(t, lift - 0.10, lift));
-    const bar = barBunt(add(t <= slapp ? c : lamnat, [motKanten, 0, 0]), antal, yaw, false, skjuter, tumstod, vidKanten);
+    const bar = barBunt(add(t <= slapp ? c : lamnat, [motKanten, 0, 0]), antal, yaw,
+      {skjuter, tumstod, motLadan: vidKanten, oppnarTummen: franTill(t, slapp, slapp + 0.12), vikForeLyftet});
+    const oppnad = () => barBunt(fri, antal, ladYaw, {slapper: true, motLadan: vidKanten});
     const hand = t <= slapp ? bar : t < upp
-      ? mellanRuta(o.docka, bar, barBunt(fri, antal, ladYaw, true, 0, 0, vidKanten), franTill(t, slapp+(oppnarVidKanten?0.10:0), upp), undefined, formMellan)
-      : mellanRuta(o.docka, barBunt(fri, antal, ladYaw, true, 0, 0, vidKanten), o.a1s, franTill(t, upp, sista), 'R', formMellan);
+      ? mellanRuta(o.docka, bar, oppnad(), franTill(t, slapp+(oppnarVidKanten?0.10:0), upp), undefined, formMellan)
+      : mellanRuta(o.docka, oppnad(), o.a1s, franTill(t, upp, sista), 'R', formMellan);
     bord.push({slag: 'kortbunt', plats: t >= slapp ? 'lada' : 'hand', c: r4(c), antal, yaw, ...(tumgrepp > 0 ? {tumgrepp} : {})});
     return {...hand, bord:observationer?visaKallkort(t,nasta,bord.at(-1)):bord};
   });

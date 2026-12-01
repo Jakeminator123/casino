@@ -102,7 +102,7 @@ function armarGenomKlippet(frames: Ruta[], doll: Doll, hip: Vec3, insamling?: Ly
         const pol = swung(sub(matt.e, matt.s), unit(sub(matt.w, matt.s)), led);
         mal = lerp(h.e, arm(h.s, h.w, pol, doll).elbow, ton);
         const relativ = h.s[1] + doll.upperArm * unit(sub(matt.e, matt.s))[1];
-        lyfter = mjuk((matt.w[1] - 0.025) / 0.06);
+        lyfter = mjuk((matt.w[1] - 0.025) / 0.045);
         const absolut = matt.e[1] < matt.s[1] ? Math.min(h.s[1], matt.e[1]) : matt.e[1];
         fall = relativ + lyfter * (absolut - relativ);
       }

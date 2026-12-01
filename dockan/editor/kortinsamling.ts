@@ -4,7 +4,7 @@ import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../st
 import {LIVE, liveCardCorners, liveCardHeading, liveCardOutline, liveOverlap} from '../../standarden/table-live.ts';
 import {skivan, BALL} from '../kropp/lyft.ts';
 import {arm, turned} from '../kropp/body.ts';
-import {nypMedTummen, swung} from '../kropp/hand-pose.ts';
+import {nypMedTummen, nypPaKortytan, swung} from '../kropp/hand-pose.ts';
 import {handFaults} from '../kropp/hand-rule.ts';
 import {foljBenen} from './filmens-ben.ts';
 import type {Bordssak, Frame, Motion, Sekvens} from './rorelse.ts';
@@ -133,7 +133,7 @@ export function tummeVidBunt(f: Frame, bunt: Bordssak, antal: number) {
 }
 
 export function anpassatNyp(p: Vec3[], mal: Vec3, pol: Vec3, bunt?: Bordssak) {
-  const grepp = nypMedTummen(p, mal, pol);
+  const grepp = bunt ? nypPaKortytan(p, mal, pol, bunt.c as Vec3, bunt.yaw ?? 0, CARD.width, CARD.height) : nypMedTummen(p, mal, pol);
   const skaver = (q: Vec3[]) => handFaults(q, 1, null, null).some(e => e.fingers.includes(0));
   if (!skaver(grepp)) return grepp;
   function runtRoten(punkt: Vec3, steg: number) {

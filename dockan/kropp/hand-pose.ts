@@ -38,6 +38,27 @@ export function nypMedTummen(p: Vec3[], mal: Vec3, pol: Vec3): Vec3[] {
   return hand;
 }
 
+/** Rulla tummen längs kortets plana yta om avståndet till den önskade
+ * kontaktpunkten kräver kortare eller längre ben än handen har. */
+export function nypPaKortytan(p: Vec3[], mal: Vec3, pol: Vec3, c: Vec3, yaw: number, bredd: number, langd: number) {
+  const grepp = nypMedTummen(p, mal, pol), rot = p[1];
+  if (length(sub(grepp[4], mal)) < 0.00015) return grepp;
+  const r = length(sub(grepp[4], rot)), dy = mal[1] - rot[1];
+  if (Math.abs(dy) >= r) return grepp;
+  const plan = Math.sqrt(r*r - dy*dy), kurs = Math.atan2(mal[0] - rot[0], mal[2] - rot[2]);
+  const co = Math.cos(yaw), si = Math.sin(yaw);
+  for (let grader = 0; grader <= 180; grader += 2) {
+    for (const tecken of grader ? [1,-1] : [1]) {
+      const v = kurs + tecken * grader * Math.PI / 180;
+      const punkt: Vec3 = [rot[0] + plan * Math.sin(v), mal[1], rot[2] + plan * Math.cos(v)];
+      const dx = punkt[0] - c[0], dz = punkt[2] - c[2];
+      if (Math.abs(dx*co - dz*si) < bredd/2 - 0.001 && Math.abs(dx*si + dz*co) < langd/2 - 0.001)
+        return nypMedTummen(p, punkt, pol);
+    }
+  }
+  return grepp;
+}
+
 /** A hand's own axes: along wrist to middle knuckle, the way its palm looks (`sign` as in the read deals: +1 her right, -1 her left), and across. */
 export const axesOf = (p: Vec3[], sign: number): Axes => { const forward = unit(sub(p[9], p[0])), raw = mul(unit(cross(sub(p[5], p[0]), sub(p[17], p[0]))), sign), palm = unit(sub(raw, mul(forward, dot(raw, forward)))); return {forward, palm, across: cross(palm, forward)}; };
 /** The hand's points against its wrist, in its own axes. */
