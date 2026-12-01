@@ -11,6 +11,24 @@ export const WORKSHOP_WORDS: Record<WorkshopId, { title: string; starting: strin
   editorn: { title: "Dockan", starting: "Startar dockans editor …", running: "Dockans editor" },
 };
 
+/** Länken från Karta till Dockan behåller rörelsen, platsen och rundan. En sparad tagning har sitt eget val. */
+export function medLivsval(adress: string, liv: string | null): string {
+  if (liv === null) return adress;
+  const url = new URL(adress, "http://localhost");
+  if (url.pathname !== "/dockan/" || url.searchParams.has("tagning")) return adress;
+  url.searchParams.set("liv", liv);
+  return url.pathname + url.search + url.hash;
+}
+
+/** Både studions inbäddade editor och Egen flik öppnar samma val. Dealer och robot styr bara studion. */
+export function verkstadensAdress(adress: string, params: URLSearchParams): string {
+  const url = new URL(adress);
+  params.forEach((value, key) => {
+    if (key !== "dealer" && key !== "robot") url.searchParams.append(key, value);
+  });
+  return url.href;
+}
+
 async function answer(response: Response | null, what: string): Promise<WorkshopState> {
   if (!response) throw new Error("Servern svarar inte.");
   const body = (await response.json().catch(() => null)) as (WorkshopState & { error?: string }) | null;

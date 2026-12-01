@@ -10,10 +10,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Page } from "../shell";
 import { Button, ErrorState, Spinner, buttonClasses } from "../ui";
-import { startWorkshop, WORKSHOP_WORDS, type WorkshopId, type WorkshopState } from "../../lib/workshops.ts";
-
-
-const OWN = new Set(["dealer", "robot"]);
+import { startWorkshop, verkstadensAdress, WORKSHOP_WORDS, type WorkshopId, type WorkshopState } from "../../lib/workshops.ts";
 
 function Frame({ id, actions }: { id: WorkshopId; actions?: ReactNode }) {
   const words = WORKSHOP_WORDS[id];
@@ -33,9 +30,7 @@ function Frame({ id, actions }: { id: WorkshopId; actions?: ReactNode }) {
   }, [id, round, words.running]);
 
   const again = useCallback(() => { setState(null); setRound((n) => n + 1); }, []);
-  const passed = new URLSearchParams();
-  params.forEach((value, key) => { if (!OWN.has(key)) passed.append(key, value); });
-  const src = state ? `${state.address}${passed.size ? `?${passed}` : ""}` : null;
+  const src = state ? verkstadensAdress(state.address, params) : null;
 
   return (
     <Page
