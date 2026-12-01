@@ -24,6 +24,8 @@ I Granska ligger `viktor-rorelsebibliotek-plats4-20261201`. Tre inspelningar av 
 
 De 34 kapitlen använder 31 skilda rörelsefiler. Film 01 och 02 delar en identisk ruta i skarven. Två bevarade Runway-personfilmer från samma kamera täcker sammanlagt fem av familjerna. Granskaren gav vilan i film 5 Bra. För dessa personfilmer saknas ett dokumenterat Bra från Jakob. Vilka platser en film kan återanvändas på prövas för sig.
 
+I provets `original/nyckel-plats4/` finns referenserna mot grön bakgrund i 720p. Rörelserna har samma tider och den sista rutan hålls stilla fram till 29, 30 respektive 7 sekunder. `nyckelmanifest.json` anger bildrutor, skarv och underlag för personankarna. För en beställning behövs Viktor i insatsvilan A1S, spelarvilan A1V och vilan A1 från den här kameran, med rätt kort eller marker vid varje gräns. I den äldre personbilden i A1 hamnar högerhanden för nära mitten. De fem fingertopparna på markertagningens docka ligger 84–157 bildpunkter från närmaste hud i personbilden, räknat vid 1728 × 972.
+
 ## Nästa personfilm
 
 `domen/prov/viktor-egna-kort-20261201/` innehåller den spelbara Viktor-tagningen, originalinställningarna, tiderna, två personankare från samma kamera och anropsfilen. Första och sista bilden visar samma Viktor i vila. Sista bilden har de två öppna korten från tagningens slut. Kling 4 i 720p får 11 sekunder referens och gör 11 sekunder film. Taket är 207 krediter. I referensen hålls den sista bildrutan 14 extra rutor i normal fart.
