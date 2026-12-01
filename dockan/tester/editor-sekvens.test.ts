@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {LIVE, liveShoeCard} from '../../standarden/table-live.ts';
 import {CARD} from '../../standarden/space.ts';
-import {ankaret, bilden, ensam, kortetISkon, langd, sekvens, type Card, type Foljd, type Motion, type Namngiven} from '../editor/rorelse.ts';
+import {ankaret, bilden, ensam, kortetISkon, langd, nastaKortet, sekvens, type Card, type Foljd, type Motion, type Namngiven} from '../editor/rorelse.ts';
 import {forbigangen, helaSekvensen, lyftaPlatser, rorelseFor, sekvensensNamn, type Samling} from '../editor/dockval.ts';
 import {handelserAv, oppningen, ordna, rundtext} from '../editor/ordnare.ts';
 
@@ -71,9 +71,11 @@ test('every lifted motion that starts or ends at rest or ready at the shoe has i
   const sko = kortetISkon(), dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const lyfta = [...FINNS].filter(n => n.startsWith('lyft-')).map(lyft);
   assert.ok(lyfta.length > 50, 'de lyfta rörelserna finns');
-  for (const {namn, rorelse: m} of lyfta) for (const [vid, kort] of [['borjan', m.frames[0].card], ['slut', m.frames[m.frames.length - 1].card]] as const) {
+  for (const {namn, rorelse: m} of lyfta) for (const [vid, aktivt] of [['borjan', m.frames[0].card], ['slut', m.frames[m.frames.length - 1].card]] as const) {
     // (en giv, och en svans hem till skon eller direkt hem till vilan, slutar med sitt kort på platsen)
     const ankare = ankaret(m, vid).namn; if ((ankare !== 'A1' && ankare !== 'A2.3') || (vid === 'slut' && m.to)) continue;
+    const kort = m.made?.moment?.id === 'VAND-EGET' ? nastaKortet(aktivt) : aktivt;
+    assert.ok(kort, namn + ': skon ska fortfarande innehålla ett kort när dealerns kort vänds');
     assert.ok(mm(kort.c, sko.c) < 1, `${namn} ${vid} (${ankare}): kortet ligger ${mm(kort.c, sko.c).toFixed(2)} mm från standardens kort i skon`);
     assert.ok(Math.abs(dot(kort.l, sko.l)) > 0.999 && dot(kort.n, sko.n) > 0.999, `${namn} ${vid}: samma långsida och samma framsida som standardens kort`);
   }
