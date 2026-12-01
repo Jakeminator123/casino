@@ -19,10 +19,10 @@ export const schematsDocka = (kat: Katalog): string => /^samling-([a-z0-9]+)$/.e
  * Schemat för dockan `docka`: stadierna i schemats ordning, och under vart och ett dess rörelser med de filer dockan har
  * (`finns`: editorns lista över rörelserna). En rörelse utan filer saknas för dockan, vad schemat än säger om den.
  */
-export function schematFor(kat: Katalog, finns: ReadonlySet<string>, docka: string): Schemastadium[] {
+export function schematFor(kat: Katalog, finns: ReadonlySet<string>, docka: string, samling?: Samling | null): Schemastadium[] {
   const grund = schematsDocka(kat), egen = (namn: string) => namn.startsWith(`lyft-${grund}-`) ? `lyft-${docka}-${namn.slice(`lyft-${grund}-`.length)}` : namn;
   return kat.stadier.map(s => ({id: s.id, namn: s.namn, rorelser: kat.rorelser.filter(r => r.stadium === s.id).map(r => ({id: r.id, namn: r.namn,
-    filer: [...new Set((r.lyfta ?? []).map(egen))].filter(n => n.startsWith(`lyft-${docka}-`) && finns.has(n)),
+    filer: [...new Set([...(r.lyfta ?? []).map(egen), ...(samling?.moment ?? []).filter(m => m.id === r.id).map(m => m.fil)])].filter(n => n.startsWith(`lyft-${docka}-`) && finns.has(n)),
     // (rörelsen börjar där kortet har landat: i givens fil är den sista delen, handen hem)
     franKortet: /^A3/.test(r.fran)}))}));
 }
@@ -41,11 +41,15 @@ export function schemaval(filer: readonly string[], docka: string, valt: Valt, s
   const pre = `lyft-${docka}-`, standard = samling?.standard?.kalla ?? null;
   const forvalda = new Set([...Object.values(samling?.forval ?? {}), ...Object.values(samling?.rader ?? {}).flatMap(r => (r.spelas ?? '').split(',').filter(Boolean).map(x => pre + x))]);
   // (platsen och kortet står i givens namn, i dess andra halvas och i svansens: p4c2, bytet-p4c2, hem-till-bytet-p4c2, hem-till-vilan-p4c2)
-  const givAv = (namn: string) => { const m = /^(?:bytet-|hem-till-skon-|hem-till-bytet-|hem-till-vilan-)?p(\d)(?:c(\d))?(?:-|$)/.exec(namn.slice(pre.length)); return m ? {plats: Number(m[1]), kort: Number(m[2] ?? 1)} : null; };
+  const moment = new Map((samling?.moment ?? []).map(m => [m.fil, m]));
+  const givAv = (namn: string) => {
+    const sak = moment.get(namn), position = /^(?:P([1-7])|D)(?:\.C([1-7]))?$/.exec(sak?.plats ?? '');
+    if (sak && position) return {plats: Number(position[1] ?? 0), kort: sak.kort ?? Number(position[2] ?? 1)};
+    const m = /^(?:bytet-|hem-till-skon-|hem-till-bytet-|hem-till-vilan-)?p(\d)(?:c(\d))?(?:-|$)/.exec(namn.slice(pre.length)); return m ? {plats: Number(m[1]), kort: Number(m[2] ?? 1)} : null; };
   const korten = new Set(filer.flatMap(n => givAv(n)?.kort ?? []));
   const kandidater = korten.size > 1 ? filer.filter(n => givAv(n)?.kort === valt.kort) : filer;
   const poang = (namn: string) => {
-    const del = namn.slice(pre.length), giv = givAv(namn), kalla = /-([a-z]+)$/.exec(del)?.[1] ?? /^vantan-([a-z]+)-/.exec(del)?.[1];
+    const del = namn.slice(pre.length), giv = givAv(namn), kalla = moment.get(namn)?.kalla ?? /-([a-z]+)$/.exec(del)?.[1] ?? /^vantan-([a-z]+)-/.exec(del)?.[1];
     return (giv ? (giv.plats === valt.plats ? 1000 : -100 * Math.abs(giv.plats - valt.plats)) + (giv.kort === valt.kort ? 10 : 0) : 0)
       + (valt.kalla && kalla === valt.kalla ? 4 : 0) + (forvalda.has(namn) ? 2 : 0) + (standard && kalla === standard ? 1 : 0);
   };

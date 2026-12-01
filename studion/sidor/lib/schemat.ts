@@ -40,7 +40,7 @@ export type Docka = {
   rader?: Record<string, { oppna: string; marke: string; flyttMm: number | null }>;
 };
 /** Något som finns för en docka och en rörelse. fil: filen det är (för provet; visas aldrig), oppna: sidan i studion där det öppnas. */
-export type Post = { docka: string; rorelse: string; slag: Slag; plats: string | null; text: string; fil: string | null; oppna: string | null; oppnaOrd: string | null };
+export type Post = { etikett?: string; docka: string; rorelse: string; slag: Slag; plats: string | null; text: string; fil: string | null; oppna: string | null; oppnaOrd: string | null };
 /** Hur ofta något finns i livefilmen för en dealer, per hand eller som ett mått. */
 export type FilmRad = { vad: string; antal: number | null; median: number | null; p10: number | null; p90: number | null };
 export type FilmTal = { dealer: string; namn: string; rader: FilmRad[]; perPlats: Record<string, number> | null; perKort: Record<string, number> | null };
@@ -135,7 +135,7 @@ export const STATUS_ORD: Record<Status, { namn: string }> = {
   förslag: { namn: "Förslag" },
 };
 export const SLAG_ORD: Record<Slag, { kort: string }> = {
-  lyft: { kort: "lyft" },
+  lyft: { kort: "rörelse" },
   klipp: { kort: "klipp" },
 };
 /** En docka eller en dealer i hans ord: grund → Grunddockan, annars namnet med stor bokstav (anna → Anna, danilo → Danilo). */

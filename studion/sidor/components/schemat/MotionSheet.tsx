@@ -34,6 +34,7 @@ const anchorName = (schema: Schema, id: string | null) => {
 
 /** A link's word: "plats 4", "plats 2, kort 2", "dealern", or "öppna". */
 function chipOf(p: Post): string {
+  if (p.etikett) return p.etikett;
   const pk = p.plats ? platsOchKort(p.plats) : null;
   if (!pk) return "öppna";
   return `${pk.plats === "D" ? "dealern" : `plats ${pk.plats}`}${pk.kort > 1 ? `, kort ${pk.kort}` : ""}`;

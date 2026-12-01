@@ -16,7 +16,7 @@
 // den med den första, och ingenting slumpas.
 // Testet dockan/tester/ordnare.test.ts håller att varje steg börjar där det förra slutade.
 import {svansFor, type Svansslag} from '../kropp/svans.ts';
-import {dockord, forbigangen, fransSkon, kortetsOrd, rorelseFor, rorelseFran, slingaEfter, vagensOrd, vilordning, type Samling, type Svansarna} from './dockval.ts';
+import {dockord, forbigangen, fransSkon, kortetsOrd, rorelseFor, rorelseFran, slingaEfter, vagensOrd, vilordning, type Moment, type Samling, type Svansarna} from './dockval.ts';
 import {slump, type Ankaret} from './rorelse.ts';
 
 /**
@@ -27,7 +27,7 @@ import {slump, type Ankaret} from './rorelse.ts';
  */
 export type Handelse = {slag: 'kort'; till: number | 'D'; kort?: number; kalla?: string | null; svans?: Svansslag | null} | {slag: 'paus'} | {slag: 'vila'};
 /** Vad ett steg är: en stund i vilan, vägen ur vilan till skon, källans väg från skon till handbytet, ett kort, en svans, eller vägen hem. */
-export type Stegslag = 'vila' | 'till-skon' | 'till-bytet' | 'kort' | 'svans' | 'hem';
+export type Stegslag = 'vila' | 'till-skon' | 'till-bytet' | 'kort' | 'svans' | 'hem' | 'paus';
 /**
  * Ett steg: rörelsen (filens namn utan .json), händelsen det hör till (null för det ordnaren lägger till själv), ankarena
  * det spelas mellan, och varför det valdes. `tillRuta`: rörelsen spelas bara till och med den rutan, där svansen tar vid
@@ -44,7 +44,7 @@ const A1: Ankaret = {namn: 'A1', kalla: null}, SKON: Ankaret = {namn: 'A2.3', ka
 const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Ett kort som går att spela: rörelserna från skon (A2.3) och från källans handbyte (A2M), och givens svansar. */
 type Kortet = {plats: number; kort: number; ord: string; kalla: string | null; franSkon: string[]; franBytet: string | null; svansar: Svansarna | null; not: string};
-type Sak = {slag: 'kort'; i: number; svans: Svansslag | null; k: Kortet} | {slag: 'paus'; i: number} | {slag: 'vila'; i: number};
+type Sak = {slag: 'kort'; i: number; svans: Svansslag | null; k: Kortet} | {slag: 'dealerkort'; i: number; kort: Moment; tillbaka: Moment | null} | {slag: 'paus'; i: number} | {slag: 'vila'; i: number};
 
 /**
  * Ordnar en runda. `finns` är rörelserna dockan har (editorns lista, utan .json), `samling` hennes samling
@@ -60,8 +60,8 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
   const antal = new Map<number | 'D', number>(), lagda = new Set<number>();
   const kortet = (h: Extract<Handelse, {slag: 'kort'}>, i: number): Kortet | null => {
     const nr = Number.isInteger(h.kort) ? h.kort! : (antal.get(h.till) ?? 0) + 1, raknat = () => antal.set(h.till, Math.max(nr, antal.get(h.till) ?? 0));
-    if (h.till === 'D') { raknat(); saknas.push({handelse: i, vad: `Dealerns ${ORDNING[nr - 1] ?? `${nr}:e`} kort: rörelsen är inte byggd än.`}); return null; }
     const plats = h.till;
+    if (plats === 'D') return null;
     if (!Number.isInteger(plats) || plats < 1 || plats > 7 || nr < 1 || nr > 7) { saknas.push({handelse: i, vad: `Kort ${nr} till plats ${String(plats)}: platserna är 1–7 och tar högst sju kort var.`}); return null; }
     raknat();
     const id = `P${plats}.C${nr}`, ord = kortetsOrd(plats, nr), onskad = h.kalla ?? o.kalla ?? null, inget = () => { saknas.push({handelse: i, vad: `${stor(ord)}: ${Dockan} har inte den given än.`}); return null; };
@@ -80,8 +80,20 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
     return {plats, kort: nr, ord, kalla, franSkon: namn, franBytet: namn.length > 1 ? namn[namn.length - 1] : null, svansar: null, not: onskad && kalla && kalla !== onskad ? ` (finns bara från ${stor(kalla)})` : ''};
   };
   const saker: Sak[] = [];
+  const moment = (samling?.moment ?? []).filter(m => finns.has(m.fil));
+  const hemvag = (m: Moment) => moment.find(r => r.fran === m.till && (r.till === 'A1' || r.till === 'A2.3') && r.id !== 'GIV-EGET' && (!r.kalla || !m.kalla || r.kalla === m.kalla));
   handelser.forEach((h, i) => {
-    if (h?.slag === 'kort') { const k = kortet(h, i); if (k) { lagda.add(k.plats); saker.push({slag: 'kort', i, svans: h.svans ?? null, k}); } }
+    if (h?.slag === 'kort' && h.till === 'D') {
+      const nr = h.kort ?? (antal.get('D') ?? 0) + 1;
+      antal.set('D', Math.max(nr, antal.get('D') ?? 0));
+      const val = moment.filter(m => m.id === 'GIV-EGET' && m.kort === nr && m.fran === 'A2.3');
+      const kort = val.find(m => m.kalla === (h.kalla ?? o.kalla ?? samling?.standard?.kalla)) ?? val[0];
+      if (!kort) { saknas.push({handelse: i, vad: `Dealerns ${ORDNING[nr - 1] ?? `${nr}:e`} kort: rörelsen är inte byggd än.`}); return; }
+      const tillbaka = kort.till === 'A2.3' || kort.till === 'A1' ? null : hemvag(kort);
+      if (tillbaka === undefined) { saknas.push({handelse: i, vad: `Dealerns kort ${nr}: vägen tillbaka från ${kort.till} saknas.`}); return; }
+      saker.push({slag: 'dealerkort', i, kort, tillbaka});
+    }
+    else if (h?.slag === 'kort') { const k = kortet(h, i); if (k) { lagda.add(k.plats); saker.push({slag: 'kort', i, svans: h.svans ?? null, k}); } }
     else if (h?.slag === 'paus' || h?.slag === 'vila') saker.push({slag: h.slag, i});
     else saknas.push({handelse: i, vad: `En händelse av slaget ”${String((h as {slag?: unknown} | null)?.slag)}” finns inte: den spelas inte.`});
   });
@@ -115,12 +127,25 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
       const v = vilan(); if (v) lagg(v.rorelse, 'vila', sak.i, A1, A1, v.varfor); else saknas.push({handelse: sak.i, vad: `Vilan: ${Dockan} har ingen rörelse i vilan.`});
       return;
     }
-    if (sak.slag === 'paus') { if (star.namn === 'A2.3') saknas.push({handelse: sak.i, vad: 'Pausen: en väntan vid skon medan spelet väntar är inte byggd, så dockan går vidare utan uppehåll.'}); return; }
-    const {k, i} = sak, nasta = saker[j + 1] as Sak | undefined, foljer = nasta?.slag === 'kort' ? nasta.k : null, Ord = stor(k.ord), fran = k.kalla ? `, ${stor(k.kalla)}s giv` : '';
+    if (sak.slag === 'paus') {
+      const vantan = moment.find(m => m.fran === star.namn && m.till === star.namn && (star.namn === 'A2.3' ? m.id === 'REDO-GRUND' : m.id === 'INSATS-VILA'));
+      if (vantan) lagg(vantan.fil, 'paus', sak.i, star, star, 'dealern väntar medan spelet pågår');
+      else if (star.namn === 'A2.3') saknas.push({handelse: sak.i, vad: 'Pausen: en väntan vid skon medan spelet väntar är inte byggd, så dockan går vidare utan uppehåll.'});
+      return;
+    }
+    const i = sak.i, nasta = saker[j + 1] as Sak | undefined;
     if (star.namn === 'A1') {
       if (finns.has(TILLSKON)) lagg(TILLSKON, 'till-skon', i, A1, SKON, givna ? 'ur vilan till skon igen, före nästa kort' : 'ur vilan till skon, före rundans första kort');
       else { saknas.push({handelse: i, vad: `Vägen ur vilan till skon: ${Dockan} har den inte.`}); star = SKON; }
     }
+    if (sak.slag === 'dealerkort') {
+      const {kort, tillbaka} = sak;
+      lagg(kort.fil, 'kort', i, SKON, {namn: kort.till, kalla: null}, `dealerns ${ORDNING[(kort.kort ?? 1) - 1]} kort till den egna kortplatsen`);
+      givna++;
+      if (tillbaka) lagg(tillbaka.fil, 'hem', i, star, {namn: tillbaka.till, kalla: null}, 'handen tillbaka när dealerns kort ligger');
+      return;
+    }
+    const {k} = sak, foljer = nasta?.slag === 'kort' ? nasta.k : null, Ord = stor(k.ord), fran = k.kalla ? `, ${stor(k.kalla)}s giv` : '';
     // Kortet: från handbytet när handen redan står där (efter svansen direkt dit), annars från skon.
     if (star.namn === 'A2M') lagg(k.franBytet!, 'kort', i, star, SKON, `${Ord}${fran}${k.not}: från handbytet, dit handen gick direkt från förra kortet`);
     else k.franSkon.forEach((namn, x) => { const sist = x === k.franSkon.length - 1;
@@ -133,7 +158,7 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
     if (!k.svansar) { saknas.push({handelse: i, vad: `${Ord} har ingen svans än: handen går grundens väg hem till skon${foljer ? ', också när nästa kort följer' : foreVila ? ' och därifrån till vilan, inte direkt hem till vilan' : ''}.`}); return; }
     const direktGar = !!foljer && foljer.kalla === k.kalla && !!foljer.franBytet && k.svansar.direkt;
     const val = svansFor({nasta: foljer ? 'kort' : foreVila ? 'vila' : 'paus', kalla: k.kalla ?? '', nastaKalla: foljer?.kalla ?? null, vald: sak.svans}, {vridning: k.svansar.vridning, direkt: direktGar, vilan: k.svansar.vilan});
-    const hoppade = (nasta ? nasta.i : handelser.length) - i - 1, sedan = !nasta ? 'rundans sista kort' : nasta.slag === 'vila' ? 'sedan vilar dealern' : nasta.slag === 'paus' ? 'sedan väntar spelet' : `sedan ${foljer!.ord}`;
+    const hoppade = (nasta ? nasta.i : handelser.length) - i - 1, sedan = !nasta ? 'rundans sista kort' : nasta.slag === 'vila' ? 'sedan vilar dealern' : nasta.slag === 'paus' ? 'sedan väntar spelet' : nasta.slag === 'dealerkort' ? 'sedan ges dealerns eget kort' : `sedan ${foljer!.ord}`;
     const skal = `${sedan}${hoppade > 0 ? ` (${hoppade === 1 ? 'en händelse' : `${hoppade} händelser`} däremellan saknas)` : ''}; ${val.varfor}`;
     if (foreVila && !sak.svans && val.slag !== 'vilan') saknas.push({handelse: i, vad: `${Ord}: ${utanVilan}.`});
     if (val.slag === 'grund') { kortsteg.varfor += `; hem går handen grundens väg, i givens egen fil (${skal})`; return; }

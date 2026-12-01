@@ -54,7 +54,7 @@ test('an id is read as the anchor it is one of, and a step as the motion it is',
 test('what the route says a doll has is files that exist, at a card place of the table', async () => {
   const s = await schema();
   assert.deepEqual(s.fel, [], 'the catalogue and the files hold together');
-  assert.deepEqual(s.dockor.map(d => d.id), [...STANDARD.dockor], 'the dolls are the standard table\'s');
+  assert.deepEqual(s.dockor.map(d => d.id), [...STANDARD.dockor, ...Object.keys(PERSONDOCKOR).filter(id => existsSync(path.join(CASINO, KALLOR.data, `samling-${id}.json`)))], 'the studio shows each built collection at the standard table');
   const dockor = new Map(s.dockor.map(d => [d.id, d]));
   const rorelser = new Set(s.rorelser.map(r => r.id));
   assert.ok(s.poster.length > 0, 'something exists');

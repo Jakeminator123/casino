@@ -26,6 +26,23 @@ const grund = (...delar: string[]) => delar.map(x => lyft(`lyft-grund-${x}`));
 const mm = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 1000;
 const FINNS = new Set(readdirSync(DATA).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)));
 
+test('en rättning tar över rätt kort och insamlingen räknar bara kort som faktiskt delats ut', () => {
+  const giv = grund('p1-danilo')[0], kort = giv.rorelse.frames.at(-1)!.card;
+  const stilla = grund('vantan-danilo-1')[0].rorelse, ruta = stilla.frames[0];
+  const tre = {...stilla, ankare: {borjan: 'A2.3', slut: 'A2.3'}, frameCount: 3, frames: [ruta, ruta, ruta], to: []};
+  const rattat = {...kort, c: [kort.c[0] + 0.003, kort.c[1], kort.c[2]]};
+  const ratta: Namngiven = {namn: 'ratta', rorelse: {...tre, made: {moment: {id: 'RATTA', plats: 'P1.C1'}}, frames: [kort, rattat, rattat].map(card => ({...ruta, card}))}};
+  const samla: Namngiven = {namn: 'samla', rorelse: {...tre, made: {moment: {id: 'KORT-IN'}},
+    frames: ['P1', 'hand', 'lada'].map(plats => ({...ruta, bord: [{slag: 'kortbunt', c: [...kort.c], plats, antal: 2}]}))}};
+  const f = sekvens([giv, ratta, {namn: 'stilla', rorelse: tre}, samla, {namn: 'stilla', rorelse: tre}]);
+  const vid = (i: number) => bilden(f, i / f.fps), slutGiv = giv.rorelse.frames.length - 1;
+  assert.equal(vid(slutGiv + 1).lagda.length, 0, 'kortet i handen visas bara en gång under rättningen');
+  assert.deepEqual(vid(slutGiv + 3).lagda.map(k => k.c), [rattat.c], 'bara det rättade kortet ligger kvar');
+  assert.deepEqual(vid(slutGiv + 6).frame.bord?.map(b => [b.plats, b.antal]), [['lada', 1]], 'lådan får ett kort från den enda given');
+  assert.deepEqual(vid(slutGiv + 6).lagda, []);
+  assert.deepEqual(bilden(f, langd(f)).lagda, [], 'insamlade kort dyker inte upp igen efteråt');
+});
+
 test('the editor\'s picture of a part clip that starts in the handover has the next card where the standard has the shoe card, not at its own first frame', () => {
   const m = lyft('lyft-grund-bytet-p4-danilo').rorelse, b = bilden(ensam(m, 4), 0), sko = liveShoeCard().centre;
   assert.equal(ankaret(m, 'borjan').namn, 'A2M');

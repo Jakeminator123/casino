@@ -133,11 +133,33 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
       hands: [hand(f.R.p, 1), hand(f.L.p, -1)], looks: [looks.x, looks.y, looks.z], lookAt: f.g as V3, face: f.a ?? {}, // ansiktet i vila där rutan inte har något
       ...(f.hv ? {headAt: f.hv as V3} : {}), ...(f.ht ? {headTilt: f.ht} : {})}); // (en lyft rörelse kan ge huvudets eget mål, hv, och dess tippning, ht: då ser ögonen på blickpunkten och huvudet dit)
     kortLage(card, f.card); bojKort(card, f.card.b);
+    if (kortmall !== card) bordssaker(f.bord ?? []);
   }
   /** Kortet: lokalt x tvärs, y ut ur framsidan (normalen), z längs långsidan. */
   function kortLage(o: T.Object3D, k: Frame['card']) {
     const n = v(k.n).normalize(), l = v(k.l).normalize(), x = new T.Vector3().crossVectors(n, l);
     o.matrix.makeBasis(x, n, l).setPosition(v(k.c)); o.matrixWorldNeedsUpdate = true;
+  }
+  // Marker och kortbuntar som handen flyttar. Geometrier och material delas mellan de spelade rutorna.
+  const saker = new T.Group(); scene.add(saker);
+  const marker = new T.Mesh(new T.CylinderGeometry(0.0195, 0.0195, 0.0033, 32),
+    new T.MeshStandardMaterial({color: 0xa73937, roughness: 0.72}));
+  function bordssaker(lista: NonNullable<Frame['bord']>) {
+    while (saker.children.length > lista.length) saker.remove(saker.children[saker.children.length - 1]);
+    lista.forEach((s, i) => {
+      let bunt = saker.children[i];
+      if (!bunt) { bunt = new T.Group(); saker.add(bunt); }
+      if (bunt.userData.slag !== s.slag) { bunt.clear(); bunt.userData.slag = s.slag; }
+      const antal = Math.max(0, Math.floor(s.antal));
+      const tjocklek = s.slag === 'marker' ? 0.0033 : CARD.thickness;
+      while (bunt.children.length > antal) bunt.remove(bunt.children[bunt.children.length - 1]);
+      while (bunt.children.length < antal) {
+        const o = s.slag === 'marker' ? marker.clone() : kortmall.clone();
+        o.position.y = (bunt.children.length + 0.5) * tjocklek; bunt.add(o);
+      }
+      bunt.position.set(s.c[0], s.c[1], s.c[2]); bunt.rotation.y = s.yaw ?? 0;
+    });
+    saker.visible = card.visible;
   }
   // De lagda korten (lagda nedan): en grupp som läggs i scenen först när det finns något att lägga; kloner av kortet som delas.
   let lagdaGrupp: T.Group | null = null;

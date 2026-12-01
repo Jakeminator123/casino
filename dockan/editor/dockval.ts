@@ -43,7 +43,8 @@ const PLATSNR = [1, 2, 3, 4, 5, 6, 7];
  * En dockas samling (lyft-till-docka.ts korSamling): rörelsen som är förvald för ett kort namn (p4, p4c2, vantan-1, till-skon,
  * hem), och standardgivens källa (`standard`: Danilo, vars giv är förvalet för varje plats; den andra källans giv är en variant).
  */
-export type Samling = {forval: Record<string, string>; standard?: {kalla: string};
+export type Moment = {id: string; fil: string; fran: string; till: string; kort?: number; plats?: string; kalla?: string | null};
+export type Samling = {moment?: Moment[]; forval: Record<string, string>; standard?: {kalla: string};
   /** De korta slingorna genom vilan: ordningen de spelas i (namnen efter lyft-<docka>-), skriven av lyft-till-docka.ts (VILORDNING, i dockan/verktyg/lyft/vantan.ts). */
   vila?: {ordning?: string[]};
   /** Radens senare kort (kort 3–7 på en plats, P<plats>.C<kort>): bara givens andra halva finns, från en källa, och spelas efter den källans väg till handbytet (`spelas`: namnen efter lyft-<docka>-). */
