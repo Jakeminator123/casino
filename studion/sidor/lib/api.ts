@@ -30,6 +30,7 @@ export type Proof = {
   takes: string[] | null;
   updatedAt: number | null;
   chapters: { label: string; frame: number }[] | null;
+  chaptersByFile?: Record<string, {label:string; frame:number}[]>;
   fps: number;
   /** Its description (proof.json) is there but does not read: said in his words, since title and verdicts are missing then. */
   problem?: string | null;

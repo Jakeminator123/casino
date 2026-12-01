@@ -58,7 +58,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
   const { film, index: viewing } = pickFile(files, file);
   const [frames, setFrames] = useState<{ path: string; count: number } | null>(null);
   const filmFrames = film && frames?.path === film.file.path ? frames.count : null;
-  const chapters = useMemo(() => chaptersOf(proof, filmFrames), [proof, filmFrames]);
+  const chapters = useMemo(() => chaptersOf(proof, filmFrames, film?.file.name), [proof, filmFrames, film?.file.name]);
   const marks: FilmMark[] = chapters.map((c) => ({ frame: c.frame, label: c.label, kind: "chapter" }));
   const full = proofTitle(proof);
   const { name: title, rest: subtitle } = splitLabel(full);

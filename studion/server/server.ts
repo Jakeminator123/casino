@@ -5,6 +5,7 @@
 //   node studion/server/server.ts --open <sida> | --ensure | --status | --stop | --restart   (node start.ts gör det vanliga)
 //   --port <n>   en annan port än 4319: en server att pröva i en arbetskopia medan hans egen går
 import http from 'node:http';
+import type {ProofFile} from '../sidor/lib/api.ts';
 import {readFile,mkdir,writeFile,stat,unlink,realpath,readdir} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {spawn,spawnSync} from 'node:child_process';
@@ -56,7 +57,7 @@ export function studioServer(port:number,token:string=randomUUID()){
   const list:unknown[]=[];
   for(const dir of await readdir('domen/prov',{withFileTypes:true}).catch(()=>[])){
    if(!dir.isDirectory()||!plainId.test(dir.name))continue;
-   const base=`domen/prov/${dir.name}`,{info,problem}=await readProof(`${base}/proof.json`),files:unknown[]=[];let changed=0;
+   const base=`domen/prov/${dir.name}`,{info,problem}=await readProof(`${base}/proof.json`),files:ProofFile[]=[];let changed=0;
    // Its films and pictures, by their ending in any case (adresser.ts mediaKind). A file taken away meanwhile (a removal
    // in Biblioteket) is left out: until 2026-11-30 it failed the whole list.
    for(const entry of await readdir(base,{withFileTypes:true}).catch(()=>[])){
@@ -66,7 +67,9 @@ export function studioServer(port:number,token:string=randomUUID()){
     changed=Math.max(changed,s.mtimeMs);files.push({name:entry.name,path:file,kind,bytes:s.size});
    }
    // area: the part of the work the proof belongs to (studion/sidor/lib/proof-areas.ts), by which Prov groups them. domare: the independent judge's verdict (skill doma), never his.
-   list.push({id:dir.name,bytes:await folderBytes(base),area:typeof info?.area==='string'&&plainId.test(info.area)?info.area:null,title:typeof info?.title==='string'?info.title:null,description:typeof info?.description==='string'?info.description:null,labels:info?.labels&&typeof info.labels==='object'?info.labels:null,verdicts:info?.verdicts&&typeof info.verdicts==='object'?info.verdicts:null,domare:info?.domare&&typeof info.domare==='object'&&!Array.isArray(info.domare)?info.domare:null,takes:proofTakes(info?.takes),updatedAt:Math.round(changed)||null,chapters:Array.isArray(info?.chapters)?info.chapters:null,fps:Number(info?.film?.fps)||30,problem,files});
+   const chaptersByFile = info?.chaptersByFile && typeof info.chaptersByFile === 'object'
+     ? Object.fromEntries(files.filter(f => Array.isArray(info.chaptersByFile[f.name])).map(f => [f.name, info.chaptersByFile[f.name]])) : undefined;
+   list.push({id:dir.name,bytes:await folderBytes(base),area:typeof info?.area==='string'&&plainId.test(info.area)?info.area:null,title:typeof info?.title==='string'?info.title:null,description:typeof info?.description==='string'?info.description:null,labels:info?.labels&&typeof info.labels==='object'?info.labels:null,verdicts:info?.verdicts&&typeof info.verdicts==='object'?info.verdicts:null,domare:info?.domare&&typeof info.domare==='object'&&!Array.isArray(info.domare)?info.domare:null,chaptersByFile,takes:proofTakes(info?.takes),updatedAt:Math.round(changed)||null,chapters:Array.isArray(info?.chapters)?info.chapters:null,fps:Number(info?.film?.fps)||30,problem,files});
   }
   return {schemaVersion:1,proofs:list};
  };

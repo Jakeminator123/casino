@@ -86,8 +86,9 @@ export function coverOf(proof: Pick<Proof, "labels" | "verdicts" | "files" | "fp
 export type Chapter = { label: string; frame: number };
 
 /** The proof's chapters that are usable on a film of `frames` frames (all valid ones while the length is unknown), in order. */
-export function chaptersOf(proof: Pick<Proof, "chapters">, frames?: number | null): Chapter[] {
-  return (proof.chapters ?? [])
+export function chaptersOf(proof: Pick<Proof, "chapters" | "chaptersByFile">, frames?: number | null, file?: string): Chapter[] {
+  const chapters = file && proof.chaptersByFile ? proof.chaptersByFile[file] : proof.chapters;
+  return (chapters ?? [])
     .filter((c) => c && typeof c.label === "string" && Number.isSafeInteger(c.frame) && c.frame >= 0 && (!frames || c.frame < frames))
     .sort((a, b) => a.frame - b.frame);
 }
