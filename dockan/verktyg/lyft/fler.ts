@@ -71,7 +71,7 @@ function stillaAnkare(doll: Doll, vila: Pose, lyft: Lyft, a1Lyft: Lyft): Pose {
   return {hip: vila.hip, frame};
 }
 
-function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[] {
+export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[] {
   const z = dollFrame(doll).shoulders[0][2], q = last(m, z), n = q.n, slut = n - 1;
   const a = fran.frame, b = till.frame, centrum = q.R.s.map((s, t) => mitt(s, q.L.s[t]));
   const rikt = q.L.s.map((s, t) => unit(sub(s, q.R.s[t])));
