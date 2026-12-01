@@ -53,9 +53,10 @@ test('every module the editor\'s page loads is handed out by the editor\'s serve
 test('the page fetches the motions where the server lists them, and the models it names are handed out', () => {
   const editor = las(`${HERE}editor.ts`), hamtar = [...editor.matchAll(/(?:fetch|hämta<\w+>)\(\s*[`'](\/[^`'$]*)/g)].map(m => m[1]);
   assert.ok(hamtar.length >= 3, 'the three fetches of editor.ts are read');
-  // (the motions, the recordings, the takes and the motion schema: nothing else is fetched)
-  for (const h of hamtar) assert.ok(h.startsWith(`/${DATA}`) || h.startsWith('/inspelning/') || h.startsWith('/tagning/') || h === '/dockan/rorelsekatalog.json', `${h}: under ${DATA}`);
+  // (collection files, a measured segment, recordings, takes and the motion schema)
+  for (const h of hamtar) assert.ok(h.startsWith(`/${DATA}`) || h.startsWith('/inspelning/') || h.startsWith('/tagning/') || h === '/api/kallsegment/' || h === '/dockan/rorelsekatalog.json', `${h}: under ${DATA}`);
   assert.ok(hamtar.some(h => h.startsWith('/tagning/')) && hamtar.includes('/dockan/rorelsekatalog.json'), 'the takes and the schema are fetched');
+  assert.ok(hamtar.includes('/api/kallsegment/'), 'the selected source segment is fetched from the API');
   // The takes' addresses: the list, a take, the take a film was recorded with, and taking one away; a name with anything but small letters, digits and hyphens is no take.
   for (const a of ['/tagning/', '/tagning/bekymrad-plats-4', '/tagning/bekymrad-plats-4/bort', '/tagning/film/tagning-bekymrad-hela-plats-3-grund']) assert.ok(TAGNING.test(a), a);
   for (const a of ['/tagning', '/tagning/../server', '/tagning/Bekymrad', '/tagning/a/b', '/tagning/film/a/bort', '/tagning/a.json', '/tagning/%2e%2e']) assert.ok(!TAGNING.test(a), a);
