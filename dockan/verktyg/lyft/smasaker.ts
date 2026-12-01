@@ -19,7 +19,7 @@ export type Kort = {c: Vec3; l: Vec3; n: Vec3};
 export type Hand = {a: Axes; w: Vec3; S: Vec3[]};
 export type Limb = {s: Vec3; e: Vec3; w: Vec3; k: number; p: Vec3[]};
 /** En ruta: card.b (om den finns) är kortets böjning, pilhöjden i meter tvärs kortet (böjt kring långsidan) och längs det, mitten ut åt framsidan positivt; ett kort utan b är plant. g är blickpunkten (ögonen), hv (om den finns) punkten huvudet vänds mot, ht (om den finns) huvudets tippning i grader (toppen mot dockans egen höger positiv): då bär ögonen blicken och huvudet rör sig som dealerns. */
-export type Frame = {card: Kort & {id: number; b?: [number, number]}; R: Limb; L: Limb; h: Vec3; g: Vec3; hv?: Vec3; ht?: number; a: Record<string, number>};
+export type Frame = {card: Kort & {id: number; b?: [number, number]; tumfas?: number}; R: Limb; L: Limb; h: Vec3; g: Vec3; hv?: Vec3; ht?: number; a: Record<string, number>};
 export type LyftLimb = {s: Vec3; e: Vec3; w: Vec3; p: Vec3[] | null};
 export type LyftRuta = {t: number; blick?: string; R: LyftLimb; L: LyftLimb; h: Vec3 | null; g: Vec3 | null; hv?: Vec3 | null; huvud?: Vec3 | null; ansikte?: Vec3 | null; a: Record<string, number> | null; card?: {c: Vec3 | null; l: Vec3 | null; n: Vec3 | null; seen: boolean} | null};
 /** En av de riktiga dealrarna i filmen, källorna, vid namn (LIVE.dealer.styles): danilo eller frasse. Ett lyft heter efter honom (live-bj/data/lyft/<källa>-…). */

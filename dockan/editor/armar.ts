@@ -6,7 +6,7 @@
 // fel håll, in i bålen, och hoppade tillbaka på en ruta.)
 // Här mäts också kroppens mått för spärren i kroppens-granser.ts (matKropp), på samma sätt.
 import * as T from 'three';
-import {CARD} from '../../standarden/space.ts';
+import {avstandTillPappret} from '../kropp/korttumboj.ts';
 import {qexp, qrot, type Foljd, type Frame, type V3} from './rorelse.ts';
 import {balensAxlar, iBalensAxlar, skivan, type Arm, type Bord, type Kroppsmatt} from './kroppens-granser.ts';
 
@@ -24,7 +24,7 @@ function tyngstaBen(m: T.SkinnedMesh): Int32Array {
   for (let i = 0; i < idx.count; i++) { let bv = 0; for (let j = 0; j < 4; j++) { const w = vikt.getComponent(i, j); if (w > bv) { bv = w; ut[i] = idx.getComponent(i, j); } } }
   return ut;
 }
-/** Avstånd från den ritade fingertoppshuden till det plana kortet, i millimeter. */
+/** Avstånd från den ritade fingertoppshudens hörn till kortytan, i millimeter. */
 export function matKortgrepp(m: T.SkinnedMesh) {
   const ben = tyngstaBen(m), fingrar = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
   const horn = fingrar.map(f => {
@@ -41,9 +41,8 @@ export function matKortgrepp(m: T.SkinnedMesh) {
       let gap = Infinity, sida = 0;
       for (const i of horn[f]) {
         m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld).sub(c);
-        const djup = p.dot(n), d = Math.hypot(Math.max(0, Math.abs(djup) - CARD.thickness / 2),
-          Math.max(0, Math.abs(p.dot(lang)) - CARD.height / 2), Math.max(0, Math.abs(p.dot(tvar)) - CARD.width / 2));
-        if (d < gap) { gap = d; sida = djup; }
+        const punkt=avstandTillPappret(p.dot(tvar),p.dot(n),p.dot(lang),card.tumfas);
+        if (punkt.avstand < gap) { gap = punkt.avstand; sida = punkt.sida; }
       }
       return [finger, {gapMm: Number.isFinite(gap) ? Math.round(gap * 10000) / 10 : null, sidaMm: Math.round(sida * 10000) / 10}];
     }));

@@ -40,7 +40,7 @@ for (const docka of Object.keys(LIVE_DOLLS)) {
     let uppratt = false;
     for (let i = 0; i <= (m.frameCount - 1) * 8; i++) {
       const {frame} = bilden(foljd, i / (m.fps * 8)), {card} = frame, p = frame[hand].p;
-      const kort = {c: card.c as Vec3, l: card.l as Vec3, n: card.n as Vec3};
+      const kort = {...card, c: card.c as Vec3, l: card.l as Vec3, n: card.n as Vec3};
       const halva = (Math.abs(kort.l[1]) * CARD.height + Math.abs(cross(kort.n, kort.l)[1]) * CARD.width) / 2;
       const toppen = kort.c[1] + halva, var_ = docka + ' ruta ' + i / 8;
       assert.ok(kort.c[1] - halva >= -0.001, var_ + ': kortet skär genom bordet');

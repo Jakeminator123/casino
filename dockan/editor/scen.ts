@@ -7,6 +7,8 @@ import {dollNamed} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA, liveFrame} from '../../standarden/table-live.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {CARD} from '../../standarden/space.ts';
+import {doltSkokort, kortytor, RYGGTRYCK, tryckISkon} from './kort-ytor.ts';
+import {kortkantshojd, tumbojensDjup} from '../kropp/korttumboj.ts';
 import {RUMMETS_Z, loadTable, roomLight, parkStool} from './rum.ts';
 import {cross, type Frame, type V3} from './rorelse.ts';
 import {dockorna} from './dockval.ts';
@@ -105,7 +107,7 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
 
   // Kortet som delas, ritat här nedan (kortets sidor), mallen för de lagda korten och böjningen.
   const card = new T.Group(); card.matrixAutoUpdate = false; scene.add(card);
-  let kortmall: T.Object3D = card, bojKort: (o: T.Object3D, b?: number[]) => void = () => {};
+  let kortmall: T.Object3D = card, bojKort: (o: T.Object3D, b?: number[], tumfas?: number) => void = () => {};
 
   // Dockan: grunddockan eller en persons docka.
   laddar(docka.charAt(0).toUpperCase() + docka.slice(1));
@@ -132,7 +134,7 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
     figure.pose({hip: h as V3, shoulders: [f.R.s as V3, f.L.s as V3], arms: [{shoulder: f.R.s as V3, elbow: f.R.e as V3, wrist: f.R.w as V3}, {shoulder: f.L.s as V3, elbow: f.L.e as V3, wrist: f.L.w as V3}],
       hands: [hand(f.R.p, 1), hand(f.L.p, -1)], looks: [looks.x, looks.y, looks.z], lookAt: f.g as V3, face: f.a ?? {}, // ansiktet i vila där rutan inte har något
       ...(f.hv ? {headAt: f.hv as V3} : {}), ...(f.ht ? {headTilt: f.ht} : {})}); // (en lyft rörelse kan ge huvudets eget mål, hv, och dess tippning, ht: då ser ögonen på blickpunkten och huvudet dit)
-    kortLage(card, f.card); bojKort(card, f.card.b);
+    kortLage(card, f.card); bojKort(card, f.card.b, f.card.tumfas);
     if (kortmall !== card) bordssaker(f.bord ?? []);
   }
   /** Kortet: lokalt x tvärs, y ut ur framsidan (normalen), z längs långsidan. */
@@ -208,53 +210,50 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   // är ett enda. Med nyckelfärgerna står spårkortet kvar som det är, eftersom filmerna är gjorda efter det.
   const vanligSida = (ryggen: boolean) => { const c = document.createElement('canvas'); c.width = 504; c.height = 704; const g = c.getContext('2d')!;
     g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, 504, 704);
-    if (ryggen) { g.fillStyle = '#b8333b'; g.fillRect(34, 34, 436, 636); g.save(); g.beginPath(); g.rect(34, 34, 436, 636); g.clip();
+    if (ryggen) { const w = c.width * RYGGTRYCK.bredd / CARD.width, h = c.height * RYGGTRYCK.langd / CARD.height;
+      const x = (c.width - w) / 2, y = (c.height - h) / 2;
+      g.fillStyle = '#b8333b'; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
       g.strokeStyle = 'rgba(255, 255, 255, 0.26)'; g.lineWidth = 3;
-      for (let d = -704; d < 504; d += 28) { g.beginPath(); g.moveTo(d, 34); g.lineTo(d + 636, 670); g.stroke(); g.beginPath(); g.moveTo(d + 636, 34); g.lineTo(d, 670); g.stroke(); }
+      for (let d = -c.height; d < c.width; d += 28) { g.beginPath(); g.moveTo(d, y); g.lineTo(d + h, y + h); g.stroke(); g.beginPath(); g.moveTo(d + h, y); g.lineTo(d, y + h); g.stroke(); }
       g.restore(); }
     else { g.strokeStyle = '#cfcabd'; g.lineWidth = 4; g.strokeRect(30, 30, 444, 644); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return new T.MeshStandardMaterial({map: t, roughness: 0.6}); };
-  /**
-   * Kortets yta i kortets eget plan (x tvärs, y längs långsidan), med bilden över hela ytan: ett nät (8 × 12 rutor), så att
-   * kortet kan böjas (bojKort), med hörnens punkter dragna in som rundade hörn.
-   */
-  const kortyta = () => { const w = CARD.width / 2, h = CARD.height / 2, in0 = 0.0032 * (1 - Math.SQRT1_2), g = new T.PlaneGeometry(CARD.width, CARD.height, 8, 12), p = g.getAttribute('position'), uv = g.getAttribute('uv');
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); if (Math.abs(Math.abs(x) - w) < 1e-6 && Math.abs(Math.abs(y) - h) < 1e-6) p.setXY(i, Math.sign(x) * (w - in0), Math.sign(y) * (h - in0));
-      uv.setXY(i, p.getX(i) / CARD.width + 0.5, p.getY(i) / CARD.height + 0.5); }
-    return g; };
+  const framfarg = vanligSida(false), ryggfarg = vanligSida(true), papperskant = new T.MeshStandardMaterial({color: 0xf7f5ef, roughness: 0.65});
   /** Ett kort att rita: två ytor en tjocklek isär (framsidan ut ur kortets y, ryggen åt andra hållet), eller spårkortets skiva med nyckelfärgerna. */
   const nyttKort = (): T.Object3D => {
     if (nyckel) { const sidor = new T.MeshStandardMaterial({color: NYCKEL.ram});
-      const skiva = new T.Mesh(new T.BoxGeometry(CARD.width, CARD.thickness, CARD.height, 8, 1, 12), [sidor, sidor, sparsida(false), sparsida(true), sidor, sidor]); skiva.castShadow = true; return skiva; }
-    const fram = new T.Mesh(kortyta().rotateX(-Math.PI / 2), vanligSida(false)), rygg = new T.Mesh(kortyta().rotateX(Math.PI / 2), vanligSida(true));
-    fram.position.y = CARD.thickness / 2; rygg.position.y = -CARD.thickness / 2; fram.castShadow = true; rygg.castShadow = true;
-    const o = new T.Group(); o.add(fram, rygg); return o; };
+      const skiva = new T.Mesh(new T.BoxGeometry(CARD.width, CARD.thickness, CARD.height, 32, 1, 44), [sidor, sidor, sparsida(false), sparsida(true), sidor, sidor]); skiva.castShadow = true; return skiva; }
+    const ytor = kortytor(), fram = new T.Mesh(ytor.fram, framfarg), rygg = new T.Mesh(ytor.rygg, ryggfarg), kant = new T.Mesh(ytor.kant, papperskant);
+    fram.castShadow = true; rygg.castShadow = true; kant.castShadow = true;
+    const o = new T.Group(); o.add(fram, rygg, kant); return o; };
   // (kortet som delas har sin egen yta, som böjs; de lagda korten och nästa kort i skon är plana kopior av mallen)
   kortmall = nyttKort();
   card.add(nyttKort());
   /**
    * Böjer kortet som delas (rutans card.b: pilhöjden i meter tvärs kortet, böjt kring långsidan, och längs det, mitten ut åt
    * framsidan positivt). Kortets mitt står kvar och kanterna viker undan: varje punkt flyttas längs kortets normal med
-   * -tvärs · (2x / bredden)² - längs · (2z / längden)². Utan b, eller med noll, är kortet plant.
+   * -tvärs · (2x / bredden)² - längs · (2z / längden)². Den lokala böjningen vid tummen läggs till under kortvändningen.
    */
-  bojKort = (o, b) => { const tv = b?.[0] ?? 0, la = b?.[1] ?? 0;
+  bojKort = (o, b, tumfas) => { const tv = b?.[0] ?? 0, la = b?.[1] ?? 0, tum=tumbojensDjup(tumfas);
     o.traverse(m => { const mesh = m as T.Mesh; if (!mesh.isMesh) return; const g = mesh.geometry, p = g.getAttribute('position') as T.BufferAttribute;
-      if ((g.userData.tv ?? 0) === tv && (g.userData.la ?? 0) === la) return;
+      if ((g.userData.tv ?? 0) === tv && (g.userData.la ?? 0) === la && (g.userData.tum??0)===tum) return;
       const plan: Float32Array = g.userData.plan ??= Float32Array.from(p.array as ArrayLike<number>);
-      for (let i = 0; i < p.count; i++) { const x = plan[3 * i] / (CARD.width / 2), z = plan[3 * i + 2] / (CARD.height / 2); p.setY(i, plan[3 * i + 1] - tv * x * x - la * z * z); }
-      p.needsUpdate = true; g.computeVertexNormals(); g.userData.tv = tv; g.userData.la = la; }); };
+      for (let i = 0; i < p.count; i++) { const px=plan[3*i],pz=plan[3*i+2],x=px/(CARD.width/2),z=pz/(CARD.height/2);
+        p.setY(i,plan[3*i+1]-tv*x*x-la*z*z+kortkantshojd(px,pz,tumfas)); }
+      p.needsUpdate = true; g.computeVertexNormals(); g.userData.tv = tv; g.userData.la = la; g.userData.tum=tum; }); };
 
   // Bordet, för sig: det tar en stund. Måtten: livebordets kortplatser mot bordets tryckta (millimeter), bordets kant mot
   // dealern och skivans överkant.
   let bordRot: T.Object3D | null = null; const markeringar: T.Object3D[] = [];
   const bordUrl = prov('bord') ? `/dockan/bygge/modeller/bord/standardbord_${prov('bord')}.glb` : MODELLER.bord;
   const bord = loadTable(bordUrl, scene, {utanSkokort, key: nyckel ? {table: NYCKEL.bord, cardBack: rodRygg ? NYCKEL.rodRygg : NYCKEL.kortrygg} : undefined, progress: share => laddar(`bordet ${Math.round(share * 100)} %`)}).then(b => {
+    if (!utanSkokort && !nyckel) tryckISkon(b.root, ryggfarg, papperskant);
     bordRot = b.root; markeringar.push(...b.marks);
     return {platser: b.places, maxMm: b.maxMm, kortP4Mm: b.cardP4Mm, kantZ: b.edgeZ, skivaY: b.topY};
   });
   // Dockan, kortet och skon döljs bara av ett verktyg (titta.ts --utan): bilden av bordet ensamt, som en utskuren dealer läggs på.
   const synlig = (vad: Synligt, pa: boolean) => { if (vad === 'stol') stolen.visible = pa; else if (vad === 'bord') { if (bordRot) bordRot.visible = pa; } else if (vad === 'docka') figure.root.visible = pa; else if (vad === 'kort') card.visible = pa;
-    else if (vad === 'sko') bordRot?.traverse(o => { if (/^sko/.test(o.name)) o.visible = pa && !(utanSkokort && /^sko_kort/.test(o.name)); }); else markeringar.forEach(o => { o.visible = pa; }); };
+    else if (vad === 'sko') bordRot?.traverse(o => { if (/^sko/.test(o.name)) o.visible = pa && !doltSkokort(o.name,utanSkokort); }); else markeringar.forEach(o => { o.visible = pa; }); };
 
   const ram = () => { const W = canvas.clientWidth, H = canvas.clientHeight, a = film.width / film.height;
     return W / H >= a ? {width: H * a, height: H, left: (W - H * a) / 2, top: 0} : {width: W, height: W / a, left: 0, top: (H - W / a) / 2}; };

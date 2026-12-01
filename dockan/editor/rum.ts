@@ -2,6 +2,7 @@
 // standardbord_live.glb), dealerns stol som rekvisita bakom honom, golvet och ljuset. Modellerna är byggets
 // lokala media (dockan/bygge/modeller/): editorns server lämnar ut dem, och en dator där de inte är byggda har inget rum.
 import * as T from 'three';
+import {doltSkokort} from './kort-ytor.ts';
 import {GLTFLoader, type GLTF} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {LIVE} from '../../standarden/table-live.ts';
@@ -101,7 +102,9 @@ export async function loadTable(url: string, scene: T.Scene, options: {utanSkoko
   const root = await load(url, options.progress), key = options.key; root.updateMatrixWorld(true);
   // (three.js tar bort punkten i nodernas namn: giv_P4.C1 och markering_P4.C1 i Blender är giv_P4C1 och markering_P4C1 här.)
   const example = root.getObjectByName('giv_P4C1');
-  root.traverse(o => { if (/^(giv_|kort_)/.test(o.name) || options.utanSkokort && /^sko_kort/.test(o.name)) o.visible = false; });
+  // Editorn ritar frontkortet själv, även när dess aktiva kort redan ligger
+  // på filten. Det fasta förstabladet på samma djup skulle ge två tryck.
+  root.traverse(o => { if (/^(giv_|kort_)/.test(o.name) || doltSkokort(o.name,options.utanSkokort)) o.visible = false; });
   if (key) { const green = new T.MeshStandardMaterial({color: key.table, roughness: 1, metalness: 0}), yellow = new T.MeshStandardMaterial({color: key.cardBack, roughness: 0.9});
     const of = (o: T.Object3D, name: RegExp) => name.test(o.name) || name.test(o.parent?.name ?? '');
     root.traverse(o => { if (/^(kassering_|markering_)/.test(o.name)) o.visible = false; const m = o as T.Mesh; if (!m.isMesh) return;
