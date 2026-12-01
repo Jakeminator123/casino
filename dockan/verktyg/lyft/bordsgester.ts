@@ -450,15 +450,17 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
 
 /** Ger färdiga klipp för byggaren. Ankarens ställningar och varje kortplats
  * hämtas ur samma docka som ska spela klippen. Inga nät- eller filanrop. */
-export function byggBordsgester(o: Underlag): Bordsklipp[] {
-  const byte = delar(38, t => mellanRuta(o.docka, o.a1s, o.a1, franTill(t, 0, 37)));
+export function byggBordsgester(o: Underlag, baraHandmoment = false): Bordsklipp[] {
   const kallinsamling=o.helkropp?.['KORT-IN']?o.kortkontakt?.['KORT-IN']:undefined;
   const hemrutor=kallinsamling?21:0;
-  const klippen = [klipp('BYT-VILA', 'byt-vila', 'A1S', 'A1', byte, {text: 'Egen brygga mellan dockans båda viloställen, från sidan till framför kroppen.'}),
-    vandEget(o,o.helkropp?.['VAND-EGET']?12:8), kortIn(o,kallinsamling,hemrutor)];
-  for (let n = 1; n <= 7; n++) {
-    klippen.push(peka(o, n), marker(o, n, true), marker(o, n, false));
-    for (let m = 1; m <= 7; m++) klippen.push(ratta(o, 'P' + n + '.C' + m));
+  const klippen = [vandEget(o,o.helkropp?.['VAND-EGET']?12:8), kortIn(o,kallinsamling,hemrutor)];
+  if (!baraHandmoment) {
+    const byte = delar(38, t => mellanRuta(o.docka, o.a1s, o.a1, franTill(t, 0, 37)));
+    klippen.unshift(klipp('BYT-VILA', 'byt-vila', 'A1S', 'A1', byte, {text: 'Egen brygga mellan dockans båda viloställen, från sidan till framför kroppen.'}));
+    for (let n = 1; n <= 7; n++) {
+      klippen.push(peka(o, n), marker(o, n, true), marker(o, n, false));
+      for (let m = 1; m <= 7; m++) klippen.push(ratta(o, 'P' + n + '.C' + m));
+    }
   }
   const hip = dollFrame(o.docka).hip;
   for (const g of klippen) if (g.id !== 'RATTA') {

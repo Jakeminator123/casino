@@ -1711,7 +1711,7 @@ function radensKalla(id: string, zA: number, ankarDealer: Kallnamn): Kallnamn {
 type Moment = {id: string; fil: string; fran: string; till: string; kort?: number; plats?: string; kalla?: string};
 type GivRuta = {fil: string; ruta: number; frame: Frame};
 
-function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (plats: string) => GivRuta) {
+function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (plats: string) => GivRuta, baraHandmoment = false) {
   const hip = a23.hip, namn = doll.name, zA = dollFrame(doll).shoulders[0][2];
   const handfil = path.join(CASINO, 'live-bj/data/handbanor.json');
   const handbanor = las<Handbanor & {'GIV-DOLT': Handbana}>(handfil);
@@ -1727,7 +1727,7 @@ function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (pl
     byggd.frames = egetGrepp(doll, byggd.frames, hip, byggd.tider!);
     return byggd;
   };
-  const moment: Moment[] = korFler(doll, ut, lyftDir, {a1, a23, giv: (lyft, dealer) => {
+  const moment: Moment[] = baraHandmoment ? [] : korFler(doll, ut, lyftDir, {a1, a23, giv: (lyft, dealer) => {
     const klippt = franSkon(lyft, zA), byggd = giv(klippt, dealer, 'D.C1');
     egna.set(dealer, byggd);
     return {frames: byggd.frames, hip, times: byggd.tider!, liftFrom: klippt.fran};
@@ -1737,33 +1737,35 @@ function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (pl
       ...falt, about, made: {tool: 'dockan/verktyg/lyft-till-docka.ts', moment: {id: post.id, plats: post.plats}, ...made}, frames});
     moment.push(post);
   }
-  for (const [kalla, byggd] of egna) {
-    const fil = `lyft-${namn}-eget-c1-hem-${kalla}`, lyft = `live-bj/data/lyft/fler/${kalla}-dealern-kort-1.json`;
-    skrivMoment({id: 'HEM-TILL-SKON', fil, fran: 'A3DC1', till: 'A2.3', kalla, plats: 'D.C1'}, byggd.frames.slice(byggd.tider!.vila),
-      'Efter dealerns första kort fortsätter händerna tillbaka till skon.', {rests: 0, to: ['D.C1']}, {kalla: {dealer: kalla, slag: 'fortsättning av dealerns giv', lyft}});
-  }
-  const uttag = las<{frames: Frame[]}>(path.join(ut, `lyft-${namn}-till-bytet-danilo.json`));
-  const dolt = doltKort(doll, a23.frame, uttag.frames, handbanor['GIV-DOLT'].punkter);
-  const landning = (nr: number, frame: Frame, fil: string, ruta: number) => skriv(path.join(ut, `ankare-fler-${namn}-a3dc${nr}.json`),
-    {namn: `A3DC${nr}`, doll: namn, hip, frame, about: `Ställningen där dealerns kort ${nr} har landat.`, made: {fil, ruta}});
-  landning(2, dolt.frames[dolt.rests], `lyft-${namn}-eget-c2-danilo`, dolt.rests);
-  skrivMoment({id: 'GIV-EGET', fil: `lyft-${namn}-eget-c2-danilo`, fran: 'A2.3', till: 'A2.3', kort: 2, plats: 'D.C2', kalla: 'danilo'}, dolt.frames,
-    'Dealerns vänster drar det andra kortet ur skon och skjuter det på plats med ryggen upp. Greppet är dockans och takten kommer från Danilos handled.',
-    {leavesShoe: dolt.leavesShoe, rests: dolt.rests, to: ['D.C2']}, {kalla: {dealer: 'danilo', slag: 'uppmätt handledsbana, riktad till D.C2'},
-      handbana: {fil: rel(handfil), kalla: 'danilo', franSekund: handbanor['GIV-DOLT'].franSekund, tillSekund: handbanor['GIV-DOLT'].tillSekund}});
-  const lyftFil = path.join(lyftDir, 'fler/danilo-dealern-kort-1.json'), grund = franSkon(lasLyft(lyftFil), zA);
-  for (let nr = 3; nr <= 7; nr++) {
-    const plats = `D.C${nr}`, lyft = riktaOm(structuredClone(grund), kortPaPlats('D.C1'), plats, zA), byggd = giv(lyft, grund.dealer, plats), tid = byggd.tider!;
-    landning(nr, byggd.frames[tid.vila], `lyft-${namn}-eget-c${nr}-danilo`, tid.vila);
-    skrivMoment({id: 'GIV-EGET', fil: `lyft-${namn}-eget-c${nr}-danilo`, fran: 'A2.3', till: 'A2.3', kort: nr, plats, kalla: 'danilo'}, byggd.frames,
-      `Danilos giv till sig själv riktad från första kortet till ${plats}. Högern lägger kortet uppvänt och går hem.`,
-      {leavesShoe: tid.leaves, edge: [tid.vandFran, tid.plan], folds: tid.plan, rests: tid.ligger, to: [plats]}, {kalla: {dealer: 'danilo', slag: 'riktad om', grepp: 'anpassat till dockans hand, kortet och filten', lyft: rel(lyftFil), filmensSekunder: grund.film_seconds}});
+  if (!baraHandmoment) {
+    for (const [kalla, byggd] of egna) {
+      const fil = `lyft-${namn}-eget-c1-hem-${kalla}`, lyft = `live-bj/data/lyft/fler/${kalla}-dealern-kort-1.json`;
+      skrivMoment({id: 'HEM-TILL-SKON', fil, fran: 'A3DC1', till: 'A2.3', kalla, plats: 'D.C1'}, byggd.frames.slice(byggd.tider!.vila),
+        'Efter dealerns första kort fortsätter händerna tillbaka till skon.', {rests: 0, to: ['D.C1']}, {kalla: {dealer: kalla, slag: 'fortsättning av dealerns giv', lyft}});
+    }
+    const uttag = las<{frames: Frame[]}>(path.join(ut, `lyft-${namn}-till-bytet-danilo.json`));
+    const dolt = doltKort(doll, a23.frame, uttag.frames, handbanor['GIV-DOLT'].punkter);
+    const landning = (nr: number, frame: Frame, fil: string, ruta: number) => skriv(path.join(ut, `ankare-fler-${namn}-a3dc${nr}.json`),
+      {namn: `A3DC${nr}`, doll: namn, hip, frame, about: `Ställningen där dealerns kort ${nr} har landat.`, made: {fil, ruta}});
+    landning(2, dolt.frames[dolt.rests], `lyft-${namn}-eget-c2-danilo`, dolt.rests);
+    skrivMoment({id: 'GIV-EGET', fil: `lyft-${namn}-eget-c2-danilo`, fran: 'A2.3', till: 'A2.3', kort: 2, plats: 'D.C2', kalla: 'danilo'}, dolt.frames,
+      'Dealerns vänster drar det andra kortet ur skon och skjuter det på plats med ryggen upp. Greppet är dockans och takten kommer från Danilos handled.',
+      {leavesShoe: dolt.leavesShoe, rests: dolt.rests, to: ['D.C2']}, {kalla: {dealer: 'danilo', slag: 'uppmätt handledsbana, riktad till D.C2'},
+        handbana: {fil: rel(handfil), kalla: 'danilo', franSekund: handbanor['GIV-DOLT'].franSekund, tillSekund: handbanor['GIV-DOLT'].tillSekund}});
+    const lyftFil = path.join(lyftDir, 'fler/danilo-dealern-kort-1.json'), grund = franSkon(lasLyft(lyftFil), zA);
+    for (let nr = 3; nr <= 7; nr++) {
+      const plats = `D.C${nr}`, lyft = riktaOm(structuredClone(grund), kortPaPlats('D.C1'), plats, zA), byggd = giv(lyft, grund.dealer, plats), tid = byggd.tider!;
+      landning(nr, byggd.frames[tid.vila], `lyft-${namn}-eget-c${nr}-danilo`, tid.vila);
+      skrivMoment({id: 'GIV-EGET', fil: `lyft-${namn}-eget-c${nr}-danilo`, fran: 'A2.3', till: 'A2.3', kort: nr, plats, kalla: 'danilo'}, byggd.frames,
+        `Danilos giv till sig själv riktad från första kortet till ${plats}. Högern lägger kortet uppvänt och går hem.`,
+        {leavesShoe: tid.leaves, edge: [tid.vandFran, tid.plan], folds: tid.plan, rests: tid.ligger, to: [plats]}, {kalla: {dealer: 'danilo', slag: 'riktad om', grepp: 'anpassat till dockans hand, kortet och filten', lyft: rel(lyftFil), filmensSekunder: grund.film_seconds}});
+    }
   }
   const vilolage = (id: string) => las<{frame: Frame}>(path.join(ut, `ankare-fler-${namn}-${id}.json`)).frame;
   const helkropp = Object.fromEntries((['VAND-EGET', 'KORT-IN'] as const).map(id => [id, las<Lyft>(path.join(CASINO, handbanor[id].kroppslyft!))]));
   const kontaktfil = 'live-bj/data/kortkontakt.json';
   const kortkontakt = las<NonNullable<Parameters<typeof byggBordsgester>[0]['kortkontakt']>>(path.join(CASINO, kontaktfil));
-  for (const gest of byggBordsgester({docka: doll, a1: a1.frame, a1s: vilolage('a1s'), a1v: vilolage('a1v'), giv: id => givRuta(id).frame, handbanor, helkropp, kortkontakt})) {
+  for (const gest of byggBordsgester({docka: doll, a1: a1.frame, a1s: vilolage('a1s'), a1v: vilolage('a1v'), giv: id => givRuta(id).frame, handbanor, helkropp, kortkontakt}, baraHandmoment)) {
     const {id, fran, till, plats, frames, about, made} = gest;
     const post = {id, fil: `lyft-${namn}-${gest.namn}`, fran, till, plats, kalla: made.handbana?.kalla};
     if (id === 'RATTA') {
@@ -1780,6 +1782,7 @@ function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (pl
 }
 
 type Momentunderlag = {
+  moment?: Moment[];
   ankare: {A1: string; 'A2.3': string};
   kallor: {dealer: string}[];
   kortplatser: Record<string, {forval: string}>;
@@ -1789,7 +1792,8 @@ type Momentunderlag = {
 
 // Bordsmomenten använder redan byggda ankare och givar. Så kan ett nytt bordsmoment
 // byggas på alla persondockor utan att de uppmätta spelargivarna räknas om.
-function momentISamlingen(doll: Doll, ut: string, samling: Momentunderlag) {
+function momentISamlingen(doll: Doll, ut: string, samling: Momentunderlag, handmoment = false) {
+  const baraHandmoment = handmoment && ['VAND-EGET', 'KORT-IN'].every(id => samling.moment?.some(m => m.id === id));
   const namn = doll.name, ankFil = (id: 'A1' | 'A2.3') => path.join(ut, samling.ankare[id] + '.json');
   const givRutor = new Map<string, GivRuta>();
   const moment = korMoment(doll, ut, las<Ankare>(ankFil('A1')), las<Ankare>(ankFil('A2.3')), id => {
@@ -1802,7 +1806,11 @@ function momentISamlingen(doll: Doll, ut: string, samling: Momentunderlag) {
       givRutor.set(id, {fil, ruta, frame: giv.frames[ruta]});
     }
     return givRutor.get(id)!;
-  });
+  }, baraHandmoment);
+  if (baraHandmoment) {
+    const nya = new Map(moment.map(m => [m.fil, m]));
+    return {ankare: samling.ankare, moment: samling.moment!.map(m => nya.get(m.fil) ?? m)};
+  }
   const flerAnkare = {A1S: `ankare-fler-${namn}-a1s`, A1V: `ankare-fler-${namn}-a1v`,
     A3DC1: Object.fromEntries(samling.kallor.map(k => [k.dealer, `ankare-fler-${namn}-a3dc1-${k.dealer}`])),
     ...Object.fromEntries(Array.from({length: 6}, (_, i) => [`A3DC${i + 2}`, `ankare-fler-${namn}-a3dc${i + 2}`]))};
@@ -2466,14 +2474,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const stopp = (rad: string): never => { console.error(rad); process.exit(1); };
   const byggSamlingen = (namn: string) => {
     const doll = dollNamed(namn), fil = path.join(utDir, `samling-${namn}.json`);
-    if (args.includes('--moment') && existsSync(fil)) {
+    const handmoment = args.includes('--handmoment');
+    if ((handmoment || args.includes('--moment')) && existsSync(fil)) {
       const register = las<Momentunderlag>(fil);
-      const nytt = momentISamlingen(doll, utDir, register);
+      const nytt = momentISamlingen(doll, utDir, register, handmoment);
       skriv(fil, {...register, ...nytt});
-      console.log(`${namn}: ${nytt.moment.length} bordsmoment byggda.`);
+      console.log(`${namn}: ${handmoment ? "handmomenten uppdaterade" : nytt.moment.length + " bordsmoment byggda"}.`);
     } else korSamling(doll);
   };
   if (args.includes('--alla')) { for (const namn of samlingar) byggSamlingen(namn); }
   else if (args[0] === '--docka') { const namn = args[1]; if (!samlingar.includes(namn)) stopp(`--docka tar grunddockan (${GRUND.name}) eller en persons docka (dockan/kropp/persondockor.ts: ${samlingar.slice(1).join(', ') || 'ingen finns än'}), inte ${namn ?? 'inget namn'}.`); byggSamlingen(namn); }
-  else stopp('Användning: node dockan/verktyg/lyft-till-docka.ts --alla | --docka <namn> [--moment] [--lyft <mapp>] [--ut <mapp>]');
+  else stopp('Användning: node dockan/verktyg/lyft-till-docka.ts --alla | --docka <namn> [--moment | --handmoment] [--lyft <mapp>] [--ut <mapp>]');
 }
