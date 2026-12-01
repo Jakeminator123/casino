@@ -6,7 +6,7 @@
 //   filmen, var och en spelad som den är (kort 3–7 till en plats som samlingen säger, dockval.ts kortval);
 //   &sekvens=vantan-1,till-skon,p1,p4,p6,hem,vantan-2 (eller 1) flera efter varandra i en
 //   tagning, med korten kvar (se SEKVENS nedan); &runda=vila,4,6,d,4,6,d,vila[&fro=<heltal>] en runda som ordnaren sätter
-//   ihop av händelserna (se RUNDA nedan); &t=<sekunder>&kamera=<spel|plats1…plats7|sida|topp|fri>[&kulor=0][&utseende=nyckel]
+//   ihop av händelserna (se RUNDA nedan); &t=<sekunder>&kamera=<spel|plats1…plats7|sida|topp|fri>[&kulor=0][&fingerleder=1][&utseende=nyckel]
 //   (den fria kameran: [&vy=<läget och punkten den vrids kring, sex tal i meter>][&lins=<lodrät bildvinkel i grader>]
 //   [&ur=<kameran den drogs ur, när den inte är livebordets>])
 //   [&del=<nummer>|sist] börjar i den delen, [&spela=1] spelar genast.
@@ -21,6 +21,7 @@
 // spelaIn(kameror, förstaDel, sistaDel, {namn, stilla, skyltar}), granskaGrund(),
 // tagning(), sparaTagning(namn, skrivÖver), taBortTagning().
 import {livVidOppning} from './tagning.ts';
+import {FINGRAR, fingerleder} from './fingerleder.ts';
 import {giltigtKallsegment} from './kallmoment.ts';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -66,7 +67,7 @@ const OPPNAD: {tagning: Tagning; fast: boolean; film: string | null} | null = aw
  * utseendet och kameran), och av adressen bara det som inte hör till en tagning. Adressen skrivs då om till det, så att det
  * som läser adressen själv (scen.ts: kortets rygg) läser samma sak, och en omladdning öppnar tagningen igen.
  */
-const query = OPPNAD ? new URLSearchParams({...adressAv(OPPNAD.tagning), ...Object.fromEntries(['t', 'del', 'spela', 'kulor', 'bord', 'modell', 'vridben'].flatMap(k => adress.has(k) ? [[k, adress.get(k)!]] : []))}) : adress;
+const query = OPPNAD ? new URLSearchParams({...adressAv(OPPNAD.tagning), ...Object.fromEntries(['t', 'del', 'spela', 'kulor', 'fingerleder', 'bord', 'modell', 'vridben'].flatMap(k => adress.has(k) ? [[k, adress.get(k)!]] : []))}) : adress;
 if (OPPNAD) history.replaceState(null, '', `${location.pathname}?${new URLSearchParams([...query, OPPNAD.film ? ['film', OPPNAD.film] : ['tagning', OPPNAD.tagning.namn]])}`);
 /** Dockan (dockval.ts): ?docka=grund eller en persons docka, förval grunddockan; ett okänt ord ger förvalet och en rad i panelen (VAL.rad), aldrig ett fel. */
 const insamlingsdocka = query.has('bordskort') ? /^lyft-([a-z0-9]+)-kort-in$/.exec(query.get('giv') ?? '')?.[1] : undefined;
@@ -273,9 +274,14 @@ const friOrd = (): Record<string, string> => friAdress({vy: friVy(), lins: egenL
 // så att han ser samma bild när sidan laddas om av ett byte av docka eller plats (friFranAdressen nedan).
 // En öppnad tagning följer inte med: ett annat val är en annan rörelse eller docka, och det tagningen lade ovanpå hör till sin.
 const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(NUPLATS), kamera, ...(kamera === 'fri' ? friOrd() : {}), ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE, ...(RYGG ? {rygg: RYGG} : {})} : {}), ...(KALLA ? {kalla: KALLA} : {}), ...val});
+  if (visaFingerleder.checked) q.set('fingerleder', '1');
   for (const [k, v] of [...q]) if (!v && k !== 'bordskort') q.delete(k); return q.toString(); };
 const scen: Scen = await byggScen(canvas, foljd.hip, stallning(foljd, 0, []), laddarText, UTSEENDE, DOCKA, FORSTA.doll, !!FORSTA.kallsegment);
 const {camera, scene, renderer} = scen;
+const visaFingerleder = $<HTMLInputElement>('#fingerleder');
+visaFingerleder.checked = query.get('fingerleder') === '1';
+const fingerpunkter = fingerleder(scen.figure.root);
+scene.add(fingerpunkter.punkter);
 
 // Handtagen: små kulor som syns genom kroppen och bordet, lika stora i bilden var de än är (radien i bildpunkter).
 const FARG: Record<Led, number> = {hogerHand: 0x7fd6c4, vansterHand: 0x7fd6c4, hogerArmbage: 0xe2bd6c, vansterArmbage: 0xe2bd6c, blick: 0xb59cf0};
@@ -368,6 +374,7 @@ function stall() { const b = bilden(foljd, tak.grund(tid), lager.andringar, lage
 function visaStopp() { const box = $('#stopp'), text = inspelning ? '' : [...new Set(stoppNu.map(s => s.text))].join(' '); box.textContent = text; box.style.display = text ? 'block' : 'none'; }
 /** Handtagen där mannens leder och blicken är nu (utom det som dras). */
 function handtagTill() {
+  fingerpunkter.uppdatera(!inspelning && visaFingerleder.checked);
   // Blickens kula står BLICK meter framför ansiktet åt det håll han ser (blickpunkten själv kan ligga i kameran).
   const huvud = scen.bone('Head'), blick = new T.Vector3(...(nu.g as V3)).sub(new T.Vector3(...(nu.h as V3))).normalize().multiplyScalar(BLICK).add(huvud);
   const plats: Record<Led, T.Vector3> = {hogerHand: scen.bone('RightHand'), vansterHand: scen.bone('LeftHand'), hogerArmbage: scen.bone('RightForeArm'), vansterArmbage: scen.bone('LeftForeArm'), blick};
@@ -660,6 +667,7 @@ document.querySelectorAll<HTMLButtonElement>('#kameror button').forEach(b => b.o
 document.querySelectorAll<HTMLButtonElement>('#leder button').forEach(b => b.onclick = () => välj(vald === b.dataset.led ? null : b.dataset.led as Led));
 document.querySelectorAll<HTMLButtonElement>('#lagen button').forEach(b => b.onclick = () => sättLäge(b.dataset.lage as 'flytta' | 'vrida'));
 $<HTMLInputElement>('#kulor').onchange = () => { handtagTill(); rita(); };
+visaFingerleder.onchange = () => { handtagTill(); rita(); };
 { const input = $<HTMLInputElement>('#varar'); let pågår = false;
   input.addEventListener('input', () => { const n = Number(input.value), a = vald ? härNu(vald) : null;
     if (a) { if (!pågår) { minns(); pågår = true; } a.varar = n; stall(); handtagTill(); visaStatus(); rita(); } else varar = n; visaVarar(); });
@@ -1156,7 +1164,6 @@ Object.assign(api, {
     const grundtid = tak.grund(tid);
     // Hur långt modellens fingerleder ligger från rörelsens handpunkter (mm): knoge, mellanled och ytterled per finger,
     // tummen först. Punkterna är rörelsens (handen den är ritad för); lederna är dockans egna, så skillnaden är vad kroppen inte följer.
-    const FINGRAR = [['Thumb', 1], ['Index', 5], ['Middle', 9], ['Ring', 13], ['Pinky', 17]] as const;
     const fingrar = Object.fromEntries((['R', 'L'] as const).map(s => [s, FINGRAR.map(([namn, start]) => [1, 2, 3].map(n => Math.round(scen.bone(`${s === 'R' ? 'Right' : 'Left'}Hand${namn}${n}`).distanceTo(new T.Vector3(...(nu[s].p[start + n - 1] as V3))) * 1000)))]));
     const handled = {R: Math.round(scen.bone('RightHand').distanceTo(new T.Vector3(...(nu.R.w as V3))) * 1000), L: Math.round(scen.bone('LeftHand').distanceTo(new T.Vector3(...(nu.L.w as V3))) * 1000)};
     const armbage = {R: Math.round(scen.bone('RightForeArm').distanceTo(new T.Vector3(...(nu.R.e as V3))) * 1000), L: Math.round(scen.bone('LeftForeArm').distanceTo(new T.Vector3(...(nu.L.e as V3))) * 1000)};
@@ -1178,7 +1185,7 @@ Object.assign(api, {
       bildvinkel: Math.round(camera.fov * 100) / 100, lins: Math.round(lins * 1000) / 1000, kameraUr: kamera === 'fri' ? ur : null, kameraVrid: camera.quaternion.toArray().map(n => Math.round(n * 1e5) / 1e5), kortetsUtseende: scen.kortet(),
       // I läget Vrida: åt vilket håll ringarnas x (den som vrider handen kring underarmen) pekar i världen.
       lage, ringensX: lage === 'vrida' && vald ? p(new T.Vector3(1, 0, 0).applyQuaternion(dragpunkt.quaternion)) : null, axelLeder: {hoger: p(scen.bone('RightArm')), vanster: p(scen.bone('LeftArm'))},
-      blick: {punkt: nu.g},
+      blick: {punkt: nu.g}, synligaFingerleder: fingerpunkter.punkter.visible ? fingerpunkter.antal : 0,
       // De små egna rörelserna som är på, ansiktet i rutan som visas (formernas vikter; null i vila) och formerna dockans modell har.
       liv: lager.liv ?? null, ansikte: visatAnsikte, ansiktsformer: scen.figure.about.faceShapes,
       // Uttrycken: det som visas nu (det senast lagda som ligger vid tiden, annars det som hålls), de lagda och de hållna.
