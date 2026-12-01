@@ -4,6 +4,7 @@ import path from 'node:path';
 import {CARD, cross, dot, length, sub, type Vec3} from '../../standarden/space.ts';
 import {LIVE} from '../../standarden/table-live.ts';
 import {dollNamed} from '../kropp/doll.ts';
+import {dynansKontakt} from '../kropp/kortkontakt.ts';
 import {fonster} from './lyft/fler.ts';
 import {kortPaPlats} from './lyft/kortet.ts';
 import {CASINO, sha, type Frame, type Lyft} from './lyft/smasaker.ts';
@@ -124,6 +125,12 @@ export function kollaMoment(fil: string, m: MomentMotion, samling: Samling, post
         if (!t || t < (m.leavesShoe ?? 0) || t > rests) return;
         const c = r.card, prev = R[t - 1].card, sida = cross(c.n, c.l);
         const halvaHojden = Math.abs(c.l[1]) * CARD.height / 2 + Math.abs(sida[1]) * CARD.width / 2;
+        if (id === 'VAND-EGET' && halvaHojden > 0.008) {
+          const tumme = dynansKontakt(c, r.L.p[4], 4), pek = dynansKontakt(c, r.L.p[8], 8);
+          const luft = Math.max(tumme.gap, pek.gap);
+          if (luft > 0.0015 || tumme.sida * pek.sida >= 0)
+            not('det lyfta kortet saknar nyp mellan tumme och pekfinger', Math.max(luft, 0), mm(Math.max(luft, 0)), t);
+        }
         if (c.c[1] - halvaHojden < -0.002) not('kortet går genom filten', halvaHojden - c.c[1], mm(halvaHojden - c.c[1]), t);
         const andras = avstand(c.c, prev.c) > 0.0002 || dot(c.n, prev.n) < 0.99999 || dot(c.l, prev.l) < 0.99999;
         if (andras && (id !== 'GIV-EGET' || c.c[1] + halvaHojden > 0.004)) {

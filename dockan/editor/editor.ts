@@ -28,7 +28,7 @@ import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, markeTex
 import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {dockord, dockorna, dockval, forbiIFoljden, forbigangnaIFoljden, givKallor, givensKalla, givval, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, lyftaPlatser, rorelseFor, rorelseFran, rorelsensOrd, sekvensUtanKalla, sekvensensNamn, vantanTill, type Samling} from './dockval.ts';
-import {armarOverBordet, matKropp} from './armar.ts';
+import {armarOverBordet, matKortgrepp, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kroppens-granser.ts';
 import {ALLT_SYNS, VERSION, adressAv, filmnamn, friAdress, gjordaOm, lasTagning, namnfel, ovanpa, rorelsensMarke, saknade, skillnader, tagningsnamn, type Synligt, type Tagning} from './tagning.ts';
@@ -1025,7 +1025,9 @@ console.log('Kortplatserna, planen mot bordets tryckta (mm):', JSON.stringify(bo
 console.log('Armarna över bordskanten (minsta luft i mm, rutor genom bordet och under luften):', JSON.stringify(armar));
 console.log('Kroppens mått för spärren:', granser.matt);
 
+const greppPaHuden = matKortgrepp(scen.hud);
 Object.assign(api, {
+  kortgrepp: () => greppPaHuden(nu.card),
   setTime: (t: number) => { spela(false); setTime(t); ritaNu(); },
   setKamera: (k: Kamera) => { setKamera(somKamera(k) ?? 'spel'); ritaNu(); },
   nara: (vad: Nara, fran?: V3, vinkel?: number) => { nara(vad, fran, vinkel); ritaNu(); },

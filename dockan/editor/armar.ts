@@ -6,6 +6,7 @@
 // fel håll, in i bålen, och hoppade tillbaka på en ruta.)
 // Här mäts också kroppens mått för spärren i kroppens-granser.ts (matKropp), på samma sätt.
 import * as T from 'three';
+import {CARD} from '../../standarden/space.ts';
 import {qexp, qrot, type Foljd, type Frame, type V3} from './rorelse.ts';
 import {balensAxlar, iBalensAxlar, skivan, type Arm, type Bord, type Kroppsmatt} from './kroppens-granser.ts';
 
@@ -22,6 +23,31 @@ function tyngstaBen(m: T.SkinnedMesh): Int32Array {
   const idx = m.geometry.attributes.skinIndex, vikt = m.geometry.attributes.skinWeight, ut = new Int32Array(idx.count).fill(-1);
   for (let i = 0; i < idx.count; i++) { let bv = 0; for (let j = 0; j < 4; j++) { const w = vikt.getComponent(i, j); if (w > bv) { bv = w; ut[i] = idx.getComponent(i, j); } } }
   return ut;
+}
+/** Avstånd från den ritade fingertoppshuden till det plana kortet, i millimeter. */
+export function matKortgrepp(m: T.SkinnedMesh) {
+  const ben = tyngstaBen(m), fingrar = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+  const horn = fingrar.map(f => {
+    const b = m.skeleton.bones.findIndex(x => x.name.endsWith('LeftHand' + f + '3'));
+    return b < 0 ? [] : Array.from(ben.keys()).filter(i => ben[i] === b);
+  });
+  return (card: Frame['card']) => {
+    const c = new T.Vector3().fromArray(card.c), n = new T.Vector3().fromArray(card.n).normalize();
+    const lang = new T.Vector3().fromArray(card.l).normalize(), tvar = new T.Vector3().crossVectors(n, lang).normalize();
+    const p = new T.Vector3();
+    m.updateWorldMatrix(true, false);
+    m.skeleton.update();
+    return Object.fromEntries(fingrar.map((finger, f) => {
+      let gap = Infinity, sida = 0;
+      for (const i of horn[f]) {
+        m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld).sub(c);
+        const djup = p.dot(n), d = Math.hypot(Math.max(0, Math.abs(djup) - CARD.thickness / 2),
+          Math.max(0, Math.abs(p.dot(lang)) - CARD.height / 2), Math.max(0, Math.abs(p.dot(tvar)) - CARD.width / 2));
+        if (d < gap) { gap = d; sida = djup; }
+      }
+      return [finger, {gapMm: Number.isFinite(gap) ? Math.round(gap * 10000) / 10 : null, sidaMm: Math.round(sida * 10000) / 10}];
+    }));
+  };
 }
 /**
  * Ett bens tjocklek (radie i meter) i tio fack längs det, från leden `E` (0) till leden `W` (1), mätt på huden som den
