@@ -75,16 +75,6 @@ export function countLine(proof: Pick<Proof, "files">): string {
 /** The day a proof last changed: "12 nov". */
 export const proofDay = (proof: Pick<Proof, "updatedAt">): string | null => formatDay(proof.updatedAt);
 
-/** How many of its files have each verdict (files without one are not counted). */
-export function verdictTally(proof: Pick<Proof, "labels" | "verdicts" | "files"> & { takes?: Proof["takes"] }): Record<ProofVerdict, number> {
-  const tally: Record<ProofVerdict, number> = { ok: 0, remarks: 0, failed: 0, unreviewed: 0 };
-  for (const f of proof.files) {
-    const v = proofVerdict(proof, f.name);
-    if (v) tally[v]++;
-  }
-  return tally;
-}
-
 /** The picture a proof's card shows: its first picture, else a frame of its first film (a second in, past any black start). */
 export function coverOf(proof: Pick<Proof, "labels" | "verdicts" | "files" | "fps">): { kind: "image"; path: string } | { kind: "video"; path: string; frame: number } | null {
   const { films, pictures } = proofFiles(proof);

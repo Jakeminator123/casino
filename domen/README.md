@@ -24,8 +24,8 @@ domen/
 Kommandona körs från repots rot.
 
 - **Det han ska se är ett prov** i `prov/<namn>/` (skillen `visa-for-jakob`): studions Granska visar det
-  (`/studio/granska/?prov=<namn>`). En domares dom står i provets `proof.json`, i blocket `domare`, aldrig som hans.
-  Den som gör något tar genast bort det som blev underkänt eller ersatt, med `node lagret/radera.ts`.
+  (`/studio/granska/?prov=<namn>`). Jakob kan svara direkt vid filen. En separat fråga med egna svarsalternativ får ett kort i Beslut.
+  När en underkänd tagning har ersatts används `node lagret/radera.ts` för att ta bort den gamla.
 - **Hans ord:** läs det han har skrivit om proven med `node domen/verktyg/proof-notes.ts` (`--alla`, `--answer <nr>
   "<text>"`, `--read <nr>`) före ett svar till honom. Hans svar på korten i Beslut och hans ord om proven skrivs bara av
   hans klick, mot den revision sidan läste, under låset i `../lagret/write-lock.ts`; varje ändring loggas i `.runtime/`.

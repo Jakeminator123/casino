@@ -63,8 +63,7 @@ node filmen/runway-api.ts collect <namn> <fil>     väntar och sparar det levere
 2. **Efterarbetet:** en film i nyckelfärger får dockans takt och läggs på vårt bord med
    `filmen/efterarbete/i-dockans-takt.ts` och `filmen/efterarbete/lagg-pa-bord.ts` (verktygens huvud säger hur;
    `ny_dealer.py --steg 7` gör det för en giv).
-3. **Granska** (skillen `granska-film`) och visa det som ett prov (skillen `visa-for-jakob`). Den som gjorde en
-   underkänd tagning tar bort filen.
+3. **Spela upp och visa filmen** i Granska (skillen `visa-for-jakob`). Vid ett synligt fel hjälper `granska-film` att hitta orsaken.
 
 ## Fällorna
 

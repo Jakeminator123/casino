@@ -305,19 +305,17 @@ export default function Kit() {
           </div>
         </Section>
 
-        <Section id="marken" title="Märken" note="Tecken och färg, aldrig bara färg. Streckad kant: en granskare, inte Jakob.">
+        <Section id="marken" title="Märken" note="Omdömen visas med både tecken och färg.">
           <Panel>
             <Row label="Prov">
               <ProofChip verdict="ok" />
               <ProofChip verdict="remarks" />
               <ProofChip verdict="failed" />
-              <ProofChip verdict="unreviewed" />
             </Row>
             <Row label="Små">
               <ProofChip verdict="ok" size="sm" />
               <ProofChip verdict="remarks" size="sm" />
               <ProofChip verdict="failed" size="sm" />
-              <ProofChip verdict="unreviewed" size="sm" />
             </Row>
             <Row label="Räknare">
               <Badge>109</Badge>

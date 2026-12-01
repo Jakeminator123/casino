@@ -8,6 +8,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Fungerar**
 
+- Nya filmer och bilder visas direkt i Granska. Du kan välja Bra eller Inte bra och skriva en kommentar på samma ställe. Beslut används för separata val.
+
 - Vilan är B sedan 2026-11-30: händerna plant på filten framför honom, och de rör sig lite i Väntan.
 - Sex korta slingor (0,8–1,8 s) går genom vilan, var och en med en liten egen handrörelse, spelade i en skriven
   ordning så att ingen följer på sig själv. Rörelserna är små: de syns i närbild men knappt genom livebordets kamera.
@@ -39,7 +41,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- Granskaren tas bort i grunden och repot städas från det som saknar värde (Jakob 2026-12-01). Sedan grundrörelserna
+- Repot städas från det som saknar värde (Jakob 2026-12-01). Sedan grundrörelserna
   i Kartan, så att en hel runda kan spelas in.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
@@ -64,7 +66,6 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   och samma film klippt i sina slingor och ihopsatt i samlingens ordning (17 s, inget nytt anrop). Rycker det i
   skarvarna i film 11? Bilderna redo vid skon och vilan genom plats 1 har din Bra. Viktors film med två givar genom
   plats 1 skrivs om när rättningen av rycken är inne, och läggs på ditt ja.
-- Vad du tycker om Camilas film 12 (alla sju platser) och provet om armbågen.
 - RunPod: får rutor ur filmen av Danilo och Frasse skickas till en hyrd maskin, för bättre djup i mätningen?
 - Vad som ska ligga bakom dockans bord i en film. I dag är det grått; ett målat rum kostar cirka 6 krediter per vinkel.
 - Fyra äldre förberedda anrop för Camila (118, 141, 25 och 661 krediter): säg till om de ska bort.
@@ -256,9 +257,8 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
 
 ### Kvar utanför ordningen
 
-- **Städningens andra del** (när grenarna för rörelserna är ihopslagna): mappen `domen/`, filen `DOMAR.md`, skillen
-  `doma` och fältet `domare` byter namn efter orden bedömning och granskare; gamla prov tas bort med det bestående i
-  hans anteckningar fört till `DOMAR.md`; `AGENTS.md` kortas.
+- **Städningens andra del** (när grenarna för rörelserna är ihopslagna): gamla prov gås igenom och bestående önskemål förs till
+  `domen/DOMAR.md` innan ersatta prov tas bort.
 - **Spegla** kan bara hela givar till kort 1 och väntorna: kort 2–7, sekvenser och tagningar går inte att spegla än.
 - **Filmen från två vinklar med en bakgrund för sig** (hans idé): dealern skuren ur den gröna filmen och lagd på en bild
   av Dockans bord genom samma kamera. Prövat utan kostnad från livebordets kamera. Kvar: en bakgrund bakom bordet,

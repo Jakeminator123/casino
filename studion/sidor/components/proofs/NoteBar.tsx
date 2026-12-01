@@ -115,7 +115,7 @@ export function NoteBar({ notes, proof, file, className }: { notes: ProofNotes; 
               aria-pressed={on}
               disabled={busy}
               title={on ? `${CHOICE_WORD[value]} (klicka för att ta bort)` : CHOICE_WORD[value]}
-              onClick={() => void save(on ? null : value, note?.text ?? "")}
+              onClick={() => void save(on ? null : value, writing ? draft : (note?.text ?? ""))}
               className={cn(
                 "inline-flex h-6 items-center gap-1 rounded-sm border px-1.5 text-2xs font-medium transition-colors duration-150 disabled:opacity-50 [&_svg]:size-3",
                 on ? (value === "bra" ? "border-[#6cc595]/60 bg-[#6cc595]/12 text-[#8fd8b0]" : "border-[#ef8b8b]/60 bg-[#ef8b8b]/12 text-[#f3a5a5]") : "border-line text-dim hover:border-line-strong hover:text-ink",
@@ -141,7 +141,7 @@ export function NoteBar({ notes, proof, file, className }: { notes: ProofNotes; 
       </div>
       {writing ? (
         <div className="flex flex-col gap-1.5">
-          <TextArea aria-label="Din kommentar" value={draft} maxLength={TEXT_LIMIT} rows={2} autoFocus onChange={(e) => setDraft(e.target.value)} />
+          <TextArea aria-label="Din kommentar" disabled={busy} value={draft} maxLength={TEXT_LIMIT} rows={2} autoFocus onChange={(e) => setDraft(e.target.value)} />
           <div className="flex flex-wrap items-center gap-1.5">
             <Button size="sm" variant="primary" loading={busy} onClick={() => void save(note?.choice ?? null, draft)}>
               Spara
