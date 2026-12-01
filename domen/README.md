@@ -17,6 +17,7 @@ domen/
                        extern-domare.ts (en andra blick från en annan tillverkares modell; ett betalt anrop, på
                        hans ord: bara filer som verkligen ligger i provets mapp eller dess underlag skickas,
                        ../lagret/may-leave.ts, och taken prövas och bokas under ../lagret/write-lock.ts)
+    rapporter/         sparade externa klippgranskningar med filernas kontrollsummor och uppföljning i Studion
   tester/              registrens regler, lagren, den externa domarens spärrar, var underlagets rutor får skrivas och
                        kortvarningens räkning
 ```
