@@ -26,6 +26,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Grunddockan, Viktor och Camila har alla 22 rörelsetyper i Karta. De ger kort 1–7 till spelarna och till sig själva, vänder sitt dolda kort, pekar, hanterar marker och samlar in korten. Karta öppnar varje variant i Dockan.
 - I Karta → Källsegment spelar grunddockan Danilos 706 och Frasses 892 segment i filmens tempo.
 - I Granska visar `kallhander-och-kort-20261201` grunddockans kortvändning och insamling före och efter handmätningen. Vänster långfinger följer Danilos kort över på framsidan. I insamlingen går tolv kort från filten till slasken. Greppet bakom kortet och släppet i slasken är rekonstruerade där filmen skymmer dem.
+- Karta öppnas på Bordet. Välj vilka enskilda kort som finns kvar hos dealern och på plats 1–7. En insamling går från A1 via de valda korten till slasken och A1S. Exemplet med två hos dealern och två på plats 7 använder samma rörelse som andra uppställningar. Den delen av svepet som går till plats 7 är omriktad. Under bordet går varje giv eller gest att öppna för precis den valda platsen.
 - Dockorna står vid bordet. Kortens höjd över filten, kamerorna och ankarena är desamma. Den skattade höjden från golv till filt är 1,05 m. Sidobilden i provet visar Viktors ställning.
 - Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,
   och en runda blir upp till 1,8 s kortare. Från plats 1–3 rätar dealern på sig medan handen går hem, och höger
