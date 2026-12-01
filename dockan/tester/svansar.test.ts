@@ -247,3 +247,20 @@ test('vägen direkt hem till vilan: axlarna och huvudet följer handen och har g
   }
   assert.deepEqual(fel, []);
 });
+
+// HÖGER ARMBÅGE HÄNGER UNDER AXELN (granskaren 2026-12-01, sett i bild: från Danilos plats 1–3 stod armbågen upp till 75 mm över
+// axeln, överarmen vågrät och underarmen hängande, mot källornas 191–251 mm under). Givens bål är vriden mot platsen så långt armen
+// behövde för att nå kortet, och där handen går tvärs framför bröstet kommer bålen nu hem i tid (lyft/vilan.ts balensBehov,
+// balensVag): armbågen minst SVANS.vilan.armbageUnder under axeln i varje ruta, som givens egen de sista 40 rutorna före svansen
+// (45–89 mm). Axlarna går ändå högst SVANS.axelMest per ruta, med arvet som direkt till nästa kort (AXELN): de dras inte med i
+// handens fart. En persons docka går i grunddockans takt, också bålens, så hennes axlar går lite fortare där hon är större.
+test('vägen direkt hem till vilan: höger armbåge hänger under axeln, och axlarna dras inte med i handens fart', () => {
+  const fel: string[] = [];
+  for (const docka of Object.keys(LIVE_DOLLS)) for (const kalla of KALLOR) for (const id of KORTPLATSER) {
+    const F = hemTillVilan(docka, id, kalla).frames, vem = `${docka} ${id} ${kalla}`, over = F.map(f => f.R.e[1] - f.R.s[1]), mest = Math.max(...over);
+    if (mest > -SVANS.vilan.armbageUnder) fel.push(`${vem}: armbågen ${Math.round(mest * 1000)} mm från axelns höjd i ruta ${over.indexOf(mest)}`);
+    const axel = Math.max(...F.slice(1).map((f, i) => Math.max(len(sub(f.R.s, F[i].R.s)), len(sub(f.L.s, F[i].L.s)))));
+    if (axel * 1000 > AXELN.mestMm) fel.push(`${vem}: en axel går ${(axel * 1000).toFixed(1)} mm på en ruta`);
+  }
+  assert.deepEqual(fel, []);
+});

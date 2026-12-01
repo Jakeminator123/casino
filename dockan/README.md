@@ -92,9 +92,10 @@ Kommandona körs från repots rot.
   vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
   (`editor/ordnare.ts`) gör händelserna till en sekvens från vilan och hem till vilan: vägen efter varje kort väljs av
   mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där svansen tar vid
-  (där handen står stillast vid kortet).
+  (där handen står stillast vid kortet). Efter rundans sista kort och före en vila går handen direkt hem till vilan; en
+  paus efter rundans sista kort (`4,paus`) är en paus i spelet, och där går handen hem till skon och sedan hem.
   Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med det som saknas
-  (dealerns kort, svansen efter kort 3–7, vägen direkt hem till vilan). `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
+  (dealerns kort, och svansarna efter kort 3–7: där går handen hem över skon). `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
   som bara säger var i slingornas varv rundan börjar; utan det börjar den med den första, och ingenting slumpas. I varje
   vila spelas en kort slinga, nästa i samlingens ordning. En tagning sparar rundans rörelser vid namn.
 - Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
@@ -210,8 +211,10 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   än hans topp; handen öppnas i luften och sätts ned på filten, underarmen an mot rullen. Vänstern går samtidigt hem från
   skon i vägen `hem` (vårt eget; från plats 1, där högerns arm ligger över dess väg, först när den har passerat, så att
   armarna inte korsar varandra), och axlarna och huvudet reser sig medan handen går, som i källornas lyft (inte efter
-  händerna som i `hem`). Handen vrids högst 6° per ruta; därför är den hemma först efter 1,3–1,7 s från plats 1 och
-  0,9–1,3 s från plats 2, där underarmen svänger ut och tillbaka (filmen: 0,5–0,8 s), och efter 0,5–1,1 s från de andra.
+  händerna som i `hem`). Givens bål är vriden mot platsen så långt armen behövde för att nå kortet; där handen går tvärs
+  framför bröstet (plats 1–3) vrids den tillbaka i tid, så att höger armbåge hänger minst 4 cm under axeln
+  (`lyft/vilan.ts` `balensBehov`, `balensVag`: med bålen i källans takt stod armbågen upp till 75 mm över axeln). Handen
+  vrids högst 6° per ruta och är hemma efter 0,7–1,4 s från plats 1 och 2 (filmen: 0,5–0,8 s) och 0,5–1,1 s från de andra.
   Alla tre går in i svansen i givens fart (arvet): handleden, handens vridning, armbågen,
   huvudet, blicken och axlarna har sitt första steg som givens sista, och skillnaden tonas bort på minst åtta rutor
   (2026-11-30; förut tog svansen vid där lyftet säger att handen går, och handen gick upp till 17 mm per ruta in i
