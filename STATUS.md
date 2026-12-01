@@ -41,10 +41,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- Repot städas från det som saknar värde (Jakob 2026-12-01). Sedan grundrörelserna
-  i Kartan, så att en hel runda kan spelas in.
-- Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
-  dealerns uppvända kort). Nästa steg är att dockan spelar dem.
+- Repot städas från det som saknar värde. De 30 tidigare uppmätta rörelserna går nu att spela i Dockan.
+- I Granska finns `grunddockans-rorelser-20261201` med Viktors kortvändning genom sju kameror, grunddockans svep och insamlingen från plats 1.
 
 **Väntar på dig**
 
@@ -88,14 +86,11 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   mätta, resten ett steg från kortet före. Bordets höjd över golvet är antagen.
 - **Ett bord:** bordet i Dockans vy (`standardbord_live.glb`, byggt i Blender) är den enda standarden för 3D-vyer.
   Scenen (`scenen/bord.ts`) ritar ännu ett eget, utan ramen bakom dealerns kant; den ska visa Dockans.
-- **Grunddockan** (`grund`): kroppen är källornas medel, och samlingen (`dockan/rorelser/samling-grund.json`) har 28
-  givar (kort 1 och 2 till plats 1–7, en per källa; 12 äkta, resten riktade om), 35 andra halvor för kort 3–7 (spelas
-  efter källans väg från skon till handbytet), fyra väntor, sex korta slingor genom vilan (fältet `vila`: ordningen
-  de spelas i), tre svansar efter varje giv till kort 1 och 2 (fältet `svansar`): hem till skon, direkt till handbytet och direkt
-  hem till vilan. Allt börjar och slutar i A1 eller A2.3;
-  handbytet A2M är ett per källa. Danilos giv är förvalet utom första kortet till plats 7. En persondocka (`camila`,
-  `viktor`) får hela samlingen. Rörelserna byggs ur lyften med `node dockan/verktyg/lyft-till-docka.ts --alla` och är
-  genererade: samma kod ger samma filer.
+- **Grunddockan** har 374 rörelsefiler. Schemat samlar dem i 22 rörelsetyper.
+  Till spelarna finns två källor för kort 1–2 och en vald källa för varje kort 3–7. Från alla 49 kortlägen finns en väg
+  till nästa handbyte och en väg till vilan. Samlingen innehåller även dealerns sju egna kort, vilor, kortjustering,
+  vändning, pekning, marker och insamling. Camila och Viktor ärver hela samlingen med sina egna kroppsmått.
+  `node dockan/verktyg/lyft-till-docka.ts --alla` bygger om allt. `--alla --moment` bygger bordsmomenten från de befintliga givarna.
 - **Handbytet** är tolv handställningar satta för hand (`dockan/kropp/handstallningar.ts`). **Armbågen** räknas för hela
   rörelsen på en gång (`armbagensVag`). **Kroppsprovet** (`dockan/verktyg/kropp-prov.ts`) kör alla rörelser på tio
   kroppar i ytterkanterna, och `ny_dealer.py` steg 4 stannar vid hårda fel.
@@ -157,14 +152,10 @@ det inte står att huvudagenten har prövat eller sett dem.
   direkt när nästa kort följer från samma källa, vridningen före en paus, grunden bara där den väljs, ingen slump.
   **Ordnaren finns** (`dockan/editor/ordnare.ts`, en ren funktion; huvudagenten har sett rundan `vila,4,6,d,4,6,d,vila`
   var åttonde ruta och i Dockans panel): `ordna(händelser, …)` ger stegen med ankare, rutan där given lämnas för
-  svansen och varför den valde, och säger vad som saknas (en särskild svans efter spelarnas kort 3–7
-  under en paus). Knappen En runda och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
+  svansen och varför den valde. Även från kort 3–7 går handen direkt till nästa handbyte eller hem till vilan. Knappen En runda och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
   slingornas varv rundan börjar); `titta.ts --runda`. Läget är 0 mm i varje skarv (test för alla tre dockorna).
-  Kvar, i rörelserna själva (underagentens tal, `lyft-till-docka.ts`): **andra kortet ligger i det första** (kort 2
-  vilar i samma plan som kort 1 över 24–36 % av ytan, i alla 14 `p<n>c2`; testet `iVarandra` fäller rundan `4,6,4,6`,
-  som därför står utanför testet; rättat sedan, se "Granskningarnas fynd"), och farten in i svansen (rättad, se samma
-  ställe: svansen tar nu vid där handen står stillast). Kort 3–7 har ingen svans, `lyft-kolla.ts` spärrar på 53 av 56 svansar (mest ärvt från given), och
-  `lyft-grund-p3-frasse` hoppar 39,5 mm i handleden mellan ruta 37 och 38.
+  Kort och hand hålls över tidigare kort även mellan bildrutorna. Öppningen är prövad i 240 bilder per sekund.
+  Äldre givar har fortfarande kroppsfynd, bland annat i Frasses hand och handled (se nedan).
 - **Frasses givar: första halvan är rättad** (2026-11-30; huvudagenten har sett plats 4 i närbild, från sidan och
   genom livebordets kamera, före och efter; Jakob: Bra samma dag, provet `frasse-skon-till-bytet-20261130`). Egna handställningar för honom (`KALLANS.frasse` i
   `dockan/kropp/handstallningar.ts`): vänstern skjuter kortet platt och lågt (handleden 3–5 cm upp, förr 10), kortet

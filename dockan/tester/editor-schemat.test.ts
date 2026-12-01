@@ -80,7 +80,7 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.deepEqual(schemaadress(rad('TILL-SKON'), 'lyft-grund-till-skon', 'grund'), {giv: 'lyft-grund-till-skon', spela: '1'});
   // the hand directly home to rest after a card (HEM-TILL-VILAN): the seat and the card he has chosen, and the address has the seat
   assert.equal(val('HEM-TILL-VILAN', 4, 1), 'lyft-grund-hem-till-vilan-p4-danilo'); assert.equal(val('HEM-TILL-VILAN', 4, 2, 'frasse'), 'lyft-grund-hem-till-vilan-p4c2-frasse');
-  assert.equal(val('HEM-TILL-VILAN', 4, 3), null, 'after card 3 it is missing, not another card\'s');
+  assert.equal(val('HEM-TILL-VILAN', 4, 3), 'lyft-grund-hem-till-vilan-p4c3-danilo');
   assert.deepEqual(schemaadress(rad('HEM-TILL-VILAN'), 'lyft-grund-hem-till-vilan-p4-danilo', 'grund'), {plats: '4', giv: 'lyft-grund-hem-till-vilan-p4-danilo', del: 'sist', spela: '1'});
 });
 
@@ -95,9 +95,9 @@ test('the hand home after a card is that card\'s own: for cards 3 to 7 the last 
     assert.equal(fil, spelas, `${vid}: the same file the collection plays for the card`);
     assert.deepEqual(schemaadress(skon, fil, 'grund'), {plats: String(plats), giv: fil, del: 'sist', spela: '1'}, `${vid}: it begins in the file's last part, where the card has landed`);
     for (const kalla of ['danilo', 'frasse']) { const egen = schemaval(skon.filer, 'grund', {plats, kort, kalla}, samling)!; assert.equal(kortAv(egen), kort, `${vid}, ${kalla}`); }
-    // (the hand directly to the next handover exists only after cards 1 and 2: after card 3 it is missing, not card 1's)
+    // The hand can go directly from each of the seven cards to the next handover.
     const direkt = schemaval(bytet.filer, 'grund', {plats, kort, kalla: null}, samling);
-    if (kort <= 2) assert.equal(kortAv(direkt!), kort, `${bytet.id}, ${id}`); else assert.equal(direkt, null, `${bytet.id}, ${id}: missing, not another card's`);
+    assert.ok(direkt); assert.equal(kortAv(direkt), kort, `${bytet.id}, ${id}`);
   }
 });
 

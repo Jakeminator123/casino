@@ -2,6 +2,7 @@
 // dockan/verktyg/lyft-till-docka.ts):
 // varje rörelse prövas ruta för ruta på livebordet, mot dockans egna mått och mot lyftet den är gjord av.
 //   node dockan/verktyg/lyft-kolla.ts [--json] [<rörelse.json> ...]      (från repots rot; utan filer: alla lyft-*.json)
+//   node dockan/verktyg/lyft-kolla.ts --docka viktor                     (alla Viktors rörelser och deras skarvar)
 //   node dockan/verktyg/lyft-kolla.ts <rörelse.json> --ansikte <ansikte.json>   och huvudet som det syns: ansiktsnätet på dockans film
 //        (titta.ts --giv <rörelsen> --spela-in hela --kamera spel, sedan live-bj/verktyg/lyft.py dockhuvud <filmen> <ansikte.json>)
 //   node dockan/verktyg/lyft-kolla.ts --skarvar <docka> [<mapp>]          bara skarvarna mellan dockans rörelser (skarvar nedan); utan filer
@@ -427,7 +428,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const ai = process.argv.indexOf('--ansikte'), ansikteFil = ai > 0 ? process.argv[ai + 1] : null, si = process.argv.indexOf('--skarvar'), skarvDocka = si > 0 ? process.argv[si + 1] : null;
   // (--skarvar <docka> [<mapp>]: bara skarvarna mellan dockans rörelser, i dockan/rorelser eller mappen)
   if (skarvDocka) { const dir = process.argv[si + 2] && !process.argv[si + 2].startsWith('--') ? path.resolve(process.argv[si + 2]) : DATA, s = skarvar(skarvDocka, dir); skrivSkarvar(s); process.exit(s.sparrar.length ? 1 : 0); }
-  const filer = process.argv.slice(2).filter((a, i, v) => !a.startsWith('--') && v[i - 1] !== '--ansikte'), alla = filer.length ? filer.map(f => path.resolve(f)) : readdirSync(DATA).filter(f => /^lyft-.*\.json$/.test(f)).sort().map(f => path.join(DATA, f));
+  const args = process.argv.slice(2), di = args.indexOf('--docka'), docka = di >= 0 ? args[di + 1] : null;
+  if (di >= 0 && (!docka || !/^[a-z0-9]+$/.test(docka) || !existsSync(path.join(DATA, 'samling-' + docka + '.json')))) {
+    console.error('Ange en byggd docka efter --docka.'); process.exit(1);
+  }
+  const filer = args.filter((a, i) => !a.startsWith('--') && !['--ansikte', '--docka'].includes(args[i - 1]));
+  const alla = filer.length ? filer.map(f => path.resolve(f)) : readdirSync(DATA)
+    .filter(f => f.startsWith(docka ? `lyft-${docka}-` : 'lyft-') && f.endsWith('.json')).sort().map(f => path.join(DATA, f));
   const samlingar = new Map<string, Samling>();
   const ut = alla.map(fil => {
     const m = JSON.parse(readFileSync(fil, 'utf8')) as MomentMotion;
@@ -438,7 +445,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     return kolla(fil, m as Motion);
   });
   // (utan filer också skarvarna mellan källor, för varje docka som har en samling: grunddockan)
-  const skarvarna = filer.length ? [] : readdirSync(DATA).flatMap(f => /^samling-([a-z0-9]+)\.json$/.exec(f)?.[1] ?? []).map(d => skarvar(d));
+  const skarvarna = filer.length ? [] : docka ? [skarvar(docka)] : readdirSync(DATA).flatMap(f => /^samling-([a-z0-9]+)\.json$/.exec(f)?.[1] ?? []).map(d => skarvar(d));
   if (ansikteFil && ut.length === 1) {
     const r = ut[0];
     const m = JSON.parse(readFileSync(alla[0], 'utf8')) as MomentMotion;

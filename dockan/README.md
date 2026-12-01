@@ -98,8 +98,7 @@ Kommandona körs från repots rot.
   mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där svansen tar vid
   (där handen står stillast vid kortet). Efter rundans sista kort och före en vila går handen direkt hem till vilan; en
   paus efter rundans sista kort (`4,paus`) är en paus i spelet, och där går handen hem till skon och sedan hem.
-  Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med det som saknas
-  (dealerns kort, och svansarna efter kort 3–7: där går handen hem över skon). `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
+  Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med eventuella saknade filer. `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
   som bara säger var i slingornas varv rundan börjar; utan det börjar den med den första, och ingenting slumpas. I varje
   vila spelas en kort slinga, nästa i samlingens ordning. En tagning sparar rundans rörelser vid namn.
 - Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
@@ -107,8 +106,7 @@ Kommandona körs från repots rot.
   går inte att välja. Under Alla rörelser står rörelseschemats rörelser för dockan: de som finns spelas med ett klick,
   de andra står som saknas (`schemat.ts`; samma filer och samma schema som studions Karta läser). En rörelse vars filer
   är för flera kort gäller kortet du står på: handen hem till skon efter kort 3–7 är den sista delen av kortets andra
-  halva (`bytet-p<n>c<m>`), och en rörelse kortet inte har (handen direkt till nästa handbyte efter kort 3–7) står som
-  saknas, aldrig som ett annat korts. `?giv=` spelar en rörelse (`lyft-…`): ett ankare eller en samling, som ligger
+  halva (`bytet-p<n>c<m>`). Därifrån finns även en direkt väg till nästa handbyte och en väg tillbaka till vilan. `?giv=` spelar en rörelse (`lyft-…`): ett ankare eller en samling, som ligger
   bland rörelserna, sägs i vanliga ord, och inget visas i stället.
 - En tagning öppnas med listan i panelen, `?tagning=<namn>` eller `titta.ts --tagning <namn>`, och tagningen som en
   film spelades in med öppnas med `?film=<filmens namn>` eller `titta.ts --film <filmens namn>`.
@@ -229,7 +227,7 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   Editorn spelar en svans ensam (`?giv=`, med det givna kortet på sin plats) och efter sin giv i en sekvens: given lämnas
   i svansens ruta (`editor/rorelse.ts` `klippFor`), det lagda kortet ligger kvar, och en svans vägras efter en annan giv.
   Vilka svansar en runda får väljer ordnaren (`editor/ordnare.ts`) med mönstret. `lyft-kolla.ts` säger
-  handens vridning per ruta. Kort 3–7 har ingen svans än. Kontraktet håller `tester/svansar.test.ts`.
+  handens vridning per ruta. För kort 3–7 börjar vägen till nästa handbyte och vägen direkt till vilan i samma ruta i kortets giv från bytet. Kontraktet håller `tester/svansar.test.ts`.
 - **Händerna i en giv är satta för hand** (Jakob 2026-11-30): handbytet är samma få ögonblick i varje giv, och vart och
   ett är en ställning med namn i `kropp/handstallningar.ts`: fingrarnas och tummens leder i grader, handens lutning mot
   filten och var kortet sitter i handen. Båda: `vilar` (vilan). Vänstern: `vidSkon`, `drar`, `skjuter`, `lamnar`, `slapper`, `hem`. Högern:
