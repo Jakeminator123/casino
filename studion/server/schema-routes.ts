@@ -114,7 +114,7 @@ export function dockanFor(docka: string, fil: string, plats: string | null, forv
   return `/dockan/?${q}`;
 }
 
-type Fil = {etikett?: string; namn: string; docka: string; rorelser: string[]; plats: string | null; slag: Slag; text: string};
+type Fil = {spelarplats?: string; etikett?: string; namn: string; docka: string; rorelser: string[]; plats: string | null; slag: Slag; text: string};
 /** Samlingen så som schemat läser den (lyft-till-docka.ts korSamling): förvalet per kort namn (p4, vantan-1) och per kortplats. */
 type Samling = {
   moment?: Moment[]; docka?: string; forval?: Record<string, string>; kortplatser?: Record<string, {forval?: string}>;
@@ -142,7 +142,7 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
     const h = await las(namn), docka = dockaAv(namn, h);
     if (!dockor.includes(docka)) return;
     const m = moment.get(namn), plats = m?.plats && platsOchKort(m.plats) ? m.plats : kortAv(namn, h), kalla = typeof h?.marke?.kalla === 'string' ? h.marke.kalla : null;
-    filer.set(namn, {namn, docka, rorelser: [rorelse], plats, slag, etikett: m ? [m.plats && /^P[1-7]$/.test(m.plats) ? `plats ${m.plats.slice(1)}` : plats ? kortplatsOrd(plats) : `${m.fran} → ${m.till}`, m.kalla].filter(Boolean).join(' · ') : undefined, text: text(plats, kalla ? `${kalla}${forvalda.has(namn) ? ', förvald' : ''}` : null)});
+    filer.set(namn, {namn, docka, rorelser: [rorelse], plats, slag, spelarplats: m?.plats && /^P[1-7]$/.test(m.plats) ? m.plats : undefined, etikett: m ? [m.plats && /^P[1-7]$/.test(m.plats) ? `plats ${m.plats.slice(1)}` : plats ? kortplatsOrd(plats) : `${m.fran} → ${m.till}`, m.kalla].filter(Boolean).join(' · ') : undefined, text: text(plats, kalla ? `${kalla}${forvalda.has(namn) ? ', förvald' : ''}` : null)});
   };
   // Grunddockans katalog gäller även på persondockorna. Bara de filer som dockan har går att öppna.
   const text = (plats: string | null, kalla: string | null) => `rörelse${plats ? `, ${kortplatsOrd(plats)}` : ''}${kalla ? ` (${kalla})` : ''}`;
@@ -165,7 +165,7 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
       namnda.add(namn); ankaren.push({docka, ankare: a.id, fil: `${KALLOR.data}/${namn}.json`});
     }
   }
-  for (const f of filer.values()) for (const r of f.rorelser) poster.push({docka: f.docka, rorelse: r, slag: f.slag, plats: f.plats, etikett: f.etikett, text: f.text, fil: `${KALLOR.data}/${f.namn}.json`, oppna: dockanFor(f.docka, f.namn, f.plats, samlingar.get(f.docka)?.forval), oppnaOrd: 'Öppna i Dockan'});
+  for (const f of filer.values()) for (const r of f.rorelser) poster.push({docka: f.docka, rorelse: r, slag: f.slag, plats: f.plats, spelarplats: f.spelarplats, etikett: f.etikett, text: f.text, fil: `${KALLOR.data}/${f.namn}.json`, oppna: dockanFor(f.docka, f.namn, f.plats, samlingar.get(f.docka)?.forval), oppnaOrd: 'Öppna i Dockan'});
   if (kat.samling && !data.has(`${kat.samling}.json`)) fel.push(`Katalogens samling ${kat.samling} finns inte bland dockans rörelser.`);
   for (const n of data) if (!namnda.has(n.replace(/\.json$/, ''))) utanfor.push({slag: 'fil-utanfor', fil: `${KALLOR.data}/${n}`, text: 'En fil som katalogen inte nämner.'});
 
@@ -181,7 +181,7 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
       for (const f of lyften.filter(l => l.docka === docka)) if (bas.includes(`-${f.namn.slice(`lyft-${docka}-`.length)}-`)) av(f, k);
     }
   }
-  for (const [namn, ks] of klippAv) { const f = filer.get(namn)!; for (const r of f.rorelser) poster.push({docka: f.docka, rorelse: r, slag: 'klipp', plats: f.plats, text: `${ks.length} klipp`, fil: `${KALLOR.klipp}/${ks[0]}`, oppna: dockanFor(f.docka, f.namn, f.plats, samlingar.get(f.docka)?.forval), oppnaOrd: 'Öppna i Dockan'}); }
+  for (const [namn, ks] of klippAv) { const f = filer.get(namn)!; for (const r of f.rorelser) poster.push({docka: f.docka, rorelse: r, slag: 'klipp', plats: f.plats, spelarplats: f.spelarplats, text: `${ks.length} klipp`, fil: `${KALLOR.klipp}/${ks[0]}`, oppna: dockanFor(f.docka, f.namn, f.plats, samlingar.get(f.docka)?.forval), oppnaOrd: 'Öppna i Dockan'}); }
 
   return {poster, ankaren, utanfor, fel};
 }

@@ -12,6 +12,7 @@ import { arKallmoment, KALLMOMENT } from "../../../../dockan/editor/kallmoment.t
 import { Smarorelser } from "./Smarorelser";
 import { medLivsval } from "@/lib/workshops";
 import { drawn } from "./SchemaGraph";
+import { vidKort } from "@/lib/bordskort";
 import { SLAG_ORD, STATUS_ORD, finnsFor, platsOchKort, type Post, type Schema, type Status } from "@/lib/schemat";
 
 export const STATUS_TONE: Record<Status, BadgeTone> = { finns: "ok", delvis: "wait", saknas: "bad", förslag: "brass" };
@@ -45,8 +46,10 @@ function chipOf(p: Post): string {
 }
 
 /** What one doll has of a motion: a row per kind, with a link per place. */
-function DollRow({ schema, docka, rorelse, liv }: { liv: string | null; schema: Schema; docka: Schema["dockor"][number]; rorelse: string }) {
-  const { poster, slag } = finnsFor(schema, docka.id, rorelse);
+function DollRow({ schema, docka, rorelse, liv, kortplats }: { liv: string | null; schema: Schema; docka: Schema["dockor"][number]; rorelse: string; kortplats: string | null }) {
+  const alla = finnsFor(schema, docka.id, rorelse);
+  const poster = kortplats ? alla.poster.filter(p => vidKort(p, kortplats)) : alla.poster;
+  const slag = alla.slag.filter(s => poster.some(p => p.slag === s));
   return (
     <li className="flex flex-col gap-1.5 py-2.5 first:pt-0">
       <span className="font-medium text-ink">{docka.namn}</span>
@@ -126,7 +129,7 @@ function FilmTable({ schema, segment }: { schema: Schema; segment: string | null
   );
 }
 
-export function MotionSheet({ schema, id, onClose, onAnchor, liv, onLiv }: { liv: string | null; onLiv: (val: Livsdel | "alla") => void; schema: Schema; id: string | null; onClose: () => void; onAnchor: (id: string) => void }) {
+export function MotionSheet({ schema, id, docka, kortplats, onClose, onAnchor, liv, onLiv }: { docka: string; kortplats: string | null; liv: string | null; onLiv: (val: Livsdel | "alla") => void; schema: Schema; id: string | null; onClose: () => void; onAnchor: (id: string) => void }) {
   const r = id ? schema.rorelser.find((x) => x.id === id) ?? null : null;
   return (
     <Sheet
@@ -161,13 +164,13 @@ export function MotionSheet({ schema, id, onClose, onAnchor, liv, onLiv }: { liv
               Spela {KALLMOMENT[r.id].kalla}s uppmätta händer
             </Link> : null}
           </Section>
-          <Section title="Dockorna">
+          <Section title={kortplats ? `Spela vid ${kortplats.replace(/^P(\d+)\.C(\d+)$/, "plats $1, kort $2").replace(/^D\.C(\d+)$/, "dealerns kort $1")}` : "Dockorna"}>
             {schema.poster.some((p) => p.rorelse === r.id && p.oppna && p.slag !== "klipp") ? (
               <div className="mb-4"><Smarorelser liv={liv} onChange={onLiv} /></div>
             ) : null}
             <ul className="divide-y divide-line">
-              {schema.dockor.map((d) => (
-                <DollRow liv={liv} key={d.id} schema={schema} docka={d} rorelse={r.id} />
+              {schema.dockor.filter(d => !kortplats || d.id === docka).map((d) => (
+                <DollRow liv={liv} key={d.id} schema={schema} docka={d} rorelse={r.id} kortplats={kortplats} />
               ))}
             </ul>
           </Section>

@@ -16,6 +16,7 @@ import { Button, ErrorState, Panel, SegmentedControl, Skeleton, Tabs, buttonClas
 import { AnchorSheet, MotionSheet } from "./MotionSheet";
 import { LIVSDELAR, valdaLivsdelar, type Livsdel } from "../../../../dockan/editor/livsdelar.ts";
 import { Kallsegmentslista } from "./Kallsegmentslista";
+import { BordetsKort } from "./BordetsKort";
 import { Smarorelser } from "./Smarorelser";
 import { medLivsval } from "@/lib/workshops";
 import { PlatsGrid, cellsOf } from "./PlatsGrid";
@@ -28,7 +29,7 @@ function useAddress() {
   const set = useCallback((patch: Record<string, string | null>) => {
     const p = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(patch)) {
-      if (value) p.set(key, value);
+      if (value !== null) p.set(key, value);
       else p.delete(key);
     }
     window.history.replaceState(null, "", `${window.location.pathname}?${p}`);
@@ -38,7 +39,8 @@ function useAddress() {
 
 export function SchemaView() {
   const { params, set } = useAddress();
-  const kallvy = params.get("vy") === "kallsegment";
+  const vy = params.get("vy") ?? (params.has("stadium") || params.has("ankare") || params.has("rorelse") || params.has("saknas") ? "schema" : "bord");
+  const kallvy = vy === "kallsegment";
   const [schema, setSchema] = useState<Schema | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -71,8 +73,8 @@ export function SchemaView() {
   };
   const ankare = params.get("ankare");
   const missing = params.get("saknas") === "1";
-  const pick = useCallback((id: string) => set({ rorelse: id, ankare: null }), [set]);
-  const pickAnchor = useCallback((id: string) => set({ ankare: id, rorelse: null }), [set]);
+  const pick = useCallback((id: string, kort?: string) => set({ vy, rorelse: id, kortplats: kort ?? null, ankare: null }), [set, vy]);
+  const pickAnchor = useCallback((id: string) => set({ vy, ankare: id, rorelse: null, kortplats: null }), [set, vy]);
   const cells = useMemo(() => (schema && docka ? cellsOf(schema, docka) : null), [schema, docka]);
   const filled = cells ? [...cells.values()].filter((c) => c.slag.length).length : 0;
   // Cards with only the second half of the deal (played after the source's way to the handover).
@@ -88,8 +90,8 @@ export function SchemaView() {
         </Button>
       }
     >
-      <Tabs label="Visa i Karta" value={kallvy ? "kallsegment" : "schema"} onChange={vy => set({vy, rorelse: null, ankare: null})} items={[
-        {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"},
+      <Tabs label="Visa i Karta" value={vy} onChange={vy => set({vy, rorelse: null, kortplats: null, ankare: null})} items={[
+        {value: "bord", label: "Bordet"}, {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"},
       ]} className="mb-4" />
       {kallvy ? (
         <Kallsegmentslista params={params} satt={set} round={round} retry={() => setRound((n) => n + 1)} />
@@ -101,13 +103,19 @@ export function SchemaView() {
         <div className="space-y-5">
           <SegmentedControl label="Docka" value={docka.id} onChange={(v) => set({ docka: v })} options={schema.dockor.map((d) => ({ value: d.id, label: d.namn }))} />
 
+          {vy === "bord" ? <>
+            <BordetsKort schema={schema} docka={docka} liv={liv} val={params.get("bordskort")}
+              andra={kort => set({vy: "bord", bordskort: kort})} visa={pick} />
+            <Smarorelser liv={liv} onChange={valjLiv} />
+          </> : <>
           <Smarorelser liv={liv} onChange={valjLiv} />
 
           {schema.runda ? <RoundPath liv={liv} schema={schema} docka={docka.id} onPick={pick} onAnchor={pickAnchor} /> : null}
 
           <Panel title="Kortplatserna" actions={<span className="text-sm text-dim tabular-nums">{filled} hela{halves ? ` och ${halves} från bytet` : ""} av {docka.platser.length}</span>}>
-            <PlatsGrid liv={liv} schema={schema} docka={docka} cells={cells!} onPick={(id) => pick(id)} />
+            <PlatsGrid liv={liv} schema={schema} docka={docka} cells={cells!} onPick={pick} />
           </Panel>
+          </>}
 
           <Panel
             title="Schemat"
@@ -150,7 +158,7 @@ export function SchemaView() {
       )}
       {!kallvy && schema && docka ? (
         <>
-          <MotionSheet liv={liv} onLiv={valjLiv} schema={schema} id={rorelse} onClose={() => set({ rorelse: null })} onAnchor={pickAnchor} />
+          <MotionSheet liv={liv} onLiv={valjLiv} schema={schema} id={rorelse} kortplats={params.get("kortplats")} docka={docka.id} onClose={() => set({ rorelse: null, kortplats: null })} onAnchor={pickAnchor} />
           <AnchorSheet schema={schema} id={ankare} docka={docka.id} onClose={() => set({ ankare: null })} onPick={pick} />
         </>
       ) : null}

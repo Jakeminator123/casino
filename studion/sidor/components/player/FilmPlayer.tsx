@@ -72,8 +72,8 @@ export type FilmPlayerProps = {
   keys?: boolean;
   /** The film has sound: a sound button, and it plays with sound. */
   audio?: boolean;
-  /** Opt-in diagnostic view of decoded frames from this same video element. */
-  drawToCanvas?: boolean;
+  /** Show the decoded frame of this same video when paused, or every frame for diagnostics. */
+  drawToCanvas?: boolean | "paused";
   /** Width / height of the picture before the film says (default 3:2). */
   aspect?: number;
   /** Shown after the frame count, for the frame on screen: a chapter's name. */
@@ -278,6 +278,7 @@ export function FilmPlayer({
     if (!context) return;
     let last: number | null = null;
     const draw = (f: number) => {
+      if (drawToCanvas === "paused" && !v.paused) return;
       if (f === last || v.seeking || v.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || v.currentSrc !== v.src || !v.videoWidth || !v.videoHeight) return;
       if (surface.width !== v.videoWidth) surface.width = v.videoWidth;
       if (surface.height !== v.videoHeight) surface.height = v.videoHeight;
@@ -381,6 +382,7 @@ export function FilmPlayer({
         window.clearTimeout(loopTimer.current);
         loopTimer.current = null;
       }
+      drawFrame.current?.(frameOfTime(v.currentTime, live.current.fps));
       setPlaying(false);
       live.current.onPlayingChange?.(false);
     };
@@ -458,7 +460,7 @@ export function FilmPlayer({
 
   const empty = !src;
   const click = onToggle ?? toggle;
-  const canvasReady = drawToCanvas && loaded && !failed && src !== null && canvasSource === src;
+  const canvasReady = drawToCanvas && (drawToCanvas !== "paused" || !playing) && loaded && !failed && src !== null && canvasSource === src;
   return (
     <div
       role="group"

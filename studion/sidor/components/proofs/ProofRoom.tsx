@@ -13,7 +13,6 @@ import type { Proof } from "../../lib/api.ts";
 import { chapterAt, chaptersOf, countLine, formatBytes, pickFile, proofDay, proofFiles, proofTitle, unwrap, type ProofEntry } from "../../lib/proofs.ts";
 import { splitLabel } from "../../lib/verdict.ts";
 import { FilmPlayer, type FilmMark } from "../player";
-import { Fold } from "../review/Fold";
 import { ProofChip } from "./ProofChip";
 import { cn } from "../ui/cn";
 import { ImageViewer } from "./ImageViewer";
@@ -53,7 +52,7 @@ function More({ entry }: { entry: ProofEntry }) {
 }
 
 export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: string | null; notes: ProofNotes; onFile: (name: string | null) => void }) {
-  const drawToCanvas = useSearchParams().get("canvas") === "1";
+  const drawToCanvas = useSearchParams().get("canvas") === "1" ? true : "paused";
   const files = useMemo(() => proofFiles(proof), [proof]);
   const { films, pictures } = files;
   const { film, index: viewing } = pickFile(files, file);
@@ -71,18 +70,19 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
         <h2 className="font-display text-2xl font-semibold tracking-[-0.015em] text-ink">{title}</h2>
         <span className="text-sm text-faint">
           {subtitle ? <span className="text-dim">{unwrap(subtitle)} · </span> : null}
-          {meta} · <span className="font-mono text-xs">{proof.id}</span>
+          {meta}
         </span>
         {proof.problem ? <p className="mt-1 text-sm text-underkand">{proof.problem}</p> : null}
         {proof.description ? (
-          <Fold lines={2} className="mt-1 text-sm leading-6 text-dim" more="Visa hela beskrivningen">
-            {proof.description}
-          </Fold>
+          <details className="text-sm text-dim">
+            <summary className="w-fit cursor-pointer font-medium text-brass hover:text-brass-hi">Om inspelningarna</summary>
+            <p className="mt-2 leading-6">{proof.description}</p>
+          </details>
         ) : null}
       </div>
 
       {film ? (
-        <section aria-label="Filmer" className={cn("grid gap-4", films.length > 1 ? "grid-cols-[minmax(0,1fr)_300px]" : "grid-cols-1")}>
+        <section aria-label="Filmer" className={cn("grid grid-cols-1 gap-4", films.length > 1 && "xl:grid-cols-[minmax(0,1fr)_270px]")}>
           <div className="flex min-w-0 flex-col gap-3">
             <FilmPlayer
               key={film.file.path}
@@ -95,7 +95,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
               counter={(f) => chapterAt(chapters, f)?.label ?? null}
               label={`Film: ${film.name}`}
               onLoaded={(info) => setFrames({ path: film.file.path, count: info.frames })}
-              className="h-[min(66vh,700px)] min-h-[300px]"
+              className="h-[clamp(225px,55vw,66vh)] max-h-[700px]"
             />
             <div className="flex min-w-0 flex-col gap-1 px-1">
               <FileName entry={film} size="md" />
@@ -104,11 +104,11 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
             </div>
           </div>
           {films.length > 1 ? (
-            <aside aria-label="Spellista" className="flex max-h-[min(66vh,700px)] min-h-0 flex-col rounded-lg border border-line bg-surface">
+            <aside aria-label="Spellista" className="flex min-h-0 flex-col rounded-lg border border-line bg-surface xl:max-h-[min(66vh,700px)]">
               <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-3.5 text-sm font-semibold text-ink">
                 <Film className="size-4 text-dim" /> {films.length} filmer
               </div>
-              <ol className="min-h-0 flex-1 overflow-y-auto p-1.5 scrollbar-gutter-stable">
+              <ol className="grid min-h-0 flex-1 grid-cols-1 gap-0.5 overflow-y-auto p-1.5 sm:grid-cols-2 xl:block">
                 {films.map((f, i) => {
                   const on = f === film;
                   return (
@@ -144,7 +144,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
             <ImageIcon className="size-4 text-dim" /> {pictures.length === 1 ? "1 bild" : `${pictures.length} bilder`}
             <span className="font-normal text-faint">· klicka för full storlek</span>
           </h3>
-          <ul className={cn("grid gap-4", film ? "grid-cols-[repeat(auto-fill,minmax(300px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(420px,1fr))]")}>
+          <ul className={cn("grid gap-4", film ? "grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))]" : "grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))]")}>
             {pictures.map((p) => (
               <li key={p.file.name}>
                 <figure className="flex flex-col gap-2">

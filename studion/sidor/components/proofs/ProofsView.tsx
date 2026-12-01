@@ -9,8 +9,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { asApiError, getProofs, type ApiError, type Proof } from "../../lib/api.ts";
-import { PROOFS_HREF, proofTitle } from "../../lib/proofs.ts";
-import { splitLabel } from "../../lib/verdict.ts";
+import { PROOFS_HREF } from "../../lib/proofs.ts";
 import { GranskaFrame, replaceParams } from "../review/GranskaFrame";
 import { EmptyState, ErrorState, Skeleton, buttonClasses } from "../ui";
 import { ProofGrid } from "./ProofGrid";
@@ -88,7 +87,7 @@ export function ProofsView() {
     );
 
   return (
-    <GranskaFrame status={splitLabel(proofTitle(proof)).name} actions={back}>
+    <GranskaFrame actions={back}>
       <ProofRoom key={proof.id} proof={proof} file={file} notes={notes} onFile={(name) => replaceParams({ fil: name })} />
     </GranskaFrame>
   );

@@ -64,7 +64,7 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   har kommit, samma som `python personen/ny_dealer.py <person> --lage` säger. Startar ingen körning.
 - **Dockan**: editorn ur `../dockan/` i en ram, med sin egen server som studion startar; ord i adressen går vidare
   (`/studio/dockan/?plats=5`, `?giv=lyft-grund-p4-frasse`, `?sekvens=1`).
-- **Karta** (`GET /api/schema`): rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött
+- **Karta** (`GET /api/schema`) öppnar Bordet. Välj kort var för sig på dealerns plats och plats 1–7 och spela insamlingen. Under bordet går varje rörelse för vald plats och kort att öppna. Fliken Schemat visar rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött
   (`node studion/server/schema-routes.ts` skriver ut där katalogen och filerna inte säger samma sak).
 - **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren. Sidan läser bara.
 - **Granska** (`GET /api/proofs`): proven i `../domen/prov/` (`?prov=<mapp>`); talet i menyn är proven utan hans ord.
