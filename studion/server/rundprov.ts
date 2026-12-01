@@ -1,6 +1,7 @@
 import {readFile, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {byggRundprov, rundval} from '../../dockan/editor/rundprov.ts';
+import {delaInsamlingen} from '../../dockan/editor/insamlingsklipp.ts';
 import {ankaret, langd, sekvens, type Card, type Motion} from '../../dockan/editor/rorelse.ts';
 import {dockorna, type Samling} from '../../dockan/editor/dockval.ts';
 import {LIVE, liveShoeCard} from '../../standarden/table-live.ts';
@@ -85,7 +86,8 @@ export async function provrundan(docka: string, text: string, lage: string) {
       iLadan:lada?.antal ?? 0, bunthojd:bunt ? mm(bunt.c[1]) : null};
   });
   const ord = namn.map(n=>n.slice(('lyft-'+docka+'-').length));
-  return {docka, delar, rutor, ytor, fps:foljd.fps, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
+  const insamlingsklipp = fel.length ? [] : delaInsamlingen(foljd.frames, franRuta-1, tillRuta, kortplatser);
+  return {docka, delar, rutor, ytor, insamlingsklipp, fps:foljd.fps, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
     skarvar:s.skarvar.length, hoppMm:Math.max(0,...s.skarvar.map(s=>s.mm)), fel,
     oppna:'/dockan/?'+new URLSearchParams({docka, sekvens:ord.join(','), kamera:'plats1', rundkort:text, rundlage:lage}), sko:punkt(sko),
     platser:LIVE.betMarks.map(punkt), lada:slutbunt ? punkt(slutbunt.c) : null, ladkant:mm(LIVE.box.height)};

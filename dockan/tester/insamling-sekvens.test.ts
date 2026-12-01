@@ -7,9 +7,24 @@ import {boneLengths, handFaults} from '../kropp/hand-rule.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {armIBalenAv, BALEN, iRullen} from '../verktyg/lyft/armen.ts';
 import {behallKortensLagen, insamlingForUppstallning, medKortenISlasken} from '../editor/kortinsamling.ts';
+import {delaInsamlingen} from '../editor/insamlingsklipp.ts';
 import {bilden, ensam, langd, sekvens, type Bordssak, type Frame, type Motion} from '../editor/rorelse.ts';
 
 const las = (namn: string) => JSON.parse(readFileSync(new URL('../rorelser/' + namn + '.json', import.meta.url), 'utf8'));
+
+test('två spelarklipp bär två och sedan sju kort till ett gemensamt slaskklipp', () => {
+  const kort = ['P4.C1','P4.C2','P5.C1','P5.C2','P5.C3','P5.C4','P5.C5'];
+  const m = insamlingForUppstallning(las('lyft-viktor-kort-in'), kort);
+  const [fyra, fem, slask] = delaInsamlingen(m.frames, 0, m.frames.length-1, kort);
+  assert.deepEqual([fyra.plats, fem.plats, slask.plats], ['P4','P5','slask']);
+  assert.deepEqual([fyra.fore.iHanden, fyra.efter.iHanden, fem.efter.iHanden, slask.efter.iSlasken], [0,2,7,7]);
+  assert.equal(fyra.tillRuta, fem.franRuta);
+  assert.equal(fem.tillRuta, slask.franRuta);
+  assert.deepEqual(fyra.efter, fem.fore);
+  assert.deepEqual(fem.efter, slask.fore);
+  assert.deepEqual(slask.fore.paFilten, []);
+  assert.ok(slask.slappRuta! > slask.franRuta && slask.slappRuta! < slask.tillRuta);
+});
 const lyft = (namn: string) => ({namn, rorelse: las(namn) as Motion});
 const avstand = (a: number[], b: number[]) => length(sub(a as Vec3, b as Vec3));
 const bunt = (f: Frame) => f.bord?.find(b => b.plats === 'hand' || b.plats === 'lada');

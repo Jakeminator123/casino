@@ -45,7 +45,20 @@ export function RundansAnkare({schema,prov,aktiv,steg,gaTill}: {schema:Schema; p
               <button type="button" onClick={()=>gaTill(punkt.tid)} title={(schema.ankare.find(a=>a.id===ankareFor(punkt.ankare??"",schema.ankare))?.namn??punkt.ankare)+" · ruta "+Math.round(punkt.tid*prov.fps)}
                 className="rounded border border-line-strong px-1.5 py-0.5 text-xs text-ink hover:border-brass">{punkt.ankare} <span className="text-dim">{tid(punkt.tid)}</span></button>
             </span>)}
-          </div></li>)}
+          </div>
+          {s.fran === "A1" && s.till === "A1S" && aktiv.namn === "Samla till slasken" &&
+            <ol className="mt-2 space-y-1">
+              {prov.insamlingsklipp?.map(k => <li key={k.plats} className="flex flex-wrap items-center gap-2 text-xs">
+                <button type="button" onClick={()=>gaTill(k.franRuta/prov.fps)}
+                  className="rounded border border-line-strong px-2 py-1 text-ink hover:border-brass">
+                  {k.plats === "slask" ? "Till slasken" : k.plats === "D" ? "Dealerns kort" : "Plats "+k.plats.slice(1)}
+                </button>
+                <span className="text-dim">{k.fore.iHanden} → {k.efter.iHanden} kort i handen</span>
+                {k.slappRuta !== undefined && <button type="button" className="text-brass-hi underline"
+                  onClick={()=>gaTill(k.slappRuta!/prov.fps)}>Se släppet</button>}
+              </li>)}
+            </ol>}
+          </li>)}
       </ol>
     </div>
   </section>;

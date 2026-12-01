@@ -40,7 +40,7 @@ if (import.meta.main) {
     if (r.fel.length) throw Error(r.fel.join(' '));
     const filer = new URL(r.oppna, 'http://localhost').searchParams.get('sekvens');
     console.log(JSON.stringify({docka, kortval:text, lage, fps:r.fps, sekunder:r.sekunder,
-      kort:r.kort, iLadan:r.iLadan, hoppMm:r.hoppMm, filer, delar:r.delar, stycken:filmstycken(r)}));
+      kort:r.kort, iLadan:r.iLadan, hoppMm:r.hoppMm, filer, delar:r.delar, insamlingsklipp:r.insamlingsklipp, stycken:filmstycken(r)}));
   } catch (error) {
     console.error((error as Error).message); process.exitCode = 1;
   }

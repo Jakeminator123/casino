@@ -33,6 +33,23 @@ test('spelbara beslut och insamling använder exakt samma runda som länken till
   }
 });
 
+test('upptagen delar bildruta och kortläge från dealern via plats 4 och 5 till slasken', async () => {
+  const r = await provrundan('viktor','20002500','vanlig');
+  assert.deepEqual(r.fel, []);
+  const klipp = r.insamlingsklipp;
+  assert.deepEqual(klipp.map(k => [k.plats, k.fore.iHanden, k.efter.iHanden]), [
+    ['D',0,2], ['P4',2,4], ['P5',4,9], ['slask',9,0]
+  ]);
+  for (let i=1; i<klipp.length; i++) {
+    assert.equal(klipp[i-1].tillRuta, klipp[i].franRuta);
+    assert.deepEqual(klipp[i-1].efter, klipp[i].fore);
+  }
+  assert.deepEqual(klipp[1].efter.paFilten, ['P5.C1','P5.C2','P5.C3','P5.C4','P5.C5']);
+  const slapp = klipp.at(-1)!.slappRuta!;
+  assert.equal(r.rutor[slapp-1].iLadan,0);
+  assert.equal(r.rutor[slapp].iLadan,9);
+});
+
 test('tidigt avslut spelar de rörelser som hör till situationen', async () => {
   const blackjack = await provrundan('viktor','22000200','dealer-blackjack');
   assert.deepEqual(blackjack.delar.map(d=>d.namn), ['Öppningsgiv','Vänd dealerns dolda kort','Samla till slasken','Tillbaka till vilan']);
