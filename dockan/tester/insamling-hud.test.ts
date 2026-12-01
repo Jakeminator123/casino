@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import * as T from 'three';
-import {add, CARD, cross, mul, sub, type Vec3} from '../../standarden/space.ts';
+import {add, CARD, cross, dot, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {handFaults} from '../kropp/hand-rule.ts';
 import {loadFigure} from '../kropp/figure-model.ts';
@@ -17,7 +17,12 @@ function barRutor(m: Motion) {
   const spel = ensam(m, 1);
   return m.frames.flatMap((f, i) => {
     const b = f.bord?.find(k => k.plats === 'hand' && k.c[1] > 0.035 && k.tumgrepp === 1);
-    return b ? [{ruta: i, f: bilden(spel, i/30).frame, b}] : [];
+    if (!b) return [];
+    const rutor = m.frames[i+1]?.bord?.some(k => k.plats === 'hand') ? [i,i+0.5] : [i];
+    return rutor.map(ruta => {
+      const f = bilden(spel,ruta/m.fps).frame;
+      return {ruta,f,b:f.bord!.find(k => k.plats === 'hand')!};
+    });
   });
 }
 
@@ -69,6 +74,27 @@ function fingertoppar(skin: T.SkinnedMesh) {
 for (const namn of ['grund','camila','viktor']) {
   const m: Motion=JSON.parse(readFileSync(new URL('../rorelser/lyft-'+namn+'-kort-in.json',import.meta.url),'utf8'));
   const glb=new URL('../bygge/modeller/docka/standarddocka_'+namn+'.glb',import.meta.url);
+  test(namn+' bär med mjukt böjd tumme och öppnar greppet sammanhängande',()=>{
+    const grader=(p:number[][],i:number) => {
+      const ben=(j:number)=>unit(sub(p[j] as Vec3,p[j-1] as Vec3));
+      return Math.acos(Math.max(-1,Math.min(1,dot(ben(i),ben(i+1)))))*180/Math.PI;
+    };
+    const hand=m.frames[135].R.p;
+    assert.ok(grader(hand,2)<30 && grader(hand,3)<40,'grundformen i ruta 135');
+    for (const rorelse of [m,...val.map(kort=>insamlingForUppstallning(m,kort))]) {
+      const spel=ensam(rorelse,1), slapp=rorelse.frames.findIndex(f=>f.bord?.some(b=>b.plats==='lada'));
+      assert.ok(slapp>0);
+      let sist=90;
+      for(let i=slapp-1;i<=slapp+8;i+=1/8){
+        const v=grader(bilden(spel,i/rorelse.fps).frame.R.p,3);
+        assert.ok(v<=sist+0.15,'ytterleden öppnar sig efter buntsläppet i ruta '+i);
+        sist=v;
+      }
+      for(const {ruta,f,b} of barRutor(rorelse)){
+        assert.ok(grader(f.R.p,2)<44 && grader(f.R.p,3)<60,b.antal+' kort, tumveck i ruta '+ruta);
+      }
+    }
+  });
   test(namn+' viker pekfingret runt kortkanten utan att skära filten eller korsa tummen',()=>{
     const spel=ensam(m,1);
     const grepp=m.frames.findIndex(f=>f.bord?.some(b=>b.plats==='hand' && (b.tumgrepp??0)>0.98));
@@ -112,6 +138,9 @@ for (const namn of ['grund','camila','viktor']) {
           const y=mat(b), topp=b.antal*CARD.thickness, tum=Math.min(...y.RightHandThumb3)-topp, pek=Math.max(...y.RightHandIndex3);
           const ord=b.antal+' kort, ruta '+ruta+', tum/pek '+(tum*1000).toFixed(2)+'/'+(pek*1000).toFixed(2)+' mm';
           assert.ok(Math.abs(tum)<0.002 && Math.abs(pek)<0.002,ord);
+          if (rorelse === m && ruta>=133) {
+            assert.ok(Math.abs(tum) <= (ruta===135 ? 0.0001 : 0.00025),ord);
+          }
           const lang=y.RightHandMiddle3;
           assert.ok(!lang.length || Math.min(...lang)>topp-0.001 || Math.max(...lang)<0.001,ord+', långfingret');
         }

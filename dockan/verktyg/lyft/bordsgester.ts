@@ -3,6 +3,7 @@
 import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
 import {LIVE, liveBox, liveOnFelt} from '../../../standarden/table-live.ts';
 import {arm, turned} from '../../kropp/body.ts';
+import {oppnaBartummen, tumstodPaBunten} from '../../kropp/bartumme.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
 import {axesOf, between, local, nypMedTummen, nypPaKortytan, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
 import {formAv, stallning} from '../../kropp/handstallningar.ts';
@@ -581,6 +582,32 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
     {text: 'Danilos handledstakt och längd är uppmätta. Vänstern hjälper högern över filten. Höger tumme och pekfinger nyper bunten och släpper den i lådans öppning. Insamlingen, nypet och nedläggningen är byggda för bordet.', bana: b});
 }
 
+// Avstånd från GLB-tummens verkliga ytterhud till översta kortets ovansida
+// i tolvsamlingen, i mm vid 30 Hz från 16 rutor före släpp. En positiv
+// rest sänker dynan. Personmodellernas gemensamma form har något tjockare hud.
+const tumhudForeSlapp = {
+  grund: [0,-0.47,-1.03,-0.84,-0.47,-0.16,0.30,0.44,0.21,0.48,0.47,0.54,0.57,0.57,0.53,0.55],
+  person:[0,-0.61,-1.16,-1.01,-0.60,-0.22,0.02,0.05,0.09,0.30,0.31,0.39,0.39,0.39,0.39,0.38],
+};
+
+function formaBartummen(frames: Ruta[], hudglapp?: readonly number[]) {
+  const slapp = frames.findIndex(f => f.bord?.some(b => b.plats === 'lada'));
+  if (slapp < 1) return;
+  for (let i=0; i<slapp; i++) {
+    const f = frames[i];
+    const bunt = f.bord?.find(b => b.plats === 'hand' && b.tumgrepp);
+    if (!bunt) continue;
+    const p = f.R.p, stod = tumstodPaBunten(p, p[4], bunt.c, bunt.yaw ?? 0, bunt.tumgrepp!);
+    const mm = hudglapp?.[i-slapp+hudglapp.length] ?? 0;
+    const mal = mm ? lyft(stod,-mm/1000) : stod;
+    if (mal === p[4]) continue;
+    const grepp = nypMedTummen(p, mal, sub(p[2],p[1]));
+    f.R = {...f.R, p:grepp.map((q,i) => i>=2 && i<=4 ? r4(q) : q)};
+  }
+
+  oppnaBartummen(frames,slapp,r4);
+}
+
 /** Ger färdiga klipp för byggaren. Ankarens ställningar och varje kortplats
  * hämtas ur samma docka som ska spela klippen. Inga nät- eller filanrop. */
 export function byggBordsgester(o: Underlag, baraHandmoment = false): Bordsklipp[] {
@@ -627,5 +654,9 @@ export function byggBordsgester(o: Underlag, baraHandmoment = false): Bordsklipp
       g.about=g.made.egen='Danilos kropp, synliga handform och tolv synliga konturer på fyra platser styr. Konturernas sista bildlägen avgränsar samlingen. Buntens fysiska nyp och släpp i lådan är beräknade. Vägen hem till A1S fortsätter efter filmfönstret.';
     }
   }
+  const insamling = klippen.find(g => g.id === 'KORT-IN')!;
+  const hudglapp = o.docka.name === 'grund' ? tumhudForeSlapp.grund : tumhudForeSlapp.person;
+  formaBartummen(insamling.frames,kallinsamling?.platser ? hudglapp : undefined);
+  if (insamling.insamling) formaBartummen(insamling.insamling.allaPlatser);
   return klippen;
 }

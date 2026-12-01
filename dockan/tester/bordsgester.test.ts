@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
+import {CARD, add, dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
 import {LIVE} from '../../standarden/table-live.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {provaRorelse} from '../verktyg/kropp-prov.ts';
@@ -80,7 +80,13 @@ for (const [namn, docka] of Object.entries(LIVE_DOLLS)) {
       for (const f of samling) {
         assert.equal(f.bord!.reduce((sum, h) => sum + h.antal, 0), antal);
         const buren = f.bord!.find(h => h.plats === 'hand');
-        if (buren) assert.ok(fingerAv(f, buren.c) < 0.035);
+        if (buren) {
+          // Hela kortytan bär: tumdynan kan ligga över änden av ett 88 mm långt kort.
+          const v = buren.yaw ?? 0, l: Vec3 = [Math.sin(v),0,Math.cos(v)], n: Vec3 = [0,1,0];
+          const ytor = [buren.c, add(buren.c,[0,buren.antal*CARD.thickness,0])].map(c => ({c,l,n}));
+          const luft = Math.min(...[...f.R.p,...f.L.p].flatMap(p => ytor.map(k => avstand(p,paKortet(k,p,0)))));
+          assert.ok(luft <= 0.012, 'handen når den burna buntens papper, glapp '+luft);
+        }
       }
       assert.equal(samling.at(-1)!.bord![0].plats, 'lada');
       assert.equal(samling.at(-1)!.bord![0].antal, antal);

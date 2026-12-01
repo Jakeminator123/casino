@@ -4,6 +4,7 @@ import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../st
 import {LIVE, liveCardCorners, liveCardHeading, liveCardOutline, liveOverlap} from '../../standarden/table-live.ts';
 import {skivan, BALL} from '../kropp/lyft.ts';
 import {arm, turned} from '../kropp/body.ts';
+import {oppnaBartummen, tumstodPaBunten} from '../kropp/bartumme.ts';
 import {nypMedTummen, nypPaKortytan, swung} from '../kropp/hand-pose.ts';
 import {handFaults} from '../kropp/hand-rule.ts';
 import {foljBenen} from './filmens-ben.ts';
@@ -132,7 +133,9 @@ export function tummeVidBunt(f: Frame, bunt: Bordssak, antal: number) {
   const iVridningen = f.kallruta === undefined ? Math.max(0, Math.min(1, bunt.c[1]/0.040, (0.198-bunt.c[1])/0.045)) : 0;
   const hojd = (tjocklek + Math.min(0, Math.max(-0.0012,tjocklek/3)) * iVridningen) * bunt.tumgrepp;
   const pol = f.kallruta === undefined ? add(sub(p[2], p[1]), mul([0, 5.4, 6.25], Math.max(0, hojd))) : sub(p[2], p[1]);
-  f.R = {...f.R, p: anpassatNyp(p, add(p[4], [0, hojd, 0]), pol, bunt)};
+  const dyna = add(p[4], [0, hojd, 0]);
+  const mal = hojd > 0 ? tumstodPaBunten(p, dyna, bunt.c as Vec3, bunt.yaw ?? 0, bunt.tumgrepp, true) : dyna;
+  f.R = {...f.R, p: anpassatNyp(p, mal, pol, bunt)};
   f.anpassadTumme = true;
 }
 
@@ -342,7 +345,7 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
     }
     frame.bord = mall && antal ? [{...mall, c: add(mall.c as Vec3,[0,lyft,0]), antal, kortlagen: [...lager]}, ...kvar] : [...kvar];
     if (bunt && mall && underHand) {
-      if (bunt.tumgrepp) tummeVidBunt(frame, bunt, underHand);
+      if (bunt.tumgrepp) tummeVidBunt(frame, mall, underHand);
       if (bunt.plats === 'hand' && (!bunt.tumgrepp || lyft)) {
         for (const s of sidor) {
           const h = frame[s];
@@ -401,6 +404,11 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
       lagg(stallaHanden, bunt, nu, false, true);
     }
     framTill(start);
+  }
+  const slapp = frames.findIndex(f => f.bord?.some(b => b.plats === 'lada'));
+  if (slapp > 0 && frames[slapp-1].anpassadTumme) {
+    oppnaBartummen(frames,slapp);
+    for (const f of frames.slice(slapp)) delete f.anpassadTumme;
   }
   return frames;
 }
