@@ -118,7 +118,26 @@ export function kollaMoment(fil: string, m: MomentMotion, samling: Samling, post
       const rests = m.rests ?? antal - 1;
       if (!Number.isInteger(rests) || rests < 0 || rests >= antal) throw Error('Ogiltig landningsruta.');
       if (id === 'GIV-EGET' && (!Number.isInteger(m.leavesShoe) || m.leavesShoe! < 0 || m.leavesShoe! >= rests || avstand(startkort.c, start.frame.card.c) > 0.0005)) throw Error('Givens uttag ur skon saknas eller ligger i fel ruta.');
-      const landning = R[rests].card, mal = id === 'RATTA' ? slut.frame.card : target;
+      const landning = R[rests].card;
+      let mal = id === 'RATTA' ? slut.frame.card : target;
+      if (id === 'VAND-EGET' && m.made.sources?.['live-bj/data/kortkontakt.json']) {
+        const spar = las(sok('live-bj/data/kortkontakt.json'))['VAND-EGET'];
+        const h = m.made.handbana!;
+        const punkter: {t: number; mFilt: [number, number]}[] = spar.ankarpunkter.filter((p: {mFilt?: number[]; t: number}) =>
+          p.mFilt?.length === 2 && p.t <= spar.fas.slapper);
+        const [x0, z0] = punkter[0].mFilt;
+        const punkt = ([x, z]: [number, number]): Vec3 => [target.c[0] + x - x0, target.c[1], target.c[2] - z + z0];
+        const mattaSlutet = punkt(punkter.at(-1)!.mFilt);
+        mal = {...target, c: mattaSlutet};
+        const startfel = avstand(startkort.c, target.c);
+        if (startfel > 0.001) not('det dolda kortet byter läge före vändningen', startfel, mm(startfel), 0);
+        for (const p of punkter) {
+          const i = Math.round((p.t - h.franSekund) * m.fps), c = R[i]?.card;
+          if (!c || Math.abs(c.n[1]) < 0.99) continue;
+          const pos = punkt(p.mFilt), fel = Math.hypot(c.c[0] - pos[0], c.c[2] - pos[2]);
+          if (fel > 0.003) not('kortet avviker från sitt uppmätta läge på filten', fel, mm(fel), i);
+        }
+      }
       const dist = Math.hypot(landning.c[0] - mal.c[0], landning.c[2] - mal.c[2]);
       const dolt = id === 'GIV-EGET' && plats === 'D.C2';
       if (dist > 0.003 || Math.abs(landning.c[1] - mal.c[1]) > 0.003 || (dolt ? -1 : 1) * landning.n[1] < 0.999 || Math.abs(dot(landning.l, mal.l)) < Math.cos(Math.PI / 90)) not('fel läge eller sida på det lagda kortet', dist, mm(dist), rests);
