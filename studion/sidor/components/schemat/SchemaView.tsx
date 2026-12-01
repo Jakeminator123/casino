@@ -93,7 +93,7 @@ export function SchemaView() {
     >
       <Tabs label="Visa i Karta" value={vy} onChange={vy => set({vy, rorelse: null, kortplats: null, ankare: null})} items={[
         {value: "bord", label: "Bordet"}, {value: "runda", label: "Rundan"}, {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"},
-      ]} className="mb-4" />
+      ]} className="mb-4 flex-wrap max-sm:gap-0 max-sm:[&>button]:px-2" />
       {kallvy ? (
         <Kallsegmentslista params={params} satt={set} round={round} retry={() => setRound((n) => n + 1)} />
       ) : error ? (
