@@ -64,7 +64,7 @@ export function Kallsegmentslista({params, satt, round, retry}: {
                   </div>
                   <div className="space-y-0.5 text-xs text-dim">
                     <div className="text-sm text-ink tabular-nums">{filmtid(s.franSekund)}–{filmtid(s.tillSekund)}</div>
-                    <div>{Math.round(s.syns * 100)} % synligt · {SAKERHET[s.saker] ?? s.saker}</div>
+                    <div>{s.syns === null ? "Synlighet saknas" : Math.round(s.syns * 100) + " % synligt"} · {SAKERHET[s.saker] ?? s.saker}</div>
                   </div>
                   {href ? <Link className={buttonClasses({variant:"secondary",size:"sm"})} href={medLivsval(href, params.get("liv"))} aria-label={`Öppna ${s.id} i Dockan`}>Öppna i Dockan</Link> : (
                     <div className="text-xs text-faint sm:max-w-52"><Badge>Saknas</Badge>{s.orsak ? <span className="ml-2">{s.orsak}</span> : null}</div>

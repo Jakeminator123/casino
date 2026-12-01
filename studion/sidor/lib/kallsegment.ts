@@ -2,7 +2,7 @@ import {labUrl} from "./lab.ts";
 
 export type Kallsegment = {
   id: string; kalla: "danilo" | "frasse"; hand: "H" | "V" | "huvud"; kat: string;
-  franSekund: number; tillSekund: number; saker: string; syns: number;
+  franSekund: number; tillSekund: number; saker: string; syns: number | null;
   spelbar: boolean; orsak?: string; plats?: string | number | null; kort?: number | null;
 };
 
