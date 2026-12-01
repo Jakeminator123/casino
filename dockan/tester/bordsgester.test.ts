@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {length, sub, type Vec3} from '../../standarden/space.ts';
+import {dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
 import {LIVE} from '../../standarden/table-live.ts';
 import {LIVE_DOLLS} from '../kropp/doll.ts';
 import {provaRorelse} from '../verktyg/kropp-prov.ts';
 import {paKortet} from '../verktyg/lyft/kortet.ts';
+import {armIBalenAv, BALEN, iRullen} from '../verktyg/lyft/armen.ts';
 import type {Frame} from '../verktyg/lyft/smasaker.ts';
 import type {Bordssak} from '../verktyg/lyft/bordsgester.ts';
 
@@ -26,6 +27,24 @@ for (const [namn, docka] of Object.entries(LIVE_DOLLS)) {
     for (const fil of filer) {
       const klipp = las(namn, fil);
       assert.deepEqual(provaRorelse({frames: klipp.frames, hip: klipp.hip}, docka).filter(x => x.hard), [], fil);
+      for (const sida of ['R', 'L'] as const) {
+        const matt = (f: Frame) => {
+          const h = f[sida];
+          return {
+            bal: armIBalenAv(f.R.s, f.L.s, klipp.hip, h.s, h.e, h.w, docka),
+            handled: Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(h.w, h.e)), unit(sub(h.p[9], h.p[0])))))) * 180 / Math.PI
+          };
+        };
+        // Rättningen börjar i givens egen handställning. Den får aldrig öka
+        // ett överskridande som redan finns i den ställningen.
+        const arv = fil.startsWith('ratta-') ? matt(klipp.frames[0]) : {bal: 0, handled: 0};
+        for (const [t, f] of klipp.frames.entries()) {
+          const m = matt(f);
+          assert.ok(m.bal <= Math.max(BALEN.tol, arv.bal) + 1e-8, fil + ' ' + sida + ' bål i ruta ' + t);
+          assert.ok(m.handled <= Math.max(50, arv.handled) + 0.05, fil + ' ' + sida + ' handled i ruta ' + t);
+          assert.ok(iRullen(f[sida], docka).arm <= 0.001, fil + ' ' + sida + ' bordskant i ruta ' + t);
+        }
+      }
     }
     for (const n of platser) {
       for (const m of platser) {
