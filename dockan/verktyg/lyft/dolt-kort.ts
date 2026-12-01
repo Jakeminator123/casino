@@ -43,6 +43,7 @@ export function doltKort(docka: Doll, skon: Frame, uttag: Frame[], punkter: Punk
   if (leavesShoe <= 0 || leavesShoe > plan) throw Error('Det dolda kortet behöver ett uttag ur skon före glidningen.');
   const filRuta = (L: Limb, card: Frame['card'], blick: Vec3): Frame => ({...skon, L, card, g: blick});
   const frames = uttag.slice(0, plan + 1).map((f, i) => {
+    if (i === 0) return skon;
     const kontakt = mjuk(clamp01((i - leavesShoe + 8) / 8));
     const card = i < leavesShoe ? f.card
       : {...f.card, c: r4(add(f.card.c, [0, 0.0001 - kortLagst(f.card), 0]))};
