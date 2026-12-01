@@ -172,7 +172,9 @@ test('rörelseschemat nämner svansarna: HEM-TILL-SKON har varianten bredvid giv
   const katalog = JSON.parse(readFileSync(path.join(DATA, '../rorelsekatalog.json'), 'utf8')) as {rorelser: {id: string; fran: string; till: string; status: string; lyfta?: string[]}[]};
   const skon = katalog.rorelser.find(r => r.id === 'HEM-TILL-SKON')!, bytet = katalog.rorelser.find(r => r.id === 'HEM-TILL-BYTET')!, vilan = katalog.rorelser.find(r => r.id === 'HEM-TILL-VILAN')!;
   assert.equal(bytet.status, 'finns'); assert.equal(bytet.fran, 'A3PnCm'); assert.equal(bytet.till, 'A2M'); assert.equal(skon.till, 'A2.3');
-  assert.equal(vilan.status, 'finns'); assert.equal(vilan.fran, 'A3PnCm'); assert.equal(vilan.till, 'A1'); assert.equal(vilan.lyfta!.length, 28, 'HEM-TILL-VILAN: en svans per giv till kort 1 och 2, från båda källorna');
+  assert.equal(vilan.status, 'finns'); assert.equal(vilan.fran, 'A3PnCm'); assert.equal(vilan.till, 'A1');
+  assert.equal(vilan.lyfta!.filter(f => f.startsWith('lyft-grund-hem-till-vilan-p')).length, 28, 'en svans per giv till spelarnas kort 1 och 2 från båda källorna');
+  assert.ok(vilan.lyfta!.includes('lyft-grund-fler-danilo-hem-a3d-a1'), 'vägen hem från dealerns kort finns också');
   for (const kalla of KALLOR) for (const id of KORTPLATSER) { const namn = givNamn(id);
     assert.ok(skon.lyfta!.includes(`lyft-grund-${namn}-${kalla}`), `HEM-TILL-SKON har kvar grunden, givens fil till ${id} från ${kalla}`);
     assert.ok(skon.lyfta!.includes(`lyft-grund-hem-till-skon-${namn}-${kalla}`), `HEM-TILL-SKON nämner källans vridning från ${id}, ${kalla}`);

@@ -6,6 +6,12 @@ Grunddockan och allt hon gör: kroppen i kod, rörelserna lyfta ur filmen av liv
 `bygge/modeller/` (inte i Git; `bygge/README.md`). Editorn spelar
 rörelserna som de är och ändrar dem aldrig; de görs och rättas i `verktyg/lyft-till-docka.ts` (skillen `granska-rorelse`).
 Det han ställer in ovanpå en rörelse i editorn sparar han som en tagning (`tagningar/`).
+I studions Karta väljer du Grund, Camila eller Viktor och öppnar en av de 22 rörelsetyperna i Dockan.
+Där kan du spela den och spela in den genom de sju spelarkamerorna. Varianterna av en rörelse har varsin fil.
+De nya vilorna, dealerns kort, kortvändningen, kortjusteringen, pekningen, markerna och insamlingen står i
+`samling-<docka>.json` under `moment`, med filnamn, rörelsetyp, start, slut och eventuell källa eller kortplats.
+`node dockan/verktyg/lyft-till-docka.ts --alla` bygger samma repertoar på varje kropp. Med `--alla --moment` bygger du bara bordsmomenten ur de befintliga givarna och ankarena. Kör hela bygget när personens mått eller spelargivarna har ändrats.
+
 Hur Jakob vill att det ska se ut står i `../domen/DOMAR.md`.
 
 ## Mappar
@@ -86,10 +92,8 @@ Kommandona körs från repots rot.
   och där inget kort ligger på plats 6 (`till-skon,p7,hem`), spelas den valda källans, som
   `../personen/ny_dealer.py --fran-vilan` räknar med. Med plats 6 före plats 7 och `--kalla danilo` räknar `ny_dealer.py`
   ännu med Danilos giv och stannar i steg 5 på filmens rutor.
-- En runda spelas med knappen En runda (två kort till varje plats; det andra kortet läggs ännu i samma plan som det
-  första och skär till en del genom det, med båda källorna, tills `verktyg/lyft-till-docka.ts` är rättad: testet står
-  som kvar att göra i `tester/editor-sekvens.test.ts`), `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda
-  vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
+- Knappen En runda spelar två kort till varje spelare och till dealern. Samma öppning kan spelas med
+  `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
   (`editor/ordnare.ts`) gör händelserna till en sekvens från vilan och hem till vilan: vägen efter varje kort väljs av
   mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där svansen tar vid
   (där handen står stillast vid kortet). Efter rundans sista kort och före en vila går handen direkt hem till vilan; en
@@ -253,13 +257,9 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   korten det passerar (i filerna minst 0,40 mm mitt över mitt; kort 3 till plats 1 faller plant nästan rakt över kort
   1, 1,0 mm över det). `tester/kort-pa-kort.test.ts` prövar det ruta för ruta i varje docka,
   `tester/editor-sekvens.test.ts` rundan med två kort till plats 4 och 6, och `tester/ordnare.test.ts` att kortet som
-  ges i en ordnad runda bara kommer nära ett lagt korts mitt ovanpå det. Kvar, två saker utanför rörelserna: skon till
-  bytet är samma rörelse för alla platser, och kortet glider där på filten (hos Danilo rutorna 23–26, hos Frasse 12–15)
-  genom platserna för plats 2:s och 3:s kort 5–7, som regeln lägger i dealerns väg; ligger de korten där går kortet
-  1,3–2,1 mm under dem. Rättningen hör hemma i standarden (de platserna utanför vägen, inte gjort än): att lyfta kortet
-  över dem skulle låta det sväva upp till 3 mm över filten i varje giv. Och editorn blandar två rutor med kortets mitt rakt emellan och axlarna för
-  sig (`editor/rorelse.ts` `rutaVid`), så att ett kort som faller plant går upp till en halv millimeter lägre mellan två
-  rutor: kort 2 till plats 1–3 kommer då i några bilder närmare kort 1 än kortets tjocklek.
+  ges i en ordnad runda bara kommer nära ett lagt korts mitt ovanpå det. Mellan rutorna räknar editorn med kortets böjda underkant. Där kortet passerar en hög bär handen
+  och kortet samma extra höjd tills vägen är fri. Sekvensprovet spelar öppningen med alla tre dockorna i 240 bilder
+  per sekund och prövar även en ny giv förbi sju redan lagda kort på plats två respektive tre.
 - **När kortet läggs** (Jakob 2026-11-30: dockan "småskakar" i plats 1): djupet längs livebordets synlinje, det lyftet
   är osäkrast på, går jämnt genom rutan där kortet faller plant och står när kortet ligger. Tummen vilar på kortet genom
   att handen vrids kring handleden, och handleden hålls på handens längd från tumtoppen (högst 2 cm tvärs synlinjen);

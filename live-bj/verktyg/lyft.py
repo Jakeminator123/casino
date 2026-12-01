@@ -5,6 +5,7 @@
 #        frasse; vanster is the seat nearest the shoe), then one for each other card place (the first and second card of a seat) the film has a clean
 #        deal to (<dealer>-plats-<n>-kort-<m>.json); the field landed says where the card landed and which card place's it is. Seat 1 is nearest the
 #        shoe, at the dealer's left, and the seats run clockwise seen from above to seat 7 at his right
+#   python -I live-bj/verktyg/lyft.py handbanor live-bj/data live-bj/matt live-bj/data/handbanor.json [--sam <sam.json>]     timed wrist positions for the hole card, reveal, adjustment and collection
 #   python -I live-bj/verktyg/lyft.py eget live-bj/data live-bj/matt <ut-mapp> [--sam <sam.json>]     the dealer's own first card, face up, laid by the right hand after a handover: <dealer>-dealern-kort-1.json
 #   python -I live-bj/verktyg/lyft.py stilla live-bj/data live-bj/matt <ut-mapp> [--sam <sam.json>]     the waits, chosen by where the hands are: for each anchor both hands lie still in (A1 the rest, A1S the
 #        rest while the bets are laid, A1V the wait while the players choose, A2.3 ready at the shoe) the two longest clear times, <dealer>-stilla-<anchor>-<n>.json
@@ -931,6 +932,29 @@ def eget(S):
             lift_deal(S, kalla, D, f'{kalla}-dealern-kort-1.json', choose(S, deals, target), target)
 
 
+def handbanor(S, target):
+    """Wrist paths for card actions. Only the time and the two wrists are exported."""
+    windows = {
+        'GIV-DOLT': ('A', 69.80, 70.40),
+        'VAND-EGET': ('A', 160.10, 161.90),
+        'KORT-IN': ('A', 230.317, 238.483),
+        'RATTA': ('B', 822.25, 822.517),
+    }
+    motions = {}
+    for action, (dealer, start, end) in windows.items():
+        source = NAMES[dealer]
+        frames, _, _, _ = lift_hands(S, source, S.dealer(dealer, source), start, end)
+        if not frames:
+            raise ValueError(f'{action}: no complete body track at {start}–{end} s')
+        first = frames[0]['t']
+        points = [{'t': round(f['t'] - first, 4), 'R': f['R']['w'], 'L': f['L']['w']} for f in frames]
+        motions[action] = {'kalla': source, 'franSekund': first, 'tillSekund': frames[-1]['t'], 'punkter': points}
+    with open(target, 'w', encoding='utf-8', newline='\n') as output:
+        json.dump(motions, output, ensure_ascii=False, separators=(',', ':'))
+        output.write('\n')
+    print(f'{target}: ' + ', '.join(f'{k} {len(v["punkter"])} rutor' for k, v in motions.items()))
+
+
 def main():
     option = lambda name: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
     mode = sys.argv[1]
@@ -944,9 +968,12 @@ def main():
         return rita(sys.argv[2], sys.argv[3], sys.argv[4])
     if mode == 'kanda':
         return kanda(sys.argv[2], sys.argv[3], option('--ut'))
-    if mode not in ('giv', 'eget', 'stilla', 'fonster'):
+    if mode not in ('giv', 'eget', 'stilla', 'fonster', 'handbanor'):
         sys.exit(f'lyft.py: no mode {mode} (the usage stands first in the file)')
-    S = Setting(sys.argv[2], sys.argv[3], sys.argv[4], option('--sam'), '--fri' in sys.argv, '--om' in sys.argv)
+    out_dir = (os.path.dirname(sys.argv[4]) or '.') if mode == 'handbanor' else sys.argv[4]
+    S = Setting(sys.argv[2], sys.argv[3], out_dir, option('--sam'), '--fri' in sys.argv, '--om' in sys.argv)
+    if mode == 'handbanor':
+        return handbanor(S, sys.argv[4])
     if mode == 'giv':
         return giv(S)
     if mode == 'eget':

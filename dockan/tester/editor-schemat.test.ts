@@ -62,7 +62,12 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.equal(val('SKON-TILL-BYTET', 4, 1, 'frasse'), 'lyft-grund-till-bytet-frasse');
   assert.equal(val('VILA-GRUND', 4, 1), samling.forval['vantan-1']);
   assert.equal(val('TILL-SKON', 1, 1), 'lyft-grund-till-skon'); assert.equal(val('TILL-VILAN', 1, 1), 'lyft-grund-hem');
-  assert.equal(val('PEKA', 4, 1), null, 'a motion that is missing plays nothing');
+  for (let plats = 1; plats <= 7; plats++) {
+    assert.equal(val('PEKA', plats, 1), 'lyft-grund-peka-p' + plats);
+    assert.equal(val('MARKER-UT', plats, 1), 'lyft-grund-marker-ut-p' + plats);
+    for (let kort = 1; kort <= 7; kort++) assert.equal(val('RATTA', plats, kort), 'lyft-grund-ratta-p' + plats + 'c' + kort);
+  }
+  assert.equal(schemaval([], 'grund', {plats: 4, kort: 1, kalla: null}, samling), null, 'a motion that is missing plays nothing');
   for (const r of schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser)) for (const plats of [1, 4, 7]) for (const kort of [1, 2, 5]) {
     const fil = schemaval(r.filer, 'grund', {plats, kort, kalla: null}, samling);
     // (a motion whose files are for several cards is about the card he stands on: missing when none of them is for it)

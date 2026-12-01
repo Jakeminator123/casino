@@ -58,8 +58,8 @@ Steg 2 till 5 och anropen för steg 6 körs med `python personen/ny_dealer.py <p
 ## Dit vi går
 
 1. **Alla rörelser ur filmen** (Jakob 2026-11-28: "huvudsaken är ju att vi kan få in alla rörelser hämtade ur
-   Youtubefilmerna"). Givarna till alla sju platser finns. Kvar: givarna där vänstern ger ensam, dealerns egna kort,
-   korten in i lådan, svepet, väntorna och en ordnare som spelar en runda. Två källor i dag, fler ur mer film.
+   Youtubefilmerna"). De 22 rörelsetyperna i schemat finns på grunddockan och persondockorna. Danilo och Frasse är källorna.
+   Spelarnas och dealerns kort, väntorna, svepet och insamlingen går att spela. Pekning och marker följer vårt bord.
 2. **3D-scenen byggd på livebordets mått,** med dealerns utskurna film och korten ur dockans tal. Den äldre dealerns
    flöde är borta.
 3. **En av varje:** ett filmregister, ett ställe där något väntar på hans dom (provet), ett sätt att radera.
