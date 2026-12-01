@@ -6,12 +6,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { NEW_REVISION, applyAgent, applyChange, cleanText, noteLine, readNotes, unreadNotes, validateChange } from "../verktyg/proof-notes-register.ts";
 import { proofNotesStore } from "../verktyg/proof-notes-store.ts";
-import { listing } from "../verktyg/proof-notes.ts";
+import { listing, proofNotes } from "../verktyg/proof-notes.ts";
 
 const T1 = "2026-11-18T00:10:00.000Z", T2 = "2026-11-18T00:20:00.000Z", T3 = "2026-11-18T00:30:00.000Z";
 const note = (extra: Record<string, unknown> = {}) => ({ id: 1, proof: "kort-grepp", file: "a.mp4", choice: "bra", text: "", at: T1, ...extra });
@@ -162,13 +161,28 @@ test("two writers at once in two processes, as the studio's server and the main 
   }
 });
 
-test("the tool lists, answers and marks read, and never writes his word", () => {
+test("the tool lists the unread notes and keeps the agent's answer separate", () => {
   const notes = readNotes(register([note({ id: 2, at: T2, text: "mörk" }), note({ id: 1, file: null, answer: { text: "Svar", at: T3 }, read: T3 })])).notes;
   const unread = unreadNotes({ schemaVersion: 1, notes });
   assert.ok(listing(unread, false).startsWith(noteLine(unread[0])), "the unread, each on its own line");
   const nothing = listing([], false);
   assert.ok(nothing.trim() && !nothing.includes("#"), "nothing new says so, in a line of its own");
   assert.ok(listing(notes, true).includes("Svar") && !listing(notes, false).includes("Svar"), "the full list carries the answer");
-  const source = readFileSync(new URL("../verktyg/proof-notes.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /\.save\(|applyChange/, "the tool has no way to write as him");
+});
+
+test("ett citat från chatten sparas en gång, med rätt prov och val när Jakob anger det", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "proof-notes-chatt-"));
+  try {
+    const store = proofNotesStore(root), plats = ["--chatt", "kort-grepp", "a.mp4"];
+    await proofNotes([...plats, "Kortet svävar."], root);
+    const first = (await store.answer()).notes[0];
+    assert.equal(first.choice, null);
+    assert.equal(first.kanal, "chatt");
+    await proofNotes([...plats, "Kortet svävar."], root);
+    assert.equal((await store.answer()).notes[0].revision, first.revision);
+    await proofNotes([...plats, "Nu håller tummen i kortet.", "--val", "bra"], root);
+    const [note] = (await store.answer()).notes;
+    assert.equal(note.choice, "bra");
+    assert.equal(note.text, "Kortet svävar.\n\nNu håller tummen i kortet.");
+  } finally { await rm(root, {recursive: true, force: true}); }
 });

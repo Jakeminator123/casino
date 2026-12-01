@@ -74,7 +74,8 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   "Väntar på Jakob" i `STATUS.md`, så att han kan säga nej. En regel eller ett äldre ord som låser fel ger vika.
 - **Rätta orsaken** där felet uppstår, inte med en lösning ovanpå, en ny spärr eller en ny regel.
 - **Titta själv och visa resultatet.** Den som gjort filmen spelar upp den i normal fart och tittar närmare där
-  något ser fel ut. Visa resultatet direkt i Granska. Där kan Jakob välja Bra, Inte bra eller skriva en kommentar.
+  något ser fel ut. Visa resultatet i chatten och länka till Granska. Jakob svarar normalt i chatten. Ta hans ord där som
+  bedömning och spara citatet med `proof-notes.ts --chatt` när det gäller ett prov. Han kan också svara direkt i Granska.
   Beslut är till för en separat fråga som kräver ett val. En extra bedömning görs på Jakobs begäran.
   Vad dealern gör avgörs av källan där den är mätt, hur det ska se ut av `domen/DOMAR.md`.
 - **Måtten har en källa, koden** (`standarden/table-live.ts`, `standarden/space.ts` och `dockan/kropp/doll.ts`).
