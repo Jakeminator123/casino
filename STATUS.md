@@ -24,6 +24,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - En ny dealer ur tre bilder med ett kommando, fram till färdiga anrop. Camila och Viktor är gjorda.
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan, Viktor och Camila har alla 22 rörelsetyper i Karta. De ger kort 1–7 till spelarna och till sig själva, vänder sitt dolda kort, pekar, hanterar marker och samlar in korten. Karta öppnar varje variant i Dockan.
+- I Karta → Källsegment spelar grunddockan Danilos 706 och Frasses 892 segment i filmens tempo.
 - Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,
   och en runda blir upp till 1,8 s kortare. Från plats 1–3 rätar dealern på sig medan handen går hem, och höger
   armbåge hänger minst 4 cm under axeln (förut stod den ute i axelns höjd). Gäller alla tre dockorna.
@@ -172,8 +173,7 @@ det inte står att huvudagenten har prövat eller sett dem.
   lägger ett kort avgörs av kortet (`rorelser.py`; förr blev 39 av 78 givar "vänstern ensam"), och `lyft.py` har lägena
   `stilla` (väntor valda efter ankaret händerna ligger i), `fonster` (ett fritt tidsfönster) och `eget` (dealerns första
   kort). Dockans bygge läser alla 30 lyft i `live-bj/data/lyft/fler/`, inklusive väntan i A1S och A1V, svepet, vägen till och från skon och båda källornas första dealerkort.
-  `live-bj/data/handbanor.json` innehåller handledernas lägen och tider för det dolda kortet, vändningen, rättningen och insamlingen.
-  Greppet, kortens rotation och högarna är byggda på dockans bord. Pekning och marker är helt byggda. Kvar av felen i mätningen: de tre om dealerns kort (blå rygg, resan till skon, kortlekens byte) kräver
+  `live-bj/data/handbanor.json` pekar på kroppsspår med händer, fingrar och huvud i fyra moment. För kortvändningen och insamlingen finns synliga kort och tidpunkter i `live-bj/data/kortkontakt.json`. Vid skymd kontakt rekonstrueras greppet på dockans bord. Pekning och marker är byggda. Kvar av felen i mätningen: de tre om dealerns kort (blå rygg, resan till skon, kortlekens byte) kräver
   en ny läsning av filmen, Frasses snabba rader parar ibland drag och kort fel, och sex kortplatser till har en ren
   giv som inte är lyft (`live-bj/README.md`).
 - **Lärdomar ur hans äldre repo `dealer`** (läst av en underagent, inte prövat): vilans klipp måste spela klart före en
@@ -253,8 +253,8 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
   fingrar i bytet, landningen (handen står på fingertopparna), högern vid skon (A2.3) som står på böjda fingrar med
   handleden lyft (sett genom plats 1:s kamera; DOMAR: varken slapp eller lyft och spänd), höger axel mot plats 6 och 7, armen nästan rak i 78 av 99
   rörelser, och ansiktet som blundar och ler i väntorna.
-- **Dockan ställs upp,** eftersom dealrarna står (`LIVE.dealer.sits`, `dockan/kropp/sitter.ts`). Sidan Dockan byter
-  rörelse utan att ladda om, och får en vy som streckgubbe.
+- Dockan står med fötterna på golvet. Avståndet från filten till golvet är satt till 1,05 m inom den tidigare
+  uppskattningen eftersom golvet aldrig syns i filmen. Höften och händernas ankare ligger kvar på samma plats.
 - **Avatarer:** skapa och ta bort en docka på sidan, och en tidslinje över stegen som gör den.
 - **Facken och filmregistret:** ett fack är en rörelse i schemat för en plats och ett kort, fyllt per person och kamera;
   ett register har en rad per klipp med ankare, rutor och hans bedömning; klippunkter räknas ur dockans rutor.

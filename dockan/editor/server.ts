@@ -163,6 +163,10 @@ const server = createServer(async (req, res) => {
   try {
     if (!ownHost(req)) { res.writeHead(403).end('bara 127.0.0.1'); return; }
     const url = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+    if (url === '/api/kallsegment' || url.startsWith('/api/kallsegment/')) {
+      await (await import('../../studion/server/kallsegment-routes.ts')).handleKallsegment(req, res, new URL(req.url!, 'http://x'));
+      return;
+    }
     const rec = url.match(/^\/inspelning\/([a-z0-9]+)(?:\/(ruta|klar|avbryt))?$/);
     if (rec) { if (req.method !== 'POST') { res.writeHead(405).end('bara POST'); return; } if (!sameOrigin(req)) { res.writeHead(403).end('fel ursprung'); return; } await record(req, res, rec[1], rec[2]); return; }
     const tag = url.match(TAGNING);

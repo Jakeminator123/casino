@@ -97,7 +97,11 @@ const tagning = arg('--tagning'), film = arg('--film'), kort = arg('--kort');
 if (film !== undefined && (tagning !== undefined || !/^[a-z0-9][a-z0-9-]*$/.test(film))) throw Error('--film tar filmens namn utan .mp4 (små bokstäver, siffror och bindestreck), och inte tillsammans med --tagning.');
 if (tagning !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(tagning)) throw Error('--tagning tar tagningens namn: små bokstäver, siffror och bindestreck.');
 if (kort !== undefined && !/^[1-7]$/.test(kort)) throw Error('--kort tar 1–7.');
+const kallsegment = arg('--kallsegment');
+if (kallsegment !== undefined && (!/^[AB]-(?:H|V|huvud)-[1-9]\d*$/.test(kallsegment) || [tagning, film, arg('--giv'), arg('--sekvens'), arg('--runda')].some(x => x !== undefined)))
+  throw Error('--kallsegment tar ett segment från Karta, till exempel A-H-66, som enda rörelse.');
 const adress = arg('--adress', '')!.split(' ').filter(Boolean);
+if (kallsegment) adress.push('kallsegment=' + kallsegment);
 if (!adress.every(ord => /^[a-z]+=[a-z0-9,.-]*$/i.test(ord))) throw Error('--adress tar adressens ord som ord=värde, med mellanslag emellan.');
 /** Kameran 'tagningens' är den en öppnad tagning bär: bilden tas utan att kameran ställs om. */
 const kameror = arg('--kamera', tagning || film ? 'tagningens' : 'spel')!.split(',').filter(Boolean), tider = arg('--tider', '0')!.split(',').map(Number), ut = arg('--ut'), spelaIn = arg('--spela-in');

@@ -8,6 +8,8 @@ rörelserna som de är och ändrar dem aldrig; de görs och rättas i `verktyg/l
 Det han ställer in ovanpå en rörelse i editorn sparar han som en tagning (`tagningar/`).
 I studions Karta väljer du Grund, Camila eller Viktor och öppnar en av de 22 rörelsetyperna i Dockan.
 Där kan du spela den och spela in den genom de sju spelarkamerorna. Varianterna av en rörelse har varsin fil.
+I Karta → Källsegment finns också Danilos och Frasses 1 598 tidsmärkta segment. Där kan du välja källa, hand och rörelse och se båda händerna på grunddockan i filmens tempo. Hand- och huvudsegment kan överlappa i tiden. Kort har ett eget spår i de färdiga bordsmomenten.
+Samma källsegment kan spelas in med `node dockan/verktyg/titta.ts --docka grund --kallsegment A-H-66 --kamera plats4 --spela-in hela`.
 De nya vilorna, dealerns kort, kortvändningen, kortjusteringen, pekningen, markerna och insamlingen står i
 `samling-<docka>.json` under `moment`, med filnamn, rörelsetyp, start, slut och eventuell källa eller kortplats.
 `node dockan/verktyg/lyft-till-docka.ts --alla` bygger samma repertoar på varje kropp. Med `--alla --moment` bygger du bara bordsmomenten ur de befintliga givarna och ankarena. Kör hela bygget när personens mått eller spelargivarna har ändrats.
@@ -273,6 +275,9 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   händelsernas rutor.
 - **Editorn** (`editor/`) spelar rörelserna som de är och filmar dem genom livebordets kamera eller en plats kamera
   (`verktyg/titta.ts`); inspelningarna ligger i `inspelningar/`.
+- **Små rörelser** finns i Karta och Dockan. Andning, huvud, fri hand, överkropp och blinkning kan väljas var för sig
+  eller tillsammans. Nya tagningar börjar med alla fem och frö 1. `?liv=hand,blinkning&fro=831` upprepar samma variant
+  i varje kamera. `?liv=av` visar grundrörelsen. En sparad tagning återger sina egna val.
 - **Tagningarna** (Jakob 2026-11-30: "editera egna tagningar som ska kunna återställas", "att de ska kunna
   reproduceras så hela scenen också sparas"): en tagning är allt som gör en uppspelning till den den är, sparat under
   ett namn i `tagningar/<namn>.json`: dockan, rörelsernas namn, farten per del, ändringarna han har dragit, uttrycken,

@@ -52,6 +52,7 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   (2026-11-26). Källorna fryser aldrig, de bromsar bara i handbytet; stilla är rätt bara i ankare de delar (A1, A2.3).
 - En fri hand får röra sig lite medan den andra arbetar. Blinkningar och små rörelser i huvud och överkropp ska gå att
   lägga till och ta bort i Studion och Dockan. Ankarställningarna ska vara exakt desamma (2026-12-01).
+- Vid kortvändning och insamling vill Jakob se hela den filmade handens rörelse tillsammans med kortet, också när den andra handen hjälper till (2026-12-01).
 - När dealern vänder ett kort ska fingertopparna synligt få tag i det före lyftet, hålla det genom vändningen och
   släppa det när det ligger på filten. Jakob: ”Kort kan inte lyftas av sig självt som här” (2026-12-01).
 - En giv går rakt till sin plats, utan omväg mot en annan först och utan skak (2026-11-28).
