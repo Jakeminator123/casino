@@ -30,7 +30,9 @@ function Frame({ id, actions }: { id: WorkshopId; actions?: ReactNode }) {
   }, [id, round, words.running]);
 
   const again = useCallback(() => { setState(null); setRound((n) => n + 1); }, []);
-  const src = state ? verkstadensAdress(state.address, params) : null;
+  const val = new URLSearchParams(params.toString());
+  if (state && id === "editorn") val.set("studioport", window.location.port || "80");
+  const src = state ? verkstadensAdress(state.address, val) : null;
 
   return (
     <Page

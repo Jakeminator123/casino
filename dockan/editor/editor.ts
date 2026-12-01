@@ -810,8 +810,8 @@ async function byt(sok: string, vart: string, stanna?: () => void) {
 }
 window.addEventListener('beforeunload', e => { if (lamnar || inspelning) return; let forlorat: string | null = null; try { forlorat = osparat(); } catch { /* det som visas går inte att läsa som en tagning: inget att fråga om */ } if (forlorat) { e.preventDefault(); e.returnValue = ''; } });
 const tagUI = {lista: $<HTMLSelectElement>('#tagningar'), namn: $<HTMLInputElement>('#tagning-namn'), spara: $<HTMLButtonElement>('#tagning-spara'), bort: $<HTMLButtonElement>('#tagning-bort'), status: $('#tagning-status')};
-/** Det servern har att öppna: de sparade tagningarna och de senaste filmernas (tagningar.ts lista). null: servern är äldre än sidan (den skriver en annan form). */
-type Listad = {version: number; tagningar: {namn: string; titel: string; docka: string; sparad: string; fast: boolean}[]; filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string}[]; trasiga: string[]};
+/** Det servern har att öppna: de namnsparade och inspelningarnas tagningar (tagningar.ts lista). null: servern är äldre än sidan (den skriver en annan form). */
+type Listad = {version: number; tagningar: {namn: string; titel: string; docka: string; sparad: string; fast: boolean}[]; filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string; bordskort?: string[]; prov?: {id: string; fil: string}}[]; trasiga: string[]};
 let listad: Listad | null = null;
 /** Svaret på det senaste han gjorde med tagningen (ett fel, en fråga), och vilken knapp som väntar på ett andra tryck. */
 let besked = '', fraga: 'skriv-over' | 'bort' | null = null;
@@ -824,6 +824,9 @@ const narOrd = (iso: string) => { const d = new Date(iso); return Number.isNaN(d
 const kameraOrd = (k: string) => { const plats = kameransPlats(somKamera(k) ?? 'spel'); return plats ? `plats ${plats}` : k === 'sida' ? 'från sidan' : k === 'topp' ? 'uppifrån' : 'fri kamera'; };
 /** Sant när servern har svarat med en annan form än sidans, eller inte alls: den är äldre än sidan. */
 let serverAldre = false;
+const inkommandeStudioport = Number(adress.get('studioport'));
+if (Number.isInteger(inkommandeStudioport) && inkommandeStudioport > 0 && inkommandeStudioport <= 65535)
+  sessionStorage.setItem('dockans-studioport', String(inkommandeStudioport));
 async function hamtaTagningar() {
   const r = await fetch('/tagning/', {cache: 'no-store'}).catch(() => null), svar = r?.ok ? await r.json() as Listad : null;
   listad = svar?.version === VERSION ? svar : null; serverAldre = !listad;
@@ -840,9 +843,24 @@ function visaTagningar() {
   const val = (varde: string, text: string) => { const o = document.createElement('option'); o.value = varde; o.textContent = text; return o; };
   const grupp = (rubrik: string, barn: HTMLOptionElement[]) => { const g = document.createElement('optgroup'); g.label = rubrik; g.append(...barn); return g; };
   const hos = (docka: string) => docka === DOCKA ? '' : ` (${dockord(docka).namn})`;
-  tagUI.lista.replaceChildren(val('', oppen || OPPNAD?.film ? 'Ingen tagning: bara rörelsen' : 'Öppna en tagning …'),
-    ...(listad?.tagningar.length ? [grupp('Sparade', listad.tagningar.map(t => val(`t:${t.namn}`, `${t.titel}${hos(t.docka)}${t.fast ? ' · står fast' : ''}`)))] : []),
-    ...(listad?.filmer.length ? [grupp('Som en film spelades in', listad.filmer.map(f => val(`f:${f.film}`, `${f.titel || 'Utan namn'}${hos(f.docka)} · ${kameraOrd(f.kamera)} · ${narOrd(f.gjord)}`)))] : []));
+  const inspelningar = listad?.filmer ?? [];
+  const alternativ = (f: Listad['filmer'][number]) => {
+    const kort = f.bordskort ? ` · ${f.bordskort.length ? f.bordskort.length <= 6 ? f.bordskort.join(', ') : f.bordskort.length + ' valda kort' : 'tomt bord'}` : '';
+    return val(`f:${f.film}`, `${f.titel}${hos(f.docka)}${kort} · ${kameraOrd(f.kamera)} · ${narOrd(f.gjord)}`);
+  };
+  const prov = inspelningar.filter(f => f.prov), lokala = inspelningar.filter(f => !f.prov);
+  tagUI.lista.replaceChildren(val('', oppen || OPPNAD?.film ? 'Ingen tagning · bara rörelsen' : 'Välj inställningar …'),
+    ...(listad?.tagningar.length ? [grupp('Namnsparade tagningar', listad.tagningar.map(t => val(`t:${t.namn}`, `${t.titel}${hos(t.docka)} · ${narOrd(t.sparad)}${t.fast ? ' · står fast' : ''}`)))] : []),
+    ...(prov.length ? [grupp('Inspelningar i Granska · öppna inställningarna', prov.map(alternativ))] : []),
+    ...(lokala.length ? [grupp('Lokala inspelningar · öppna inställningarna', lokala.map(alternativ))] : []));
+  const visad = prov.find(f => f.film === OPPNAD?.film)?.prov;
+  const se = $<HTMLAnchorElement>('#tagning-granska');
+  se.hidden = !visad;
+  if (visad) {
+    const port = Number(adress.get('studioport') || sessionStorage.getItem('dockans-studioport') || 4319);
+    const giltigPort = Number.isInteger(port) && port > 0 && port <= 65535 ? port : 4319;
+    se.href = `http://127.0.0.1:${giltigPort}/studio/granska/?${new URLSearchParams({prov:visad.id,fil:visad.fil})}`;
+  }
   tagUI.lista.value = listansVal();
   visaTagning();
 }
@@ -870,7 +888,7 @@ function visaTagning() {
   tagUI.bort.title = !oppen ? 'Ingen sparad tagning är öppen.' : oppen.fast ? 'Den här tagningen står fast och tas inte bort härifrån. Spara din egen bredvid den, under ett annat namn.' : 'Tar bort den sparade tagningen. Det du ser står kvar tills du laddar om.';
   tagUI.status.className = `tips${besked || andrat.length || om || rad ? ' obs' : oppen ? ' bra' : ''}`;
   tagUI.status.textContent = (besked || (oppen ? `${andrat.length ? `Ändrad sedan den sparades ${narOrd(oppen.tagning.sparad)}: ${ochLista(andrat)}` : `Sparad ${narOrd(oppen.tagning.sparad)}`}${oppen.fast ? '. Står fast: spara en ändring under ett annat namn' : ''}.`
-    : OPPNAD?.film ? 'Som filmen spelades in. Spara den under ett namn för att behålla den.' : ärGrund() ? 'Rörelsen som den är.' : 'Inte sparad.')) + om + rad;
+    : OPPNAD?.film ? 'Inspelningens inställningar är öppna. Spara under ett namn för att göra en egen tagning.' : ärGrund() ? 'Rörelsen som den är.' : 'Inte sparad.')) + om + rad;
   $<HTMLButtonElement>('#till-grund').disabled = ärGrund();
 }
 /**

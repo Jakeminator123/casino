@@ -21,6 +21,9 @@ import path from 'node:path';
 import {gitHar} from '../../lagret/karta.ts';
 import {radera} from '../../lagret/radera.ts';
 import {StoreError, withLock} from '../../lagret/write-lock.ts';
+import {arProvreferens, provfilmer, type Provfilm} from './server/provtagningar.ts';
+import {rorelsensOrd} from './dockval.ts';
+import type {Katalog} from './schemat.ts';
 import {INSPELNINGAR, type Svar} from './inspelning.ts';
 import {BREDVID, VERSION, lasTagning, namnfel, somText, type Tagning} from './tagning.ts';
 
@@ -30,8 +33,6 @@ export const TAGNINGAR = 'dockan/tagningar/';
 export const LAS = 'dockan/tagningar';
 /** Vem kvittot över en radering säger att det var: sidan, där ett klick kan vara hans eller ett verktygs. */
 export const VEM_RADERAR = 'sidan Dockan';
-/** Så många filmers tagningar listan tar med, de senaste först. */
-const FILMER_MEST = 40;
 const FILM = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
@@ -49,16 +50,49 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
     try { return lasTagning(JSON.parse(text)); } catch { return {tagning: null, fel: 'den är inte läsbar text'}; }
   };
   return {
-    /** Allt han kan öppna: de sparade, efter namn, och de senaste filmernas. En fil som inte håller står i `trasiga`, med varför. */
+    /** Allt han kan öppna: de sparade, efter namn, och inspelningarnas, också i Granska. En fil som inte håller står i `trasiga`, med varför. */
     async lista(): Promise<Svar> {
       const namn = (await readdir(full(mapp)).catch(() => [] as string[])).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(n => !namnfel(n)).sort();
       const star = namn.length ? fasta() : new Set<string>(), sparade: unknown[] = [], trasiga: string[] = [];
       for (const n of namn) { const r = await lasFil(fil(n)); if (!r) continue; if (!r.tagning) { trasiga.push(`${n}: ${r.fel}`); continue; }
         sparade.push({namn: n, titel: r.tagning.titel || n, docka: r.tagning.docka, sparad: r.tagning.sparad, fast: star.has(fil(n))}); }
-      const bredvid = (await readdir(full(klipp)).catch(() => [] as string[])).filter(f => f.endsWith(BREDVID) && FILM.test(f.slice(0, -BREDVID.length)));
-      const medTid = await Promise.all(bredvid.map(async f => ({f, tid: (await stat(full(klipp + f)).catch(() => null))?.mtimeMs ?? 0})));
-      const filmer: unknown[] = [];
-      for (const {f, tid} of medTid.sort((a, b) => b.tid - a.tid).slice(0, FILMER_MEST)) { const r = await lasFil(klipp + f); if (r?.tagning) filmer.push({film: f.slice(0, -BREDVID.length), titel: r.tagning.titel, docka: r.tagning.docka, kamera: r.tagning.kamera.namn, gjord: new Date(tid).toISOString()}); }
+      const katalog: Katalog | null = await readFile(full('dockan/rorelsekatalog.json'), 'utf8')
+        .then(s => JSON.parse(s)).catch(() => null);
+      const titlar = new Map((katalog?.rorelser ?? []).flatMap(r => (r.lyfta ?? []).map(f => [f, r.namn] as const)));
+      const beskriv = (t: Tagning) => {
+        if (t.titel) return t.titel;
+        const namn = t.spelas.rorelser.map(f => {
+          const ord = rorelsensOrd(f);
+          if (ord !== f) return ord[0].toLocaleUpperCase('sv-SE') + ord.slice(1);
+          const giv = /^lyft-[a-z0-9]+-p([1-7])c([3-7])-(danilo|frasse)$/.exec(f);
+          if (giv) return `Kort ${giv[2]} till plats ${giv[1]} (${giv[3][0].toUpperCase()}${giv[3].slice(1)})`;
+          const klipp = f.replace(/^lyft-[a-z0-9]+-/, 'lyft-grund-');
+          const rubrik = titlar.get(klipp);
+          if (!rubrik) return f.replace(/^lyft-[a-z0-9]+-/, '').replaceAll('-', ' ');
+          const plats = /-p([1-7])(?:c([1-7]))?$/.exec(klipp);
+          return plats ? `${rubrik} · plats ${plats[1]}${plats[2] ? ', kort ' + plats[2] : ''}` : rubrik;
+        });
+        return namn.length === 1 ? namn[0] : `Sekvens med ${namn.length} rörelser · ${namn[0]} → ${namn.at(-1)}`;
+      };
+      const filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string; bordskort?: string[]; prov?: Provfilm['prov']}[] = [];
+      const registrera = async (film: string, sida: string, iProv?: Provfilm) => {
+        const r = await lasFil(sida);
+        if (!r?.tagning) return;
+        const t = r.tagning, sparad = Date.parse(t.sparad);
+        const tid = Number.isFinite(sparad) ? sparad : (await stat(full(sida)).catch(() => null))?.mtimeMs;
+        if (tid == null) return;
+        filmer.push({film, titel: iProv?.titel || beskriv(t), docka: t.docka, kamera: t.kamera.namn, gjord: new Date(tid).toISOString(),
+          ...(t.spelas.bordskort ? {bordskort: t.spelas.bordskort} : {}), ...(iProv ? {prov: iProv.prov} : {})});
+      };
+      const inspelningar = (await readdir(full(klipp), {withFileTypes: true}).catch(() => [])).filter(e => e.isFile());
+      const klippnamn = new Set(inspelningar.map(e => e.name));
+      for (const f of klippnamn) {
+        if (!f.endsWith(BREDVID)) continue;
+        const film = f.slice(0, -BREDVID.length);
+        if (FILM.test(film) && klippnamn.has(film + '.mp4')) await registrera(film, path.join(klipp, f));
+      }
+      for (const p of await provfilmer(rot, klipp)) await registrera(p.film, path.relative(rot, p.sida), p);
+      filmer.sort((a, b) => b.gjord.localeCompare(a.gjord) || a.film.localeCompare(b.film));
       // (formen servern skriver: en sida som är nyare än servern ser det och sparar inte genom den)
       return {kod: 200, data: {version: VERSION, tagningar: sparade, filmer, trasiga}};
     },
@@ -72,7 +106,8 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
     /** Tagningen som filmen `film` (namnet utan .mp4) spelades in med. */
     async filmens(film: string): Promise<Svar> {
       if (!FILM.test(film) || film.length > 120) return {kod: 400, text: 'Filmens namn håller inte.'};
-      const r = await lasFil(`${klipp}${film}${BREDVID}`);
+      const p = arProvreferens(film) ? (await provfilmer(rot, klipp, film))[0] : undefined;
+      const r = await lasFil(p ? path.relative(rot, p.sida) : path.join(klipp, film + BREDVID));
       if (!r) return {kod: 404, text: 'Den filmen har ingen tagning sparad bredvid sig.'};
       if (!r.tagning) return {kod: 500, text: `Filmens tagning går inte att läsa: ${r.fel}.`};
       return {kod: 200, data: {tagning: r.tagning}};

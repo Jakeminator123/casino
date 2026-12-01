@@ -13,7 +13,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {BREDVID, NAMN_MEST, VERSION, adressAv, filmnamn, gjordaOm, lasTagning, namnfel, ovanpa, rorelsensMarke, saknade, sammaUppspelning, skillnader, somText, tagningsnamn, type Tagning} from '../editor/tagning.ts';
@@ -347,4 +347,46 @@ test('beside every film lies the take as it was when the film was made, so the f
   const utan = await rec.start(filmer[0], 30); await rec.ruta(data<{id: string}>(utan).id, Buffer.from('ny')); await rec.klar(data<{id: string}>(utan).id);
   assert.ok(!existsSync(path.join(mapp, `${filmer[0]}${BREDVID}`)) && existsSync(path.join(mapp, `${filmer[0]}.mp4`)));
   assert.equal((await t.filmens(filmer[0])).kod, 404); assert.equal((await t.filmens('../tagningar/bekymrad-plats-4')).kod, 400);
+}));
+
+test('listan ger varje inspelning rörelsens namn och hittar provets faktiska tagning efter ett namnbyte', async () => medRot(async rot => {
+  const film = path.join(rot,'dockan/inspelningar'), prov = path.join(rot,'domen/prov/insamlingen'), original = path.join(prov,'original');
+  mkdirSync(film,{recursive:true}); mkdirSync(original,{recursive:true});
+  const t = tagningar(rot,{git:() => new Set()});
+  const tag = {...full(), marken:{'lyft-grund-kort-in':'46c4ad241899cf'}, titel:'', namn:'', sparad:'2026-11-29T11:19:00.000Z',
+    spelas:{rorelser:['lyft-grund-kort-in'],sekvens:false,plats:null,kort:null,kalla:null,bordskort:['D.C1','P7.C2']},docka:'grund'};
+  assert.equal(lasTagning(JSON.parse(JSON.stringify(tag))).fel,null);
+  writeFileSync(path.join(rot,'dockan/rorelsekatalog.json'), JSON.stringify({rorelser:[{namn:'Korten in i lådan',lyfta:['lyft-grund-kort-in']}]}));
+  for (let n=0;n<41;n++) {
+    writeFileSync(path.join(film,`kort-${n}.mp4`),`klipp-${n}`);
+    writeFileSync(path.join(film,`kort-${n}${BREDVID}`), JSON.stringify(tag));
+  }
+  writeFileSync(path.join(film,'utan-video'+BREDVID), JSON.stringify(tag));
+  writeFileSync(path.join(prov,'11-fyra-kort.mp4'),'klipp-41');
+  writeFileSync(path.join(original,'tidigare-namn.mp4'),'klipp-41');
+  writeFileSync(path.join(original,'tidigare-namn'+BREDVID),JSON.stringify(tag));
+  writeFileSync(path.join(prov,'annat.mp4'),'annat-41');
+  writeFileSync(path.join(prov,'proof.json'),JSON.stringify({labels:{'11-fyra-kort.mp4':'Fyra kort till lådan'}}));
+  const {filmer} = data<{filmer:{film:string;titel:string;gjord:string;bordskort:string[];prov?:{id:string;fil:string}}[]}>(await t.lista());
+  assert.equal(filmer.length,42);
+  assert.equal(filmer.find(f => f.film==='kort-40')?.titel,'Korten in i lådan');
+  const kopian=filmer.find(f => f.prov);
+  assert.ok(kopian); assert.equal(kopian.titel,'Fyra kort till lådan');
+  assert.equal(kopian.gjord,tag.sparad); assert.deepEqual(kopian.prov,{id:'insamlingen',fil:'11-fyra-kort.mp4'});
+  assert.deepEqual(kopian.bordskort,['D.C1','P7.C2']);
+  assert.deepEqual(data<{tagning:Tagning}>(await t.filmens(kopian.film)).tagning.spelas,tag.spelas);
+  writeFileSync(path.join(original,'omtvistat.mp4'),'klipp-41');
+  writeFileSync(path.join(original,'omtvistat'+BREDVID),JSON.stringify({...tag,titel:'En annan version'}));
+  assert.equal((await t.filmens(kopian.film)).kod,404);
+}));
+
+
+test('ett länkat original utanför provet lämnar varken tagningen eller en öppningsadress', async () => medRot(async rot => {
+  const prov = path.join(rot, 'domen/prov/insamlingen'), utom = path.join(rot, 'utanfors');
+  mkdirSync(prov, {recursive:true}); mkdirSync(utom);
+  writeFileSync(path.join(prov, 'kort.mp4'), 'klipp');
+  writeFileSync(path.join(utom, 'kort' + BREDVID), JSON.stringify(full()));
+  symlinkSync(utom, path.join(prov, 'original'), 'junction');
+  const t = tagningar(rot, {git: () => new Set()});
+  assert.deepEqual(data<{filmer: unknown[]}>(await t.lista()).filmer, []);
 }));
