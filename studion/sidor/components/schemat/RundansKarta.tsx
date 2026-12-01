@@ -13,16 +13,22 @@ const lagen = ["Vanlig runda", "Alla spelare för tjocka", "Dealern visar blackj
 
 function Bordskameran({prov, ruta, antal}: {prov: Rundprov; ruta: Rundprov["rutor"][number]; antal: string}) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [textskala,setTextskala]=useState(1);
+  useEffect(()=>{
+    if(!ref.current)return;
+    const storlek=new ResizeObserver(([box])=>setTextskala(Math.min(2.8,Math.max(1,660/Math.max(1,box.contentRect.width)))));
+    storlek.observe(ref.current);return ()=>storlek.disconnect();
+  },[]);
   useEffect(() => {
     const canvas=ref.current, g=canvas?.getContext("2d"); if (!canvas || !g) return;
-    const bredd=860, hojd=410, x=(mm:number)=>bredd/2+mm*0.56, y=(mm:number)=>(mm+1575)*0.55+12;
+    const bredd=860, hojd=425, x=(mm:number)=>bredd/2+mm*0.56, y=(mm:number)=>(mm+1575)*0.55+12;
     g.setTransform(2,0,0,2,0,0);
     g.fillStyle="#151c20"; g.fillRect(0,0,bredd,hojd);
     g.beginPath(); g.moveTo(51,21);g.lineTo(809,21);g.bezierCurveTo(904,180,750,392,430,393);g.bezierCurveTo(110,392,-44,180,51,21);
     g.closePath();g.fillStyle="#193c37";g.fill();g.lineWidth=7;g.strokeStyle="#84684c";g.stroke();
-    g.font="16px system-ui";g.textAlign="center";g.textBaseline="middle";
+    g.font=`${16*textskala}px system-ui`;g.textAlign="center";g.textBaseline="middle";
     prov.platser.forEach(([px,pz],i)=>{
-      g.beginPath();g.arc(x(px),y(pz),14,0,2*Math.PI);g.lineWidth=1.5;
+      g.beginPath();g.arc(x(px),y(pz),14*textskala,0,2*Math.PI);g.lineWidth=1.5;
       g.strokeStyle=Number(antal[i+1])?"#d1b785":"#61736c";g.stroke();
       g.fillStyle=Number(antal[i+1])?"#efe4c8":"#8c9b91";g.fillText(String(i+1),x(px),y(pz));
     });
@@ -30,7 +36,7 @@ function Bordskameran({prov, ruta, antal}: {prov: Rundprov; ruta: Rundprov["ruto
       if (!pos) continue; const [px,pz]=pos;
       g.fillStyle="#294844";g.strokeStyle="#acbfb2";g.lineWidth=1;
       g.fillRect(x(px)-21,y(pz)-26,42,52);g.strokeRect(x(px)-21,y(pz)-26,42,52);
-      g.font="14px system-ui";g.fillStyle="#e1e3d4";g.fillText(label,x(px),y(pz)+38);
+      g.font=`${14*textskala}px system-ui`;g.fillStyle="#e1e3d4";g.fillText(label,x(px),y(pz)+26+12*textskala);
     }
     for(const id of ruta.kort){
       const [px,pz,grader,baksida]=prov.ytor[id];
@@ -39,11 +45,11 @@ function Bordskameran({prov, ruta, antal}: {prov: Rundprov; ruta: Rundprov["ruto
       g.fillRect(-17.6,-24.2,35.2,48.4);g.strokeRect(-17.6,-24.2,35.2,48.4);g.restore();
     }
     for(const [pos,label,color] of [[ruta.hoger,"H","#e2b56c"],[ruta.vanster,"V","#97c7bc"]] as const){
-      g.beginPath();g.arc(x(pos[0]),y(pos[1]),9,0,2*Math.PI);g.fillStyle=color;g.fill();
-      g.font="bold 11px system-ui";g.fillStyle="#152521";g.fillText(label,x(pos[0]),y(pos[1]));
+      g.beginPath();g.arc(x(pos[0]),y(pos[1]),9*textskala,0,2*Math.PI);g.fillStyle=color;g.fill();
+      g.font=`bold ${11*textskala}px system-ui`;g.fillStyle="#152521";g.fillText(label,x(pos[0]),y(pos[1]));
     }
-  },[prov,ruta,antal]);
-  return <canvas ref={ref} width={1720} height={820} className="block h-auto w-full rounded-lg" aria-label="Rundans kort och båda händer, sett uppifrån. H är dealerns högerhand och V vänsterhand." />;
+  },[prov,ruta,antal,textskala]);
+  return <canvas ref={ref} width={1720} height={850} className="block h-auto w-full rounded-lg" aria-label="Rundans kort och båda händer, sett uppifrån. H är dealerns högerhand och V vänsterhand." />;
 }
 
 function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
@@ -84,7 +90,7 @@ function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
         <p className="text-sm text-brass-hi">{ankare.fran} → {ankare.till}</p></div>
         <div className="mt-4">
         {ruta.bunthojd !== null && <p className="mb-2 text-sm text-dim">Buntens undersida · {(ruta.bunthojd/10).toLocaleString("sv")} cm över filten<br/>Slaskens kant · {(prov.ladkant/10).toLocaleString("sv")} cm</p>}
-        <p className="mb-2 text-sm text-dim">I slasken nu · {ruta.iLadan} av {prov.kort} kort</p>
+        <p className="mb-2 text-sm text-dim">Rundans kort i slasken · {ruta.iLadan} av {prov.kort}</p>
         <Link href={prov.oppna+"&t="+ruta.t} className={buttonClasses({variant:"secondary",size:"sm"})}>Se ögonblicket i Dockan <ArrowUpRight className="size-4"/></Link></div>
       </section>
     </div>

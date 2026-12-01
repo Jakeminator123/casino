@@ -70,8 +70,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   med ljud 15 och utan 10. Inget förberett anrop berörs.
 - **Viktors film 10 och 11** (provet `viktor-fran-vilan-20261130`): vilan genom plats 1:s kamera (9 s, 136 krediter),
   och samma film klippt i sina slingor och ihopsatt i samlingens ordning (17 s, inget nytt anrop). Rycker det i
-  skarvarna i film 11? Bilderna redo vid skon och vilan genom plats 1 har din Bra. Viktors film med två givar genom
-  plats 1 skrivs om när rättningen av rycken är inne, och läggs på ditt ja.
+  skarvarna i film 11? Bilderna redo vid skon och vilan genom plats 1 har din Bra. Film 4 med två givar är levererad och fick Inte bra. Nytt prov är `viktor-egna-kort-20261201`: två egna kort och vändningen från plats 1, 10,53 s. Referensen till Kling 4 håller slutankaret till 11,00 s och beställningen har kontrollerats lokalt till högst 207 krediter. Den väntar på ditt ja.
 - RunPod: får rutor ur filmen av Danilo och Frasse skickas till en hyrd maskin, för bättre djup i mätningen?
 - Vad som ska ligga bakom dockans bord i en film. I dag är det grått; ett målat rum kostar cirka 6 krediter per vinkel.
 - Fyra äldre förberedda anrop för Camila (118, 141, 25 och 661 krediter): säg till om de ska bort.
