@@ -2,13 +2,14 @@
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
-import {LIVE} from '../../../standarden/table-live.ts';
+import {LIVE, liveSee} from '../../../standarden/table-live.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
 import {turned} from '../../kropp/body.ts';
 import {FINGERS, axesOf, between, local, placed, type Axes} from '../../kropp/hand-pose.ts';
 import {handFaults, thumbBends, TUMME} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, smooth, type Kant} from '../../kropp/lyft.ts';
 import {lyftetsHander} from './handen.ts';
+import {fyll, jamna} from './jamningen.ts';
 import {armbageSvang, armbageVinkel, armbagensVag, armIBalenAv, balenI, franMalet, iRullen, lodratt, overBordet} from './armen.ts';
 import {last, tillDjup} from './lyftet.ts';
 import {CASINO, HK, SIDOR, T, WK, clamp01, huvudMot, lerp, medianV, mitt, punkter, r4, rad, sha, vinkel, vinkelSkillnad, vridHand, type Frame, type Hand, type Kallnamn, type Kort, type Limb, type Lyft, type Sida} from './smasaker.ts';
@@ -58,6 +59,85 @@ function friForm(vila: Vec3[], film: Vec3[], axlar: Axes, sign: number): Vec3[] 
     if (fri(form)) return form;
   }
   return vila;
+}
+
+/** Tumme mot lillfinger anger handflatans synliga sida även när knogarna står på kant i källans bild.
+ * Pröva handens rullning och underarmens vridning runt deras egna längdaxlar. Handledsböjningen,
+ * handens storlek och fingrarnas form består. Välj en sammanhängande väg för svepets öppning. */
+function svepetsHand(frames: Frame[], matt: Matning) {
+  const synligt = matt.frames.map(f => f.R.p ? sub(f.R.p[4], f.R.p[20]) : null);
+  if (!synligt.some(Boolean)) return;
+  const tumvag = jamna(fyll(synligt, lerp), 4);
+  const bildSteg = (fran: Vec3, till: Vec3): Vec3 => {
+    const a = liveSee(fran)!, b = liveSee(till)!;
+    return [(b.x - a.x) / LIVE.camera.focalPx, (b.y - a.y) / LIVE.camera.focalPx, 0];
+  };
+  const toppar = [4, 8, 12, 16, 20];
+  const uppmatt = toppar.map(k => jamna(fyll(matt.frames.map(f => f.R.p ? bildSteg(f.R.p[0], f.R.p[k]) : null), lerp), 4));
+  const sista = Math.ceil((frames.length - 1) / 2);
+  type Val = {a: Axes; steg: Vec3[]; kostnad: number; fore: number};
+  const vag: Val[][] = [];
+
+  for (let t = 0; t <= sista; t++) {
+    const l = frames[t].R, h = handAv(l, 'R'), fore = unit(sub(l.w, l.e)), bas = sub(l.p[4], l.p[20]);
+    const vikt = smooth(Math.min(1, t / 6, (sista - t) / 4));
+    const x = bas[0] + vikt * (tumvag[t][0] - bas[0]);
+    const val: Val[] = [], vidd = t === 0 || t === sista ? 0 : 112;
+    for (let r = -vidd; r <= vidd; r += 8) {
+      const roll = rad(r), palm0 = turned(h.a.palm, h.a.forward, roll);
+      for (let s = -vidd; s <= vidd; s += 8) {
+        const svang = rad(s), forward = turned(h.a.forward, fore, svang), palm = turned(palm0, fore, svang);
+        const a = {forward, palm, across: cross(palm, forward)};
+        if ((s || r) && overBordet({...h, a}) < -0.0002) continue;
+        const p = placed(h.S, a, l.w), dx = p[4][0] - p[20][0];
+        const felSida = Math.max(0, Math.abs(x) * 0.5 - Math.sign(x) * dx);
+        const bildFel = toppar.reduce((sum, k, j) => {
+          const d = sub(bildSteg(l.w, p[k]), uppmatt[j][t]);
+          return sum + dot(d, d);
+        }, 0);
+        const kostnad = (dx - x) ** 2 + 36 * felSida ** 2 + 0.00001 * (roll ** 2 + svang ** 2) + 0.35 * vikt * bildFel;
+        val.push({a, steg: toppar.map(i => sub(p[i], l.p[i])), kostnad, fore: 0});
+      }
+    }
+
+    // Behåll tummens mätta sida där någon ställning på den sidan också går fri från bordet.
+    const sammaSida = val.filter(v => Math.sign(x) * (bas[0] + v.steg[0][0] - v.steg[4][0]) >= Math.abs(x) * 0.6);
+    const denna = sammaSida.length ? sammaSida : val;
+    if (t > 0) for (const kandidat of denna) {
+      let bast = Infinity;
+      for (const [i, forra] of vag[t - 1].entries()) {
+        const tidigare = t > 1 ? vag[t - 2][forra.fore] : forra;
+        let kostnad = forra.kostnad;
+        // Jämför ändringen av alla fem fingertoppar. En skymd tumme får inte ge ett enrutors ryck.
+        for (let k = 0; k < toppar.length; k++) for (let j = 0; j < 3; j++) {
+          const fart = kandidat.steg[k][j] - forra.steg[k][j];
+          const acceleration = fart - forra.steg[k][j] + tidigare.steg[k][j];
+          kostnad += 0.5 * fart ** 2 + 2.5 * acceleration ** 2;
+        }
+        if (kostnad < bast) { kandidat.fore = i; bast = kostnad; }
+      }
+      kandidat.kostnad += bast;
+    }
+    vag.push(denna);
+  }
+
+  const axlar: Axes[] = [];
+  let i = 0;
+  for (let t = sista; t >= 0; t--) {
+    const val = vag[t][i];
+    axlar[t] = val.a;
+    i = val.fore;
+  }
+  for (let t = 1; t < sista; t++) {
+    const l = frames[t].R, h = handAv(l, 'R'), fore = unit(sub(l.w, l.e));
+    const a = between(axlar[t], between(axlar[t - 1], axlar[t + 1], 0.5), 0.6);
+    let ny = {...h, a};
+    const over = vinkel(ny.a.forward, fore) - rad(48);
+    if (over > 0) ny = vridHand(ny, l.w, unit(cross(ny.a.forward, fore)), over);
+    const nytt = punkter(ny), onskad = tumvag[t][0];
+    const kallansSida = Math.sign(onskad) * (nytt[4][0] - nytt[20][0]) >= Math.abs(onskad) * 0.45;
+    l.p = (overBordet(ny) < -0.0002 || !kallansSida ? placed(h.S, axlar[t], l.w) : nytt).map(r4);
+  }
 }
 
 /** Hela handens form vrids mjukt mot underarmen där den bortvända handen i filmens bild annars
@@ -194,6 +274,7 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
       frames[t][sida] = limb;
     }
   }
+  if (svep) svepetsHand(frames, m);
   frames[0] = a;
   frames[slut] = b;
   return frames;
