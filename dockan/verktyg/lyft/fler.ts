@@ -4,15 +4,17 @@ import path from 'node:path';
 import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
 import {LIVE} from '../../../standarden/table-live.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
-import {FINGERS, axesOf, between, local} from '../../kropp/hand-pose.ts';
+import {turned} from '../../kropp/body.ts';
+import {FINGERS, axesOf, between, local, placed, type Axes} from '../../kropp/hand-pose.ts';
+import {handFaults, thumbBends, TUMME} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, smooth, type Kant} from '../../kropp/lyft.ts';
 import {lyftetsHander} from './handen.ts';
-import {armbageSvang, armbageVinkel, armbagensVag, franMalet, lodratt, overBordet} from './armen.ts';
+import {armbageSvang, armbageVinkel, armbagensVag, armIBalenAv, balenI, franMalet, iRullen, lodratt, overBordet} from './armen.ts';
 import {last, tillDjup} from './lyftet.ts';
 import {CASINO, HK, SIDOR, T, WK, clamp01, huvudMot, lerp, medianV, mitt, punkter, r4, rad, sha, vinkel, vinkelSkillnad, vridHand, type Frame, type Hand, type Kallnamn, type Kort, type Limb, type Lyft, type Sida} from './smasaker.ts';
 
 type Pose = {hip: Vec3; frame: Frame};
-type Matning = Lyft & {ankare?: string; fran?: {ankare: string | null}; till?: {ankare: string | null}; kort?: unknown};
+type Matning = Lyft & {ankare?: string; fran?: {ankare: string | null}; till?: {ankare: string | null}; kort?: unknown; rorelser?: {hoger?: {kat: string}[]}};
 type Tider = {leaves: number; vandFran: number; plan: number; ligger: number; vila: number};
 type In = {a1: Pose; a23: Pose; giv: (lyft: Lyft, kalla: Kallnamn, fil: string) => {frames: Frame[]; hip: Vec3; times: Tider; liftFrom?: number}};
 export type FlerPost = {id: string; fil: string; fran: string; till: string; kalla: Kallnamn; lyft: string; rutor: number; plats?: string; kort?: number};
@@ -39,6 +41,23 @@ function folj(v: Vec3[], t: number, fran: Vec3, till: Vec3): Vec3 {
 
 function pack(s: Vec3, e: Vec3, hand: Hand): Limb {
   return {s: r4(s), e: r4(e), w: r4(hand.w), k: 1, p: punkter(hand).map(r4)};
+}
+
+// Fingrar som skymmer varandra i filmens bild kan hamna på samma punkt eller göra en omöjlig böjning.
+// Bevara så mycket av deras uppmätta form som går, med dockans avslappnade form som referens.
+function friForm(vila: Vec3[], film: Vec3[], axlar: Axes, sign: number): Vec3[] {
+  const fri = (p: Vec3[]) => {
+    const [mellan, ytter] = thumbBends(p);
+    if (mellan > TUMME.mcp[1] - 1 || ytter > TUMME.ip[1] - 1) return false;
+    const rum = placed(p.map(q => mul(q, 0.985)), axlar, [0,1,0]);
+    return !handFaults(rum,sign,null,null).some(f => f.kind === 'led' || f.kind === 'i varandra');
+  };
+  if (fri(film)) return film;
+  for (let steg = 19; steg > 0; steg--) {
+    const form = formMellan(vila, film, steg / 20);
+    if (fri(form)) return form;
+  }
+  return vila;
 }
 
 /** Hela handens form vrids mjukt mot underarmen där den bortvända handen i filmens bild annars
@@ -93,9 +112,19 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
   const a = fran.frame, b = till.frame, centrum = q.R.s.map((s, t) => mitt(s, q.L.s[t]));
   const rikt = q.L.s.map((s, t) => unit(sub(s, q.R.s[t])));
   const aDir = unit(sub(a.L.s, a.R.s)), bDir = unit(sub(b.L.s, b.R.s));
+  const svep = m.rorelser?.hoger?.some(r => r.kat === 'SVEP');
+  const svang: number[] = [];
   const axel = centrum.map((_, t) => {
     const mittpunkt = folj(centrum, t, mitt(a.R.s, a.L.s), mitt(b.R.s, b.L.s));
-    const halv = mul(unit(folj(rikt, t, aDir, bDir)), length(sub(a.L.s, a.R.s)) / 2);
+    let halv = mul(unit(folj(rikt, t, aDir, bDir)), length(sub(a.L.s, a.R.s)) / 2);
+    if (svep) {
+      // När högern sveper in över dealerns mitt följer axelpartiet med runt bålen. Filmens
+      // handled ligger kvar på sin bana, medan höger överarm kommer fri från bröstkorgen.
+      const w = folj(q.R.w, t, a.R.w, b.R.w), overMitt = dot(sub(w, mittpunkt), unit(halv));
+      const ton = smooth(Math.min(t, slut-t) / 8) * smooth((overMitt + 0.20) / 0.28);
+      svang[t] = ton;
+      halv = turned(halv, [0,1,0], rad(49)*ton);
+    }
     return {R: sub(mittpunkt, halv), L: add(mittpunkt, halv)};
   });
   const huvud = q.h.map(v => tillDjup(v, (a.h[2] + b.h[2]) / 2));
@@ -122,7 +151,11 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
     const former = lyftetsHander(m, sida, A.S, sp.bort).S;
     const hander = sp.w.map((_, t) => {
       const k = smooth(t / slut), nar = Math.min(1, t / 12, (slut - t) / 12), ton = smooth(nar);
-      const hand = {w: folj(sp.w, t, A.w, B.w), a: between(between(A.a, B.a, k), sp.vinklar[t], ton), S: formMellan(formMellan(A.S, B.S, k), former[t], ton)};
+      const a = between(between(A.a, B.a, k), sp.vinklar[t], ton), vila = formMellan(A.S, B.S, k);
+      const w = folj(sp.w, t, A.w, B.w);
+      // Vänstern ger plats medan axlarna följer högerhanden, innan den drar sig tillbaka till skon.
+      if (svep && sida === 'L') w[0] += 0.05 * svang[t];
+      const hand = {w, a, S: friForm(vila,formMellan(vila,former[t],ton),a,sida === 'R' ? 1 : -1)};
       return armMal(doll, axel[t][sida], hand);
     });
     const armar = hander.map((h, t) => {
@@ -137,7 +170,19 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
     for (let t = 0; t < n; t++) {
       const s = axel[t][sida];
       const skokort = a.card.n[1] < 0 && sida === 'L' ? a.card : undefined;
-      frames[t][sida] = armOchHand(doll, s, hander[t], vag[t], skokort);
+      let limb = armOchHand(doll, s, hander[t], vag[t], skokort);
+      if (svep) {
+        const {R,L} = axel[t], inne = balenI(R,L,fran.hip,doll);
+        const fri = (q: Limb) => armIBalenAv(R,L,fran.hip,q.s,q.e,q.w,doll,inne) <= 0.004
+          && iRullen(q,doll).arm <= 0.0007 && vinkel(sub(q.p[9],q.w),sub(q.w,q.e)) < rad(49.5);
+        if (!fri(limb)) {
+          for (let grad = 1; grad <= 90; grad++) {
+            const ny = [-1,1].map(k => ({...limb,e:r4(armbageSvang(s,limb.w,vag[t]+rad(k*grad),doll))})).find(fri);
+            if (ny) {limb = ny; break;}
+          }
+        }
+      }
+      frames[t][sida] = limb;
     }
   }
   frames[0] = a;
@@ -215,6 +260,7 @@ export function korFler(doll: Doll, ut: string, lyftDir: string, indata: In): Fl
     poster.push(post);
     const kind = medKort ? 'uppmätt giv till dealern, riktad till bordets standardplats med greppet anpassat till dockans fingrar och filt'
       : hemMedKort ? 'uppmätt hemväg efter dealerns sista kort, riktad från första kortets ställning'
+      : id === 'SVEP' ? 'uppmätt svep där dockans axelparti vrids för att ge båda armarna plats'
       : 'uppmätt rörelse i livebordets film, passad till dockans mått och gemensamma ankare';
     const ankarfil = (id: string) => `dockan/rorelser/${ankarfiler[nyckel(id)]}.json`;
     skriv(path.join(ut, fil + '.json'), {fps: m.fps, frameCount: frames.length, ankare: {borjan: fran, slut: till}, hip: start.hip,
