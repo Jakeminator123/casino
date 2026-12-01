@@ -113,7 +113,10 @@ Kommandona körs från repots rot.
   halva (`bytet-p<n>c<m>`). Därifrån finns även en direkt väg till nästa handbyte och en väg tillbaka till vilan. `?giv=` spelar en rörelse (`lyft-…`): ett ankare eller en samling, som ligger
   bland rörelserna, sägs i vanliga ord, och inget visas i stället.
 - I Dockan visar **Rörelser** rörelseschemat och delarnas tempo. Sök på en rörelse eller ett stadium, till exempel `slask`.
-  Under **Redigera** ändras kroppen och smårörelserna. **Filma** väljer kamera och spelar in. **Tagningar** öppnar sparade inställningar.
+  Under rörelsens namn står dess ankare och, när källan är känd, dealerns namn. Under **Redigera** ändras kroppen och smårörelserna.
+  **Visa fingerleder** visar tre leder per finger och markerar tummen i gult. Punkterna döljs när kameran spelar in.
+  **Filma** väljer kamera och spelar in. **Tagningar** öppnar egna namnsparade inställningar eller inställningarna från en inspelning.
+  Inspelningar från Granska med känt original har en egen grupp och en länk tillbaka till filmen. Lokala inspelningar visas med rörelse, kamera och tid.
   En länk kan välja flik med `?panel=rorelser`, `redigera`, `filma` eller `tagningar`.
 - En tagning öppnas med listan i panelen, `?tagning=<namn>` eller `titta.ts --tagning <namn>`, och tagningen som en
   film spelades in med öppnas med `?film=<filmens namn>` eller `titta.ts --film <filmens namn>`.
