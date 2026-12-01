@@ -21,7 +21,7 @@ node studion/verktyg/rorelsetrad.ts ../casino-rorelsetrad.html
 | Grunddockans katalog | 22/22 spelbara familjer i åtta stadier, med 374 skilda rörelsefiler. En fil kan täcka både en giv och handens väg hem. |
 | Grunddockans filmunderlag | Nya inspelningar görs från kamera 4. Den lokala jämförelsen av insamlingen visar klipp 13 och dagens rörelse från samma kamera, med tolv kort i ruta 135. Trädet kontrollerar kamera, rörelseversion och klipplängd. Det anger äldre filmer och andra kameror vid sina varianter. Kör om kontrollen när rörelser eller prov ändras. |
 | Rundans vägar | En vanlig runda med spelarbeslut, alla spelare spricker och dealerblackjack direkt. En hand per aktiv plats. Split saknar egna ankare och kortlägen. Extrakortet för dubbling går att spela. Fysiska marker finns som separata rörelser. |
-| Viktor från kamera 4 | Tre dockinspelningar med 34 kapitel täckte 22/22 familjer den 1 december. 02 är åter inspelad med det rättade greppet i [provet för Viktor](http://127.0.0.1:4319/studio/granska/?prov=viktor-beslut-och-insamling-plats4-20261202). Fem familjer förekommer i bevarade Runway-personfilmer från kameran. Följ ankarbilderna och nästa beställning i [Viktors underlag](../filmen/VIKTOR.md). |
+| Viktor från kamera 4 | Tre dockinspelningar täcker 22/22 familjer i 34 kapitel. Före den 2 december omfattade de bevarade personfilmerna från kameran fem familjer. Runway har också levererat sekvens 02 efter dockinspelningen med det nya greppet. Dess 15 småklipp omfattar elva familjer. Bedöm om pekfingret syns bära bunten i personfilmen. [Öppna provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-beslut-och-insamling-plats4-20261202) · [Viktors underlag](../filmen/VIKTOR.md). |
 
 ## Validera från källan till bilden
 
