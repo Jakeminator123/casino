@@ -22,6 +22,9 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - En ny dealer ur tre bilder med ett kommando, fram till färdiga anrop. Camila och Viktor är gjorda.
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan ger kort 1–7 till alla sju platser: kort 1 och 2 som hela givar, kort 3–7 riktade om från dem.
+- Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,
+  och en runda blir upp till 1,8 s kortare. Från plats 1–3 rätar dealern på sig medan handen går hem, och höger
+  armbåge hänger minst 4 cm under axeln (förut stod den ute i axelns höjd). Gäller alla tre dockorna.
 - Efter ett kort finns två varianter bredvid grunden: högern direkt till nästa kort, och en lugnare vridning hem.
   Knappen En runda i Dockan spelar två kort till varje plats med dem emellan, från vilan och hem till vilan, och
   korten ligger kvar på bordet.
@@ -36,12 +39,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Byggs nu,** var och en i sin egen gren
 
-- **Vägen direkt hem till vilan efter varje giv** (HEM-TILL-VILAN, `wt/vilan` i `../casino-wt-vilan`, en underagent
-  på Opus 5.5 extra hög, efter planen i `slask/dockan/hem-till-vilan/plan.md`): en tredje svans per giv till kort 1 och
-  2, cirka 1 s mot 2,3–2,8 s över skon, med takten ur källornas mätta vägar hem efter ett kort i spelarnas tur.
-  Källornas axlar och huvud rör sig medan handen går hem; en äldre regel från en granskare sa efter. Grunddockan i övrigt
-  är inne i main sedan kvällen 2026-11-30 (se "Granskningarnas fynd"). Verktyget som bygger rörelserna är delat i delar
-  under `dockan/verktyg/lyft/`, eftersom kontrollen före push stoppar en text över 300 kB.
+- Granskaren tas bort i grunden och repot städas från det som saknar värde (Jakob 2026-12-01). Sedan grundrörelserna
+  i Kartan, så att en hel runda kan spelas in.
 - Ur filmen: 30 nya rörelser är lyfta i tal (vilan med händerna framför sig, tio små rörelser i vilan, svepet,
   dealerns uppvända kort). Nästa steg är att dockan spelar dem.
 
@@ -74,7 +73,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Sedan**
 
-- Vägen direkt hem till vilan, dealerns kort, vändningen och korten in i lådan.
+- Dealerns kort, vändningen och korten in i lådan.
 - Frasse: armen går 2 cm in i bålen genom hela hans giv, och tummen går genom kortet i tre rutor efter handbytet.
 - Filmer från alla sju kameror, och efterarbetet för en hel film: utskärningen och riktiga kort.
 
@@ -92,7 +91,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - **Grunddockan** (`grund`): kroppen är källornas medel, och samlingen (`dockan/rorelser/samling-grund.json`) har 28
   givar (kort 1 och 2 till plats 1–7, en per källa; 12 äkta, resten riktade om), 35 andra halvor för kort 3–7 (spelas
   efter källans väg från skon till handbytet), fyra väntor, sex korta slingor genom vilan (fältet `vila`: ordningen
-  de spelas i), två svansar efter varje giv (fältet `svansar`), till skon och hem. Allt börjar och slutar i A1 eller A2.3;
+  de spelas i), tre svansar efter varje giv till kort 1 och 2 (fältet `svansar`): hem till skon, direkt till handbytet och direkt
+  hem till vilan. Allt börjar och slutar i A1 eller A2.3;
   handbytet A2M är ett per källa. Danilos giv är förvalet utom första kortet till plats 7. En persondocka (`camila`,
   `viktor`) får hela samlingen. Rörelserna byggs ur lyften med `node dockan/verktyg/lyft-till-docka.ts --alla` och är
   genererade: samma kod ger samma filer.
@@ -149,15 +149,17 @@ det inte står att huvudagenten har prövat eller sett dem.
 - **Mellan givarna: svansarna finns** (2026-11-30; huvudagenten har sett rutbladet för plats 4). Gesten är högerns sväng
   på vägen hem efter varje kort (41,5–129°, median 89°, i alla 91 givfiler; 35° av den sitter i ankaret A2.3), och
   källorna går aldrig hem när nästa kort följer inom 0,7 s. Grunden står orörd. Från rutan där handen lämnar kortet
-  (`made.times.vila`, A3PnCm) har varje giv till kort 1 och 2 två svansar som egna filer, för alla tre dockor:
-  `lyft-<docka>-hem-till-skon-p<n>[c2]-<källa>` (källans vridning hem till A2.3, högst 6° per ruta) och
+  (`made.times.vila`, A3PnCm) har varje giv till kort 1 och 2 tre svansar som egna filer, för alla tre dockor:
+  `lyft-<docka>-hem-till-skon-p<n>[c2]-<källa>` (källans vridning hem till A2.3, högst 6° per ruta),
   `lyft-<docka>-hem-till-bytet-p<n>[c2]-<källa>` (direkt till källans A2M; högern i lyftets egna rutor i 17 av 28, eget
-  bygge i 11; det givna kortet står i fältet `lagt`). Mönstret står i `dockan/kropp/svans.ts` och samlingens `svansar`:
+  bygge i 11; det givna kortet står i fältet `lagt`) och `lyft-<docka>-hem-till-vilan-p<n>[c2]-<källa>` (direkt hem
+  till A1 före en vila och efter rundans sista kort; bålen vrids tillbaka i tid så att höger armbåge hänger under
+  axeln, `dockan/verktyg/lyft/vilan.ts`; en persondocka tar grunddockans bål ruta för ruta). Mönstret står i `dockan/kropp/svans.ts` och samlingens `svansar`:
   direkt när nästa kort följer från samma källa, vridningen före en paus, grunden bara där den väljs, ingen slump.
   **Ordnaren finns** (`dockan/editor/ordnare.ts`, en ren funktion; huvudagenten har sett rundan `vila,4,6,d,4,6,d,vila`
   var åttonde ruta och i Dockans panel): `ordna(händelser, …)` ger stegen med ankare, rutan där given lämnas för
-  svansen och varför den valde, och säger vad som saknas (dealerns kort, svansen efter kort 3–7, vägen direkt hem till
-  vilan, en väntan vid skon under en paus). Knappen En runda och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
+  svansen och varför den valde, och säger vad som saknas (dealerns kort, svansen efter kort 3–7, en väntan vid skon
+  under en paus). Knappen En runda och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
   slingornas varv rundan börjar); `titta.ts --runda`. Läget är 0 mm i varje skarv (test för alla tre dockorna).
   Kvar, i rörelserna själva (underagentens tal, `lyft-till-docka.ts`): **andra kortet ligger i det första** (kort 2
   vilar i samma plan som kort 1 över 24–36 % av ytan, i alla 14 `p<n>c2`; testet `iVarandra` fäller rundan `4,6,4,6`,
@@ -186,7 +188,7 @@ det inte står att huvudagenten har prövat eller sett dem.
   saker sker får byggas av dockans egna rörelser kring de förlagorna. `lyft.py fonster` prövar nu varje fönster mot
   kortspåret och varnar när händerna inte är tomma. Nästa: `lyft-till-docka.ts` läser `lyft/fler/` (en väntan börjar och slutar i sitt eget ankare, inte i A1;
   ett fönster har inget kort; dealerns kort har målet D.C1, och ankarena A1S, A1V och A3DC1 finns inte på dockan än).
-  Redan lyft men kastat i bygget: vägen direkt hem till vilan och högern direkt till nästa handbyte. Inte lyft: det
+  Inte lyft: det
   dolda kortet (vänstern ensam), vändningen, Frasses första kort och svep, korten in i lådan. Pekning och marker finns
   inte i filmen. Kvar av felen i mätningen: de tre om dealerns kort (blå rygg, resan till skon, kortlekens byte) kräver
   en ny läsning av filmen, Frasses snabba rader parar ibland drag och kort fel, och sex kortplatser till har en ren
