@@ -414,9 +414,13 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
         hand = mellanRuta(o.docka, hand, barBunt(c, antal, yaw), tumgrepp, undefined, formMellan);
         const h = hand.R, kortyta = observationer ? antal*CARD.thickness : 0;
         const luft = Math.max(0, 0.0185 - h.w[1], ...h.p.map((p, j) => kortyta*(1-franTill(tumgrepp,0.82,1))+BALL(j) - p[1]));
-        if (luft > 0) {
+        // Pekdynan glider längs ovansidan innan den rullar av kanten. Under
+        // handens vridning behåller den några millimeter stöd inne på kortet.
+        const inPaKortet = observationer ? 0.008*franTill(tumgrepp,0.5,0.9)*(1-franTill(tumgrepp,0.86,0.99)) : 0;
+        if (luft > 0 || inPaKortet > 0) {
           const {a, q} = handensForm(h, 'R');
-          hand.R = stallArm(o.docka, h.s, lyft(h.w, luft), sub(h.e, h.s), a, q, h.k);
+          const w=add(h.w,[Math.cos(yaw)*inPaKortet,luft,-Math.sin(yaw)*inPaKortet]);
+          hand.R = stallArm(o.docka, h.s, w, sub(h.e, h.s), a, q, h.k);
         }
       }
       bord.push({slag: 'kortbunt', plats: 'hand', c: r4(c), antal, yaw, ...(tumgrepp > 0 ? {tumgrepp} : {})});
