@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {CARD, dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
-import {liveCardOutline, liveOverlap} from '../../standarden/table-live.ts';
+import {CARD, add, dot, length, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
+import {LIVE, liveBox, liveCardOutline, liveOverlap} from '../../standarden/table-live.ts';
 import {boneLengths, handFaults} from '../kropp/hand-rule.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {armIBalenAv, BALEN, iRullen} from '../verktyg/lyft/armen.ts';
@@ -13,6 +13,33 @@ const las = (namn: string) => JSON.parse(readFileSync(new URL('../rorelser/' + n
 const lyft = (namn: string) => ({namn, rorelse: las(namn) as Motion});
 const avstand = (a: number[], b: number[]) => length(sub(a as Vec3, b as Vec3));
 const bunt = (f: Frame) => f.bord?.find(b => b.plats === 'hand' || b.plats === 'lada');
+
+test('buntens nedersta kort passerar över lådans väggar och ryms i öppningen', () => {
+  const {centre, turn} = liveBox(), {width, depth, wall, height} = LIVE.box;
+  const x: Vec3 = [Math.cos(turn), 0, -Math.sin(turn)], z: Vec3 = [Math.sin(turn), 0, Math.cos(turn)];
+  const ram = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v]) => add(centre, add(mul(x,u*width/2), mul(z,v*depth/2))));
+  for (const namn of ['grund','camila','viktor']) {
+    const mall = lyft('lyft-' + namn + '-kort-in').rorelse;
+    for (const rorelse of [mall, insamlingForUppstallning(mall, ['D.C1','D.C2','P7.C1','P7.C2'])]) {
+      const foljd = ensam(rorelse, 1);
+      for (let n = 0; n <= 8 * (rorelse.frameCount - 1); n++) {
+        const b = bunt(bilden(foljd, n / (8 * rorelse.fps)).frame);
+        if (!b || b.c[1] >= height) continue;
+        const yaw = b.yaw ?? 0;
+        for (const [i, kort] of (b.kortlagen ?? [{x: 0, z: 0, yaw: 0}]).entries()) {
+          if (b.c[1] + i*CARD.thickness >= height) continue;
+          const c = add(b.c as Vec3, [Math.cos(yaw)*kort.x + Math.sin(yaw)*kort.z, 0, -Math.sin(yaw)*kort.x + Math.cos(yaw)*kort.z]);
+          const horn = liveCardOutline(c, (yaw + kort.yaw) * 180/Math.PI);
+          if (liveOverlap(horn, ram)) {
+            assert.ok(horn.every(p => Math.abs(dot(sub(p, centre), x)) <= width/2 - wall &&
+              Math.abs(dot(sub(p, centre), z)) <= depth/2 - wall), `${namn}, ruta ${n/8}, kort ${i+1} i lådväggen`);
+          }
+        }
+      }
+    }
+  }
+});
+
 function fingertoppTillBunt(p: number[], b: Bordssak) {
   const [x, y, z] = sub(p as Vec3, b.c as Vec3), v = b.yaw ?? 0;
   return Math.hypot(Math.max(0, Math.abs(x * Math.cos(v) - z * Math.sin(v)) - CARD.width / 2),

@@ -128,20 +128,35 @@ export function tummeVidBunt(f: Frame, bunt: Bordssak, antal: number) {
   if (!bunt.tumgrepp || !antal || antal === bunt.antal) return;
   const p = f.R.p as Vec3[], hojd = (antal - bunt.antal) * CARD.thickness * bunt.tumgrepp;
   const pol = f.kallruta === undefined ? add(sub(p[2], p[1]), mul([0, 5.4, 6.25], Math.max(0, hojd))) : sub(p[2], p[1]);
-  f.R = {...f.R, p: anpassatNyp(p, add(p[4], [0, hojd, 0]), pol)};
+  f.R = {...f.R, p: anpassatNyp(p, add(p[4], [0, hojd, 0]), pol, bunt)};
   f.anpassadTumme = true;
 }
 
-export function anpassatNyp(p: Vec3[], mal: Vec3, pol: Vec3) {
-  const axel = unit(sub(mal, p[1]));
-  let grepp = nypMedTummen(p, mal, pol);
+export function anpassatNyp(p: Vec3[], mal: Vec3, pol: Vec3, bunt?: Bordssak) {
+  const grepp = nypMedTummen(p, mal, pol);
   const skaver = (q: Vec3[]) => handFaults(q, 1, null, null).some(e => e.fingers.includes(0));
-  // En högre bunt kan tränga en av tummens inre leder mot långfingret.
-  // Rulla dess böjplan minsta nödvändiga vinkel, med dynan kvar på ovansidan.
-  if (skaver(grepp)) {
-    for (let grader = 1; grader <= 45; grader++) {
-      const fri = [1,-1].map(s => nypMedTummen(p, mal, turned(pol, axel, s * grader * Math.PI / 180))).find(q => !skaver(q));
-      if (fri) { grepp = fri; break; }
+  if (!skaver(grepp)) return grepp;
+  function runtRoten(punkt: Vec3, steg: number) {
+    const axel = unit(sub(punkt, p[1]));
+    for (let grader = 0; grader <= 45; grader += steg) {
+      for (const tecken of grader ? [1,-1] : [1]) {
+        const q = nypMedTummen(p, punkt, turned(pol, axel, tecken * grader * Math.PI / 180));
+        if (!skaver(q) && avstand(q[4], punkt) < 0.0007) return q;
+      }
+    }
+  }
+  const fast = runtRoten(mal, 1);
+  if (fast || !bunt) return fast ?? grepp;
+  // En tjock bunt flyttar även tumdynans naturliga kontaktpunkt. Låt
+  // dynan rulla högst sin egen radie längs översta kortets yta.
+  const yaw = bunt.yaw ?? 0;
+  for (let mm = 1; mm <= BALL(4) * 1000; mm++) {
+    for (let n = 0; n < 8; n++) {
+      const v = yaw + n * Math.PI / 4;
+      const punkt = add(mal, [mm / 1000 * Math.sin(v), 0, mm / 1000 * Math.cos(v)]);
+      if (luftTillBunt([punkt[0], bunt.c[1], punkt[2]], bunt) > 0) continue;
+      const fri = runtRoten(punkt, 3);
+      if (fri) return fri;
     }
   }
   return grepp;

@@ -558,12 +558,6 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
   if (b.filmgrepp && k > 1e-8 && k < 1 - 1e-8) {
     foljBenen(R, a.R, b.R, k, 'R', b.filmgrepp);
     foljBenen(L, a.L, b.L, k, 'L', b.filmgrepp);
-    if (a.anpassadTumme || b.anpassadTumme) {
-      // Vid tjocka buntar rullar tummens böjplan om dess rot. Lös lederna
-      // även i mellanrutan med dynan på samma bana som buntens översta kort.
-      const pol = sub(mix(a.R.p[2], b.R.p[2], k), R.p[1]) as V3;
-      R.p = anpassatNyp(R.p as V3[], mix(a.R.p[4], b.R.p[4], k), pol);
-    }
   }
   // Ansiktet, där rörelsen har ett (de lyfta rörelserna vid livebordet bär dealerns min i fältet a): varje form blandad
   // mellan de två rutorna. En rörelse utan ansikte får inget.
@@ -592,6 +586,11 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
   });
   if (k > 0 && k < 1 && bord && b.filmgrepp) {
     const hand = bord.find(s => s.plats === 'hand'), kvar = bord.filter(s => s.plats?.includes('.'));
+    if (a.anpassadTumme || b.anpassadTumme) {
+      // Vid tjocka buntar kan tumdynan behöva rulla även mellan rutorna.
+      const pol = sub(mix(a.R.p[2], b.R.p[2], k), R.p[1]) as V3;
+      R.p = anpassatNyp(R.p as V3[], mix(a.R.p[4], b.R.p[4], k), pol, hand ?? bord.find(s => s.plats === 'lada'));
+    }
     if (hand && kvar.length) {
       const kortyta = (s: Bordssak): Card => ({c:s.c, l:[Math.sin(s.yaw ?? 0),0,Math.cos(s.yaw ?? 0)], n:[0,1,0]});
       const botten = kortyta(hand);
