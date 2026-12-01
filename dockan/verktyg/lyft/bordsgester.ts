@@ -10,6 +10,7 @@ import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {bordetUnder, iRullen} from './armen.ts';
 import {frigoraArmar} from './fria-armar.ts';
 import {sattHandmoment} from './handmoment.ts';
+import {lossaTummen} from './tumkanten.ts';
 import {kortPaPlats, paKortet} from './kortet.ts';
 import {clamp01, lerp, r4, UP, type Frame, type Limb, type Lyft, type Sida} from './smasaker.ts';
 
@@ -480,7 +481,11 @@ export function byggBordsgester(o: Underlag, baraHandmoment = false): Bordsklipp
     for(const sida of Sidor)g.made.hand[sida]=matt.val[sida].map((k,i)=>i===0||i===g.frames.length-1?'v':i>=film.frames.length?'b':k>=0.999&&film.frames[i][sida].p?'l':'k').join('');
     if(g.id==='VAND-EGET'){
       if(typeof spar?.fas?.slapper==='number')g.rests=lamnar;
-      g.made.kontakt={hand:'L',topp:12,mot:4,underlag:'Vänster långfinger täcker kortet i filmens bild. Tummen på andra sidan och den dolda vridningen i djup är härledda.'};
+      if(typeof spar?.fas?.borjarVanda==='number' && typeof spar.fas.liggerFramsida==='number'){
+        const borjar=Math.round((spar.fas.borjarVanda-b.franSekund)*film.fps), ligger=Math.round((spar.fas.liggerFramsida-b.franSekund)*film.fps);
+        g.frames=g.frames.map((f,i)=>lossaTummen(f,i,tar,lamnar,borjar,ligger));
+      }
+      g.made.kontakt={hand:'L',topp:12,mot:4,underlag:'Vänster långfinger täcker kortet i filmens bild. Motstödet och vridningen i djup är härledda. Vit kortkant böjs lokalt upp till 1,4 mm efter tumdynans hud när den rullar ut över änden.'};
       g.about=g.made.egen='Danilos uppmätta kropp och händer. Kortets synliga planlägen och vändningens tid styr. Vänster långfinger följer kortet. Motstödet och kortets lutning där det skymdes är beräknade.';
     }else if(kallinsamling?.platser){
       const alla=kortIn(o,undefined,hemrutor);

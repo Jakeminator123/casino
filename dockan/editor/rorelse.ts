@@ -14,13 +14,16 @@ import {behallKortensLagen, tummeVidBunt} from './kortinsamling.ts';
 import type {Livsdel} from './livsdelar.ts';
 export {LIVSDELAR, type Livsdel} from './livsdelar.ts';
 import {foljBenen} from './filmens-ben.ts';
+import {tumbojensDjup} from '../kropp/korttumboj.ts';
 
 export type V3 = [number, number, number];
 /** En vridning som kvaternion: x, y, z, w. */
 export type Q = [number, number, number, number];
 export type Limb = {s: number[]; e: number[]; w: number[]; k: number; p: number[][]};
-/** Ett kort: mitten c, långsidan l, framsidans normal n, och (om den finns) böjningen b: pilhöjden i meter tvärs kortet och längs det, mitten ut åt framsidan positivt. Utan b är kortet plant. */
-export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: number[]};
+/** Kortets mitt c, långsida l och framsidans normal n. b ger pilhöjd i meter
+ * tvärs och längs kortet. tumfas anger tiden 0–1 för den vita kortändens
+ * lokala böjning över tummen vid dealerns kortvändning. */
+export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: number[]; tumfas?: number};
 /**
  * Ansiktet i en ruta: hur mycket av var ansiktsform som är på, 0–1 efter formens namn (dockorna har 30, med ARKits namn:
  * eyeBlinkLeft, browInnerUp, mouthSmileRight …; ARKIT_KARTA i dockan/bygge/bygg_docka.py). En form som inte står är i vila.
@@ -501,7 +504,7 @@ function kortOverlappar(a: Card, b: Card): boolean {
   const kanter = (k: Card) => [mul(k.l, CARD.height / 2), mul(cross(k.n, k.l), CARD.width / 2)];
   const [al, ax] = kanter(a), [bl, bx] = kanter(b);
   // En böjd kant flyttas en bit längs normalen. Ta med den biten när kortet lutar.
-  const boj = Math.abs(a.b?.[0] ?? 0) + Math.abs(a.b?.[1] ?? 0) + CARD.thickness / 2;
+  const boj = Math.abs(a.b?.[0] ?? 0) + Math.abs(a.b?.[1] ?? 0) + tumbojensDjup(a.tumfas) + CARD.thickness / 2;
   for (const kant of [al, ax, bl, bx]) {
     const proj = (v: number[]) => Math.abs(v[0] * kant[2] - v[2] * kant[0]);
     if (Math.abs(dx * kant[2] - dz * kant[0]) > proj(al) + proj(ax) + proj(bl) + proj(bx) + boj * proj(a.n)) return false;
@@ -520,6 +523,10 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
   // Ett kort och samma kort med ändarna bytta är ett: långsidan tas åt samma håll i båda rutorna innan de blandas.
   const al = f.kortTecken[i] < 0 ? mul(a.card.l, -1) : a.card.l, bl = dot(al, b.card.l) < 0 ? mul(b.card.l, -1) : b.card.l, long = norm(mix(al, bl, kk)), toward = mix(a.card.n, b.card.n, kk), d = dot(toward, long);
   const card: Card = {c: mix(a.card.c, b.card.c, kk), l: long, n: norm(sub(toward, mul(long, d))), ...(a.card.b || b.card.b ? {b: [0, 1].map(j => (a.card.b?.[j] ?? 0) + ((b.card.b?.[j] ?? 0) - (a.card.b?.[j] ?? 0)) * kk)} : {})};
+  if (a.card.tumfas !== undefined || b.card.tumfas !== undefined) {
+    const start = a.card.tumfas ?? 0, slut = b.card.tumfas ?? 1;
+    card.tumfas = start + (slut - start) * kk;
+  }
   const hi = f.held[i], hj = f.held[i + 1], si = f.stilla[i], sj = f.stilla[i + 1];
   const held = {R: hi.R + (hj.R - hi.R) * k, L: hi.L + (hj.L - hi.L) * k};
   const R = limb('R'), L = limb('L');

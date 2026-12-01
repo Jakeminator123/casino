@@ -6,6 +6,7 @@
 // far the next bone leaves the plane square to that line (a finger's middle and end joints are hinges and bend in it).
 import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
 import {FINGERS, axesOf, local, placed} from './hand-pose.ts';
+import {avstandTillPappret, tumbojensDjup} from './korttumboj.ts';
 
 const deg = (r: number) => r * 180 / Math.PI, rad = (d: number) => d * Math.PI / 180;
 /**
@@ -51,7 +52,7 @@ export const fingerFrom = (q: Vec3[], f: number, b: Bends, lens: number[]): Vec3
 
 /** A fault: its kind, what it is in words, by how much (degrees or millimetres), and the fingers it is in (FINGERS: 0 the thumb … 4 the little finger; none: a bone of the palm). */
 export type Fault = {kind: 'led' | 'ben' | 'i varandra' | 'ordning' | 'grannen' | 'kortet' | 'filten'; what: string; by: number; fingers: number[]};
-type Card = {c: Vec3; l: Vec3; n: Vec3};
+type Card = {c: Vec3; l: Vec3; n: Vec3; tumfas?: number};
 const NAMES = ['tummen', 'pekfingret', 'långfingret', 'ringfingret', 'lillfingret'];
 const BONES: {finger: number; a: number; b: number; r: number}[] = FINGERS.flatMap((c, f) => [0, 1, 2].map(k => ({finger: f, a: c[k], b: c[k + 1], r: (f ? DRAWN.finger : DRAWN.thumb)[k]})));
 /** The least distance between two segments. */
@@ -67,8 +68,33 @@ const throughCard = (card: Card, a: Vec3, b: Vec3, r: number) => { const A = onC
   return Math.abs(u) < CARD.height / 2 + e && Math.abs(v) < CARD.width / 2 + e; };
 /** How far the bone from `a` to `b`, drawn `r` thick, is deeper than 2 mm in the felt (y = 0), metres (0: not). */
 const inFelt = (a: Vec3, b: Vec3, r: number) => Math.max(0, -0.002 - (Math.min(a[1], b[1]) - r));
+/** Minsta avståndet från benets mittlinje till det böjda pappret, inklusive
+ * den rundade kanten. Samma 2 mm hudintryck som för ett plant kort. */
+const iBojtKort = (card: Card, a: Vec3, b: Vec3, r: number) => {
+  const A = onCard(card, a), B = onCard(card, b), d = sub(B, A), langd = length(d);
+  const marginal = r - 0.002;
+  const utanfor = (k: number, halvmatt: number) =>
+    Math.min(A[k], B[k]) > halvmatt + marginal || Math.max(A[k], B[k]) < -halvmatt - marginal;
+  if (utanfor(0, CARD.height / 2) || utanfor(1, CARD.width / 2) ||
+      utanfor(2, CARD.thickness / 2 + tumbojensDjup(card.tumfas))) return 0;
+  const avstand = (t: number) =>
+    avstandTillPappret(A[1] + t * d[1], A[2] + t * d[2], A[0] + t * d[0], card.tumfas).avstand;
+  let minst = Math.min(marginal, avstand(0), avstand(1));
+  const mat = (t: number, halva: number) => {
+    const av = avstand(t);
+    minst = Math.min(minst, av);
+    // Längre än halva delsträckan kan avståndet till pappret inte minska.
+    // Behåll 0,01 mm upplösning i rapporten om ett riktigt intrång.
+    if (halva * langd < 0.00001 || av - halva * langd >= minst) return;
+    mat(t - halva / 2, halva / 2);
+    mat(t + halva / 2, halva / 2);
+  };
+  mat(0.5, 0.5);
+  return minst === 0 ? 0.01 : marginal - minst;
+};
 /** How far the bone from `a` to `b`, drawn `r` thick, is deeper than 2 mm in the card from either face (as drawn: over it, or at its edges), metres (0: not; through it: a centimetre). */
-const inCard = (card: Card, a: Vec3, b: Vec3, r: number) => { if (throughCard(card, a, b, r)) return 0.01; let most = 0; const e = Math.max(0, r - 0.002);
+const inCard = (card: Card, a: Vec3, b: Vec3, r: number) => { if (card.tumfas !== undefined) return iBojtKort(card, a, b, r);
+  if (throughCard(card, a, b, r)) return 0.01; let most = 0; const e = Math.max(0, r - 0.002);
   for (let k = 0; k <= 4; k++) { const x = onCard(card, add(a, mul(sub(b, a), k / 4))); if (Math.abs(x[0]) < CARD.height / 2 + e && Math.abs(x[1]) < CARD.width / 2 + e) most = Math.max(most, r - 0.002 - Math.abs(x[2])); }
   return most; };
 /** How near the card's edges a free finger is kept on her palm's side of it, metres: a finger curled past an edge, under the card's face, would go through the card as the hand or the card moves. */
