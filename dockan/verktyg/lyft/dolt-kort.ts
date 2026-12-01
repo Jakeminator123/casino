@@ -5,7 +5,7 @@ import type {Doll} from '../../kropp/doll.ts';
 import {axesOf, between, local, placed} from '../../kropp/hand-pose.ts';
 import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {kortPaPlats, paKortet} from './kortet.ts';
-import {HK, T, UP, WK, clamp01, kortLagst, lerp, r4, type Frame, type Limb} from './smasaker.ts';
+import {HK, T, UP, WK, clamp01, kortHorn, kortLagst, lerp, r4, type Frame, type Limb} from './smasaker.ts';
 
 type Punkt = {t: number; L: Vec3};
 
@@ -42,11 +42,19 @@ export function doltKort(docka: Doll, skon: Frame, uttag: Frame[], punkter: Punk
   const leavesShoe = uttag.findIndex(f => length(sub(f.card.c, skon.card.c)) > 0.002);
   if (leavesShoe <= 0 || leavesShoe > plan) throw Error('Det dolda kortet behöver ett uttag ur skon före glidningen.');
   const filRuta = (L: Limb, card: Frame['card'], blick: Vec3): Frame => ({...skon, L, card, g: blick});
+  const utUrSkon = unit([-skon.card.n[0], 0, -skon.card.n[2]]);
   const frames = uttag.slice(0, plan + 1).map((f, i) => {
     if (i === 0) return skon;
     const kontakt = mjuk(clamp01((i - leavesShoe + 8) / 8));
-    const card = i < leavesShoe ? f.card
-      : {...f.card, c: r4(add(f.card.c, [0, 0.0001 - kortLagst(f.card), 0]))};
+    let card = f.card;
+    if (i >= leavesShoe) {
+      card = {...card, c: r4(add(card.c, [0, 0.0001 - kortLagst(card), 0]))};
+      // Skjut längs filten utanför nästa korts lutande plan innan kortet fälls fram.
+      // Hela kortet får plats också mellan de sparade rutorna när orienteringen vrids.
+      const djup = Math.max(...kortHorn(card).map(p => dot(sub(p, skon.card.c), skon.card.n)));
+      const flytt = Math.max(0, djup + T + 0.0007) / -dot(utUrSkon, skon.card.n);
+      card = {...card, c: r4(add(card.c, mul(utUrSkon, flytt)))};
+    }
     const d = mul(dynansFlytt(f.L.p, card), kontakt);
     const L = medHand(docka, f.L, skon.L.s, add(f.L.w, d), f.L.p.map(p => add(p, d)), f.L.e);
     return filRuta(L, card, skon.g);
