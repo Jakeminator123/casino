@@ -703,6 +703,38 @@
         "at": "2026-12-01T19:08:19.016Z"
       },
       "read": "2026-12-01T19:08:19.016Z"
+    },
+    {
+      "id": 288,
+      "proof": "viktor-egna-kort-20261201",
+      "file": "01-viktor-egna-kort-plats-1.mp4",
+      "choice": "inte-bra",
+      "text": "Ganska bra faktist.. Men lite typ armryckingar blir av",
+      "at": "2026-12-01T21:28:53.394Z"
+    },
+    {
+      "id": 289,
+      "proof": "viktor-helrunda-20261201",
+      "file": "01-viktor-helrunda-nio-kort-plats-1.mp4",
+      "choice": null,
+      "text": "Några \"ryck\"/\"flimer\" som sker i filmen görs gällnade. Vill hitta grundosaken. Samt när kort hämtas hem för att sedan tas till lasken så vilklar dealern lite på överkroppen som känns lite för systimatiserad",
+      "at": "2026-12-01T21:34:06.652Z"
+    },
+    {
+      "id": 290,
+      "proof": "viktor-rorelsebibliotek-plats4-20261201",
+      "file": "03-viktor-marker-ut-och-in-plats-4.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-01T21:45:28.555Z"
+    },
+    {
+      "id": 291,
+      "proof": "viktor-rorelsebibliotek-plats4-20261201",
+      "file": "01-viktor-insats-och-oppningsgiv-plats-4.mp4",
+      "choice": null,
+      "text": "frame 11 är tummen lite konstig. Annars bra",
+      "at": "2026-12-01T22:00:41.611Z"
     }
   ]
 }
