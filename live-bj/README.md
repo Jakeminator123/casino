@@ -72,7 +72,10 @@ och de andra läser bara `matt/` och `data/` och tar sekunder. Ändras ett verkt
 | Titta på måtten | `PY live-bj/verktyg/titta.py live-bj/video/kalla.mp4 live-bj/data/kalla.json live-bj/matt live-bj/rutor/kontroll/<namn>.jpg <sekund> ...` | Ett ark med måtten ritade över filmens rutor. |
 | Streckfigur | `PY live-bj/verktyg/streck.py live-bj/video/kalla.mp4 live-bj/data/kalla.json live-bj/matt live-bj/rutor/streck-<a>-<b>.mp4 <a> <b>` | En film med dealern som streckfigur bredvid bordsbilden; `--bara` ger bara figuren. |
 
+Danilos högra hand i insatssvepet har en riktad kontroll mot kroppens uppmätta handled. Kör `PY live-bj/verktyg/mat_handled.py live-bj/video/kalla.mp4 live-bj/matt/rorelse-0127.25.json R 8215 8265 live-bj/data/handkontroll/danilo-svep-a1s-a23.json`. Verktyget sparar bildpunkter och relativa djup. Flera utsnitt måste ge samma hand vid handleden, annars blir rutan en lucka. När `lyft.py fonster` bygger svepet igen läser det kontrollen.
+
 ## Djup ur SAM 3D Body
+
 
 SAM 3D Body (`facebook/sam-3d-body-dinov3`) läser en persons leder i meter ur en bild, given en ruta kring personen och
 kamerans brännvidd och bildmitt (`verktyg/sam_runpod.py las`). Uppsättningen ligger utanför repot i `../sam-3d-body/`

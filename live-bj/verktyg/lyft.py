@@ -713,6 +713,30 @@ def stilla(S):
                            f"{len(frames)} frames, {frames[0]['t']:.2f}-{frames[-1]['t']:.2f} s of the still {w['fran_s']:.2f}-{w['till_s']:.2f}, {r} + {l}, hands found R {found['R']} L {found['L']}, face found in {sum(1 for f in frames if f['a'])}")
 
 
+def kontrollerad_hand(cam, frames, kontroll):
+    """Följ RGB-handens synliga bildpunkter och behåll modellens uppskattade djup."""
+    side = kontroll['sida']
+    tider = {f['t']: f for f in frames}
+    for r in kontroll['rutor']:
+        if r['t'] not in tider:
+            continue
+        h = tider[r['t']][side]
+        hand = r['hand']
+        if not hand:
+            h['p'] = None
+            continue
+        w = [h['w'][0], -h['w'][2], h['w'][1]]
+        djup = hand_points(cam, hand['world'], w)[:, 1]
+        bild = np.array(hand['bildPx'])
+        # Lyftets handled är armens ankare. Behåll knogarnas inbördes lägen
+        # på originalbilden även om kropps- och handdetektorn skiljer några pixlar.
+        xy = bild + (np.array(r['kroppshandledPx']) - bild[0])
+        stralar = cam.rays(xy)
+        p = np.array([0, 0, cam.h]) + stralar * (djup / stralar[:, 1])[:, None]
+        p += np.asarray(w) - p[0]
+        h['p'] = [to_lens(q) for q in p]
+
+
 def fonster(S, name, t0, t1):
     """A free window of the film, both hands and no card: a sweep, a way between two rests, the way home."""
     dealer, kalla = next((d, k) for d, k in NAMES.items() if (t0 < SWAP[0]) == (d == 'A'))
@@ -724,6 +748,11 @@ def fonster(S, name, t0, t1):
     frames, use, fps, held = lift_hands(S, kalla, D, t0, t1)
     if frames is None:
         sys.exit(f'lyft.py fonster: the body was not found in every frame of {t0}-{t1} s')
+    kontrollfil = os.path.join(S.data_dir, 'handkontroll', name + '.json')
+    if os.path.isfile(kontrollfil):
+        with open(kontrollfil, encoding='utf-8') as f:
+            kontroll = json.load(f)
+        kontrollerad_hand(S.cam, frames, kontroll)
     start, end = hands.stand(frames[0]['t']), hands.stand(frames[-1]['t'], ends=True)
     moves = {word: [{'kat': p['kat'], 'fran_s': p['fran_s'], 'till_s': p['till_s'], 'fran_lage': p.get('fran_lage'), 'till_lage': p.get('till_lage')} for p in hands.tracks[side]
                     if p['kat'] not in HOLDS and p['till_s'] > frames[0]['t'] and p['fran_s'] < frames[-1]['t']] for side, word in (('R', 'hoger'), ('L', 'vanster'))}
@@ -748,6 +777,9 @@ def fonster(S, name, t0, t1):
                        + (f" The arms are held to {D['arms']}." + (S.sam_note if use else ' The depth is MediaPipe\'s: SAM has not read this piece.') if S.sam else '') + ' ' + GAZE_NOTE + ' ' + FACE_NOTE,
               'dealer': kalla, 'kind': 'window', 'fran': start, 'till': end, 'rorelser': moves, 'handleder_gar': goes, 'kort': cards, 'hallna_rutor': {'hoger': len(held['R']), 'vanster': len(held['L'])}, 'djup': DEPTH_SAM if use else DEPTH_MP, 'armar': D['armar'],
               'film_seconds': [frames[0]['t'], frames[-1]['t']], 'fps': fps, 'frameCount': len(frames), 'hip': hip_of(frames), 'hip_note': HIP_NOTE, 'frames': frames}
+    if os.path.isfile(kontrollfil):
+        result['handkontroll'] = {'sida': kontroll['sida'], 'fil': f'handkontroll/{name}.json',
+                                 'synligaSekunder': [r['t'] for r in kontroll['rutor'] if r['hand']]}
     write_lift(S, f'{name}.json', result, f"{len(frames)} frames, {frames[0]['t']:.2f}-{frames[-1]['t']:.2f} s, from {said(start)} to {said(end)}; the wrists go R {goes['hoger']['langst_m']} L {goes['vanster']['langst_m']} m and end R {goes['hoger']['slutar_m']} L {goes['vanster']['slutar_m']} m from where they began; "
                                               f"wrists held in R {len(held['R'])} L {len(held['L'])} frames, hands found R {found['R']} L {found['L']}; cards " + ('changed' if busy else 'unchanged' if cards is not None else 'not tracked'))
 
