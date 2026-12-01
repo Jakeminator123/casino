@@ -171,6 +171,15 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
       const s = axel[t][sida];
       const skokort = a.card.n[1] < 0 && sida === 'L' ? a.card : undefined;
       let limb = armOchHand(doll, s, hander[t], vag[t], skokort);
+      // Låt handleden höja sig över relingen när armbågen ligger an. En liten ändring här
+      // behåller armbågens sammanhängande väg mellan rutorna.
+      for (let varv = 0; varv < 3; varv++) {
+        const djup = iRullen(limb, doll).arm;
+        if (djup <= 0.0007) break;
+        const hand = handAv(limb, sida);
+        hand.w = add(hand.w, [0, djup * 1.8 + 0.0006, 0]);
+        limb = armOchHand(doll, s, hand, vag[t], skokort);
+      }
       if (svep) {
         const {R,L} = axel[t], inne = balenI(R,L,fran.hip,doll);
         const fri = (q: Limb) => armIBalenAv(R,L,fran.hip,q.s,q.e,q.w,doll,inne) <= 0.004
