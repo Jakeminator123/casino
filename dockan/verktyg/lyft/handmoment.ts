@@ -5,7 +5,7 @@ import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../..
 import {LIVE, liveBox} from '../../../standarden/table-live.ts';
 import {arm} from '../../kropp/body.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
-import {axesOf, between, local, nypMedTummen, placed} from '../../kropp/hand-pose.ts';
+import {axesOf, between, local, nypMedTummen, placed, swung} from '../../kropp/hand-pose.ts';
 import {handFaults} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, jamnVag, mjuk} from '../../kropp/lyft.ts';
 import {armbageSvang, armIBalenAv, balenI, iRullen, lodratt} from './armen.ts';
@@ -81,10 +81,12 @@ function tillLadvagg(p: Vec3) {
 
 // Vinkeln räknas från lodlinjen i alla rutor. Två lokalt goda armbågar kan
 // annars växla sida runt en nästan stilla handled precis när greppet ändras.
-function armarGenomKlippet(frames: Ruta[], doll: Doll, hip: Vec3) {
+function armarGenomKlippet(frames: Ruta[], doll: Doll, hip: Vec3, insamling?: Lyft) {
   const steg = Math.PI / 60;
+  const samlat = frames.findIndex(f => f.bord?.some(b => b.plats === 'hand') && !f.bord.some(b => /^(?:D|P\d)$/.test(b.plats ?? '')));
+  const ladan = frames.findIndex(f => f.bord?.some(b => b.plats === 'lada'));
   for (const sida of ['R', 'L'] as const) {
-    const rutor = frames.map((f) => {
+    const rutor = frames.map((f, t) => {
       const h = f[sida],
         inne = balenI(f.R.s, f.L.s, hip, doll),
         fram = unit(sub(h.p[9], h.w));
@@ -92,20 +94,32 @@ function armarGenomKlippet(frames: Ruta[], doll: Doll, hip: Vec3) {
         lod = lodratt(led),
         mot = sub(h.e, h.s);
       const eget = (Math.round(Math.atan2(dot(mot, cross(led, lod)), dot(mot, lod)) / steg) + 120) % 120;
+      let mal = h.e;
+      let fall = h.e[1], ton = 0;
+      const matt = sida === 'R' ? insamling?.frames[t]?.R : null;
+      if (matt && samlat >= 0 && ladan > samlat) {
+        ton = mjuk((t - samlat + 9) / 9) * (1 - mjuk((t - ladan) / 9));
+        const pol = swung(sub(matt.e, matt.s), unit(sub(matt.w, matt.s)), led);
+        mal = lerp(h.e, arm(h.s, h.w, pol, doll).elbow, ton);
+        fall = h.s[1] + doll.upperArm * unit(sub(matt.e, matt.s))[1];
+      }
       const lagen = Array.from({length: 120}, (_, i) => armbageSvang(h.s, h.w, i * steg, doll));
       const kost = lagen.map((e) => {
         const bal = armIBalenAv(f.R.s, f.L.s, hip, h.s, e, h.w, doll, inne),
           rulle = iRullen({...h, e}, doll).arm;
         const v = Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(h.w, e)), fram))));
         return (
-          (length(sub(h.e, e)) / 0.04) ** 2 + 45000 * Math.max(0, bal - 0.0025, rulle, (v - (49 * Math.PI) / 180) * 0.15)
+          (length(sub(mal, e)) / 0.04) ** 2 + ton * ((e[1] - fall) / 0.021) ** 2 +
+          45000 * Math.max(0, bal - 0.0025, rulle, (v - (49 * Math.PI) / 180) * 0.15)
         );
       });
       return {eget, lagen, kost};
     });
     const val = jamnVag(
       rutor.map((r) => r.kost),
-      1.5,
+      // Vid avlyftet vrider högern handflatan från filten mot lådan.
+      // Fördela armbågens vridning över flera rutor runt den låsta handleden.
+      insamling && sida === 'R' ? 8 : 1.5,
       {forsta: rutor[0].eget, sista: rutor.at(-1)!.eget}
     );
     for (let i = 1; i < frames.length - 1; i++) frames[i][sida] = {...frames[i][sida], e: r4(rutor[i].lagen[val[i]])};
@@ -248,6 +262,6 @@ export function sattHandmoment(id: Handmoment, bas: Ruta[], film: Lyft, doll: Do
   }
   ut[0] = bas[0];
   ut[n - 1] = bas[n - 1];
-  armarGenomKlippet(ut, doll, hip);
+  armarGenomKlippet(ut, doll, hip, id === 'KORT-IN' ? film : undefined);
   return {frames: ut, val, handleder, kropp};
 }
