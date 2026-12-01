@@ -42,7 +42,6 @@ export function kollaMoment(fil: string, m: MomentMotion, samling: Samling, post
   const d = path.dirname(fil), antal = m.frames.length, kalla = m.made.kalla, dealer = kalla?.dealer || post?.kalla;
   const fynd = new Map<string, Fynd & {mest: number; senast: number}>();
   const not: Anmal = (vad, by, text, t) => {
-    if (vad.includes('fingrar i varandra')) return;
     const f = fynd.get(vad) || {vad, mest: -Infinity, rutor: 0, varst: '', vid: t, senast: -1};
     if (f.senast !== t) { f.rutor++; f.senast = t; }
     if (by > f.mest) { f.mest = by; f.varst = text; f.vid = t; }
@@ -152,6 +151,7 @@ export function kollaMoment(fil: string, m: MomentMotion, samling: Samling, post
   } catch (e) {
     not('rörelsen kan inte kontrolleras', 1, e instanceof Error ? e.message : String(e), 0);
   }
-  return {fil: path.basename(fil), moment: id, rutor: antal, underlag, handledMotFonstretMm,
-    sparrar: [...fynd.values()].map(({vad, rutor, varst, vid}) => ({vad, rutor, varst, vid}))};
+  const allaFynd = [...fynd.values()].map(({vad, rutor, varst, vid}) => ({vad, rutor, varst, vid}));
+  return {fil: path.basename(fil), moment: id, rutor: antal, underlag, handledMotFonstretMm, fynd: allaFynd,
+    sparrar: allaFynd.filter(f => !f.vad.includes('fingrar i varandra'))};
 }

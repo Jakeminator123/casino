@@ -90,6 +90,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   Till spelarna finns två källor för kort 1–2 och en vald källa för varje kort 3–7. Från alla 49 kortlägen finns en väg
   till nästa handbyte och en väg till vilan. Samlingen innehåller även dealerns sju egna kort, vilor, kortjustering,
   vändning, pekning, marker och insamling. Camila och Viktor ärver hela samlingen med sina egna kroppsmått.
+  I 30 av grunddockans 35 landningsställningar för spelarkort 3–7 varnar den stränga kroppskontrollen för handledens
+  vinkel eller för att armen går in i bålen. De går att spela och de båda hemvägarna börjar i samma ruta som given.
   `node dockan/verktyg/lyft-till-docka.ts --alla` bygger om allt. `--alla --moment` bygger bordsmomenten från de befintliga givarna.
 - **Handbytet** är tolv handställningar satta för hand (`dockan/kropp/handstallningar.ts`). **Armbågen** räknas för hela
   rörelsen på en gång (`armbagensVag`). **Kroppsprovet** (`dockan/verktyg/kropp-prov.ts`) kör alla rörelser på tio
