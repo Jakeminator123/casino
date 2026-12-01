@@ -31,7 +31,9 @@ import {LIVE, LIVE_CAMERA} from '../../standarden/table-live.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {dockNamn} from '../sidor/lib/schemat.ts';
 import {mediaKind} from './adresser.ts';
-import type {Filmning, Lage} from './spegla-filma.ts';
+import {spegelnsFilmstam, type Filmning, type Lage} from './spegla-filma.ts';
+import {BREDVID, rorelsensMarke} from '../../dockan/editor/tagning.ts';
+import {somKamera} from '../../standarden/kameror.ts';
 import {answerFile} from './studio-files.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
@@ -123,7 +125,8 @@ const GIV = new RegExp(`^lyft-([a-z0-9]+)-(${RORELSE})\\.json$`);
  * dem (en äldre fil) säger inte vilken ruta i filmen den är: null.
  */
 export type Del = {lift: string; rutor: [number, number]; lyftetsRutor: number[] | null};
-type Lyft = {docka: string; rorelse: string; file: string; mtimeMs: number; fps: number; rutor: number; delar: Del[]; times: Json | null};
+type Lyft = {docka: string; rorelse: string; file: string; mtimeMs: number; marke: string; fps: number; rutor: number; delar: Del[]; times: Json | null};
+const lyftmarken = new WeakMap<Json, string>();
 async function lyften(casino: string): Promise<Lyft[]> {
   const dir = path.join(casino, KALLOR.dockorna), out: Lyft[] = [];
   const iLyften = (x: unknown): x is string => typeof x === 'string' && x.startsWith(`${KALLOR.lyften}/`);
@@ -139,7 +142,9 @@ async function lyften(casino: string): Promise<Lyft[]> {
     // (en giv i två delar: varje del ur sitt lyft; utan delar är hela rörelsen lyftets från liftFrom)
     const delar: Del[] = Array.isArray(j.made.delar) && j.made.delar.every((d: Json) => iLyften(d?.lift) && Number.isInteger(d?.liftFrom) && Array.isArray(d?.rutor))
       ? j.made.delar.map((d: Json) => delAv(d, d.rutor[0], d.rutor[1])) : [delAv({lift, liftFrom: fran}, 0, j.frameCount - 1)];
-    out.push({docka: m[1], rorelse: m[2], file, mtimeMs: s.mtimeMs, fps: Number(j.fps) || 30, rutor: j.frameCount, delar, times: j.made.times ?? null});
+    let marke = lyftmarken.get(j);
+    if (!marke) { marke = rorelsensMarke(j); lyftmarken.set(j, marke); }
+    out.push({docka: m[1], rorelse: m[2], file, mtimeMs: s.mtimeMs, marke, fps: Number(j.fps) || 30, rutor: j.frameCount, delar, times: j.made.times ?? null});
   }
   return out;
 }
@@ -235,19 +240,34 @@ export async function spegling(options: Options = {}): Promise<Spegling> {
     const t = tiderForDelar(l.delar, l.rutor, lift => lyftetsTider.get(lift) ?? null);
     if (!t || t.tider.some(x => !Number.isFinite(x))) continue;
     const var_: VarVy[] = [];
-    const klipp = `live-lyft-${l.docka}-${l.rorelse}-hela-kameran-${l.docka}.mp4`, klippFil = path.join(casino, KALLOR.klipp, klipp);
-    const ks = await stat(klippFil).catch(() => null);
-    const p = ks?.isFile() && ks.mtimeMs >= l.mtimeMs ? await probe(klippFil) : null;
+    const filmning = {docka: l.docka, rorelse: l.rorelse, andrad: l.mtimeMs, marke: l.marke};
+    const id = 'lyft-' + l.docka + '-' + l.rorelse;
+    let inspelningsfel = passarInte(null, l, null);
+    const tidigareNamn = spegelnsFilmstam({docka: l.docka, rorelse: l.rorelse});
+    for (const stam of [spegelnsFilmstam(filmning), tidigareNamn]) {
+      const namn = stam + '-kameran-' + l.docka;
+      const fil = path.join(casino, KALLOR.klipp, namn);
+      const ks = await stat(fil + '.mp4').catch(() => null);
+      if (!ks?.isFile()) continue;
+      const tagning = await json(fil + BREDVID);
+      if (tagning?.marken?.[id] !== l.marke || somKamera(tagning?.kamera?.namn) !== 'spel'
+        || tagning?.spelas?.rorelser?.length !== 1 || tagning.spelas.rorelser[0] !== id) {
+        inspelningsfel = 'Inspelningen saknar en matchande tagning från kamera 4.';
+        continue;
+      }
+      const p = ks.mtimeMs >= l.mtimeMs ? await probe(fil + '.mp4') : null;
+      if (!p || !passar(p, l.rutor)) { inspelningsfel = passarInte(ks, l, p); continue; }
+      var_.push({id: 'dockan', namn: 'Dockan', url: `/api/spegla/klipp/${namn}.mp4?v=${Math.round(ks.mtimeMs)}`});
+      break;
+    }
     let paVag = false, fel: string | null = null;
-    if (ks && p && passar(p, l.rutor))
-      var_.push({id: 'dockan', namn: 'Dockan', url: `/api/spegla/klipp/${klipp}?v=${Math.round(ks.mtimeMs)}`});
     // (inspelningen saknas, är äldre än rörelsen eller passar inte: den görs om av sig själv, en gång per version av
     // rörelsen, och visas när den är klar; föll körningen, eller passar den nya inte heller, säger given varför. Utan
     // Youtubefilmen på datorn finns inget att spegla den mot, och ingen görs: den skulle hålla headless Chrome i onödan.)
-    else if (film && options.filma) {
-      const lage = options.filma({docka: l.docka, rorelse: l.rorelse, andrad: l.mtimeMs});
+    if (!var_.length && film && options.filma) {
+      const lage = options.filma(filmning);
       if (lage?.filmas) { filmas++; paVag = true; }
-      else if (lage) fel = lage.fel ? `Dockans inspelning föll: ${lage.fel}` : passarInte(ks, l, p);
+      else if (lage) fel = lage.fel ? `Dockans inspelning föll: ${lage.fel}` : inspelningsfel;
     }
     // En persons filmer heter efter personen och ett löpande nummer över alla prov, i den ordning proven gjordes (Anna 1 är
     // den äldsta), och den senaste står först, så att inga två filmer har samma namn.

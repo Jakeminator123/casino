@@ -14,14 +14,14 @@ node studion/verktyg/rorelsetrad.ts ../casino-rorelsetrad.html
 
 Öppna HTML-filen bredvid repot. Den går att läsa utan server. Starta studion med `npm start` för att följa länkarna. Trädet läser samma schema som Karta, grunddockans rörelsefiler, de lokala inspelningarna och tagningarna i Granska. Filtret visar familjer där en hel aktuell inspelning återstår att belägga. Klicka på en variant för att se inspelningar, även äldre, och spela just den filen i Dockan.
 
-## Utgångsläge den 1 december 2026
+## Utgångsläge den 2 december 2026
 
 | Vad vi kan belägga | Läget |
 |---|---|
 | Grunddockans katalog | 22/22 spelbara familjer i åtta stadier, med 374 skilda rörelsefiler. En fil kan täcka både en giv och handens väg hem. |
-| Grunddockans filmunderlag | Den lokala genomgången hittade hel inspelning med dagens rörelsemärke och motsvarande speltid för grundklippet i vila, svepet och kortvändningen. Äldre, omärkta och sammansatta filmer redovisas vid sina varianter. Kör om kontrollen när rörelser eller prov ändras. |
+| Grunddockans filmunderlag | Nya inspelningar görs från kamera 4. Den lokala jämförelsen av insamlingen visar klipp 13 och dagens rörelse från samma kamera, med tolv kort i ruta 135. Trädet kontrollerar kamera, rörelseversion och klipplängd. Det anger äldre filmer och andra kameror vid sina varianter. Kör om kontrollen när rörelser eller prov ändras. |
 | Rundans vägar | En vanlig runda med spelarbeslut, alla spelare spricker och dealerblackjack direkt. En hand per aktiv plats. Split saknar egna ankare och kortlägen. Extrakortet för dubbling går att spela. Fysiska marker finns som separata rörelser. |
-| Viktor från kamera 4 | Tre dockinspelningar med 34 kapitel täcker 22/22 familjer. Fem familjer förekommer i bevarade Runway-personfilmer från kameran. För nästa beställning behövs personbilder i A1S, A1V och A1 med rätt bordsläge. [Underlag, klippgränser och tagningar](../filmen/VIKTOR.md). |
+| Viktor från kamera 4 | Tre dockinspelningar med 34 kapitel täckte 22/22 familjer den 1 december. 02 är åter inspelad med det rättade greppet i [provet för Viktor](http://127.0.0.1:4319/studio/granska/?prov=viktor-beslut-och-insamling-plats4-20261202). Fem familjer förekommer i bevarade Runway-personfilmer från kameran. Följ ankarbilderna och nästa beställning i [Viktors underlag](../filmen/VIKTOR.md). |
 
 ## Validera från källan till bilden
 
@@ -29,7 +29,7 @@ node studion/verktyg/rorelsetrad.ts ../casino-rorelsetrad.html
 2. Skilj på katalogens väg och filens spelade gränser. En tvåhandsgiv passerar källans handbyte A2M och kortets landning A3. Samma fil kan därefter fortsätta hem. Märk de verkliga rutorna där en sekvens kan delas. Små valbara rörelser ska bevara grepp och ankarställningar.
 3. Pröva två kort hos dealern och två på plats 7. Pröva sedan två hos dealern, tre på plats 1 och fyra på plats 5. Hoppa över tomma platser. Följ varje kort på filten, i greppet och över kanten till slasken. Kontrollera även att handen möter nästa sekvens i rätt ställning. I Schemat öppnar första kortet på plats 4 sin landning i ruta 43.
 4. Använd samma rörelse för olika platser och antal där ankaren medger det. För Viktor har 216 fördelningar hos dealern, P1 och P5 samt ett fullsatt bord prövats. De 206 rutorna i det första insamlingsexemplet beskriver en enda handbana. Antalet nödvändiga personfilmer är ännu öppet. Visa vilka klipp som faktiskt kan skarvas i kamera 4 innan fler beställs.
-5. Börja den visuella genomgången med Jakobs [sparade omdömen](../domen/anteckningar.json), nr 288–291. De gäller armryck i Viktors egna kort, flimmer och upprepad bålrörelse i helrundan, Bra för markerfilmen samt tummen i ruta 11 i öppningsgiven. Vid insamling finns en före/efter-jämförelse vid ruta 135 i provet `viktor-helrunda-20261201`. Spara hans nästa svar vid rätt prov och fil.
+5. Börja den visuella genomgången med Jakobs [sparade omdömen](../domen/anteckningar.json), nr 288–292. De gäller armryck i Viktors egna kort, flimmer och upprepad bålrörelse i helrundan, Bra för markerfilmen samt tummens ställning i två klipp. På Viktor gäller det öppningsgiven vid ruta 11 och på grunddockan gäller det insamlingen. Den senare är rättad och visas i ruta 135 i [jämförelsen från kamera 4](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-insamling-kamera4-20261202). Spara hans nästa svar vid rätt prov och fil.
 
 Katalogen finns i [rorelsekatalog.json](rorelsekatalog.json). Karta läser [schema-routes.ts](../studion/server/schema-routes.ts). [Rundprovet](../studion/server/rundprov.ts) räknar verkliga övergångar och [kortlägena](../studion/server/kortlagen.ts) läser landningen i vald dockas förvalda giv. Ett tomt filmunderlag efter ny kloning betyder att de lokala MP4-filerna behöver tillföras eller spelas in på den datorn. Huvudkopians prov ligger i `domen/prov/` och dess inspelningar i `dockan/inspelningar/`.
 

@@ -29,7 +29,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, type LagtUttryck, type Uttrycksnamn} from './rorelse.ts';
 import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, spelbartKallsegment, type Kallrorelse, markeText, platsFor, kortFor, grundensBrott, somDenBlev, stallning, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
-import {byggScen, kameraVy, kameransPlats, platskamera, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
+import {byggScen, kameraVy, kameransPlats, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {dockord, dockorna, dockval, forbiIFoljden, forbigangnaIFoljden, givKallor, givensKalla, givval, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, lyftaPlatser, rorelseFor, rorelseFran, rorelsensOrd, sekvensUtanKalla, sekvensensNamn, vantanTill, type Samling} from './dockval.ts';
 import {armarOverBordet, matKortgrepp, matKropp} from './armar.ts';
@@ -894,7 +894,7 @@ async function byt(sok: string, vart: string, stanna?: () => void) {
 window.addEventListener('beforeunload', e => { if (lamnar || inspelning) return; let forlorat: string | null = null; try { forlorat = osparat(); } catch { /* det som visas går inte att läsa som en tagning: inget att fråga om */ } if (forlorat) { e.preventDefault(); e.returnValue = ''; } });
 const tagUI = {lista: $<HTMLSelectElement>('#tagningar'), namn: $<HTMLInputElement>('#tagning-namn'), spara: $<HTMLButtonElement>('#tagning-spara'), bort: $<HTMLButtonElement>('#tagning-bort'), status: $('#tagning-status')};
 /** Det servern har att öppna: de namnsparade och inspelningarnas tagningar (tagningar.ts lista). null: servern är äldre än sidan (den skriver en annan form). */
-type Listad = {version: number; tagningar: {namn: string; titel: string; docka: string; sparad: string; fast: boolean}[]; filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string; bordskort?: string[]; prov?: {id: string; fil: string}}[]; trasiga: string[]};
+type Listad = {version: number; tagningar: {namn: string; titel: string; docka: string; sparad: string; fast: boolean}[]; filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string; aktuell: boolean; bordskort?: string[]; prov?: {id: string; fil: string}}[]; trasiga: string[]};
 let listad: Listad | null = null;
 /** Svaret på det senaste han gjorde med tagningen (ett fel, en fråga), och vilken knapp som väntar på ett andra tryck. */
 let besked = '', fraga: 'skriv-over' | 'bort' | null = null;
@@ -926,7 +926,8 @@ function visaTagningar() {
   const val = (varde: string, text: string) => { const o = document.createElement('option'); o.value = varde; o.textContent = text; return o; };
   const grupp = (rubrik: string, barn: HTMLOptionElement[]) => { const g = document.createElement('optgroup'); g.label = rubrik; g.append(...barn); return g; };
   const hos = (docka: string) => docka === DOCKA ? '' : ` (${dockord(docka).namn})`;
-  const inspelningar = listad?.filmer ?? [];
+  const allaFilmer = listad?.filmer ?? [];
+  const inspelningar = allaFilmer.filter(f => f.aktuell);
   const alternativ = (f: Listad['filmer'][number]) => {
     const kort = f.bordskort ? ` · ${f.bordskort.length ? f.bordskort.length <= 6 ? f.bordskort.join(', ') : f.bordskort.length + ' valda kort' : 'tomt bord'}` : '';
     return val(`f:${f.film}`, `${f.titel}${hos(f.docka)}${kort} · ${kameraOrd(f.kamera)} · ${narOrd(f.gjord)}`);
@@ -934,9 +935,11 @@ function visaTagningar() {
   const prov = inspelningar.filter(f => f.prov), lokala = inspelningar.filter(f => !f.prov);
   tagUI.lista.replaceChildren(val('', oppen || OPPNAD?.film ? 'Ingen tagning · bara rörelsen' : 'Välj inställningar …'),
     ...(listad?.tagningar.length ? [grupp('Namnsparade tagningar', listad.tagningar.map(t => val(`t:${t.namn}`, `${t.titel}${hos(t.docka)} · ${narOrd(t.sparad)}${t.fast ? ' · står fast' : ''}`)))] : []),
-    ...(prov.length ? [grupp('Inspelningar i Granska · öppna inställningarna', prov.map(alternativ))] : []),
-    ...(lokala.length ? [grupp('Lokala inspelningar · öppna inställningarna', lokala.map(alternativ))] : []));
-  const visad = prov.find(f => f.film === OPPNAD?.film)?.prov;
+    ...(prov.length ? [grupp('Aktuella inspelningar i Granska · kamera 4', prov.map(alternativ))] : []),
+    ...(lokala.length ? [grupp('Aktuella lokala inspelningar · kamera 4', lokala.map(alternativ))] : []));
+  const oppnadFilm = allaFilmer.find(f => f.film === OPPNAD?.film);
+  if (oppnadFilm && !oppnadFilm.aktuell) tagUI.lista.append(grupp('Öppnad från arkivet', [alternativ(oppnadFilm)]));
+  const visad = oppnadFilm?.prov;
   const se = $<HTMLAnchorElement>('#tagning-granska');
   se.hidden = !visad;
   if (visad) {
@@ -1102,8 +1105,7 @@ async function visaSchemat() {
   ruta.ontoggle = () => { try { localStorage.setItem('dockan-schemat', ruta.open ? 'oppet' : ''); } catch { /* som ovan */ } };
 }
 { const valt = (): [number, number] => { const [a, b] = $<HTMLSelectElement>('#inspela-del').value.split('-').map(Number); return [a, b]; }, fel = (e: unknown) => visaFel(String((e as Error).message ?? e));
-  $('#inspela-en').onclick = () => { void spelaIn([kamera], ...valt()).catch(fel); };
-  $('#inspela-alla').onclick = () => { void spelaIn(PLATSER.map(platskamera), ...valt()).catch(fel); }; }
+  $('#inspela-en').onclick = () => { void spelaIn(['spel'], ...valt()).catch(fel); }; }
 window.addEventListener('keydown', e => {
   if (inspelning) { if (e.key === 'Escape') inspelning.avbryt = true; e.preventDefault(); return; }
   if (byteRuta.open) return; // (frågan före ett byte har sina egna tangenter: Esc stannar, Enter och mellanslag trycker knappen)
@@ -1134,7 +1136,9 @@ async function medSkylt(bild: Blob, text: string): Promise<Blob> {
  * (Inspelningsval) ett eget namn, dockan stilla medan bara uttrycken i ansiktet går, och text i bilden. Esc avbryter.
  */
 async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Inspelningsval = {}): Promise<Klipp[]> {
-  if (inspelning) return []; spela(false); kameror = kameror.map(k => somKamera(k) ?? 'spel');
+  if (inspelning) return [];
+  if (!kameror.length || kameror.some(k => somKamera(k) !== 'spel')) throw Error('Nya inspelningar görs från kamera 4.');
+  spela(false); kameror = ['spel'];
   if (val.namn !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(val.namn)) throw Error(`Klippets namn ${val.namn} går inte: små bokstäver, siffror och bindestreck.`);
   // Stilla: dockan står där tidslinjen står, och bara uttrycken går, på sin egen klocka från 0.
   const stilla = val.stilla && val.stilla > 0 ? Math.round(val.stilla * foljd.fps) : 0;

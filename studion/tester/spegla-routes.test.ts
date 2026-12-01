@@ -8,8 +8,9 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync}
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {handleSpegla, spegling, tiderForDelar, LOCAL_HOST, type Probe, type Spegling} from '../server/spegla-routes.ts';
-import {koa, skalUr, type Filmning, type Korning} from '../server/spegla-filma.ts';
+import {koa, skalUr, spegelnsFilmstam, type Filmning, type Korning} from '../server/spegla-filma.ts';
 import {behall, valdGiv} from '../sidor/lib/spegla.ts';
+import {rorelsensMarke} from '../../dockan/editor/tagning.ts';
 
 // ── En egen liten casino-mapp med en film, två lyft, grunddockans rörelse, en inspelning och ett prov med en persons film ──
 const root = mkdtempSync(path.join(tmpdir(), 'spegla-'));
@@ -29,6 +30,10 @@ put('dockan/rorelser/lyft-grund-p4-danilo.json', rorelse('grund'), T);
 put('dockan/rorelser/lyft-anna-p4-danilo.json', rorelse('anna'), T);
 put('dockan/rorelser/samling-grund.json', JSON.stringify({docka: 'grund', forval: {p4: 'lyft-grund-p4-danilo'}}));
 put('dockan/inspelningar/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4', 'docka', T + 60);
+const tagningsfil = 'dockan/inspelningar/live-lyft-grund-p4-danilo-hela-kameran-grund.tagning.json';
+const id = 'lyft-grund-p4-danilo', marke = rorelsensMarke(JSON.parse(rorelse('grund')));
+const tagning = (m: string) => JSON.stringify({kamera:{namn:'spel'}, spelas:{rorelser:[id]}, marken:{[id]:m}});
+put(tagningsfil, tagning(marke), T + 60);
 put('domen/prov/prov-a/original/dockfilm-lyft-anna-p4-danilo-nyckel.mp4', 'nyckel');
 for (const name of ['03-dockfilmen-given.mp4', '05-anna-ger.mp4', '06-samma-i-halv-fart.mp4']) put(`domen/prov/prov-a/${name}`, name);
 // (ett prov vars omgång ligger en mapp ned, där ny_dealer.py --omgang lägger dockfilmen)
@@ -126,6 +131,22 @@ test("our frame k is shown against the film's second the lift has for it, and on
   assert.deepEqual(tiderForDelar([{lift: 'a', rutor: [0, 2], lyftetsRutor: [1, 2, 3]}, {lift: 'b', rutor: [2, 4], lyftetsRutor: [1, 1.5, 2.25]}], 5, tiderAv), {tider: [2, 3, 4, 11.5, 12.25], lyftetTill: 4});
   assert.deepEqual(tiderForDelar([{lift: 'a', rutor: [0, 2], lyftetsRutor: [1, 2, 3]}, {lift: 'b', rutor: [2, 4], lyftetsRutor: null}], 5, tiderAv), {tider: [2, 3, 4, 4, 4], lyftetTill: 2});
 
+  // En kopierad gammal film har ny filtid men fortfarande sin äldre rörelse.
+  put(tagningsfil, tagning('00000000000000'), T + 90);
+  assert.ok(!(await list()).givar[0].var.some(v => v.id === 'dockan'));
+  const ny = spegelnsFilmstam({docka:'grund', rorelse:'p4-danilo', marke}) + '-kameran-grund';
+  const nyFil = 'dockan/inspelningar/' + ny;
+  put(nyFil + '.mp4', 'ny giv', T + 100);
+  put(nyFil + '.tagning.json', tagning(marke), T + 100);
+  PROBES[ny + '.mp4'] = PROBES['live-lyft-grund-p4-danilo-hela-kameran-grund.mp4'];
+  try {
+    assert.ok((await list()).givar[0].var.find(v => v.id === 'dockan')?.url.includes(ny));
+    assert.equal(readFileSync(path.join(root,tagningsfil),'utf8'), tagning('00000000000000'));
+  } finally {
+    delete PROBES[ny + '.mp4'];
+    for (const ext of ['.mp4','.tagning.json']) rmSync(path.join(root,nyFil+ext));
+  }
+  put(tagningsfil, tagning(marke), T + 120);
   // A recording older than the motion is not offered; a give with nothing to show is not listed.
   utimesSync(path.join(root, 'dockan/inspelningar/live-lyft-grund-p4-danilo-hela-kameran-grund.mp4'), T - 60, T - 60);
   assert.deepEqual((await list()).givar[0].var.map(v => v.id), ['prov-a/05-anna-ger.mp4', 'prov-b/01-anna-tre-klipp.mp4']);   // (prov-a är det senare gjorda)

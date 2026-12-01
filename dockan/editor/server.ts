@@ -23,6 +23,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {inspelningar, type Svar} from './inspelning.ts';
 import {tagningar} from './tagningar.ts';
+import {lasTagning} from './tagning.ts';
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const PORT = Number(arg('--port') ?? 4320), OPEN = process.argv.includes('--oppna');
@@ -121,7 +122,7 @@ async function body(req: IncomingMessage, res: ServerResponse): Promise<Buffer |
 }
 
 // ---- inspelningen ------------------------------------------------------------------------------------------------
-//   POST /inspelning/start {namn, fps} → {id, fil}    POST /inspelning/<id>/ruta (PNG)    POST /inspelning/<id>/klar | avbryt
+//   POST /inspelning/start {namn, fps, tagning} → {id, fil}    POST /inspelning/<id>/ruta (PNG)    POST /inspelning/<id>/klar | avbryt
 // (inspelning.ts gör filmen; en andra med samma namn medan den första pågår får 409)
 const inspelningen = inspelningar(ROOT);
 async function record(req: IncomingMessage, res: ServerResponse, id: string, step: string | undefined) {
@@ -129,7 +130,10 @@ async function record(req: IncomingMessage, res: ServerResponse, id: string, ste
   if (id === 'start' && !step) {
     const sent = await body(req, res); if (!sent) return;
     let ask: {namn?: unknown; fps?: unknown; tagning?: unknown}; try { ask = JSON.parse(sent.toString('utf8')); } catch { res.writeHead(400).end('inte JSON'); return; }
-    svar = await inspelningen.start(ask.namn, ask.fps, ask.tagning);
+    const last = lasTagning(ask.tagning);
+    if (!last.tagning) { svara(res, {kod:400, text:last.fel}); return; }
+    if (last.tagning.kamera.namn !== 'spel') { svara(res, {kod:400, text:'Nya inspelningar görs från kamera 4.'}); return; }
+    svar = await inspelningen.start(ask.namn, ask.fps, last.tagning);
   } else if (step === 'ruta') { const png = await body(req, res); if (!png) return; svar = await inspelningen.ruta(id, png); }
   else if (step === 'klar') svar = await inspelningen.klar(id);
   else if (step === 'avbryt') svar = await inspelningen.avbryt(id);

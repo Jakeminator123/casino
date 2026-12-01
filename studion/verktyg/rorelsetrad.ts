@@ -7,6 +7,7 @@ import {BREDVID, lasTagning, rorelsensMarke} from '../../dockan/editor/tagning.t
 import {provfilmer} from '../../dockan/editor/server/provtagningar.ts';
 import {ankaret, type Motion} from '../../dockan/editor/rorelse.ts';
 import {insamlingForUppstallning} from '../../dockan/editor/kortinsamling.ts';
+import {somKamera} from '../../standarden/kameror.ts';
 import type {Post} from '../sidor/lib/schemat.ts';
 
 const ut = process.argv[2];
@@ -87,6 +88,7 @@ for (const video of filmer) {
     if (!Number.isFinite(tid) || tid <= 0) skal = 'Videolängd ej belagd';
     else if (!t.marken?.[id]) skal = 'Inspelningen saknar rörelsemärke';
     else if (t.marken[id] !== ref.marke) skal = 'Äldre version av rörelsen';
+    else if (somKamera(t.kamera.namn) !== 'spel') skal = 'Arkiv · inspelad från annan kamera än 4';
     else if (t.spelas.rorelser.length !== 1) skal = 'Ingår i en sekvens, klippgränsen behöver verifieras';
     else if (t.andringar.length || t.fart?.some(v => v !== 1)) skal = 'Tagningen har justeringar eller ändrad fart';
     else if (Math.abs(tid - ref.tid) > 0.075) skal = 'Annan längd än hela rörelsefilen';

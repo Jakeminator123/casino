@@ -14,7 +14,10 @@ import {spawn} from 'node:child_process';
 import path from 'node:path';
 
 /** En rörelse att filma: dockan, rörelsen, och rörelsefilens ändringstid (en ny version filmas genast, också när den förra nyss gjordes). */
-export type Filmning = {docka: string; rorelse: string; andrad?: number};
+export type Filmning = {docka: string; rorelse: string; andrad?: number; marke?: string};
+export function spegelnsFilmstam(f: Filmning) {
+  return `live-lyft-${f.docka}-${f.rorelse}${f.marke ? '-' + f.marke : ''}-hela`;
+}
 /** En körnings slut: koden titta.ts slutade med (0: klippet ligger i dockan/inspelningar/), och dess utskrift. */
 export type Korning = {kod: number; utskrift: string};
 /** Rörelsens inspelning: på väg (i kön eller filmas nu), eller vilar efter en körning nyss; fel är skälet när körningen föll. */
@@ -30,7 +33,7 @@ const VILA = 10 * 60_000;
 /** Så mycket av utskriften som hålls: skälet står i slutet. */
 const UTSKRIFT = 8000;
 
-const ko: Filmning[] = [], vantar = new Set<string>(), gjorda = new Map<string, {at: number; andrad: number; fel: string | null}>();
+const ko: Filmning[] = [], vantar = new Set<string>(), gjorda = new Map<string, {at: number; andrad: number; marke?: string; fel: string | null}>();
 let gar = false;
 const id = (f: Filmning) => `${f.docka}/${f.rorelse}`;
 
@@ -50,7 +53,7 @@ export function skalUr(utskrift: string, kod: number): string {
 const filma = (f: Filmning) => new Promise<Korning>(klar => {
   let utskrift = '';
   const las = (b: Buffer) => { utskrift = (utskrift + b.toString('utf8')).slice(-UTSKRIFT); };
-  const p = spawn(process.execPath, ['dockan/verktyg/titta.ts', '--docka', f.docka, '--giv', `lyft-${f.docka}-${f.rorelse}`, '--spela-in', 'hela', '--kamera', 'spel', '--port', PORT],
+  const p = spawn(process.execPath, ['dockan/verktyg/titta.ts', '--docka', f.docka, '--giv', `lyft-${f.docka}-${f.rorelse}`, '--spela-in', 'hela', '--filmnamn', spegelnsFilmstam(f), '--kamera', 'spel', '--port', PORT],
     {cwd: CASINO, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true});
   p.stdout.on('data', las); p.stderr.on('data', las);
   p.on('error', e => klar({kod: 1, utskrift: `${utskrift}\nError: ${e.message}`}));
@@ -64,7 +67,7 @@ async function kor(med: (f: Filmning) => Promise<Korning>, nu: () => number) {
     const fel = k.kod ? skalUr(k.utskrift, k.kod) : null;
     if (fel) console.error(`Spegla: dockans inspelning av ${id(f)} föll: ${fel}`);
     vantar.delete(id(f));
-    gjorda.set(id(f), {at: nu(), andrad: f.andrad ?? 0, fel});
+    gjorda.set(id(f), {at: nu(), andrad: f.andrad ?? 0, marke: f.marke, fel});
   }
   gar = false;
 }
@@ -75,10 +78,10 @@ async function kor(med: (f: Filmning) => Promise<Korning>, nu: () => number) {
  * vägen säger då vad som är fel med inspelningen); null för ett namn som inte är en rörelses. `med` och `nu` är för provet.
  */
 export function koa(f: Filmning, med: (f: Filmning) => Promise<Korning> = filma, nu: () => number = Date.now): Lage | null {
-  if (!NAMN.test(f.docka) || !NAMN.test(f.rorelse)) return null;
+  if (!NAMN.test(f.docka) || !NAMN.test(f.rorelse) || (f.marke !== undefined && !/^[0-9a-f]{14}$/.test(f.marke))) return null;
   const k = id(f), forra = gjorda.get(k);
   if (vantar.has(k)) return {filmas: true};
-  if (forra && forra.andrad === (f.andrad ?? 0) && nu() - forra.at < VILA) return {filmas: false, fel: forra.fel};
+  if (forra && forra.marke === f.marke && forra.andrad === (f.andrad ?? 0) && nu() - forra.at < VILA) return {filmas: false, fel: forra.fel};
   vantar.add(k); ko.push(f);
   if (!gar) void kor(med, nu);
   return {filmas: true};

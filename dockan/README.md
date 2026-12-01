@@ -116,8 +116,9 @@ Kommandona körs från repots rot.
 - I Dockan visar **Rörelser** rörelseschemat och delarnas tempo. Sök på en rörelse eller ett stadium, till exempel `slask`.
   Under rörelsens namn står dess ankare och, när källan är känd, dealerns namn. Under **Redigera** ändras kroppen och smårörelserna.
   **Visa fingerleder** visar tre leder per finger och markerar tummen i gult. Punkterna döljs när kameran spelar in.
-  **Filma** väljer kamera och spelar in. **Tagningar** öppnar egna namnsparade inställningar eller inställningarna från en inspelning.
-  Inspelningar från Granska med känt original har en egen grupp och en länk tillbaka till filmen. Lokala inspelningar visas med rörelse, kamera och tid.
+  **Filma** spelar in från kamera 4. Kameraknapparna och den fria vyn används för att titta på rörelsen.
+  **Tagningar** öppnar egna namnsparade inställningar och inspelningar från kamera 4 vars rörelser stämmer med dagens filer.
+  Sparade jämförelser och tidigare inspelningar går att öppna direkt i Granska.
   En länk kan välja flik med `?panel=rorelser`, `redigera`, `filma` eller `tagningar`.
 - En tagning öppnas med listan i panelen, `?tagning=<namn>` eller `titta.ts --tagning <namn>`, och tagningen som en
   film spelades in med öppnas med `?film=<filmens namn>` eller `titta.ts --film <filmens namn>`.

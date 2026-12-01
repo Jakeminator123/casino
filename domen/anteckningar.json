@@ -735,6 +735,15 @@
       "choice": null,
       "text": "frame 11 är tummen lite konstig. Annars bra",
       "at": "2026-12-01T22:00:41.611Z"
+    },
+    {
+      "id": 292,
+      "proof": "grunddockan-insamling-kamera4-20261202",
+      "file": null,
+      "choice": null,
+      "text": "Tummen är konstig på fotot",
+      "at": "2026-12-01T23:23:39.504Z",
+      "kanal": "chatt"
     }
   ]
 }

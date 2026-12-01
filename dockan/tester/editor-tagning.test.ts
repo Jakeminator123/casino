@@ -35,6 +35,24 @@ const full = (): Tagning => ({version: 2, namn: 'bekymrad-plats-4', titel: 'Beky
   liv: {fro: 123456789, delar: ['andning', 'hand']},
   utseende: {nyckel: true, rygg: 'rod'}, synligt: {bord: false, stol: true, platser: false},
   kamera: {namn: 'fri', vy: [0.1, 1.234, 2.5, 0, 0.9, -0.2], lins: 3.029, ur: 'sida'}, marken: {'lyft-grund-p4-danilo': '1f3a5c7e9b0d24'}, sparad: '2026-11-30T12:00:00.000Z'});
+test('aktuella inspelningar kräver kamera 4 och samma innehåll i varje rörelse; arkivet går att öppna', async t => {
+  const rot = mkdtempSync(path.join(tmpdir(), 'dockans-kamera4-'));
+  t.after(() => rmSync(rot, {recursive:true, force:true}));
+  const klipp = path.join(rot, 'dockan/inspelningar'), rorelser = path.join(rot, 'dockan/rorelser');
+  for (const dir of [klipp, rorelser]) mkdirSync(dir, {recursive:true});
+  const id = 'lyft-grund-p4-danilo', andra = 'lyft-grund-p2-danilo', m = {fps:30, frames:[]};
+  for (const n of [id, andra]) writeFileSync(path.join(rorelser, n + '.json'), JSON.stringify(m));
+  const tA = {...full(), kamera:{namn:'spel', vy:null, lins:null, ur:null}, marken:{[id]:rorelsensMarke(m)}};
+  const arkiv = {...tA, spelas:{...tA.spelas, sekvens:true, rorelser:[id,andra]}, marken:{...tA.marken,[andra]:'00000000000000'}};
+  for (const [namn, tagning] of Object.entries({nu:tA, aldre:arkiv, sida:{...tA,kamera:{...tA.kamera,namn:'plats1'}}, omarkt:{...tA,marken:null}})) {
+    writeFileSync(path.join(klipp, namn + '.mp4'), namn);
+    writeFileSync(path.join(klipp, namn + BREDVID), JSON.stringify(tagning));
+  }
+  const store = tagningar(rot, {git:() => new Set()});
+  const svar = data<{filmer:{film:string; aktuell:boolean}[]}>(await store.lista());
+  assert.deepEqual(svar.filmer.filter(f => f.aktuell).map(f => f.film), ['nu']);
+  assert.equal((await store.filmens('aldre')).kod, 200);
+});
 test('en nyckeltagning med slask behåller sin låda och får ett eget filmnamn', () => {
   const t = full(), med = lasTagning({...t, utseende:{...t.utseende, slask:true}}).tagning!;
   assert.equal(adressAv(med).slask, '1');

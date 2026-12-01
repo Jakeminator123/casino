@@ -4,14 +4,14 @@
 Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR.md`, och metoden för en film i
 `filmen/METODEN.md`.
 
-## För Jakob (2026-12-01)
+## För Jakob (2026-12-02)
 
 [Överlämning och startprompt för grunddockans rörelseträd](dockan/OVERLAMNING.md)
 
 **Fungerar**
 
 - Du kan svara här i chatten på en film eller bild. Ditt svar sparas vid provet. Du kan även titta och kommentera i Granska.
-- Dockan öppnar rörelseschemat. Källans namn och start- och slutankare står vid den valda rörelsen. Under Redigera kan du visa tre leder per finger. Tagningar öppnar egna sparningar och inställningar från lokala inspelningar och provfilmer.
+- Dockan öppnar rörelseschemat. Källans namn och start- och slutankare står vid den valda rörelsen. Under Redigera kan du visa tre leder per finger. Filma använder kamera 4. Tagningar visar egna sparningar och inspelningar från den kameran vars rörelser stämmer med dagens filer. I Granska finns de sparade jämförelserna.
 - I **Svepa bordet** (Danilo, A1S till A2.3) följer högerhanden de synliga knogarna. Av 26 ommätta rutor gav 21 användbara fingerpunkter vid rätt handled. I övriga går handen vidare mellan mätningarna. Vid 0,24 och 0,59 s visar alla tre dockorna handryggen mot livekameran.
 
 - Vilan är B sedan 2026-11-30: händerna plant på filten framför honom, och de rör sig lite i Väntan.
@@ -29,12 +29,11 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan, Viktor och Camila har alla 22 rörelsetyper i Karta. De ger kort 1–7 till spelarna och till sig själva, vänder sitt dolda kort, pekar, hanterar marker och samlar in korten. Karta öppnar varje variant i Dockan.
 - Karta → Schemat ritar de 56 möjliga kortlägena från den valda dockans förvalda givar. Välj ett kort för att se landningsrutan i Dockan. Bordet visar den uppställning du valt för insamlingen.
-- Tre nya inspelningar i Granska visar alla 22 rörelsefamiljer på Viktors persondocka från plats 4, i 34 kapitel. Fem familjer finns också i bevarade personfilmer från den kameran. [Filmer och klippgränser](filmen/VIKTOR.md).
+- Viktors tre inspelningar från plats 4 den 1 december visar 22 rörelsefamiljer i 34 kapitel. 02 är nu inspelad med det nya tumgreppet från samma kamera. Den har 15 kapitel och 890 rutor. Fem familjer finns också i bevarade personfilmer från den kameran. [Filmer och klippgränser](filmen/VIKTOR.md).
 - I Karta → Källsegment spelar grunddockan Danilos 706 och Frasses 892 segment i filmens tempo.
 - I Granska visar `kallhander-och-kort-20261201` grunddockans kortvändning och insamling före och efter handmätningen. Vänster långfinger följer Danilos kort över på framsidan. I insamlingen går tolv kort från filten till slasken. Greppet bakom kortet och släppet i slasken är rekonstruerade där filmen skymmer dem.
 - I insamlingsklipp 13 bär grunddockan tolv kort över slaskens kant. I ruta 135 ligger armbågen 24,0 cm och handleden 15,3 cm över filten. Danilos uppmätta höjder är 24,0 och 15,0 cm. Vägen i sid- och djupled är anpassad till dockans uppställning. Grok såg fingrarna på ovansidan men kunde inte urskilja ett bärande motgrepp under kanten från plats 1. Se [granskningen av fem filmer och närbilderna av greppet](domen/domare/rapporter/2026-12-01-insamling-och-svep.md).
-- Det nya bärgreppet böjer pekfingret runt kanten under bunten med tummen på översta kortet. Hudprovet kontrollerar 1, 4, 12 och 56 kort på grunddockan och persondockorna. I Granska visar `viktor-helrunda-20261201` före och efter vid ruta 135 och Viktors runda med två kort hos dealern, tre på plats 1 och fyra på plats 5.
-  Vid bärningen i ruta 130–145 är största uppmätta glapp 0,2 mm vid tummen och 0,3 mm vid pekdynan. Precis före lyftet i ruta 129 överlappar pekdynans yta kortkanten lokalt med upp till 2,4 mm. En större förflyttning utåt bröt kontakten tidigare i ansatsen.
+- Grunddockans tumme böjs nu mjukare när pekfingret bär bunten underifrån. I [jämförelsen från kamera 4](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-insamling-kamera4-20261202) visas klipp 13 och den nya insamlingen. Vid ruta 135 med tolv kort är glappet vid tummen 0,01 mm och pekdynan går 0,04 mm in i undersidan. Hudprovet kontrollerar 1, 4, 12 och 56 kort på grunddockan och persondockorna. Vid ansatsen i ruta 129 är den tidigare uppmätta lokala överlappningen mellan pekdynan och kortkanten upp till 2,4 mm.
 - Karta öppnas på Bordet. Välj vilka enskilda kort som finns kvar hos dealern och på plats 1–7. En insamling går från A1 via de valda korten till slasken och A1S. Exemplet med två hos dealern och två på plats 7 använder samma rörelse som andra uppställningar. Den delen av svepet som går till plats 7 är omriktad. Under bordet går varje giv eller gest att öppna för precis den valda platsen.
 - Karta → Rundan öppnar Viktor. Välj kortantal hos dealern och på varje plats och följ samma kort från öppningsgiven till slasken. Kartan visar rörelsens ankare, uppmätta skarvhopp och kontrollerar varje kort i varje insamlingsruta. Provet gäller en hand per plats med digitala insatser. Split saknar egna kortplatser.
 - Rundprovet med Viktor har spelat 216 kombinationer med dealern, plats 1 och plats 5, plus ett fullsatt bord med 56 kort. Alla kort nådde slasken och de gemensamma ankarpunkterna möttes med 0 mm avvikelse. Kör om med `node studion/verktyg/prova-rundkort.ts viktor`.

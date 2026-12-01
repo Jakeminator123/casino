@@ -8,7 +8,7 @@ Vad casino-repot är till för och hur delarna hänger ihop. Reglerna och orden 
 En blackjackdealer som ser ut som en verklig människa, **sedd från varje spelares plats** (Jakob 2026-11-27: "samma
 kvalitet som i 2D-videorna från olika vinklar ... i alla fall 7 vinklar ... DET är målet"). Vägen är sju filmer av samma
 rörelse: dockan spelar rörelsen en gång och filmas genom sju kameror, och en filmmodell gör en film av personen ur var
-och en. Jakob gav Camilas film med två givar från livebordets kamera 5/5. Samma rörelse genom alla sju kameror återstår.
+och en. I den nuvarande etappen görs alla nya inspelningar från kamera 4. Jakob gav Camilas film med två givar från den kameran 5/5.
 
 ## Vad projektet är: en studio i tre steg
 

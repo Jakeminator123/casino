@@ -23,9 +23,12 @@ import {radera} from '../../lagret/radera.ts';
 import {StoreError, withLock} from '../../lagret/write-lock.ts';
 import {arProvreferens, provfilmer, type Provfilm} from './server/provtagningar.ts';
 import {rorelsensOrd} from './dockval.ts';
+import {somKamera} from '../../standarden/kameror.ts';
+import {insamlingForUppstallning} from './kortinsamling.ts';
+import type {Motion} from './rorelse.ts';
 import type {Katalog} from './schemat.ts';
 import {INSPELNINGAR, type Svar} from './inspelning.ts';
-import {BREDVID, VERSION, lasTagning, namnfel, somText, type Tagning} from './tagning.ts';
+import {BREDVID, VERSION, lasTagning, namnfel, rorelsensMarke, somText, type Tagning} from './tagning.ts';
 
 /** Mappen tagningarna ligger i, från casino-mappen (lagret/karta.ts har stället). */
 export const TAGNINGAR = 'dockan/tagningar/';
@@ -74,14 +77,32 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
         });
         return namn.length === 1 ? namn[0] : `Sekvens med ${namn.length} rörelser · ${namn[0]} → ${namn.at(-1)}`;
       };
-      const filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string; bordskort?: string[]; prov?: Provfilm['prov']}[] = [];
+      // Flera filmer kan använda samma rörelse. Läs den en gång per listning så att nästa öppning ser en ny version.
+      const marken = new Map<string, string | null>();
+      const aktuell = async (t: Tagning) => {
+        if (somKamera(t.kamera.namn) !== 'spel' || !t.marken) return false;
+        const kort = t.spelas.bordskort;
+        for (const id of new Set(t.spelas.rorelser)) {
+          if (!t.marken[id]) return false;
+          const nyckel = JSON.stringify([id, kort]);
+          if (!marken.has(nyckel)) {
+            try {
+              const m: Motion = JSON.parse(await readFile(full('dockan/rorelser/' + id + '.json'), 'utf8'));
+              marken.set(nyckel, rorelsensMarke(kort === undefined ? m : insamlingForUppstallning(m, kort)));
+            } catch { marken.set(nyckel, null); }
+          }
+          if (t.marken[id] !== marken.get(nyckel)) return false;
+        }
+        return true;
+      };
+      const filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string; aktuell: boolean; bordskort?: string[]; prov?: Provfilm['prov']}[] = [];
       const registrera = async (film: string, sida: string, iProv?: Provfilm) => {
         const r = await lasFil(sida);
         if (!r?.tagning) return;
         const t = r.tagning, sparad = Date.parse(t.sparad);
         const tid = Number.isFinite(sparad) ? sparad : (await stat(full(sida)).catch(() => null))?.mtimeMs;
         if (tid == null) return;
-        filmer.push({film, titel: iProv?.titel || beskriv(t), docka: t.docka, kamera: t.kamera.namn, gjord: new Date(tid).toISOString(),
+        filmer.push({film, titel: iProv?.titel || beskriv(t), docka: t.docka, kamera: t.kamera.namn, gjord: new Date(tid).toISOString(), aktuell: await aktuell(t),
           ...(t.spelas.bordskort ? {bordskort: t.spelas.bordskort} : {}), ...(iProv ? {prov: iProv.prov} : {})});
       };
       const inspelningar = (await readdir(full(klipp), {withFileTypes: true}).catch(() => [])).filter(e => e.isFile());
