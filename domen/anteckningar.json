@@ -653,6 +653,28 @@
         "at": "2026-12-01T16:41:45.422Z"
       },
       "read": "2026-12-01T16:41:45.422Z"
+    },
+    {
+      "id": 284,
+      "proof": "kallhander-och-kort-20261201",
+      "file": "05-grund-insamling-filmens-hand.mp4",
+      "choice": null,
+      "text": "Jag se också just på denna film att armbogen är helt fel på typ ruta 122, vilket är konstigt om detta är taget direkt från danilo elelr frasse. Om denna är infgat till grunddockan kanske grunddockan har andra storlekar, men då måste allt sånt här korrigeras i efterhand",
+      "at": "2026-12-01T17:43:19.214Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "Du såg rätt. I ruta 122 lyfte grunddockan bunten för tidigt och armbågen kom upp i axelhöjd. Jag har rättat hur bunten lämnar filten och hur armbågen följer Danilos uppmätta arm. Grunddockans armbåge ligger nu 13,8 cm under axeln i den rutan. Din tidigare inspelning 05 är bevarad för jämförelsen.",
+        "at": "2026-12-01T18:00:08.408Z"
+      },
+      "read": "2026-12-01T18:00:08.408Z"
+    },
+    {
+      "id": 285,
+      "proof": "rundans-slut-hem-till-vilan-20261201",
+      "file": "1-rundans-slut-fore-efter.mp4",
+      "choice": null,
+      "text": "Bra. men du säger \"vila\" som att det börjar där. Det stämer inte kanske för videon börjar här med att den lagt P4C1. Annars bra! Altså denna ska användas när spelarnas sista kort är lagt och inga fler kort sak in (ink dealerns egna kort)",
+      "at": "2026-12-01T17:45:34.825Z"
     }
   ]
 }
