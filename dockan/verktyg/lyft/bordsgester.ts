@@ -416,7 +416,7 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
       handlut += motLadan * (Math.asin(handVidLadan[1]) - handlut);
     }
     const forward: Vec3 = [Math.sin(handkurs) * Math.cos(handlut), Math.sin(handlut), Math.cos(handkurs) * Math.cos(handlut)];
-    const ned: Vec3 = [0, -1, 0], palm = turned(unit(sub(ned, mul(forward, dot(ned, forward)))), forward, (-13.5+rull2*over-20*skjuter) * rad);
+    const ned: Vec3 = [0, -1, 0], palm = turned(unit(sub(ned, mul(forward, dot(ned, forward)))), forward, (-13.5+rull2*over-20*skjuter*(1-motLadan)) * rad);
     const axlar = {forward, palm, across: cross(palm, forward)}, rel = placed(fingrar, axlar, [0, 0, 0]), w = sub(pek, rel[8]);
     const p = slapper ? placed(slappForm, axlar, w)
       : nypMedTummen(rel.map(q => add(w, q)), tumme, [1.39, 1.75, -0.51]);
@@ -499,9 +499,11 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
     // Lådan är bara 13 mm bredare än kortet. Båda fingertopparna behöver
     // därför passera dess överkant innan handen kan dras upp på samma sida.
     const motKanten=oppnarVidKanten?-0.018*franTill(t,slapp-0.125,slapp+0.075):0;
-    const skjutgrepp = gang && skjutriktning && t <= lift ? franTill(t, tur.at(-1)!, tur.at(-1)! + 0.20) : 0;
+    const skjutgrepp = gang && skjutriktning ? franTill(t, tur.at(-1)!, tur.at(-1)! + 0.20) : 0;
     const skjuter = handVidLadan ? skjutgrepp : skjutgrepp * (1 - franTill(stiger, 0, 1));
-    const vidKanten = handVidLadan ? franTill(t, tur.at(-1)! + (gang ? 0.46 : 0), lift) : 0;
+    // Riktningen över lådan är medianen av tio synliga källrutor. Handen
+    // når den kring fönstrets mitt när den har passerat kanten.
+    const vidKanten = handVidLadan ? franTill(t, tur.at(-1)! + (gang ? 0.46 : 0), lift + (gang ? 4/30 : 0)) : 0;
     const tumstod = skjutgrepp * (1 - franTill(t, lift - 0.10, lift));
     const bar = barBunt(add(t <= slapp ? c : lamnat, [motKanten, 0, 0]), antal, yaw, false, skjuter, tumstod, vidKanten);
     const hand = t <= slapp ? bar : t < upp

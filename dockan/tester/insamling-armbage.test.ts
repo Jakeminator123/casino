@@ -6,7 +6,6 @@ import {platsensKamera} from '../../standarden/kameror.ts';
 import {liveSee} from '../../standarden/table-live.ts';
 import {bilden, ensam, type Motion} from '../editor/rorelse.ts';
 import {BALL} from '../kropp/lyft.ts';
-import {dollNamed} from '../kropp/doll.ts';
 import {boneLengths, handFaults} from '../kropp/hand-rule.ts';
 import {paKortet} from '../verktyg/lyft/kortet.ts';
 import type {Lyft} from '../verktyg/lyft/smasaker.ts';
@@ -45,12 +44,15 @@ for (const namn of ['grund', 'camila', 'viktor']) {
 
   test(namn + ' följer Danilos handled till lådkanten och öppnar nypet efter släppet', () => {
     const m: Motion = JSON.parse(readFileSync(new URL('../rorelser/lyft-' + namn + '-kort-in.json', import.meta.url), 'utf8'));
-    const foljd = ensam(m, 1), kropp = dollNamed(namn);
+    const foljd = ensam(m, 1);
+    for (let i = 130; i <= 141; i++) {
+      const arm = m.frames[i].R, kallarm = film.frames[i].R;
+      assert.ok(Math.abs(arm.e[1] - kallarm.e[1]) < 0.015, 'armbågens höjd över samma filt i ruta ' + i);
+      assert.ok(arm.e[1] < arm.s[1], 'armbågen under axeln som i filmen i ruta ' + i);
+    }
     for (let i = 133; i <= 135; i++) {
       const arm = m.frames[i].R, kallarm = film.frames[i].R;
-      const fall = kropp.upperArm * unit(sub(kallarm.e, kallarm.s))[1];
       assert.ok(Math.abs(arm.w[1] - kallarm.w[1]) < 0.010, 'mätt handledshöjd före lådkanten i ruta ' + i);
-      assert.ok(Math.abs(arm.e[1] - arm.s[1] - fall) < 0.030, 'mätt armbågsfall på denna kropp i ruta ' + i);
     }
     let fore = bilden(foljd, 131 / m.fps).frame.R;
     const riktning = (h: typeof fore) => unit(sub(h.p[9] as Vec3, h.w as Vec3));

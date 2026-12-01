@@ -95,17 +95,19 @@ function armarGenomKlippet(frames: Ruta[], doll: Doll, hip: Vec3, insamling?: Ly
         mot = sub(h.e, h.s);
       const eget = (Math.round(Math.atan2(dot(mot, cross(led, lod)), dot(mot, lod)) / steg) + 120) % 120;
       let mal = h.e;
-      let fall = h.e[1], ton = 0;
+      let fall = h.e[1], ton = 0, lyfter = 0;
       const matt = sida === 'R' ? insamling?.frames[t]?.R : null;
       if (matt && samlat >= 0 && ladan > samlat) {
         ton = mjuk((t - samlat + 9) / 9) * (1 - mjuk((t - ladan) / 9));
         const pol = swung(sub(matt.e, matt.s), unit(sub(matt.w, matt.s)), led);
         mal = lerp(h.e, arm(h.s, h.w, pol, doll).elbow, ton);
-        fall = h.s[1] + doll.upperArm * unit(sub(matt.e, matt.s))[1];
+        const relativ = h.s[1] + doll.upperArm * unit(sub(matt.e, matt.s))[1];
+        lyfter = mjuk((matt.w[1] - 0.025) / 0.06);
+        const absolut = matt.e[1] < matt.s[1] ? Math.min(h.s[1], matt.e[1]) : matt.e[1];
+        fall = relativ + lyfter * (absolut - relativ);
       }
       const lagen = Array.from({length: 120}, (_, i) => armbageSvang(h.s, h.w, i * steg, doll));
-      const bar = f.bord?.find(b => b.plats === 'hand');
-      const fallskala = bar && bar.c[1] > 0.03 ? 0.012 : 0.021;
+      const fallskala = 0.021 - lyfter * 0.0185;
       const kost = lagen.map((e) => {
         const bal = armIBalenAv(f.R.s, f.L.s, hip, h.s, e, h.w, doll, inne),
           rulle = iRullen({...h, e}, doll).arm;
