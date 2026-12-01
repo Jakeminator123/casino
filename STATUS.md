@@ -36,7 +36,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   och en runda blir upp till 1,8 s kortare. Från plats 1–3 rätar dealern på sig medan handen går hem, och höger
   armbåge hänger minst 4 cm under axeln (förut stod den ute i axelns höjd). Gäller alla tre dockorna.
 - Efter ett kort finns två varianter bredvid grunden: högern direkt till nästa kort, och en lugnare vridning hem.
-  Knappen En runda i Dockan spelar två kort till varje plats med dem emellan, från vilan och hem till vilan, och
+  Knappen Öppningsgiv i Dockan spelar två kort till varje plats med dem emellan, från vilan och hem till vilan, och
   korten ligger kvar på bordet.
 - Drar du i handen följer kortet med, också i en sekvens och för kort 3–7.
 - Studion: Dockan (spela, dra, spara tagningar, filma genom sju kameror), Karta, Granska, Beslut och Spegla.
@@ -162,7 +162,7 @@ det inte står att huvudagenten har prövat eller sett dem.
   direkt när nästa kort följer från samma källa, vridningen före en paus, grunden bara där den väljs, ingen slump.
   **Ordnaren finns** (`dockan/editor/ordnare.ts`, en ren funktion; huvudagenten har sett rundan `vila,4,6,d,4,6,d,vila`
   var åttonde ruta och i Dockans panel): `ordna(händelser, …)` ger stegen med ankare, rutan där given lämnas för
-  svansen och varför den valde. Även från kort 3–7 går handen direkt till nästa handbyte eller hem till vilan. Knappen En runda och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
+  svansen och varför den valde. Även från kort 3–7 går handen direkt till nästa handbyte eller hem till vilan. Knappen Öppningsgiv och `?runda=vila,4,6,d,4,6,d,vila` (`&fro=` säger var i
   slingornas varv rundan börjar); `titta.ts --runda`. Läget är 0 mm i varje skarv (test för alla tre dockorna).
   Kort och hand hålls över tidigare kort även mellan bildrutorna. Öppningen är prövad i 240 bilder per sekund.
   Äldre givar har fortfarande kroppsfynd, bland annat i Frasses hand och handled (se nedan).

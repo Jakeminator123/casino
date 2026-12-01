@@ -97,7 +97,7 @@ Kommandona körs från repots rot.
   och där inget kort ligger på plats 6 (`till-skon,p7,hem`), spelas den valda källans, som
   `../personen/ny_dealer.py --fran-vilan` räknar med. Med plats 6 före plats 7 och `--kalla danilo` räknar `ny_dealer.py`
   ännu med Danilos giv och stannar i steg 5 på filmens rutor.
-- Knappen En runda spelar två kort till varje spelare och till dealern. Samma öppning kan spelas med
+- Knappen Öppningsgiv spelar två kort till varje spelare och till dealern. Samma öppning kan spelas med
   `?runda=vila,4,6,d,4,6,d,vila` eller `titta.ts --runda vila,4,6,d,4,6,d,vila`: mottagarna i den ordning korten ges (1–7, `d` för dealern) och orden `paus` och `vila`. Ordnaren
   (`editor/ordnare.ts`) gör händelserna till en sekvens från vilan och hem till vilan: vägen efter varje kort väljs av
   mönstret i `kropp/svans.ts` efter vad som följer, och en giv följd av sin svans lämnas i rutan där svansen tar vid

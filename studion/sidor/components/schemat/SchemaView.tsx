@@ -179,7 +179,7 @@ function RoundPath({ schema, docka, onPick, onAnchor, liv }: { liv: string | nul
   };
   return (
     <Panel
-      title="En runda"
+      title="Exempelgiv mellan ankare"
       actions={
         play ? (
           <Link href={medLivsval(play, liv)} className={buttonClasses({ variant: "primary", size: "sm" })}>

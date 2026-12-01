@@ -127,7 +127,7 @@ const RUNDA: (Runda & {text: string}) | null = (() => { const text = query.get('
   const r = rundaAv(text); if (typeof r === 'string') { provFel.push(r); return null; }
   if (!r.steg.length) { provFel.push(`Rundan har ingenting ${ORD.namn} kan spela. ${r.saknas.map(x => x.vad).join(' ')}`); return null; }
   return {...r, text: rundtext(handelserAv(text).handelser!)}; })();
-/** Rundan knappen En runda spelar: öppningen till alla platser dockan har en giv till, två kort var (ordnare.ts oppningen). */
+/** Rundan knappen Öppningsgiv spelar: öppningen till alla platser dockan har en giv till, två kort var (ordnare.ts oppningen). */
 const HELRUNDA = rundtext(oppningen(lyftaPlatser(FINNS, DOCKA, SAMLING)));
 /**
  * Vid livebordet en hel sekvens i en tagning (?sekvens=vantan-1,till-skon,p1,p4,p6,hem,vantan-2, namnen efter lyft-<docka>-;
@@ -228,7 +228,7 @@ const KORTET: {plats: number; kort: number} | null = (() => {
 const NUPLATS = KORTET?.plats ?? PLATS, NUKORT = KORTET?.kort ?? 1;
 /** Hela sekvensen spelas (knappen Hela sekvensen): väntan, vägen till skon, alla givar, vägen hem och väntan. */
 const HELA = !!SEKVENS && SEKVENS.join() === helaSekvensen(FINNS, DOCKA, SAMLING, KALLA).join();
-/** Rundan som knappen En runda spelar är den som spelas: också när den är öppnad ur en tagning, som bär rörelserna vid namn. */
+/** Rundan som knappen Öppningsgiv spelar är den som spelas: också när den är öppnad ur en tagning, som bär rörelserna vid namn. */
 const HELRUNDAN = !!SEKVENS && !HELA && (() => { const r = rundaAv(HELRUNDA); return typeof r !== 'string' && SEKVENS.join() === rundansSekvens(r).join(); })();
 /** Det som följer med när sidan laddas om med samma runda (en annan docka eller källa): händelserna och fröet. */
 const RUNDVAL: Record<string, string> | null = RUNDA ? {runda: RUNDA.text, ...(FRO === null ? {} : {fro: String(FRO)})} : null;

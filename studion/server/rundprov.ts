@@ -2,7 +2,7 @@ import {readFile, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {byggRundprov, rundval} from '../../dockan/editor/rundprov.ts';
 import {ankaret, langd, sekvens, type Card, type Motion} from '../../dockan/editor/rorelse.ts';
-import type {Samling} from '../../dockan/editor/dockval.ts';
+import {dockorna, type Samling} from '../../dockan/editor/dockval.ts';
 import {LIVE, liveShoeCard} from '../../standarden/table-live.ts';
 
 const mapp = path.resolve(import.meta.dirname, '../../dockan/rorelser');
@@ -12,7 +12,7 @@ const punkt = (v: number[]) => [mm(v[0]), mm(v[2])];
 const kortyta = (c: Card) => [...punkt(c.c), Math.round(Math.atan2(c.l[0], c.l[2])*180/Math.PI), Number(c.n[1]<0)];
 
 export async function provrundan(docka: string, text: string, lage: string) {
-  if (!['viktor','grund','camila'].includes(docka)) throw Error('Okänd docka.');
+  if (!dockorna().includes(docka)) throw Error('Okänd docka.');
   const {antal} = rundval(text, lage);
   const las = async (namn: string) => JSON.parse(await readFile(path.join(mapp,namn+'.json'),'utf8'));
   const [lista, samling] = await Promise.all([readdir(mapp), las('samling-'+docka) as Promise<Samling>]);
@@ -27,7 +27,8 @@ export async function provrundan(docka: string, text: string, lage: string) {
     const steg = g.filer.map(n => {
       const i = index++, m = lasningar.get(n)!, klippt = s.klipp[i] !== null;
       const fran = ankaret(m,'borjan').namn, till = klippt ? ankaret(lasningar.get(namn[i+1])!,'borjan').namn : ankaret(m,'slut').namn;
-      return {namn:foljd.delar[i].namn, fran, till, start:foljd.delar[i].fran, slut:foljd.delar[i].till, mm:i ? s.skarvar[i-1].mm : 0};
+      const underlag=m.made?.egen ?? m.marke?.kalla ?? m.about ?? '';
+      return {namn:foljd.delar[i].namn, underlag, fran, till, start:foljd.delar[i].fran, slut:foljd.delar[i].till, mm:i ? s.skarvar[i-1].mm : 0};
     });
     return {namn:g.namn, fran:g.fran, till:g.till, start:foljd.delar[start].fran, slut:foljd.delar[index-1].till, steg};
   });

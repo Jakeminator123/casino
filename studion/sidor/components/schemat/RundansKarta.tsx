@@ -95,6 +95,7 @@ function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
     <details className="rounded-lg border border-line px-4 py-3 text-sm text-dim">
       <summary className="cursor-pointer text-ink">{prov.iLadan} av {prov.kort} till slasken · {prov.skarvar} skarvar · största hopp {prov.hoppMm.toLocaleString("sv")} mm</summary>
       <p className="mt-2">Kortens identitet kontrolleras i alla {prov.kontrollrutor} insamlingsrutor. Hoppet mäts mellan kroppspunkterna vid varje skarv.</p>
+      {ankare.underlag && <p className="mt-2 text-ink">Rörelsens underlag · {ankare.underlag}</p>}
       <ol className="mt-2 grid gap-1">{aktiv.steg.map((s,i)=><li key={i}><button className="text-left hover:underline" onClick={()=>gaTill(s.start)}>{tidsord(s.start)} · {s.namn} · {s.fran} → {s.till} · {s.mm} mm</button></li>)}</ol>
     </details>
     {prov.fel.map(f=><p key={f} role="alert" className="text-underkand">{f}</p>)}
