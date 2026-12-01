@@ -13,6 +13,7 @@ import {arm, turned} from '../kropp/body.ts';
 import {behallKortensLagen, tummeVidBunt} from './kortinsamling.ts';
 import type {Livsdel} from './livsdelar.ts';
 export {LIVSDELAR, type Livsdel} from './livsdelar.ts';
+import {foljBenen} from './filmens-ben.ts';
 
 export type V3 = [number, number, number];
 /** En vridning som kvaternion: x, y, z, w. */
@@ -28,7 +29,7 @@ export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: numb
 export type Ansikte = Record<string, number>;
 /** tumgrepp är andelen av höger tumgrepp som ligger mot buntens översta kort. */
 export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number; kortlagen?: {id?: number; x: number; z: number; yaw: number}[]};
-export type Frame = {t?: number; card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
+export type Frame = {t?: number; filmgrepp?: 'R' | 'L'; card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
 /** Ett mätt avsnitt av filmen. Saknade handpunkter har en neutral fingerform på dockan. */
 export type Kallsegment = {id: string; kat: string; hand: string; dealer: string; sekunder: [number, number]; antalRutor: number; saknadeHandrutor: {R: number; L: number}};
 export type Kallrorelse = Omit<Motion, 'frames' | 'kallsegment'> & {kallsegment: Kallsegment; frames: (Omit<Frame, 'card'> & {card: null; t: number; synligaFingrar: {R: boolean; L: boolean}})[]};
@@ -240,6 +241,11 @@ export function ensam(m: Motion, plats: number): Foljd {
   const frames = m.frames.map(kopia), n = frames.length, fps = m.fps;
   const kalltider = m.kallsegment ? frames.map(f => f.t! - frames[0].t!) : undefined;
   const slut = kalltider?.at(-1) ?? (n - 1) / fps, giv = arGiv(m), tider = kortetsTider(m);
+  if (m.made && 'helkropp' in m.made) {
+    const id = m.made.moment?.id;
+    const griphand = id === 'VAND-EGET' ? 'L' : id === 'KORT-IN' && frames[0].bord?.some(b => b.kortlagen) ? 'R' : undefined;
+    if (griphand) for (const ruta of frames) ruta.filmgrepp = griphand;
+  }
   // (delarna: en giv delas vid rutan där kortet lämnar skon och där det ligger; en rörelse utan giv är en del)
   const lamnar = giv ? m.leavesShoe : n, ligger = giv ? m.rests : n;
   // (ett kort som aldrig lämnar skon håller ingen hand; annars håller händerna det tills det ligger)
@@ -533,6 +539,10 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
       hand.w[1] += hojning;
       for (const p of hand.p) p[1] += hojning;
     }
+  }
+  if (b.filmgrepp && k > 1e-8 && k < 1 - 1e-8) {
+    foljBenen(R, a.R, b.R, k, 'R', b.filmgrepp);
+    foljBenen(L, a.L, b.L, k, 'L', b.filmgrepp);
   }
   // Ansiktet, där rörelsen har ett (de lyfta rörelserna vid livebordet bär dealerns min i fältet a): varje form blandad
   // mellan de två rutorna. En rörelse utan ansikte får inget.
