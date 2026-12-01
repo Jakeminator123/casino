@@ -3,13 +3,15 @@
 import Link from "next/link";
 import {Play, Pause, ArrowUpRight} from "lucide-react";
 import {useEffect, useRef, useState} from "react";
-import {EXEMPELRUNDA, RUNDLAGEN} from "../../../../dockan/editor/rundprov.ts";
+import {EXEMPELRUNDA} from "../../../../dockan/editor/rundprov.ts";
 import type {Rundprov} from "../../../server/rundprov.ts";
-import {buttonClasses, cn} from "../ui";
+import type {Schema} from "../../lib/schemat";
+import {buttonClasses} from "../ui";
+import {RundansVagar, antalForVag} from "./RundansVagar";
+import {RundansAnkare} from "./RundansAnkare";
 
 const tidsord = (t: number) => t.toLocaleString("sv", {maximumFractionDigits:1})+" s";
 const platsord = (p: number) => p ? "Plats "+p : "Dealern";
-const lagen = ["Vanlig runda", "Alla spelare för tjocka", "Dealern visar blackjack direkt"];
 
 function Bordskameran({prov, ruta, antal}: {prov: Rundprov; ruta: Rundprov["rutor"][number]; antal: string}) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -52,7 +54,7 @@ function Bordskameran({prov, ruta, antal}: {prov: Rundprov; ruta: Rundprov["ruto
   return <canvas ref={ref} width={1720} height={850} className="block h-auto w-full rounded-lg" aria-label="Rundans kort och båda händer, sett uppifrån. H är dealerns högerhand och V vänsterhand." />;
 }
 
-function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
+function SpelbarRunda({prov, antal, schema}: {prov:Rundprov; antal:string; schema:Schema}) {
   const [tid,setTid]=useState(0), [spelar,setSpelar]=useState(false);
   const starttid=useRef(0);
   useEffect(()=>{
@@ -72,9 +74,14 @@ function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
   const gaTill=(t:number)=>{setSpelar(false);setTid(t);};
   const ankare=aktiv.steg.findLast(s=>s.start<=tid) ?? aktiv.steg[0];
   return <div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-3">
+      <Link href={prov.oppna} className={buttonClasses({variant:"primary",size:"sm"})}><Play className="size-4"/> Spela hela rundan i Dockan</Link>
+      <span className="text-sm text-dim">{prov.delar.reduce((n,d)=>n+d.steg.length,0)} rörelsesteg · {new Set(prov.delar.flatMap(d=>d.steg.map(s=>s.fil))).size} olika rörelsefiler</span>
+    </div>
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(210px,1fr)]">
       <section className="min-w-0">
         <Bordskameran prov={prov} ruta={ruta} antal={antal}/>
+        <p className="mt-1 text-xs text-dim">Uppifrån · H och V visar höger och vänster hand.</p>
         <div className="mt-3 flex items-center gap-3">
           <button type="button" className={buttonClasses({variant:"primary",size:"sm"})} onClick={()=>{
             if(spelar){setSpelar(false);return;}starttid.current=tid>=prov.sekunder?0:tid;setTid(starttid.current);setSpelar(true);
@@ -87,30 +94,24 @@ function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
         <div><p className="text-sm tabular-nums text-dim">{tidsord(aktiv.start)} – {tidsord(aktiv.slut)}</p>
         <h3 className="mt-1 font-display text-xl font-semibold text-ink">{aktiv.namn}</h3>
         <p className="mt-3 text-sm text-ink">{ankare.namn}</p>
-        <p className="text-sm text-brass-hi">{ankare.fran} → {ankare.till}</p></div>
+        <p className="text-sm text-brass-hi">{[ankare.fran,...ankare.via.map(v=>v.ankare),ankare.till].join(" → ")}</p></div>
         <div className="mt-4">
         {ruta.bunthojd !== null && <p className="mb-2 text-sm text-dim">Buntens undersida · {(ruta.bunthojd/10).toLocaleString("sv")} cm över filten<br/>Slaskens kant · {(prov.ladkant/10).toLocaleString("sv")} cm</p>}
         <p className="mb-2 text-sm text-dim">Rundans kort i slasken · {ruta.iLadan} av {prov.kort}</p>
         <Link href={prov.oppna+"&t="+ruta.t} className={buttonClasses({variant:"secondary",size:"sm"})}>Se ögonblicket i Dockan <ArrowUpRight className="size-4"/></Link></div>
       </section>
     </div>
-    <ol aria-label="Rundans rörelser i ordning" className="flex flex-wrap gap-2">
-      {prov.delar.map((d,i)=><li key={i}><button type="button" aria-pressed={aktiv===d} onClick={()=>gaTill(d.start)}
-        className={cn("rounded-md border px-3 py-2 text-left text-sm",aktiv===d?"border-brass bg-brass/10 text-brass-hi":"border-line bg-surface text-ink hover:border-brass")}>
-        {d.namn}<span className="mt-1 block text-xs text-dim">{d.fran} → {d.till} · {tidsord(d.start)}</span>
-      </button></li>)}
-    </ol>
+    <RundansAnkare schema={schema} prov={prov} aktiv={aktiv} steg={ankare} gaTill={gaTill}/>
     <details className="rounded-lg border border-line px-4 py-3 text-sm text-dim">
       <summary className="cursor-pointer text-ink">{prov.iLadan} av {prov.kort} till slasken · {prov.skarvar} skarvar · största hopp {prov.hoppMm.toLocaleString("sv")} mm</summary>
       <p className="mt-2">Kortens identitet kontrolleras i alla {prov.kontrollrutor} insamlingsrutor. Hoppet mäts mellan kroppspunkterna vid varje skarv.</p>
       {ankare.underlag && <p className="mt-2 text-ink">Rörelsens underlag · {ankare.underlag}</p>}
-      <ol className="mt-2 grid gap-1">{aktiv.steg.map((s,i)=><li key={i}><button className="text-left hover:underline" onClick={()=>gaTill(s.start)}>{tidsord(s.start)} · {s.namn} · {s.fran} → {s.till} · {s.mm} mm</button></li>)}</ol>
     </details>
     {prov.fel.map(f=><p key={f} role="alert" className="text-underkand">{f}</p>)}
   </div>;
 }
 
-export function RundansKarta({docka,kort,lage,andra}: {docka:string; kort:string|null; lage:string|null; andra:(patch:Record<string,string>)=>void}) {
+export function RundansKarta({schema,docka,kort,lage,andra}: {schema:Schema; docka:string; kort:string|null; lage:string|null; andra:(patch:Record<string,string>)=>void}) {
   const antal=kort??EXEMPELRUNDA, avslut=lage??"vanlig";
   const nyckel=new URLSearchParams({docka,kort:antal,lage:avslut}).toString();
   const [svar,setSvar]=useState<{nyckel:string;prov?:Rundprov;fel?:string}>();
@@ -128,15 +129,11 @@ export function RundansKarta({docka,kort,lage,andra}: {docka:string; kort:string
     <fieldset className="flex flex-wrap items-end gap-2"><legend className="mb-2 text-sm text-dim">Kort vid rundans slut</legend>
       {Array.from({length:8},(_,p)=><label key={p} className="grid gap-1 text-xs text-dim">{platsord(p)}
         <select aria-label={"Kort för "+platsord(p).toLowerCase()} value={antal[p]??"0"} onChange={e=>satt(p,e.target.value)} className="rounded-md border border-line-strong bg-well p-2 text-sm text-ink">
-          {(p?[0,2,3,4,5,6,7]:[2,3,4,5,6,7]).map(n=><option key={n} value={n}>{n||"Tom"}</option>)}
+          {(p?[0,2,3,4,5,6,7]:[2,3,4,5,6,7]).filter(n=>avslut==="dealer-blackjack"?n<=2:avslut==="alla-tjocka"?(p?n!==2:n===2):true).map(n=><option key={n} value={n}>{n||"Tom"}</option>)}
         </select></label>)}
-      <label className="grid gap-1 text-xs text-dim">Avslut<select value={avslut} onChange={e=>andra({rundlage:e.target.value})} className="rounded-md border border-line-strong bg-well p-2 text-sm text-ink">
-        {RUNDLAGEN.map((l,i)=><option key={l} value={l}>{lagen[i]}</option>)}</select></label>
     </fieldset>
-    {svar?.nyckel!==nyckel?<p role="status" className="text-sm text-dim">Spelar igenom de valda rörelserna …</p>:svar.fel?<p role="alert" className="text-sm text-underkand">{svar.fel}</p>:svar.prov?<SpelbarRunda key={nyckel} prov={svar.prov} antal={antal}/>:null}
-    <details className="text-sm text-dim"><summary className="cursor-pointer">Vilka situationer täcks?</summary>
-      <p className="mt-2">Kortantalen styr om en plats står eller får extrakort. Vid dealerblackjack går rundan direkt från given till vändningen. Vid ”Alla spelare för tjocka” går den från spelarnas sista beslut direkt till insamlingen.</p>
-      <p className="mt-2">Split kräver två egna kortplatser för samma spelare. Separata ankarbanor för de händerna saknas. Fysiska marker kan provas per plats under Bordet. Kortvärden och insatsbelopp bestäms av spelet.</p>
-    </details>
+    <RundansVagar lage={avslut} valj={l=>andra({rundlage:l,rundkort:antalForVag(antal,l)})}
+      marker={<Link href={"/karta/?"+new URLSearchParams({vy:"schema",docka,stadium:"AVSLUT",rorelse:"MARKER-UT"})} className="text-brass-hi underline">Fysiska marker</Link>}/>
+    {svar?.nyckel!==nyckel?<p role="status" className="text-sm text-dim">Spelar igenom de valda rörelserna …</p>:svar.fel?<p role="alert" className="text-sm text-underkand">{svar.fel}</p>:svar.prov?<SpelbarRunda key={nyckel} schema={schema} prov={svar.prov} antal={antal}/>:null}
   </section>;
 }

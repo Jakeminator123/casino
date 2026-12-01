@@ -104,7 +104,7 @@ export function SchemaView() {
         <div className="space-y-5">
           <SegmentedControl label="Docka" value={docka.id} onChange={(v) => set({ docka: v })} options={schema.dockor.map((d) => ({ value: d.id, label: d.namn }))} />
 
-          {vy === "runda" ? <RundansKarta docka={docka.id} kort={params.get("rundkort")} lage={params.get("rundlage")} andra={set}/> : vy === "bord" ? <>
+          {vy === "runda" ? <RundansKarta schema={schema} docka={docka.id} kort={params.get("rundkort")} lage={params.get("rundlage")} andra={set}/> : vy === "bord" ? <>
             <BordetsKort schema={schema} docka={docka} liv={liv} val={params.get("bordskort")}
               andra={kort => set({vy: "bord", bordskort: kort})} visa={pick} />
             <Smarorelser liv={liv} onChange={valjLiv} />

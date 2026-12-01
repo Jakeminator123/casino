@@ -27,8 +27,14 @@ export async function provrundan(docka: string, text: string, lage: string) {
     const steg = g.filer.map(n => {
       const i = index++, m = lasningar.get(n)!, klippt = s.klipp[i] !== null;
       const fran = ankaret(m,'borjan').namn, till = klippt ? ankaret(lasningar.get(namn[i+1])!,'borjan').namn : ankaret(m,'slut').namn;
-      const underlag=m.made?.egen ?? m.marke?.kalla ?? m.about ?? '';
-      return {namn:foljd.delar[i].namn, underlag, fran, till, start:foljd.delar[i].fran, slut:foljd.delar[i].till, mm:i ? s.skarvar[i-1].mm : 0};
+      // Some older files store the two hand ranges in "egen"; those numbers are not a label.
+      const underlag = [m.made?.egen, m.marke?.kalla, m.made?.kalla?.dealer, m.about].find(v => typeof v === 'string' && v.length) ?? '';
+      const start = foljd.delar[i].fran, slut = foljd.delar[i].till;
+      const handbyte = m.made?.times?.meet;
+      const byteTid = Number.isInteger(handbyte) ? (Math.round(start*foljd.fps)+handbyte!)/foljd.fps : null;
+      const via = fran === 'A2.3' && till !== 'A2M' && till?.startsWith('A3P') && byteTid !== null && byteTid > start && byteTid < slut
+        ? [{ankare:'A2M', tid:byteTid}] : [];
+      return {fil:n, namn:foljd.delar[i].namn, underlag, fran, till, via, start, slut, mm:i ? s.skarvar[i-1].mm : 0};
     });
     return {namn:g.namn, fran:g.fran, till:g.till, start:foljd.delar[start].fran, slut:foljd.delar[index-1].till, steg};
   });
@@ -71,7 +77,7 @@ export async function provrundan(docka: string, text: string, lage: string) {
   const ord = namn.map(n=>n.slice(('lyft-'+docka+'-').length));
   return {docka, delar, rutor, ytor, fps:foljd.fps, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
     skarvar:s.skarvar.length, hoppMm:Math.max(0,...s.skarvar.map(s=>s.mm)), fel,
-    oppna:'/dockan/?'+new URLSearchParams({docka, sekvens:ord.join(','), kamera:'plats1'}), sko:punkt(sko),
+    oppna:'/dockan/?'+new URLSearchParams({docka, sekvens:ord.join(','), kamera:'plats1', rundkort:text, rundlage:lage}), sko:punkt(sko),
     platser:LIVE.betMarks.map(punkt), lada:slutbunt ? punkt(slutbunt.c) : null, ladkant:mm(LIVE.box.height)};
 }
 export type Rundprov = Awaited<ReturnType<typeof provrundan>>;
