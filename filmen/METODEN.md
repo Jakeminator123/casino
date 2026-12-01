@@ -11,7 +11,7 @@ ny avatar i skillen `ny-dealer`.
 2. **Ankarbilder av personen** görs en gång: dockans rutor i schemats ankare, gjorda om till personen.
 3. **En filmmodell gör en enda film** av hela sekvensen. Dockans film är förlagan för rörelsen och takten, och
    ankarbilderna säger vem det är och hur bordet ser ut.
-4. **En oberoende granskare** ser på filmen ruta för ruta, sedan dömer Jakob i Granska.
+4. **Den som gjort filmen** ser den i normal fart och visar den för Jakob i Granska.
 
 Rörelsen kommer alltså ur dockan och utseendet ur bilderna. Filmmodellen hittar inte på vad dealern gör.
 
@@ -77,10 +77,8 @@ med en referensfilm, och filmen och referensfilmen får vara högst 15 s.
 - Anropet är en fil med sitt pris (`expectCredits`), prövat mot pristabellen i `filmen/fullmakt.json`. Det läggs på
   Jakobs ja i chatten: `node filmen/runway-api.ts place <anrop.json> --jakob "<hans ord och datum>"`, och hämtas med
   `collect <namn> <fil>`.
-- Granskaren är en fristående agent som inte beställde filmen (skillen `granska-film`). Verktyget
-  `node domen/domare/kortet-mot-dockan.ts` varnar i rutor där filmens kort skiljer sig från dockans. Granskarens dom
-  står i provets `proof.json`, märkt som inte hans.
-- Jakob dömer i Granska (`/studio/granska/?prov=<namn>`).
+- Spela filmen och se efter hur händer, kort och ansikte rör sig. Vid ett synligt fel, pausa och jämför med dockan vid samma tidpunkt.
+- Visa filmen i Granska (`/studio/granska/?prov=<namn>`). Jakob kan svara direkt vid filmen.
 
 ### 5. Efterarbetet
 

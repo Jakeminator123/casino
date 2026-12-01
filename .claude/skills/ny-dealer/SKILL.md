@@ -123,5 +123,4 @@ innan den används, och skalas till 1728 × 972 som `k-<namn>.png` bredvid, som 
 ## Provet
 
 Med `--prov <provmapp>` hamnar filmen, rutorna och anropen i `domen/prov/<provmapp>/original/`.
-Provet får en `proof.json` (`area: "avatarer"`) och en stillbild bredvid varje film (skillen `visa-for-jakob`), och en
-oberoende blick före honom (skillen `doma`).
+Lägg filmen som ska visas direkt i provmappen. Ge provet en titel och området `avatarer` i `proof.json` när det hjälper Jakob hitta det. Visa filmen enligt `visa-for-jakob`.

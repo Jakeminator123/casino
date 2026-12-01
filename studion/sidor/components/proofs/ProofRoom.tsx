@@ -79,11 +79,6 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
             {proof.description}
           </Fold>
         ) : null}
-        <div className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-1">
-          <span className="pt-1 text-2xs font-medium text-faint">Din åsikt om hela provet (frivilligt)</span>
-          <NoteBar notes={notes} proof={proof.id} file={null} className="min-w-0 flex-1" />
-        </div>
-        <DomarePanel proof={proof} />
       </div>
 
       {film ? (
@@ -174,6 +169,13 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
 
       {!films.length && !pictures.length ? <p className="text-sm text-faint">Provet har inga filmer eller bilder.</p> : null}
 
+      {proof.files.length !== 1 || notes.get(proof.id, null) ? (
+        <div className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-1">
+          <span className="pt-1 text-2xs font-medium text-faint">Hela provet</span>
+          <NoteBar notes={notes} proof={proof.id} file={null} className="min-w-0 flex-1" />
+        </div>
+      ) : null}
+      <DomarePanel proof={proof} />
       <ImageViewer pictures={pictures} index={viewing} onIndex={(i) => onFile(i === null ? (film?.file.name ?? null) : pictures[i].file.name)} />
     </div>
   );

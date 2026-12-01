@@ -2,7 +2,7 @@
 // film på 416), provens filer med ändelsen i vilken form som helst, ett hjärtslag och ett kommando som vägras med rätt
 // svar, och skrivningarna (Beslut, hans ord, utseendena, raderingen) som bara studions egna sidor får göra: också
 // utvecklingsservern på 4321, aldrig en annan webbplats. Servern startas i en egen tillfällig mapp; inget i repot läses
-// eller skrivs, och ingen begäran har en kropp som skulle kunna skriva.
+// eller skrivs. Provsvar sparas bara i den tillfälliga mappen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -13,12 +13,13 @@ import path from 'node:path';
 import {byteRange} from '../server/studio-files.ts';
 import {DEV_PORT} from '../server/adresser.ts';
 import {studioServer} from '../server/server.ts';
-import {proofLabel} from '../sidor/lib/verdict.ts';
+import {proofLabel, proofVerdict} from '../sidor/lib/verdict.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'studion-'));
 const put = (rel: string, body: string | Buffer) => { const file = path.join(root, rel); mkdirSync(path.dirname(file), {recursive: true}); writeFileSync(file, body); };
 const FILM = Buffer.from(Array.from({length: 1000}, (_, i) => i % 251));
 put('domen/prov/prov-a/film.mp4', FILM);
+put('domen/prov/ny-film/giv.mp4', FILM);
 for (const name of ['bild.JPG', 'bild2.jpeg', 'bild3.PNG', 'film2.MP4', 'film3.Mp4']) put(`domen/prov/prov-a/${name}`, name);
 put('domen/prov/prov-a/anteckning.txt', 'inte en film');
 put('domen/prov/prov-a/proof.json', JSON.stringify({title: 'Prov A', takes: ['film2.MP4', 'bild.JPG', 'anteckning.txt']}));
@@ -99,6 +100,30 @@ test('Granska lists and hands out pictures and films whatever the case of their 
   // A description that does not read is said, not passed over as if there were none.
   const b = list.proofs.find(p => p.id === 'prov-b')!;
   assert.equal(b.title, null); assert.match(b.problem ?? '', /går inte att läsa/);
+});
+
+test('a new film can receive one direct answer without review metadata or a decision card', async () => {
+  const proofs = (await (await fetch(`${OWN}/api/proofs`)).json()).proofs;
+  const film = proofs.find((p: {id: string}) => p.id === 'ny-film');
+  assert.equal(film.problem, null);
+  assert.deepEqual(film.files.map((f: {name: string}) => f.name), ['giv.mp4']);
+  assert.equal(proofVerdict(film, 'giv.mp4'), null);
+  assert.equal(proofVerdict({labels: {}, verdicts: {'giv.mp4': 'unreviewed'}, takes: ['giv.mp4']}, 'giv.mp4'), null);
+  assert.equal(proofVerdict({labels: {}, verdicts: {'giv.mp4': 'remarks'}}, 'giv.mp4'), 'remarks');
+
+  const notesUrl = `${OWN}/api/proof-notes`;
+  const {newRevision} = await (await fetch(notesUrl)).json();
+  const answer = {proof: 'ny-film', file: 'giv.mp4', choice: 'inte-bra', text: 'Handen rycker i slutet.'};
+  const saved = await fetch(notesUrl, {
+    method: 'PUT', headers: {origin: OWN, 'content-type': 'application/json', 'if-match': newRevision},
+    body: JSON.stringify(answer),
+  });
+  assert.equal(saved.status, 200);
+  const {notes} = await (await fetch(notesUrl)).json();
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].choice, answer.choice);
+  assert.equal(notes[0].text, answer.text);
+  assert.deepEqual((await (await fetch(`${OWN}/api/decisions`)).json()).decisions, []);
 });
 
 test('a sign of life and a command: the wrong method is 405, the wrong sender 403', async () => {

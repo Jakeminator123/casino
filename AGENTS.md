@@ -73,9 +73,9 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   byggskript, rörelser och dokument ändras utan att fråga. Ett beslut som går emot något han har sagt får en rad under
   "Väntar på Jakob" i `STATUS.md`, så att han kan säga nej. En regel eller ett äldre ord som låser fel ger vika.
 - **Rätta orsaken** där felet uppstår, inte med en lösning ovanpå, en ny spärr eller en ny regel.
-- **Titta själv, och visa honom i bild.** Ett mått som går igenom räcker inte: se på resultatet i närbild, och säg vad
-  som är sett och vad som bara är mätt. En betald film får en oberoende blick innan han ser den (skillen `doma`), märkt
-  som inte hans ord och högst tre rader lång; för stillbilder och rörelser räcker det att den som byggde har sett dem.
+- **Titta själv och visa resultatet.** Den som gjort filmen spelar upp den i normal fart och tittar närmare där
+  något ser fel ut. Visa resultatet direkt i Granska. Där kan Jakob välja Bra, Inte bra eller skriva en kommentar.
+  Beslut är till för en separat fråga som kräver ett val. En extra bedömning görs på Jakobs begäran.
   Vad dealern gör avgörs av källan där den är mätt, hur det ska se ut av `domen/DOMAR.md`.
 - **Måtten har en källa, koden** (`standarden/table-live.ts`, `standarden/space.ts` och `dockan/kropp/doll.ts`).
   Livebordet är den enda standarden; utseende läggs ovanpå. `standarden/MATT.md` skrivs av `node standarden/matt.ts`,

@@ -18,16 +18,12 @@ export const NO_AREA = "Utan område";
 
 export const areaWord = (area: string | null | undefined): string => AREAS.find((a) => a.id === area)?.word ?? NO_AREA;
 
-/**
- * The proofs in groups by area, in the list's order, those without one last; empty groups left out. Within a group the
- * proofs where the judge and the external voice disagree come first (Jakob needs to look at those), the rest as given.
- */
-export function byArea<T extends Pick<Proof, "area" | "domare">>(proofs: readonly T[]): { word: string; proofs: T[] }[] {
-  const known = new Set<string>(AREAS.map((a) => a.id));
-  const first = (list: T[]) => [...list.filter(oense), ...list.filter((p) => !oense(p))];
-  const groups: { word: string; proofs: T[] }[] = AREAS.map((a) => ({ word: a.word, proofs: first(proofs.filter((p) => p.area === a.id)) }));
-  groups.push({ word: NO_AREA, proofs: first(proofs.filter((p) => !p.area || !known.has(p.area))) });
-  return groups.filter((g) => g.proofs.length);
+/** Group the already sorted proofs by area, preserving their order. */
+export function byArea<T extends Pick<Proof, "area">>(proofs: readonly T[]): { word: string; proofs: T[] }[] {
+  const groups = [...AREAS.map(({ word }) => word), NO_AREA];
+  return groups
+    .map((word) => ({ word, proofs: proofs.filter((p) => areaWord(p.area) === word) }))
+    .filter((group) => group.proofs.length);
 }
 
 // ── The judge (the skill doma): its verdict in his place, never his ─────────
@@ -69,10 +65,10 @@ export const hisWord = (id: string, cards: readonly { proof?: string; answer: un
 export const withoutHisWord = (ids: readonly string[], cards: readonly { proof?: string; answer: unknown }[], notes: readonly { proof?: string }[]): number =>
   ids.filter((id) => hisWord(id, cards, notes) !== "domt").length;
 
-/** The line over the proofs: how many, how many without his verdict, how many asked in Beslut, how many the judge failed (and where the two judges disagree), and their room. */
-export function proofsLine(stands: readonly Standing[], bytes: number, judge: { falld: number; oense: number } = { falld: 0, oense: 0 }): string {
+/** The line over the proofs: how many, how many without his verdict, how many asked in Beslut, and their room. */
+export function proofsLine(stands: readonly Standing[], bytes: number): string {
   const utan = stands.filter((s) => s === "utan").length, vantar = stands.filter((s) => s === "vantar").length;
-  return [`${stands.length} prov`, `${utan} utan ditt svar`, ...(vantar ? [`${vantar} väntar på dig i Beslut`] : []), ...(judge.falld ? [`${judge.falld} fällda av domaren`] : []), ...(judge.oense ? [`${judge.oense} där domarna är oense`] : []), sizeWord(bytes)].join(" · ");
+  return [`${stands.length} prov`, `${utan} utan ditt svar`, ...(vantar ? [`${vantar} väntar på dig i Beslut`] : []), sizeWord(bytes)].join(" · ");
 }
 
 /**

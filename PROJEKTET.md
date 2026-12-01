@@ -8,7 +8,7 @@ Vad casino-repot är till för och hur delarna hänger ihop. Reglerna och orden 
 En blackjackdealer som ser ut som en verklig människa, **sedd från varje spelares plats** (Jakob 2026-11-27: "samma
 kvalitet som i 2D-videorna från olika vinklar ... i alla fall 7 vinklar ... DET är målet"). Vägen är sju filmer av samma
 rörelse: dockan spelar rörelsen en gång och filmas genom sju kameror, och en filmmodell gör en film av personen ur var
-och en. En film från en vinkel går att göra, men ingen är ännu godkänd av Jakob; flera vinklar är oprövat.
+och en. Jakob gav Camilas film med två givar från livebordets kamera 5/5. Samma rörelse genom alla sju kameror återstår.
 
 ## Vad projektet är: en studio i tre steg
 
@@ -50,7 +50,7 @@ klonas ur filmen är mått och rörelse, aldrig en verklig persons utseende.
 | 5. Ankarbilderna | Rutor ur inspelningen görs om till personen av en bildmodell. Betalt. | `personen/`, `filmen/` |
 | 6. Filmen | En filmmodell gör filmen mellan bilderna, med inspelningen som referens. Betalt. | `filmen/` |
 | 7. Efterarbetet | Personen skärs ut och läggs på vårt bord med vår sko, och kortet ritas ur dockans tal. | `filmen/efterarbete/` |
-| 8. Domen | En oberoende blick först, sedan Jakob. Det han godkänner blir kvar; resten raderas. | `domen/`, i studion |
+| 8. Domen | Den som gjorde filmen ser den och visar den i Granska. Jakob kan bedöma den där. | `domen/`, i studion |
 | 9. Miljön | Den utskurna dealern sätts in vid bordet i 3D-scenen, där bord, sko och bakgrund byts. | `scenen/` |
 
 Steg 2 till 5 och anropen för steg 6 körs med `python personen/ny_dealer.py <person>` (skillen `ny-dealer`).

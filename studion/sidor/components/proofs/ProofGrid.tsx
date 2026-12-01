@@ -4,8 +4,7 @@
 // groups by area (lib/proof-areas.ts: Rörelser, Ansikte och händer, Filmer, Bord och kamera, Avatarer, Studion, and those
 // without one last), newest first within a group, and a search field. Over them how many proofs there are, how many are
 // without his verdict, how many a card in Beslut asks about, and how much room they take. A card: a still, the title (with
-// a second line that tells it apart where another proof has the same title), how many films and pictures, the takes'
-// verdicts counted (lib/verdict.ts: underlag is not counted), how many places Jakob has said something about, where it
+// a second line that tells it apart where another proof has the same title), how many films and pictures, how many places Jakob has said something about, where it
 // stands for him (lib/proof-areas.ts standing) and its size; and "Radera provet", which asks first, the same question as
 // Biblioteket's (components/bibliotek/RaderaFraga.tsx), and then deletes the proof from the disk on his click, no trash
 // (lagret/radera.ts). His notes are never removed with it.
@@ -14,19 +13,13 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Proof } from "../../lib/api.ts";
 import { RaderaFraga } from "../bibliotek/RaderaFraga";
-import { countLine, coverOf, matchProof, proofDay, proofHref, proofTitle, sortProofs, verdictTally } from "../../lib/proofs.ts";
-import { PROOF_VERDICT_LABEL, splitLabel, type ProofVerdict } from "../../lib/verdict.ts";
+import { countLine, coverOf, matchProof, proofDay, proofHref, proofTitle, sortProofs } from "../../lib/proofs.ts";
+import { splitLabel } from "../../lib/verdict.ts";
 import { notesOn, type ShownNote } from "../../lib/proof-notes.ts";
-import { byArea, domOf, domTone, externOf, oense, proofBytes, proofsLine, sizeWord, hisWord, STANDING_WORD, telling, type Standing } from "../../lib/proof-areas.ts";
-import { Badge, EmptyState, IconButton, TextField, cn } from "../ui";
+import { byArea, proofBytes, proofsLine, sizeWord, hisWord, STANDING_WORD, telling, type Standing } from "../../lib/proof-areas.ts";
+import { EmptyState, IconButton, TextField, cn } from "../ui";
 import { ProofStill } from "./ProofStill";
 
-const TALLY: { verdict: ProofVerdict; sign: string; tone: string }[] = [
-  { verdict: "ok", sign: "✓", tone: "text-[#6cc595]" },
-  { verdict: "remarks", sign: "!", tone: "text-[#f0b07a]" },
-  { verdict: "failed", sign: "✕", tone: "text-[#ef8b8b]" },
-  { verdict: "unreviewed", sign: "○", tone: "text-faint" },
-];
 const STANDING_TONE: Record<Standing, string> = { vantar: "bg-brass/90 text-brass-ink", domt: "bg-godkand/25 text-[#8fdcb2]", utan: "bg-black/65 text-brass-hi" };
 
 type Card = { proof?: string; answer: unknown };
@@ -34,17 +27,14 @@ type Card = { proof?: string; answer: unknown };
 function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; said: number; stand: Standing; shared: boolean; onRemove: (p: Proof) => void }) {
   const cover = coverOf(proof);
   const films = proof.files.filter((f) => f.kind === "video").length;
-  const tally = verdictTally(proof);
   const { name: title, rest } = splitLabel(proofTitle(proof));
   const second = telling(proof, rest, shared);
   const day = proofDay(proof);
-  // The judge's verdict in his place (the skill doma): its own chip, never his; where the two judges disagree the card is marked.
-  const dom = domOf(proof), extern = externOf(proof), split = oense(proof);
   return (
     <div className="group relative h-full">
       <Link
         href={proofHref(proof.id)}
-        className={cn("flex h-full flex-col overflow-hidden rounded-lg border bg-surface shadow-inset transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised/50 focus-visible:outline-offset-2", split ? "border-[#f0b07a]/70" : "border-line")}
+        className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-inset transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised/50 focus-visible:outline-offset-2"
       >
         <div className="relative">
           <ProofStill cover={cover} fps={proof.fps} className="aspect-16/10 transition-[filter] duration-200 group-hover:brightness-110" />
@@ -60,13 +50,6 @@ function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; sai
             {title}
           </span>
           {second ? <span className="line-clamp-2 text-xs leading-4 text-dim">{second}</span> : null}
-          {dom || split ? (
-            <span className="flex flex-wrap items-center gap-1" title="Granskarens ord, inte dina.">
-              {split ? <Badge tone="remark" size="sm">Domarna är oense</Badge> : null}
-              {dom ? <Badge tone={domTone(dom)} size="sm">Granskaren: {dom}</Badge> : null}
-              {extern ? <Badge tone={domTone(extern)} size="sm">Extern granskare: {extern}</Badge> : null}
-            </span>
-          ) : null}
           <span className="mt-auto flex items-center gap-2 text-xs text-faint">
             <span className="truncate">{[countLine(proof), day].filter(Boolean).join(" · ")}</span>
             <span className="ml-auto flex shrink-0 items-center gap-2">
@@ -75,11 +58,6 @@ function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; sai
                   <MessageSquare /> {said}
                 </span>
               ) : null}
-              {TALLY.filter((t) => tally[t.verdict]).map((t) => (
-                <span key={t.verdict} title={`${PROOF_VERDICT_LABEL[t.verdict]}: ${tally[t.verdict]}`} className={cn("font-medium tabular-nums", t.tone)}>
-                  {t.sign} {tally[t.verdict]}
-                </span>
-              ))}
             </span>
           </span>
         </div>
@@ -118,7 +96,7 @@ export function ProofGrid({ proofs, notes, cards, onRemoved }: { proofs: readonl
           wrapperClassName="w-[380px] max-w-full"
         />
         <span className="text-sm text-faint tabular-nums">
-          {query.trim() ? `${shown.length} av ${proofs.length} prov` : proofsLine(proofs.map(standOf), room, { falld: proofs.filter((p) => domOf(p) === "Inte bra").length, oense: proofs.filter(oense).length })}
+          {query.trim() ? `${shown.length} av ${proofs.length} prov` : proofsLine(proofs.map(standOf), room)}
         </span>
       </div>
       {shown.length ? (
