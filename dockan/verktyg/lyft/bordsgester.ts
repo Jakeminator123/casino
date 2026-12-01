@@ -6,7 +6,7 @@ import {arm, turned} from '../../kropp/body.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
 import {axesOf, between, local, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
 import {formAv, stallning} from '../../kropp/handstallningar.ts';
-import {BALL, mjuk} from '../../kropp/lyft.ts';
+import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {bordetUnder, iRullen} from './armen.ts';
 import {frigoraArmar} from './fria-armar.ts';
 import {kortPaPlats, paKortet} from './kortet.ts';
@@ -61,7 +61,7 @@ function stallArm(doll: Doll, s: Vec3, w: Vec3, pol: Vec3, a: Axes, q: Vec3[], k
   return limb;
 }
 
-function mellanRuta(doll: Doll, A: Frame, B: Frame, u: number, lyftArm?: Sida): Frame {
+function mellanRuta(doll: Doll, A: Frame, B: Frame, u: number, lyftArm?: Sida, blandaForm = shapeBetween): Frame {
   if (u <= 0) return A;
   if (u >= 1) return B;
   const limbs = {} as Record<Sida, Limb>;
@@ -76,7 +76,7 @@ function mellanRuta(doll: Doll, A: Frame, B: Frame, u: number, lyftArm?: Sida): 
     const sidoB = swung(unit(sub(sub(b.e, b.s), mul(linjeB, dot(sub(b.e, b.s), linjeB)))), linjeB, linjeA);
     const vinkel = Math.atan2(dot(linjeA, cross(sidoA, sidoB)), dot(sidoA, sidoB));
     const pol = swung(turned(sidoA, linjeA, vinkel * u), linjeA, unit(sub(w, s)));
-    limbs[sida] = stallArm(doll, s, w, pol, between(formA.a, formB.a, u), shapeBetween(formA.q, formB.q, u), a.k + (b.k - a.k) * u);
+    limbs[sida] = stallArm(doll, s, w, pol, between(formA.a, formB.a, u), blandaForm(formA.q, formB.q, u), a.k + (b.k - a.k) * u);
   }
   return {...A, ...limbs, h: r4(lerp(A.h, B.h, u)), g: r4(lerp(A.g, B.g, u)),
     hv: r4(lerp(A.hv ?? A.g, B.hv ?? B.g, u)), ht: (A.ht ?? 0) + ((B.ht ?? 0) - (A.ht ?? 0)) * u,
@@ -151,26 +151,81 @@ function ratta(o: Underlag, plats: string): Bordsklipp {
     {text: 'Frasses uppmätta handled ger rättningens takt. Ett snett kort riktas till givens plats kring tummens kontaktpunkt.', bana: b}, plats);
 }
 
+// Tummens tre ben böjs i ett plan utanför kortets kortsida. Bestäm först
+// böjningen som når målet och rikta sedan hela kedjan från tumroten till dynan.
+function nypMedTummen(p: Vec3[], mal: Vec3): Vec3[] {
+  const mot = sub(mal, p[1]), avstand = length(mot), fram = unit(mot);
+  const pol: Vec3 = [0.2, 0.78, -1.31];
+  const ut = unit(sub(pol, mul(fram, dot(pol, fram))));
+  const ben = [2, 3, 4].map(k => length(sub(p[k], p[k - 1])));
+  // Vid största böjningen är lederna 54° och 75°. En rak tumme når längst.
+  const lage = (boj: number) => {
+    const vinklar = [0, 0.94 * boj, 2.25 * boj];
+    const x = vinklar.reduce((summa, v, i) => summa + ben[i] * Math.cos(v), 0);
+    const y = vinklar.reduce((summa, v, i) => summa + ben[i] * Math.sin(v), 0);
+    return {vinklar, x, y};
+  };
+  let min = 0, max = 1;
+  for (let i = 0; i < 16; i++) {
+    const mitt = (min + max) / 2, {x, y} = lage(mitt);
+    if (Math.hypot(x, y) > avstand) min = mitt;
+    else max = mitt;
+  }
+  const {vinklar, x, y} = lage((min + max) / 2), grundvinkel = Math.atan2(y, x);
+  const hand = [...p];
+  for (const [i, v] of vinklar.entries()) {
+    const a = grundvinkel - v, riktning = add(mul(fram, Math.cos(a)), mul(ut, Math.sin(a)));
+    hand[i + 2] = add(hand[i + 1], mul(riktning, ben[i]));
+  }
+  return hand;
+}
+
 function vandEget(o: Underlag): Bordsklipp {
   const b = o.handbanor['VAND-EGET'], A = o.a1, kort = kortPaPlats('D.C2');
-  const kortsida = unit(cross(UP, kort.l)), lang = kort.l;
-  // Den högra långkanten lyfts och förs över mot dealerns vänster. Båda
-  // långkanterna ryms på filten vid start och slut. Mittpunkten ligger kvar.
-  const sas = b.punkter.at(-1)!.t, fore = sas * 0.43, efter = fore + 0.36;
-  const pose = (u: number) => {
-    const v = Math.PI * u, sida = turned(kortsida, lang, -v), n = turned([0, -1, 0], lang, -v);
+  const lang = kort.l, tvars = unit(cross(UP, lang));
+  const langd = b.punkter.at(-1)!.t, borjar = langd * 0.43, ligger = borjar + 0.36;
+  const st = stallning('R', 'bar'), bas = o.docka.hand?.left ?? handensForm(A.L, 'L').q;
+  const q = formAv(bas, {...st, fingrar: [[76, 52, 33], st.fingrar[1], st.fingrar[2], st.fingrar[3]]});
+  // Fram från vänster axel mot kortet, med handflatan snett nedåt. Den böjda
+  // pekfingerdynan styr handleden under hela vändningen.
+  const grad = Math.PI / 180, kurs = -41 * grad, lut = 25.5 * grad;
+  const forward: Vec3 = [Math.sin(kurs) * Math.cos(lut), Math.sin(lut), Math.cos(kurs) * Math.cos(lut)];
+  const ned: Vec3 = [0, -1, 0], palm = turned(unit(sub(ned, mul(forward, dot(ned, forward)))), forward, 23 * grad);
+  const axlar = {forward, palm, across: cross(palm, forward)}, handform = placed(q, axlar, [0, 0, 0]);
+  const kontakt = (t: number): Frame => {
+    const v = Math.PI * franTill(t, borjar, ligger), n = turned(ned, lang, v), sida = mul(turned(tvars, lang, v), -1);
+    // Den nedre långkanten följer filten medan den andra hålls i vänstern.
     const c = lyft(kort.c, Math.sin(v) * CARD.width / 2);
-    const kant = add(add(c, mul(sida, -CARD.width / 2)), mul(lang, -CARD.height * 0.26));
-    return {hand: na(o.docka, A, 'L', kant, 'ta'), card: {c: r4(c), l: lang, n: r4(n), id: A.card.id}};
+    const horn = add(add(c, mul(sida, -CARD.width / 2 + 0.006)), mul(lang, -CARD.height / 2));
+    const dyna = 0.0068, franMitt = dyna + CARD.thickness / 2;
+    const finger = (tecken: number): Vec3 => {
+      // Dynorna ligger på motsatta sidor, 12 mm isär längs den närmaste
+      // kortsidan. Nära plant rullar den undre dynan runt kanten över filten.
+      const punkt = add(add(horn, mul(sida, tecken * 0.006)), mul(n, tecken * franMitt));
+      const fritt = mjuk(clamp01((punkt[1] - franMitt) / 0.010));
+      const mitt = lyft(punkt, Math.max(0, franMitt - punkt[1]));
+      const motYtan = Math.abs(dot(sub(mitt, c), n));
+      const runtKanten = Math.sqrt(Math.max(0, franMitt * franMitt - motYtan * motYtan));
+      const vidFilt = n[1] * tecken > 0 ? 0.003 : -runtKanten;
+      const vidKort = vidFilt * (1 - fritt) - 0.002 * fritt;
+      const franPlant = tecken > 0 ? v : Math.PI - v;
+      // Behåll utrymme för den runda dynan också mellan två 30-fps-rutor.
+      const rullar = mjuk(franPlant / 0.01) * (1 - mjuk((franPlant - 0.37) / 0.32));
+      return add(mitt, mul(lang, vidKort + (Math.min(vidKort, -dyna) - vidKort) * rullar));
+    };
+    const pek = finger(-1), tumme = finger(1), w = sub(pek, handform[8]);
+    const p = nypMedTummen(handform.map(punkt => add(w, punkt)), tumme);
+    const L = stallArm(o.docka, A.L.s, w, [0.65, -0.48, 0.1], axlar, local(p, axlar), A.L.k);
+    return {...A, L, g: r4(pek), hv: r4(lerp(A.hv ?? A.g, pek, 0.82)), card: {c: r4(c), l: lang, n: r4(n), id: A.card.id}};
   };
-  const start = pose(0), slut = pose(1);
-  const F = b.punkter.map(({t}) => {
-    if (t <= fore) return {...mellanRuta(o.docka, A, start.hand, mjuk(mattGang(b, 'L', 0, fore, t))), card: start.card};
-    if (t >= efter) return {...mellanRuta(o.docka, slut.hand, A, mjuk(mattGang(b, 'L', efter, sas, t))), card: slut.card};
-    const svang = pose(franTill(t, fore, efter)); return {...svang.hand, card: svang.card};
+  const tar = kontakt(borjar), slapper = kontakt(ligger);
+  const frames = b.punkter.map(({t}) => {
+    if (t <= borjar) return {...mellanRuta(o.docka, A, tar, mjuk(mattGang(b, 'L', 0, borjar, t)), 'L', formMellan), card: tar.card};
+    if (t >= ligger) return {...mellanRuta(o.docka, slapper, A, mjuk(mattGang(b, 'L', ligger, langd, t)), 'L', formMellan), card: slapper.card};
+    return kontakt(t);
   });
-  return klipp('VAND-EGET', 'vand-eget', 'A1', 'A1', F,
-    {text: 'Danilos vänstra handled styr ansats och återgång. Kortet vänds på plats över långsidan under 0,36 s. Greppet och kortets vridning är byggda.', bana: b}, 'D.C2');
+  return klipp('VAND-EGET', 'vand-eget', 'A1', 'A1', frames,
+    {text: 'Danilos vänstra handled styr ansats och återgång. Vänster tumme och pekfinger vänder kortet över långsidan under 0,36 s. Greppet och kortets vridning är byggda.', bana: b}, 'D.C2');
 }
 
 function peka(o: Underlag, plats: number): Bordsklipp {
