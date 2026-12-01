@@ -128,22 +128,18 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
   const data = new Set((await lista(casino, KALLOR.data)).filter(n => n.endsWith('.json')));
   const filer = new Map<string, Fil>();
   type Huvud = {to?: unknown; doll?: unknown; marke?: {kalla?: unknown}};
-  const huvuden = new Map<string, Huvud | null>();
-  const las = async (namn: string) => { if (!huvuden.has(namn)) huvuden.set(namn, await huvud<Huvud>(casino, `${KALLOR.data}/${namn}.json`)); return huvuden.get(namn) ?? null; };
   const dockaAv = (namn: string, h: Huvud | null) => (typeof h?.doll === 'string' ? h.doll : /^[a-z]+-([a-z]+)-/.exec(namn)?.[1] ?? '');
   const kortAv = (namn: string, h: Huvud | null) => (Array.isArray(h?.to) && typeof h.to[0] === 'string' ? h.to[0] : platsIFil(namn));
   const moment = new Map([...samlingar.values()].flatMap(s => (s?.moment ?? []).map(m => [m.fil, m] as const)));
   const forvalda = new Set([...samlingar.values()].flatMap(s => Object.values(s?.forval ?? {})));
   const namnda = new Set<string>();
-  const lagg = async (namn: string, rorelse: string, slag: Slag, text: (plats: string | null, kalla: string | null) => string) => {
+  const lyftPerFil = new Map<string, Set<string>>();
+  function registrera(namn: string, rorelse: string) {
     namnda.add(namn);
-    const redan = filer.get(namn);
-    if (redan) { if (!redan.rorelser.includes(rorelse)) redan.rorelser.push(rorelse); return; }
-    const h = await las(namn), docka = dockaAv(namn, h);
-    if (!dockor.includes(docka)) return;
-    const m = moment.get(namn), plats = m?.plats && platsOchKort(m.plats) ? m.plats : kortAv(namn, h), kalla = typeof h?.marke?.kalla === 'string' ? h.marke.kalla : null;
-    filer.set(namn, {namn, docka, rorelser: [rorelse], plats, slag, spelarplats: m?.plats && /^P[1-7]$/.test(m.plats) ? m.plats : undefined, etikett: m ? [m.plats && /^P[1-7]$/.test(m.plats) ? `plats ${m.plats.slice(1)}` : plats ? kortplatsOrd(plats) : `${m.fran} → ${m.till}`, m.kalla].filter(Boolean).join(' · ') : undefined, text: text(plats, kalla ? `${kalla}${forvalda.has(namn) ? ', förvald' : ''}` : null)});
-  };
+    const rorelser = lyftPerFil.get(namn) ?? new Set<string>();
+    rorelser.add(rorelse);
+    lyftPerFil.set(namn, rorelser);
+  }
   // Grunddockans katalog gäller även på persondockorna. Bara de filer som dockan har går att öppna.
   const text = (plats: string | null, kalla: string | null) => `rörelse${plats ? `, ${kortplatsOrd(plats)}` : ''}${kalla ? ` (${kalla})` : ''}`;
   for (const docka of dockor) {
@@ -152,11 +148,11 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
     const egenFil = (fil: string) => fil.replace(/(^|-)grund(?=-|$)/, `$1${docka}`);
     for (const r of kat.rorelser) for (const grund of r.lyfta ?? []) {
       const namn = egenFil(grund);
-      if (data.has(`${namn}.json`)) await lagg(namn, r.id, 'lyft', text);
+      if (data.has(`${namn}.json`)) registrera(namn, r.id);
       else if (docka === 'grund') fel.push(`${r.namn} nämner ${namn}, som inte finns bland dockans rörelser.`);
     }
     for (const m of samling?.moment ?? []) {
-      if (data.has(`${m.fil}.json`)) await lagg(m.fil, m.id, 'lyft', text);
+      if (data.has(`${m.fil}.json`)) registrera(m.fil, m.id);
       else fel.push(`${m.id} i samling-${docka} nämner en rörelse som saknas: ${m.fil}.`);
     }
     for (const a of kat.ankare) for (const grund of a.lyfta ?? []) {
@@ -164,6 +160,22 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
       if (!data.has(`${namn}.json`)) { if (docka === 'grund') fel.push(`Ankaret ${a.namn} nämner ${namn}, som inte finns bland dockans rörelser.`); continue; }
       namnda.add(namn); ankaren.push({docka, ankare: a.id, fil: `${KALLOR.data}/${namn}.json`});
     }
+  }
+  const namnLista = [...lyftPerFil.keys()];
+  // Läs färska filhuvuden med begränsat antal öppna filer. Kartans ordning är katalogens.
+  for (let i = 0; i < namnLista.length; i += 16) {
+    const grupp = namnLista.slice(i, i + 16);
+    const huvuden = await Promise.all(grupp.map(namn => huvud<Huvud>(casino, `${KALLOR.data}/${namn}.json`)));
+    grupp.forEach((namn, j) => {
+      const h = huvuden[j], docka = dockaAv(namn, h);
+      if (!dockor.includes(docka)) return;
+      const m = moment.get(namn), plats = m?.plats && platsOchKort(m.plats) ? m.plats : kortAv(namn, h);
+      const spelarplats = m?.plats && /^P[1-7]$/.test(m.plats) ? m.plats : undefined;
+      const kalla = typeof h?.marke?.kalla === 'string' ? h.marke.kalla : null;
+      const etikett = m ? [spelarplats ? `plats ${spelarplats.slice(1)}` : plats ? kortplatsOrd(plats) : `${m.fran} → ${m.till}`, m.kalla].filter(Boolean).join(' · ') : undefined;
+      filer.set(namn, {namn, docka, rorelser: [...lyftPerFil.get(namn)!], plats, slag:'lyft', spelarplats, etikett,
+        text: text(plats, kalla ? `${kalla}${forvalda.has(namn) ? ', förvald' : ''}` : null)});
+    });
   }
   for (const f of filer.values()) for (const r of f.rorelser) poster.push({docka: f.docka, rorelse: r, slag: f.slag, plats: f.plats, spelarplats: f.spelarplats, etikett: f.etikett, text: f.text, fil: `${KALLOR.data}/${f.namn}.json`, oppna: dockanFor(f.docka, f.namn, f.plats, samlingar.get(f.docka)?.forval), oppnaOrd: 'Öppna i Dockan'});
   if (kat.samling && !data.has(`${kat.samling}.json`)) fel.push(`Katalogens samling ${kat.samling} finns inte bland dockans rörelser.`);
