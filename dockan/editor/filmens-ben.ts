@@ -4,7 +4,7 @@ import {axesOf, between, FINGERS, local, placed} from '../kropp/hand-pose.ts';
 import {formMellan} from '../kropp/lyft.ts';
 import type {Limb} from './rorelse.ts';
 
-type Arm = {s: Vec3; e: Vec3; w: Vec3; p: Vec3[]};
+type Arm = Limb & {s: Vec3; e: Vec3; w: Vec3; p: Vec3[]};
 const avstand = (a: Vec3, b: Vec3) => length(sub(a, b));
 
 /** I en mellanruta kan en roterande led hamna flera mm för nära nästa led
