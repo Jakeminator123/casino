@@ -13,7 +13,7 @@ import { Smarorelser } from "./Smarorelser";
 import { medLivsval } from "@/lib/workshops";
 import { drawn } from "./SchemaGraph";
 import { vidKort } from "@/lib/bordskort";
-import { SLAG_ORD, STATUS_ORD, finnsFor, platsOchKort, type Post, type Schema, type Status } from "@/lib/schemat";
+import { SLAG_ORD, STATUS_ORD, finnsFor, kortplatsOrd, platsOchKort, type Post, type Schema, type Status } from "@/lib/schemat";
 
 export const STATUS_TONE: Record<Status, BadgeTone> = { finns: "ok", delvis: "wait", saknas: "bad", förslag: "brass" };
 
@@ -164,7 +164,7 @@ export function MotionSheet({ schema, id, docka, kortplats, onClose, onAnchor, l
               Spela {KALLMOMENT[r.id].kalla}s uppmätta händer
             </Link> : null}
           </Section>
-          <Section title={kortplats ? `Spela vid ${kortplats.replace(/^P(\d+)\.C(\d+)$/, "plats $1, kort $2").replace(/^D\.C(\d+)$/, "dealerns kort $1")}` : "Dockorna"}>
+          <Section title={kortplats ? `Spela vid ${kortplatsOrd(kortplats)}` : "Dockorna"}>
             {schema.poster.some((p) => p.rorelse === r.id && p.oppna && p.slag !== "klipp") ? (
               <div className="mb-4"><Smarorelser liv={liv} onChange={onLiv} /></div>
             ) : null}
