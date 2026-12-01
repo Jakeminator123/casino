@@ -55,7 +55,7 @@ export function proofNotesStore(root: string, now: () => string = () => new Date
   }
 
   /** Jakob's word from the page (PUT /api/proof-notes): {proof, file, choice, text}, against the note's revision. */
-  async function save(body: unknown, expected: string | undefined): Promise<SavedNote> {
+  async function save(body: unknown, expected: string | undefined, kanal?: 'chatt'): Promise<SavedNote> {
     const place = readPlace(body), change = validateChange(body);
     if (!expected) throw new StoreError(428, 'Läs orden innan du skriver.');
     const at = now();
@@ -65,10 +65,11 @@ export function proofNotesStore(root: string, now: () => string = () => new Date
       if (noteRevision(before) !== expected) throw new StoreError(409, 'Ordet har ändrats sedan det lästes. Läs om och skriv igen.');
       const next = applyChange(raw, place, change, at);
       written = next.note;
+      if (kanal && written) written.kanal = kanal;
       return next.raw;
     });
     let varning: string | undefined;
-    try { await appendText(path.join(root, ...NOTES_LOG.split('/')), JSON.stringify({...place, ...change, at}) + '\n'); }
+    try { await appendText(path.join(root, ...NOTES_LOG.split('/')), JSON.stringify({...place, ...change, at, ...(kanal ? {kanal} : {})}) + '\n'); }
     catch (error) {
       varning = `Ordet är sparat i ${NOTES_FILE}, men loggen ${NOTES_LOG} gick inte att skriva (${(error as NodeJS.ErrnoException).code ?? (error as Error).message}).`;
       console.error(varning);

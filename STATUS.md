@@ -8,7 +8,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Fungerar**
 
-- Nya filmer och bilder visas direkt i Granska. Du kan välja Bra eller Inte bra och skriva en kommentar på samma ställe. Beslut används för separata val.
+- Du kan svara här i chatten på en film eller bild. Ditt svar sparas vid provet. Du kan även titta och kommentera i Granska.
 
 - Vilan är B sedan 2026-11-30: händerna plant på filten framför honom, och de rör sig lite i Väntan.
 - Sex korta slingor (0,8–1,8 s) går genom vilan, var och en med en liten egen handrörelse, spelade i en skriven

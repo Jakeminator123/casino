@@ -7,7 +7,7 @@ korten i Beslut och den oberoende domarens verktyg.
 domen/
   DOMAR.md             hur han vill att det ska se ut, med hans egna ord. Citaten ändras aldrig av en agent
   prov/                ett prov per mapp (prov/<namn>/, med proof.json och original/); inte i Git
-  anteckningar.json    hans ord om proven; skrivs bara av hans klick i studions Granska
+  anteckningar.json    hans ord om proven från chatten eller studions Granska
   beslut.json          korten i Beslut: det som väntar på hans svar; bara sidan skriver svaret
   verktyg/             registren och lagren bakom dem: proof-notes-register.ts, proof-notes-store.ts,
                        decision-register.ts, decision-store.ts, och agentens verktyg proof-notes.ts (hans ord) och
@@ -24,11 +24,12 @@ domen/
 Kommandona körs från repots rot.
 
 - **Det han ska se är ett prov** i `prov/<namn>/` (skillen `visa-for-jakob`): studions Granska visar det
-  (`/studio/granska/?prov=<namn>`). Jakob kan svara direkt vid filen. En separat fråga med egna svarsalternativ får ett kort i Beslut.
+  (`/studio/granska/?prov=<namn>`). Jakob svarar normalt i chatten och kan också svara direkt vid filen. En separat fråga med egna svarsalternativ får ett kort i Beslut.
   När en underkänd tagning har ersatts används `node lagret/radera.ts` för att ta bort den gamla.
 - **Hans ord:** läs det han har skrivit om proven med `node domen/verktyg/proof-notes.ts` (`--alla`, `--answer <nr>
-  "<text>"`, `--read <nr>`) före ett svar till honom. Hans svar på korten i Beslut och hans ord om proven skrivs bara av
-  hans klick, mot den revision sidan läste, under låset i `../lagret/write-lock.ts`; varje ändring loggas i `.runtime/`.
+  "<text>"`, `--read <nr>`) före ett svar till honom. Spara hans egna ord från chatten med
+  `--chatt <prov> <fil eller -> "Citat"`. Ett uttryckligt val kan läggas till med `--val bra` eller `--val inte-bra`.
+  Chatten och Granska använder samma register och skrivlås. Hans svar i Beslut sparas vid hans klick.
 - **Korten i Beslut** läggs och tas ut med `node domen/verktyg/beslut.ts` (utan val: korten; `lagg <kort.json>
   [--forst]`: ett kort, utan svar; `ut <id>`: tar ut det och säger vad han svarade, till commit-texten). Verktyget skriver
   under samma lås som sidan, så ett svar han ger samtidigt tappas aldrig, och registret prövas helt innan det skrivs.

@@ -1,7 +1,6 @@
 // Jakob's own word on the proofs (domen/anteckningar.json): on a film or picture of a proof, or on the proof as a whole
-// (file null), his choice ("bra" or "inte-bra", or none) and his text, and when. Only the studio's Granska, part Prov, writes
-// his word, and only on his click (domen/verktyg/proof-notes-store.ts through PUT /api/proof-notes on the lab server); no tool
-// writes as him. The main agent's answer is a field of its own (answer), written by domen/verktyg/proof-notes.ts, as is read (the
+// (file null), his choice ("bra" or "inte-bra", or none) and his text, and when. A quote he gave in chat is marked "chatt".
+// The main agent's answer is a field of its own (answer), written by domen/verktyg/proof-notes.ts, as is read (the
 // main agent has read it). A change of his word takes read away, so that it is read again; the answer stays.
 // The register lies in the public repo: it holds proof folder, file name, his choice, his text and times, nothing else, and
 // a text with a path of this machine or an e-mail address is refused. Pure: no files; tests in domen/tester/proof-notes.test.ts.
@@ -17,12 +16,12 @@ const LIMIT = {about: 400, notes: 5000};
 
 /** The main agent's answer to one note. */
 export type NoteAnswer = {text: string; at: string};
-export type Note = {id: number; proof: string; file: string | null; choice: Choice | null; text: string; at: string; answer?: NoteAnswer; read?: string};
+export type Note = {id: number; proof: string; file: string | null; choice: Choice | null; text: string; at: string; kanal?: 'chatt'; answer?: NoteAnswer; read?: string};
 export type NotesRegister = {schemaVersion: 1; about?: string; notes: Note[]};
 /** What he sends from the page: his choice (or none) and his text (or none). Both empty takes his word away. */
 export type NoteChange = {choice: Choice | null; text: string};
 
-const KEYS = ['id', 'proof', 'file', 'choice', 'text', 'at', 'answer', 'read'] as const;
+const KEYS = ['id', 'proof', 'file', 'choice', 'text', 'at', 'kanal', 'answer', 'read'] as const;
 export const PROOF_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const FILE_NAME = /^[a-z0-9][a-z0-9._-]*\.(?:mp4|png|jpg)$/;
 /** The revision a page sends for a proof or file he has said nothing about yet. */
@@ -75,9 +74,10 @@ function readNote(where: string, value: unknown, problems: string[]): Note | nul
     }
   }
   if ('read' in value && !isInstant(value.read)) problems.push(`${where}.read: en tidpunkt (ISO, UTC)`);
+  if ('kanal' in value && value.kanal !== 'chatt') problems.push(`${where}.kanal: chatt`);
   if (problems.length > at) return null;
   return {id: value.id as number, proof: value.proof as string, file: value.file as string | null, choice: value.choice as Choice | null, text, at: value.at as string,
-    ...(answer ? {answer} : {}), ...('read' in value ? {read: value.read as string} : {})};
+    ...(value.kanal === 'chatt' ? {kanal: 'chatt'} : {}), ...(answer ? {answer} : {}), ...('read' in value ? {read: value.read as string} : {})};
 }
 
 /** The register as a checked copy, or a NotesError naming every problem. */

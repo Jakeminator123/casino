@@ -5,12 +5,12 @@
 //   node domen/verktyg/proof-notes.ts --answer 3 "Text"  the main agent's answer to note 3 (shown under his word as "Huvudagenten: …")
 //   node domen/verktyg/proof-notes.ts --read 3           note 3 is read, without an answer
 //
-// His word is written only by the page, on his click; this tool never writes it (domen/verktyg/proof-notes-register.ts).
+//   node domen/verktyg/proof-notes.ts --chatt <prov> <fil|-> "Hans exakta ord" [--val bra|inte-bra]
 // Read his notes with this tool before a reply to him (.claude/skills/visa-for-jakob/SKILL.md).
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {proofNotesStore} from './proof-notes-store.ts';
-import {noteLine, unreadNotes, type Note} from './proof-notes-register.ts';
+import {CHOICES, cleanText, noteLine, readPlace, unreadNotes, type Choice, type Note} from './proof-notes-register.ts';
 
 /** The repo root, from this file's own place (domen/verktyg/): the register is domen/anteckningar.json there. */
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -21,8 +21,26 @@ export function listing(notes: readonly Note[], all: boolean): string {
   return notes.map(n => [noteLine(n), ...(all && n.answer ? [`    Huvudagenten: ${n.answer.text.replace(/\n/g, ' / ')}`] : []), ...(all && !n.read ? ['    (inte läst)'] : [])].join('\n')).join('\n');
 }
 
-async function main(argv: string[]) {
-  const store = proofNotesStore(root);
+export async function proofNotes(argv: string[], repo = root) {
+  const store = proofNotesStore(repo);
+  if (argv[0] === '--chatt') {
+    const [, proof, fil, text, flagga, val] = argv;
+    if (!text?.trim() || argv.length > 6 || (argv.length !== 4 && (flagga !== '--val' || !CHOICES.includes(val as Choice)))) {
+      throw Error('Ange --chatt <prov> <fil eller -> "Hans exakta ord" och eventuellt --val bra eller --val inte-bra.');
+    }
+    const place = readPlace({proof, file: fil === '-' ? null : fil});
+    const current = await store.answer();
+    const before = current.notes.find(n => n.proof === place.proof && n.file === place.file);
+    const choice = val ? val as Choice : before?.choice ?? null;
+    // Lägg till senare återkoppling till samma film och låt en upprepad körning vara ofarlig.
+    const citat = cleanText(text);
+    const finns = before?.text === citat || before?.text.endsWith('\n\n' + citat) || before?.text.split('\n\n').includes(citat);
+    if (finns && choice === before?.choice) { console.log(`Anteckning ${before.id} finns redan.`); return; }
+    const quote = before?.text && !finns ? before.text + '\n\n' + citat : before?.text || citat;
+    const saved = await store.save({...place, text: quote, choice}, before?.revision ?? current.newRevision, 'chatt');
+    console.log(`Sparat från chatten som anteckning ${saved.note?.id}.`);
+    return;
+  }
   const id = (value: string | undefined) => {
     const n = Number(value);
     if (!Number.isSafeInteger(n) || n < 1) throw Error('Ange anteckningens nummer, till exempel 3.');
@@ -44,5 +62,5 @@ async function main(argv: string[]) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2)).catch(error => { console.error((error as Error).message); process.exitCode = 1; });
+  proofNotes(process.argv.slice(2)).catch(error => { console.error((error as Error).message); process.exitCode = 1; });
 }

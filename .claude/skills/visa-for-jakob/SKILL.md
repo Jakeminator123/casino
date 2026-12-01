@@ -15,7 +15,9 @@ Kommandon körs från repots rot.
   originalen i `original/`. En film får en förhandsbild från spelaren när det saknas en stillbild.
 - **Öppna det han ska se.** Länka till `/studio/granska/?prov=<namn>`. Om det finns flera filer, länka direkt till
   den aktuella med `&fil=<filnamn>`. Spela själv upp filmen. Titta i närbild där något behöver undersökas.
-- **Ett svar räcker.** Bra, Inte bra och kommentarer hör hemma vid filmen eller bilden i Granska. Ett separat val,
+- **Ett svar räcker.** Visa filmen eller bilden i chatten och länka till Granska. Jakob svarar normalt i chatten.
+  Spara hans egna ord med `node domen/verktyg/proof-notes.ts --chatt <prov> <fil eller -> "Hans exakta ord"`.
+  Ange `--val bra` eller `--val inte-bra` när han själv har gjort det valet. Granska tar också emot kommentarer. Ett separat val,
   som vilken av två miljöer som ska byggas, hör hemma i Beslut. För ett sådant kort finns `node domen/verktyg/beslut.ts`.
   STATUS sammanfattar arbetets läge. Proven som väntar på ett omdöme syns redan i Granska.
 - **Följ upp hans ord** i det berörda provet (`node domen/verktyg/proof-notes.ts`) eller i Beslut för ett separat val.

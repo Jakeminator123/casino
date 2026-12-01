@@ -50,6 +50,10 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   youtubedealern inte gör" (2026-11-27).
 - Varje rörelse går mellan två ankare, och skarven syns inte: samma ställning och samma fart på båda sidor
   (2026-11-26). Källorna fryser aldrig, de bromsar bara i handbytet; stilla är rätt bara i ankare de delar (A1, A2.3).
+- En fri hand får röra sig lite medan den andra arbetar. Blinkningar och små rörelser i huvud och överkropp ska gå att
+  lägga till och ta bort i Studion och Dockan. Ankarställningarna ska vara exakt desamma (2026-12-01).
+- När dealern vänder ett kort ska fingertopparna synligt få tag i det före lyftet, hålla det genom vändningen och
+  släppa det när det ligger på filten. Jakob: ”Kort kan inte lyftas av sig självt som här” (2026-12-01).
 - En giv går rakt till sin plats, utan omväg mot en annan först och utan skak (2026-11-28).
 - Varianter: på sikt runt fem äkta givar per plats, med egna små rörelser. En omriktad giv är ingen variant, och en
   variant bär ett märke (2026-11-26).
