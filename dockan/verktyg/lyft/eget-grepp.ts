@@ -5,8 +5,8 @@ import {turned} from '../../kropp/body.ts';
 import type {Doll} from '../../kropp/doll.ts';
 import {FINGERS} from '../../kropp/hand-pose.ts';
 import {handFaults} from '../../kropp/hand-rule.ts';
-import {BALL, smooth, underarmLuft} from '../../kropp/lyft.ts';
-import {armbagensVag, armbageSvang, armIBalenAv, balenI, lodratt} from './armen.ts';
+import {BALL, smooth} from '../../kropp/lyft.ts';
+import {armbagensVag, armbageSvang, armIBalenAv, balenI, iRullen, lodratt} from './armen.ts';
 import {paKortet} from './kortet.ts';
 import {dynansFlytt} from './dolt-kort.ts';
 import {HK, T, WK, kortLagst, lerp, r4, rad, vinkel, type Frame, type Limb, type Sida} from './smasaker.ts';
@@ -113,6 +113,36 @@ function vinkelI(h: Limb): number {
   return Math.atan2(dot(arm, cross(linje, lod)), dot(arm, lod));
 }
 
+/** Armbågens möjliga cirkel krymper när högern sträcks mot handbytet. Om inget läge på
+ * cirkeln ryms utanför kroppen tas minsta steg tillbaka. Efter bytet följer kortet med
+ * den slutna handen längs filten, så att greppet och kortets höjd bevaras. */
+function frigangVidBytet(frames: Frame[], doll: Doll, hip: Vec3, meet: number, ligger: number) {
+  for (let t = 1; t < ligger; t++) {
+    const f = frames[t], hand = f.R, inne = balenI(f.R.s, f.L.s, hip, doll);
+    const fram = unit(sub(hand.p[9], hand.w)), hem = sub(hand.s, hand.w);
+    const riktning = unit(t < meet ? hem : [hem[0], 0, hem[2]]);
+    const passar = (w: Vec3) => {
+      for (let g = 0; g < 360; g += 4) {
+        const e = armbageSvang(hand.s, w, rad(g), doll);
+        if (vinkel(sub(w, e), fram) <= rad(48.5) && armIBalenAv(f.R.s, f.L.s, hip, hand.s, e, w, doll, inne) <= 0.0007
+          && iRullen({...hand, e, w}, doll).arm <= 0.0007) return true;
+      }
+      return false;
+    };
+    if (passar(hand.w)) continue;
+    for (let mm = 1; mm <= 70; mm++) {
+      const d = mul(riktning, mm/1000);
+      if (!passar(add(hand.w, d))) continue;
+      f.R = flytta(hand, d);
+      if (t >= meet) {
+        f.card = {...f.card, c: r4(add(f.card.c, d))};
+        if (t <= meet + 2) f.L = flytta(f.L, d);
+      }
+      break;
+    }
+  }
+}
+
 export function egetGrepp(doll: Doll, ursprung: Frame[], hip: Vec3, tider: Tider): Frame[] {
   const {meet, pull, ligger, plan, vandFran} = tider;
   let forra: Vec3[] = ursprung[0].R.p.map(() => [0,0,0]);
@@ -149,13 +179,14 @@ export function egetGrepp(doll: Doll, ursprung: Frame[], hip: Vec3, tider: Tider
     forra = R.p.map((p,j) => sub(p, f.R.p[j]));
     return {...f, card, L, R};
   });
+  frigangVidBytet(frames, doll, hip, meet, ligger);
   const kant = {z: LIVE.edge[2], y: 0, radie: doll.forearmSkin, luft: 0.006, handen: 0.2, rulle: true};
   for (const sida of ['L','R'] as Sida[]) {
     const armar = frames.map((f,t) => {
       const h = f[sida], fram = unit(sub(h.p[9], h.w)), bal = {R: f.R.s, L: f.L.s, hip};
       const inne = balenI(bal.R, bal.L, hip, doll);
       const vill = (e: Vec3) => {
-        const balFel = Math.max(0, armIBalenAv(bal.R, bal.L, hip, h.s, e, h.w, doll, inne) - 0.002);
+        const balFel = Math.max(0, armIBalenAv(bal.R, bal.L, hip, h.s, e, h.w, doll, inne) - 0.0006);
         const vFel = Math.max(0, vinkel(sub(h.w, e), fram) - rad(47));
         return (length(sub(e, ursprung[t][sida].e))/0.03)**2 + (balFel / 0.0005)**2 + (vFel / 0.008)**2;
       };
@@ -166,9 +197,9 @@ export function egetGrepp(doll: Doll, ursprung: Frame[], hip: Vec3, tider: Tider
       const f = frames[t], h = f[sida], inne = balenI(f.R.s, f.L.s, hip, doll);
       let e = armbageSvang(h.s, h.w, vag[t], doll);
       const fri = (q: Vec3) => vinkel(sub(h.w, q), armar[t].fram) <= rad(49)
-        && armIBalenAv(f.R.s, f.L.s, hip, h.s, q, h.w, doll, inne) <= 0.004 && underarmLuft(q,h.w,kant) >= -0.005;
+        && armIBalenAv(f.R.s, f.L.s, hip, h.s, q, h.w, doll, inne) <= 0.0008 && iRullen({...h, e: q}, doll).arm <= 0.0008;
       if (!fri(e)) {
-        for (let steg = 1; steg <= 90; steg++) {
+        for (let steg = 1; steg <= 180; steg++) {
           const kandidater = [-1,1].map(s => armbageSvang(h.s, h.w, vag[t] + rad(s*steg), doll));
           const forra = frames[t-1][sida].e;
           const nara = kandidater.filter(fri).sort((a,b) => length(sub(a, forra)) - length(sub(b, forra)))[0];
