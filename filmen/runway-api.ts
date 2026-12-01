@@ -33,6 +33,7 @@
 // .runtime/runway-api/. Never `node -e`.
 //
 //   node filmen/runway-api.ts org                         the balance and the tier (free)
+//   node filmen/runway-api.ts preview <call.json>        checks local files, price and the ledger offline
 //   node filmen/runway-api.ts place <call.json> [--jakob "<his words and date>"]
 //   node filmen/runway-api.ts collect <name> <outFile>    waits for that call and saves its output (several: <outFile>, <name>-2.<ext> …)
 //   node filmen/runway-api.ts task <name>                 a call's state (free), with no address
@@ -40,7 +41,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { BODY_FIELDS, callsOf, capRefusal, endpointProblem, floorRefusal, isAddress } from './fullmakt.ts';
+import { BODY_FIELDS, callsOf, capRefusal, endpointProblem, floorRefusal, isAddress, priceOf, type Policy } from './fullmakt.ts';
 import { ledgerHome, readLedgerSync, withLedgerLock, writeLedger } from './liggare.ts';
 import { replaceFileSync } from '../lagret/write-lock.ts';
 import { mayLeave } from '../lagret/may-leave.ts';
@@ -373,12 +374,29 @@ const underWay = (book: Ledger, answered: ReadonlySet<string>, asked: number): n
  * before the call is thrown as NotSent (a ledger or a policy that cannot be read is one: nothing is sent on rules or a
  * day nobody can read); any other error came after it, and the call may have gone (the entry stays OSÄKER).
  */
+/** Local price and name checks shared by the preview and both checks around a paid send. */
+function localRefusal(book: Ledger, policy: unknown, call: Call, own: boolean, inputSeconds: number | undefined): string | null {
+  return book.orders.some(c => c.name === call.name) ? `${call.name} står redan i liggaren: ett anrop läggs en gång.`
+    : capRefusal(policy, callsOf(book), call, own, new Date(), inputSeconds);
+}
+
+/** Reads the policy, local media and ledger. No upload, balance lookup or ledger entry. */
+export async function preview(raw: unknown, root = CASINO, measure = filmSeconds) {
+  const call = callOf(raw), inputSeconds = await sentOf(call, root, {filmSeconds: measure});
+  const policy = policyOf(root), book = ledger(root), problem = localRefusal(book, policy, call, false, inputSeconds);
+  if (problem) throw new NotSent(problem);
+  const price = priceOf(call.body, (policy as Policy).prices, inputSeconds);
+  if (!('credits' in price)) throw new NotSent('Pristabellen saknar pris för anropet.');
+  return {name: call.name, model: call.body.model, endpoint: call.endpoint, inputSeconds: inputSeconds ?? null,
+    outputSeconds: call.body.duration ?? null, priceCredits: price.credits, expectCredits: call.expectCredits,
+    basis: price.basis, mandateProblem: localRefusal(book, policy, call, true, inputSeconds)};
+}
+
 export async function send(raw: unknown, extra: { jakob?: string } = {}, root = CASINO, runway: Runway = RUNWAY): Promise<Entry> {
   const call = callOf(raw), jakob = typeof extra.jakob === 'string' && extra.jakob.trim() ? extra.jakob.trim() : undefined;
   // What the call sends is looked at first, on this computer: the films' length is part of the price the caps are held against.
   const inputSeconds = await sentOf(call, root, runway);
-  const refusal = (book: Ledger) => book.orders.some((c) => c.name === call.name) ? `${call.name} står redan i liggaren: ett anrop läggs en gång.`
-    : capRefusal(policyOf(root), callsOf(book), call, !jakob, new Date(), inputSeconds);
+  const refusal = (book: Ledger) => localRefusal(book, policyOf(root), call, !jakob, inputSeconds);
   const unread = (error: unknown) => new NotSent(`Liggaren går inte att läsa (${(error as Error).message}): inget skickades.`);
   // Before the uploads, which are free but slow. A ledger that cannot be read refuses here: nothing has been sent.
   let early: string | null;
@@ -491,6 +509,10 @@ if (import.meta.main) { // (the command itself, however its path was typed or li
     const r = await api('GET', '/v1/organization').catch((error: unknown) => fail(`Runway svarade inte (${noAnswer(error)}).`));
     const o = recordOf(r.json);
     console.log(JSON.stringify({ status: r.status, creditBalance: o.creditBalance ?? null, maxMonthlyCreditSpend: isRecord(o.tier) ? o.tier.maxMonthlyCreditSpend ?? null : null, at: now() }));
+  } else if (cmd === 'preview') {
+    if (args.length !== 1) fail('node filmen/runway-api.ts preview <anrop.json>');
+    try { console.log(JSON.stringify(await preview(readJson<unknown>(args[0], null)))); }
+    catch (error) { fail((error as Error).message); }
   } else if (cmd === 'place') {
     const [file, flag, words, ...more] = args;
     const jakob = flag === '--jakob' ? words?.trim() : undefined;
@@ -544,5 +566,5 @@ if (import.meta.main) { // (the command itself, however its path was typed or li
       const r = await api('GET', taskRoute(taskId)).catch((error: unknown) => fail(`Runway svarade inte (${noAnswer(error)}).`)), t = recordOf(r.json);
       console.log(JSON.stringify({ http: r.status, status: t.status ?? null, progress: t.progress ?? null, failure: t.failure ?? null, outputs: Array.isArray(t.output) ? t.output.length : 0 }));
     }
-  } else console.log('org | place <call.json> [--jakob "<hans ord och datum>"] | collect <name> <outFile> | task <name>');
+  } else console.log('org | preview <call.json> | place <call.json> [--jakob "<hans ord och datum>"] | collect <name> <outFile> | task <name>');
 }

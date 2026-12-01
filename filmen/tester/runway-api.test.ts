@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { NotSent, SentNotBooked, balanceVia, filmSeconds, send, taskIdOf, type Runway } from '../runway-api.ts';
+import { NotSent, SentNotBooked, balanceVia, filmSeconds, preview, send, taskIdOf, type Runway } from '../runway-api.ts';
 import { API_LEDGER, readLedger } from '../liggare.ts';
 
 type Entry = { name: string; requestedAt?: string; taskId?: string; status?: string };
@@ -46,6 +46,18 @@ function pretend(root: string, together: number) {
   return { runway, posted, bookedFirst };
 }
 const call = (n: string, credits: number) => ({ name: `prov-${n}`, what: 'prov', endpoint: '/v1/image_to_video', body: { promptText: n, model: 'prov-modell' }, expectCredits: credits });
+
+test('en förhandskontroll räknar pris lokalt, bevarar liggaren och vägrar ett upptaget ordernamn', async (t) => {
+  const root = await folder(t, 2500), raw = call('visning', 100);
+  const r = await preview(raw, root, noFilm);
+  assert.equal(r.priceCredits, 100);
+  assert.equal(r.mandateProblem, null);
+  assert.equal(await readLedger(root), null);
+  await assert.rejects(preview({...raw, expectCredits: 1}, root, noFilm), /pristabellen säger 100/);
+  await send(raw, {}, root, pretend(root, 1).runway);
+  await assert.rejects(preview(raw, root, noFilm), /redan i liggaren/);
+  assert.equal((await ledgerOf(root)).length, 1);
+});
 
 test('two calls at once both keep their entry in the ledger, each written before its call went', async (t) => {
   const root = await folder(t, 2500), { runway, posted, bookedFirst } = pretend(root, 2);

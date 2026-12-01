@@ -6,7 +6,7 @@ fullmakten och efterarbetet. Reglerna för pengarna står i [AGENTS.md](AGENTS.m
 ```
 filmen/
   METODEN.md         metoden: hur dockans film blir en film av en person, vad det kostar och vad som är visat
-  runway-api.ts      klienten, den enda vägen till Runways API: org, place, collect, task
+  runway-api.ts      klienten, den enda vägen till Runways API: preview, org, place, collect, task
   liggare.ts         liggaren över betalda anrop: läst, skriven hel och låst
   fullmakt.ts        reglerna i kod: taken, fullmakten, pristabellen (rena funktioner)
   fullmakt.json      hans tak, fullmakten och den enda pristabellen
@@ -32,7 +32,7 @@ efterarbetet (steg 7).
 
 Till Runway går exakt det anropsfilen säger: text, modell, längd och format, bilderna och ibland en referensfilm.
 Anropet är en fil `{name, what, endpoint, body, expectCredits}`, där en fil i `body` skrivs `"$file:<sökväg från
-repots rot>"`. `node filmen/runway-api.ts place <anrop.json>` lägger anropet, `collect <namn> <fil>` hämtar det
+repots rot>"`. `node filmen/runway-api.ts preview <anrop.json>` kontrollerar lokala filer, filmens verkliga längd, pris och om namnet redan står i liggaren. `node filmen/runway-api.ts place <anrop.json>` lägger anropet, `collect <namn> <fil>` hämtar det
 levererade (flera bilder eller filmer: `<fil>`, `<namn>-2.<ändelse>` …), `task <namn>` frågar om läget och `org` om
 saldot (de två sista gratis).
 
