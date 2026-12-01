@@ -115,7 +115,6 @@ export function SchemaView() {
           <Panel title="Kortplatserna" actions={<span className="text-sm text-dim tabular-nums">{filled} hela{halves ? ` och ${halves} från bytet` : ""} av {docka.platser.length}</span>}>
             <PlatsGrid liv={liv} schema={schema} docka={docka} cells={cells!} onPick={pick} />
           </Panel>
-          </>}
 
           <Panel
             title="Schemat"
@@ -154,6 +153,7 @@ export function SchemaView() {
             </div>
             <SchemaList className="px-4 md:hidden" schema={schema} docka={docka.id} stadium={stadium} missing={missing} onPick={pick} onAnchor={pickAnchor} />
           </Panel>
+          </>}
         </div>
       )}
       {!kallvy && schema && docka ? (
