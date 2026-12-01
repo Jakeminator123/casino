@@ -965,7 +965,14 @@ async function visaSchemat() {
   $('#schemat-antal').textContent = `${alla.filter(r => r.filer.length).length} av ${alla.length} finns`;
   const aktiv = alla.find(r => r.filer.some(n => SPELAS.includes(n)));
   $('#nu-rorelse').textContent = FORSTA.kallsegment ? `Källsegment · ${FORSTA.kallsegment.kat}` : RUNDA ? 'En runda' : SEKVENS ? 'Sekvens' : aktiv?.namn ?? foljd.delar[0]?.namn ?? 'Rörelse vid bordet';
-  if (BORDSKORT !== null) $('#standard').textContent = `${BORDSKORT.length} kort på bordet · A1 → A1S`;
+  if (!SEKVENS && FORSTA.ankare) {
+    const moment = SAMLING?.moment?.find(m => m.fil === SPELAS[0]);
+    const dealer = FORSTA.made?.kalla?.dealer ?? moment?.kalla;
+    const underlag = FORSTA.marke?.kalla ?? (dealer ? dealer.charAt(0).toUpperCase() + dealer.slice(1) : '');
+    const bord = BORDSKORT === null ? '' : `${BORDSKORT.length} valda kort`;
+    $('#standard').textContent = [underlag || (FORSTA.made?.egen ? 'Byggd på dockans bord' : ''), `${FORSTA.ankare.borjan} → ${FORSTA.ankare.slut}`, bord].filter(Boolean).join(' · ');
+    if (FORSTA.made?.egen) $('#standard').title = FORSTA.made.egen;
+  }
   const grupper: {rubrik: HTMLElement; rader: HTMLElement[]}[] = [];
   for (const s of stadier) { const rubrik = document.createElement('h3'); rubrik.textContent = s.namn; lista.append(rubrik);
     const rader: HTMLElement[] = []; grupper.push({rubrik, rader});

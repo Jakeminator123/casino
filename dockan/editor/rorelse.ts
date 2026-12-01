@@ -52,7 +52,7 @@ export type Motion = {about?: string; kallsegment?: Kallsegment; fps: number; fr
    * Hur en lyft rörelse är gjord (dockan/verktyg/lyft-till-docka.ts); editorn läser bara rutan där kortet byter hand och,
    * i grunddockans rörelser, källan (`kalla.dealer`: den riktiga dealern rörelsen är lyft ur).
    */
-  made?: {from?: string; to?: string; kontakt?: {hand: 'R' | 'L'; topp: number; mot: number}; moment?: {id: string; plats?: string}; times?: {meet?: number; vila?: number; ligger?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
+  made?: {from?: string; to?: string; egen?: string; kontakt?: {hand: 'R' | 'L'; topp: number; mot: number}; moment?: {id: string; plats?: string}; times?: {meet?: number; vila?: number; ligger?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
     /**
      * En svans (dockan/kropp/svans.ts): rörelsen börjar i given `giv`s ruta `ruta`, där högern lämnar kortet (rörelseschemats
      * A3PnCm), tal för tal; i givens andra halva `bytet` är det rutan `rutaIBytet`. `slag`: källans vridning hem till skon,
