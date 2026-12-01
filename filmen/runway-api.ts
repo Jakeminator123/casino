@@ -566,5 +566,5 @@ if (import.meta.main) { // (the command itself, however its path was typed or li
       const r = await api('GET', taskRoute(taskId)).catch((error: unknown) => fail(`Runway svarade inte (${noAnswer(error)}).`)), t = recordOf(r.json);
       console.log(JSON.stringify({ http: r.status, status: t.status ?? null, progress: t.progress ?? null, failure: t.failure ?? null, outputs: Array.isArray(t.output) ? t.output.length : 0 }));
     }
-  } else console.log('org | preview <call.json> | place <call.json> [--jakob "<hans ord och datum>"] | collect <name> <outFile> | task <name>');
+  } else console.log('org | place <call.json> [--jakob "<hans ord och datum>"] | collect <name> <outFile> | task <name> | preview <call.json>');
 }
