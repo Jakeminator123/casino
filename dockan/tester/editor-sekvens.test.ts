@@ -7,8 +7,8 @@
 // ritade kort skär genom varandra, genom varje lyft rörelse och dockornas hela sekvenser och rundor, med varje källa vald
 // och utan (det dragna kortet går framför nästa kort i skon, dockan/verktyg/lyft-till-docka.ts; en giv samlingen går förbi
 // spelas inte där ett kort ligger i dess väg, dockan/editor/dockval.ts forbigangen, och där inget ligger i vägen, med ett
-// kort på var och en av de andra platserna, går den inte genom något). Ett andra kort till samma plats går ännu genom det
-// första: det testet står som kvar att göra (todo).
+// kort på var och en av de andra platserna, går den inte genom något). Kortet som läggs över ett annat bärs hela vägen
+// över det lägre kortet, också mellan rörelsens rutor.
 //   node --test dockan/tester/editor-sekvens.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -92,7 +92,7 @@ function forstaFelet(vad: string, f: Foljd): string | null {
     if (!kort.some(k => mm(k.c, sko) < 30)) return `${vad}, ${t.toFixed(3)} s: skon är tom`;
     // (vilken rörelse som spelas, och dess egen ruta: i en sekvens rörelsen vars del tiden står i)
     const hittad = f.delar.findIndex(d => t < d.till - 1e-9), del = !f.sekvens ? 0 : hittad < 0 ? f.delar.length - 1 : hittad, rorelse = f.sekvens ? f.sekvens.rorelser[del] : vad, ruta = Math.floor(t * f.fps + 1e-9) - Math.round(f.delar[del].fran * f.fps);
-    for (let x = 0; x < kort.length; x++) for (let y = x + 1; y < kort.length; y++) if (iVarandra(kort[x], kort[y])) return `${vad}, ${t.toFixed(3)} s (${rorelse}, ruta ${ruta}): två kort i varandra`;
+    for (let x = 0; x < kort.length; x++) for (let y = x + 1; y < kort.length; y++) if (iVarandra(kort[x], kort[y])) return `${vad}, ${t.toFixed(3)} s (${rorelse}, ruta ${ruta}): två kort i varandra (${x} och ${y})`;
   }
   return null;
 }
@@ -120,27 +120,42 @@ test('at 240 pictures a second, through every lifted motion and every doll\'s wh
     ...medSamling.flatMap(d => [1, 2, 3, 4, 5, 6, 7].flatMap(p => { const forbi = forbigangen(d, `p${p}`, samlingen(d)); if (!forbi) return [];
       return [1, 2, 3, 4, 5, 6, 7].filter(q => q !== p && q !== forbi.over).flatMap(q => KALLOR.flatMap(k => k && FINNS.has(`lyft-${d}-p${q}-${k}`) ? [[`${forbi.giv} efter p${q}-${k}`, folj(d, ['till-skon', `p${q}-${k}`, forbi.giv.slice(`lyft-${d}-`.length), 'hem'])] as [string, Foljd]] : [])); })),
     // (en ordnad runda, dockan/editor/ordnare.ts: ett kort till varje plats, med svansarna emellan och det lagda kortet kvar;
-    // och plats 7 före plats 6. Ett andra kort till samma plats prövas i testet nedan, som ännu inte går igenom.)
+    // och plats 7 före plats 6. Ett andra kort till samma plats prövas i testet nedan.)
     ...medSamling.flatMap(d => KALLOR.flatMap(k => ['vila,1,2,3,4,5,6,7,vila', 'vila,7,6,vila'].map(text => [`runda ${text}, ${d}${med(k)}`, rundan(d, text, k)] as [string, Foljd]))),
-    // (och två kort till plats 4 och 6, där det andra läggs över det första och ligger på det. I rörelsernas egna rutor håller sig
-    // kort 2–7 över korten under (dockan/tester/kort-pa-kort.test.ts), men editorn blandar två rutor med kortets mitt rakt
-    // emellan och dess axlar för sig (rorelse.ts rutaVid), så att kortets nedre kant går upp till en halv millimeter lägre
-    // mellan de två rutor där det faller plant (kort 1 lika mycket in i filten). Därför prövas inga fler rundor här än: två
-    // kort till plats 1, 2 eller 3 kommer då närmare kort 1 än kortets tjocklek i några bilder (4, 3 och 6 av omkring 2 400;
-    // till plats 4, 5, 6 och 7 i ingen), sju kort till plats 1–5 likaså, och skon till bytet, som är samma för alla platser,
-    // går under plats 2:s och 3:s kort 5–7 när de ligger där (dockan/README.md). Rundan prövas med samlingens förval.)
+    // Två kort var på två platser, med samlingens förval.
     ...medSamling.map(d => [`runda vila,4,6,4,6,vila, ${d}`, rundan(d, 'vila,4,6,4,6,vila', null)] as [string, Foljd]),
   ];
   for (const [vad, f] of fall) { const fel = forstaFelet(vad, f); assert.equal(fel, null, fel ?? ''); }
 });
 
-// Ett andra kort till alla sju platser: kort 2–7 ligger på korten de täcker i rörelsernas egna rutor (wt/kort2,
-// dockan/tester/kort-pa-kort.test.ts), men editorn blandar två rutor (rorelse.ts rutaVid), så att kortets nedre kant går upp
-// till en halv millimeter lägre mellan de två rutor där det faller plant: två kort till plats 1, 2 eller 3 kommer då närmare
-// kort 1 än kortets tjocklek i några bilder, och skon till bytet går under plats 2:s och 3:s kort 5–7 (dockan/README.md).
-// Testet står som kvar att göra tills det är rättat, och flyttas då upp till testet ovan.
-test('the round the button En runda plays, two cards to every seat, lays no card through or in another', {todo: 'kort 2–7 nära korten under vid plats 1–3 i editorns blandade rutor (rorelse.ts rutaVid)'}, () => {
-  const fel = forstaFelet('En runda, grund', rundan('grund', rundtext(oppningen(lyftaPlatser(FINNS, 'grund', samlingen('grund')))), null)); assert.equal(fel, null, fel ?? '');
+test('the opening round keeps every card above the other cards at 240 pictures a second for every doll and source', () => {
+  for (const docka of ['grund', 'viktor', 'camila']) {
+    const text = rundtext(oppningen(lyftaPlatser(FINNS, docka, samlingen(docka))));
+    for (const kalla of KALLOR) {
+      const fel = forstaFelet(`En runda, ${docka}${med(kalla)}`, rundan(docka, text, kalla));
+      assert.equal(fel, null, fel ?? '');
+    }
+  }
+});
+
+test('the next card clears even the seventh card at seats two and three on its way from the shoe', () => {
+  for (const plats of [2, 3]) for (const kalla of ['danilo', 'frasse']) {
+    const text = ['vila', ...Array(7).fill(plats), 4, 'vila'].join(',');
+    const fel = forstaFelet(text, rundan('grund', text, kalla));
+    assert.equal(fel, null, fel ?? '');
+  }
+});
+
+test('the held card and the fingertips rise together as the card folds flat on the stack', () => {
+  const f = ensam(lyft('lyft-grund-p1c2-danilo').rorelse, 1);
+  // Den tidigare genomskärningen låg mellan dessa rutor, mitt under högerhandens grepp.
+  const a = f.frames[41], b = f.frames[42], k = 3 / 8;
+  const {frame} = bilden(f, (41 + k) / f.fps);
+  const flytt = (y: number, start: number, end: number) => y - (start + (end - start) * k);
+  const lyftHojd = flytt(frame.card.c[1], a.card.c[1], b.card.c[1]);
+  assert.ok(lyftHojd > 0.0003, 'kortet bärs över höjden för en rät linje mellan kortens mittpunkter');
+  assert.ok(Math.abs(flytt(frame.R.w[1], a.R.w[1], b.R.w[1]) - lyftHojd) < 1e-10);
+  for (const [j, p] of frame.R.p.entries()) assert.ok(Math.abs(flytt(p[1], a.R.p[j][1], b.R.p[j][1]) - lyftHojd) < 1e-10);
 });
 
 // Vägen direkt hem till vilan (HEM-TILL-VILAN): given lämnas i svansens ruta, svansen bär det givna kortet i sina egna rutor

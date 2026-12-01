@@ -8,6 +8,7 @@
 // dealerns högra sida, L hans vänstra.
 import {brott, hallInom, type Granser, type Slag, type Stopp} from './kroppens-granser.ts';
 import {liveShoeCard} from '../../standarden/table-live.ts';
+import {CARD} from '../../standarden/space.ts';
 
 export type V3 = [number, number, number];
 /** En vridning som kvaternion: x, y, z, w. */
@@ -406,6 +407,33 @@ export function takt(f: Foljd, fart: readonly number[] = [], forval = !fart.leng
     ut: x => { const i = del(spann, x); return mellan(delar[i].fran + (x - spann[i].fran) / k[i], delar[i]); }};
 }
 
+/** Avståndet nedåt från mitten till kortets undersida, med samma böjning som scenen ritar. */
+function kortdjup(k: Card): number {
+  const acrossY = k.n[2] * k.l[0] - k.n[0] * k.l[2];
+  return Math.abs(acrossY) * CARD.width / 2 + Math.abs(k.l[1]) * CARD.height / 2
+    + Math.max(0, k.n[1] * (k.b?.[0] ?? 0)) + Math.max(0, k.n[1] * (k.b?.[1] ?? 0))
+    + CARD.thickness / 2;
+}
+
+function lagdaVid(f: Foljd, ruta: number): Card[] {
+  const lagda = (f.sekvens?.lagda ?? []).filter(x => ruta >= x.ruta - 1e-6 && (x.tillRuta === undefined || ruta < x.tillRuta - 1e-6)).map(x => x.kort);
+  return f.lagt ? [f.lagt, ...lagda] : lagda;
+}
+
+/** Kortens projektioner på filten överlappar om ingen av deras fyra kantriktningar skiljer dem åt. */
+function kortOverlappar(a: Card, b: Card): boolean {
+  const dx = a.c[0] - b.c[0], dz = a.c[2] - b.c[2];
+  const kanter = (k: Card) => [mul(k.l, CARD.height / 2), mul(cross(k.n, k.l), CARD.width / 2)];
+  const [al, ax] = kanter(a), [bl, bx] = kanter(b);
+  // En böjd kant flyttas en bit längs normalen. Ta med den biten när kortet lutar.
+  const boj = Math.abs(a.b?.[0] ?? 0) + Math.abs(a.b?.[1] ?? 0) + CARD.thickness / 2;
+  for (const kant of [al, ax, bl, bx]) {
+    const proj = (v: number[]) => Math.abs(v[0] * kant[2] - v[2] * kant[0]);
+    if (Math.abs(dx * kant[2] - dz * kant[0]) > proj(al) + proj(ax) + proj(bl) + proj(bx) + boj * proj(a.n)) return false;
+  }
+  return true;
+}
+
 /** Grundrörelsen vid tiden t, mellan två rutor (som dockan/kropp/stage.ts setTime), och hur mycket var hand håller kortet. */
 export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L: number}; stilla: {R: number; L: number}} {
   const at = rutplats(f, t), i = Math.min(f.frames.length - 2, Math.floor(at)), k = at - i, a = f.frames[i], b = f.frames[i + 1];
@@ -417,6 +445,25 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
   const al = f.kortTecken[i] < 0 ? mul(a.card.l, -1) : a.card.l, bl = dot(al, b.card.l) < 0 ? mul(b.card.l, -1) : b.card.l, long = norm(mix(al, bl, kk)), toward = mix(a.card.n, b.card.n, kk), d = dot(toward, long);
   const card: Card = {c: mix(a.card.c, b.card.c, kk), l: long, n: norm(sub(toward, mul(long, d))), ...(a.card.b || b.card.b ? {b: [0, 1].map(j => (a.card.b?.[j] ?? 0) + ((b.card.b?.[j] ?? 0) - (a.card.b?.[j] ?? 0)) * kk)} : {})};
   const hi = f.held[i], hj = f.held[i + 1], si = f.stilla[i], sj = f.stilla[i + 1];
+  const held = {R: hi.R + (hj.R - hi.R) * k, L: hi.L + (hj.L - hi.L) * k};
+  const R = limb('R'), L = limb('L');
+  // När kortet fälls plant går dess kant i en båge. Låt undersidan följa höjden mellan rutorna
+  // och över kort som redan ligger där. Handen som håller det följer med lika långt.
+  const djup = kortdjup(card);
+  const kantFran = a.card.c[1] - kortdjup(a.card), kantTill = b.card.c[1] - kortdjup(b.card);
+  let botten = kantFran + (kantTill - kantFran) * kk;
+  for (const kort of lagdaVid(f, at)) {
+    const topp = kort.c[1] + CARD.thickness / 2 + 1e-8;
+    if (topp > botten && kortOverlappar(card, kort)) botten = topp;
+  }
+  const hojning = botten + djup - card.c[1];
+  if (hojning > 1e-8) {
+    card.c[1] += hojning;
+    for (const [s, hand] of [['R', R], ['L', L]] as const) if (held[s] > 0) {
+      hand.w[1] += hojning;
+      for (const p of hand.p) p[1] += hojning;
+    }
+  }
   // Ansiktet, där rörelsen har ett (de lyfta rörelserna vid livebordet bär dealerns min i fältet a): varje form blandad
   // mellan de två rutorna. En rörelse utan ansikte får inget.
   const ansikte = a.a || b.a ? Object.fromEntries([...new Set([...Object.keys(a.a ?? {}), ...Object.keys(b.a ?? {})])].map(n => [n, (a.a?.[n] ?? 0) + ((b.a?.[n] ?? 0) - (a.a?.[n] ?? 0)) * k])) : null;
@@ -430,7 +477,7 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
     const vinkel = (nasta.yaw ?? 0) - (sak.yaw ?? 0);
     return {...sak, c: mix(sak.c, nasta.c, k), yaw: (sak.yaw ?? 0) + Math.atan2(Math.sin(vinkel), Math.cos(vinkel)) * k};
   });
-  return {frame: {card, ...(bord ? {bord} : {}), R: limb('R'), L: limb('L'), h: mix(a.h, b.h, k), g: mix(a.g, b.g, k), ...huvud, ...tipp, ...(ansikte ? {a: ansikte} : {})}, held: {R: hi.R + (hj.R - hi.R) * k, L: hi.L + (hj.L - hi.L) * k},
+  return {frame: {card, ...(bord ? {bord} : {}), R, L, h: mix(a.h, b.h, k), g: mix(a.g, b.g, k), ...huvud, ...tipp, ...(ansikte ? {a: ansikte} : {})}, held,
     stilla: {R: si.R + (sj.R - si.R) * k, L: si.L + (sj.L - si.L) * k}};
 }
 
@@ -502,7 +549,7 @@ export function stallningOchStopp(f: Foljd, t: number, andringar: readonly Andri
  */
 export function bilden(f: Foljd, t: number, andringar: readonly Andring[] = [], liv?: Liv, granser?: Granser, tider: Tider = RAKA): {frame: Frame; stopp: Stopp[]; nasta: Card | null; lagda: Card[]} {
   const {frame, stopp} = stallningOchStopp(f, t, andringar, liv, granser, tider);
-  return {frame, stopp, nasta: nastaKortet(frame.card), lagda: [...(f.lagt ? [f.lagt] : []), ...(f.sekvens?.lagda ?? []).filter(x => t * f.fps >= x.ruta - 1e-6 && (x.tillRuta === undefined || t * f.fps < x.tillRuta - 1e-6)).map(x => x.kort)]};
+  return {frame, stopp, nasta: nastaKortet(frame.card), lagda: lagdaVid(f, t * f.fps)};
 }
 /** Vridningen som för en hand (21 punkter) till en annan, kring handleden: ur handens egna axlar (mot långfingrets knoge och tvärs knogarna) i båda. */
 function handvridning(fran: number[][], till: number[][]): Q {
