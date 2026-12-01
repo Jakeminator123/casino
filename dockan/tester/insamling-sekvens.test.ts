@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {CARD, dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
+import {liveCardOutline, liveOverlap} from '../../standarden/table-live.ts';
+import {boneLengths, handFaults} from '../kropp/hand-rule.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {armIBalenAv, BALEN, iRullen} from '../verktyg/lyft/armen.ts';
-import {behallKortensLagen} from '../editor/kortinsamling.ts';
+import {behallKortensLagen, insamlingForUppstallning, medKortenISlasken} from '../editor/kortinsamling.ts';
 import {bilden, ensam, langd, sekvens, type Bordssak, type Frame, type Motion} from '../editor/rorelse.ts';
 
 const las = (namn: string) => JSON.parse(readFileSync(new URL('../rorelser/' + namn + '.json', import.meta.url), 'utf8'));
@@ -16,6 +18,76 @@ function fingertoppTillBunt(p: number[], b: Bordssak) {
   return Math.hypot(Math.max(0, Math.abs(x * Math.cos(v) - z * Math.sin(v)) - CARD.width / 2),
     Math.max(0, Math.abs(x * Math.sin(v) + z * Math.cos(v)) - CARD.height / 2), Math.max(0, y - b.antal * CARD.thickness, -y));
 }
+
+test('vald D.C1–2 och P7.C1–2 tas med källans högra hand, i höjdordning, till en kvarliggande slaskbunt', () => {
+  const adresser = ['D.C1','D.C2','P7.C1','P7.C2'];
+  for (const namn of ['grund','camila','viktor']) {
+    const mall = lyft('lyft-' + namn + '-kort-in'), m = insamlingForUppstallning(mall.rorelse, adresser);
+    const f = ensam(m, 7), kropp = dollNamed(namn);
+    assert.deepEqual(m.ankare, {borjan: 'A1', slut: 'A1S'});
+    assert.ok(m.frameCount < mall.rorelse.frames.length, 'hoppa över de tomma platserna');
+    assert.deepEqual(m.frames[0].bord!.map(b => b.plats), adresser);
+    for (const s of ['L','R','h','g'] as const) {
+      assert.deepEqual(m.frames[0][s], mall.rorelse.frames[0][s]);
+      assert.deepEqual(m.frames.at(-1)![s], mall.rorelse.frames.at(-1)![s]);
+    }
+    const upptag: string[] = [];
+    let kvar = new Set(adresser);
+    const axlar = avstand(f.frames[0].R.s, f.frames[0].L.s);
+    for (let i = 0; i <= (m.frameCount-1)*8; i++) {
+      const {frame:r} = bilden(f, i/(8*m.fps));
+      const bord = r.bord!, hand = bunt(r);
+      assert.equal(bord.reduce((sum,b) => sum+b.antal, 0), 4);
+      assert.equal(new Set(bord.flatMap(b => b.kortlagen!.map(k => k.id))).size, 4);
+      const nu = new Set(bord.filter(b => b.plats?.includes('.')).map(b => b.plats!));
+      const horn = (b: Bordssak) => liveCardOutline(b.c as Vec3, (b.yaw ?? 0)*180/Math.PI);
+      if (hand?.plats === 'hand') for (const k of bord.filter(b => nu.has(b.plats!))) {
+        if (liveOverlap(horn(hand),horn(k))) assert.ok(hand.c[1]+1e-8 >= k.c[1]+CARD.thickness, 'bunten går genom '+k.plats);
+      }
+      for (const id of kvar) if (!nu.has(id)) {
+        assert.ok(hand && r.R.p.some(p => fingertoppTillBunt(p,hand) < 0.012), id);
+        upptag.push(id);
+      }
+      kvar = nu;
+      assert.ok(Math.abs(avstand(r.R.s,r.L.s)-axlar) < 0.001);
+      for (const s of ['R','L'] as const) {
+        const h = r[s], fel = namn + ' ruta ' + i/8;
+        assert.ok(Math.abs(avstand(h.e,h.s)-kropp.upperArm) < 0.001 && Math.abs(avstand(h.w,h.e)-kropp.forearm) < 0.001, fel);
+        assert.ok(dot(unit(sub(h.w as Vec3,h.e as Vec3)),unit(sub(h.p[9] as Vec3,h.w as Vec3))) > Math.cos(50*Math.PI/180), fel);
+        assert.ok(armIBalenAv(r.R.s as Vec3,r.L.s as Vec3,m.hip as Vec3,h.s as Vec3,h.e as Vec3,h.w as Vec3,kropp) < BALEN.tol, fel);
+        const reling=iRullen(h as Parameters<typeof iRullen>[0],kropp);
+        assert.ok(reling.arm < 0.001 && reling.hand < 0.001, fel);
+      }
+    }
+    assert.deepEqual(upptag,['D.C1','D.C2','P7.C2','P7.C1']);
+    const kallrutor=m.frames.filter(r=>r.kallruta!==undefined);
+    assert.ok(kallrutor.length > 30 && kallrutor[0].bord!.some(b=>b.plats==='hand'));
+    for(const r of kallrutor) for(const key of ['h','g','L'] as const) assert.deepEqual(r[key], mall.rorelse.frames[r.kallruta!][key]);
+    const samling=las('samling-'+namn), vila=samling.moment.find((g:{fran:string;till:string;id:string})=>g.fran==='A1S' && g.till==='A1S' && g.id==='INSATS-VILA');
+    const sek=sekvens([{...mall,rorelse:m},lyft(vila.fil)]);
+    assert.equal(sek.sekvens!.skarvar[0].mm,0);
+    assert.deepEqual(bunt(bilden(sek,langd(sek)).frame),bunt(m.frames.at(-1)!));
+  }
+});
+
+test('tomt bord, kortets baksida och lådans tidigare innehåll följer med vid uppspelning', () => {
+  const mall=las('lyft-grund-kort-in') as Motion, tom=insamlingForUppstallning(mall,[]);
+  assert.ok(tom.frameCount < mall.frameCount/4);
+  assert.ok(tom.frames.every(f => !f.bord?.length));
+  assert.throws(()=>insamlingForUppstallning(mall,['P8.C1']));
+  assert.throws(()=>insamlingForUppstallning(mall,['P7.C1','P7.C1']));
+  const skjuten=las('lyft-grund-eget-c2-danilo').frames.at(-1).card;
+  assert.ok(skjuten.n[1]<0);
+  const f=behallKortensLagen(mall,[{plats:'D.C2',ruta:0,kort:skjuten}])!;
+  const en=ensam({...mall,frames:f,frameCount:f.length},7);
+  for(let i=0;i<2*f.length-1;i++) {
+    const sak=bilden(en,i/(2*mall.fps)).frame.bord!;
+    assert.equal(sak.flatMap(b=>b.kortlagen!).filter(k=>k.rygg).length,1);
+  }
+  const gammal=bunt(f.at(-1)!)!, dubbel=medKortenISlasken(f.at(-1)!,gammal).bord!;
+  assert.equal(dubbel[0].antal,2);
+  assert.equal(new Set(dubbel[0].kortlagen!.map(k=>k.id)).size,2);
+});
 
 test('en spelad giv lämnar D.C7 och P7.C7 stilla tills handen samlar vart och ett i sitt verkliga läge', () => {
   const samling = las('samling-grund'), p7 = samling.rader['P7.C7'];
@@ -88,5 +160,11 @@ test('alla 56 kort kan tas upp med handkontakt och samma benlängder på varje d
     }
     assert.equal(tagna.size, 56);
     assert.equal(bunt(f.at(-1)!)!.antal, 56);
+    const egen=ensam({...m,frames:f,frameCount:f.length},7), start=f.findIndex(r=>r.kallruta!==undefined);
+    assert.ok(start>0);
+    for(let i=8*(start-1);i<=8*(f.length-1);i++) {
+      const h=bilden(egen,i/(m.fps*8)).frame.R;
+      assert.deepEqual(handFaults(h.p as Vec3[],1,boneLengths(f[0].R.p as Vec3[]),null),[],namn+' tjock bunt ruta '+i/8);
+    }
   }
 });

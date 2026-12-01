@@ -9,6 +9,7 @@
 // (dockan/tester/editor-tagning.test.ts) läser och skriver en tagning likadant.
 import {valdaLivsdelar} from './livsdelar.ts';
 import {arKallmoment} from './kallmoment.ts';
+import {arBordskort} from './kortinsamling.ts';
 import {LEDER, LIVSDELAR, UTTRYCK, type Andring, type LagtUttryck, type Led, type Liv, type Livsdel, type Uttrycksnamn} from './rorelse.ts';
 import {somKamera, type Kamera} from '../../standarden/kameror.ts';
 
@@ -33,7 +34,7 @@ export type Tagning = {
    * sätts in igen), och om de spelas som en sekvens (var rörelse en del) eller en ensam (en giv i sina tre delar). `plats`,
    * `kort` och `kalla` är valen i panelen som ledde dit, för knapparna.
    */
-  spelas: {rorelser: string[]; sekvens: boolean; plats: number | null; kort: number | null; kalla: string | null};
+  spelas: {rorelser: string[]; sekvens: boolean; plats: number | null; kort: number | null; kalla: string | null; bordskort?: string[]};
   /** Farten per del (1 är rörelsens egen), eller null för rörelsens egen takt. */
   fart: number[] | null;
   andringar: Andring[];
@@ -124,6 +125,8 @@ export function lasTagning(varde: unknown): {tagning: Tagning; fel: null} | {tag
   const s = varde.spelas;
   if (!sak(s) || !Array.isArray(s.rorelser) || !s.rorelser.length || s.rorelser.length > 80 || !s.rorelser.every(n => typeof n === 'string' && RORELSE.test(n) && n.length <= 120)) return nej('den säger inte vilka rörelser som spelas');
   const rorelser = s.rorelser as string[], sekvens = s.sekvens === true;
+  const bordskort = s.bordskort;
+  if (bordskort !== undefined && (!arBordskort(bordskort) || sekvens || rorelser[0] !== `lyft-${varde.docka}-kort-in`)) return nej('kortuppställningen ska ange unika kort till Samla in korten');
   if (!sekvens && rorelser.length !== 1) return nej('flera rörelser spelas bara som en sekvens');
   if (sekvens && !rorelser.every(n => n.startsWith(`lyft-${varde.docka}-`))) return nej('en sekvens tar bara dockans egna rörelser');
   const heltal = (x: unknown) => x === null || x === undefined ? null : Number.isInteger(x) && (x as number) >= 1 && (x as number) <= 7 ? x as number : NaN;
@@ -166,7 +169,7 @@ export function lasTagning(varde: unknown): {tagning: Tagning; fel: null} | {tag
   const m = forsta ? null : varde.marken;
   if (m !== null && m !== undefined && !(sak(m) && Object.keys(m).length <= 200 && Object.entries(m).every(([n, v]) => RORELSE.test(n) && n.length <= 120 && typeof v === 'string' && MARKE.test(v)))) return nej('rörelsernas märken håller inte');
   const marken = sak(m) ? {...m as Record<string, string>} : null;
-  return {tagning: {version: VERSION, namn: namn as string, titel, docka: varde.docka, spelas: {rorelser: [...rorelser], sekvens, plats, kort, kalla}, fart: fart as number[] | null, andringar, uttryck: {hallet, lagda}, liv,
+  return {tagning: {version: VERSION, namn: namn as string, titel, docka: varde.docka, spelas: {rorelser: [...rorelser], sekvens, plats, kort, kalla, ...(bordskort !== undefined ? {bordskort: [...bordskort]} : {})}, fart: fart as number[] | null, andringar, uttryck: {hallet, lagda}, liv,
     utseende: {nyckel, rygg}, synligt, kamera: {namn: kamera, vy, lins, ur}, marken, sparad: typeof varde.sparad === 'string' ? varde.sparad.slice(0, 40) : ''}, fel: null};
 }
 
@@ -251,6 +254,7 @@ export function adressAv(t: Tagning): Record<string, string> {
   return {docka: t.docka, ...(t.spelas.plats ? {plats: String(t.spelas.plats)} : {}),
     ...(t.spelas.sekvens ? {sekvens: t.spelas.rorelser.map(n => n.slice(efter.length)).join(',')} : kallsegment ? {kallsegment} : {giv: t.spelas.rorelser[0]}),
     ...(t.spelas.kalla ? {kalla: t.spelas.kalla} : {}),
+    ...(t.spelas.bordskort !== undefined ? {bordskort: t.spelas.bordskort.join(',')} : {}),
     ...(t.utseende.nyckel ? {utseende: 'nyckel', ...(t.utseende.rygg ? {rygg: t.utseende.rygg} : {})} : {}),
     kamera: t.kamera.namn, ...(t.kamera.namn === 'fri' ? friAdress(t.kamera) : {})};
 }

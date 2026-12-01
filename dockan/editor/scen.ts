@@ -164,6 +164,7 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
         kort.position.x = lage?.x ?? 0;
         kort.position.z = lage?.z ?? 0;
         kort.rotation.y = lage?.yaw ?? 0;
+        kort.rotation.z = lage?.rygg ? Math.PI : 0;
       });
       bunt.position.set(s.c[0], s.c[1], s.c[2]); bunt.rotation.y = s.yaw ?? 0;
     });

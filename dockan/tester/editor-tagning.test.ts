@@ -20,6 +20,7 @@ import {BREDVID, NAMN_MEST, VERSION, adressAv, filmnamn, gjordaOm, lasTagning, n
 import {TAGNINGAR, VEM_RADERAR, tagningar} from '../editor/tagningar.ts';
 import {inspelningar, type Gor} from '../editor/inspelning.ts';
 import {PLATSER, platsFor} from '../../lagret/karta.ts';
+import {bordskortsnamn} from '../editor/kortinsamling.ts';
 
 /**
  * En tagning med allt i: en ändring med vridning, farten per del, ett uttryck som hålls och ett som står kvar på tidslinjen,
@@ -40,6 +41,25 @@ const gammal = () => ({version: 1, namn: 'gammal', titel: 'Gammal', docka: 'grun
   utseende: {nyckel: false, rygg: null}, kamera: {namn: 'fri', vy: [-21.33, 4.841, -11.722, 0, -0.15, -1.408]}, sparad: '2026-11-29T10:00:00.000Z'});
 const medRot = async (gor: (rot: string) => Promise<void>) => { const rot = mkdtempSync(path.join(tmpdir(), 'editor-tagning-')); try { await gor(rot); } finally { rmSync(rot, {recursive: true, force: true, maxRetries: 5}); } };
 const data = <X>(s: {data?: unknown}) => s.data as X;
+
+test('uppställningen följer tagningen, också ett uttryckligen tomt bord', () => {
+  const t = full(), giv = 'lyft-grund-kort-in';
+  const alla = ['D','P1','P2','P3','P4','P5','P6','P7'].flatMap(s => Array.from({length:7},(_,i) => s+'.C'+(i+1)));
+  const nyckel = bordskortsnamn(alla);
+  assert.equal(nyckel,bordskortsnamn([...alla].reverse()));
+  assert.notEqual(nyckel,bordskortsnamn(alla.slice(1)));
+  const fil = filmnamn({tagning:null,rorelse:giv+'-'+nyckel,del:'allt',kamera:'plats7',docka:'grund',nyckel:false});
+  assert.ok(fil.length + '.tagning.json'.length <= 255 && !/[<>:"/\\|?*]/.test(fil));
+  for (const bordskort of [undefined, [], ['D.C1','D.C2','P7.C1','P7.C2'], alla]) {
+    const spelas = {...t.spelas, rorelser: [giv], ...(bordskort !== undefined ? {bordskort} : {})};
+    const tagning = lasTagning({...t, spelas}).tagning!;
+    const igen = lasTagning(JSON.parse(somText(tagning))).tagning!;
+    assert.deepEqual(igen.spelas.bordskort, bordskort);
+    assert.equal(adressAv(igen).giv, giv);
+    assert.equal(adressAv(igen).bordskort,bordskort?.join(','));
+  }
+  assert.ok(lasTagning({...t,spelas:{...t.spelas,bordskort:[]}}).fel);
+});
 
 test('a take comes back from its text as it was, number for number, and anything that is not a take is refused with a plain reason', () => {
   const t = full(), tillbaka = lasTagning(JSON.parse(somText(t)));

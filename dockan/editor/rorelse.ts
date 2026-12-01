@@ -10,7 +10,7 @@ import {brott, hallInom, type Granser, type Slag, type Stopp} from './kroppens-g
 import {liveShoeCard} from '../../standarden/table-live.ts';
 import {CARD, cross as kryss3} from '../../standarden/space.ts';
 import {arm, turned} from '../kropp/body.ts';
-import {behallKortensLagen, tummeVidBunt} from './kortinsamling.ts';
+import {anpassatNyp, behallKortensLagen, medKortenISlasken, tummeVidBunt} from './kortinsamling.ts';
 import type {Livsdel} from './livsdelar.ts';
 export {LIVSDELAR, type Livsdel} from './livsdelar.ts';
 import {foljBenen} from './filmens-ben.ts';
@@ -31,8 +31,10 @@ export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: numb
  */
 export type Ansikte = Record<string, number>;
 /** tumgrepp är andelen av höger tumgrepp som ligger mot buntens översta kort. */
-export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number; kortlagen?: {id?: number; x: number; z: number; yaw: number}[]};
-export type Frame = {t?: number; filmgrepp?: 'R' | 'L'; card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
+export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number; kortlagen?: {id?: number; x: number; z: number; yaw: number; rygg?: boolean}[]};
+/** kallruta är den fristående insamlingens ruta som ger kropp och hand vid
+ * slasken. Fingergreppet kan fortfarande vara anpassat till nya kortantalet. */
+export type Frame = {t?: number; filmgrepp?: 'R' | 'L'; kallruta?: number; anpassadTumme?: true; card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
 /** Ett mätt avsnitt av filmen. Saknade handpunkter har en neutral fingerform på dockan. */
 export type Kallsegment = {id: string; kat: string; hand: string; dealer: string; sekunder: [number, number]; antalRutor: number; saknadeHandrutor: {R: number; L: number}};
 export type Kallrorelse = Omit<Motion, 'frames' | 'kallsegment'> & {kallsegment: Kallsegment; frames: (Omit<Frame, 'card'> & {card: null; t: number; synligaFingrar: {R: boolean; L: boolean}})[]};
@@ -42,8 +44,8 @@ export function spelbartKallsegment(m: Kallrorelse): Motion {
   return {...m, frames: m.frames.map(f => ({...f, card: sko}))};
 }
 /** En lyft rörelse som den ligger i dockan/rorelser (bara det editorn läser). */
-export type Motion = {kallsegment?: Kallsegment; fps: number; frameCount: number; hip: number[]; frames: Frame[]; leavesShoe: number; edge: number[]; folds: number; rests: number; doll?: string; film?: string;
-  insamling?: {kallplatser: string[]; allaPlatser: Frame[]; underlag: string};
+export type Motion = {about?: string; kallsegment?: Kallsegment; fps: number; frameCount: number; hip: number[]; frames: Frame[]; leavesShoe: number; edge: number[]; folds: number; rests: number; doll?: string; film?: string;
+  insamling?: {kallplatser: string[]; allaPlatser: Frame[]; underlag: string; bordskort?: string[]};
   /** Ankaret rörelsen börjar och slutar i (rörelseschemats namn: A1, A2.3, A2M), i de lyfta rörelserna vid livebordet. */
   ankare?: {borjan: string; slut: string};
   /**
@@ -246,7 +248,7 @@ export function ensam(m: Motion, plats: number): Foljd {
   const slut = kalltider?.at(-1) ?? (n - 1) / fps, giv = arGiv(m), tider = kortetsTider(m);
   if (m.made && 'helkropp' in m.made) {
     const id = m.made.moment?.id;
-    const griphand = id === 'VAND-EGET' ? 'L' : id === 'KORT-IN' && frames[0].bord?.some(b => b.kortlagen) ? 'R' : undefined;
+    const griphand = id === 'VAND-EGET' ? 'L' : id === 'KORT-IN' && frames[0].bord?.some(b => b.kortlagen && !b.plats?.includes('.')) ? 'R' : undefined;
     if (griphand) for (const ruta of frames) ruta.filmgrepp = griphand;
   }
   // (delarna: en giv delas vid rutan där kortet lämnar skon och där det ligger; en rörelse utan giv är en del)
@@ -383,6 +385,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   const klipp = rorelser.map((x, k) => k + 1 < rorelser.length ? klippFor(x, rorelser[k + 1]) : null);
   const livstycken: Livstycke[] = [], frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], kort: Korttid[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: [], klipp};
   const kropp = (f: Frame) => [f.h, f.g, ...(['R', 'L'] as const).flatMap(k => [f[k].s, f[k].e, f[k].w, ...f[k].p])];
+  let slask: Bordssak | undefined;
   rorelser.forEach((x, k) => {
     const r = x.rorelse, plats = platsFor(r);
     // I en spelad runda ligger de faktiskt utdelade korten på vårt bords kortplatser.
@@ -429,6 +432,11 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
         }
       }
     }
+    if (slask) {
+      const gamla = slask;
+      e.frames = e.frames.map(f => medKortenISlasken(f, gamla));
+    }
+    slask = e.frames[n - 1].bord?.find(b => b.plats === 'lada');
     livstycken.push(livstycke(spelad, off, n));
     frames.push(...e.frames.slice(bort, n)); held.push(...e.held.slice(bort, n)); kortTecken.push(...e.kortTecken.slice(bort, n));
     // (kortets tider är rörelsens egna, flyttade till dess plats i sekvensen; det som aldrig händer står kvar som oändligt)
@@ -550,6 +558,12 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
   if (b.filmgrepp && k > 1e-8 && k < 1 - 1e-8) {
     foljBenen(R, a.R, b.R, k, 'R', b.filmgrepp);
     foljBenen(L, a.L, b.L, k, 'L', b.filmgrepp);
+    if (a.anpassadTumme || b.anpassadTumme) {
+      // Vid tjocka buntar rullar tummens böjplan om dess rot. Lös lederna
+      // även i mellanrutan med dynan på samma bana som buntens översta kort.
+      const pol = sub(mix(a.R.p[2], b.R.p[2], k), R.p[1]) as V3;
+      R.p = anpassatNyp(R.p as V3[], mix(a.R.p[4], b.R.p[4], k), pol);
+    }
   }
   // Ansiktet, där rörelsen har ett (de lyfta rörelserna vid livebordet bär dealerns min i fältet a): varje form blandad
   // mellan de två rutorna. En rörelse utan ansikte får inget.
@@ -558,17 +572,39 @@ export function rutaVid(f: Foljd, t: number): {frame: Frame; held: {R: number; L
   // utan hv har huvudet mot blicken. Utan dem siktar dockans huvud på blicken g och inte på dealerns huvud: så föll fjärde
   // och femte försöket av lyftet 2026-11-27)
   const huvud = a.hv || b.hv ? {hv: mix(a.hv ?? a.g, b.hv ?? b.g, k)} : {}, tipp = a.ht !== undefined || b.ht !== undefined ? {ht: (a.ht ?? 0) + ((b.ht ?? 0) - (a.ht ?? 0)) * k} : {};
-  const bord = k === 1 ? b.bord : a.bord?.map((sak, j) => {
+  let bord = k === 1 ? b.bord : a.bord?.map((sak, j) => {
     const nasta = sak.plats ? b.bord?.find(s => s.plats === sak.plats && s.slag === sak.slag) : b.bord?.[j];
     if (!nasta || sak.slag !== nasta.slag || sak.plats !== nasta.plats) return sak;
     const vinkel = (nasta.yaw ?? 0) - (sak.yaw ?? 0);
     const kortlagen=sak.kortlagen?.map((q,i)=>{
       const r=(q.id===undefined?nasta.kortlagen?.[i]:nasta.kortlagen?.find(s=>s.id===q.id))??q;
       const vinkel=r.yaw-q.yaw;
-      return {id:q.id,x:q.x+(r.x-q.x)*k,z:q.z+(r.z-q.z)*k,yaw:q.yaw+Math.atan2(Math.sin(2*vinkel),Math.cos(2*vinkel))*k/2};
+      return {...q,x:q.x+(r.x-q.x)*k,z:q.z+(r.z-q.z)*k,yaw:q.yaw+Math.atan2(Math.sin(2*vinkel),Math.cos(2*vinkel))*k/2};
     });
-    return {...sak, c: mix(sak.c, nasta.c, k), yaw: (sak.yaw ?? 0) + Math.atan2(Math.sin(vinkel), Math.cos(vinkel)) * k,...(kortlagen?{kortlagen}:{})};
+    const c = mix(sak.c, nasta.c, k), nederst = sak.kortlagen?.[0]?.id;
+    if (sak.plats === 'hand' && nasta.antal > sak.antal && nederst !== undefined) {
+      // Före upptagsrutan syns bara gamla lager: deras botten ligger ovanpå
+      // det nya kortet som fortfarande syns utlagt i denna mellanruta.
+      const upp = nasta.kortlagen?.findIndex(q => q.id === nederst) ?? 0;
+      c[1] += Math.max(0, upp) * CARD.thickness * k;
+    }
+    return {...sak, c, yaw: (sak.yaw ?? 0) + Math.atan2(Math.sin(vinkel), Math.cos(vinkel)) * k,...(kortlagen?{kortlagen}:{})};
   });
+  if (k > 0 && k < 1 && bord && b.filmgrepp) {
+    const hand = bord.find(s => s.plats === 'hand'), kvar = bord.filter(s => s.plats?.includes('.'));
+    if (hand && kvar.length) {
+      const kortyta = (s: Bordssak): Card => ({c:s.c, l:[Math.sin(s.yaw ?? 0),0,Math.cos(s.yaw ?? 0)], n:[0,1,0]});
+      const botten = kortyta(hand);
+      const dy = kvar.reduce((h,s) => kortOverlappar(botten,kortyta(s)) ? Math.max(h,s.c[1]+CARD.thickness-hand.c[1]) : h, 0);
+      if (dy > 1e-8) {
+        bord = bord.map(s => s === hand ? {...s,c:add(s.c,[0,dy,0])} : s);
+        const led = b.filmgrepp === 'R' ? R : L;
+        const ben = {upperArm:dist(led.s,led.e), forearm:dist(led.e,led.w)};
+        led.w = add(led.w,[0,dy,0]); led.p = led.p.map(p => add(p,[0,dy,0]));
+        led.e = arm(led.s as V3,led.w as V3,sub(led.e,led.s),ben).elbow;
+      }
+    }
+  }
   return {frame: {card, ...(bord ? {bord} : {}), R, L, h: mix(a.h, b.h, k), g: mix(a.g, b.g, k), ...huvud, ...tipp, ...(ansikte ? {a: ansikte} : {})}, held,
     stilla: {R: si.R + (sj.R - si.R) * k, L: si.L + (sj.L - si.L) * k}};
 }

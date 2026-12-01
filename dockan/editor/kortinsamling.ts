@@ -1,10 +1,12 @@
 // Den allmänna insamlingen i en runda går via C1 på varje plats. Därifrån följer
 // handen de kort som verkligen ligger på filten innan den fortsätter mot lådan.
 import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
-import {LIVE} from '../../standarden/table-live.ts';
+import {LIVE, liveCardCorners, liveCardHeading, liveCardOutline, liveOverlap} from '../../standarden/table-live.ts';
 import {skivan, BALL} from '../kropp/lyft.ts';
 import {arm, turned} from '../kropp/body.ts';
 import {nypMedTummen, swung} from '../kropp/hand-pose.ts';
+import {handFaults} from '../kropp/hand-rule.ts';
+import {foljBenen} from './filmens-ben.ts';
 import type {Bordssak, Frame, Motion, Sekvens} from './rorelse.ts';
 
 type Lage = {c: Vec3; yaw: number};
@@ -16,6 +18,44 @@ const kurs = (p: Vec3, fran: Vec3) => Math.atan2(p[0] - fran[0], p[2] - fran[2])
 const avstand = (a: Vec3, b: Vec3) => length(sub(a, b));
 const vrid = (p: number[], kring: Vec3, v: number) => add(kring, turned(sub(p as Vec3, kring), upp, v));
 const lage = (b: Bordssak): Lage => ({c: b.c as Vec3, yaw: b.yaw ?? 0});
+
+/** Ett uttryckligt bord får vara tomt. Varje stol eller dealer har sju
+ * adresserade kort och varje kort kan ligga på bordet en gång. */
+export function arBordskort(v: unknown): v is string[] {
+  return Array.isArray(v) && v.length <= 56 && v.every(k => typeof k === 'string' && /^(D|P[1-7])\.C[1-7]$/.test(k)) && new Set(v).size === v.length;
+}
+
+/** Kort filnamn för samma uppställning i alla kameror. En bit per kort på
+ * varje plats räcker även för samtliga 56. Tagningen bär de fulla namnen. */
+export function bordskortsnamn(kort: readonly string[]): string {
+  const mask = new Map<string, number>();
+  for (const id of kort) {
+    const [plats, nr] = id.split('.C');
+    mask.set(plats, (mask.get(plats) ?? 0) | 1 << (Number(nr)-1));
+  }
+  return 'bord-' + ([...mask.keys()].sort().map(p => p.toLowerCase() + mask.get(p)!.toString(16)).join('-') || 'tomt');
+}
+
+/** Fristående insamling använder standardens kortplatser. I en spelad
+ * sekvens tar behallKortensLagen i stället kortens verkliga slutlägen. */
+export function insamlingForUppstallning(m: Motion, kort: readonly string[]): Motion {
+  if (m.made?.moment?.id !== 'KORT-IN') throw Error('Bordskort kan väljas för rörelsen Samla in korten.');
+  if (!arBordskort(kort)) throw Error('Välj unika kort från D.C1–D.C7 eller P1.C1–P7.C7.');
+  const ytor: {horn: Vec3[]; lager: number}[] = [];
+  const lagda = [...kort].sort().map(plats => {
+    const p = LIVE.cards[plats], horn = liveCardCorners(plats)!;
+    const lager = ytor.reduce((hogst, q) => liveOverlap(horn, q.horn) ? Math.max(hogst, q.lager + 1) : hogst, 0);
+    ytor.push({horn, lager});
+    const yaw = -liveCardHeading(p);
+    return {ruta: 0, plats, kort: {c: [p.at[0], (lager + 0.5) * CARD.thickness, p.at[2]], l: [Math.sin(yaw), 0, Math.cos(yaw)], n: [0, 1, 0]}};
+  });
+  const frames = behallKortensLagen(m, lagda);
+  if (!frames) throw Error('Rörelsen saknar insamlingsväg för de valda kortplatserna.');
+  const om = !kort.length ? 'Tom filt. Dockan går från A1 direkt till A1S.'
+    : 'Kort på valda platser. Kroppens väg och greppet anpassas till filten och buntens tjocklek. Vid slasken följer rörelsen Danilos slutspår och dess återgång till A1S.';
+  return {...m, frames, frameCount: frames.length, about: om,
+    ...(m.insamling ? {insamling: {...m.insamling, bordskort: [...kort]}} : {})};
+}
 
 function luftTillBunt(p: number[], b: Bordssak) {
   const [x, y, z] = sub(p as Vec3, b.c as Vec3), v = b.yaw ?? 0;
@@ -87,8 +127,163 @@ function underHanden(f: Frame, bunt: Bordssak, mal: Lage, hip: Vec3): Frame {
 export function tummeVidBunt(f: Frame, bunt: Bordssak, antal: number) {
   if (!bunt.tumgrepp || !antal || antal === bunt.antal) return;
   const p = f.R.p as Vec3[], hojd = (antal - bunt.antal) * CARD.thickness * bunt.tumgrepp;
-  const pol = add(sub(p[2], p[1]), mul([0, 5.4, 6.25], Math.max(0, hojd)));
-  f.R = {...f.R, p: nypMedTummen(p, add(p[4], [0, hojd, 0]), pol)};
+  const pol = f.kallruta === undefined ? add(sub(p[2], p[1]), mul([0, 5.4, 6.25], Math.max(0, hojd))) : sub(p[2], p[1]);
+  f.R = {...f.R, p: anpassatNyp(p, add(p[4], [0, hojd, 0]), pol)};
+  f.anpassadTumme = true;
+}
+
+export function anpassatNyp(p: Vec3[], mal: Vec3, pol: Vec3) {
+  const axel = unit(sub(mal, p[1]));
+  let grepp = nypMedTummen(p, mal, pol);
+  const skaver = (q: Vec3[]) => handFaults(q, 1, null, null).some(e => e.fingers.includes(0));
+  // En högre bunt kan tränga en av tummens inre leder mot långfingret.
+  // Rulla dess böjplan minsta nödvändiga vinkel, med dynan kvar på ovansidan.
+  if (skaver(grepp)) {
+    for (let grader = 1; grader <= 45; grader++) {
+      const fri = [1,-1].map(s => nypMedTummen(p, mal, turned(pol, axel, s * grader * Math.PI / 180))).find(q => !skaver(q));
+      if (fri) { grepp = fri; break; }
+    }
+  }
+  return grepp;
+}
+
+/** Kort som redan lagts i slasken syns under nästa rörelse. En andra bunt
+ * faller mot deras överkant och blir de översta lagren vid första kontakt. */
+export function medKortenISlasken(f: Frame, gamla: Bordssak): Frame {
+  const saker = f.bord ?? [], ny = saker.find(b => b.plats === 'lada');
+  if (!ny) return {...f, bord: [...saker, gamla]};
+  const andra = saker.filter(b => b !== ny);
+  if (ny.c[1] > gamla.c[1] + gamla.antal * CARD.thickness)
+    return {...f, bord: [...andra, gamla, {...ny, plats: 'overLadan'}]};
+  const lagen = (b: Bordssak) => b.kortlagen ?? Array.from({length: b.antal}, (_, id) => ({id, x: 0, z: 0, yaw: 0}));
+  const fore = lagen(gamla), efter = lagen(ny);
+  const yaw = (ny.yaw ?? 0) - (gamla.yaw ?? 0);
+  const dv = turned(sub(ny.c as Vec3, gamla.c as Vec3), upp, -(gamla.yaw ?? 0));
+  const start = 1 + Math.max(-1, ...fore.map((p, i) => p.id ?? i));
+  const kortlagen = fore.concat(efter.map((p, i) => {
+    const v = add(turned([p.x, 0, p.z], upp, yaw), dv);
+    return {...p, id: start + i, yaw: yaw + p.yaw, x: v[0], z: v[2]};
+  }));
+  return {...f, bord: [...andra, {...gamla, antal: gamla.antal + ny.antal, kortlagen}]};
+}
+
+const mellan = (a: number[], b: number[], k: number): Vec3 => add(a as Vec3, mul(sub(b as Vec3, a as Vec3), k));
+const buren = (f: Frame) => f.bord?.find(b => b.plats === 'hand');
+
+/** Gå utan stopp mellan två bevarade ställningar. När bunten ligger under
+ * fingrarna följer den samma linje över filten. */
+function genvag(a: Frame, b: Frame, fps: number, bar: boolean): Frame[] {
+  const A = buren(a), B = buren(b);
+  const stracka = Math.max(...sidor.map(s => avstand(a[s].w as Vec3, b[s].w as Vec3)),
+    A && B ? avstand(A.c as Vec3, B.c as Vec3) : 0);
+  const steg = Math.max(2, Math.ceil(fps * stracka / 0.62)), frames: Frame[] = [];
+  for (let i = 1; i < steg; i++) {
+    const u = i / steg, k = u * u * (3 - 2 * u);
+    const f: Frame = {...a, h: mellan(a.h, b.h, k), g: mellan(a.g, b.g, k)};
+    if (a.hv || b.hv) f.hv = mellan(a.hv ?? a.g, b.hv ?? b.g, k);
+    if (a.ht !== undefined || b.ht !== undefined) f.ht = (a.ht ?? 0) * (1 - k) + (b.ht ?? 0) * k;
+    for (const s of sidor) {
+      const led = a[s], slut = b[s];
+      const luft = bar ? 0 : Math.min(0.055, 0.22 * avstand(led.w as Vec3, slut.w as Vec3)) * Math.sin(Math.PI * u);
+      const upp: Vec3 = [0, luft, 0];
+      const hand = {...led, s: mellan(led.s, slut.s, k), e: mellan(led.e, slut.e, k), w: add(mellan(led.w, slut.w, k), upp),
+        p: led.p.map((p, j) => add(mellan(p, slut.p[j], k), upp)), k: led.k * (1 - k) + slut.k * k};
+      const deltar = bar && A && B && led.p.some(p => luftTillBunt(p, A) < 0.016) && slut.p.some(p => luftTillBunt(p, B) < 0.016);
+      // En längre förflyttning kan vrida handflatan nästan ett kvarts varv.
+      // Blanda då själva ledernas vinklar och behåll bara stöddynans bana.
+      foljBenen(hand, led, slut, k, s, s === 'L' ? 'R' : 'L');
+      if (deltar && A && B) {
+        const toppar = [4, 8, 12, 16, 20];
+        const gap = (j: number) => luftTillBunt(led.p[j], A) + luftTillBunt(slut.p[j], B);
+        const topp = toppar.reduce((a,b) => gap(a) <= gap(b) ? a : b);
+        const till = sub(mellan(led.p[topp], slut.p[topp], k), hand.p[topp]);
+        hand.w = add(hand.w, till); hand.p = hand.p.map(p => add(p, till));
+      }
+      hand.e = ledMotHand(hand.s, hand.w, sub(hand.e, hand.s), {upperArm: avstand(led.s as Vec3, led.e as Vec3), forearm: avstand(led.e as Vec3, led.w as Vec3)}, unit(sub(hand.p[9], hand.w))).elbow;
+      f[s] = hand;
+    }
+    if (A && B) {
+      const bunt = {...A, c: mellan(A.c, B.c, k), yaw: (A.yaw ?? 0) + vinkel((B.yaw ?? 0) - (A.yaw ?? 0)) * k};
+      f.bord = a.bord!.map(obj => obj === A ? bunt : obj);
+    }
+    frames.push(f);
+  }
+  return frames;
+}
+
+/** De åtta ställningarna är mall för samma bord. Behåll de upptag som
+ * används, överlämningen mitt på bordet om vänstern samlar, och högertummens
+ * upptag på vägen in i lådan. Inga kort på bordet ger enbart A1 → A1S. */
+function vagForPlatser(m: Motion, original: Frame[], valda: Set<string>): Frame[] {
+  const fps = m.fps;
+  if (!valda.size) {
+    const a = {...original[0], bord: []}, b = {...original.at(-1)!, bord: []};
+    return [a, ...genvag(a, b, fps, false), b];
+  }
+  if (valda.size === 8) return original;
+  const bar = new Set<number>([0, original.length - 1]);
+  const filmd = valda.has('D') && ['P1','P2','P3','P4'].every(p => !valda.has(p))
+    ? filmensDealerupptag(m, original) : null;
+  const harVanster = !filmd && [...valda].some(p => ['D', 'P1', 'P2', 'P3', 'P4'].includes(p));
+  let forstaUpptag = Infinity;
+  let dealer = -1;
+  for (let i = 1; i < original.length; i++) {
+    const fore = original[i-1].bord ?? [], nu = original[i].bord ?? [];
+    const stol = fore.find(s => s.plats && /^(D|P[1-7])$/.test(s.plats) && !nu.some(b => b.plats === s.plats))?.plats;
+    if (!stol) continue;
+    if (stol === 'D') dealer = i;
+    if (valda.has(stol)) { bar.add(i); forstaUpptag = Math.min(forstaUpptag, i); }
+    if (stol === 'P4' && harVanster) for (let f = i - Math.ceil(fps * 0.35); f <= i + Math.ceil(fps * 0.30); f++) bar.add(f);
+    if (stol === 'P7') for (let f = i - (forstaUpptag < i ? Math.ceil(fps * 0.36) : 0); f < original.length; f++) bar.add(f);
+  }
+  const val = [...bar].sort((a,b) => a-b), rutor = [original[0]];
+  const mall = (i: number) => i === dealer && filmd ? filmd : original[i];
+  for (let i = 1; i < val.length; i++) {
+    const a = val[i-1], b = val[i];
+    if (b-a > 1) rutor.push(...genvag(mall(a), mall(b), fps, a >= forstaUpptag));
+    rutor.push(mall(b));
+  }
+  return rutor;
+}
+
+/** I Danilos runda tar högern dealerns egna kort. När bara högra delen av
+ * bordet återstår kan samma hand fortsätta hela vägen till slasken. Välj
+ * det observerade D-upptag som ligger närmast vår kortplats och behåll
+ * dess fingerställning när de få centimeternas skillnad passas till filten. */
+function filmensDealerupptag(m: Motion, original: Frame[]): Frame | null {
+  const d = original[0].bord?.find(o => o.plats === 'D');
+  if (!d || !m.insamling) return null;
+  let bast: Frame | null = null, minst = Infinity;
+  for (const f of m.frames) {
+    const b = buren(f), kvar = f.bord?.find(o => o.plats === 'D');
+    if (b && avstand(b.c as Vec3, d.c as Vec3) < minst && sidor.every(s =>
+      !handFaults(f[s].p as Vec3[], s === 'R' ? 1 : -1, null, null).length)) {
+      bast = f; minst = avstand(b.c as Vec3, d.c as Vec3);
+    }
+    if (!kvar) break;
+  }
+  const mal = original.find(f => !f.bord?.some(o => o.plats === 'D')), b = bast && buren(bast);
+  if (!bast || !b || !mal) return null;
+  const riktad = underHanden(bast, b, lage(d), m.hip as Vec3);
+  return {...riktad, bord: mal.bord!.map(obj => obj.plats === 'hand' ? {...obj, c: [...d.c], yaw: d.yaw} : obj)};
+}
+
+/** I Danilos segment och i den omriktade vägen förs bunten in genom samma
+ * öppning. Följ filmspårets kropp, hand och lådans egna faser från det
+ * gemensamma läget, sedan dess befintliga återgång till A1S. */
+function tillKallansSlut(m: Motion, vag: Frame[]): Frame[] {
+  if (!m.insamling || !vag.some(buren)) return vag;
+  const slut = (f: Frame) => f.bord?.find(b => b.plats === 'lada');
+  const oppning = slut(m.frames.at(-1)!);
+  if (!oppning) return vag;
+  const axel = (f: Frame) => {
+    const b = buren(f);
+    return !!b && b.c[1] > LIVE.box.height && Math.hypot(b.c[0]-oppning.c[0], b.c[2]-oppning.c[2]) < 0.006;
+  };
+  const fran = vag.findIndex(axel), till = m.frames.findIndex(axel);
+  if (fran < 0 || till < 0) return vag;
+  return [...vag.slice(0, fran + 1), ...genvag(vag[fran], m.frames[till], m.fps, true),
+    ...m.frames.slice(till).map((f, j) => ({...f, kallruta: till + j}))];
 }
 
 export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] | null {
@@ -104,24 +299,38 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
       const narmast = hogar.reduce((a, b) => avstand(a.c as Vec3, c) <= avstand(b.c as Vec3, c) ? a : b);
       plats = narmast.plats + '.egen' + i;
     }
-    return {slag: 'kortbunt' as const, plats, antal: 1, c, yaw: Math.atan2(kort.l[0], kort.l[2])};
+    const id = i, rygg = kort.n[1] < 0;
+    return {slag: 'kortbunt' as const, plats, antal: 1, c, yaw: Math.atan2(kort.l[0], kort.l[2]),
+      kortlagen: [{id, x: 0, z: 0, yaw: 0, ...(rygg ? {rygg: true} : {})}]};
   });
   const lager: NonNullable<Bordssak['kortlagen']> = [];
+  const kontur = (b: Bordssak, fri = 0) => liveCardOutline(b.c as Vec3, (b.yaw ?? 0) * 180 / Math.PI, fri);
+  const konturer = new Map(kvar.map(k => [k, kontur(k)]));
+  const valda = new Set(kvar.map(k => k.plats!.split('.')[0]));
+  const vag = tillKallansSlut(m, vagForPlatser(m, original, valda));
   const frames: Frame[] = [], hip = m.hip as Vec3;
-  const lagg = (f: Frame, bunt?: Bordssak, vid?: Lage, vidUpptag = false) => {
+  const lagg = (f: Frame, bunt?: Bordssak, vid?: Lage, vidUpptag = false, nyssUpptaget = false) => {
     const antal = lagda.length - kvar.length, frame = {...f};
+    const mall = bunt && {...bunt, ...(vid ?? {})};
+    frame.filmgrepp = mall && !mall.tumgrepp && Math.min(...f.L.p.map(p => luftTillBunt(p, mall))) < Math.min(...f.R.p.map(p => luftTillBunt(p, mall))) ? 'L' : 'R';
     const underHand = antal + (vidUpptag ? 1 : 0);
-    frame.bord = bunt && antal ? [{...bunt, ...(vid ?? {}), antal, kortlagen: [...lager]}, ...kvar] : [...kvar];
-    if (bunt && underHand) {
+    let lyft = 0;
+    if (mall?.plats === 'hand' && antal && kvar.length && mall.c[1] < CARD.thickness * 7) {
+      // Bunten går upp på de liggande korten innan deras papper överlappar.
+      // Vid själva upptaget ligger det nyaste kortet kvar på sin starthöjd.
+      const horn = kontur(mall, nyssUpptaget ? 0 : 0.012);
+      lyft = kvar.reduce((n,k) => liveOverlap(horn, konturer.get(k)!) ? Math.max(n, k.c[1] + CARD.thickness - mall.c[1]) : n, 0);
+    }
+    frame.bord = mall && antal ? [{...mall, c: add(mall.c as Vec3,[0,lyft,0]), antal, kortlagen: [...lager]}, ...kvar] : [...kvar];
+    if (bunt && mall && underHand) {
       if (bunt.tumgrepp) tummeVidBunt(frame, bunt, underHand);
-      else if (bunt.plats === 'hand') {
-        const mall = {...bunt, ...(vid ?? {})};
+      if (bunt.plats === 'hand' && (!bunt.tumgrepp || lyft)) {
         for (const s of sidor) {
           const h = frame[s];
           const luft = Math.min(...h.p.map(p => luftTillBunt(p, mall)));
           const foljer = Math.max(0, Math.min(1, (0.020 - luft) / 0.009));
           // Fingerdynan följer högens verkliga överkant när handen skjuter den.
-          const dy = (underHand - bunt.antal) * CARD.thickness * foljer;
+          const dy = (lyft + (bunt.tumgrepp ? 0 : (underHand - bunt.antal) * CARD.thickness)) * foljer;
           if (Math.abs(dy) < 1e-8) continue;
           const p = h.p.map(q => add(q as Vec3, [0, dy, 0])), axel = h.s as Vec3;
           const ik = ledMotHand(axel, p[0], sub(h.e as Vec3, axel), {upperArm: avstand(axel, h.e as Vec3), forearm: avstand(h.e as Vec3, h.w as Vec3)}, unit(sub(p[9], p[0])));
@@ -131,10 +340,10 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
     }
     frames.push(frame);
   };
-  for (const [i, f] of original.entries()) {
+  for (const [i, f] of vag.entries()) {
     const bunt = f.bord?.find(b => b.plats === 'hand' || b.plats === 'lada');
-    const fore = original[i - 1]?.bord ?? [];
-    const stol = fore.find(b => stolar.includes(b.plats) && !f.bord?.some(s => s.plats === b.plats));
+    const fore = vag[i - 1]?.bord ?? [];
+    const stol = fore.find(b => b.plats && valda.has(b.plats) && !f.bord?.some(s => s.plats === b.plats));
     lagg(f, bunt);
     if (!stol || !bunt) continue;
     const start = lage(bunt);
@@ -153,8 +362,11 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
     };
     const grupp = kvar.filter(b => b.plats?.split('.')[0] === stol.plats);
     while (grupp.length) {
-      grupp.sort((a, b) => avstand(nu.c, a.c) - avstand(nu.c, b.c));
-      const kort = grupp.shift()!;
+      // Två kort som överlappar ligger i bestämd höjdordning. Nå det
+      // översta först; andra fria kort kan tas i närhetsordning.
+      const fria = grupp.filter(k => !grupp.some(b => b.c[1] > k.c[1] + 0.00005 && liveOverlap(konturer.get(k)!, konturer.get(b)!)));
+      const kort = fria.reduce((a, b) => avstand(nu.c, a.c) <= avstand(nu.c, b.c) ? a : b);
+      grupp.splice(grupp.indexOf(kort), 1);
       framTill(lage(kort));
       const stallaHanden = underHanden(f, bunt, nu, hip);
       lagg(stallaHanden, bunt, nu, true);
@@ -166,8 +378,8 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
       // Handen/bunten står still mitt på det utlagda kortet innan det tas upp.
       // Kortet utgör nu buntens understa lager, med samma mittpunkt och vinkel.
       kvar.splice(kvar.indexOf(kort), 1);
-      lager.unshift({x: 0, z: 0, yaw: vinkel(kort.yaw - nu.yaw)});
-      lagg(stallaHanden, bunt, nu);
+      lager.unshift({...kort.kortlagen[0], x: 0, z: 0, yaw: vinkel(kort.yaw - nu.yaw)});
+      lagg(stallaHanden, bunt, nu, false, true);
     }
     framTill(start);
   }
