@@ -52,7 +52,7 @@ export function kameraVy(k: Exclude<Kamera, 'fri'>): {pos: V3; mot: V3; fov: num
 /**
  * Utseendet. 'vanligt' är Blenders bord som det är. 'nyckel' är för film där dealern ska skiljas ut i efterhand och
  * läggas på vårt eget bord: bakgrunden i en ren grön färg och utan golv, bordet och markerbrickan gröna och utan tryck,
- * kasseringslådan borta, och korten i spårfärger (framsidan vit innanför en ram med ett märke i ett hörn; ryggen gul
+ * kasseringslådan synlig vid insamling, och korten i spårfärger (framsidan vit innanför en ram med ett märke i ett hörn; ryggen gul
  * med ram, ett märke i mitten och ett vid ena kortsidan), så att sidan och hörnen går att känna igen. Allt omkring
  * dealern är grönt (Jakob 2026-11-26: "Ska inte också typ bordet och allt omkring bli grönt … Så gör väl 'dealer'"),
  * som i filmerna, där efterarbetets urklippning bara mäter grönt; bakgrunden var först blå, men blått ligger
@@ -61,7 +61,7 @@ export function kameraVy(k: Exclude<Kamera, 'fri'>): {pos: V3; mot: V3; fov: num
  */
 export type Utseende = 'vanligt' | 'nyckel';
 /** Det som går att dölja i bilden: bordet, stolen och kortplatsernas markeringar från panelen, och dockan, kortet och skon från ett verktyg. */
-export type Synligt = 'bord' | 'stol' | 'platser' | 'docka' | 'kort' | 'sko';
+export type Synligt = 'bord' | 'stol' | 'platser' | 'docka' | 'kort' | 'sko' | 'slask';
 export const NYCKEL = {bakgrund: 0x00b140, bord: 0x00b140, kortrygg: 0xffd400, ram: 0x00c8ff, marke: 0xff2fd0, rodRygg: 0xb8333b};
 
 export type Scen = {
@@ -98,7 +98,7 @@ export type Scen = {
  *  lägen i rummet: kroppen ställs efter dem. */
 export type Docka = Livedocka;
 
-export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: Frame, laddar: (text: string) => void, utseende: Utseende, docka: Docka, rorelsensDocka: string | null | undefined, utanSkokort = false): Promise<Scen> {
+export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: Frame, laddar: (text: string) => void, utseende: Utseende, docka: Docka, rorelsensDocka: string | null | undefined, utanSkokort = false, nyckelslask = false): Promise<Scen> {
   const nyckel = utseende === 'nyckel', film = FILMBILD;
   const renderer = new T.WebGLRenderer({canvas, antialias: true}); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   // Ljuset, bakgrunden, golvet och bildens tonkurva är rummets (rum.ts); nyckelfärgerna får en ren bakgrund och inget golv.
@@ -247,13 +247,14 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   // dealern och skivans överkant.
   let bordRot: T.Object3D | null = null; const markeringar: T.Object3D[] = [];
   const bordUrl = prov('bord') ? `/dockan/bygge/modeller/bord/standardbord_${prov('bord')}.glb` : MODELLER.bord;
-  const bord = loadTable(bordUrl, scene, {utanSkokort, key: nyckel ? {table: NYCKEL.bord, cardBack: rodRygg ? NYCKEL.rodRygg : NYCKEL.kortrygg} : undefined, progress: share => laddar(`bordet ${Math.round(share * 100)} %`)}).then(b => {
+  const bord = loadTable(bordUrl, scene, {utanSkokort, key: nyckel ? {table: NYCKEL.bord, slask: nyckelslask, cardBack: rodRygg ? NYCKEL.rodRygg : NYCKEL.kortrygg} : undefined, progress: share => laddar(`bordet ${Math.round(share * 100)} %`)}).then(b => {
     if (!utanSkokort && !nyckel) tryckISkon(b.root, ryggfarg, papperskant);
     bordRot = b.root; markeringar.push(...b.marks);
     return {platser: b.places, maxMm: b.maxMm, kortP4Mm: b.cardP4Mm, kantZ: b.edgeZ, skivaY: b.topY};
   });
   // Dockan, kortet och skon döljs bara av ett verktyg (titta.ts --utan): bilden av bordet ensamt, som en utskuren dealer läggs på.
   const synlig = (vad: Synligt, pa: boolean) => { if (vad === 'stol') stolen.visible = pa; else if (vad === 'bord') { if (bordRot) bordRot.visible = pa; } else if (vad === 'docka') figure.root.visible = pa; else if (vad === 'kort') card.visible = pa;
+    else if (vad === 'slask') bordRot?.traverse(o => { if (o.name.startsWith('kassering_')) o.visible = pa; });
     else if (vad === 'sko') bordRot?.traverse(o => { if (/^sko/.test(o.name)) o.visible = pa && !doltSkokort(o.name,utanSkokort); }); else markeringar.forEach(o => { o.visible = pa; }); };
 
   const ram = () => { const W = canvas.clientWidth, H = canvas.clientHeight, a = film.width / film.height;

@@ -254,6 +254,10 @@ const canvas = $<HTMLCanvasElement>('#bild');
 const UTSEENDE: Utseende = query.get('utseende') === 'nyckel' ? 'nyckel' : 'vanligt';
 /** Kortets rygg med nyckelfärgerna (?rygg=rod: röd med vit kant, scen.ts), eller null för spårkortets gula. */
 const RYGG = UTSEENDE === 'nyckel' && query.get('rygg') === 'rod' ? 'rod' as const : null;
+// Ett öppnat original behåller den låda som faktiskt filmades; en ny insamling behöver den genom hela rörelsen.
+const NYCKELSLASK = UTSEENDE === 'nyckel' && (OPPNAD ? OPPNAD.tagning.utseende.slask === true
+  : query.get('slask') === '1' || RORELSERNA.some(r => r.rorelse.made?.moment?.id === 'KORT-IN'));
+
 /**
  * Den fria kamerans läge och punkten den vrids kring, sex tal i meter på tiondels millimeter: adressens `vy` och tagningens.
  * (på millimetern flyttade sig en närbild med smal lins 5 bildpunkter när tagningen öppnades igen)
@@ -276,7 +280,7 @@ const friOrd = (): Record<string, string> => friAdress({vy: friVy(), lins: egenL
 const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(NUPLATS), kamera, ...(kamera === 'fri' ? friOrd() : {}), ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE, ...(RYGG ? {rygg: RYGG} : {})} : {}), ...(KALLA ? {kalla: KALLA} : {}), ...val});
   if (visaFingerleder.checked) q.set('fingerleder', '1');
   for (const [k, v] of [...q]) if (!v && k !== 'bordskort') q.delete(k); return q.toString(); };
-const scen: Scen = await byggScen(canvas, foljd.hip, stallning(foljd, 0, []), laddarText, UTSEENDE, DOCKA, FORSTA.doll, !!FORSTA.kallsegment);
+const scen: Scen = await byggScen(canvas, foljd.hip, stallning(foljd, 0, []), laddarText, UTSEENDE, DOCKA, FORSTA.doll, !!FORSTA.kallsegment, NYCKELSLASK);
 const {camera, scene, renderer} = scen;
 const visaFingerleder = $<HTMLInputElement>('#fingerleder');
 visaFingerleder.checked = query.get('fingerleder') === '1';
@@ -759,7 +763,7 @@ function tagningNu(k: Kamera = kamera): Tagning {
   const t = lasTagning({version: VERSION, namn: oppen?.namn ?? '', titel: oppen?.tagning.titel ?? OPPNAD?.tagning.titel ?? '', docka: DOCKA,
     spelas: {rorelser: RORELSERNA.map(x => x.namn), sekvens: !!SEKVENS, plats: KORTET?.plats ?? (SEKVENS ? null : GIVPLATS), kort: KORTET?.kort ?? null, kalla: KALLA, ...(BORDSKORT !== null ? {bordskort: BORDSKORT} : {})},
     fart: tak.forval ? null : [...tak.fart], andringar: lager.andringar, uttryck: {hallet: hallet(), lagda}, liv: lager.liv ?? null,
-    utseende: {nyckel: UTSEENDE === 'nyckel', rygg: RYGG}, synligt, kamera: {namn: k, vy: k === 'fri' ? friVy() : null, lins: k === 'fri' ? egenLins() : null, ur: k === 'fri' ? ur : null}, marken: MARKEN_NU, sparad: ''});
+    utseende: {nyckel: UTSEENDE === 'nyckel', rygg: RYGG, ...(NYCKELSLASK ? {slask: true as const} : {})}, synligt, kamera: {namn: k, vy: k === 'fri' ? friVy() : null, lins: k === 'fri' ? egenLins() : null, ur: k === 'fri' ? ur : null}, marken: MARKEN_NU, sparad: ''});
   if (!t.tagning) throw Error(`Det som visas går inte att spara som en tagning: ${t.fel}.`);
   return t.tagning;
 }
@@ -1062,7 +1066,7 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   // över varandra. (en annan kropp på prov, ?modell=, får sitt namn i klippet: live-<rörelsen>-modell-<namnet>; ett långt
   // namn kortas till 80 tecken och ett kännetecken av hela, så att filens namn står sig: servern tar högst 120)
   const modell = /^[a-z0-9_]+$/.test(query.get('modell') ?? '') ? `-modell-${query.get('modell')!.replace(/_/g, '-')}` : '';
-  const filmen = (k: Kamera) => filmnamn({tagning: oppen?.namn ?? null, rorelse: `${NAMN}${modell}`, del: stilla ? 'stilla' : delnamn, eget: val.namn, kamera: KAMERANAMN(k), docka: DOCKA, nyckel: UTSEENDE === 'nyckel'});
+  const filmen = (k: Kamera) => filmnamn({tagning: oppen?.namn ?? null, rorelse: `${NAMN}${modell}`, del: stilla ? 'stilla' : delnamn, eget: val.namn, kamera: KAMERANAMN(k), docka: DOCKA, nyckel: UTSEENDE === 'nyckel', slask: NYCKELSLASK});
   const skylt = (t: number) => val.skyltar?.find(s => t >= s.fran && t < s.till)?.text ?? '';
   // Panelen, tidslinjen, kameran och pilarna står still under inspelningen: inget han rör ändrar klippet medan det görs.
   const stang = (pa: boolean) => { for (const s of ['#panel', '#botten']) document.querySelector<HTMLElement>(s)!.inert = pa; orbit.enabled = !pa; flytta.enabled = !pa; };
@@ -1158,7 +1162,7 @@ Object.assign(api, {
   removeChange: (id: string) => { taBort(id); ritaNu(); },
   undo: () => { ångra(); ritaNu(); },
   // Dockan, kortet och skon har ingen ruta i panelen: de döljs bara av ett verktyg, för bilden av bordet ensamt.
-  visa: (vad: Visa | 'docka' | 'kort' | 'sko', på: boolean) => { if (vad === 'docka' || vad === 'kort' || vad === 'sko') scen.synlig(vad, vad === 'kort' && foljd.kallsegment ? false : på); else visaDel(vad, på); ritaNu(); },
+  visa: (vad: Visa | 'docka' | 'kort' | 'sko' | 'slask', på: boolean) => { if (vad === 'docka' || vad === 'kort' || vad === 'sko' || vad === 'slask') scen.synlig(vad, vad === 'kort' && foljd.kallsegment ? false : på); else visaDel(vad, på); ritaNu(); },
   tillGrund: () => { tillGrund(); ritaNu(); },
   fart: (del: number, ganger: number) => { sattFart(del, ganger); ritaNu(); },
   // De små egna rörelserna, de i panelen (rorelse.ts LIVSDELAR); de sparas med tagningen.

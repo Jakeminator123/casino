@@ -35,6 +35,14 @@ const full = (): Tagning => ({version: 2, namn: 'bekymrad-plats-4', titel: 'Beky
   liv: {fro: 123456789, delar: ['andning', 'hand']},
   utseende: {nyckel: true, rygg: 'rod'}, synligt: {bord: false, stol: true, platser: false},
   kamera: {namn: 'fri', vy: [0.1, 1.234, 2.5, 0, 0.9, -0.2], lins: 3.029, ur: 'sida'}, marken: {'lyft-grund-p4-danilo': '1f3a5c7e9b0d24'}, sparad: '2026-11-30T12:00:00.000Z'});
+test('en nyckeltagning med slask behåller sin låda och får ett eget filmnamn', () => {
+  const t = full(), med = lasTagning({...t, utseende:{...t.utseende, slask:true}}).tagning!;
+  assert.equal(adressAv(med).slask, '1');
+  assert.equal(adressAv(lasTagning(t).tagning!).slask, undefined);
+  const namn = {tagning:t.namn, rorelse:'kort-in', del:'hela', kamera:'plats-1', docka:'viktor', nyckel:true};
+  assert.notEqual(filmnamn(namn),filmnamn({...namn,slask:true}));
+});
+
 /** En tagning som den sparades före 2026-11-30 (formen 1): utan det som syns, utan den fria kamerans lins och utan märken. */
 const gammal = () => ({version: 1, namn: 'gammal', titel: 'Gammal', docka: 'grund', spelas: {rorelser: ['lyft-grund-p4-danilo'], sekvens: false, plats: 4, kort: 1, kalla: null},
   fart: null, andringar: [{id: 'g1', tid: 1, led: 'hogerHand', flytt: [0.02, 0, 0], vrid: null, varar: 0.4}], uttryck: {hallet: null, lagda: []}, liv: null,

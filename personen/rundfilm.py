@@ -73,7 +73,12 @@ def ruta_med_korten(personbild, tomt, bord, ut):
             konturer, _ = cv2.findContours((grupper == k).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
             cv2.drawContours(mask, konturer, -1, 255, cv2.FILLED)
     sz = (p.shape[1], p.shape[0])
-    alfa = cv2.resize(cv2.GaussianBlur(mask, (3, 3), 0.45), sz).astype(float)[:, :, None] / 255
+    alfa = cv2.resize(cv2.GaussianBlur(mask, (3, 3), 0.45), sz).astype(float) / 255
+    # Bordet och bakgrunden i personens nyckelbild är gröna. En hand eller skjortärm framför rekvisitan
+    # behåller personbildens egna pixlar, även om den framställda handen avviker något från dockans.
+    b, g, r = cv2.split(p.astype(float))
+    alfa *= (g > r * 1.18) & (g > b * 1.12)
+    alfa = alfa[:, :, None]
     kort = cv2.resize(efter, sz, interpolation=cv2.INTER_LANCZOS4)
     bild = np.rint(alfa * kort + (1 - alfa) * p).astype(np.uint8)
     if not cv2.imwrite(str(ut), bild):
@@ -92,7 +97,12 @@ def forbered(repo, ut, plan, kamera, upplosning, ankarbilder, pris):
     byten = [0, *[s['till'] for s in stycken]]
     if ankarbilder:
         # Samma laddade kortställning, kamera och version av fingerrörelserna för personbilder och helfilm.
-        kod = "(async()=>{const e=window.editor,svar=[];e.visa('docka',false);try{for(const f of " + json.dumps(byten) + "){svar.push(...await e.spelaIn([" + json.dumps(kamera) + "],0,e.state().delar.length-1,{rutor:[f,f],namn:'rundbord-" + plan['kortval'] + "-" + plan['lage'] + "-'+f}));}}finally{e.visa('docka',true)}return svar})()"
+        kod = ("(async()=>{const e=window.editor,svar=[], prefix=" + json.dumps(f"rundbord-{plan['kortval']}-{plan['lage']}-")
+               + ";const ruta=async(f,namn)=>svar.push(...await e.spelaIn([" + json.dumps(kamera)
+               + "],0,e.state().delar.length-1,{rutor:[f,f],namn:prefix+namn}));"
+               + "e.visa('docka',false);try{e.visa('slask',false);await ruta(0,'utan-slask');e.visa('slask',true);"
+               + "for(const f of " + json.dumps(byten) + "){await ruta(f,f)}}"
+               + "finally{e.visa('docka',true);e.visa('slask',true)}return svar})()")
         args += ['--kor', kod]
     spelade = spela(repo, [*args, '--spela-in', 'hela'])
     bilder, hela = spelade[:-1], spelade[-1]
@@ -104,12 +114,13 @@ def forbered(repo, ut, plan, kamera, upplosning, ankarbilder, pris):
     fps = plan['fps']
     typer = {0: 'A1', **{s['till']:s['tillAnkare'] for s in stycken}}
     if ankarbilder:
-        if len(bilder) != len(byten):
+        if len(bilder) != len(byten) + 1:
             raise SystemExit('Editorn gav inte varje mellanbild i A1.')
-        for tid, bild in zip(byten, bilder):
+        ffmpeg('-i', bilder[0], '-frames:v', '1', fil('bord-utan-slask.png'))
+        for tid, bild in zip(byten, bilder[1:]):
             ffmpeg('-i', bild, '-frames:v', '1', fil(f'bord-{tid}.png'))
             if typer[tid] in ankarbilder:
-                ruta_med_korten(repo / ankarbilder[typer[tid]], fil('bord-0.png'), fil(f'bord-{tid}.png'), fil(f'person-{tid}.png'))
+                ruta_med_korten(repo / ankarbilder[typer[tid]], fil('bord-utan-slask.png'), fil(f'bord-{tid}.png'), fil(f'person-{tid}.png'))
     referenser = []
     for i, s in enumerate(stycken, 1):
         a, b = s['fran'], s['till']

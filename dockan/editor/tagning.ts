@@ -42,7 +42,7 @@ export type Tagning = {
   uttryck: {hallet: {namn: Uttrycksnamn; styrka: number} | null; lagda: LagtUttryck[]};
   liv: Liv | null;
   /** Utseendet: nyckelfärgerna, och kortets rygg med dem (röd, eller null för spårkortets gula). */
-  utseende: {nyckel: boolean; rygg: 'rod' | null};
+  utseende: {nyckel: boolean; rygg: 'rod' | null; slask?: true};
   synligt: Synligt;
   /**
    * Kameran: namnet, och för den fria dess läge och punkten den vrids kring (adressens `vy`, sex tal i meter på tiondels
@@ -171,7 +171,7 @@ export function lasTagning(varde: unknown): {tagning: Tagning; fel: null} | {tag
   if (m !== null && m !== undefined && !(sak(m) && Object.keys(m).length <= 200 && Object.entries(m).every(([n, v]) => RORELSE.test(n) && n.length <= 120 && typeof v === 'string' && MARKE.test(v)))) return nej('rörelsernas märken håller inte');
   const marken = sak(m) ? {...m as Record<string, string>} : null;
   return {tagning: {version: VERSION, namn: namn as string, titel, docka: varde.docka, spelas: {rorelser: [...rorelser], sekvens, plats, kort, kalla, ...(bordskort !== undefined ? {bordskort: [...bordskort]} : {})}, fart: fart as number[] | null, andringar, uttryck: {hallet, lagda}, liv,
-    utseende: {nyckel, rygg}, synligt, kamera: {namn: kamera, vy, lins, ur}, marken, sparad: typeof varde.sparad === 'string' ? varde.sparad.slice(0, 40) : ''}, fel: null};
+    utseende: {nyckel, rygg, ...(nyckel && ut.slask === true ? {slask: true as const} : {})}, synligt, kamera: {namn: kamera, vy, lins, ur}, marken, sparad: typeof varde.sparad === 'string' ? varde.sparad.slice(0, 40) : ''}, fel: null};
 }
 
 /** Tagningen som text, som den ligger i sin fil (JSON, ett tal som är oändligt står som null). */
@@ -256,7 +256,7 @@ export function adressAv(t: Tagning): Record<string, string> {
     ...(t.spelas.sekvens ? {sekvens: t.spelas.rorelser.map(n => n.slice(efter.length)).join(',')} : kallsegment ? {kallsegment} : {giv: t.spelas.rorelser[0]}),
     ...(t.spelas.kalla ? {kalla: t.spelas.kalla} : {}),
     ...(t.spelas.bordskort !== undefined ? {bordskort: t.spelas.bordskort.join(',')} : {}),
-    ...(t.utseende.nyckel ? {utseende: 'nyckel', ...(t.utseende.rygg ? {rygg: t.utseende.rygg} : {})} : {}),
+    ...(t.utseende.nyckel ? {utseende: 'nyckel', ...(t.utseende.rygg ? {rygg: t.utseende.rygg} : {}), ...(t.utseende.slask ? {slask: '1'} : {})} : {}),
     kamera: t.kamera.namn, ...(t.kamera.namn === 'fri' ? friAdress(t.kamera) : {})};
 }
 /**
@@ -283,9 +283,10 @@ export function kortat(s: string, mest = 80): string {
  * för nyckelfärgerna. Kameran och dockan står alltid sist, så att två kamerors och två dockors filmer aldrig skriver över
  * varandra.
  */
-export function filmnamn(o: {tagning: string | null; rorelse: string; del: string; eget?: string; kamera: string; docka: string; nyckel: boolean}): string {
+export function filmnamn(o: {tagning: string | null; rorelse: string; del: string; eget?: string; kamera: string; docka: string; nyckel: boolean; slask?: boolean}): string {
   const stam = kortat(o.eget ?? `${o.tagning ? `tagning-${o.tagning}` : o.rorelse}${o.del ? `-${o.del}` : ''}`);
-  return `${stam}-${o.kamera}-${o.docka}${o.nyckel ? '-nyckel' : ''}`;
+  const utseende = o.nyckel ? (o.slask ? '-slask' : '-nyckel') : '';
+  return `${stam}-${o.kamera}-${o.docka}${utseende}`;
 }
 /** Ändelsen på filen bredvid en film som bär tagningen som den var när filmen gjordes (<filmens namn>.tagning.json). */
 export const BREDVID = '.tagning.json';
