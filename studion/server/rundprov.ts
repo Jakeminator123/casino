@@ -4,12 +4,22 @@ import {byggRundprov, rundval} from '../../dockan/editor/rundprov.ts';
 import {ankaret, langd, sekvens, type Card, type Motion} from '../../dockan/editor/rorelse.ts';
 import {dockorna, type Samling} from '../../dockan/editor/dockval.ts';
 import {LIVE, liveShoeCard} from '../../standarden/table-live.ts';
+import {cross, unit, type Vec3} from '../../standarden/space.ts';
 
 const mapp = path.resolve(import.meta.dirname, '../../dockan/rorelser');
 const mm = (x: number) => Math.round(x*1000);
 const sko = liveShoeCard().centre;
 const punkt = (v: number[]) => [mm(v[0]), mm(v[2])];
-const kortyta = (c: Card) => [...punkt(c.c), Math.round(Math.atan2(c.l[0], c.l[2])*180/Math.PI), Number(c.n[1]<0)];
+const kortyta = (c: Card) => {
+  const yta = [...punkt(c.c), Math.round(Math.atan2(c.l[0], c.l[2])*180/Math.PI), Number(c.n[1]<0)];
+  // For a tilted card the top view also needs the projected across and length axes of the moving mesh.
+  const n = unit(c.n as Vec3), l = unit(c.l as Vec3);
+  if (Math.abs(n[1]) < 0.99999) {
+    const across = cross(n,l);
+    yta.push(across[0],across[2],l[0],l[2]);
+  }
+  return yta;
+};
 
 export async function provrundan(docka: string, text: string, lage: string) {
   if (!dockorna().includes(docka)) throw Error('Okänd docka.');

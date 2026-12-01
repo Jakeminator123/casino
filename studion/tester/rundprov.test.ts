@@ -19,6 +19,10 @@ test('spelbara beslut och insamling använder exakt samma runda som länken till
   assert.ok(steg.every(s=>typeof s.underlag==='string'));
   const forsta = steg.find(s=>s.till==='A3P1C1')!;
   assert.deepEqual(forsta.via,[{ankare:'A2M',tid:58/p.fps}]);
+  // When the dealer reveals the hidden card its projected area must narrow through the turn.
+  const vand = p.delar.find(d=>d.namn==='Vänd dealerns dolda kort')!;
+  const vridna = p.rutor.filter(f=>f.t>=vand.start && f.t<=vand.slut).flatMap(f=>f.kort.map(id=>p.ytor[id])).filter(y=>y.length===8);
+  assert.ok(vridna.some(([, , , , ax,az,lx,lz])=>Math.abs(ax*lz-az*lx)<0.4));
   assert.ok(ord.includes('peka-p5') && !ord.includes('peka-p2'));
   assert.equal(p.delar.at(-1)!.till,'A1');
   assert.equal(p.rutor.at(-1)!.iLadan,9);

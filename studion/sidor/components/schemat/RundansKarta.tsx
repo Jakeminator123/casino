@@ -4,6 +4,7 @@ import Link from "next/link";
 import {Play, Pause, ArrowUpRight} from "lucide-react";
 import {useEffect, useRef, useState} from "react";
 import {EXEMPELRUNDA} from "../../../../dockan/editor/rundprov.ts";
+import {CARD} from "../../../../standarden/space.ts";
 import type {Rundprov} from "../../../server/rundprov.ts";
 import type {Schema} from "../../lib/schemat";
 import {buttonClasses} from "../ui";
@@ -23,7 +24,7 @@ function Bordskameran({prov, ruta, antal}: {prov: Rundprov; ruta: Rundprov["ruto
   },[]);
   useEffect(() => {
     const canvas=ref.current, g=canvas?.getContext("2d"); if (!canvas || !g) return;
-    const bredd=860, hojd=425, x=(mm:number)=>bredd/2+mm*0.56, y=(mm:number)=>(mm+1575)*0.55+12;
+    const bredd=860, hojd=425, skala=0.55, x=(mm:number)=>bredd/2+mm*skala, y=(mm:number)=>(mm+1575)*skala+12;
     g.setTransform(2,0,0,2,0,0);
     g.fillStyle="#151c20"; g.fillRect(0,0,bredd,hojd);
     g.beginPath(); g.moveTo(51,21);g.lineTo(809,21);g.bezierCurveTo(904,180,750,392,430,393);g.bezierCurveTo(110,392,-44,180,51,21);
@@ -41,10 +42,15 @@ function Bordskameran({prov, ruta, antal}: {prov: Rundprov; ruta: Rundprov["ruto
       g.font=`${14*textskala}px system-ui`;g.fillStyle="#e1e3d4";g.fillText(label,x(px),y(pz)+26+12*textskala);
     }
     for(const id of ruta.kort){
-      const [px,pz,grader,baksida]=prov.ytor[id];
-      g.save();g.translate(x(px),y(pz));g.rotate(-grader*Math.PI/180);
-      g.fillStyle=baksida?"#bc7067":"#f2eee0";g.strokeStyle="#897d64";g.lineWidth=1.5;
-      g.fillRect(-17.6,-24.2,35.2,48.4);g.strokeRect(-17.6,-24.2,35.2,48.4);g.restore();
+      const [px,pz,grader,baksida,...axlar]=prov.ytor[id], rad=grader*Math.PI/180;
+      const [ax,az,lx,lz]=axlar.length?axlar:[Math.cos(rad),-Math.sin(rad),Math.sin(rad),Math.cos(rad)];
+      const halvBredd=CARD.width*500, halvLangd=CARD.height*500;
+      g.beginPath();
+      for (const [i,[a,b]] of [[-1,-1],[1,-1],[1,1],[-1,1]].entries()) {
+        const u=x(px+a*ax*halvBredd+b*lx*halvLangd), v=y(pz+a*az*halvBredd+b*lz*halvLangd);
+        if (i===0) g.moveTo(u,v); else g.lineTo(u,v);
+      }
+      g.closePath();g.fillStyle=baksida?"#bc7067":"#f2eee0";g.strokeStyle="#897d64";g.lineWidth=1.5;g.fill();g.stroke();
     }
     for(const [pos,label,color] of [[ruta.hoger,"H","#e2b56c"],[ruta.vanster,"V","#97c7bc"]] as const){
       g.beginPath();g.arc(x(pos[0]),y(pos[1]),9*textskala,0,2*Math.PI);g.fillStyle=color;g.fill();
