@@ -101,9 +101,12 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 
 ## Flera chattar och underagenter
 
-- Ett större arbete och varje underagent som skriver får en egen arbetskopia (`git worktree add ../casino-wt-<namn>`),
-  var och en i sin gren (Jakob 2026-11-30: "måste kunna parallelliseras med brancher och worktrees"): studion visar
-  huvudkopian, så ett halvfärdigt arbete syns aldrig i hans flik. Den som slår ihop läser ändringen först.
+- Återanvänd chattens arbetskopia för arbete i följd. Flera som skriver samtidigt använder varsin gren och arbetskopia.
+  Den som bara granskar kan läsa samma filer. Studion visar huvudkopian på `main`.
+- Läs diffen och för in den färdiga grenen med dess historik när hela ändringen hör ihop. Plocka enskilda commits om
+  grenen innehåller blandat arbete. Pusha de valda ändringarna samlat till `main` och kontrollera att GitHub har samma commit.
+- Arkivera chattens färdiga kopior efter kontroll av lokalt arbete, inspelningar och prov som Git inte har.
+  En kopia med unikt material kan kopplas loss från sidopanelen och stå kvar på disk. Skriv var materialet finns i överlämningen.
 - En genererad samling (rörelsefilerna) slås aldrig ihop för hand: koden slås ihop, och filerna byggs om ur den
   (`node dockan/verktyg/lyft-till-docka.ts --alla`).
 - Blender och headless Chrome körs en i taget; verktygen tar själva ett lås som alla arbetskopior delar

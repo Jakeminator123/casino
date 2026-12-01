@@ -6,6 +6,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 ## För Jakob (2026-12-01)
 
+[Överlämning och startprompt för grunddockans rörelseträd](dockan/OVERLAMNING.md)
+
 **Fungerar**
 
 - Du kan svara här i chatten på en film eller bild. Ditt svar sparas vid provet. Du kan även titta och kommentera i Granska.
