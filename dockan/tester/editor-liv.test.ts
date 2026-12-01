@@ -11,9 +11,10 @@ const v = las('lyft-viktor-vand-eget'), klipp = ensam(v, 0), liv = {fro: 831, de
 const mm = (a: number[], b: number[]) => 1000*Math.hypot(...a.map((x,j)=>x-b[j]));
 const ben = (f: Frame) => [mm(f.R.e,f.R.s),mm(f.R.e,f.R.w),mm(f.R.p[6],f.R.p[5]),mm(f.R.p[7],f.R.p[6]),mm(f.R.p[8],f.R.p[7])];
 
-test('Viktors fria högerhand rör sig från alla sju kameror, medan vänstern vänder samma kort', () => {
-  const bas = bilden(klipp, 0.95).frame;
-  const pa = bilden(klipp, 0.95, [], liv).frame;
+test('en fri hand i vila får valbar rörelse från alla sju kameror, medan vänstern vänder samma kort', () => {
+  const vilande = ensam({...v, frames: v.frames.map(f => ({...f, R:v.frames[0].R}))}, 0);
+  const bas = bilden(vilande, 0.95).frame;
+  const pa = bilden(vilande, 0.95, [], liv).frame;
   assert.ok(mm(bas.R.w,pa.R.w)>0.3); assert.ok(mm(bas.hv!,pa.hv!)>1);
   assert.deepEqual(pa.L,bas.L); assert.deepEqual(pa.card,bas.card);
   ben(pa).forEach((b,j)=>assert.ok(Math.abs(b-ben(bas)[j])<1e-8));
@@ -25,6 +26,7 @@ test('Viktors fria högerhand rör sig från alla sju kameror, medan vänstern v
   }
   for (const t of klipp.livstycken![0].ankare) assert.deepEqual(bilden(klipp,t,[],liv).frame,bilden(klipp,t).frame,'ankare '+t);
   assert.ok(klipp.livstycken![0].ankare.length >=3, 'kortet blir uppvänt innan händerna är hemma');
+  assert.ok(mm(bilden(klipp,.4).frame.R.w, bilden(klipp,.95).frame.R.w)>5, 'Danilos uppmätta fria handled rör sig också med tilläggen avstängda');
 });
 
 test('små rörelser bevarar mätta uttryck och en hand mot marker eller kortbunt', () => {
