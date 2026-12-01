@@ -10,7 +10,7 @@
 // och efter rundans sista kort; källans lugnare vridning hem till skon före en paus och före ett kort från en annan källa;
 // grundens väg bara där den väljs vid namn. Hem över skon (vägen hem) går handen bara där given saknar vägen direkt hem.
 // En giv följd av en svans lämnas i rutan där högern lämnar kortet (`tillRuta`; rorelse.ts sekvens klipper den där).
-// Kort 3–7 till en plats spelas som samlingen säger (rader) och har ingen svans än. I vilan spelas de korta slingorna i
+// Kort 3–7 har en giv från handbytet och egna vägar därifrån till nästa handbyte och hem till vilan. I vilan spelas de korta slingorna i
 // samlingens skrivna ordning (vila.ordning; dockval.ts slingaEfter, samma väg som ett klick i listan Alla rörelser), en per
 // vila, varvet runt. Fröet väljer bara det som inte följer av rundan själv: var i det varvet rundan börjar. Utan frö börjar
 // den med den första, och ingenting slumpas.
@@ -65,19 +65,25 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
     if (!Number.isInteger(plats) || plats < 1 || plats > 7 || nr < 1 || nr > 7) { saknas.push({handelse: i, vad: `Kort ${nr} till plats ${String(plats)}: platserna är 1–7 och tar högst sju kort var.`}); return null; }
     raknat();
     const id = `P${plats}.C${nr}`, ord = kortetsOrd(plats, nr), onskad = h.kalla ?? o.kalla ?? null, inget = () => { saknas.push({handelse: i, vad: `${stor(ord)}: ${Dockan} har inte den given än.`}); return null; };
+    const svansarFor = (kalla: string | null, giv: string) => {
+      const rad = kalla ? samling?.svansar?.kortplatser?.[id]?.[kalla] : undefined;
+      if (!rad || rad.giv !== giv) return null;
+      const har = (x?: {rorelse: string}) => x && finns.has(x.rorelse) ? x : undefined;
+      return {...rad, vridning: har(rad.vridning), direkt: har(rad.direkt), vilan: har(rad.vilan)};
+    };
     if (nr <= 2) {
       // (kort 1 och 2: en hel giv från skon, en variant per källa, och givens andra halva från handbytet; en giv samlingen
       // går förbi spelas inte där ett kort som redan ligger är i dess väg, utan förvalet: dockval.ts forbigangen)
       const del = `p${plats}${nr === 2 ? 'c2' : ''}`, hela = rorelseFran(finns, docka, del, onskad, samling, lagda); if (!finns.has(hela)) return inget();
-      const kalla = new RegExp(`^${pre}${del}-([a-z]+)$`).exec(hela)?.[1] ?? null, halva = `${pre}bytet-${del}-${kalla}`, s = kalla ? samling?.svansar?.kortplatser?.[id]?.[kalla] : undefined;
-      const har = (x?: {rorelse: string}) => x && finns.has(x.rorelse) ? x : undefined, forbi = forbigangen(docka, del, samling);
-      return {plats, kort: nr, ord, kalla, franSkon: [hela], franBytet: kalla && finns.has(halva) ? halva : null, svansar: s && s.giv === hela ? {...s, vridning: har(s.vridning), direkt: har(s.direkt), vilan: har(s.vilan)} : null,
+      const kalla = new RegExp(`^${pre}${del}-([a-z]+)$`).exec(hela)?.[1] ?? null, halva = `${pre}bytet-${del}-${kalla}`;
+      const forbi = forbigangen(docka, del, samling);
+      return {plats, kort: nr, ord, kalla, franSkon: [hela], franBytet: kalla && finns.has(halva) ? halva : null, svansar: svansarFor(kalla, hela),
         not: !onskad || kalla === onskad ? '' : forbi?.giv === `${pre}${del}-${onskad}` && forbi.forval === hela ? ` (${stor(onskad)}s giv dit spelas inte när ${vagensOrd(forbi)}: ${forbi.skal || 'samlingen går förbi den där'})` : ` (${stor(onskad)} har ingen giv dit)`};
     }
     // (kort 3–7: som samlingen säger, källans väg från skon till handbytet följd av givens andra halva)
     const rad = samling?.rader?.[id], namn = (rad?.spelas ?? '').split(',').filter(Boolean).map(x => pre + x); if (!namn.length || !namn.every(n => finns.has(n))) return inget();
-    const kalla = rad?.kalla ?? null;
-    return {plats, kort: nr, ord, kalla, franSkon: namn, franBytet: namn.length > 1 ? namn[namn.length - 1] : null, svansar: null, not: onskad && kalla && kalla !== onskad ? ` (finns bara från ${stor(kalla)})` : ''};
+    const kalla = rad?.kalla ?? null, bytet = namn.at(-1)!;
+    return {plats, kort: nr, ord, kalla, franSkon: namn, franBytet: namn.length > 1 ? bytet : null, svansar: svansarFor(kalla, bytet), not: onskad && kalla && kalla !== onskad ? ` (finns bara från ${stor(kalla)})` : ''};
   };
   const saker: Sak[] = [];
   const moment = (samling?.moment ?? []).filter(m => finns.has(m.fil));

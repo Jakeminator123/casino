@@ -281,8 +281,8 @@ export const rorelsensOrd = (namn: string): string => { if (/^lyft-[a-z0-9]+-til
   // (en kort slinga genom vilan)
   const slinga = new RegExp(`^lyft-[a-z0-9]+-vila-(?:(${DEALRAR})-)?(\\d+)$`).exec(namn); if (slinga) return `slingan genom vilan ${slinga[2]}${stor(slinga[1])}`;
   // (en svans: vad högern gör efter kortet, dockan/kropp/svans.ts)
-  const svans = new RegExp(`^lyft-[a-z0-9]+-hem-till-(skon|bytet|vilan)-p([1-7])(c2)?-(${DEALRAR})$`).exec(namn);
-  if (svans) return `handen ${svans[1] === 'skon' ? 'lugnt hem till skon' : svans[1] === 'vilan' ? 'direkt hem till vilan' : 'direkt till nästa kort'} efter ${svans[3] ? 'andra' : 'första'} kortet till plats ${svans[2]}${stor(svans[4])}`;
+  const svans = new RegExp(`^lyft-[a-z0-9]+-hem-till-(skon|bytet|vilan)-p([1-7])(?:c([2-7]))?-(${DEALRAR})$`).exec(namn);
+  if (svans) return `handen ${svans[1] === 'skon' ? 'lugnt hem till skon' : svans[1] === 'vilan' ? 'direkt hem till vilan' : 'direkt till nästa kort'} efter ${kortetsOrd(Number(svans[2]), Number(svans[3] ?? 1))}${stor(svans[4])}`;
   const halva = new RegExp(`^lyft-[a-z0-9]+-(?:till-bytet|bytet-p([1-7])(?:c([2-7]))?)(?:-(${DEALRAR}))?$`).exec(namn);
   if (halva) return `${!halva[1] ? 'kortet ur skon till handbytet' : `${halva[2] ? `${ORDNING[Number(halva[2]) - 1]} kortet` : 'kortet'} från handbytet till plats ${halva[1]}`}${stor(halva[3])}`;
   const m = new RegExp(`^lyft-[a-z0-9]+-(?:p(\\d+)(c2)?(?:-(${DEALRAR}))?|vantan-(?:(${DEALRAR})-)?(\\d+))$`).exec(namn), efter = stor(m?.[3] ?? m?.[4]);
