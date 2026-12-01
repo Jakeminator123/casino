@@ -116,6 +116,15 @@ export function studioServer(port:number,token:string=randomUUID()){
    if(await handleCasino(req,res,url,origin))return; // The rest of casino (studion/server/casino-routes.ts): the workshops' servers, the measures (standarden/matt.ts) and the persons.
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,port,tabs.isOpen);return;} // Biblioteket (studion/server/lager-routes.ts): the map of all that is stored (lagret/karta.ts), and his hard removal (lagret/radera.ts), Prov's "Ta bort provet" among it.
    if(url.pathname==='/api/kallsegment'||url.pathname.startsWith('/api/kallsegment/')){await (await import('./kallsegment-routes.ts')).handleKallsegment(req,res,url);return;}
+   if(url.pathname==='/api/kortlagen'){
+    if(req.method!=='GET'){res.writeHead(405,{Allow:'GET'}).end();return;}
+    res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');
+    const docka=url.searchParams.get('docka')??'grund';
+    const {dockorna}=await import('../../dockan/editor/dockval.ts');
+    if(!dockorna().includes(docka)){res.writeHead(400).end(JSON.stringify({error:'Okänd docka.'}));return;}
+    try {const {kortlagen}=await import('./kortlagen.ts');res.end(JSON.stringify(await kortlagen(docka)));}
+    catch {res.writeHead(503).end(JSON.stringify({error:'Kortens slutlägen kunde inte läsas just nu.'}));}return;
+   }
    if(url.pathname==='/api/rundprov'){
     if(req.method!=='GET'){res.writeHead(405).end();return;}
     res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');
