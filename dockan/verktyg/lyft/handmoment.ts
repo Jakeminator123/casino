@@ -137,13 +137,7 @@ export function sattHandmoment(id: Handmoment, bas: Ruta[], film: Lyft, doll: Do
     nf = film.frames.length,
     matta = fonster(doll, film, {frame: bas[0], hip}, {frame: bas[nf - 1], hip}).concat(bas.slice(nf)),
     n = bas.length;
-  const ut: Ruta[] = bas.map((f, t) => {
-    // Vid långa bordsgester behövs också räckningen till varje plats.
-    const ref = lerp(mitt(bas[0].R.s, bas[0].L.s), mitt(bas.at(-1)!.R.s, bas.at(-1)!.L.s), mjuk(t / (n - 1)));
-    const luta = sub(mitt(f.R.s, f.L.s), ref),
-      matt = matta[t];
-    return {...f, h: r4(add(matt.h, luta)), hv: matt.hv, ht: matt.ht, g: matt.g, a: matt.a};
-  });
+  const ut: Ruta[] = bas.map(f => ({...f}));
   const val: Record<Sida, number[]> = {R: [], L: []};
   const handleder: Record<Sida, number[]> = {R: [], L: []};
   const kropp: number[] = [];
@@ -243,6 +237,14 @@ export function sattHandmoment(id: Handmoment, bas: Ruta[], film: Lyft, doll: Do
       mjuka(handleder[sida]);
     }
     for (let t = 1; t < n - 1; t++) ut[t][sida] = data[t].ler(sida, val[sida][t], kropp[t], handleder[sida][t]);
+  }
+  // Axlarna följer den del av filmens rörelse som kroppen kan nå med bibehållen
+  // handkontakt. Lägg filmens huvud och blick relativt de slutliga axlarna.
+  for (let t = 1; t < n - 1; t++) {
+    const f = ut[t], matt = matta[t];
+    const flytt = sub(mitt(f.R.s, f.L.s), mitt(matt.R.s, matt.L.s));
+    ut[t] = {...f, h: r4(add(matt.h, flytt)), g: r4(add(matt.g, flytt)),
+      ...(matt.hv ? {hv: r4(add(matt.hv, flytt))} : {}), ht: matt.ht, a: matt.a};
   }
   ut[0] = bas[0];
   ut[n - 1] = bas[n - 1];
