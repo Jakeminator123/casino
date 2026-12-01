@@ -84,6 +84,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {LOCK, chromePath, pulseLock, releaseLock, takeLock} from '../../studion/verktyg/se-sidor.ts';
 import {dockorna} from '../editor/dockval.ts';
+import {giltigtKallsegment} from '../editor/kallmoment.ts';
 import {HERE, VEM, annanPaPorten, sammaRot, vemAv, type Vem} from '../editor/server.ts';
 
 const arg = (name: string, fallback?: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
@@ -98,7 +99,7 @@ if (film !== undefined && (tagning !== undefined || !/^[a-z0-9][a-z0-9-]*$/.test
 if (tagning !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(tagning)) throw Error('--tagning tar tagningens namn: små bokstäver, siffror och bindestreck.');
 if (kort !== undefined && !/^[1-7]$/.test(kort)) throw Error('--kort tar 1–7.');
 const kallsegment = arg('--kallsegment');
-if (kallsegment !== undefined && (!/^[AB]-(?:H|V|huvud)-[1-9]\d*$/.test(kallsegment) || [tagning, film, arg('--giv'), arg('--sekvens'), arg('--runda')].some(x => x !== undefined)))
+if (kallsegment !== undefined && (!giltigtKallsegment(kallsegment) || [tagning, film, arg('--giv'), arg('--sekvens'), arg('--runda')].some(x => x !== undefined)))
   throw Error('--kallsegment tar ett segment från Karta, till exempel A-H-66, som enda rörelse.');
 const adress = arg('--adress', '')!.split(' ').filter(Boolean);
 if (kallsegment) adress.push('kallsegment=' + kallsegment);

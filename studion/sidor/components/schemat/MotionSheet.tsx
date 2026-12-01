@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { Badge, Sheet, buttonClasses, cn, type BadgeTone } from "../ui";
 import type { Livsdel } from "../../../../dockan/editor/livsdelar.ts";
+import { arKallmoment, KALLMOMENT } from "../../../../dockan/editor/kallmoment.ts";
 import { Smarorelser } from "./Smarorelser";
 import { medLivsval } from "@/lib/workshops";
 import { drawn } from "./SchemaGraph";
@@ -155,6 +156,10 @@ export function MotionSheet({ schema, id, onClose, onAnchor, liv, onLiv }: { liv
           </Section>
           <Section title="Händerna">
             <p className="text-sm text-soft">{r.hander}</p>
+            {arKallmoment(r.id) ? <Link className={buttonClasses({variant:"secondary", size:"sm", className:"mt-2"})}
+              href={"/dockan/?" + new URLSearchParams({docka:"grund", kallsegment:r.id, liv:"av"})}>
+              Spela {KALLMOMENT[r.id].kalla}s uppmätta händer
+            </Link> : null}
           </Section>
           <Section title="Dockorna">
             {schema.poster.some((p) => p.rorelse === r.id && p.oppna && p.slag !== "klipp") ? (

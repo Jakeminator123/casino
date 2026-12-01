@@ -21,6 +21,7 @@
 // spelaIn(kameror, förstaDel, sistaDel, {namn, stilla, skyltar}), granskaGrund(),
 // tagning(), sparaTagning(namn, skrivÖver), taBortTagning().
 import {livVidOppning} from './tagning.ts';
+import {giltigtKallsegment} from './kallmoment.ts';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
@@ -90,7 +91,7 @@ if (OPPNAD) { const borta = saknade(OPPNAD.tagning, dockorna(), FINNS, rorelsens
  */
 const provFel: string[] = [];
 const KALLSEGMENT = query.get('kallsegment');
-if (KALLSEGMENT !== null && !/^[AB]-(H|V|huvud)-[1-9]\d*$/.test(KALLSEGMENT)) await stanna('Källsegmentets ID håller inte.');
+if (KALLSEGMENT !== null && !giltigtKallsegment(KALLSEGMENT)) await stanna('Källsegmentets ID håller inte.');
 const segmentNamn = KALLSEGMENT ? `kallsegment-${KALLSEGMENT.toLowerCase()}` : null;
 /**
  * Givens källa (?kalla=danilo|frasse, dockval.ts): vilken källas giv som spelas till platsen och i en sekvens. Utan ordet

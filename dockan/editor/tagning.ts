@@ -8,6 +8,7 @@
 // Rent: ingen I/O, så att sidan (editor.ts), editorns server (tagningar.ts, inspelning.ts) och ett test
 // (dockan/tester/editor-tagning.test.ts) läser och skriver en tagning likadant.
 import {valdaLivsdelar} from './livsdelar.ts';
+import {arKallmoment} from './kallmoment.ts';
 import {LEDER, LIVSDELAR, UTTRYCK, type Andring, type LagtUttryck, type Led, type Liv, type Livsdel, type Uttrycksnamn} from './rorelse.ts';
 import {somKamera, type Kamera} from '../../standarden/kameror.ts';
 
@@ -240,6 +241,8 @@ export const friAdress = (k: Pick<Tagning['kamera'], 'vy' | 'lins' | 'ur'>): Rec
  * uttrycken, de små rörelserna) och det som syns lägger sidan på efteråt.
  */
 export function kallsegmentAv(namn: string): string | null {
+  const moment = namn.startsWith('kallsegment-') ? namn.slice('kallsegment-'.length).toUpperCase() : '';
+  if (arKallmoment(moment)) return moment;
   const m = /^kallsegment-([ab])-(h|v|huvud)-([1-9]\d*)$/.exec(namn);
   return m ? `${m[1].toUpperCase()}-${m[2] === 'huvud' ? m[2] : m[2].toUpperCase()}-${m[3]}` : null;
 }

@@ -10,6 +10,7 @@ I studions Karta väljer du Grund, Camila eller Viktor och öppnar en av de 22 r
 Där kan du spela den och spela in den genom de sju spelarkamerorna. Varianterna av en rörelse har varsin fil.
 I Karta → Källsegment finns också Danilos och Frasses 1 598 tidsmärkta segment. Där kan du välja källa, hand och rörelse och se båda händerna på grunddockan i filmens tempo. Hand- och huvudsegment kan överlappa i tiden. Kort har ett eget spår i de färdiga bordsmomenten.
 Samma källsegment kan spelas in med `node dockan/verktyg/titta.ts --docka grund --kallsegment A-H-66 --kamera plats4 --spela-in hela`.
+I kortvändningen och insamlingen öppnar **Spela Danilos uppmätta händer** hela det kontrollerade filmfönstret. I samma ruta under **Dockorna** öppnar du rörelsen med kort och ankarpassning.
 De nya vilorna, dealerns kort, kortvändningen, kortjusteringen, pekningen, markerna och insamlingen står i
 `samling-<docka>.json` under `moment`, med filnamn, rörelsetyp, start, slut och eventuell källa eller kortplats.
 `node dockan/verktyg/lyft-till-docka.ts --alla` bygger samma repertoar på varje kropp. Med `--alla --moment` bygger du bara bordsmomenten ur de befintliga givarna och ankarena. Kör hela bygget när personens mått eller spelargivarna har ändrats.
