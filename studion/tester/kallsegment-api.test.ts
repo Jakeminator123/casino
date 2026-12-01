@@ -14,7 +14,7 @@ test('de uppmätta händerna i hela kortmomentet spelas i källans tempo och kan
   const addr = server.address();
   assert.ok(addr && typeof addr !== 'string');
   for (const [id, antal, fran, till] of [['VAND-EGET', 115, 160.117, 163.917], ['KORT-IN', 179, 216.983, 222.917]] as const) {
-    const svar = await fetch('http://127.0.0.1:' + addr.port + '/api/kallsegment/' + id + '/rorelse?docka=grund');
+    const svar: Response = await fetch('http://127.0.0.1:' + addr.port + '/api/kallsegment/' + id + '/rorelse?docka=grund');
     assert.equal(svar.status, 200);
     const m = await svar.json();
     assert.equal(m.frameCount, antal);

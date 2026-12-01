@@ -137,7 +137,7 @@ export function sattHandmoment(id: Handmoment, bas: Ruta[], film: Lyft, doll: Do
     nf = film.frames.length,
     matta = fonster(doll, film, {frame: bas[0], hip}, {frame: bas[nf - 1], hip}).concat(bas.slice(nf)),
     n = bas.length;
-  const ut = bas.map((f, t) => {
+  const ut: Ruta[] = bas.map((f, t) => {
     // Vid långa bordsgester behövs också räckningen till varje plats.
     const ref = lerp(mitt(bas[0].R.s, bas[0].L.s), mitt(bas.at(-1)!.R.s, bas.at(-1)!.L.s), mjuk(t / (n - 1)));
     const luta = sub(mitt(f.R.s, f.L.s), ref),
