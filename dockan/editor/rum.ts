@@ -97,11 +97,11 @@ export function stallBordet(root: T.Object3D): void {
  * rörelsens kort ska synas; skon och dess kort står kvar. `key`: bordet i en färg och utan tryck, kasseringslådan borta,
  * skons kort med spårkortets rygg.
  */
-export async function loadTable(url: string, scene: T.Scene, options: {key?: {table: number; cardBack: number}; progress?: (share: number) => void} = {}): Promise<RoomTable> {
+export async function loadTable(url: string, scene: T.Scene, options: {utanSkokort?: boolean; key?: {table: number; cardBack: number}; progress?: (share: number) => void} = {}): Promise<RoomTable> {
   const root = await load(url, options.progress), key = options.key; root.updateMatrixWorld(true);
   // (three.js tar bort punkten i nodernas namn: giv_P4.C1 och markering_P4.C1 i Blender är giv_P4C1 och markering_P4C1 här.)
   const example = root.getObjectByName('giv_P4C1');
-  root.traverse(o => { if (/^(giv_|kort_)/.test(o.name)) o.visible = false; });
+  root.traverse(o => { if (/^(giv_|kort_)/.test(o.name) || options.utanSkokort && /^sko_kort/.test(o.name)) o.visible = false; });
   if (key) { const green = new T.MeshStandardMaterial({color: key.table, roughness: 1, metalness: 0}), yellow = new T.MeshStandardMaterial({color: key.cardBack, roughness: 0.9});
     const of = (o: T.Object3D, name: RegExp) => name.test(o.name) || name.test(o.parent?.name ?? '');
     root.traverse(o => { if (/^(kassering_|markering_)/.test(o.name)) o.visible = false; const m = o as T.Mesh; if (!m.isMesh) return;
