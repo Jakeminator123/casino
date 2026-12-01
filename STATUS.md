@@ -30,6 +30,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - I Granska visar `kallhander-och-kort-20261201` grunddockans kortvändning och insamling före och efter handmätningen. Vänster långfinger följer Danilos kort över på framsidan. I insamlingen går tolv kort från filten till slasken. Greppet bakom kortet och släppet i slasken är rekonstruerade där filmen skymmer dem.
 - I insamlingsklipp 13 bär grunddockan tolv kort över slaskens kant. I ruta 135 ligger armbågen 24,0 cm och handleden 15,3 cm över filten. Danilos uppmätta höjder är 24,0 och 15,0 cm. Vägen i sid- och djupled är anpassad till dockans uppställning. Grok såg fingrarna på ovansidan men kunde inte urskilja ett bärande motgrepp under kanten från plats 1. Se [granskningen av fem filmer och närbilderna av greppet](domen/domare/rapporter/2026-12-01-insamling-och-svep.md).
 - Karta öppnas på Bordet. Välj vilka enskilda kort som finns kvar hos dealern och på plats 1–7. En insamling går från A1 via de valda korten till slasken och A1S. Exemplet med två hos dealern och två på plats 7 använder samma rörelse som andra uppställningar. Den delen av svepet som går till plats 7 är omriktad. Under bordet går varje giv eller gest att öppna för precis den valda platsen.
+- Karta → Rundan öppnar Viktor. Välj kortantal hos dealern och på varje plats och följ samma kort från öppningsgiven till slasken. Kartan visar rörelsens ankare, uppmätta skarvhopp och kontrollerar varje kort i varje insamlingsruta. Provet gäller en hand per plats med digitala insatser. Split saknar egna kortplatser.
 - Dockorna står vid bordet. Kortens höjd över filten, kamerorna och ankarena är desamma. Den skattade höjden från golv till filt är 1,05 m. Sidobilden i provet visar Viktors ställning.
 - Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,
   och en runda blir upp till 1,8 s kortare. Från plats 1–3 rätar dealern på sig medan handen går hem, och höger
@@ -53,7 +54,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Väntar på dig**
 
-- **Ditt ja till Camilas fyra ankarbilder, 35 krediter** (provet `camila-nyckelbilder-20261130`, där dockans fyra
+- **Camila är vilande medan nya inspelningar görs med Viktor.** Utkastet till fyra ankarbilder (35 krediter) behöver tre nya anropsnamn innan det går att använda (provet `camila-nyckelbilder-20261130`, där dockans fyra
   rutor ligger: vilan, redo vid skon, handbytet och kortet på plats 2). Korten läggs på i efterarbetet, så ingen bild
   med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film
   (`personen/nyckelbilder.py`): Kling 4 genom alla fyra (högst 63) och Gemini Omni 1.2 Flash (72), som får ett eget

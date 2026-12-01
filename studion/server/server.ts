@@ -113,7 +113,13 @@ export function studioServer(port:number,token:string=randomUUID()){
    if(await handleCasino(req,res,url,origin))return; // The rest of casino (studion/server/casino-routes.ts): the workshops' servers, the measures (standarden/matt.ts) and the persons.
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,port,tabs.isOpen);return;} // Biblioteket (studion/server/lager-routes.ts): the map of all that is stored (lagret/karta.ts), and his hard removal (lagret/radera.ts), Prov's "Ta bort provet" among it.
    if(url.pathname==='/api/kallsegment'||url.pathname.startsWith('/api/kallsegment/')){await (await import('./kallsegment-routes.ts')).handleKallsegment(req,res,url);return;}
-   if(url.pathname==='/api/schema'){await (await import('./schema-routes.ts')).handleSchema(req,res,url);return;} // Karta, Schemat (studion/server/schema-routes.ts): the motion scheme (dockan/rorelsekatalog.json) with what exists for each doll on disk and how often each motion is in the live film, read each time.
+   if(url.pathname==='/api/rundprov'){
+    if(req.method!=='GET'){res.writeHead(405).end();return;}
+    res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');
+    try {const {provrundan}=await import('./rundprov.ts');res.end(JSON.stringify(await provrundan(url.searchParams.get('docka')??'viktor',url.searchParams.get('kort')??'',url.searchParams.get('lage')??'vanlig')));}
+    catch(e){res.writeHead(422).end(JSON.stringify({error:(e as Error).message}));}return;
+   }
+   if(url.pathname==='/api/schema'){await (await import('./schema-routes.ts')).handleSchema(req,res,url);return;}
    if(url.pathname==='/api/spegla'||url.pathname.startsWith('/api/spegla/')){await (await import('./spegla-routes.ts')).handleSpegla(req,res,url,{host:`127.0.0.1:${port}`,filma:(await import('./spegla-filma.ts')).koa});return;} // Spegla (studion/server/spegla-routes.ts): Youtubefilmen streamed where it lies, the doll's recordings and the time of each frame, on this computer's server only.
    // Saved looks of the 3D scene for the studio's view Scenen (scenen/spara-utseende.ts, scenen/utseenden/<name>.json). Any
    // page of the lab reads them; Jakob's own are written and taken away from the studio's own pages only (fromStudio),

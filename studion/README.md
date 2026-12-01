@@ -66,6 +66,7 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   (`/studio/dockan/?plats=5`, `?giv=lyft-grund-p4-frasse`, `?sekvens=1`).
 - **Karta** (`GET /api/schema`) öppnar Bordet. Välj kort var för sig på dealerns plats och plats 1–7 och spela insamlingen. Under bordet går varje rörelse för vald plats och kort att öppna. Fliken Schemat visar rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött
   (`node studion/server/schema-routes.ts` skriver ut där katalogen och filerna inte säger samma sak).
+  Rundan (`GET /api/rundprov`) sätter ihop en giv, spelarnas beslut och extrakort, dealerns tur och insamlingen. Välj kortantal per hand, följ dem uppifrån och öppna samma sekvens och tid i Dockan. Digitala insatser och en hand per plats.
 - **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren. Sidan läser bara.
 - **Granska** (`GET /api/proofs`): proven i `../domen/prov/` (`?prov=<mapp>`); talet i menyn är proven utan hans ord.
 - **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.

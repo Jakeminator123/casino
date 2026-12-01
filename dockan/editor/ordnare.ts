@@ -193,7 +193,7 @@ export function oppningen(platser: readonly number[]): Handelse[] {
 
 // ---- rundan i adressen (?runda=) ----------------------------------------------------------------------------------
 /**
- * Så många händelser en runda i adressen tar: en tagning sparar högst 80 rörelser, och ett kort med en vila efter är som mest
+ * Så många händelser den fria rundtexten i adressen tar. Ett kort med en vila efter är som mest
  * fem: ett tredje kort (till skon, källans väg till handbytet, halvan, hem och vilan). Kort 1 och 2 går direkt hem till
  * vilan: fyra (till skon, kortet, svansen och vilan).
  */

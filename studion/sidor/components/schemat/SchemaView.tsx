@@ -17,6 +17,7 @@ import { AnchorSheet, MotionSheet } from "./MotionSheet";
 import { LIVSDELAR, valdaLivsdelar, type Livsdel } from "../../../../dockan/editor/livsdelar.ts";
 import { Kallsegmentslista } from "./Kallsegmentslista";
 import { BordetsKort } from "./BordetsKort";
+import { RundansKarta } from "./RundansKarta";
 import { Smarorelser } from "./Smarorelser";
 import { medLivsval } from "@/lib/workshops";
 import { PlatsGrid, cellsOf } from "./PlatsGrid";
@@ -60,7 +61,7 @@ export function SchemaView() {
     };
   }, [round, kallvy]);
 
-  const docka = schema ? (schema.dockor.find((d) => d.id === params.get("docka")) ?? schema.dockor[0] ?? null) : null;
+  const docka = schema ? (schema.dockor.find((d) => d.id === (params.get("docka") ?? (vy === "runda" ? "viktor" : null))) ?? schema.dockor[0] ?? null) : null;
   const stadium = schema?.stadier.find((s) => s.id === params.get("stadium"))?.id ?? null;
   const rorelse = params.get("rorelse");
   const liv = params.get("liv");
@@ -91,7 +92,7 @@ export function SchemaView() {
       }
     >
       <Tabs label="Visa i Karta" value={vy} onChange={vy => set({vy, rorelse: null, kortplats: null, ankare: null})} items={[
-        {value: "bord", label: "Bordet"}, {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"},
+        {value: "bord", label: "Bordet"}, {value: "runda", label: "Rundan"}, {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"},
       ]} className="mb-4" />
       {kallvy ? (
         <Kallsegmentslista params={params} satt={set} round={round} retry={() => setRound((n) => n + 1)} />
@@ -103,7 +104,7 @@ export function SchemaView() {
         <div className="space-y-5">
           <SegmentedControl label="Docka" value={docka.id} onChange={(v) => set({ docka: v })} options={schema.dockor.map((d) => ({ value: d.id, label: d.namn }))} />
 
-          {vy === "bord" ? <>
+          {vy === "runda" ? <RundansKarta docka={docka.id} kort={params.get("rundkort")} lage={params.get("rundlage")} andra={set}/> : vy === "bord" ? <>
             <BordetsKort schema={schema} docka={docka} liv={liv} val={params.get("bordskort")}
               andra={kort => set({vy: "bord", bordskort: kort})} visa={pick} />
             <Smarorelser liv={liv} onChange={valjLiv} />

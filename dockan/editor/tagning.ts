@@ -123,7 +123,8 @@ export function lasTagning(varde: unknown): {tagning: Tagning; fel: null} | {tag
   const titel = typeof varde.titel === 'string' ? varde.titel.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
   if (typeof varde.docka !== 'string' || !/^[a-z0-9]+$/.test(varde.docka)) return nej('den säger ingen docka');
   const s = varde.spelas;
-  if (!sak(s) || !Array.isArray(s.rorelser) || !s.rorelser.length || s.rorelser.length > 80 || !s.rorelser.every(n => typeof n === 'string' && RORELSE.test(n) && n.length <= 120)) return nej('den säger inte vilka rörelser som spelas');
+  // Sju händer med sju kort, dealerns hand och ankarrörelserna för spelarnas beslut.
+  if (!sak(s) || !Array.isArray(s.rorelser) || !s.rorelser.length || s.rorelser.length > 200 || !s.rorelser.every(n => typeof n === 'string' && RORELSE.test(n) && n.length <= 120)) return nej('den säger inte vilka rörelser som spelas');
   const rorelser = s.rorelser as string[], sekvens = s.sekvens === true;
   const bordskort = s.bordskort;
   if (bordskort !== undefined && (!arBordskort(bordskort) || sekvens || rorelser[0] !== `lyft-${varde.docka}-kort-in`)) return nej('kortuppställningen ska ange unika kort till Samla in korten');

@@ -1,0 +1,68 @@
+import {readFile, readdir} from 'node:fs/promises';
+import path from 'node:path';
+import {byggRundprov, rundval} from '../../dockan/editor/rundprov.ts';
+import {ankaret, langd, sekvens, type Card, type Motion} from '../../dockan/editor/rorelse.ts';
+import type {Samling} from '../../dockan/editor/dockval.ts';
+import {LIVE, liveShoeCard} from '../../standarden/table-live.ts';
+
+const mapp = path.resolve(import.meta.dirname, '../../dockan/rorelser');
+const mm = (x: number) => Math.round(x*1000);
+const sko = liveShoeCard().centre;
+const punkt = (v: number[]) => [mm(v[0]), mm(v[2])];
+const kortyta = (c: Card) => [...punkt(c.c), Math.round(Math.atan2(c.l[0], c.l[2])*180/Math.PI), Number(c.n[1]<0)];
+
+export async function provrundan(docka: string, text: string, lage: string) {
+  if (!['viktor','grund','camila'].includes(docka)) throw Error('Okänd docka.');
+  const {antal} = rundval(text, lage);
+  const las = async (namn: string) => JSON.parse(await readFile(path.join(mapp,namn+'.json'),'utf8'));
+  const [lista, samling] = await Promise.all([readdir(mapp), las('samling-'+docka) as Promise<Samling>]);
+  const plan = byggRundprov(text, lage, docka, samling, new Set(lista.map(n => path.basename(n,'.json'))));
+  const namn = plan.flatMap(g => g.filer);
+  const lasningar = new Map(await Promise.all([...new Set(namn)].map(async n => [n, await las(n) as Motion] as const)));
+  const foljd = sekvens(namn.map(n => ({namn:n, rorelse:lasningar.get(n)!})));
+  const s = foljd.sekvens!, total = antal.reduce((a,b) => a+b,0);
+  let index = 0;
+  const delar = plan.map(g => {
+    const start = index;
+    const steg = g.filer.map(n => {
+      const i = index++, m = lasningar.get(n)!, klippt = s.klipp[i] !== null;
+      const fran = ankaret(m,'borjan').namn, till = klippt ? ankaret(lasningar.get(namn[i+1])!,'borjan').namn : ankaret(m,'slut').namn;
+      return {namn:foljd.delar[i].namn, fran, till, start:foljd.delar[i].fran, slut:foljd.delar[i].till, mm:i ? s.skarvar[i-1].mm : 0};
+    });
+    return {namn:g.namn, fran:g.fran, till:g.till, start:foljd.delar[start].fran, slut:foljd.delar[index-1].till, steg};
+  });
+  const insamling = delar.find(d => d.namn === 'Samla till slasken')!;
+  const franRuta = Math.round(insamling.start*foljd.fps)+1, tillRuta = Math.round(insamling.slut*foljd.fps);
+  const slutbunt = foljd.frames.at(-1)?.bord?.find(b => b.plats === 'lada');
+  const kortplatser = antal.flatMap((n,p) => Array.from({length:n}, (_,i) => (p?'P'+p:'D')+'.C'+(i+1)));
+  const upptagna = s.lagda.filter(k => k.tillRuta === franRuta).map(k => k.plats);
+  const identiteter = new Set(slutbunt?.kortlagen?.map(k=>k.id));
+  const fel: string[] = [];
+  if (upptagna.length !== total || kortplatser.some(id => !upptagna.includes(id))) fel.push('Korten före insamlingen avviker från given.');
+  if (slutbunt?.antal !== total || identiteter.size !== total || identiteter.has(undefined)) fel.push('Slaskens sista bunt avviker från given.');
+  for (let i=franRuta; i<=tillRuta; i++) {
+    const ids = (foljd.frames[i].bord ?? []).flatMap(b => b.kortlagen?.map(k=>k.id) ?? []);
+    if (ids.length !== total || new Set(ids).size !== total || ids.some(id => !identiteter.has(id))) {
+      fel.push('Ett kort saknas eller dubbleras i insamlingsruta '+(i-franRuta+1)+'.'); break;
+    }
+  }
+  // The drawing samples the same assembled frames as Dockan. Object positions are
+  // quantised only for the overhead view. The continuity checks above use every frame.
+  const rutor = foljd.frames.flatMap((f,i) => {
+    if (i%6 && i !== foljd.frames.length-1) return [];
+    const kort = s.lagda.filter(k => k.ruta<=i && (k.tillRuta===undefined || i<k.tillRuta)).map(k => kortyta(k.kort));
+    if (Math.hypot(...f.card.c.map((q,j)=>q-sko[j])) > 0.003) kort.push(kortyta(f.card));
+    for (const b of f.bord ?? []) {
+      if (b.slag !== 'kortbunt') continue;
+      const yaw = b.yaw ?? 0, co = Math.cos(yaw), si = Math.sin(yaw);
+      for (const k of b.kortlagen ?? []) kort.push([mm(b.c[0]+co*k.x+si*k.z),mm(b.c[2]-si*k.x+co*k.z),Math.round((yaw+k.yaw)*180/Math.PI),Number(!!k.rygg)]);
+    }
+    return [{t:i/foljd.fps, hoger:punkt(f.R.p[9]), vanster:punkt(f.L.p[9]), kort, iLadan:f.bord?.find(b=>b.plats==='lada')?.antal ?? 0}];
+  });
+  const ord = namn.map(n=>n.slice(('lyft-'+docka+'-').length));
+  return {docka, delar, rutor, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
+    skarvar:s.skarvar.length, hoppMm:Math.max(0,...s.skarvar.map(s=>s.mm)), fel,
+    oppna:'/dockan/?'+new URLSearchParams({docka, sekvens:ord.join(','), kamera:'plats1'}), sko:punkt(sko),
+    platser:LIVE.betMarks.map(punkt), lada:slutbunt ? punkt(slutbunt.c) : null};
+}
+export type Rundprov = Awaited<ReturnType<typeof provrundan>>;
