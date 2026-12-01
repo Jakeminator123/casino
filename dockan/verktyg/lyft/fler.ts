@@ -213,7 +213,7 @@ export function korFler(doll: Doll, ut: string, lyftDir: string, indata: In): Fl
     }
     const post: FlerPost = {id, fil, fran, till, kalla, lyft, rutor: frames.length, ...(medKort || hemMedKort ? {plats: 'D.C1'} : {}), ...(medKort ? {kort: 1} : {})};
     poster.push(post);
-    const kind = medKort ? 'uppmätt giv till dealern, kortet riktat till bordets standardplats'
+    const kind = medKort ? 'uppmätt giv till dealern, riktad till bordets standardplats med greppet anpassat till dockans fingrar och filt'
       : hemMedKort ? 'uppmätt hemväg efter dealerns sista kort, riktad från första kortets ställning'
       : 'uppmätt rörelse i livebordets film, passad till dockans mått och gemensamma ankare';
     const ankarfil = (id: string) => `dockan/rorelser/${ankarfiler[nyckel(id)]}.json`;

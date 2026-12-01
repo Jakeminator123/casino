@@ -17,7 +17,7 @@ function medHand(docka: Doll, led: Limb, axel: Vec3, handled: Vec3, punkter: Vec
 
 // När filten bär kortets underkant räcker en dyna på ryggen för att skjuta det.
 // Flytta handen som en helhet, så att fingrarnas uppmätta leder och ben följer med.
-function dynansFlytt(p: Vec3[], kort: Frame['card']): Vec3 {
+export function dynansFlytt(p: Vec3[], kort: Frame['card']): Vec3 {
   const langs = unit(kort.l), ut = mul(unit(kort.n), -1), tvars = unit(cross(kort.n, langs));
   const flyttar = [8, 12, 16, 20].map(j => {
     const dynansMitt = add(paKortet(kort, p[j], 0.002), mul(ut, BALL(j) + T / 2));
