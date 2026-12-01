@@ -20,6 +20,7 @@
 // liv(delar, frö), ansikte(former), uttryck(namn, styrka, när), uttrycksserie(namn, från, per),
 // spelaIn(kameror, förstaDel, sistaDel, {namn, stilla, skyltar}), granskaGrund(),
 // tagning(), sparaTagning(namn, skrivÖver), taBortTagning().
+import {livVidOppning} from './tagning.ts';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
@@ -211,7 +212,8 @@ const RUNDVAL: Record<string, string> | null = RUNDA ? {runda: RUNDA.text, ...(F
  * uttrycken, nedan). Rörelserna ändras aldrig från editorn (de görs om ur lyftet); det som ligger ovanpå sparar han som en
  * tagning, och en öppnad tagning lägger tillbaka sitt.
  */
-const lager: {andringar: Andring[]; fart?: number[]; liv?: Liv} = {andringar: OPPNAD ? structuredClone(OPPNAD.tagning.andringar) : [], ...(OPPNAD?.tagning.liv ? {liv: structuredClone(OPPNAD.tagning.liv)} : {})};
+const livVidStart = livVidOppning(adress, OPPNAD?.tagning);
+const lager: {andringar: Andring[]; fart?: number[]; liv?: Liv} = {andringar: OPPNAD ? structuredClone(OPPNAD.tagning.andringar) : [], liv: livVidStart};
 // (tagningens fart är en per del: har rörelsen fått andra delar sedan den sparades spelas den i sin egen takt, och det sägs)
 if (OPPNAD?.tagning.fart) { if (OPPNAD.tagning.fart.length === foljd.delar.length) lager.fart = [...OPPNAD.tagning.fart]; else inteSa.push('Rörelsen har andra delar nu än när tagningen sparades: farten per del följde inte med.'); }
 // Takten: farten per del. `tid` och DUR är filmens tid (det tidslinjen visar); ändringarna och rutorna räknas i
@@ -439,8 +441,19 @@ function tillOgonblick(text: string) { const [andringar, fart, liv, halls, lagt]
   // (ett uttryck som står kvar har ingen sluttid, och texten har inget tal för det: null)
   lagda = lagt.map(u => ({...u, fran: u.fran ?? -Infinity, till: u.till ?? Infinity})); if (JSON.stringify(halls) !== JSON.stringify(hallet())) hall(halls?.namn ?? null, halls?.styrka); nyTakt(); visaLiv(); }
 /** De små egna rörelserna (rorelse.ts medLiv): vilka som är på, och slumpens frö; ett nytt frö lägger dem på andra ställen. */
-function visaLiv() { document.querySelectorAll<HTMLInputElement>('#liv input').forEach(c => { c.checked = !!lager.liv?.delar.includes(c.dataset.liv as Livsdel); }); $<HTMLButtonElement>('#liv-slumpa').disabled = !lager.liv?.delar.length; }
-function sattLiv(delar: readonly Livsdel[], fro = lager.liv?.fro ?? Math.floor(Math.random() * 1e9)) { minns(); lager.liv = delar.length ? {fro, delar: LIVSDELAR.filter(d => delar.includes(d))} : undefined; visaLiv(); ändrat(); }
+function visaLiv() {
+  const val = lager.liv?.delar ?? [];
+  document.querySelectorAll<HTMLInputElement>('#liv input').forEach(c => { c.checked = val.includes(c.dataset.liv as Livsdel); });
+  $<HTMLButtonElement>('#liv-slumpa').disabled = !val.length;
+  $<HTMLButtonElement>('#liv-alla').disabled = val.length === LIVSDELAR.length;
+  $<HTMLButtonElement>('#liv-av').disabled = !val.length;
+}
+let livsFro = lager.liv?.fro ?? 1;
+function sattLiv(delar: readonly Livsdel[], fro = lager.liv?.fro ?? livsFro) {
+  minns(); livsFro = fro;
+  lager.liv = delar.length ? {fro, delar: LIVSDELAR.filter(d => delar.includes(d))} : undefined;
+  visaLiv(); ändrat();
+}
 /** Farten för en del: 1 är grundrörelsens, 1,5 en och en halv gång så fort (Jakob 2026-11-26). */
 function sattFart(del: number, ganger: number) {
   if (!foljd.delar[del] || !(ganger > 0)) return; const fart = [...tak.fart]; fart[del] = Math.max(FART.minst, Math.min(FART.mest, Math.round(ganger * 1000) / 1000));
@@ -628,6 +641,8 @@ $<HTMLInputElement>('#kulor').onchange = () => { handtagTill(); rita(); };
 $('#angra').onclick = () => { if (!drag) ångra(); };
 $('#till-grund').onclick = tillGrund;
 document.querySelectorAll<HTMLInputElement>('#liv input').forEach(c => { c.onchange = () => sattLiv([...document.querySelectorAll<HTMLInputElement>('#liv input')].filter(x => x.checked).map(x => x.dataset.liv as Livsdel)); });
+$('#liv-alla').onclick = () => sattLiv(LIVSDELAR);
+$('#liv-av').onclick = () => sattLiv([]);
 $('#liv-slumpa').onclick = () => sattLiv(lager.liv?.delar ?? [], Math.floor(Math.random() * 1e9));
 // Vilken plats kortet ges till, och vilket av platsens kort: varje kort till varje plats är en egen rörelse, så sidan laddas
 // om med den. Kort 1 och 2 är hela givar; kort 3–7 spelas som samlingen säger (dockval.ts kortval). Väntan har två knappar för sig.
@@ -727,7 +742,8 @@ const ochLista = (ord: string[]) => ord.length < 2 ? ord.join('') : `${ord.slice
 function osparat(): string | null {
   const sparad = sparadNu();
   if (sparad) { const vad = skillnader(sparad, tagningNu()); return vad.length ? `${oppen ? `Tagningen ”${oppen.tagning.titel}”` : 'Filmens tagning'} är ändrad sedan den sparades: ${ochLista(vad)}.` : null; }
-  const vad = ovanpa({andringar: lager.andringar, fart: tak.forval ? null : tak.fart, uttryck: {hallet: hallet(), lagda}, liv: lager.liv?.delar.length ? lager.liv : null});
+  const vad = ovanpa({andringar: lager.andringar, fart: tak.forval ? null : tak.fart, uttryck: {hallet: hallet(), lagda}, liv: null});
+  if (JSON.stringify(lager.liv) !== JSON.stringify(livVidStart)) vad.push('de små egna rörelserna');
   return vad.length ? `Det du har ställt in här är inte sparat i någon tagning: ${ochLista(vad)}.` : null;
 }
 // ---- bytena ---------------------------------------------------------------------------------------------------

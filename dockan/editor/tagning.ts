@@ -7,6 +7,7 @@
 // till när en rörelse har gjorts om sedan tagningen sparades: det han ställde in ligger då ovanpå den nya.
 // Rent: ingen I/O, så att sidan (editor.ts), editorns server (tagningar.ts, inspelning.ts) och ett test
 // (dockan/tester/editor-tagning.test.ts) läser och skriver en tagning likadant.
+import {valdaLivsdelar} from './livsdelar.ts';
 import {LEDER, LIVSDELAR, UTTRYCK, type Andring, type LagtUttryck, type Led, type Liv, type Livsdel, type Uttrycksnamn} from './rorelse.ts';
 import {somKamera, type Kamera} from '../../standarden/kameror.ts';
 
@@ -276,3 +277,13 @@ export function filmnamn(o: {tagning: string | null; rorelse: string; del: strin
 }
 /** Ändelsen på filen bredvid en film som bär tagningen som den var när filmen gjordes (<filmens namn>.tagning.json). */
 export const BREDVID = '.tagning.json';
+
+/** Sparade tagningar återger sitt eget frö och sina kryss. Samma adress ger samma rörelse genom alla kameror. */
+export function livVidOppning(adress: URLSearchParams, tagning?: Pick<Tagning, 'liv'> | null): Liv | undefined {
+  if (tagning) return tagning.liv ? structuredClone(tagning.liv) : undefined;
+  const delar = valdaLivsdelar(adress.get('liv'));
+  if (!delar.length) return undefined;
+  const raw = adress.get('livfro') ?? adress.get('fro') ?? '';
+  const fro = /^-?\d{1,10}$/.test(raw) ? Number(raw) : 1;
+  return {delar, fro};
+}

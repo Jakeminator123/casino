@@ -8,7 +8,10 @@
 // dealerns högra sida, L hans vänstra.
 import {brott, hallInom, type Granser, type Slag, type Stopp} from './kroppens-granser.ts';
 import {liveShoeCard} from '../../standarden/table-live.ts';
-import {CARD} from '../../standarden/space.ts';
+import {CARD, cross as kryss3} from '../../standarden/space.ts';
+import {arm, turned} from '../kropp/body.ts';
+import type {Livsdel} from './livsdelar.ts';
+export {LIVSDELAR, type Livsdel} from './livsdelar.ts';
 
 export type V3 = [number, number, number];
 /** En vridning som kvaternion: x, y, z, w. */
@@ -32,7 +35,7 @@ export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Fr
    * Hur en lyft rörelse är gjord (dockan/verktyg/lyft-till-docka.ts); editorn läser bara rutan där kortet byter hand och,
    * i grunddockans rörelser, källan (`kalla.dealer`: den riktiga dealern rörelsen är lyft ur).
    */
-  made?: {from?: string; to?: string; moment?: {id: string; plats?: string}; times?: {meet?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
+  made?: {from?: string; to?: string; moment?: {id: string; plats?: string}; times?: {meet?: number; vila?: number; ligger?: number} | null; kalla?: {dealer?: string; /** Rutorna i lyftet, när rörelsen är ett stycke ur det (en kort slinga genom vilan). */ lyftetsRutor?: number[]} | null;
     /**
      * En svans (dockan/kropp/svans.ts): rörelsen börjar i given `giv`s ruta `ruta`, där högern lämnar kortet (rörelseschemats
      * A3PnCm), tal för tal; i givens andra halva `bytet` är det rutan `rutaIBytet`. `slag`: källans vridning hem till skon,
@@ -71,8 +74,6 @@ export type Andring = {id: string; tid: number; led: Led; flytt: V3; vrid: Q | n
  * De tonar ut helt i varje dels början och slut, så att klippen möts i ankaren. (Blicken mot en spelare är inte en av
  * dem: i en lyft rörelse är blicken den riktiga dealerns hela tiden.)
  */
-export type Livsdel = 'andning' | 'huvud' | 'hand' | 'kropp';
-export const LIVSDELAR: Livsdel[] = ['andning', 'huvud', 'hand', 'kropp'];
 export type Liv = {fro: number; delar: Livsdel[]};
 
 /** Förvalet för hur länge en ny ändring tonas in och ut, åt varje håll (Jakob 2026-11-26 via claude-dockan: 0,4 s). */
@@ -84,6 +85,7 @@ const sub = (a: number[], b: number[]): V3 => [a[0] - b[0], a[1] - b[1], a[2] - 
 const mul = (a: number[], k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 const mix = (a: readonly number[], b: readonly number[], k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const kryss = (a: number[], b: number[]): V3 => kryss3(a as V3, b as V3);
 const norm = (a: number[]): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const cross = (a: number[], b: number[]): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -138,7 +140,8 @@ export type Korttid = {fran: number; lamnar: number; ligger: number};
  * hand drar kortet med sig bara däremellan (greppVid). `kortTecken`: åt vilket håll kortets långsida räknas i varje ruta (1 eller -1, kortTeckenAv). `sekvens`
  * finns när flera rörelser spelas efter varandra.
  */
-export type Foljd = {fps: number; frames: Frame[]; hip: V3; delar: Del[]; held: {R: number; L: number}[]; stilla: {R: number; L: number}[]; kort: Korttid[]; kortTecken: number[]; sekvens?: Sekvens;
+type Livstycke = {fran: number; till: number; verksam?: 'L' | 'R'; ankare: number[]};
+export type Foljd = {livstycken?: Livstycke[]; fps: number; frames: Frame[]; hip: V3; delar: Del[]; held: {R: number; L: number}[]; stilla: {R: number; L: number}[]; kort: Korttid[]; kortTecken: number[]; sekvens?: Sekvens;
   /** Kortet som ligger på sin plats genom hela rörelsen, när den spelas ensam och inte bär det själv (Motion.lagt). */
   lagt?: Card};
 /** En lyft rörelse med sitt filnamn (utan .json). */
@@ -211,12 +214,23 @@ function kortTeckenAv(frames: Frame[]): number[] {
  * nästa kort ligger det givna kortet kvar på sin plats (`lagt`). Takten och blicken är rörelsens egna. `plats` är
  * kortplatsen (1–7) i delens namn för en giv utan ankare.
  */
+function livstycke(m: Motion, off: number, n: number): Livstycke {
+  const id = m.made?.moment?.id, sista = n - 1;
+  const verksam = id === 'VAND-EGET' || id === 'GIV-EGET' && [m.to ?? []].flat()[0] === 'D.C2' ? 'L'
+    : id === 'RATTA' || id === 'PEKA' ? 'R' : undefined;
+  const landat = m.frames[n - 1].card;
+  const vant = id === 'VAND-EGET' ? m.frames.findIndex(r => dot(r.card.n, landat.n) > 0.99999 && dist(r.card.c, landat.c) < 0.0001) : -1;
+  const rutor = [0, sista, m.made?.times?.meet, m.rests, m.made?.times?.vila, m.made?.times?.ligger, vant];
+  const ankare = [...new Set(rutor.filter((r): r is number => typeof r === 'number' && Number.isInteger(r) && r >= 0 && r <= sista))].map(r => (off + r) / m.fps);
+  return {fran: off / m.fps, till: (off + sista) / m.fps, verksam, ankare};
+}
+
 export function ensam(m: Motion, plats: number): Foljd {
   const frames = m.frames.map(kopia), n = frames.length, fps = m.fps, slut = (n - 1) / fps, giv = arGiv(m), tider = kortetsTider(m);
   // (delarna: en giv delas vid rutan där kortet lämnar skon och där det ligger; en rörelse utan giv är en del)
   const lamnar = giv ? m.leavesShoe : n, ligger = giv ? m.rests : n;
   // (ett kort som aldrig lämnar skon håller ingen hand; annars håller händerna det tills det ligger)
-  return {fps, frames, hip: [m.hip[0], m.hip[1], m.hip[2]], held: heldAv(frames, tider.lamnar === Infinity ? 0 : tider.ligger), stilla: stillaAv(frames), kort: [{fran: 0, ...tider}], delar: delarAv(m, plats, giv, lamnar, ligger, slut), kortTecken: kortTeckenAv(frames),
+  return {fps, frames, livstycken: [livstycke(m, 0, n)], hip: [m.hip[0], m.hip[1], m.hip[2]], held: heldAv(frames, tider.lamnar === Infinity ? 0 : tider.ligger), stilla: stillaAv(frames), kort: [{fran: 0, ...tider}], delar: delarAv(m, plats, giv, lamnar, ligger, slut), kortTecken: kortTeckenAv(frames),
     ...(m.lagt ? {lagt: kopiaKort(m.lagt.card)} : {})};
 }
 /**
@@ -344,7 +358,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   for (const x of rorelser) if (x.rorelse.fps !== fps || dist(x.rorelse.hip, m0.hip) > 1e-6) throw Error(`Sekvensens rörelser är inte gjorda för samma docka: ${x.namn} och ${rorelser[0].namn} har olika höft eller antal rutor per sekund.`);
   // (rutan där en giv lämnas för svansen som följer den; null: rörelsen spelas till sitt slut)
   const klipp = rorelser.map((x, k) => k + 1 < rorelser.length ? klippFor(x, rorelser[k + 1]) : null);
-  const frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], kort: Korttid[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: [], klipp};
+  const livstycken: Livstycke[] = [], frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], kort: Korttid[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: [], klipp};
   const kropp = (f: Frame) => [f.h, f.g, ...(['R', 'L'] as const).flatMap(k => [f[k].s, f[k].e, f[k].w, ...f[k].p])];
   rorelser.forEach((x, k) => {
     const r = x.rorelse, plats = platsFor(r), e = ensam(r, plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vila = /-(vantan|vila)-(?:[a-z]+-)?(\d+)$/.exec(x.namn), giv = arGiv(r);
@@ -382,6 +396,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
         }
       }
     }
+    livstycken.push(livstycke(r, off, n));
     frames.push(...e.frames.slice(bort, n)); held.push(...e.held.slice(bort, n)); kortTecken.push(...e.kortTecken.slice(bort, n));
     // (kortets tider är rörelsens egna, flyttade till dess plats i sekvensen; det som aldrig händer står kvar som oändligt)
     kort.push({fran: off, lamnar: off + e.kort[0].lamnar, ligger: off + e.kort[0].ligger});
@@ -395,7 +410,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     }
     delar.push({namn: (moment ? e.delar[0].namn : giv ? `Kort ${kortFor(r) ?? 1} till plats ${plats}${kalla}` : vila ? `${vila[1] === 'vila' ? 'Slinga genom vilan' : 'Väntan'} ${vila[2]}${kalla}` : utanKortOrd(r) ? `${utanKortOrd(r)}${kalla}` : x.namn) + insatt, fran: off / fps, till: (off + n - 1) / fps});
   });
-  return {fps, frames, hip: [m0.hip[0], m0.hip[1], m0.hip[2]], held, stilla: stillaAv(frames), kort, delar, kortTecken, sekvens: s};
+  return {fps, frames, livstycken, hip: [m0.hip[0], m0.hip[1], m0.hip[2]], held, stilla: stillaAv(frames), kort, delar, kortTecken, sekvens: s};
 }
 export const langd = (f: Foljd) => (f.frames.length - 1) / f.fps;
 
@@ -623,35 +638,92 @@ export const slump =(fro: number) => { let a = (Math.round(fro) >>> 0) || 1; ret
 /** En mjuk vandring kring noll: tre långsamma svängningar med frekvens (Hz) och fas ur fröet, tillsammans högst 1. */
 type Vag = [styrka: number, hz: number, fas: number][];
 const vag = (v: Vag, t: number) => v.reduce((s, [a, hz, fas]) => s + a * Math.sin(2 * Math.PI * hz * t + fas), 0);
-type Livsplan = {fas: number; kroppX: Vag; kroppZ: Vag; huvudX: Vag; huvudY: Vag; lyft: {t: number; finger: number}[]};
-const planer = new Map<string, Livsplan>();
+type Livsplan = {fas: number; kroppX: Vag; kroppZ: Vag; huvudX: Vag; huvudY: Vag; blink: number[]; lyft: {t: number; finger: number}[]};
+const planer = new WeakMap<Foljd, {fro: number; plan: Livsplan}>();
 /** Vad fröet ger för den här följden: svängningarna och när ett finger lyfter. */
 function livsplan(f: Foljd, fro: number): Livsplan {
-  const nyckel = `${fro}:${f.frames.length}`, finns = planer.get(nyckel); if (finns) return finns;
+  const finns = planer.get(f); if (finns?.fro === fro) return finns.plan;
   const r = slump(fro), T = langd(f), mellan = (a: number, b: number) => a + (b - a) * r();
   const ny = (lagst: number, hogst: number): Vag => [[0.55, mellan(lagst, hogst), mellan(0, 6.28)], [0.3, mellan(lagst, hogst) * 1.7, mellan(0, 6.28)], [0.15, mellan(lagst, hogst) * 2.9, mellan(0, 6.28)]];
   const plan: Livsplan = {fas: mellan(0, 6.28), kroppX: ny(0.12, 0.3), kroppZ: ny(0.1, 0.25), huvudX: ny(0.15, 0.4), huvudY: ny(0.15, 0.4),
-    lyft: Array.from({length: 2 + Math.round(r() * Math.max(1, T / 3))}, () => ({t: mellan(0.08, 0.92) * T, finger: Math.floor(r() * 2)}))};
-  planer.set(nyckel, plan); return plan;
+    blink: [], lyft: Array.from({length: 2 + Math.round(r() * Math.max(1, T / 3))}, () => ({t: mellan(0.08, 0.92) * T, finger: Math.floor(r() * 2)}))};
+  const mattaBlink = f.frames.flatMap((x, i) => Math.max(x.a?.eyeBlinkLeft ?? 0, x.a?.eyeBlinkRight ?? 0) > 0.3 ? [i / f.fps] : []);
+  for (let t = mellan(0.35, Math.min(1.4, Math.max(0.35, T * 0.66))); t + 0.15 < T; t += mellan(2.4, 5.2)) {
+    if (!mattaBlink.some(m => Math.abs(m - t) < 0.35)) plan.blink.push(t);
+  }
+  planer.set(f, {fro, plan}); return plan;
 }
-/** Handens punkter för ett fingers tre yttre leder (MediaPipes ordning), pekfingret och långfingret, och hur mycket var och en lyfts. */
-const LYFT = {punkter: [[6, 7, 8], [10, 11, 12]], andel: [0.35, 0.7, 1]};
-/**
- * De små egna rörelserna lagda på en ruta vid tiden t (grundrörelsens tid). Måtten: axlarna 2,5 mm upp och ned när han
- * andas; bålen högst 6 mm åt sidan; blickpunkten högst 10 cm för huvudets lätta rörelse; ett finger 7 mm upp på en hand
- * som ligger stilla och inte håller kortet. Allt gånger en kurva som är noll i delens början och slut.
- */
+/** Fingrar som vilar mot kortet, marker eller kortbuntar ska ligga kvar mot föremålet. */
+function handensFrihet(x: Frame, sida: 'L' | 'R', stycke: Livstycke | undefined, held: number) {
+  if (stycke?.verksam === sida || held >= 0.04) return 0;
+  const p = x[sida].p, c = x.card, ax = kryss(c.n, c.l);
+  let luft = Infinity;
+  for (const j of p) {
+    const d = sub(j, c.c);
+    luft = Math.min(luft, Math.hypot(Math.max(0, Math.abs(dot(d,c.n)) - 0.022),
+      Math.max(0, Math.abs(dot(d,c.l)) - CARD.height/2 - 0.015), Math.max(0, Math.abs(dot(d,ax)) - CARD.width/2 - 0.015)));
+  }
+  for (const b of x.bord ?? []) {
+    const radie = b.slag === 'marker' ? 0.038 : Math.hypot(CARD.width, CARD.height)/2 + 0.015;
+    const topp = b.c[1] + b.antal * (b.slag === 'marker' ? 0.003 : CARD.thickness);
+    for (const j of p) luft = Math.min(luft, Math.hypot(Math.max(0, Math.hypot(j[0]-b.c[0],j[2]-b.c[2]) - radie),
+      Math.max(0, j[1] - topp - 0.028, b.c[1]-j[1]-0.016)));
+  }
+  return smooth(luft/0.015) * (1-smooth(held/0.04));
+}
+
+/** Diskreta förflyttningar kring grundrörelsens hand, huvud och axel. När handen håller något bevaras hela armen. */
 export function medLiv(frame: Frame, t: number, f: Foljd, liv: Liv | undefined, held: {R: number; L: number}, stilla: {R: number; L: number}): Frame {
   if (!liv?.delar.length) return frame;
-  // Tonen är noll där en del börjar och slutar, i ankaret, och ett mitt i den.
-  const d = f.delar.find(x => t < x.till) ?? f.delar[f.delar.length - 1], u = Math.max(0, Math.min(1, (t - d.fran) / Math.max(1e-6, d.till - d.fran))), ton = Math.sin(Math.PI * u) ** 2;
-  if (ton <= 0) return frame;
-  const p = livsplan(f, liv.fro), har = (x: Livsdel) => liv.delar.includes(x), sidor = ['R', 'L'] as const;
-  if (har('andning')) { const upp = 0.0025 * Math.sin(2 * Math.PI * 0.27 * t + p.fas) * ton; for (const s of sidor) frame[s].s = add(frame[s].s, [0, upp, 0]); frame.h = add(frame.h, [0, upp * 0.6, 0]); }
-  if (har('kropp')) { const v: V3 = [0.006 * vag(p.kroppX, t) * ton, 0, 0.003 * vag(p.kroppZ, t) * ton]; for (const s of sidor) { frame[s].s = add(frame[s].s, v); frame[s].e = add(frame[s].e, mul(v, 0.5)); } frame.h = add(frame.h, v); }
-  if (har('huvud')) frame.g = add(frame.g, [0.1 * vag(p.huvudX, t) * ton, 0.06 * vag(p.huvudY, t) * ton, 0]);
-  if (har('hand')) for (const s of sidor) { const ledig = stilla[s] * (1 - Math.min(1, held[s] * 4)); if (ledig <= 0) continue;
-    for (const l of p.lyft) { const w = smooth(1 - Math.abs(t - l.t) / 0.22) * ton * ledig; if (w > 0) LYFT.punkter[l.finger].forEach((j, n) => { frame[s].p[j] = add(frame[s].p[j], [0, 0.007 * w * LYFT.andel[n], 0]); }); } }
+  const del = f.delar.find(x => t <= x.till) ?? f.delar[f.delar.length - 1];
+  const stycke = f.livstycken?.find(x => t <= x.till);
+  const franAnkare = Math.min(t - del.fran, del.till - t, ...(stycke?.ankare ?? []).map(a => Math.abs(t-a)));
+  if (franAnkare < 1e-8) return frame;
+  const ton = smooth(franAnkare / 0.22), p = livsplan(f, liv.fro), har = (x: Livsdel) => liv.delar.includes(x);
+  const andetag = har('andning') ? 0.0022 * Math.sin(2 * Math.PI * 0.25 * t + p.fas) * ton : 0;
+  const bal: V3 = har('kropp') ? [0.0028 * vag(p.kroppX, t) * ton, andetag, 0.002 * vag(p.kroppZ,t) * ton] : [0, andetag, 0];
+  const livHand = har('hand');
+  for (const sida of ['R', 'L'] as const) {
+    if (!livHand && !bal.some(v => v !== 0)) continue;
+    const fri = handensFrihet(frame, sida, stycke, held[sida]);
+    if (!fri) continue;
+    const h = frame[sida], lyft = livHand ? fri * stilla[sida] * ton * (0.0012 + 0.0009*vag(p.huvudY, t)) : 0;
+    const w = add(h.w, [0, lyft, 0]), axel = add(h.s, mul(bal, fri));
+    if (lyft || bal.some(v => v !== 0)) {
+      const ben = arm(axel, w, sub(h.e, h.s), {upperArm: dist(h.s,h.e), forearm: dist(h.e,h.w)});
+      if (ben.reached) {
+        h.s = axel; h.e = ben.elbow; h.w = w;
+        if (lyft) h.p = h.p.map(j => add(j, [0, lyft, 0]));
+      }
+    }
+    if (livHand && stilla[sida]) for (const l of p.lyft) {
+      const vinkel = 0.045 * smooth(1 - Math.abs(t-l.t)/0.28) * ton * fri * stilla[sida];
+      if (!vinkel) continue;
+      const led = l.finger ? 9 : 5, pivot = h.p[led], ax = norm(kryss(sub(h.p[led+3],pivot), [0,1,0]));
+      for (let j = led+1; j <= led+3; j++) h.p[j] = add(pivot, turned(sub(h.p[j],pivot), ax, vinkel));
+    }
+  }
+  if (bal.some(v => v !== 0)) {
+    frame.h = add(frame.h,bal); frame.g = add(frame.g,bal); if (frame.hv) frame.hv = add(frame.hv,bal);
+  }
+  if (har('huvud')) {
+    const yaw = 0.026 * vag(p.huvudX,t) * ton, pitch = 0.016 * vag(p.huvudY,t) * ton;
+    const vrid = (punkt: number[]) => add(frame.h, turned(turned(sub(punkt,frame.h), [0,1,0], yaw), [1,0,0], pitch));
+    frame.g = vrid(frame.g); if (frame.hv) frame.hv = vrid(frame.hv);
+  }
+  if (har('blinkning')) {
+    const start = p.blink.find(b => b <= t && t <= b + BLINK.stang + BLINK.stangd + BLINK.oppna);
+    if (start !== undefined) {
+      const tid = t-start, styrka = ton * Math.min(smooth(tid / BLINK.stang), smooth((BLINK.stang+BLINK.stangd+BLINK.oppna-tid)/BLINK.oppna));
+      if (styrka > 0) {
+        const a = frame.a ??= {};
+        for (const sida of ['Left','Right']) {
+          const key = 'eyeBlink'+sida;
+          a[key] = Math.max(a[key] ?? 0, styrka);
+        }
+      }
+    }
+  }
   return frame;
 }
 
