@@ -65,6 +65,21 @@ plats1`. Omgången säger sin kamera, steg 6 läser den, och ankarbilderna görs
 omgång genom en annan. Det texterna säger i bildens termer räknas ur den valda kameran. Efterarbetet (steg 7) och
 `../domen/domare/kortet-mot-dockan.ts` känner bara livebordets kamera.
 
+För en ny sammanhängande film med flera spelargivar går handen direkt hem från sista kortplatsen när samlingen har den vägen. För Viktor P4 och P6 börjar hemvägen i P6.C1 vid 5,73 s och slutar i A1 vid 6,83 s. Sparade filmer bär sina egna tagningar.
+
+### En hel runda till personfilm
+
+`--runda` tar antalet kort hos dealern och platserna 1–7. I `23000400` får dealern två, plats 1 tre och plats 5 fyra. Ordinära, fullsatta och glesa uppställningar använder samma rörelser och kortlägen som Kartan. `--rundlage` kan också vara `dealer-blackjack` eller `alla-tjocka`.
+
+```text
+python -I personen/ny_dealer.py viktor-berg --runda 23000400 --rundplan
+live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py viktor-berg --runda 23000400 --kamera plats1 --upplosning 720p --prov viktor-helrunda-20261201 --rundankare domen/prov/viktor-egna-kort-20261201/original/a1-plats1.png
+```
+
+`--rundplan` visar exakt vilka bildrutor som delas. En beställning rymmer 3–30 sekunder. Verktyget lägger skarven i vila (A1, spelarvilan A1V eller insatsvilan A1S), spelar hela rundan en gång och tar sedan ut bildintervallen. Delarna delar skarvrutan och samma bordsläge. Endast sista stillbilden förlängs till närmaste hela sekund. Om avståndet till nästa vila är för långt visar verktyget båda tidskoderna.
+
+Med `--prov` hamnar original och `rundfilm.json` under provets `original/`. Utan `--rundankare` får man tagning, tider och referensfilmer. För betald personfilm behövs en framställd bild av personen i de viloställningar som filmplanen använder, från rätt kamera vid tomt bord. Lägg till exempel till `--rundankare A1V=<fil>` för spelarvilan. Editorn ritar kort och låda i varje skarv ur hela rundan. Verktyget överför bordets förändrade bildpunkter till motsvarande personbild och skriver lokala Kling-anrop och priser. Granska personens hand mot korten på dessa bilder innan beställning. Personbilden som hör till en saknad viloställning anges i `rundfilm.json`.
+
 Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finns och vad som saknas):
 
 | Steg | Vad | Var det hamnar |

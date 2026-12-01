@@ -63,8 +63,9 @@ den senaste tagningen av varje klipp. Klippens text säger bara det som syns i k
 i ett klipp där bara ryggen syns fick Kling 4 att rita ett stort vitt kort på filten.
 --fran-vilan (med --ankarklipp) gör hela sekvensen från vilan till vilan i stället för bara given (Jakob 2026-11-29: "från
 A1 A2.3 A2M och sedan P4C1 och sedan tillbaka till vila"): dockan filmas i en tagning (titta.ts --sekvens till-skon,p<plats>,hem),
-ankarna är sex (A1, A2.3, A2M, A3PnC1, A2.3 med kortet, A1 med kortet) och klippen fem. Rörelseschemat har ingen väg från
-platsen direkt till vilan, så vägen hem går över A2.3. A2.3 är fortfarande grundbilden: A1 är en ändring av den, med
+ankarna är sex (A1, A2.3, A2M, A3PnC1, A2.3 med kortet, A1 med kortet) och klippen fem. Klippreceptet för en enda giv går
+via A2.3. En sammanhängande film med flera spelargivar går direkt från sista kortplatsen hem till A1 när samlingen har
+den vägen. A2.3 är fortfarande grundbilden: A1 är en ändring av den, med
 porträttet som tredje bild eftersom ansiktet där syns framifrån, och A1 med kortet är A1 med kortet inlagt.
 --fart 0.5 (med --ankarklipp) är halv fart: dockan spelar varje steg i den farten (editorns fart per del, titta.ts --fart),
 så att referensfilmen har en egen ruta för varje ögonblick och ingen upprepas. Ankarrutorna är samma ställningar som i hel
@@ -232,6 +233,10 @@ ap.add_argument('--bara-ansiktet', action='store_true', help='med --steg 0: käl
 ap.add_argument('--klader', default=None, help='med --steg 0: kläderna i standardbilderna, på engelska: överdelen; byxorna; skorna, med semikolon emellan (förval en kolgrå långärmad skjorta, svarta byxor och svarta skor; inget grönt, rött eller turkost, som krockar med nyckelfärgen och kortet)')
 ap.add_argument('--drag', default=None, help='med --steg 0: hår och skägg i ord på engelska, när fotona ska förstärkas i texten (till exempel "short hair and full, short beard with its grey at the chin"); utan det säger texten bara samma hår och skägg som i fotona')
 ap.add_argument('--steg', default='1-6')
+ap.add_argument('--runda', metavar='D1234567', help='hela blackjackrundan med antal kort hos dealern och platserna 1–7. Exempel: 22000000. Bildintervall från denna enda tagning delas i A1, högst 30 s per film')
+ap.add_argument('--rundlage', choices=['vanlig', 'dealer-blackjack', 'alla-tjocka'], default='vanlig')
+ap.add_argument('--rundplan', action='store_true', help='visa rundans ankare, tider, klipp och antal kort utan att filma')
+ap.add_argument('--rundankare', action='append', help='framställd personbild vid tomt bord från samma kamera, fil relativt repot. A1 är förval. Kan upprepas såsom --rundankare A1V=<fil> för ett klipp i spelarvilan eller A1S=<fil> för insatsvilan.')
 ap.add_argument('--lage', action='store_true')
 a = ap.parse_args()
 namnet('personen (mappen i personen/bilder/)', a.person)
@@ -248,14 +253,14 @@ if len(PLATSER) > 1 and not (a.fran_vilan and a.en_film):
     sys.exit('--plats med flera platser (4,6) är en enda film med flera givar: den görs med --ankarklipp --fran-vilan --en-film')
 if len(set(PLATSER)) != len(PLATSER):
     sys.exit('--plats: varje plats en gång (ett andra kort på samma plats, p4c2 i samlingen, skriver kommandot inte än)')
-if a.upplosning != '1080p' and not a.ankarklipp:
+if a.upplosning != '1080p' and not (a.ankarklipp or a.runda):
     sys.exit('--upplosning hör till --ankarklipp')
 KAMEROR = ('spel', 'plats1', 'plats2', 'plats3', 'plats5', 'plats6', 'plats7')   # kamerorna en film görs genom (standarden/kameror.ts): livebordets, och de sex andra platsernas
 KAMERA_SAGD = a.kamera is not None
 a.kamera = 'spel' if a.kamera in (None, 'plats4') else a.kamera   # (plats 4:s kamera är livebordets egen)
 if a.kamera not in KAMEROR:
     sys.exit('--kamera tar spel (livebordets kamera, som också är plats4) eller en annan plats kamera: plats1, plats2, plats3, plats5, plats6 eller plats7')
-if a.kamera != 'spel' and not a.ankarklipp:
+if a.kamera != 'spel' and not (a.ankarklipp or a.runda):
     sys.exit('--kamera hör till --ankarklipp')
 KLING_VAL = {'model': 'kling_4', 'ratio': f'auto_{a.upplosning}'}   # klippens och filmens med --ankarklipp: upplösningen är kommandots
 if a.en_film and (a.bara_ankarbilder or a.om_klipp or a.efter_prov):
@@ -282,7 +287,7 @@ NAMN = a.namn or (person or {}).get('docka', {}).get('namn') or re.split(r'[^a-z
 # grunddockans; om namnet redan är taget prövar namnet_ledigt nedan, före allt som skrivs)
 if not re.fullmatch(r'[a-z][a-z0-9]*', NAMN):
     sys.exit(f'dockan kan inte heta {NAMN}: namnet tar små bokstäver och siffror och börjar med en bokstav, till exempel anna. Ge det med --namn')
-if not IN.is_dir() and not a.lage:   # (--lage läser bara: det säger vad som finns också av en person vars bilder inte ligger här)
+if not IN.is_dir() and not (a.lage or a.runda):   # (--lage läser bara: det säger vad som finns också av en person vars bilder inte ligger här)
     sys.exit(f'personen/bilder/{a.person}/ finns inte: lägg personens bilder där (1-portratt, 2-helfigur, 3-halvfigur), eller hennes egna foton i '
              f'personen/bilder/{a.person}/kalla/ och kör --steg 0')
 MODELL = BYGGE / 'modeller' / 'docka' / f'standarddocka_{NAMN}.glb'
@@ -1106,6 +1111,9 @@ def rorelsen(kort):
     (lyft-<docka>-p4-frasse) för en giv till kort 1 eller 2; None när dockan inte har någon."""
     if a.kalla and re.fullmatch(r'p[1-7](c2)?', kort):
         return f'lyft-{NAMN}-{kort}-{a.kalla}' if (DATA / f'lyft-{NAMN}-{kort}-{a.kalla}.json').exists() else None
+    if kort.startswith('hem-till-vilan-'):
+        fil = f'lyft-{NAMN}-{kort}'
+        return fil if (DATA / f'{fil}.json').is_file() else None
     return forvalen().get(kort)
 
 
@@ -1126,12 +1134,17 @@ def giv_fil():
 
 
 def sekvensen():
-    """Rörelserna som filmas i en tagning med --fran-vilan, med samlingens korta namn (titta.ts --sekvens): vägen ur vilan
-    till skon, given till platsen (med flera platser en giv till var och en, i den ordning korten ges) och vägen hem till
-    vilan. Vägen från platsen direkt till vilan finns (rörelseschemats HEM-TILL-VILAN, svansen
-    lyft-<docka>-hem-till-vilan-p<n>-<källa>), men --fran-vilan går ännu över A2.3, där också nästa giv börjar: att byta
-    väg ändrar ankarbilderna och de förberedda anropen, och väntar på Jakobs bedömning av vägen."""
-    return ['till-skon', *(f'p{n}' for n in PLATSER), 'hem']
+    """Vid flera spelargivar går sista handen direkt hem från platsen om dess svans finns. En äldre samling kan gå via skon."""
+    givar = [f'p{n}' for n in PLATSER]
+    hem = 'hem'
+    if a.en_film and len(givar) > 1 and SAMLING.is_file():
+        samling = json.loads(SAMLING.read_text(encoding='utf8'))
+        givnamn = rorelsen(givar[-1])
+        val = samling.get('svansar', {}).get('kortplatser', {}).get(f'P{PLATSER[-1]}.C1', {}).get(kallan_av(givnamn), {})
+        svans = (val.get('vilan') or {}).get('rorelse')
+        if svans and val.get('giv') == givnamn and (DATA / f'{svans}.json').is_file():
+            hem = svans.removeprefix(f'lyft-{NAMN}-')
+    return ['till-skon', *givar, hem]
 
 
 HANDELSER = ('arrive', 'pull', 'leaves', 'narmast', 'meet', 'vandFran', 'plan', 'framsidan', 'ligger', 'rests', 'vila')   # givens händelser som är rutor (made.times)
@@ -1156,6 +1169,7 @@ def sekvensens_rorelse():
     if saknas:
         sys.exit(f'steg 5: dockan {NAMN} har ingen lyft rörelse för {", ".join(saknas)}' + (f' från {a.kalla.capitalize()}' if a.kalla else '') + ' i samlingen (kör steg 4 först)')
     F, borjar, T, lagt, givar, lagda = [], [], None, None, [], []
+    sista = json.loads((DATA / f'{namn[-1]}.json').read_text(encoding='utf8')).get('made', {}).get('svans', {})
     for kort_namn, x in zip(sekvensen(), namn):
         r = json.loads((DATA / f'{x}.json').read_text(encoding='utf-8'))
         if r['fps'] != FPS:
@@ -1163,6 +1177,9 @@ def sekvensens_rorelse():
         off = len(F) - 1 if F else 0
         borjar.append(off)
         egna = r.get('made', {}).get('times')   # (en giv: den har sina händelser och sitt eget kort)
+        if sista.get('giv') == x and sista.get('slag') == 'vilan':
+            r['frames'] = r['frames'][:sista['ruta'] + 1]   # exakt den skarvruta editorn klipper vid (klippFor)
+            egna = {k:v for k,v in egna.items() if k not in HANDELSER or v <= sista['ruta']}
         if egna and lagt:                       # (en giv till: det förra kortet ligger kvar från den här givens första egna ruta)
             lagda.append({'ruta': off + 1, 'plats': givar[-1]['plats'], 'kort': lagt})
         F += [{**f, 'card': lagt} if lagt and not egna else f for f in r['frames'][1 if F else 0:]]
@@ -1586,10 +1603,12 @@ def stegen(rorelse=None):
     steg som börjar eller slutar där ingen ankarbild finns säger ställningen och rutan själv, (namn, ruta)."""
     givar = (rorelse or {}).get('sekvens', {}).get('givar', [])
     if len(givar) > 1:
-        vid_skon = ('A2.3 med korten', givar[-1]['rutor'][1])   # redo vid skon med alla korten lagda: ingen ankarbild
+        direkt = 'hem-till-vilan-' in rorelse['sekvens']['rorelser'][-1]
+        fore_hem = (f'A3P{givar[-1]["plats"]}C1' if direkt else 'A2.3 med korten', givar[-1]['rutor'][1])
+        hem = 'From the last card, return directly to the resting pose with both hands, following the reference video.' if direkt else HEM_MED_KORTEN
         return (UR_VILAN, ('forsta-given', 'A2.3', 'A2.3 med kortet', FORSTA_GIVEN),
-                ('de-andra-givarna', 'A2.3 med kortet', vid_skon, de_andra_givarna([g['plats'] for g in givar])),
-                ('skon-till-vilan', vid_skon, 'A1 med korten', HEM_MED_KORTEN))
+                ('de-andra-givarna', 'A2.3 med kortet', fore_hem, de_andra_givarna([g['plats'] for g in givar])),
+                ('platsen-till-vilan' if direkt else 'skon-till-vilan', fore_hem, 'A1 med korten', hem))
     return (UR_VILAN, *STEGEN, TILL_VILAN) if a.fran_vilan else STEGEN
 
 
@@ -2417,6 +2436,20 @@ def lage():
                  + (f'; kvar att lägga: {sum(x["expectCredits"] for x in kvar)} krediter.' if kvar else ': inget är kvar att lägga.') if med_ut else
                  '. Vad som är lagt står i liggaren (.runtime/runway-api/ledger.json).'))
 
+
+if (a.rundplan or a.rundankare or a.rundlage != 'vanlig') and not a.runda:
+    sys.exit('--rundplan, --rundankare och --rundlage hör till --runda.')
+if a.runda:
+    if a.lage or PLATS_SAGD or a.fran_vilan or a.fart != 1 or a.bara_ankarbilder or a.om_klipp or a.efter_prov or a.steg != '1-6':
+        sys.exit('--runda använder rundans kortantal, ankare och naturliga fart. Använd --rundplan för en utskrift eller --rundankare för beställningsfiler.')
+    from rundfilm import las_plan, forbered, personankare
+    bilder = personankare(a.rundankare or [])
+    plan = las_plan(CASINO, NAMN, a.runda, a.rundlage, bilder)
+    if a.rundplan:
+        print(json.dumps(plan, ensure_ascii=False, indent=2))
+    else:
+        forbered(CASINO, UT, plan, a.kamera, a.upplosning, bilder, anropets_pris)
+    sys.exit(0)
 
 if not a.lage:
     namnet_ledigt()   # (före allt som skriver: steg 1 skriver personens fil, som bygg_docka.py läser)

@@ -86,3 +86,5 @@ Efterarbetet byter det mot vårt eget kort ur dockans tal genom livebordets kame
 
 Görs ett tal igen: Scoutgamings renderer har ett avsiktligt lås som vi inte går förbi, och munnen görs av en egen
 körare ur öppen källkod, aldrig med en köpt läppmodell.
+
+[Viktors personfilmer och nästa förberedda beställning](VIKTOR.md).

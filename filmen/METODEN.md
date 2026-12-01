@@ -146,7 +146,7 @@ En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två giva
   de ställningar som ändras.
 - **Kommandots film med flera givar.** `ny_dealer.py --ankarklipp --fran-vilan --en-film --plats 4,6` skriver filmen
   som de två lagda anropen (provets `original/tva-givar/anrop/` och `original/alla-platser/anrop/`), med en sista bild
-  till: A1 med alla korten. Ingen film är gjord med den sista bilden än.
+  till: A1 med alla korten. För en ny omgång går handen direkt hem från sista kortplatsen när samlingen har den vägen. Den hämtade filmen av Viktor är gjord med den äldre hemvägen via skon.
 - **Vilan som slinga** (Viktor, 2026-11-30): dockans väntan som referensfilm och samma ankarbild i vilan som första och
   sista bild gav ett klipp vars sista ruta är nästan lik den första. Inte dömt än.
 - **Andra filmmodeller genom ankarbilderna**, utan dockans film (`personen/nyckelbilder.py`, förberett 2026-11-30, inget
