@@ -175,6 +175,10 @@ export function sattHandmoment(id: Handmoment, bas: Ruta[], film: Lyft, doll: Do
     const ok = (sida: Sida, k: number, kg: number, handled = k) => {
       const h = ler(sida, k, kg, handled);
       if (K[sida].nyp && K[sida].vikt === 1 && length(sub(h.p[4], b[sida].p[4])) > 0.0007) return false;
+      // De skymda ytterbenens riktning avgör på vilken sida av papperet
+      // huden ligger, även om båda fingertopparna når samma punkt.
+      if (id === 'KORT-IN' && K[sida].nyp && K[sida].vikt === 1 &&
+          [3,7].some(j => length(sub(h.p[j], b[sida].p[j])) > 0.0007)) return false;
       return laglig(doll, h, sida, K[sida], skuldror(kg), hip, id, sida === 'R' ? fall : 0);
     };
     return {skuldror, K, ler, ok};

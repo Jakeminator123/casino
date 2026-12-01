@@ -4,6 +4,7 @@ import {existsSync, readFileSync} from 'node:fs';
 import * as T from 'three';
 import {add, CARD, cross, mul, sub, type Vec3} from '../../standarden/space.ts';
 import {dollNamed} from '../kropp/doll.ts';
+import {handFaults} from '../kropp/hand-rule.ts';
 import {loadFigure} from '../kropp/figure-model.ts';
 import {insamlingForUppstallning} from '../editor/kortinsamling.ts';
 import {bilden, ensam, type Bordssak, type Frame, type Motion} from '../editor/rorelse.ts';
@@ -68,6 +69,16 @@ function fingertoppar(skin: T.SkinnedMesh) {
 for (const namn of ['grund','camila','viktor']) {
   const m: Motion=JSON.parse(readFileSync(new URL('../rorelser/lyft-'+namn+'-kort-in.json',import.meta.url),'utf8'));
   const glb=new URL('../bygge/modeller/docka/standarddocka_'+namn+'.glb',import.meta.url);
+  test(namn+' viker pekfingret runt kortkanten utan att skära filten eller korsa tummen',()=>{
+    const spel=ensam(m,1);
+    const grepp=m.frames.findIndex(f=>f.bord?.some(b=>b.plats==='hand' && (b.tumgrepp??0)>0.98));
+    const slapp=m.frames.findIndex(f=>f.bord?.some(b=>b.plats==='lada'));
+    assert.ok(grepp>0 && slapp>grepp);
+    for (let i=grepp-1; i<=slapp+7; i+=1/8) {
+      const {frame}=bilden(spel,i/30);
+      assert.deepEqual(handFaults(frame.R.p as Vec3[],1,null,null),[], 'ruta '+i);
+    }
+  });
   test(namn+' bär tunna och tjocka buntar med tummen över och pekfingret under',()=>{
     for (const kort of val) {
       const rutor=barRutor(insamlingForUppstallning(m,kort));

@@ -6,6 +6,7 @@ import {arm, turned} from '../../kropp/body.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
 import {axesOf, between, local, nypMedTummen, nypPaKortytan, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
 import {formAv, stallning} from '../../kropp/handstallningar.ts';
+import {handFaults} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {bordetUnder, iRullen} from './armen.ts';
 import {frigoraArmar} from './fria-armar.ts';
@@ -431,6 +432,48 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
     const lagda = rel.map(q => add(w, q)), tumriktning: Vec3 = [1.39, 1.75, -0.51];
     const p = slapper ? placed(slappForm, axlar, w)
       : gang ? nypMedTummen(lagda, tumme, tumriktning) : nypPaKortytan(lagda, tumme, tumriktning, c, yaw, CARD.width, CARD.height);
+    if (p[7][1] < BALL(7) && !slapper) {
+      // Fingertoppen stannar vid kortkanten. Så länge bunten ligger lågt
+      // måste ytterleden rulla längs filten innan den kan krökas under.
+      const spets = p[8], ytterben = sub(p[7], spets), uppat = BALL(7) - spets[1];
+      const mellanben = length(sub(p[7], p[6]));
+      const sida = mul(unit(plant(ytterben)), Math.sqrt(Math.max(0, dot(ytterben, ytterben) - uppat**2)));
+      const ben = {upperArm: length(sub(p[6], p[5])), forearm: mellanben}, pol = sub(p[6], p[5]);
+      let basta = Infinity, punkter = [p[6], p[7]];
+      for (let v = -60; v <= 60; v += 3) {
+        if (v*v >= basta) continue;
+        const led = add(spets, turned(sida, UP, v*rad));
+        led[1] = BALL(7);
+        const axel = unit(sub(led, p[5]));
+        for (let vrid = -75; vrid <= 75; vrid += 3) {
+          const kost = v*v + vrid*vrid;
+          if (kost >= basta) continue;
+          const ik = arm(p[5], led, turned(pol, axel, vrid*rad), ben);
+          if (!ik.reached) continue;
+          p[6] = ik.elbow;
+          p[7] = ik.wrist;
+          if (!handFaults(p, 1, null, null).some(e => e.fingers.includes(1))) {
+            basta = kost;
+            punkter = [p[6], p[7]];
+          }
+        }
+      }
+      [p[6], p[7]] = punkter;
+    }
+    if (!slapper && handFaults(p, 1, null, null).some(e => e.kind === 'i varandra' && e.fingers.includes(0))) {
+      // Samma väg runt peket i intilliggande rutor. Två godtagbara
+      // slutlägen på var sin sida skulle dra tumleden genom peket emellan.
+      const axel = unit(sub(p[4], p[1])), pol = sub(p[2], p[1]);
+      for (let steg = 1; steg <= 72; steg++) {
+        const grader = steg <= 36 ? -3*steg : 3*(steg-36);
+        const runt = nypMedTummen(p, p[4], turned(pol, axel, grader*rad));
+        if (!handFaults(runt, 1, null, null).some(e => e.fingers.includes(0))) {
+          p[2] = runt[2];
+          p[3] = runt[3];
+          break;
+        }
+      }
+    }
     const kroppMitt=mul(add(A.R.s,A.L.s),0.5), frama=add(kroppMitt,turned(sub(A.R.s,kroppMitt),UP,over*bal2*rad));
     const vana=add(kroppMitt,turned(sub(A.L.s,kroppMitt),UP,over*bal2*rad));
     const led = sub(w, frama), extra = Math.max(0, length(led) - o.docka.upperArm - o.docka.forearm + 0.035);
