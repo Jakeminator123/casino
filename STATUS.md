@@ -9,6 +9,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 **Fungerar**
 
 - Du kan svara här i chatten på en film eller bild. Ditt svar sparas vid provet. Du kan även titta och kommentera i Granska.
+- Dockan öppnar rörelseschemat. Källans namn och start- och slutankare står vid den valda rörelsen. Under Redigera kan du visa tre leder per finger. Tagningar öppnar egna sparningar och inställningar från lokala inspelningar och provfilmer.
+- I **Svepa bordet** (Danilo, A1S till A2.3) följer högerhanden de synliga knogarna. Av 26 ommätta rutor gav 21 användbara fingerpunkter vid rätt handled. I övriga går handen vidare mellan mätningarna. Vid 0,24 och 0,59 s visar alla tre dockorna handryggen mot livekameran.
 
 - Vilan är B sedan 2026-11-30: händerna plant på filten framför honom, och de rör sig lite i Väntan.
 - Sex korta slingor (0,8–1,8 s) går genom vilan, var och en med en liten egen handrörelse, spelade i en skriven
@@ -26,6 +28,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Grunddockan, Viktor och Camila har alla 22 rörelsetyper i Karta. De ger kort 1–7 till spelarna och till sig själva, vänder sitt dolda kort, pekar, hanterar marker och samlar in korten. Karta öppnar varje variant i Dockan.
 - I Karta → Källsegment spelar grunddockan Danilos 706 och Frasses 892 segment i filmens tempo.
 - I Granska visar `kallhander-och-kort-20261201` grunddockans kortvändning och insamling före och efter handmätningen. Vänster långfinger följer Danilos kort över på framsidan. I insamlingen går tolv kort från filten till slasken. Greppet bakom kortet och släppet i slasken är rekonstruerade där filmen skymmer dem.
+- I insamlingsklipp 10 är armbågen sänkt i ruta 122. När bunten går över slaskens kant återstår en höjdskillnad. I ruta 135 är dockans handled 13,4 cm högre än Danilos, armbågen 19,3 cm högre. Med låst grepp går armbågen inte att sänka så långt längs en sammanhängande väg inom handledens gräns.
 - Karta öppnas på Bordet. Välj vilka enskilda kort som finns kvar hos dealern och på plats 1–7. En insamling går från A1 via de valda korten till slasken och A1S. Exemplet med två hos dealern och två på plats 7 använder samma rörelse som andra uppställningar. Den delen av svepet som går till plats 7 är omriktad. Under bordet går varje giv eller gest att öppna för precis den valda platsen.
 - Dockorna står vid bordet. Kortens höjd över filten, kamerorna och ankarena är desamma. Den skattade höjden från golv till filt är 1,05 m. Sidobilden i provet visar Viktors ställning.
 - Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,

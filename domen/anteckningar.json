@@ -675,6 +675,20 @@
       "choice": null,
       "text": "Bra. men du säger \"vila\" som att det börjar där. Det stämer inte kanske för videon börjar här med att den lagt P4C1. Annars bra! Altså denna ska användas när spelarnas sista kort är lagt och inga fler kort sak in (ink dealerns egna kort)",
       "at": "2026-12-01T17:45:34.825Z"
+    },
+    {
+      "id": 286,
+      "proof": "grunddockans-rorelser-20261201",
+      "file": null,
+      "choice": null,
+      "text": "Någonting konstigt händer med grunddockan i \"svep bordet\" ca 0.24 sek in då handen går lver till ett läge som jag inte trro sak vara. Tänk på att frasse och danilo är referenser för röelserna. Grunddockan är ett utmärkt ställe att samla in alla rörelser, men sedan mer \"tweaks\" så att röelserna faktist blir korrekta och samanhållna i schemat/kartan/nodtrdet för alal sekvenser/statium",
+      "at": "2026-12-01T18:28:42.236Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "Svepa bordet har mätts om kring Danilos högra handled. Vid 0,24 och 0,59 s visar dockan nu handryggen. Öppna Redigera och Visa fingerleder för att följa tummen och knogarna. De skymda mellanlägena är uppskattade. Svepet går från A1S till A2.3 på samma tid som tidigare.",
+        "at": "2026-12-01T18:35:27.859Z"
+      },
+      "read": "2026-12-01T18:35:27.859Z"
     }
   ]
 }
