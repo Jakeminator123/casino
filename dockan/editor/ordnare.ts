@@ -140,7 +140,7 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
     }
     if (sak.slag === 'dealerkort') {
       const {kort, tillbaka} = sak;
-      lagg(kort.fil, 'kort', i, SKON, {namn: kort.till, kalla: null}, `dealerns ${ORDNING[(kort.kort ?? 1) - 1]} kort till den egna kortplatsen`);
+      lagg(kort.fil, 'kort', i, SKON, {namn: kort.till, kalla: kort.till === 'A3DC1' ? kort.kalla ?? null : null}, `dealerns ${ORDNING[(kort.kort ?? 1) - 1]} kort till den egna kortplatsen`);
       givna++;
       if (tillbaka) lagg(tillbaka.fil, 'hem', i, star, {namn: tillbaka.till, kalla: null}, 'handen tillbaka när dealerns kort ligger');
       return;

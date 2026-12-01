@@ -270,16 +270,15 @@ function delarAv(m: Motion, plats: number, giv: boolean, lamnar: number, ligger:
  * Ett ankare en rörelse börjar eller slutar i: rörelseschemats namn (A1, A2.3, A2M; null när rörelsen inte säger det),
  * och för handbytet källan, eftersom A2M är ett per källa (Danilos och Frasses handbyte är olika ställningar).
  */
-export type Ankaret = {namn: string | null; kalla: string | null; ruta?: string};
+export type Ankaret = {namn: string | null; kalla: string | null};
 /** Källan, den riktiga dealern rörelsen är lyft ur: grunddockans rörelser säger den (made.kalla.dealer); Danilos och Frasses egna dockor är sin egen dealers. */
 const kallaAv = (m: Motion) => m.made?.kalla?.dealer ?? m.doll ?? null;
 export const ankaret = (m: Motion, vid: 'borjan' | 'slut'): Ankaret => {
-  const namn = m.ankare?.[vid] ?? null, ref = vid === 'borjan' ? m.made?.from : m.made?.to;
-  return {namn, kalla: namn === 'A2M' || namn === 'A3DC1' ? kallaAv(m) : null,
-    ...(/^A3P/.test(namn ?? '') && ref?.includes('#') ? {ruta: ref} : {})};
+  const namn = m.ankare?.[vid] ?? null;
+  return {namn, kalla: namn === 'A2M' || namn === 'A3DC1' ? kallaAv(m) : null};
 };
 /** Två rörelser möts där den förra slutar i samma ankare som nästa börjar i (handbytet: hos samma källa). */
-const passar = (slut: Ankaret, borjan: Ankaret) => slut.namn !== null && slut.namn === borjan.namn && slut.kalla === borjan.kalla && (!slut.ruta || !borjan.ruta || slut.ruta === borjan.ruta);
+const passar = (slut: Ankaret, borjan: Ankaret) => slut.namn !== null && slut.namn === borjan.namn && slut.kalla === borjan.kalla;
 /** Ankarena i hans ord (rörelseschemats namn, dockan/rorelsekatalog.json). */
 const ANKARORD: Record<string, string> = {A1: 'vilan', 'A2.3': 'redo vid skon', A2M: 'handbytet'};
 /** Ankaret där ett kort har landat (A3P<plats>C<kort>), i hans ord. */
@@ -324,7 +323,9 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   const rorelser: Namngiven[] = [onskade[0]], insatta: Bro[] = [], insattVid = new Set<number>();
   for (const x of onskade.slice(1)) {
     const fore = rorelser[rorelser.length - 1], borjan = ankaret(x.rorelse, 'borjan'), slut = klippFor(fore, x) !== null ? borjan : ankaret(fore.rorelse, 'slut');
-    if (!passar(slut, borjan)) {
+    const franRuta = x.rorelse.made?.from, tillRuta = fore.rorelse.made?.to;
+    const annanGiv = /^A3P/.test(borjan.namn ?? '') && franRuta?.includes('#') && tillRuta?.includes('#') && franRuta !== tillRuta;
+    if (annanGiv || !passar(slut, borjan)) {
       const passande = broar.filter(b => passar(slut, ankaret(b.rorelse, 'borjan')) && passar(ankaret(b.rorelse, 'slut'), borjan));
       if (passande.length !== 1) {
         const varfor = slut.namn === 'A2M' && borjan.namn === 'A2M' ? 'Två halvor av en giv möts i handbytet, som är ett per källa: de paras bara inom samma källa.'
