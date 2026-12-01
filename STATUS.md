@@ -25,6 +25,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Film där dockan styr rörelsen (Kling 4). Camilas film med två givar har din 5/5.
 - Grunddockan, Viktor och Camila har alla 22 rörelsetyper i Karta. De ger kort 1–7 till spelarna och till sig själva, vänder sitt dolda kort, pekar, hanterar marker och samlar in korten. Karta öppnar varje variant i Dockan.
 - I Karta → Källsegment spelar grunddockan Danilos 706 och Frasses 892 segment i filmens tempo.
+- I Granska visar `kallhander-och-kort-20261201` grunddockans kortvändning och insamling före och efter handmätningen. Vänster långfinger följer Danilos kort över på framsidan. I insamlingen går tolv kort från filten till slasken. Greppet bakom kortet och släppet i slasken är rekonstruerade där filmen skymmer dem.
+- Dockorna står vid bordet. Kortens höjd över filten, kamerorna och ankarena är desamma. Den skattade höjden från golv till filt är 1,05 m. Sidobilden i provet visar Viktors ställning.
 - Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,
   och en runda blir upp till 1,8 s kortare. Från plats 1–3 rätar dealern på sig medan handen går hem, och höger
   armbåge hänger minst 4 cm under axeln (förut stod den ute i axelns höjd). Gäller alla tre dockorna.
@@ -43,7 +45,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 **Byggs nu,** var och en i sin egen gren
 
 - Repot städas från det som saknar värde. De 30 tidigare uppmätta rörelserna går nu att spela i Dockan.
-- I Granska finns `grunddockans-rorelser-20261201` med Viktors kortvändning genom sju kameror, grunddockans svep och insamlingen från plats 1.
+- I Granska finns `grunddockans-rorelser-20261201` med Viktors kortvändning genom sju kameror, grunddockans svep och insamlingen från plats 1. Tidigare inspelningar med bedömningar har egna filnamn.
 
 **Väntar på dig**
 
