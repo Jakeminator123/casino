@@ -2,6 +2,7 @@
 // de sju platserna) och inspelning av ett klipp, i dockan/inspelningar/. Rörelserna spelas som de är och ändras aldrig
 // härifrån; det han ställer in ovanpå dem sparar han som en tagning (tagning.ts, dockan/tagningar/).
 //   Utan ord: grunddockan, given till plats 4 (se LYFT nedan).
+//   ?docka=viktor&rundkort=23000400&rundlage=vanlig öppnar Kartans helrunda direkt. Korten räknas D, P1 … P7.
 //   [?docka=<docka>][&plats=<1–7>[&kort=<1–7>]|&giv=<namn>]   dockan (dockval.ts) och hennes eller hans rörelser lyfta ur
 //   filmen, var och en spelad som den är (kort 3–7 till en plats som samlingen säger, dockval.ts kortval);
 //   &sekvens=vantan-1,till-skon,p1,p4,p6,hem,vantan-2 (eller 1) flera efter varandra i en
@@ -38,6 +39,8 @@ import {ALLT_SYNS, VERSION, adressAv, filmnamn, friAdress, gjordaOm, lasTagning,
 import {nastaSlinga, schemaadress, schemaval, schematFor, type Katalog} from './schemat.ts';
 import {bordskortsnamn, insamlingForUppstallning} from './kortinsamling.ts';
 import {handelserAv, oppningen, ordna, rundansSekvens, rundtext, type Runda} from './ordnare.ts';
+import {byggRundprov, EXEMPELRUNDA} from './rundprov.ts';
+import {klippVid, rundklipp} from './rundspelare.ts';
 
 const adress = new URLSearchParams(location.search);
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector(sel) as E;
@@ -96,6 +99,12 @@ const provFel: string[] = [];
 const KALLSEGMENT = query.get('kallsegment');
 if (KALLSEGMENT !== null && !giltigtKallsegment(KALLSEGMENT)) await stanna('Källsegmentets ID håller inte.');
 const segmentNamn = KALLSEGMENT ? `kallsegment-${KALLSEGMENT.toLowerCase()}` : null;
+const rundkort = query.get('rundkort'), rundlage = query.get('rundlage') ?? 'vanlig';
+const RUNDPLAN = !KALLSEGMENT && rundkort !== null ? await (async () => {
+  if (!SAMLING) return stanna(`${ORD.namn} saknar sin rörelsesamling.`);
+  try { return byggRundprov(rundkort, rundlage, DOCKA, SAMLING, FINNS); }
+  catch (e) { return stanna((e as Error).message); }
+})() : null;
 /**
  * Givens källa (?kalla=danilo|frasse, dockval.ts): vilken källas giv som spelas till platsen och i en sekvens. Utan ordet
  * samlingens förval, standardgiven (Danilos); Frasses giv är en variant. Ett namn som säger sin källa står som det är.
@@ -109,9 +118,9 @@ const ONSKAD = ETT_TILL_SJU.includes(Number(query.get('plats'))) ? Number(query.
  * samlingen säger, källans väg från skon till handbytet följd av halvan. Ett kort dockan inte har sägs i panelen, och
  * platsens första kort visas.
  */
-const KORTETS = (() => { if (KALLSEGMENT || ONSKAT_KORT < 2 || query.get('giv') || query.get('sekvens') || query.get('runda')) return null;
+const KORTETS = (() => { if (RUNDPLAN || KALLSEGMENT || ONSKAT_KORT < 2 || query.get('giv') || query.get('sekvens') || query.get('runda')) return null;
   const v = kortval(FINNS, DOCKA, ONSKAD, ONSKAT_KORT, KALLA, SAMLING); if ('saknas' in v) { inteSa.push(`${v.saknas} Här visas första kortet.`); return null; } return v; })();
-const VALDGIV = (() => { if (KALLSEGMENT) return null; const namn = query.get('giv') ?? (KORTETS && !KORTETS.sekvens ? KORTETS.rorelser[0] : null); if (!namn) return null;
+const VALDGIV = (() => { if (RUNDPLAN || KALLSEGMENT) return null; const namn = query.get('giv') ?? (KORTETS && !KORTETS.sekvens ? KORTETS.rorelser[0] : null); if (!namn) return null;
   // (ett ankare och en samling ligger bland rörelserna men är ingen rörelse att spela: dockval.ts givval säger det i vanliga ord)
   const v = givval(namn, FINNS); if (v.fel) provFel.push(v.fel); return v.giv; })();
 /**
@@ -123,7 +132,7 @@ const VALDGIV = (() => { if (KALLSEGMENT) return null; const namn = query.get('g
  */
 const FRO = /^\d{1,9}$/.test(query.get('fro') ?? '') ? Number(query.get('fro')) : null;
 const rundaAv = (text: string): Runda | string => { const h = handelserAv(text); return h.fel ?? ordna(h.handelser!, {docka: DOCKA, finns: FINNS, samling: SAMLING, kalla: KALLA, fro: FRO}); };
-const RUNDA: (Runda & {text: string}) | null = (() => { const text = query.get('runda'); if (KALLSEGMENT || !text || query.get('giv') || query.get('sekvens')) return null;
+const RUNDA: (Runda & {text: string}) | null = (() => { const text = query.get('runda'); if (RUNDPLAN || KALLSEGMENT || !text || query.get('giv') || query.get('sekvens')) return null;
   const r = rundaAv(text); if (typeof r === 'string') { provFel.push(r); return null; }
   if (!r.steg.length) { provFel.push(`Rundan har ingenting ${ORD.namn} kan spela. ${r.saknas.map(x => x.vad).join(' ')}`); return null; }
   return {...r, text: rundtext(handelserAv(text).handelser!)}; })();
@@ -137,6 +146,7 @@ const HELRUNDA = rundtext(oppningen(lyftaPlatser(FINNS, DOCKA, SAMLING)));
  * dockans alla lyfta givar närmast skon först, som en dealer ger dem, vägen hem och väntan 2 (dockval.ts helaSekvensen).
  */
 const SEKVENS: string[] | null = (() => { if (KALLSEGMENT) return null; if (RUNDA) return rundansSekvens(RUNDA);
+  if (RUNDPLAN) return RUNDPLAN.flatMap(d => d.filer.map(n => n.slice(`lyft-${DOCKA}-`.length)));
   const text = query.get('sekvens') ?? (KORTETS?.sekvens ? KORTETS.rorelser.map(n => n.slice(`lyft-${DOCKA}-`.length)).join(',') : null); if (!text) return null;
   if (text === '1') return helaSekvensen(FINNS, DOCKA, SAMLING, KALLA);
   const lista = sekvensensNamn(FINNS, DOCKA, text.split(',').filter(Boolean), SAMLING, KALLA), saknas = lista.filter(x => !/^[a-z0-9][a-z0-9-]*$/.test(x) || !FINNS.has(`lyft-${DOCKA}-${x}`));
@@ -144,7 +154,7 @@ const SEKVENS: string[] | null = (() => { if (KALLSEGMENT) return null; if (RUND
 // En giv samlingen går förbi (Danilos till plats 7, som vänder kortet genom kortet på plats 6) spelas inte där ett kort som
 // redan ligger är i dess väg, vilken källa som än är vald (dockval.ts forbigangen): raden säger vilken som spelas i
 // stället, och varför. (I en runda säger steget det själv.)
-if (SEKVENS && !RUNDA) inteSa.push(...forbigangnaIFoljden(DOCKA, SEKVENS, KALLA, SAMLING));
+if (SEKVENS && !RUNDA && !RUNDPLAN) inteSa.push(...forbigangnaIFoljden(DOCKA, SEKVENS, KALLA, SAMLING));
 /** Platsen vars lyfta giv visas, den han bad om eller den närmaste dockan har (dockval.ts lyftPlats). */
 const LYFT = !KALLSEGMENT && !VALDGIV && !SEKVENS && !provFel.length ? lyftPlats(FINNS, DOCKA, ONSKAD, query.has('plats'), SAMLING) : null;
 if (!KALLSEGMENT && !VALDGIV && !SEKVENS && !LYFT && !provFel.length) provFel.push(`${ORD.namn} har inga givar lyfta ur filmen än.`);
@@ -202,7 +212,9 @@ const lyftAv = async (namn: string): Promise<Namngiven> => {
 };
 /** Vägarna en sekvens kan sätta in där två rörelser inte möts (rorelse.ts sekvens): dockans väg ur vilan till skon och hem. */
 const BROAR = SEKVENS ? ['till-skon', 'hem'].map(x => rorelseFor(DOCKA, x, SAMLING)).filter(n => FINNS.has(n)) : [];
-const [RORELSERNA, BROARNA] = await Promise.all([Promise.all((SEKVENS ? SEKVENS.map(x => `lyft-${DOCKA}-${x}`) : [RORELSEN!]).map(lyftAv)), Promise.all(BROAR.map(lyftAv))]);
+const begarda = SEKVENS ? SEKVENS.map(x => `lyft-${DOCKA}-${x}`) : [RORELSEN!];
+const hamtade = new Map((await Promise.all([...new Set([...begarda, ...BROAR])].map(lyftAv))).map(r => [r.namn, r]));
+const RORELSERNA = begarda.map(n => hamtade.get(n)!), BROARNA = BROAR.map(n => hamtade.get(n)!);
 /** Den första rörelsen som spelas (den enda, utanför en sekvens). */
 const FORSTA = RORELSERNA[0].rorelse;
 /** Platsen den lyfta given går till, eller null för en väntan och en sekvens. */
@@ -212,6 +224,7 @@ const GIVPLATS = SEKVENS ? null : platsFor(FORSTA);
 const foljd: Foljd = await (async () => { try { return SEKVENS ? sekvens(RORELSERNA, BROARNA) : ensam(FORSTA, GIVPLATS ?? PLATS); } catch (e) { return stanna(String((e as Error).message ?? e)); } })();
 /** Rörelserna som spelas, i sin ordning: i en sekvens med vägarna som sattes in. */
 const SPELAS: string[] = foljd.sekvens?.rorelser ?? [RORELSERNA[0].namn];
+const rundensKlipp = RUNDPLAN ? rundklipp(RUNDPLAN, foljd, RORELSERNA) : null;
 /** Vad som spelas, som klippens namn börjar (live-<rörelsen>, en sekvens live-sekvens-<namnen efter lyft-<docka>->, en runda live-runda-<händelserna>). */
 const bordetsNamn = BORDSKORT === null ? '' : '-' + bordskortsnamn(BORDSKORT);
 const NAMN = `live-${RUNDA ? `runda-${RUNDA.text.replace(/,/g, '-')}${FRO === null ? '' : `-fro-${FRO}`}${KALLA ? `-${KALLA}` : ''}` : SEKVENS ? `sekvens-${SPELAS.map(n => n.replace(`lyft-${DOCKA}-`, '')).join('-')}` : SPELAS[0]}${bordetsNamn}`;
@@ -305,7 +318,7 @@ const dragpunkt = new T.Object3D(); scene.add(dragpunkt);
 // ---- läget ----------------------------------------------------------------------------------------------------
 /** Där tidslinjen står när sidan laddas: ?t=<sekunder>, eller början av delen ?del=<nummer> (sist: den sista), annars rörelsens början. */
 const BORJAN = (() => { const del = query.get('del'), d = del === 'sist' ? tak.delar.at(-1) : del ? tak.delar[Number(del) - 1] : undefined; return d ? d.fran : Number(query.get('t')) || 0; })();
-let tid = Math.max(0, Math.min(DUR, BORJAN)), spelar = false, fart = 1, slinga = true;
+let tid = Math.max(0, Math.min(DUR, BORJAN)), spelar = false, fart = 1, slinga = !RUNDPLAN;
 let kamera: Kamera = somKamera(query.get('kamera')) ?? 'spel';
 /**
  * Linsen scenen har för kameran som visas (lodrät bildvinkel i grader, före fönstrets egen vidgning): den namngivna
@@ -587,11 +600,27 @@ canvas.addEventListener('pointerdown', e => {
 window.addEventListener('pointerup', e => { if (!drag && !inspelning) orbit.enabled = true; if (!ner.på && Math.hypot(e.clientX - ner.x, e.clientY - ner.y) < 4 && e.target === canvas && vald) välj(null); ner.på = false; });
 
 // ---- panelen ----------------------------------------------------------------------------------------------------
+const rundtid = $<HTMLInputElement>('#rundtid'), rundstadium = $<HTMLSelectElement>('#rundstadium');
+const rutaFranTid = (t: number) => Math.round(t * foljd.fps);
+function hoppa(t: number) { spela(false); setTime(t); }
+function rutaFramat(delta: number) { hoppa((rutaFranTid(tid) + delta) / foljd.fps); }
 function visaTid() {
   $('#klocka').textContent = `${sek(tid)} av ${sek(DUR)}`;
   ($('#tidslinje .spets') as HTMLElement).style.left = `${tid / DUR * 100}%`;
   // Den del tidslinjen står i är markerad, i listan och på tidslinjen.
-  const del = tak.delar.findIndex(d => tid < d.till - 1e-6), nuDel = del < 0 ? tak.delar.length - 1 : del;
+  const nuDel = klippVid(tak.delar, tid);
+  if (rundensKlipp) {
+    const klipp = rundensKlipp[nuDel], spann = tak.delar[nuDel];
+    rundtid.value = String(rutaFranTid(tid));
+    rundstadium.value = String(klipp.grupp);
+    $('#rundklipp').textContent = spann.namn;
+    $('#rundgrans').textContent = `${klipp.fran} → ${klipp.till} · ${sek(spann.fran)} – ${sek(spann.till)}`;
+    rundtid.setAttribute('aria-valuetext', `${sek(tid)} · ${spann.namn}`);
+    $<HTMLButtonElement>('#fore-ruta').disabled = tid <= 0;
+    $<HTMLButtonElement>('#nasta-ruta').disabled = tid >= DUR - 1e-8;
+    $<HTMLButtonElement>('#fore-rorelse').disabled = nuDel === 0;
+    $<HTMLButtonElement>('#nasta-rorelse').disabled = nuDel === tak.delar.length - 1;
+  }
   document.querySelectorAll('#delar li').forEach((li, i) => li.classList.toggle('nu', i === nuDel));
   document.querySelectorAll('#tidslinje .del').forEach((d, i) => d.classList.toggle('nu', i === nuDel));
 }
@@ -637,6 +666,10 @@ const OMFANG = (): {varde: string; text: string; namn: string}[] => { const d = 
  * längden går att skriva om (sekunder), vilket ändrar delens fart.
  */
 function visaDelar() {
+  if (rundensKlipp) {
+    rundtid.max = String(rutaFranTid(DUR));
+    $('#rundskarvar').replaceChildren(...tak.delar.map(d => new Option(d.namn, String(rutaFranTid(d.fran)))));
+  }
   const ul = $('#delar'); ul.replaceChildren();
   tak.delar.forEach((d, i) => { const li = document.createElement('li'), nr = document.createElement('b'), namn = document.createElement('span'), längd = document.createElement('input'), s = document.createElement('small'), fart = tak.fart[i];
     const grundlängd = tak.spann[i].till - tak.spann[i].fran;
@@ -661,10 +694,39 @@ function sagVidDel(i: number, text: string) { const f = document.querySelector<H
 // Tidslinjen: delarna med namn, en prick per ändring och spetsen där han står; dra i den för att gå i tiden.
 { const linje = $('#tidslinje'), spets = document.createElement('div'); spets.className = 'spets'; linje.append(spets); visaDelar();
   const gå = (e: PointerEvent) => { const r = linje.getBoundingClientRect(); setTime((e.clientX - r.left) / r.width * DUR); };
-  linje.addEventListener('pointerdown', e => { linje.setPointerCapture(e.pointerId); gå(e); });
+  linje.addEventListener('pointerdown', e => { spela(false); linje.setPointerCapture(e.pointerId); gå(e); });
   linje.addEventListener('pointermove', e => { if (linje.hasPointerCapture(e.pointerId)) gå(e); }); }
 
 $('#spela').onclick = () => spela(!spelar);
+const helrundaKnapp = $<HTMLButtonElement>('#oppna-helrunda');
+if (RUNDPLAN && rundensKlipp) {
+  const val = new URLSearchParams({docka: DOCKA, rundkort: rundkort!, rundlage});
+  try { sessionStorage.setItem('dockans-senaste-runda', val.toString()); } catch { /* privat fönster */ }
+  document.body.classList.add('helrunda');
+  $('#rundspelare').hidden = rundtid.hidden = false;
+  helrundaKnapp.hidden = true;
+  const tillKarta = $<HTMLAnchorElement>('#rundkarta');
+  const port = Number(query.get('studioport') || sessionStorage.getItem('dockans-studioport') || 4319);
+  tillKarta.href = `http://127.0.0.1:${Number.isInteger(port) && port > 0 && port <= 65535 ? port : 4319}/studio/karta/?vy=runda&${val}`;
+  tillKarta.hidden = false;
+  rundstadium.replaceChildren(...RUNDPLAN.map((d, i) => new Option(d.namn, String(i))));
+  rundstadium.onchange = () => hoppa(tak.delar[rundensKlipp.findIndex(k => k.grupp === Number(rundstadium.value))].fran);
+  rundtid.oninput = () => hoppa(rundtid.value === rundtid.max ? DUR : Number(rundtid.value) / foljd.fps);
+  $('#fore-ruta').onclick = () => rutaFramat(-1);
+  $('#nasta-ruta').onclick = () => rutaFramat(1);
+  $('#fore-rorelse').onclick = () => hoppa(tak.delar[Math.max(0, klippVid(tak.delar, tid) - 1)].fran);
+  $('#nasta-rorelse').onclick = () => hoppa(tak.delar[Math.min(tak.delar.length - 1, klippVid(tak.delar, tid) + 1)].fran);
+} else {
+  let tidigare: string | null = null;
+  try { tidigare = sessionStorage.getItem('dockans-senaste-runda'); } catch { /* privat fönster */ }
+  const val = new URLSearchParams(tidigare ?? '');
+  const docka = val.get('docka') || 'viktor', kort = val.get('rundkort') || EXEMPELRUNDA;
+  const platser = [...kort].flatMap((n, p) => n !== '0' ? [`${p ? 'P' + p : 'D'} · ${n} kort`] : []);
+  helrundaKnapp.title = `${dockord(docka).namn}. ${platser.join(', ')}.`;
+  helrundaKnapp.onclick = () => void byt(medVal({docka, rundkort: kort, rundlage: val.get('rundlage') || 'vanlig',
+    kamera: 'plats1', kulor: '0', spela: '1', plats: '', kalla: ''}), 'hela rundan');
+}
+$<HTMLInputElement>('#slinga').checked = slinga;
 document.querySelectorAll<HTMLButtonElement>('#farter button').forEach(b => b.onclick = () => { fart = Number(b.dataset.fart); document.querySelectorAll('#farter button').forEach(x => x.classList.toggle('vald', x === b)); });
 $<HTMLInputElement>('#slinga').onchange = e => { slinga = (e.target as HTMLInputElement).checked; };
 document.querySelectorAll<HTMLButtonElement>('#kameror button').forEach(b => b.onclick = () => setKamera(b.dataset.kamera as Kamera));
@@ -729,6 +791,7 @@ $('#liv-slumpa').onclick = () => sattLiv(lager.liv?.delar ?? [], Math.floor(Math
 { const ruta = $('#dockor'), visas = SEKVENS ? null : VALDGIV;
   ruta.title = 'Grunddockan, som bär rörelserna lyfta ur filmen av livebordet från båda de riktiga dealrarna, och en persons docka: grunddockan skalad efter personen.';
   const tillDockan = (docka: string): Record<string, string> => { if (KALLSEGMENT) return {kallsegment: KALLSEGMENT}; const vantan = vantanTill(FINNS, DOCKA, visas, docka);
+    if (RUNDPLAN) return {rundkort: rundkort!, rundlage};
     if (BORDSKORT !== null) return {giv: `lyft-${docka}-kort-in`, bordskort: BORDSKORT.join(',')};
     return RUNDVAL ?? (HELA ? {sekvens: '1'} : vantan ? {giv: vantan} : {plats: String(lyftPlats(FINNS, docka, NUPLATS, false)?.plats ?? NUPLATS), kort: NUKORT > 1 ? String(NUKORT) : ''}); };
   for (const docka of dockorna()) { const b = document.createElement('button'); b.className = 'bred'; b.dataset.docka = docka; b.textContent = dockord(docka).namn; b.classList.toggle('vald', docka === DOCKA);
@@ -986,7 +1049,7 @@ async function visaSchemat() {
   const stadier = schematFor(kat, FINNS, DOCKA, SAMLING).filter(s => s.rorelser.length), alla = stadier.flatMap(s => s.rorelser), valt = {plats: NUPLATS, kort: NUKORT, kalla: KALLA};
   $('#schemat-antal').textContent = `${alla.filter(r => r.filer.length).length} av ${alla.length} finns`;
   const aktiv = alla.find(r => r.filer.some(n => SPELAS.includes(n)));
-  $('#nu-rorelse').textContent = FORSTA.kallsegment ? `Källsegment · ${FORSTA.kallsegment.kat}` : RUNDA ? 'En runda' : SEKVENS ? 'Sekvens' : aktiv?.namn ?? foljd.delar[0]?.namn ?? 'Rörelse vid bordet';
+  $('#nu-rorelse').textContent = RUNDPLAN ? `Hel runda · ${[...rundkort!].reduce((sum, n) => sum + Number(n), 0)} kort` : FORSTA.kallsegment ? `Källsegment · ${FORSTA.kallsegment.kat}` : RUNDA ? 'En runda' : SEKVENS ? 'Sekvens' : aktiv?.namn ?? foljd.delar[0]?.namn ?? 'Rörelse vid bordet';
   if (!SEKVENS && FORSTA.ankare) {
     const moment = SAMLING?.moment?.find(m => m.fil === SPELAS[0]);
     const dealer = FORSTA.made?.kalla?.dealer ?? moment?.kalla;
@@ -1026,12 +1089,13 @@ async function visaSchemat() {
 window.addEventListener('keydown', e => {
   if (inspelning) { if (e.key === 'Escape') inspelning.avbryt = true; e.preventDefault(); return; }
   if (byteRuta.open) return; // (frågan före ett byte har sina egna tangenter: Esc stannar, Enter och mellanslag trycker knappen)
-  const iText = (e.target as HTMLElement).tagName === 'INPUT' && (e.target as HTMLInputElement).type !== 'checkbox';
+  const target = e.target as HTMLElement;
+  const iText = target.tagName === 'SELECT' || (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'checkbox');
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (!drag) ångra(); return; } // mitt i ett drag ångras inget: draget är inte klart
   if (iText) return;
-  if (e.key === ' ') { e.preventDefault(); spela(!spelar); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); spela(false); setTime(Math.round(tid * foljd.fps - 1) / foljd.fps); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); spela(false); setTime(Math.round(tid * foljd.fps + 1) / foljd.fps); }
+  if (e.key === ' ' && target.tagName !== 'BUTTON') { e.preventDefault(); spela(!spelar); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); rutaFramat(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); rutaFramat(1); }
   else if (e.key === 'Escape') välj(null);
 });
 new ResizeObserver(() => { scen.storlek(); ram(); rita(); }).observe($('#yta'));

@@ -94,6 +94,15 @@
 <style>
   #panel { padding: 18px 16px; gap: 12px; }
   #panel [hidden] { display: none !important; }
+  #rundspelare { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px 12px; padding: 8px 14px; border-top: 1px solid var(--line); background: var(--panel); }
+  #rundspelare[hidden], #rundtid[hidden], body.helrunda #tidslinje { display: none; }
+  #rundstadium { width: auto; max-width: 100%; margin: 0 0 3px; font-weight: 600; }
+  #rundklipp { margin: 0; color: var(--text); font-size: 13px; }
+  #rundgrans { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #rundtid { flex: 1; min-width: 100px; accent-color: var(--accent); }
+  #rundkarta { color: var(--accent); }
+  body.helrunda #botten { flex-wrap: wrap; gap: 5px 10px; }
   #nu-rorelse { margin: 4px 0 0; color: #e8ca85; font-size: 15px; font-weight: 600; }
   #standard { margin: 3px 0 0; color: var(--dim); font-size: 12px; }
   #dockor { margin-top: 0; }
@@ -119,6 +128,9 @@
     #panelflikar { top: -10px; }
     #botten { flex-wrap: wrap; padding: 5px 8px; gap: 4px; }
     #tidslinje { order: 2; flex-basis: 100%; }
+    #rundspelare { padding: 5px 8px; gap: 3px; }
+    #rundspelare button { font-size: 12px; padding: 3px 6px; }
+    #rundtid { order: 2; flex-basis: 100%; }
   }
 </style>
 <script type="importmap">{"imports": {"three": "/vendor/three.module.js", "three/addons/": "/vendor/addons/"}}</script>
@@ -132,10 +144,25 @@
     <div id="laddar">Laddar …</div>
     <div id="fel"></div>
   </div>
+  <div id="rundspelare" hidden>
+    <div>
+      <select id="rundstadium" aria-label="Rundans stadium"></select>
+      <p id="rundklipp"></p>
+      <span id="rundgrans"></span>
+    </div>
+    <div class="knappar" aria-label="Stega i rundan">
+      <button id="fore-rorelse">Föregående rörelse</button>
+      <button id="fore-ruta" aria-label="Föregående ruta">−1 ruta</button>
+      <button id="nasta-ruta" aria-label="Nästa ruta">+1 ruta</button>
+      <button id="nasta-rorelse">Nästa rörelse</button>
+    </div>
+  </div>
   <div id="botten">
     <button id="spela" class="stor">▶ Spela</button>
     <span id="klocka"></span>
     <div id="tidslinje"></div>
+    <input id="rundtid" type="range" min="0" step="1" value="0" list="rundskarvar" aria-label="Sök i hela rundan" hidden>
+    <datalist id="rundskarvar"></datalist>
     <div class="grupp" id="farter" title="Hur fort rörelsen spelas">
       <button data-fart="0.25">Kvart</button>
       <button data-fart="0.5">Halv</button>
@@ -155,6 +182,10 @@
     <!-- En knapp per docka vid standarden som gäller (editor.ts): standarden väljs i studions meny, inte här. -->
     <div class="platser" id="dockor">
       <span>Dockan</span>
+    </div>
+    <div class="knappar">
+      <button id="oppna-helrunda">Spela hel runda</button>
+      <a id="rundkarta" target="_top" hidden>Ändra rundan i Karta ↗</a>
     </div>
   <div id="panelflikar" role="tablist" aria-label="Dockans verktyg">
     <button type="button" id="flik-rorelser" data-flik="rorelser" role="tab" aria-controls="panel-rorelser" aria-selected="true" tabindex="0">Rörelser</button>
