@@ -32,7 +32,8 @@ function Bordskameran({prov, ruta, antal}: {prov: Rundprov; ruta: Rundprov["ruto
       g.fillRect(x(px)-21,y(pz)-26,42,52);g.strokeRect(x(px)-21,y(pz)-26,42,52);
       g.font="14px system-ui";g.fillStyle="#e1e3d4";g.fillText(label,x(px),y(pz)+38);
     }
-    for(const [px,pz,grader,baksida] of ruta.kort){
+    for(const id of ruta.kort){
+      const [px,pz,grader,baksida]=prov.ytor[id];
       g.save();g.translate(x(px),y(pz));g.rotate(-grader*Math.PI/180);
       g.fillStyle=baksida?"#bc7067":"#f2eee0";g.strokeStyle="#897d64";g.lineWidth=1.5;
       g.fillRect(-17.6,-24.2,35.2,48.4);g.strokeRect(-17.6,-24.2,35.2,48.4);g.restore();
@@ -51,13 +52,16 @@ function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
   useEffect(()=>{
     if(!spelar)return;
     const start=performance.now(), fran=starttid.current;
-    const timer=window.setInterval(()=>{
+    let timer=0;
+    const spela=()=>{
       const t=Math.min(prov.sekunder,fran+(performance.now()-start)/1000);
-      setTid(t);if(t>=prov.sekunder)setSpelar(false);
-    },80);
-    return ()=>window.clearInterval(timer);
+      setTid(Math.round(t*prov.fps)/prov.fps);
+      if(t>=prov.sekunder)setSpelar(false);else timer=requestAnimationFrame(spela);
+    };
+    timer=requestAnimationFrame(spela);
+    return ()=>cancelAnimationFrame(timer);
   },[spelar,prov]);
-  const ruta=prov.rutor.findLast(r=>r.t<=tid) ?? prov.rutor[0];
+  const ruta=prov.rutor[Math.min(prov.rutor.length-1,Math.round(tid*prov.fps))];
   const aktiv=prov.delar.findLast(d=>d.start<=tid) ?? prov.delar[0];
   const gaTill=(t:number)=>{setSpelar(false);setTid(t);};
   const ankare=aktiv.steg.findLast(s=>s.start<=tid) ?? aktiv.steg[0];
@@ -79,7 +83,7 @@ function SpelbarRunda({prov, antal}: {prov:Rundprov; antal:string}) {
         <p className="mt-3 text-sm text-ink">{ankare.namn}</p>
         <p className="text-sm text-brass-hi">{ankare.fran} → {ankare.till}</p></div>
         <div className="mt-4"><p className="mb-2 text-sm text-dim">I slasken nu · {ruta.iLadan} av {prov.kort} kort</p>
-        <Link href={prov.oppna+"&t="+tid.toFixed(3)} className={buttonClasses({variant:"secondary",size:"sm"})}>Se ögonblicket i Dockan <ArrowUpRight className="size-4"/></Link></div>
+        <Link href={prov.oppna+"&t="+ruta.t} className={buttonClasses({variant:"secondary",size:"sm"})}>Se ögonblicket i Dockan <ArrowUpRight className="size-4"/></Link></div>
       </section>
     </div>
     <ol aria-label="Rundans rörelser i ordning" className="flex flex-wrap gap-2">

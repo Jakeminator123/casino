@@ -15,6 +15,7 @@ test('spelbara beslut och insamling använder exakt samma runda som länken till
   assert.ok(ord.includes('peka-p5') && !ord.includes('peka-p2'));
   assert.equal(p.delar.at(-1)!.till,'A1');
   assert.equal(p.rutor.at(-1)!.iLadan,9);
+  assert.equal(p.rutor.length, Math.round(p.sekunder*p.fps)+1);
   for (let i=1;i<p.delar.length;i++) {
     assert.equal(p.delar[i-1].slut,p.delar[i].start);
     assert.equal(p.delar[i-1].till,p.delar[i].fran);

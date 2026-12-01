@@ -46,10 +46,15 @@ export async function provrundan(docka: string, text: string, lage: string) {
       fel.push('Ett kort saknas eller dubbleras i insamlingsruta '+(i-franRuta+1)+'.'); break;
     }
   }
-  // The drawing samples the same assembled frames as Dockan. Object positions are
-  // quantised only for the overhead view. The continuity checks above use every frame.
-  const rutor = foljd.frames.flatMap((f,i) => {
-    if (i%6 && i !== foljd.frames.length-1) return [];
+  // Repeat only an index when a card stays on the felt. A short drop into the
+  // box still has all its frames and the link opens the exact frame on screen.
+  const ytor: number[][] = [], indexFor = new Map<string,number>();
+  const kortindex = (yta:number[]) => {
+    const key=yta.join(','), hittat=indexFor.get(key);
+    if(hittat !== undefined) return hittat;
+    const i=ytor.length; ytor.push(yta); indexFor.set(key,i); return i;
+  };
+  const rutor = foljd.frames.map((f,i) => {
     const kort = s.lagda.filter(k => k.ruta<=i && (k.tillRuta===undefined || i<k.tillRuta)).map(k => kortyta(k.kort));
     if (Math.hypot(...f.card.c.map((q,j)=>q-sko[j])) > 0.003) kort.push(kortyta(f.card));
     for (const b of f.bord ?? []) {
@@ -57,10 +62,10 @@ export async function provrundan(docka: string, text: string, lage: string) {
       const yaw = b.yaw ?? 0, co = Math.cos(yaw), si = Math.sin(yaw);
       for (const k of b.kortlagen ?? []) kort.push([mm(b.c[0]+co*k.x+si*k.z),mm(b.c[2]-si*k.x+co*k.z),Math.round((yaw+k.yaw)*180/Math.PI),Number(!!k.rygg)]);
     }
-    return [{t:i/foljd.fps, hoger:punkt(f.R.p[9]), vanster:punkt(f.L.p[9]), kort, iLadan:f.bord?.find(b=>b.plats==='lada')?.antal ?? 0}];
+    return {t:i/foljd.fps, hoger:punkt(f.R.p[9]), vanster:punkt(f.L.p[9]), kort:kort.map(kortindex), iLadan:f.bord?.find(b=>b.plats==='lada')?.antal ?? 0};
   });
   const ord = namn.map(n=>n.slice(('lyft-'+docka+'-').length));
-  return {docka, delar, rutor, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
+  return {docka, delar, rutor, ytor, fps:foljd.fps, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
     skarvar:s.skarvar.length, hoppMm:Math.max(0,...s.skarvar.map(s=>s.mm)), fel,
     oppna:'/dockan/?'+new URLSearchParams({docka, sekvens:ord.join(','), kamera:'plats1'}), sko:punkt(sko),
     platser:LIVE.betMarks.map(punkt), lada:slutbunt ? punkt(slutbunt.c) : null};
