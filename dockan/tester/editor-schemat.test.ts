@@ -97,11 +97,13 @@ test('the hand home after a card is that card\'s own: for cards 3 to 7 the last 
 });
 
 test('the loops through the rest, the small and the larger, are played from the list in the collection\'s written order: a click plays the first, the next click the one after it, and as many clicks as there are loops reach them all', () => {
-  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-VARIANT')!, n = rad.filer.length;
+  const samling = las<Samling>('dockan/rorelser/samling-grund.json'), rad = schematFor(KATALOG, FINNS, 'grund').flatMap(s => s.rorelser).find(r => r.id === 'VILA-VARIANT')!, n = samling.vila?.ordning?.length ?? 0;
   assert.ok(rad.filer.filter(f => /vila-[a-z]+-[1-3]$/.test(f)).length === 6 && n > 6, 'the six small loops and the larger exist for grunddockan'); assert.ok(samling.vila?.ordning?.length, 'the collection says the order');
   // the page does not remember where in the lap it is, only which loop is playing: the lap has each loop once, so the clicks follow it all the way round
   const ordning = samling.vila!.ordning!.map(x => `lyft-grund-${x}`), spelade: string[] = []; let nu: string[] = [];
-  assert.equal(new Set(ordning).size, ordning.length, 'each loop once in the lap'); assert.equal(ordning.length, n, 'every loop in the lap');
+  assert.equal(new Set(ordning).size, ordning.length, 'each loop once in the lap'); assert.ok(ordning.every(fil => rad.filer.includes(fil)), 'every ordered loop is playable');
+  const fonster = {id: 'VILA-VARIANT', fil: 'lyft-grund-uppmatt-vila', fran: 'A1S', till: 'A1S'};
+  assert.equal(nastaSlinga([...rad.filer, fonster.fil], [], 'grund', {...samling, moment: [...samling.moment ?? [], fonster]}), ordning[0], 'källfönstren ändrar inte klickvarvet');
   for (let i = 0; i <= n; i++) { const fil = nastaSlinga(rad.filer, nu, 'grund', samling)!; assert.ok(rad.filer.includes(fil) && FINNS.has(fil), fil); assert.notEqual(fil, nu[0], 'never the same twice in a row'); spelade.push(fil); nu = [fil]; }
   assert.deepEqual(spelade.slice(0, n), ordning, 'the order is the collection\'s'); assert.equal(new Set(spelade.slice(0, n)).size, n, 'the clicks play every loop'); assert.equal(spelade[n], spelade[0], 'and the lap begins again');
   const stor = spelade.slice(0, n).map(f => !/vila-[a-z]+-[1-3]$/.test(f));

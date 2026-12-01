@@ -67,7 +67,9 @@ export function schemaval(filer: readonly string[], docka: string, valt: Valt, s
  */
 export function nastaSlinga(filer: readonly string[], spelas: readonly string[], docka: string, samling?: Samling | null): string | null {
   const ordning = vilordning(docka, samling).filter(n => filer.includes(n));
-  if (!ordning.length || !filer.every(n => ordning.includes(n))) return null;
+  if (!ordning.length) return null;
+  const fonster = new Set(samling?.moment?.filter(m => m.id === 'VILA-VARIANT').map(m => m.fil));
+  if (filer.some(n => !ordning.includes(n) && !fonster.has(n))) return null;
   // (sidan minns inte var i varvet han är: platsen är den första där slingan som spelas står)
   return slingaEfter(ordning, ordning.findIndex(n => spelas.includes(n)))!.rorelse;
 }
