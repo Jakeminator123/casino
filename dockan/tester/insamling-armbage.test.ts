@@ -6,6 +6,8 @@ import {platsensKamera} from '../../standarden/kameror.ts';
 import {liveSee} from '../../standarden/table-live.ts';
 import {bilden, ensam, type Motion} from '../editor/rorelse.ts';
 import {BALL} from '../kropp/lyft.ts';
+import {dollNamed} from '../kropp/doll.ts';
+import {boneLengths, handFaults} from '../kropp/hand-rule.ts';
 import {paKortet} from '../verktyg/lyft/kortet.ts';
 import type {Lyft} from '../verktyg/lyft/smasaker.ts';
 
@@ -38,6 +40,32 @@ for (const namn of ['grund', 'camila', 'viktor']) {
         const kort = {c: add(bunt.c as Vec3, [0, hojd, 0]), l, n}, p = arm.p[finger] as Vec3;
         assert.ok(length(sub(p, paKortet(kort, p, 0))) <= BALL(finger) + 0.002, 'grepp om bunten i ruta ' + ruta);
       }
+    }
+  });
+
+  test(namn + ' följer Danilos handled till lådkanten och öppnar nypet efter släppet', () => {
+    const m: Motion = JSON.parse(readFileSync(new URL('../rorelser/lyft-' + namn + '-kort-in.json', import.meta.url), 'utf8'));
+    const foljd = ensam(m, 1), kropp = dollNamed(namn);
+    for (let i = 133; i <= 135; i++) {
+      const arm = m.frames[i].R, kallarm = film.frames[i].R;
+      const fall = kropp.upperArm * unit(sub(kallarm.e, kallarm.s))[1];
+      assert.ok(Math.abs(arm.w[1] - kallarm.w[1]) < 0.010, 'mätt handledshöjd före lådkanten i ruta ' + i);
+      assert.ok(Math.abs(arm.e[1] - arm.s[1] - fall) < 0.030, 'mätt armbågsfall på denna kropp i ruta ' + i);
+    }
+    let fore = bilden(foljd, 131 / m.fps).frame.R;
+    const riktning = (h: typeof fore) => unit(sub(h.p[9] as Vec3, h.w as Vec3));
+    for (let steg = 131*8 + 1; steg <= 139*8; steg++) {
+      const nu = bilden(foljd, steg / (8*m.fps)).frame.R;
+      assert.ok(dot(riktning(fore), riktning(nu)) > Math.cos(2.5 * Math.PI / 180), 'greppet vrids jämnt i ruta ' + steg/8);
+      assert.ok(length(sub(nu.e as Vec3, fore.e as Vec3)) < 0.005, 'sammanhängande armbåge i ruta ' + steg/8);
+      fore = nu;
+    }
+    const fingerben = boneLengths(m.frames[0].R.p as Vec3[]);
+    const slapp = m.frames.findIndex(f => f.bord?.some(b => b.plats === 'lada' && !b.tumgrepp));
+    assert.ok(slapp > 0);
+    for (let steg = slapp*8; steg <= (m.frames.length-1)*8; steg++) {
+      const hand = bilden(foljd, steg / (8*m.fps)).frame.R;
+      assert.deepEqual(handFaults(hand.p as Vec3[], 1, fingerben, null), [], 'den fria handen efter släppet i ruta ' + steg/8);
     }
   });
 }
