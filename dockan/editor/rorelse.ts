@@ -10,6 +10,7 @@ import {brott, hallInom, type Granser, type Slag, type Stopp} from './kroppens-g
 import {liveShoeCard} from '../../standarden/table-live.ts';
 import {CARD, cross as kryss3} from '../../standarden/space.ts';
 import {arm, turned} from '../kropp/body.ts';
+import {nypMedTummen} from '../kropp/hand-pose.ts';
 import type {Livsdel} from './livsdelar.ts';
 export {LIVSDELAR, type Livsdel} from './livsdelar.ts';
 
@@ -25,7 +26,8 @@ export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: numb
  * De lyfta rörelserna bär den riktiga dealerns min; uttrycken (medUttryck) läggs ovanpå i bilden.
  */
 export type Ansikte = Record<string, number>;
-export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string};
+/** tumgrepp är andelen av höger tumgrepp som ligger mot buntens översta kort. */
+export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number};
 export type Frame = {card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
 /** En lyft rörelse som den ligger i dockan/rorelser (bara det editorn läser). */
 export type Motion = {fps: number; frameCount: number; hip: number[]; frames: Frame[]; leavesShoe: number; edge: number[]; folds: number; rests: number; doll?: string; film?: string;
@@ -392,7 +394,18 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
         for (const c of upptagna) if (c.plats) { const stol = c.plats.split('.')[0]; antal.set(stol, (antal.get(stol) ?? 0) + 1); }
         for (const frame of e.frames) if (frame.bord) {
           const kvar = frame.bord.filter(b => b.slag === 'kortbunt' && b.plats && antal.has(b.plats)).reduce((sum, b) => sum + antal.get(b.plats!)!, 0);
-          frame.bord = frame.bord.map(b => b.slag !== 'kortbunt' || !b.plats ? b : {...b, antal: antal.get(b.plats) ?? (b.plats === 'hand' || b.plats === 'lada' ? upptagna.length - kvar : 0)}).filter(b => b.antal > 0);
+          frame.bord = frame.bord.map(b => {
+            if (b.slag !== 'kortbunt' || !b.plats) return b;
+            const nu = antal.get(b.plats) ?? (b.plats === 'hand' || b.plats === 'lada' ? upptagna.length - kvar : 0);
+            if (b.tumgrepp && nu > 0 && nu !== b.antal) {
+              const p = frame.R.p as V3[], hojd = (nu - b.antal) * CARD.thickness * b.tumgrepp;
+              // När bunten är tjockare öppnas tumleden uppåt och framåt
+              // så att mellanleden också går fri från de översta korten.
+              const pol = add(sub(p[2], p[1]), mul([0, 5.4, 6.25], Math.max(0, hojd)));
+              frame.R.p = nypMedTummen(p, add(p[4], [0, hojd, 0]), pol);
+            }
+            return {...b, antal: nu};
+          }).filter(b => b.antal > 0);
         }
       }
     }

@@ -4,7 +4,7 @@ import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../..
 import {LIVE} from '../../../standarden/table-live.ts';
 import {arm, turned} from '../../kropp/body.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
-import {axesOf, between, local, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
+import {axesOf, between, local, nypMedTummen, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
 import {formAv, stallning} from '../../kropp/handstallningar.ts';
 import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {bordetUnder, iRullen} from './armen.ts';
@@ -15,7 +15,7 @@ import {clamp01, lerp, r4, UP, type Frame, type Limb, type Sida} from './smasake
 export type Handbana = {kalla: string; franSekund: number; tillSekund: number; punkter: {t: number; R: Vec3; L: Vec3}[]};
 export type Handbanor = Record<'RATTA' | 'VAND-EGET' | 'KORT-IN', Handbana>;
 type Moment = 'RATTA' | 'VAND-EGET' | 'PEKA' | 'MARKER-UT' | 'MARKER-IN' | 'KORT-IN' | 'BYT-VILA';
-export type Bordssak = {slag: 'marker' | 'kortbunt'; c: Vec3; antal: number; yaw?: number; plats?: string};
+export type Bordssak = {slag: 'marker' | 'kortbunt'; c: Vec3; antal: number; yaw?: number; plats?: string; tumgrepp?: number};
 type Ruta = Frame & {bord?: Bordssak[]};
 type Underlag = {docka: Doll; a1: Frame; a1s: Frame; a1v: Frame; giv: (platsId: string) => Frame; handbanor: Handbanor};
 type Omdrag = {text: string; bana?: Handbana};
@@ -151,34 +151,6 @@ function ratta(o: Underlag, plats: string): Bordsklipp {
     {text: 'Frasses uppmätta handled ger rättningens takt. Ett snett kort riktas till givens plats kring tummens kontaktpunkt.', bana: b}, plats);
 }
 
-// Tummens tre ben böjs i ett plan utanför kortets kortsida. Bestäm först
-// böjningen som når målet och rikta sedan hela kedjan från tumroten till dynan.
-function nypMedTummen(p: Vec3[], mal: Vec3): Vec3[] {
-  const mot = sub(mal, p[1]), avstand = length(mot), fram = unit(mot);
-  const pol: Vec3 = [0.2, 0.78, -1.31];
-  const ut = unit(sub(pol, mul(fram, dot(pol, fram))));
-  const ben = [2, 3, 4].map(k => length(sub(p[k], p[k - 1])));
-  // Vid största böjningen är lederna 54° och 75°. En rak tumme når längst.
-  const lage = (boj: number) => {
-    const vinklar = [0, 0.94 * boj, 2.25 * boj];
-    const x = vinklar.reduce((summa, v, i) => summa + ben[i] * Math.cos(v), 0);
-    const y = vinklar.reduce((summa, v, i) => summa + ben[i] * Math.sin(v), 0);
-    return {vinklar, x, y};
-  };
-  let min = 0, max = 1;
-  for (let i = 0; i < 16; i++) {
-    const mitt = (min + max) / 2, {x, y} = lage(mitt);
-    if (Math.hypot(x, y) > avstand) min = mitt;
-    else max = mitt;
-  }
-  const {vinklar, x, y} = lage((min + max) / 2), grundvinkel = Math.atan2(y, x);
-  const hand = [...p];
-  for (const [i, v] of vinklar.entries()) {
-    const a = grundvinkel - v, riktning = add(mul(fram, Math.cos(a)), mul(ut, Math.sin(a)));
-    hand[i + 2] = add(hand[i + 1], mul(riktning, ben[i]));
-  }
-  return hand;
-}
 
 function vandEget(o: Underlag): Bordsklipp {
   const b = o.handbanor['VAND-EGET'], A = o.a1, kort = kortPaPlats('D.C2');
@@ -214,7 +186,7 @@ function vandEget(o: Underlag): Bordsklipp {
       return add(mitt, mul(lang, vidKort + (Math.min(vidKort, -dyna) - vidKort) * rullar));
     };
     const pek = finger(-1), tumme = finger(1), w = sub(pek, handform[8]);
-    const p = nypMedTummen(handform.map(punkt => add(w, punkt)), tumme);
+    const p = nypMedTummen(handform.map(punkt => add(w, punkt)), tumme, [0.2, 0.78, -1.31]);
     const L = stallArm(o.docka, A.L.s, w, [0.65, -0.48, 0.1], axlar, local(p, axlar), A.L.k);
     return {...A, L, g: r4(pek), hv: r4(lerp(A.hv ?? A.g, pek, 0.82)), card: {c: r4(c), l: lang, n: r4(n), id: A.card.id}};
   };
@@ -272,7 +244,10 @@ function kortIn(o: Underlag): Bordsklipp {
   // Vänstern samlar de närmaste platserna vid skon och hjälper till vid mitten.
   // Högern tar över och för hela högen till öppningen på sin sida.
   const tur = [0.09, 0.21, 0.31, 0.40, 0.50, 0.61, 0.70, 0.78].map(s => s * sista);
-  const bytet = tur[4], lift = 0.86 * sista, fall = 0.9 * sista;
+  const bytet = tur[4], lift = 0.86 * sista, upp = 0.9 * sista + 0.035;
+  const slappRuta = b.punkter.findIndex(p => p.t >= lift + 0.12);
+  const innanfor = b.punkter[slappRuta - 1].t, slapp = b.punkter[slappRuta].t;
+  const lamnat = lyft(mitten, LIVE.box.height - 0.002);
   const pad = (c: Vec3, n: number, sida: Sida) => {
     // Högern går in i lådan från dealerhållet, så den kan sänka högen
     // lodrätt utan att armbågen måste byta sida om handleden.
@@ -288,6 +263,31 @@ function kortIn(o: Underlag): Bordsklipp {
     const hand = (sida === 'R' ? hoger : vanster)[sida], q = handensForm(hand, sida);
     overlamning[sida] = stallArm(o.docka, overlamning[sida].s, hand.w, sub(hand.e, hand.s), q.a, q.q, hand.k);
   }
+  const form = stallning('R', 'bar'), bas = o.docka.hand?.right ?? handensForm(A.R, 'R').q;
+  const fingrar = formAv(bas, {...form, spret: [0, 5, 6, 6], fingrar: [[46, 28, 61], [72, 81, 52], [66, 75, 50], form.fingrar[3]]});
+  const oppen = formAv(bas, stallning('R', 'vilar'));
+  const friHand = handensForm(A.L, 'L'), rad = Math.PI / 180;
+  const barBunt = (c: Vec3, antal: number, yaw: number, slapper = false): Frame => {
+    const lang: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)], ut = cross(lang, UP);
+    const kant = add(add(c, mul(lang, 0.005)), mul(ut, CARD.width / 2)), dyna = 0.0068;
+    // Pekfingret får fäste längs långkanten på filten. När bunten lyfts
+    // rullar dynan in under den. Tummen ligger på översta kortets framsida.
+    const under = mjuk((c[1] - 0.021) / 0.025);
+    const pek = lyft(add(kant, mul(ut, dyna * (1 - under) - 0.003 * under)), Math.max(dyna - c[1], -dyna));
+    const tumme = lyft(add(add(kant, mul(ut, -0.009)), mul(lang, 0.005)), antal * CARD.thickness + dyna);
+    // Handen riktas längs buntens väg från sista platsen mot lådan.
+    const mot = sub(c, A.R.s), kurs = Math.atan2(mot[0], mot[2]) - 47 * rad, lut = -33.5 * rad;
+    const forward: Vec3 = [Math.sin(kurs) * Math.cos(lut), Math.sin(lut), Math.cos(kurs) * Math.cos(lut)];
+    const ned: Vec3 = [0, -1, 0], palm = turned(unit(sub(ned, mul(forward, dot(ned, forward)))), forward, -13.5 * rad);
+    const axlar = {forward, palm, across: cross(palm, forward)}, rel = placed(fingrar, axlar, [0, 0, 0]), w = sub(pek, rel[8]);
+    const p = slapper ? placed(fingrar.map((q, i) => i <= 4 ? oppen[i] : q), axlar, w)
+      : nypMedTummen(rel.map(q => add(w, q)), tumme, [1.39, 1.75, -0.51]);
+    const led = sub(w, A.R.s), extra = Math.max(0, length(led) - o.docka.upperArm - o.docka.forearm + 0.035);
+    const luta = mul(unit(led), extra), s = add(A.R.s, luta);
+    const L = stallArm(o.docka, add(A.L.s, luta), add(A.L.w, mul(plant(luta), 0.67)), sub(A.L.e, A.L.s), friHand.a, friHand.q, A.L.k);
+    return {...A, L, R: stallArm(o.docka, s, w, [-0.65, -0.54, 0.1], axlar, local(p, axlar), A.R.k),
+      h: r4(add(A.h, luta)), g: r4(pek), hv: r4(lerp(A.hv ?? A.g, pek, 0.82))};
+  };
   const F = delar(N, i => {
     const t = b.punkter[i].t;
     let nasta = tur.findIndex(s => s > t + 1e-8);
@@ -312,26 +312,34 @@ function kortIn(o: Underlag): Bordsklipp {
       if (nasta === 5) {
         hand = mellanRuta(o.docka, overlamning, hand, franTill(t, bytet, bytet + 0.30));
       }
-      bord.push({slag: 'kortbunt', plats: 'hand', c: r4(c), antal, yaw: hogar[nasta - 1].yaw * (1 - u) + hogar[nasta].yaw * u});
+      const yaw = hogar[nasta - 1].yaw * (1 - u) + hogar[nasta].yaw * u;
+      const tumgrepp = nasta === 7 ? franTill(t, till - 0.36, till) : 0;
+      if (tumgrepp > 0) {
+        hand = mellanRuta(o.docka, hand, barBunt(c, antal, yaw), tumgrepp, undefined, formMellan);
+        const h = hand.R, luft = Math.max(0, 0.0185 - h.w[1], ...h.p.map((p, j) => BALL(j) - p[1]));
+        if (luft > 0) {
+          const {a, q} = handensForm(h, 'R');
+          hand.R = stallArm(o.docka, h.s, lyft(h.w, luft), sub(h.e, h.s), a, q, h.k);
+        }
+      }
+      bord.push({slag: 'kortbunt', plats: 'hand', c: r4(c), antal, yaw, ...(tumgrepp > 0 ? {tumgrepp} : {})});
       return {...hand, bord};
     }
     const u = franTill(t, tur[7], lift);
-    // Över lådans kant före inskjutningen. Lägg ned högen från öppningen till
-    // den gamla högen; efter släppet följer fingrarna upp ur den öppna lådan.
+    // Lägg bunten innanför öppningen och håll kvar en ruta. Efter släppet
+    // faller den på den befintliga högen och högern dras upp över lådväggen.
     const ingangen = lyft(lerp(start, mitten, u), (LIVE.box.height + 0.04) * franTill(u, 0, 0.62));
-    const neder = franTill(t, lift, fall);
-    const c = t <= lift ? ingangen : lerp(fri, botten, neder);
-    let hand = pad(c, antal, 'R');
-    if (t > fall) {
-      const upp = fall + 0.28;
-      hand = t < upp ? mellanRuta(o.docka, pad(botten, antal, 'R'), pad(fri, antal, 'R'), franTill(t, fall, upp))
-        : mellanRuta(o.docka, pad(fri, antal, 'R'), o.a1s, franTill(t, upp, sista));
-    }
-    bord.push({slag: 'kortbunt', plats: t >= fall ? 'lada' : 'hand', c: r4(c), antal, yaw: hogar[7].yaw * (1 - u)});
+    const c = t <= lift ? ingangen : t <= slapp ? lerp(fri, lamnat, franTill(t, lift, innanfor))
+      : lyft(botten, Math.max(0, lamnat[1] - botten[1] - 4.905 * (t - slapp) ** 2));
+    const yaw = hogar[7].yaw * (1 - u), tumgrepp = 1 - franTill(t, slapp, upp);
+    const hand = t <= slapp ? barBunt(c, antal, yaw) : t < upp
+      ? mellanRuta(o.docka, barBunt(lamnat, antal, 0), barBunt(fri, antal, 0, true), franTill(t, slapp, upp), undefined, formMellan)
+      : mellanRuta(o.docka, barBunt(fri, antal, 0, true), o.a1s, franTill(t, upp, sista), 'R', formMellan);
+    bord.push({slag: 'kortbunt', plats: t >= slapp ? 'lada' : 'hand', c: r4(c), antal, yaw, ...(tumgrepp > 0 ? {tumgrepp} : {})});
     return {...hand, bord};
   });
   return klipp('KORT-IN', 'kort-in', 'A1', 'A1S', F,
-    {text: 'Danilos uppmätta handledstakt och längd, riktad till en full provrunda. Vänstern hjälper högern. Kortens samling och släppet i den uppmätta lådan är byggda.', bana: b});
+    {text: 'Danilos handledstakt och längd är uppmätta. Vänstern hjälper högern över filten. Höger tumme och pekfinger nyper bunten och släpper den i lådans öppning. Insamlingen, nypet och nedläggningen är byggda för bordet.', bana: b});
 }
 
 /** Ger färdiga klipp för byggaren. Ankarens ställningar och varje kortplats
