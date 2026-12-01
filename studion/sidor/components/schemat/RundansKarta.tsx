@@ -75,7 +75,7 @@ function SpelbarRunda({prov, antal, schema}: {prov:Rundprov; antal:string; schem
   const ankare=aktiv.steg.findLast(s=>s.start<=tid) ?? aktiv.steg[0];
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
-      <Link href={prov.oppna} className={buttonClasses({variant:"primary",size:"sm"})}><Play className="size-4"/> Spela hela rundan i Dockan</Link>
+      <Link href={prov.oppna+"&spela=1"} className={buttonClasses({variant:"primary",size:"sm"})}><Play className="size-4"/> Spela hela rundan i Dockan</Link>
       <span className="text-sm text-dim">{prov.delar.reduce((n,d)=>n+d.steg.length,0)} rörelsesteg · {new Set(prov.delar.flatMap(d=>d.steg.map(s=>s.fil))).size} olika rörelsefiler</span>
     </div>
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(210px,1fr)]">
