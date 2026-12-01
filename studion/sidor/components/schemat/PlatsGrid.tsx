@@ -163,15 +163,16 @@ function PlatsKarta({ docka, cells, onPick, liv }: { docka: Docka; cells: Map<st
   return <figure>
     <Kortplan platser={platser} etikett={`Var ${docka.namn} lägger korten i sina förvalda givar, sett uppifrån`}
       visa={p => {
-        const c = cells.get(p.id), hel = !!c?.slag.length;
+        const c = cells.get(p.id);
+        const lage = c?.rad ? "del" : "hel";
         return {
-          lage: hel ? "hel" : c?.rad ? "del" : "saknas",
+          lage,
           valt: p.id === valt,
-          titel: `${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort} · ${hel ? c!.slag.map(x => SLAG_ORD[x].kort).join(", ") : c?.rad ? "från handbytet" : "saknar rörelse"}`,
+          titel: `${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort} · ${c?.rad ? "från handbytet" : "hel giv"}`,
           oppna: () => setValt(p.id),
         };
       }} />
-    <figcaption className="mt-2 text-xs text-dim">{docka.namn} · {platser.length} av {docka.platser.length} kortlägen ur de förvalda givarna. Välj ett kort för att se var det landar. Streckad kant visar vägen från handbytet.</figcaption>
+    <figcaption className="mt-2 text-xs text-dim">{docka.namn} · {platser.length} av {docka.platser.length} kortlägen ur de förvalda givarna. Välj ett kort för att se var det landar. Streckad kant betyder att given sätts ihop vid handbytet.</figcaption>
     {svar.saknas.length > 0 && <p className="mt-2 text-xs text-underkand">Saknar verifierad landning · {svar.saknas.join(", ")}</p>}
     {landning && <div className="mt-3 rounded-md border border-line bg-well p-3 text-sm">
       <p className="text-ink">{landning.id} · {docka.namn} lägger kortet i ruta {landning.ruta}{landning.kalla && ` · Källa ${landning.kalla}`}</p>
