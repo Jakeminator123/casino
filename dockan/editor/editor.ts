@@ -921,22 +921,66 @@ tagUI.lista.onchange = () => { const v = tagUI.lista.value, titel = listad?.tagn
  * Rörelseschemats alla rörelser för dockan (schemat.ts), under sina stadier: en som finns är en knapp som spelar den (den av
  * rörelsens filer som passar platsen, kortet och källan han har valt), en som saknas står grå med ordet saknas.
  */
+// Panelens flik byts på plats. Kameran, tiden och osparade ändringar följer med.
+{
+  const flikar = [...document.querySelectorAll<HTMLButtonElement>('#panelflikar [role=tab]')];
+  const visaFlik = (id: string) => {
+    const valdFlik = flikar.find(f => f.dataset.flik === id) ?? flikar[0];
+    for (const flik of flikar) {
+      const vald = flik === valdFlik;
+      flik.setAttribute('aria-selected', String(vald));
+      flik.tabIndex = vald ? 0 : -1;
+      document.getElementById(flik.getAttribute('aria-controls')!)!.hidden = !vald;
+    }
+    $('#panel').scrollTop = 0;
+    try { sessionStorage.setItem('dockan-arbetsflik', valdFlik.dataset.flik!); } catch { /* privat fönster */ }
+  };
+  for (const [i, flik] of flikar.entries()) {
+    flik.onclick = () => visaFlik(flik.dataset.flik!);
+    flik.onkeydown = e => {
+      const j = e.key === 'ArrowRight' ? (i + 1) % flikar.length : e.key === 'ArrowLeft' ? (i + flikar.length - 1) % flikar.length
+        : e.key === 'Home' ? 0 : e.key === 'End' ? flikar.length - 1 : -1;
+      if (j < 0) return;
+      e.preventDefault(); e.stopPropagation();
+      visaFlik(flikar[j].dataset.flik!); flikar[j].focus();
+    };
+  }
+  let tidigare = 'rorelser';
+  try { tidigare = sessionStorage.getItem('dockan-arbetsflik') ?? tidigare; } catch { /* privat fönster */ }
+  visaFlik(query.get('panel') ?? tidigare);
+}
 async function visaSchemat() {
   const ruta = $<HTMLDetailsElement>('#schemat'), lista = $('#schemat-lista');
   const kat = await fetch('/dockan/rorelsekatalog.json', {cache: 'no-store'}).then(r => r.ok ? r.json() as Promise<Katalog> : null).catch(() => null);
   if (!kat) { ruta.parentElement!.style.display = 'none'; return; } // (en server som är äldre än sidan lämnar inte ut schemat)
   const stadier = schematFor(kat, FINNS, DOCKA, SAMLING).filter(s => s.rorelser.length), alla = stadier.flatMap(s => s.rorelser), valt = {plats: NUPLATS, kort: NUKORT, kalla: KALLA};
   $('#schemat-antal').textContent = `${alla.filter(r => r.filer.length).length} av ${alla.length} finns`;
+  const aktiv = alla.find(r => r.filer.some(n => SPELAS.includes(n)));
+  $('#nu-rorelse').textContent = FORSTA.kallsegment ? `Källsegment · ${FORSTA.kallsegment.kat}` : RUNDA ? 'En runda' : SEKVENS ? 'Sekvens' : aktiv?.namn ?? foljd.delar[0]?.namn ?? 'Rörelse vid bordet';
+  if (BORDSKORT !== null) $('#standard').textContent = `${BORDSKORT.length} kort på bordet · A1 → A1S`;
+  const grupper: {rubrik: HTMLElement; rader: HTMLElement[]}[] = [];
   for (const s of stadier) { const rubrik = document.createElement('h3'); rubrik.textContent = s.namn; lista.append(rubrik);
+    const rader: HTMLElement[] = []; grupper.push({rubrik, rader});
     for (const r of s.rorelser) { const fil = nastaSlinga(r.filer, SPELAS, DOCKA, SAMLING) ?? schemaval(r.filer, DOCKA, valt, SAMLING), rad = document.createElement(fil ? 'button' : 'div'), namn = document.createElement('span'), marke = document.createElement('small');
       rad.className = 'rorelse'; namn.textContent = r.namn; rad.append(namn, marke);
       if (!fil) { marke.textContent = 'saknas'; rad.title = `${ORD.namn} har inte den här rörelsen än.`; }
       else { const nu = r.filer.some(f => SPELAS.includes(f)); rad.classList.toggle('vald', nu); marke.textContent = nu ? 'spelas nu' : '▶';
         rad.title = `Spelar ${rorelsensOrd(fil)}${r.filer.length > 1 ? `: den av rörelsens ${r.filer.length} som passar platsen, kortet och källan du har valt` : ''}`;
         rad.onclick = () => { void byt(medVal(schemaadress(r, fil, DOCKA)), rorelsensOrd(fil)); }; }
-      lista.append(rad); } }
+      rad.dataset.sok = (s.namn + ' ' + r.namn + (r.id === 'KORT-IN' ? ' slask insamling samla' : '')).toLocaleLowerCase('sv');
+      lista.append(rad); rader.push(rad); } }
+  const sok = $<HTMLInputElement>('#rorelsesok');
+  sok.oninput = () => {
+    const ord = sok.value.trim().toLocaleLowerCase('sv').split(/\s+/);
+    for (const {rubrik, rader} of grupper) {
+      for (const rad of rader) rad.hidden = !ord.every(o => rad.dataset.sok!.includes(o));
+      rubrik.hidden = rader.every(rad => rad.hidden);
+    }
+    $('#tom-sok').hidden = grupper.some(g => !g.rubrik.hidden);
+  };
   // Listan står öppen eller hopfälld som han lämnade den: ett klick i den laddar om sidan.
-  try { ruta.open = localStorage.getItem('dockan-schemat') === 'oppet'; } catch { /* utan minne står den hopfälld */ }
+  ruta.open = true;
+  try { ruta.open = localStorage.getItem('dockan-schemat') !== ''; } catch { /* visa listan när minne saknas */ }
   ruta.ontoggle = () => { try { localStorage.setItem('dockan-schemat', ruta.open ? 'oppet' : ''); } catch { /* som ovan */ } };
 }
 { const valt = (): [number, number] => { const [a, b] = $<HTMLSelectElement>('#inspela-del').value.split('-').map(Number); return [a, b]; }, fel = (e: unknown) => visaFel(String((e as Error).message ?? e));
@@ -1051,8 +1095,9 @@ if (query.get('kulor') === '0') { $<HTMLInputElement>('#kulor').checked = false;
 // Tagningarna att öppna ur och schemats rörelser hämtas medan bordet laddas; panelen står sedan där han lämnade den, så att
 // ett klick som laddar om sidan (en plats, ett kort, en rörelse i schemat) inte kastar honom till panelens topp.
 void Promise.all([hamtaTagningar(), visaSchemat()]).finally(() => { const panel = $('#panel');
-  try { const y = Number(sessionStorage.getItem('dockan-panel')); if (y > 0) panel.scrollTop = y; } catch { /* utan minne börjar panelen överst */ }
-  window.addEventListener('pagehide', () => { try { sessionStorage.setItem('dockan-panel', String(panel.scrollTop)); } catch { /* som ovan */ } }); });
+  const nyckel = () => 'dockan-scroll-' + $('#panelflikar [aria-selected=true]').dataset.flik;
+  try { const y = Number(sessionStorage.getItem(nyckel())); if (y > 0) panel.scrollTop = y; } catch { /* utan minne börjar panelen överst */ }
+  window.addEventListener('pagehide', () => { try { sessionStorage.setItem(nyckel(), String(panel.scrollTop)); } catch { /* som ovan */ } }); });
 const bord = await scen.bord;
 // (en öppnad tagnings dolda bord och kortplatser: de finns i scenen först nu)
 for (const vad of ['bord', 'platser'] as const) if (!synligt[vad]) scen.synlig(vad, false);

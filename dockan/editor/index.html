@@ -91,6 +91,36 @@
   #byte p { margin: 0 0 10px; }
   #byte .knappar { justify-content: flex-end; margin-top: 14px; }
 </style>
+<style>
+  #panel { padding: 18px 16px; gap: 12px; }
+  #panel [hidden] { display: none !important; }
+  #nu-rorelse { margin: 4px 0 0; color: #e8ca85; font-size: 15px; font-weight: 600; }
+  #standard { margin: 3px 0 0; color: var(--dim); font-size: 12px; }
+  #dockor { margin-top: 0; }
+  #dockor > span { display: none; }
+  #panelflikar { position: sticky; top: -18px; z-index: 4; display: grid; grid-template-columns: repeat(4,1fr);
+    gap: 2px; padding: 6px 0 0; background: var(--panel); border-bottom: 1px solid var(--line); }
+  #panelflikar button { border-radius: 0; border: 0; border-bottom: 2px solid transparent; background: transparent;
+    color: var(--dim); font-size: 13px; font-weight: 600; padding: 8px 2px; }
+  #panelflikar button[aria-selected="true"] { border-color: #dbb96c; color: #f0d699; }
+  #panelflikar button:hover, #panelflikar button:focus-visible { background: var(--button); color: var(--text); }
+  .panelgrupp { display: grid; gap: 18px; padding-bottom: 12px; }
+  .panelgrupp > section + section { border-top: 1px solid var(--line); padding-top: 14px; }
+  #panel h2, #schemat summary { color: var(--text); font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+  #schemat-antal { color: var(--dim); font-size: 12px; font-weight: 400; }
+  #rorelsesok { box-sizing: border-box; width: 100%; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line);
+    background: #131619; color: var(--text); border-radius: 6px; font: inherit; }
+  #schemat-lista .rorelse { padding: 7px 10px; }
+  .givval summary { cursor: pointer; color: var(--text); font-weight: 600; }
+  @media (max-width: 700px) {
+    body { grid-template-columns: 1fr; grid-template-rows: minmax(220px,52dvh) minmax(0,1fr); height: 100dvh; }
+    #vy, #panel { height: auto; min-height: 0; }
+    #panel { border-left: none; border-top: 1px solid var(--line); padding: 10px 12px; }
+    #panelflikar { top: -10px; }
+    #botten { flex-wrap: wrap; padding: 5px 8px; gap: 4px; }
+    #tidslinje { order: 2; flex-basis: 100%; }
+  }
+</style>
 <script type="importmap">{"imports": {"three": "/vendor/three.module.js", "three/addons/": "/vendor/addons/"}}</script>
 </head>
 <body>
@@ -118,27 +148,34 @@
   <div>
     <!-- Rubriken, raden om standarden och raden om ord i adressen som inte passade skrivs av editor.ts. -->
     <h1>Dockan vid bordet</h1>
+    <p id="nu-rorelse" aria-live="polite"></p>
     <p id="standard"></p>
     <p id="inte-sa" style="margin:6px 0 0;color:var(--warn);display:none"></p>
   </div>
-  <!-- Tagningen (editor.ts): det han har ställt in ovanpå rörelsen, sparat under ett namn. Rörelsen själv ändras aldrig härifrån. -->
-  <section id="tagning">
-    <h2>Tagning</h2>
-    <select id="tagningar" title="Öppna en sparad tagning, eller tagningen som en film spelades in med"></select>
-    <div class="rad2">
-      <input type="text" id="tagning-namn" maxlength="60" placeholder="Namn på tagningen" title="Tagningen sparar allt du har ställt in här: dockan, rörelsen, farten, det du har dragit i, uttrycket, de små egna rörelserna, utseendet, om bordet, stolen och kortplatserna syns, och kameran, den fria med sitt läge, sin lins och sin bild">
-      <button id="tagning-spara">Spara</button>
+    <!-- En knapp per docka vid standarden som gäller (editor.ts): standarden väljs i studions meny, inte här. -->
+    <div class="platser" id="dockor">
+      <span>Dockan</span>
     </div>
-    <div class="knappar">
-      <button id="tagning-bort">Ta bort</button>
-      <button id="till-grund" title="Tar bort det du har dragit i, farten du har satt, uttrycket och de små egna rörelserna, så att rörelsen är som den är lyft ur filmen. En sparad tagning ligger kvar, och knappen går att ångra">Återställ till rörelsen</button>
-    </div>
-    <p class="tips" id="tagning-status" style="margin-top:8px"></p>
+  <div id="panelflikar" role="tablist" aria-label="Dockans verktyg">
+    <button type="button" id="flik-rorelser" data-flik="rorelser" role="tab" aria-controls="panel-rorelser" aria-selected="true" tabindex="0">Rörelser</button>
+    <button type="button" id="flik-redigera" data-flik="redigera" role="tab" aria-controls="panel-redigera" aria-selected="false" tabindex="-1">Redigera</button>
+    <button type="button" id="flik-filma" data-flik="filma" role="tab" aria-controls="panel-filma" aria-selected="false" tabindex="-1">Filma</button>
+    <button type="button" id="flik-tagningar" data-flik="tagningar" role="tab" aria-controls="panel-tagningar" aria-selected="false" tabindex="-1">Tagningar</button>
+  </div>
+  <div id="panel-rorelser" class="panelgrupp" role="tabpanel" aria-labelledby="flik-rorelser">
+  <section>
+    <details id="schemat">
+      <summary>Alla rörelser<small id="schemat-antal"></small></summary>
+      <input type="search" id="rorelsesok" aria-label="Sök rörelse eller stadium" placeholder="Sök rörelse eller stadium …">
+      <div id="schemat-lista"></div>
+      <p class="tips" id="tom-sok" hidden>Ingen rörelse matchar sökningen.</p>
+    </details>
   </section>
   <section>
-    <h2>Rörelsen består av</h2>
+    <h2>Delar och tempo</h2>
     <ol id="delar"></ol>
     <p class="tips" style="margin-top:6px">Talet är hur många sekunder delen tar. Skriv ett nytt tal för att göra den fortare eller långsammare.</p>
+    <details class="givval"><summary>Välj giv, plats eller runda</summary>
     <div class="platser" id="malplatser" title="Vilken plats kortet ges till, i bildens ordning: plats 1 vid skon längst till höger. Varje plats har sin egen rörelse.">
       <span>Kortet ges till plats</span>
       <button data-plats="7">7</button><button data-plats="6">6</button><button data-plats="5">5</button><button data-plats="4">4</button><button data-plats="3">3</button><button data-plats="2">2</button><button data-plats="1">1</button>
@@ -158,48 +195,11 @@
     <div class="platser" id="givkallor" title="Vilken riktig dealers giv som spelas till platsen: Danilos är standardgiven, Frasses en variant till den.">
       <span>Givens källa</span>
     </div>
-    <!-- En knapp per docka vid standarden som gäller (editor.ts): standarden väljs i studions meny, inte här. -->
-    <div class="platser" id="dockor">
-      <span>Dockan</span>
-    </div>
-  </section>
-  <!-- Rörelseschemats alla rörelser för dockan (editor.ts, schemat.ts): de som finns spelas med ett klick, de andra står som saknas. -->
-  <section>
-    <details id="schemat">
-      <summary>Alla rörelser<small id="schemat-antal"></small></summary>
-      <div id="schemat-lista"></div>
+
     </details>
   </section>
-  <section>
-    <h2>Kamera</h2>
-    <div id="kameror">
-      <div class="knappar">
-        <button data-kamera="sida">Från sidan</button>
-        <button data-kamera="topp">Uppifrån</button>
-        <button data-kamera="fri">Fri</button>
-      </div>
-      <div class="platser" title="Bilden en spelare på den platsen får: spelets vy, den som filmerna spelas in med. Alla sju har samma höjd, lutning och lins. I bildens ordning: plats 1 vid skon längst till höger.">
-        <span>Spelets vy, sedd från plats</span>
-        <button data-kamera="plats7">7</button><button data-kamera="plats6">6</button><button data-kamera="plats5">5</button><button data-kamera="spel">4</button><button data-kamera="plats3">3</button><button data-kamera="plats2">2</button><button data-kamera="plats1">1</button>
-      </div>
-    </div>
-    <p class="tips" id="kamera-tips" style="margin-top:8px">Dra i bilden för att vrida runt dockan, rulla för att komma närmare.</p>
-    <div class="visa">
-      <label class="rad"><input type="checkbox" id="visa-bord" checked> Visa bordet</label>
-      <label class="rad"><input type="checkbox" id="visa-stol" checked> Visa stolen</label>
-      <label class="rad"><input type="checkbox" id="visa-platser" checked> Visa kortplatserna</label>
-    </div>
-  </section>
-  <section>
-    <h2>Uttryck i ansiktet</h2>
-    <p>Ett uttryck i ansiktet ovanpå rörelsen: huvudet, kroppen och händerna rörs inte. Klicka igen för att ta bort det.</p>
-    <div class="knappar" id="uttryck"></div>
-    <div style="margin-top:8px">
-      <label for="uttryck-styrka" class="rad">Styrka: <span id="uttryck-styrka-text"></span></label>
-      <input type="range" id="uttryck-styrka" min="0.1" max="1" step="0.05" value="1">
-    </div>
-    <div class="knappar" style="margin-top:8px"><button id="nara-ansiktet" title="Kameran nära ansiktet, rakt framifrån. Välj en kamera ovan för att gå tillbaka.">Nära ansiktet</button></div>
-  </section>
+  </div>
+  <div id="panel-redigera" class="panelgrupp" role="tabpanel" aria-labelledby="flik-redigera" hidden>
   <section>
     <h2>Ändra rörelsen</h2>
     <p>Välj en del (eller klicka på en kula i bilden) och dra i pilarna. Ändringen görs där tidslinjen står och tonas in och ut mjukt. Höger och vänster är <span data-ord="hans">hans</span> egna.</p>
@@ -236,6 +236,16 @@
     <div class="knappar" style="margin-top:8px"><button id="liv-alla">Alla på</button><button id="liv-av">Alla av</button><button id="liv-slumpa" title="Samma slags rörelser, på andra ställen och i en annan takt">Slumpa om</button></div>
   </section>
   <section>
+    <h2>Uttryck i ansiktet</h2>
+    <p>Ett uttryck i ansiktet ovanpå rörelsen: huvudet, kroppen och händerna rörs inte. Klicka igen för att ta bort det.</p>
+    <div class="knappar" id="uttryck"></div>
+    <div style="margin-top:8px">
+      <label for="uttryck-styrka" class="rad">Styrka: <span id="uttryck-styrka-text"></span></label>
+      <input type="range" id="uttryck-styrka" min="0.1" max="1" step="0.05" value="1">
+    </div>
+    <div class="knappar" style="margin-top:8px"><button id="nara-ansiktet" title="Kameran nära ansiktet, rakt framifrån. Välj en kamera ovan för att gå tillbaka.">Nära ansiktet</button></div>
+  </section>
+  <section>
     <h2>Ändringar</h2>
     <ul id="lista"></ul>
   </section>
@@ -245,6 +255,28 @@
     </div>
     <p id="status" style="margin-top:8px"></p>
     <p class="tips">Mellanslag: spela och pausa · Pil vänster och höger: en bild i taget · Ctrl+Z: ångra · Esc: släpp vald del</p>
+  </section>
+  </div>
+  <div id="panel-filma" class="panelgrupp" role="tabpanel" aria-labelledby="flik-filma" hidden>
+  <section>
+    <h2>Kamera</h2>
+    <div id="kameror">
+      <div class="knappar">
+        <button data-kamera="sida">Från sidan</button>
+        <button data-kamera="topp">Uppifrån</button>
+        <button data-kamera="fri">Fri</button>
+      </div>
+      <div class="platser" title="Bilden en spelare på den platsen får: spelets vy, den som filmerna spelas in med. Alla sju har samma höjd, lutning och lins. I bildens ordning: plats 1 vid skon längst till höger.">
+        <span>Spelets vy, sedd från plats</span>
+        <button data-kamera="plats7">7</button><button data-kamera="plats6">6</button><button data-kamera="plats5">5</button><button data-kamera="spel">4</button><button data-kamera="plats3">3</button><button data-kamera="plats2">2</button><button data-kamera="plats1">1</button>
+      </div>
+    </div>
+    <p class="tips" id="kamera-tips" style="margin-top:8px">Dra i bilden för att vrida runt dockan, rulla för att komma närmare.</p>
+    <div class="visa">
+      <label class="rad"><input type="checkbox" id="visa-bord" checked> Visa bordet</label>
+      <label class="rad"><input type="checkbox" id="visa-stol" checked> Visa stolen</label>
+      <label class="rad"><input type="checkbox" id="visa-platser" checked> Visa kortplatserna</label>
+    </div>
   </section>
   <section>
     <h2>Spela in</h2>
@@ -256,6 +288,22 @@
     </div>
     <p class="tips" id="inspela-status" style="margin-top:8px"></p>
   </section>
+  </div>
+  <div id="panel-tagningar" class="panelgrupp" role="tabpanel" aria-labelledby="flik-tagningar" hidden>
+  <section id="tagning">
+    <h2>Tagning</h2>
+    <select id="tagningar" title="Öppna en sparad tagning, eller tagningen som en film spelades in med"></select>
+    <div class="rad2">
+      <input type="text" id="tagning-namn" maxlength="60" placeholder="Namn på tagningen" title="Tagningen sparar allt du har ställt in här: dockan, rörelsen, farten, det du har dragit i, uttrycket, de små egna rörelserna, utseendet, om bordet, stolen och kortplatserna syns, och kameran, den fria med sitt läge, sin lins och sin bild">
+      <button id="tagning-spara">Spara</button>
+    </div>
+    <div class="knappar">
+      <button id="tagning-bort">Ta bort</button>
+      <button id="till-grund" title="Tar bort det du har dragit i, farten du har satt, uttrycket och de små egna rörelserna, så att rörelsen är som den är lyft ur filmen. En sparad tagning ligger kvar, och knappen går att ångra">Återställ till rörelsen</button>
+    </div>
+    <p class="tips" id="tagning-status" style="margin-top:8px"></p>
+  </section>
+  </div>
 </aside>
 <!-- Frågan före ett byte (editor.ts byt): det han har ställt in och inte sparat försvinner när sidan laddas om med något annat. -->
 <dialog id="byte" aria-labelledby="byte-text">

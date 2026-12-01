@@ -112,6 +112,9 @@ Kommandona körs från repots rot.
   är för flera kort gäller kortet du står på: handen hem till skon efter kort 3–7 är den sista delen av kortets andra
   halva (`bytet-p<n>c<m>`). Därifrån finns även en direkt väg till nästa handbyte och en väg tillbaka till vilan. `?giv=` spelar en rörelse (`lyft-…`): ett ankare eller en samling, som ligger
   bland rörelserna, sägs i vanliga ord, och inget visas i stället.
+- I Dockan visar **Rörelser** rörelseschemat och delarnas tempo. Sök på en rörelse eller ett stadium, till exempel `slask`.
+  Under **Redigera** ändras kroppen och smårörelserna. **Filma** väljer kamera och spelar in. **Tagningar** öppnar sparade inställningar.
+  En länk kan välja flik med `?panel=rorelser`, `redigera`, `filma` eller `tagningar`.
 - En tagning öppnas med listan i panelen, `?tagning=<namn>` eller `titta.ts --tagning <namn>`, och tagningen som en
   film spelades in med öppnas med `?film=<filmens namn>` eller `titta.ts --film <filmens namn>`.
 - Bilder att granska: `node dockan/verktyg/titta.ts --ut <mapp> --plats 4 --kamera spel,sida` (grunddockan är
