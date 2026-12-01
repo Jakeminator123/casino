@@ -40,8 +40,8 @@ export type Valt = {plats: number; kort: number; kalla: string | null};
 export function schemaval(filer: readonly string[], docka: string, valt: Valt, samling?: Samling | null): string | null {
   const pre = `lyft-${docka}-`, standard = samling?.standard?.kalla ?? null;
   const forvalda = new Set([...Object.values(samling?.forval ?? {}), ...Object.values(samling?.rader ?? {}).flatMap(r => (r.spelas ?? '').split(',').filter(Boolean).map(x => pre + x))]);
-  // (platsen och kortet står i givens namn, i dess andra halvas och i svansens: p4c2, bytet-p4c2, hem-till-bytet-p4c2)
-  const givAv = (namn: string) => { const m = /^(?:bytet-|hem-till-skon-|hem-till-bytet-)?p(\d)(?:c(\d))?(?:-|$)/.exec(namn.slice(pre.length)); return m ? {plats: Number(m[1]), kort: Number(m[2] ?? 1)} : null; };
+  // (platsen och kortet står i givens namn, i dess andra halvas och i svansens: p4c2, bytet-p4c2, hem-till-bytet-p4c2, hem-till-vilan-p4c2)
+  const givAv = (namn: string) => { const m = /^(?:bytet-|hem-till-skon-|hem-till-bytet-|hem-till-vilan-)?p(\d)(?:c(\d))?(?:-|$)/.exec(namn.slice(pre.length)); return m ? {plats: Number(m[1]), kort: Number(m[2] ?? 1)} : null; };
   const korten = new Set(filer.flatMap(n => givAv(n)?.kort ?? []));
   const kandidater = korten.size > 1 ? filer.filter(n => givAv(n)?.kort === valt.kort) : filer;
   const poang = (namn: string) => {
@@ -69,6 +69,6 @@ export function nastaSlinga(filer: readonly string[], spelas: readonly string[],
 }
 /** Adressens ord som spelar rörelsens fil `fil`, från början; en rörelse som börjar där kortet har landat börjar i filens sista del. */
 export function schemaadress(rad: Pick<Schemarad, 'franKortet'>, fil: string, docka: string): Record<string, string> {
-  const plats = /^(?:bytet-|hem-till-skon-|hem-till-bytet-)?p(\d)/.exec(fil.slice(`lyft-${docka}-`.length))?.[1];
+  const plats = /^(?:bytet-|hem-till-skon-|hem-till-bytet-|hem-till-vilan-)?p(\d)/.exec(fil.slice(`lyft-${docka}-`.length))?.[1];
   return {...(plats ? {plats} : {}), giv: fil, ...(rad.franKortet ? {del: 'sist'} : {}), spela: '1'};
 }

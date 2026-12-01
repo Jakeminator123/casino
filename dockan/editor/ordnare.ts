@@ -6,8 +6,9 @@
 //
 // Rundan: ur vilan (A1) till skon (A2.3), korten i den ordning de ges, och hem till vilan. Vägen efter ett kort väljs av
 // mönstret i dockan/kropp/svans.ts (svansFor), efter vad som följer: direkt till källans handbyte (A2M) när nästa kort
-// följer från samma källa, då nästa kort spelas från handbytet (givens andra halva); källans lugnare vridning hem till skon
-// före en paus, före ett kort från en annan källa och efter rundans sista kort; grundens väg bara där den väljs vid namn.
+// följer från samma källa, då nästa kort spelas från handbytet (givens andra halva); direkt hem till vilan (A1) före en vila
+// och efter rundans sista kort; källans lugnare vridning hem till skon före en paus och före ett kort från en annan källa;
+// grundens väg bara där den väljs vid namn. Hem över skon (vägen hem) går handen bara där given saknar vägen direkt hem.
 // En giv följd av en svans lämnas i rutan där högern lämnar kortet (`tillRuta`; rorelse.ts sekvens klipper den där).
 // Kort 3–7 till en plats spelas som samlingen säger (rader) och har ingen svans än. I vilan spelas de korta slingorna i
 // samlingens skrivna ordning (vila.ordning; dockval.ts slingaEfter, samma väg som ett klick i listan Alla rörelser), en per
@@ -70,7 +71,7 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
       const del = `p${plats}${nr === 2 ? 'c2' : ''}`, hela = rorelseFran(finns, docka, del, onskad, samling, lagda); if (!finns.has(hela)) return inget();
       const kalla = new RegExp(`^${pre}${del}-([a-z]+)$`).exec(hela)?.[1] ?? null, halva = `${pre}bytet-${del}-${kalla}`, s = kalla ? samling?.svansar?.kortplatser?.[id]?.[kalla] : undefined;
       const har = (x?: {rorelse: string}) => x && finns.has(x.rorelse) ? x : undefined, forbi = forbigangen(docka, del, samling);
-      return {plats, kort: nr, ord, kalla, franSkon: [hela], franBytet: kalla && finns.has(halva) ? halva : null, svansar: s && s.giv === hela ? {...s, vridning: har(s.vridning), direkt: har(s.direkt)} : null,
+      return {plats, kort: nr, ord, kalla, franSkon: [hela], franBytet: kalla && finns.has(halva) ? halva : null, svansar: s && s.giv === hela ? {...s, vridning: har(s.vridning), direkt: har(s.direkt), vilan: har(s.vilan)} : null,
         not: !onskad || kalla === onskad ? '' : forbi?.giv === `${pre}${del}-${onskad}` && forbi.forval === hela ? ` (${stor(onskad)}s giv dit spelas inte när ${vagensOrd(forbi)}: ${forbi.skal || 'samlingen går förbi den där'})` : ` (${stor(onskad)} har ingen giv dit)`};
     }
     // (kort 3–7: som samlingen säger, källans väg från skon till handbytet följd av givens andra halva)
@@ -100,13 +101,12 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
 
   // ---- stegen -----------------------------------------------------------------------------------------------------
   /** Ankaret dockan står i, där nästa steg börjar. */
-  let star: Ankaret = A1, givna = 0, sagtDirektHem = false;
+  let star: Ankaret = A1, givna = 0;
   const lagg = (rorelse: string, vad: Stegslag, handelse: number | null, fran: Ankaret, till: Ankaret, varfor: string) => { steg.push({rorelse, vad, handelse, fran, till, tillRuta: null, varfor}); star = till; };
   const TILLSKON = rorelseFor(docka, 'till-skon', samling), HEM = rorelseFor(docka, 'hem', samling);
+  // (hem från skon till vilan: där ett kort följdes av en svans hem till skon, eller dockan väntade vid skon)
   const hem = (handelse: number | null, varfor: string) => {
     if (star.namn !== 'A2.3') return;
-    const efterKort = ['kort', 'svans'].includes(steg.at(-1)?.vad ?? '');
-    if (efterKort && !sagtDirektHem) { sagtDirektHem = true; saknas.push({handelse, vad: 'Vägen direkt hem till vilan efter ett kort är inte byggd: handen går hem till skon och därifrån till vilan.'}); }
     if (finns.has(HEM)) lagg(HEM, 'hem', handelse, SKON, A1, varfor); else { saknas.push({handelse, vad: `Vägen från skon hem till vilan: ${Dockan} har den inte.`}); star = A1; }
   };
   saker.forEach((sak, j) => {
@@ -126,19 +126,23 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
     else k.franSkon.forEach((namn, x) => { const sist = x === k.franSkon.length - 1;
       lagg(namn, sist ? 'kort' : 'till-bytet', i, x ? handbytet(k.kalla) : SKON, sist ? SKON : handbytet(k.kalla), sist ? `${Ord}${fran}${k.not}: ${x ? 'från handbytet' : 'hela given, från skon'}` : `${Ord}: kort 3–7 har bara givens andra halva, så först källans väg från skon till handbytet`); });
     givna++;
-    // Vägen efter kortet: mönstret väljer efter vad som följer (det som saknas och hoppas över räknas inte).
-    const kortsteg = steg[steg.length - 1];
-    if (!k.svansar) { saknas.push({handelse: i, vad: `${Ord} har ingen svans än: handen går grundens väg hem till skon${foljer ? ', också när nästa kort följer' : ''}.`}); return; }
+    // Vägen efter kortet: mönstret väljer efter vad som följer (det som saknas och hoppas över räknas inte): ett kort, en
+    // paus, eller en vila (också när rundan är slut efter kortet).
+    const kortsteg = steg[steg.length - 1], foreVila = !nasta || nasta.slag === 'vila';
+    const utanVilan = 'vägen direkt hem till vilan finns inte för den given, så handen går hem till skon och därifrån till vilan';
+    if (!k.svansar) { saknas.push({handelse: i, vad: `${Ord} har ingen svans än: handen går grundens väg hem till skon${foljer ? ', också när nästa kort följer' : foreVila ? ' och därifrån till vilan, inte direkt hem till vilan' : ''}.`}); return; }
     const direktGar = !!foljer && foljer.kalla === k.kalla && !!foljer.franBytet && k.svansar.direkt;
-    const val = svansFor({nasta: foljer ? 'kort' : 'paus', kalla: k.kalla ?? '', nastaKalla: foljer?.kalla ?? null, vald: sak.svans}, {vridning: k.svansar.vridning, direkt: direktGar});
+    const val = svansFor({nasta: foljer ? 'kort' : foreVila ? 'vila' : 'paus', kalla: k.kalla ?? '', nastaKalla: foljer?.kalla ?? null, vald: sak.svans}, {vridning: k.svansar.vridning, direkt: direktGar, vilan: k.svansar.vilan});
     const hoppade = (nasta ? nasta.i : handelser.length) - i - 1, sedan = !nasta ? 'rundans sista kort' : nasta.slag === 'vila' ? 'sedan vilar dealern' : nasta.slag === 'paus' ? 'sedan väntar spelet' : `sedan ${foljer!.ord}`;
     const skal = `${sedan}${hoppade > 0 ? ` (${hoppade === 1 ? 'en händelse' : `${hoppade} händelser`} däremellan saknas)` : ''}; ${val.varfor}`;
+    if (foreVila && !sak.svans && val.slag !== 'vilan') saknas.push({handelse: i, vad: `${Ord}: ${utanVilan}.`});
     if (val.slag === 'grund') { kortsteg.varfor += `; hem går handen grundens väg, i givens egen fil (${skal})`; return; }
     const ruta = kortsteg.rorelse === k.svansar.giv ? k.svansar.ruta : kortsteg.rorelse === k.svansar.bytet ? k.svansar.rutaIBytet : null;
     if (ruta === null) { saknas.push({handelse: i, vad: `${Ord}: svansen hör inte till den given, så handen går grundens väg hem till skon.`}); return; }
     const landat: Ankaret = {namn: `A3P${k.plats}C${k.kort}`, kalla: null};
     kortsteg.till = landat; kortsteg.tillRuta = ruta;
-    lagg(k.svansar[val.slag]!.rorelse, 'svans', i, landat, val.slag === 'direkt' ? handbytet(k.kalla) : SKON, `${val.slag === 'direkt' ? 'handen direkt till nästa handbyte' : 'handen lugnt hem till skon, källans vridning'}: ${skal}`);
+    const SVANSEN = {direkt: ['handen direkt till nästa handbyte', handbytet(k.kalla)], vilan: ['handen direkt hem till vilan, högern från kortet och vänstern från skon', A1], vridning: ['handen lugnt hem till skon, källans vridning', SKON]} as const;
+    lagg(k.svansar[val.slag]!.rorelse, 'svans', i, landat, SVANSEN[val.slag][1], `${SVANSEN[val.slag][0]}: ${skal}`);
   });
   hem(null, 'rundan är slut: från skon hem till vilan');
   return {docka, fro, steg, saknas, kort: givna};
@@ -157,7 +161,11 @@ export function oppningen(platser: readonly number[]): Handelse[] {
 }
 
 // ---- rundan i adressen (?runda=) ----------------------------------------------------------------------------------
-/** Så många händelser en runda i adressen tar: en tagning sparar högst 80 rörelser, och ett kort med en vila efter är fem (till skon, kortet, svansen, hem, vilan). */
+/**
+ * Så många händelser en runda i adressen tar: en tagning sparar högst 80 rörelser, och ett kort med en vila efter är som mest
+ * fem: ett tredje kort (till skon, källans väg till handbytet, halvan, hem och vilan). Kort 1 och 2 går direkt hem till
+ * vilan: fyra (till skon, kortet, svansen och vilan).
+ */
 export const RUNDA_MEST = 32;
 /**
  * En runda som adressens ord: mottagarna i den ordning korten ges (1–7, d för dealern), och orden paus och vila, med komma

@@ -1129,8 +1129,9 @@ def giv_fil():
 def sekvensen():
     """Rörelserna som filmas i en tagning med --fran-vilan, med samlingens korta namn (titta.ts --sekvens): vägen ur vilan
     till skon, given till platsen (med flera platser en giv till var och en, i den ordning korten ges) och vägen hem till
-    vilan. Rörelseschemat har ingen väg från platsen direkt till vilan (dockan/rorelsekatalog.json), så vägen hem går över
-    A2.3, och där börjar också nästa giv."""
+    vilan. Vägen från platsen direkt till vilan finns (rörelseschemats HEM-TILL-VILAN, svansen
+    lyft-<docka>-hem-till-vilan-p<n>-<källa>), men --fran-vilan går ännu över A2.3, där också nästa giv börjar: att byta
+    väg ändrar ankarbilderna och de förberedda anropen, och väntar på Jakobs bedömning av vägen."""
     return ['till-skon', *(f'p{n}' for n in PLATSER), 'hem']
 
 

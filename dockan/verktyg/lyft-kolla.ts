@@ -36,10 +36,12 @@
 // (8 mm marginal); blicken som vrider sig ryckigt (över 3 grader fartbyte på en ruta); fingertopparna som darrar mer än
 // dealerns. Talen står bredvid dealerns (det råa lyftet).
 // HANDENS VRIDNING (tal, ingen spärr): hur många grader varje hand som mest vrids på en ruta, hur mycket från första till
-// sista rutan, och handleden mot underarmen som mest. Svansarna (lyft-<docka>-hem-till-skon-… och -hem-till-bytet-…) mäts
-// med dem mot grundens väg hem. En svans börjar i en ruta av sin giv (made.from: <givens fil>#<rutan>), och prövas mot den
-// som mot ett ankare; den direkt till nästa kort har nästa kort som sitt, och det givna i fältet lagt. Svansens lyft är
-// givens lyft från samma ruta: där är bara första rutan givens, så raderna "mer än dealerns" jämför med fel stycke av filmen.
+// sista rutan, och handleden mot underarmen som mest. Svansarna (lyft-<docka>-hem-till-skon-…, -hem-till-bytet-… och
+// -hem-till-vilan-…) mäts med dem mot grundens väg hem. En svans börjar i en ruta av sin giv (made.from: <givens fil>#<rutan>),
+// och prövas mot den som mot ett ankare; den direkt till nästa kort har nästa kort som sitt, och det givna i fältet lagt;
+// den hem till vilan har det givna kortet i varje ruta och slutar i vilan. Svansens lyft är givens lyft från samma ruta: där är
+// bara första rutan givens, så raderna "mer än dealerns" jämför med fel stycke av filmen. Vägen hem till vilan har källans
+// väg hem som lyft (made.lift från liftFrom, lagd i dockans takt), så raderna där jämför med källans väg hem.
 // BLICKEN I VILAN: vinkeln mellan blicken och riktningen till livebordets kamera (LIVE_CAMERA) i rutorna där båda händerna
 // vilar (i en väntan alla rutor, i en giv vilan i början och slutet), dockans bredvid lyftets, och hur mycket av den som är
 // uppåt (+) eller nedåt.

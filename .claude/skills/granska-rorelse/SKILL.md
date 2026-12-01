@@ -22,6 +22,7 @@ grunddockans rörelse eller i koden som skalar den (`domen/DOMAR.md`, 2026-12-01
 | `lyft-grund-p<n>-<källa>`, `-p<n>c2-<källa>` | hela given | A2.3 → A2.3 |
 | `lyft-grund-hem-till-skon-p<n>[c2]-<källa>` | svans: från rutan där handen lämnar kortet hem med källans vridning | A3PnCm → A2.3 |
 | `lyft-grund-hem-till-bytet-p<n>[c2]-<källa>` | svans: från samma ruta direkt till nästa handbyte | A3PnCm → A2M |
+| `lyft-grund-hem-till-vilan-p<n>[c2]-<källa>` | svans: från samma ruta direkt hem till vilan, vänstern från skon samtidigt, kortet kvar på platsen | A3PnCm → A1 |
 | `lyft-grund-till-skon`, `lyft-grund-hem` | ur vilan till skon och tillbaka (vårt eget) | A1 ↔ A2.3 |
 | `lyft-grund-vantan-<källa>-<n>` | en väntan i vilan: händerna ligger på filten och lever lite (handleden källans, fingrarna våra) | A1 |
 | `lyft-grund-vila-<källa>-<n>` | en kort slinga genom vilan: ett stycke ur en väntan med en egen gest i händerna; n 1–3 de små (0,8–1,8 s), n 4–5 de större (1,1–2,0 s), där händerna gör mer och kommer tillbaka | A1 |
