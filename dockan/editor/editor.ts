@@ -427,7 +427,8 @@ function steg(now: number) {
   else if (!inspelning && (tonas() || hallna.length !== antalHallna)) { stall(); visa(); } // ett uttryck tonas in eller ut medan rörelsen står still
   antalHallna = hallna.length; förra = now; requestAnimationFrame(steg);
 }
-function spela(på: boolean) { spelar = på; stillaKvar = 0; omstart = false; $('#spela').textContent = på ? '❚❚ Paus' : '▶ Spela'; if (på && tid >= DUR - 1e-6) tid = 0; }
+function spela(på: boolean) { spelar = på; stillaKvar = 0; omstart = false; $('#spela').textContent = på ? '❚❚ Paus' : '▶ Spela';
+  if (på) { förra = performance.now(); if (tid >= DUR - 1e-6) setTime(0); } }
 
 // ---- kamerorna ---------------------------------------------------------------------------------------------------
 function setKamera(k: Kamera) {
@@ -601,9 +602,23 @@ window.addEventListener('pointerup', e => { if (!drag && !inspelning) orbit.enab
 
 // ---- panelen ----------------------------------------------------------------------------------------------------
 const rundtid = $<HTMLInputElement>('#rundtid'), rundstadium = $<HTMLSelectElement>('#rundstadium');
+const rundansSchemarader: {rad: HTMLElement; marke: HTMLElement; filer: string[]}[] = [];
+let markeradRundfil: string | null = null;
+function visaRundansSchemarad(fil: string) {
+  if (fil === markeradRundfil) return;
+  for (const {rad, marke, filer} of rundansSchemarader) {
+    const aktiv = filer.includes(fil);
+    rad.classList.toggle('vald', aktiv);
+    marke.textContent = aktiv ? 'spelas nu' : 'ingår i rundan';
+  }
+  markeradRundfil = fil;
+}
 const rutaFranTid = (t: number) => Math.round(t * foljd.fps);
 function hoppa(t: number) { spela(false); setTime(t); }
-function rutaFramat(delta: number) { hoppa((rutaFranTid(tid) + delta) / foljd.fps); }
+function rutaFramat(delta: number) {
+  const ruta = delta > 0 ? Math.floor(tid * foljd.fps + 1e-8) + 1 : Math.ceil(tid * foljd.fps - 1e-8) - 1;
+  hoppa(ruta / foljd.fps);
+}
 function visaTid() {
   $('#klocka').textContent = `${sek(tid)} av ${sek(DUR)}`;
   ($('#tidslinje .spets') as HTMLElement).style.left = `${tid / DUR * 100}%`;
@@ -611,7 +626,8 @@ function visaTid() {
   const nuDel = klippVid(tak.delar, tid);
   if (rundensKlipp) {
     const klipp = rundensKlipp[nuDel], spann = tak.delar[nuDel];
-    rundtid.value = String(rutaFranTid(tid));
+    visaRundansSchemarad(SPELAS[nuDel]);
+    rundtid.value = tid >= DUR - 1e-8 ? rundtid.max : String(rutaFranTid(tid));
     rundstadium.value = String(klipp.grupp);
     $('#rundklipp').textContent = spann.namn;
     $('#rundgrans').textContent = `${klipp.fran} → ${klipp.till} · ${sek(spann.fran)} – ${sek(spann.till)}`;
@@ -667,7 +683,7 @@ const OMFANG = (): {varde: string; text: string; namn: string}[] => { const d = 
  */
 function visaDelar() {
   if (rundensKlipp) {
-    rundtid.max = String(rutaFranTid(DUR));
+    rundtid.max = String(Math.ceil(DUR * foljd.fps - 1e-8));
     $('#rundskarvar').replaceChildren(...tak.delar.map(d => new Option(d.namn, String(rutaFranTid(d.fran)))));
   }
   const ul = $('#delar'); ul.replaceChildren();
@@ -1065,10 +1081,12 @@ async function visaSchemat() {
       rad.className = 'rorelse'; namn.textContent = r.namn; rad.append(namn, marke);
       if (!fil) { marke.textContent = 'saknas'; rad.title = `${ORD.namn} har inte den här rörelsen än.`; }
       else { const nu = r.filer.some(f => SPELAS.includes(f)); rad.classList.toggle('vald', nu); marke.textContent = nu ? 'spelas nu' : '▶';
+        if (nu && RUNDPLAN) rundansSchemarader.push({rad, marke, filer: r.filer});
         rad.title = `Spelar ${rorelsensOrd(fil)}${r.filer.length > 1 ? `: den av rörelsens ${r.filer.length} som passar platsen, kortet och källan du har valt` : ''}`;
         rad.onclick = () => { void byt(medVal(schemaadress(r, fil, DOCKA)), rorelsensOrd(fil)); }; }
       rad.dataset.sok = (s.namn + ' ' + r.namn + (r.id === 'KORT-IN' ? ' slask insamling samla' : '')).toLocaleLowerCase('sv');
       lista.append(rad); rader.push(rad); } }
+  if (RUNDPLAN) { markeradRundfil = null; visaRundansSchemarad(SPELAS[klippVid(tak.delar, tid)]); }
   const sok = $<HTMLInputElement>('#rorelsesok');
   sok.oninput = () => {
     const ord = sok.value.trim().toLocaleLowerCase('sv').split(/\s+/);
