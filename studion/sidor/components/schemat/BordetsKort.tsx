@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
 import { useState } from "react";
+import { Kortplan } from "./Kortplan";
 import { insamlingslank, valdaBordskort, vidKort } from "@/lib/bordskort";
 import type { Docka, Schema } from "@/lib/schemat";
 import { medLivsval } from "@/lib/workshops";
@@ -13,24 +14,13 @@ type Plats = Docka["platser"][number];
 
 /** Kortens mitt och riktning kommer från livebordets mått. Plats 1 ligger vid skon till höger i bilden. */
 function Bord({ platser, kort, vald, valj }: { platser: Plats[]; kort: Set<string>; vald: string; valj: (s: string) => void }) {
-  const punkt = (p: Plats) => ({ left: `${50 + 100 * p.x / 1.38}%`, top: `${15 + 100 * (p.z + 1.36) / 0.62}%` });
-  return (
-    <div className="bordsyta" aria-label="Bordet sett från spelarna">
-      <div className="bordsfilt" aria-hidden="true" />
-      {platser.filter(p => p.kort === 1 || kort.has(p.id)).map(p => (
-        <span key={p.id} aria-hidden="true" className={cn("bordskort", kort.has(p.id) && "bordskort-lagt")}
-          style={{ ...punkt(p), transform: `translate(-50%, -50%) rotate(${-p.vinkel}rad)` }} />
-      ))}
-      {platser.filter(p => p.kort === 1).map(p => {
-        const antal = platser.filter(k => k.plats === p.plats && kort.has(k.id)).length;
-        return <button key={p.id} type="button" aria-pressed={p.plats === vald}
-          aria-label={`${platsnamn(p.plats)}, ${antal} kort`} title={`${platsnamn(p.plats)} · ${antal} kort`}
-          className="bordsplats" style={punkt(p)} onClick={() => valj(p.plats)}>
-          {p.plats === "D" ? "Dealern" : p.plats}
-        </button>;
-      })}
-    </div>
-  );
+  const antal = (plats: string) => platser.filter(k => k.plats === plats && kort.has(k.id)).length;
+  return <figure className="min-w-0">
+    <Kortplan platser={platser} etikett="Valda kort på bordet, sett uppifrån" platsval={{vald, valj, antal}}
+      visa={p => kort.has(p.id) ? {lage: "lagd", titel: `${platsnamn(p.plats)}, kort ${p.kort}`}
+        : p.kort === 1 && antal(p.plats) === 0 ? {lage: "tom"} : null} />
+    <figcaption className="mt-2 text-xs text-dim">Ljusa kort är valda. En tom kontur visar en plats utan kort.</figcaption>
+  </figure>;
 }
 
 export function BordetsKort({ schema, docka, val, andra, liv, visa }: {

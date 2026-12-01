@@ -7,6 +7,7 @@
 // seen from above as in the picture, where they lie on the felt. A click opens the deal's motion. No number is written here:
 // the seats' numbers and places are the source's.
 import Link from "next/link";
+import { Kortplan } from "./Kortplan";
 import { medLivsval } from "@/lib/workshops";
 import { cn } from "../ui";
 import { SLAGEN, SLAG_ORD, ar, kodAv, rorelseFor, type Docka, type Post, type Schema, type Slag } from "@/lib/schemat";
@@ -133,28 +134,16 @@ export function PlatsGrid({ schema, docka, cells, onPick, liv }: { liv: string |
 /** The same places seen from above as in the picture: where each lies on the felt (the dealer's at the top, the players' toward the bottom, plats 1 at the right). */
 function PlatsKarta({ docka, cells, onPick }: { docka: Docka; cells: Map<string, Cell>; onPick: (rorelse: string, plats: string) => void }) {
   if (!docka.platser.length) return null;
-  const W = 400, H = 200, M = 24;
-  const xs = docka.platser.map((p) => p.x), zs = docka.platser.map((p) => p.z);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-  const s = Math.min((W - 2 * M) / (x1 - x0 || 1), (H - 2 * M) / (z1 - z0 || 1));
-  const px = (x: number) => W / 2 + (x - (x0 + x1) / 2) * s, pz = (z: number) => H / 2 + (z - (z0 + z1) / 2) * s;
-  const first = docka.platser.filter((p) => p.kort === 1);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full rounded-lg border border-line bg-well" role="img" aria-label={`Kortplatserna vid ${docka.bord}, sedda uppifrån som i bilden`}>
-      {docka.platser.map((p) => {
-        const c = cells.get(p.id), full = !!c?.slag.length, half = !full && !!c?.rad;
-        return (
-          <g key={p.id} transform={`translate(${px(p.x)} ${pz(p.z)}) rotate(${(p.vinkel * 180) / Math.PI})`} className={c?.rorelse ? "cursor-pointer" : undefined} onClick={() => c?.rorelse && onPick(c.rorelse, p.id)}>
-            <title>{`${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort}${c?.slag.length ? `: ${c.slag.map((x) => SLAG_ORD[x].kort).join(", ")}` : half ? ": från bytet" : ""}`}</title>
-            <rect x={-8} y={-11} width={16} height={22} rx={2} fill={full || half ? "var(--color-godkand)" : "var(--color-raised)"} fillOpacity={full ? 0.85 : half ? 0.3 : 1} stroke={full || half ? "var(--color-godkand)" : "var(--color-line-hi)"} strokeWidth={1} strokeDasharray={half ? "3 2" : undefined} />
-          </g>
-        );
-      })}
-      {first.map((p) => (
-        <text key={p.id} x={px(p.x)} y={pz(p.z) + (p.plats === "D" ? -17 : 27)} textAnchor="middle" fontSize={12} fill="var(--color-dim)">
-          {p.plats === "D" ? "Dealern" : p.plats}
-        </text>
-      ))}
-    </svg>
-  );
+  return <figure>
+    <Kortplan platser={docka.platser} etikett={`Möjliga kortlägen vid ${docka.bord}, sett uppifrån`}
+      visa={p => {
+        const c = cells.get(p.id), hel = !!c?.slag.length;
+        return {
+          lage: hel ? "hel" : c?.rad ? "del" : "saknas",
+          titel: `${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort} · ${hel ? c!.slag.map(x => SLAG_ORD[x].kort).join(", ") : c?.rad ? "från handbytet" : "saknar rörelse"}`,
+          oppna: c?.rorelse ? () => onPick(c.rorelse!, p.id) : undefined,
+        };
+      }} />
+    <figcaption className="mt-2 text-xs text-dim">Möjliga kortlägen. Grönt visar rörelsetäckning, streckad kant visar vägen från handbytet.</figcaption>
+  </figure>;
 }
