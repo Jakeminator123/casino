@@ -740,8 +740,12 @@ function handensFrihet(x: Frame, sida: 'L' | 'R', stycke: Livstycke | undefined,
   for (const b of x.bord ?? []) {
     const radie = b.slag === 'marker' ? 0.038 : Math.hypot(CARD.width, CARD.height)/2 + 0.015;
     const topp = b.c[1] + b.antal * (b.slag === 'marker' ? 0.003 : CARD.thickness);
-    for (const j of p) luft = Math.min(luft, Math.hypot(Math.max(0, Math.hypot(j[0]-b.c[0],j[2]-b.c[2]) - radie),
-      Math.max(0, j[1] - topp - 0.028, b.c[1]-j[1]-0.016)));
+    const yaw = b.yaw ?? 0, cos = Math.cos(yaw), sin = Math.sin(yaw);
+    for (const punkt of b.kortlagen?.length ? b.kortlagen : [{x: 0, z: 0}]) {
+      const x = b.c[0] + punkt.x*cos + punkt.z*sin, z = b.c[2] - punkt.x*sin + punkt.z*cos;
+      for (const j of p) luft = Math.min(luft, Math.hypot(Math.max(0, Math.hypot(j[0]-x,j[2]-z) - radie),
+        Math.max(0, j[1] - topp - 0.028, b.c[1]-j[1]-0.016)));
+    }
   }
   return smooth(luft/0.015) * (1-smooth(held/0.04));
 }

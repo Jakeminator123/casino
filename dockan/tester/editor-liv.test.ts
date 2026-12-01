@@ -29,7 +29,11 @@ test('Viktors fria högerhand rör sig från alla sju kameror, medan vänstern v
 
 test('små rörelser bevarar mätta uttryck och en hand mot marker eller kortbunt', () => {
   for (const slag of ['marker','kortbunt'] as const) {
-    const frames=v.frames.map(f=>({...f,a:{...f.a,browDownLeft:0.6},bord:[{slag,antal:2,c:[...f.R.p[8]]}]}));
+    const frames=v.frames.map(f=>{
+      const c=[...f.R.p[8]];
+      if (slag === 'kortbunt') c[0] -= 0.24;
+      return {...f,a:{...f.a,browDownLeft:0.6},bord:[{slag,antal:2,c,...(slag==='kortbunt' ? {kortlagen:[{x:0,z:0,yaw:0},{x:0.24,z:0,yaw:0}]} : {})}]};
+    });
     const q=ensam({...v,frames},0);
     for(let i=0;i<frames.length;i++) {
       const t=i/q.fps,a=bilden(q,t).frame,b=bilden(q,t,[],liv).frame;
