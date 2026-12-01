@@ -2,7 +2,7 @@
 
 import { kortIOrdning, kortmatris, kortplan, platsmarke, type Kortplats } from "@/lib/kortplan";
 
-type Kortbild = {lage: "lagd" | "tom" | "hel" | "del" | "saknas"; titel?: string; oppna?: () => void};
+type Kortbild = {lage: "lagd" | "tom" | "hel" | "del" | "saknas"; titel?: string; oppna?: () => void; valt?: boolean};
 type Platsval = {vald: string; valj: (plats: string) => void; antal: (plats: string) => number};
 const namn = (plats: string) => plats === "D" ? "Dealern" : `Plats ${plats}`;
 const farg = {
@@ -26,9 +26,10 @@ export function Kortplan({ platser, visa, etikett, platsval }: {
         const {lage, oppna, titel} = kort;
         return <rect key={p.id} data-kortplats={p.id} data-lage={lage} width={g.kortbredd} height={g.kortlangd} rx={g.hornradie}
           transform={`matrix(${kortmatris(p).join(" ")})`} {...farg[lage]}
-          strokeWidth={1} strokeDasharray={lage === "del" ? "3 2" : undefined} vectorEffect="non-scaling-stroke"
+          stroke={kort.valt ? "var(--color-brass-hi)" : farg[lage].stroke}
+          strokeWidth={kort.valt ? 2 : 1} strokeDasharray={lage === "del" ? "3 2" : undefined} vectorEffect="non-scaling-stroke"
           className={oppna ? "cursor-pointer focus-visible:stroke-brass-hi" : undefined}
-          role={oppna ? "button" : undefined} aria-label={titel} tabIndex={oppna ? 0 : undefined}
+          role={oppna ? "button" : undefined} aria-label={titel} aria-pressed={kort.valt} tabIndex={oppna ? 0 : undefined}
           onClick={oppna} onKeyDown={oppna ? e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); oppna(); } } : undefined}>
           {titel && <title>{titel}</title>}
         </rect>;

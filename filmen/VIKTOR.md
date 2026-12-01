@@ -12,6 +12,18 @@ Status verifierad 1 december 2026 mot Runways lokala liggare, leveransernas SHA-
 
 Äldre prov är `domen/prov/viktor-fran-vilan-20261130/`. Fyra videoordrar har status HÄMTAD och debiterades 136, 76, 39 respektive 136 krediter. Tre leveransoriginal finns med exakt SHA-256. Där finns även anropsfilen `original/plats1/anrop/film.json` för en sidovy av två givar. Order med det namnet saknas i liggaren. Bilder av Viktor och de sju kamerainspelningarna av hans persondocka räknas för sig.
 
+## Hela rörelseschemat från plats 4
+
+I Granska ligger `viktor-rorelsebibliotek-plats4-20261201`. Tre inspelningar av Viktors persondocka genom livekameran innehåller alla 22 rörelsefamiljer. Inspelningarna har 30 bilder per sekund i 1728 × 972. Varje kapitel har sina egna klippgränser i `original/rorelsemanifest.json`.
+
+| Inspelning | Tid | Kapitel | Gränser |
+| --- | ---: | ---: | --- |
+| 01 · Insatser och öppningsgiv | 28,37 s | 17 | A1S till A1V, sex kort kvar på filten |
+| 02 · Spelarbeslut, egna kort och insamling | 29,67 s | 15 | Samma ruta i A1V till A1, sju kort i slasken |
+| 03 · Tre marker ut och tillbaka | 6,03 s | 2 | A1 till A1 över plats 4 |
+
+De 34 kapitlen använder 31 skilda rörelsefiler. Film 01 och 02 delar en identisk ruta i skarven. Två bevarade Runway-personfilmer från samma kamera täcker sammanlagt fem av familjerna. Granskaren gav vilan i film 5 Bra. För dessa personfilmer saknas ett dokumenterat Bra från Jakob. Vilka platser en film kan återanvändas på prövas för sig.
+
 ## Nästa personfilm
 
 `domen/prov/viktor-egna-kort-20261201/` innehåller den spelbara Viktor-tagningen, originalinställningarna, tiderna, två personankare från samma kamera och anropsfilen. Första och sista bilden visar samma Viktor i vila. Sista bilden har de två öppna korten från tagningens slut. Kling 4 i 720p får 11 sekunder referens och gör 11 sekunder film. Taket är 207 krediter. I referensen hålls den sista bildrutan 14 extra rutor i normal fart.

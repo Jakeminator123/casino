@@ -7,6 +7,7 @@
 // seen from above as in the picture, where they lie on the felt. A click opens the deal's motion. No number is written here:
 // the seats' numbers and places are the source's.
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Kortplan } from "./Kortplan";
 import { medLivsval } from "@/lib/workshops";
 import { cn } from "../ui";
@@ -125,25 +126,59 @@ export function PlatsGrid({ schema, docka, cells, onPick, liv }: { liv: string |
         </tbody>
       </table>
       <div className="w-full md:w-[400px]">
-        <PlatsKarta docka={docka} cells={cells} onPick={onPick} />
+        <PlatsKarta key={docka.id + schema.gjord} docka={docka} cells={cells} onPick={onPick} liv={liv} />
       </div>
     </div>
   );
 }
 
-/** The same places seen from above as in the picture: where each lies on the felt (the dealer's at the top, the players' toward the bottom, plats 1 at the right). */
-function PlatsKarta({ docka, cells, onPick }: { docka: Docka; cells: Map<string, Cell>; onPick: (rorelse: string, plats: string) => void }) {
-  if (!docka.platser.length) return null;
+type Kortlandning = { id: string; x: number; z: number; vinkel: number; kalla: string | null; ruta: number; oppna: string };
+type Kortlagen = { lagen: Kortlandning[]; saknas: string[] };
+
+/** Read the default deal for this doll. An unverified landing has no location to draw. */
+function PlatsKarta({ docka, cells, onPick, liv }: { docka: Docka; cells: Map<string, Cell>; onPick: (rorelse: string, plats: string) => void; liv: string | null }) {
+  const [svar, setSvar] = useState<Kortlagen | null>(null);
+  const [fel, setFel] = useState("");
+  const [valt, setValt] = useState<string | null>(null);
+  useEffect(() => {
+    const avbryt = new AbortController();
+    fetch("/api/kortlagen?" + new URLSearchParams({ docka: docka.id }), { signal: avbryt.signal })
+      .then(async res => {
+        if (!res.ok) throw Error("Kortens landningar kunde inte läsas.");
+        const data: Kortlagen = await res.json();
+        if (!avbryt.signal.aborted) setSvar(data);
+      })
+      .catch(e => { if (!avbryt.signal.aborted) setFel(e.message); });
+    return () => avbryt.abort();
+  }, [docka.id]);
+  if (fel) return <p role="alert" className="text-sm text-underkand">{fel}</p>;
+  if (!svar) return <p role="status" className="text-sm text-dim">Läser kortlägen för {docka.namn} …</p>;
+  const avId = new Map(svar.lagen.map(l => [l.id, l]));
+  const platser = docka.platser.flatMap(p => {
+    const l = avId.get(p.id);
+    return l ? [{ ...p, x: l.x, z: l.z, vinkel: l.vinkel }] : [];
+  });
+  const landning = valt ? avId.get(valt) : undefined;
+  const rorelse = landning ? cells.get(landning.id)?.rorelse : undefined;
   return <figure>
-    <Kortplan platser={docka.platser} etikett={`Möjliga kortlägen vid ${docka.bord}, sett uppifrån`}
+    <Kortplan platser={platser} etikett={`Var ${docka.namn} lägger korten i sina förvalda givar, sett uppifrån`}
       visa={p => {
         const c = cells.get(p.id), hel = !!c?.slag.length;
         return {
           lage: hel ? "hel" : c?.rad ? "del" : "saknas",
+          valt: p.id === valt,
           titel: `${p.plats === "D" ? "Dealern" : `Plats ${p.plats}`}, kort ${p.kort} · ${hel ? c!.slag.map(x => SLAG_ORD[x].kort).join(", ") : c?.rad ? "från handbytet" : "saknar rörelse"}`,
-          oppna: c?.rorelse ? () => onPick(c.rorelse!, p.id) : undefined,
+          oppna: () => setValt(p.id),
         };
       }} />
-    <figcaption className="mt-2 text-xs text-dim">Möjliga kortlägen. Grönt visar rörelsetäckning, streckad kant visar vägen från handbytet.</figcaption>
+    <figcaption className="mt-2 text-xs text-dim">{docka.namn} · {platser.length} av {docka.platser.length} kortlägen ur de förvalda givarna. Välj ett kort för att se var det landar. Streckad kant visar vägen från handbytet.</figcaption>
+    {svar.saknas.length > 0 && <p className="mt-2 text-xs text-underkand">Saknar verifierad landning · {svar.saknas.join(", ")}</p>}
+    {landning && <div className="mt-3 rounded-md border border-line bg-well p-3 text-sm">
+      <p className="text-ink">{landning.id} · {docka.namn} lägger kortet i ruta {landning.ruta}{landning.kalla && ` · Källa ${landning.kalla}`}</p>
+      <div className="mt-2 flex flex-wrap gap-3">
+        <Link className="text-brass-hi underline" href={medLivsval(landning.oppna, liv)}>Se landningen i Dockan</Link>
+        {rorelse && <button type="button" className="text-dim underline" onClick={() => onPick(rorelse, landning.id)}>Rörelsens varianter</button>}
+      </div>
+    </div>}
   </figure>;
 }
