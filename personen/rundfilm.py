@@ -88,21 +88,22 @@ def forbered(repo, ut, plan, kamera, upplosning, ankarbilder, pris):
     rel = lambda f: f.relative_to(repo).as_posix()
     args = ['--docka', plan['docka'], '--kamera', kamera, '--sekvens', plan['filer'], '--liv', 'av',
             '--utseende', 'nyckel', '--rygg', 'rod', '--utan', 'stol']
-    hela = spela(repo, [*args, '--spela-in', 'hela'])[0]
+    stycken = plan['stycken']
+    byten = [0, *[s['till'] for s in stycken]]
+    if ankarbilder:
+        # Samma laddade kortställning, kamera och version av fingerrörelserna för personbilder och helfilm.
+        kod = "(async()=>{const e=window.editor,svar=[];e.visa('docka',false);try{for(const f of " + json.dumps(byten) + "){svar.push(...await e.spelaIn([" + json.dumps(kamera) + "],0,e.state().delar.length-1,{rutor:[f,f],namn:'rundbord-" + plan['kortval'] + "-" + plan['lage'] + "-'+f}));}}finally{e.visa('docka',true)}return svar})()"
+        args += ['--kor', kod]
+    spelade = spela(repo, [*args, '--spela-in', 'hela'])
+    bilder, hela = spelade[:-1], spelade[-1]
     inspelning = fil(plan['docka'] + '.mp4')
     shutil.copyfile(hela, inspelning)
     shutil.copyfile(hela.with_suffix('.tagning.json'), fil(inspelning.stem + '.tagning.json'))
-    stycken = plan['stycken']
     if rutor(inspelning) != stycken[-1]['till'] + 1:
         raise SystemExit('Editorns inspelning och rundans angivna rutor skiljer sig.')
     fps = plan['fps']
-    byten = [0, *[s['till'] for s in stycken]]
     typer = {0: 'A1', **{s['till']:s['tillAnkare'] for s in stycken}}
     if ankarbilder:
-        # Filma kortsituationen i samma kamera, storlek och förlopp, med dockan dold. En ruta per A1 räcker.
-        kod = "(async()=>{const svar=[];for(const f of " + json.dumps(byten) + "){svar.push(...await window.editor.spelaIn([" + json.dumps(kamera) + "],0,window.editor.state().delar.length-1,{rutor:[f,f],namn:'rundbord-" + plan['kortval'] + "-" + plan['lage'] + "-'+f}));}return svar})()"
-        args = [x if x != 'stol' else 'stol,docka' for x in args]
-        bilder = spela(repo, [*args, '--kor', kod])
         if len(bilder) != len(byten):
             raise SystemExit('Editorn gav inte varje mellanbild i A1.')
         for tid, bild in zip(byten, bilder):
