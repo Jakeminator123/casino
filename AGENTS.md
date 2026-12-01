@@ -59,6 +59,8 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
    Runway (`filmen/AGENTS.md`, talen i `filmen/fullmakt.json`), den externa granskaren högst 5 USD per tolv timmar
    (`domen/domare/extern-domare.ts`), RunPod högst 50 USD per dygn. Ingen deploy, uppladdning eller radering
    hos Vercel utan hans ord, ett ja per gång. Push till GitHub är ingen sådan publicering.
+   När Jakob uttryckligen beställer en liten granskning i Cursor räcker beställningen i chatten. Tre Grok-granskningar
+   med en uppskattad sammanlagd modellkostnad omkring 0,38 USD är hans exempel. Vid väsentligt större kostnad frågar vi.
 2. **Hemligheter.** Nycklar står bara i en `.env` som Git ignorerar. En agent läser dem inte, skriver aldrig ut dem
    och lägger dem aldrig i en annan fil.
 3. **Riktiga människor.** Filmen av livebordet och allt ur den (rutor, ark, jämförelser) och hans egna foton
