@@ -124,7 +124,8 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   `standarden/MATT.md`). Plats 1 är närmast skon. Kortplatserna följer en regel (`LIVE.cardRule`): 56 platser, tolv
   mätta, resten ett steg från kortet före. Bordets höjd över golvet är antagen.
 - **Ett bord:** bordet i Dockans vy (`standardbord_live.glb`, byggt i Blender) är den enda standarden för 3D-vyer.
-  Scenen (`scenen/bord.ts`) ritar ännu ett eget, utan ramen bakom dealerns kant; den ska visa Dockans.
+  Scenen (`scenen/bord.ts`) ritar sitt eget ur samma mått, sedan 2026-12-02 med rullen längs dealerns kant och hyllan
+  vid hans höger, så att en utskuren dealer möter bordet.
 - **Grunddockan** har 395 rörelsefiler. Schemat samlar dem i 22 rörelsetyper.
   Till spelarna finns två källor för kort 1–2 och en vald källa för varje kort 3–7. Från alla 49 kortlägen finns en väg
   till nästa handbyte och en väg till vilan. Samlingen innehåller även dealerns sju egna kort, vilor, kortjustering,

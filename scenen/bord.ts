@@ -1,7 +1,9 @@
 // The table of the 3D scene. Felt, lines, card places and logo are one flat image seen from straight above,
 // so a new logo or felt colour is a texture change. Sizes are metres, counted from the dealer's edge.
 // The players' rail is a padded leather roll, the live table's (LIVE.rail), with a stitched seam on each shoulder, a brass bead
-// against the felt and a lacquered walnut apron under its outer side. Its sheen comes from a small painted room that only the rail's own materials
+// against the felt and a lacquered walnut apron under its outer side. It goes on straight along the dealer's edge, behind it,
+// and frames a shelf there at his right (LIVE.shelf), as the Blender build of the doll's table has it; the dealer's film is cut
+// at that roll, so it hides his body below its top as in the film (the dealer's side, alongEdge and shelfPlan below). Its sheen comes from a small painted room that only the rail's own materials
 // reflect (an environment map of their own), so the scene's lights, the film and everything in the home view stay as they were.
 // The cup holders set into the roll are mugghallare.ts; they are built on the roll as it is drawn here (railPoint) and take the
 // roll's leather and the room's light from the table's group (userData.rail).
@@ -201,7 +203,9 @@ float lampLight(vec3 p){
 // two legs stand (legX from the middle, legZ from the dealer's edge toward the players), dealer metres. Ours: no film shows them;
 // the floor is the live table's (LIVE.floor, slutlett), and the built rooms stand on it (rum.ts FLOOR).
 export const BASE = {floor: -LIVE.floor.feltOverFloor, under: -0.15, legX: 0.58, legZ: 0.25, rail: -0.72};
-export const PRINT = {width: 2.8, depth: 1.4, back: 0.1, pxW: 4096, pxH: 2048}; // the felt image covers width x depth metres and starts `back` behind the dealer edge
+// The felt image covers width x depth metres and starts `back` behind the dealer edge, its pixels square: from 2026-12-02 it
+// reaches back over the shelf behind the edge at the dealer's right (shelfPlan), whose floor is the felt going on.
+export const PRINT = {width: 2.8, depth: 2340 / (4096 / 2.8), back: 0.3, pxW: 4096, pxH: 2340};
 export const FELT_PX_PER_M = PRINT.pxW / PRINT.width; // what a cloth tile is stored at, to be drawn into the felt image as it is
 const GOLD = '#d8b665';
 // The print, real metres: a card's length, how far the logo's middle lies past the near edge of the dealer's cards,
@@ -252,10 +256,17 @@ const edgeLength = (o: Oval, t0: number, t1: number) => { let sum = 0;
   return sum; };
 // Sweeps a section along the players' arc. Each ring sits at the felt-edge point P(t) (edgeAt) and the section's `out` runs along the
 // edge's true outward normal, so the rail keeps its width round the tight ends. `cap` rounds the two ends off past the dealer's edge:
-// the section shrinks toward `core` while it moves `length` on. u runs along the arc in tiles of `tile` metres (the length along that
-// line of the section, so the grain does not stretch round the ends); v runs once round the section, 0 to 1, so textures can follow it.
+// the section shrinks toward `core` while it moves `length` on; 'mitre' ends the arc in the corner where the same section goes on
+// straight along the dealer's edge (alongEdge): its two end rings lie on the corner's bisector (mitre), as the Blender build joins
+// them (dockan/bygge/bygg_bord.py _svep). u runs along the arc in tiles of `tile` metres (the length along that line of the section,
+// so the grain does not stretch round the ends); v runs once round the section, 0 to 1, so textures can follow it.
 type Cap = {length: number; core: number[]; steps: number};
-export function sweep(sec: Section, rings: number, tile: number, cap: Cap | null, size: TableSize = 1) {
+/** The outward direction of a ring in a corner between two straight runs whose outward normals are n1 and n2 (x, s): along their bisector, long enough that the section keeps its width on both. */
+export const mitre = (n1: number[], n2: number[]) => { const mx = n1[0] + n2[0], ms = n1[1] + n2[1], l = Math.hypot(mx, ms) || 1, k = 1 / Math.max(0.3, (mx * n1[0] + ms * n1[1]) / l); return [mx / l * k, ms / l * k]; };
+/** Outward from the felt along the dealer's edge: toward the dealer (s falls). */
+const BEHIND = [0, -1];
+export function sweep(sec: Section, rings: number, tile: number, ending: Cap | 'mitre' | null, size: TableSize = 1) {
+  const ends = ending === 'mitre', cap = ending === 'mitre' ? null : ending;
   const edge = sized(size), M = sec.points.length, K = cap ? cap.steps : 0, position: number[] = [], uv: number[] = [], index: number[] = [];
   const list: {t: number; push: number; shrink: number}[] = [];
   for (let k = K; k >= 1; k--) list.push({t: 0, push: cap!.length * Math.sin(k / K * Math.PI / 2), shrink: Math.cos(k / K * Math.PI / 2)});
@@ -265,20 +276,82 @@ export function sweep(sec: Section, rings: number, tile: number, cap: Cap | null
   for (const ring of list) {
     if (ring.t > last) along += edgeLength(edge, last, ring.t);
     last = ring.t;
-    const at = edgeAt(edge, ring.t), nx = at.nx, nz = at.ns, phi = Math.atan2(nz, nx), past = ring.t < 1 ? -ring.push : ring.push;
+    const at = edgeAt(edge, ring.t), corner = ends && (ring === list[0] || ring === list[list.length - 1]), [nx, nz] = corner ? mitre([at.nx, at.ns], BEHIND) : [at.nx, at.ns];
+    const phi = Math.atan2(at.ns, at.nx), past = ring.t < 1 ? -ring.push : ring.push;
     for (let j = 0; j < M; j++) {
       let [o, y] = sec.points[j]; if (cap) { o = cap.core[0] + (o - cap.core[0]) * ring.shrink; y = cap.core[1] + (y - cap.core[1]) * ring.shrink; }
       position.push(at.x + o * nx, y, at.s + o * nz - ring.push); uv.push((along + o * phi + past) / tile, sec.v[j]);
     }
   }
   for (let r = 0; r < list.length - 1; r++) for (let j = 0; j < M - 1; j++) { const q = r * M + j; index.push(q, q + M, q + 1, q + 1, q + M, q + M + 1); }
-  const geometry = new T.BufferGeometry(); geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  const geometry = tube(sec, position, uv, index, list.length);
+  if (cap) { const normal = geometry.getAttribute('normal') as T.BufferAttribute; for (const r of [0, list.length - 1]) for (let j = 0; j < M; j++) normal.setXYZ(r * M + j, 0, 0, -1); } // the tips of the rounded ends
+  return geometry;
+}
+/** A swept section's mesh from its rings (`count` of them, the section's points each): normals from its faces, joined where a closed section meets itself. */
+function tube(sec: Section, position: number[], uv: number[], index: number[], count: number) {
+  const M = sec.points.length, geometry = new T.BufferGeometry(); geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geometry.setIndex(index); geometry.computeVertexNormals();
   const normal = geometry.getAttribute('normal') as T.BufferAttribute, [first, end] = [sec.points[0], sec.points[M - 1]];
-  if (Math.hypot(first[0] - end[0], first[1] - end[1]) < 1e-6) for (let r = 0; r < list.length; r++) { // a closed section: join the normals where it meets itself
+  if (Math.hypot(first[0] - end[0], first[1] - end[1]) < 1e-6) for (let r = 0; r < count; r++) { // a closed section: join the normals where it meets itself
     const p = r * M, q = p + M - 1, x = normal.getX(p) + normal.getX(q), y = normal.getY(p) + normal.getY(q), z = normal.getZ(p) + normal.getZ(q), l = Math.hypot(x, y, z) || 1;
     normal.setXYZ(p, x / l, y / l, z / l); normal.setXYZ(q, x / l, y / l, z / l); }
-  if (cap) for (const r of [0, list.length - 1]) for (let j = 0; j < M; j++) normal.setXYZ(r * M + j, 0, 0, -1); // the tips of the rounded ends
+  return geometry;
+}
+/**
+ * Sweeps a section along straight runs through the points of `path` (x, s; the section's inner foot), its `out` toward the side
+ * where the runs' outward normals point (on the right of the way, seen from above with s toward the players, as on the arc):
+ * in each corner along the bisector (mitre). `first`, `last`: the outward direction of the end rings where another run meets
+ * them (a mitre of their own), else the run's normal. u runs along the way in tiles of `tile` metres, v once round the section.
+ */
+export function sweepAlong(sec: Section, path: number[][], tile: number, first?: number[], last?: number[]) {
+  const M = sec.points.length, n = path.length, position: number[] = [], uv: number[] = [], index: number[] = [];
+  const normals = path.slice(1).map((p, i) => { const dx = p[0] - path[i][0], ds = p[1] - path[i][1], l = Math.hypot(dx, ds) || 1; return [ds / l, -dx / l]; });
+  let along = 0;
+  for (let i = 0; i < n; i++) {
+    if (i) along += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+    const out = i === 0 ? first ?? normals[0] : i === n - 1 ? last ?? normals[n - 2] : mitre(normals[i - 1], normals[i]);
+    for (let j = 0; j < M; j++) { const [o, y] = sec.points[j]; position.push(path[i][0] + o * out[0], y, path[i][1] + o * out[1]); uv.push(along / tile, sec.v[j]); }
+  }
+  for (let r = 0; r < n - 1; r++) for (let j = 0; j < M - 1; j++) { const q = r * M + j; index.push(q, q + M, q + 1, q + 1, q + M, q + M + 1); }
+  return tube(sec, position, uv, index, n);
+}
+
+// ---- the dealer's side: the roll straight along his edge, and the shelf it frames at his right --------------------------------------
+// The live table's roll goes on from the arc's two ends straight along the dealer's edge, behind it (LIVE.rail: "the same round the
+// arc and straight along the dealer's edge"), and frames a shallow shelf behind that edge at his right, the picture's left
+// (LIVE.shelf), as the Blender build of the doll's table has them (dockan/bygge/bygg_bord.py rail, hylla_matt). In the film of a
+// dealer at that table the roll hides his body below its top, and the cut-out film ends there: without the roll the room showed
+// through between his shirt and the felt. Seen through the film camera its top lies where the film's does (rad 402 of 720 at the
+// table's middle, scenen/tester/bordet.test.ts).
+/** The two corners where the arc meets the dealer's edge for a table of `size` (x, s; s = 0), at his right (-x, t = π) and his left (+x, t = 0), and the arc's outward normals there. */
+function corners(size: TableSize) { const edge = sized(size), r = edgeAt(edge, Math.PI), l = edgeAt(edge, 0); return {right: [r.x, r.s], left: [l.x, l.s], nRight: [r.nx, r.ns], nLeft: [l.nx, l.ns]}; }
+/** A section swept straight along the dealer's edge, behind it, from the arc's end at his right to its end at his left, mitred into the arc's sweep (sweep 'mitre'). */
+export const alongEdge = (sec: Section, tile: number, size: TableSize = 1) => { const c = corners(size), N = 16, way = Array.from({length: N + 1}, (_, i) => [c.right[0] + (c.left[0] - c.right[0]) * i / N, 0]);
+  return sweepAlong(sec, way, tile, mitre(c.nRight, BEHIND), mitre(c.nLeft, BEHIND)); };
+/**
+ * The shelf behind the dealer's edge at his right for a table of `size` (x, s): its frame's inner foot, from the middle of the roll
+ * along the edge back along the arc's end, across behind and forward again to the roll, so that the frame's right side is the
+ * arc's end going straight back and its outer sides lie where LIVE.shelf measures them (left, back); and its floor between them,
+ * at the felt's level, from under the roll along the edge to the frame's back (as the Blender build: bygg_bord.py hylla_matt).
+ */
+export function shelfPlan(size: TableSize = 1) {
+  const c = corners(size), w = RL.width, x0 = c.right[0], x1 = LIVE.shelf.left - w, back = LIVE.shelf.back - w;
+  return {frame: [[x0, -w / 2], [x0, -back], [x1, -back], [x1, -w / 2]], floor: {x0, x1, s0: -0.9 * w, s1: -back}};
+}
+/** The shelf's frame: the roll's section 5 % lower, so that where it meets the roll along the edge their surfaces do not mix (bygg_bord.py). */
+const FRAME = section(ROLL.points.map(([o, y]) => [o, y * 0.95]), ROLL.shade);
+/** The leather roll along the dealer's edge, and the shelf's frame, as build() draws them for a table of `size`. */
+export const edgeRollGeometry = (size: TableSize = 1) => alongEdge(ROLL, ROLL.length, size);
+export const shelfFrameGeometry = (size: TableSize = 1) => sweepAlong(FRAME, shelfPlan(size).frame, ROLL.length);
+// The shelf's floor wears the felt: the felt's print where the floor lies (PRINT reaches back over it), so that the colour, the
+// cloth and the surface the panel gives the felt are the floor's too.
+export function shelfFloorGeometry(size: TableSize = 1) {
+  const {floor: f} = shelfPlan(size), uvOf = (x: number, s: number) => [(x + PRINT.width / 2) / PRINT.width, 1 - (s + PRINT.back) / PRINT.depth];
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute([f.x0, 0, f.s0, f.x1, 0, f.s0, f.x1, 0, f.s1, f.x0, 0, f.s1], 3));
+  geometry.setAttribute('uv', new T.Float32BufferAttribute([...uvOf(f.x0, f.s0), ...uvOf(f.x1, f.s0), ...uvOf(f.x1, f.s1), ...uvOf(f.x0, f.s1)], 2));
+  geometry.setIndex([0, 1, 2, 0, 2, 3]); geometry.computeVertexNormals(); // (faces up: x grows to his left, s toward the players)
   return geometry;
 }
 
@@ -287,8 +360,8 @@ export function sweep(sec: Section, rings: number, tile: number, cap: Cap | null
 // leather they draw down round each cup meets the roll without a step: the same height, the same normal and the same place in the
 // leather's texture.
 const ROLL_RINGS = 128;
-/** The leather roll round the players' arc with its rounded ends past the dealer's edge, as build() draws it for a table of `size`. */
-export const rollGeometry = (size: TableSize = 1) => sweep(ROLL, ROLL_RINGS, ROLL.length, {length: 0.036, core: CORE, steps: 9}, size);
+/** The leather roll round the players' arc, mitred at its two ends into the roll along the dealer's edge (alongEdge), as build() draws it for a table of `size`. */
+export const rollGeometry = (size: TableSize = 1) => sweep(ROLL, ROLL_RINGS, ROLL.length, 'mitre', size);
 /**
  * The felt as build() lays it for a table of `size`, in the table's own metres: a fan of triangles from a point well inside it
  * over the N + 1 points of its edge (edgeAt), and the triangle along the dealer's edge between the edge's two ends; its texture
@@ -475,7 +548,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   const bead = own(new T.MeshStandardMaterial({map: shadeTexture(BEAD), color: 0x9c7a45, roughness: 0.36, metalness: 1, envMap: room, envMapIntensity: 1.1}));
   const walnut = walnutTexture();
   const apron = own(new T.MeshPhysicalMaterial({map: walnut, aoMap: shadeTexture(APRON), roughness: 0.5, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.3, envMap: room, envMapIntensity: 1.5}));
-  // The dealer-side board, the leg and the foot keep their first materials: a strip of the board's top shows in the home view.
+  // The column and its foot keep their first materials (the board that stood along the dealer's edge went 2026-12-02 for the roll there).
   const wood = own(new T.MeshStandardMaterial({color: 0x2a170d, roughness: 0.4, metalness: 0.1, side: T.DoubleSide})), brass = own(new T.MeshStandardMaterial({color: 0xb08a45, roughness: 0.3, metalness: 0.9}));
 
   // The base of photographed wood (Poly Haven's wood_table, CC0; material.json). The maps are local media, read the
@@ -550,7 +623,8 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
       g.globalAlpha = 0.05; for (let i = 0; i < 70000; i++) { g.fillStyle = random() > 0.5 ? '#fff' : '#000'; g.fillRect(random() * PRINT.pxW, random() * PRINT.pxH, 2, 2); } g.globalAlpha = 1;
     }
     // dealer-side trim: the film's body ends exactly at s = 0
-    if (on.has('trim')) { g.fillStyle = '#17110c'; g.fillRect(0, 0, PRINT.pxW, Y(0.016)); g.fillStyle = GOLD; g.globalAlpha = 0.55; g.fillRect(0, Y(0.016), PRINT.pxW, 3); g.globalAlpha = 1; }
+    // (a strip at the edge only: the print behind the edge under the roll goes on as the shelf's floor)
+    if (on.has('trim')) { g.fillStyle = '#17110c'; g.fillRect(0, Y(-0.02), PRINT.pxW, Y(0.016) - Y(-0.02)); g.fillStyle = GOLD; g.globalAlpha = 0.55; g.fillRect(0, Y(0.016), PRINT.pxW, 3); g.globalAlpha = 1; }
     // the rail's soft shadow on the felt along the arc: a dark band just outside the felt edge, blurred inward and clipped to the felt
     const edge = sized(print.size);
     g.save(); g.beginPath(); g.ellipse(X(edge.x), Y(edge.s), edge.a * k, edge.b * k, 0, 0, 2 * Math.PI); g.clip();
@@ -585,17 +659,22 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   function build(edgeZ: number, base: TableBase = 'column', surface: TableSurface = 'painted', size: TableSize = 1) {
     for (const child of [...group.children]) { group.remove(child); (child as T.Mesh).geometry?.dispose(); }
     group.position.set(0, 0, edgeZ); setLamp(lampStrength);
-    const edge = sized(size), {a} = edge, depth = feltDepth(edge), grown = a / TABLE.a, {rail} = TABLE, sheet = feltGeometry(size);
+    const edge = sized(size), {a} = edge, depth = feltDepth(edge), grown = a / TABLE.a, sheet = feltGeometry(size);
     const nature = isNature(surface) ? natural(surface) : null;
     if (surface !== 'painted') { weave(); sheet.computeVertexNormals(); const normal = sheet.getAttribute('normal') as T.BufferAttribute; for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); } // the cloth faces up
-    group.add(new T.Mesh(sheet, nature ? ((NATURES[surface as Nature] as Finish).duk ? dukFelt : nature.wool) : surface === 'photo' ? cloth : felt));
-    // padded rail round the players' arc with rounded ends past the dealer's edge, the brass bead along the felt, then the apron
+    const feltNow = nature ? ((NATURES[surface as Nature] as Finish).duk ? dukFelt : nature.wool) : surface === 'photo' ? cloth : felt;
+    group.add(new T.Mesh(sheet, feltNow));
+    // padded rail round the players' arc and straight along the dealer's edge, the brass bead along the arc's felt, then the apron
+    // under the roll's outer side; and the shelf the roll frames behind the edge at the dealer's right, with its floor in the felt
     railLink.leather = nature ? nature.hide : leather;
-    group.add(new T.Mesh(rollGeometry(size), railLink.leather));
+    const skirting = base === 'legs' ? skirt : apron, shelf = shelfPlan(size);
+    group.add(new T.Mesh(rollGeometry(size), railLink.leather), new T.Mesh(edgeRollGeometry(size), railLink.leather));
+    // (the bead goes round the arc only: along the dealer's edge it would stand over the fold where his forearms lie on the felt in
+    // the film, and draw a line of brass across them; the roll's inner foot meets the felt there without it)
     group.add(new T.Mesh(sweep(BEAD, 128, 1, {length: 0.004, core: [0.0035, 0], steps: 3}, size), bead));
-    group.add(new T.Mesh(sweep(APRON, 96, 0.6, null, size), base === 'legs' ? skirt : apron));
+    group.add(new T.Mesh(sweep(APRON, 96, 0.6, 'mitre', size), skirting), new T.Mesh(alongEdge(APRON, 0.6, size), skirting));
+    group.add(new T.Mesh(shelfFrameGeometry(size), railLink.leather), new T.Mesh(sweepAlong(APRON, shelf.frame, 0.6), skirting), new T.Mesh(shelfFloorGeometry(size), feltNow));
     const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => { const m = new T.Mesh(geometry, material); m.position.set(x, y, z); group.add(m); return m; };
-    add(new T.BoxGeometry(2 * (a + rail), 0.16, 0.02), wood, edge.x, -0.082, -0.011);
     if (base === 'column') { add(new T.CylinderGeometry(0.16, 0.24, 0.78, 32), wood, 0, -0.55, depth * 0.45); add(new T.CylinderGeometry(0.42, 0.46, 0.05, 48), brass, 0, -0.93, depth * 0.45); return; }
     photographed();
     // the legs stand as far in under a larger top as under this one

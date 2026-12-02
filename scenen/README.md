@@ -56,7 +56,12 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   18°). Den vrids, flyttas och zoomas med scenens vy.
 - **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps`).
 - **Bordet** är livebordets filt (`LIVE.felt`: en halvcirkel vars mitt ligger 1,56 cm bakom dealerns kant), och rullen,
-  mugghållarna och trycket följer den kanten (`edgeAt` i `bord.ts`). Kortplatserna får inga ramar: livebordet har
+  mugghållarna och trycket följer den kanten (`edgeAt` i `bord.ts`). Rullen går också rakt längs dealerns kant, bakom
+  den, och ramar in hyllan vid hans höger (`LIVE.rail`, `LIVE.shelf`; `alongEdge` och `shelfPlan`), som Dockans bord
+  (`../dockan/bygge/bygg_bord.py`). Dealerns film är skuren vid den rullen, så den döljer hans kropp under sin topp som i
+  filmen och hans underarmar ligger över den; dess topp ligger genom kameran där filmens gör (rad 402 av 720). Hyllans
+  botten är filten som fortsätter, och rullen, ramen och sargen bär bordets egna material, så duk, filtfärg och yta
+  följer panelen. Kortplatserna får inga ramar: livebordet har
   inga, och de syns aldrig i Scenen (`../domen/DOMAR.md`). De byggda rummen (salongen och spelhallen) står på bordets
   golv, `LIVE.floor` under filten (`FLOOR` i `rum.ts`, i rummets egna meter, som är `ROOM_VIEW.unit` av scenens).
 

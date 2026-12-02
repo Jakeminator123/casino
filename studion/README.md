@@ -80,8 +80,8 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
 - **Granska** (`GET /api/proofs`) öppnar kön **Att bedöma**. Talet i menyn räknar prov med något kvar att besvara. I `proof.json` anger `takes` vilka filer som väntar på Jakob. Övriga filer är jämförelseunderlag. En tom lista gör hela provet till underlag. Äldre prov utan lista behåller sin tidigare bedömning. En filfråga kan stå efter första meningen i dess `labels`. Bildrutor i kapitel använder filmens egen bildtakt från `fpsByFile` eller `film.fps`.
 - **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.
 - **Scenen**: 3D-sidan (`../scenen/`) i en ram; ett utseende sparas under ett namn (`/api/scene-presets`), och
-  `?forval=<namn>` väljer. Dealern och sekvensen väljs i 3D-sidans egen grupp Dealer (`/api/klipp`); en länk som väljer
-  dem går direkt till 3D-sidan, `/scenen/?dealer=<vem>&sekvens=<namn>`.
+  `?forval=<namn>` väljer. Dealern och sekvensen väljs i 3D-sidans egen grupp Dealer (`/api/klipp`); `?dealer=<vem>&sekvens=<namn>`
+  går vidare till 3D-sidan, och den dealer som är vald står kvar när ett annat utseende väljs.
 - **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt. Dockans
   inspelningar görs om från kamera 4. Spegla kontrollerar rörelsemärket i filmens tagning och skriver varje ny version under ett eget filnamn (`server/spegla-filma.ts`). En giv vars inspelning
   görs just nu säger det, och sidan frågar igen tills den finns; en vars inspelning föll eller inte passar säger varför.

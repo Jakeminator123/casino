@@ -7,7 +7,8 @@
 // "Spara som", or over his own look with "Spara" (scenen/spara-utseende.ts, against the revision read). The look is read
 // from the page in the frame itself (window.scene3d, same origin): its state and the scene's defaults. Spara som never writes
 // over a look: a name that is taken is said in the dialog, and writing over it is a click of its own. ?forval=<name> in the
-// address chooses the look, so a look can be sent as a link.
+// address chooses the look, so a look can be sent as a link; ?dealer=<vem>&sekvens=<namn> the dealer at the table and the
+// sequence he plays, which go on to the 3D page and stay when another look is chosen (chosen in the frame's own group Dealer).
 import { Plus, Save } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,10 +17,10 @@ import { asApiError } from "../../lib/api.ts";
 import { BASE, LABEL_LIMIT, asRequest, effective, lookDifferences, overRequest, type Listed, type SaveRequest } from "../../../../scenen/utseenden.ts";
 import { Page } from "../shell";
 import { Button, Dialog, Select, Spinner, TextField, useToast } from "../ui";
-import { listPresets, lookPage, savePreset, shipped, type Preset } from "./presetApi.ts";
+import { listPresets, lookPage, savePreset, shipped, type DealerWords, type Preset } from "./presetApi.ts";
 
-/** What the 3D page in the frame lays on its window (scenen/sida.ts). */
-type Framed = { scene3d?: { scene: { state: SceneState }; defaults: SceneState } };
+/** What the 3D page in the frame lays on its window (scenen/sida.ts): the look, and the dealer and sequence chosen there. */
+type Framed = { scene3d?: { scene: { state: SceneState }; defaults: SceneState; dealer?: { list: unknown; chosen: { dealer: string | null; sequence: string | null } } } };
 const lookIn = (frame: HTMLIFrameElement | null) => {
   try {
     const s = (frame?.contentWindow as unknown as Framed | null)?.scene3d;
@@ -28,9 +29,22 @@ const lookIn = (frame: HTMLIFrameElement | null) => {
     return null;
   }
 };
+/** The dealer and sequence chosen in the frame, or null while the page there cannot be read or has not read its dealers yet (it chooses the address's then). */
+const dealerIn = (frame: HTMLIFrameElement | null): DealerWords | null => {
+  try {
+    const d = (frame?.contentWindow as unknown as Framed | null)?.scene3d?.dealer;
+    return d && d.list !== null ? { dealer: d.chosen.dealer, sekvens: d.chosen.sequence } : null;
+  } catch {
+    return null;
+  }
+};
 /** The looks the store names in its problems ("Förvalet <name> håller inte: …", scenen/spara-utseende.ts), with the reason. */
 const brokenLooks = (problems: readonly string[]) => new Map(problems.flatMap((p) => { const m = /^Förvalet ([a-z0-9]+(?:-[a-z0-9]+)*) /.exec(p); return m ? [[m[1], p] as const] : []; }));
-const writeAddress = (forval: string) => window.history.replaceState(null, "", `${window.location.pathname}?${new URLSearchParams({ forval })}`);
+const writeAddress = (forval: string, dealer: DealerWords) => {
+  const query = new URLSearchParams({ forval });
+  for (const word of ["dealer", "sekvens"] as const) if (dealer[word]) query.set(word, dealer[word]);
+  window.history.replaceState(null, "", `${window.location.pathname}?${query}`);
+};
 
 export function SceneView() {
   const params = useSearchParams();
@@ -54,25 +68,34 @@ export function SceneView() {
   );
   useEffect(() => void reload(), [reload]);
 
+  // The dealer and sequence the frame is given: from this page's address, and when another look is chosen, those chosen in
+  // the frame then, so that the dealer stays at the table.
+  const [dealer, setDealer] = useState<DealerWords>(() => ({ dealer: params.get("dealer"), sekvens: params.get("sekvens") }));
   // The frame plays the chosen look from the 3D page's address; another look is another page in the frame. A look of his
   // own that the address names waits for the list (presetApi.ts lookPage): no other look is built in the frame first.
-  const src = lookPage(forval, presets, listed);
+  const src = lookPage(forval, presets, listed, dealer);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
-  // How many controls in the frame differ from the chosen look, read off the page every second and a half.
+  // How many controls in the frame differ from the chosen look, read off the page every second and a half; and the dealer
+  // chosen there, written into this page's address so that a link or a reload keeps him.
   const [changed, setChanged] = useState(0);
   useEffect(() => {
+    let written = "";
     const read = () => {
       const now = lookIn(frame.current);
       setChanged(now && chosen ? lookDifferences(now.state, effective(now.defaults, chosen.state)).length : 0);
+      const there = dealerIn(frame.current), key = there ? `${there.dealer}/${there.sekvens}` : "";
+      if (there && key !== written) { written = key; writeAddress(forval, there); }
     };
     const timer = setInterval(read, 1500);
     return () => clearInterval(timer);
-  }, [chosen]);
+  }, [chosen, forval]);
 
   const choose = (name: string) => {
+    const kept = dealerIn(frame.current) ?? dealer;
+    setDealer(kept);
     setForval(name);
-    writeAddress(name);
+    writeAddress(name, kept);
   };
   const [asking, setAsking] = useState(false);
   const [label, setLabel] = useState("");

@@ -7,7 +7,9 @@ import {LIVE} from '../../standarden/table-live.ts';
 import * as bord from '../bord.ts';
 import * as rum from '../rum.ts';
 import * as hall from '../spelhall.ts';
-import {RAIL, railPoint, section, sweep, tableUnder} from '../bord.ts';
+import {RAIL, TABLE_SIZE, railPoint, section, sweep, tableUnder} from '../bord.ts';
+import {STANDARD} from '../../standarden/standard.ts';
+import {filmPixel, setupCamera, solveCamera} from '../geometri.ts';
 import {railTop} from '../mugghallare.ts';
 import {DEFAULTS} from '../scen.ts';
 import {MARKS, checkValue, keySpec} from '../nycklar.ts';
@@ -45,6 +47,36 @@ test('the felt itself, as the table lays it, covers the live felt and nothing mo
   const p = felt(tableUnder(1)).getAttribute('position');
   for (let i = 1; i < p.count; i++) { assert.equal(p.getY(i), 0); assert.ok(Math.abs(offEdge(p.getX(i), p.getZ(i))) <= MM && p.getZ(i) >= -1e-9, `filtens punkt ${i} ligger på livebordets kant`); }
   assert.ok(offEdge(p.getX(0), p.getZ(0)) < -0.1 && p.getZ(0) > 0, 'solfjäderns mitt ligger inne på filten');
+});
+
+test('the roll goes on straight along the dealer\'s edge and frames the shelf at his right, as the live table\'s; seen through the camera its top is where the film\'s rim is', () => {
+  type Geo = {getAttribute(name: string): {count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number}};
+  const pts = (g: Geo) => { const p = g.getAttribute('position'); return Array.from({length: p.count}, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
+  const camera = setupCamera(STANDARD), edgeZ = -solveCamera(camera).edgeDistance, W = LIVE.rail.width;
+  for (const size of [1, TABLE_SIZE.min, TABLE_SIZE.max]) {
+    const along = pts(bord.edgeRollGeometry(tableUnder(size)) as Geo), arc = pts(bord.rollGeometry(tableUnder(size)) as Geo), shelf = bord.shelfPlan(tableUnder(size));
+    // behind the edge, as wide and as high as the roll round the arc, and no part of it over the felt in front of the edge
+    near(Math.max(...along.map(p => p[1])), LIVE.rail.above, 2e-4, `rullens höjd längs kanten (${size})`);
+    assert.ok(along.every(p => p[2] <= 1e-9), `rullen längs kanten ligger bakom kanten, inte på filten (${size})`);
+    near(Math.min(...along.map(p => p[2])), -W, 2e-4, `rullens bredd bakom kanten (${size})`);
+    // the corners: the arc's last rings and the run's end rings are the same rings (mitred), so no gap and no step shows
+    const M = arc.length / 129, ring = (list: number[][], r: number) => list.slice(r * M, (r + 1) * M);
+    for (const [a, b] of [[ring(along, 0), ring(arc, 128)], [ring(along, along.length / M - 1), ring(arc, 0)]]) a.forEach((p, j) => assert.ok(Math.hypot(p[0] - b[j][0], p[1] - b[j][1], p[2] - b[j][2]) < 1e-6, `hörnet möts (${size})`));
+    // the shelf: its right side the arc's end going straight back, its outer sides where LIVE.shelf measures them
+    near(shelf.frame[0][0], bord.edgeAt(bord.sized(tableUnder(size)), Math.PI).x, 1e-9, `hyllans högra sida är bågens ände (${size})`);
+    near(shelf.frame[2][0] + W, LIVE.shelf.left, 1e-9, 'hyllans vänstra ytterkant'); near(-shelf.frame[1][1] + W, LIVE.shelf.back, 1e-9, 'hyllans bakre ytterkant');
+    const frame = pts(bord.shelfFrameGeometry(tableUnder(size)) as Geo);
+    assert.ok(frame.every(p => p[2] <= -W / 2 + 1e-6 || p[1] <= LIVE.rail.above), `ramen ligger bakom kanten (${size})`);
+    // the shelf's floor is the felt going on: at the felt's level, and inside the felt's print, at its own place
+    const floor = bord.shelfFloorGeometry(tableUnder(size)) as Geo & {getAttribute(name: 'uv'): {count: number; getX(i: number): number; getY(i: number): number}};
+    assert.ok(pts(floor).every(p => p[1] === 0 && p[2] < 0), `hyllans botten i filtens nivå, bakom kanten (${size})`);
+    const uv = floor.getAttribute('uv'); for (let i = 0; i < uv.count; i++) assert.ok(uv.getX(i) >= 0 && uv.getX(i) <= 1 && uv.getY(i) >= 0 && uv.getY(i) <= 1, `hyllans botten ligger i filtens tryck (${size})`);
+  }
+  // through the film camera: the top of the roll along the edge, at the table's middle, in a 1280 x 720 picture; the rim in a
+  // dealer's film there lies at row 402 (Viktor's, measured 2026-12-02), the edge itself at 422
+  const along = pts(bord.edgeRollGeometry(tableUnder(1)) as Geo).filter(p => Math.abs(p[0]) < 0.01);
+  const top = Math.min(...along.map(p => filmPixel(camera, [p[0], p[1], edgeZ + p[2]])!.y)) * 720 / camera.frame.height;
+  assert.ok(top > 400 && top < 405, `rullens topp i bilden: rad ${top.toFixed(1)} av 720`);
 });
 
 test('the built rooms stand on the table\'s floor: the salon\'s and the hall\'s floor, at the room\'s unit, is where the table\'s base stands', () => {
