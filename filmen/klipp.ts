@@ -67,25 +67,41 @@ export type Skar = (fran: {original: string; rutor: [number, number]; fps: numbe
  * Ett efterarbete: gör nästa steg ur stegets före (klipp: snittet, eller snittet med radens eget efterarbete) till ut, en
  * tillfällig fil med ändelsen, och säger vad det blev; original och rad finns till hands. Samma antal rutor som raden.
  */
-export type Efterarbete = {version: number; andelse: 'mp4' | 'webm'; gor: (fran: {klipp: string; original: string; rad: Klipp; ut: string}) => Promise<Matt>};
 /**
- * Efterarbetena, vid namn: radens eget (registret säger namn och version, tom-slask) och varianterna som en hel lista
- * görs i (utskuren). Ett verktyg i filmen/efterarbete/ är en rad här: 'tom-slask': {version: 1, andelse: 'mp4', gor}.
- * Ett klipp vars efterarbete saknas här, eller har en annan version än radens, görs inte.
+ * forsteg: efterarbeten som ska vara gjorda före det här när det är varianten för en lista (utskuren görs ur klippet utan
+ * liggande kort). galler: om steget gäller raden som försteg; en rad det inte gäller hoppar över det.
+ */
+export type Efterarbete = {version: number; andelse: 'mp4' | 'webm'; gor: (fran: {klipp: string; original: string; rad: Klipp; ut: string}) => Promise<Matt>;
+  forsteg?: readonly string[]; galler?: (rad: Klipp) => boolean};
+/** Python med OpenCV, som mätningen och efterarbetets verktyg delar (live-bj/python/.venv; PYTHON pekar ut en annan). */
+const PYTHON = process.env.PYTHON || path.join(CASINO, 'live-bj/python/.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+/** Ett verktyg i filmen/efterarbete/ som skrivet i Python tar gor --klipp --original --rad --ut. */
+const medPython = (namn: string, version: number): Efterarbete['gor'] => ({klipp, original, rad, ut}) => verktygetsSvar(namn, version, PYTHON,
+  [path.join(CASINO, `filmen/efterarbete/${namn}.py`), 'gor', '--klipp', klipp, '--original', original, '--rad', JSON.stringify(rad), '--ut', ut]);
+/**
+ * Efterarbetena, vid namn, ett verktyg i filmen/efterarbete/ per rad. Kedjan för ett klipp: snittet, radens eget
+ * efterarbete (registret säger namn och version: tom-slask), variantens försteg där de gäller raden, och sist varianten
+ * som en hel lista görs i (utskuren). Ett klipp vars efterarbete saknas här, eller har en annan version än radens, görs inte.
  */
 export const EFTERARBETEN: Readonly<Record<string, Efterarbete>> = {
+  // Slasken hålls tom tills bunten landar (filmen/efterarbete/tom-slask.py): radens eget efterarbete.
+  'tom-slask': {version: 1, andelse: 'mp4', gor: medPython('tom-slask', 1)},
+  // De liggande kort som inte hör till klippet tas bort, så att spelet lägger korten som ett lager
+  // (filmen/efterarbete/utan-liggande-kort.py). Gäller så länge korten är i bilden; insamlingen vägrar verktyget, för hur
+  // den ska se ut är inte bestämt (ar_insamling där: rörelsen kort-in).
+  'utan-liggande-kort': {version: 2, andelse: 'mp4', gor: medPython('utan-liggande-kort', 2), galler: rad => rad.korten === 'i bilden' && !rad.rorelse.includes('kort-in')},
   // Dealern och hans skugga med genomskinlighet, för scenens filmlager (filmen/efterarbete/lagg-pa-bord.ts --utskuren).
   // Verktyget stannar utan utfil när dealern får hål eller klippet inte går att läsa; felet blir radens skäl.
-  utskuren: {version: 2, andelse: 'webm', gor: ({klipp, original, ut}) => verktygetsSvar('utskuren', 2,
+  utskuren: {version: 2, andelse: 'webm', forsteg: ['utan-liggande-kort'], gor: ({klipp, original, ut}) => verktygetsSvar('utskuren', 2, process.execPath,
     [path.join(CASINO, 'filmen/efterarbete/lagg-pa-bord.ts'), klipp, '--utskuren', '--original', original, '--ut', ut])},
 };
 /**
- * Kör ett verktyg i filmen/efterarbete/ med Node och läser vad filen blev ur sista radens JSON ({rutor, bild,
+ * Kör ett verktyg i filmen/efterarbete/ och läser vad filen blev ur sista radens JSON ({rutor, bild,
  * efterarbete: {namn, version}}). Verktygets egen version ska vara uppslagets: höjs den i verktyget utan att höjas här
  * görs klippet inte, i stället för att en ny version sparas under den gamlas namn.
  */
-async function verktygetsSvar(namn: string, version: number, args: string[]): Promise<Matt> {
-  const sista = (await kor(process.execPath, args)).trim().split(/\r?\n/).at(-1) ?? '';
+async function verktygetsSvar(namn: string, version: number, program: string, args: string[]): Promise<Matt> {
+  const sista = (await kor(program, args)).trim().split(/\r?\n/).at(-1) ?? '';
   let j: {rutor?: unknown; bild?: unknown; efterarbete?: {namn?: unknown; version?: unknown}};
   try { j = JSON.parse(sista); } catch { throw new Error(`verktyget för ${namn} svarade inte med JSON på sista raden`); }
   if (j?.efterarbete?.namn !== namn || j.efterarbete.version !== version) throw new Error(`verktyget för ${namn} svarar som ${String(j?.efterarbete?.namn)} version ${String(j?.efterarbete?.version)}, uppslaget i filmen/klipp.ts säger version ${version}`);
@@ -219,6 +235,12 @@ function stegen(rad: Klipp, variant: string | undefined, efterarbeten: Readonly<
   if (variant !== undefined) {
     const v = verktyg(variant);
     if (!v) return `varianten ${variant} har inget verktyg ännu (EFTERARBETEN i filmen/klipp.ts)`;
+    // Variantens försteg, där de gäller raden (utskuren görs ur klippet utan liggande kort; insamlingen hoppar över det).
+    for (const namn of v.forsteg ?? []) {
+      const f = verktyg(namn);
+      if (!f) return `försteget ${namn} till varianten ${variant} har inget verktyg ännu (EFTERARBETEN i filmen/klipp.ts)`;
+      if (!f.galler || f.galler(rad)) steg.push({...f, namn});
+    }
     steg.push({...v, namn: variant});
   }
   return steg;

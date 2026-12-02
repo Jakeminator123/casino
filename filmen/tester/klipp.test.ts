@@ -102,7 +102,7 @@ test('a finished file with the right key is left as it is; a wrong key, a missin
 
 test('a row whose after-work or variant has no tool is in "inte" with the reason, and nothing is made for it', async (t) => {
   const {rot, skar, skurna} = sandlada(t);
-  const svar = await forbered(PERSON, KAMERA, ['runda/03-slask', 'runda/01-till-skon', 'finns/inte', 'borta/01-vila', 'annat/01-vila', 'runda'], {rot, skar});
+  const svar = await forbered(PERSON, KAMERA, ['runda/03-slask', 'runda/01-till-skon', 'finns/inte', 'borta/01-vila', 'annat/01-vila', 'runda'], {rot, skar, efterarbeten: {}});
   assert.deepEqual(svar.klara.map(k => k.id), ['runda/01-till-skon']);
   const varfor = Object.fromEntries(svar.inte.map(x => [x.id, x.varfor]));
   assert.match(varfor['runda/03-slask'], /efterarbetet tom-slask version 1 har inget verktyg/);
@@ -113,7 +113,7 @@ test('a row whose after-work or variant has no tool is in "inte" with the reason
   assert.deepEqual(skurna, ['runda.mp4 0-25'], 'only the row that can be made is cut');
 
   // En variant som bes om utan verktyg: varje rad säger det, och inget görs.
-  const variant = await forbered(PERSON, KAMERA, ['runda/01-till-skon', 'runda/02-giv'], {rot, skar, variant: 'finns-inte'});
+  const variant = await forbered(PERSON, KAMERA, ['runda/01-till-skon', 'runda/02-giv'], {rot, skar, efterarbeten: {}, variant: 'finns-inte'});
   assert.deepEqual(variant.klara, []);
   assert.deepEqual(variant.inte.map(x => x.varfor), ['varianten finns-inte har inget verktyg ännu (EFTERARBETEN i filmen/klipp.ts)', 'varianten finns-inte har inget verktyg ännu (EFTERARBETEN i filmen/klipp.ts)']);
   assert.equal(skurna.length, 1);
@@ -137,6 +137,13 @@ test('with its tools the steps are made in order, each a file with its own key: 
   assert.deepEqual(gjort, ['tom-slask ur runda--03-slask.mp4', 'utskuren ur runda--03-slask.tom-slask-1.mp4', 'utskuren ur runda--01-till-skon.mp4']);
   assert.equal(readFileSync(fil('runda--03-slask.tom-slask-1.utskuren-1.webm'), 'utf8'), 'utskuren av tom-slask av snitt 48-70 24');
   assert.deepEqual(JSON.parse(readFileSync(fil('runda--03-slask.tom-slask-1.utskuren-1.webm.nyckel'), 'utf8')).efterarbete, [{namn: 'tom-slask', version: 1}, {namn: 'utskuren', version: 1}]);
+  // En variant med försteg: försteget görs före varianten för de rader det gäller, och hoppas över för de andra.
+  const medForsteg = {...efterarbeten, 'utan-kort': {...steg('utan-kort', 'mp4'), galler: (rad: {id: string}) => rad.id !== 'runda/03-slask'}, scen: {...steg('scen', 'webm'), forsteg: ['utan-kort']}};
+  const kedja = await forbered(PERSON, KAMERA, ['runda/03-slask', 'runda/01-till-skon'], {rot, skar, efterarbeten: medForsteg, variant: 'scen'});
+  assert.deepEqual(kedja.inte, []);
+  assert.deepEqual(kedja.klara.map(k => k.fil), ['runda--03-slask.tom-slask-1.scen-1.webm', 'runda--01-till-skon.utan-kort-1.scen-1.webm']);
+  const utanForsteg = await forbered(PERSON, KAMERA, ['runda/01-till-skon'], {rot, skar, efterarbeten: {scen: medForsteg.scen}, variant: 'scen'});
+  assert.match(utanForsteg.inte[0].varfor, /försteget utan-kort till varianten scen har inget verktyg/);
   // Snittet och radens efterarbete står kvar som filer med nycklar: klippen som de är görs inte om.
   const somDeAr = await forbered(PERSON, KAMERA, ['runda/03-slask', 'runda/01-till-skon'], {rot, skar, efterarbeten});
   assert.deepEqual(somDeAr.klara.map(k => [k.fil, k.gjord]), [['runda--03-slask.tom-slask-1.mp4', false], ['runda--01-till-skon.mp4', false]]);
