@@ -82,12 +82,19 @@ med en referensfilm, och filmen och referensfilmen får vara högst 15 s.
 
 ### 5. Efterarbetet
 
-Dealern skärs ut, läggs på vårt bord med vår sko och får kortets riktiga valör ur dockans tal
-(`filmen/efterarbete/lagg-pa-bord.ts`). Det är skrivet för klipp mellan ankare (`ny_dealer.py --steg 7`). På en enda
-film med flera givar går utskärningen och skuggorna (prövat 2026-11-30 på Viktors film med två givar, utan `--docka` och
-`--egen-sko`); vårt eget kort med valör och vår egen sko är inte prövade där. Bilden filmen läggs på (`--platta`) är
-Dockans bord genom samma kamera som filmen, det enda bordet (hans ord 2026-11-30); en bakgrund läggs bakom det. Scenens
-eget bord saknar ramen bakom dealerns kant, och en film lagd på det får en glipa vid dealerns mage.
+Dealern skärs ut ur det gröna (`filmen/efterarbete/lagg-pa-bord.ts --utskuren`) och spelas i scenen ovanpå dess bord,
+sko och rum; filmregistret gör det för varje klipp (`EFTERARBETEN` i `klipp.ts`). Utskärningen är ett fast steg så
+länge dealern filmas på grönt och läggs i en scen där rum och bord byts: filmmodellen ger ingen genomskinlighet. Det
+steget gör alltid samma saker, eftersom varje film på grönt har dem (2026-12-02, version 3): tyg som fått grönt sken
+från bakgrunden står kvar, brus i det nästan svarta hör till dealern, filmens färg i halv upplösning läses utjämnad,
+kantens bildpunkter får det gröna på stället uttaget i rätt mängd, och ett klipp där dealern ändå får hål blir inte färdigt.
+Det som inte ska kompenseras utan undvikas är förlust före utskärningen: varje mellansteg som kodar om filmen med
+förlust (helfilmen, småklippen, kortborttagningen) lägger till grönt i mörka kläder och suddar kanten; mellanstegen ska
+vara så nära filmmodellens original som möjligt. Bara det målade rummet ([MALAT-RUM.md](MALAT-RUM.md)) klarar sig utan
+utskärning, och där går rum och bord inte att byta.
+
+Läget med vår platta i stället för scenen (`--platta`, Dockans bord genom samma kamera) finns kvar för en film som ska
+visas ensam, med vår sko och kortets valör ur dockans tal (`--egen-sko`, `--docka`, skrivet för klipp mellan ankare).
 
 ## Vad som är gjort
 
