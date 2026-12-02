@@ -158,11 +158,23 @@ export function textOf(bytes: Buffer): string | null {
  * sådana där filer måste i grunden lösas så att automatiskt det blir självrensande").
  */
 export const LONGEST: Readonly<Record<string, number>> = {'STATUS.md': 120, 'AGENTS.md': 150};
+/** Whether a document that keeps itself short (LONGEST) is too long as it stands; nothing for any other file. */
+export function tooLong(name: string, bytes: Buffer): Finding[] {
+  const most = Object.hasOwn(LONGEST, name) ? LONGEST[name] : 0;
+  if (!most) return [];
+  const text = bytes.toString('utf8'), lines = text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
+  return lines > most || bytes.length > most * 130 ? [{level: 'RED', path: name, message: `${name} har ${lines} rader och ${bytes.length} byte; högst ${most} rader och ${most * 130} byte. Ta bort det som inte längre gäller (det som är gjort står i Git, hur något fungerar i mappens README) i stället för att lägga till.`}] : [];
+}
+/** The same for a push: the document as the commit the push ends in has it. Only what is published counts, not a longer version in an earlier outgoing commit. */
+export function tooLongAt(root: string, tip: string, paths: string[]): Finding[] {
+  return paths.filter(p => Object.hasOwn(LONGEST, p)).flatMap(p => {
+    const r = spawnSync('git', ['cat-file', 'blob', `${tip}:${p}`], {cwd: root, env: cleanEnv(), maxBuffer: 2 ** 26});
+    return r.status === 0 ? tooLong(p, r.stdout) : [];
+  });
+}
 export function inspectBlob(name: string, bytes: Buffer, homes: readonly string[] = []): Finding[] {
   const out: Finding[] = [], add = (level: Finding['level'], message: string) => out.push({level, path: name, message});
   const text = bytes.toString('utf8'), wide = utf16Of(bytes), binary = bytes.subarray(0, 8000).includes(0);
-  const most = Object.hasOwn(LONGEST, name) ? LONGEST[name] : 0, lines = text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
-  if (most && (lines > most || bytes.length > most * 130)) add('RED', `${name} har ${lines} rader och ${bytes.length} byte; högst ${most} rader och ${most * 130} byte. Ta bort det som inte längre gäller (det som är gjort står i Git, hur något fungerar i mappens README) i stället för att lägga till.`);
   const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example', json = /\.jsonl?$/i.test(base);
   const icon = ICON.test(name) && bytes.length <= ICON_LIMIT, home = mediaAtHome(name, homes);
   if (/^\.env/i.test(base) && !example) add('RED', 'En miljöfil får inte publiceras; bara .env.example med tomma värden går in.');
@@ -488,7 +500,7 @@ function main(argv: string[]): number {
       try { bytes = readFileSync(path.join(ROOT, name)); } catch { return []; }
       if (bytes.length > LIMIT) return [...inspectBlob(name, bytes.subarray(0, 0), homes), ...(bytes.length > limitOf(name, homes) ? [tooLarge(name, homes)] : [])];
       if (heaviness(name, bytes)) heavy.push({path: name, bytes});
-      return inspectBlob(name, bytes, homes);
+      return [...inspectBlob(name, bytes, homes), ...tooLong(name, bytes)];
     });
     let ignore = '';
     try { ignore = readFileSync(path.join(ROOT, '.ignore'), 'utf8'); } catch {}
@@ -511,7 +523,7 @@ function main(argv: string[]): number {
   const commits = new Set(touched.flatMap(p => p.commits)), paths = new Set(touched.flatMap(p => p.paths));
   if (!commits.size) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
   // Each push is read against the .gitignore of the commit it ends in: that is where its media's homes are opened.
-  const found = [...touched.flatMap(p => scan(ROOT, p.files, mediaHomesAt(ROOT, p.tip))), ...touched.flatMap(p => heavyAt(ROOT, p.tip, p.paths))];
+  const found = [...touched.flatMap(p => scan(ROOT, p.files, mediaHomesAt(ROOT, p.tip))), ...touched.flatMap(p => heavyAt(ROOT, p.tip, p.paths)), ...touched.flatMap(p => tooLongAt(ROOT, p.tip, p.paths))];
   const findings = [...new Map(found.map(f => [`${f.path}\0${f.message}`, f])).values()];
   console.log(`Kontrollen: ${count(commits.size, 'commit', 'commits')} som rör ${count(paths.size, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);

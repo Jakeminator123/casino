@@ -9,7 +9,7 @@ import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DEPENDENCIES, LONGEST, MATT, WITHOUT_DOLL_BUILD, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, removeCopy, scan, testRuns} from './check.ts';
+import {DEPENDENCIES, LONGEST, MATT, WITHOUT_DOLL_BUILD, tooLong, tooLongAt, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -426,10 +426,13 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
 
 test('the documents every agent adds to keep themselves short: a longer STATUS.md or AGENTS.md is refused', () => {
   const lines = (n: number) => Array.from({length: n}, (_, i) => `rad ${i + 1}`).join('\n') + '\n';
-  assert.deepEqual(red('STATUS.md', lines(LONGEST['STATUS.md'])), [], 'at the limit');
-  assert.match(red('STATUS.md', lines(LONGEST['STATUS.md'] + 1))[0].message, /har 121 rader/);
-  assert.match(red('AGENTS.md', lines(LONGEST['AGENTS.md'] + 5))[0].message, /högst 150 rader/);
-  assert.equal(red('STATUS.md', 'x'.repeat(LONGEST['STATUS.md'] * 130 + 1) + '\n').length, 1, 'long lines are no way round it');
-  assert.deepEqual(red('dockan/README.md', lines(900)), [], 'another document is not held');
-  assert.deepEqual(red('dockan/STATUS.md', lines(900)), [], 'only the root\'s own');
+  const long = (name: string, body: string) => tooLong(name, Buffer.from(body));
+  assert.deepEqual(long('STATUS.md', lines(LONGEST['STATUS.md'])), [], 'at the limit');
+  assert.match(long('STATUS.md', lines(LONGEST['STATUS.md'] + 1))[0].message, /har 121 rader/);
+  assert.match(long('AGENTS.md', lines(LONGEST['AGENTS.md'] + 5))[0].message, /högst 150 rader/);
+  assert.equal(long('STATUS.md', 'x'.repeat(LONGEST['STATUS.md'] * 130 + 1) + '\n').length, 1, 'long lines are no way round it');
+  assert.deepEqual(long('dockan/README.md', lines(900)), [], 'another document is not held');
+  assert.deepEqual(red('STATUS.md', lines(900)), [], 'the length is not a fault of a blob in an outgoing commit: only of the version that is published');
+  assert.deepEqual(tooLongAt(process.cwd(), 'HEAD', ['dockan/README.md']), [], 'a push that does not touch the documents is not asked');
+  assert.deepEqual(long('dockan/STATUS.md', lines(900)), [], 'only the root\'s own');
 });
