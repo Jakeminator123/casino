@@ -79,10 +79,12 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   samma klipp en gång till och 348 MB samma fil på två ställen). Nästa steg, med chatten för spelets uppspelning: ett
   filmbibliotek per person och kamera med ett register, där originalen ligger i Git och ett klipp är originalet och
   rutorna; sedan töms ett prov på media när du har svarat, och en dockinspelning går när rörelsen den visar har
-  ändrats (97 av 143 används inte av något). **Ditt val:** repot är publikt, så en film som läggs i Git kan ses av
-  vem som helst. Rådet är att göra repot privat först; annars får filmerna en egen privat plats. Filmen av
-  livebordet finns på en enda disk och får bara en kopia på en yttre disk, på ditt ord. Rörelsefilerna stannar i
-  Git: de väger 6,6 MB packade per docka, och en persons bygge tar över tio minuter.
+  ändrats (97 av 143 används inte av något). Du har sagt att repot får stå publikt (2026-12-02), så originalen och
+  de betalda ankarbilderna läggs i Git som de är. Klippen läggs inte i Git: de skärs ur originalen efter registret
+  och görs om, och skulle annars lägga flera hundra MB i historiken för varje omgång. En blob hos Vercel passar
+  som utlämning den dag spelet ska spelas på nätet, inte som arkiv (gratisplanens 1 GB är mindre än Viktors filmer).
+  **Väntar på dig:** filmen av livebordet finns på en enda disk och får bara en kopia på en yttre disk, på ditt
+  ord. Rörelsefilerna stannar i Git: de väger 6,6 MB packade per docka, och en persons bygge tar över tio minuter.
 - **Tre Grok-granskningar i Cursor Cloud.** Du har godkänt de nio bildarken för öppningsgiven och spelarbesluten, dealerns egna kort och vändningen samt insamlingen och släppet. Uppladdningen väntar på filåtkomst för tillägget i Chrome. [Granskningsunderlaget](dockan/OVERLAMNING.md#när-du-tar-över).
 - **Camila är vilande medan nya inspelningar görs med Viktor.** De fyra utkasten till ankarbilder har lediga namn i liggaren och kostar tillsammans 35 krediter. Första anropet är kontrollerat lokalt till 10 krediter. De tre följande använder bilden från det första. Provet `camila-nyckelbilder-20261130` visar vilan, redo vid skon, handbytet och kortet på plats 2. Korten läggs på i efterarbetet, så ingen bild
   med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film
