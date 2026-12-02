@@ -10,7 +10,9 @@ lagret/
   set-aside.ts    raderingens steg åt sidan, så att ett fel aldrig lämnar något halvt
   write-lock.ts   låset mellan processerna, som alla register skrivs under
   may-leave.ts    vad som får lämna datorn till en tjänst på nätet: prövat på filens verkliga plats på disken
-  tester/         lager.test.ts (kartan mot .gitignore, raderingens spärrar), write-lock.test.ts, may-leave.test.ts
+  filmregister.ts filmregistret (../filmen/bibliotek/): formen, läsaren, prövningen mot rörelseschemat och skrivaren
+  tester/         lager.test.ts (kartan mot .gitignore, raderingens spärrar), write-lock.test.ts, may-leave.test.ts,
+                  filmregister.test.ts (formen, registren mot dagens schema, aktuell, skrivaren)
 ```
 
 Kommandona körs från repots rot.
@@ -22,7 +24,8 @@ Kommandona körs från repots rot.
 | `node lagret/radera.ts <sak> --ja --vem <namn>` | raderar från disken, för gott |
 
 - **Det som används och är bra ligger i Git, också media:** modellerna och det bordet byggs av
-  (`dockan/bygge/modeller/`), scenens media (`scenen/media/`) och filmens plattor. En mapp öppnas för media med en rad
+  (`dockan/bygge/modeller/`), scenens media (`scenen/media/`), filmens plattor, och Runways betalda original och
+  ankarbilder i filmbiblioteket (`filmen/bibliotek/<person>/<kamera>/`). En mapp öppnas för media med en rad
   sist i `.gitignore` (`!/<mapp>/**`), och kontrollen före push släpper bara igenom media där, högst 50 MB per fil och
   aldrig i `live-bj/` eller `private/`. Kartan och raderingen gäller det som ligger utanför Git: det Git har är aldrig
   en enhet här.
@@ -32,6 +35,14 @@ Kommandona körs från repots rot.
   En ny mapp med media skrivs in i `PLATSER` och i `.gitignore` i samma steg (testet håller dem mot varandra).
   Ett register vars filer ska finnas på datorn står i `REGISTER` med hur det nämner dem (`scenen/rum.json`: sökvägar i
   `media/`; `scenen/material.json`: varje `file` i `maps`, i `scenen/media/materials/`).
+- **Filmregistret** (`filmregister.ts`; registren ligger i Git i `../filmen/bibliotek/<person>/<kamera>.json`) har en
+  rad per betald film, ankarbild och klipp. Originalen och ankarbilderna ligger i Git i mappen bredvid registret
+  (`../filmen/bibliotek/<person>/<kamera>/`, en fil per rad, med radens id som namn); klippen skärs ur originalen efter
+  sin rad och ligger inte i Git. Formen står överst i `filmregister.ts` och i `../filmen/README.md`. Läsaren (`lasFilmregister`) räknar om ett klipp är aktuellt ur radens märke mot dagens
+  rörelsefil, prövningen håller varje `skrivs` mot rörelseschemat (`../dockan/rorelsekatalog.json`), och testet håller
+  varje register mot dagens schema. Kartan räknar det ett register nämner som använt (`PEKARE`): ett prov eller en
+  dockinspelning som registret pekar in i kräver hans andra klick för att raderas, och raden står då kvar och pekar på
+  det som är borta tills någon rättar registret.
 - **Det som avgör en radering läses aldrig som "inget"** (`KanInteLasa`): svarar inte Git (git saknas i PATH, mappen
   `.git` går inte att öppna), eller går hans ord, Beslut, en fil som pekar på något (också scenens rumsregister) eller
   slasken där ett provs original ligger inte att läsa, görs ingen karta och varje radering vägras med just de orden. En fil som en annan process håller en stund (på Windows EPERM, EBUSY,
@@ -58,7 +69,8 @@ Kommandona körs från repots rot.
   mapp som inte går att läsa sägs och prövas av nästa svep, aldrig tyst. Går kvittot inte att skriva sägs det i felet.
 - **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det (studions sidor, och
   agentens kort i Beslut med `../domen/verktyg/beslut.ts`), den externa domarens tak prövas och bokas under det, liggarna
-  över maskinerna hos RunPod läses och skrivs under det (`../live-bj/verktyg/sam_runpod.ts`, i huvudkopian), och en
+  över maskinerna hos RunPod läses och skrivs under det (`../live-bj/verktyg/sam_runpod.ts`, i huvudkopian),
+  filmregistren skrivs under det (`filmregister.ts skrivFilmregister`), och en
   radering eller ett svep i taget går under raderingens; liggaren över betalda anrop till Runway har sitt eget lås
   (`../filmen/liggare.ts`). Ett register som ett annat program håller väntas ut i ett par sekunder; hålls det längre
   vägras skrivningen med ord (503, `heldFor`) och inget ändras, aldrig tyst. En text skrivs hel eller inte alls

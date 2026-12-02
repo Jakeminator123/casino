@@ -13,6 +13,8 @@ filmen/
   fullmakt.ts        reglerna i kod: taken, fullmakten, pristabellen (rena funktioner)
   fullmakt.json      hans tak, fullmakten och den enda pristabellen
   betalda-anrop.ts   läsvägen bakom studions sida Beställ (GET /api/anrop)
+  bibliotek/         filmbiblioteket, i Git: registret per person och kamera (viktor-berg/plats4.json) och Runways
+                     betalda original och ankarbilder i mappen bredvid (viktor-berg/plats4/): se nedan
   efterarbete/
     lagg-pa-bord.ts    lägger en filmad dealer på vårt eget bord: klipper ut ur den gröna filmen, `--egen-sko` lägger
                        vår sko, `--docka` byter spårkortet mot vårt eget kort efter dockans tal
@@ -79,6 +81,21 @@ saldot (de två sista gratis).
   bara, och varken task-id, anropets innehåll eller hans ord lämnar servern.
 - **Kontot** väljs före kommandot med `--profil scoutgaming` för Scoutgaming. Förvalet är Casino.
   Nyckelfiler och gemensam liggare beskrivs i [filmens regler](AGENTS.md).
+
+## Filmregistret
+
+`bibliotek/<person>/<kamera>.json` är biblioteket över en persons filmer från en kamera, med personen och kameran som
+`../personen/korningar/` och klippen heter dem (`viktor-berg`, `plats4`), en registerrad per textrad. En rad är ett
+**original** (en betald film från Runway: filen, dess sha256, liggarens order, krediterna, dockinspelningen och tagningen
+den gjordes efter, bildtakten), en **ankarbild** (en betald bild för ett ankare, med bordets läge) eller ett **klipp** (en
+bit av ett original: hur det skrivs i rörelseschemat, `GIV A2M>A3P4C1`, bordet i bilden före och efter, originalets och
+dockans rutor, rörelsefilen och dess märke, grannen när skarven bara håller mot just den, och efterarbetet). Originalen
+och ankarbilderna ligger i Git i `bibliotek/<person>/<kamera>/`, en fil per rad med radens id som namn: de är betalda
+och går inte att göra om. Ett klipp skärs ur originalet efter sin rad och ligger inte i Git; fältet `fil` säger bara var
+en färdig skuren fil ligger i dag. Hans omdöme står som
+numret på hans anteckning. Läs registret med `lasFilmregister(person, kamera)` i `../lagret/filmregister.ts`, som också
+säger om varje klipp är aktuellt (rörelsen är densamma i dag som när filmen gjordes) och vad som inte håller; skriv det
+bara med `skrivFilmregister`, som prövar det mot rörelseschemat och skriver under lagrets lås.
 
 ## Kortet i filmen
 

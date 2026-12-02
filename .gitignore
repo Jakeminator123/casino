@@ -113,6 +113,9 @@ dockan/tagningar/
 !/scenen/media/**
 # - the two plates of the table that the after-work lays every film on (filmen/efterarbete/lagg-pa-bord.ts)
 !/filmen/efterarbete/plattor/**
+# - the film library: Runway's paid originals and paid anchor pictures per person and camera, beside their register
+#   (lagret/filmregister.ts). The clips are cut from the originals after the register and are not kept in Git.
+!/filmen/bibliotek/**
 # Still held back there: the report a build step writes beside a built doll, and Blender's backup copies
 /dockan/bygge/modeller/docka/*.json
 /dockan/bygge/modeller/**/*.blend[0-9]*

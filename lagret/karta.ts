@@ -55,6 +55,7 @@ export const SLAG = {
   foremal: {ord: 'Bord och föremål'},
   rorelser: {ord: 'Rörelser som data'},
   dockfilmer: {ord: 'Dockfilmer'},
+  filmer: {ord: 'Filmer av personer'},
   prov: {ord: 'Prov'},
   vantar: {ord: 'Väntar på dig'},
   matdata: {ord: 'Mätdata'},
@@ -118,7 +119,7 @@ const AVATARER = {sida: 'Avatarer', text: 'Avatarer visar den'};
 
 export const PLATSER: readonly Plats[] = [
   // ── domen: proven ──
-  {id: 'prov', listas: {sida: 'Granska', text: 'Granska visar det'}, mapp: `${DO}/prov`, namn: 'Proven i Granska', slag: 'prov', projekt: DO, git: false, ignore: `/${DO}/prov/`, register: [`${DO}/prov/*/proof.json`, `${DO}/anteckningar.json`, `${DO}/beslut.json`], lasare: ['studion'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja'},
+  {id: 'prov', listas: {sida: 'Granska', text: 'Granska visar det'}, mapp: `${DO}/prov`, namn: 'Proven i Granska', slag: 'prov', projekt: DO, git: false, ignore: `/${DO}/prov/`, register: [`${DO}/prov/*/proof.json`, `${DO}/anteckningar.json`, `${DO}/beslut.json`, `${FI}/bibliotek/*/*.json`], lasare: ['studion'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja'},
   // ── scenen: 3D-scenens media ── Scenens minsta enhet är filen: en rumsbild, en film i ett rum, en miniatyr, en materialkarta. Registren nämner dem en och en.
   {id: 'scenen', mapp: `${SC}/media`, namn: '3D-scenens rum, bilder och bordsmaterial', slag: 'foremal', projekt: SC, git: false, ignore: null, register: [`${SC}/rum.json`, `${SC}/material.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barnbarn', under: {rooms: 'Rum', thumbs: 'Miniatyr', materials: 'Material'}, visas: 'media', radera: 'ja'},
   // ── repots rot: verktygens eget på datorn ──
@@ -142,7 +143,11 @@ export const PLATSER: readonly Plats[] = [
   // är då ingen enhet här, så den skrivs inte över och tas inte bort från sidan. Inspelningarna heter efter tagningen eller
   // lyftet de är gjorda av (lyftetFor nedan), och filmens tagning (<filmen>.tagning.json) är samma enhet som filmen. ──
   {id: 'tagningar', listas: {sida: 'Dockan', text: 'Dockan visar den'}, mapp: `${DK}/tagningar`, namn: 'Tagningarna i Dockan: det du har ställt in ovanpå en rörelse', slag: 'rorelser', projekt: DK, git: false, ignore: null, register: [], lasare: ['dockan'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
-  {id: 'inspelningar', mapp: `${DK}/inspelningar`, namn: 'Dockans inspelningar i editorn', slag: 'dockfilmer', projekt: DK, git: false, ignore: `/${DK}/inspelningar/`, register: [`${DK}/rorelser/lyft-*.json`], lasare: ['dockan', 'studion'], gratis: true, hur: 'editorn filmar rörelsen igen', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  {id: 'inspelningar', mapp: `${DK}/inspelningar`, namn: 'Dockans inspelningar i editorn', slag: 'dockfilmer', projekt: DK, git: false, ignore: `/${DK}/inspelningar/`, register: [`${DK}/rorelser/lyft-*.json`, `${FI}/bibliotek/*/*.json`], lasare: ['dockan', 'studion'], gratis: true, hur: 'editorn filmar rörelsen igen', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
+  // ── filmen: filmbiblioteket. Runways betalda original och ankarbilder per person och kamera, med registret bredvid
+  // (filmen/bibliotek/<person>/<kamera>.json, lagret/filmregister.ts). Git har allt här: det går inte att göra om. Klippen
+  // skärs ur originalen efter registret och ligger inte här. ──
+  {id: 'filmbiblioteket', mapp: `${FI}/bibliotek`, namn: 'Filmbiblioteket: Runways original och ankarbilderna, per person och kamera', slag: 'filmer', projekt: FI, git: true, ignore: null, register: [`${FI}/bibliotek/*/*.json`], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
   // ── filmen: efterarbetet. Plattorna är bordet ensamt och bordet med skon genom livebordets kamera: indata, inga inspelningar. ──
   {id: 'plattor', mapp: `${FI}/efterarbete/plattor`, namn: 'Bordets plattor till filmens efterarbete', slag: 'foremal', projekt: FI, git: false, ignore: null, register: [], lasare: ['verktyg'], gratis: true, hur: 'editorn filmar bordet igen (receptet står i filmen/efterarbete/lagg-pa-bord.ts)', delning: 'barn', visas: 'media', radera: 'aldrig', aldrig: 'Indata till filmens efterarbete: varje film läggs på dem.'},
   // ── live-bj: mätningen av livebordet. Film av riktiga dealrar: visas aldrig, bara storlek och antal. ──
@@ -188,6 +193,7 @@ export const PEKARE: readonly {fil: string; ord: string; en: string; flera: stri
   {fil: `${PE}/ny_dealer.py`, ord: 'En ny dealer ur bilder', en: 'En ny dealer ur bilder läser den', flera: '', kod: true},
   {fil: `${DK}/rorelsekatalog.json`, ord: 'Rörelseschemat', en: 'Rörelseschemat nämner den', flera: ''},
   {fil: `${DO}/prov/*/proof.json`, ord: 'Proven', en: 'Ett prov pekar på den', flera: 'prov pekar på den'},
+  {fil: `${FI}/bibliotek/*/*.json`, ord: 'Filmregistret', en: 'Filmregistret nämner den', flera: 'filmregister nämner den'},
 ];
 
 const TAL = ['noll', 'en', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv'];
