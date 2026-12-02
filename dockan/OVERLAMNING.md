@@ -20,6 +20,10 @@ Viktors tolv levererade personfilmer visar rörelserna före denna ändring. På
 
 ## Startprompt för nästa agent
 
+Jakob kommenterade den äldre beslutsfilmen för Viktor i Granska (anteckning 313). När dealern visar vems tur det är vill han se pekfingret riktat mot spelaren och gärna lillfingersidan nedåt. Den nyare pekfingerfilmen visar alla sju platser. Vid plats 4 skymmer fingrarna varandra. [Öppna Viktors sju pekningar](http://127.0.0.1:4319/studio/granska/?prov=viktor-pekar-med-pekfingret-kamera4-20261202&fil=02-viktor-pekar-med-pekfingret.mp4).
+
+I anteckning 314 tycker Jakob att händerna ser överdrivet stora ut i ruta 24 i Viktors äldre personfilm av insatserna. Frågan om proportionerna är öppen. Jämför med motsvarande dockinspelning innan du ändrar något mått. [Öppna filmen av insatserna](http://127.0.0.1:4319/studio/granska/?prov=viktor-rorelsebibliotek-plats4-20261201&fil=04-viktor-runway-insats-och-oppningsgiv.mp4).
+
 > Börja på aktuell `main` och läs avsnittet om kortgreppet ovan. Handbytet är godkänt. Om Jakob har svarat om film 09, spara hans ord på den filmen. Om han vill justera greppet, gör ändringen på grunddockan, pröva den även på Viktor och Camila och visa före och efter i chatten. Grunddockans [Schema](http://127.0.0.1:4319/studio/karta/?vy=schema&docka=grund&saknas=1) och [Rundan](http://127.0.0.1:4319/studio/karta/?vy=runda&docka=grund&rundkort=23000400) visar vägen via ankaren till en bestämd giv eller skarv.
 
 ## Öppna trädet

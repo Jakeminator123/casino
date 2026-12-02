@@ -952,6 +952,27 @@
         "at": "2026-12-02T14:33:23.680Z"
       },
       "read": "2026-12-02T14:33:23.680Z"
+    },
+    {
+      "id": 313,
+      "proof": "viktor-rorelsebibliotek-plats4-20261201",
+      "file": "02-viktor-beslut-och-insamling-plats-4.mp4",
+      "choice": null,
+      "text": "Pekning till spelare ska vara med pekfinger och kanske i övrigt knuten näve som också kanske ska på vägen göra att handens lillfinger, ltså handensundersida pekar nedåt. Om du inte förstår det sista jag menar, prova iaf pekning med pekfinger",
+      "at": "2026-12-02T14:44:49.521Z",
+      "answer": {
+        "text": "Jag har sparat pekfingret som ditt val för att visa vems tur det är. I den nyare filmen pekar Viktor mot alla sju platser. Lillfingersidans vridning syns tydligast vid plats 6 och 7. Filmen heter 02-viktor-pekar-med-pekfingret i provet Viktor pekar med pekfingret, kamera 4.",
+        "at": "2026-12-02T14:46:29.452Z"
+      },
+      "read": "2026-12-02T14:46:29.452Z"
+    },
+    {
+      "id": 314,
+      "proof": "viktor-rorelsebibliotek-plats4-20261201",
+      "file": "04-viktor-runway-insats-och-oppningsgiv.mp4",
+      "choice": null,
+      "text": "ruta 24.. Vktr/grunddockan har överdrivet stora händer",
+      "at": "2026-12-02T14:45:27.816Z"
     }
   ]
 }
