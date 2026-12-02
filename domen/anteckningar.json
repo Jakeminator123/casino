@@ -710,7 +710,12 @@
       "file": "01-viktor-egna-kort-plats-1.mp4",
       "choice": "inte-bra",
       "text": "Ganska bra faktist.. Men lite typ armryckingar blir av",
-      "at": "2026-12-01T21:28:53.394Z"
+      "at": "2026-12-01T21:28:53.394Z",
+      "answer": {
+        "text": "Vid 1,97 s i film 01 kastade Viktors vänstra handled 8,6 cm och gick tillbaka 6,5 cm när kortet reste sig. Greppet bytte då från pekfingret till lillfingret i en enda ruta. Pekfingret håller nu kvar kontakten och stegen är 2,0 och 0,8 cm. Bild 02 jämför ruta 58–60 från samma kamera. Film 03 visar Viktors två egna kort och vändningen från kamera 4 i normal fart.",
+        "at": "2026-12-02T15:47:33.059Z"
+      },
+      "read": "2026-12-02T15:47:33.059Z"
     },
     {
       "id": 289,
