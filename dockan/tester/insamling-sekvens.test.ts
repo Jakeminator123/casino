@@ -23,6 +23,10 @@ test('två spelarklipp bär två och sedan sju kort till ett gemensamt slaskklip
   assert.deepEqual(fyra.efter, fem.fore);
   assert.deepEqual(fem.efter, slask.fore);
   assert.deepEqual(slask.fore.paFilten, []);
+  const forsta = m.frames.findIndex(r => r.bord?.some(b => b.plats === 'hand' && b.antal === 3));
+  const huvud = m.frames.slice(forsta, fem.tillRuta + 1).map(r => r.h);
+  const stracka = huvud.slice(1).reduce((sum, p, i) => sum + avstand(p, huvud[i]), 0);
+  assert.ok(stracka < 0.06, 'armen tar de fem korten på plats 5 med mindre än sex centimeters huvudrörelse');
   assert.ok(slask.slappRuta! > slask.franRuta && slask.slappRuta! < slask.tillRuta);
 });
 const lyft = (namn: string) => ({namn, rorelse: las(namn) as Motion});

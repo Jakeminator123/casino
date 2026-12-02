@@ -4,8 +4,10 @@ import {CARD, add, cross, dot, length, mul, sub, unit, type Vec3} from '../../st
 import {LIVE, liveCardCorners, liveCardHeading, liveCardOutline, liveOverlap} from '../../standarden/table-live.ts';
 import {skivan, BALL} from '../kropp/lyft.ts';
 import {arm, turned} from '../kropp/body.ts';
+import {dollNamed, type Doll} from '../kropp/doll.ts';
+import {armIBalenAv, BALEN, iRullen} from '../verktyg/lyft/armen.ts';
 import {oppnaBartummen, tumstodPaBunten} from '../kropp/bartumme.ts';
-import {nypMedTummen, nypPaKortytan, swung} from '../kropp/hand-pose.ts';
+import {nypMedTummen, nypPaKortytan} from '../kropp/hand-pose.ts';
 import {handFaults} from '../kropp/hand-rule.ts';
 import {foljBenen} from './filmens-ben.ts';
 import type {Bordssak, Frame, Motion, Sekvens} from './rorelse.ts';
@@ -84,9 +86,9 @@ function ledMotHand(axel: Vec3, w: Vec3, pol: Vec3, ben: {upperArm: number; fore
   return {...bas, elbow: bage(hi)};
 }
 
-function underHanden(f: Frame, bunt: Bordssak, mal: Lage, hip: Vec3): Frame {
+function underHanden(f: Frame, bunt: Bordssak, mal: Lage, hip: Vec3, docka: Doll, medBunt: (r: Frame) => Frame = r => r): Frame {
   const start = lage(bunt), d = sub(mal.c, start.c), handvinkel = vinkel(mal.yaw - start.yaw);
-  if (length(d) < 1e-8 && Math.abs(handvinkel) < 1e-8) return f;
+  if (length(d) < 1e-8 && Math.abs(handvinkel) < 1e-8) return medBunt(f);
   const balvinkel = vinkel(kurs(mal.c, hip) - kurs(start.c, hip));
   const deltar = (s: Sida) => f[s].p.some(p => luftTillBunt(p, bunt) < 0.016);
   const aktiva = sidor.filter(deltar);
@@ -95,9 +97,28 @@ function underHanden(f: Frame, bunt: Bordssak, mal: Lage, hip: Vec3): Frame {
   const mitt = (p: Vec3[]) => mul(p.reduce((a, b) => add(a, b), [0, 0, 0]), 1 / p.length);
   const fran = unit(sub(mitt(aktiva.map(s => vrid(f[s].s, hip, balvinkel))), hip));
   const till = unit(sub(mitt(aktiva.map(s => tillKort(f[s].s))), hip));
-  // Vrid bålen om höften mot de aktiva axlarnas nya läge. Samma vridning
-  // bevarar avståndet mellan axlarna, ryggradens längd och huvudets läge på den.
-  const foljBalen = (p: number[]) => add(hip, swung(sub(vrid(p, hip, balvinkel), hip), fran, till));
+  // Vid samma spelares hög kan armen oftast nå nästa kort själv. Låt bålen
+  // följa en liten del av handen, och luta mer först när armens räckvidd kräver det.
+  const axel = cross(fran, till), norm = length(axel), vridaxel = unit(axel);
+  const lutning = Math.atan2(norm, dot(fran, till));
+  const bal = (p: number[], andel: number) => {
+    const kringHoften = sub(vrid(p, hip, andel * balvinkel), hip);
+    return norm < 1e-9 ? add(hip, kringHoften) : add(hip, turned(kringHoften, vridaxel, andel * lutning));
+  };
+  const nar = (andel: number) => aktiva.every(s => {
+    const h = f[s], rackvidd = length(sub(h.e as Vec3,h.s as Vec3)) + length(sub(h.w as Vec3,h.e as Vec3));
+    return length(sub(tillKort(h.p[0]),bal(h.s,andel))) <= rackvidd - 0.006;
+  });
+  let andel = 0.15;
+  if (!nar(andel)) {
+    let lo = andel, hi = 1;
+    for (let i=0; i<10; i++) {
+      const mitt = (lo + hi) / 2;
+      if (nar(mitt)) hi = mitt; else lo = mitt;
+    }
+    andel = hi;
+  }
+  const foljBalen = (p: number[]) => bal(p, andel);
   const led = (s: Sida) => {
     const h = f[s], vid = aktiva.includes(s), axel = foljBalen(h.s);
     const ben = {upperArm: avstand(h.e as Vec3, h.s as Vec3), forearm: avstand(h.w as Vec3, h.e as Vec3)};
@@ -109,7 +130,7 @@ function underHanden(f: Frame, bunt: Bordssak, mal: Lage, hip: Vec3): Frame {
         + (j ? BALL(j) : 0.0185) + fri - p[1]));
       punkter = punkter.map(p => add(p, [0, lyft, 0]));
     }
-    const w = punkter[0], ut = unit(sub(vrid(h.s, hip, balvinkel), vrid(f[s === 'L' ? 'R' : 'L'].s, hip, balvinkel)));
+    const w = punkter[0], ut = unit(vrid(sub(h.s as Vec3, f[s === 'L' ? 'R' : 'L'].s as Vec3), [0,0,0], andel * balvinkel));
     const bor = vid ? tillKort(h.e) : add(foljBalen(h.e), sub(w, foljBalen(h.w)));
     const pol = add(sub(bor, axel), mul(add(mul(ut, 0.82), [0, vid ? 0 : 0.8, 0.18]), length(d)));
     const ik = vid ? ledMotHand(axel, w, pol, ben, unit(sub(punkter[9], w))) : arm(axel, w, pol, ben);
@@ -120,8 +141,24 @@ function underHanden(f: Frame, bunt: Bordssak, mal: Lage, hip: Vec3): Frame {
     }
     return {...h, s: axel, e: ik.elbow, w: ik.wrist, p: punkter.map(p => add(p, sub(ik.wrist, w)))};
   };
-  return {...f, L: led('L'), R: led('R'), h: foljBalen(f.h), g: add(f.g as Vec3, d),
-    ...(f.hv ? {hv: add(f.hv as Vec3, d)} : {})};
+  const stallning = () => medBunt({...f, L: led('L'), R: led('R'), h: foljBalen(f.h), g: add(f.g as Vec3, d),
+    ...(f.hv ? {hv: add(f.hv as Vec3, d)} : {})});
+  const fria = (pose: Frame) => sidor.every(s => {
+    const h = pose[s], rulle = iRullen(h as Parameters<typeof iRullen>[0], docka);
+    return rulle.arm < 0.0007 && rulle.hand < 0.0007 &&
+      armIBalenAv(pose.R.s as Vec3, pose.L.s as Vec3, hip, h.s as Vec3, h.e as Vec3, h.w as Vec3, docka) < BALEN.tol - 0.0004;
+  });
+  let pose = stallning();
+  if (!fria(pose)) {
+    let lo = andel, hi = 1;
+    for (let i=0; i<10; i++) {
+      andel = (lo + hi) / 2;
+      if (fria(stallning())) hi = andel; else lo = andel;
+    }
+    andel = hi;
+    pose = stallning();
+  }
+  return pose;
 }
 
 /** Håll ett slutet tumgrepp även när den verkliga bunten är tjockare eller tunnare. */
@@ -286,7 +323,7 @@ function filmensDealerupptag(m: Motion, original: Frame[]): Frame | null {
   }
   const mal = original.find(f => !f.bord?.some(o => o.plats === 'D')), b = bast && buren(bast);
   if (!bast || !b || !mal) return null;
-  const riktad = underHanden(bast, b, lage(d), m.hip as Vec3);
+  const riktad = underHanden(bast, b, lage(d), m.hip as Vec3, dollNamed(m.doll ?? 'grund'));
   return {...riktad, bord: mal.bord!.map(obj => obj.plats === 'hand' ? {...obj, c: [...d.c], yaw: d.yaw} : obj)};
 }
 
@@ -330,8 +367,8 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
   const konturer = new Map(kvar.map(k => [k, kontur(k)]));
   const valda = new Set(kvar.map(k => k.plats!.split('.')[0]));
   const vag = tillKallansSlut(m, vagForPlatser(m, original, valda));
-  const frames: Frame[] = [], hip = m.hip as Vec3;
-  const lagg = (f: Frame, bunt?: Bordssak, vid?: Lage, vidUpptag = false, nyssUpptaget = false) => {
+  const frames: Frame[] = [], hip = m.hip as Vec3, docka = dollNamed(m.doll ?? 'grund');
+  const medBunt = (f: Frame, bunt?: Bordssak, vid?: Lage, vidUpptag = false, nyssUpptaget = false) => {
     const antal = lagda.length - kvar.length, frame = {...f};
     const mall = bunt && {...bunt, ...(vid ?? {})};
     frame.filmgrepp = mall && !mall.tumgrepp && Math.min(...f.L.p.map(p => luftTillBunt(p, mall))) < Math.min(...f.R.p.map(p => luftTillBunt(p, mall))) ? 'L' : 'R';
@@ -360,13 +397,13 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
         }
       }
     }
-    frames.push(frame);
+    return frame;
   };
   for (const [i, f] of vag.entries()) {
     const bunt = f.bord?.find(b => b.plats === 'hand' || b.plats === 'lada');
     const fore = vag[i - 1]?.bord ?? [];
     const stol = fore.find(b => b.plats && valda.has(b.plats) && !f.bord?.some(s => s.plats === b.plats));
-    lagg(f, bunt);
+    frames.push(medBunt(f, bunt));
     if (!stol || !bunt) continue;
     const start = lage(bunt);
     let nu = start;
@@ -378,7 +415,7 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
       for (let j = 1; j <= steg; j++) {
         const u = j / steg, k = u * u * (3 - 2 * u);
         const vid = {c: add(nu.c, mul(d, k)), yaw: nu.yaw + v * k};
-        lagg(underHanden(f, bunt, vid, hip), bunt, vid);
+        frames.push(underHanden(f, bunt, vid, hip, docka, r => medBunt(r, bunt, vid)));
       }
       nu = {...mal, yaw: nu.yaw + v};
     };
@@ -390,8 +427,7 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
       const kort = fria.reduce((a, b) => avstand(nu.c, a.c) <= avstand(nu.c, b.c) ? a : b);
       grupp.splice(grupp.indexOf(kort), 1);
       framTill(lage(kort));
-      const stallaHanden = underHanden(f, bunt, nu, hip);
-      lagg(stallaHanden, bunt, nu, true);
+      frames.push(underHanden(f, bunt, nu, hip, docka, r => medBunt(r, bunt, nu, true)));
       const hand = frames.at(-1)!;
       const bar = hand.bord?.find(b => b.plats === 'hand') ?? kort;
       if (!sidor.some(s => hand[s].p.some(p => luftTillBunt(p, bar) <= 0.012))) {
@@ -401,7 +437,7 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
       // Kortet utgör nu buntens understa lager, med samma mittpunkt och vinkel.
       kvar.splice(kvar.indexOf(kort), 1);
       lager.unshift({...kort.kortlagen[0], x: 0, z: 0, yaw: vinkel(kort.yaw - nu.yaw)});
-      lagg(stallaHanden, bunt, nu, false, true);
+      frames.push(underHanden(f, bunt, nu, hip, docka, r => medBunt(r, bunt, nu, false, true)));
     }
     framTill(start);
   }
