@@ -70,7 +70,8 @@ Kommandona körs från repots rot.
 - **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det (studions sidor, och
   agentens kort i Beslut med `../domen/verktyg/beslut.ts`), den externa domarens tak prövas och bokas under det, liggarna
   över maskinerna hos RunPod läses och skrivs under det (`../live-bj/verktyg/sam_runpod.ts`, i huvudkopian),
-  filmregistren skrivs under det (`filmregister.ts skrivFilmregister`), och en
+  filmregistren skrivs under det (`filmregister.ts skrivFilmregister`), klippen skärs under det, ett i taget per
+  person och kamera (`../filmen/klipp.ts`), och en
   radering eller ett svep i taget går under raderingens; liggaren över betalda anrop till Runway har sitt eget lås
   (`../filmen/liggare.ts`). Ett register som ett annat program håller väntas ut i ett par sekunder; hålls det längre
   vägras skrivningen med ord (503, `heldFor`) och inget ändras, aldrig tyst. En text skrivs hel eller inte alls

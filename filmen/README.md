@@ -15,8 +15,9 @@ filmen/
   betalda-anrop.ts   läsvägen bakom studions sida Beställ (GET /api/anrop)
   bibliotek/         filmbiblioteket, i Git: registret per person och kamera (viktor-berg/plats4.json) och Runways
                      betalda original och ankarbilder i mappen bredvid (viktor-berg/plats4/): se nedan
-  klipp/             inte i Git: de skurna klippen per person eller docka och kamera (<vem>/<kamera>/), med spellistorna
-                     bredvid (<namn>.spellista.json); skärs ur originalen efter registret och görs om
+  klipp.ts           skär klippen ur originalen efter registret och skriver spellistan, bara när alla delar finns: se nedan
+  klipp/             inte i Git: de skurna klippen per person eller docka och kamera (<vem>/<kamera>/), var och en med
+                     sin nyckel (<klipp>.nyckel), och spellistorna bredvid (<namn>.spellista.json); görs om
   efterarbete/
     lagg-pa-bord.ts    lägger en filmad dealer på vårt eget bord: klipper ut ur den gröna filmen, `--egen-sko` lägger
                        vår sko, `--docka` byter spårkortet mot vårt eget kort efter dockans tal
@@ -93,11 +94,29 @@ den gjordes efter, bildtakten), en **ankarbild** (en betald bild för ett ankare
 bit av ett original: hur det skrivs i rörelseschemat, `GIV A2M>A3P4C1`, bordet i bilden före och efter, originalets och
 dockans rutor, rörelsefilen och dess märke, grannen när skarven bara håller mot just den, och efterarbetet). Originalen
 och ankarbilderna ligger i Git i `bibliotek/<person>/<kamera>/`, en fil per rad med radens id som namn: de är betalda
-och går inte att göra om. Ett klipp skärs ur originalet efter sin rad och ligger inte i Git; fältet `fil` säger bara var
-en färdig skuren fil ligger i dag. Hans omdöme står som
-numret på hans anteckning. Läs registret med `lasFilmregister(person, kamera)` i `../lagret/filmregister.ts`, som också
-säger om varje klipp är aktuellt (rörelsen är densamma i dag som när filmen gjordes) och vad som inte håller; skriv det
-bara med `skrivFilmregister`, som prövar det mot rörelseschemat och skriver under lagrets lås.
+och går inte att göra om. Hans omdöme står som numret på hans anteckning. Läs registret med
+`lasFilmregister(person, kamera)` i `../lagret/filmregister.ts`, som också säger om varje klipp är aktuellt (rörelsen är
+densamma i dag som när filmen gjordes) och vad som inte håller; skriv det bara med `skrivFilmregister`, som prövar det
+mot rörelseschemat och skriver under lagrets lås.
+
+Ett klipp skärs ur originalet efter sin rad med `klipp.ts` och ligger utanför Git i `klipp/<person>/<kamera>/`, med
+radens id som namn och snedstrecket som två bindestreck (`runda56-1191-1741--037-till-skon.mp4`); fältet `fil` i
+registret säger bara var en äldre skuren fil ligger. Snittet är bildexakt: originalets rutor första till sista, båda
+med, så att två klipp i följd delar skarvrutan och den är samma bild i båda. Ett klipp görs i steg, en fil per steg:
+snittet, radens eget efterarbete när raden säger ett (`…tom-slask-1.mp4`), och den variant som den som spelar ber om för
+hela listan (`…utskuren-1.webm`). Efterarbetena står vid namn och version i `EFTERARBETEN` i `klipp.ts`; ett som saknas
+där görs inte, och raden säger det. Bredvid varje fil ligger dess nyckel (`<fil>.nyckel`): originalets sha256,
+rutorna, bildtakten, stegen och skärningens version. En fil vars nyckel stämmer med raden lämnas, annars görs den om,
+så ett klipp sparas aldrig för hand.
+
+| Kommando | Gör |
+| --- | --- |
+| `node filmen/klipp.ts <person> <kamera> [id …]` | skär de klipprader som saknas (utan id: alla), ett i taget, och säger vad som inte gick och varför |
+| `… --variant <namn>` | gör varianten av dem (`utskuren`) |
+| `… --spellista <namn>` | skriver `klipp/<person>/<kamera>/<namn>.spellista.json` som scenen spelar, bara när alla delar finns |
+
+Scenen gör samma sak med `spellista(person, kamera, namn, ider, {variant})` innan något spelas, och `forbered` säger
+vad som är klart och vad som inte gick.
 
 ## Kortet i filmen
 
