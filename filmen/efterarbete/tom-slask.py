@@ -20,7 +20,7 @@ dess nedre del är klart vitare än den tomma (KORT) läggs den tomma lådan in,
 en hand, en ärm eller kort som faller, det som skiljer sig både från lådan med korten som filmen visar den stilla
 (medianen över originalets rutor där lådan har kort men ska vara tom) och från den tomma. I klippet som släpper bunten slutar det när bunten har fallit i lådan (det framför
 täcker en femtedel av lådans nedre del i åtta rutor i rad), med fyra rutor där den tomma lådan tonas bort. Inget utanför lådan ändras: bara de
-bildpunkter som lappas skrivs om, och klippet kodas en gång (utan-liggande-kort.py KODNING). Ett klipp där inget lappas
+bildpunkter som lappas skrivs om, och klippet kodas en gång utan förlust i full färgupplösning (utan-liggande-kort.py KODNING). Ett klipp där inget lappas
 kopieras bit för bit. Om en ruta lappas avgörs av originalet och rutans nummer där, så att skarvrutan som två klipp delar
 blir samma bild i båda. Lådans poäng och den stilla lådan sparas per original i .runtime/tom-slask/.
 
@@ -45,7 +45,8 @@ ulk = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ulk)
 ROT = ulk.ROT
 RUNTIME = ROT / '.runtime' / 'tom-slask'
-EFTERARBETE = {'namn': 'tom-slask', 'version': 1}  # som filmregistrets klipp säger efterarbetet
+# som filmregistrets klipp säger efterarbetet; version 2: utan förlust i full färgupplösning (utan-liggande-kort.py KODNING)
+EFTERARBETE = {'namn': 'tom-slask', 'version': 2}
 KORT = 0.25       # så mycket vitare än den tomma lådans nedre del (andel bildpunkter): kort i lådan
 FRAMFOR = 22      # så mycket skiljer något framför lådan från både den stilla och den tomma lådan
 TONA = 4           # så många rutor tonas den tomma lådan bort när bunten faller i den
@@ -85,7 +86,7 @@ def poang(original, ram, nedre, omr):
     lådan. Sparas i .runtime/tom-slask/ med originalets storlek som nyckel."""
     original = Path(original)
     fil = RUNTIME / f'poang-{original.stem}.json'
-    nyckel = {'storlek': original.stat().st_size, 'ram': list(ram), 'matt': 'vitt, hud'}
+    nyckel = {'storlek': original.stat().st_size, 'ram': list(ram), 'matt': 'vitt, hud', 'avkodning': 'yuv444p'}
     try:
         j = json.loads(fil.read_text(encoding='utf-8'))
         if j.get('nyckel') == nyckel:
@@ -165,7 +166,7 @@ def stilla_lada(original, rader, rad, ram, nedre, omr, ref_gra, R, ring):
     tider = [tider[i] for i in np.linspace(0, len(tider) - 1, min(len(tider), 40)).round().astype(int)]
     fil = RUNTIME / f'stilla-{original.stem}.npz'
     nyckel = RUNTIME / f'stilla-{original.stem}.json'
-    j = {'storlek': original.stat().st_size, 'ram': list(ram), 'tider': tider, 'referens': float(R.sum())}
+    j = {'storlek': original.stat().st_size, 'ram': list(ram), 'tider': tider, 'referens': float(R.sum()), 'avkodning': 'yuv444p'}
     try:
         if json.loads(nyckel.read_text(encoding='utf-8')) == j:
             d = np.load(fil)
@@ -252,36 +253,52 @@ def lappa_rutor(I, Rj, stilla, styrka, slapper, omr, nedre, mjuk):
     return ut, alfor, fall
 
 
-def gor(klipp, original, rad, ut, docka='viktor'):
+def gor(klipp, original, rad, ut, docka='viktor', rader=None):
     """Efterarbetet tom-slask för en rad i filmregistret: klipp är snittet, original det levererade originalet, rad
-    registrets rad, ut filen som skrivs. Ger {rutor, bild: [bredd, höjd]} och vad som gjordes."""
+    registrets rad, ut filen som skrivs (rader: registrets rader, för ett prov; annars ur filmen/bibliotek/). Ger {rutor,
+    bild: [bredd, höjd]} och vad som gjordes, först när den färdiga filen finns under sitt namn med radens rutor. Går klippet
+    eller originalet inte att läsa till slutet, slutar FFmpeg med ett fel eller blir rutorna inte radens, kastar det och
+    lämnar ingen fil (inte heller en halv eller den tillfälliga). Radens version av efterarbetet läses inte."""
     klipp, original, ut = Path(klipp), Path(original), Path(ut)
     if isinstance(rad, (str, Path)) and Path(str(rad)).suffix == '.json' and Path(str(rad)).exists():
         rad = json.loads(Path(rad).read_text(encoding='utf-8'))
     elif isinstance(rad, str):
         rad = json.loads(rad)
-    _, rader = ulk.filmregistret(rad)
-    w, h = (int(v) for v in ulk.probe(klipp, 'width,height')[:2])
-    fps = ulk.probe(klipp, 'r_frame_rate')[0]
-    ram, mjuk, omr, nedre, ring = ladan(w, h, docka)
+    if rader is None:
+        _, rader = ulk.filmregistret(rad)
     a, b = int(rad['rutor'][0]), int(rad['rutor'][1])
+    antal = b - a + 1
+    n_in, (w, h) = ulk.rakna(klipp)
+    if n_in != antal:
+        raise RuntimeError(f'{klipp.name} har {n_in} rutor, raden säger {antal}.')
+    n_org, _ = ulk.rakna(original)
+    if n_org <= b:
+        raise RuntimeError(f'{original.name} har {n_org} rutor, raden går till ruta {b}.')
+    fps = ulk.probe(klipp, 'r_frame_rate')[0]
     tom, slapper = tom_tid(rad)
-    svar = {'efterarbete': EFTERARBETE}
+    svar = {'efterarbete': EFTERARBETE, 'lappadeRutor': 0}
     ut.parent.mkdir(parents=True, exist_ok=True)
     tmp = ut.with_name(ut.stem + '.halv' + ut.suffix)
+    try:
+        status = gor_i(klipp, original, rad, rader, tmp, w, h, fps, a, tom, slapper, docka, svar, n_org)
+        n, bild = ulk.lamna(tmp, ut, antal)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+    return {'rutor': n, 'bild': bild, **svar, 'status': status}
 
-    def kopia(status):
-        shutil.copyfile(klipp, tmp)
-        os.replace(tmp, ut)
-        n = int(ulk.probe(ut, 'nb_frames')[0])
-        return {'rutor': n, 'bild': [w, h], **svar, 'status': status, 'lappadeRutor': 0,
-                'utanfor': {'medel': 0, 'storst': 0, 'over4': 0}}
 
+def gor_i(klipp, original, rad, rader, tmp, w, h, fps, a, tom, slapper, docka, svar, n_org):
+    """gor utan sina prov: skriver tmp (en kopia av klippet, eller klippet med den tomma lådan) och ger status i ord."""
     if not tom:
-        return kopia('oförändrad: lådan har kort när klippet börjar')
+        shutil.copyfile(klipp, tmp)
+        svar['utanfor'] = {'medel': 0, 'storst': 0, 'over4': 0}
+        return 'oförändrad: lådan har kort när klippet börjar'
+    ram, mjuk, omr, nedre, ring = ladan(w, h, docka)
     ref = referens(rad, rader, ram, nedre, omr)
     if ref is None:
-        return kopia('oförändrad: ingen tom låda att ta')
+        shutil.copyfile(klipp, tmp)
+        svar['utanfor'] = {'medel': 0, 'storst': 0, 'over4': 0}
+        return 'oförändrad: ingen tom låda att ta'
     rid, rfil, rtider, rgra = ref
     svar['referens'] = {'original': rid, 'rutor': [rtider[0], rtider[-1]], 'antal': len(rtider), 'vithet': rgra}
     R = tom_lada(rfil, rtider, w, h, ram)
@@ -290,18 +307,24 @@ def gor(klipp, original, rad, ut, docka='viktor'):
     # Allt som avgör om en ruta lappas räknas ur originalet och rutans nummer där, inte ur klippet: två klipp i följd delar
     # skarvrutan, och den ska bli samma bild i båda.
     gra, hand = poang(original, ram, nedre, omr)
+    if len(gra) != n_org:
+        raise RuntimeError(f'{original.name} gick att läsa till ruta {len(gra)}, inte till slutet ({n_org}).')
     stilla, flytt = stilla_lada(original, rader, rad, ram, nedre, omr, rgra, R, ring)
     if stilla is None:
-        return kopia('oförändrad: lådan är tom i hela originalet')
+        shutil.copyfile(klipp, tmp)
+        svar['utanfor'] = {'medel': 0, 'storst': 0, 'over4': 0}
+        return 'oförändrad: lådan är tom i hela originalet'
     Rj = np.clip(R + flytt, 0, 255)
     svar['ljus'] = [round(float(x), 1) for x in flytt]
     lappa = tidslinje(gra, rgra)
-    styrka = np.array([float(lappa[min(a + t, len(lappa) - 1)]) for t in range(len(I))], np.float32)
+    styrka = np.array([float(lappa[a + t]) for t in range(len(I))], np.float32)
     ut_rutor, alfor, fall = lappa_rutor(I, Rj, stilla, styrka, slapper, omr, nedre, mjuk)
     if fall is not None:
         svar['slapp'] = a + fall
     if not any((al > ulk.ANDRAD).any() for al in alfor):
-        return kopia('oförändrad: lådan är redan tom')
+        shutil.copyfile(klipp, tmp)
+        svar['utanfor'] = {'medel': 0, 'storst': 0, 'over4': 0}
+        return 'oförändrad: lådan är redan tom'
     kodare = ulk.Kodare(tmp, w, h, fps, len(rutor))
     andrade = np.zeros(len(rutor), bool)
     try:
@@ -312,26 +335,23 @@ def gor(klipp, original, rad, ut, docka='viktor'):
     finally:
         kodare.stang()
     if kodare.antal != len(rutor):
-        tmp.unlink(missing_ok=True)
         raise RuntimeError(f'{kodare.antal} rutor skrevs, {len(rutor)} väntades.')
-    # utanför lådans område (med en bildpunkt till, och färgens 2 x 2-block) ska utfilen vara indata
+    # utanför lådans område ska utfilen vara indata, bildpunkt för bildpunkt (kodningen är utan förlust)
     fore_m = np.zeros((h, w), bool)
     x0, y0, x1, y1 = ram
-    fore_m[y0:y1, x0:x1] = ulk.vidga(omr, 3)
-    ute_y, ute_c = ~fore_m, ~ulk.vidga(fore_m.reshape(h // 2, 2, w // 2, 2).any((1, 3)), 1)
+    fore_m[y0:y1, x0:x1] = mjuk > 0
     summa, antal, storst, over4 = 0.0, 0, 0, 0
     for (ya, ua, va), (yb, ub, vb) in zip(rutor, ulk.avkoda(tmp, w, h)):
-        for p, q, m in ((ya, yb, ute_y), (ua, ub, ute_c), (va, vb, ute_c)):
-            d = np.abs(p.astype(np.int16) - q)[m]
+        for p, q in ((ya, yb), (ua, ub), (va, vb)):
+            d = np.abs(p.astype(np.int16) - q)[~fore_m]
             summa += float(d.sum())
             antal += d.size
             storst = max(storst, int(d.max()))
             over4 += int((d > 4).sum())
-    os.replace(tmp, ut)
-    n = int(ulk.probe(ut, 'nb_frames')[0])
-    return {'rutor': n, 'bild': [w, h], **svar, 'status': 'behandlad', 'lappadeRutor': int(andrade.sum()),
-            'utanfor': {'medel': round(summa / max(1, antal), 3), 'storst': storst, 'over4': round(over4 / max(1, antal), 5)},
-            'farg': {'fore': ','.join(ulk.farg(klipp)), 'efter': ','.join(ulk.farg(ut))}}
+    svar['lappadeRutor'] = int(andrade.sum())
+    svar['utanfor'] = {'medel': round(summa / max(1, antal), 3), 'storst': storst, 'over4': round(over4 / max(1, antal), 5)}
+    svar['farg'] = {'fore': ','.join(ulk.farg(klipp)), 'efter': ','.join(ulk.farg(tmp))}
+    return 'behandlad'
 
 
 def main():

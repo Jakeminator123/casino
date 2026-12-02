@@ -3,8 +3,9 @@
 // och rosa märke landar, en hand med skugga och en mörk ärm går över det och klippets eget kort till sist landar delvis
 // ovanpå: kortet är borta där det syns och filten under är filten (med handens skugga på), handens och ärmens bildpunkter
 // är orörda, och det egna kortet står kvar bit för bit; inget av kortets turkos eller rosa är kvar, också i en djup skugga
-// och intill handen; och utanför korten är bilden indata: bara ändrade bildpunkter skrivs, och kodningen behåller färgen och
-// dess märkning (version 1 räknade om hela bilden från BT.601 till BT.709). Och registret: vilka kort ett klipp tar bort, vilka det behåller
+// och intill handen; och utanför korten är bilden indata: bara ändrade bildpunkter skrivs, och kodningen är utan förlust i
+// full färgupplösning och behåller märkningen (version 1 räknade om hela bilden från BT.601 till BT.709); och ett kort hör till filmen tills handen har nått
+// nästa ankare: kortet vid ankaret klippet börjar i står kvar bit för bit. Och registret: vilka kort ett klipp tar bort, vilka det behåller
 // (det som landar, det vändningen vänder, det rättningen rättar) och att insamlingen hoppas över.
 // Kärnans rena funktioner laddas utan att något klipp avkodas; ingen film behövs. Utan Python med OpenCV
 // (live-bj/python/.venv) hoppas testet över och säger det. Och för en rad i filmregistret (gor): vilket original som
@@ -15,6 +16,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
+import {FEL_PROV} from './efterarbete-prov.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..'), VENV = path.join(CASINO, 'live-bj/python/.venv');
 const PYTHON = [path.join(VENV, 'Scripts/python.exe'), path.join(VENV, 'bin/python')].find(existsSync) ?? 'python';
@@ -136,15 +138,14 @@ rgb = np.zeros((H, W, 3), np.float32); rgb[:] = (2, 172, 50); rgb[:, 80:] = (56,
 y0, u0, v0 = v.yuv_ur(rgb)
 rutor = []
 for t in range(8):
-    y = np.clip(np.rint(y0 + rng.normal(0, 1.2, y0.shape)), 0, 255).astype(np.uint8)
-    u = np.clip(np.rint(u0[::2, ::2]), 0, 255).astype(np.uint8); w_ = np.clip(np.rint(v0[::2, ::2]), 0, 255).astype(np.uint8)
-    rutor.append((y, u, w_))
-# skriv_in: bara de ändrade bildpunkterna (och färgen i deras 2 x 2-block) får ändras
+    plan = [np.clip(np.rint(p + rng.normal(0, 1.2, p.shape)), 0, 255).astype(np.uint8) for p in (y0, u0, v0)]
+    rutor.append(tuple(plan))
+# skriv_in: bara de ändrade bildpunkterna får ändras, i alla tre planen
 vikt = np.zeros((H, W), np.float32); vikt[40:50, 30:44] = 1
 ut_rgb = v.rgb_ur(*rutor[0], (0, 0, W, H)); ut_rgb[40:50, 30:44] = (240, 240, 240)
 y2, u2, w2, n = v.skriv_in(*rutor[0], (0, 0, W, H), ut_rgb, vikt)
-ute = ~v.vidga(vikt > 0, 0); ute_c = ~(vikt > 0).reshape(H // 2, 2, W // 2, 2).any((1, 3))
-exakt = bool((y2[ute] == rutor[0][0][ute]).all() and (u2[ute_c] == rutor[0][1][ute_c]).all() and (w2[ute_c] == rutor[0][2][ute_c]).all())
+ute = ~(vikt > 0)
+exakt = bool(all((a[ute] == b[ute]).all() for a, b in zip((y2, u2, w2), rutor[0])))
 with tempfile.TemporaryDirectory() as d:
     fil = pathlib.Path(d) / 'ut.mp4'
     k = v.Kodare(fil, W, H, '24', len(rutor))
@@ -152,13 +153,15 @@ with tempfile.TemporaryDirectory() as d:
     k.stang()
     tillbaka = list(v.avkoda(fil, W, H))
     farg = v.farg(fil)
-diff = [float(np.abs(a[0].astype(int) - b[0]).mean()) for a, b in zip(rutor, tillbaka)]
+    pix = v.probe(fil, 'pix_fmt')[0]
+storst = max(int(np.abs(a[i].astype(int) - b[i]).max()) for a, b in zip(rutor, tillbaka) for i in range(3))
 gron = v.rgb_ur(*tillbaka[0], (0, 0, W, H))[:, :70].reshape(-1, 3).mean(0)
-print(json.dumps({'exakt': exakt, 'n': n, 'medel': max(diff), 'rutor': len(tillbaka), 'farg': ','.join(farg), 'gron': gron.round(1).tolist()}))
+print(json.dumps({'exakt': exakt, 'n': n, 'storst': storst, 'rutor': len(tillbaka), 'farg': ','.join(farg), 'pix': pix, 'gron': gron.round(1).tolist()}))
 `);
   assert.ok(r.exakt, 'utanför de ändrade bildpunkterna är rutans plan orörda, bit för bit');
   assert.equal(r.rutor, 8);
-  assert.ok(r.medel < 1, `kodningen ändrar bilden bara med sitt brus (medel ${r.medel.toFixed(2)} steg i Y; version 1 räknade om hela bilden från BT.601 till BT.709, cirka 14)`);
+  assert.equal(r.storst, 0, `kodningen är utan förlust: skriven och läst igen är varje bildpunkt densamma (största skillnad ${r.storst}; version 1 räknade om hela bilden från BT.601 till BT.709, cirka 14 i medel)`);
+  assert.equal(r.pix, 'yuv444p', 'full färgupplösning');
   assert.equal(r.farg, 'tv,bt709,bt709,bt709', 'utfilen är märkt som klippen: begränsat omfång och BT.709 i matris, överföring och primärfärger');
   assert.ok(Math.abs(r.gron[1] - 172) < 3 && Math.abs(r.gron[0] - 2) < 4, `filtens grönt är kvar (${r.gron.join(', ')})`);
 });
@@ -183,14 +186,48 @@ print(json.dumps([{'gamla': k['gamla'], 'egna': k['egna'], 'utanfor': k['utanfor
 `);
   assert.deepEqual(r.slice(0, 7), [
     {gamla: [], egna: ['P1.C1'], utanfor: false},
-    {gamla: ['P1.C1'], egna: [], utanfor: false},
+    {gamla: [], egna: ['P1.C1'], utanfor: false},
     {gamla: ['P1.C1'], egna: ['P2.C1'], utanfor: false},
     {gamla: ['P1.C1'], egna: ['P2.C1'], utanfor: false},
     {gamla: ['D.C1', 'P1.C1'], egna: ['D.C2'], utanfor: false},
     {gamla: ['D.C1', 'D.C2', 'P1.C1'], egna: [], utanfor: true},
     {gamla: [], egna: [], utanfor: false},
-  ], 'en serie utan kortläge (pekningen, markerna) har inget att ta bort');
+  ], 'vägen hem från plats 1 behåller kortet vid ankaret den börjar i; en serie utan kortläge (pekningen, markerna) har inget att ta bort');
   assert.deepEqual(r[7], [1, 2, 3], '--klipp 02-04 väljer på filnamnens nummer');
+});
+
+test('a card belongs to the film until the hand reaches the next anchor: a clip keeps the card at the anchor it starts in, bit for bit, and removes the others', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const r = python(`${SYNTET}
+rad = lambda skrivs, fore, efter: {'skrivs': skrivs, 'rorelse': 'x', 'fore': {'paFilten': fore}, 'efter': {'paFilten': efter}}
+s = v.las_rader([rad('TILLBAKA A3P4C1>A2M', ['P1.C1', 'P4.C1'], ['P1.C1', 'P4.C1']),
+                 rad('TILLBAKA A3DC1>A1', ['D.C1', 'P1.C1'], ['D.C1', 'P1.C1']),
+                 rad('GIV A2M>A3P3C5>A2.3', ['P3.C4'], ['P3.C4', 'P3.C5']),
+                 rad('GIV A2M>A3P2C1', ['P1.C1'], ['P1.C1', 'P2.C1']),
+                 rad('VILA A1V>A1', ['D.C1', 'P4.C1'], ['D.C1', 'P4.C1'])])
+regel = [{'egna': k['egna'], 'gamla': k['gamla'], 'behalls': k['behalls']} for k in s]
+# I bilden: det gamla kortet ska bort, det egna ("P4.C1", kortet vid startankaret) ligger kvar och skyddas av klippet
+E, gE = v.tom_filt(rutor[0:10])
+S, gS = v.stilla_lage(rutor[20:26])
+kv = v.kortvikt(S, E)
+omrade = v.vidga(gammal | egen, 12) & gE & gS
+skydd = v.vidga(egen, 1)
+orort, kvar = 0, 0
+for t in range(21, 26):
+    I = rutor[t].astype(np.float32)
+    O, vikt = v.ta_bort_ruta(I, S, E, kv, omrade, skydd)
+    orort += int((O[egen] != I[egen]).any(-1).sum()) + int((vikt[egen] > 0).sum())
+    kvar += int(v.kortspar(O)[v.vidga(gammal, 1) & ~v.vidga(egen, 2)].sum())
+print(json.dumps({'regel': regel, 'orort': orort, 'kvar': kvar}))
+`);
+  assert.deepEqual(r.regel, [
+    {egna: ['P4.C1'], gamla: ['P1.C1'], behalls: {'P4.C1': 'startankaret'}},
+    {egna: ['D.C1'], gamla: ['P1.C1'], behalls: {'D.C1': 'startankaret'}},
+    {egna: ['P3.C5'], gamla: ['P3.C4'], behalls: {'P3.C5': 'eget'}},
+    {egna: ['P2.C1'], gamla: ['P1.C1'], behalls: {'P2.C1': 'eget'}},
+    {egna: [], gamla: ['D.C1', 'P4.C1'], behalls: {}},
+  ], 'TILLBAKA A3P4C1>A2M behåller P4.C1, A3DC1 är D.C1, kedjans kort är eget, och ett klipp som börjar i A2M eller A1V behåller inget från förut');
+  assert.equal(r.orort, 0, 'kortet vid startankaret är orört, bit för bit');
+  assert.equal(r.kvar, 0, `kortet på den andra platsen är borta (${r.kvar} bildpunkter av dess kännetecken kvar)`);
 });
 
 test('a row whose original never shows the felt empty borrows it from the same round\'s original, else from the one with the longest empty table', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
@@ -208,4 +245,20 @@ val = lambda i: v.reservens_original(next(x for x in rader if x.get('id') == i),
 print(json.dumps([val('runda1-2/03'), val('beslut/01')]))
 `);
   assert.deepEqual(r, ['runda1-1', 'insats'], 'samma runda först; annars originalet med längst tomt bord, aldrig ett med marker');
+});
+
+test('gor leaves no file and fails when a film cannot be read to its end or has other frames than the row, and answers only for a finished file', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const r = python(String.raw`ulk = v
+${FEL_PROV}
+ok = prov(v.gor, film(5), film(10), rad({}))
+print(json.dumps({'ok': ok, 'kort': prov(v.gor, film(3), film(10), rad({})), 'skrap': prov(v.gor, skrap(), film(10), rad({})),
+                  'original': prov(v.gor, film(5), film(4), rad({})), 'lamna': lamna_prov(), 'cli': cli(${JSON.stringify(TOOL)})}))
+`);
+  assert.equal(r.ok.fel, null, `en hel körning går igenom (${r.ok.fel})`);
+  assert.equal(r.ok.svar.rutor, 5, 'svaret säger radens rutor');
+  assert.deepEqual([r.ok.finns, r.ok.rutor, r.ok.halv], [true, 5, false], 'utfilen finns under sitt namn med radens rutor när svaret ges, och ingen tillfällig fil');
+  for (const [namn, fall] of [['ett klipp med färre rutor än raden', r.kort], ['ett klipp som inte går att läsa', r.skrap], ['ett original som tar slut före radens sista ruta', r.original]] as const)
+    assert.deepEqual([!!fall.fel, fall.finns, fall.halv], [true, false, false], `${namn}: fel och ingen fil (${fall.fel})`);
+  assert.deepEqual(r.lamna, [true, false, false], 'en färdig fil med fel antal rutor lämnas inte, och den tillfälliga tas bort');
+  assert.deepEqual(r.cli, [true, false], 'kommandot slutar med en annan kod än 0 och lämnar ingen fil');
 });

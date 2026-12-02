@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
+import {FEL_PROV} from './efterarbete-prov.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..'), VENV = path.join(CASINO, 'live-bj/python/.venv');
 const PYTHON = [path.join(VENV, 'Scripts/python.exe'), path.join(VENV, 'bin/python')].find(existsSync) ?? 'python';
@@ -79,4 +80,21 @@ print(json.dumps({'tom': fel_tom, 'skugga': fel_skugga, 'hand': hand_rord, 'utan
     'en lucka på en ruta mellan kort fylls, en ensam ruta med kort långt från de andra lappas inte');
   assert.deepEqual(r.rader, [[true, false], [true, true], [false, false], [false, false]],
     'tom låda före och efter; tom före och kort efter är släppet; kort före rörs inte; utan kortlägen rörs inget');
+});
+
+test('gor leaves no file and fails when a film cannot be read to its end or has other frames than the row, and answers only for a finished file', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const r = python(String.raw`${FEL_PROV}
+ok = prov(ts.gor, film(5), film(10), rad({'iSlasken': 7}))
+print(json.dumps({'ok': ok, 'kort': prov(ts.gor, film(3), film(10), rad({'iSlasken': 7})),
+                  'skrap': prov(ts.gor, skrap(), film(10), rad({'iSlasken': 7})),
+                  'original': prov(ts.gor, film(5), film(4), rad({'iSlasken': 7})),
+                  'lamna': lamna_prov(), 'cli': cli(${JSON.stringify(TOOL)})}))
+`);
+  assert.equal(r.ok.fel, null, `en hel körning går igenom (${r.ok.fel})`);
+  assert.equal(r.ok.svar.rutor, 5, 'svaret säger radens rutor');
+  assert.deepEqual([r.ok.finns, r.ok.rutor, r.ok.halv], [true, 5, false], 'utfilen finns under sitt namn med radens rutor när svaret ges, och ingen tillfällig fil');
+  for (const [namn, fall] of [['ett klipp med färre rutor än raden', r.kort], ['ett klipp som inte går att läsa', r.skrap], ['ett original som tar slut före radens sista ruta', r.original]] as const)
+    assert.deepEqual([!!fall.fel, fall.finns, fall.halv], [true, false, false], `${namn}: fel och ingen fil (${fall.fel})`);
+  assert.deepEqual(r.lamna, [true, false, false], 'en färdig fil med fel antal rutor lämnas inte, och den tillfälliga tas bort');
+  assert.deepEqual(r.cli, [true, false], 'kommandot slutar med en annan kod än 0 och lämnar ingen fil');
 });
