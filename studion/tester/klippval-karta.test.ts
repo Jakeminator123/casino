@@ -1,14 +1,15 @@
 // Karta, Klippen: ordningen av sekvenserna, vad raden med tre val visar, att ett val av det redan valda blir inget, hur en
-// sekvens skrivs och vad som skiljer två med samma skrivning, och att serverns nej kommer fram i ord
+// sekvens skrivs och vad som skiljer två med samma skrivning, vad som skiljer två tagningar av samma sekvens (rörelsen,
+// annars filmen de är skurna ur), vad rutan säger utan film, och att serverns nej kommer fram i ord
 // (studion/sidor/lib/klippval.ts och lib/valrad.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bordetFore, bordetsSkillnad, klippen, klippetsFilm, klippetsOm, medSekvens, ordnaSekvenser, registretsNamn, sekvensNamn, sparaKlippval, type KlippRad, type SekvensRad} from '../sidor/lib/klippval.ts';
+import {bordetFore, bordetsSkillnad, klippen, klippetsFilm, klippetsOm, medSekvens, ordnaSekvenser, registretsNamn, sekvensNamn, sparaKlippval, tagningen, urFilmen, utanFilm, type KlippRad, type SekvensRad} from '../sidor/lib/klippval.ts';
 import {INTE_AKTUELL, VAL_ORD, nastaVal, radensVisning} from '../sidor/lib/valrad.ts';
 
 const klipp = (id: string, o: Partial<KlippRad> = {}): KlippRad => ({
-  id, kalla: null, val: null, aktuell: true, original: 'runda', rutor: [0, 23], fps: 24, antal: 24, efterarbete: null, bundenTill: null, omdome: null,
-  skuren: null, snitt: null, ...o,
+  id, kalla: null, val: null, aktuell: true, rorelse: 'lyft-viktor-till-skon', rorelsensNamn: 'Ur vilan till skon: egen', original: 'runda', ur: 'rundan med 56 kort, del 2',
+  rutor: [0, 23], fps: 24, antal: 24, efterarbete: null, bundenTill: null, omdome: null, skuren: null, snitt: null, saknas: 'snitt', ...o,
 });
 const sekvens = (skrivs: string, bord: string | null, o: Partial<SekvensRad> = {}): SekvensRad => ({
   sekvens: bord === null ? skrivs : `${skrivs} | ${bord}`, skrivs, forval: null, varianter: [], bort: [], oklassade: [], ...o,
@@ -86,6 +87,30 @@ test('raden säger källan och längden, spelar den skurna filen och annars snit
   assert.equal(klippetsFilm(klipp('a', {snitt: '/filmen/klipp/v/p/a.mp4'})), '/filmen/klipp/v/p/a.mp4');
   assert.equal(klippetsFilm(klipp('a')), null);
   assert.equal(registretsNamn({person: 'viktor-berg', kamera: 'plats4'}), 'Viktor Berg, kamera 4');
+});
+
+test('två tagningar med olika rörelser heter efter rörelsen, med filmen och stället i den under; med samma rörelse efter filmen', () => {
+  const danilos = klipp('a/049', {rorelse: 'lyft-viktor-fler-danilo-till-skon-a1-a23', rorelsensNamn: 'Till skon: Danilo', rutor: [298, 327], antal: 30});
+  const egen = klipp('b/053', {ur: 'rundan med 56 kort, del 3', rutor: [0, 24], antal: 25});
+  assert.deepEqual(tagningen(danilos, [danilos, egen]), {namn: 'Till skon: Danilo', om: 'ur rundan med 56 kort, del 2, 12,4 s in · 1,3 s'});
+  assert.deepEqual(tagningen(egen, [danilos, egen]), {namn: 'Ur vilan till skon: egen', om: 'ur rundan med 56 kort, del 3, från början · 1 s'});
+  const vila = {rorelse: 'lyft-viktor-fler-frasse-vila-1', rorelsensNamn: 'Byt viloställning: Frasse'};
+  const sexton = klipp('runda16-3/042', {...vila, ur: 'rundan med 16 kort, del 3', rutor: [0, 56], antal: 57});
+  const femtiosex = klipp('runda56-1122-1191/036', {...vila, ur: 'rundan med 56 kort, del 1', rutor: [0, 72], antal: 73});
+  assert.deepEqual([sexton, femtiosex].map(k => tagningen(k, [sexton, femtiosex])), [
+    {namn: 'Ur rundan med 16 kort, del 3, från början', om: 'Byt viloställning: Frasse · 2,4 s'},
+    {namn: 'Ur rundan med 56 kort, del 1, från början', om: 'Byt viloställning: Frasse · 3 s'},
+  ]);
+  // Utan namn på rörelsen eller filmen står det som finns; utan något av dem säger raden det.
+  assert.deepEqual(tagningen(klipp('c', {rorelsensNamn: null}), [klipp('c'), klipp('d', {rorelse: 'annan'})]), {namn: 'Ur rundan med 56 kort, del 2, från början', om: '1 s'});
+  assert.equal(tagningen(klipp('e', {rorelsensNamn: null, ur: null}), [klipp('e'), klipp('f', {rorelse: 'annan'})]).namn, 'Okänd rörelse');
+  assert.equal(urFilmen(klipp('g', {ur: null})), null);
+  assert.equal(urFilmen(klipp('h', {rutor: null})), 'ur rundan med 56 kort, del 2');
+});
+
+test('en ruta utan film säger varför: efterarbetet väntar, eller klippet är inte skuret än', () => {
+  assert.equal(utanFilm(klipp('a', {saknas: 'efterarbete', efterarbete: {namn: 'tom-slask', version: 1}})), 'Väntar på efterarbetet');
+  assert.equal(utanFilm(klipp('b', {saknas: 'snitt'})), 'Inte skuret än');
 });
 
 test('valet skickas med fliken, och serverns nej kommer fram i ord', async () => {

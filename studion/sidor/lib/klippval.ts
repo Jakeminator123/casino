@@ -2,8 +2,9 @@
 // av förval, varianter och det som är bort. Formerna är svaren från GET /api/filmregister och GET och POST
 // /api/filmregister/<person>/<kamera> (studion/server/film-routes.ts). Här står det sidan räknar: ordningen (sekvenserna
 // med något att välja mellan först), hur en sekvens skrivs (stadiet och ankarena som Kartas andra vyer skriver en rörelse),
-// vad som skiljer två sekvenser med samma skrivning (bordet före, kort), vad en rad säger om ett klipp, och läsningen och
-// sparandet. Raden med de tre valen är lib/valrad.ts. Ren kod utom läsningen och sparandet, ingen DOM.
+// vad som skiljer två sekvenser med samma skrivning (bordet före, kort), vad en rad säger om ett klipp (vad som skiljer två
+// tagningar av samma sekvens: rörelsen, annars filmen de är skurna ur; och varför ett klipp inte har någon film), och
+// läsningen och sparandet. Raden med de tre valen är lib/valrad.ts. Ren kod utom läsningen och sparandet, ingen DOM.
 import type { Filmregistret, KlippRad, RegistretIListan, SekvensRad, Valt } from "../../server/film-routes.ts";
 import { flik } from "./bibliotek.ts";
 import { KALLOR } from "./kallsegment.ts";
@@ -98,13 +99,36 @@ export function bordetsSkillnad(sekvenser: readonly Pick<SekvensRad, "sekvens" |
 }
 
 // ── Ett klipp som en rad ────────────────────────────────────────────────────
+const sekunder = (s: number) => `${s.toLocaleString("sv-SE", { maximumFractionDigits: 1 })} s`;
+/** Klippets längd: "1,3 s"; null utan rutor eller bildtakt. */
+const klippetsLangd = (k: Pick<KlippRad, "antal" | "fps">) => (k.antal && k.fps ? sekunder(k.antal / k.fps) : null);
 /** Det raden säger om klippet under namnet: källan när den finns, och längden i sekunder. */
 export function klippetsOm(k: Pick<KlippRad, "kalla" | "antal" | "fps">): string {
-  const langd = k.antal && k.fps ? `${(k.antal / k.fps).toLocaleString("sv-SE", { maximumFractionDigits: 1 })} s` : null;
-  return [k.kalla ? KALLOR[k.kalla] : null, langd].filter(Boolean).join(" · ");
+  return [k.kalla ? KALLOR[k.kalla] : null, klippetsLangd(k)].filter(Boolean).join(" · ");
 }
 /** Filmen raden spelar: den skurna filen, annars det rena snittet; null när ingen fil ligger där. */
 export const klippetsFilm = (k: Pick<KlippRad, "skuren" | "snitt">): string | null => k.skuren ?? k.snitt;
+/** Det rutan säger när ingen film ligger där: väntar klippet på sitt efterarbete, eller är det bara inte skuret. */
+export const utanFilm = (k: Pick<KlippRad, "saknas">): string => (k.saknas === "efterarbete" ? "Väntar på efterarbetet" : "Inte skuret än");
+
+/** Filmen klippet är skuret ur och var i den: "ur rundan med 56 kort, del 2, 12,4 s in" ("från början" vid första rutan); null när originalet inte har något namn. */
+export function urFilmen(k: Pick<KlippRad, "ur" | "rutor" | "fps">): string | null {
+  if (!k.ur) return null;
+  const vid = k.rutor && k.fps ? (k.rutor[0] === 0 ? "från början" : `${sekunder(k.rutor[0] / k.fps)} in`) : null;
+  return [`ur ${k.ur}`, vid].filter(Boolean).join(", ");
+}
+const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * En tagning i sin sekvens, som raden visar den: det som skiljer den från sekvensens andra tagningar är namnet, resten står
+ * mindre under. Är alla samma rörelse är namnet filmen den är skuren ur och var i den ("Ur rundan med 16 kort, del 3, från
+ * början") och rörelsen står under; annars är namnet rörelsen ("Till skon: Danilo") och filmen står under. Längden sist.
+ */
+export function tagningen(k: KlippRad, sekvensensKlipp: readonly Pick<KlippRad, "rorelse">[]): { namn: string; om: string } {
+  const film = urFilmen(k), rorelse = k.rorelsensNamn;
+  const sammaRorelse = new Set(sekvensensKlipp.map((x) => x.rorelse)).size <= 1;
+  const [namn, under] = sammaRorelse && film ? [stor(film), rorelse] : [rorelse ?? (film ? stor(film) : "Okänd rörelse"), rorelse ? film : null];
+  return { namn, om: [under, klippetsLangd(k)].filter(Boolean).join(" · ") };
+}
 
 /** Ett register i hans ord: "Viktor Berg, kamera 4". */
 export const registretsNamn = (r: { person: string; kamera: string }) => `${personName(r.person)}, ${/^plats(\d)$/.test(r.kamera) ? `kamera ${r.kamera.slice(5)}` : r.kamera}`;

@@ -2,16 +2,21 @@
 
 // Karta, Klippen (?vy=klipp): en persons klipp per sekvens ur filmregistret (lib/klippval.ts, GET /api/filmregister), och
 // hans val av förval, varianter och det som är bort, en rad per klipp (components/val/ValRad.tsx). Sekvenserna med något att
-// välja mellan står först; de med ett enda klipp står hopfällda under, en sida i taget. Med flera register väljer han
-// register överst. Det som är valt i sidan står i adressen (?person=…&kamera=…&ettklipp=1&klippsida=…). Valet sparas bara
-// från hans egen flik; en agents sida får serverns nej i ord på raden.
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, EmptyState, ErrorState, Panel, SegmentedControl, Skeleton } from "../ui";
-import { ValRad } from "../val/ValRad";
+// välja mellan står först, och varje tagning heter efter det som skiljer den från de andra (rörelsen, annars filmen den är
+// skuren ur); de med ett enda klipp står hopfällda under, en sida i taget. Ett klipp utan film säger varför i sin ruta. Ett
+// klick på filmen visar den stort (StortKlipp: studions Dialog och Granskas filmspelare), i en slinga, med sekvensens andra
+// tagningar ett steg bort och samma tre val. Med flera register väljer han register överst. Det som är valt i sidan står i
+// adressen (?person=…&kamera=…&ettklipp=1&klippsida=…). Valet sparas bara från hans egen flik; en agents sida får serverns
+// nej i ord på raden.
+import { ChevronDown, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Badge, Button, Dialog, EmptyState, ErrorState, IconButton, Panel, SegmentedControl, Skeleton } from "../ui";
+import { FilmPlayer, type FilmPlayerHandle } from "../player";
+import { ValKnappar, ValRad } from "../val/ValRad";
+import { INTE_AKTUELL } from "@/lib/valrad";
 import {
   bordetsSkillnad, klippen, klippetsFilm, klippetsOm, lasRegistren, lasRegistret, medSekvens, ordnaSekvenser, registretsNamn,
-  sekvensNamn, sparaKlippval, type Filmregistret, type KlippRad, type RegistretIListan,
+  sekvensNamn, sparaKlippval, tagningen, utanFilm, type Filmregistret, type KlippRad, type RegistretIListan, type SekvensRad,
 } from "@/lib/klippval";
 
 const PER_SIDA = 25;
@@ -26,6 +31,106 @@ function SekvensTitel({ skrivs, stadier }: { skrivs: string; stadier: Stadier })
       {n.plats ? <span className="text-dim">, {n.plats}</span> : null}
       {n.ankare ? <span className="ml-2 text-brass-hi tabular-nums">{n.ankare}</span> : null}
     </>
+  );
+}
+
+/** En smal skärm (som Tailwinds max-sm): där får filmen i den stora rutan bara spela och pausa, utan raden med rutor och fart. */
+const SMAL = "(max-width: 639px)";
+const useSmal = () =>
+  useSyncExternalStore(
+    (andrad) => {
+      const m = window.matchMedia(SMAL);
+      m.addEventListener("change", andrad);
+      return () => m.removeEventListener("change", andrad);
+    },
+    () => window.matchMedia(SMAL).matches,
+    () => false,
+  );
+
+/**
+ * Ett klipp stort (studions Dialog: stängs med ett klick utanför, Esc och Stäng) i Granskas filmspelare, i en slinga som går
+ * att pausa, med sekvensens andra tagningar ett steg bort (← → och knapparna) och samma tre val som raden. Mellanslag spelar
+ * och pausar. Ett klipp utan film säger varför.
+ */
+function StortKlipp({ sekvens, id, stadier, bord, onId, onClose, spara }: {
+  sekvens: SekvensRad | null; id: string | null; stadier: Stadier; bord: string | null;
+  onId: (id: string) => void; onClose: () => void; spara: (k: KlippRad) => (val: KlippRad["val"]) => Promise<void>;
+}) {
+  const alla = useMemo(() => (sekvens ? klippen(sekvens) : []), [sekvens]);
+  const i = alla.findIndex((k) => k.id === id), k = i >= 0 ? alla[i] : null;
+  const spelare = useRef<FilmPlayerHandle>(null);
+  const [slinga, setSlinga] = useState(true);
+  const [spelar, setSpelar] = useState(false);
+  const smal = useSmal();
+  const ga = useCallback((steg: number) => { if (i >= 0 && alla.length > 1) onId(alla[(i + steg + alla.length) % alla.length].id); }, [i, alla, onId]);
+  // Filmytan tar tangenterna när rutan öppnas, inte Stäng (där skulle mellanslaget stänga den).
+  const yta = useCallback((el: HTMLDivElement | null) => { if (el) requestAnimationFrame(() => el.focus({ preventScroll: true })); }, []);
+  useEffect(() => {
+    if (!k) return;
+    const tangent = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const mal = e.target instanceof Element ? e.target : null;
+      if (mal?.closest("input, textarea, select, [role=radio], [role=slider]")) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        ga(e.key === "ArrowLeft" ? -1 : 1);
+      } else if (e.key === " " && !mal?.closest("button")) {
+        e.preventDefault();
+        spelare.current?.toggle();
+      }
+    };
+    window.addEventListener("keydown", tangent);
+    return () => window.removeEventListener("keydown", tangent);
+  }, [k, ga]);
+  if (!sekvens || !k) return null;
+  const film = klippetsFilm(k), t = tagningen(k, alla);
+  return (
+    <Dialog open onOpenChange={(o) => (o ? null : onClose())} width={1000} title={<SekvensTitel skrivs={sekvens.skrivs} stadier={stadier} />} description={bord ?? undefined}>
+      <div ref={yta} tabIndex={-1} className="flex flex-col gap-3 focus:outline-none">
+        {film ? (
+          <FilmPlayer
+            ref={spelare}
+            src={film}
+            fps={k.fps}
+            frames={k.antal}
+            aspect={16 / 9}
+            loop={slinga}
+            onLoopChange={setSlinga}
+            controls={!smal}
+            bigPlay={false}
+            label={t.namn}
+            onLoaded={() => void spelare.current?.play()}
+            onPlayingChange={setSpelar}
+            // Bilden så stor som rutans bredd ger (16:9) och raden under den (inte på en smal skärm), men aldrig högre än 60 % av fönstret.
+            className={smal ? "h-[min(60vh,calc((100vw_-_72px)*0.5625))]" : "h-[min(60vh,calc(min(960px,100vw_-_72px)*0.5625_+_44px))]"}
+          />
+        ) : (
+          <div className="grid aspect-video w-full place-items-center rounded-lg bg-well text-sm text-dim">{utanFilm(k)}</div>
+        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          {alla.length > 1 || (film && smal) ? (
+            <div className="flex items-center gap-1">
+              {film && smal ? <IconButton label={spelar ? "Pausa" : "Spela"} icon={spelar ? <Pause className="fill-current" /> : <Play className="fill-current" />} variant="secondary" onClick={() => spelare.current?.toggle()} /> : null}
+              {alla.length > 1 ? (
+                <>
+                  <IconButton label="Föregående tagning" kbd="←" icon={<ChevronLeft />} variant="secondary" onClick={() => ga(-1)} />
+                  <span className="w-12 text-center text-sm text-dim tabular-nums">{i + 1} av {alla.length}</span>
+                  <IconButton label="Nästa tagning" kbd="→" icon={<ChevronRight />} variant="secondary" onClick={() => ga(1)} />
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="flex min-w-48 flex-1 flex-col gap-0.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-medium text-ink">{t.namn}</span>
+              {k.aktuell ? null : <Badge tone="remark">{INTE_AKTUELL}</Badge>}
+            </div>
+            {t.om ? <span className="text-xs text-dim tabular-nums">{t.om}</span> : null}
+          </div>
+          <ValKnappar key={k.id} val={k.val} onVal={spara(k)} />
+        </div>
+      </div>
+    </Dialog>
   );
 }
 
@@ -70,6 +175,9 @@ export function Klippval({ params, satt, round, retry, stadier }: {
   const oppen = params.get("ettklipp") === "1";
   const sidor = Math.max(1, Math.ceil(ettKlipp.length / PER_SIDA));
   const sida = Math.max(1, Math.min(sidor, Math.trunc(Number(params.get("klippsida")) || 1)));
+  // Klippet som visas stort: dess sekvens och id (sidans eget läge, inte adressens).
+  const [stort, setStort] = useState<{ sekvens: string; id: string } | null>(null);
+  const stortId = useCallback((id: string) => setStort((s) => (s ? { ...s, id } : s)), []);
 
   if (fel) return <ErrorState title="Klippen kunde inte läsas" error={fel} onRetry={retry} />;
   if (registren && !registren.length) return <EmptyState title="Inga klipp än" />;
@@ -80,10 +188,14 @@ export function Klippval({ params, satt, round, retry, stadier }: {
     const svar = await sparaKlippval(person, kamera, k.id, val);
     setRegistret((r) => (r && r.person === svar.person && r.kamera === svar.kamera ? { ...r, fel: svar.fel, sekvenser: svar.sekvens ? medSekvens(r.sekvenser, svar.sekvens) : r.sekvenser } : r));
   };
-  const rad = (k: KlippRad, namn: React.ReactNode, om: string) => {
+  const rad = (s: SekvensRad, k: KlippRad, namn: React.ReactNode, om: string) => {
     const film = klippetsFilm(k);
-    return <ValRad key={k.id} namn={namn} om={om} aktuell={k.aktuell} media={film ? { src: film, sort: "film" } : null} val={k.val} onVal={spara(k)} />;
+    return (
+      <ValRad key={k.id} namn={namn} om={om} aktuell={k.aktuell} media={film ? { src: film, sort: "film" } : null} tom={utanFilm(k)}
+        onForstora={() => setStort({ sekvens: s.sekvens, id: k.id })} val={k.val} onVal={spara(k)} />
+    );
   };
+  const stortSekvens = stort ? visat.sekvenser.find((s) => s.sekvens === stort.sekvens) ?? null : null;
 
   return (
     <div className="space-y-5">
@@ -115,7 +227,10 @@ export function Klippval({ params, satt, round, retry, stadier }: {
                   {bord.get(s.sekvens) ? <span className="text-xs font-normal text-dim">{bord.get(s.sekvens)}</span> : null}
                 </h3>
                 <div className="grid gap-2 lg:grid-cols-2">
-                  {klippen(s).map((k, i) => rad(k, `Tagning ${i + 1}`, klippetsOm(k)))}
+                  {klippen(s).map((k, _i, alla) => {
+                    const t = tagningen(k, alla);
+                    return rad(s, k, t.namn, t.om);
+                  })}
                 </div>
               </li>
             ))}
@@ -144,7 +259,7 @@ export function Klippval({ params, satt, round, retry, stadier }: {
           <div className="space-y-3">
             <div className="grid gap-2 lg:grid-cols-2">
               {ettKlipp.slice((sida - 1) * PER_SIDA, sida * PER_SIDA).flatMap((s) =>
-                klippen(s).map((k) => rad(k, <SekvensTitel skrivs={s.skrivs} stadier={stadier} />, [bord.get(s.sekvens), klippetsOm(k)].filter(Boolean).join(" · "))),
+                klippen(s).map((k) => rad(s, k, <SekvensTitel skrivs={s.skrivs} stadier={stadier} />, [bord.get(s.sekvens), klippetsOm(k)].filter(Boolean).join(" · "))),
               )}
             </div>
             {sidor > 1 ? (
@@ -157,6 +272,9 @@ export function Klippval({ params, satt, round, retry, stadier }: {
           </div>
         ) : null}
       </Panel>
+
+      <StortKlipp sekvens={stortSekvens} id={stort?.id ?? null} stadier={stadier} bord={stortSekvens ? bord.get(stortSekvens.sekvens) ?? null : null}
+        onId={stortId} onClose={() => setStort(null)} spara={spara} />
     </div>
   );
 }

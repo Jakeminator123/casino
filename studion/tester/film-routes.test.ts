@@ -1,9 +1,11 @@
 // Skyddar: kontraktet mellan Karta och filmregistret (studion/server/film-routes.ts, lagret/filmregister.ts) och att valet är
-// hans. GET ger en persons klipp per sekvens, med förvalet, varianterna och de oklassade, aktuell och den skurna filen när
-// den ligger där; POST sätter valet för ett klipp, och ett nytt förval gör det förra till en variant. Ett val som inte kommer
-// från en flik som servern själv håller öppen (en agents sida, ett anrop utan sida, en annan webbplats) vägras med ord, och
-// inget skrivs; ett okänt klipp, en okänd person och en trasig kropp ger fel i ord. Servern startas i en egen tillfällig
-// mapp med ett litet rörelseschema och ett litet register: det riktiga registret och riktiga filmer läses aldrig.
+// hans. GET ger en persons klipp per sekvens, med förvalet, varianterna och de oklassade, aktuell, rörelsen och dess namn i
+// ord (som Dockan och Rundan skriver den, med källan Danilo, Frasse eller egen), originalet i ord, och den skurna filen när
+// den ligger där och annars varför (efterarbetet har inget verktyg, eller klippet är inte skuret); POST sätter valet för ett
+// klipp, och ett nytt förval gör det förra till en variant. Ett val som inte kommer från en flik som servern själv håller
+// öppen (en agents sida, ett anrop utan sida, en annan webbplats) vägras med ord, och inget skrivs; ett okänt klipp, en okänd
+// person och en trasig kropp ger fel i ord. Servern startas i en egen tillfällig mapp med ett litet rörelseschema, två av
+// repots rörelsefiler och ett litet register: det riktiga registret och riktiga filmer läses aldrig.
 //   node --test studion/tester/film-routes.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +18,7 @@ import {rorelsensMarke} from '../../dockan/editor/tagning.ts';
 import {registretsFil, sekvensAv, somText, type Register} from '../../lagret/filmregister.ts';
 import {lockFile} from '../../lagret/write-lock.ts';
 import {studioServer} from '../server/server.ts';
-import type {Filmregistret, KlippRad, RegistretIListan, Valt} from '../server/film-routes.ts';
+import {originaletsNamn, rorelsensNamn, type Filmregistret, type KlippRad, type RegistretIListan, type Valt} from '../server/film-routes.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'film-routes-'));
 const put = (rel: string, body: string) => { const file = path.join(root, rel); mkdirSync(path.dirname(file), {recursive: true}); writeFileSync(file, body); };
@@ -26,22 +28,28 @@ put('dockan/rorelsekatalog.json', JSON.stringify({
   ankare: ['A1', 'A1V', 'A2.3'].map(id => ({id})),
   rorelser: [{id: 'TILL-SKON', skrivs: 'REDO A1>A2.3', lyfta: ['lyft-grund-till-skon']}, {id: 'PEKA', skrivs: 'SPELARENS TUR Pn A1V>A1V', lyfta: ['lyft-grund-peka-p4']}],
 }));
-// Rörelsen klippen till skon är gjorda efter: ett klipp med dess märke är aktuellt; peka har ingen rörelsefil och är det inte.
-const ROREL = {fps: 30, frameCount: 2, frames: [{R: {w: [0.1, 0.2, 0.3]}}, {R: {w: [0.1, 0.2, 0.31]}}]};
-put('dockan/rorelser/lyft-viktor-till-skon.json', JSON.stringify(ROREL));
-const MARKE = rorelsensMarke(ROREL), ANNAT = '0123456789abcd';
+// Rörelserna klippen till skon är gjorda efter, ur repots dockan/rorelser/: vår egen väg ur vilan till skon och Danilos. Ett
+// klipp med rörelsens märke är aktuellt; peka har ingen rörelsefil och är det inte.
+const RORELSER = path.resolve(import.meta.dirname, '../../dockan/rorelser');
+const EGEN = 'lyft-viktor-till-skon', DANILOS = 'lyft-viktor-fler-danilo-till-skon-a1-a23';
+const rorelsen = (namn: string) => readFileSync(path.join(RORELSER, `${namn}.json`), 'utf8');
+for (const namn of [EGEN, DANILOS]) put(`dockan/rorelser/${namn}.json`, rorelsen(namn));
+const MARKE = rorelsensMarke(JSON.parse(rorelsen(EGEN))), ANNAT = '0123456789abcd';
 const bord = () => ({paFilten: [], iHanden: 0, iSlasken: 0});
 const klipp = (id: string, rutor: [number, number], extra: object = {}) => ({slag: 'klipp', id: `film-1/${id}`, skrivs: 'REDO A1>A2.3', korten: 'lager', original: 'film-1', rutor, fps: 24,
-  dockrutor: [rutor[0] + 6, rutor[1] + 6], dockfps: 30, rorelse: 'lyft-viktor-till-skon', marke: MARKE, ...extra});
+  dockrutor: [rutor[0] + 6, rutor[1] + 6], dockfps: 30, rorelse: EGEN, marke: MARKE, ...extra});
 const peka = (id: string, rutor: [number, number], extra: object) => klipp(id, rutor, {skrivs: 'SPELARENS TUR P4 A1V>A1V', plats: 4, korten: 'i bilden', fore: bord(), efter: bord(), rorelse: 'lyft-viktor-peka-p4', ...extra});
-/** Tre tagningar av sekvensen till skon (ett förval, en oklassad, en variant med efterarbete) och två bundna klipp av peka. */
+/**
+ * Tre tagningar av sekvensen till skon (ett förval av vår egen väg, en oklassad av Danilos, en variant med efterarbete) och
+ * två bundna klipp av peka, det andra med ett efterarbete som inget verktyg har.
+ */
 const REGISTER = {rader: [
   {slag: 'original', id: 'film-1', fil: 'filmen/bibliotek/viktor-berg/plats4/film-1.mp4', sha256: 'a'.repeat(64), order: 'viktor-film-1', krediter: 100, fps: 24},
   klipp('till-skon', [0, 24], {val: 'forval', omdome: [12]}),
-  klipp('till-skon-2', [24, 48], {marke: ANNAT}),
+  klipp('till-skon-2', [24, 48], {rorelse: DANILOS, marke: ANNAT}),
   klipp('till-skon-3', [48, 72], {efterarbete: {namn: 'tom-slask', version: 1}, val: 'variant'}),
   peka('peka', [72, 96], {bundenTill: {efter: 'film-1/peka-2'}}),
-  peka('peka-2', [96, 120], {bundenTill: {fore: 'film-1/peka'}}),
+  peka('peka-2', [96, 120], {bundenTill: {fore: 'film-1/peka'}, efterarbete: {namn: 'utan-verktyg', version: 1}}),
 ]} as unknown as Register;
 const REG = registretsFil('viktor-berg', 'plats4');
 put(REG, somText(REGISTER));
@@ -112,7 +120,7 @@ test('the list of registers, and a register that is not there, a name that canno
   assert.equal((await ask(ADRESS, {method: 'PUT'})).status, 405);
 });
 
-test('GET gives the sekvenser in the register\'s order, with förval, variants and unclassified, aktuell and the cut file where it lies', async () => {
+test('GET gives the sekvenser in the register\'s order, with förval, variants and unclassified, aktuell, the motion in words and the cut file where it lies', async () => {
   const svar = await ask(ADRESS);
   assert.equal(svar.status, 200);
   const r = svar.json as Filmregistret;
@@ -121,19 +129,37 @@ test('GET gives the sekvenser in the register\'s order, with förval, variants a
     [sekvensAv({skrivs: 'SPELARENS TUR P4 A1V>A1V', korten: 'i bilden', fore: bord()}), 'SPELARENS TUR P4 A1V>A1V']]);
   const [skon, pek] = r.sekvenser;
   assert.deepEqual(ider(skon), ['film-1/till-skon', ['film-1/till-skon-3'], ['film-1/till-skon-2']]);
-  assert.deepEqual(skon.forval, {id: 'film-1/till-skon', kalla: null, val: 'forval', aktuell: true, original: 'film-1', rutor: [0, 24], fps: 24, antal: 25,
-    efterarbete: null, bundenTill: null, omdome: [12], skuren: '/filmen/klipp/viktor-berg/plats4/film-1--till-skon.mp4', snitt: '/filmen/klipp/viktor-berg/plats4/film-1--till-skon.mp4'} satisfies KlippRad);
+  assert.deepEqual(skon.forval, {id: 'film-1/till-skon', kalla: null, val: 'forval', aktuell: true, rorelse: EGEN, rorelsensNamn: 'Ur vilan till skon: egen',
+    original: 'film-1', ur: 'film 1', rutor: [0, 24], fps: 24, antal: 25, efterarbete: null, bundenTill: null, omdome: [12],
+    skuren: '/filmen/klipp/viktor-berg/plats4/film-1--till-skon.mp4', snitt: '/filmen/klipp/viktor-berg/plats4/film-1--till-skon.mp4', saknas: null} satisfies KlippRad);
   const [tredje] = skon.varianter, [andra] = skon.oklassade;
-  assert.deepEqual([tredje.val, tredje.aktuell, tredje.efterarbete, tredje.skuren, tredje.snitt], ['variant', true, {namn: 'tom-slask', version: 1},
-    '/filmen/klipp/viktor-berg/plats4/film-1--till-skon-3.tom-slask-1.mp4', '/filmen/klipp/viktor-berg/plats4/film-1--till-skon-3.mp4'], 'the cut with its aftertreatment, and the plain cut');
-  assert.deepEqual([andra.val, andra.aktuell, andra.skuren, andra.snitt], [null, false, null, null], 'made after another motion, and not cut');
+  assert.deepEqual([tredje.val, tredje.aktuell, tredje.efterarbete, tredje.skuren, tredje.snitt, tredje.saknas], ['variant', true, {namn: 'tom-slask', version: 1},
+    '/filmen/klipp/viktor-berg/plats4/film-1--till-skon-3.tom-slask-1.mp4', '/filmen/klipp/viktor-berg/plats4/film-1--till-skon-3.mp4', null], 'the cut with its aftertreatment, and the plain cut');
+  assert.deepEqual([andra.val, andra.aktuell, andra.rorelse, andra.rorelsensNamn, andra.skuren, andra.snitt, andra.saknas], [null, false, DANILOS, 'Till skon: Danilo', null, null, 'snitt'],
+    'Danilo\'s way, made after another version of it, and not cut');
   assert.deepEqual(ider(pek), [null, [], ['film-1/peka', 'film-1/peka-2']]);
-  assert.deepEqual(pek.oklassade.map(k => [k.aktuell, k.bundenTill]), [[false, {efter: 'film-1/peka-2'}], [false, {fore: 'film-1/peka'}]], 'no motion file: not aktuell');
+  assert.deepEqual(pek.oklassade.map(k => [k.aktuell, k.bundenTill, k.rorelsensNamn, k.saknas]),
+    [[false, {efter: 'film-1/peka-2'}, null, 'snitt'], [false, {fore: 'film-1/peka'}, null, 'efterarbete']], 'no motion file: not aktuell and no name; an aftertreatment without a tool waits for it');
   // The address is one the server hands out.
   assert.equal((await ask(skon.forval!.skuren!)).text, 'film-1--till-skon.mp4');
   // A register that does not read is said in words, not thrown.
   const anna = await ask('/api/filmregister/anna/plats4');
   assert.equal(anna.status, 200); assert.deepEqual([anna.json.sekvenser, anna.json.fel], [[], ['Registret är inte giltig JSON.']]);
+});
+
+test('an original in words, without its id: a round and its part, the markers, the named films, and the place of an unknown one', () => {
+  const originalen = ['tva-givar', 'beslut', 'runda16-1', 'runda16-3', 'marker-p5-p7', 'runda56-1191-1741', 'runda56-1122-1191', 'runda56-5220-5872', 'nagot-nytt'];
+  assert.deepEqual(['runda16-3', 'runda56-1122-1191', 'runda56-1191-1741', 'runda56-5220-5872', 'marker-p5-p7', 'beslut', 'tva-givar', 'nagot-nytt'].map(id => originaletsNamn(id, originalen)), [
+    'rundan med 16 kort, del 3', 'rundan med 56 kort, del 1', 'rundan med 56 kort, del 2', 'rundan med 56 kort, del 3',
+    'markerna till plats 5–7', 'spelarbesluten och insamlingen', 'de två givarna', 'film 9']);
+  assert.equal(originaletsNamn('borta', originalen), null);
+});
+
+test('a motion in words as Dockan and the round name its step, with its source after: Danilo, Frasse or our own', () => {
+  const namn = (fil: string) => rorelsensNamn(fil, JSON.parse(rorelsen(fil)));
+  assert.deepEqual([EGEN, DANILOS, 'lyft-viktor-vantan-danilo-2', 'lyft-viktor-vila-danilo-3', 'lyft-viktor-fler-frasse-vila-1'].map(namn),
+    ['Ur vilan till skon: egen', 'Till skon: Danilo', 'Väntan 2: Danilo', 'Slinga genom vilan 3: Danilo', 'Byt viloställning: Frasse']);
+  assert.equal(rorelsensNamn('lyft-viktor-trasig', {fps: 30} as never), null, 'a motion that cannot be played has no name');
 });
 
 test('his choice from his tab: a new förval makes the former one a variant, and null takes the choice away', async (t) => {

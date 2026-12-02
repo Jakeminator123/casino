@@ -8,7 +8,8 @@ studion/
   sidor/      studion själv (Next.js, React, Tailwind): app/, components/, lib/, scripts/; byggs till sidor/out/
     components/val/ValRad.tsx    en rad med tre val, Förval, Variant och Bort, för en sak i en sekvens (vet inget om var saken kommer
                                  ifrån); reglerna i lib/valrad.ts
-    lib/klippval.ts              Karta, Klippen (components/schemat/Klippval.tsx): ordningen, hur en sekvens skrivs, läsningen och valet
+    lib/klippval.ts              Karta, Klippen (components/schemat/Klippval.tsx): ordningen, hur en sekvens skrivs, vad som skiljer
+                                 två tagningar, läsningen och valet
   server/     servern på http://127.0.0.1:4319
     server.ts          startar, stoppar och svarar; står i repots rot, så en adress är filens väg i repot
     adresser.ts        varje adress som lämnas ut och filen bakom den, en och en (inget lämnas ut för att det ligger i en mapp),
@@ -81,7 +82,12 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   `node studion/verktyg/prova-rundkort.ts viktor` spelar alla 216 kortkombinationer med dealern, plats 1 och plats 5, och därefter ett fullsatt bord med 56 kort.
   Fliken Klippen (`?vy=klipp`) visar en persons klipp per sekvens ur filmregistret (`GET /api/filmregister` listar registren,
   `GET /api/filmregister/<person>/<kamera>` ger ett, `server/film-routes.ts`): sekvenserna med något att välja mellan först, de med ett
-  klipp hopfällda, och per klipp filmen, om det är gjort före dagens rörelse och raden Förval, Variant, Bort. Valet sparas med `POST` till
+  klipp hopfällda, och per klipp filmen, om det är gjort före dagens rörelse och raden Förval, Variant, Bort. En tagning heter efter
+  det som skiljer den från sekvensens andra: rörelsen som Dockan och Rundan namnger den, med källan (Danilo, Frasse eller egen),
+  och filmen den är skuren ur och var i den under; är alla samma rörelse är filmen namnet. Vägen ger per klipp rörelsen och dess
+  namn, originalet i ord och, när ingen skuren fil finns, varför (`saknas`: efterarbetet har inget verktyg än, eller klippet är
+  inte skuret), som rutan säger. Ett klick på filmen visar den stort i en slinga, med sekvensens andra tagningar ett steg bort
+  (← →) och samma tre val. Valet sparas med `POST` till
   samma adress (`{id, val: "forval" | "variant" | "bort" | null, flik}`), bara från en flik som servern själv håller öppen; en agents
   sida och ett anrop utan sida får nejet i ord på raden, och inget skrivs.
 - **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren, dag för dag med de
