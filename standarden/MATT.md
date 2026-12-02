@@ -404,6 +404,20 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-marker-in-p5 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-camila-marker-in-p6 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-camila-marker-in-p7 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-in-p1 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-in-p2 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-in-p3 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-in-p4 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-in-p5 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-in-p6 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-in-p7 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-ut-p1 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-ut-p2 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-ut-p3 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-ut-p4 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-ut-p5 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-ut-p6 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-camila-marker-lyft-ut-p7 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-camila-marker-ut-p1 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-camila-marker-ut-p2 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-camila-marker-ut-p3 | — | 91 rutor = 3,03 s | — | — | — |
@@ -446,6 +460,13 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-camila-peka-p5 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-camila-peka-p6 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-camila-peka-p7 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-camila-peka-pekfinger-p1 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-camila-peka-pekfinger-p2 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-camila-peka-pekfinger-p3 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-camila-peka-pekfinger-p4 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-camila-peka-pekfinger-p5 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-camila-peka-pekfinger-p6 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-camila-peka-pekfinger-p7 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-camila-ratta-p1c1 | — | 9 rutor = 0,3 s | — | — | 0 s |
 | lyft-camila-ratta-p1c2 | — | 9 rutor = 0,3 s | — | — | 0 s |
 | lyft-camila-ratta-p1c3 | — | 9 rutor = 0,3 s | — | — | 0 s |
@@ -778,6 +799,20 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-marker-in-p5 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-grund-marker-in-p6 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-grund-marker-in-p7 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-in-p1 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-in-p2 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-in-p3 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-in-p4 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-in-p5 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-in-p6 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-in-p7 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-ut-p1 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-ut-p2 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-ut-p3 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-ut-p4 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-ut-p5 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-ut-p6 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-grund-marker-lyft-ut-p7 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-grund-marker-ut-p1 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-grund-marker-ut-p2 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-grund-marker-ut-p3 | — | 91 rutor = 3,03 s | — | — | — |
@@ -820,6 +855,13 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-grund-peka-p5 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-grund-peka-p6 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-grund-peka-p7 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-grund-peka-pekfinger-p1 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-grund-peka-pekfinger-p2 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-grund-peka-pekfinger-p3 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-grund-peka-pekfinger-p4 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-grund-peka-pekfinger-p5 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-grund-peka-pekfinger-p6 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-grund-peka-pekfinger-p7 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-grund-ratta-p1c1 | — | 9 rutor = 0,3 s | — | — | 0 s |
 | lyft-grund-ratta-p1c2 | — | 9 rutor = 0,3 s | — | — | 0 s |
 | lyft-grund-ratta-p1c3 | — | 9 rutor = 0,3 s | — | — | 0 s |
@@ -1152,6 +1194,20 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-marker-in-p5 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-viktor-marker-in-p6 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-viktor-marker-in-p7 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-in-p1 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-in-p2 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-in-p3 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-in-p4 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-in-p5 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-in-p6 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-in-p7 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-ut-p1 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-ut-p2 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-ut-p3 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-ut-p4 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-ut-p5 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-ut-p6 | — | 91 rutor = 3,03 s | — | — | — |
+| lyft-viktor-marker-lyft-ut-p7 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-viktor-marker-ut-p1 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-viktor-marker-ut-p2 | — | 91 rutor = 3,03 s | — | — | — |
 | lyft-viktor-marker-ut-p3 | — | 91 rutor = 3,03 s | — | — | — |
@@ -1194,6 +1250,13 @@ Dockornas rörelser, lyfta ur livebordets film och lagda på dockans kropp (`doc
 | lyft-viktor-peka-p5 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-viktor-peka-p6 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-viktor-peka-p7 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-viktor-peka-pekfinger-p1 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-viktor-peka-pekfinger-p2 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-viktor-peka-pekfinger-p3 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-viktor-peka-pekfinger-p4 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-viktor-peka-pekfinger-p5 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-viktor-peka-pekfinger-p6 | — | 43 rutor = 1,43 s | — | — | — |
+| lyft-viktor-peka-pekfinger-p7 | — | 43 rutor = 1,43 s | — | — | — |
 | lyft-viktor-ratta-p1c1 | — | 9 rutor = 0,3 s | — | — | 0 s |
 | lyft-viktor-ratta-p1c2 | — | 9 rutor = 0,3 s | — | — | 0 s |
 | lyft-viktor-ratta-p1c3 | — | 9 rutor = 0,3 s | — | — | 0 s |
@@ -1386,14 +1449,14 @@ I den ordning katalogen har stadierna. "Filerna" är rörelsens lyft i `dockan/r
 
 | Rörelse | Från → till | Händerna | Status | Filerna | Stämmer? | Danilo (dealer A) | Frasse (dealer B) | Kategorin i indelningen | Anteckning |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Peka på spelaren som ska agera (PEKA) | A1V → A1V (över plats n) | snabbt, med hela handen öppen mot platsen och tillbaka | finns | `lyft-grund-peka-p1`, `lyft-grund-peka-p2`, `lyft-grund-peka-p3`, `lyft-grund-peka-p4`, `lyft-grund-peka-p5`, `lyft-grund-peka-p6`, `lyft-grund-peka-p7` | ja | höger 1 st, 1,23 s (1,23–1,23) | — (inte i filmen) | `PEKA` | Öppen hand mot den spelare som ska välja. Rörelsen är byggd för var och en av de sju platserna. Pekning förekommer inte i källfilmen. |
+| Peka på spelaren som ska agera (PEKA) | A1V → A1V (över plats n) | högern visar platsen med öppen hand eller med pekfingret och går tillbaka | finns | `lyft-grund-peka-p1`, `lyft-grund-peka-p2`, `lyft-grund-peka-p3`, `lyft-grund-peka-p4`, `lyft-grund-peka-p5`, `lyft-grund-peka-p6`, `lyft-grund-peka-p7`, `lyft-grund-peka-pekfinger-p1`, `lyft-grund-peka-pekfinger-p2`, `lyft-grund-peka-pekfinger-p3`, `lyft-grund-peka-pekfinger-p4`, `lyft-grund-peka-pekfinger-p5`, `lyft-grund-peka-pekfinger-p6`, `lyft-grund-peka-pekfinger-p7` | ja | höger 1 st, 1,23 s (1,23–1,23) | — (inte i filmen) | `PEKA` | Öppen hand eller utsträckt pekfinger med lillfingersidan nedåt. Båda varianterna finns för de sju platserna. Källorna pekar sällan. |
 
 #### Rundan görs upp (AVSLUT): hemankare A1, marker betalas ut och tas in, korten samlas in
 
 | Rörelse | Från → till | Händerna | Status | Filerna | Stämmer? | Danilo (dealer A) | Frasse (dealer B) | Kategorin i indelningen | Anteckning |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Betala ut marker till en spelare (MARKER-UT) | A1 → A1 (över plats n) | en hand från brickan till platsen och tillbaka | finns | `lyft-grund-marker-ut-p1`, `lyft-grund-marker-ut-p2`, `lyft-grund-marker-ut-p3`, `lyft-grund-marker-ut-p4`, `lyft-grund-marker-ut-p5`, `lyft-grund-marker-ut-p6`, `lyft-grund-marker-ut-p7` | ja | — (ingen kategori i indelningen) | — (ingen kategori i indelningen) | — | Byggd för vårt bord. En synlig stapel marker skjuts från brickan till spelarens plats. Sju varianter. |
-| Ta in marker från en spelare (MARKER-IN) | A1 → A1 (över plats n) | en hand ut till platsen och tillbaka till brickan | finns | `lyft-grund-marker-in-p1`, `lyft-grund-marker-in-p2`, `lyft-grund-marker-in-p3`, `lyft-grund-marker-in-p4`, `lyft-grund-marker-in-p5`, `lyft-grund-marker-in-p6`, `lyft-grund-marker-in-p7` | ja | — (ingen kategori i indelningen) | — (ingen kategori i indelningen) | — | Byggd för vårt bord. En synlig stapel marker hämtas från spelarens plats till brickan. Sju varianter. |
+| Betala ut marker till en spelare (MARKER-UT) | A1 → A1 (över plats n) | en hand från brickan till platsen och tillbaka | finns | `lyft-grund-marker-lyft-ut-p1`, `lyft-grund-marker-lyft-ut-p2`, `lyft-grund-marker-lyft-ut-p3`, `lyft-grund-marker-lyft-ut-p4`, `lyft-grund-marker-lyft-ut-p5`, `lyft-grund-marker-lyft-ut-p6`, `lyft-grund-marker-lyft-ut-p7`, `lyft-grund-marker-ut-p1`, `lyft-grund-marker-ut-p2`, `lyft-grund-marker-ut-p3`, `lyft-grund-marker-ut-p4`, `lyft-grund-marker-ut-p5`, `lyft-grund-marker-ut-p6`, `lyft-grund-marker-ut-p7` | ja | — (ingen kategori i indelningen) | — (ingen kategori i indelningen) | — | Byggd för vårt bord. Dealern lyfter tre marker mellan tummen och pekfingret och ställer dem på spelarens plats. Den äldre skjutna stapeln finns också för varje plats. |
+| Ta in marker från en spelare (MARKER-IN) | A1 → A1 (över plats n) | en hand ut till platsen och tillbaka till brickan | finns | `lyft-grund-marker-lyft-in-p1`, `lyft-grund-marker-lyft-in-p2`, `lyft-grund-marker-lyft-in-p3`, `lyft-grund-marker-lyft-in-p4`, `lyft-grund-marker-lyft-in-p5`, `lyft-grund-marker-lyft-in-p6`, `lyft-grund-marker-lyft-in-p7`, `lyft-grund-marker-in-p1`, `lyft-grund-marker-in-p2`, `lyft-grund-marker-in-p3`, `lyft-grund-marker-in-p4`, `lyft-grund-marker-in-p5`, `lyft-grund-marker-in-p6`, `lyft-grund-marker-in-p7` | ja | — (ingen kategori i indelningen) | — (ingen kategori i indelningen) | — | Byggd för vårt bord. Dealern lyfter tre marker från spelaren och ställer dem på brickan. Den äldre skjutna stapeln finns också för varje plats. |
 | Korten in i lådan (KORT-IN) | A1 → A1S | högern samlar korten från platserna och de egna (vänstern hjälper), lyfter dem till lådans öppning och lägger dem där, och vilar sedan åt sidan | finns | `lyft-grund-kort-in` | ja | höger 11 st, 4,47 s (1,8–8,43); vänster 6 st, 4,37 s (1,97–7,03) | höger 12 st, 5,73 s (0,65–9,13); vänster 10 st, 2,62 s (0,32–3,81) | `KORT-IN` | Danilos händer och tolv synliga kort från dealern och platserna 4, 2 och 1 styr klippet. Släppet i lådan är skymt och rekonstrueras. I en spelad runda används de utdelade kortens antal och lägen med en omriktad insamling för alla platser. |
 
 ### Bryggorna
