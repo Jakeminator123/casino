@@ -18,6 +18,10 @@ filmen/
   klipp.ts           skär klippen ur originalen efter registret och skriver spellistan, bara när alla delar finns: se nedan
   klipp/             inte i Git: de skurna klippen per person eller docka och kamera (<vem>/<kamera>/), var och en med
                      sin nyckel (<klipp>.nyckel), och spellistorna bredvid (<namn>.spellista.json); görs om
+  klipp-runpod.ts    gör klippen på en hyrd maskin hos RunPod med flera arbetare och tar hem dem: se nedan
+  klipp-runpod-maskin.ts  maskinens egen lilla tjänst, som maskinen kör ur sin klon av repot
+  runpod.ts          det som alla verktyg som hyr hos RunPod delar: kontot, liggarna, taken, beställningen, vakten
+                     och stängningen (också ../live-bj/verktyg/sam_runpod.ts)
   efterarbete/
     lagg-pa-bord.ts    lägger en filmad dealer på vårt eget bord: klipper ut ur den gröna filmen, `--egen-sko` lägger
                        vår sko, `--docka` byter spårkortet mot vårt eget kort efter dockans tal; `--utskuren` skriver
@@ -25,18 +29,22 @@ filmen/
                        där dealern får hål blir inte färdig (spärren mot hål)
     i-dockans-takt.ts  ger en film som en filmmodell gjort ur dockans stillbilder dockans takt (`--takt`)
     dela-personfilm.py delar en hämtad personfilm efter dockans kapitel och jämför gränsrutorna
-    utan-liggande-kort.py  tar bort de liggande kort som inte hör till klippet, så att det börjar på tom filt och spelet
-                       lägger korten som ett lager; klippets eget kort står kvar, och utanför korten är bilden indata.
-                       `gor` gör det för en rad i filmregistret och säger hur mycket av kortens kännetecken som är kvar
+    utan-liggande-kort.py  tar bort de liggande kort som inte hör till klippet, så att spelet lägger korten som ett lager:
+                       ett kort hör till filmen från det att det delas ut tills handen har nått nästa ankare, så klippet
+                       behåller sina egna kort och kortet vid ankaret det börjar i; utanför korten är bilden indata.
+                       `gor` gör det för en rad i filmregistret och säger vilka kort som behölls och hur mycket av de
+                       borttagnas kännetecken som är kvar
     tom-slask.py       tömmer lådan där registret säger att den är tom (iSlasken 0), tills bunten faller i den; `gor`
-                       som ovan. Efterarbetet tom-slask i registret
+                       som ovan. Efterarbetet tom-slask i registret. Båda skriver utan förlust i full färgupplösning
+                       (yuv444p), eftersom bara den utskurna filmen spelas, och lämnar ingen fil när något inte går
     kortplatser-i-bilden.ts  kortplatserna (dockans landningar) och skon, lådan och den klara biten i livebordets bild
     plattor/           bordet ensamt och bordet med skon genom livebordets kamera (platta-bord-ensamt.png,
-                       platta-bord-med-sko.png): indata som varje film läggs på. Går inte in i Git; receptet för att
-                       göra om dem står överst i lagg-pa-bord.ts
+                       platta-bord-med-sko.png): indata som varje film läggs på, i Git; receptet för att göra om
+                       dem står överst i lagg-pa-bord.ts
   tester/            klienten, anropsfilen, hämtningen, fullmakten och läsvägen, mot en liggare i en tillfällig mapp
-                     och ett låtsasnät: inget anrop lämnar datorn; skärningen av klippen (klipp.test.ts); och
-                     borttagningen av liggande kort och tömningen av lådan på påhittade rutor
+                     och ett låtsasnät: inget anrop lämnar datorn; skärningen av klippen (klipp.test.ts);
+                     borttagningen av liggande kort och tömningen av lådan på påhittade rutor; och klippen på en
+                     hyrd maskin mot ett låtsaskonto och maskinens tjänst här på datorn (klipp-runpod.test.ts)
   .env.local         Casinots Runway-nyckel (RUNWAY_API_KEY), utanför Git
   .env.scoutgaming   Scoutgamings Runway-nyckel i huvudkopian, utanför Git
 ```
@@ -129,6 +137,27 @@ så ett klipp sparas aldrig för hand.
 
 Scenen gör samma sak med `spellista(person, kamera, namn, ider, {variant})` innan något spelas, och `forbered` säger
 vad som är klart och vad som inte gick.
+
+### Klippen på en hyrd maskin
+
+`klipp-runpod.ts` gör samma kedja på en hyrd maskin hos RunPod med flera arbetare samtidigt (förvalt åtta, alla klipp
+ur ett original hos samma arbetare) och tar hem filerna med sina nycklar. Maskinen klonar det publika repot vid en
+commit som GitHub har och läser kod, register och original ur sin egen klon; härifrån går bara beställningen (med
+commiten, repots adress och körningens hemlighet) och uppdraget (person, kamera, variant och id), aldrig en fil. Där
+filerna klippen görs av skiljer sig här från commiten sägs det innan något hyrs. Hemma prövas varje fil mot manifestet
+(sha256) och varje nyckel mot registret här, och flyttas in under `klipp.ts` lås; en fil vars nyckel redan säger samma
+sak ersätts inte. Maskinen är processorkärnor, inget grafikkort när det finns en processormaskin under taket: högst
+0,60 USD i timmen, 240 minuter och 3 USD per körning, dygnstaket och en maskin i taget delas med
+`../live-bj/verktyg/sam_runpod.ts` (`runpod.ts`). Körningens mapp är `../slask/filmen/<körning>/`. Att hyra kostar:
+rotens `AGENTS.md`, regel 1.
+
+| Kommando | Gör |
+| --- | --- |
+| `node filmen/klipp-runpod.ts kor <person> <kamera> [id …] --variant <namn> --torr` | allt utom hyrningen: commiten, filerna som skiljer, arbetarna, det som skulle skickas, maskinen och vad den kostar som mest |
+| `node filmen/klipp-runpod.ts kor <person> <kamera> [id …] --variant <namn>` | hyr, gör klippen, tar hem dem och förstör maskinen (`--arbetare`, `--commit`, `--hogst-per-timme`, `--minuter`, `--tak`) |
+| `node filmen/klipp-runpod.ts lage <körning>` | vad maskinen gör nu (gratis: frågar maskinens egen tjänst) |
+| `node filmen/klipp-runpod.ts hamta <körning> [--nu]` | när `kor` stannade: tar hem det som är klart, flyttar in det och förstör maskinen |
+| `node filmen/klipp-runpod.ts stang <körning>` | förstör körningens maskin om den finns kvar, och stänger den i liggarna |
 
 ## Kortet i filmen
 

@@ -72,9 +72,10 @@ Kommandona körs från repots rot.
   mapp som inte går att läsa sägs och prövas av nästa svep, aldrig tyst. Går kvittot inte att skriva sägs det i felet.
 - **Låset** (`write-lock.ts`, `.runtime/locks/`): hans ord i Prov och Beslut skrivs bara under det (studions sidor, och
   agentens kort i Beslut med `../domen/verktyg/beslut.ts`), den externa domarens tak prövas och bokas under det, liggarna
-  över maskinerna hos RunPod läses och skrivs under det (`../live-bj/verktyg/sam_runpod.ts`, i huvudkopian),
+  över maskinerna hos RunPod läses och skrivs under det (`../filmen/runpod.ts`, i huvudkopian),
   filmregistren skrivs under det (`filmregister.ts skrivFilmregister`), klippen skärs under det, ett i taget per
-  person och kamera (`../filmen/klipp.ts`), och en
+  person och kamera (`../filmen/klipp.ts`, och klippen från en hyrd maskin flyttas in under samma lås:
+  `../filmen/klipp-runpod.ts`), och en
   radering eller ett svep i taget går under raderingens; liggaren över betalda anrop till Runway har sitt eget lås
   (`../filmen/liggare.ts`). Ett register som ett annat program håller väntas ut i ett par sekunder; hålls det längre
   vägras skrivningen med ord (503, `heldFor`) och inget ändras, aldrig tyst. En text skrivs hel eller inte alls
@@ -83,4 +84,5 @@ Kommandona körs från repots rot.
   domaren, den hyrda maskinen hos RunPod) frågar här först. Filens verkliga plats avgör (länkar, junctions och `..`
   lösta), och den ska ligga under det verktyget får skicka; inget under en mapp som heter `live-bj` eller `private`,
   ingen nyckelfil och ingen fil med fler än ett namn på disken (en hård länk) släpps. Verktyget läser sedan filen på
-  den verkliga platsen, inte på den skrivna.
+  den verkliga platsen, inte på den skrivna. Klippen på en hyrd maskin (`../filmen/klipp-runpod.ts`) skickar ingen
+  fil: maskinen klonar det publika repot och läser originalen ur sin klon.

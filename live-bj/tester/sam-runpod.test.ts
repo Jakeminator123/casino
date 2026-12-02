@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import {existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {Halt, MACHINES, book, closeMachine, plans, type Entry, type Left, type Machine} from '../verktyg/sam_runpod.ts';
+import {Halt, MACHINES, book, closeMachine, type Entry, type Left, type Machine} from '../../filmen/runpod.ts';
+import {plans} from '../verktyg/sam_runpod.ts';
 
 type T = {after(fn: () => void): void};
 /** A made-up repo: a doll's film and a list of two frames cut from it, the live film, and a "frame of the live film" in three places. */

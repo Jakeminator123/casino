@@ -11,7 +11,7 @@
 // Under it: domen/anteckningar.json (domen/verktyg/proof-notes-store.ts, which domen/verktyg/proof-notes.ts uses),
 // domen/beslut.json (domen/verktyg/decision-store.ts for his answers, domen/verktyg/beslut.ts for an agent's cards), the
 // external judge's ledger and caps (domen/domare/extern-domare.ts), the ledgers of machines hired at RunPod
-// (live-bj/verktyg/sam_runpod.ts, taken in the main checkout that every working copy shares), the film registers
+// (filmen/runpod.ts, shared by the tools that hire there; taken in the main checkout that every working copy shares), the film registers
 // (filmen/bibliotek/<person>/<kamera>.json, lagret/filmregister.ts skrivFilmregister), the cutting of clips
 // (filmen/klipp.ts: one clip at a time per person and camera), and the deletion's own lock
 // (lagret/set-aside.ts DELETION_LOCK: one hard deletion or sweep at a time, lagret/radera.ts). No writer takes two of

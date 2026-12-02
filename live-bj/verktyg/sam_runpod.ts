@@ -16,177 +16,36 @@
 //        [--hogst-per-timme 0.35] [--minuter 90] [--tak 3]                 the most a card may cost an hour, and the ceilings for all runs together
 //   node live-bj/verktyg/sam_runpod.ts stang <ut-mapp>           destroys every machine of the run folder (from both ledgers) that is still there, and closes it
 //
-// The keys are read from the key file in the repository's root (RUNPOD_API_KEY, HF_TOKEN) inside this script and are
-// never printed, logged or written: every line printed goes through hide(). HF_TOKEN goes to the hired machine as an
+// The keys are read from the key file in the repository's root (RUNPOD_API_KEY, HF_TOKEN) by filmen/runpod.ts and are
+// never printed, logged or written: every line printed goes through its hide(). HF_TOKEN goes to the hired machine as an
 // environment variable, since the model's checkpoint is gated; the machine is destroyed afterwards. The machine's own
 // service answers only calls that carry a secret made for the run.
 //
-// Money and time: the ledger <ut-mapp>/liggare.json keeps every machine started for that run folder, its price an hour and
-// its minutes, and all its runs together get at most --minuter (90) of machine time and --tak (3) USD. The computer's
-// ledger (MACHINES, in the main checkout that every working copy shares: filmen/liggare.ts ledgerHome) keeps every
-// machine of every run folder: from it the day's cap is counted (DAY_USD in DAY_HOURS, AGENTS.md rule 1), and a machine
-// that is not closed in it stops the next run (one machine at a time; stang closes what a stopped run left). From reading
-// the ledgers until the machine's row is written, and for every close, a run holds one lock (lagret/write-lock.ts), so
-// that two runs at once can neither both hire nor write over each other's rows; a run that waits longer than the lock's
-// patience is refused. A run's machine is destroyed at its share of the folder's time (sooner where its price would pass
-// what is left of the caps) by a timer here, by a guard process started beside it (vakt, which survives this one), and in
-// finally when anything fails. A machine is closed in the ledgers only when it is gone: one that could not be destroyed
-// stays open, its minutes counting. No storage volume, nothing done to a machine this tool did not start.
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {spawn} from 'node:child_process';
+// Money and time are filmen/runpod.ts's, shared with every tool that hires there: the run folder's ledger
+// (<ut-mapp>/liggare.json, all its runs together at most --minuter (90) of machine time and --tak (3) USD), the
+// computer's ledger with the day's cap and one machine at a time, the lock, the guard process and the closing.
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
-import {parseEnv} from 'node:util';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {ledgerHome} from '../../filmen/liggare.ts';
-import {mayLeave, reallyUnder} from '../../lagret/may-leave.ts';
-import {StoreError, replaceFileSync, textOrNull, withLock} from '../../lagret/write-lock.ts';
+import {Halt, DAY_USD, afterwards, api, balance, book, brief, closer, deadlineFor, hide, keyValue, lista, order, pods, remember, say, stang, startGuard, terminate, type Answer} from '../../filmen/runpod.ts';
+import {mayLeave} from '../../lagret/may-leave.ts';
+import {StoreError} from '../../lagret/write-lock.ts';
 
 const SELF = fileURLToPath(import.meta.url), HERE = path.dirname(SELF), CASINO = path.resolve(HERE, '..', '..');
-const KEY_FILE = path.join(CASINO, '.env.local');
 const SERVER = path.join(HERE, 'sam_runpod.py');
 const LIVE_FILM = 'kalla.mp4';   // the live table's film (data/kalla.json): its frames stay on this computer
 /** Where a list of frames to send may lie, and where a film of our own lies (the doll's recordings, a trial's film, a proof's, a person's doll film), from the repo root. */
 const LISTS = ['slask'], OWN_FILMS = ['dockan/inspelningar', 'slask', 'domen/prov', 'personen/korningar'];
 /** A picture of a list: a file name as sam_runpod.py rutor writes it (t0000100.png), nothing that names a folder. */
 const PICTURE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpg)$/;
-const API = 'https://api.runpod.io/v2';
 // PyTorch's own small image (3.4 GB): Python 3.11 as sam-3d-body's INSTALL.md asks, and PyTorch 2.7.1, the least DINOv3 asks.
 const IMAGE = 'pytorch/pytorch:2.7.1-cuda12.6-cudnn9-runtime', CUDA = '12.6';
 const NAME = 'casino-sam-prov';
 const PORT = 8000;
 
-export class Halt extends Error {}
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-let runpodKey = '', hfToken = '', secret = '';
-const hide = (text: string) => [runpodKey, hfToken, secret].filter(v => v.length > 6).reduce((t, v) => t.split(v).join('***'), String(text));
-const say = (text: string) => console.log(hide(text));
-
-function keys() {
-  if (runpodKey) return;
-  if (!existsSync(KEY_FILE)) throw new Halt('Nyckelfilen i repots rot saknas.');
-  const env = parseEnv(readFileSync(KEY_FILE, 'utf8'));
-  runpodKey = env.RUNPOD_API_KEY ?? '';
-  hfToken = env.HF_TOKEN ?? '';
-  if (!runpodKey) throw new Halt('RUNPOD_API_KEY saknas i nyckelfilen.');
-}
-
-type Answer = {status: number; ok: boolean; json: any; text: string};
-async function api(method: string, route: string, body?: unknown, timeoutMs = 60000): Promise<Answer> {
-  keys();
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const r = await fetch(API + route, {method, headers: {Authorization: `Bearer ${runpodKey}`, 'Content-Type': 'application/json'},
-        body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs)});
-      const text = await r.text();
-      let json: any = null;
-      try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
-      if (r.status === 429 && attempt < 5) { await sleep(1000 * Number(r.headers.get('retry-after') ?? 5)); continue; }
-      return {status: r.status, ok: r.ok, json, text: hide(text).slice(0, 400)};
-    } catch (e) {
-      if (method === 'POST' || attempt >= 4) throw e;   // a create is never sent twice blindly
-      await sleep(3000);
-    }
-  }
-}
-
-/** A machine in one line: never its environment, which holds the run's secrets. */
-const brief = (p: any) => `${p.id} "${p.name}" ${p.status} ${p.gpu?.id ?? p.cpu?.id ?? '-'} ${p.cloud ?? ''} ${p.cost ?? '?'} USD/h${p.createdAt ? ` skapad ${p.createdAt}` : ''}`;
-
-async function pods(): Promise<any[]> {
-  const all: any[] = [];
-  let cursor = '';
-  for (let page = 0; page < 20; page++) {
-    const r = await api('GET', `/pods${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
-    if (!r.ok) throw new Halt(`Listan över maskiner: ${r.status} ${r.text}`);
-    all.push(...(r.json?.pods ?? []));
-    if (!r.json?.pagination?.hasNextPage) break;
-    cursor = r.json.pagination.nextCursor;
-  }
-  return all;
-}
-
-async function balance(): Promise<number | null> {
-  const r = await api('GET', '/billing/balance');
-  if (!r.ok) { say(`  saldot gick inte att läsa: ${r.status} ${r.text}`); return null; }
-  return r.json?.balanceAmount ?? null;
-}
-
-async function lista() {
-  const b = await balance();
-  say(`Saldo: ${b ?? '?'} USD`);
-  const all = await pods();
-  say(`Maskiner på kontot: ${all.length}`);
-  for (const p of all) say(`  ${brief(p)}`);
-}
-
-// ── The ledgers ───────────────────────────────────────────────────────────────
-
-export type Entry = {id: string; name: string; gpu: string; cloud: string; perHour: number; created: string; ended?: string; minutes?: number; usd?: number; how?: string};
-/** A row of the computer's ledger: a machine, and the run folder whose ledger has it too. */
-export type Machine = Entry & {ut: string};
-type Ledger<E = Entry> = {about: string; pods: E[]};
-/** The computer's ledger, from ledgerHome: every machine of every run folder and working copy. */
-export const MACHINES = '.runtime/runpod/maskiner.json';
-/** AGENTS.md rule 1: RunPod at most DAY_USD dollars within DAY_HOURS, counted over the computer's ledger. */
-export const DAY_USD = 50, DAY_HOURS = 24;
-const ABOUT = 'Varje maskin som live-bj/verktyg/sam_runpod.ts har hyrt hos RunPod: pris i timmen, minuter och kostnad (pris gånger tid, skattad).';
-const ledgerFile = (out: string) => path.join(out, 'liggare.json');
-/** A ledger as it lies, or an empty one where there is none; one that cannot be read or is no ledger stops the run (never read as empty). */
-function readBook<E>(file: string, about: string): Ledger<E> {
-  const text = textOrNull(file);
-  if (text === null) return {about, pods: []};
-  let book: Ledger<E>;
-  try { book = JSON.parse(text); } catch { throw new Halt(`${file} är ingen giltig JSON: laga eller flytta den först.`); }
-  if (!Array.isArray(book?.pods)) throw new Halt(`${file} har ingen lista pods: laga den först.`);
-  return book;
-}
-const readLedger = (out: string) => readBook<Entry>(ledgerFile(out), ABOUT);
-const readMachines = (home: string) => readBook<Machine>(path.join(home, MACHINES), `${ABOUT} Alla ut-mappar och arbetskopior på den här datorn: dygnstaket räknas härifrån.`);
-// (whole or as it was: a temporary file renamed into place)
-const saveLedger = (out: string, book: Ledger) => replaceFileSync(ledgerFile(out), JSON.stringify(book, null, 1) + '\n');
-const saveMachines = (home: string, book: Ledger<Machine>) => replaceFileSync(path.join(home, MACHINES), JSON.stringify(book, null, 1) + '\n');
-const minutesOf = (e: Entry) => e.minutes ?? (Date.now() - Date.parse(e.created)) / 60000;
-const usdOf = (e: Entry) => e.usd ?? e.perHour * minutesOf(e) / 60;
-const code = (error: unknown) => (error as NodeJS.ErrnoException)?.code ?? (error instanceof Error ? error.message : String(error));
-
-/** Destroys a machine this tool started, and makes sure it is gone. */
-async function terminate(id: string): Promise<boolean> {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    try {
-      const r = await api('DELETE', `/pods/${id}`);
-      if (r.ok || r.status === 404) {
-        const after = await api('GET', `/pods/${id}`);
-        if (after.status === 404 || after.json?.status === 'TERMINATED') return true;
-      } else say(`  stängningen: ${r.status} ${r.text}`);
-    } catch (e) { say(`  stängningen: ${(e as Error).message}`); }
-    await sleep(5000);
-  }
-  return false;
-}
-
-/**
- * Closes a machine that is gone in both ledgers, under their lock (home: ledgerHome), with the same end, minutes and
- * cost in each; a row already closed stays as it is. The row, or undefined where neither ledger has it.
- */
-export async function closeMachine(home: string, out: string, id: string, how: string): Promise<Entry | undefined> {
-  return withLock(home, MACHINES, async () => {
-    const ended = new Date().toISOString();
-    const close = (e: Entry) => {
-      e.ended = ended;
-      e.minutes = Math.round((Date.parse(ended) - Date.parse(e.created)) / 600) / 100;
-      e.usd = Math.round(e.perHour * e.minutes / 60 * 10000) / 10000;
-      e.how = how;
-    };
-    const all = readMachines(home), machine = all.pods.find(p => p.id === id);
-    if (machine && !machine.ended) { close(machine); saveMachines(home, all); }
-    const book = existsSync(ledgerFile(out)) ? readLedger(out) : null, row = book?.pods.find(p => p.id === id);
-    if (book && row && !row.ended) { close(row); saveLedger(out, book); }
-    return row ?? machine;
-  });
-}
-
-// ── A run ───────────────────────────────────────────────────────────────────
 
 function options(argv: string[]) {
   const named: Record<string, string> = {}, plain: string[] = [];
@@ -229,46 +88,6 @@ export function plans(files: string[], root: string = CASINO): Plan[] {
   });
 }
 
-/**
- * What a run has used and has left: the run folder's minutes and dollars (its ledger), the day's dollars (the computer's
- * ledger, DAY_HOURS back), and leftUsd, the most this run's machine may cost: the less of the folder's and the day's.
- */
-export type Left = {usedMin: number; usedUsd: number; leftMin: number; dayUsd: number; leftUsd: number};
-export type Caps = {perHourMax: number; minutesMax: number; usdMax: number};
-/**
- * From the ledgers to a booked machine, as one step under their lock (home: ledgerHome, where the computer's ledger and
- * the lock lie), so that two runs at once can neither both hire nor write over each other's rows: a machine the
- * computer's ledger has open stops the run (one at a time; stang closes it), the caps are counted, then hire() (the
- * account's list, the cards, the order), and the machine's row is written in both ledgers before the lock goes. hire()
- * gives the row, or null when nothing is hired (a dry run). A row that cannot be written has its machine destroyed again
- * (drop), and the run stops.
- */
-export async function book(home: string, out: string, caps: Caps, hire: (left: Left) => Promise<Entry | null>, drop: (entry: Entry) => Promise<boolean> = async () => false): Promise<{entry: Entry | null; left: Left}> {
-  return withLock(home, MACHINES, async () => {
-    const all = readMachines(home), now = Date.now();
-    const open = all.pods.filter(e => !e.ended);
-    if (open.length) throw new Halt(`En maskin från det här verktyget är inte stängd i datorns liggare (${open.map(e => `${e.id}, ut-mappen ${e.ut}`).join('; ')}): stäng den först med stang <ut-mappen>.`);
-    const dayUsd = all.pods.filter(e => now - Date.parse(e.created) < DAY_HOURS * 36e5).reduce((s, e) => s + usdOf(e), 0);
-    mkdirSync(out, {recursive: true});
-    const ledger = readLedger(out);
-    const usedMin = ledger.pods.reduce((s, e) => s + minutesOf(e), 0), usedUsd = ledger.pods.reduce((s, e) => s + usdOf(e), 0);
-    const left: Left = {usedMin, usedUsd, leftMin: caps.minutesMax - usedMin, dayUsd, leftUsd: Math.min(caps.usdMax - usedUsd, DAY_USD - dayUsd)};
-    if (left.leftMin < 25) throw new Halt('Mindre än 25 minuter kvar av maskintiden: ingen ny maskin.');
-    if (DAY_USD - dayUsd <= 0) throw new Halt(`Dygnets tak är nått: ${dayUsd.toFixed(3)} av ${DAY_USD} USD hos RunPod de senaste ${DAY_HOURS} timmarna (AGENTS.md, regel 1).`);
-    if (left.leftUsd <= 0) throw new Halt(`Ut-mappens tak är nått: ${usedUsd.toFixed(3)} av ${caps.usdMax} USD.`);
-    const entry = await hire(left);
-    if (!entry) return {entry, left};
-    try {
-      all.pods.push({...entry, ut: path.resolve(out)}); saveMachines(home, all);
-      ledger.pods.push(entry); saveLedger(out, ledger);
-    } catch (error) {
-      const gone = await drop(entry);
-      throw new Halt(`Maskinen ${entry.id} kunde inte skrivas i liggaren (${code(error)})${gone ? ': den är förstörd igen.' : `, och den gick inte att förstöra: stäng den med stang ${out}, eller på RunPods sida.`}`);
-    }
-    return {entry, left};
-  });
-}
-
 async function kor(argv: string[]) {
   const {named, plain} = options(argv);
   const [out, ...lists] = plain;
@@ -280,14 +99,14 @@ async function kor(argv: string[]) {
   const count = work.reduce((s, w) => s + w.pictures.length, 0);
   const bytes = work.reduce((s, w) => s + w.pictures.reduce((t, p) => t + readFileSync(p.real).length, 0), 0);
   say(`Att skicka: ${work.map(w => `${w.name} (${w.film}, ${w.pictures.length} rutor)`).join(', ')}; ${count} rutor, ${(bytes / 1e6).toFixed(1)} MB.`);
-  keys();
+  const hfToken = keyValue('HF_TOKEN');
   if (!hfToken) throw new Halt('HF_TOKEN saknas i nyckelfilen; modellen är spärrad utan den.');
   const home = ledgerHome(CASINO);
   const before = await balance();
   say(`Saldo före: ${before ?? '?'} USD`);
+  let secret = '';
   // From the ledgers until the machine's row is written: one step under their lock (book).
   const {entry, left} = await book(home, out, {perHourMax, minutesMax, usdMax}, async (left) => {
-    let pod: any = null, card: {id: string; cloud: string; price: number} | null = null;
     const {usedMin, usedUsd, leftMin, leftUsd, dayUsd} = left;
     say(`Tidigare körningar i ut-mappen: ${usedMin.toFixed(1)} min, ${usedUsd.toFixed(3)} USD; dygnet på datorn: ${dayUsd.toFixed(3)} av ${DAY_USD} USD. Kvar: ${leftMin.toFixed(1)} min och ${leftUsd.toFixed(3)} USD.`);
     const existing = await pods();
@@ -299,7 +118,7 @@ async function kor(argv: string[]) {
     // The cheapest NVIDIA card with at least 8 GB that has stock, in either cloud.
     const cards: {id: string; cloud: string; price: number; memory: number; stock: string}[] = [];
     for (const cloud of ['COMMUNITY', 'SECURE']) {
-      const r = await api('GET', `/catalog/gpus?include=AVAILABILITY&product=POD&cloud=${cloud}&minCudaVersion=${CUDA}`);
+      const r: Answer = await api('GET', `/catalog/gpus?include=AVAILABILITY&product=POD&cloud=${cloud}&minCudaVersion=${CUDA}`);
       if (!r.ok) { say(`  korten i ${cloud}: ${r.status} ${r.text}`); continue; }
       for (const g of r.json?.gpus ?? []) {
         const price = g.price?.[cloud.toLowerCase()];
@@ -318,45 +137,27 @@ async function kor(argv: string[]) {
     if (dry) { say('Torrkörning: ingen maskin hyrs.'); return null; }
 
     secret = randomBytes(24).toString('hex');
+    remember(secret);
     const name = `${NAME}-${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12)}`;
-    for (const c of affordable.slice(0, 8)) {
-      const body = {
-        name, image: IMAGE, gpu: {id: c.id, count: 1, minCudaVersion: CUDA, minRamPerGpu: 15}, cloud: c.cloud, disk: 40, ports: [`${PORT}/http`],
-        env: {SAM_PROV_SECRET: secret, HF_TOKEN: hfToken, SAM_PROV_SERVER: readFileSync(SERVER).toString('base64'), MOMENTUM_ENABLED: '0',
-              SAM_3D_BODY: '/work/sam-3d-body', TORCH_HOME: '/work/torch', PYTHONUNBUFFERED: '1', HF_HUB_DISABLE_TELEMETRY: '1'},
-        entrypoint: ['bash', '-c'],
-        cmd: ['mkdir -p /work && printf %s "$SAM_PROV_SERVER" | base64 -d > /work/sam_runpod.py && exec "$(command -v python3.11 || command -v python3)" -u /work/sam_runpod.py serve'],
-      };
-      let r: Answer;
-      try { r = await api('POST', '/pods', body, 120000); }
-      catch (e) {   // unknown whether it was made: look before anything else is tried
-        await sleep(10000);
-        pod = (await pods()).find(p => p.name === name) ?? null;
-        if (pod) { card = c; break; }
-        throw new Halt(`Beställningen av maskinen fick inget svar (${(e as Error).message}), och ingen maskin med namnet finns.`);
-      }
-      if (r.ok && r.json?.id) { pod = r.json; card = c; break; }
-      say(`  ${c.id} (${c.cloud}) gick inte: ${r.status} ${r.text.slice(0, 200)}`);
-      if ([401, 402, 403, 413, 422].includes(r.status)) break;
-    }
-    if (!pod || !card) throw new Halt('Ingen maskin gick att få.');
-    return {id: String(pod.id), name, gpu: card.id, cloud: card.cloud, perHour: Number(pod.cost ?? card.price), created: new Date().toISOString()};
+    const tries = affordable.slice(0, 8).map(c => ({label: `${c.id} (${c.cloud})`, body: {
+      name, image: IMAGE, gpu: {id: c.id, count: 1, minCudaVersion: CUDA, minRamPerGpu: 15}, cloud: c.cloud, disk: 40, ports: [`${PORT}/http`],
+      env: {SAM_PROV_SECRET: secret, HF_TOKEN: hfToken, SAM_PROV_SERVER: readFileSync(SERVER).toString('base64'), MOMENTUM_ENABLED: '0',
+            SAM_3D_BODY: '/work/sam-3d-body', TORCH_HOME: '/work/torch', PYTHONUNBUFFERED: '1', HF_HUB_DISABLE_TELEMETRY: '1'},
+      entrypoint: ['bash', '-c'],
+      cmd: ['mkdir -p /work && printf %s "$SAM_PROV_SERVER" | base64 -d > /work/sam_runpod.py && exec "$(command -v python3.11 || command -v python3)" -u /work/sam_runpod.py serve'],
+    }}));
+    const got = await order(name, tries);
+    if (!got) throw new Halt('Ingen maskin gick att få.');
+    const card = affordable[got.at];
+    return {id: String(got.pod.id), name, gpu: card.id, cloud: card.cloud, perHour: Number(got.pod.cost ?? card.price), created: new Date().toISOString()};
   }, async (e) => terminate(e.id));
   if (!entry) return;
   const began = Date.parse(entry.created), id = entry.id, perHour = entry.perHour;
-  // Closed at the folder's time, or sooner where the machine's own price would pass what is left of the caps.
-  const deadline = began + (Math.min(left.leftMin, left.leftUsd / perHour * 60) - 2) * 60000;
-  const guard = spawn(process.execPath, [SELF, 'vakt', out, id, String(deadline)], {detached: true, stdio: 'ignore', windowsHide: true});
-  guard.unref();
+  const deadline = deadlineFor(began, left, perHour);
+  const guard = startGuard(out, id, deadline);
   const mins = () => `${((Date.now() - began) / 60000).toFixed(1)} min`;
-  say(`Maskin ${id}: ${entry.gpu} (${entry.cloud}), ${perHour} USD/h. Stängs senast ${new Date(deadline).toLocaleTimeString('sv-SE')} (vakten: process ${guard.pid}).`);
-  let closing: Promise<void> | null = null;
-  // A machine that is not gone stays open in the ledgers: its minutes keep counting, and the next run waits for stang.
-  const close = (how: string) => closing ??= (async () => {
-    if (!await terminate(id)) { say(`VARNING: maskin ${id} gick inte att förstöra; kör stang ${out}.`); return; }
-    try { const e = await closeMachine(home, out, id, how); say(`Maskin ${id} förstörd efter ${e?.minutes} min: cirka ${e?.usd} USD.`); }
-    catch (error) { say(`Maskin ${id} är förstörd, men liggaren kunde inte skrivas (${error instanceof Error ? error.message : String(error)}): kör stang ${out}.`); }
-  })();
+  say(`Maskin ${id}: ${entry.gpu} (${entry.cloud}), ${perHour} USD/h. Stängs senast ${new Date(deadline).toLocaleTimeString('sv-SE')} (vakten: process ${guard}).`);
+  const close = closer(home, out, id, `stang ${out}`);
   const timer = setTimeout(() => { say('Tiden är slut: maskinen stängs.'); void close('tiden slut').finally(() => process.exit(3)); }, deadline - Date.now());
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { void close('avbruten').finally(() => process.exit(130)); });
 
@@ -418,49 +219,8 @@ async function kor(argv: string[]) {
   } finally {
     clearTimeout(timer);
     await close('klar');
-    try {
-      const left = (await pods()).filter(p => String(p.name).startsWith(NAME) && p.status !== 'TERMINATED');
-      say(left.length ? `VARNING: kvar från det här verktyget: ${left.map(brief).join('; ')}` : 'Ingen maskin från det här verktyget finns kvar på kontot.');
-      const after = await balance();
-      say(`Saldo efter: ${after ?? '?'} USD${before != null && after != null ? ` (skillnad ${(before - after).toFixed(4)} USD; saldot kan släpa)` : ''}`);
-      const bill = await api('GET', `/billing/pods?podId=${id}&bucketSize=hour&lastN=3`);
-      if (bill.ok) say(`Fakturerat för maskinen hittills: ${bill.json?.metadata?.totals?.totalAmount ?? '?'} USD (kan släpa)`);
-    } catch (e) { say(`Efterkontrollen: ${(e as Error).message}`); }
+    await afterwards(id, NAME, before);
   }
-}
-
-/**
- * Beside a run: sleeps until the run's deadline and destroys its machine if it is still there. A machine that is gone
- * (destroyed by the run, by stang or at RunPod) is closed in the ledgers; one the run closed already stays as it is.
- */
-async function vakt(out: string, id: string, deadline: number) {
-  const home = ledgerHome(CASINO);
-  while (Date.now() < deadline) {
-    await sleep(Math.min(30000, Math.max(1000, deadline - Date.now())));
-    try {
-      const r = await api('GET', `/pods/${id}`);
-      if (r.status === 404 || r.json?.status === 'TERMINATED') { await closeMachine(home, out, id, 'borta'); return; }
-    } catch { /* the account did not answer: keep watching */ }
-  }
-  if (await terminate(id)) await closeMachine(home, out, id, 'vakten');
-}
-
-/** Destroys every machine of the run folder that is still there (its ledger, and the computer's rows for it), and closes the gone ones in the ledgers. */
-async function stang(out: string) {
-  const home = ledgerHome(CASINO), dir = path.resolve(out);
-  const rows = [...readLedger(out).pods, ...readMachines(home).pods.filter(m => m.ut === dir)].filter((e, i, all) => all.findIndex(x => x.id === e.id) === i);
-  const live = new Map((await pods()).map(p => [p.id, p]));
-  for (const e of rows) {
-    const p = live.get(e.id);
-    if (p && p.status !== 'TERMINATED') {
-      say(`Stänger ${brief(p)}`);
-      if (!await terminate(e.id)) { say('  gick inte: den står öppen i liggaren, och nästa körning väntar på den'); continue; }
-      say('  förstörd');
-    }
-    await closeMachine(home, out, e.id, 'stang');
-  }
-  const all = readMachines(home).pods.filter(m => m.ut === dir);
-  say(`Liggaren för ${out}: ${all.map(e => `${e.id} ${e.gpu} ${e.ended ? `${e.minutes} min ${e.usd} USD` : 'ÖPPEN'}`).join('; ') || 'tom'}`);
 }
 
 // (run as a command; a test imports plans without starting anything)
@@ -470,7 +230,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
     if (command === 'lista') await lista();
     else if (command === 'kor') await kor(rest);
     else if (command === 'stang') await stang(rest[0]);
-    else if (command === 'vakt') await vakt(rest[0], rest[1], Number(rest[2]));
     else throw new Halt('Använd: lista, kor, stang (se överst i filen).');
     process.exit(0);
   } catch (e) {
