@@ -73,7 +73,26 @@ export type Efterarbete = {version: number; andelse: 'mp4' | 'webm'; gor: (fran:
  * görs i (utskuren). Ett verktyg i filmen/efterarbete/ är en rad här: 'tom-slask': {version: 1, andelse: 'mp4', gor}.
  * Ett klipp vars efterarbete saknas här, eller har en annan version än radens, görs inte.
  */
-export const EFTERARBETEN: Readonly<Record<string, Efterarbete>> = {};
+export const EFTERARBETEN: Readonly<Record<string, Efterarbete>> = {
+  // Dealern och hans skugga med genomskinlighet, för scenens filmlager (filmen/efterarbete/lagg-pa-bord.ts --utskuren).
+  // Verktyget stannar utan utfil när dealern får hål eller klippet inte går att läsa; felet blir radens skäl.
+  utskuren: {version: 2, andelse: 'webm', gor: ({klipp, original, ut}) => verktygetsSvar('utskuren', 2,
+    [path.join(CASINO, 'filmen/efterarbete/lagg-pa-bord.ts'), klipp, '--utskuren', '--original', original, '--ut', ut])},
+};
+/**
+ * Kör ett verktyg i filmen/efterarbete/ med Node och läser vad filen blev ur sista radens JSON ({rutor, bild,
+ * efterarbete: {namn, version}}). Verktygets egen version ska vara uppslagets: höjs den i verktyget utan att höjas här
+ * görs klippet inte, i stället för att en ny version sparas under den gamlas namn.
+ */
+async function verktygetsSvar(namn: string, version: number, args: string[]): Promise<Matt> {
+  const sista = (await kor(process.execPath, args)).trim().split(/\r?\n/).at(-1) ?? '';
+  let j: {rutor?: unknown; bild?: unknown; efterarbete?: {namn?: unknown; version?: unknown}};
+  try { j = JSON.parse(sista); } catch { throw new Error(`verktyget för ${namn} svarade inte med JSON på sista raden`); }
+  if (j?.efterarbete?.namn !== namn || j.efterarbete.version !== version) throw new Error(`verktyget för ${namn} svarar som ${String(j?.efterarbete?.namn)} version ${String(j?.efterarbete?.version)}, uppslaget i filmen/klipp.ts säger version ${version}`);
+  const b = j.bild;
+  if (!Number.isInteger(j.rutor) || !Array.isArray(b) || !Number.isInteger(b[0]) || !Number.isInteger(b[1])) throw new Error(`verktyget för ${namn} sa inte vad filen blev (rutor och bild)`);
+  return {rutor: j.rutor as number, bild: [b[0] as number, b[1] as number]};
+}
 type Steg = {namn: string; version: number};
 /** Nyckeln: det som avgör om en färdig fil duger. efterarbete: stegen efter snittet, i ordning (tom för snittet). */
 export type Nyckel = {skarning: number; original: string; rutor: [number, number]; fps: number; efterarbete: Steg[]};

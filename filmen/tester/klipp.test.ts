@@ -113,9 +113,9 @@ test('a row whose after-work or variant has no tool is in "inte" with the reason
   assert.deepEqual(skurna, ['runda.mp4 0-25'], 'only the row that can be made is cut');
 
   // En variant som bes om utan verktyg: varje rad säger det, och inget görs.
-  const variant = await forbered(PERSON, KAMERA, ['runda/01-till-skon', 'runda/02-giv'], {rot, skar, variant: 'utskuren'});
+  const variant = await forbered(PERSON, KAMERA, ['runda/01-till-skon', 'runda/02-giv'], {rot, skar, variant: 'finns-inte'});
   assert.deepEqual(variant.klara, []);
-  assert.deepEqual(variant.inte.map(x => x.varfor), ['varianten utskuren har inget verktyg ännu (EFTERARBETEN i filmen/klipp.ts)', 'varianten utskuren har inget verktyg ännu (EFTERARBETEN i filmen/klipp.ts)']);
+  assert.deepEqual(variant.inte.map(x => x.varfor), ['varianten finns-inte har inget verktyg ännu (EFTERARBETEN i filmen/klipp.ts)', 'varianten finns-inte har inget verktyg ännu (EFTERARBETEN i filmen/klipp.ts)']);
   assert.equal(skurna.length, 1);
   // Ett verktyg med en annan version än radens gör inte raden.
   const fel = await forbered(PERSON, KAMERA, ['runda/03-slask'], {rot, skar, efterarbeten: {'tom-slask': {version: 2, andelse: 'mp4', gor: async () => { throw new Error('körs inte'); }}}});
@@ -168,7 +168,7 @@ test('the playlist is not written while a part is missing, and says which and wh
   assert.equal(svar.spellista, null);
   assert.deepEqual(svar.inte.map(x => x.id), ['runda/03-slask']);
   assert.ok(!existsSync(path.join(rot, MAPP, 'prov.spellista.json')));
-  const variant = await spellista(PERSON, KAMERA, 'prov', ['runda/01-till-skon'], {rot, skar, variant: 'utskuren'});
+  const variant = await spellista(PERSON, KAMERA, 'prov', ['runda/01-till-skon'], {rot, skar, variant: 'finns-inte'});
   assert.equal(variant.spellista, null);
   assert.ok(!existsSync(path.join(rot, MAPP, 'prov.spellista.json')));
   await assert.rejects(spellista(PERSON, KAMERA, '../ut', ['runda/01-till-skon'], {rot, skar}), /namn/);
