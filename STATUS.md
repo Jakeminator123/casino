@@ -84,6 +84,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   skarvarna i film 11? Bilderna redo vid skon och vilan genom plats 1 har din Bra. Film 4 med två givar är levererad och fick Inte bra. Nytt prov är `viktor-egna-kort-20261201`: två egna kort och vändningen från plats 1, 10,53 s. Referensen till Kling 4 håller slutankaret till 11,00 s och beställningen har kontrollerats lokalt till högst 207 krediter. Den väntar på ditt ja.
 - RunPod: får rutor ur filmen av Danilo och Frasse skickas till en hyrd maskin, för bättre djup i mätningen?
 - Vad som ska ligga bakom dockans bord i en film. I dag är det grått; ett målat rum kostar cirka 6 krediter per vinkel.
+  Molnsessionens förslag: måla plattan som filmerna läggs på och pröva den på en befintlig film innan fler personfilmer
+  beställs ([filmen/MALAT-RUM.md](filmen/MALAT-RUM.md)).
 - **Viktors helfilm med 56 kort** väntar på bedömning. Ditt Bra i nr 295 gäller den tidigare besluts- och insamlingsfilmen. [Helfilmen och de 162 klippen](filmen/VIKTOR.md).
 - **Händerna i Viktors film 04, ruta 24** (nr 314). Vid 1,00 s ser handen närmast kameran bredare ut i personfilmen än i motsvarande dockruta. Manschetten täcker handleden i personfilmen. [Se de båda händerna vid samma tid](http://127.0.0.1:4319/studio/granska/?prov=viktor-rorelsebibliotek-plats4-20261201&fil=07-handerna-i-ruta-24.jpg).
 - Kopian hos Vercel visar ännu den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien: det

@@ -6,6 +6,8 @@ fullmakten och efterarbetet. Reglerna för pengarna står i [AGENTS.md](AGENTS.m
 ```
 filmen/
   METODEN.md         metoden: hur dockans film blir en film av en person, vad det kostar och vad som är visat
+  VIKTOR.md          Viktors personfilmer: vad som finns, klippgränserna och vad som återstår
+  MALAT-RUM.md       hur molnsessionens klipp blev naturliga (27 november), och förslaget för bord och bakgrund
   runway-api.ts      klienten, den enda vägen till Runways API: preview, org, place, collect, task
   liggare.ts         liggaren över betalda anrop: läst, skriven hel och låst
   fullmakt.ts        reglerna i kod: taken, fullmakten, pristabellen (rena funktioner)
