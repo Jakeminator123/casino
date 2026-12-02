@@ -15,8 +15,8 @@
 // registret säger ett (tom-slask: det som måste göras med originalets rutor för att just det klippet ska stämma), sedan
 // varianten som den som anropar ber om för hela listan (utskuren: dealern med genomskinlighet för scenen). Filnamnet är
 // radens id med snedstrecket som två bindestreck och stegen efter: <id>[.<radens efterarbete>-<version>][.<variant>-<version>]
-// .<ändelse>, där ändelsen följer det sista steget (runda56-1191-1741--037-till-skon.mp4, beslut--01-peka.tom-slask-1.mp4,
-// beslut--01-peka.tom-slask-1.utskuren-1.webm). Båda slagen av efterarbete står i samma uppslag, EFTERARBETEN.
+// .<ändelse>, där ändelsen följer det sista steget (runda56-1191-1741--037-till-skon.mp4, beslut--01-peka.tom-slask-2.mp4,
+// beslut--01-peka.tom-slask-2.utan-liggande-kort-3.utskuren-3.webm). Alla efterarbeten av efterarbete står i samma uppslag, EFTERARBETEN.
 //
 // Bredvid varje fil ligger dess nyckel, <fil>.nyckel, en rad JSON: vad filen är gjord av (originalets sha256, rutorna,
 // bildtakten, stegen vid namn och version, och skärningens version SKARNING) och vad den blev (antalet rutor och bildens
@@ -85,11 +85,11 @@ const medPython = (namn: string, version: number): Efterarbete['gor'] => ({klipp
  */
 export const EFTERARBETEN: Readonly<Record<string, Efterarbete>> = {
   // Slasken hålls tom tills bunten landar (filmen/efterarbete/tom-slask.py): radens eget efterarbete.
-  'tom-slask': {version: 1, andelse: 'mp4', gor: medPython('tom-slask', 1)},
+  'tom-slask': {version: 2, andelse: 'mp4', gor: medPython('tom-slask', 2)},
   // De liggande kort som inte hör till klippet tas bort, så att spelet lägger korten som ett lager
   // (filmen/efterarbete/utan-liggande-kort.py). Gäller så länge korten är i bilden; insamlingen vägrar verktyget, för hur
   // den ska se ut är inte bestämt (ar_insamling där: rörelsen kort-in).
-  'utan-liggande-kort': {version: 2, andelse: 'mp4', gor: medPython('utan-liggande-kort', 2), galler: rad => rad.korten === 'i bilden' && !rad.rorelse.includes('kort-in')},
+  'utan-liggande-kort': {version: 3, andelse: 'mp4', gor: medPython('utan-liggande-kort', 3), galler: rad => rad.korten === 'i bilden' && !rad.rorelse.includes('kort-in')},
   // Dealern och hans skugga med genomskinlighet, för scenens filmlager (filmen/efterarbete/lagg-pa-bord.ts --utskuren).
   // Verktyget stannar utan utfil när dealern får hål eller klippet inte går att läsa; felet blir radens skäl.
   utskuren: {version: 3, andelse: 'webm', forsteg: ['utan-liggande-kort'], gor: ({klipp, original, ut}) => verktygetsSvar('utskuren', 3, process.execPath,

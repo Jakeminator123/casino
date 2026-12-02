@@ -205,10 +205,11 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   utan förlust (uppmätt 2026-12-02: varje omkodning blandar in grönt i Viktors mörka skjorta, 5 i originalet, 9–17
   efter tom slask, 11–20 efter kortborttagningen), och Kartas flik Klippen kan spela originalet mellan klippets två
   tider i stället för en kopia av snittet. Det gör om alla klipp en gång, så det görs när kortborttagningen har sin
-  slutliga version. Inkopplat i `EFTERARBETEN` i `filmen/klipp.ts` 2026-12-02: tom slask 1, utan liggande kort 2 och
+  slutliga version. Inkopplat i `EFTERARBETEN` i `filmen/klipp.ts` 2026-12-02: tom slask 2, utan liggande kort 3 och
   utskuren 3, där utskuren har kortborttagningen som försteg; en spellista vägrar ett klipp som är valt bort och en
   bunden granne som inte står intill, och snittets rutor räknas avkodade mot raden.
-  **Överlämnat av lagringens chatt 2026-12-02, i den ordning det behövs** (ingen av punkterna är påbörjad):
+  **Överlämnat av lagringens chatt 2026-12-02, i den ordning det behövs** (punkt 1 är gjord samma kväll: tabellen säger
+  tom slask 2, utan liggande kort 3 och utskuren 3, och de 85 raderna säger tom slask 2; resten är inte påbörjat):
   (1) när verktygen är committade i sina nya versioner: tabellen till tom slask 2 och utan liggande kort 3, och i
   samma commit de 85 klippraderna i registret från tom slask 1 till 2 (med `skrivFilmregister`), annars vägrar
   skärningen dem; (2) ett engångskommando i `filmen/klipp.ts` som tar in kvällens färdiga filer i
