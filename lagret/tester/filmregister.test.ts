@@ -191,7 +191,11 @@ test('his choice stands on the clip: one förval per sekvens, a variant is kept,
   rad(r, 'film-1/i-lagret').val = 'forval';
   assert.match(provaRegister(r, KATALOG).join(' '), /har redan förvalet film-1\/till-skon/, 'two förval in one sekvens do not hold');
   rad(r, 'film-1/i-lagret').val = 'kanske';
-  assert.match(provaRegister(r, KATALOG).join(' '), /val ska vara forval eller variant/);
+  assert.match(provaRegister(r, KATALOG).join(' '), /val ska vara forval, variant eller bort/);
+  // Chosen away: the row stays, with its frames, in a group of its own; it is neither a variant nor unclassified.
+  rad(r, 'film-1/i-lagret').val = 'bort';
+  assert.deepEqual(provaRegister(r, KATALOG), []);
+  assert.deepEqual([redo().forval?.id, redo().varianter.length, redo().bort.map(k => k.id), redo().oklassade.length], ['film-1/till-skon', 0, ['film-1/i-lagret'], 0]);
 
   // Written under the lock: a new förval makes the former one a variant, and null takes the choice away.
   const s = sandlada(); t.after(s.klar);
@@ -203,8 +207,10 @@ test('his choice stands on the clip: one förval per sekvens, a variant is kept,
   assert.deepEqual(await valen(), {'film-1/till-skon': 'forval', 'film-1/i-lagret': null});
   await valjKlipp('viktor-berg', 'plats4', 'film-1/i-lagret', 'forval', s.root);
   assert.deepEqual(await valen(), {'film-1/till-skon': 'variant', 'film-1/i-lagret': 'forval'}, 'what he once chose is kept as a variant');
+  await valjKlipp('viktor-berg', 'plats4', 'film-1/till-skon', 'bort', s.root);
+  assert.deepEqual(await valen(), {'film-1/till-skon': 'bort', 'film-1/i-lagret': 'forval'}, 'chosen away: the row stays in the register');
   await valjKlipp('viktor-berg', 'plats4', 'film-1/till-skon', null, s.root);
-  assert.deepEqual(await valen(), {'film-1/till-skon': null, 'film-1/i-lagret': 'forval'});
+  assert.deepEqual(await valen(), {'film-1/till-skon': null, 'film-1/i-lagret': 'forval'}, 'and the choice can be taken back');
   await assert.rejects(valjKlipp('viktor-berg', 'plats4', 'film-1/finns-inte', 'variant', s.root), (e: unknown) => e instanceof StoreError && e.status === 404);
   await assert.rejects(valjKlipp('viktor-berg', 'plats4', 'film-1', 'variant', s.root), (e: unknown) => e instanceof StoreError && e.status === 404, 'an original is no clip');
 });

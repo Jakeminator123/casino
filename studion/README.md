@@ -78,7 +78,7 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   `node studion/verktyg/prova-rundkort.ts viktor` spelar alla 216 kortkombinationer med dealern, plats 1 och plats 5, och därefter ett fullsatt bord med 56 kort.
   En persons klipp per sekvens ur filmregistret (`GET /api/filmregister` listar registren, `GET /api/filmregister/<person>/<kamera>`
   ger ett, `server/film-routes.ts`): förvalet, varianterna och de oklassade, om de är aktuella och den skurna filen när den finns.
-  Hans val sparas med `POST` till samma adress (`{id, val: "forval" | "variant" | null, flik}`), bara från en flik som servern
+  Hans val sparas med `POST` till samma adress (`{id, val: "forval" | "variant" | "bort" | null, flik}`), bara från en flik som servern
   själv håller öppen; en agents sida och ett anrop utan sida vägras med ord, och inget skrivs.
 - **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren, dag för dag med de
   äldre dagarna ihopfällda; beskrivningen utan filnamn och anropets namn när musen står på raden. Sidan läser bara.

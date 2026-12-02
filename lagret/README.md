@@ -40,8 +40,9 @@ Kommandona körs från repots rot.
   (`../filmen/bibliotek/<person>/<kamera>/`, en fil per rad, med radens id som namn); klippen skärs ur originalen efter
   sin rad och ligger inte i Git. Formen står överst i `filmregister.ts` och i `../filmen/README.md`. Läsaren (`lasFilmregister`) räknar om ett klipp är aktuellt ur radens märke mot dagens
   rörelsefil, prövningen håller varje `skrivs` mot rörelseschemat (`../dockan/rorelsekatalog.json`), och testet håller
-  varje register mot dagens schema. Hans val står på klippraden (`val`): högst ett förval per sekvens, och varianter
-  bredvid; `valjKlipp` skriver det under låset, och ett nytt förval gör det förra till en variant. Ingen städning tar
+  varje register mot dagens schema. Hans val står på klippraden (`val`): högst ett förval per sekvens, varianter
+  bredvid, och bort för ett klipp han har valt bort (det spelas aldrig, raden står kvar och valet går att ångra);
+  `valjKlipp` skriver det under låset, och ett nytt förval gör det förra till en variant. Ingen städning tar
   ett förval eller en variant. Kartan räknar det ett register nämner som använt (`PEKARE`): ett prov eller en
   dockinspelning som registret pekar in i kräver hans andra klick för att raderas, och raden står då kvar och pekar på
   det som är borta tills någon rättar registret.

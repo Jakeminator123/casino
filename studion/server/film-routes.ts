@@ -7,7 +7,7 @@
 //                                             räknad mot dagens rörelsefil och adressen till en skuren fil när den ligger i
 //                                             filmen/klipp/<person>/<kamera>/ (namnet som filmen/klipp.ts filnamn ger det);
 //                                             och registrets fel i ord
-//   POST /api/filmregister/<person>/<kamera>  {id, val: 'forval' | 'variant' | null, flik}: hans val för klippet, skrivet under
+//   POST /api/filmregister/<person>/<kamera>  {id, val: 'forval' | 'variant' | 'bort' | null, flik}: hans val för klippet, skrivet under
 //                                             lagrets lås (lagret/filmregister.ts valjKlipp; ett nytt förval gör sekvensens
 //                                             förra till en variant); svaret är klippets sekvens efter ändringen
 // Valet är hans (Jakob 2026-12-02). Det skrivs bara från studions egna sidor (adresser.ts fromStudio) och bara från en flik
@@ -40,7 +40,7 @@ export type KlippRad = {
   skuren: string | null; snitt: string | null;
 };
 /** En sekvens som Karta visar den (lagret/filmregister.ts Sekvens): förvalet, varianterna och de oklassade som rader. */
-export type SekvensRad = Omit<Sekvens, 'forval' | 'varianter' | 'oklassade'> & {forval: KlippRad | null; varianter: KlippRad[]; oklassade: KlippRad[]};
+export type SekvensRad = Omit<Sekvens, 'forval' | 'varianter' | 'bort' | 'oklassade'> & {forval: KlippRad | null; varianter: KlippRad[]; bort: KlippRad[]; oklassade: KlippRad[]};
 /** Ett register för Karta: sekvenserna i registrets ordning och prövningens fel i ord (tom: det håller). */
 export type Filmregistret = {person: string; kamera: string; fil: string; fel: string[]; sekvenser: SekvensRad[]};
 /** Ett register i listan: vems och från vilken kamera, hur mycket det har och hur många fel prövningen finner. */
@@ -72,7 +72,7 @@ function klippRad(k: KlippNu, adress: (namn: string) => string | null): KlippRad
   const id = typeof k.id === 'string' ? k.id : null;
   return {
     id: String(k.id), kalla: k.kalla === 'danilo' || k.kalla === 'frasse' ? k.kalla : null,
-    val: k.val === 'forval' || k.val === 'variant' ? k.val : null, aktuell: k.aktuell === true,
+    val: k.val === 'forval' || k.val === 'variant' || k.val === 'bort' ? k.val : null, aktuell: k.aktuell === true,
     original: typeof k.original === 'string' ? k.original : null, rutor,
     fps: typeof k.fps === 'number' && k.fps > 0 ? k.fps : null, antal: rutor ? rutor[1] - rutor[0] + 1 : null,
     efterarbete, bundenTill, omdome: Array.isArray(k.omdome) ? k.omdome.filter(n => heltal(n)) : null,
@@ -88,7 +88,7 @@ export async function filmregistret(person: string, kamera: string, rot = proces
   const adress = (namn: string) => { const a = `/${KLIPP_ROOT}/${person}/${kamera}/${namn}`; return filer.has(namn) && staticFile(a) ? a : null; };
   const rad = (k: KlippNu) => klippRad(k, adress);
   return {person, kamera, fil: r.fil, fel: r.fel,
-    sekvenser: sekvenser<KlippNu>(r.rader).map(s => ({sekvens: s.sekvens, skrivs: s.skrivs, forval: s.forval && rad(s.forval), varianter: s.varianter.map(rad), oklassade: s.oklassade.map(rad)}))};
+    sekvenser: sekvenser<KlippNu>(r.rader).map(s => ({sekvens: s.sekvens, skrivs: s.skrivs, forval: s.forval && rad(s.forval), varianter: s.varianter.map(rad), bort: s.bort.map(rad), oklassade: s.oklassade.map(rad)}))};
 }
 
 /** Registren under filmen/bibliotek/, per person och kamera (allaFilmregister). */
@@ -135,11 +135,11 @@ export async function handleFilmregister(req: IncomingMessage, res: ServerRespon
     // Hans klick, så som servern själv vet det: vad begäran säger om vem den är räknas inte.
     if (klickAv(flik, flikOppen) !== 'jakob') { json(res, 403, {error: 'Valet är Jakobs: det sparas bara från hans flik i studion, inte från en agents sida.'}); return true; }
     if (typeof id !== 'string' || !id) { json(res, 400, {error: 'Säg vilket klipp valet gäller.'}); return true; }
-    if (val !== 'forval' && val !== 'variant' && val !== null) { json(res, 400, {error: 'Valet är förval (forval), variant eller inget (null).'}); return true; }
+    if (val !== 'forval' && val !== 'variant' && val !== 'bort' && val !== null) { json(res, 400, {error: 'Valet är förval (forval), variant, bort eller inget (null).'}); return true; }
     try { await valjKlipp(person, kamera, id, val, rot); }
     catch (error) { if (error instanceof StoreError) { json(res, error.status, {error: error.message}); return true; } throw error; }
     const nu = await filmregistret(person, kamera, rot);
-    const sekvens = nu.sekvenser.find(s => [s.forval, ...s.varianter, ...s.oklassade].some(k => k?.id === id)) ?? null;
+    const sekvens = nu.sekvenser.find(s => [s.forval, ...s.varianter, ...s.bort, ...s.oklassade].some(k => k?.id === id)) ?? null;
     json(res, 200, {person, kamera, fil: nu.fil, fel: nu.fel, sekvens} satisfies Valt); return true;
   } catch (error) {
     if (error instanceof StoreError) json(res, error.status, {error: error.message});

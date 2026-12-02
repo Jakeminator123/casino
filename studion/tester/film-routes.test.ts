@@ -156,8 +156,8 @@ test('his choice from his tab: a new förval makes the former one a variant, and
   const fall: [unknown, number, RegExp, string?][] = [
     [{id: 'film-1/borta', val: 'forval'}, 404, /Klippet film-1\/borta finns inte/],
     [{id: 'film-1', val: 'variant'}, 404, /Klippet film-1 finns inte/],
-    [{id: 'film-1/till-skon', val: 'kanske'}, 400, /förval \(forval\), variant eller inget/],
-    [{id: 'film-1/till-skon'}, 400, /förval \(forval\), variant eller inget/],
+    [{id: 'film-1/till-skon', val: 'kanske'}, 400, /förval \(forval\), variant, bort eller inget/],
+    [{id: 'film-1/till-skon'}, 400, /förval \(forval\), variant, bort eller inget/],
     [{val: 'forval'}, 400, /Säg vilket klipp/],
     [[1, 2], 400, /\{id, val, flik\}/],
     ['{"id": "film-1/till-skon", "val": "forv', 400, /inte giltig JSON/],

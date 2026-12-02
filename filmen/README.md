@@ -98,8 +98,9 @@ saldot (de två sista gratis).
 den gjordes efter, bildtakten), en **ankarbild** (en betald bild för ett ankare, med bordets läge) eller ett **klipp** (en
 bit av ett original: hur det skrivs i rörelseschemat, `GIV A2M>A3P4C1`, bordet i bilden före och efter, originalets och
 dockans rutor, rörelsefilen och dess märke, grannen när skarven bara håller mot just den, efterarbetet, och hans val:
-förvalet är klippet som spelas för sin sekvens, en variant är en alternativ tagning som sparas, och ingen städning tar
-något av dem; `valjKlipp` skriver valet, och `sekvenser` ger klippen per sekvens). Originalen
+förvalet är klippet som spelas för sin sekvens, en variant är en alternativ tagning som sparas, bort är ett klipp han
+har valt bort (det spelas aldrig, men raden står kvar), och ingen städning tar ett förval eller en variant
+(`valjKlipp` skriver valet, och `sekvenser` ger klippen per sekvens). Originalen
 och ankarbilderna ligger i Git i `bibliotek/<person>/<kamera>/`, en fil per rad med radens id som namn: de är betalda
 och går inte att göra om. Hans omdöme står som numret på hans anteckning. Läs registret med
 `lasFilmregister(person, kamera)` i `../lagret/filmregister.ts`, som också säger om varje klipp är aktuellt (rörelsen är
