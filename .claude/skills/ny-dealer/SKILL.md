@@ -38,8 +38,9 @@ räknas från casino-roten.
    `lagret/write-lock.ts`); en rad där som inte går att läsa stoppar steget.
 4. **Rörelserna:** grunddockans hela samling på dockan, kontrollen `lyft-kolla.ts`, och kroppsprovet
    (`dockan/verktyg/kropp-prov.ts --docka <docka>`): håller rörelserna för just den här kroppen? Det säger i klartext
-   vad dockan inte klarar. Vid de hårda felen, en armbåge som hoppar eller en hand som inte når, stannar kommandot
-   före steg 5–6: rätta orsaken i bygget eller måtten, eller gå vidare med `--trots-kroppen` och säg det till Jakob.
+   vad dockan inte klarar. Vid de hårda felen, en armbåge som hoppar eller en hand som inte når, i en rörelse som steg
+   5–6 filmar, stannar kommandot före steg 5–6: rätta orsaken i bygget eller måtten, eller gå vidare med `--trots-kroppen`
+   och säg det till Jakob. Hårda fel i rörelser som inte filmas i körningen sägs men stoppar inte.
    Steg 6 för sig läser det sparade svaret och kör provet själv när inget finns: inga anrop skrivs för en oprövad docka.
    En arm i bålen, en knäckt handled och en rak arm sägs men stoppar inte (också grunddockan har dem).
 5. **Dockfilmen** av given till `--plats` (förval 4) genom livebordets kamera (eller en annan plats, `--kamera`), de
@@ -47,7 +48,7 @@ räknas från casino-roten.
 6. **Anropen,** färdiga men inte lagda, i körningens `anrop/` (`personen/korningar/<person>/dockfilm/anrop/`) med
    varje anrops namn, pris och ordning i `anrop/kostnad.json`: ankarbilderna först, en gång per person och kamera, och
    sedan tre klipp i Kling 4 mellan dem.
-7. **Efterarbetet** (`--steg 7`, när klippen ligger i `ut/klipp-<nr>.mp4`): given sätts ihop av klippens egna rutor
+7. **Efterarbetet** (`--steg 7`, när klippen ligger där anropsfilen säger, `ut/klipp-<nr>-<kännetecken>.mp4`): given sätts ihop av klippens egna rutor
    och dealern läggs på vårt bord med vår sko och vårt kort. Under likheten 0,85 mot dockan varnar skriptet: se då på
    klippet innan det används.
 

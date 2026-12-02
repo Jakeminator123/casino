@@ -39,7 +39,7 @@ import argparse, json, math, os, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from skydd import i_mappen, namnet   # noqa: E402  (namnen och platserna, som i personen/ny_dealer.py)
+from skydd import anropets_kannetecken, i_mappen, namnet   # noqa: E402  (namnen och platserna, som i personen/ny_dealer.py)
 
 CASINO = Path(__file__).resolve().parent.parent
 PRISFIL = CASINO / 'filmen' / 'fullmakt.json'
@@ -220,6 +220,11 @@ def main():
         if len(k['body']['promptText']) > hogst:
             sys.exit(f'{nyckel}: texten är {len(k["body"]["promptText"])} tecken, och {k["body"]["model"]} tar högst {hogst}')
         k['expectCredits'] = pris(k['body'])
+        # (anropets kännetecken sist i namnet och i utfilen, som i personen/ny_dealer.py: samma film i 720p och 1080p, eller
+        # till ett annat ankare, får annars samma namn i liggaren och samma fil. Bilderna görs av ankarbildernas anrop och
+        # räknas med sin sökväg, så att namnet inte byts när de har hämtats)
+        kt = anropets_kannetecken(k['body'], CASINO, lambda sokvag: True)
+        k['name'] = f'{k["name"]}-{kt}'; k['ut'] = re.sub(r'\.mp4$', f'-{kt}.mp4', k['ut'])
         (D / f'{nyckel}.json').write_text(json.dumps(k, ensure_ascii=False, indent=2), encoding='utf-8')
     per_modell = {x: sum(k['expectCredits'] for k in anrop.values() if k['body']['model'] == x) for x in modeller}
     (D / 'kostnad.json').write_text(json.dumps({
@@ -229,7 +234,7 @@ def main():
         'ankarbilder': {b['ankare']: {'bild': rel(kbild(b)), 'finns': kbild(b).exists()} for b in ank},
         'per_modell': per_modell, 'allt': sum(per_modell.values()),
         'anrop': [{'fil': rel(D / f'{n_}.json'), 'namn': k['name'], 'modell': k['body']['model'], 'krediter': k['expectCredits'], 'ut': k['ut']} for n_, k in anrop.items()],
-        'lagg': 'node filmen/runway-api.ts place <anrop.json> från repots rot, på Jakobs ja i chatten; hämtas med collect <namn> <ut>.'},
+        'lagg': 'node filmen/runway-api.ts place <anrop.json> från repots rot, inom fullmakten själv och annars på Jakobs ja i chatten (rotens regel 1); hämtas med collect <namn> <ut>.'},
         ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'anropen i {rel(D)}: ' + ', '.join(f'{x} {c}' for x, c in per_modell.items()) + f'; allt {sum(per_modell.values())} krediter', flush=True)
     if inte_gjorda:
