@@ -9,7 +9,7 @@ import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DEPENDENCIES, MATT, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, outgoing, removeCopy, scan, testRuns} from './check.ts';
+import {DEPENDENCIES, MATT, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -134,6 +134,34 @@ test('a push brings the commits the remotes lack: for a new branch only its own,
   assert.deepEqual(files.map(f => f.path).sort(), ['a.ts', 'b.png']);
   rmSync(path.join(repo, 'b.png'));
   assert.deepEqual(scan(repo, files).map(f => f.path), ['b.png']);
+});
+
+test('the repo\'s own media goes in where the root .gitignore opens a folder for it, and nowhere else', t => {
+  const homes = mediaHomes('*.glb\n!/dockan/bygge/modeller/**\n  !/scenen/media/**  \n!/live-bj/video/**\n!/annat/private/**\n!*.mp4\n!/assets/*.png\n!/filmen/**/\n!/**\n');
+  assert.deepEqual(homes, ['dockan/bygge/modeller/', 'scenen/media/'], 'only a named folder opened whole, and never where film or pictures of real people lie');
+  const at = (name: string, body: string | Buffer) => inspectBlob(name, Buffer.isBuffer(body) ? body : Buffer.from(body), homes);
+  assert.deepEqual(at('dockan/bygge/modeller/docka/standarddocka_grund.glb', Buffer.from([1, 0, 2])), [], 'a model in its home: nothing red, and no warning');
+  assert.deepEqual(at('scenen/media/rooms/monaco.jpg', 'x'), []);
+  assert.deepEqual(at('dockan/bygge/modeller/bord/standardbord_live.glb', Buffer.alloc(6 * 1024 * 1024)), [], 'media in its home may be over 5 MB');
+  assert.ok(at('dockan/bygge/modeller/bord/kallor.json', Buffer.alloc(5 * 1024 * 1024 + 1, 'a')).some(f => f.message.includes('5 MB')), 'a text in a home keeps the 5 MB');
+  for (const name of ['dockan/inspelningar/a.mp4', 'domen/prov/x/film.mp4', 'modeller/x.glb', 'xdockan/bygge/modeller/x.glb'])
+    assert.ok(red(name, 'x').length === 1 && at(name, 'x').length === 1 && at(name, 'x')[0].message.includes('!/<mapp>/**'), name);
+  for (const name of ['live-bj/video/a.mp4', 'scenen/media/private/foto.jpg']) assert.ok(at(name, 'x')[0].message.includes('riktiga människor'), name);
+  assert.equal(at('scenen/media/.env', '').length, 1, 'an environment file stops in a home too');
+  assert.equal(at('scenen/media/rooms/x.jpg', `x ${KEYS[0]}`).filter(f => f.level === 'RED').length, 1, 'and so does a key');
+
+  // In a push: the .gitignore of the pushed commit opens the homes, and a file over 5 MB is judged by name and size.
+  const {repo, commit} = tempRepo(t);
+  const big = Buffer.alloc(5 * 1024 * 1024 + 1, 1);
+  const closed = commit({'.gitignore': '*.glb\n', 'modeller/bord.glb': big, 'modeller/stor.json': big, 'annat/x.glb': 'x'});
+  const {files} = changes(repo, [closed]);
+  assert.deepEqual(mediaHomesAt(repo, closed), []);
+  assert.deepEqual(scan(repo, files, mediaHomesAt(repo, closed)).map(f => f.path).sort(), ['annat/x.glb', 'modeller/bord.glb', 'modeller/bord.glb', 'modeller/stor.json']);
+  const open = commit({'.gitignore': '*.glb\n!/modeller/**\n'});
+  assert.deepEqual(mediaHomesAt(repo, open), ['modeller/']);
+  assert.deepEqual(scan(repo, files, mediaHomesAt(repo, open)).map(f => `${f.path}: ${f.message}`).sort(),
+    ['annat/x.glb: Media och binärer går bara in i Git i en mapp som .gitignore i roten öppnar för repots egen media (en rad !/<mapp>/**): det som används och är bra.', 'modeller/stor.json: Filen är större än 5 MB.']);
+  assert.deepEqual(mediaHomesAt(repo, '0'.repeat(40)), [], 'a commit that is not there opens nothing');
 });
 
 test('the tests follow what they read: the repo\'s for the code and data of every folder and of the root, none for documentation', () => {

@@ -3,7 +3,7 @@
 Grunddockan och allt hon gör: kroppen i kod, rörelserna lyfta ur filmen av livebordet, rörelseschemat, editorn där hon
 (eller en persondocka) spelar och filmas, och verktygen för agenter. Mappen lånar och kopierar inte: måtten kommer ur
 `../standarden/` och lyften ur `../live-bj/data/lyft/`. Modellerna byggs i Blender av `bygge/` och ligger i
-`bygge/modeller/` (inte i Git; `bygge/README.md`). Editorn spelar
+`bygge/modeller/` (i Git; `bygge/README.md`). Editorn spelar
 rörelserna som de är och ändrar dem aldrig; de görs och rättas i `verktyg/lyft-till-docka.ts` (skillen `granska-rorelse`).
 Det han ställer in ovanpå en rörelse i editorn sparar han som en tagning (`tagningar/`).
 I studions Karta väljer du Grund, Camila eller Viktor och öppnar en av de 22 rörelsetyperna i Dockan.
@@ -106,6 +106,13 @@ Kommandona körs från repots rot.
   Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med eventuella saknade filer. `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
   som bara säger var i slingornas varv rundan börjar; utan det börjar den med den första, och ingenting slumpas. I varje
   vila spelas en kort slinga, nästa i samlingens ordning. En tagning sparar rundans rörelser vid namn.
+- Korten som ett lager: `&kortlager=1` i adressen eller `titta.ts --adress kortlager=1`. Inget kort ritas där det har
+  lagts, och kortet som delas bara till ankaret där handen lämnar det (A3PnCm där svansen tar vid, A3DCm), så att varje
+  sådant ankare och allt efter det visar tom filt och ett klipp passar i vilken runda som helst; korten läggs på som ett
+  lager efteråt (Jakob 2026-12-02). Kortet i skon ritas som förut, och dockan rör sig likadant. Rutan där handen lämnar
+  kortet i en giv som går hem i sin egen fil säger samlingens svansar och dealerns ankare (`dockval.ts` `slapprutor`).
+  Tagningen och filmen bär läget (filmens namn slutar `-kortlager`). Vändningen av dealerns kort och insamlingen är inte
+  gjorda för läget än: vändningen ritar sitt kort hela rörelsen, och insamlingen visar de lagda korten igen som buntar.
 - Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
   kort 1 och 2 är hela givar, kort 3–7 spelas som samlingen säger (`dockval.ts` `kortval`), och ett kort dockan saknar
   går inte att välja. Under Alla rörelser står rörelseschemats rörelser för dockan: de som finns spelas med ett klick,

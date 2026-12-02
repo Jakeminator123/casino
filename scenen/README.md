@@ -15,7 +15,7 @@ scenen/
   utseenden.ts       reglerna för ett sparat utseende; spara-utseende.ts är lagret som skriver dem (/api/scene-presets)
   utseenden/         basgrund.json (följer med, skrivs aldrig över), casino.json (hans) och det han sparar
   rum.json           registret över rummen: varje bild med SHA-256 och varifrån den kom; material.json bordets kartor
-  media/             bilderna och filmerna (rooms/, thumbs/, materials/, panorama-*.jpg); inte i Git
+  media/             bilderna och filmerna (rooms/, thumbs/, materials/, panorama-*.jpg); i Git
   tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet och kortplatserna)
 ```
 

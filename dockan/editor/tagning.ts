@@ -41,8 +41,12 @@ export type Tagning = {
   /** Uttrycken: det som hålls i bilden (ett i taget), och de som ligger på tidslinjen. */
   uttryck: {hallet: {namn: Uttrycksnamn; styrka: number} | null; lagda: LagtUttryck[]};
   liv: Liv | null;
-  /** Utseendet: nyckelfärgerna, och kortets rygg med dem (röd, eller null för spårkortets gula). */
-  utseende: {nyckel: boolean; rygg: 'rod' | null; slask?: true};
+  /**
+   * Utseendet: nyckelfärgerna, och kortets rygg med dem (röd, eller null för spårkortets gula). `kortlager`: korten som ett
+   * lager (adressens ?kortlager=1, rorelse.ts bilden): inget kort ritas där det har lagts. Står bara när det är på, så att en
+   * tagning utan det är samma text som förut.
+   */
+  utseende: {nyckel: boolean; rygg: 'rod' | null; slask?: true; kortlager?: true};
   synligt: Synligt;
   /**
    * Kameran: namnet, och för den fria dess läge och punkten den vrids kring (adressens `vy`, sex tal i meter på tiondels
@@ -171,7 +175,7 @@ export function lasTagning(varde: unknown): {tagning: Tagning; fel: null} | {tag
   if (m !== null && m !== undefined && !(sak(m) && Object.keys(m).length <= 200 && Object.entries(m).every(([n, v]) => RORELSE.test(n) && n.length <= 120 && typeof v === 'string' && MARKE.test(v)))) return nej('rörelsernas märken håller inte');
   const marken = sak(m) ? {...m as Record<string, string>} : null;
   return {tagning: {version: VERSION, namn: namn as string, titel, docka: varde.docka, spelas: {rorelser: [...rorelser], sekvens, plats, kort, kalla, ...(bordskort !== undefined ? {bordskort: [...bordskort]} : {})}, fart: fart as number[] | null, andringar, uttryck: {hallet, lagda}, liv,
-    utseende: {nyckel, rygg, ...(nyckel && ut.slask === true ? {slask: true as const} : {})}, synligt, kamera: {namn: kamera, vy, lins, ur}, marken, sparad: typeof varde.sparad === 'string' ? varde.sparad.slice(0, 40) : ''}, fel: null};
+    utseende: {nyckel, rygg, ...(nyckel && ut.slask === true ? {slask: true as const} : {}), ...(ut.kortlager === true ? {kortlager: true as const} : {})}, synligt, kamera: {namn: kamera, vy, lins, ur}, marken, sparad: typeof varde.sparad === 'string' ? varde.sparad.slice(0, 40) : ''}, fel: null};
 }
 
 /** Tagningen som text, som den ligger i sin fil (JSON, ett tal som är oändligt står som null). */
@@ -269,6 +273,7 @@ export function adressAv(t: Tagning): Record<string, string> {
     ...(t.spelas.kalla ? {kalla: t.spelas.kalla} : {}),
     ...(t.spelas.bordskort !== undefined ? {bordskort: t.spelas.bordskort.join(',')} : {}),
     ...(t.utseende.nyckel ? {utseende: 'nyckel', ...(t.utseende.rygg ? {rygg: t.utseende.rygg} : {}), ...(t.utseende.slask ? {slask: '1'} : {})} : {}),
+    ...(t.utseende.kortlager ? {kortlager: '1'} : {}),
     kamera: t.kamera.namn, ...(t.kamera.namn === 'fri' ? friAdress(t.kamera) : {})};
 }
 /**
@@ -292,12 +297,12 @@ export function kortat(s: string, mest = 80): string {
 /**
  * En films namn (utan .mp4): tagningens namn när han spelar in en sparad tagning (tagning-<namn>-<delen>), annars rörelsens
  * (`rorelse`: live-<rörelsen>, och `eget` ett verktygs eget namn i stället för allt det), sedan kameran, dockan och -nyckel
- * för nyckelfärgerna. Kameran och dockan står alltid sist, så att två kamerors och två dockors filmer aldrig skriver över
- * varandra.
+ * för nyckelfärgerna och -kortlager för korten som ett lager. Kameran och dockan står alltid sist, så att två kamerors och
+ * två dockors filmer aldrig skriver över varandra, och en film utan de lagda korten aldrig över en med dem.
  */
-export function filmnamn(o: {tagning: string | null; rorelse: string; del: string; eget?: string; kamera: string; docka: string; nyckel: boolean; slask?: boolean}): string {
+export function filmnamn(o: {tagning: string | null; rorelse: string; del: string; eget?: string; kamera: string; docka: string; nyckel: boolean; slask?: boolean; kortlager?: boolean}): string {
   const stam = kortat(o.eget ?? `${o.tagning ? `tagning-${o.tagning}` : o.rorelse}${o.del ? `-${o.del}` : ''}`);
-  const utseende = o.nyckel ? (o.slask ? '-slask' : '-nyckel') : '';
+  const utseende = (o.nyckel ? (o.slask ? '-slask' : '-nyckel') : '') + (o.kortlager ? '-kortlager' : '');
   return `${stam}-${o.kamera}-${o.docka}${utseende}`;
 }
 /** Ändelsen på filen bredvid en film som bär tagningen som den var när filmen gjordes (<filmens namn>.tagning.json). */

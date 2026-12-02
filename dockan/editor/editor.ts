@@ -10,7 +10,9 @@
 //   ihop av händelserna (se RUNDA nedan); &t=<sekunder>&kamera=<spel|plats1…plats7|sida|topp|fri>[&kulor=0][&fingerleder=1][&utseende=nyckel]
 //   (den fria kameran: [&vy=<läget och punkten den vrids kring, sex tal i meter>][&lins=<lodrät bildvinkel i grader>]
 //   [&ur=<kameran den drogs ur, när den inte är livebordets>])
-//   [&del=<nummer>|sist] börjar i den delen, [&spela=1] spelar genast.
+//   [&del=<nummer>|sist] börjar i den delen, [&spela=1] spelar genast. [&kortlager=1] korten som ett lager (rorelse.ts bilden):
+//   inget kort ritas där det har lagts, och kortet som delas bara till ankaret där handen lämnar det (A3PnCm, A3DCm), så att
+//   klippen passar varje runda; kortet i skon ritas som förut. Tagningen och filmen bär det (filmens namn slutar -kortlager).
 //   ?tagning=<namn> öppnar en sparad tagning, ?film=<filmens namn> tagningen som den filmen spelades in med: då är det
 //   tagningen som säger dockan, rörelserna, utseendet, det som syns och kameran, och adressens egna ord om dem gäller inte.
 //   Ett byte som laddar om sidan (en plats, ett kort, en källa, en docka, en rörelse, en tagning) frågar först när det han har
@@ -31,7 +33,7 @@ import {UTTRYCK, UTTRYCKEN, lagUttryck, medUttryck, uttryckVid, uttrycksserie, t
 import {FART, LEDER, LEDNAMN, LIVSDELAR, VARAR, ensam, sekvens, bilden, spelbartKallsegment, type Kallrorelse, markeText, platsFor, kortFor, grundensBrott, somDenBlev, stallning, takt, vikt, type Andring, type Ansikte, type Foljd, type Frame, type Led, type Liv, type Livsdel, type Motion, type Namngiven, type Q, type V3} from './rorelse.ts';
 import {byggScen, kameraVy, kameransPlats, somKamera, type Docka, type Kamera, type Scen, type Utseende} from './scen.ts';
 import {STANDARD} from '../../standarden/standard.ts';
-import {dockord, dockorna, dockval, forbiIFoljden, forbigangnaIFoljden, givKallor, givensKalla, givval, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, lyftaPlatser, rorelseFor, rorelseFran, rorelsensOrd, sekvensUtanKalla, sekvensensNamn, vantanTill, type Samling} from './dockval.ts';
+import {dealernsAnkare, slapprutor, dockord, dockorna, dockval, forbiIFoljden, forbigangnaIFoljden, givKallor, givensKalla, givval, helaSekvensen, kallval, kortetsOrd, kortval, lyftPlats, lyftaPlatser, rorelseFor, rorelseFran, rorelsensOrd, sekvensUtanKalla, sekvensensNamn, vantanTill, type Samling} from './dockval.ts';
 import {armarOverBordet, matKortgrepp, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kroppens-granser.ts';
@@ -220,9 +222,16 @@ const RORELSERNA = begarda.map(n => hamtade.get(n)!), BROARNA = BROAR.map(n => h
 const FORSTA = RORELSERNA[0].rorelse;
 /** Platsen den lyfta given går till, eller null för en väntan och en sekvens. */
 const GIVPLATS = SEKVENS ? null : platsFor(FORSTA);
+/**
+ * Korten som ett lager (?kortlager=1, en tagnings utseende; rorelse.ts bilden): inget kort ritas där det har lagts, och kortet
+ * som delas bara till rutan där handen lämnar det. Den rutan i givarna som går hem i sin egen fil säger samlingen och
+ * dealerns ankare (dockval.ts slapprutor), som hämtas bara då.
+ */
+const KORTLAGER = query.get('kortlager') === '1';
+const SLAPPRUTOR = KORTLAGER ? slapprutor(SAMLING, await Promise.all(dealernsAnkare(SAMLING).filter(n => FINNS.has(n)).map(n => hämta<unknown>(`/dockan/rorelser/${n}.json`).catch(() => null)))) : {};
 // En sekvens som inte går ihop (två halvor av en giv från olika källor, eller ingen väg som passar mellan två rörelser)
 // stannar sidan med rorelse.ts sekvens fel, som säger vilka två rörelser och vilka ankare.
-const foljd: Foljd = await (async () => { try { return SEKVENS ? sekvens(RORELSERNA, BROARNA) : ensam(FORSTA, GIVPLATS ?? PLATS); } catch (e) { return stanna(String((e as Error).message ?? e)); } })();
+const foljd: Foljd = await (async () => { try { return SEKVENS ? sekvens(RORELSERNA, BROARNA, SLAPPRUTOR) : ensam(FORSTA, GIVPLATS ?? PLATS, SLAPPRUTOR[RORELSERNA[0].namn]); } catch (e) { return stanna(String((e as Error).message ?? e)); } })();
 /** Rörelserna som spelas, i sin ordning: i en sekvens med vägarna som sattes in. */
 const SPELAS: string[] = foljd.sekvens?.rorelser ?? [RORELSERNA[0].namn];
 const rundensKlipp = RUNDPLAN ? rundklipp(RUNDPLAN, foljd, RORELSERNA) : null;
@@ -291,7 +300,7 @@ const friOrd = (): Record<string, string> => friAdress({vy: friVy(), lins: egenL
 // Den fria kameran följer med som `vy`, `lins` och `ur` (dess läge, punkten den vrids kring, linsen och kameran den drogs ur),
 // så att han ser samma bild när sidan laddas om av ett byte av docka eller plats (friFranAdressen nedan).
 // En öppnad tagning följer inte med: ett annat val är en annan rörelse eller docka, och det tagningen lade ovanpå hör till sin.
-const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(NUPLATS), kamera, ...(kamera === 'fri' ? friOrd() : {}), ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE, ...(RYGG ? {rygg: RYGG} : {})} : {}), ...(KALLA ? {kalla: KALLA} : {}), ...val});
+const medVal = (val: Record<string, string>) => { const q = new URLSearchParams({docka: DOCKA, plats: String(NUPLATS), kamera, ...(kamera === 'fri' ? friOrd() : {}), ...(UTSEENDE === 'nyckel' ? {utseende: UTSEENDE, ...(RYGG ? {rygg: RYGG} : {})} : {}), ...(KORTLAGER ? {kortlager: '1'} : {}), ...(KALLA ? {kalla: KALLA} : {}), ...val});
   if (visaFingerleder.checked) q.set('fingerleder', '1');
   for (const [k, v] of [...q]) if (!v && k !== 'bordskort') q.delete(k); return q.toString(); };
 const scen: Scen = await byggScen(canvas, foljd.hip, stallning(foljd, 0, []), laddarText, UTSEENDE, DOCKA, FORSTA.doll, !!FORSTA.kallsegment, NYCKELSLASK);
@@ -384,10 +393,10 @@ function visaUttryck() { const pa = new Set(hallna.filter(u => u.till === Infini
 // Bilden vid tiden som visas (rorelse.ts bilden): dockan, korten som har lagts i en sekvens och nästa kort i skons mynning,
 // där standarden har kortet i skon, så snart rörelsens eget kort har lämnat den: genom hela given och sekvensens skarvar, så
 // att skon ser likadan ut i varje skarv (domaren 2026-11-28). Aldrig där en rörelses första ruta har kortet: ett klipp ur
-// handbytet har det i handen.
-function stall() { const b = bilden(foljd, tak.grund(tid), lager.andringar, lager.liv, granser, tak); nu = b.frame; stoppNu = b.stopp; const visad = medAnsiktet(nu); visatAnsikte = visad.a ?? null; scen.pose(visad, foljd.hip);
+// handbytet har det i handen. Med korten som ett lager (KORTLAGER) inga lagda kort, och kortet som delas bara tills handen lämnar det.
+function stall() { const b = bilden(foljd, tak.grund(tid), lager.andringar, lager.liv, granser, tak, KORTLAGER); nu = b.frame; stoppNu = b.stopp; const visad = medAnsiktet(nu); visatAnsikte = visad.a ?? null; scen.pose(visad, foljd.hip);
   if (foljd.kallsegment) scen.synlig('kort', false);
-  scen.lagda(b.lagda); scen.nasta(b.nasta); visaStopp(); }
+  scen.lagda(b.lagda); scen.nasta(b.nasta); scen.delas(b.delas); visaStopp(); }
 /** En rad i bilden om vad som tog emot, i vanliga ord; borta när inget stoppas och under en inspelning. */
 function visaStopp() { const box = $('#stopp'), text = inspelning ? '' : [...new Set(stoppNu.map(s => s.text))].join(' '); box.textContent = text; box.style.display = text ? 'block' : 'none'; }
 /** Handtagen där mannens leder och blicken är nu (utom det som dras). */
@@ -843,7 +852,7 @@ function tagningNu(k: Kamera = kamera): Tagning {
   const t = lasTagning({version: VERSION, namn: oppen?.namn ?? '', titel: oppen?.tagning.titel ?? OPPNAD?.tagning.titel ?? '', docka: DOCKA,
     spelas: {rorelser: RORELSERNA.map(x => x.namn), sekvens: !!SEKVENS, plats: KORTET?.plats ?? (SEKVENS ? null : GIVPLATS), kort: KORTET?.kort ?? null, kalla: KALLA, ...(BORDSKORT !== null ? {bordskort: BORDSKORT} : {})},
     fart: tak.forval ? null : [...tak.fart], andringar: lager.andringar, uttryck: {hallet: hallet(), lagda}, liv: lager.liv ?? null,
-    utseende: {nyckel: UTSEENDE === 'nyckel', rygg: RYGG, ...(NYCKELSLASK ? {slask: true as const} : {})}, synligt, kamera: {namn: k, vy: k === 'fri' ? friVy() : null, lins: k === 'fri' ? egenLins() : null, ur: k === 'fri' ? ur : null}, marken: MARKEN_NU, sparad: ''});
+    utseende: {nyckel: UTSEENDE === 'nyckel', rygg: RYGG, ...(NYCKELSLASK ? {slask: true as const} : {}), ...(KORTLAGER ? {kortlager: true as const} : {})}, synligt, kamera: {namn: k, vy: k === 'fri' ? friVy() : null, lins: k === 'fri' ? egenLins() : null, ur: k === 'fri' ? ur : null}, marken: MARKEN_NU, sparad: ''});
   if (!t.tagning) throw Error(`Det som visas går inte att spara som en tagning: ${t.fel}.`);
   return t.tagning;
 }
@@ -1153,7 +1162,7 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   // över varandra. (en annan kropp på prov, ?modell=, får sitt namn i klippet: live-<rörelsen>-modell-<namnet>; ett långt
   // namn kortas till 80 tecken och ett kännetecken av hela, så att filens namn står sig: servern tar högst 120)
   const modell = /^[a-z0-9_]+$/.test(query.get('modell') ?? '') ? `-modell-${query.get('modell')!.replace(/_/g, '-')}` : '';
-  const filmen = (k: Kamera) => filmnamn({tagning: oppen?.namn ?? null, rorelse: `${NAMN}${modell}`, del: stilla ? 'stilla' : delnamn, eget: val.namn, kamera: KAMERANAMN(k), docka: DOCKA, nyckel: UTSEENDE === 'nyckel', slask: NYCKELSLASK});
+  const filmen = (k: Kamera) => filmnamn({tagning: oppen?.namn ?? null, rorelse: `${NAMN}${modell}`, del: stilla ? 'stilla' : delnamn, eget: val.namn, kamera: KAMERANAMN(k), docka: DOCKA, nyckel: UTSEENDE === 'nyckel', slask: NYCKELSLASK, kortlager: KORTLAGER});
   const skylt = (t: number) => val.skyltar?.find(s => t >= s.fran && t < s.till)?.text ?? '';
   // Panelen, tidslinjen, kameran och pilarna står still under inspelningen: inget han rör ändrar klippet medan det görs.
   const stang = (pa: boolean) => { for (const s of ['#panel', '#botten']) document.querySelector<HTMLElement>(s)!.inert = pa; orbit.enabled = !pa; flytta.enabled = !pa; };
@@ -1294,8 +1303,9 @@ Object.assign(api, {
     // (en sekvens: rörelserna som de spelas, vägarna som sattes in, skarvarna, rutan där en giv lämnas för sin svans och de lagda korten)
     return {namn: NAMN, docka: DOCKA, kallsegment: FORSTA.kallsegment ?? null, kortet: KORTET, tagning: oppen ? {namn: oppen.namn, titel: oppen.tagning.titel, fast: oppen.fast, sparad: oppen.tagning.sparad, andrad: skiljer.length > 0, skillnader: skiljer} : null, film: OPPNAD?.film ?? null,
       osparat: osparat(), rorelserna: {marken: MARKEN_NU, gjordaOm: gjordaOmNu()}, sekvens: foljd.sekvens ? {rorelser: SPELAS, broar: foljd.sekvens.broar, skarvar: foljd.sekvens.skarvar, klipp: foljd.sekvens.klipp, borjar: foljd.sekvens.borjar, lagda: foljd.sekvens.lagda.map(x => ({ruta: x.ruta, c: x.kort.c}))} : null,
-      // (en runda: händelserna, fröet, stegen med varför, och vad som saknas; korten som ligger på bordet i rutan som visas)
-      runda: RUNDA ? {text: RUNDA.text, fro: RUNDA.fro, kort: RUNDA.kort, steg: RUNDA.steg, saknas: RUNDA.saknas} : null, lagdaNu: bilden(foljd, grundtid, lager.andringar, lager.liv, granser, tak).lagda.map(k => k.c), handledGrader: {ritad: wrist, begard: wristAsked}, vridning: {underarm: twist, handled: wristTwist, vridben: scen.figure.about.forearmTwistBones}, fingrarFranPunkternaMm: fingrar, handledFranPunktenMm: handled, armbageFranPunktenMm: armbage, axelFranPunktenMm: axel, plats: PLATS, rorelser: SPELAS, tid, grundtid, langd: DUR, fart: tak.fart, forvaldTakt: tak.forval, kamera, kameraLage: p(camera.position), spelar, vald, andringar: lager.andringar, delar: tak.delar, grunddelar: foljd.delar, platser: bord, stol: scen.stol, armar, synligt, fel,
+      // (en runda: händelserna, fröet, stegen med varför, och vad som saknas; korten som ligger på bordet i rutan som visas,
+      // om korten är ett lager, och om kortet som delas ritas)
+      runda: RUNDA ? {text: RUNDA.text, fro: RUNDA.fro, kort: RUNDA.kort, steg: RUNDA.steg, saknas: RUNDA.saknas} : null, ...(({lagda: l, delas}) => ({lagdaNu: l.map(k => k.c), kortlager: KORTLAGER, kortetDelas: delas}))(bilden(foljd, grundtid, lager.andringar, lager.liv, granser, tak, KORTLAGER)), handledGrader: {ritad: wrist, begard: wristAsked}, vridning: {underarm: twist, handled: wristTwist, vridben: scen.figure.about.forearmTwistBones}, fingrarFranPunkternaMm: fingrar, handledFranPunktenMm: handled, armbageFranPunktenMm: armbage, axelFranPunktenMm: axel, plats: PLATS, rorelser: SPELAS, tid, grundtid, langd: DUR, fart: tak.fart, forvaldTakt: tak.forval, kamera, kameraLage: p(camera.position), spelar, vald, andringar: lager.andringar, delar: tak.delar, grunddelar: foljd.delar, platser: bord, stol: scen.stol, armar, synligt, fel,
       // (bildvinkeln i fönstret, och linsen: kamerans egen bildvinkel före fönstrets vidgning, den tagningen bär för den fria,
       // och kameran den fria drogs ur; kamerans vridning som kvaternion, för den som jämför två bilder)
       bildvinkel: Math.round(camera.fov * 100) / 100, lins: Math.round(lins * 1000) / 1000, kameraUr: kamera === 'fri' ? ur : null, kameraVrid: camera.quaternion.toArray().map(n => Math.round(n * 1e5) / 1e5), kortetsUtseende: scen.kortet(),

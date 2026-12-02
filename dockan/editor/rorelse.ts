@@ -147,9 +147,11 @@ export type Del = {namn: string; fran: number; till: number};
  * lämnar skon och `ligger` rutan där det har lagts. `lamnar` är -Infinity när kortet redan är ur skon i rörelsens första
  * ruta (ett klipp som börjar i handbytet, eller med kortet på sin plats), och Infinity när det aldrig lämnar skon (en väntan,
  * vägen till skon och hem); `ligger` är Infinity när kortet inte läggs i rörelsen (ett klipp som slutar i handbytet har
- * det kvar i handen i sin sista ruta).
+ * det kvar i handen i sin sista ruta). `slapps` är rutan där handen lämnar kortet på sin plats (rörelseschemats A3PnCm och
+ * A3DCm, där svansarna tar vid): `fran` när kortet redan ligger i rörelsens första ruta, Infinity när handen inte lämnar
+ * det i rörelsen. Från den ritas kortet inte när korten är ett lager (bilden).
  */
-export type Korttid = {fran: number; lamnar: number; ligger: number};
+export type Korttid = {fran: number; lamnar: number; ligger: number; slapps: number};
 /**
  * Det editorn spelar: rutorna efter varandra och deras delar (sekunder i grundrörelsens tid). `held`: hur mycket var hand
  * håller kortet i varje ruta; `stilla`: hur stilla var hand ligger (1: handleden rör sig inte). `kort`: kortets tider,
@@ -229,7 +231,8 @@ function kortTeckenAv(frames: Frame[]): number[] {
  * ligger) och handen hem till skon (A3PnCm till A2.3); ett klipp som bara är en av dem har bara sina delar. En väntan, där
  * kortet står kvar i skon, är en enda del, och så är en svans (från rutan där handen lämnar kortet): i svansen direkt till
  * nästa kort ligger det givna kortet kvar på sin plats (`lagt`). Takten och blicken är rörelsens egna. `plats` är
- * kortplatsen (1–7) i delens namn för en giv utan ankare.
+ * kortplatsen (1–7) i delens namn för en giv utan ankare. `slapps` är rutan där handen lämnar kortet i en giv som går hem i
+ * sin egen fil, när den som spelar vet den (dockval.ts slapprutor; kortetsTider).
  */
 function livstycke(m: Motion, off: number, n: number): Livstycke {
   const id = m.made?.moment?.id, sista = n - 1;
@@ -242,10 +245,10 @@ function livstycke(m: Motion, off: number, n: number): Livstycke {
   return {fran: off / m.fps, till: (off + sista) / m.fps, verksam, ankare};
 }
 
-export function ensam(m: Motion, plats: number): Foljd {
+export function ensam(m: Motion, plats: number, slapps?: number): Foljd {
   const frames = m.frames.map(kopia), n = frames.length, fps = m.fps;
   const kalltider = m.kallsegment ? frames.map(f => f.t! - frames[0].t!) : undefined;
-  const slut = kalltider?.at(-1) ?? (n - 1) / fps, giv = arGiv(m), tider = kortetsTider(m);
+  const slut = kalltider?.at(-1) ?? (n - 1) / fps, giv = arGiv(m), tider = kortetsTider(m, slapps);
   if (m.made && 'helkropp' in m.made) {
     const id = m.made.moment?.id;
     const griphand = id === 'VAND-EGET' ? 'L' : id === 'KORT-IN' && frames[0].bord?.some(b => b.kortlagen && !b.plats?.includes('.')) ? 'R' : undefined;
@@ -264,12 +267,19 @@ export function ensam(m: Motion, plats: number): Foljd {
  * med kortet i handen (dess första ruta har det inte i skon), så där har det lämnat skon före klippet. Svansen hem till skon
  * och svansen direkt hem till vilan har bara `rests` 0: kortet ligger från första rutan. En väntan och vägarna mellan vilan
  * och skon har ingetdera.
+ *
+ * Rutan där handen lämnar kortet (`slapps`, Korttid) står inte i givens fil: i en giv som läggs är den `slapps` när den
+ * som spelar säger den (samlingens ruta där svansarna tar vid, dealerns kort ur sitt ankare: dockval.ts slapprutor),
+ * annars sista rutan i en giv som slutar i sitt ankare (dealerns första kort, A3DC1), annars rutan där kortet ligger. Den
+ * är 0 där kortet ligger från första rutan (svansarna hem och handen hem från dealerns kort), och aldrig i en rörelse som
+ * inte lägger kortet (också vändningen av dealerns kort och rättningen, som håller ett kort som redan ligger).
  */
-function kortetsTider(m: Motion): {lamnar: number; ligger: number} {
+function kortetsTider(m: Motion, slapps?: number): {lamnar: number; ligger: number; slapps: number} {
   const n = m.frames.length, ur = Number.isInteger(m.leavesShoe) && m.leavesShoe >= 0 && m.leavesShoe < n, laggs = Number.isInteger(m.rests) && m.rests >= 0 && m.rests < n;
-  if (!ur) return laggs ? {lamnar: -Infinity, ligger: m.rests} : {lamnar: Infinity, ligger: Infinity};
-  const iHanden = dist(m.frames[0].card.c, kortetISkon().c) > 0.002;
-  return {lamnar: iHanden ? -Infinity : m.leavesShoe, ligger: laggs && m.rests > m.leavesShoe ? m.rests : Infinity};
+  if (!ur) return laggs ? {lamnar: -Infinity, ligger: m.rests, slapps: liggerKvar(m) ? 0 : Infinity} : {lamnar: Infinity, ligger: Infinity, slapps: Infinity};
+  const iHanden = dist(m.frames[0].card.c, kortetISkon().c) > 0.002, ligger = laggs && m.rests > m.leavesShoe ? m.rests : Infinity;
+  return {lamnar: iHanden ? -Infinity : m.leavesShoe, ligger,
+    slapps: ligger === Infinity ? Infinity : Number.isInteger(slapps) && slapps! >= ligger && slapps! < n ? slapps! : /^A3/.test(m.ankare?.slut ?? '') ? n - 1 : ligger};
 }
 /** Lägger rörelsen ett kort: det lämnar skon (eller handbytet) och ligger på sin plats innan rörelsen är slut. */
 const arGiv = (m: Motion) => Number.isInteger(m.leavesShoe) && Number.isInteger(m.rests) && m.leavesShoe >= 0 && m.rests > m.leavesShoe && m.rests < m.frames.length;
@@ -357,9 +367,11 @@ export function klippFor(fore: Namngiven, x: Namngiven): number | null {
  * egen giv, eller först i sekvensen.
  *
  * Varje rörelse behåller sitt eget grepp om kortet och sina egna tider för det (`kort`, en Korttid per rörelse, räknad till
- * sekvensens rutor): en hand som flyttas drar kortet med sig i en sekvens precis som i rörelsen ensam (greppVid).
+ * sekvensens rutor): en hand som flyttas drar kortet med sig i en sekvens precis som i rörelsen ensam (greppVid). Handen
+ * lämnar kortet där given lämnas för sin svans, och i en giv som går hem i sin egen fil i rutan `slapprutor` säger för den
+ * (rörelsens namn och ruta, dockval.ts slapprutor; ensam).
  */
-export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven[] = []): Foljd {
+export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven[] = [], slapprutor: Readonly<Record<string, number>> = {}): Foljd {
   if (!onskade.length) throw Error('En sekvens har minst en rörelse.');
   const rorelser: Namngiven[] = [onskade[0]], insatta: Bro[] = [], insattVid = new Set<number>();
   for (const x of onskade.slice(1)) {
@@ -394,7 +406,7 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     const insamling = k > 0 && r.made?.moment?.id === 'KORT-IN'
       ? behallKortensLagen(r, s.lagda.filter(c => c.tillRuta === undefined)) : null;
     const spelad = insamling ? {...r, frames: insamling, frameCount: insamling.length} : r;
-    const e = ensam(spelad, plats ?? 0), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vila = /-(vantan|vila)-(?:[a-z]+-)?(\d+)$/.exec(x.namn), giv = arGiv(r);
+    const e = ensam(spelad, plats ?? 0, slapprutor[x.namn]), off = k ? frames.length - 1 : 0, bort = k ? 1 : 0, vila = /-(vantan|vila)-(?:[a-z]+-)?(\d+)$/.exec(x.namn), giv = arGiv(r);
     // (så många av rörelsens rutor spelas: alla, eller till och med rutan där svansen tar vid)
     const n = klipp[k] === null ? e.frames.length : klipp[k]! + 1;
     // (grunddockans rörelser säger sin dealer i delens namn: "Kort 1 till plats 4: Danilo", "Väntan 1: Frasse", "Slinga genom vilan 2: Danilo")
@@ -441,8 +453,9 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     slask = e.frames[n - 1].bord?.find(b => b.plats === 'lada');
     livstycken.push(livstycke(spelad, off, n));
     frames.push(...e.frames.slice(bort, n)); held.push(...e.held.slice(bort, n)); kortTecken.push(...e.kortTecken.slice(bort, n));
-    // (kortets tider är rörelsens egna, flyttade till dess plats i sekvensen; det som aldrig händer står kvar som oändligt)
-    kort.push({fran: off, lamnar: off + e.kort[0].lamnar, ligger: off + e.kort[0].ligger});
+    // (kortets tider är rörelsens egna, flyttade till dess plats i sekvensen; det som aldrig händer står kvar som oändligt.
+    // En giv som lämnas för sin svans lämnas där handen lämnar kortet: den rutan är ankaret svansen börjar i.)
+    kort.push({fran: off, lamnar: off + e.kort[0].lamnar, ligger: off + e.kort[0].ligger, slapps: off + (klipp[k] ?? e.kort[0].slapps)});
     // (det lagda kortet tar över först i nästa rörelses första ruta: till och med rörelsens sista ruta ligger dess eget kort
     // där, så att exakt ett kort ligger på platsen i varje ruta. Följer svansen med källans vridning, eller den direkt hem till
     // vilan, bär den kortet vidare i sina egna rutor, och det lagda tar över efter den.)
@@ -674,11 +687,27 @@ export function stallningOchStopp(f: Foljd, t: number, andringar: readonly Andri
  * Det scenen visar vid tiden t (grundrörelsens tid), som editorn ritar det (editor.ts stall): dockans ställning och vad
  * spärren höll emot (stallningOchStopp), nästa kort i skons mynning (nastaKortet: där standarden har kortet i skon, och
  * bara när rörelsens eget kort inte står där) och korten som har lagts och ligger kvar: i en sekvens, och i en svans direkt
- * till nästa kort som spelas ensam (det givna kortet, Foljd.lagt).
+ * till nästa kort som spelas ensam (det givna kortet, Foljd.lagt). `delas`: kortet som delas (rutans kort) ritas.
+ *
+ * KORTEN SOM ETT LAGER (`kortlager`, editor.ts ?kortlager=1; Jakob 2026-12-02: "att de försvinner i samma stund som kortet
+ * helt delats ut ... Vi ska ju sedan lägga på som ett lager av kort ändå"): inget lagt kort ritas, och kortet som delas bara
+ * till rutan där handen lämnar det på sin plats (Korttid.slapps), så att varje ankare där ett kort har landat (A3PnCm,
+ * A3DCm) och allt efter det visar tom filt där, i vilken runda klippet än sätts in. Kortet i skon ritas som förut. Dockan
+ * rör sig likadant: bara det som ritas av korten skiljer.
  */
-export function bilden(f: Foljd, t: number, andringar: readonly Andring[] = [], liv?: Liv, granser?: Granser, tider: Tider = RAKA): {frame: Frame; stopp: Stopp[]; nasta: Card | null; lagda: Card[]} {
+export function bilden(f: Foljd, t: number, andringar: readonly Andring[] = [], liv?: Liv, granser?: Granser, tider: Tider = RAKA, kortlager = false): {frame: Frame; stopp: Stopp[]; nasta: Card | null; lagda: Card[]; delas: boolean} {
   const {frame, stopp} = stallningOchStopp(f, t, andringar, liv, granser, tider);
-  return {frame, stopp, nasta: f.kallsegment ? null : nastaKortet(frame.card), lagda: lagdaVid(f, t * f.fps)};
+  return {frame, stopp, nasta: f.kallsegment ? null : nastaKortet(frame.card), lagda: kortlager ? [] : lagdaVid(f, t * f.fps), delas: !kortlager || delasVid(f, t * f.fps)};
+}
+/**
+ * Kortet som delas är ännu inte lämnat vid rutan `at`: tiden är före rutan där handen lämnar det (Korttid.slapps) i rörelsen
+ * som har kortet där. Mellan två rutor där nästa rörelse tar ett nytt kort ur skon är kortet det förra (rutaVid), och
+ * räknas till den förra rörelsens ruta.
+ */
+function delasVid(f: Foljd, at: number): boolean {
+  const i = Math.floor(at + 1e-6), ruta = f.sekvens?.borjar.includes(i + 1) ? i : at;
+  let d = f.kort[0]; for (const x of f.kort) if (ruta > x.fran + 1e-9) d = x;
+  return ruta < d.slapps - 1e-6;
 }
 /** Vridningen som för en hand (21 punkter) till en annan, kring handleden: ur handens egna axlar (mot långfingrets knoge och tvärs knogarna) i båda. */
 function handvridning(fran: number[][], till: number[][]): Q {

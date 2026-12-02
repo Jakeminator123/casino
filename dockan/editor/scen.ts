@@ -92,6 +92,8 @@ export type Scen = {
   lagda(kort: readonly Frame['card'][]): void;
   /** Nästa kort i skons mynning (när rörelsens eget kort har lämnat den; läget ur standarden, rorelse.ts nastaKortet): samma kort som delas; null döljer det. */
   nasta(kort: Frame['card'] | null): void;
+  /** Kortet som delas ritas eller inte (rorelse.ts bilden `delas`: inte när korten är ett lager och handen har lämnat det på sin plats). */
+  delas(pa: boolean): void;
 };
 
 /** Vilken docka som visas: grunddockan eller en persons docka. Alla har samma skelett, och en rörelse är händernas, armarnas och blickens
@@ -203,6 +205,8 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
     if (!nastaKort) { nastaKort = new T.Group(); nastaKort.matrixAutoUpdate = false; nastaKort.add(kortmall.clone()); scene.add(nastaKort); }
     kortLage(nastaKort, k); nastaKort.visible = card.visible;
   }
+  // Kortet som delas (delas nedan): dess egen yta döljs, medan `card` bär om korten syns alls (synlig).
+  const delas = (pa: boolean) => { for (const o of card.children) o.visible = pa; };
 
   // Stolen står bakom honom om en sparad tagning eller panelens val visar den.
   laddar('stolen');
@@ -296,5 +300,5 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   // Bilden tas i samma steg som den ritas: efter det får webbläsaren tömma ritytan.
   const bild = () => { renderer.render(scene, camera); return new Promise<Blob>((klar, fel) => canvas.toBlob(b => b ? klar(b) : fel(Error('Bilden kunde inte läsas ur ritytan.')), 'image/png')); };
   return {renderer, scene, camera, figure, card, bord, stol: {sank: satt.lowered, flytt: satt.moved as V3, sitsUppe: satt.seatModel, sitsNu: satt.seatNow, ryggstod: satt.backrest, knaveck: satt.knee, hoft: satt.hip as V3},
-    pose, bone, hud: hud!, synlig, lagda, nasta, render: () => renderer.render(scene, camera), setKamera, storlek, filmstorlek, bildvinkel, bild, filmRam: ram, kortet: () => nyckel ? 'spårkortet (nyckelfärgerna)' : 'ritat (röd mönstrad rygg med vit kant)'};
+    pose, bone, hud: hud!, synlig, lagda, nasta, delas, render: () => renderer.render(scene, camera), setKamera, storlek, filmstorlek, bildvinkel, bild, filmRam: ram, kortet: () => nyckel ? 'spårkortet (nyckelfärgerna)' : 'ritat (röd mönstrad rygg med vit kant)'};
 }

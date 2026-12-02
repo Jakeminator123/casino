@@ -19,7 +19,8 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | grunddockan | Den enda dockan (`grund`): ett skelett, en kropp och hela rörelsesamlingen. |
 | persondocka | Grunddockan skalad efter en persons mått. Den ärver alla rörelser. |
 | rörelse | Ett förlopp mellan två ankare; filen säger källan och om rörelsen är äkta eller riktad om. |
-| ankare | En ställning som klipp börjar och slutar i: A1 (vilan), A2.3 (vid skon), A2M (handbytet, ett per källa), A3PnCm (kort m på plats n). |
+| ankare | En ställning där en bild kan tas och som klipp börjar och slutar i, också kallad nod: A1 (vilan), A1S och A1V (vilan under insatserna och medan spelarna väljer), A2.3 (vid skon), A2M (handbytet, ett per källa), A3PnCm (kort m på plats n), A3DCm (dealerns kort m). |
+| stadium | Det dealern håller på med: VILA, INSATSER, REDO, GIV, TILLBAKA, SPELARENS TUR, DEALERNS TUR, AVSLUT. Ett klipp skrivs som stadium och två ankare, `GIV A2M>A3P4C1`; hela regeln står i `dockan/rorelsekatalog.json` (begreppet skrivs). |
 | kamera | Ett läge, en riktning och en lins. Livebordets är mätt, de sex vid spelarnas platser räknade ur den. |
 | inspelning | Dockans egen film av en rörelse genom en kamera. |
 | film | En framställd film av en person, gjord efter en inspelning. Ett lagt anrop är ingen film. |
@@ -85,9 +86,12 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   aldrig för hand.
 - **Git sköter agenten:** committa dina egna filer med vad och varför, och pusha till `main`; ingen force-push och
   ingen `--no-verify`. Kontrollen före push (`node .githooks/check.ts`, `--install` en gång per utcheckning) stoppar
-  hemligheter, media, tung text och sökvägar till en viss dator, prövar utskriften `MATT.md` och kör testerna (`npm test` i
-  roten) på en ren kopia; är den röd rättas orsaken.
-  Media går in i Git först när den används och är bra; det köpta kortspelspaketet aldrig.
+  hemligheter, media utanför sina mappar, tung text och sökvägar till en viss dator, prövar utskriften `MATT.md` och kör
+  testerna (`npm test` i roten) på en ren kopia; är den röd rättas orsaken.
+- **Det som används och är bra ligger i Git, också media** (Jakob 2026-12-02): dockan, bordet, stolen, det bordet
+  byggs av och scenens bilder. En mapp öppnas för media med en rad sist i `.gitignore` (`!/<mapp>/**`, högst 50 MB per
+  fil), aldrig `live-bj/` eller `private/`. Utanför Git ligger det som går att göra om (dockans inspelningar) och det
+  som väntar på hans ord (proven). Det köpta kortspelspaketet går aldrig in.
 - **Tester** skrivs för det som ska bestå (publiceringsskyddet, registren, de betalda anropen, kontrakten mellan
   mapparna). Ett rött test som inte skyddar något sådant tas bort; säg vilket.
 - **Städa i samma steg:** ta bort det ändringen gjorde överflödigt och rätta dokumenten den gjorde fel. Dokumenten

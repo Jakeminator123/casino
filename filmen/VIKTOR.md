@@ -1,5 +1,7 @@
 # Viktors personfilmer
 
+**Sparas säkert.** Jakob 2026-12-02: "Viktors klipp som alltså är bra ska sparas säkert i projektet". De tolv originalen från Runway och de 268 klippen från kamera 4 raderas, flyttas och skrivs inte över (regel 4 i `AGENTS.md`). En ny version av ett klipp läggs bredvid det gamla.
+
 Status verifierad 2 december 2026 mot Runways lokala liggare, leveransernas SHA-256 och MP4-filerna i Granska. `viktor` är persondockan och `viktor-berg` är personen. En inspelning av den vita dockan kan öppnas igen i Dockan. En personfilm är den hämtade filmen av den framställde Viktor.
 
 De tolv levererade personfilmerna visar given före grunddockan v1.0. Viktors docka har nu samma rättade handbyte, spelargrepp och kortare väg till dealerns egen kortplats som grunddockan. [Jämför Viktors äldre personfilm med öppningsgiven i v1.0](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-v1-0-plats4-och-dealerns-kort-20261202&fil=01-grunddockan-v1-plats4-och-eget-kort.mp4).
