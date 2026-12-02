@@ -675,7 +675,9 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     group.add(new T.Mesh(sweep(APRON, 96, 0.6, 'mitre', size), skirting), new T.Mesh(alongEdge(APRON, 0.6, size), skirting));
     group.add(new T.Mesh(shelfFrameGeometry(size), railLink.leather), new T.Mesh(sweepAlong(APRON, shelf.frame, 0.6), skirting), new T.Mesh(shelfFloorGeometry(size), feltNow));
     const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => { const m = new T.Mesh(geometry, material); m.position.set(x, y, z); group.add(m); return m; };
-    if (base === 'column') { add(new T.CylinderGeometry(0.16, 0.24, 0.78, 32), wood, 0, -0.55, depth * 0.45); add(new T.CylinderGeometry(0.42, 0.46, 0.05, 48), brass, 0, -0.93, depth * 0.45); return; }
+    // (the column reaches from just under the top down to its brass foot, which stands on the floor, BASE.floor)
+    if (base === 'column') { const top = BASE.under - 0.01, foot = 0.05, tall = top - (BASE.floor + foot);
+      add(new T.CylinderGeometry(0.16, 0.24, tall, 32), wood, 0, top - tall / 2, depth * 0.45); add(new T.CylinderGeometry(0.42, 0.46, foot, 48), brass, 0, BASE.floor + foot / 2, depth * 0.45); return; }
     photographed();
     // the legs stand as far in under a larger top as under this one
     const {floor, under} = BASE, legX = BASE.legX * grown, legZ = BASE.legZ * grown, height = under - floor - 0.02, oval = (geometry: T.BufferGeometry, deep: number) => geometry.scale(1, 1, deep);

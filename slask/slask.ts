@@ -22,13 +22,15 @@
 // DEALER_SLASK names. Its server looks at start and then every third hour while it is up (studion/server/server.ts: on
 // every project, or on that folder), and takes only what has not changed for the 72 hours. The register sees only this
 // folder. Tested in studion/tester/stada.test.ts.
-import {existsSync, lstatSync, readdirSync, rmdirSync, unlinkSync} from 'node:fs';
+import {existsSync, lstatSync, readdirSync, realpathSync, rmdirSync, unlinkSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {REPO as STUDIO, SLASK as STUDIO_SLASK} from '../studion/server/slask.ts';
 
 const SELF = fileURLToPath(import.meta.url), HERE = path.dirname(SELF), CASINO = path.resolve(HERE, '..');
 const HOUR = 36e5, UNUSED = 72, WAITING = 'granska';
+/** Is this name granska/? In any case: Windows and macOS take GRANSKA for the same folder. */
+const waits = (name: string) => name.toLowerCase() === WAITING;
 
 const inside = (child: string, parent: string) => { const r = path.relative(parent, child); return r !== '' && !r.startsWith('..') && !path.isAbsolute(r); };
 const size = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(2)} GB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.ceil(bytes / 1e3)} kB`).replace('.', ',');
@@ -57,12 +59,16 @@ function remove(p: string): void {
   else unlinkSync(p);
 }
 
-/** The work is done: its folder (slask/<projekt>/<uppgift>) goes now. Never granska/, and never anything outside the slask. */
+/** The work is done: its folder (slask/<projekt>/<uppgift>) goes now. Never granska/, and never anything outside the slask:
+ *  the project's folder must be a folder of its own in the slask, not a link or a junction to somewhere else. */
 export function klar(arg: string | undefined, o: {root?: string; out?: (line: string) => void; err?: (line: string) => void} = {}): number {
   const out = o.out ?? (line => console.log(line)), err = o.err ?? (line => console.error(line));
-  const m = /^([A-Za-z0-9][A-Za-z0-9._-]*)\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(arg ?? '');
-  if (!m || m[2] === WAITING || m[1] === '..' || m[2] === '..') { err('Använd: node slask/slask.ts klar <projekt>/<uppgift> (aldrig granska/).'); return 1; }
-  const entry = path.join(path.resolve(o.root ?? HERE), m[1], m[2]), st = lstatSync(entry, {throwIfNoEntry: false});
+  const m = /^([\p{L}\p{N}][\p{L}\p{N}._-]*)\/([\p{L}\p{N}][\p{L}\p{N}._-]*)$/u.exec(arg ?? '');
+  if (!m || waits(m[2])) { err('Använd: node slask/slask.ts klar <projekt>/<uppgift> (aldrig granska/).'); return 1; }
+  const root = path.resolve(o.root ?? HERE), project = path.join(root, m[1]), ps = lstatSync(project, {throwIfNoEntry: false});
+  if (!ps) { out(`Slasken har ingen ${m[1]}/${m[2]}; inget att ta bort.`); return 0; }
+  if (ps.isSymbolicLink() || !ps.isDirectory() || !inside(realpathSync(project), realpathSync(root))) { err(`Vägrar: ${m[1]}/ i slasken är en länk eller ingen egen mapp, och det den pekar på rörs aldrig.`); return 1; }
+  const entry = path.join(project, m[2]), st = lstatSync(entry, {throwIfNoEntry: false});
   if (!st) { out(`Slasken har ingen ${m[1]}/${m[2]}; inget att ta bort.`); return 0; }
   const bytes = st.isSymbolicLink() ? 0 : measure(entry).bytes;
   remove(entry);
@@ -100,7 +106,7 @@ export function stada(argv: string[], o: Options = {}): number {
   const limit = now - run.hours * HOUR, gone: string[] = [], left: string[] = [];
   let kept = 0, bytes = 0;
   for (const name of readdirSync(slask).sort()) {
-    if (name === WAITING) { kept++; continue; }
+    if (waits(name)) { kept++; continue; }
     const entry = path.join(slask, name);
     try {
       const m = measure(entry);
@@ -152,8 +158,8 @@ export function register(root = HERE, now = Date.now(), hours = UNUSED, casino =
     projects.push({name, known: existsSync(path.join(casino, name, 'AGENTS.md'))});
     for (const folder of readdirSync(path.join(root, name)).sort()) {
       const full = path.join(root, name, folder);
-      if (folder === WAITING && lstatSync(full).isDirectory()) { for (const inner of readdirSync(full).sort()) add(name, `${WAITING}/${inner}`, true); continue; }
-      add(name, folder, folder === WAITING);
+      if (waits(folder) && lstatSync(full).isDirectory()) { for (const inner of readdirSync(full).sort()) add(name, `${folder}/${inner}`, true); continue; }
+      add(name, folder, waits(folder));
     }
   }
   return {at: new Date(now).toISOString(), hours, projects, items, loose};

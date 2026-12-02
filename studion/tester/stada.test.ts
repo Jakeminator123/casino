@@ -45,6 +45,22 @@ test('finished work goes when its doer says so: its own folder only, never grans
   } finally { rmSync(base, {recursive: true, force: true}); }
 });
 
+test('klar never goes through a linked project folder, refuses GRANSKA as granska, and takes a Swedish name', t => {
+  const base = mkdtempSync(path.join(tmpdir(), 'casino-klar-lank-')), root = path.join(base, 'slask'), outside = path.join(base, 'utanför');
+  try {
+    mkdirSync(path.join(outside, 'uppgift'), {recursive: true}); writeFileSync(path.join(outside, 'uppgift', 'offer.png'), 'v');
+    mkdirSync(path.join(root, 'dockan', 'granska', 'väntar'), {recursive: true}); mkdirSync(path.join(root, 'dockan', 'pågår'));
+    try { symlinkSync(outside, path.join(root, 'lank'), 'junction'); } catch { return t.skip('junctions unavailable on this machine'); }
+    const lines: string[] = [], go = (arg: string) => klar(arg, {root, out: l => lines.push(l), err: l => lines.push(l)});
+    assert.equal(go('lank/uppgift'), 1, lines.join('\n'));
+    assert.ok(existsSync(path.join(outside, 'uppgift', 'offer.png')), 'what the link points at stays');
+    assert.equal(go('dockan/GRANSKA'), 1);
+    assert.ok(existsSync(path.join(root, 'dockan', 'granska', 'väntar')));
+    assert.equal(go('dockan/pågår'), 0, lines.join('\n'));
+    assert.ok(!existsSync(path.join(root, 'dockan', 'pågår')));
+  } finally { rmSync(base, {recursive: true, force: true}); }
+});
+
 test('what was forgotten (not changed for three days) goes and the rest stays; --torr only lists', () => {
   const w = world();
   try {
