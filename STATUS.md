@@ -155,11 +155,12 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   rörelsens märke). Klippen skärs ur originalen med `node filmen/klipp.ts <person> <kamera>` till `filmen/klipp/`
   (utanför Git), och `spellista()` där skriver en spellista först när alla delar finns. De 148 klippen utan
   efterarbete är skurna (4,6 minuter för alla; i sex prövade skarvar är skarvrutan samma bild i klippet före och
-  klippet efter). Kvar, i den här ordningen: ett verktyg för efterarbetet tom-slask, som 85 klipp
-  bär och som i dag bara finns som engångsskript i proven; två ställen där registrets rutor inte är dagens färdiga
-  klipp, som uppspelningen får avgöra (ett klipp som börjar ett original fick förr sin första ruta ur originalet
-  före, och de sista, nästan stilla rutorna i ett original hoppades över, 4 och 7 rutor i de två som är prövade);
-  bildsummorna för skarvarna, som är tomma; att ett prov
+  klippet efter). Registrets rutor gäller: ett klipp skärs ur sitt eget original precis som raden säger, också där
+  de äldre engångsklippen tog första rutan ur originalet före eller hoppade över de sista stilla rutorna (bestämt
+  med uppspelningen 2026-12-02; en skarv som syns rättas per spellista). Kvar, i den här ordningen: ett verktyg för efterarbetet tom-slask, som 85 klipp
+  bär och som i dag bara finns som engångsskript i proven (chatten för spelets uppspelning bygger det i
+  `filmen/efterarbete/`, med varianterna utskuren och utan-liggande-kort, och varje verktyg blir en rad i
+  `EFTERARBETEN` i `filmen/klipp.ts`); bildsummorna för skarvarna, som är tomma; att ett prov
   töms på media när han har svarat (proven är 2,7 GB, varav 790 MB zip-paket med samma klipp och 348 MB samma fil
   på två ställen); att en dockinspelning går när rörelsen den visar har ändrats (97 av 143 används inte av något).
   En blob hos Vercel är tänkt för utlämningen den dag spelet spelas på nätet, på hans ord, inte som arkiv.
