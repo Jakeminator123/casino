@@ -69,6 +69,14 @@ De sex serierna omfattar 268 klippförekomster. Insatssekvensen har 17, beslutss
 
 [Hämta de sex serierna för speluppspelning](../domen/prov/viktor-rorelsebibliotek-plats4-20261201/original/viktor-spelklipp-kamera4.zip). Vid ett klippbyte behöver föregående slutläge och nästa startläge stämma för kroppen, korten, markerna och kameran. När registret anger `kraverNastaKlipp` eller `kraverForegaendeKlipp` följer spelaren det angivna grannklippet. Där har filmerna en delad bild men handen eller korten avviker från dockans planerade ankare. I 56-kortsrundan gäller det 21 av 161 skarvar. Till exempel kommer ett extrakort tidigt på plats 6. Genom de berörda skarvarna spelas den tagningen i ordning. Vid en bildidentisk skarv visas den gemensamma rutan en gång.
 
+### Given till plats 1–3 och turpekningarna i kamera 4
+
+- På plats 1 kommer alla sju kort i ordning. Andra kortet ligger 4,6 cm längre in mot dealern. Tredje och fjärde går i sidled, femte går 4,6 cm tillbaka mot spelarsidan och det sjunde täcker 78 % av det sjätte. Efter varje giv ligger kortets färgprick inom två bildpunkter från samma prick i dockinspelningen vid 1280 × 720. Kort 1–3 följer mätningar. För kort 4–7 väljer bordets regel väg runt skons genomskinliga front, armens väg till skon och kort som redan ligger där.
+- I öppningsfilmen är greppet svårt att läsa från kamera 4, särskilt vid första given till plats 2 omkring 3,8–4,0 sekunder. Kortets röda rygg syns under knogarna. Samma handställning finns i dockinspelningen. I personfilmen skymmer handen kontakten på kortets undersida.
+- Vid turbyte väljer båda rundorna rätt plats i schemat. I personfilmerna med öppen hand liknar gesten för plats 1 och 2 varandra. Vid plats 3 i 56-kortsrundan (1:13) stannar högerhanden vid dealerkorten. I 16-kortsrundan (0:39) syns en gest. Den separata pekfingerfilmen visar sju olika riktningar. På grunddockan och Viktors persondocka pekar fingret närmast avsedd insatsring vid alla sju turerna. Riktningen till grannplatserna är svårare att skilja åt i personfilmen.
+
+[Se landningarna, närbilden av given och de sju turerna i Granska](http://127.0.0.1:4319/studio/granska/?prov=viktor-giv-och-pekning-kamera4-20261202).
+
 ## Förberedd personfilm från plats 1
 
 `domen/prov/viktor-egna-kort-20261201/` innehåller den spelbara Viktor-tagningen, originalinställningarna, tiderna, två personankare från samma kamera och anropsfilen. Första och sista bilden visar samma Viktor i vila. Sista bilden har de två öppna korten från tagningens slut. Kling 4 i 720p får 11 sekunder referens och gör 11 sekunder film. Taket är 207 krediter. I referensen hålls den sista bildrutan 14 extra rutor i normal fart.
