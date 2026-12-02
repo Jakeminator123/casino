@@ -116,15 +116,16 @@ if (!film || !platta || !(filmer.length === 1 ? ut || utMapp : utMapp) || !(skug
 const FFMPEG = process.env.FFMPEG || 'ffmpeg', FFPROBE = process.env.FFPROBE || 'ffprobe';
 const mat = (fil: string) => spawnSync(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', fil], {encoding: 'utf8'}).stdout.trim().split(',');
 const [W, H] = mat(utskuren ? film : platta).slice(0, 2).map(Number), takt = mat(film)[2];
-if (!(W > 0 && H > 0)) throw Error(`${platta} gick inte att läsa.`);
+if (!(W > 0 && H > 0)) throw Error(`${utskuren ? film : platta} gick inte att läsa.`);
 if (!takt) throw Error(`${film} gick inte att läsa.`);
 const N = W * H * 3, WH = W * H;
 
 /** Filmens (eller bildens) rutor som rå RGB i plattans storlek, en i taget. En film som FFmpeg inte läser till slut, eller
  *  som inte har en enda ruta, kastar: en klippfil som försvann under körningen gav annars en tom utfil och svaret klart
- *  (2026-12-02, när klippen byttes mot nya under en körning). */
+ *  (2026-12-02, när klippen byttes mot nya under en körning). Färgen, som filmen har i halv upplösning (yuv420p), läses
+ *  utjämnad (full_chroma_int): läst ruta för ruta om 2 x 2 bildpunkter blev grönheten och därmed dealerns kant trappig. */
 async function* rutor(fil: string): AsyncGenerator<Buffer> {
-  const p = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', fil, '-vf', `scale=${W}:${H}:flags=lanczos`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], {stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true});
+  const p = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', fil, '-vf', `scale=${W}:${H}:flags=lanczos+full_chroma_int+full_chroma_inp+accurate_rnd`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], {stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true});
   const slut = once(p, 'close'); let kvar: Buffer = Buffer.alloc(0), n = 0;
   for await (const bit of p.stdout) { kvar = kvar.length ? Buffer.concat([kvar, bit as Buffer]) : bit as Buffer; while (kvar.length >= N) { yield kvar.subarray(0, N); kvar = kvar.subarray(N); n++; } }
   const [kod] = await slut; if (kod !== 0 || !n) throw Error(`${fil} gick inte att läsa${kod !== 0 ? ` (FFmpeg slutade med kod ${kod})` : ': den har inga rutor'}.`);
@@ -235,13 +236,15 @@ const KOD = ['-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fm
 // (--utskuren: VP9 med alfa i WebM, det som Chrome spelar med genomskinlighet och som scenens VideoTexture läser med alfa;
 // fast kvalitet utan bithastighetstak, ingen alt-ref, som alfan i VP9 kräver, och samma färgmatris som H.264-filmen)
 // (efterarbetet utskuren och dess version, som filmregistret säger det: höjs när utfilen blir en annan)
-const UTSKUREN = {namn: 'utskuren', version: 2};
+const UTSKUREN = {namn: 'utskuren', version: 3};
 const KOD_ALFA = ['-an', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '16', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1', '-auto-alt-ref', '0', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 if (utMapp) mkdirSync(utMapp, {recursive: true});
 const K = new Float32Array(WH), A = new Float32Array(WH), S = new Float32Array(WH), T = new Float32Array(WH), D = new Uint8ClampedArray(N);
 // (det gröna som når något tydligt grönt, NAD, och kön som letar fram det, KO; dealerns täckning i rutan, TACK, som spärren
 // mot hål läser)
 const NAD = new Uint8Array(WH), KO = new Int32Array(WH), TACK = new Float32Array(WH);
+// (det gröna på stället, för kantens blandning: andelen helt gröna bildpunkter inom sex bildpunkter, LGN, och deras färg, LGR LGG LGB)
+const LGN = new Float32Array(WH), LGR = new Float32Array(WH), LGG = new Float32Array(WH), LGB = new Float32Array(WH);
 // Spärren mot hål i dealern: i varje ruta prövas att det som blev genomskinligt hänger ihop med något som är tydligt grönt i
 // filmen (skärmen syns där), med bildens kant, med filmens sko och låda eller med filmens kort som tas bort. Det som inte gör
 // det är ett hål i dealern, som skjortan i Viktors öppningsgiv i 416 av 449 rutor (2026-12-02: körningen mätte korten och
@@ -613,7 +616,9 @@ for await (const f of hallen()) {
     for (let q = 0; q < WH; q++) { if (K[q] <= 0) continue; const o = q * 3; if (f[o + 1] - Math.max(f[o], f[o + 2]) >= 0.5 * (BORD[q] ? rn : ru)) { NAD[q] = 1; KO[n++] = q; } }
     while (n) { const q = KO[--n], x = q % W; for (const p of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W]) if (p >= 0 && p < WH && !NAD[p] && K[p] > 0) { NAD[p] = 1; KO[n++] = p; } }
     for (let q = 0; q < WH; q++) if (K[q] > 0 && !NAD[q]) K[q] = 0; }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 3, q = y * W + x; let r: number = f[o], g: number = f[o + 1], b: number = f[o + 2], k = K[q];
+  for (let q = 0; q < WH; q++) { const ja = K[q] >= 1 ? 1 : 0, o = q * 3; LGN[q] = ja; LGR[q] = ja * f[o]; LGG[q] = ja * f[o + 1]; LGB[q] = ja * f[o + 2]; }
+  lada(LGN, 6); lada(LGR, 6); lada(LGG, 6); lada(LGB, 6);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 3, q = y * W + x; let r: number = f[o], g: number = f[o + 1], b: number = f[o + 2], k = K[q], hudRakad = false;
     // Kanten mot det gröna: en kall bildpunkt (blåare än röd) bredvid helt grönt är skärmens grönt blandat i skjortan eller
     // kortets ram och lyser som en ljus turkos rand mot vårt mörka bord (Klings film 2026-11-27); den räknas till bordet.
     // Skärmens grönt har mer blått än rött, så en skjorta i vilken färg som helst blir kall där; hud och dockans vita blir
@@ -646,7 +651,14 @@ for await (const f of hallen()) {
             else w = hud(Math.min(255, r1 / tacker), Math.min(255, g1 / tacker), Math.min(255, b1 / tacker)) ? 1 : 0; }
           // (filmen som den är och filmen utan det gröna, blandade efter w och lagda som täckning gånger färg)
           if (w > 0) { const t0 = 1 - k, g0 = Math.min(g, Math.max(r, b)), t = w * tacker + (1 - w) * t0;
-            if (t > 0.01) { r = (w * r1 + (1 - w) * t0 * r) / t; g = (w * g1 + (1 - w) * t0 * g0) / t; b = (w * b1 + (1 - w) * t0 * b) / t; k = Math.max(k, 1 - t); } } } } }
+            if (t > 0.01) { r = (w * r1 + (1 - w) * t0 * r) / t; g = (w * g1 + (1 - w) * t0 * g0) / t; b = (w * b1 + (1 - w) * t0 * b) / t; k = Math.max(k, 1 - t); hudRakad = true; } } } } }
+    // Kanten mot det gröna, där dealern och det gröna är blandade i samma bildpunkt (tyg, hår): det grönas del mäts mot det
+    // gröna på stället (LG, medlet av de helt gröna bildpunkterna intill) och tas ur färgen i just den mängden, så att det som
+    // blir kvar är dealerns egen färg och täckningen hans del av bildpunkten. Med bara det gröna nedtaget (nedan) blev kanten
+    // för mörk, en mörk kontur mot scenens ljusa vägg, och täckningen ur grönheten (LO–HI) en hård, smal kant (2026-12-02).
+    if (k > 0 && k < 1 && !hudRakad && LGN[q] > 0.02) { const n = LGN[q], Gr = LGR[q] / n, Gg = LGG[q] / n, Gb = LGB[q] / n, dG = Gg - Math.max(Gr, Gb);
+      if (dG > 8) { const a = Math.min(1, Math.max(0, (g - Math.max(r, b)) / dG)), t = 1 - a, ren = (v: number, c: number) => Math.max(0, Math.min(255, (v - a * c) / t));
+        if (t > 0.04) { r = ren(r, Gr); g = ren(g, Gg); b = ren(b, Gb); } k = a; } }
     A[q] = k;
     // Dealern: det gröna som spiller över i kanten tas ned till det största av rött och blått.
     if (g > Math.max(r, b)) g = Math.max(r, b);
