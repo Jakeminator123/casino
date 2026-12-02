@@ -43,8 +43,13 @@ const GRID = "grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4";
 export function StartView() {
   const decisions = useDecisions();
   const notes = useProofNotes();
+  // A failed read keeps what was read before; with nothing read yet the page says so, never "Inget väntar".
   const [proofs, setProofs] = useState<Proof[] | null>(null);
-  const read = useCallback(() => getProofs().then((list) => setProofs(Array.isArray(list.proofs) ? list.proofs : []), () => setProofs((now) => now ?? [])), []);
+  const [failed, setFailed] = useState(false);
+  const read = useCallback(
+    () => getProofs().then((list) => { setProofs(Array.isArray(list.proofs) ? list.proofs : []); setFailed(false); }, () => setFailed(true)),
+    [],
+  );
   useEffect(() => {
     void read();
     const seen = () => {
@@ -63,12 +68,15 @@ export function StartView() {
     for (const p of sorted) { const t = splitLabel(proofTitle(p)).name; titles.set(t, (titles.get(t) ?? 0) + 1); }
     return {
       waiting: sorted.filter((p) => states.get(p.id)!.waiting).map((p) => ({ proof: p, stand: states.get(p.id)! })),
-      recent: sorted.filter((p) => !states.get(p.id)!.waiting).slice(0, RECENT).map((p) => ({ proof: p, stand: states.get(p.id)! })),
+      // Answered: not waiting, and he has said something on it (a comparison he was never asked about is not his).
+      recent: sorted.filter((p) => !states.get(p.id)!.waiting && notesOn(notes.notes, p.id) > 0).slice(0, RECENT).map((p) => ({ proof: p, stand: states.get(p.id)! })),
       shared: (p: Proof) => (titles.get(splitLabel(proofTitle(p)).name) ?? 0) > 1,
     };
   }, [proofs, cards, notes.notes]);
   const ready = proofs !== null && notes.ready;
-  const card = ({ proof, stand }: (typeof waiting)[number]) => (
+  const unread = (proofs === null && failed) || (!notes.ready && notes.readError);
+  const retry = () => { setFailed(false); void read(); notes.retry(); };
+  const card =({ proof, stand }: (typeof waiting)[number]) => (
     <li key={proof.id}>
       <ProofCard proof={proof} said={notesOn(notes.notes, proof.id)} stand={stand} shared={shared(proof)} />
     </li>
@@ -79,13 +87,20 @@ export function StartView() {
       <div className="flex flex-col gap-9">
         <section className="flex flex-col gap-3">
           <Heading more={waiting.length ? { href: PROOFS_HREF, text: "Till Granska" } : undefined}>Väntar på dig</Heading>
-          {!ready ? (
+          {unread ? (
+            <p role="status" className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-dim shadow-inset">
+              Proven kunde inte läsas.{" "}
+              <button type="button" onClick={retry} className="underline hover:text-ink">Försök igen</button>
+            </p>
+          ) : !ready ? (
             <div className={GRID}>
               {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-60 rounded-lg" />)}
             </div>
-          ) : waiting.length || waitingCards ? (
+          ) : null}
+          {/* Beslut is read on its own: its card shows whether or not the proofs could be read. */}
+          {(ready && waiting.length) || waitingCards ? (
             <ul className={GRID}>
-              {waiting.map(card)}
+              {ready ? waiting.map(card) : null}
               {waitingCards ? (
                 <li>
                   <Link
@@ -104,9 +119,9 @@ export function StartView() {
                 </li>
               ) : null}
             </ul>
-          ) : (
+          ) : ready ? (
             <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-dim shadow-inset">Inget väntar på dig just nu.</p>
-          )}
+          ) : null}
         </section>
 
         <section className="flex flex-col gap-3">

@@ -28,13 +28,14 @@ function dayNumber(day: PaidDay): { tal: string; ord: string; title?: string } {
 }
 
 function CallRow({ call }: { call: PaidCall }) {
-  // The account only where it is not the casino's own (the balance over the list names it); the call's name and its file
-  // names only on hover (studion/AGENTS.md, "Vanlig svenska i studion").
+  // The account only where it is not the casino's own (the balance over the list names it). The description without file
+  // names (studion/AGENTS.md, "Vanlig svenska i studion"), whole on hover where the row cuts it.
   const facts = [call.profile ? accountWord(call.profile) : null, KIND_WORD[call.kind], call.model ? modelWord(call.model) : null, timeWord(call.at), ON_WORD[call.on]].filter(Boolean).join(" · ");
+  const what = plainWhat(call.what) || modelWord(call.name.replaceAll("-", " "));
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 px-4 py-2.5" title={[call.what, call.name].filter(Boolean).join("\n")}>
+    <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 px-4 py-2.5" title={what}>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-sm text-ink">{plainWhat(call.what) || modelWord(call.name.replaceAll("-", " "))}</span>
+        <span className="truncate text-sm text-ink">{what}</span>
         <span className="truncate text-xs text-faint">{facts}</span>
       </div>
       {call.state === "hamtad" ? <span /> : <Badge tone={STATE_TONE[call.state]}>{STATE_WORD[call.state]}</Badge>}
@@ -112,12 +113,15 @@ export function CallsView() {
         {/* The newest day open, and a day with a call that waits to be collected; the older days folded under their sums. */}
         {byDay(calls).map((group, i) => (
           <details key={group.day} open={i === 0 || group.calls.some((c) => c.state === "lagd")} className="group/dag">
-            <summary className="flex w-fit cursor-pointer list-none items-baseline gap-2 text-sm font-semibold uppercase tracking-widest text-faint hover:text-soft [&::-webkit-details-marker]:hidden">
-              <ChevronRight aria-hidden className="size-3.5 translate-y-0.5 transition-transform duration-150 group-open/dag:rotate-90" />
-              {dayWord(group.day)}
-              <span className="text-xs font-normal normal-case tracking-normal tabular-nums">
-                {group.calls.length} anrop · {credits(group.credits)} krediter
-              </span>
+            <summary className="w-fit cursor-pointer list-none text-faint hover:text-soft [&::-webkit-details-marker]:hidden">
+              {/* The day stays a heading inside the fold, so a screen reader still moves from day to day. */}
+              <h2 className="flex items-baseline gap-2 text-sm font-semibold uppercase tracking-widest">
+                <ChevronRight aria-hidden className="size-3.5 translate-y-0.5 transition-transform duration-150 group-open/dag:rotate-90" />
+                {dayWord(group.day)}
+                <span className="text-xs font-normal normal-case tracking-normal tabular-nums">
+                  {group.calls.length} anrop · {credits(group.credits)} krediter
+                </span>
+              </h2>
             </summary>
             <ul className="mt-3 flex flex-col divide-y divide-line rounded-lg border border-line bg-surface shadow-inset">
               {group.calls.map((call) => (

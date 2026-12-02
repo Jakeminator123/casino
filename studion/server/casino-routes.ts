@@ -1,6 +1,6 @@
 // The studio as the entry to the whole casino repo (Jakob 2026-11-27: "centralstyra de olika delprojekten ... servrar som
 // behövs startas smartare"): the routes of studion/server/server.ts that reach the other folders of the repo.
-//   GET  /api/verkstader          the workshops with servers of their own, and whether each answers
+//   GET  /api/verkstader/<id>     whether that workshop's server answers, without starting it
 //   POST /api/verkstader/<id>     starts that workshop's server if it does not answer yet, and waits until it does
 //   GET  /api/matt                every measure, as `node standarden/matt.ts --json` writes them now (the same source as standarden/MATT.md)
 //   GET  /api/personer            everyone with pictures in personen/bilder/, and how far a new dealer of each has come (personen/personer.ts)
@@ -194,10 +194,6 @@ const PICTURE_TYPES: Record<string, string> = {'.jpg': 'image/jpeg', '.jpeg': 'i
 
 /** The casino routes; true when the address was one of them. */
 export async function handleCasino(req: IncomingMessage, res: ServerResponse, url: URL, origin: string): Promise<boolean> {
-  if (url.pathname === '/api/verkstader') {
-    if (req.method !== 'GET') { res.writeHead(405).end(); return true; }
-    json(res, 200, {workshops: await Promise.all(WORKSHOPS.map(w => state(w)))}); return true;
-  }
   if (url.pathname.startsWith('/api/verkstader/')) {
     const w = WORKSHOPS.find(x => x.id === url.pathname.slice('/api/verkstader/'.length));
     if (!w) { json(res, 404, {error: 'Den verkstaden finns inte.'}); return true; }

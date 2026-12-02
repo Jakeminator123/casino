@@ -10,6 +10,9 @@ Kommandon körs från repots rot.
 - **Studion** på `http://127.0.0.1:4319/studio/` är där han ser saker, inte lösa filer. `node studion/server/server.ts
   --ensure` före en länk, och `node studion/server/server.ts --open "<sida>"` visar sidan i hans flik. Öppna aldrig adressen
   med `start`; en agents egen sida öppnas med `?robot=1`.
+- **Ett prov bara för hans öga** (AGENTS.md, Jakob 2026-12-02): en film eller bild av en docka, en person eller en
+  rörelse. En ändring i kod, i studions sidor, i ett verktyg eller i ett dokument blir inget prov och ingen PR som väntar
+  på honom: den går till `main` efter den egna kontrollen, och svaret säger vad han ser ändrat och var.
 - **Visa resultatet.** Lägg filmen eller bilden som Jakob ska se direkt i `domen/prov/<namn>/`. Studion hittar den
   automatiskt. Lägg till `proof.json` för en tydligare titel, ett område eller etiketter om de behövs. Behåll de betalda
   originalen i `original/`. En film får en förhandsbild från spelaren när det saknas en stillbild.

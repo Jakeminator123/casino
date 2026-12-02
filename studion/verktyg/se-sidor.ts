@@ -213,14 +213,17 @@ async function look(list: Item[], out: string, say: (line: string) => void, puls
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
-  const what = flag('--vad') ?? 'ser på labbsidor', who = flag('--vem') ?? 'labbtitt', minutes = Number(flag('--minuter') ?? 3), port = flag('--port');
+  // --port is read before the other flags take their words, so that a bare --port at the end is said, not ignored.
+  const portGiven = args.includes('--port'), port = flag('--port');
+  const what = flag('--vad') ?? 'ser på labbsidor', who = flag('--vem') ?? 'labbtitt', minutes = Number(flag('--minuter') ?? 3);
   const [listFile, out] = args;
   const say = (line: string) => console.log(line);
   try {
     if (!listFile || !out || args.length !== 2) throw Error('Använd: node studion/verktyg/se-sidor.ts <lista.json> <utmapp> [--vad "<vad>"] [--vem <namn>] [--minuter <n>] [--port <n>]');
-    if (port !== undefined) {
-      if (!/^\d{4,5}$/.test(port) || Number(port) === PORT) throw Error(`--port ska vara labbserverns port, till exempel 4331: ${port}`);
-      LAB = `http://127.0.0.1:${port}`;
+    if (portGiven) {
+      const n = Number(port);
+      if (!port || !/^\d+$/.test(port) || n < 1024 || n > 65535 || n === PORT) throw Error(`--port ska vara labbserverns port, till exempel 4331: ${port ?? 'inget tal'}`);
+      LAB = `http://127.0.0.1:${n}`;
     }
     if (!existsSync(listFile)) throw Error(`listan finns inte: ${listFile}`);
     const list = parseList(readFileSync(listFile, 'utf8'));

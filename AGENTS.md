@@ -81,6 +81,10 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   bedömning och spara citatet med `proof-notes.ts --chatt` när det gäller ett prov. Han kan också svara direkt i Granska.
   Beslut är till för en separat fråga som kräver ett val. En extra bedömning görs på Jakobs begäran.
   Vad dealern gör avgörs av källan där den är mätt, hur det ska se ut av `domen/DOMAR.md`.
+- **Ett prov är för hans öga, inte för koden** (Jakob 2026-12-02: "jag skulle vilja att kodändringar ska göras som
+  vanligt"). En film eller bild av en docka, en person eller en rörelse, som bara går att bedöma genom att titta, läggs
+  i ett prov. En ändring i kod, i studions sidor, i ett verktyg eller i ett dokument går till `main` efter den egna
+  kontrollen och visas i chatten; den läggs aldrig som prov eller som en väntande PR för hans godkännande.
 - **Måtten har en källa, koden** (`standarden/table-live.ts`, `standarden/space.ts` och `dockan/kropp/doll.ts`).
   Livebordet är den enda standarden; utseende läggs ovanpå. `standarden/MATT.md` skrivs av `node standarden/matt.ts`,
   aldrig för hand.

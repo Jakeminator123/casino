@@ -290,7 +290,8 @@ function Scen({ data, fraga }: { data: Spegling & { film: Film }; fraga: string 
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-surface px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-1">
             <IconButton label="En ruta bak" kbd="←" icon={<ChevronLeft />} onClick={() => spel.steg(-1)} />
-            <IconButton label={spel.spelar ? "Paus" : "Spela"} kbd="Mellanslag" variant="secondary" icon={spel.spelar ? <Pause /> : <Play />} onClick={() => (spel.spelar ? spel.paus() : void spel.spela())} />
+            {/* Our video sets the pace while playing: without it there is nothing to play, only frames to step through. */}
+            <IconButton label={spel.spelar ? "Paus" : "Spela"} kbd="Mellanslag" variant="secondary" disabled={!vy} icon={spel.spelar ? <Pause /> : <Play />} onClick={() => (spel.spelar ? spel.paus() : void spel.spela())} />
             <IconButton label="En ruta fram" kbd="→" icon={<ChevronRight />} onClick={() => spel.steg(1)} />
           </div>
           <SegmentedControl size="sm" label="Fart" value={String(spel.fart)} onChange={(x) => spel.setFart(Number(x))} options={FARTER} />
