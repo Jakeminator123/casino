@@ -138,6 +138,9 @@ En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två giva
 
 ## Inte prövat och inte gjort
 
+- **Bakgrunden och ljuset runt dealern.** I dag är det grått bakom bordet. Molnsessionens förslag, att måla plattan som
+  filmerna läggs på och pröva den först på en film som redan finns, står i [MALAT-RUM.md](MALAT-RUM.md), med hur dess
+  klipp den 27 november blev naturliga.
 - **Flera kameror.** Målet är samma sekvens sedd från alla sju platser. Varje kamera behöver sin dockfilm och sina
   ankarbilder.
 - **Efterarbetet för en enda film** med flera givar, alltså utskärningen och kortens valörer.
