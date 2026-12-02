@@ -23,7 +23,7 @@ const platser = Array.from({length: 7}, (_, i) => i + 1);
 for (const [namn, docka] of Object.entries(LIVE_DOLLS)) {
   test(namn + ': bordsgesterna håller för kroppen, alla sju platser och alla sju kort', () => {
     const filer = ['byt-vila', 'vand-eget', 'kort-in', ...platser.flatMap(n =>
-      ['peka-p' + n, 'marker-ut-p' + n, 'marker-in-p' + n, ...platser.map(m => 'ratta-p' + n + 'c' + m)])];
+      ['peka-p' + n, 'peka-pekfinger-p' + n, 'marker-lyft-ut-p' + n, 'marker-lyft-in-p' + n, 'marker-ut-p' + n, 'marker-in-p' + n, ...platser.map(m => 'ratta-p' + n + 'c' + m)])];
     for (const fil of filer) {
       const klipp = las(namn, fil);
       assert.deepEqual(provaRorelse({frames: klipp.frames, hip: klipp.hip}, docka).filter(x => x.hard), [], fil);
@@ -47,6 +47,13 @@ for (const [namn, docka] of Object.entries(LIVE_DOLLS)) {
       }
     }
     for (const n of platser) {
+      const pekning = las(namn, 'peka-pekfinger-p' + n).frames;
+      const p = pekning[19].R.p, mal = LIVE.betMarks[n - 1];
+      assert.deepEqual(pekning[0].R, pekning.at(-1)!.R);
+      assert.ok(p[17][1] < p[5][1], 'lillfingersidan nedåt: P' + n);
+      assert.ok(avstand(p[8], p[5]) > avstand(p[12], p[9]), 'utsträckt pekfinger: P' + n);
+      const platt = (v: Vec3): Vec3 => unit([v[0], 0, v[2]]);
+      assert.ok(dot(platt(sub(p[8], p[5])), platt(sub(mal, p[8]))) > 0.88, 'riktat mot P' + n);
       for (const m of platser) {
         const {frames, made} = las(namn, 'ratta-p' + n + 'c' + m), start = frames[0], slut = frames.at(-1)!;
         assert.equal(made.moment.plats, 'P' + n + '.C' + m);
@@ -61,6 +68,21 @@ for (const [namn, docka] of Object.entries(LIVE_DOLLS)) {
       const ut = las(namn, 'marker-ut-p' + n), in0 = las(namn, 'marker-in-p' + n);
       assert.deepEqual(ut.frames[0].bord, in0.frames.at(-1)!.bord);
       assert.deepEqual(ut.frames.at(-1)!.bord, in0.frames[0].bord);
+      const lyftUt = las(namn, 'marker-lyft-ut-p' + n), lyftIn = las(namn, 'marker-lyft-in-p' + n);
+      assert.deepEqual(lyftUt.frames[0].bord, lyftIn.frames.at(-1)!.bord);
+      assert.deepEqual(lyftUt.frames.at(-1)!.bord, lyftIn.frames[0].bord);
+      for (const lyft of [lyftUt, lyftIn]) {
+        assert.ok(Math.max(...lyft.frames.map(f => f.bord![0].c[1])) > 0.05, 'markerna lyfts från filten');
+        for (const f of lyft.frames.filter(f => f.bord![0].c[1] > 0)) {
+          const c = f.bord![0].c, h = f[n <= 3 ? 'L' : 'R'].p;
+          assert.equal(f.bord![0].antal, 3);
+          for (const k of [4, 8]) {
+            assert.ok(Math.abs(Math.hypot(h[k][0]-c[0], h[k][2]-c[2]) - 0.027) < 0.001, 'fingerdynan vid kanten');
+            assert.ok(Math.abs(h[k][1] - c[1] - 0.0082) < 0.001, 'fingerdynan i markerns höjd');
+          }
+          assert.ok(dot(unit(sub(h[4], c)), unit(sub(h[8], c))) < -0.75, 'tumme och pekfinger håller om var sin sida');
+        }
+      }
       const satt = ut.frames.at(-1)!.bord![0];
       assert.equal(satt.slag, 'marker');
       assert.ok(avstand(satt.c, LIVE.betMarks[n - 1]) < 0.0002);

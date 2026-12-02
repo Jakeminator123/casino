@@ -5,10 +5,10 @@ Status verifierad 2 december 2026 mot Runways lokala liggare, leveransernas SHA-
 | Rörelse och ankare | Personfilm som finns | Kamera | Vad som återstår |
 | --- | --- | --- | --- |
 | Väntan och korta slingor i A1 | Film 5 (5,04 s) och film 10 (9,04 s). Film 11 (16,83 s) återanvänder viloslingorna i ny ordning. | Livekameran för 5, plats 1 för 10–11 | Övriga kameror och viloställningarna A1S/A1V |
-| Ur A1 till skon, genom handbytet till P4.C1 och P6.C1, hem via skon | Film 4 (9,04 s). Jakob pekade på armen i sista 0,4 s av referensinspelningen och gav personfilmen Inte bra. | Livekameran (plats 4) | Övriga platser, kort 2–7, skarv direkt till nästa handbyte och direkt hem till A1 |
+| Ur A1 till skon, genom handbytet till P4.C1 och P6.C1, hem via skon | Film 4 (9,04 s). Jakob pekade på armen i sista 0,4 s av referensinspelningen och gav personfilmen Inte bra. | Livekameran (plats 4) | Se även den nyare personfilmen av hela bordets öppningsgiv, beskriven nedan |
 | P4.C1 från enbart ankarbilder | Runway hämtade leveransen. Granska registrerade Inte bra. Ingen lokal kopia i prov eller personkörning motsvarar kvittots SHA-256. | Livekameran | En spelbar och bedömd ersättning |
 | Dealerns öppna och dolda kort, vändning i A1 | Ny referensinspelning med Viktor, 10,53 s från A1 och tillbaka i A1. En förberedd beställning för dessa två egna kort och vändningen. | Plats 1 | Personfilmen. Övriga egna kort och kameror |
-| Spelarbeslut, extrakort till P4.C3, vändning, insamling och byte av vila | Sekvens 02 från 2 december. Runway har levererat personfilmen och de 15 småklippen finns lokalt. | Plats 4 | Jakobs bedömning av rörelserna, greppet och skarvarna |
+| Spelarbeslut, extrakort till P4.C3, vändning, insamling och byte av vila | Sekvens 02 med 15 småklipp. Jakob bedömde hela personfilmen som Bra, tillräcklig som grund för fortsatt arbete (nr 295). | Plats 4 | Fingrets stöd under hela bunten är svårt att urskilja |
 | Insatsvila, svep, redo vid skon, rätta kort och marker ut/in | Saknar belagd Viktor-personfilm. Jakob gav Bra till markernas dockinspelning. | Alla sju | Personfilmer och bedömning |
 
 Äldre prov är `domen/prov/viktor-fran-vilan-20261130/`. Fyra videoordrar har status HÄMTAD och debiterades 136, 76, 39 respektive 136 krediter. Tre leveransoriginal finns med exakt SHA-256. Där finns även anropsfilen `original/plats1/anrop/film.json` för en sidovy av två givar. Order med det namnet saknas i liggaren. Bilder av Viktor och de sju kamerainspelningarna av hans persondocka räknas för sig.
@@ -37,12 +37,30 @@ Den 2 december beställde Jakob sekvens 02. Runway drog 9 krediter för vardera 
 | --- | --- |
 | Dockinspelningen | 890 rutor vid 30 bilder/s, 15 kapitel, 14 olika rörelsefiler och 11 familjer. Bytet från spelarvila till grundvila används två gånger, med sex respektive sju kort på bordet. Kroppens skarvar möts vid 0 mm. Insamlingens rörelsemärke är `19b6fcaad79966`. |
 | Personfilmen | Originalet har 721 rutor vid 24 bilder/s. Runway flyttar tidpunkterna. Bunten syns över lådan vid ungefär 19,5 s i personfilmen och 21,5 s i dockinspelningen. Pekfingrets stöd under hela bunten är oklart i personfilmen. |
-| Femton småklipp | Klippgränserna uppskattades ur kroppens rörelse i personfilmen och jämfördes i bild med dockans. De två sista vilorna liknar varandra. Den exakta klippunkten mellan dem är osäker. Personklippen väntar på Jakob. |
+| Femton småklipp | Klippgränserna uppskattades ur kroppens rörelse i personfilmen och jämfördes i bild med dockans. De två sista vilorna liknar varandra. Den exakta klippunkten mellan dem är osäker. Jakob gav den sammanhängande personfilmen Bra som grund för fortsatt arbete (nr 295). |
 | Två klipp av den godkända dockinspelningen med marker | Utbetalningen och returen delar exakt samma avkodade bild. Båda börjar i kroppens vila. Utbetalningen börjar med tre marker hos Viktor, returen med de tre markerna ute på plats 4. [Spela klippen i Granska](http://127.0.0.1:4319/studio/granska/?prov=viktor-marker-spelklipp-plats4-20261202). |
 
 Provet `viktor-beslut-och-insamling-plats4-20261202` innehåller båda filmerna. I `original/personklipp/` ligger 15 MP4-filer och `klipp.json` med startankare, slutankare, kortläge och bildrutor vid 24 bilder/s. `original/dockklipp/` har motsvarande klipp vid 30 bilder/s. Granskningen gäller sekvensen från kamera 4 med spelare på plats 4 och 6. Vid en skarv visas den gemensamma bildrutan en gång. Övriga kortuppställningar behöver sin egen kontroll av handen, bunten och bordet.
 
-## Nästa personfilm
+## Sju spelare från kamera 4
+
+| Prov | Leverans | Klippgränser |
+| --- | --- | --- |
+| [Två kort till var och en](http://127.0.0.1:4319/studio/granska/?prov=viktor-sju-spelare-tva-kort-plats4-20261202) | Tre Runway-personfilmer, 18, 29 och 18 s, för sammanlagt 1 224 krediter. Alla sju spelare och Viktor får två kort. Sedan följer besluten, vändningen, insamlingen och slasksläppet. | 53 personklipp, fördelade 17, 24 och 12. De använder 44 rörelsefiler i dockans manus. Varje film har sina egna kapitel vid 24 bilder/s. |
+| [Sju kort till var och en](http://127.0.0.1:4319/studio/granska/?prov=viktor-hela-bordet-plats4-20261202) | Dockinspelning, 195,73 s. De 56 korten når slasken. | 162 dockklipp från 116 olika rörelsefiler, med extra kort till samtliga spelare och till Viktor. |
+| [Två kort på plats 4, fem på plats 5](http://127.0.0.1:4319/studio/granska/?prov=viktor-plats4-tva-plats5-fem-20261202) | Dockinspelning av den lugnare insamlingen. Den slutar med sju kort i slasken. | Ruta 37 delar upptagen. Ruta 85 delar upptag och slaskklipp. Släppet sker i ruta 125. |
+
+I varje prov ligger de små filmerna och `klipp.json` under `original/`. För ett klipp anger registret start, slut och vilka kort som är på filten, i handen och i slasken. Två upptag kan följa på varandra när ställningen, platsen och den medförda bunten stämmer. Valörerna kan senare ritas av spelet. Handens räckvidd, kortens lägen och buntens tjocklek styr inspelningen.
+
+Av de 52 skarvarna mellan de 53 personklippen delar 50 exakt samma avkodade bild. Vid de två bytena mellan Runway-originalen är kortläget detsamma, men ljus och handkontur skiljer sig lite. Det genomsnittliga pixelavståndet är 1,98 respektive 2,43 av 255. Ett godkännande av hela sekvens 02 gäller den filmen. Bedömningen av de tre nya filmerna sparas på deras eget prov.
+
+I provet med två kort var finns också hela personfilmen i ett stycke, `04-viktor-hela-rundan.mp4`, med alla 53 kapitel. Släppet syns efter ungefär 62 sekunder. Sekvens 02 och de tre filmerna av helrundan ger tillsammans 68 små personfilmer. Deras manus använder 50 olika rörelsefiler i 16 av kartans 22 familjer.
+
+De två helrundorna har samma första 35 kapitel. De omfattar 37,4 sekunder av dockinspelningen och slutar i A1V efter pekningen på plats 1. Rörelser, kortlägen och ankare stämmer genom hela följden. I personfilmen slutar den vid ruta 470 i andra delen. För att framställa resten av 56-kortsrundan finns ett nytt tresekundersunderlag till nästa vila och sju längre förberedda anrop. De åtta kostar sammanlagt 3 069 krediter. Underlaget och gränserna finns i `original/komplettering-efter-37s/plan.json` i 56-kortsprovet.
+
+I [markerprovet](http://127.0.0.1:4319/studio/granska/?prov=viktor-lyfta-marker-sju-platser-kamera4-20261202) lyfter Viktor en stapel om tre marker cirka 5,5 cm när han betalar ut eller tar in den. Samma grepp vid intaget är vår tolkning av Jakobs önskemål om lyfta utbetalningar till alla sju. Dockinspelningen ger 14 småklipp. Jakobs Inte bra gäller den tidigare skjutna stapeln. För personfilmerna av de lyfta staplarna finns två underlag på 24 och 18 sekunder, tillsammans 791 krediter. [Pekning med pekfingret](http://127.0.0.1:4319/studio/granska/?prov=viktor-pekar-med-pekfingret-kamera4-20261202) är ett alternativ till den öppna handen för varje spelare.
+
+## Förberedd personfilm från plats 1
 
 `domen/prov/viktor-egna-kort-20261201/` innehåller den spelbara Viktor-tagningen, originalinställningarna, tiderna, två personankare från samma kamera och anropsfilen. Första och sista bilden visar samma Viktor i vila. Sista bilden har de två öppna korten från tagningens slut. Kling 4 i 720p får 11 sekunder referens och gör 11 sekunder film. Taket är 207 krediter. I referensen hålls den sista bildrutan 14 extra rutor i normal fart.
 
@@ -72,7 +90,7 @@ De 14 familjerna omfattar vägen till skon, till vilan och bytet av vila, först
 
 Filvarianterna uppstår när given kan fortsätta hela vägen eller klippas vid det lagda kortet för nästa rörelse. Katalogfamiljer kan dela en fil. En hel giv innehåller även handens väg hem. Handbanorna mättes från båda händernas punkt vid långfingrets knoge i bordsplanet, avrundat till millimeter, i varje ruta vid 30 bilder/s. Kortens fördelning ändrar vägen och antalet kort ändrar greppet om bunten.
 
-`ny_dealer.py --runda` delar i vila vid högst 30 sekunder per filmstycke. Förra delens sista ruta och nästa dels första visar samma kroppsposition och kortläge. Kartan ger en gemensam tom första ställning, 90 olika lägen i filmstyckenas inre skarvar och 26 sista när även de undre kortens riktning och ordning räknas. Slutbuntens översta kort och tjocklek ger 16 lägen, från 6 till 21 kort. Antalet medräknar kortets sida och vridning. Valörer, ljus och kameror ingår inte. Om varje runda filmas separat från alla sju kameror ger denna delning 3 997 stycken före återbruk. Det finns fem leveranskvitton för Viktor inklusive sekvens 02 från den 2 december. Det minsta antal nya, godtagbara personfilmer som kan bära dessa rundor är fortfarande okänt.
+`ny_dealer.py --runda` delar i vila vid högst 30 sekunder per filmstycke. Förra delens sista ruta och nästa dels första visar samma kroppsposition och kortläge. Kartan ger en gemensam tom första ställning, 90 olika lägen i filmstyckenas inre skarvar och 26 sista när även de undre kortens riktning och ordning räknas. Slutbuntens översta kort och tjocklek ger 16 lägen, från 6 till 21 kort. Antalet medräknar kortets sida och vridning. Valörer, ljus och kameror ingår inte. Om varje runda filmas separat från alla sju kameror ger denna delning 3 997 stycken före återbruk. Före helrundan från kamera 4 fanns fem videoleveranser för Viktor, inklusive sekvens 02. Helrundan har därefter gett tre ytterligare videoleveranser. Det minsta antal nya, godtagbara personfilmer som kan bära dessa rundor är fortfarande okänt.
 
 ### Hur en 2D-film kan återanvändas
 

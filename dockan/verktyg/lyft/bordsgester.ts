@@ -98,20 +98,30 @@ function mellanRuta(doll: Doll, A: Frame, B: Frame, u: number, lyftArm?: Sida, b
     a: Object.fromEntries([...new Set([...Object.keys(A.a), ...Object.keys(B.a)])].map(k => [k, (A.a[k] ?? 0) * (1 - u) + (B.a[k] ?? 0) * u]))};
 }
 
-type Handlage = 'ta' | 'marker' | 'peka';
+type Handlage = 'ta' | 'marker' | 'barmarker' | 'peka';
 
 // Utgångspunkten är fingerkontaktens läge, inte en osynlig punkt vid handleden.
 // Tummen och fingrarna formas på dockans hand. Framåtlutningen följer räckvidden.
 function na(doll: Doll, A: Frame, sida: Sida, kontakt: Vec3, lage: Handlage, vidLadan = 0): Frame {
   const aktiv = A[sida], riktning = unit(plant(sub(kontakt, aktiv.s)));
-  const lutning = lage === 'peka' ? 0.06 : lage === 'marker' ? -0.40 : -0.22;
+  const lutning = lage === 'peka' ? 0.06 : (lage === 'marker' || lage === 'barmarker') ? -0.40 : -0.22;
   const forward = unit([riktning[0], lutning - 0.14 * vidLadan, riktning[2] + 0.40 * vidLadan]);
   const palm = unit(sub([0, -1, 0], mul(forward, -forward[1])));
   const a: Axes = {forward, palm, across: cross(palm, forward)};
   const bas = doll.hand?.[sida === 'R' ? 'right' : 'left'] ?? handensForm(aktiv, sida).q;
   const st = lage === 'peka' ? 'vilar' : sida === 'R' ? 'vantar' : 'drar';
-  const form = formAv(bas, stallning(sida, st)), punkter = placed(form, a, [0, 0, 0]);
-  const fingertopp = [4, 8, 12, 16, 20].reduce((i, j) => punkter[i][1] - BALL(i) <= punkter[j][1] - BALL(j) ? i : j);
+  let form = formAv(bas, stallning(sida, st));
+  let punkter = placed(form, a, [0, 0, 0]);
+  if (lage === 'barmarker') {
+    form = formAv(bas, {...stallning(sida, 'vilar'), fingrar: [[50, 60, 45], [67, 83, 45], [69, 84, 48], [68, 80, 46]]});
+    punkter = placed(form, a, [0, 0, 0]);
+    const motTummen = turned(unit(plant(sub(punkter[4], punkter[8]))), UP, sidorTecken(sida) * 65 * Math.PI / 180);
+    const dyna = 0.0195 + BALL(8) - 0.0007;
+    punkter = nypMedTummen(punkter, add(punkter[8], mul(motTummen, 2 * dyna)), sub(punkter[2], punkter[1]));
+    form = local(punkter, a);
+    kontakt = sub(kontakt, mul(motTummen, dyna));
+  }
+  const fingertopp = lage === 'barmarker' ? 8 : [4, 8, 12, 16, 20].reduce((i, j) => punkter[i][1] - BALL(i) <= punkter[j][1] - BALL(j) ? i : j);
   let w = sub(lyft(kontakt, BALL(fingertopp)), punkter[fingertopp]);
   const luft = Math.max(0, bordetUnder(w) + 0.0185 - w[1], ...punkter.map((q, i) => {
     const p = add(q, w); return bordetUnder(p) + BALL(i) - p[1];
@@ -120,7 +130,9 @@ function na(doll: Doll, A: Frame, sida: Sida, kontakt: Vec3, lage: Handlage, vid
   const led = sub(w, aktiv.s), extra = Math.max(0, length(led) - (doll.upperArm + doll.forearm - 0.035));
   const luta = mul(unit(led), extra), andra: Sida = sida === 'R' ? 'L' : 'R';
   const s = add(aktiv.s, luta), passiv = A[andra], pForm = handensForm(passiv, andra);
-  const passivW = add(passiv.w, mul(plant(luta), 0.67));
+  const passivW = lage === 'barmarker'
+    ? add(add(add(passiv.w, plant(luta)), mul(unit(plant(sub(passiv.s, aktiv.s))), extra * 0.35)), [0, extra * 0.50, extra * 0.30])
+    : add(passiv.w, mul(plant(luta), 0.67));
   const p = stallArm(doll, add(passiv.s, luta), passivW, sub(passiv.e, passiv.s), pForm.a, pForm.q, passiv.k);
   // Håll armbågen utåt och en bit från filten även när fingrarna ligger långt ute på bordet.
   const pol: Vec3 = [sida === 'R' ? -0.65 : 0.65, -0.54, 0.1];
@@ -230,34 +242,57 @@ function vandEget(o: Underlag, stod = 8): Bordsklipp {
     {text: 'Danilos vänstra handled styr ansats och återgång. Vänster tumme och pekfinger vänder kortet över långsidan under 0,36 s. Greppet och kortets vridning är byggda.', bana: b}, 'D.C2');
 }
 
-function peka(o: Underlag, plats: number): Bordsklipp {
+function peka(o: Pick<Underlag, 'docka' | 'a1v'>, plats: number, pekfinger = false): Bordsklipp {
   const A = o.a1v, p = LIVE.betMarks[plats - 1], hand = A.R;
   const mal = lyft(lerp(hand.p[12], p, 0.62), 0.095);
   // Spelarna på vänster sida visas från andra sidan mitten. Handen behöver
   // inte korsa bröstet för att peka dit, blicken går hela vägen ut till platsen.
   mal[0] = Math.min(mal[0], A.R.s[0] + 0.20);
   const ute = {...na(o.docka, A, 'R', mal, 'peka'), g: p}, F = delar(43, t => mellanRuta(o.docka, A, ute, franTill(t, 0, 17) * (1 - franTill(t, 21, 42)), 'R'));
-  return klipp('PEKA', 'peka-p' + plats, 'A1V', 'A1V', F,
-    {text: 'Byggd gest enligt Jakobs önskemål. Högern visar platsen med öppen hand och går tillbaka till väntan.'}, 'P' + plats);
+  return klipp('PEKA', (pekfinger ? 'peka-pekfinger-p' : 'peka-p') + plats, 'A1V', 'A1V', F,
+    {text: pekfinger ? 'Högern visar spelaren med utsträckt pekfinger och lillfingersidan nedåt och går tillbaka till väntan.' : 'Byggd gest enligt Jakobs önskemål. Högern visar platsen med öppen hand och går tillbaka till väntan.'}, 'P' + plats);
+}
+
+/** Kroppen och armen följer den öppna pekningen. Byt handform gradvis,
+ * rikta pekfingret mot spelaren och håll handleden inom sitt rörelseomfång. */
+export function visaMedPekfingret(frames: Frame[], docka: Doll, mal: Vec3) {
+  const bas = docka.hand?.right ?? handensForm(frames[0].R, 'R').q;
+  const pekform = formAv(bas, {...stallning('R', 'vilar'), spret: [14, 0, 0, 0], fingrar: [[4, 5, 3], [40, 56, 32], [43, 58, 34], [46, 60, 36]]});
+  for (let t = 1; t < frames.length - 1; t++) {
+    const u = franTill(t, 0, 17) * (1 - franTill(t, 21, 42)), h = frames[t].R;
+    const nu = handensForm(h, 'R'), linje = unit(plant(sub(mal, h.w))), fore = unit(sub(h.w, h.e));
+    const forward = unit([linje[0], Math.max(-0.55, Math.min(0.35, fore[1])), linje[2]]);
+    const ned = unit(sub([0, -1, 0], mul(forward, -forward[1])));
+    const palm = turned(ned, forward, -Math.sign(bas[5][2] - bas[17][2]) * Math.PI / 5);
+    const a = between(nu.a, {forward, palm, across: cross(palm, forward)}, u);
+    let p = placed(shapeBetween(nu.q, pekform, u), a, h.w);
+    const fram = unit(sub(p[9], h.w)), extra = Math.acos(Math.max(-1, Math.min(1, dot(fram, fore)))) - 48 * Math.PI / 180;
+    if (extra > 0) p = p.map(q => add(h.w, turned(sub(q, h.w), unit(cross(fram, fore)), extra)));
+    h.p = p.map(r4);
+  }
 }
 
 // Vår tillagda markerbricka (dockan/bygge/standard.yaml, markerbricka): tio cm
 // djup vid dealerkanten. Här ligger markerna plant vid brickans främre kant.
 const BRICKAN: Vec3 = [-0.03, 0, LIVE.edge[2] + 0.08];
 const MARKERHOJD = 0.003145;
-function marker(o: Underlag, plats: number, ut: boolean): Bordsklipp {
+export function marker(o: Pick<Underlag, 'docka' | 'a1'>, plats: number, ut: boolean, buren = false): Bordsklipp {
   const A = o.a1, mal = LIVE.betMarks[plats - 1], fran = ut ? BRICKAN : mal, till = ut ? mal : BRICKAN;
   const sida: Sida = plats <= 3 ? 'L' : 'R', antal = 3;
   const bakom = mul(unit(sub(fran, till)), 0.016);
-  const kontakt = (c: Vec3) => na(o.docka, A, sida, lyft(add(c, bakom), antal * MARKERHOJD), 'marker');
+  const kontakt = (c: Vec3) => buren
+    ? na(o.docka, A, sida, c, 'barmarker')
+    : na(o.docka, A, sida, lyft(add(c, bakom), antal * MARKERHOJD), 'marker');
   const fore = kontakt(fran), efter = kontakt(till);
   const F = delar(91, t => {
-    const u = franTill(t, 23, 66), c = lerp(fran, till, u);
+    const u = buren ? franTill(t, 28, 61) : franTill(t, 23, 66);
+    const hojd = buren ? 0.055 * franTill(t, 23, 31) * (1 - franTill(t, 58, 66)) : 0;
+    const c = lyft(lerp(fran, till, u), hojd);
     const hand = t < 23 ? mellanRuta(o.docka, A, fore, franTill(t, 0, 23)) : t > 66 ? mellanRuta(o.docka, efter, A, franTill(t, 66, 90)) : kontakt(c);
     return {...hand, bord: [{slag: 'marker', c: r4(c), antal}]};
   });
-  return klipp(ut ? 'MARKER-UT' : 'MARKER-IN', (ut ? 'marker-ut-p' : 'marker-in-p') + plats, 'A1', 'A1', F,
-    {text: 'Byggd för vårt bord. Handen skjuter tre marker längs filten mellan den tillagda brickan och spelarens insatsmärke. Livebordet har inga fysiska marker.'}, 'P' + plats);
+  return klipp(ut ? 'MARKER-UT' : 'MARKER-IN', (buren ? 'marker-lyft-' : 'marker-') + (ut ? 'ut-p' : 'in-p') + plats, 'A1', 'A1', F,
+    {text: buren ? 'Dealern griper tre marker om kanten mellan tumme och pekfinger, lyfter stapeln över filten och ställer ner den på sin nya plats.' : 'Byggd för vårt bord. Handen skjuter tre marker längs filten mellan den tillagda brickan och spelarens insatsmärke. Livebordet har inga fysiska marker.'}, 'P' + plats);
 }
 
 
@@ -618,13 +653,14 @@ export function byggBordsgester(o: Underlag, baraHandmoment = false): Bordsklipp
     const byte = delar(38, t => mellanRuta(o.docka, o.a1s, o.a1, franTill(t, 0, 37)));
     klippen.unshift(klipp('BYT-VILA', 'byt-vila', 'A1S', 'A1', byte, {text: 'Egen brygga mellan dockans båda viloställen, från sidan till framför kroppen.'}));
     for (let n = 1; n <= 7; n++) {
-      klippen.push(peka(o, n), marker(o, n, true), marker(o, n, false));
+      klippen.push(peka(o, n), peka(o, n, true), marker(o, n, true, true), marker(o, n, false, true), marker(o, n, true), marker(o, n, false));
       for (let m = 1; m <= 7; m++) klippen.push(ratta(o, 'P' + n + '.C' + m));
     }
   }
   const hip = dollFrame(o.docka).hip;
   for (const g of klippen) if (g.id !== 'RATTA') {
     frigoraArmar(g.frames, o.docka, hip);
+    if (g.namn.startsWith('peka-pekfinger-')) visaMedPekfingret(g.frames, o.docka, LIVE.betMarks[Number(g.plats!.slice(1)) - 1]);
     if(g.id!=='VAND-EGET'&&g.id!=='KORT-IN')continue;
     const film=o.helkropp?.[g.id];
     if(!film)continue;

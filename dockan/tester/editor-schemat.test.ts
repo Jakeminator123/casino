@@ -64,7 +64,7 @@ test('a click plays the one of the motion\'s files that fits the seat, the card 
   assert.equal(val('TILL-SKON', 1, 1), 'lyft-grund-till-skon'); assert.equal(val('TILL-VILAN', 1, 1), 'lyft-grund-hem');
   for (let plats = 1; plats <= 7; plats++) {
     assert.equal(val('PEKA', plats, 1), 'lyft-grund-peka-p' + plats);
-    assert.equal(val('MARKER-UT', plats, 1), 'lyft-grund-marker-ut-p' + plats);
+    assert.equal(val('MARKER-UT', plats, 1), 'lyft-grund-marker-lyft-ut-p' + plats);
     for (let kort = 1; kort <= 7; kort++) assert.equal(val('RATTA', plats, kort), 'lyft-grund-ratta-p' + plats + 'c' + kort);
   }
   assert.equal(schemaval([], 'grund', {plats: 4, kort: 1, kalla: null}, samling), null, 'a motion that is missing plays nothing');

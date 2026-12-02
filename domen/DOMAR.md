@@ -65,6 +65,7 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   filmen (Danilo 17 av 26, Frasse 35 av 56), så det görs (2026-11-27, mätt).
 - In ska också korten till lådan, svepet över bordet, och bryggor som väntar in nästa liknande start i stället för att
   härma en oväntad gest (2026-11-27).
+- Vid utbetalning vill Jakob att dealern lyfter markerna och bär dem till spelaren, på var och en av de sju platserna (Granska, 2026-12-02).
 - När flera kort ligger på samma plats ska armen göra arbetet och bålen följa lugnt. Jakob vill se mindre kroppsgungning under insamlingen (2026-12-02).
 - Utöver den öppna handen får dealern visa spelaren med utsträckt pekfinger och lillfingersidan vinklad nedåt (Jakob 2026-12-02).
 - Källorna pekar nästan aldrig. Väntan är grundklippet; en pekning med hela handen är ett sällsynt klipp
