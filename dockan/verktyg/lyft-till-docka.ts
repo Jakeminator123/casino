@@ -81,11 +81,12 @@ import {GRUND, dollFrame, dollNamed, type Doll} from '../kropp/doll.ts';
 import {PERSONDOCKOR} from '../kropp/persondockor.ts';
 import {korFler} from './lyft/fler.ts';
 import {byggBordsgester, type Handbana, type Handbanor} from './lyft/bordsgester.ts';
+import {spelargrepp} from './lyft/spelargrepp.ts';
 import {doltKort} from './lyft/dolt-kort.ts';
 import {egetGrepp} from './lyft/eget-grepp.ts';
 import {FINGERS, axesOf, between, local, type Axes} from '../kropp/hand-pose.ts';
 import {bendsOf, fingerFrom} from '../kropp/hand-rule.ts';
-import {GANGEN, GIR_I_HANDEN, INNE, VANT_VID, axlarMellan, formAv, hogernsGrepp, kortINypet, riktad, stallning, tummenAn, type Handelse} from '../kropp/handstallningar.ts';
+import {GANGEN, GIR_I_HANDEN, INNE, VANT_VID, axlarMellan, formAv, hogernsGrepp, kortINypet, riktad, stallning, tummenAn, urHandensAxlar, type Handelse} from '../kropp/handstallningar.ts';
 import {BALL, REN, bal, formMellan, mjuk, rackvidd, smooth, underarmLuft, type Kant} from '../kropp/lyft.ts';
 import {CASINO, DATA, FPS, HK, HUVUD_IN, KONTAKT, KROPP_GIV, KROPP_HEM, LYFT, SIDOR, T, UP, WK, begrans, blickAv, clamp, clamp01, dynor, flat, flyttHand, flyttKort, grad, huvudMot, huvudTonLangd, huvudetsSlut, jamnTon, kortLagst, lagstaTopp, lerp, median, medianV, mitt, punkter, r1, r4, rad, sha, toppMitt, vanstersTopp, vinkel, vinkelSkillnad, vridAxlar, vridHand, type Fas, type Frame, type Hand, type Kalla, type Kallnamn, type Kort, type Limb, type Lyft, type LyftLimb, type LyftRuta, type Sida, type Stil} from './lyft/smasaker.ts';
 import {LUGN, bryggTid, brygga, fyll, jamna, lagpass, lugnVikt, lugna, lugnaMed} from './lyft/jamningen.ts';
@@ -1239,6 +1240,14 @@ function franBytet(Af: Frame[], mA: number, B: Byggd, a23: Ankare, doll: Doll, d
     const sR = skjut(x.S[0], x.hR.w, framR[i]), sL = skjut(x.S[1], x.hL.w, framL[i]);
     const R = x.k ? armAv(sR, x.hR, sidaMed(sR, x.hR.w, x.fB.R, x.k), doll) : {...x.fB.R, s: r4(x.S[0])}, Lm = armAv(sL, x.hL, unit(lerp(sLA, sLK, x.mv)), doll);
     return {card: kortet, R, L: Lm, h: r4(x.h), g: r4(x.g), ...(x.hv ? {hv: r4(x.hv)} : {}), ...(Math.round(x.ht * 10) ? {ht: r1(x.ht)} : {}), a: x.fB.a}; });
+  spelargrepp(ut, ti.vandFran - m, ti.plan - m, doll);
+  for (let i = 1; i < ti.plan - m; i++) {
+    const f = ut[i], upp = 0.0005 - kortOver(f.card, underB);
+    if (upp > 0) {
+      const d: Vec3 = [0, upp, 0];
+      ut[i] = {...f, R: armAv(f.R.s, flyttHand(handAv(f.R, 1), d), armbagsSida(f.R), doll), card: {...f.card, c: r4(add(f.card.c, d))}};
+    }
+  }
   const hand = {R: rutor.map((_, i) => i === n - 1 ? 'v' : i < K ? 'b' : B.handen.R[m + i] ?? 'v').join(''), L: rutor.map((_, i) => i === n - 1 ? 'v' : i < TL ? 'b' : 'v').join('')};
   for (let t = 1; t < n; t++) if (dot(ut[t].card.l, ut[t - 1].card.l) < 0) ut[t].card.l = ut[t].card.l.map(x => -x) as Vec3;
   // (armbågarna: som de blev ovan, B:s och bryggornas, lagda som en väg från A2M till ankaret, över bordet och utanför bålen)
@@ -1518,7 +1527,29 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir, radkort: string[] = []
   const byggPa = (lyft: Lyft, mal: Mal, tillBytet = false) => siktat({doll, dealer, stilFil, lyft, ank, minen: minen(last(lyft, zA), stilFil), dir: lyftDir, mal, tillBytet});
   // SKON TILL BYTET: stilens giv till mitten fram till bytet, med vänsterns väg ur ankaret mjuk (vanstersStart)
   const malA = malFor(mitt, mitt.egen!), A = byggPa(mitt.lyft, malA, true), tA = A.tider!, m = tA.meet, T1 = Math.max(2, Math.min(tA.pull - 3, Math.max(A.bryggor.L.t1, 10)));
-  vanstersStart(A.frames, T1, doll); armbagarnaJamnt(A.frames, ank.hip, doll, {sidor: ['L']});
+  vanstersStart(A.frames, T1, doll);
+  // Danilos gemensamma överlämning, millimeter från lyftets vänsterhand och
+  // kort. Vänstern bromsar medan kortet glider på filten, följer kanten upp
+  // och lämnar den till högerns fingrar. Passat på hud och kort även mellan
+  // rutorna. Högerarmen följer lyftet och kortet når dess ursprungliga A2M.
+  if (dealer === 'danilo') {
+    const slapp: Vec3[] = [
+      [1.5, 0, 0], [6.5, 0, -1], [20.4, 0, -2.9], [38.1, 0, 10.1],
+      [52.5, 16.1, 9.3], [47.2, 21.3, 1.4], [43.1, 18.1, -5.3],
+    ];
+    // Kortets centrum i mm från höger pekspets i handens egna tre axlar.
+    // Så får varje person grunddockans kontakt även när lyftet ur filten sker på en annan höjd.
+    const iHogern: Vec3[] = [[38.172, 1.613, -32.773], [39.512, -14.065, -21.848]];
+    slapp.forEach((vansterMm, j) => {
+      const i = m - slapp.length + 1 + j, f = A.frames[i];
+      const h = flyttHand(handAv(f.L, -1), mul(vansterMm, 0.001));
+      let c = f.card.c;
+      if (i === m-3) c = add(c, [-0.0034, 0, 0.0056]); // fortfarande på filten
+      if (i === m-2 || i === m-1) c = add(f.R.p[8], urHandensAxlar(mul(iHogern[i-m+2], 0.001), axesOf(f.R.p, 1), 1));
+      A.frames[i] = {...f, L: armAv(f.L.s, h, armbagsSida(f.L), doll), card: {...f.card, c: r4(c)}};
+    });
+  }
+  armbagarnaJamnt(A.frames, ank.hip, doll, {sidor: ['L']});
   const handA = {R: A.handen.R, L: `v${'b'.repeat(T1 - 1)}${A.handen.L.slice(T1)}`};
   const faserA = {R: A.faser.R, L: [{fran: 0, till: T1, vad: 'ur ankaret vid skon in i lyftet', kalla: 'brygga' as const}, ...A.faser.L.filter(x => x.till > T1).map(x => ({...x, fran: Math.max(x.fran, T1)}))]};
   const f1 = delAv(faserA, A.egen, handA, A.frames, 0, m), fA = A.frames[m];

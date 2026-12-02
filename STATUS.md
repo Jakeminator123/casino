@@ -38,6 +38,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Karta → Rundan öppnar Viktor. Välj kortantal hos dealern och på varje plats och följ samma kort från öppningsgiven till slasken. Kartan visar rörelsens ankare, uppmätta skarvhopp och kontrollerar varje kort i varje insamlingsruta. Provet gäller en hand per plats med digitala insatser. Split saknar egna kortplatser.
 - Rundprovet med Viktor har spelat 216 kombinationer med dealern, plats 1 och plats 5, plus ett fullsatt bord med 56 kort. Alla kort nådde slasken och de gemensamma ankarpunkterna möttes med 0 mm avvikelse. Kör om med `node studion/verktyg/prova-rundkort.ts viktor`.
 - Alla tolv nya Viktorfilmer från kamera 4 är levererade. De sex spelserierna omfattar 268 klipp och täcker alla 22 rörelsefamiljer. Samtliga 147 olika rörelser i serierna finns också på grunddockan med motsvarande källa, plats och ankare. 56-kortsrundan finns både som helfilm på 3 min 19 s och som 162 småklipp. [Filmer, skarvar och spelvillkor](filmen/VIKTOR.md).
+- Grunddockan har fått ett nytt bärgrepp i spelargiven och ett tidigare släpp med vänsterhanden i Danilos handbyte. Viktor och Camila ärver rörelserna. De levererade personfilmerna spelades in före rättningen. Två jämförelser väntar på Jakob. [Se kortgreppet och handbytet](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-greppet-i-spelargiven-20261202).
 - Personens filmväg använder samma runda. Den filmar igenom en gång och delar vid en verklig viloställning, A1, A1V eller A1S. De båda delarna får samma ankarbild och kortläge i skarven. [Viktors leveranser från kamera 4](filmen/VIKTOR.md).
 - Dockorna står vid bordet. Kortens höjd över filten, kamerorna och ankarena är desamma. Den skattade höjden från golv till filt är 1,05 m. Sidobilden i provet visar Viktors ställning.
 - Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,
@@ -282,8 +283,6 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
 - Händerna: vänstern är en klo vid skon, tummen är tunn och spetsig, och handens mått är en medelmans.
 - Kortets väg i handen är en modell efter två spårade givar, inte en mätning ruta för ruta.
 - Kortplatserna för kort 3–7 är ur regeln, inte mätta; givarna dit är riktade om 5–24 cm.
-- Den stränga typkontrollen (`tsc -p tsconfig.json`) ger tre fel i två testfiler (`dockan/tester/lyft-till-docka.test.ts`,
-  `personen/tester/kroppssparr.test.ts`); testerna själva går igenom.
 - Fullmaktens dagstak räknas ur en liggare per dator: huvudkopians, som alla arbetskopior (`git worktree`) delar. En
   annan dator eller en egen klon med samma nyckel har sin egen liggare och sitt eget dygn. En uppgift i ett anrop som
   pristabellen inte känner (något annat än modell, format, kvalitet, längd, filmerna och `outputCount`) prissätts inte.

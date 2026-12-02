@@ -101,7 +101,7 @@ test('vald D.C1–2 och P7.C1–2 tas med källans högra hand, i höjdordning, 
         assert.ok(Math.abs(avstand(h.e,h.s)-kropp.upperArm) < 0.001 && Math.abs(avstand(h.w,h.e)-kropp.forearm) < 0.001, fel);
         assert.ok(dot(unit(sub(h.w as Vec3,h.e as Vec3)),unit(sub(h.p[9] as Vec3,h.w as Vec3))) > Math.cos(50*Math.PI/180), fel);
         assert.ok(armIBalenAv(r.R.s as Vec3,r.L.s as Vec3,m.hip as Vec3,h.s as Vec3,h.e as Vec3,h.w as Vec3,kropp) < BALEN.tol, fel);
-        const reling=iRullen(h as Parameters<typeof iRullen>[0],kropp);
+        const reling=iRullen({e:h.e as Vec3,w:h.w as Vec3,p:h.p as Vec3[]},kropp);
         assert.ok(reling.arm < 0.001 && reling.hand < 0.001, fel);
       }
     }
@@ -200,7 +200,7 @@ test('alla 56 kort kan tas upp med handkontakt och samma benlängder på varje d
         const fram = unit(sub(h.p[9] as Vec3, h.w as Vec3)), underarm = unit(sub(h.w as Vec3, h.e as Vec3));
         assert.ok(dot(fram, underarm) > Math.cos(50 * Math.PI / 180), 'handled ' + fel);
         assert.ok(armIBalenAv(x.R.s as Vec3, x.L.s as Vec3, m.hip as Vec3, h.s as Vec3, h.e as Vec3, h.w as Vec3, kropp) < BALEN.tol, fel);
-        const rulle = iRullen(h as Parameters<typeof iRullen>[0], kropp);
+        const rulle = iRullen({e:h.e as Vec3,w:h.w as Vec3,p:h.p as Vec3[]}, kropp);
         assert.ok(rulle.arm < 0.001 && rulle.hand < 0.001, fel);
       }
     }

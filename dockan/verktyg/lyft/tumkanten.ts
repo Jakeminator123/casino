@@ -11,7 +11,7 @@ const mjukt = (v: number) => {
 
 // Dynan och yttersta falangens riktning följer flytten. Knogen ligger kvar och
 // de två benen innanför ytterleden möter den på sina egna längder.
-function flyttaDyna(p: Vec3[], knoge: number, flytt: Vec3) {
+export function flyttaDyna(p: Vec3[], knoge: number, flytt: Vec3) {
   const [a, b, c, slut] = p.slice(knoge, knoge + 4);
   const l = length(sub(b, a)),
     m = length(sub(c, b)),
