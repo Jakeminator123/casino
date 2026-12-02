@@ -4,6 +4,22 @@
 // it reads as a moving shadow as long as it stays weak. With strength 0 nothing is changed.
 import * as T from 'three';
 import {solveCamera, type FilmCamera} from './geometri.ts';
+import type {Grundljus} from '../standarden/standard.ts';
+
+/**
+ * The base light's lamps (standarden/standard.ts GRUNDLJUS), the doll studio's, as the doll is filmed for the film model:
+ * the sky, the lamp over the table and the aimed lights, each times `strength` (the doll's film is seen at the base light's
+ * exposure, and the scene draws the table without a tone curve). The lens world is the scene's world, so the lamps stand
+ * where they stand round the doll. The same lamps as dockan/editor/rum.ts grundljusetsLampor
+ * (standarden/tester/standard.test.ts holds them alike); no shadows here, as the scene's felt is painted.
+ */
+export function baseLamps(light: Grundljus, strength = 1): T.Group {
+  const g = new T.Group(), t = light.tak, lamp = new T.SpotLight(0xffffff, t.styrka * strength, 0, t.vinkel, t.mjukhet, t.avtagande);
+  lamp.position.set(...t.fran); lamp.target.position.set(...t.mot);
+  g.add(new T.HemisphereLight(light.himmel.himmel, light.himmel.mark, light.himmel.styrka * strength), lamp, lamp.target);
+  for (const r of light.riktade) { const l = new T.DirectionalLight(0xffffff, r.styrka * strength); l.position.set(...r.fran); l.target.position.set(...r.mot); g.add(l, l.target); }
+  return g;
+}
 
 // p is a world position; the shade is 1 outside the blade shadows.
 export const FAN_GLSL = `uniform vec3 fanLight, fanCentre; uniform vec4 fan; // fan: angle, strength, hub radius, blade radius

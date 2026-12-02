@@ -10,6 +10,9 @@ import {LIVE, LIVE_CAMERA, liveSee} from '../table-live.ts';
 import {cardCorners} from '../space.ts';
 import {filmPixel, filmToScene, filmToTable, setupBets, setupCamera, setupSpots, solveCamera, tableToFilm} from '../../scenen/geometri.ts';
 import {GRUND} from '../../dockan/kropp/doll.ts';
+import * as T from 'three';
+import {grundljusetsLampor} from '../../dockan/editor/rum.ts';
+import {baseLamps} from '../../scenen/ljus.ts';
 
 const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} mot ${b}`);
 
@@ -66,4 +69,19 @@ test('the scene\'s card places and bet rings lie where the measurement has them'
   for (const s of spots) { const card = LIVE.cards[s.id]; near(s.x, card.at[0], 1e-9, s.id); near(s.s, card.at[2] - edge, 1e-6, s.id); assert.ok(Number.isFinite(s.turn), s.id); }
   assert.deepEqual(bets.map(b => b.id), ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7']);
   bets.forEach((b, i) => { near(b.x, LIVE.betMarks[i][0], 1e-9, b.id); near(b.s, LIVE.betMarks[i][2] - edge, 1e-6, b.id); near(b.radius, BET.radius, 1e-12, b.id); });
+});
+
+test('the doll studio and the scene light with the same base light: the same lamps from the same places, the scene at the doll film\'s exposure', () => {
+  const lamps = (objects: T.Object3D[]) => objects.filter(o => (o as T.Light).isLight) as T.Light[];
+  const doll = lamps(grundljusetsLampor().lampor), scene = lamps(baseLamps(STANDARD.ljus, STANDARD.ljus.exponering).children);
+  assert.equal(scene.length, doll.length); assert.equal(doll.length, 2 + STANDARD.ljus.riktade.length);
+  doll.forEach((d, i) => {
+    const s = scene[i], what = `${d.type} ${i}`; assert.equal(s.type, d.type, what);
+    near(s.intensity, d.intensity * STANDARD.ljus.exponering, 1e-9, what);
+    for (let k = 0; k < 3; k++) near(s.position.getComponent(k), d.position.getComponent(k), 1e-12, `${what}: läget`);
+    const dt = (d as T.DirectionalLight).target, st = (s as T.DirectionalLight).target;
+    if (dt) for (let k = 0; k < 3; k++) near(st.position.getComponent(k), dt.position.getComponent(k), 1e-12, `${what}: målet`);
+  });
+  // the key light falls on the face from the picture's right (+x, the dealer's left, the shoe's side), as in the films
+  assert.ok(STANDARD.ljus.riktade.find(r => r.namn === 'nyckel')!.fran[0] > 0);
 });

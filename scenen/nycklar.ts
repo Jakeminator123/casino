@@ -105,6 +105,7 @@ export const SCENE_KEYS: readonly KeySpec[] = [
   spec("roomLife", "rorelser", "U", "Rörelse i rummet", toggle, "Folk som står stilla i ett 360°-rum rör sig: en film över dem i bilden (Venedig, Monaco, Spelhålan)."),
   spec("smoke", "rorelser", "U", "Rök över bordet", slider(0, 1, 0.05), "En låg rök som ligger över filten och driver långsamt, tätast runt bordets kant. 0 är av (prov)."),
   // ── Ljus ──
+  spec("baseLight", "ljus", "D", "Grundljus", toggle, "Bordet, skon och lådan lyses av dockstudions lampor, samma som ljuset på dealern i filmen. Av: scenens eget varma ljus från bildens vänster."),
   spec("exposure", "ljus", "U", "Ljus i rummet", slider(0.3, 2, 0.05), "Rummets ljusstyrka bakom dealern; 1 är som förut."),
   spec("roomLight", "ljus", "U", "Rumsljus på bordet", slider(0, 2.5, 0.05), "Hur starkt rummet lyser upp och speglas i bordet (gäller ytan Fotomaterial)."),
   spec("lamp", "ljus", "U", "Lampa över dealern", slider(0, 1, 0.05), "Del av bordets ljus från en lampa ovanför dealern; faller av mot spelarna. 0 är av."),

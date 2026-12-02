@@ -7,7 +7,8 @@ i en mapp som läser det.
 standarden/
   table-live.ts   livebordet: kameran, filten, sargen, skon, lådan, kortplatserna, insatsmärkena och källornas stilar
   space.ts        kortet (63 × 88 mm) och vektorerna
-  standard.ts     STANDARD: det som allt som spelar in, redigerar och visar läser; kopierar inga mått
+  standard.ts     STANDARD: det som allt som spelar in, redigerar och visar läser; kopierar inga mått. Där står också
+                  grundljuset (GRUNDLJUS): dockstudions lampor, som dockan filmas i och scenen lyser bordet med
   kameror.ts      kamerorna: livebordets (mätt) och de sex vid spelarnas platser, räknade ur den
   matt.ts         skriver MATT.md ur källorna; `--kolla` säger om den stämmer, `--json` ger samma text som data
   MATT.md         utskriften av alla mått bredvid det som är mätt; ändras aldrig för hand
@@ -23,7 +24,7 @@ dockan (`../dockan/`), mätningen (`../live-bj/data/`), domarna (`../domen/DOMAR
 - Skriv om utskriften efter en ändring: `node standarden/matt.ts` (från repots rot). Kontrollen före push prövar den.
 - Testerna: `npm test` i repots rot; bara standardens: `node --test standarden/tester/*.test.ts`.
 
-Hit kommer inget mer än det som är ett mått. Blenders utskrift `standard.yaml` ligger hos bygget som läser den
+Hit kommer inget mer än det som är ett mått, och grundljuset (Jakob 2026-12-02: "en standard för hur ljuset ska vara"). Blenders utskrift `standard.yaml` ligger hos bygget som läser den
 (`../dockan/bygge/`) och skrivs ur måtten här.
 
 ## Format och koordinater

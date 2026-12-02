@@ -6,7 +6,7 @@ import * as T from 'three';
 import {aimCorrection, cloudLevel, filmToScene, flickerLevel, setupBets, setupCamera, setupSpots, viewFovDeg, type FilmCamera} from './geometri.ts';
 import {STANDARD} from '../standarden/standard.ts';
 import {createFilmLayers, createPlayers, lightOnDealer, placeFilmCamera, roomGlow, type FilmProblem, type RoomGlow} from './film.ts';
-import {createFanLight} from './ljus.ts';
+import {baseLamps, createFanLight} from './ljus.ts';
 import {ROOM_VIEW, createRooms, roomFovDeg, type Panorama, type RoomId} from './rum.ts';
 import {CHANGE_FRAGMENT, SHIMMER_GLSL, readyFrom, retake, roomChange, shiftProgress, shimmerLevel} from './rumsbyte.ts';
 import {createTable, isRunwayCloth, lightFromAbove, tableUnder, type TableBase, type TableCloth, type TableSurface} from './bord.ts';
@@ -32,6 +32,9 @@ export type SceneState = {
   // panorama's light the film takes (0 to 1; lightOnDealer in film.ts).
   roomLife: boolean; dealerRoom: number;
   smoke: number; // low smoke over the table, 0 to 1 (rok.ts); 0 is none
+  // baseLight: the table, the shoe and the box lit by the base light (standarden/standard.ts GRUNDLJUS), the doll studio's lamps
+  // that the dealer in the film is lit by; off, by the scene's own warm light from the picture's left.
+  baseLight: boolean;
 };
 export const DEFAULTS: SceneState = {
   room: 'salong', blur: 11, depthBlur: true, dofRange: 4.5, exposure: 1, panoramaTurn: 90,
@@ -47,6 +50,7 @@ export const DEFAULTS: SceneState = {
   marks: 'all', cloth: 'print', lamp: 0,
   roomLife: false, dealerRoom: 0,
   smoke: 0,
+  baseLight: true,
 };
 // rooms: the panorama rooms of the register (rum.json, readRegister in rum.ts); without it the first three, at urls.
 // The scene is built at the live table (standarden/standard.ts): its own camera, picture, table, card places and bet marks.
@@ -108,8 +112,10 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   const roomCam = new T.PerspectiveCamera(40, W / H, 0.05, 200);
   const bg = new T.Scene(), fg = new T.Scene(), view = new T.PerspectiveCamera(40, W / H, 0.05, 200), filmCam = new T.PerspectiveCamera(40, W / H, 0.05, 200), filmVP = new T.Matrix4();
   const light = createFanLight(), film = createFilmLayers(filmVP, light.uniforms), table = createTable(light.hook, data.onMissingPicture), rail = createRailExtras(light.hook), smoke = createSmoke(), rooms = createRooms(bg, data.urls, data.onMissingRoom, data.rooms);
+  // The table's light: the base light (baseLight, the doll studio's lamps at the doll film's exposure), or the scene's own.
   const sun = new T.DirectionalLight(0xfff1dd, 1.6); sun.position.set(-1.5, 3, 2.5);
-  fg.add(film.body, film.table, table.group, rail.group, smoke.group, new T.AmbientLight(0xffe6cc, 1.1), sun, ...rooms.front);
+  const ownLight = [new T.AmbientLight(0xffe6cc, 1.1), sun], baseLight = baseLamps(STANDARD.ljus, STANDARD.ljus.exponering);
+  fg.add(film.body, film.table, table.group, rail.group, smoke.group, ...ownLight, baseLight, ...rooms.front);
   // The dealer's film (film.ts createPlayers): a sequence of clips the page loads (players.load), shown on the film layers; with none the layers are off.
   const players = createPlayers((texture, _path) => { if (texture) film.setTexture(texture); else film.clear(); }, data.onChange, (path, problem) => data.onFilmProblem?.(path, problem), () => camera.frame);
   let camera: FilmCamera = setupCamera(STANDARD), pitch = 0, edgeZ = -1, guides: T.Group | null = null;
@@ -192,7 +198,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     state.marks = withoutRetiredMarks(state.marks); // the card places' frames, which the scene no longer draws
     if (state.focus !== 'off' && state.focus !== 'manual') state.focus = 'dealer';
     rooms.show(state.room); rail.set({cups: state.cups}); film.place(edgeZ, state.focus !== 'off'); film.setShadow(state.shadow); film.setGrade(state.filmBright, state.filmWarm);
-    table.setLamp(state.lamp);
+    table.setLamp(state.lamp); baseLight.visible = state.baseLight; for (const l of ownLight) l.visible = !state.baseLight;
     if (guides) guides.visible = state.guides; resize(); data.onChange();
   }
   function resize() {

@@ -16,6 +16,45 @@ export type Insats = {seat: number; at: Vec3};
 /** The bet ring drawn round each measured bet mark (LIVE.betMarks): its radius, and the felt it keeps clear. */
 export const BET = {radius: 0.027, clear: 0.012};
 
+/** An aimed light: from a point toward a point (lens world, metres) at a strength (three.js's units, lux for a directional light). */
+export type Riktat = {namn: string; fran: Vec3; mot: Vec3; styrka: number};
+/**
+ * The base light (Jakob 2026-12-02: "en standard för hur ljuset ska vara ... Ska sedan något ändras vet vi i alla fall vad vi kan
+ * göra"): the light the doll is filmed in, which the film model then paints the person in, and that the scene can light its
+ * table, shoe and box with, so that the dealer and the table are lit from the same side. Its figures are the doll studio's
+ * as they were when the base light was named (dockan/editor/rum.ts roomLight, which Blender's renders share), so no recording
+ * changed. A room may later carry a light of its own in the same form.
+ */
+export type Grundljus = {
+  namn: string; om: string;
+  /** Where the lights are counted from along z: 0.38 m in front of the dealer's shoulders (LIVE.edge and LIVE.dealer.behindEdge). */
+  mittZ: number;
+  /** The sky's and the ground's light from all round (three.js HemisphereLight): their colours and its strength. */
+  himmel: {himmel: number; mark: number; styrka: number};
+  /** The soft light of a lit room round about (an environment map), how strong. */
+  omgivning: number;
+  /** The exposure of the doll's film for the film model (the key look: straight, without a tone curve): what the lights are seen at. */
+  exponering: number;
+  /** The lamp over the table that casts the shadows (a spot): where it hangs and points, its strength (candela), the cone's half angle (radians), how soft its edge is (0 to 1) and how it falls off with distance (2: as a real lamp). */
+  tak: {fran: Vec3; mot: Vec3; styrka: number; vinkel: number; mjukhet: number; avtagande: number};
+  /** The aimed lights, all white. */
+  riktade: readonly Riktat[];
+};
+const LJUSETS_Z = LIVE.edge[2] - LIVE.dealer.behindEdge + 0.38;
+export const GRUNDLJUS: Grundljus = {
+  namn: 'Dockstudion', om: 'Taklampan över bordet kastar skuggorna, nyckelljuset faller på ansiktet framifrån från bildens höger (dealerns vänster, skons sida), fyllnadsljuset från bildens vänster och motljuset bakifrån.',
+  mittZ: LJUSETS_Z,
+  himmel: {himmel: 0xffffff, mark: 0x3a3836, styrka: 0.5},
+  omgivning: 0.3,
+  exponering: 0.7,
+  tak: {fran: [0, 1.75, LJUSETS_Z + 0.2], mot: [0, 0, LJUSETS_Z + 0.1], styrka: 11, vinkel: 1.15, mjukhet: 1, avtagande: 2},
+  riktade: [
+    {namn: 'nyckel', fran: [0.7, 1.0, LJUSETS_Z + 1.6], mot: [0, 0.4, LJUSETS_Z - 0.3], styrka: 1.1},
+    {namn: 'fyllnad', fran: [-0.9, 0.65, LJUSETS_Z + 1.9], mot: [0, 0.05, LJUSETS_Z - 0.1], styrka: 0.55},
+    {namn: 'motljus', fran: [-0.4, 1.25, LJUSETS_Z - 1.9], mot: [0, 0.35, LJUSETS_Z - 0.35], styrka: 0.9},
+  ],
+};
+
 export type Standard = {
   /** Its name where Jakob sees it, and one line on what it is. */
   namn: string; om: string;
@@ -40,6 +79,8 @@ export type Standard = {
    * the two real dealers in the film. A person's doll is grunddockan scaled to the person and inherits her motions.
    */
   dockor: readonly string[];
+  /** The base light (GRUNDLJUS). */
+  ljus: Grundljus;
 };
 
 export const STANDARD: Standard = {
@@ -53,4 +94,5 @@ export const STANDARD: Standard = {
   sko: liveShoePose(LIVE.shoe),
   bord: {halfWidth: LIVE.felt.widthAtEdge / 2, depth: LIVE.felt.depth, rail: LIVE.rail.width},
   dockor: ['grund'],
+  ljus: GRUNDLJUS,
 };

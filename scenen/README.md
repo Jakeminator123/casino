@@ -28,8 +28,10 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
 `../studion/server/adresser.ts`, sedan startas servern om, sist görs importen
 (`../studion/tester/scenens-adresser.test.ts` håller det); bara de tretton modulerna, sidan, `rum.json` och media lämnas ut.
 
-- **Lagren**, bakifrån: rummet (`rum.json`), bordet och rekvisitan, filmlagret och ljuset. Ljuset kommer ur rummet,
-  inga målade sken. Filmlagret (`film.ts`) projicerar en redan utskuren film från filmkameran på en upprätt yta vid
+- **Lagren**, bakifrån: rummet (`rum.json`), bordet och rekvisitan, filmlagret och ljuset. Bordet, skon och lådan lyses
+  av grundljuset (`STANDARD.ljus` i `../standarden/standard.ts`, `baseLamps` i `ljus.ts`): dockstudions lampor, som dealern
+  i filmen är lyst av, vid dockfilmens exponering; reglaget Grundljus av ger scenens eget varma ljus. Reflexerna kommer ur
+  rummet, inga målade sken. Filmlagret (`film.ts`) projicerar en redan utskuren film från filmkameran på en upprätt yta vid
   dealerkanten och på filten. Utan vald dealer står bordet utan dealer.
 - **Dealern** väljs i gruppen Dealer, först i panelen: vem (en person eller en docka) och vilken sekvens. Det som finns
   är de utskurna sekvenserna på datorn, `../filmen/klipp/<vem>/<kamera>/<namn>.spellista.json` med sina klipp bredvid
