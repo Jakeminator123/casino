@@ -822,7 +822,12 @@
       "file": "01-docka-lyfter-marker.mp4",
       "choice": null,
       "text": "Kortet är bara en liten prick nästan vid dealern i blrjan",
-      "at": "2026-12-02T03:14:48.042Z"
+      "at": "2026-12-02T03:14:48.042Z",
+      "answer": {
+        "text": "Den röda pricken mitt framför dealern är stapeln med tre marker. Vid 1,00 s har handen lyft stapeln 5,4 cm från filten och vid 3,00 s står den vid plats 1. Varje marker har nu ljusa kantinlägg. Bild 05 jämför första lyftet före och efter och film 06 visar det i normal fart.",
+        "at": "2026-12-02T15:26:48.107Z"
+      },
+      "read": "2026-12-02T15:26:48.107Z"
     },
     {
       "id": 302,
@@ -972,7 +977,12 @@
       "file": "04-viktor-runway-insats-och-oppningsgiv.mp4",
       "choice": null,
       "text": "ruta 24.. Vktr/grunddockan har överdrivet stora händer",
-      "at": "2026-12-02T14:45:27.816Z"
+      "at": "2026-12-02T14:45:27.816Z",
+      "answer": {
+        "text": "Bild 07 jämför ruta 24 i Viktors personfilm med dockreferensen som användes, båda vid 1,00 s. Viktors högra hand ser bredare ut när den sträcks mot kameran. Manschetten täcker övergången till handleden. Jag har behållit handmåtten eftersom den här vinkeln ensam inte ger ett säkert mått.",
+        "at": "2026-12-02T15:26:56.378Z"
+      },
+      "read": "2026-12-02T15:26:56.378Z"
     },
     {
       "id": 315,
