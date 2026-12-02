@@ -144,7 +144,7 @@ function underHanden(f: Frame, bunt: Bordssak, mal: Lage, hip: Vec3, docka: Doll
   const stallning = () => medBunt({...f, L: led('L'), R: led('R'), h: foljBalen(f.h), g: add(f.g as Vec3, d),
     ...(f.hv ? {hv: add(f.hv as Vec3, d)} : {})});
   const fria = (pose: Frame) => sidor.every(s => {
-    const h = pose[s], rulle = iRullen(h as Parameters<typeof iRullen>[0], docka);
+    const h = pose[s], rulle = iRullen({e: h.e as Vec3, w: h.w as Vec3, p: h.p as Vec3[]}, docka);
     return rulle.arm < 0.0007 && rulle.hand < 0.0007 &&
       armIBalenAv(pose.R.s as Vec3, pose.L.s as Vec3, hip, h.s as Vec3, h.e as Vec3, h.w as Vec3, docka) < BALEN.tol - 0.0004;
   });
