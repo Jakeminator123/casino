@@ -13,7 +13,7 @@ dockan/bygge/
   inspektera.py          en modell som text, som en agent kan läsa
   qc_kort_matt.py        kortens verkliga mått i scenen
   _bpy_hjalp.py  standard.py  riggverktyg.py  sokvagar.py     delad kod: Blenders hjälpare, måttens läsare, skelettet, mapparna
-  modeller/              inte i Git, utom källistorna och licenserna
+  modeller/              i Git (ett bygge som ändrar en modell committar den); utanför: byggets rapport docka/<modell>.json och Blenders .blend1
     docka/               standarddocka_<namn>.glb och .blend: grunddockan, persondockorna, och källornas egna dockor (referens)
     bord/                standardbord_live.glb och .blend; kort/ och texturer/ som bygget läser; LICENSER.md
     stol/                dealerstol.glb och .blend: dealerns stol i editorn (byggs inte om, se nedan)

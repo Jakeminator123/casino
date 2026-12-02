@@ -21,6 +21,11 @@ Kommandona körs från repots rot.
 | `node lagret/radera.ts <sak>` | frågan: vad som raderas, följden i hans ord, och om den kräver ett andra klick |
 | `node lagret/radera.ts <sak> --ja --vem <namn>` | raderar från disken, för gott |
 
+- **Det som används och är bra ligger i Git, också media:** modellerna och det bordet byggs av
+  (`dockan/bygge/modeller/`), scenens media (`scenen/media/`) och filmens plattor. En mapp öppnas för media med en rad
+  sist i `.gitignore` (`!/<mapp>/**`), och kontrollen före push släpper bara igenom media där, högst 50 MB per fil och
+  aldrig i `live-bj/` eller `private/`. Kartan och raderingen gäller det som ligger utanför Git: det Git har är aldrig
+  en enhet här.
 - **Kartan** räknar varje ställe ur sin egen mapp, och filerna som nämner en sak säger var den används (`PEKARE`).
   Det som sparas som referens fast ingen kod läser det (källornas egna dockor) står i `REFERENS`: det räknas inte till
   det inget pekar på.

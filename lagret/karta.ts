@@ -11,7 +11,9 @@
 // En ny mapp som .gitignore håller tillbaka som media eller producerat ska stå här (testet i
 // lagret/tester/lager.test.ts håller det), eller i UTANFOR med skälet.
 // Det Git har är aldrig en enhet och aldrig en del av en: en fil som Git har räknas inte in och tas aldrig bort, också där
-// den ligger i en mapp med media (bordets LICENSER.md, källistorna kallor.json).
+// den ligger i en mapp med media. Repots egen media som används och är bra ligger i Git (modellerna, det bordet byggs
+// av, scenens media och filmens plattor: mapparna som .gitignore öppnar i sitt sista stycke), så här syns bara det i de
+// mapparna som ännu inte är committat.
 // Varje ställe räknas upp ur sin egen mapp, och var en enhet används sägs av filerna som nämner den (PEKARE).
 // Det som avgör vad som får raderas läses aldrig som "inget": svarar inte Git, eller går hans ord (Beslut, anteckningarna)
 // eller en fil som pekar på något inte att läsa, är det ett KanInteLasa. Kartan görs då inte, och raderingen vägrar med
@@ -118,7 +120,7 @@ export const PLATSER: readonly Plats[] = [
   // ── domen: proven ──
   {id: 'prov', listas: {sida: 'Granska', text: 'Granska visar det'}, mapp: `${DO}/prov`, namn: 'Proven i Granska', slag: 'prov', projekt: DO, git: false, ignore: `/${DO}/prov/`, register: [`${DO}/prov/*/proof.json`, `${DO}/anteckningar.json`, `${DO}/beslut.json`], lasare: ['studion'], gratis: false, delning: 'barn', visas: 'media', radera: 'ja'},
   // ── scenen: 3D-scenens media ── Scenens minsta enhet är filen: en rumsbild, en film i ett rum, en miniatyr, en materialkarta. Registren nämner dem en och en.
-  {id: 'scenen', mapp: `${SC}/media`, namn: '3D-scenens rum, bilder och bordsmaterial', slag: 'foremal', projekt: SC, git: false, ignore: `/${SC}/media/`, register: [`${SC}/rum.json`, `${SC}/material.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barnbarn', under: {rooms: 'Rum', thumbs: 'Miniatyr', materials: 'Material'}, visas: 'media', radera: 'ja'},
+  {id: 'scenen', mapp: `${SC}/media`, namn: '3D-scenens rum, bilder och bordsmaterial', slag: 'foremal', projekt: SC, git: false, ignore: null, register: [`${SC}/rum.json`, `${SC}/material.json`], lasare: ['studion'], gratis: false, betald: true, delning: 'barnbarn', under: {rooms: 'Rum', thumbs: 'Miniatyr', materials: 'Material'}, visas: 'media', radera: 'ja'},
   // ── repots rot: verktygens eget på datorn ──
   {id: 'verktygens-eget', mapp: '.runtime', namn: 'Verktygens eget: liggarna över betalda anrop, kvittona över raderingar och loggarna', slag: 'program', projekt: 'casino', git: false, ignore: '/.runtime/', register: [], lasare: ['verktyg', 'studion'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Liggarna över betalda anrop och kvittona över raderingar raderas aldrig.'},
   {id: 'matmodeller', mapp: `${LB}/python/models`, namn: 'Mätverktygens modeller', slag: 'program', projekt: LB, git: false, ignore: `/${LB}/python/models/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'hämtas igen enligt verktygens beskrivning', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Ett program som verktygen behöver.'},
@@ -142,7 +144,7 @@ export const PLATSER: readonly Plats[] = [
   {id: 'tagningar', listas: {sida: 'Dockan', text: 'Dockan visar den'}, mapp: `${DK}/tagningar`, namn: 'Tagningarna i Dockan: det du har ställt in ovanpå en rörelse', slag: 'rorelser', projekt: DK, git: false, ignore: null, register: [], lasare: ['dockan'], gratis: false, delning: 'barn', visas: 'aldrig', radera: 'ja'},
   {id: 'inspelningar', mapp: `${DK}/inspelningar`, namn: 'Dockans inspelningar i editorn', slag: 'dockfilmer', projekt: DK, git: false, ignore: `/${DK}/inspelningar/`, register: [`${DK}/rorelser/lyft-*.json`], lasare: ['dockan', 'studion'], gratis: true, hur: 'editorn filmar rörelsen igen', delning: 'barn', stam: true, visas: 'media', radera: 'ja'},
   // ── filmen: efterarbetet. Plattorna är bordet ensamt och bordet med skon genom livebordets kamera: indata, inga inspelningar. ──
-  {id: 'plattor', mapp: `${FI}/efterarbete/plattor`, namn: 'Bordets plattor till filmens efterarbete', slag: 'foremal', projekt: FI, git: false, ignore: `/${FI}/efterarbete/plattor/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'editorn filmar bordet igen (receptet står i filmen/efterarbete/lagg-pa-bord.ts)', delning: 'barn', visas: 'media', radera: 'aldrig', aldrig: 'Indata till filmens efterarbete: varje film läggs på dem.'},
+  {id: 'plattor', mapp: `${FI}/efterarbete/plattor`, namn: 'Bordets plattor till filmens efterarbete', slag: 'foremal', projekt: FI, git: false, ignore: null, register: [], lasare: ['verktyg'], gratis: true, hur: 'editorn filmar bordet igen (receptet står i filmen/efterarbete/lagg-pa-bord.ts)', delning: 'barn', visas: 'media', radera: 'aldrig', aldrig: 'Indata till filmens efterarbete: varje film läggs på dem.'},
   // ── live-bj: mätningen av livebordet. Film av riktiga dealrar: visas aldrig, bara storlek och antal. ──
   {id: 'livefilmen', mapp: `${LB}/video`, namn: 'Filmen från livebordet', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/video/`, register: [], lasare: ['verktyg'], gratis: false, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Film av riktiga dealrar: den mäts bara, och sköts i livebordets mätning.'},
   {id: 'liverutor', mapp: `${LB}/rutor`, namn: 'Rutorna ur livefilmen', slag: 'matdata', projekt: LB, git: false, ignore: `/${LB}/rutor/`, register: [], lasare: ['verktyg'], gratis: true, hur: 'skärs ur filmen igen', delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: 'Bilder av riktiga dealrar: de sköts i livebordets mätning.'},

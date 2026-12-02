@@ -1,6 +1,7 @@
 // The push check of the whole casino repo: .githooks/pre-push runs it on every git push, "npm run check" in a project runs
 // it on origin/main..HEAD. Every file the outgoing commits add or change is read as Git stores it (not as the working tree
-// has it), and an environment file, media, a file over 5 MB, what looks like a key or a path of one computer (a disk, a
+// has it), and an environment file, media outside the folders the root .gitignore opens for the repo's own (MEDIA_HOME
+// below), a file over 5 MB (50 MB for that media), what looks like a key or a path of one computer (a disk, a
 // user's folder, a server), or a large text that the root .ignore does not hide from search stops the push. Then the
 // pushed commit is checked in a clean copy of it in the system's temp folder: MATT.md against the code, and
 // the tests that read what the commits touch (a deleted or renamed file too). Never in the shared working tree, which may
@@ -44,6 +45,22 @@ const revList = (root: string, args: string[]) => lines(git(root, ['rev-list', .
 const MEDIA = /\.(?:mp4|m4v|mov|webm|mkv|avi|wav|mp3|m4a|aac|flac|ogg|png|jpe?g|webp|avif|gif|bmp|tiff?|ico|heic|psd|glb|gltf|fbx|obj|stl|3mf|usdz|blend1?|hdr|exr|pdf|pt|pth|ckpt|onnx|safetensors|tflite|task|npy|npz|zip|7z|rar|gz|tgz|tar|bz2|xz|exe|dll|msi)$/i;
 // Next.js reads a site's icons as files from its app folder (studio/app/), so a small one may go in.
 const ICON = /(?:^|\/)(?:favicon|icon|apple-icon)\d*\.(?:ico|png)$/i, ICON_LIMIT = 100 * 1024;
+// The repo's own media that is used and good belongs in Git (Jakob 2026-12-02: the doll belongs in the repo, and so does
+// what is good and used): the doll, the table and the chair as models, what the table is built from, the scene's rooms.
+// A folder is opened for it by one line in the root .gitignore, `!/<folder>/**`, and nowhere else; media anywhere else
+// still stops. No line opens live-bj/ or a private/ folder: film and pictures of real people never go in (rule 3).
+// GitHub warns at 50 MB a file and refuses at 100.
+const MEDIA_HOME = /^!\/([A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*)\/\*\*$/, MEDIA_LIMIT = 50 * 1024 * 1024;
+const NEVER_MEDIA = /(?:^|\/)(?:live-bj|private)\//i;
+/** The folders that a root .gitignore (its text) opens for the repo's own media, each with its closing slash. */
+export function mediaHomes(gitignore: string): string[] {
+  return gitignore.split(/\r?\n/).map(line => MEDIA_HOME.exec(line.trim())?.[1]).filter((p): p is string => !!p).map(p => `${p}/`).filter(p => !NEVER_MEDIA.test(p));
+}
+/** Whether the file is media in a folder opened for it. */
+const mediaAtHome = (name: string, homes: readonly string[]) => MEDIA.test(path.posix.basename(name)) && !NEVER_MEDIA.test(name) && homes.some(home => name.startsWith(home));
+/** The most bytes a file may have: media in its home 50 MB, everything else 5 MB. */
+const limitOf = (name: string, homes: readonly string[]) => mediaAtHome(name, homes) ? MEDIA_LIMIT : LIMIT;
+const tooLarge = (name: string, homes: readonly string[]): Finding => ({level: 'RED', path: name, message: `Filen är större än ${limitOf(name, homes) / 1024 / 1024} MB.`});
 const KEY_FILE = /\.(?:pem|p12|pfx)$/i;
 // What a key or token looks like, by service; the last three catch a password in an address and a long value given to a
 // name such as api_key or RUNWAY_API_KEY.
@@ -129,22 +146,24 @@ export function textOf(bytes: Buffer): string | null {
 
 /** What stops (RED) or is worth a look (WARN) in one file. A
  * file with a byte-order mark is read both as UTF-8 and as UTF-16: the second reading only adds findings, for the mark may
- * stand before UTF-8 or binary bytes (Windows PowerShell 5.1 writes one, and another program appends). */
-export function inspectBlob(name: string, bytes: Buffer): Finding[] {
+ * stand before UTF-8 or binary bytes (Windows PowerShell 5.1 writes one, and another program appends). `homes`: the
+ * folders opened for the repo's own media (mediaHomes of the root .gitignore); with none, all media stops. */
+export function inspectBlob(name: string, bytes: Buffer, homes: readonly string[] = []): Finding[] {
   const out: Finding[] = [], add = (level: Finding['level'], message: string) => out.push({level, path: name, message});
   const text = bytes.toString('utf8'), wide = utf16Of(bytes), binary = bytes.subarray(0, 8000).includes(0);
   const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example', json = /\.jsonl?$/i.test(base);
-  const icon = ICON.test(name) && bytes.length <= ICON_LIMIT;
+  const icon = ICON.test(name) && bytes.length <= ICON_LIMIT, home = mediaAtHome(name, homes);
   if (/^\.env/i.test(base) && !example) add('RED', 'En miljöfil får inte publiceras; bara .env.example med tomma värden går in.');
   if (example && filled(text)) add('RED', '.env.example får bara ha tomma värden.');
   if (KEY_FILE.test(base)) add('RED', 'En nyckelfil får inte publiceras.');
-  if (MEDIA.test(base) && !icon) add('RED', 'Media och binärer stannar utanför Git: repot är publikt.');
-  if (bytes.length > LIMIT) add('RED', 'Filen är större än 5 MB.');
+  if (MEDIA.test(base) && !icon && !home) add('RED', NEVER_MEDIA.test(name) ? 'Film och bilder av riktiga människor går aldrig in i Git (live-bj/ och private/).'
+    : 'Media och binärer går bara in i Git i en mapp som .gitignore i roten öppnar för repots egen media (en rad !/<mapp>/**): det som används och är bra.');
+  if (bytes.length > limitOf(name, homes)) out.push(tooLarge(name, homes));
   const secret = SECRETS.find(([, pattern]) => pattern.test(text) || (wide !== null && pattern.test(wide)));
   if (secret) add('RED', `Ser ut som en hemlighet (${secret[0]}); utred utan att skriva ut värdet.`);
   const places = MEDIA.test(base) ? [] : [...new Set([...binary ? [] : machinePaths(text, json), ...wide === null ? [] : machinePaths(wide, json)])].sort((a, b) => a - b);
   if (places.length) add('RED', `En sökväg till en viss dator (en disk, en användares mapp eller en server) på rad ${places.slice(0, 8).join(', ')}${places.length > 8 ? ` och ${places.length - 8} till` : ''}: repot ska gå att klona till valfri mapp på valfri dator. Skriv bara filens namn, eller sökvägen inom repot, och vad den var (till exempel "hans egen bild x.png"). Ett påhittat exempel i ett test använder användaren someone eller x, mappen exempel eller namnet Anna Berg.`);
-  if (!out.length && !icon && binary) add('WARN', 'Binärt innehåll; hör filen hemma i Git?');
+  if (!out.length && !icon && !home && binary) add('WARN', 'Binärt innehåll; hör filen hemma i Git?');
   return out;
 }
 
@@ -181,15 +200,21 @@ export function changes(root: string, commits: string[]): {paths: string[]; file
   return {paths: [...paths], files: [...files.values()]};
 }
 
-/** The content of each blob up to 5 MB, read from Git in one go; a larger one is left out. */
-function readBlobs(root: string, blobs: string[]): Map<string, Buffer> {
-  const ids = [...new Set(blobs)], bytes = new Map<string, Buffer>();
-  if (!ids.length) return bytes;
-  const sizes = new Map(lines(git(root, ['cat-file', '--batch-check'], ids.join('\n') + '\n')).map(line => {
+/** The size of each blob, as Git has it. */
+function blobSizes(root: string, blobs: string[]): Map<string, number> {
+  const ids = [...new Set(blobs)];
+  if (!ids.length) return new Map();
+  return new Map(lines(git(root, ['cat-file', '--batch-check'], ids.join('\n') + '\n')).map(line => {
     const [id, , size] = line.split(' ');
     if (!(Number(size) >= 0)) throw Error(`Git saknar filen ${id}.`);
     return [id, Number(size)] as const;
   }));
+}
+
+/** The content of each blob up to 5 MB, read from Git in one go; a larger one is left out. */
+function readBlobs(root: string, blobs: string[], sizes = blobSizes(root, blobs)): Map<string, Buffer> {
+  const ids = [...new Set(blobs)], bytes = new Map<string, Buffer>();
+  if (!ids.length) return bytes;
   const small = ids.filter(id => sizes.get(id)! <= LIMIT);
   if (small.length) {
     const raw = git(root, ['cat-file', '--batch'], small.join('\n') + '\n');
@@ -202,12 +227,19 @@ function readBlobs(root: string, blobs: string[]): Map<string, Buffer> {
   return bytes;
 }
 
-/** The findings of the files, each blob read once from Git; one over the limit is judged by its name and size only. */
-export function scan(root: string, files: Change[]): Finding[] {
-  const bytes = readBlobs(root, files.map(f => f.blob));
-  const found = files.flatMap(f => bytes.has(f.blob) ? inspectBlob(f.path, bytes.get(f.blob)!)
-    : [...inspectBlob(f.path, Buffer.alloc(0)), {level: 'RED', path: f.path, message: 'Filen är större än 5 MB.'} as Finding]);
+/** The findings of the files, each blob read once from Git; one over 5 MB is judged by its name and size only (media in
+ * its home may be up to 50 MB). `homes`: the folders opened for the repo's own media. */
+export function scan(root: string, files: Change[], homes: readonly string[] = []): Finding[] {
+  const sizes = blobSizes(root, files.map(f => f.blob)), bytes = readBlobs(root, files.map(f => f.blob), sizes);
+  const found = files.flatMap(f => bytes.has(f.blob) ? inspectBlob(f.path, bytes.get(f.blob)!, homes)
+    : [...inspectBlob(f.path, Buffer.alloc(0), homes), ...(sizes.get(f.blob)! > limitOf(f.path, homes) ? [tooLarge(f.path, homes)] : [])]);
   return [...new Map(found.map(f => [`${f.path}\0${f.message}`, f])).values()];
+}
+
+/** The folders opened for the repo's own media by the root .gitignore of the commit `tip`; none without the file. */
+export function mediaHomesAt(root: string, tip: string): string[] {
+  const r = spawnSync('git', ['cat-file', 'blob', `${tip}:.gitignore`], {cwd: root, env: cleanEnv()});
+  return r.status === 0 ? mediaHomes(r.stdout.toString('utf8')) : [];
 }
 
 // ── What the search would choke on ──────────────────────────────────────────
@@ -422,12 +454,14 @@ function main(argv: string[]): number {
     // looked at; no tests.
     const names = [...new Set(git(ROOT, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).toString('utf8').split('\0').filter(Boolean))];
     const heavy: {path: string; bytes: Buffer}[] = [];
+    let homes: string[] = [];
+    try { homes = mediaHomes(readFileSync(path.join(ROOT, '.gitignore'), 'utf8')); } catch {}
     const found = names.flatMap(name => {
       let bytes: Buffer;
       try { bytes = readFileSync(path.join(ROOT, name)); } catch { return []; }
-      if (bytes.length > LIMIT) return [...inspectBlob(name, bytes.subarray(0, 0)), {level: 'RED', path: name, message: 'Filen är större än 5 MB.'} as Finding];
+      if (bytes.length > LIMIT) return [...inspectBlob(name, bytes.subarray(0, 0), homes), ...(bytes.length > limitOf(name, homes) ? [tooLarge(name, homes)] : [])];
       if (heaviness(name, bytes)) heavy.push({path: name, bytes});
-      return inspectBlob(name, bytes);
+      return inspectBlob(name, bytes, homes);
     });
     let ignore = '';
     try { ignore = readFileSync(path.join(ROOT, '.ignore'), 'utf8'); } catch {}
@@ -449,8 +483,8 @@ function main(argv: string[]): number {
   const touched = pushes.map(p => ({...p, ...changes(ROOT, p.commits)}));
   const commits = new Set(touched.flatMap(p => p.commits)), paths = new Set(touched.flatMap(p => p.paths));
   if (!commits.size) { console.log(`Inga utgående commits (${what}): inget att kontrollera.`); return 0; }
-  const files = [...new Map(touched.flatMap(p => p.files).map(f => [`${f.blob} ${f.path}`, f])).values()];
-  const found = [...scan(ROOT, files), ...touched.flatMap(p => heavyAt(ROOT, p.tip, p.paths))];
+  // Each push is read against the .gitignore of the commit it ends in: that is where its media's homes are opened.
+  const found = [...touched.flatMap(p => scan(ROOT, p.files, mediaHomesAt(ROOT, p.tip))), ...touched.flatMap(p => heavyAt(ROOT, p.tip, p.paths))];
   const findings = [...new Map(found.map(f => [`${f.path}\0${f.message}`, f])).values()];
   console.log(`Kontrollen: ${count(commits.size, 'commit', 'commits')} som rör ${count(paths.size, 'fil', 'filer')} (${what}).`);
   for (const f of findings) console.log(`[${f.level === 'RED' ? 'RÖD' : 'VARNING'}] ${f.path}: ${f.message}`);

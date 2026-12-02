@@ -25,7 +25,9 @@ next-env.d.ts
 *.tsbuildinfo
 *.log
 
-# Media and models: large, and people's faces and voices are private
+# Media and models are held back wherever they lie: most of it is made again for free or waits for his word, and
+# people's faces and voices are private. The repo's own media that is used and good is opened by name at the end of
+# this file.
 *.mp4
 *.mov
 *.webm
@@ -69,19 +71,14 @@ next-env.d.ts
 # numbers only) go into Git.
 /personen/bilder/
 /personen/korningar/
-# dockan/bygge: the check images of the Blender scripts (qc/), and the report a build step writes beside a built doll
-# (modeller/docka/<modell>.json; the models themselves, and the cards' and textures' pictures, are media: held back above)
+# dockan/bygge: the check images of the Blender scripts (qc/)
 /dockan/bygge/qc/
-/dockan/bygge/modeller/docka/*.json
 
 # The tools' own on this computer: the ledger of paid calls, the receipts of deletions, logs and locks
 /.runtime/
 
 # domen: the proofs (one folder each, with its originals); where every stored thing lies is in lagret/karta.ts
 /domen/prov/
-
-# scenen: the 3D scene's media (rooms, the room menu's pictures, the table's material maps)
-/scenen/media/
 
 # studion: the studio's build, and the lock held while it is built
 /studion/sidor/out/
@@ -102,10 +99,20 @@ next-env.d.ts
 # dockan: the editor's recordings; the next run overwrites them
 /dockan/inspelningar/
 
-# filmen: the two plates of the table (the table alone, and with the shoe, through the live table's camera) that the
-# after-work lays every film on; kept inputs, made again with the recipe in filmen/efterarbete/lagg-pa-bord.ts
-/filmen/efterarbete/plattor/
-
 # Hans sparade tagningar i Dockan: hans egna arbetsfiler, som sidan skriver om och tar bort. En tagning som Git har står
 # fast för sidan (lagret raderar aldrig det Git har), så de hålls utanför.
 dockan/tagningar/
+
+# The repo's own media that is used and good: Git keeps it (Jakob 2026-12-02: the doll belongs in the repo, and so does
+# what is good and used). One line per folder, `!/<folder>/**`, opens it; the push check (.githooks/check.ts) lets
+# media through only in a folder opened here, up to 50 MB a file, and never in live-bj/ or a private/ folder. What is
+# made again for free (the doll's recordings) or waits for his word (the proofs, the slask) is not opened.
+# - the models Blender builds (the doll, each person's doll, the table, the chair) and what the table is built from
+!/dockan/bygge/modeller/**
+# - the scene's rooms, the room menu's pictures and the table's material maps
+!/scenen/media/**
+# - the two plates of the table that the after-work lays every film on (filmen/efterarbete/lagg-pa-bord.ts)
+!/filmen/efterarbete/plattor/**
+# Still held back there: the report a build step writes beside a built doll, and Blender's backup copies
+/dockan/bygge/modeller/docka/*.json
+/dockan/bygge/modeller/**/*.blend[0-9]*
