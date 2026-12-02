@@ -5,7 +5,7 @@ import type { PaidCalls } from "../../../filmen/betalda-anrop.ts";
 import { labUrl } from "./lab.ts";
 
 // ── Shapes ──────────────────────────────────────────────────────────────────
-export type ProofFile = { name: string; path: string; kind: "video" | "image"; bytes: number };
+export type ProofFile = { name: string; path: string; kind: "video" | "image"; bytes: number; fps?: number };
 /** A reason of the judge: a sentence, or (the external voice) a sentence with the file and frames it is seen in. */
 export type DomarSkal = string | { vad?: string; fil?: string; ruta?: string };
 /** The independent judge's verdict (.claude/skills/doma: "Föra in domen"), and the external voice beside it where there is one. */

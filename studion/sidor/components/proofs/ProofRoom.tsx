@@ -87,7 +87,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
             <FilmPlayer
               key={film.file.path}
               src={film.file.path}
-              fps={proof.fps}
+              fps={film.file.fps ?? proof.fps}
               marks={marks}
               audio
               drawToCanvas={drawToCanvas}
@@ -111,6 +111,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
               <ol className="grid min-h-0 flex-1 grid-cols-1 gap-0.5 overflow-y-auto p-1.5 sm:grid-cols-2 xl:block">
                 {films.map((f, i) => {
                   const on = f === film;
+                  const fps = f.file.fps ?? proof.fps;
                   return (
                     <li key={f.file.name}>
                       <button
@@ -121,7 +122,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
                       >
                         {on ? <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-brass" /> : null}
                         <span className="w-5 shrink-0 text-center text-2xs text-faint tabular-nums">{i + 1}</span>
-                        <ProofStill cover={{ kind: "video", path: f.file.path, frame: Math.round(proof.fps || 30) }} fps={proof.fps} className="aspect-3/2 w-[84px] shrink-0 rounded-sm" />
+                        <ProofStill cover={{ kind: "video", path: f.file.path, frame: Math.round(fps) }} fps={fps} className="aspect-3/2 w-[84px] shrink-0 rounded-sm" />
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
                           <span className={cn("line-clamp-2 text-sm leading-[18px]", on ? "text-ink" : "text-ink/85")} title={f.label}>
                             {f.name}

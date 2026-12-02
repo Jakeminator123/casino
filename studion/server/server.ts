@@ -64,7 +64,8 @@ export function studioServer(port:number,token:string=randomUUID()){
     const file=`${base}/${entry.name}`,kind=mediaKind(entry.name);
     if(!entry.isFile()||!kind||!await proofPath(file))continue;
     const s=await stat(file).catch(()=>null);if(!s)continue;
-    changed=Math.max(changed,s.mtimeMs);files.push({name:entry.name,path:file,kind,bytes:s.size});
+    const fps = kind === 'video' ? info?.fpsByFile?.[entry.name] : undefined;
+    changed=Math.max(changed,s.mtimeMs);files.push({name:entry.name,path:file,kind,bytes:s.size,...(Number.isFinite(fps) && fps > 0 ? {fps} : {})});
    }
    // area: the part of the work the proof belongs to (studion/sidor/lib/proof-areas.ts), by which Prov groups them. domare: the independent judge's verdict (skill doma), never his.
    const chaptersByFile = info?.chaptersByFile && typeof info.chaptersByFile === 'object'

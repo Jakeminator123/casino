@@ -76,10 +76,13 @@ export function countLine(proof: Pick<Proof, "files">): string {
 export const proofDay = (proof: Pick<Proof, "updatedAt">): string | null => formatDay(proof.updatedAt);
 
 /** The picture a proof's card shows: its first picture, else a frame of its first film (a second in, past any black start). */
-export function coverOf(proof: Pick<Proof, "labels" | "verdicts" | "files" | "fps">): { kind: "image"; path: string } | { kind: "video"; path: string; frame: number } | null {
+export function coverOf(proof: Pick<Proof, "labels" | "verdicts" | "files" | "fps">): { kind: "image"; path: string } | { kind: "video"; path: string; frame: number; fps: number } | null {
   const { films, pictures } = proofFiles(proof);
   if (pictures.length) return { kind: "image", path: pictures[0].file.path };
-  if (films.length) return { kind: "video", path: films[0].file.path, frame: Math.round(proof.fps || 30) };
+  if (films.length) {
+    const fps = films[0].file.fps ?? proof.fps;
+    return { kind: "video", path: films[0].file.path, frame: Math.round(fps), fps };
+  }
   return null;
 }
 

@@ -22,7 +22,7 @@ put('domen/prov/prov-a/film.mp4', FILM);
 put('domen/prov/ny-film/giv.mp4', FILM);
 for (const name of ['bild.JPG', 'bild2.jpeg', 'bild3.PNG', 'film2.MP4', 'film3.Mp4']) put(`domen/prov/prov-a/${name}`, name);
 put('domen/prov/prov-a/anteckning.txt', 'inte en film');
-put('domen/prov/prov-a/proof.json', JSON.stringify({title: 'Prov A', takes: ['film2.MP4', 'bild.JPG', 'anteckning.txt']}));
+put('domen/prov/prov-a/proof.json', JSON.stringify({title: 'Prov A', takes: ['film2.MP4', 'bild.JPG', 'anteckning.txt'], fpsByFile: {'film2.MP4':24, 'film3.Mp4':-1, 'bild.JPG':24}}));
 put('domen/prov/prov-b/film.mp4', 'b');
 put('domen/prov/prov-b/proof.json', '{"title": "halvt skriv');
 
@@ -85,11 +85,12 @@ test('a film is answered in the byte ranges a browser asks for, and 416 only whe
 });
 
 test('Granska lists and hands out pictures and films whatever the case of their ending, and nothing else', async () => {
-  const list = JSON.parse((await ask('/api/proofs')).body.toString('utf8')) as {proofs: {id: string; files: {name: string; kind: string}[]; takes: string[] | null; title: string | null; problem: string | null}[]};
+  const list = JSON.parse((await ask('/api/proofs')).body.toString('utf8')) as {proofs: {id: string; files: {name: string; kind: string; fps?:number}[]; takes: string[] | null; title: string | null; problem: string | null}[]};
   const a = list.proofs.find(p => p.id === 'prov-a')!;
   assert.deepEqual(a.files.map(f => [f.name, f.kind]).sort(), [['bild.JPG', 'image'], ['bild2.jpeg', 'image'], ['bild3.PNG', 'image'], ['film.mp4', 'video'], ['film2.MP4', 'video'], ['film3.Mp4', 'video']]);
   assert.deepEqual(a.takes, ['film2.MP4', 'bild.JPG'], 'the takes it names that are films or pictures');
   assert.equal(a.title, 'Prov A'); assert.equal(a.problem, null);
+  assert.deepEqual(a.files.filter(f => f.fps !== undefined).map(f => [f.name, f.fps]), [['film2.MP4', 24]]);
   for (const [name, type] of [['bild.JPG', 'image/jpeg'], ['bild2.jpeg', 'image/jpeg'], ['bild3.PNG', 'image/png'], ['film2.MP4', 'video/mp4']]) {
     const r = await ask(`/domen/prov/prov-a/${name}`);
     assert.equal(r.status, 200, name); assert.equal(r.headers['content-type'], type, name); assert.equal(r.body.toString('utf8'), name);
