@@ -136,5 +136,3 @@ export function armbagensVag(rutor: Armruta[], doll: Doll, kant: Kant, fast: {fo
   if (fast.sista !== undefined) { const d = ra[N - 1] - ut[N - 1]; for (let t = 0; t < Math.min(TON, N); t++) ut[N - 1 - t] += d * (1 - smooth(t / TON)); }
   return ut;
 }
-
-
