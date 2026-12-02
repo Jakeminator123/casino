@@ -67,7 +67,7 @@ function dealerChips(chip: (text: string, tone?: string) => HTMLElement): HTMLEl
   const away = numbersWhere(i => all[i].bort);
   if (away.length) out.push(chip(`${clipNumbers(away)} av ${of} är bortvalda och spelas inte`, 'warn'));
   const old = all.filter(d => d.gammal).length;
-  if (old) out.push(chip(`${old} av ${of} klipp gjorda före dagens rörelse`));
+  if (old) out.push(chip(`${old} av ${of} klipp filmade efter en äldre version av rörelsen (alla spelas)`));
   if (of && new Set([...missingFiles, ...refused, ...away]).size >= of) out.push(chip('Inget klipp i sekvensen kan spelas', 'warn'));
   return out;
 }
