@@ -204,3 +204,29 @@ test('the playlist has the form the scene reads, with the parts in the order ask
   assert.equal(v.efterarbete, 'utskuren');
   assert.equal(v.delar[0].fil, 'runda--01-till-skon.utskuren-1.webm');
 });
+
+test('a playlist refuses a clip he has chosen away, and a bound neighbour that does not stand right beside its clip', async (t) => {
+  const {rot, skar} = sandlada(t);
+  // 01 är bundet till 02 efter sig, 02 till 01 före sig; 03 är valt bort.
+  const rader = RADER.map(r => r.id === 'runda/01-till-skon' ? {...r, bundenTill: {efter: 'runda/02-giv'}} : r.id === 'runda/02-giv' ? {...r, bundenTill: {fore: 'runda/01-till-skon'}}
+    : r.id === 'runda/03-slask' ? {...r, efterarbete: undefined, val: 'bort'} : r);
+  writeFileSync(path.join(rot, `filmen/bibliotek/${PERSON}/${KAMERA}.json`), JSON.stringify({rader}));
+  const fil = (namn: string) => path.join(rot, MAPP, `${namn}.spellista.json`);
+
+  const hel = await spellista(PERSON, KAMERA, 'hel', ['runda/01-till-skon', 'runda/02-giv'], {rot, skar});
+  assert.ok(hel.spellista && existsSync(fil('hel')), 'the bound pair in order is a playlist');
+
+  const ensam = await spellista(PERSON, KAMERA, 'ensam', ['runda/01-till-skon'], {rot, skar});
+  assert.equal(ensam.spellista, null);
+  assert.match(ensam.inte[0].varfor, /bundet till runda\/02-giv, som ska följa direkt efter/);
+  const omvand = await spellista(PERSON, KAMERA, 'omvand', ['runda/02-giv', 'runda/01-till-skon'], {rot, skar});
+  assert.deepEqual(omvand.inte.map(x => x.id).sort(), ['runda/01-till-skon', 'runda/02-giv'], 'both say that the other is not where it must be');
+  assert.match(omvand.inte.find(x => x.id === 'runda/02-giv')!.varfor, /ska stå direkt före/);
+
+  const medBort = await spellista(PERSON, KAMERA, 'bort', ['runda/01-till-skon', 'runda/02-giv', 'runda/03-slask'], {rot, skar});
+  assert.equal(medBort.spellista, null);
+  assert.deepEqual(medBort.inte.map(x => [x.id, /valt bort/.test(x.varfor)]), [['runda/03-slask', true]]);
+  for (const n of ['ensam', 'omvand', 'bort']) assert.ok(!existsSync(fil(n)), `${n}: no playlist is written`);
+  // Klippet går fortfarande att skära och se: det är spellistan som vägrar det, inte skärningen.
+  assert.deepEqual((await forbered(PERSON, KAMERA, ['runda/03-slask'], {rot, skar})).klara.map(k => k.id), ['runda/03-slask']);
+});

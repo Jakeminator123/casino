@@ -155,9 +155,9 @@ function kor(program: string, args: string[]): Promise<string> {
     });
   });
 }
-type Strom = {width?: number; height?: number; r_frame_rate?: string; avg_frame_rate?: string; start_time?: string; nb_read_packets?: string};
+type Strom = {width?: number; height?: number; r_frame_rate?: string; avg_frame_rate?: string; start_time?: string; nb_read_frames?: string};
 async function probe(fil: string, falt: string, rakna = false): Promise<Strom> {
-  const ut = await kor(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', ...(rakna ? ['-count_packets'] : []), '-show_entries', `stream=${falt}`, '-of', 'json', fil]);
+  const ut = await kor(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', ...(rakna ? ['-count_frames'] : []), '-show_entries', `stream=${falt}`, '-of', 'json', fil]);
   return (JSON.parse(ut) as {streams?: Strom[]}).streams?.[0] ?? {};
 }
 const takt = (s: string | undefined) => { const [a, b] = (s ?? '').split('/').map(Number); return a > 0 && b > 0 ? a / b : NaN; };
@@ -165,8 +165,8 @@ const takt = (s: string | undefined) => { const [a, b] = (s ?? '').split('/').ma
 /**
  * Skärningen med FFmpeg. Originalet ska ha radens fasta bildtakt och börja vid tiden 0: då är ruta n tiden n/fps, och
  * sökningen ställs en halv ruta före den första (FFmpeg avkodar från nyckelrutan före och kastar det som ligger före den
- * tiden), så att ingen avrundning kan ta rutan före eller efter. Rutorna räknas sedan av antalet. Klippet mäts efteråt
- * utan att avkodas (paketen räknas).
+ * tiden), så att ingen avrundning kan ta rutan före eller efter. Rutorna räknas sedan av antalet. Klippet avkodas efteråt
+ * och dess rutor räknas mot raden: stämmer de inte görs inget klipp.
  */
 export const skarMedFfmpeg: Skar = async ({original, rutor: [forsta, sista], fps, ut}) => {
   const o = await probe(original, 'r_frame_rate,avg_frame_rate,start_time');
@@ -178,8 +178,10 @@ export const skarMedFfmpeg: Skar = async ({original, rutor: [forsta, sista], fps
     ...(forsta > 0 ? ['-ss', ((forsta - 0.5) / fps).toFixed(6)] : []), '-i', original,
     '-map', '0:v:0', '-frames:v', String(antal), '-vf', 'setpts=PTS-STARTPTS', '-fps_mode', 'passthrough',
     ...KODNING, '-force_key_frames', `expr:gte(n,${antal - 1})`, ut]);
-  const k = await probe(ut, 'width,height,nb_read_packets', true);
-  return {rutor: Number(k.nb_read_packets), bild: [Number(k.width), Number(k.height)]};
+  // Rutorna räknas avkodade (inte paketen): en avkodare som tappar en ruta i omordningen ska synas här, före nyckeln.
+  const k = await probe(ut, 'width,height,nb_read_frames', true), rutor = Number(k.nb_read_frames);
+  if (rutor !== antal) throw new Error(`snittet blev ${rutor} avkodade rutor, raden säger ${antal}`);
+  return {rutor, bild: [Number(k.width), Number(k.height)]};
 };
 
 // ---- disken --------------------------------------------------------------------------------------------------------
@@ -347,6 +349,12 @@ export async function spellista(person: string, kamera: string, namn: string, id
     return {fil: k.fil, skrivs: r.skrivs, fran, till, rutor: k.rutor, rad: id, fps: r.fps, bild: k.bild};
   });
   const [forsta] = delar, olika: Inte[] = [];
+  ider.forEach((id, i) => {
+    const r = rader.get(id) as Klipp, fore = r.bundenTill?.fore, efter = r.bundenTill?.efter;
+    if (r.val === 'bort') olika.push({id, varfor: 'klippet är valt bort (Bort i Karta) och spelas aldrig'});
+    if (efter !== undefined && ider[i + 1] !== efter) olika.push({id, varfor: `klippet är bundet till ${efter}, som ska följa direkt efter det (skarven håller bara mot just det klippet)`});
+    if (fore !== undefined && ider[i - 1] !== fore) olika.push({id, varfor: `klippet är bundet till ${fore}, som ska stå direkt före det (skarven håller bara mot just det klippet)`});
+  });
   for (const d of new Map(delar.map(d => [d.rad, d])).values()) {
     if (d.fps !== forsta.fps) olika.push({id: d.rad, varfor: `bildtakten ${d.fps} är inte den första delens ${forsta.fps}`});
     else if (d.bild[0] !== forsta.bild[0] || d.bild[1] !== forsta.bild[1]) olika.push({id: d.rad, varfor: `bilden ${d.bild.join(' x ')} är inte den första delens ${forsta.bild.join(' x ')}`});
