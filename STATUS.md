@@ -18,8 +18,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
    kort med vändningen från plats 1 (provet `viktor-egna-kort-20261201`, högst 207 krediter).
 6. **Camila** är vilande: fyra ankarbilder för 35 krediter är förberedda (provet `camila-nyckelbilder-20261130`).
 7. **Händerna i Viktors film 04, ruta 24** (nr 314): handen närmast kameran ser bredare ut i filmen än hos dockan.
-8. **Bakgrunden bakom dockans bord** i en film: grått i dag; ett målat rum kostar cirka 6 krediter per vinkel
-   ([filmen/MALAT-RUM.md](filmen/MALAT-RUM.md)).
+8. **Den målade bakgrunden i grundljuset** ([filmen/MALAT-RUM.md](filmen/MALAT-RUM.md)): rummet är målat för 15 krediter
+   (provet `malad-bakgrund-20261203`), och Viktors sekvens 02 läggs på det i `slask/filmen/malad-bakgrund/ut/malad/`.
+   Skon i bilden ligger 8 bildpunkter fel, och filten har kortramarna ur Dockans bord. Är vägen värd att gå vidare med?
 9. **Tre Grok-granskningar i Cursor Cloud** som du beställde: uppladdningen väntar på filåtkomst i Chrome. Ska de strykas?
 10. **Filmen av livebordet finns på en enda disk.** En kopia på en yttre disk görs på ditt ord (den får inte ut på nätet).
 11. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
@@ -33,7 +34,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Handen vänder kortet i given** (din anteckning 345): tre rutor där bara tummen höll kortet rättas i byggkoden.
   Sedan byggs alla rörelser om en gång, tillsammans med den hand du väljer, och grunddockans ankare och filmer tas om.
 - **Kortborttagningen** (version 3, med kortregeln och utan förlust) görs om för Viktors 214 klipp, här eller på den
-  hyrda maskinen. **Utskärningen** (version 3) görs sedan för öppningsgiven, så att Viktor spelar i scenen utan hål.
+  hyrda maskinen. **Utskärningen** är version 4 (mjuk kant och skugga, inget skoglas vid fingrarna); öppningsgiven görs om
+  med den när maskinens klipp har kommit hem: `node filmen/klipp.ts viktor-berg plats4 <id …> --variant utskuren
+  --spellista oppningsgiv-16-kort`. Spellistan pekar i dag på klipp utan hål ur version 2.
 - **Inga fler ankarbilder eller filmer beställs** förrän handen är vald och handen vänder kortet rätt: filmen följer
   dockan. Viktors fyra första ankarbilder och filmen genom dem finns (provet `viktor-ankarbilder-kamera4-20261202`;
   filmen har din Bra, nr 347).
@@ -48,8 +51,10 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   `dockan/inspelningar/` när kvällens inspelningar är klara (en variant och det ett prov visar tas aldrig).
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. Kvar: samma tre val för dockans rörelser
   och inspelningar (raden är byggd för det).
-- **Ljuset:** dockstudions lampor är en standard (`standarden/standard.ts`), och scenen kan lysa bordet med samma ljus.
-  Kvar: att rummet rättar sig efter ljuset på den dealer som spelas.
+- **Ljuset:** dockstudions lampor är grundljuset (`standarden/standard.ts`), som scenen lyser bordet med; varje rum har ett
+  ljusmanifest (`scenen/rum.json`, `scenen/rumsljus.ts`), dockstudion filmar i ett rums ljus med `?ljus=<rum>`, och scenens
+  reglage "Rummet efter dealern" följer ljuset mätt på Viktor (`scenen/dealerns-ljus.json`, förval 0). Kvar: scenen lyser
+  inte bordet med rummets manifest, och tagningens namn säger inte vilket ljus den filmades i.
 
 ## Fungerar
 
@@ -63,6 +68,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   kort varje rörelses film visar står i `standarden/MATT.md` ("Så skrivs varje rörelse, och korten filmen visar").
 - **Viktors filmer från kamera 4:** 18 betalda original och 8 ankarbilder i Git, 233 klipp i registret. Viktor spelar
   öppningsgiven i scenen: `http://127.0.0.1:4319/scenen/?dealer=viktor-berg&sekvens=oppningsgiv-16-kort`.
+- **Scenen:** skon och lådan ur Dockans modell med klar akryl, och ytan "Skannat material" (CC0 ur Poly Haven och
+  ambientCG: filt, läder, trä, mässingsfärgad metall) att pröva: `http://127.0.0.1:4319/scenen/?surface=skannat`.
 - **En ny dealer ur tre bilder med ett kommando** (`python personen/ny_dealer.py <person>`), fram till färdiga anrop.
 - **Pengarna:** ett betalt anrop inom sin ram lägger agenten själv och säger kostnaden efteråt; spärrarna kring anrop
   och kring vad som får lämna datorn är prövade.
@@ -81,6 +88,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Kortborttagningen** (version 3) lämnar en flisa av ett äldre kort där ett nytt landar på det (runda16-2/023, rutorna
   16–20), en tunn rosa linje i överkanten av dealerns röda kort (beslut 01–11) och svaga vita hörn under den vilande
   handen (beslut/03, rutorna 22–26). De 19 insamlingsklippen görs inte förrän du har valt hur insamlingen ska se ut.
+- **Utskärningen** (version 4): manschettens svarta öppning blir halvgenomskinlig, en fingertopp på skons glaskant blir
+  6–8 bildpunkter kortare, och håret har en ljus kant mot mörkt (troligen filmens eget motljus).
 - Fullmaktens dagstak räknas per dator: en annan dator med samma nyckel har sitt eget dygn.
 - Inte prövat i en riktig webbläsare: att dra med musen i en öppnad tagning, och ett val som sparas från din flik i
   Karta → Klippen.
