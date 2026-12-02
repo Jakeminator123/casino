@@ -10,6 +10,10 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Fungerar**
 
+- **Det som används och är bra ligger i Git** (ditt ord 2026-12-02): dockan och persondockorna, bordet, stolen, det
+  bordet byggs av, scenens bilder, och Viktors 18 betalda filmer och 8 betalda ankarbilder från Runway
+  (`filmen/bibliotek/viktor-berg/plats4/`). En ny klon eller arbetskopia har dem utan länkar. Repot står publikt, på
+  ditt ord. Klippen ligger inte i Git: de skärs ur filmerna efter ett register och görs om.
 - Du kan svara här i chatten på en film eller bild. Ditt svar sparas vid provet. Du kan även titta och kommentera i Granska.
 - Dockan öppnar rörelseschemat. Källans namn och start- och slutankare står vid den valda rörelsen. Under Redigera kan du visa tre leder per finger. Filma använder kamera 4. Tagningar visar egna sparningar och inspelningar från den kameran vars rörelser stämmer med dagens filer. I Granska finns de sparade jämförelserna.
 - I **Svepa bordet** (Danilo, A1S till A2.3) följer högerhanden de synliga knogarna. Av 26 ommätta rutor gav 21 användbara fingerpunkter vid rätt handled. I övriga går handen vidare mellan mätningarna. Vid 0,24 och 0,59 s visar alla tre dockorna handryggen mot livekameran.
@@ -72,19 +76,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   (begreppen skrivs och korten). Det som väntar på dig: ditt ja till de betalda ankarbilderna av Viktor från kamera 4,
   en bild per ankare och omkring 9 krediter per bild enligt pristabellen, och två val som följer av att korten är ett
   lager: hur det dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller filmas.
-- **Lagringen: det som används och är bra ligger i Git, också media** (ditt ord 2026-12-02). Sedan dess har Git
-  dockan och persondockorna, bordet, stolen, det bordet byggs av, scenens bilder och filmens plattor (135 filer,
-  134 MB), så en ny klon eller arbetskopia har dem utan länkar. Kvar utanför Git är filmerna av personerna: Viktors
-  tolv betalda original och klippen ligger i proven på den här disken (proven är 2,7 GB, varav 790 MB zip-paket med
-  samma klipp en gång till och 348 MB samma fil på två ställen). Nästa steg, med chatten för spelets uppspelning: ett
-  filmbibliotek per person och kamera med ett register, där originalen ligger i Git och ett klipp är originalet och
-  rutorna; sedan töms ett prov på media när du har svarat, och en dockinspelning går när rörelsen den visar har
-  ändrats (97 av 143 används inte av något). Du har sagt att repot får stå publikt (2026-12-02), så originalen och
-  de betalda ankarbilderna läggs i Git som de är. Klippen läggs inte i Git: de skärs ur originalen efter registret
-  och görs om, och skulle annars lägga flera hundra MB i historiken för varje omgång. En blob hos Vercel passar
-  som utlämning den dag spelet ska spelas på nätet, inte som arkiv (gratisplanens 1 GB är mindre än Viktors filmer).
-  **Väntar på dig:** filmen av livebordet finns på en enda disk och får bara en kopia på en yttre disk, på ditt
-  ord. Rörelsefilerna stannar i Git: de väger 6,6 MB packade per docka, och en persons bygge tar över tio minuter.
+- **Filmen av livebordet finns på en enda disk.** Den får inte läggas på nätet (regel 3), så den ligger inte i Git
+  som resten. En kopia på en yttre disk görs på ditt ord.
 - **Tre Grok-granskningar i Cursor Cloud.** Du har godkänt de nio bildarken för öppningsgiven och spelarbesluten, dealerns egna kort och vändningen samt insamlingen och släppet. Uppladdningen väntar på filåtkomst för tillägget i Chrome. [Granskningsunderlaget](dockan/OVERLAMNING.md#när-du-tar-över).
 - **Camila är vilande medan nya inspelningar görs med Viktor.** De fyra utkasten till ankarbilder har lediga namn i liggaren och kostar tillsammans 35 krediter. Första anropet är kontrollerat lokalt till 10 krediter. De tre följande använder bilden från det första. Provet `camila-nyckelbilder-20261130` visar vilan, redo vid skon, handbytet och kortet på plats 2. Korten läggs på i efterarbetet, så ingen bild
   med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film
@@ -153,8 +146,19 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
 - **Spegla** visar filmen av den riktiga dealern bredvid dockans inspelning av samma giv, för de 14 givarna till kort 1
   och de fyra väntorna. En inspelning som saknas eller är äldre än rörelsen görs om av sig själv när sidan frågar
   (`studion/server/spegla-filma.ts`: en i taget, genom livebordets kamera), så sidan står aldrig tom efter ett ombygge.
-- **Lagret:** kartan över allt som lagras är `lagret/karta.ts` (studions Biblioteket). Arbetsfiler i slasken tas bort när
-  arbetet är klart (`node slask/slask.ts klar <mapp>/<uppgift>`), annars efter tre dygn.
+- **Lagret:** det som används och är bra ligger i Git, också media (`AGENTS.md`); kartan över det som ligger utanför
+  är `lagret/karta.ts` (studions Biblioteket). Arbetsfiler i slasken tas bort när arbetet är klart
+  (`node slask/slask.ts klar <mapp>/<uppgift>`), annars efter tre dygn.
+- **Filmregistret** (`filmen/bibliotek/<person>/<kamera>.json`, `lagret/filmregister.ts`): en rad per betalt
+  original, betald ankarbild och klipp, i ett format. Viktors från kamera 4 (`viktor-berg/plats4`) har 18 original,
+  8 ankarbilder och 233 klipp; 111 av klippen var aktuella mot rörelsefilerna 2026-12-02 (läsaren räknar det ur
+  rörelsens märke). Kvar, i den här ordningen: en funktion som skär fram klippen i en spellista ur originalen
+  (`filmen/klipp/`, utanför Git), som uppspelningen väntar på; ett verktyg för efterarbetet tom-slask, som 85 klipp
+  bär och som i dag bara finns som engångsskript i proven; bildsummorna för skarvarna, som är tomma; att ett prov
+  töms på media när han har svarat (proven är 2,7 GB, varav 790 MB zip-paket med samma klipp och 348 MB samma fil
+  på två ställen); att en dockinspelning går när rörelsen den visar har ändrats (97 av 143 används inte av något).
+  En blob hos Vercel är tänkt för utlämningen den dag spelet spelas på nätet, på hans ord, inte som arkiv.
+  Rörelsefilerna stannar i Git: 6,6 MB packade per docka, och en persons bygge tar över tio minuter.
 
 ### Ordningen nu
 
