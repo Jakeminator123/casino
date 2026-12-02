@@ -15,7 +15,7 @@ import type {Server} from 'node:http';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {BOOT, flyttaIn, kor, type Git} from '../klipp-runpod.ts';
-import {FIL, HEADER, lasUtskrift, tjanst, type Satt} from '../klipp-runpod-maskin.ts';
+import {FIL, HEADER, forstorSig, lasUtskrift, tjanst, type Satt} from '../klipp-runpod-maskin.ts';
 import {MACHINES, book, timing, useCheckout, vakt, type Machine} from '../runpod.ts';
 import {filnamn, nyckel} from '../klipp.ts';
 
@@ -140,7 +140,13 @@ test('only a little text leaves: the order with three values, the job with ids, 
   const b = posts(w)[0].body;
   assert.deepEqual(Object.keys(b).sort(), ['cloud', 'cmd', 'cpu', 'disk', 'entrypoint', 'env', 'image', 'name', 'ports']);
   assert.deepEqual(b.cpu, {id: 'cpu3c', vcpuCount: 16});
-  assert.deepEqual(Object.keys(b.env).sort(), ['KLIPP_COMMIT', 'KLIPP_REPO', 'KLIPP_SECRET']);
+  assert.deepEqual(Object.keys(b.env).sort(), ['KLIPP_COMMIT', 'KLIPP_LEVER_S', 'KLIPP_REPO', 'KLIPP_SECRET']);
+  // the machine is told how long it may live (whole seconds, within the folder's 240 minutes), and its start command begins
+  // with a clock of its own that destroys the pod then, with the pod's own id and key: nothing of ours
+  assert.match(b.env.KLIPP_LEVER_S, /^\d+$/);
+  assert.ok(Number(b.env.KLIPP_LEVER_S) >= 60 && Number(b.env.KLIPP_LEVER_S) <= 240 * 60, b.env.KLIPP_LEVER_S);
+  assert.match(BOOT.split('\n')[1], /^\( sleep "\$\{KLIPP_LEVER_S:-14400\}"; curl .* -X DELETE "https:\/\/api\.runpod\.io\/v2\/pods\/\$RUNPOD_POD_ID" -H "Authorization: Bearer \$RUNPOD_API_KEY" \) >\/dev\/null 2>&1 &$/);
+  assert.equal(JSON.stringify(b).includes(KEY), false, 'this computer\'s key is not in the order');
   assert.equal(b.env.KLIPP_COMMIT, SHA);
   assert.equal(b.env.KLIPP_REPO, 'https://github.com/Jakeminator123/casino.git');
   assert.match(b.env.KLIPP_SECRET, /^[0-9a-f]{48}$/);
@@ -297,6 +303,31 @@ test('a file whose key already says the same is not replaced, one with another k
   assert.deepEqual([rapport.fanns, rapport.in], [[filnamn('o1/a')], [filnamn('o1/b')]]);
   assert.match(rapport.inte[0].varfor, /stämmer inte med registret här/);
   assert.equal(w.pods.get('pod-1').status, 'TERMINATED');
+});
+
+test('the machine destroys itself when the one that hired it has been silent too long, and only then; a call with the secret counts, one without does not', async t => {
+  const secret = 'f'.repeat(48);
+  let clock = 0, destroyed = 0;
+  const server = await tjanst(secret, {setup: async () => {}, arbetskopia: async () => '.', kor: async () => 0}, 0, '127.0.0.1',
+    {tystMin: 30, forstor: async () => { destroyed++; }, nu: () => clock, varje: 10});
+  t.after(async () => { await new Promise(r => server.close(() => r(null))); });
+  const base = `http://127.0.0.1:${(server.address() as {port: number}).port}`, tick = () => new Promise(r => setTimeout(r, 40));
+  clock = 29 * 60000; await tick();
+  assert.equal(destroyed, 0, 'not before the silence is long enough');
+  assert.equal((await fetch(`${base}/lage`, {headers: {[HEADER]: secret}})).status, 200);   // heard of at 29 minutes
+  clock = 58 * 60000; await tick();
+  assert.equal(destroyed, 0, 'the call with the secret started the silence anew');
+  assert.equal((await fetch(`${base}/lage`, {headers: {[HEADER]: 'x'.repeat(48)}})).status, 403);   // a stranger at 58 minutes
+  clock = 60 * 60000; await tick();
+  assert.equal(destroyed, 1, 'thirty-one minutes after the last call with the secret: a call without it does not count');
+  clock = 90 * 60000; await tick();
+  assert.equal(destroyed, 1, 'once');
+  // what it does then: one DELETE of its own pod, with the id and the key RunPod gave the pod, and nothing else
+  const calls: {url: string; method?: string; auth?: string}[] = [];
+  const fake = (async (url: string | URL | Request, init?: RequestInit) => { calls.push({url: String(url), method: init?.method, auth: (init?.headers as Record<string, string>)?.Authorization}); return new Response(null, {status: 204}); }) as typeof fetch;
+  await forstorSig({RUNPOD_POD_ID: 'pod-9', RUNPOD_API_KEY: 'pod-scoped'}, fake);
+  assert.deepEqual(calls, [{url: 'https://api.runpod.io/v2/pods/pod-9', method: 'DELETE', auth: 'Bearer pod-scoped'}]);
+  await assert.rejects(forstorSig({}, fake), /RUNPOD_POD_ID eller RUNPOD_API_KEY saknas/);
 });
 
 test('the machine\'s service answers only with the run\'s secret, takes only a job of names and ids, and reads klipp.ts\'s own words', async t => {

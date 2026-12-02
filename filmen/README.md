@@ -149,8 +149,11 @@ filerna klippen görs av skiljer sig här från commiten sägs det innan något 
 (sha256) och varje nyckel mot registret här, och flyttas in under `klipp.ts` lås; en fil vars nyckel redan säger samma
 sak ersätts inte. Maskinen är processorkärnor, inget grafikkort när det finns en processormaskin under taket: högst
 0,60 USD i timmen, 240 minuter och 3 USD per körning, dygnstaket och en maskin i taget delas med
-`../live-bj/verktyg/sam_runpod.ts` (`runpod.ts`). Körningens mapp är `../slask/filmen/<körning>/`. Att hyra kostar:
-rotens `AGENTS.md`, regel 1.
+`../live-bj/verktyg/sam_runpod.ts` (`runpod.ts`). Körningens mapp är `../slask/filmen/<körning>/`. Maskinen förstörs
+av körningen när den är klar, vid tidsgränsen och när något faller, och den förstör sig också själv, så att det inte
+hänger på att datorn här är vaken: en klocka i startkommandot vid tidsgränsen, och tjänsten efter 30 minuter utan
+kontakt. Första riktiga körningen 2026-12-03: 233 klipp, 46 minuter, 0,31 USD. Att hyra kostar: rotens `AGENTS.md`,
+regel 1.
 
 | Kommando | Gör |
 | --- | --- |

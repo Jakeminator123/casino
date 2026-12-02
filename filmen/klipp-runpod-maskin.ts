@@ -104,12 +104,40 @@ export type Satt = {
 };
 
 /**
- * The service: answers only calls with the secret (HEADER), sets the machine up at once, and starts the workers on the
- * first /start. Gives the server, listening on port (0: any free one, for a test).
+ * The machine's own guard: when no call with the secret has come for tystMin minutes, the computer that hired the machine is
+ * gone (asleep, switched off, without a network), and the machine destroys itself rather than stand and cost until someone
+ * notices (Jakob 2026-12-03: the shutdown shall not hang on the computer at home). nu and varje are for a test.
  */
-export async function tjanst(hemlighet: string, satt: Satt, port = PORT, vard = '0.0.0.0'): Promise<Server> {
+export type Vakt = {tystMin: number; forstor: () => Promise<void>; nu?: () => number; varje?: number};
+/**
+ * Destroys the pod this runs in, with what RunPod gives every pod about itself (RUNPOD_POD_ID and RUNPOD_API_KEY, a key
+ * that reaches only this pod: docs.runpod.io/pods/references/environment-variables and /pods/manage-pods, read 2026-12-03).
+ * Nothing of ours is needed on the machine for it. Three tries; throws when none got through.
+ */
+export async function forstorSig(env: NodeJS.ProcessEnv = process.env, hamta: typeof fetch = fetch): Promise<void> {
+  const id = env.RUNPOD_POD_ID, key = env.RUNPOD_API_KEY;
+  if (!id || !key) throw new Error('RUNPOD_POD_ID eller RUNPOD_API_KEY saknas: maskinen kan inte förstöra sig själv.');
+  let sist = '';
+  for (let n = 0; n < 3; n++) {
+    try {
+      const svar = await hamta(`https://api.runpod.io/v2/pods/${encodeURIComponent(id)}`, {method: 'DELETE', headers: {Authorization: `Bearer ${key}`}, signal: AbortSignal.timeout(30000)});
+      if (svar.ok || svar.status === 404) return;
+      sist = `HTTP ${svar.status}`;
+    } catch (e) { sist = e instanceof Error ? e.message : String(e); }
+  }
+  throw new Error(`maskinen gick inte att förstöra inifrån (${sist})`);
+}
+
+/**
+ * The service: answers only calls with the secret (HEADER), sets the machine up at once, and starts the workers on the
+ * first /start. Gives the server, listening on port (0: any free one, for a test). With vakt it destroys the machine when
+ * the one that hired it has been silent too long.
+ */
+export async function tjanst(hemlighet: string, satt: Satt, port = PORT, vard = '0.0.0.0', vakt?: Vakt): Promise<Server> {
   if (hemlighet.length < 32) throw new Error('KLIPP_SECRET saknas eller är för kort.');
   const nyckel = Buffer.from(hemlighet);
+  const nu = vakt?.nu ?? Date.now;
+  let hord = nu(), forstord = false;
   const lage: Lage = {steg: 'installerar', fel: null, logg: [], arbetare: []};
   const logg = (rad: string) => { lage.logg.push(...rad.split(/\r?\n/).filter(Boolean)); lage.logg.splice(0, Math.max(0, lage.logg.length - 60)); };
   let uppdrag: Uppdrag | null = null, mappar: string[] = [];
@@ -156,6 +184,7 @@ export async function tjanst(hemlighet: string, satt: Satt, port = PORT, vard = 
     try {
       const fick = Buffer.from(String(req.headers[HEADER] ?? ''));
       if (fick.length !== nyckel.length || !timingSafeEqual(fick, nyckel)) { res.writeHead(403).end(); return; }
+      hord = nu();
       const route = (req.url ?? '').split('?')[0];
       if (req.method === 'GET' && route === '/lage') return svara(res, 200, lage);
       if (req.method === 'POST' && route === '/start') {
@@ -190,6 +219,16 @@ export async function tjanst(hemlighet: string, satt: Satt, port = PORT, vard = 
       if (!res.headersSent) svara(res, 500, {fel: e instanceof Error ? e.message : String(e)}); else res.destroy();
     }
   });
+  if (vakt) {
+    const klocka = setInterval(() => {
+      if (forstord || nu() - hord <= vakt.tystMin * 60000) return;
+      forstord = true;
+      logg(`Ingen har hörts av på ${vakt.tystMin} min: maskinen förstör sig själv.`);
+      vakt.forstor().catch(e => { forstord = false; logg(`Det gick inte: ${e instanceof Error ? e.message : String(e)}`); });
+    }, vakt.varje ?? 30000);
+    klocka.unref();
+    server.on('close', () => clearInterval(klocka));
+  }
   await new Promise<void>(klar => server.listen(port, vard, klar));
   return server;
 }
@@ -264,7 +303,10 @@ const MASKINEN: Satt = {
 };
 
 if (import.meta.main) {
-  const server = await tjanst(process.env.KLIPP_SECRET ?? '', MASKINEN);
-  console.log(`Tjänsten svarar på ${PORT}.`);
+  // (silent for KLIPP_TYST_MIN minutes, 30 unless the order says another: the one that hired the machine asks its state every
+  // few seconds while it works and while the files go home, so that long a silence means nobody is there)
+  const tystMin = Number(process.env.KLIPP_TYST_MIN) > 0 ? Number(process.env.KLIPP_TYST_MIN) : 30;
+  const server = await tjanst(process.env.KLIPP_SECRET ?? '', MASKINEN, PORT, '0.0.0.0', {tystMin, forstor: () => forstorSig()});
+  console.log(`Tjänsten svarar på ${PORT}. Maskinen förstör sig själv efter ${tystMin} min utan kontakt.`);
   process.on('SIGTERM', () => server.close(() => process.exit(0)));
 }

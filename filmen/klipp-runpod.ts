@@ -17,8 +17,8 @@
 // What leaves this computer (held by filmen/tester/klipp-runpod.test.ts): a little text, never a file. The machine
 // clones the public repo (github.com/Jakeminator123/casino, origin as https) at the commit the run names and reads the
 // code, the register and the paid originals from its own clone. RunPod gets the machine's order: its name, the image,
-// the processor or card, the disk, the port, the start command (BOOT, a constant here) and three values in its
-// environment: KLIPP_REPO, KLIPP_COMMIT and KLIPP_SECRET. The machine's service gets the job ({person, kamera, variant,
+// the processor or card, the disk, the port, the start command (BOOT, a constant here) and four values in its
+// environment: KLIPP_REPO, KLIPP_COMMIT, KLIPP_SECRET and KLIPP_LEVER_S (how many seconds it may live). The machine's service gets the job ({person, kamera, variant,
 // arbetare: [[id …] …]}), the questions for its state and the names of the files it is to send home. Nothing here reads a
 // file to send it. The commit must be one GitHub has (an ancestor of origin/main after git fetch); the machine's service
 // (filmen/klipp-runpod-maskin.ts) must be the same here as in the commit, or the two would not speak the same language;
@@ -57,8 +57,10 @@
 // Money (filmen/runpod.ts, shared with live-bj/verktyg/sam_runpod.ts): at most --hogst-per-timme (0.60) USD an hour,
 // and for all runs of the run folder together --minuter (240) of machine time and --tak (3) USD; the day's cap of the
 // computer's ledger (50 USD in 24 hours) and one machine at a time, whichever tool hired it. The machine is destroyed at
-// its deadline by the run, by the guard process beside it, and when anything fails. Hiring is paid: AGENTS.md rule 1
-// says when an agent may.
+// its deadline by the run, by the guard process beside it, and when anything fails. And by itself, so that it does not
+// hang on this computer being awake: a clock in its start command destroys it two minutes after the deadline (BOOT), and
+// its service destroys it when nobody has asked it anything for 30 minutes (klipp-runpod-maskin.ts Vakt), both with the
+// id and the key of its own that RunPod gives every pod. Hiring is paid: AGENTS.md rule 1 says when an agent may.
 import {closeSync, copyFileSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, unlinkSync, writeSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash, randomBytes} from 'node:crypto';
@@ -81,9 +83,16 @@ const IMAGE = 'node:24-bookworm';
 const VCPU = 16, MIN_RAM_GB = 32, DISK_GB = 60;
 /** The container disk's price an hour while it runs: 0.10 USD a GB and month (RunPod's /pods/pricing), a month 730 hours. */
 const DISK_USD_PER_HOUR = DISK_GB * 0.10 / 730;
-/** The pod's start command: the clone at the commit, then the machine's service from it. Nothing of this computer's in it. */
+/**
+ * The pod's start command: first a clock of the machine's own, then the clone at the commit and the machine's service from
+ * it. Nothing of this computer's in it. The clock destroys the pod when its time is out (KLIPP_LEVER_S seconds, the same
+ * limit the run and the guard here hold, two minutes later), with what RunPod gives every pod about itself (its id and a
+ * key that reaches only that pod): the shutdown then hangs neither on this computer being awake nor on the service
+ * having started (Jakob 2026-12-03). Four hours when the order names no time.
+ */
 export const BOOT = [
   'set -eu',
+  '( sleep "${KLIPP_LEVER_S:-14400}"; curl -fsS -m 60 -X DELETE "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID" -H "Authorization: Bearer $RUNPOD_API_KEY" ) >/dev/null 2>&1 &',
   'mkdir -p /work && cd /work && rm -rf repo && git init -q repo && cd repo',
   'git remote add origin "$KLIPP_REPO"',
   'git fetch -q --depth 1 origin "$KLIPP_COMMIT" || git fetch -q --filter=blob:none origin',
@@ -472,7 +481,7 @@ export async function kor(argv: string[], root = CASINO, deps: Deps = {}): Promi
   delar.forEach((a, i) => say(`  ${i + 1}: ${a.ider.length} klipp, ${a.rutor} rutor (${a.original.join(', ')})`));
   say(`Skattat, inte mätt: ${UPP_MIN} min att sätta upp maskinen, ${Math.ceil(jobb)} min för klippen (${S_RUTA} s per ruta och arbetare, ${S_ORIGINAL} s per original), ${HEM_MIN} min hem: cirka ${skattat} min.`);
   const start = JSON.stringify(uppdrag);
-  say(`Det som lämnar datorn, och inget annat: till RunPod maskinens beställning (namnet, avbilden ${IMAGE}, maskinen, disken ${DISK_GB} GB, porten ${PORT}/http, startkommandot som klonar repot vid commiten, och i miljön KLIPP_REPO ${repo}, KLIPP_COMMIT ${commit} och KLIPP_SECRET, körningens hemlighet); till maskinen uppdraget {person, kamera, variant, arbetare} med ${ider.length} id (${(start.length / 1000).toFixed(1)} kB text), frågor om läget och namnen på filerna den ska skicka hem. Ingen fil.`);
+  say(`Det som lämnar datorn, och inget annat: till RunPod maskinens beställning (namnet, avbilden ${IMAGE}, maskinen, disken ${DISK_GB} GB, porten ${PORT}/http, startkommandot som klonar repot vid commiten, och i miljön KLIPP_REPO ${repo}, KLIPP_COMMIT ${commit}, KLIPP_SECRET, körningens hemlighet, och KLIPP_LEVER_S, hur länge maskinen får leva innan den förstör sig själv); till maskinen uppdraget {person, kamera, variant, arbetare} med ${ider.length} id (${(start.length / 1000).toFixed(1)} kB text), frågor om läget och namnen på filerna den ska skicka hem. Ingen fil.`);
 
   const home = ledgerHome(root), stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
   let korning = `klipp-${person}-${kamera}-${stamp}`;
@@ -498,8 +507,11 @@ export async function kor(argv: string[], root = CASINO, deps: Deps = {}): Promi
     hemlighet = randomBytes(24).toString('hex');
     remember(hemlighet);
     const name = `${NAME}-${stamp.replace('-', '').slice(0, 12)}`;
-    const env = {KLIPP_REPO: repo, KLIPP_COMMIT: commit, KLIPP_SECRET: hemlighet};
-    const got = await order(name, val.slice(0, 8).map(v => ({label: v.label, body: {name, image: IMAGE, ...v.compute, disk: DISK_GB, ports: [`${PORT}/http`], env, entrypoint: ['bash', '-c'], cmd: [BOOT]}})));
+    // (each machine is told how long it may live at its own price: what is left of the folder's minutes and money, as
+    // deadlineFor counts it here, without the two minutes the run keeps for itself)
+    const lever = (pris: number) => String(Math.max(60, Math.round(Math.min(left.leftMin, left.leftUsd / pris * 60) * 60)));
+    const env = (pris: number) => ({KLIPP_REPO: repo, KLIPP_COMMIT: commit, KLIPP_SECRET: hemlighet, KLIPP_LEVER_S: lever(pris)});
+    const got = await order(name, val.slice(0, 8).map(v => ({label: v.label, body: {name, image: IMAGE, ...v.compute, disk: DISK_GB, ports: [`${PORT}/http`], env: env(v.pris), entrypoint: ['bash', '-c'], cmd: [BOOT]}})));
     if (!got) throw new Halt('Ingen maskin gick att få.');
     const v = val[got.at], cost = Number(got.pod.cost);
     return {id: String(got.pod.id), name, gpu: v.vad, cloud: v.cloud, perHour: cost > 0 ? round(cost + DISK_USD_PER_HOUR) : v.pris, created: new Date().toISOString()};
