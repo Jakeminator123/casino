@@ -197,7 +197,13 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   med uppspelningen 2026-12-02; en skarv som syns rättas per spellista). Klippmappen ska bara hålla det som spelas
   (hans fråga 2026-12-02 om de hundratals filerna där: 362 mp4, 17 webm och 148 nyckelfiler för 233 klipp): när
   efterarbetena är inkopplade sparas ett klipps färdiga variant och inte mellanstegen, bara det en spellista eller
-  hans förval och varianter behöver skärs, och nyckelfilerna blir en lista per mapp. Ingen databas: registret är en
+  hans förval och varianter behöver skärs, och nyckelfilerna blir en lista per mapp. Mellanstegen ska då också kodas
+  utan förlust (uppmätt 2026-12-02: varje omkodning blandar in grönt i Viktors mörka skjorta, 5 i originalet, 9–17
+  efter tom slask, 11–20 efter kortborttagningen), och Kartas flik Klippen kan spela originalet mellan klippets två
+  tider i stället för en kopia av snittet. Det gör om alla klipp en gång, så det görs när kortborttagningen har sin
+  slutliga version. Inkopplat i dag: tom slask 1, utan liggande kort 2 (version 3 är på väg) och utskuren 3, där
+  utskuren har kortborttagningen som försteg; kvällens färdiga filer från de andra chattarna saknar nyckel och tas
+  in med ett engångskommando när deras omgångar är klara. Ingen databas: registret är en
   fil per person och kamera. En blob är för utlämningen av just de färdiga klippen när spelet spelas på nätet.
   Kvar, i den här ordningen: ett verktyg för efterarbetet tom-slask, som 85 klipp
   bär och som i dag bara finns som engångsskript i proven (chatten för spelets uppspelning bygger det i
