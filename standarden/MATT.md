@@ -1364,9 +1364,9 @@ Var en hand är när ett klipp börjar och slutar. Bredvid: hur många gånger o
 | H3Pn | höger | Vid kortet på plats n | högern kvar vid kortet den just lagt på plats n (1–7) | A3PnCm | finns | 12 stopp, 12 s | 17 stopp, 5 s |
 | H3D | höger | Vid dealerns egna kort | högern vid kortet den just lagt på dealerns egen plats, eller vilar där medan spelarna väljer | A3DCm | finns | 19 stopp, 26 s | 30 stopp, 31 s |
 | H4 | höger | Vid lådan | högern lyft vid lådan för använda kort, med korten | — | finns | 3 stopp, 2 s | 2 stopp, 1 s |
-| V1 | vänster | Vila framför | vänstern vilar på filten framför kroppen | A1, A1S | finns | 48 stopp, 118 s | 22 stopp, 14 s |
+| V1 | vänster | Vila framför | vänstern vilar på filten framför kroppen | A1, A1S, A3DCm | finns | 48 stopp, 118 s | 22 stopp, 14 s |
 | V1S | vänster | Vila mot skon | vänstern vilar mellan kroppen och skon, där den också lämnar kortet i handbytet: så väntar båda dealrarna medan spelarna väljer | A1V, A2M | finns | 12 stopp, 43 s | 39 stopp, 199 s |
-| V2.3 | vänster | Vid skon | vänstern vid skons front, redo att ta kortet | A2.3, A3PnCm, A3DCm | finns | 57 stopp, 74 s | 43 stopp, 67 s |
+| V2.3 | vänster | Vid skon | vänstern vid skons front, redo att ta kortet | A2.3, A3PnCm | finns | 57 stopp, 74 s | 43 stopp, 67 s |
 | V3D | vänster | Vid dealerns egna kort | vänstern vid kortet den lagt på dealerns egen plats, när den ger det ensam | A3DC2 | finns | 14 stopp, 15 s | 10 stopp, 9 s |
 | V3Pn | vänster | Vid kortet på plats n | vänstern vid kortet på en plats nära skon (1 och 2), när den ger ensam (dockans vänsterhandsgiv till plats 1 och 2 slutar här) | — | finns | 6 stopp, 6 s | 5 stopp, 8 s |
 
@@ -1380,7 +1380,7 @@ Var en hand är när ett klipp börjar och slutar. Bredvid: hur många gånger o
 | A2.3 | Redo vid skon | H1 + V2.3 | vänstern vid skons mynning, högern redo framför dealern, blicken på skon | finns | grunddockans är taget ur filmen, ur Danilos lyft och gemensamt för rörelserna från båda källorna: kroppen, vänstern, huvudet och blicken där dealern har dem när vänstern är vid skon i en giv till plats 4 (dealern ser där inte på skon: huvudet böjt mot bordet, vridet några grader mot skon). Givarna börjar och slutar här |
 | A2M | Handbytet | H2M + V1S | båda händerna vid kortet mitt framför dealern, vänstern håller det och högern tar det | finns | grunddockans är ett per källa, tagna ur filmen: rutan där kortet byter hand i dealerns giv till plats 4, oförändrad (kortet på kant mellan händerna, vänstern på dess övre kortsida och högerns tumme nära dess nedre; kroppen, huvudet och blicken som dealerns). Skon till bytet slutar och bytet till platsen börjar här, samma ställning vart kortet än ska (Jakob 2026-11-27: en universell överlämning). Vänstern är här på väg tillbaka mot skon, inte i vila. Skarven när korten ges i följd: i filmen nästan stannar kortets hand här (6–8 % av toppfarten), och högern går oftast direkt från ett kort till nästa i stället för hem (av de kort hos en spelare som följs av ett nytt kort: Frasse 54 av 56, Danilo 18 av 26). Då behövs två klipp per kort (HEM-TILL-BYTET och GIV-FRAN-BYTET) i stället för ett för varje par av platser |
 | A3PnCm | Kortet har landat hos en spelare | H3Pn + V2.3 | plats n (1–7), kort m; handen ligger kvar vid kortet | finns | grunddockan har kort 1 och kort 2 till alla sju platser, en variant per källa (GIV-KORT-1 och GIV-KORT-2): bytet till platsen går från A2M hit och hem till A2.3, och vänstern ligger vid skon (V2.3) medan högern lägger kortet. I filmen är vänstern oftast redan på väg med nästa kort i detta ögonblick. Svansarna (HEM-TILL-SKON, HEM-TILL-BYTET och HEM-TILL-VILAN) börjar här: i givens ruta där högern står stillast vid kortet, mellan att kortet ligger och att handen går (samlingens svansar, ruta; lyft-till-docka.ts svansensRuta), tal för tal och i givens fart |
-| A3DCm | Kortet har landat hos dealern | H3D + V2.3 | dealerns egna kortplats, kort m | finns | Ställningen vid dealerns kort 1–7. Första kortet har ett ankare per källa. Vid kort två ligger vänstern vid det dolda kortet medan högern vilar. |
+| A3DCm | Kortet har landat hos dealern | H3D + V1 | dealerns egna kortplats, kort m; vänstern vilar på filten framför kroppen | finns | Ställningen vid dealerns kort 1–7. Första kortet har ett ankare per källa; i Frasses ligger vänstern närmare skon. Vänstern vilar framför kroppen som hos båda dealrarna (H3D + V1 i mätningen), inte vid skon.Vid kort två ligger vänstern vid det dolda kortet medan högern vilar. |
 | A4D | Dealerns kort är upptagna | — | högern har tagit upp dealerns egna kort och håller dem | saknas | Klippunkt i insamlingen (AVSLUT), så att den kan spelas plats för plats i stället för som ett klipp per bord: A1>A4D>A4P4>A4P6>A1S, och bara platser med kort besöks. Dockan delar redan insamlingen i de här rutorna (dockan/editor/insamlingsklipp.ts, rundprovets insamlingsklipp); ankaret har ingen egen ställningsfil än, och greppet beror på hur många kort handen redan bär |
 | A4Pn | Korten på en plats är upptagna | — | plats n (1–7); högern har tagit upp platsens kort och håller dem med dem den redan bär | saknas | Klippunkt i insamlingen (AVSLUT), så att den kan spelas plats för plats i stället för som ett klipp per bord: A1>A4D>A4P4>A4P6>A1S, och bara platser med kort besöks. Dockan delar redan insamlingen i de här rutorna (dockan/editor/insamlingsklipp.ts, rundprovets insamlingsklipp); ankaret har ingen egen ställningsfil än, och greppet beror på hur många kort handen redan bär |
 
@@ -1394,7 +1394,7 @@ Båda händerna stilla samtidigt hos de riktiga dealrarna, de åtta vanligaste p
 | H1 + V1 | A1 | 14 gånger, 37,8 s | 2 gånger, 0,8 s |
 | H2 + V2.3 | — | 11 gånger, 25,2 s | — |
 | H1S + V1 | A1S | 6 gånger, 25,1 s | — |
-| H3D + V1 | — | 5 gånger, 3,3 s | 12 gånger, 9,9 s |
+| H3D + V1 | A3DCm | 5 gånger, 3,3 s | 12 gånger, 9,9 s |
 | H1 + V3Pn | — | 4 gånger, 4,4 s | 4 gånger, 7,1 s |
 
 ### Rörelserna, stadium för stadium
