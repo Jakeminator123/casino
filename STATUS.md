@@ -18,6 +18,20 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Dockan öppnar rörelseschemat. Källans namn och start- och slutankare står vid den valda rörelsen. Under Redigera kan du visa tre leder per finger. Filma använder kamera 4. Tagningar visar egna sparningar och inspelningar från den kameran vars rörelser stämmer med dagens filer. I Granska finns de sparade jämförelserna.
 - I **Svepa bordet** (A1S till A2.3) sveper en egen lugn hand med handflatan ned, längs Danilos väg över bordet och i hans takt (2026-12-02, efter din anteckning 343). I vilan under insatserna ligger högerhanden plant mot lådan med tummen bredvid pekfingret (anteckning 330).
 
+- **Grunddockan i varje ankare** finns som en samling att titta på, den enda referensen för vad ett ankare är: nio
+  ark med alla 62 ankare genom kamera 4 (2026-12-02).
+  [Öppna i Granska](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-ankare-kamera4-20261202). Viktors ark heter
+  "Viktors docka i varje ankare" och är underlaget för hans ankarbilder; ordet ankarbild gäller bara den betalda bilden av
+  en person. Vid dealerns egna kort vilar vänsterhanden framför kroppen, som hos båda dealrarna; schemat sa förut vid skon.
+- **Smårörelserna är ett lager för alla dockor och alla rörelser:** andning, överkropp, huvud, en fri hand och
+  blinkningar (var 2,5–5 s, aldrig ovanpå en som är mätt ur filmen). Alla fem är på i nya tagningar, de tonas till noll
+  i ankarna så att klipp går ihop, och en hand som håller eller rör ett kort lämnas i fred (`dockan/editor/rorelse.ts`
+  medLiv; läst i koden 2026-12-02, på din fråga).
+- **Kortborttagningen ändrar inte längre färgen** (dina anteckningar 342 och 344): utanför de borttagna korten är
+  bilden den levererade filmens, och lådan töms av ett eget verktyg. Film 04 i
+  [provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-utan-liggande-kort-kamera4-20261202&fil=04-oppningsgiven-samma-gront.mp4)
+  visar öppningsgiven; klippen görs om i natt.
+
 - Vilan är B sedan 2026-11-30: händerna plant på filten framför honom, och de rör sig lite i Väntan.
 - Sex korta slingor (0,8–1,8 s) går genom vilan, var och en med en liten egen handrörelse, spelade i en skriven
   ordning så att ingen följer på sig själv. Rörelserna är små: de syns i närbild men knappt genom livebordets kamera.
@@ -73,9 +87,22 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 - **Spelets uppspelning** (steg 4 i `PROJEKTET.md`). Indelningen i ankare och stadium är officiell sedan 2026-12-02:
   ett klipp skrivs som stadium och två ankare (`GIV A2M>A3P4C1`), och regeln står i `dockan/rorelsekatalog.json`
-  (begreppen skrivs och korten). Det som väntar på dig: ditt ja till de betalda ankarbilderna av Viktor från kamera 4,
-  en bild per ankare och omkring 9 krediter per bild enligt pristabellen, och två val som följer av att korten är ett
-  lager: hur det dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller filmas.
+  (begreppen skrivs och korten). Gjort på ditt ord 2026-12-02: Viktors fyra första ankarbilder från kamera 4 (vilan,
+  redo vid skon, handbytet, första kortet på plats 4; 8 krediter var) och en film genom dem i två upplösningar (57 och
+  85 krediter), bild 12–17 i provet `viktor-ankarbilder-kamera4-20261202`. Filmen (16) har din Bra (nr 347). Inga fler
+  ankarbilder eller filmer beställs förrän grunddockans hand är vald och handen vänder kortet rätt, eftersom filmen
+  följer dockan. Det som väntar på dig: **handens storlek**
+  ([tre storlekar att välja mellan](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-hand-tre-storlekar-20261202);
+  handen är i dag en genomsnittlig mans, 18,9 × 8,8 cm, på en smal kropp), och två val som följer av att korten
+  är ett lager: hur det dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller filmas.
+  **Nästa steg i koden, inte påbörjat:** spelets ordnare för film, en ren funktion från spelets händelser (GIV P4,
+  GIV D, SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA) till en väg genom ankarena och de av en persons klipp som täcker
+  den, med vad som saknas i ord. Viktors register från kamera 4 har 233 klipp i 142 skrivningar och räcker till en hel
+  öppningsgiv, pekningar, vändningen, marker och insamlingen. Det registret inte har (läst ur registret 2026-12-02,
+  inte prövat med en ordnare): ingen slinga i väntan A1V (`VILA A1V>A1V`), och vägen från ett kort hem till skon finns
+  bara för kort 1 och 2 på plats 6 och 7 och i sju klipp där given och vägen hem är ett stycke; efter kort 3–6 går
+  handen annars bara vidare till nästa handbyte. En träff under spelarens tur följd av väntan går alltså för de flesta
+  kort inte att spela än.
 - **Filmen av livebordet finns på en enda disk.** Den får inte läggas på nätet (regel 3), så den ligger inte i Git
   som resten. En kopia på en yttre disk görs på ditt ord.
 - **Tre Grok-granskningar i Cursor Cloud.** Du har godkänt de nio bildarken för öppningsgiven och spelarbesluten, dealerns egna kort och vändningen samt insamlingen och släppet. Uppladdningen väntar på filåtkomst för tillägget i Chrome. [Granskningsunderlaget](dockan/OVERLAMNING.md#när-du-tar-över).
