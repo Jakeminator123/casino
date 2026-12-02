@@ -69,7 +69,7 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   Rundan (`GET /api/rundprov`) visar tre vägar från öppningsgiven till vilan: spelarnas tur, alla spelare spricker och omedelbar dealerblackjack. Välj kortantal per hand, klicka på ett stadium och stanna vid dess ankare. Öppna hela sekvensen eller samma ögonblick i Dockan. Digitala insatser och en hand per plats.
   `node studion/verktyg/prova-rundkort.ts viktor` spelar alla 216 kortkombinationer med dealern, plats 1 och plats 5, och därefter ett fullsatt bord med 56 kort.
 - **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren. Sidan läser bara.
-- **Granska** (`GET /api/proofs`): proven i `../domen/prov/` (`?prov=<mapp>`); talet i menyn är proven utan hans ord.
+- **Granska** (`GET /api/proofs`) visar proven i `../domen/prov/` (`?prov=<mapp>`). Talet i menyn är proven utan Jakobs ord. Bildrutor i kapitel räknas vid filmens egen bildtakt. Ange avvikande filmer i `proof.json` under `fpsByFile` med filnamnet som nyckel. Övriga filmer använder `film.fps`.
 - **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.
 - **Scenen**: 3D-sidan (`../scenen/`) i en ram; ett utseende sparas under ett namn (`/api/scene-presets`), och
   `?forval=<namn>` väljer.

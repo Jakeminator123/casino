@@ -21,7 +21,7 @@ node studion/verktyg/rorelsetrad.ts ../casino-rorelsetrad.html
 | Grunddockans katalog | 22/22 spelbara familjer i åtta stadier, med 395 skilda rörelsefiler. En fil kan täcka både en giv och handens väg hem. |
 | Grunddockans filmunderlag | Nya inspelningar görs från kamera 4. Den lokala jämförelsen av insamlingen visar klipp 13 och dagens rörelse från samma kamera, med tolv kort i ruta 135. Trädet kontrollerar kamera, rörelseversion och klipplängd. Det anger äldre filmer och andra kameror vid sina varianter. Kör om kontrollen när rörelser eller prov ändras. |
 | Rundans vägar | En vanlig runda med spelarbeslut, alla spelare spricker och dealerblackjack direkt. En hand per aktiv plats. Split saknar egna ankare och kortlägen. Extrakortet för dubbling går att spela. Fysiska marker finns som separata rörelser. |
-| Viktor från kamera 4 | Tre dockinspelningar täcker alla 22 familjer i 34 kapitel. Före den 2 december omfattade bevarade personfilmer fem familjer. Jakob gav sekvens 02 Bra som grund. Med den nya 16-kortsrundan och två levererade markerfilmer finns nu 18 familjer i personfilm. Den rättade 16-kortsrundan börjar med tom slask och har 53 småklipp. Markerfilmen har 14. Ett provbygge av 56-kortsrundans första 36 kapitel är verifierat. [Filmer, skarvar och återstående beställningar](../filmen/VIKTOR.md). |
+| Viktor från kamera 4 | Viktor har personfilm för samtliga 22 familjer. Tolv av tolv nya filmer är hämtade och verifierade mot Runways kvitton. Helrundan med 56 kort har 162 småklipp. Den med 16 kort har 53. Den lugnare insamlingen med två kort på plats 4 och fem på plats 5 är demonstrerad som två upptag följda av ett slasksläpp. [Viktors filmer och spelvillkor](../filmen/VIKTOR.md). |
 
 ## Validera från källan till bilden
 
