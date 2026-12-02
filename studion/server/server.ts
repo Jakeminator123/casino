@@ -118,6 +118,7 @@ export function studioServer(port:number,token:string=randomUUID()){
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,port,tabs.isOpen);return;} // Biblioteket (studion/server/lager-routes.ts): the map of all that is stored (lagret/karta.ts), and his hard removal (lagret/radera.ts), Prov's "Ta bort provet" among it.
    if(url.pathname==='/api/kallsegment'||url.pathname.startsWith('/api/kallsegment/')){await (await import('./kallsegment-routes.ts')).handleKallsegment(req,res,url);return;}
    if(url.pathname==='/api/klipp'){await (await import('./klipp-routes.ts')).handleKlipp(req,res);return;} // The 3D scene's dealers (studion/server/klipp-routes.ts): the cut-out sequences under filmen/klipp/, whose files adresser.ts hands out. Reads only.
+   if(url.pathname==='/api/filmregister'||url.pathname.startsWith('/api/filmregister/')){await (await import('./film-routes.ts')).handleFilmregister(req,res,url,port,tabs.isOpen);return;} // Karta (studion/server/film-routes.ts): a person's clips per sekvens from the film register, and his choice of förval or variant, written from his own tab only.
    if(url.pathname==='/api/kortlagen'){
     if(req.method!=='GET'){res.writeHead(405,{Allow:'GET'}).end();return;}
     res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');
