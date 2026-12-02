@@ -108,9 +108,13 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 - **Förval, variant eller bort, styrt i Karta** (ditt ord 2026-12-02): för varje sekvens ska du i Karta se vad som
   finns (rörelsens varianter, dockans inspelningar, personens klipp, och om de är aktuella), välja vilken som är
-  förval och vilka som sparas som varianter, och ta bort resten. Klart i dag: valet går att spara för en persons
-  klipp (filmregistret), och ingen städning tar ett förval eller en variant. Kvar: knapparna i Karta, och samma val
-  för grunddockans rörelser och dockans inspelningar.
+  förval och vilka som sparas som varianter, och ta bort resten. Klart för en persons klipp: Karta har fliken
+  [Klippen](http://127.0.0.1:4319/studio/karta/?vy=klipp), där varje tagning har Förval, Variant och Bort, går att
+  spela där den är skuren, och säger "gjord före dagens rörelse" när den inte är aktuell. De åtta sekvenser där det
+  finns något att välja mellan står först. Valet sparas bara från din egen flik, och ingen städning tar ett förval
+  eller en variant; Bort betyder att klippet aldrig spelas, och går att ångra. Inte prövat: ett val som går igenom,
+  eftersom en agents sida vägras. Kvar: samma tre val för grunddockans rörelser och dockans inspelningar (raden är
+  byggd för att användas där också).
 - Frasse: armen går 2 cm in i bålen genom hela hans giv, och tummen går genom kortet i tre rutor efter handbytet.
 - Filmer från alla sju kameror, och efterarbetet för en hel film: utskärningen och riktiga kort.
 

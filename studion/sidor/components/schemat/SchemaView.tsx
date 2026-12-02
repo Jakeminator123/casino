@@ -16,6 +16,7 @@ import { Button, ErrorState, Panel, SegmentedControl, Skeleton, Tabs, buttonClas
 import { AnchorSheet, MotionSheet } from "./MotionSheet";
 import { LIVSDELAR, valdaLivsdelar, type Livsdel } from "../../../../dockan/editor/livsdelar.ts";
 import { Kallsegmentslista } from "./Kallsegmentslista";
+import { Klippval } from "./Klippval";
 import { BordetsKort } from "./BordetsKort";
 import { RundansKarta } from "./RundansKarta";
 import { Smarorelser } from "./Smarorelser";
@@ -42,6 +43,7 @@ export function SchemaView() {
   const { params, set } = useAddress();
   const vy = params.get("vy") ?? (params.has("stadium") || params.has("ankare") || params.has("rorelse") || params.has("saknas") ? "schema" : "bord");
   const kallvy = vy === "kallsegment";
+  const klippvy = vy === "klipp";
   const [schema, setSchema] = useState<Schema | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -92,10 +94,12 @@ export function SchemaView() {
       }
     >
       <Tabs label="Visa i Karta" value={vy} onChange={vy => set({vy, rorelse: null, kortplats: null, ankare: null})} items={[
-        {value: "bord", label: "Bordet"}, {value: "runda", label: "Rundan"}, {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"},
+        {value: "bord", label: "Bordet"}, {value: "runda", label: "Rundan"}, {value: "schema", label: "Schemat"}, {value: "kallsegment", label: "Källsegment"}, {value: "klipp", label: "Klippen"},
       ]} className="mb-4 flex-wrap max-sm:gap-0 max-sm:[&>button]:px-2" />
       {kallvy ? (
         <Kallsegmentslista params={params} satt={set} round={round} retry={() => setRound((n) => n + 1)} />
+      ) : klippvy ? (
+        <Klippval params={params} satt={set} round={round} retry={() => setRound((n) => n + 1)} stadier={schema?.stadier ?? []} />
       ) : error ? (
         <ErrorState title="Schemat kunde inte läsas" error={error} onRetry={() => setRound((n) => n + 1)} />
       ) : !schema || !docka ? (
@@ -159,7 +163,7 @@ export function SchemaView() {
           </>}
         </div>
       )}
-      {!kallvy && schema && docka ? (
+      {!kallvy && !klippvy && schema && docka ? (
         <>
           <MotionSheet liv={liv} onLiv={valjLiv} schema={schema} id={rorelse} kortplats={params.get("kortplats")} docka={docka.id} onClose={() => set({ rorelse: null, kortplats: null })} onAnchor={pickAnchor} />
           <AnchorSheet schema={schema} id={ankare} docka={docka.id} onClose={() => set({ ankare: null })} onPick={pick} />

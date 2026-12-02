@@ -1,0 +1,101 @@
+// Karta, Klippen: ordningen av sekvenserna, vad raden med tre val visar, att ett val av det redan valda blir inget, hur en
+// sekvens skrivs och vad som skiljer två med samma skrivning, och att serverns nej kommer fram i ord
+// (studion/sidor/lib/klippval.ts och lib/valrad.ts).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {bordetFore, bordetsSkillnad, klippen, klippetsFilm, klippetsOm, medSekvens, ordnaSekvenser, registretsNamn, sekvensNamn, sparaKlippval, type KlippRad, type SekvensRad} from '../sidor/lib/klippval.ts';
+import {INTE_AKTUELL, VAL_ORD, nastaVal, radensVisning} from '../sidor/lib/valrad.ts';
+
+const klipp = (id: string, o: Partial<KlippRad> = {}): KlippRad => ({
+  id, kalla: null, val: null, aktuell: true, original: 'runda', rutor: [0, 23], fps: 24, antal: 24, efterarbete: null, bundenTill: null, omdome: null,
+  skuren: null, snitt: null, ...o,
+});
+const sekvens = (skrivs: string, bord: string | null, o: Partial<SekvensRad> = {}): SekvensRad => ({
+  sekvens: bord === null ? skrivs : `${skrivs} | ${bord}`, skrivs, forval: null, varianter: [], bort: [], oklassade: [], ...o,
+});
+
+test('sekvenserna med något att välja mellan står först, sedan de med ett klipp, i registrets ordning', () => {
+  const a = sekvens('VILA A1>A1', ' | hand 0 | slask 7', {oklassade: [klipp('x/1')]});
+  const b = sekvens('REDO A1>A2.3', 'D.C1 | hand 0 | slask 0', {forval: klipp('y/2', {val: 'forval'}), varianter: [klipp('y/1', {val: 'variant'})]});
+  const c = sekvens('GIV A2.3>A2M', 'D.C1 | hand 0 | slask 0', {bort: [klipp('z/1', {val: 'bort'})]});
+  const d = sekvens('GIV A2M>A3P4C1', 'D.C1 | hand 1 | slask 0', {oklassade: [klipp('w/1')], bort: [klipp('w/2', {val: 'bort'})]});
+  assert.deepEqual(ordnaSekvenser([a, b, c, d]), {attValja: [b, d], ettKlipp: [a, c]});
+  // Klippen i sekvensen står i en fast ordning, vad han än väljer: raden flyttar sig inte under musen.
+  assert.deepEqual(klippen(b).map(k => k.id), ['y/1', 'y/2']);
+  assert.deepEqual(klippen(d).map(k => k.id), ['w/1', 'w/2']);
+  const ny = {...b, forval: klipp('y/1', {val: 'forval'}), varianter: [klipp('y/2', {val: 'variant'})]};
+  assert.deepEqual(medSekvens([a, b, c], ny), [a, ny, c]);
+});
+
+test('ett klipp som inte är aktuellt säger det på raden, också som förval; knapparna är de tre valen', () => {
+  const v = radensVisning({aktuell: false, val: 'forval'});
+  assert.equal(v.marke, INTE_AKTUELL);
+  assert.equal(INTE_AKTUELL, 'gjord före dagens rörelse');
+  assert.deepEqual(v.knappar.map(k => [k.ord, k.tryckt]), [['Förval', true], ['Variant', false], ['Bort', false]]);
+  assert.match(v.knappar[0].titel, /ta bort valet/);
+  assert.equal(radensVisning({aktuell: false, val: null}).marke, INTE_AKTUELL);
+  assert.equal(radensVisning({aktuell: true, val: 'bort'}).marke, null);
+  assert.deepEqual(Object.values(VAL_ORD), ['Förval', 'Variant', 'Bort']);
+});
+
+test('ett val av det redan valda tar bort valet; ett annat val ersätter det', () => {
+  assert.equal(nastaVal('forval', 'forval'), null);
+  assert.equal(nastaVal('bort', 'bort'), null);
+  assert.equal(nastaVal(null, 'variant'), 'variant');
+  assert.equal(nastaVal('variant', 'forval'), 'forval');
+});
+
+test('en sekvens skrivs med stadiets namn och ankarena med pilar; utan schemat står stadiets id', () => {
+  const stadier = [{id: 'GIV', namn: 'Ett kort ut'}, {id: 'SPELARENS TUR', namn: 'Mot spelaren'}, {id: 'AVSLUT', namn: 'Rundan görs upp'}];
+  assert.deepEqual(sekvensNamn('GIV A2M>A3P4C1', stadier), {stadium: 'Ett kort ut', plats: null, ankare: 'A2M → A3P4C1'});
+  assert.deepEqual(sekvensNamn('SPELARENS TUR P4 A1V>A1V', stadier), {stadium: 'Mot spelaren', plats: 'plats 4', ankare: 'A1V → A1V'});
+  assert.deepEqual(sekvensNamn('AVSLUT P4 ut A1>A1', stadier), {stadium: 'Rundan görs upp', plats: 'plats 4, ut', ankare: 'A1 → A1'});
+  assert.deepEqual(sekvensNamn('GIV A2.3>A2M>A3P4C1'), {stadium: 'GIV', plats: null, ankare: 'A2.3 → A2M → A3P4C1'});
+  assert.deepEqual(sekvensNamn('något annat'), {stadium: 'något annat', plats: null, ankare: ''});
+});
+
+test('två sekvenser med samma skrivning skiljs åt av bordet före, kort; en ensam skrivning får inget', () => {
+  const sex = sekvens('VILA A1V>A1', 'D.C1 D.C2 P4.C1 P4.C2 P6.C1 P6.C2 | hand 0 | slask 0 | rygg D.C2');
+  const sju = sekvens('VILA A1V>A1', 'D.C1 D.C2 P4.C1 P4.C2 P4.C3 P6.C1 P6.C2 | hand 0 | slask 0 | rygg D.C2');
+  const ensam = sekvens('GIV A2M>A3P4C1', 'P4.C1 | hand 1 | slask 0');
+  const lager = sekvens('VILA A1>A1', null);
+  assert.deepEqual(bordetFore(sex), {filten: ['D.C1', 'D.C2', 'P4.C1', 'P4.C2', 'P6.C1', 'P6.C2'], hand: 0, slask: 0, rygg: ['D.C2'], marker: null});
+  assert.deepEqual(bordetFore(sekvens('VILA A1S>A1', ' | hand 0 | slask 7')), {filten: [], hand: 0, slask: 7, rygg: [], marker: null});
+  assert.equal(bordetFore(lager), null);
+  const s = bordetsSkillnad([sex, sju, ensam, lager]);
+  assert.equal(s.get(sex.sekvens), '6 kort på filten');
+  assert.equal(s.get(sju.sekvens), '7 kort på filten');
+  assert.equal(s.has(ensam.sekvens), false);
+  assert.equal(s.has(lager.sekvens), false);
+  // Bara slasken skiljer, och ett tomt bord.
+  const tom = sekvens('VILA A1S>A1', ' | hand 0 | slask 7'), full = sekvens('VILA A1S>A1', ' | hand 0 | slask 56');
+  assert.deepEqual([...bordetsSkillnad([tom, full]).values()], ['7 i slasken', '56 i slasken']);
+  // Lika många kort men olika: korten som de andra inte har, i hans ord.
+  const p1 = sekvens('TILLBAKA A3P4C1>A2M', 'P1.C1 P4.C1 | hand 0 | slask 0'), p2 = sekvens('TILLBAKA A3P4C1>A2M', 'P2.C1 P4.C1 | hand 0 | slask 0');
+  const p3 = sekvens('TILLBAKA A3P4C1>A2M', 'P4.C1 | hand 0 | slask 0');
+  const t = bordetsSkillnad([p1, p2, p3]);
+  assert.equal(t.get(p1.sekvens), '2 kort på filten, med plats 1, kort 1');
+  assert.equal(t.get(p2.sekvens), '2 kort på filten, med plats 2, kort 1');
+  assert.equal(t.get(p3.sekvens), '1 kort på filten');
+});
+
+test('raden säger källan och längden, spelar den skurna filen och annars snittet', () => {
+  assert.equal(klippetsOm(klipp('a', {kalla: 'danilo', antal: 31, fps: 24})), 'Danilo · 1,3 s');
+  assert.equal(klippetsOm(klipp('a', {antal: null})), '');
+  assert.equal(klippetsFilm(klipp('a', {skuren: '/filmen/klipp/v/p/a--tom-slask.mp4', snitt: '/filmen/klipp/v/p/a.mp4'})), '/filmen/klipp/v/p/a--tom-slask.mp4');
+  assert.equal(klippetsFilm(klipp('a', {snitt: '/filmen/klipp/v/p/a.mp4'})), '/filmen/klipp/v/p/a.mp4');
+  assert.equal(klippetsFilm(klipp('a')), null);
+  assert.equal(registretsNamn({person: 'viktor-berg', kamera: 'plats4'}), 'Viktor Berg, kamera 4');
+});
+
+test('valet skickas med fliken, och serverns nej kommer fram i ord', async () => {
+  let skickat: {url: string; body: unknown} | null = null;
+  const nej = (async (url: string, init: RequestInit) => {
+    skickat = {url, body: JSON.parse(String(init.body))};
+    return new Response(JSON.stringify({error: 'Valet är Jakobs: det sparas bara från hans flik i studion, inte från en agents sida.'}), {status: 403});
+  }) as unknown as typeof fetch;
+  await assert.rejects(sparaKlippval('viktor-berg', 'plats4', 'r/1', null, nej), /Valet är Jakobs/);
+  assert.deepEqual(skickat, {url: '/api/filmregister/viktor-berg/plats4', body: {id: 'r/1', val: null, flik: null}});
+  const tyst = (async () => { throw new Error('nätet'); }) as unknown as typeof fetch;
+  await assert.rejects(sparaKlippval('viktor-berg', 'plats4', 'r/1', 'forval', tyst), /Servern svarar inte/);
+});

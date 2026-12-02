@@ -49,7 +49,7 @@ export const getFraga = (id: string) => fetch(labUrl(`/api/lager/fraga?id=${enco
  * Jakobs bara när en flik med det id:t håller sin ström öppen; en agents sida (?robot=1, headless Chrome) har ingen, och
  * kvittot säger då att det var en agents sida.
  */
-const flik = () => (typeof window !== "undefined" ? (window as { dealerFlik?: string }).dealerFlik ?? null : null);
+export const flik = () => (typeof window !== "undefined" ? (window as { dealerFlik?: string }).dealerFlik ?? null : null);
 export const radera = (id: string, andra: boolean) =>
   fetch(labUrl("/api/lager/radera"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, andra, flik: flik() }) }).catch(() => null).then((r) => answer<Raderat>(r, "Raderingen"));
 /** Adressen till en fil; liten: en liten bild av den (en ruta ur en film), som rutorna visar. */

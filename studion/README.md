@@ -6,6 +6,9 @@ ser på dem. Reglerna för arbete här står i [AGENTS.md](AGENTS.md), läget i 
 ```
 studion/
   sidor/      studion själv (Next.js, React, Tailwind): app/, components/, lib/, scripts/; byggs till sidor/out/
+    components/val/ValRad.tsx    en rad med tre val, Förval, Variant och Bort, för en sak i en sekvens (vet inget om var saken kommer
+                                 ifrån); reglerna i lib/valrad.ts
+    lib/klippval.ts              Karta, Klippen (components/schemat/Klippval.tsx): ordningen, hur en sekvens skrivs, läsningen och valet
   server/     servern på http://127.0.0.1:4319
     server.ts          startar, stoppar och svarar; står i repots rot, så en adress är filens väg i repot
     adresser.ts        varje adress som lämnas ut och filen bakom den, en och en (inget lämnas ut för att det ligger i en mapp),
@@ -76,10 +79,11 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   Rundan (`GET /api/rundprov`) visar spelarnas tur, en runda där alla spelare spricker och omedelbar dealerblackjack. Välj kortantal per hand, klicka på ett stadium och stanna vid dess ankare. **Spela stegets inspelning** öppnar klippet för samma rörelse, klippt vid stegets slut. För insamlingen matchas även korten på bordet. Hela sekvensen och samma ögonblick går att öppna i Dockan. Digitala insatser och en hand per plats.
   Varje stegs `fore` och `efter` och varje inre handbytes `kortlage` kommer från den visade dockrutan. De anger kortens platser, händer, ryggar och slask. En oklar gräns har `sakert: false` och `friVaxling: false`. Samma lägen följer med i `rundfilm.json`.
   `node studion/verktyg/prova-rundkort.ts viktor` spelar alla 216 kortkombinationer med dealern, plats 1 och plats 5, och därefter ett fullsatt bord med 56 kort.
-  En persons klipp per sekvens ur filmregistret (`GET /api/filmregister` listar registren, `GET /api/filmregister/<person>/<kamera>`
-  ger ett, `server/film-routes.ts`): förvalet, varianterna och de oklassade, om de är aktuella och den skurna filen när den finns.
-  Hans val sparas med `POST` till samma adress (`{id, val: "forval" | "variant" | "bort" | null, flik}`), bara från en flik som servern
-  själv håller öppen; en agents sida och ett anrop utan sida vägras med ord, och inget skrivs.
+  Fliken Klippen (`?vy=klipp`) visar en persons klipp per sekvens ur filmregistret (`GET /api/filmregister` listar registren,
+  `GET /api/filmregister/<person>/<kamera>` ger ett, `server/film-routes.ts`): sekvenserna med något att välja mellan först, de med ett
+  klipp hopfällda, och per klipp filmen, om det är gjort före dagens rörelse och raden Förval, Variant, Bort. Valet sparas med `POST` till
+  samma adress (`{id, val: "forval" | "variant" | "bort" | null, flik}`), bara från en flik som servern själv håller öppen; en agents
+  sida och ett anrop utan sida får nejet i ord på raden, och inget skrivs.
 - **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren, dag för dag med de
   äldre dagarna ihopfällda; beskrivningen utan filnamn och anropets namn när musen står på raden. Sidan läser bara.
 - **Granska** (`GET /api/proofs`) öppnar kön **Att bedöma**. Talet i menyn räknar prov med något kvar att besvara. I `proof.json` anger `takes` vilka filer som väntar på Jakob. Övriga filer är jämförelseunderlag. En tom lista gör hela provet till underlag. Äldre prov utan lista behåller sin tidigare bedömning. En filfråga kan stå efter första meningen i dess `labels`. Bildrutor i kapitel använder filmens egen bildtakt från `fpsByFile` eller `film.fps`.
