@@ -12,6 +12,9 @@
 //              snitt, och hans omdöme. Klippet skärs ur originalet efter raden (original, rutor, fps, efterarbete) och är
 //              ingen källa: fältet fil säger bara var en färdig skuren fil råkar ligga i dag, och får saknas.
 //   ankarbild  en betald bild för ett ankare: filen, dess sha256, order, krediter och bordets läge i bilden.
+// Hans val står på klippraden (val): förvalet är klippet som spelas för sin sekvens, en variant är en alternativ tagning
+// av samma sekvens som han har sparat (Jakob 2026-12-02). Ingen städning tar ett förval eller en variant; ett klipp utan
+// val är oklassat. Sekvensen är hur klippet skrivs, och bordet före när korten är i bilden (sekvensAv).
 // "Aktuell" lagras inte: läsaren räknar den ur radens märke mot dagens rörelsefil, som tagningarna räknar det
 // (dockan/editor/tagning.ts inspelningsmarken, som är rorelsensMarke). Prövningen håller varje "skrivs" mot rörelseschemat
 // (dockan/rorelsekatalog.json, begreppet skrivs), så att registret och schemat inte kan glida isär; den ger en lista fel i
@@ -55,22 +58,49 @@ export type Original = {slag: 'original'; id: string; fil: string; sha256: strin
  * (yuv420p, som ffmpeg -pix_fmt yuv420p -f rawvideo avkodar den). bundenTill: klippet som måste spelas före (fore) eller
  * efter (efter) det här, där skarven bara håller mot just det. efterarbete: det som gjordes med originalets rutor utöver
  * snittet, vid namn och version (tom-slask: slasken hålls tom tills bunten landar). fil: en färdig skuren fil, om en finns.
+ * val: hans val för klippet i dess sekvens, förvalet (det som spelas; högst ett per sekvens) eller en variant (en alternativ
+ * tagning som sparas); utelämnat för ett oklassat klipp.
  */
+export type KlippVal = 'forval' | 'variant';
 export type Klipp = {
   slag: 'klipp'; id: string; skrivs: string; plats?: Plats; kalla?: Kalla; riktning?: 'ut' | 'in';
   korten: 'i bilden' | 'lager'; fore?: Bord; efter?: Bord;
   original: string; rutor: [number, number]; fps: number; dockrutor: [number, number]; dockfps: number; rorelse: string; marke: string;
-  bild?: [string, string]; bundenTill?: {fore?: string; efter?: string}; efterarbete?: {namn: string; version: number}; omdome?: number[]; fil?: string;
+  bild?: [string, string]; bundenTill?: {fore?: string; efter?: string}; efterarbete?: {namn: string; version: number}; val?: KlippVal; omdome?: number[]; fil?: string;
 };
 export type Ankarbild = {slag: 'ankarbild'; id: string; ankare: string; fil: string; sha256: string; order: string; krediter: number; bord: Bord; omdome?: number[]};
 export type Rad = Original | Klipp | Ankarbild;
 export type Register = {rader: Rad[]};
 
+/**
+ * Sekvensen ett klipp upptar: hur det skrivs, och bordet före när korten är i bilden (två klipp som skrivs lika men börjar
+ * med olika kort på bordet går inte att byta mot varandra; med korten som lager är skrivningen hela sekvensen).
+ */
+export function sekvensAv(k: Pick<Klipp, 'skrivs' | 'korten' | 'fore'>): string {
+  if (k.korten !== 'i bilden' || !k.fore) return k.skrivs;
+  const b = k.fore;
+  return `${k.skrivs} | ${[...(b.paFilten ?? [])].sort().join(' ')} | hand ${b.iHanden} | slask ${b.iSlasken}${b.kortMedRyggUpp?.length ? ` | rygg ${[...b.kortMedRyggUpp].sort().join(' ')}` : ''}${b.treMarker ? ` | marker ${b.treMarker}` : ''}`;
+}
+/** Klippen i en sekvens: förvalet (det som spelas), varianterna (alternativa tagningar han har sparat) och de oklassade. */
+export type Sekvens<T extends Klipp = Klipp> = {sekvens: string; skrivs: string; forval: T | null; varianter: T[]; oklassade: T[]};
+/** Registrets klipp per sekvens, i den ordning sekvenserna först står i registret. */
+export function sekvenser<T extends Klipp>(rader: readonly (T | Original | Ankarbild)[]): Sekvens<T>[] {
+  const per = new Map<string, Sekvens<T>>();
+  for (const r of rader) {
+    if (r.slag !== 'klipp') continue;
+    const k = r as T, nyckel = sekvensAv(k);
+    const s = per.get(nyckel) ?? {sekvens: nyckel, skrivs: k.skrivs, forval: null, varianter: [], oklassade: []};
+    if (k.val === 'forval' && !s.forval) s.forval = k; else if (k.val === 'variant' || k.val === 'forval') s.varianter.push(k); else s.oklassade.push(k);
+    per.set(nyckel, s);
+  }
+  return [...per.values()];
+}
+
 /** Fälten för varje slags rad, i den ordning de skrivs; inga andra får stå där. */
 const FALT: Record<Rad['slag'], readonly string[]> = {
   original: ['slag', 'id', 'fil', 'sha256', 'order', 'krediter', 'dockinspelning', 'tagning', 'fps', 'omdome'],
   klipp: ['slag', 'id', 'skrivs', 'plats', 'kalla', 'riktning', 'korten', 'fore', 'efter', 'original', 'rutor', 'fps', 'dockrutor', 'dockfps',
-    'rorelse', 'marke', 'bild', 'bundenTill', 'efterarbete', 'omdome', 'fil'],
+    'rorelse', 'marke', 'bild', 'bundenTill', 'efterarbete', 'val', 'omdome', 'fil'],
   ankarbild: ['slag', 'id', 'ankare', 'fil', 'sha256', 'order', 'krediter', 'bord', 'omdome'],
 };
 const BORDETS = ['paFilten', 'iHanden', 'iSlasken', 'kortMedRyggUpp', 'treMarker', 'bordslageOkant'];
@@ -243,7 +273,7 @@ export function provaRegister(register: unknown, katalog: Katalog): string[] {
   const fel: string[] = [];
   for (const k of Object.keys(register)) if (k !== 'rader') fel.push(`Registret har fältet ${k}, som formen inte har.`);
   const f = formerAv(katalog), rader = register.rader as unknown[];
-  const ider = new Map<string, Json>();
+  const ider = new Map<string, Json>(), forval = new Map<string, string>();
   rader.forEach((r, i) => { if (sak(r) && typeof r.id === 'string') { if (ider.has(r.id)) fel.push(`Rad ${i + 1}: id ${r.id} finns redan.`); else ider.set(r.id, r); } });
   rader.forEach((r, i) => {
     const vem = `Rad ${i + 1}${sak(r) && typeof r.id === 'string' ? ` (${r.id})` : ''}`, sag = (t: string) => fel.push(`${vem}: ${t}.`);
@@ -297,6 +327,11 @@ export function provaRegister(register: unknown, katalog: Katalog): string[] {
     if (r.efterarbete !== undefined && !(sak(r.efterarbete) && Object.keys(r.efterarbete).every(k => k === 'namn' || k === 'version')
       && typeof r.efterarbete.namn === 'string' && EFTERARBETE.test(r.efterarbete.namn) && heltal(r.efterarbete.version, 1))) sag('efterarbete ska vara {namn, version} med ett namn i små bokstäver och en version från 1');
     stig('fil', false);
+    if (r.val !== undefined && r.val !== 'forval' && r.val !== 'variant') sag('val ska vara forval eller variant, eller utelämnas för ett oklassat klipp');
+    if (r.val === 'forval' && typeof r.skrivs === 'string') {
+      const nyckel = sekvensAv(r as unknown as Klipp), forra = forval.get(nyckel);
+      if (forra) sag(`sekvensen ${r.skrivs} har redan förvalet ${forra}: högst ett klipp är förval, de andra är varianter`); else forval.set(nyckel, String(r.id));
+    }
     if (r.bundenTill !== undefined) {
       const b = r.bundenTill;
       if (!sak(b) || !Object.keys(b).length || Object.keys(b).some(k => k !== 'fore' && k !== 'efter')) { sag('bundenTill ska vara {fore, efter} med minst ett av dem'); return; }
@@ -393,4 +428,22 @@ export async function skrivFilmregister(person: string, kamera: string, andra: (
     if (!(await replaceText(fil, somText(ny), fore, rel))) throw new StoreError(409, `${rel} ändrades medan det skrevs. Inget är ändrat; försök igen.`);
     return ny;
   });
+}
+
+/**
+ * Hans val för ett klipp i dess sekvens, skrivet under låset: förval (det som spelas), variant (en alternativ tagning som
+ * sparas) eller null (oklassat igen). Ett nytt förval gör sekvensens förra förval till en variant: det han en gång har valt
+ * sparas tills han själv säger annat. Ett klipp som inte finns i registret är ett fel i ord (404).
+ */
+export async function valjKlipp(person: string, kamera: string, id: string, val: KlippVal | null, rot = CASINO): Promise<Register> {
+  return skrivFilmregister(person, kamera, reg => {
+    const klippet = reg.rader.find(r => r.id === id);
+    if (!klippet || klippet.slag !== 'klipp') throw new StoreError(404, `Klippet ${id} finns inte i filmregistret för ${person} från ${kamera}.`);
+    const sekvens = sekvensAv(klippet);
+    return {rader: reg.rader.map((r): Rad => {
+      if (r.slag !== 'klipp') return r;
+      if (r.id === id) { const {val: _forr, ...utan} = r; return val ? {...utan, val} : utan; }
+      return val === 'forval' && r.val === 'forval' && sekvensAv(r) === sekvens ? {...r, val: 'variant'} : r;
+    })};
+  }, rot);
 }

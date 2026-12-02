@@ -10,7 +10,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {rorelsensMarke} from '../../dockan/editor/tagning.ts';
-import {allaFilmregister, arAktuell, katalogAv, lasFilmregister, lasKatalog, provaRegister, registretsFil, skrivFilmregister, skrivsFel, somText, type Register} from '../filmregister.ts';
+import {allaFilmregister, arAktuell, katalogAv, lasFilmregister, lasKatalog, provaRegister, registretsFil, sekvensAv, sekvenser, skrivFilmregister, skrivsFel, somText, valjKlipp, type Register} from '../filmregister.ts';
 import {CASINO, anvandningAv, pekarTexter} from '../karta.ts';
 import {fraga} from '../radera.ts';
 import {StoreError} from '../write-lock.ts';
@@ -172,6 +172,41 @@ test('the writer writes the whole text under the lock, refuses a register that d
   const ider = JSON.parse(readFileSync(fil, 'utf8')).rader.map((r: {id: string}) => r.id);
   assert.ok(ider.includes('a1-ett') && ider.includes('a1-tva'), 'one writer at a time: neither write is lost');
   await assert.rejects(skrivFilmregister('Viktor Berg', 'plats4', r => r, s.root), (e: unknown) => e instanceof StoreError && e.status === 400);
+});
+
+test('his choice stands on the clip: one förval per sekvens, a variant is kept, and a new förval makes the old one a variant', async (t) => {
+  // The sekvens is how the clip is written, and with the cards in the picture also the table before it.
+  const r = giltigt();
+  assert.equal(sekvensAv(rad(r, 'film-1/i-lagret') as never), 'REDO A1>A2.3', 'cards as a layer: the writing is the whole sekvens');
+  assert.notEqual(sekvensAv(rad(r, 'film-1/hem-till-bytet') as never), sekvensAv({...(rad(r, 'film-1/hem-till-bytet') as never as {skrivs: string; korten: 'i bilden'}), fore: bord(['P4.C1', 'P6.C1'])}),
+    'the same writing from another table is another sekvens');
+  // Two clips of one sekvens (cards as a layer in both): none chosen, then one förval and one variant.
+  rad(r, 'film-1/till-skon').korten = 'lager'; delete rad(r, 'film-1/till-skon').fore; delete rad(r, 'film-1/till-skon').efter;
+  const redo = () => sekvenser(r.rader).find(s => s.sekvens === 'REDO A1>A2.3')!;
+  assert.deepEqual([redo().forval, redo().varianter.length, redo().oklassade.length], [null, 0, 2]);
+  rad(r, 'film-1/till-skon').val = 'forval'; rad(r, 'film-1/i-lagret').val = 'variant';
+  assert.deepEqual(provaRegister(r, KATALOG), []);
+  assert.deepEqual([redo().forval?.id, redo().varianter.map(k => k.id), redo().oklassade.length], ['film-1/till-skon', ['film-1/i-lagret'], 0]);
+  assert.ok(somText(r).includes('"val":"forval"'), 'the choice is written on the row');
+  rad(r, 'film-1/i-lagret').val = 'forval';
+  assert.match(provaRegister(r, KATALOG).join(' '), /har redan förvalet film-1\/till-skon/, 'two förval in one sekvens do not hold');
+  rad(r, 'film-1/i-lagret').val = 'kanske';
+  assert.match(provaRegister(r, KATALOG).join(' '), /val ska vara forval eller variant/);
+
+  // Written under the lock: a new förval makes the former one a variant, and null takes the choice away.
+  const s = sandlada(); t.after(s.klar);
+  const start = giltigt();
+  rad(start, 'film-1/till-skon').korten = 'lager'; delete rad(start, 'film-1/till-skon').fore; delete rad(start, 'film-1/till-skon').efter;
+  await skrivFilmregister('viktor-berg', 'plats4', () => start, s.root);
+  const valen = async () => Object.fromEntries((await lasFilmregister('viktor-berg', 'plats4', s.root)).rader.filter(x => x.slag === 'klipp' && x.skrivs === 'REDO A1>A2.3').map(x => [x.id, (x as {val?: string}).val ?? null]));
+  await valjKlipp('viktor-berg', 'plats4', 'film-1/till-skon', 'forval', s.root);
+  assert.deepEqual(await valen(), {'film-1/till-skon': 'forval', 'film-1/i-lagret': null});
+  await valjKlipp('viktor-berg', 'plats4', 'film-1/i-lagret', 'forval', s.root);
+  assert.deepEqual(await valen(), {'film-1/till-skon': 'variant', 'film-1/i-lagret': 'forval'}, 'what he once chose is kept as a variant');
+  await valjKlipp('viktor-berg', 'plats4', 'film-1/till-skon', null, s.root);
+  assert.deepEqual(await valen(), {'film-1/till-skon': null, 'film-1/i-lagret': 'forval'});
+  await assert.rejects(valjKlipp('viktor-berg', 'plats4', 'film-1/finns-inte', 'variant', s.root), (e: unknown) => e instanceof StoreError && e.status === 404);
+  await assert.rejects(valjKlipp('viktor-berg', 'plats4', 'film-1', 'variant', s.root), (e: unknown) => e instanceof StoreError && e.status === 404, 'an original is no clip');
 });
 
 test('the map counts what a register names as used, so a proof it points into asks for his second click', () => {

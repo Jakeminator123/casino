@@ -106,6 +106,11 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Sedan**
 
+- **Förval, variant eller bort, styrt i Karta** (ditt ord 2026-12-02): för varje sekvens ska du i Karta se vad som
+  finns (rörelsens varianter, dockans inspelningar, personens klipp, och om de är aktuella), välja vilken som är
+  förval och vilka som sparas som varianter, och ta bort resten. Klart i dag: valet går att spara för en persons
+  klipp (filmregistret), och ingen städning tar ett förval eller en variant. Kvar: knapparna i Karta, och samma val
+  för grunddockans rörelser och dockans inspelningar.
 - Frasse: armen går 2 cm in i bålen genom hela hans giv, och tummen går genom kortet i tre rutor efter handbytet.
 - Filmer från alla sju kameror, och efterarbetet för en hel film: utskärningen och riktiga kort.
 
@@ -163,7 +168,8 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   `EFTERARBETEN` i `filmen/klipp.ts`); bildsummorna för skarvarna, som är tomma; att ett prov
   töms på media när han har svarat (proven är 2,7 GB, varav 782 MB zip-paket; 12 av de 14, 633 MB, är fil för fil
   kopior av det som ligger uppackat i samma prov, och frågan om de får gå väntar på honom); att en dockinspelning
-  går när rörelsen den visar har ändrats (97 av 143 användes inte av något 2026-12-02). Två undantag där: en
+  går när rörelsen den visar har ändrats (97 av 143 användes inte av något 2026-12-02). Tre undantag där: en
+  variant (en alternativ tagning av samma sekvens, som han har sparat) tas aldrig av en städning; en
   inspelning som ett prov öppnar med `?film=`, eller vars tagning ligger i provets `original/`, står kvar så länge
   provet finns, för den visar det han bedömde; och inget i `dockan/inspelningar/` rörs förrän chatten för spelets
   uppspelning har sagt att kvällens inspelningar (2026-12-02) är klara. Efter tumrättningen samma kväll var 87 av
