@@ -17,9 +17,12 @@ personen/matt-ur-bilder/matt_ur_bilder.py). Bara standardbiblioteket: det går m
   GPU-låset    låset för grafikkortet och headless Chrome, samma fil och samma regler som studion/verktyg/se-sidor.ts
                (lockFor, takeLock, pulseLock, releaseLock): ett för alla arbetskopior, i huvudkopians slask eller där
                DEALER_SLASK säger, hållet med puls vid varje steg i arbetet och övertaget efter 20 minuter utan puls.
-Prövas i personen/tester/skrivplatser.test.ts, persondockor.test.ts, underprocesser.test.ts och gpu-laset.test.ts.
+  anropets_kannetecken  det som står sist i ett betalt anrops namn: sha256 över anropets body och innehållet i filerna
+               det skickar, så att två olika anrop aldrig får samma namn i liggaren och samma anrop alltid samma.
+Prövas i personen/tester/skrivplatser.test.ts, persondockor.test.ts, underprocesser.test.ts, gpu-laset.test.ts och
+anropsnamn.test.ts.
 """
-import os, random, re, shutil, sqlite3, stat, subprocess, sys, time, uuid
+import hashlib, json, os, random, re, shutil, sqlite3, stat, subprocess, sys, time, uuid
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -184,6 +187,45 @@ def utan_fonster():
 # indata det ärver, och ett program som väntar på indata hänger), och inget eget fönster i Windows (utan_fonster). Med
 # indata given ärver barnet också den här processens utskrift och felutskrift, också utan konsol.
 BARN = {'stdin': subprocess.DEVNULL, **utan_fonster()}
+
+
+# ------------------------------------------------------------------------------------------------ anropens namn
+
+def filens_sha256(fil):
+    """En fils innehåll som sha256, i hex."""
+    h = hashlib.sha256()
+    with open(fil, 'rb') as f:
+        for bit in iter(lambda: f.read(1 << 20), b''):
+            h.update(bit)
+    return h.hexdigest()
+
+
+def _filerna(v):
+    """Sökvägarna i body:s "$file:<sökväg>", i den ordning de står i body med nycklarna i ordning (som json.dumps sort_keys)."""
+    if isinstance(v, dict):
+        for k in sorted(v):
+            yield from _filerna(v[k])
+    elif isinstance(v, list):
+        for x in v:
+            yield from _filerna(x)
+    elif isinstance(v, str) and v.startswith('$file:'):
+        yield v[len('$file:'):]
+
+
+def anropets_kannetecken(body, rot=CASINO, gors=lambda sokvag: False):
+    """Ett betalt anrops kännetecken, tio tecken hex: sha256 över anropets body (JSON med nycklarna i ordning) och innehållet
+    i varje fil det skickar ("$file:<sökväg>" från rot), i den ordning de står där. Det står sist i anropets namn. Liggaren
+    (filmen/runway-api.ts) tar ett namn en enda gång: två olika anrop, till exempel samma film i 720p och i 1080p, får då
+    aldrig samma namn, och samma anrop alltid samma, så att ett som redan är lagt aldrig läggs igen.
+    En fil som ett annat betalt anrop gör (gors(sökvägen) säger ja: till exempel ankarbilden en film går genom) räknas bara
+    med sin sökväg, som står i body: den finns inte när anropet skrivs första gången, och namnet får inte bytas för att den
+    har kommit när anropet skrivs om. Så räknas också en fil som inte finns. Som personen/rundfilm.py räknade först."""
+    h = hashlib.sha256(json.dumps(body, sort_keys=True).encode())
+    for sokvag in _filerna(body):
+        f = Path(rot, sokvag)
+        if not gors(sokvag) and f.is_file():
+            h.update(bytes.fromhex(filens_sha256(f)))
+    return h.hexdigest()[:10]
 
 
 # ------------------------------------------------------------------------------------------------ låset för grafikkortet

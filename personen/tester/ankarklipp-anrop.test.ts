@@ -6,13 +6,16 @@
 // (--plats 4,6) har den första givens ankarbilder som mellanbilder och vilan med alla korten som sista bild, i den
 // upplösning som väljs (--upplosning); och en film med den andra källans givar (--kalla frasse) beställer bara de
 // ankarbilder som källan har för sig (handbytet, landningen och korten på bordet). Varje anrop
-// säger priset som filmen/fullmakt.ts räknar ur pristabellen, och ankarbildernas anrop ligger först i ordningen.
+// säger priset som filmen/fullmakt.ts räknar ur pristabellen, och ankarbildernas anrop ligger först i ordningen. Två olika
+// anrop (samma film i 720p och 1080p, samma giv i två prov) får aldrig samma namn i liggaren eller samma fil, och samma
+// anrop skrivet igen har samma namn.
 // Kör steg 6 i en tillfällig mapp mot en omgång skriven här (steg 5 behöver editorn och Chrome); ingenting frågas av
 // Runway. Utan Python hoppas testerna över och säger det; jämförelsen av dockans rutor mellan omgångar behöver OpenCV.
 //   node --test personen/tester/ankarklipp-anrop.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -131,7 +134,10 @@ test('the deal alone is written as before: four anchor pictures and three clips 
       assert.match(all[x].body.promptText, /Her head stays bowed toward the table as in the frames and her eyes follow the card; she does not look up at the camera\. The card keeps its size all the way/);
       assert.doesNotMatch(all[x].body.promptText, /slow/);
     }
-    assert.equal(all['klipp-1'].name, 'vera-ny-dealer-klipp-1-skon-till-bytet');
+    // (each name ends with the call's own mark, and each clip is saved under it: skydd.py anropets_kannetecken)
+    assert.match(all['klipp-1'].name, /^vera-ny-dealer-klipp-1-skon-till-bytet-[0-9a-f]{10}$/);
+    assert.equal(all['klipp-1'].ut, `${ROUND}/ut/klipp-1-${all['klipp-1'].name.slice(-10)}.mp4`);
+    assert.match(all.a23.name, /^vera-ny-dealer-a23-[0-9a-f]{10}$/); assert.equal(all.a23.ut, `${ROUND}/ut/start.png`, 'an anchor picture keeps its one file per anchor');
     assert.deepEqual(cost.ordning, ['a23', 'a23-kort', 'a3', 'a2m', 'klipp-1', 'klipp-2', 'klipp-3']);
     assert.deepEqual([cost.krediter.ankarbilder, cost.krediter.klipp, cost.krediter.A_alla], [34, 255, 289]);
   } finally { t.done(); }
@@ -191,7 +197,7 @@ test('a round at half speed orders no anchor picture again: it takes them from t
     assert.deepEqual([pictures(cost), cost.krediter.ankarbilder, cost.krediter.A_alla], [0, 0, 5 * 85]);
     assert.deepEqual(cost.laggs_forst, ['a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-kort'].map(x => `${ROUND}/anrop/${x}.json`), 'the pictures\' calls in the first round are placed first, in their own order');
     assert.deepEqual(all['klipp-1'].body.promptImage?.map(p => p.uri), [`$file:${ROUND}/ut/k-a1.png`, `$file:${ROUND}/ut/k-start.png`]);
-    assert.equal(all['klipp-1'].name, 'vera-ny-dealer-halv-klipp-1-vilan-till-skon');
+    assert.match(all['klipp-1'].name, /^vera-ny-dealer-halv-klipp-1-vilan-till-skon-[0-9a-f]{10}$/);
     assert.match(all['klipp-3'].body.promptText, /The whole movement is slow, exactly as slow and even as in the reference video/);
     assert.equal(cost.ankarbilder.A1.bestalld_i, `${ROUND}/anrop/a1.json`);
     // Once a picture is made it is simply used; a frame of the doll that differs gets a picture of its own.
@@ -306,6 +312,55 @@ test('the first card to all seven seats is one film of 21 s: the anchor pictures
     const small = t.calls(ROUND).all;
     priced(small);
     assert.deepEqual([small.film.expectCredits, (small.film.body as {ratio?: string}).ratio], [395, 'auto_720p']);
+    // The same film in 720p is another call: another name in the ledger and another file, so neither is refused as the
+    // other or saved over it. The anchor pictures are the same calls and keep their names.
+    assert.match(film.name, /^vera-ny-dealer-film-[0-9a-f]{10}$/); assert.equal(film.ut, `${ROUND}/ut/film-${film.name.slice(-10)}.mp4`);
+    assert.notEqual(small.film.name, film.name); assert.notEqual(small.film.ut, film.ut);
+    for (const x of ['a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-korten']) assert.equal(small[x].name, all[x].name, x);
+    // Written again as it was, every call has the name it had: one already placed is refused by the ledger, never placed twice.
+    t.run();
+    const again = t.calls(ROUND).all;
+    assert.deepEqual(Object.fromEntries(Object.entries(again).map(([k, c]) => [k, [c.name, c.ut]])), Object.fromEntries(Object.entries(all).map(([k, c]) => [k, [c.name, c.ut]])));
+  } finally { t.done(); }
+});
+
+test('the same deal in two proofs gets names of its own in the ledger, and a new frame of the doll gives its picture a new name', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND); t.run();
+    const first = t.calls(ROUND).all;
+    const ANNAT = 'domen/prov/annat/original';
+    round(t, ANNAT);
+    const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--ankarklipp', '--steg', '6', '--prov', 'annat'], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
+    assert.equal(r.status, 0, r.stderr);
+    const other = t.calls(ANNAT).all;
+    for (const x of Object.keys(first)) assert.notEqual(other[x].name, first[x].name, `${x}: the proof without --omgang is another call`);
+    // The doll's frame for the handover is filmed anew in the first proof: its picture is another call, the others are not.
+    t.put(`${ROUND}/docka-ruta-29.png`, png(200)); t.run();
+    const again = t.calls(ROUND).all;
+    assert.notEqual(again.a2m.name, first.a2m.name);
+    for (const x of ['a23', 'a23-kort', 'a3']) assert.equal(again[x].name, first[x].name, x);
+  } finally { t.done(); }
+});
+
+test('a call already in the ledger under its name from before the mark keeps that name and its file, so it is never placed twice', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    round(t, ROUND); t.run();
+    const first = t.calls(ROUND).all;
+    // The ledger as filmen/runway-api.ts writes it: the call's name and body, and the files it sent with their sha256.
+    const old = (c: Call) => c.name.replace(/-[0-9a-f]{10}$/, '');
+    const sent = (c: Call) => Object.fromEntries((JSON.stringify(c.body).match(/\$file:[^"]+/g) ?? []).map(u => u.slice(6)).filter(f => existsSync(path.join(t.root, f)))
+      .map(f => [f, {sha256: createHash('sha256').update(readFileSync(path.join(t.root, f))).digest('hex'), bytes: 1}]));
+    t.put('.runtime/runway-api/ledger.json', JSON.stringify({orders: ['a23', 'klipp-1'].map(x => ({name: old(first[x]), what: '', endpoint: first[x].endpoint, body: first[x].body, expectCredits: 1, files: sent(first[x])}))}));
+    t.run();
+    const again = t.calls(ROUND).all;
+    assert.deepEqual([again.a23.name, again['klipp-1'].name, again['klipp-1'].ut], ['vera-ny-dealer-a23', 'vera-ny-dealer-klipp-1-skon-till-bytet', `${ROUND}/ut/klipp-1.mp4`]);
+    assert.equal(again.a2m.name, first.a2m.name, 'a call the ledger does not have keeps its mark');
+    // The doll's frame for A2.3 filmed anew under the same path: another call, with a mark of its own.
+    t.put(`${ROUND}/docka-ruta-00.png`, png(222)); t.run();
+    const ny = t.calls(ROUND).all.a23.name;
+    assert.match(ny, /^vera-ny-dealer-a23-[0-9a-f]{10}$/); assert.notEqual(ny, first.a23.name);
   } finally { t.done(); }
 });
 

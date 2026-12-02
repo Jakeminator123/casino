@@ -23,8 +23,9 @@ Körs med MediaPipes miljö (live-bj/python/.venv), från repots rot:
 handens och ansiktets punkter) i personen/korningar/<person>/matt-ur-bilder/matning.png.
 <person> heter som repots andra register (små bokstäver, siffror och bindestreck: personen/skydd.py namnet), och allt
 skrivs där det hör hemma, prövat på verklig plats (skydd.py i_mappen): personens fil i personen/personer/, och arbetet
-(MediaPipes punkter och SAM:s svar med ytan) och ritningen i personen/korningar/<person>/matt-ur-bilder/. SAM körs bara om
-dess svar saknas där (1-2 minuter per bild på processorn).
+(MediaPipes punkter och SAM:s svar med ytan) och ritningen i personen/korningar/<person>/matt-ur-bilder/. SAM läser en bild
+bara när dess svar där saknas, eller är läst ur en bild med ett annat innehåll (bildens sha256) eller med en annan version
+av läsningen (personmatt.py SAM_VERSION, sam_svaret): 1-2 minuter per bild på processorn.
 """
 import argparse, json, math, os, re, subprocess, sys, time
 from pathlib import Path
@@ -48,8 +49,8 @@ ap.add_argument('--namn', default=None)
 ap.add_argument('--ritning', action='store_true', help='ritar mätningen över bilderna i personen/korningar/<person>/matt-ur-bilder/matning.png')
 a = ap.parse_args()
 sys.path[:0] = [str(Path(__file__).parent), str(ROT)]
-from personmatt import NAMNFORM, namnet_upptaget   # noqa: E402
-from skydd import BARN, i_mappen, namnet   # noqa: E402  (namnet och platserna, som i personen/ny_dealer.py)
+from personmatt import NAMNFORM, SAM_VERSION, namnet_upptaget, sam_svaret   # noqa: E402
+from skydd import BARN, filens_sha256, i_mappen, namnet   # noqa: E402  (namnet och platserna, som i personen/ny_dealer.py)
 namnet('personen (mappen i personen/bilder/)', a.person)
 IN = ROT / 'bilder' / a.person
 if not IN.is_dir():
@@ -139,15 +140,28 @@ def ruta(k):
 
 
 sam_bilder = [k for k in ('helfigur', 'halvfigur') if k in kropp]
-if sam_bilder and any(not (ARB / f'{k}.json').exists() for k in sam_bilder):
+# Ett sparat svar gäller bilden det är läst ur och läsningens version (personmatt.sam_svaret): ett nytt foto under samma
+# namn, eller en ny version av läsningen, läses om, och det förra svaret med sin yta tas bort först. Annars mättes ett nytt
+# fotos kropp med det förra fotots svar.
+sha = {k: filens_sha256(bilder[k]) for k in sam_bilder}
+lasas = [k for k in sam_bilder if sam_svaret(ARB, k, sha[k]) is None]
+if lasas:
     if not SAMPY.exists():
-        sys.exit(f'SAM 3D Body saknas ({SAMPY}): sätt upp den som live-bj/README.md "Djup ur SAM 3D Body" säger')
+        sys.exit(f'SAM 3D Body saknas ({SAMPY}), och {" och ".join(BILDER[k] for k in lasas)} har inget svar läst ur bilden som ligger där nu: '
+                 'sätt upp den som live-bj/README.md "Djup ur SAM 3D Body" säger')
+    for k in lasas:
+        (ARB / f'{k}.json').unlink(missing_ok=True)
+        (ARB / f'{k}.yta.npy').unlink(missing_ok=True)
     lista = ARB / 'sam-lista.json'
-    lista.write_text(json.dumps({'bilder': [{'namn': k, 'fil': str(bilder[k]), 'ruta': ruta(k)} for k in sam_bilder]}), encoding='utf-8')
+    lista.write_text(json.dumps({'bilder': [{'namn': k, 'fil': str(bilder[k]), 'ruta': ruta(k), 'kalla_sha256': sha[k], 'version': SAM_VERSION}
+                                            for k in lasas]}), encoding='utf-8')
     t0 = time.time()
     subprocess.run([str(SAMPY), '-I', str(Path(__file__).with_name('sam_bild.py')), str(lista), str(ARB)], check=True, **BARN)
     print(f'SAM {time.time() - t0:.0f} s', flush=True)
-sam = {k: json.loads((ARB / f'{k}.json').read_text(encoding='utf-8')) for k in sam_bilder if (ARB / f'{k}.json').exists()}
+svaren = {k: sam_svaret(ARB, k, sha[k]) for k in sam_bilder}
+if utan := [k for k in lasas if svaren[k] is None]:
+    sys.exit(f'SAM 3D Body gav inget svar läst ur {" och ".join(BILDER[k] for k in utan)} ({ARB.relative_to(CASINO).as_posix()}): måtten mäts inte med ett annat fotos svar')
+sam = {k: s for k, s in svaren.items() if s is not None}
 yta = {k: np.load(ARB / f'{k}.yta.npy').astype(np.float64) for k in sam}
 
 # ---------------------------------------------------------------------------------------------------------- måtten

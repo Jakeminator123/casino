@@ -9,7 +9,8 @@ personen/
   ny_dealer.py           en ny dealer ur bilder, en rad
   nyckelbilder.py        en film ur bara ankarbilderna, med andra filmmodeller än Kling 4 (läser en omgång av ny_dealer.py)
   skydd.py               det verktygen här delar: namnens form, att det de skriver ligger på verklig plats i sin egen mapp,
-                         registrets skrivlås, låset för grafikkortet, och att programmen de startar inte öppnar fönster
+                         registrets skrivlås, låset för grafikkortet, att programmen de startar inte öppnar fönster, och
+                         kännetecknet sist i ett anrops namn (body och innehållet i filerna det skickar)
   matt-ur-bilder/        måtten ur de tre bilderna (ny_dealer.py steg 1): matt_ur_bilder.py, personmatt.py, sam_bild.py
   personer/<namn>.json   en persons mått ur bilderna, bara tal (i Git när det finns några)
   bilder/<namn>/         inte i Git: personens tre bilder (1-portratt, 2-helfigur, 3-halvfigur), och i kalla/ hennes egna
@@ -17,10 +18,10 @@ personen/
   korningar/<namn>/      inte i Git: det en körning gör (foton/ med standardbildernas anrop och de omskalade källfotona,
                          matt-ur-bilder/ med mätningens arbete och ritning, dockfilm/ med dockans film, rutorna och anropen)
   personer.ts            läsningen bakom studions sida Avatarer (GET /api/personer), samma svar som --lage
-  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, anropen som steg 0 och 6 skriver,
-                         kroppsprovets spärr före steg 5–6, valet av kamera, anropen nyckelbilder.py skriver, namnen
-                         och platserna verktygen skriver i, registret och dess lås, låset för grafikkortet, och
-                         programmen verktygen startar
+  tester/                kontraktet mellan sidan Avatarer och --lage, dockans namn, anropen som steg 0 och 6 skriver och
+                         deras namn i liggaren, kroppsprovets spärr före steg 5–6, när ett sparat SAM-svar duger, valet
+                         av kamera, anropen nyckelbilder.py skriver, namnen och platserna verktygen skriver i, registret
+                         och dess lås, låset för grafikkortet, och programmen verktygen startar
 ```
 
 Personerna i `bilder/` är framställda, inga riktiga människor. Ett foto av en riktig person läggs där bara på Jakobs
@@ -88,7 +89,7 @@ Stegen (`--steg 1-7`, och `--steg 0` för sig; `--lage` säger bara vad som finn
 | 1 | måtten ur bilderna | `personer/<person>.json`, arbetet i `korningar/<person>/matt-ur-bilder/` |
 | 2 | dockan, grunddockan skalad efter personen (Blender utan fönster, under låset) | `../dockan/bygge/modeller/docka/standarddocka_<docka>.glb` |
 | 3 | dockan skriven in i systemet | `../dockan/kropp/persondockor.ts` |
-| 4 | grunddockans hela samling på dockan, kontrollen, och kroppsprovet: håller rörelserna för just den här kroppen? Vid en armbåge som hoppar eller en hand som inte når stannar kommandot före steg 5–6 och säger vad (`--trots-kroppen` går vidare ändå); steg 6 för sig läser det sparade svaret, och kör provet själv när inget finns | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json`, `korningar/<person>/kropp-prov.json` |
+| 4 | grunddockans hela samling på dockan, kontrollen, och kroppsprovet: håller rörelserna för just den här kroppen? Vid en armbåge som hoppar eller en hand som inte når i en rörelse som steg 5–6 filmar i körningen (givens, eller med `--fran-vilan` sekvensens) stannar kommandot före steg 5–6 och säger vad (`--trots-kroppen` går vidare ändå); ett hårt fel i en rörelse som inte filmas sägs och stoppar inte. Steg 6 för sig läser det sparade svaret, och kör provet själv när inget finns | `../dockan/rorelser/lyft-<docka>-*.json`, `samling-<docka>.json`, `korningar/<person>/kropp-prov.json` |
 | 5 | givens (eller sekvensens) dockfilm genom livebordets kamera (med `--kamera` en annan plats), och rutorna ur den | `korningar/<person>/dockfilm/` (med `--prov`: `../domen/prov/<provmapp>/original/`) |
 | 6 | anropen till Runway, färdiga men inte lagda, med kostnaden | `…/anrop/` och `anrop/kostnad.json` |
 | 7 | efterarbetet när klippen ligger (med `--ankarklipp`) | `…/efter/` |

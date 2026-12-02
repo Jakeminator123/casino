@@ -1,11 +1,10 @@
 """En ordnad runda spelas sammanhängande. Filmbeställningens klipp tas ur dess bildrutor."""
-import hashlib
 import json
 import re
 import shutil
 import subprocess
 
-from skydd import BARN, i_mappen
+from skydd import BARN, anropets_kannetecken, i_mappen
 
 
 def personankare(val):
@@ -146,11 +145,8 @@ def forbered(repo, ut, plan, kamera, upplosning, ankarbilder, pris):
                     'promptImage':[{'position':'first','uri':'$file:' + rel(a1)}, {'position':'last','uri':'$file:' + rel(a2)}],
                     'referenceVideos':[{'uri':'$file:' + rel(ref)}],
                     'promptText':'Locked camera, one continuous shot. Match the precise card, finger, arm and head movements and timing of the reference video. Keep the identity, face, clothes, felt and card shoe of the first frame throughout. Every card already on the table stays in its position until touched or collected. End in the exact resting pose and table state of the last frame. No cuts, speech or music.'}
-            h = hashlib.sha256(json.dumps(body, sort_keys=True).encode())
-            for f in (a1, a2, ref):
-                with f.open('rb') as innehall:
-                    h.update(hashlib.file_digest(innehall, 'sha256').digest())
-            name = f'{plan["docka"]}-runda-{plan["kortval"]}-{plan["lage"]}-{kamera}-{i}-{h.hexdigest()[:10]}'
+            # (kännetecknet: body och innehållet i personbilderna och referensfilmen, skydd.py anropets_kannetecken)
+            name = f'{plan["docka"]}-runda-{plan["kortval"]}-{plan["lage"]}-{kamera}-{i}-{anropets_kannetecken(body, repo)}'
             kostnad = pris(body, s['sekunder'])
             order = fil(f'anrop-{i}.json')
             skriv(order, {'name':name, 'endpoint':'/v1/image_to_video','what':f'{plan["docka"]}, runda {plan["kortval"]}, {kamera}, rutorna {a}–{b} från {typer[a]} till {typer[b]}.',

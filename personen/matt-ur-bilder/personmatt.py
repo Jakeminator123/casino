@@ -1,6 +1,7 @@
 """Grunddockans mått för måtten ur bilderna utan Blender: MATT ur dockan/bygge/bygg_docka.py (raderna från `MATT = {` till `PASS_TGT`,
 som bara är tal, ordböcker och grunddockans medel ur live-bj/data/kroppar.json). bygg_docka.py går bara att köra i
-Blender, så det läses här som text, som live-bj/verktyg/lyft.py läser det.
+Blender, så det läses här som text, som live-bj/verktyg/lyft.py läser det. Och när ett sparat svar ur SAM 3D Body duger
+(sam_svaret, SAM_VERSION). Bara standardbiblioteket.
 """
 import json
 from pathlib import Path
@@ -104,3 +105,24 @@ def namnet_upptaget(namn: str, person: str, andra: dict | None = None) -> str | 
     if annan and annan != person:
         return f'dockan {namn} finns redan och hör till {annan} (dockan/kropp/persondockor.ts)'
     return None
+
+
+# SAM-läsningens version (matt_ur_bilder.py och sam_bild.py): ett sparat svar ur SAM 3D Body gäller bilden det är läst ur
+# och den här versionen. Höj talet när rutan kring personen, sam_bild.py eller det svaret läses som ändras: då läses varje
+# bild om nästa gång måtten mäts.
+SAM_VERSION = 1
+
+
+def sam_svaret(arb, sort: str, sha256: str, version: int = SAM_VERSION) -> dict | None:
+    """Det sparade SAM-svaret för personens bild av sorten (helfigur, halvfigur) i mätningens arbete arb (<sort>.json, som
+    sam_bild.py skriver det, med ytan <sort>.yta.npy bredvid), om det duger: läst ur en bild med just det innehållet (bildens
+    sha256, kalla_sha256 i svaret) och med just den versionen av läsningen (version). Annars None, och bilden läses om: ett
+    nytt foto under samma namn ger aldrig det förra fotots mått. Ett svar från före stämpeln, ett som inte går att läsa och
+    ett utan sin yta duger inte."""
+    try:
+        svar = json.loads((Path(arb) / f'{sort}.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    duger = (isinstance(svar, dict) and svar.get('kalla_sha256') == sha256 and svar.get('version') == version
+             and (Path(arb) / f'{sort}.yta.npy').is_file())
+    return svar if duger else None
