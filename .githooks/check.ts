@@ -151,9 +151,18 @@ export function textOf(bytes: Buffer): string | null {
  * file with a byte-order mark is read both as UTF-8 and as UTF-16: the second reading only adds findings, for the mark may
  * stand before UTF-8 or binary bytes (Windows PowerShell 5.1 writes one, and another program appends). `homes`: the
  * folders opened for the repo's own media (mediaHomes of the root .gitignore); with none, all media stops. */
+/**
+ * The documents every agent reads first and every agent adds to, and the most lines each may have (and 130 bytes a line
+ * on average, so that long lines are no way round it). A longer one is refused, so that whoever adds a line takes out
+ * one that no longer holds: the file keeps itself short (Jakob 2026-12-02, when STATUS.md had grown to 401 lines: "alla
+ * sådana där filer måste i grunden lösas så att automatiskt det blir självrensande").
+ */
+export const LONGEST: Readonly<Record<string, number>> = {'STATUS.md': 120, 'AGENTS.md': 150};
 export function inspectBlob(name: string, bytes: Buffer, homes: readonly string[] = []): Finding[] {
   const out: Finding[] = [], add = (level: Finding['level'], message: string) => out.push({level, path: name, message});
   const text = bytes.toString('utf8'), wide = utf16Of(bytes), binary = bytes.subarray(0, 8000).includes(0);
+  const most = Object.hasOwn(LONGEST, name) ? LONGEST[name] : 0, lines = text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
+  if (most && (lines > most || bytes.length > most * 130)) add('RED', `${name} har ${lines} rader och ${bytes.length} byte; högst ${most} rader och ${most * 130} byte. Ta bort det som inte längre gäller (det som är gjort står i Git, hur något fungerar i mappens README) i stället för att lägga till.`);
   const base = path.posix.basename(name), example = base.toLowerCase() === '.env.example', json = /\.jsonl?$/i.test(base);
   const icon = ICON.test(name) && bytes.length <= ICON_LIMIT, home = mediaAtHome(name, homes);
   if (/^\.env/i.test(base) && !example) add('RED', 'En miljöfil får inte publiceras; bara .env.example med tomma värden går in.');

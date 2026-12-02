@@ -9,6 +9,10 @@ en modells API. Läs `PROJEKTET.md` (vad projektet är till för) och `STATUS.md
 det som väntar på honom) innan du börjar. En sak står på ett ställe: reglerna här, hur han vill att det ska se ut i
 `domen/DOMAR.md`, ett arbetsmoment i sin skill (`.claude/skills/`), en mapps karta och kommandon i dess README.
 
+**Reglerna och dokumenten ändrar du själv** (Jakob 2026-12-02: "det är som att ni inte får ändra dem ... men jag vill
+just det"): korta, slå ihop, skriv om och ta bort, också i den här filen, när något har vuxit, står dubbelt eller
+hindrar arbetet, och säg efteråt vad du ändrade. Bara de fyra hårda reglerna nedan ändras på hans ord.
+
 ## Orden
 
 Ett ord har en betydelse, i kod, data, filnamn och svar.
@@ -105,7 +109,9 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 - **Tester** skrivs för det som ska bestå (publiceringsskyddet, registren, de betalda anropen, kontrakten mellan
   mapparna). Ett rött test som inte skyddar något sådant tas bort; säg vilket.
 - **Städa i samma steg:** ta bort det ändringen gjorde överflödigt och rätta dokumenten den gjorde fel. Dokumenten
-  beskriver det som gäller nu; historien står i Git. Ett register pekar bara på det som finns.
+  beskriver det som gäller nu; historien står i Git. Ett register pekar bara på det som finns. `STATUS.md` (högst 120
+  rader) och den här filen (högst 150) håller sig korta av sig själva: kontrollen före push stoppar en längre, så den
+  som lägger till en rad tar bort en som inte längre gäller. `STATUS.md` har bara det som väntar, pågår eller är trasigt.
 - **Det som är bra sparas, resten går** (Jakob 2026-11-30). Arbetsfiler ligger i `slask/<mapp>/<uppgift>/` och tas bort
   när arbetet är klart (`node slask/slask.ts klar <mapp>/<uppgift>`); det som glöms går av sig självt efter tre dygn. Det
   han ska se ligger i ett prov tills han har svarat: Bra stannar, Inte bra går när ersättaren visas. Det som räknas fram

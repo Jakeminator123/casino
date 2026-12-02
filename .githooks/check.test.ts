@@ -9,7 +9,7 @@ import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DEPENDENCIES, MATT, WITHOUT_DOLL_BUILD, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, removeCopy, scan, testRuns} from './check.ts';
+import {DEPENDENCIES, LONGEST, MATT, WITHOUT_DOLL_BUILD, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -422,4 +422,14 @@ test('a large text that the root .ignore does not hide stops; the .ignore decide
   assert.deepEqual(heavyAt(repo, third, ['live/stil.json', 'live/ny.json']).map(f => f.path), ['live/ny.json']);
   // A push that only changes .ignore weighs every file of the commit: what it brings back into search is red.
   assert.deepEqual(heavyAt(repo, shown, ['.ignore']).map(f => f.path), ['live/ny.json', 'live/rad.json', 'live/spar/x.json']);
+});
+
+test('the documents every agent adds to keep themselves short: a longer STATUS.md or AGENTS.md is refused', () => {
+  const lines = (n: number) => Array.from({length: n}, (_, i) => `rad ${i + 1}`).join('\n') + '\n';
+  assert.deepEqual(red('STATUS.md', lines(LONGEST['STATUS.md'])), [], 'at the limit');
+  assert.match(red('STATUS.md', lines(LONGEST['STATUS.md'] + 1))[0].message, /har 121 rader/);
+  assert.match(red('AGENTS.md', lines(LONGEST['AGENTS.md'] + 5))[0].message, /högst 150 rader/);
+  assert.equal(red('STATUS.md', 'x'.repeat(LONGEST['STATUS.md'] * 130 + 1) + '\n').length, 1, 'long lines are no way round it');
+  assert.deepEqual(red('dockan/README.md', lines(900)), [], 'another document is not held');
+  assert.deepEqual(red('dockan/STATUS.md', lines(900)), [], 'only the root\'s own');
 });
