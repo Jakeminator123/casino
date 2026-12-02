@@ -3,11 +3,13 @@
 // editor. Beside the server's files in the root lie the keys, the ledger of paid calls and the mandate file, so nothing
 // is handed out for lying in a folder: every address is named here, one by one or by a shape anchored at both ends. The
 // 3D page, its modules, the standard's three measure files under /standarden/, three.js under /vendor/, the scene's
-// media and the proofs' files; and how a module is made ready for the browser. studion/server/server.ts serves these.
+// media, the proofs' files and the cut-out clips the scene plays; and how a module is made ready for the browser.
+// studion/server/server.ts serves these.
 // Test: studion/tester/scenens-adresser.test.ts (every import of a module is handed out, and what must be refused is).
 import {stripTypeScriptTypes} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {KLIPP_NAMN} from '../../scenen/spellista.ts';
 
 /** The server's port: 4319, or the one after --port (a trial server in a worktree, while his own runs). */
 export const PORT = 4319;
@@ -96,14 +98,21 @@ export const SCENE_FILES: readonly string[] = ['scenen/rum.json', 'scenen/media/
   ...['room-panorama', 'room-la', 'room-skog', 'room-hall', 'room-salong'].map(name => `scenen/media/thumbs/${name}.jpg`),
   ...['wood_table-diffuse', 'wood_table-nor_gl', 'wood_table-rough', 'runway_felt-diffuse', 'runway_leather-diffuse', 'runway_felt_2-diffuse', 'runway_felt_3-diffuse', 'runway_leather_2-diffuse', 'denim_fabric-nor_gl', 'denim_fabric-rough'].map(name => `scenen/media/materials/${name}.webp`)];
 
-// The two shapes, each anchored at both ends. The scene's media: rooms and thumbs by name (jpg, and a room's life film),
+// The three shapes, each anchored at both ends. The scene's media: rooms and thumbs by name (jpg, and a room's life film),
 // and the table's generated material maps (one per version, made by a tool that is gone). The proofs: finished films,
 // pictures and descriptions under domen/prov/<namn>/, read-only, and only mp4, png, jpg and json. No part of a name
 // begins with a dot, so neither shape reaches a folder above or a hidden file. The ending is read in any case, and
 // .jpeg is .jpg (until 2026-11-30 bild.JPG, bild.jpeg and film.MP4 were neither listed in Granska nor handed out).
-export const SCENE_MEDIA_ROOT = 'scenen/media', PROOF_ROOT = 'domen/prov';
+// The cut-out clips the 3D scene plays (outside Git): filmen/klipp/<vem>/<kamera>/<fil>, exactly two folders deep, and
+// only a playlist (.spellista.json) and its films (.webm, .mp4), in small letters (scenen/spellista.ts KLIPP_NAMN, the same
+// rule the playlist's own file names are read by). The list of them is GET /api/klipp (klipp-routes.ts).
+export const SCENE_MEDIA_ROOT = 'scenen/media', PROOF_ROOT = 'domen/prov', KLIPP_ROOT = 'filmen/klipp';
 const SCENE_MEDIA = /^scenen\/media\/(rooms|thumbs|materials)\/(([a-z0-9][a-z0-9_-]*)\.([A-Za-z0-9]+))$/;
 const PROOF_FILE = /^domen\/prov\/((?:[a-z0-9][a-z0-9._-]*\/)+[a-z0-9][a-z0-9._-]*\.([A-Za-z0-9]+))$/;
+/** A folder under filmen/klipp/: a person (viktor-berg) or a doll (grund), and a camera (plats4); small letters and digits with single hyphens. */
+export const KLIPP_MAPP = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const inner = (shape: RegExp) => shape.source.replace(/^\^|\$$/g, '');
+const KLIPP_FILE = new RegExp(`^filmen/klipp/(${inner(KLIPP_MAPP)})/(${inner(KLIPP_MAPP)})/(${inner(KLIPP_NAMN)})$`);
 /** The endings of each shape (a generated material map is runway_<name>-diffuse.webp), read in small letters. */
 const sceneEnding = (name: string, ending: string) => ['jpg', 'jpeg', 'mp4'].includes(ending) || (ending === 'webp' && /^runway_[a-z0-9_-]+-diffuse$/.test(name));
 const PROOF_ENDINGS = new Set(['mp4', 'png', 'jpg', 'jpeg', 'json']);
@@ -117,7 +126,7 @@ export const mediaKind = (name: string): 'video' | 'image' | null => /\.mp4$/i.t
 export type StaticFile = {file: string; root: string | null; parts: string[]};
 /**
  * The file behind a plain address, from the repo root, or null: a page, one of the scene's named files, or a file of
- * one of the two shapes. Pure: it reads no disk. Everything else in the repo answers 404: the keys (.env.local), the
+ * one of the three shapes. Pure: it reads no disk. Everything else in the repo answers 404: the keys (.env.local), the
  * ledger (.runtime/), the mandate file, his notes and Beslut, the registers that are not the page's, every other module.
  */
 export function staticFile(pathname: string): StaticFile | null {
@@ -130,6 +139,8 @@ export function staticFile(pathname: string): StaticFile | null {
   if (media && sceneEnding(media[3], media[4].toLowerCase())) return {file: name, root: SCENE_MEDIA_ROOT, parts: [media[1], media[2]]};
   const proof = PROOF_FILE.exec(name);
   if (proof && PROOF_ENDINGS.has(proof[2].toLowerCase())) return {file: name, root: PROOF_ROOT, parts: proof[1].split('/')};
+  const clip = KLIPP_FILE.exec(name);
+  if (clip) return {file: name, root: KLIPP_ROOT, parts: [clip[1], clip[2], clip[3]]};
   return null;
 }
 /**

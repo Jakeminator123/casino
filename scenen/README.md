@@ -11,23 +11,40 @@ scenen/
   bord.ts  mugghallare.ts  sko-och-lada.ts      bordet med rullen och mugghållarna, skon och lådan
   rum.ts  spelhall.ts  rumsbyte.ts  rok.ts      360°-rummen, den byggda spelhallen, bytet mellan rum, röken
   ljus.ts  film.ts  geometri.ts                 ljuset, filmlagret, kameran och bordets geometri ur standarden
-  nycklar.ts         registret över scenens nycklar: reglagen och gränserna, märkta D (utseendet) eller U (kalibrering)
+  spellista.ts       en sekvens av utskurna klipp: spellistan läst tolerant, vad ett klipp visar i ord, skarvarna
+  nycklar.ts         registret över scenens nycklar: reglagen och gränserna, märkta D (utseendet) eller U (kalibrering),
+                     och sidans egna ord i adressen (dealer, sekvens)
   utseenden.ts       reglerna för ett sparat utseende; spara-utseende.ts är lagret som skriver dem (/api/scene-presets)
   utseenden/         basgrund.json (följer med, skrivs aldrig över), casino.json (hans) och det han sparar
   rum.json           registret över rummen: varje bild med SHA-256 och varifrån den kom; material.json bordets kartor
   media/             bilderna och filmerna (rooms/, thumbs/, materials/, panorama-*.jpg); i Git
-  tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet och kortplatserna)
+  tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet och kortplatserna),
+                     filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan)
 ```
 
 Fristående TypeScript-moduler som webbläsaren läser direkt (typavskalade av servern), three.js 0.180.0 via
 importkartan, ingen bundler. En adress är filens väg här: `/scenen/bord.js` är `bord.ts`, och sidan läser `rum.json`
 och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCRIPTS` i
 `../studion/server/adresser.ts`, sedan startas servern om, sist görs importen
-(`../studion/tester/scenens-adresser.test.ts` håller det); bara de tolv modulerna, sidan, `rum.json` och media lämnas ut.
+(`../studion/tester/scenens-adresser.test.ts` håller det); bara de tretton modulerna, sidan, `rum.json` och media lämnas ut.
 
 - **Lagren**, bakifrån: rummet (`rum.json`), bordet och rekvisitan, filmlagret och ljuset. Ljuset kommer ur rummet,
   inga målade sken. Filmlagret (`film.ts`) projicerar en redan utskuren film från filmkameran på en upprätt yta vid
-  dealerkanten och på filten; efterarbetet skriver ingen sådan film än, så bordet står utan dealer.
+  dealerkanten och på filten. Utan vald dealer står bordet utan dealer.
+- **Dealern** väljs i gruppen Dealer, först i panelen: vem (en person eller en docka) och vilken sekvens. Det som finns
+  är de utskurna sekvenserna på datorn, `../filmen/klipp/<vem>/<kamera>/<namn>.spellista.json` med sina klipp bredvid
+  (utanför Git), och bara de vars `efterarbete` är `utskuren`; de gröna snitten i samma mappar visas inte. Servern listar
+  dem (`GET /api/klipp`, `../studion/server/klipp-routes.ts`) och lämnar ut spellistan och dess filmer, bara `.webm` och
+  `.mp4`. Namnen är som man säger dem: en person vid förnamn (Viktor), en docka som Grunddockan eller Viktors docka. Bara
+  sekvenser från scenens kamera (`plats4`, livebordets) erbjuds. Adressen kan välja: `/scenen/?dealer=viktor-berg&sekvens=<namn>`
+  (`PAGE_WORDS` i `nycklar.ts`). Raden överst säger vad som syns ("Kort 1 till plats 4 · GIV A2M>A3P4C1"), och ett klipp
+  som saknas, inte går att spela, har en annan bildform än kameran eller är gjort före dagens rörelse, och vad en
+  spellista saknar.
+- **Klippen spelas som en film** (`createPlayers` i `film.ts`): varje klipp i sin egen takt (spellistans `fps`), de två
+  närmast efter det som syns laddade och väntande på sin första ruta, och skarven görs i den bild scenen ritar (`tick`).
+  Där ett klipp börjar i det ankare det förra slutar i hoppas dess första ruta över, så att ankaret syns en gång
+  (`skarvar` i `spellista.ts`). En film landar efter sin andel av bilden, så en film på 1280 × 720 av kamerans bild står
+  där en på 1728 × 972 står (`placeFilmCamera`).
 - **Läget** är `SceneState` (`scene.set({...})`, samma ord i adressen), förvalen i `DEFAULTS` i `scen.ts`. Varje nyckel
   står som data i `nycklar.ts`.
 - **Gränssnittet** är `createScene`; rekvisita läggs med `addProp` och byggs vid dealerkanten. 3D-sidan lägger sitt

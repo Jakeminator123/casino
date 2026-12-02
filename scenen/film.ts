@@ -2,10 +2,35 @@
 // the dealer-side table edge and the table top. Seen from the film camera's own position this is the film pixel for pixel,
 // whatever the camera figures are; turning the view about that position stays exact, moving it is an approximation.
 // The film is taken as it comes, already cut out: its picture carries its own matte (alpha), and a shadow is a dark pixel
-// that is partly clear. Nothing is keyed here. No film is made that way yet: the after-work (filmen/efterarbete/) lays the
-// dealer on a plate of its own and writes no cut-out, so nothing plays here until it does.
+// that is partly clear. Nothing is keyed here. The after-work writes such films (filmen/efterarbete/lagg-pa-bord.ts
+// --utskuren: VP9 with alpha in WebM) into filmen/klipp/<vem>/<kamera>/ with a playlist beside them (scenen/spellista.ts);
+// the page chooses a dealer and a sequence and the queue below plays its clips as one film (createPlayers).
+// A film lands by its share of the picture, not by its pixels (placeFilmCamera): a 1280 × 720 film of the camera's picture
+// lands where a 1728 × 972 one does. One of another shape would be stretched, and the queue says so (sameShape).
 import * as T from 'three';
 import {FAN_GLSL} from './ljus.ts';
+import {solveCamera, type FilmCamera} from './geometri.ts';
+
+/**
+ * The film camera in the scene (scen.ts rebuild): the live table's (geometri.ts setupCamera), at its height over the felt,
+ * pitched and rolled as it is, with its picture's shape and vertical field of view. filmVP, the matrix both film layers
+ * project with, is set from it: a scene point lands at the share of the film's picture where the camera sees it (the share
+ * of geometri.ts filmPixel's pixel), whatever the film's pixel size (studion/tester/klipp.test.ts holds it).
+ */
+export function placeFilmCamera(cam: T.PerspectiveCamera, filmVP: T.Matrix4, camera: FilmCamera): {pitch: number; edgeDistance: number} {
+  const solved = solveCamera(camera);
+  // the live table's camera is rolled: a turn about its own axis after the pitch (three.js YXZ: the picture's up leans as liveFrame's)
+  cam.fov = solved.fovYDeg; cam.aspect = camera.frame.width / camera.frame.height; cam.position.set(0, camera.heightM, 0); cam.rotation.set(-solved.pitch, 0, camera.roll ? -camera.roll : 0, 'YXZ'); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  filmVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  return {pitch: solved.pitch, edgeDistance: solved.edgeDistance};
+}
+/** Where a scene point lands on the film, as the shaders read it: the share of the picture across (u, from its left) and up (v, from its bottom); null behind the camera. */
+export function filmShare(filmVP: T.Matrix4, point: readonly number[]): {u: number; v: number} | null {
+  const c = new T.Vector4(point[0], point[1], point[2], 1).applyMatrix4(filmVP);
+  return c.w > 0 ? {u: c.x / c.w * 0.5 + 0.5, v: c.y / c.w * 0.5 + 0.5} : null;
+}
+/** Whether a film's picture (width × height) has the camera's shape (frame), within half a percent: the same picture at another size. */
+export const sameShape = (width: number, height: number, frame: {width: number; height: number}) => width > 0 && height > 0 && Math.abs(width / height / (frame.width / frame.height) - 1) <= 0.005;
 
 const VERTEX = `varying vec4 vFilm; varying vec3 vWorld; uniform mat4 filmVP;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.); vWorld = w.xyz; vFilm = filmVP * w; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -103,6 +128,8 @@ export function createFilmLayers(filmVP: T.Matrix4, light: Record<string, {value
   return {
     body, table,
     setTexture(texture: T.Texture) { map.value = texture; body.visible = table.visible = true; },
+    /** No film: both layers are taken off and the table stands without a dealer (the page's Ingen, a sequence with nothing to play). */
+    clear() { map.value = null; body.visible = table.visible = false; },
     /** The film camera's picture (pixels): the scene sets it when it builds under a camera (scen.ts rebuild). */
     setPicture(size: {width: number; height: number}) { texel.value.set(1.4 / size.width, 1.4 / size.height); },
     // Calibration of the film against the room: brightness, and warmth as red up and blue down by the same share. 1 and 0 leave the film as it is.
@@ -121,101 +148,235 @@ export function createFilmLayers(filmVP: T.Matrix4, light: Record<string, {value
   };
 }
 
-// One piece of film: source frames start … end − 1 of a clip. end null = to the clip's last frame. `fps`: the film's own
-// frames per second when it is not 30; start, end and every frame number of the part are counted in the film's own frames.
-// Every film is muted.
+// One piece of film: source frames start … end − 1 of a clip. end null = to the clip's last frame, read from its length once
+// it is loaded. `fps`: the film's own frames per second when it is not 30; start, end and every frame number of the part are
+// counted in the film's own frames. Every film is muted.
 export type Part = {path: string; start?: number; end?: number | null; fps?: number};
-type Player = {part: Part; path: string; start: number; end: number | null; fps: number; video: HTMLVideoElement; texture: T.VideoTexture};
+/** What the queue says about a part: its film cannot be read or played (not there, or not a film the browser plays), or its picture is not the camera's shape. */
+export type FilmProblem = 'spelas inte' | 'bildform';
+// cued: waits paused on its first frame; cueing: is on its way there (ready says how it went); played: has been on screen
+// playing; off: takes its listeners away.
+type Player = {i: number; path: string; start: number; end: number | null; fps: number; video: HTMLVideoElement; texture: T.VideoTexture;
+  ready: Promise<boolean>; cued: boolean; cueing: boolean; played: boolean; failed: boolean; off: AbortController};
 const FPS = 30;
 /**
  * The source frame a video time lies in: the one rule of the queue, for a presented frame's media time and for currentTime alike.
- * A frame's media time comes in whole microseconds, so the start of frame 58 reads 1.933333 s, 57.99999 frames; the margin of a
- * thousandth of a frame reads it as 58, and stays far below the half frame that a seek or a playing clock sits past a frame start.
+ * A frame's media time comes in whole microseconds in an MP4, so the start of frame 58 reads 1.933333 s, 57.99999 frames, and in
+ * whole milliseconds in a WebM (the cut-out clips), so at 24 fps frame 2 reads 0.083 s, 1.992 frames. The margin, half a
+ * millisecond and a thousandth of a frame, reads both as the frame they start, and stays far below the half frame that a seek
+ * or a playing clock sits past a frame start. (Until 2026-12-02 it was the thousandth alone, and a WebM's frames 2, 5, 17 …
+ * read one too low.)
  */
-export const frameAtTime = (seconds: number, fps = FPS): number => Math.floor(seconds * fps + 1e-3);
+export const frameAtTime = (seconds: number, fps = FPS): number => Math.floor(seconds * fps + 5e-4 * fps + 1e-3);
+/** How many parts after the one on screen wait loaded on their first frame, so that a join does not wait on the disk; the others have no element. */
+export const AHEAD = 2;
+/**
+ * A film's texture that is taken anew from its video at every drawn picture while the film plays, so that each picture shows
+ * the frame Chrome has for it. A video that is only drawn into WebGL gets its next frame when it is uploaded, and three uploads
+ * it when the browser has said a new frame is there (VideoTexture: requestVideoFrameCallback), which it only says after an
+ * upload: the two went every other picture, so a 24 fps film lost every third frame, and a film that had just started stood on
+ * its first frame until Chrome's timer for unseen video, a quarter of a second, when the first upload came before its clock.
+ * Taken when the film's own clock came to another frame, the frames stood one or four screen frames where two or three are
+ * right, Chrome's choice of frame and the clock parting near a frame's start. (All measured 2026-12-02 by the frame drawn, in
+ * slask/scenen/dealer-i-scenen/.) three calls update() once per drawn picture while the texture is in use; a paused film is
+ * taken only when the queue says so (show, a step).
+ */
+class FilmTexture extends T.VideoTexture {
+  update() { super.update(); const v = this.image as HTMLVideoElement; if (!v.paused && v.readyState >= 2) this.needsUpdate = true; }
+}
+/**
+ * Whether a join is due at the picture the scene draws now (`now`, performance.now's clock; tick): the part on screen showed a
+ * frame at `shownAt` (the time the browser gave for it) with `frames` frames of its film left to stand, that one included (1 for
+ * its last frame, 2 for the one before it, so that a browser that skips the last frame's notice still joins on time), each
+ * 1000 / fps ms. A picture drawn now is seen about one screen frame (`screen` ms) later: due when that is nearer the end of the
+ * last frame than the next picture would be. A join made by a timer came 10 to 35 ms late, the scene's drawing holding the page
+ * (measured 2026-12-02 in slask/scenen/dealer-i-scenen/), and the last frame of a part stood a frame too long.
+ */
+export const joinDue = (shownAt: number, fps: number, frames: number, now: number, screen: number) => now + screen >= shownAt + frames * 1000 / fps - screen / 2;
+/**
+ * Where in its first frame a part waits, a share of the frame: just past its start, so that the decoder lands on that frame
+ * and a clock started at the join has almost the whole frame before the next. Waiting in its middle, the next frame came before
+ * the first was drawn, and the first frame of a part was lost at its join; waiting here, it is seen for one screen frame, as
+ * Chrome gives the frames a little ahead of their clock (measured 2026-12-02 by the frame drawn; started a picture later, the
+ * first frame stood four screen frames and the second one).
+ */
+export const CUE_AT = 0.1;
+/** How far into a part (a share of its length) the parts after it are made ready: away from the joins, where Chrome's work on another element held the part that had just started (measured 2026-12-02). */
+export const PREPARE_AT = 0.4;
 
-// One or more parts played as a chain, each on its own video element so the next one is decoded before it is shown.
-export function createPlayers(onShow: (texture: T.Texture, path: string) => void, onChange: () => void) {
-  let players: Player[] = [], current = 0, paused = false, gone = false;
-  // What dispose() has to reach: every listener hangs on one signal, and every frame request and timer is kept until it fires,
-  // so that a queue that is taken down leaves nothing behind that could call back into it.
-  const ending = new AbortController(), asked = new Map<HTMLVideoElement, Set<number>>(), timers = new Set<ReturnType<typeof setTimeout>>();
-  const listen = (v: HTMLVideoElement, type: string, call: () => void, once = false) => v.addEventListener(type, call, {once, signal: ending.signal});
-  const frameCall = (v: HTMLVideoElement, call: VideoFrameRequestCallback) => { let ids = asked.get(v); if (!ids) asked.set(v, ids = new Set()); const own = ids, id = v.requestVideoFrameCallback((now, frame) => { own.delete(id); call(now, frame); }); own.add(id); };
+/**
+ * Parts played as a chain, round to the first again after the last. Each part has a video element of its own, and the parts
+ * just after the one on screen (AHEAD) wait loaded and paused just past the start of their first frame (CUE_AT), so that a join
+ * only shows a picture that is already decoded and starts its clock. A join is made in the picture the scene draws (tick, which
+ * the scene calls before it draws): the part on screen keeps its last frame for one frame of its film (joinDue), then the next
+ * comes on (frames of a part with a known end; a part with none goes on when its film has ended, and a scene that does not draw
+ * gets its join from a timer). A part whose film cannot be played is said (onProblem) and passed over; one whose picture has
+ * another shape than the camera's (cameraFrame) is said and played. onShow(null) when there is nothing to show.
+ */
+export function createPlayers(onShow: (texture: T.Texture | null, path: string) => void, onChange: () => void,
+  onProblem: (path: string, problem: FilmProblem) => void = () => {}, cameraFrame: () => {width: number; height: number} = () => ({width: 16, height: 9})) {
+  let parts: Part[] = [], live = new Map<number, Player>(), current = 0, paused = false, gone = false, round = 0;
+  // joining: a join is on its way (due at a drawn picture, or waiting on the next part), so that the end of the film does not
+  // start a second one. due: the join the part on screen has timed (its frame, and the frames left); swap: the timer behind it.
+  // lastTick, screen: the time of the last drawn picture and the time between pictures.
+  let joining = false, swap: ReturnType<typeof setTimeout> | null = null, due: {shown: number; frames: number; fps: number} | null = null, lastTick = NaN, screen = 1000 / 60;
+  // What dispose() has to reach: every listener hangs on its part's signal, and every frame request and timer is kept until it
+  // fires, so that a queue that is taken down leaves nothing behind that could call back into it.
+  const asked = new Map<HTMLVideoElement, Set<number>>(), timers = new Set<ReturnType<typeof setTimeout>>();
+  const listen = (p: Player, type: string, call: () => void, once = false) => p.video.addEventListener(type, call, {once, signal: p.off.signal});
+  const frameCall = (v: HTMLVideoElement, call: VideoFrameRequestCallback) => { let ids = asked.get(v); if (!ids) asked.set(v, ids = new Set()); const own = ids, id = v.requestVideoFrameCallback((now, meta) => { own.delete(id); call(now, meta); }); own.add(id); };
   const later = (call: () => void, ms: number) => { const id = setTimeout(() => { timers.delete(id); call(); }, ms); timers.add(id); return id; };
-  // An element let go of: stopped, its frame requests cancelled, its source dropped (the browser frees the decoder) and its texture freed.
-  const drop = (video: HTMLVideoElement, texture: T.Texture) => { video.pause(); for (const id of asked.get(video) ?? []) video.cancelVideoFrameCallback(id); asked.delete(video); video.removeAttribute('src'); video.load(); texture.dispose(); };
-  const show = (i: number) => { current = i; onShow(players[i].texture, players[i].path); onChange(); };
+  const clearSwap = () => { if (swap !== null) { clearTimeout(swap); timers.delete(swap); swap = null; } due = null; };
+  const stopJoin = () => { clearSwap(); joining = false; };
+  // An element let go of: its listeners go, it is stopped, its frame requests cancelled, its source dropped (the browser frees the decoder) and its texture freed.
+  const drop = (p: Player) => { p.off.abort(); p.video.pause(); for (const id of asked.get(p.video) ?? []) p.video.cancelVideoFrameCallback(id); asked.delete(p.video); p.video.removeAttribute('src'); p.video.load(); p.texture.dispose(); };
+  const show = (i: number) => { const p = live.get(i)!; current = i; joining = false; p.texture.needsUpdate = true; onShow(p.texture, p.path); onChange(); };
   // A start the browser refuses (a page that must be touched first, a film it cannot play) leaves the queue paused, and the page
   // is told, so that it never shows a film as playing that stands still; Space starts it again (toggle). A start that a pause cut
   // short (AbortError) is no refusal.
-  const start = (video: HTMLVideoElement) => { video.play().catch((error: unknown) => { if (gone || (error as {name?: string} | null)?.name === 'AbortError') return; paused = true; onChange(); }); };
-  // The middle of the part's first frame, also for frame 0: an element that has never been seeked takes about a quarter
-  // of a second to get going and drops its first frames; one that waits on a seeked frame starts on the next frame.
-  const startTime = (p: Player) => (p.start + 0.5) / p.fps;
+  const play = (p: Player) => { p.cued = false; p.played = true; p.video.play().catch((error: unknown) => { if (gone || (error as {name?: string} | null)?.name === 'AbortError') return; paused = true; onChange(); }); };
+  // Just past the start of the part's first frame (CUE_AT), also for frame 0: an element that has never been seeked takes about a
+  // quarter of a second to get going and drops its first frames.
+  const startTime = (p: Player) => (p.start + CUE_AT) / p.fps;
   // The media time of the frame an element last presented: the frame its texture holds. currentTime is the element's clock and runs
   // ahead of that frame, by up to a frame's time. Forgotten when the queue moves an element (the next frame it presents sets it
   // anew), and not believed when it lies far from the clock.
   const presented = new WeakMap<HTMLVideoElement, number>();
   const moveTo = (video: HTMLVideoElement, seconds: number) => { presented.delete(video); video.currentTime = seconds; };
   const shownAt = (video: HTMLVideoElement) => { const at = presented.get(video); return at !== undefined && !video.seeking && Math.abs(at - video.currentTime) < 0.25 ? at : video.currentTime; };
-  const make = (part: Part): Player => {
-    const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = part.path;
-    const texture = new T.VideoTexture(video); texture.colorSpace = T.NoColorSpace; texture.minFilter = texture.magFilter = T.LinearFilter; texture.generateMipmaps = false;
-    if (typeof video.requestVideoFrameCallback === 'function') { const note = (_now: number, frame: {mediaTime: number}) => { presented.set(video, frame.mediaTime); frameCall(video, note); }; frameCall(video, note); }
-    return {part, path: part.path, start: part.start ?? 0, end: part.end ?? null, fps: part.fps ?? FPS, video, texture};
-  };
-  // The part on screen is done: stop it where it is and bring in the next one on its first decoded frame.
-  function advance(list: Player[], i: number) {
-    if (gone || paused || list !== players || current !== i) return;
-    const n = (i + 1) % list.length, next = list[n]; list[i].video.pause(); moveTo(next.video, startTime(next));
-    const swap = () => { if (list === players) show(n); };
-    if (typeof next.video.requestVideoFrameCallback === 'function') frameCall(next.video, swap); else later(swap, 40);
-    start(next.video);
-  }
-  async function load(parts: Part[]) {
-    if (gone) return;
-    for (const p of players) drop(p.video, p.texture);
-    const list = players = parts.map(make);
-    list.forEach((p, i) => {
-      listen(p.video, 'ended', () => advance(list, i));
-      if (p.end === null) return;
-      const last = p.end - 1, reached = (seconds: number) => frameAtTime(seconds, p.fps) >= last;
-      if (typeof p.video.requestVideoFrameCallback === 'function') { const watch = (_now: number, frame: {mediaTime: number}) => { if (list !== players) return; if (reached(frame.mediaTime)) advance(list, i); frameCall(p.video, watch); }; frameCall(p.video, watch); }
-      else listen(p.video, 'timeupdate', () => { if (reached(p.video.currentTime)) advance(list, i); });
+  // A part's element brought to wait paused on its first frame: true when it does, false when its film cannot be played. A seek
+  // the browser never reports done (seeked) is taken as done after three seconds, so that the chain never hangs on it.
+  const cue = (p: Player): Promise<boolean> => {
+    p.cued = false; p.cueing = true;
+    return p.ready = new Promise<boolean>(resolve => {
+      let over = false; const done = (ok: boolean) => { if (over) return; over = true; p.cueing = false; p.cued = ok && !p.failed; resolve(p.cued); };
+      const go = () => { const t = startTime(p); p.video.pause(); if (Math.abs(p.video.currentTime - t) < 1e-4) done(true); else { listen(p, 'seeked', () => done(true), true); moveTo(p.video, t); later(() => done(p.video.readyState >= 2), 3000); } };
+      if (p.failed) done(false); else if (p.video.readyState >= 2) go(); else { listen(p, 'loadeddata', go, true); listen(p, 'error', () => done(false), true); }
     });
-    // After dispose() neither listener is left, and the promise stays open: nothing waits on a queue that is gone.
-    await Promise.all(list.map(p => new Promise<void>((resolve, reject) => { if (p.video.readyState >= 2) resolve(); else { listen(p.video, 'loadeddata', () => resolve(), true); listen(p.video, 'error', () => reject(Error(`Filmen kunde inte läsas: ${p.path}`)), true); } })));
-    if (list !== players) return;
-    moveTo(list[0].video, startTime(list[0])); show(0); if (!paused) start(list[0].video);
+  };
+  const readyNow = (p: Player): Promise<boolean> => p.failed ? Promise.resolve(false) : p.cued ? Promise.resolve(true) : p.cueing ? p.ready : cue(p);
+  // The part on screen has shown one of its last two frames: the next comes on in the picture drawn when the last has stood for one
+  // frame of its film (tick, joinDue). The last frame's notice, after the one before it, times it anew. The timer is for a scene
+  // that does not draw (stopped, a page in the background): it makes the join a little after that time.
+  const timeJoin = (p: Player, shown: number, frames: number) => { clearSwap(); joining = true; due = {shown, frames, fps: p.fps};
+    swap = later(() => { swap = null; if (due) { due = null; advance(); } }, Math.max(0, shown + frames * 1000 / p.fps - performance.now()) + 100); };
+  const make = (i: number): Player => {
+    const part = parts[i], video = document.createElement('video'); video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = part.path;
+    const texture = new FilmTexture(video); texture.colorSpace = T.NoColorSpace; texture.minFilter = texture.magFilter = T.LinearFilter; texture.generateMipmaps = false;
+    const p: Player = {i, path: part.path, start: part.start ?? 0, end: part.end ?? null, fps: part.fps ?? FPS, video, texture, ready: Promise.resolve(false), cued: false, cueing: false, played: false, failed: false, off: new AbortController()};
+    const onScreen = () => live.get(i) === p && current === i && !paused && !joining;
+    // frames left to stand, the one shown included, once the part is at its last two frames; 0 before that. A join already timed
+    // from the frame before the last is timed anew from the last.
+    const left = (seconds: number) => { if (p.end === null) return 0; const n = p.end - frameAtTime(seconds, p.fps); return n <= 2 ? Math.max(1, n) : 0; };
+    const timing = (n: number) => n && (onScreen() || n === 1 && due?.frames === 2 && live.get(i) === p && current === i && !paused);
+    if (typeof video.requestVideoFrameCallback === 'function') { const note = (now: number, meta: VideoFrameCallbackMetadata) => { presented.set(video, meta.mediaTime); const n = left(meta.mediaTime); if (timing(n)) timeJoin(p, meta.expectedDisplayTime ?? now, n); frameCall(video, note); }; frameCall(video, note); }
+    else listen(p, 'timeupdate', () => { const n = left(video.currentTime); if (timing(n)) timeJoin(p, performance.now(), n); });
+    listen(p, 'ended', () => { if (onScreen()) advance(); });
+    // A part without an end ends at its film's last frame, read from its length; a picture of another shape is said.
+    listen(p, 'loadedmetadata', () => { if (p.end === null && Number.isFinite(video.duration) && video.duration > 0) p.end = Math.max(p.start + 1, Math.round(video.duration * p.fps)); if (!sameShape(video.videoWidth, video.videoHeight, cameraFrame())) onProblem(p.path, 'bildform'); }, true);
+    listen(p, 'error', () => { if (p.failed) return; p.failed = true; onProblem(p.path, 'spelas inte'); if (current === i && live.get(i) === p && !joining) advance(); });
+    cue(p); return p;
+  };
+  const prepare = (i: number): Player => { let p = live.get(i); if (!p) live.set(i, p = make(i)); return p; };
+  // The part at `at` and the AHEAD after it have elements, those after it waiting on their first frame; every other is let go of.
+  // One that has played and comes round again (a short sequence) gets a new element, as every part of a long sequence does: an
+  // element that played and was taken back to its start held its first frame for a quarter of a second at more of the joins
+  // (Chrome, measured 2026-12-02: 4 joins in 19, a new element 1 in 20). The part on screen is let go of only when another has come on.
+  function keepNear(at: number) {
+    const keep = new Set([at]); for (let k = 1; k <= Math.min(AHEAD, parts.length - 1); k++) keep.add((at + k) % parts.length);
+    for (const [i, p] of live) if ((!keep.has(i) || i !== at && p.played) && i !== current) { drop(p); live.delete(i); }
+    for (const i of keep) { const p = prepare(i); if (i !== at && !p.cued && !p.cueing && !p.failed) void cue(p); }
+  }
+  // After a join the parts after it are made ready a while into the part that came on (PREPARE_AT of its length): work on another
+  // element at the moment a part starts held that part on its first frame for about a quarter of a second while its clock
+  // ran, half of the joins (Chrome, measured 2026-12-02 in slask/scenen/dealer-i-scenen/); made ready later, one join in twenty.
+  const prepareLater = (n: number, r: number) => { const p = live.get(n)!, length = p.end === null ? 0.75 : (p.end - p.start) / p.fps;
+    later(() => { if (r === round && !gone && current === n) keepNear(n); }, Math.round(PREPARE_AT * length * 1000)); };
+  // The first part from `from` on (round the end) whose film plays, waiting on its first frame; null when none does.
+  async function firstFrom(from: number, r: number): Promise<number | null> {
+    for (let k = 0; k < parts.length; k++) {
+      const n = (from + k) % parts.length; keepNear(n);
+      const ok = await readyNow(live.get(n)!);
+      if (r !== round || gone) return null;
+      if (ok) return n;
+    }
+    return null;
+  }
+  // The join: the next part that plays comes on its waiting first frame and starts its clock; the one before stops where it is.
+  // When the next part waits ready, at once (in the picture being drawn, from tick); otherwise when one is ready.
+  function advance() {
+    if (gone || !parts.length) return;
+    clearSwap(); joining = true; const r = round, from = current, before = live.get(from);
+    const swapTo = (n: number) => { if (paused) { joining = false; return; } before?.video.pause(); show(n); play(live.get(n)!); prepareLater(n, r); };
+    const next = (from + 1) % parts.length, waiting = live.get(next);
+    if (next !== from && waiting?.cued) { swapTo(next); return; }
+    void (async () => {
+      for (let k = 1; k <= parts.length; k++) {
+        // (the only part that plays is the one on screen: it is taken back to its first frame)
+        const i = (from + k) % parts.length, ok = await readyNow(prepare(i));
+        if (r !== round || gone) return;
+        if (ok) { swapTo(i); return; }
+      }
+      joining = false;
+    })();
+  }
+  async function load(list: Part[]) {
+    if (gone) return;
+    // (the film that was on screen goes at once: its elements are emptied, and nothing is shown until the new one has a picture)
+    round++; stopJoin(); if (live.size) onShow(null, ''); for (const p of live.values()) drop(p); live.clear(); parts = list; current = 0;
+    const r = round, n = parts.length ? await firstFrom(0, r) : null;
+    if (r !== round || gone) return;
+    if (n === null) { onShow(null, ''); onChange(); return; }
+    show(n); if (!paused) play(live.get(n)!);
+  }
+  // From the start again: the first part that plays, on its first frame (the part on screen stays until then).
+  async function restart() {
+    if (gone || !parts.length) return;
+    round++; stopJoin(); for (const p of live.values()) p.video.pause();
+    const r = round, n = await firstFrom(0, r);
+    if (r !== round || gone || n === null) return;
+    show(n); if (!paused) play(live.get(n)!);
   }
   async function seek(i: number, seconds: number) {
     if (gone) return;
-    const player = players[i]; if (!player) return;
-    paused = true; players.forEach(p => p.video.pause()); const v = player.video;
+    const player = live.get(i); if (!player) return;
+    paused = true; stopJoin(); for (const p of live.values()) p.video.pause(); const v = player.video; player.cued = false;
     await new Promise<void>(resolve => { const done = () => { if (typeof v.requestVideoFrameCallback === 'function') { const fallback = later(resolve, 250); frameCall(v, () => { clearTimeout(fallback); timers.delete(fallback); resolve(); }); } else later(resolve, 60); };
-      if (Math.abs(v.currentTime - seconds) < 1e-4 && v.readyState >= 2) done(); else { listen(v, 'seeked', done, true); moveTo(v, seconds); } });
-    if (gone || players[i] !== player) return;
-    player.texture.needsUpdate = true; show(i);
+      if (Math.abs(v.currentTime - seconds) < 1e-4 && v.readyState >= 2) done(); else { listen(player, 'seeked', done, true); moveTo(v, seconds); } });
+    if (gone || live.get(i) !== player) return;
+    show(i);
   }
-  function toggle(force?: boolean) { if (gone) return; paused = force ?? !paused; const v = players[current]?.video; if (v) { if (paused) v.pause(); else start(v); } onChange(); }
+  // Space: pause, or go on. A part whose film has ended while the queue stood (a pause in the middle of a join) goes on to the next.
+  function toggle(force?: boolean) {
+    if (gone) return; paused = force ?? !paused; const p = live.get(current);
+    if (paused) { stopJoin(); p?.video.pause(); } else if (p) { if (p.video.ended) advance(); else play(p); }
+    onChange();
+  }
   return {
-    load, toggle,
+    load, toggle, restart,
+    /** The scene is about to draw a picture (`now`: its animation frame's time, performance.now's clock): a join that is due is made in it. */
+    tick(now: number) {
+      if (now > lastTick) screen = Math.min(50, Math.max(4, now - lastTick)); lastTick = now;
+      if (gone || paused || !due || !joinDue(due.shown, due.fps, due.frames, now, screen)) return;
+      due = null; advance();
+    },
     // Takes the queue down for good, for a page that goes away: every element it made is stopped and emptied, its frame
     // requests and listeners go, its texture is freed, and pending timers are cleared. Neither onShow nor onChange is called
     // again; every later call is a no-op and the getters say there is no film.
     dispose() {
-      if (gone) return; gone = true; paused = true;
-      for (const p of players) drop(p.video, p.texture); players = []; current = 0;
-      ending.abort(); for (const id of timers) clearTimeout(id); timers.clear();
+      if (gone) return; gone = true; paused = true; stopJoin();
+      for (const p of live.values()) drop(p); live.clear(); parts = []; current = 0;
+      for (const id of timers) clearTimeout(id); timers.clear();
       for (const [v, ids] of asked) for (const id of ids) v.cancelVideoFrameCallback(id); asked.clear();
     },
     // Half a frame past the frame start, so the decoder lands on that frame and not the one before it.
     // Stays inside the part on screen.
-    step(frames: number) { const p = players[current]; if (!p) return Promise.resolve(); const last = (p.end ?? Math.max(1, Math.round(p.video.duration * p.fps))) - 1, frame = Math.max(p.start, Math.min(last, frameAtTime(shownAt(p.video), p.fps) + frames)); return seek(current, (frame + 0.5) / p.fps); },
-    get paused() { return paused; }, get path() { return players[current]?.path ?? ''; },
+    step(frames: number) { const p = live.get(current); if (!p) return Promise.resolve(); const last = (p.end ?? Math.max(1, Math.round(p.video.duration * p.fps))) - 1, at = Math.max(p.start, Math.min(last, frameAtTime(shownAt(p.video), p.fps) + frames)); return seek(current, (at + 0.5) / p.fps); },
+    get paused() { return paused; }, get path() { return live.get(current)?.path ?? ''; },
+    /** The part on screen, counted from 0 in the list load was given, and how many there are. */
+    get index() { return current; }, get count() { return parts.length; },
     // Source frame of the film on screen, by the queue's one rule (frameAtTime): the frame the element last presented, which is
     // the one in its texture (shownAt).
-    frame() { const p = players[current]; return p ? frameAtTime(shownAt(p.video), p.fps) : 0; },
+    frame() { const p = live.get(current); return p ? frameAtTime(shownAt(p.video), p.fps) : 0; },
   };
 }

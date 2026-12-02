@@ -16,13 +16,14 @@ studion/
     casino-routes.ts   dockans editor (startas härifrån), måtten och personerna (läsningen står i ../personen/personer.ts)
     lager-routes.ts    Biblioteket: kartan och raderingen ur ../lagret/
     schema-routes.ts   Karta: rörelseschemat mot filerna på disken
+    klipp-routes.ts    Scenens dealrar: de utskurna sekvenserna under ../filmen/klipp/, vem de är och deras klipp
     spegla-routes.ts   Spegla: livefilmen strömmad där den ligger, bara på den här datorn; spegla-filma.ts gör om
                        dockans inspelningar, en i taget, och säger varför en föll
     slask.ts           var studions slask ligger (slask/studion)
   verktyg/    se-sidor.ts (sidor i headless Chrome, under låset slask/studion/gpu-och-headless.lock i huvudkopians
               slask: ett lås för alla arbetskopior, som den som arbetar håller med sin puls; --port 4331 eller
               4321 tittar på en arbetskopias server eller utvecklingsläge i stället för hans)
-  tester/     adresserna (också det som ska vägras), servern som en webbläsare möter den (byte-intervall, ändelser,
+  tester/     adresserna (också det som ska vägras, och de utskurna klippen: klipp.test.ts), servern som en webbläsare möter den (byte-intervall, ändelser,
               hjärtslaget, vilka som får skriva), vägarna, filmspelaren, Scenens förval, Bibliotekets små bilder,
               Node-versionen, städningen
 ```
@@ -51,8 +52,9 @@ Utan media på datorn visar studion inga filmer.
 ## Adresserna
 
 `/studio/…` är den byggda studion, `/api/…` vägarna, `/scenen/` 3D-sidan med sina moduler (`/scenen/<modul>.js`),
-`/scenen/media/…` scenens bilder, `/domen/prov/<namn>/<fil>` ett provs filer, `/standarden/<fil>.js` de tre
-måttfilerna och `/vendor/…` three.js. Allt annat svarar 404: nycklarna, liggaren, fullmakten, hans anteckningar och
+`/scenen/media/…` scenens bilder, `/domen/prov/<namn>/<fil>` ett provs filer, `/filmen/klipp/<vem>/<kamera>/<fil>` de
+utskurna klippen som scenen spelar (bara en spellista och dess `.webm` och `.mp4`; listan över dem är `/api/klipp`,
+`server/klipp-routes.ts`), `/standarden/<fil>.js` de tre måttfilerna och `/vendor/…` three.js. Allt annat svarar 404: nycklarna, liggaren, fullmakten, hans anteckningar och
 Beslut. Testet `tester/scenens-adresser.test.ts` håller listan över det som ska vägras. En ny modul under `scenen/`
 skrivs först in i `SCRIPTS` i `server/adresser.ts`, sedan startas servern om, sist görs importen.
 
@@ -78,7 +80,8 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
 - **Granska** (`GET /api/proofs`) öppnar kön **Att bedöma**. Talet i menyn räknar prov med något kvar att besvara. I `proof.json` anger `takes` vilka filer som väntar på Jakob. Övriga filer är jämförelseunderlag. En tom lista gör hela provet till underlag. Äldre prov utan lista behåller sin tidigare bedömning. En filfråga kan stå efter första meningen i dess `labels`. Bildrutor i kapitel använder filmens egen bildtakt från `fpsByFile` eller `film.fps`.
 - **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.
 - **Scenen**: 3D-sidan (`../scenen/`) i en ram; ett utseende sparas under ett namn (`/api/scene-presets`), och
-  `?forval=<namn>` väljer.
+  `?forval=<namn>` väljer. Dealern och sekvensen väljs i 3D-sidans egen grupp Dealer (`/api/klipp`); en länk som väljer
+  dem går direkt till 3D-sidan, `/scenen/?dealer=<vem>&sekvens=<namn>`.
 - **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt. Dockans
   inspelningar görs om från kamera 4. Spegla kontrollerar rörelsemärket i filmens tagning och skriver varje ny version under ett eget filnamn (`server/spegla-filma.ts`). En giv vars inspelning
   görs just nu säger det, och sidan frågar igen tills den finns; en vars inspelning föll eller inte passar säger varför.

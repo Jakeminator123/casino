@@ -1,5 +1,5 @@
 // Studions server (http://127.0.0.1:4319): den byggda studion under /studio/, 3D-sidan under /scenen/, proven under
-// /domen/prov/ och vägarna under /api/. Den står i repots rot, och en adress är filens väg i repot; vad som lämnas ut
+// /domen/prov/, de utskurna klippen som scenen spelar under /filmen/klipp/ och vägarna under /api/. Den står i repots rot, och en adress är filens väg i repot; vad som lämnas ut
 // står adress för adress i studion/server/adresser.ts. studioServer är servern själv (provet studion/tester/server.test.ts
 // startar den i en egen mapp); resten av filen är kommandona.
 //   node studion/server/server.ts --open <sida> | --ensure | --status | --stop | --restart   (node start.ts gör det vanliga)
@@ -25,7 +25,7 @@ import {handleCasino,stopWorkshops} from './casino-routes.ts';
 import {sweep} from '../../lagret/set-aside.ts';
 
 /** The type of a file handed out as it lies, by its ending in any case (bild.JPG is a picture as bild.jpg is). */
-const TYPES:Record<string,string>={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mp4':'video/mp4','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.json':'application/json','.webp':'image/webp'};
+const TYPES:Record<string,string>={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mp4':'video/mp4','.webm':'video/webm','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.json':'application/json','.webp':'image/webp'};
 
 /**
  * The studio's server for a port: what it answers, from the folder it runs in (process.cwd(): the repo root, where the
@@ -117,6 +117,7 @@ export function studioServer(port:number,token:string=randomUUID()){
    if(await handleCasino(req,res,url,origin))return; // The rest of casino (studion/server/casino-routes.ts): the workshops' servers, the measures (standarden/matt.ts) and the persons.
    if(url.pathname.startsWith('/api/lager')){await (await import('./lager-routes.ts')).handleLager(req,res,url,port,tabs.isOpen);return;} // Biblioteket (studion/server/lager-routes.ts): the map of all that is stored (lagret/karta.ts), and his hard removal (lagret/radera.ts), Prov's "Ta bort provet" among it.
    if(url.pathname==='/api/kallsegment'||url.pathname.startsWith('/api/kallsegment/')){await (await import('./kallsegment-routes.ts')).handleKallsegment(req,res,url);return;}
+   if(url.pathname==='/api/klipp'){await (await import('./klipp-routes.ts')).handleKlipp(req,res);return;} // The 3D scene's dealers (studion/server/klipp-routes.ts): the cut-out sequences under filmen/klipp/, whose files adresser.ts hands out. Reads only.
    if(url.pathname==='/api/kortlagen'){
     if(req.method!=='GET'){res.writeHead(405,{Allow:'GET'}).end();return;}
     res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');

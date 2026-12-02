@@ -54,8 +54,8 @@ export function picturesOf(casino: string, name: string): Partial<Record<Picture
   return found;
 }
 
-/** The dolls dockan knows (dockan/kropp/persondockor.ts, one row per doll, as ny_dealer.py reads them). */
-function registered(casino: string): Set<string> {
+/** The dolls dockan knows (dockan/kropp/persondockor.ts, one row per doll, as ny_dealer.py reads them); the 3D scene's list of dealers names them by it too (studion/server/klipp-routes.ts). */
+export function registered(casino: string): Set<string> {
   let text = ''; try { text = readFileSync(path.join(casino, DK, 'kropp', 'persondockor.ts'), 'utf8'); } catch {}
   return new Set([...text.matchAll(/^  ([a-z][a-z0-9]*): \{.*\},$/gm)].map(m => m[1]));
 }

@@ -1,9 +1,14 @@
 // Page code of index.html: reads the room register, builds the control panel and wires mouse and keyboard to the
-// scene. Everything is read only; nothing here saves anything.
+// scene. Everything is read only; nothing here saves anything. The group Dealer, first in the panel, puts a dealer at the
+// table: a person or a doll with cut-out clips on this computer (GET /api/klipp, studion/server/klipp-routes.ts), and one of
+// its sequences, played as one film by the scene's queue (film.ts createPlayers); with none chosen the table stands without
+// a dealer. The address can name both (dealer, sekvens: nycklar.ts PAGE_WORDS).
 import {createScene, DEFAULTS, type SceneState} from './scen.ts';
 import {readRegister, type RoomId} from './rum.ts';
 import {FELT_MARKS, NATURES, RUNWAY_CLOTHS, TABLE_SIZE, feltMarks, marksText, type FeltMark, type Nature, type RunwayCloth} from './bord.ts';
-import {SCENE_KEYS, inUse, readQuery} from './nycklar.ts';
+import {SCENE_KEYS, inUse, readDealer, readQuery} from './nycklar.ts';
+import type {FilmProblem} from './film.ts';
+import type {Dealer, Sekvens} from '../studion/server/klipp-routes.ts';
 
 const query = new URLSearchParams(location.search), bare = query.get('ui') === '0';
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => { const n = document.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
@@ -18,28 +23,102 @@ const {rooms: panoramas, problems: roomProblems} = readRegister(await read('rum.
 const missing = new Set<RoomId>(), setters: Partial<Record<keyof SceneState, (value: never) => void>> = {}, controls: Partial<Record<keyof SceneState, HTMLElement>> = {};
 // What the page could not show, said in the heads-up line: a picture of the table (its file), and the shoe and box (why).
 const missingPictures = new Set<string>(); let propsFailed = '';
+// The dealer (group Dealer): every dealer with a sequence from the scene's camera, null until the list is read (false when it
+// cannot be); the one chosen and its sequence; for each clip of it that is played, its place in the sequence (the clips whose
+// file is missing are left out); what the queue said about a clip (by its address); what the address named that is not there.
+// The scene's film camera is the live table's, which the clips name plats4 (standarden/kameror.ts): a sequence from another
+// camera would not stand where the table is, and is not offered.
+const SCENE_CAMERA = 'plats4';
+let dealers: Dealer[] | null | false = null, dealer: Dealer | null = null, sequence: Sekvens | null = null, played: number[] = [];
+// the group's box in the panel and its play button (renderDealer), null in the bare picture (ui=0)
+let dealerBox: HTMLElement | null = null, playButton: HTMLButtonElement | null = null;
+const filmProblems = new Map<string, FilmProblem>(), fromDealer = readDealer(query);
 // The look in the address (nycklar.ts readQuery): a value that does not fit its key is left out and said in the heads-up line.
 const fromAddress = readQuery(query, DEFAULTS);
-// The table stands without a dealer: the room, the table, its shoe and its box (liveProps, below).
+// The room, the table, its shoe and its box (liveProps, below), and the dealer's film when one is chosen (group Dealer).
 const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, onChange: () => { sync(); hud(); },
-  onMissingRoom: room => { missing.add(room); hud(); }, onMissingPicture: file => { missingPictures.add(file); hud(); }});
+  onMissingRoom: room => { missing.add(room); hud(); }, onMissingPicture: file => { missingPictures.add(file); hud(); },
+  onFilmProblem: (path, problem) => { filmProblems.set(path, problem); hud(); }});
 const state = scene.state;
 Object.assign(state, fromAddress.state);
 if (bare) state.format = 'fill';
 
 // ---- heads-up line ---------------------------------------------------------------------------------
 const decimal = (v: number, digits = 2) => v.toFixed(digits).replace('.', ',');
+/** Clips of the sequence by number, in words: "Klipp 3", "Klipp 3 och 7", "Klipp 3, 5 och 7". */
+const clipNumbers = (numbers: number[]) => `Klipp ${numbers.length > 1 ? `${numbers.slice(0, -1).join(', ')} och ${numbers.at(-1)}` : numbers[0]}`;
+/** The dealer's chips: what is on screen (its words and notation), and what of the sequence cannot be shown, and why. */
+function dealerChips(chip: (text: string, tone?: string) => HTMLElement): HTMLElement[] {
+  if (dealers === false) return [chip('Dealrarna kunde inte läsas', 'warn')];
+  if (!sequence) return [];
+  const all = sequence.delar, of = all.length, out: HTMLElement[] = [], players = scene.players;
+  const numbersWhere = (test: (i: number) => boolean) => all.map((_, i) => i).filter(test).map(i => i + 1);
+  const on = players.count ? played[players.index] : undefined;
+  if (on !== undefined && players.path) out.push(chip(`${all[on].rad}${players.paused ? ' · pausad' : ''}`, 'ok'));
+  const missingFiles = numbersWhere(i => !all[i].finns), refused = numbersWhere(i => filmProblems.get(all[i].src) === 'spelas inte'), shape = numbersWhere(i => filmProblems.get(all[i].src) === 'bildform');
+  if (missingFiles.length) out.push(chip(`${clipNumbers(missingFiles)} av ${of} saknas på datorn`, 'warn'));
+  if (refused.length) out.push(chip(`${clipNumbers(refused)} av ${of} kan inte spelas`, 'warn'));
+  if (shape.length) out.push(chip(`${clipNumbers(shape)} av ${of} har en annan bildform än kameran`, 'warn'));
+  if (sequence.fel.length) out.push(chip(`Spellistan: ${sequence.fel.join('; ')}`, 'warn'));
+  const old = all.filter(d => d.gammal).length;
+  if (old) out.push(chip(`${old} av ${of} klipp gjorda före dagens rörelse`));
+  if (of && missingFiles.length + refused.length >= of) out.push(chip('Inget klipp i sekvensen kan spelas', 'warn'));
+  return out;
+}
 function hud() {
   const s = scene.status(), chip = (text: string, tone = '') => el('span', {className: `chip ${tone}`, textContent: text});
+  if (playButton) playButton.textContent = scene.players.paused ? 'Spela' : 'Pausa';
   hudBox.replaceChildren(
+    ...dealerChips(chip),
     ...(s.view === 'moved' ? [chip('Kameran är flyttad: filmen stämmer inte längre', 'warn')] : []),
     ...(s.focus ? [chip(`Skärpan ligger på ${s.focus.what}${Number.isFinite(s.focus.distance) ? ` · ${decimal(s.focus.distance)} m` : ''}`)] : []),
     ...(missing.has(state.room) ? [chip('Miljöns bild saknas på servern', 'warn')] : []),
     ...(missingPictures.size ? [chip(`Bordets bild saknas på servern: ${[...missingPictures].join(', ')}`, 'warn')] : []),
     ...(propsFailed ? [chip(`Skon och lådan kunde inte ritas: ${propsFailed}`, 'warn')] : []),
     ...(roomProblems.length ? [chip(`Rumsregistret utelämnar: ${roomProblems.join('; ')}`, 'warn')] : []),
-    ...(fromAddress.errors.length ? [chip(`Adressen utelämnar: ${fromAddress.errors.join('; ')}`, 'warn')] : []));
+    ...(fromAddress.errors.length + fromDealer.errors.length ? [chip(`Adressen utelämnar: ${[...fromAddress.errors, ...fromDealer.errors].join('; ')}`, 'warn')] : []));
 }
+
+// ---- the dealer -------------------------------------------------------------------------------------------------------
+// A dealer and one of its sequences at the table, or none (null, null): its clips whose file is there, each from its first
+// frame after a join (start), at the sequence's own rate (a sequence that does not say its rate is played at 24, the rate of
+// the films, and the heads-up line says the rate is missing). A sequence chosen starts playing.
+function choose(next: Dealer | null, seq: Sekvens | null) {
+  dealer = next; sequence = seq; filmProblems.clear();
+  const clips = seq ? seq.delar.map((d, i) => ({d, i})).filter(x => x.d.finns) : [];
+  played = clips.map(x => x.i);
+  const loading = scene.players.load(clips.map(({d}) => ({path: d.src, start: d.start, fps: seq!.fps ?? 24})));
+  if (seq) void loading.then(() => { if (sequence === seq && scene.players.paused) scene.players.toggle(false); });
+  renderDealer(); hud();
+}
+/** The sequences of a dealer the scene can play: those from its camera. */
+const playable = (d: Dealer) => d.sekvenser.filter(s => s.kamera === SCENE_CAMERA);
+function renderDealer() {
+  if (!dealerBox) return;
+  playButton = null;
+  if (dealers === null || dealers === false) { dealerBox.replaceChildren(); return; }
+  if (!dealers.length) { dealerBox.replaceChildren(el('p', {className: 'dim', textContent: 'Inga utskurna klipp på datorn'})); return; }
+  const pick = (options: [string, () => void, boolean][], rows: string) => { const box = el('div', {className: `seg ${rows}`});
+    for (const [text, then, on] of options) { const b = el('button', {type: 'button', textContent: text}); b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', then); box.append(b); } return box; };
+  const kids: Node[] = [pick([['Ingen', () => choose(null, null), !dealer], ...dealers.map(d => [d.namn, () => choose(d, playable(d)[0] ?? null), dealer?.vem === d.vem] as [string, () => void, boolean])], 'rows')];
+  const seqs = dealer ? playable(dealer) : [];
+  if (seqs.length > 1) kids.push(el('div', {className: 'stack', role: 'group', ariaLabel: 'Sekvens'}, el('span', {textContent: 'Sekvens'}),
+    pick(seqs.map(s => [s.namn ?? 'Utan namn', () => choose(dealer, s), sequence?.id === s.id] as [string, () => void, boolean]), 'rows')));
+  if (sequence) { playButton = el('button', {type: 'button', textContent: scene.players.paused ? 'Spela' : 'Pausa', onclick: () => scene.players.toggle()});
+    kids.push(el('div', {className: 'btns'}, playButton, el('button', {type: 'button', textContent: 'Från början', onclick: () => { void scene.players.restart(); }}))); }
+  dealerBox.replaceChildren(...kids);
+}
+// The list of dealers, read once; then the dealer and sequence the address names (nycklar.ts readDealer), a sequence alone
+// from whichever dealer has it. The page stands without it: a list that cannot be read is said in the heads-up line.
+void fetch('/api/klipp').then(r => r.ok ? r.json() : Promise.reject(Error(String(r.status)))).then((list: {dealrar?: Dealer[]}) => {
+  dealers = (Array.isArray(list?.dealrar) ? list.dealrar : []).filter(d => playable(d).length);
+  const {dealer: vem, sekvens: id} = fromDealer;
+  const named = vem ? dealers.find(d => d.vem === vem) ?? null : id ? dealers.find(d => playable(d).some(s => s.id === id)) ?? null : null;
+  if (vem && !named) fromDealer.errors.push(`dealer ”${vem}” har inga klipp på datorn`);
+  const seq = named ? (id ? playable(named).find(s => s.id === id) ?? null : playable(named)[0] ?? null) : null;
+  if (id && !seq) fromDealer.errors.push(`sekvens ”${id}” finns inte${named ? ` hos ${named.namn}` : ''}`);
+  if (named && seq) choose(named, seq); else { renderDealer(); hud(); }
+}).catch(() => { dealers = false; renderDealer(); hud(); });
 
 // ---- control panel ---------------------------------------------------------------------------------
 // A control whose key does nothing in this state rests (nycklar.ts needs and inUse: the felt's colour under a Runway
@@ -68,6 +147,8 @@ function build() {
   const shimmerBox = el('input', {type: 'checkbox'}), shimmer = el('label', {className: 'check'}, shimmerBox, el('span', {textContent: 'Skimmer vid miljöbyte'}));
   shimmerBox.addEventListener('change', () => scene.set({roomShift: shimmerBox.checked ? 'shimmer' : 'cut'})); setters.roomShift = ((v: SceneState['roomShift']) => { shimmerBox.checked = v === 'shimmer'; }) as never;
 
+  // The dealer first: who stands at the table and which sequence plays (renderDealer fills it when the list is read).
+  dealerBox = el('div'); group('Dealer', dealerBox); renderDealer();
   // Each room with the blur that suits it: a 360-degree room's from its entry in the register; the built rooms' is 11.
   const blurOf = (room: RoomId) => panoramas.find(r => r.id === room)?.blur ?? 11;
   group('Miljö', choice('room', [['salong', '3D-salong'], ...panoramas.map(r => [r.id, r.label] as [RoomId, string]), ['hall', 'Spelhall']], room => scene.set({room, blur: blurOf(room)}), true),
@@ -131,5 +212,5 @@ new ResizeObserver(() => scene.resize()).observe(stage);
 if (!bare) build();
 scene.rebuild(); scene.start();
 // For debugging from the console, and for the studio's view Scenen, which reads the look shown here (the state and the
-// scene's defaults) to save it.
-Object.assign(window, {scene3d: {scene, defaults: DEFAULTS}});
+// scene's defaults) to save it. dealer: the list read, and what is chosen.
+Object.assign(window, {scene3d: {scene, defaults: DEFAULTS, dealer: {get list() { return dealers; }, get chosen() { return {dealer: dealer?.vem ?? null, sequence: sequence?.id ?? null, played}; }}}});

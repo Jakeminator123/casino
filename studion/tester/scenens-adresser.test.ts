@@ -75,6 +75,9 @@ test('an address is the file\'s path in the repo: the 3D page, its modules, the 
   assert.deepEqual(staticFile('/domen/prov/prov-for-flytten/bild.png'), {file: 'domen/prov/prov-for-flytten/bild.png', root: 'domen/prov', parts: ['prov-for-flytten', 'bild.png']});
   assert.deepEqual(staticFile('/domen/prov/ett-prov/original/film.mp4')?.parts, ['ett-prov', 'original', 'film.mp4']);
   assert.equal(handedOut('/domen/prov/ett-prov/proof.json'), 'domen/prov/ett-prov/proof.json', 'a proof\'s description is read by the page');
+  // The cut-out clips the scene plays and their playlist, two folders under filmen/klipp/ (the rest is held in klipp.test.ts).
+  assert.deepEqual(staticFile('/filmen/klipp/viktor-berg/plats4/runda16-008.utskuren-1.webm'), {file: 'filmen/klipp/viktor-berg/plats4/runda16-008.utskuren-1.webm', root: 'filmen/klipp', parts: ['viktor-berg', 'plats4', 'runda16-008.utskuren-1.webm']});
+  assert.equal(handedOut('/filmen/klipp/grund/plats4/vila.spellista.json'), 'filmen/klipp/grund/plats4/vila.spellista.json');
   // The ending in any case, and .jpeg as .jpg: until 2026-11-30 bild.JPG, bild.jpeg and film.MP4 were neither listed in Granska nor handed out.
   for (const name of ['bild.JPG', 'bild.jpeg', 'bild.JPEG', 'bild.PNG', 'film.MP4', 'film.Mp4', 'proof.JSON']) assert.deepEqual(staticFile(`/domen/prov/ett-prov/${name}`)?.parts, ['ett-prov', name], name);
   for (const name of ['monaco.JPG', 'monaco.jpeg', 'venedig-liv.MP4']) assert.deepEqual(staticFile(`/scenen/media/rooms/${name}`)?.parts, ['rooms', name], name);
@@ -112,6 +115,9 @@ test('what lies beside the server in the repo root is refused: the keys, the led
     // the server's own code, the map, the standard's tool, the root's files
     '/studion/server/server.js', '/studion/server/adresser.js', '/studion/server/flik-sidan.ts', '/studion/sidor/package.json', '/lagret/karta.js', '/lagret/radera.js', '/standarden/matt.js', '/standarden/kameror.js', '/standarden/MATT.md',
     '/package.json', '/package-lock.json', '/AGENTS.md', '/start.ts', '/.git/config', '/.gitignore', '/.claude/settings.json',
+    // the cut-out clips: only a playlist and its films, two folders down, never out of filmen/klipp/ and never the film library
+    '/filmen/klipp/viktor-berg/plats4/../../../.env.local', '/filmen/klipp/viktor-berg/plats4/..%2f..%2f..%2f.env.local', '/filmen/klipp/viktor-berg/plats4/a.txt', '/filmen/klipp/viktor-berg/plats4/a.json',
+    '/filmen/klipp/viktor-berg/a.webm', '/filmen/klipp/viktor-berg/plats4/x/a.webm', '/filmen/klipp/Viktor/plats4/a.webm', '/filmen/klipp/viktor-berg/plats4/.a.webm', '/filmen/bibliotek/viktor-berg/plats4/beslut.mp4',
     // the addresses from before 2026-11-29
     '/scene3d-ui.js', '/preview-ui.js', '/data/scene-rooms.json', '/assets/scene/panorama-vegas.jpg', '/assets/proofs/prov-for-flytten/proof.json', '/assets/props/shoe.glb',
   ];

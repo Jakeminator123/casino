@@ -2,7 +2,8 @@
 // label, what kind of control it is (switch, slider with range, step and unit, choice with Swedish names, a set of marks,
 // text), one line of help, and whom it is for (D: the look itself; U: the developer's calibration). Ranges and steps are the
 // 3D page's own (scenen/sida.ts). The preset store (scenen/spara-utseende.ts) checks a saved look against it, and the
-// view Scenen writes a look into the 3D page's address with it. Pure: no DOM, no network, no three.
+// view Scenen writes a look into the 3D page's address with it. Beside them, the page's own words in its address that are
+// no part of a look: the dealer and the sequence it plays (PAGE_WORDS, readDealer). Pure: no DOM, no network, no three.
 import type { SceneState } from "./scen.ts";
 
 export type SceneKey = keyof SceneState;
@@ -220,6 +221,33 @@ export function readQuery(query: Iterable<[string, string]>, defaults: SceneStat
     else state[key] = value;
   }
   return { state: state as Partial<SceneState>, errors };
+}
+
+// ── The page's own words in its address, beside the look ──
+/**
+ * Words of the 3D page's address that are no keys of the look: never saved with a look, never written by the studio's Scenen
+ * (lookQuery), and passed over by readQuery. The dealer at the table and the sequence it plays (scenen/sida.ts, group
+ * Dealer; studion/server/klipp-routes.ts lists what there is):
+ *   dealer   whose cut-out clips: a folder under filmen/klipp/, a person (viktor-berg) or a doll (grund, viktor)
+ *   sekvens  which of that dealer's sequences: its playlist's name without .spellista.json, from the scene's camera (plats4)
+ * /scenen/?dealer=viktor-berg&sekvens=<namn> opens the scene with that dealer playing that sequence. ui=0 is the picture
+ * alone, without panel and heads-up line.
+ */
+export const PAGE_WORDS = {
+  dealer: { help: "Dealern vid bordet: en person eller en docka med utskurna klipp.", shape: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ },
+  sekvens: { help: "Sekvensen dealern spelar.", shape: /^[a-z0-9][a-z0-9._-]{0,120}$/ },
+} as const;
+/** The dealer and sequence an address names, each null when it names none or one that cannot be a name (said in errors, as readQuery says a value that does not fit). */
+export function readDealer(query: { get(word: string): string | null }): { dealer: string | null; sekvens: string | null; errors: string[] } {
+  const errors: string[] = [];
+  const word = (name: keyof typeof PAGE_WORDS) => {
+    const text = query.get(name);
+    if (text === null || text === "") return null;
+    if (PAGE_WORDS[name].shape.test(text)) return text;
+    errors.push(`${name} ”${text.slice(0, 40)}” är inget namn`);
+    return null;
+  };
+  return { dealer: word("dealer"), sekvens: word("sekvens"), errors };
 }
 
 // ── Values ──

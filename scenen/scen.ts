@@ -3,9 +3,9 @@
 // With focus off, table and film are drawn straight to the screen and stay sharp (the look of checkpoint v1).
 // With focus on, they go through a full-size target and are blurred by their own distance from the focus.
 import * as T from 'three';
-import {aimCorrection, cloudLevel, filmToScene, flickerLevel, setupBets, setupCamera, setupSpots, solveCamera, viewFovDeg, type FilmCamera} from './geometri.ts';
+import {aimCorrection, cloudLevel, filmToScene, flickerLevel, setupBets, setupCamera, setupSpots, viewFovDeg, type FilmCamera} from './geometri.ts';
 import {STANDARD} from '../standarden/standard.ts';
-import {createFilmLayers, createPlayers, lightOnDealer, roomGlow, type RoomGlow} from './film.ts';
+import {createFilmLayers, createPlayers, lightOnDealer, placeFilmCamera, roomGlow, type FilmProblem, type RoomGlow} from './film.ts';
 import {createFanLight} from './ljus.ts';
 import {ROOM_VIEW, createRooms, roomFovDeg, type Panorama, type RoomId} from './rum.ts';
 import {CHANGE_FRAGMENT, SHIMMER_GLSL, readyFrom, retake, roomChange, shiftProgress, shimmerLevel} from './rumsbyte.ts';
@@ -51,7 +51,9 @@ export const DEFAULTS: SceneState = {
 // rooms: the panorama rooms of the register (rum.json, readRegister in rum.ts); without it the first three, at urls.
 // The scene is built at the live table (standarden/standard.ts): its own camera, picture, table, card places and bet marks.
 // onMissingRoom, onMissingPicture: a room's picture, or a picture of the table (its file), that cannot be read, for the page to say.
-export type SceneData = {urls: {panorama: string; la: string; skog: string}; rooms?: Panorama[]; onChange: () => void; onMissingRoom: (room: RoomId) => void; onMissingPicture?: (file: string) => void};
+// onFilmProblem: a clip of the dealer's film that cannot be played, or whose picture is not the camera's shape (film.ts FilmProblem).
+export type SceneData = {urls: {panorama: string; la: string; skog: string}; rooms?: Panorama[]; onChange: () => void; onMissingRoom: (room: RoomId) => void; onMissingPicture?: (file: string) => void;
+  onFilmProblem?: (path: string, problem: FilmProblem) => void};
 
 // The film frame the cameras start with, before the scene is built under its film camera (rebuild): the live table's.
 const W = STANDARD.bild.width, H = STANDARD.bild.height, RAD = Math.PI / 180;
@@ -108,7 +110,8 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   const light = createFanLight(), film = createFilmLayers(filmVP, light.uniforms), table = createTable(light.hook, data.onMissingPicture), rail = createRailExtras(light.hook), smoke = createSmoke(), rooms = createRooms(bg, data.urls, data.onMissingRoom, data.rooms);
   const sun = new T.DirectionalLight(0xfff1dd, 1.6); sun.position.set(-1.5, 3, 2.5);
   fg.add(film.body, film.table, table.group, rail.group, smoke.group, new T.AmbientLight(0xffe6cc, 1.1), sun, ...rooms.front);
-  const players = createPlayers(texture => film.setTexture(texture), data.onChange);
+  // The dealer's film (film.ts createPlayers): a sequence of clips the page loads (players.load), shown on the film layers; with none the layers are off.
+  const players = createPlayers((texture, _path) => { if (texture) film.setTexture(texture); else film.clear(); }, data.onChange, (path, problem) => data.onFilmProblem?.(path, problem), () => camera.frame);
   let camera: FilmCamera = setupCamera(STANDARD), pitch = 0, edgeZ = -1, guides: T.Group | null = null;
   const under = () => tableUnder(state.tableSize);
   const cardsNow = () => setupSpots(STANDARD, camera), betsNow = () => setupBets(STANDARD, camera);
@@ -174,10 +177,8 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   }
   function rebuild() {
     // The film camera: the live table's, measured (LIVE_CAMERA: its own picture and roll), in real metres.
-    if (gone) return; camera = setupCamera(STANDARD); const solved = solveCamera(camera); pitch = solved.pitch; edgeZ = -solved.edgeDistance;
-    // the live table's camera is rolled: a turn about its own axis after the pitch (three.js YXZ: the picture's up leans as liveFrame's)
-    filmCam.fov = solved.fovYDeg; filmCam.aspect = camera.frame.width / camera.frame.height; filmCam.position.set(0, camera.heightM, 0); filmCam.rotation.set(-pitch, 0, camera.roll ? -camera.roll : 0, 'YXZ'); filmCam.updateProjectionMatrix(); filmCam.updateMatrixWorld(true);
-    filmVP.multiplyMatrices(filmCam.projectionMatrix, filmCam.matrixWorldInverse);
+    // (placeFilmCamera in film.ts: the film lands by its share of the picture, so a film of any pixel size of the camera's shape lands the same)
+    if (gone) return; camera = setupCamera(STANDARD); const solved = placeFilmCamera(filmCam, filmVP, camera); pitch = solved.pitch; edgeZ = -solved.edgeDistance;
     film.setPicture(camera.frame);
     table.build(edgeZ, state.base, state.surface, under());
     rail.build(edgeZ, betsNow(), under()); smoke.build(edgeZ, under()); drawFelt(); rooms.place(); light.place(camera); buildGuides(); focusNow = NaN; built = true; for (const prop of props) prop.build(edgeZ); apply();
@@ -285,7 +286,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   }
 
   function render(seconds = performance.now() / 1000) {
-    if (gone) return; targets(); updateView(seconds);
+    if (gone) return; players.tick(seconds * 1000); targets(); updateView(seconds); // (a join of the dealer's film that is due comes in this picture)
     // A change of room under way: how far it has come at this time. It counts from the first frame drawn after it was asked for.
     let change = 1;
     if (shift) {
