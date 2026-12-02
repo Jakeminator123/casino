@@ -5,7 +5,7 @@ import {LIVE, liveCardCorners, liveCardHeading, liveCardOutline, liveOverlap} fr
 import {skivan, BALL} from '../kropp/lyft.ts';
 import {arm, turned} from '../kropp/body.ts';
 import {dollNamed, type Doll} from '../kropp/doll.ts';
-import {armIBalenAv, BALEN, iRullen} from '../verktyg/lyft/armen.ts';
+import {armIBalenAv, BALEN, iRullen} from '../kropp/armkontakt.ts';
 import {oppnaBartummen, tumstodPaBunten} from '../kropp/bartumme.ts';
 import {nypMedTummen, nypPaKortytan} from '../kropp/hand-pose.ts';
 import {handFaults} from '../kropp/hand-rule.ts';
