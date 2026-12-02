@@ -21,7 +21,8 @@ filmen/
   efterarbete/
     lagg-pa-bord.ts    lägger en filmad dealer på vårt eget bord: klipper ut ur den gröna filmen, `--egen-sko` lägger
                        vår sko, `--docka` byter spårkortet mot vårt eget kort efter dockans tal; `--utskuren` skriver
-                       dealern och hans skugga som en film med genomskinlighet (WebM) för scenens filmlager
+                       dealern och hans skugga som en film med genomskinlighet (WebM) för scenens filmlager; en film
+                       där dealern får hål blir inte färdig (spärren mot hål)
     i-dockans-takt.ts  ger en film som en filmmodell gjort ur dockans stillbilder dockans takt (`--takt`)
     dela-personfilm.py delar en hämtad personfilm efter dockans kapitel och jämför gränsrutorna
     utan-liggande-kort.py  tar bort de liggande kort som inte hör till klippet, så att det börjar på tom filt och spelet
