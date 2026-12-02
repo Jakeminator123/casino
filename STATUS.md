@@ -163,7 +163,12 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   efterarbete är skurna (4,6 minuter för alla; i sex prövade skarvar är skarvrutan samma bild i klippet före och
   klippet efter). Registrets rutor gäller: ett klipp skärs ur sitt eget original precis som raden säger, också där
   de äldre engångsklippen tog första rutan ur originalet före eller hoppade över de sista stilla rutorna (bestämt
-  med uppspelningen 2026-12-02; en skarv som syns rättas per spellista). Kvar, i den här ordningen: ett verktyg för efterarbetet tom-slask, som 85 klipp
+  med uppspelningen 2026-12-02; en skarv som syns rättas per spellista). Klippmappen ska bara hålla det som spelas
+  (hans fråga 2026-12-02 om de hundratals filerna där: 362 mp4, 17 webm och 148 nyckelfiler för 233 klipp): när
+  efterarbetena är inkopplade sparas ett klipps färdiga variant och inte mellanstegen, bara det en spellista eller
+  hans förval och varianter behöver skärs, och nyckelfilerna blir en lista per mapp. Ingen databas: registret är en
+  fil per person och kamera. En blob är för utlämningen av just de färdiga klippen när spelet spelas på nätet.
+  Kvar, i den här ordningen: ett verktyg för efterarbetet tom-slask, som 85 klipp
   bär och som i dag bara finns som engångsskript i proven (chatten för spelets uppspelning bygger det i
   `filmen/efterarbete/`, med varianterna utskuren och utan-liggande-kort, och varje verktyg blir en rad i
   `EFTERARBETEN` i `filmen/klipp.ts`); klipp som täcker flera steg i följd, som registret ännu inte kan skriva
