@@ -1,0 +1,80 @@
+{
+ "person": "spanish-guy",
+ "om": "Provdocka för en giv till plats 4. Kroppsmåtten i meter kommer från de framställda standardbilderna. Helfiguren är uppskattad från ett porträtt.",
+ "docka": {
+  "namn": "spanishguy",
+  "grund": "grund",
+  "passa": {
+   "sw": 0.3797,
+   "ua": 0.2826,
+   "huvud_h": 0.2352,
+   "huvud_b": 0.1667
+  },
+  "modell": "standarddocka_spanishguy.glb"
+ },
+ "kroppen": {
+  "langd": {
+   "varde": 1.7709,
+   "sakerhet": "mätt",
+   "hur": "SAM 3D Body på helfiguren: ytans höjd från hälen till hjässan, utan skor och hår",
+   "osaker": 0.03
+  },
+  "sw": {
+   "varde": 0.3797,
+   "sakerhet": "mätt",
+   "hur": "SAM 3D Body på helfiguren och halvfiguren: axellederna isär",
+   "osaker": 0.022,
+   "per_bild": [
+    0.3733,
+    0.3861
+   ]
+  },
+  "ua": {
+   "varde": 0.2826,
+   "sakerhet": "mätt",
+   "hur": "SAM 3D Body på helfiguren och halvfiguren: överarmen, axelled till armbågsled",
+   "osaker": 0.01,
+   "per_bild": [
+    0.2918,
+    0.2734
+   ]
+  },
+  "fa": {
+   "varde": 0.2612,
+   "sakerhet": "mätt",
+   "hur": "SAM 3D Body på helfiguren och halvfiguren: underarmen, armbågsled till handled",
+   "osaker": 0.012,
+   "per_bild": [
+    0.2727,
+    0.2497
+   ]
+  },
+  "ht": {
+   "varde": 0.503,
+   "sakerhet": "mätt",
+   "hur": "SAM 3D Body på helfiguren (stående): höftledernas mitt till axelledernas, längs bålen (höftlederna syns inte genom byxorna)",
+   "osaker": 0.024
+  },
+  "huvud_h": {
+   "varde": 0.2352,
+   "sakerhet": "mätt",
+   "hur": "SAM 3D Body på helfiguren och halvfiguren: hakan till hjässan (yta utan hår)",
+   "osaker": 0.0123,
+   "per_bild": [
+    0.2475,
+    0.2229
+   ]
+  },
+  "huvud_b": {
+   "varde": 0.1667,
+   "sakerhet": "mätt",
+   "hur": "SAM 3D Body på helfiguren och halvfiguren: huvudets bredd från 3,5 cm över ögonen (yta utan hår)",
+   "osaker": 0.006,
+   "per_bild": [
+    0.1608,
+    0.1726
+   ]
+  }
+ },
+ "utseende": "a man in a light oatmeal textured crewneck sweater, with the face, hair and beard in the reference portraits"
+}
