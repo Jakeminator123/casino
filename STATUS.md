@@ -71,6 +71,18 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   klipp skrivs som stadium och två ankare (`GIV A2M>A3P4C1`), spelet säger stadium och plats (`SPELARENS TUR P4`), och
   insamlingen delas vid varje upptag i nya ankare (`A4D`, `A4Pn`). Två val följer av att korten är ett lager: hur det
   dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller filmas.
+- **Lagringen** (förslag 2026-12-02, i chatten; stämt av med chattarna för studions utseende och spelets
+  uppspelning). Mätt: 4 GB utanför Git, varav proven 2,7 GB; Git har ingen media. Det som inte går att göra om
+  (Runways leveranser, modellerna, scenens media) finns bara på den här disken. Ordningen som föreslås: (1) en andra
+  kopia av det som inte går att göra om, förd av ett register med kontrollsummor; (2) ett filmbibliotek utanför
+  proven, per person och kamera, med ett registerformat där ett klipp är originalet och rutorna; (3) ett prov töms
+  på media när du har svarat; (4) det som räknas fram går när det det bygger på ändras (97 av 143 dockinspelningar
+  har ingen pekare, och 348 MB är samma fil på två ställen); (5) en arbetskopia läser huvudkopians modeller i
+  stället för länkar; (6) Git packas om när grenen `wt/stad-dockan` är pushad. Rörelsefilerna stannar i Git: de
+  väger 6,6 MB packade per docka, och en persons bygge tar över tio minuter. Dina val: var den andra kopian ligger
+  (ett privat repo på GitHub, en hink hos Cloudflare R2 eller en yttre disk), om zip-paketen (790 MB, samma klipp
+  en gång till) får sluta sparas, och om filmen av livebordet får en kopia på en yttre disk. Inget är flyttat
+  eller raderat.
 - **Tre Grok-granskningar i Cursor Cloud.** Du har godkänt de nio bildarken för öppningsgiven och spelarbesluten, dealerns egna kort och vändningen samt insamlingen och släppet. Uppladdningen väntar på filåtkomst för tillägget i Chrome. [Granskningsunderlaget](dockan/OVERLAMNING.md#när-du-tar-över).
 - **Camila är vilande medan nya inspelningar görs med Viktor.** De fyra utkasten till ankarbilder har lediga namn i liggaren och kostar tillsammans 35 krediter. Första anropet är kontrollerat lokalt till 10 krediter. De tre följande använder bilden från det första. Provet `camila-nyckelbilder-20261130` visar vilan, redo vid skon, handbytet och kortet på plats 2. Korten läggs på i efterarbetet, så ingen bild
   med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film
