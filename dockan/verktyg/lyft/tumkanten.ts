@@ -9,16 +9,16 @@ const mjukt = (v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-// Dynan och yttersta falangens riktning följer flytten. Knogen ligger kvar och
-// de två benen innanför ytterleden möter den på sina egna längder.
-export function flyttaDyna(p: Vec3[], knoge: number, flytt: Vec3) {
+// Flytta dynan med bibehållna benlängder. Yttersta falangen kan riktas mot
+// en yta som dynan ska bära. Förvalet behåller dess riktning.
+export function flyttaDyna(p: Vec3[], knoge: number, flytt: Vec3, riktning?: Vec3) {
   const [a, b, c, slut] = p.slice(knoge, knoge + 4);
   const l = length(sub(b, a)),
     m = length(sub(c, b)),
     n = length(sub(slut, c));
   let topp = add(slut, flytt);
   if (length(sub(topp, a)) > l + m + n - 0.00002) topp = add(a, mul(unit(sub(topp, a)), l + m + n - 0.00002));
-  let ytter = add(topp, sub(c, slut));
+  let ytter = add(topp, riktning ? mul(unit(riktning), -n) : sub(c, slut));
   const radie = length(sub(ytter, a)),
     rackvidd = Math.min(l + m - 0.00001, Math.max(Math.abs(l - m) + 0.00001, radie));
   if (Math.abs(radie - rackvidd) > 0.000001) ytter = arm(topp, a, sub(ytter, topp), {upperArm: n, forearm: rackvidd}).elbow;

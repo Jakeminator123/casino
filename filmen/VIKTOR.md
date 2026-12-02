@@ -2,7 +2,7 @@
 
 Status verifierad 2 december 2026 mot Runways lokala liggare, leveransernas SHA-256 och MP4-filerna i Granska. `viktor` är persondockan och `viktor-berg` är personen. En inspelning av den vita dockan kan öppnas igen i Dockan. En personfilm är den hämtade filmen av den framställde Viktor.
 
-De tolv levererade personfilmerna gjordes före grunddockans senaste ändring av spelargreppet och Danilos handbyte. Viktors docka ärver den nya rörelsen. [Jämför de två versionerna på grunddockan](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-greppet-i-spelargiven-20261202).
+De tolv levererade personfilmerna gjordes före grunddockans senaste ändring av spelargreppet och Danilos handbyte. Viktors docka ärver den nya rörelsen. [Se grunddockans tumgrepp och kortets lutning från två håll](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-greppet-i-spelargiven-20261202&fil=09-tummen-och-langsidan.mp4).
 
 | Rörelse och ankare | Personfilm som finns | Kamera | Vad som återstår |
 | --- | --- | --- | --- |

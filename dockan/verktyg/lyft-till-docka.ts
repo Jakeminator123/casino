@@ -81,7 +81,7 @@ import {GRUND, dollFrame, dollNamed, type Doll} from '../kropp/doll.ts';
 import {PERSONDOCKOR} from '../kropp/persondockor.ts';
 import {korFler} from './lyft/fler.ts';
 import {byggBordsgester, type Handbana, type Handbanor} from './lyft/bordsgester.ts';
-import {spelargrepp} from './lyft/spelargrepp.ts';
+import {barMedKanten, spelargrepp} from './lyft/spelargrepp.ts';
 import {doltKort} from './lyft/dolt-kort.ts';
 import {egetGrepp} from './lyft/eget-grepp.ts';
 import {FINGERS, axesOf, between, local, type Axes} from '../kropp/hand-pose.ts';
@@ -1252,6 +1252,17 @@ function franBytet(Af: Frame[], mA: number, B: Byggd, a23: Ankare, doll: Doll, d
   for (let t = 1; t < n; t++) if (dot(ut[t].card.l, ut[t - 1].card.l) < 0) ut[t].card.l = ut[t].card.l.map(x => -x) as Vec3;
   // (armbågarna: som de blev ovan, B:s och bryggornas, lagda som en väg från A2M till ankaret, över bordet och utanför bålen)
   armbagarnaJamnt(ut, a23.hip, doll);
+  // Lägg bärgreppet på den färdiga armbågsbanan så att given möter sina
+  // inspelade svansar i samma ställning även efter att handen har rullat.
+  barMedKanten(ut, ti.vandFran - m, ti.plan - m, doll);
+  for (let i = 1; i < ti.plan - m; i++) {
+    const f = ut[i], h = handAv(f.R, 1);
+    const upp = Math.max(0.0005 - kortOver(f.card, underB), -overFilten(h));
+    if (upp > 0) {
+      const d: Vec3 = [0, upp, 0];
+      ut[i] = {...f, R: armAv(f.R.s, flyttHand(h, d), armbagsSida(f.R), doll), card: {...f.card, c: r4(add(f.card.c, d))}};
+    }
+  }
   const sk = (x: number) => x - m;
   const faserR = [...(K ? [{fran: 0, till: K, vad: 'från handbytet (A2M) in i dealerns giv: kroppen, högern och kortet tonas från bytets ställning', kalla: 'brygga' as const}] : []),
     ...B.faser.R.filter(x => x.till > m + K).map(x => ({...x, fran: Math.max(sk(x.fran), K), till: sk(x.till)}))];

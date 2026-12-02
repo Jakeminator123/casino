@@ -4,6 +4,7 @@ import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import * as T from 'three';
 import {add, CARD, cross, dot, length, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
 import {dollNamed} from '../kropp/doll.ts';
+import {thumbBends, TUMME} from '../kropp/hand-rule.ts';
 import {loadFigure} from '../kropp/figure-model.ts';
 import {punktPaKortet} from '../kropp/korttumboj.ts';
 import {bilden, ensam, type Frame, type Motion} from '../editor/rorelse.ts';
@@ -21,9 +22,10 @@ function matHanden(skin: T.SkinnedMesh, sida: string, f: Frame) {
   const finger = Array.from({length: ix.count}, (_, i) => {
     let b = 0;
     for (let j = 1; j < 4; j++) if (wt.getComponent(i, j) > wt.getComponent(i, b)) b = j;
-    return skin.skeleton.bones[ix.getComponent(i, b)].name.match(/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/);
+    return skin.skeleton.bones[ix.getComponent(i, b)].name.match(/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/);
   });
   const coord = new Map<number, Vec3>(), v = new T.Vector3(), gap: Record<string, number> = {};
+  let tumstod = 0, tumhud = Infinity;
   function local(i: number) {
     if (!coord.has(i)) {
       const p = sub(skin.getVertexPosition(i,v).applyMatrix4(skin.matrixWorld).toArray(), kort.c as Vec3);
@@ -42,14 +44,39 @@ function matHanden(skin: T.SkinnedMesh, sida: string, f: Frame) {
       const [u,v] = punktPaKortet(x,z);
       const bowed = y+(kort.b?.[0]??0)*(2*u/CARD.width)**2+(kort.b?.[1]??0)*(2*v/CARD.height)**2;
       best = Math.min(best,Math.hypot(x-u,z-v,Math.max(0,Math.abs(bowed)-CARD.thickness/2)));
+      if (led[2] === 'Thumb' && led[3] === '3' && Math.hypot(x-u, z-v) < 1e-8) {
+        const innanfor = Math.min(CARD.width / 2 - Math.abs(x), CARD.height / 2 - Math.abs(z));
+        const franYtan = bowed - CARD.thickness / 2;
+        if (franYtan >= -0.0004 && franYtan <= 0.001) tumstod = Math.max(tumstod, innanfor);
+        if (innanfor >= 0.003) tumhud = Math.min(tumhud, franYtan);
+      }
     }
     gap[led[2]] = best;
   }
-  return gap;
+  return {gap, tumstod, tumhud};
 }
 
 for (const namn of ['grund','viktor','camila']) {
   const prefix = 'lyft-'+namn+'-';
+  test(namn+' bär plats 2 med tummen innanför långsidan och fingrarna över kortänden', () => {
+    const m = las(prefix+'bytet-p2-danilo.json');
+    // Granskas som ruta 112 i kamera 4. Tummen delar böjen mellan två leder
+    // och den fria långsidan lutar svagt uppåt från tumstödet mot kortets kant.
+    const prov = m.frames[9], [mellan, ytter] = thumbBends(prov.R.p as Vec3[]);
+    const tvar = unit(cross(prov.card.n as Vec3, prov.card.l as Vec3));
+    const tumsida = Math.sign(dot(sub(prov.R.p[4] as Vec3, prov.card.c as Vec3), tvar));
+    const lutning = Math.asin(-tumsida * tvar[1]) * 180/Math.PI;
+    assert.ok(mellan > 20 && ytter < 65, 'tummens böjning i grader '+[mellan,ytter]);
+    assert.ok(lutning > 6 && lutning < 18, 'kortets lutning tvärs långsidorna i grader '+lutning);
+    for (const f of m.frames.slice(4,m.edge[0])) {
+      const {card, R} = f, l = unit(card.l as Vec3), n = unit(card.n as Vec3), a = unit(cross(n,l));
+      const franKortet = (j: number) => sub(R.p[j] as Vec3, card.c as Vec3);
+      assert.ok(CARD.width / 2 - Math.abs(dot(franKortet(4),a)) >= 0.005);
+      assert.ok(dot(franKortet(4),n) > 0 && dot(franKortet(8),n) < 0);
+      const kortande = CARD.height / 2;
+      assert.ok(Math.abs(dot(franKortet(7),l)) > kortande && Math.abs(dot(franKortet(8),l)) < kortande);
+    }
+  });
   test(namn+' delar samma handbyte mellan klippen och håller varenda spelargiv över underlaget', () => {
     const alla = readdirSync(dir).filter(f => f.startsWith(prefix+'bytet-p') && f.endsWith('.json'));
     assert.ok(alla.length >= 7*7);
@@ -60,12 +87,16 @@ for (const namn of ['grund','viktor','camila']) {
       assert.deepEqual(m.frames[0].R.p,from.R.p,fil);
       assert.deepEqual(m.frames[0].L.p,from.L.p,fil);
       const under = underFor(Array.isArray(m.to) ? m.to[0] : m.to ?? null);
-      for (let i=1;i<m.edge[1];i++) assert.ok(kortOver(m.frames[i].card as Kort,under)>=-0.00015,fil+' ruta '+i);
+      for (let i=1; i<m.edge[1]; i++) {
+        const f = m.frames[i], [mellan, ytter] = thumbBends(f.R.p as Vec3[]);
+        assert.ok(kortOver(f.card as Kort,under) >= -0.00015,fil+' ruta '+i);
+        assert.ok(mellan <= TUMME.mcp[1]+0.5 && ytter <= TUMME.ip[1]+0.5,fil+' tumleder i ruta '+i);
+      }
     }
   });
 
   const glb = new URL('../bygge/modeller/docka/standarddocka_'+namn+'.glb',import.meta.url);
-  test(namn+' håller kortet vid plats 1 och 2 och har fri vänsterhand vid 0,85 s på plats 4',
+  test(namn+' har hudstöd på båda sidor av kortet och fri vänsterhand vid 0,85 s på plats 4',
     {skip: !existsSync(glb) && 'lokal GLB saknas'}, async () => {
       if (typeof globalThis.ProgressEvent==='undefined') Object.defineProperty(globalThis,'ProgressEvent',{value:class extends Event{
         constructor(type:string,detail:object){super(type);Object.assign(this,detail);}
@@ -77,18 +108,20 @@ for (const namn of ['grund','viktor','camila']) {
         const p = h.p as Vec3[];
         return {points:p,forward:sub(mul(add(p[9],p[12]),0.5),p[0]),palm:mul(cross(sub(p[5],p[0]),sub(p[17],p[0])),s)};
       };
-      for (const [file, frame] of [['bytet-p1-danilo',4], ['bytet-p2-danilo',12], ['hem-till-bytet-p4-danilo',25.5]] as const) {
+      for (const [file, frame] of [['bytet-p1-danilo',4], ['bytet-p2-danilo',8.5], ['bytet-p2-danilo',9],
+        ['bytet-p2-danilo',12], ['bytet-p7-frasse',5], ['hem-till-bytet-p4-danilo',25.5]] as const) {
         const m = las(prefix+file+'.json'), f = bilden(ensam(m,4),frame/m.fps).frame;
         rig.pose({hip:m.hip as Vec3,shoulders:[f.R.s,f.L.s] as [Vec3,Vec3],looks:sub(f.g as Vec3,f.h as Vec3),
           arms:[f.R,f.L].map(h=>({shoulder:h.s as Vec3,elbow:h.e as Vec3,wrist:h.w as Vec3})),hands:[hand(f.R,1),hand(f.L,-1)]});
         rig.root.updateMatrixWorld(true);
         skin.skeleton.update();
-        const right = matHanden(skin,'Right',f);
+        const {gap: right, tumstod, tumhud} = matHanden(skin,'Right',f);
         if (file.startsWith('hem')) {
-          const free = Math.min(...Object.values(matHanden(skin,'Left',f)));
+          const free = Math.min(...Object.values(matHanden(skin,'Left',f).gap));
           assert.ok(free>0.001 && Math.min(...Object.values(right))<0.0025, file+' vänster/höger i mm '+[free,Math.min(...Object.values(right))].map(x=>(1000*x).toFixed(2)));
         } else {
           assert.ok(right.Thumb<0.001 && Math.min(right.Index,right.Middle)<0.001,file+' tum/finger i mm '+[right.Thumb,Math.min(right.Index,right.Middle)].map(x=>(1000*x).toFixed(2)));
+          assert.ok(tumstod > 0.003 && tumhud >= -0.0008, file+' ruta '+frame+' stödd kant / tumhud i mm '+[tumstod,tumhud].map(x=>(1000*x).toFixed(2)));
         }
       }
     });

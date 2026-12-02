@@ -902,6 +902,56 @@
         "at": "2026-12-02T12:54:46.798Z"
       },
       "read": "2026-12-02T12:54:46.798Z"
+    },
+    {
+      "id": 309,
+      "proof": "viktor-plats4-tva-plats5-fem-20261202",
+      "file": "01-hela-insamlingen.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T13:52:26.042Z"
+    },
+    {
+      "id": 310,
+      "proof": "grunddockan-greppet-i-spelargiven-20261202",
+      "file": "02-vansterhanden-vid-handbytet.mp4",
+      "choice": "bra",
+      "text": "Handbytet som är nytt ser kanon ut. Denan är på grunddockanhoppas jag?",
+      "at": "2026-12-02T13:56:01.363Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "Ja. Det är grunddockans handbyte från plats 4 till nästa kort. Ditt Bra är sparat på film 02. Viktor och Camila ärver samma rörelse.",
+        "at": "2026-12-02T14:18:58.626Z"
+      },
+      "read": "2026-12-02T14:18:58.626Z"
+    },
+    {
+      "id": 311,
+      "proof": "grunddockan-greppet-i-spelargiven-20261202",
+      "file": "01-kortgreppet-plats-1-till-7.mp4",
+      "choice": null,
+      "text": "Dock på bilden \"flyger\" kortet fortfarande.. om kortet vrids aningen så att det flyger lite. Kan du förska åtgärda det på ett smart sätt?",
+      "at": "2026-12-02T13:56:01.596Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "Din bild motsvarar ruta 112. I film 06 vrids grunddockans hand och kort tillsammans och tumdynan bär innanför långsidan. Stillbild 07 markerar tummen. Film 08 visar hela given till sju spelare.",
+        "at": "2026-12-02T14:18:58.837Z"
+      },
+      "read": "2026-12-02T14:18:58.837Z"
+    },
+    {
+      "id": 312,
+      "proof": "grunddockan-greppet-i-spelargiven-20261202",
+      "file": "06-kortet-i-handen-plats-2-och-1.mp4",
+      "choice": null,
+      "text": "KOlla från annan vinkel att tummen ser normal ut, samt kanske att kortet så att säga kanske aningen mer får den långsida som syns på bilden tt aningen mer luta mot bordet, då tror jag allt blir aningen ännu mer naturligt",
+      "at": "2026-12-02T14:20:50.690Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "Jag har granskat grunddockans tumme från sidan och snett underifrån i ruta 112. Böjen fördelas nu över två leder och den fria långsidan ligger ungefär sju grader närmare filten. Film 09 visar båda vinklarna och jämförelsen, bild 10 visar samma ögonblick och film 11 visar hela given.",
+        "at": "2026-12-02T14:33:23.680Z"
+      },
+      "read": "2026-12-02T14:33:23.680Z"
     }
   ]
 }

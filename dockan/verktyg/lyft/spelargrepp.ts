@@ -1,7 +1,9 @@
 import {CARD, add, cross, dot, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
 import type {Doll} from '../../kropp/doll.ts';
 import {BALL} from '../../kropp/lyft.ts';
-import {axesOf} from '../../kropp/hand-pose.ts';
+import {arm, turned} from '../../kropp/body.ts';
+import {thumbBends, TUMME} from '../../kropp/hand-rule.ts';
+import {axesOf, nypMedTummen} from '../../kropp/hand-pose.ts';
 import {urHandensAxlar} from '../../kropp/handstallningar.ts';
 import {punktPaKortet} from '../../kropp/korttumboj.ts';
 import {clamp, r4, type Frame} from './smasaker.ts';
@@ -92,4 +94,106 @@ export function spelargrepp(frames: Frame[], vand: number, plant: number, docka:
     frames[i] = {...f, R: {...f.R, p: hand.map(r4)}, card: {...f.card, c: r4(add(f.card.c, flytt(sub(fast.card.c, ur.card.c))))}};
   }
   frames.splice(forsta, fardiga.length, ...fardiga);
+}
+
+/** Placera den främre kortänden under pek- och långfingrets böjda ytterleder.
+ * Tumleden rundar långsidan och dynan kommer in på kortets undersida. */
+function runtKanten(f: Frame, radie: number) {
+  const {card, R: {p}} = f, n = unit(card.n), l = unit(card.l), a = unit(cross(n, l));
+  const tum = sub(p[4], card.c), tvars = Math.abs(dot(tum, a)) / halv[0] >= Math.abs(dot(tum, l)) / halv[1];
+  const kant = tvars ? a : l, ut = tvars ? l : a, bredd = halv[tvars ? 0 : 1], langd = halv[tvars ? 1 : 0];
+  const fram = Math.sign(dot(sub(p[9], p[0]), ut)) || 1;
+  const boj = add(mul(add(p[7], p[11]), 0.3), mul(add(p[8], p[12]), 0.2));
+  const flytt = mul(ut, clamp(dot(sub(boj, card.c), ut) - fram * langd, -0.02, 0.02));
+  const franMitt = sub(tum, flytt), vidKanten = dot(franMitt, kant);
+  const inUnder = clamp(Math.sign(vidKanten) * (bredd - radie * 0.86) - vidKanten, -0.015, 0.015);
+  const mal = add(franMitt, mul(kant, inUnder));
+  const pil = (card.b?.[0] ?? 0) * (dot(mal, a) / halv[0]) ** 2 + (card.b?.[1] ?? 0) * (dot(mal, l) / halv[1]) ** 2;
+  const tumflytt = add(mul(kant, inUnder), mul(n, radie * 1.45 - dot(mal, n) - pil));
+  const led = sub(p[4], p[3]), langsYtan = unit(sub(led, mul(n, dot(led, n))));
+  const hand = [...p];
+  flyttaDyna(hand, 1, tumflytt, add(langsYtan, mul(n, -0.25)));
+  const barled = sub(hand[4], hand[3]);
+  // Fördela böjen mellan tummens två leder när den kommer in under kortet.
+  // Spetsen stannar på samma punkt medan ytterleden rundar kanten.
+  const mjukTumme = nypMedTummen(hand, hand[4], sub(hand[3], hand[1]));
+  const ytter = add(mul(unit(barled), 0.25), mul(unit(sub(mjukTumme[4], mjukTumme[3])), 0.75));
+  flyttaDyna(hand, 1, [0, 0, 0], ytter);
+  const langsaxel = mul(l, -Math.sign(dot(tum, a)));
+  return {flytt, spets: sub(hand[4], p[4]), led: sub(barled, led), rundning: sub(sub(hand[4], hand[3]), barled), langsaxel};
+}
+
+function tummeIPosen(p: Vec3[], spets: Vec3, vrid: Vec3) {
+  const led = sub(p[4], p[3]);
+  const prova = (del: number) => {
+    const hand = [...p];
+    flyttaDyna(hand, 1, mul(spets, del), add(led, mul(vrid, del)));
+    return hand;
+  };
+  const ryms = (hand: Vec3[]) => {
+    const [mellan, ytter] = thumbBends(hand);
+    return mellan <= TUMME.mcp[1] && ytter <= TUMME.ip[1];
+  };
+  const mal = prova(1);
+  if (ryms(mal)) return mal;
+  let lag = 0, hog = 1;
+  for (let j = 0; j < 10; j++) {
+    const mitt = (lag + hog) / 2;
+    if (ryms(prova(mitt))) lag = mitt;
+    else hog = mitt;
+  }
+  return lag ? prova(lag) : p;
+}
+
+/** Efter handbytet rullar högern med kortet kring underarmen. När kortet
+ * vänds leder tumdynan pappret ned till filten. */
+export function barMedKanten(frames: Frame[], vand: number, plant: number, docka: Doll) {
+  const sista = Math.max(1, Math.min(vand - 1, plant - 1)), forsta = Math.min(4, sista);
+  const radie = docka.hand?.topp.thumb ?? BALL(4);
+  const grepp = frames.slice(forsta, sista + 1).map(f => ({...runtKanten(f, radie), axlar: axesOf(f.R.p, 1)}));
+  for (let i = 1; i < plant; i++) {
+    const f = frames[i], stall = grepp[clamp(i, forsta, sista) - forsta];
+    const ut = mjukt((i - sista) / (plant - sista)), vikt = mjukt(i / forsta) * (1 - ut);
+    const fran = stall.axlar, till = axesOf(f.R.p, 1);
+    const folj = (v: Vec3) => mul(urHandensAxlar([dot(v, fran.forward), dot(v, fran.palm), dot(v, fran.across)], till, 1), vikt);
+    let c = add(f.card.c, folj(stall.flytt));
+    const vander = mjukt((i - sista) / 2);
+    const p = [...tummeIPosen(f.R.p, folj(stall.spets), folj(add(stall.led, mul(stall.rundning, 1 - vander))))];
+    const n = unit(f.card.n), l = unit(f.card.l), a = unit(cross(n, l));
+    const tumled = sub(p[4], p[3]), boj = f.card.b ?? [0, 0];
+    const motDynan = radie * (1.44 + vander * (clamp(1.43 + 0.78 * dot(unit(tumled), n), 0.83, 1.58) - 1.44));
+    if (i >= vand) {
+      const q = sub(p[4], c);
+      const x = dot(q, a), z = dot(q, l), u = clamp(x, -halv[0] + radie, halv[0] - radie), v = clamp(z, -halv[1] + radie, halv[1] - radie);
+      const pil = (f.card.b?.[0] ?? 0) * (u / halv[0]) ** 2 + (f.card.b?.[1] ?? 0) * (v / halv[1]) ** 2;
+      const d = add(add(mul(a, x - u), mul(l, z - v)), mul(n, dot(q, n) + pil - motDynan));
+      const foljer = vander * mjukt((plant - i) / 2);
+      c = add(c, mul(d, foljer));
+    }
+    // När källans tumme kommer in från sidan kan själva ytterleden möta
+    // pappret före spetsen. Fingrarna ovanpå följer med till det stödet.
+    let hud = Infinity;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const q = sub(add(p[3], mul(tumled, t)), c);
+      hud = Math.min(hud, stod({x: dot(q, a), y: dot(q, n), z: dot(q, l), r: motDynan, topp: 4}, 0, 0, boj, true));
+    }
+    const franTummen = clamp(hud, -0.006, 0) * mjukt(i / forsta) * mjukt((plant - i) / 2);
+    if (franTummen < 0) {
+      const d = mul(n, franTummen);
+      c = add(c, d);
+      for (const knoge of [5, 9, 13, 17]) flyttaDyna(p, knoge, d);
+    }
+    const axel = unit(sub(f.R.w, f.R.e)), vrid = (v: Vec3) => turned(v, axel, -21 * Math.PI / 180 * vikt);
+    const omHandleden = (v: Vec3) => add(f.R.w, vrid(sub(v, f.R.w)));
+    // Sänk den fria långsidan sju grader kring greppet. Hand och kort följs
+    // åt kring tumstödet. Källans egen vändning tar sedan vid.
+    const langs = unit(vrid(folj(stall.langsaxel)));
+    const vinkel = dot(langs, langs) > 0 ? 7 * Math.PI / 180 * mjukt(i / forsta) * (1 - vander) : 0;
+    const lut = (v: Vec3) => turned(v, langs, vinkel), vidTummen = omHandleden(p[4]);
+    const punkt = (v: Vec3) => r4(add(vidTummen, lut(sub(omHandleden(v), vidTummen))));
+    const w = punkt(f.R.w);
+    const e = vinkel ? r4(arm(f.R.s, w, sub(f.R.e, f.R.s), docka).elbow) : f.R.e;
+    frames[i] = {...f, R: {...f.R, w, e, p: p.map(punkt)}, card: {...f.card,
+      c: punkt(c), l: r4(lut(vrid(f.card.l))), n: r4(lut(vrid(f.card.n)))}};
+  }
 }

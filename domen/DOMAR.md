@@ -85,7 +85,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   tummen, utan att handleden vrids i maxläge, bär det under handen, lägger det plant 6–8 cm före platsen och skjuter
   det dit med tummen (2026-11-26, 2026-11-27, mätt i två givar). I högerns grepp ligger kortet inne i handen: "4 fingrar
   och tummen viker över kortet och inte fingrarna däremellan", och kortet böjs i greppet (2026-11-29, hans öga på
-  filmen bredvid dockan i Spegla).
+  filmen bredvid dockan i Spegla). Under bärandet får den synliga fria långsidan luta lite mer mot bordet. Tummen ska
+  se naturlig ut även från sidan (2026-12-02, hans kommentar till ruta 112 på plats 2).
 - När nästa kort lyfts i Danilos handbyte börjar vänstern ge plats redan i rutorna före lyftet. Den lättar och dras tillbaka så högern får ta över kortet (2026-12-02, hans återkoppling vid 0,85 s på plats 4).
 - Vändningen är ett halvt varv kring långsidan, dolt i högerns hand, medan armen förs mot platsen. Den går fort,
   utan inbromsning, och aldrig slarvigt (2026-11-26, 2026-11-27).
