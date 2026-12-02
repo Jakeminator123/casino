@@ -148,6 +148,10 @@ export const PLATSER: readonly Plats[] = [
   // (filmen/bibliotek/<person>/<kamera>.json, lagret/filmregister.ts). Git har allt här: det går inte att göra om. Klippen
   // skärs ur originalen efter registret och ligger inte här. ──
   {id: 'filmbiblioteket', mapp: `${FI}/bibliotek`, namn: 'Filmbiblioteket: Runways original och ankarbilderna, per person och kamera', slag: 'filmer', projekt: FI, git: true, ignore: null, register: [`${FI}/bibliotek/*/*.json`], lasare: ['studion', 'verktyg'], gratis: false, betald: true, delning: 'ingen', visas: 'aldrig', radera: 'aldrig', aldrig: GIT},
+  // ── filmen: de skurna klippen. Räknade ur originalen i filmbiblioteket efter registret, eller ur dockans inspelningar, per
+  // person eller docka och kamera (filmen/klipp/<vem>/<kamera>/), med spellistorna bredvid (<namn>.spellista.json). De går
+  // att göra om, så Git har dem inte; en enhet är en kameras klipp. ──
+  {id: 'klipp', mapp: `${FI}/klipp`, namn: 'De skurna klippen och spellistorna, per person eller docka och kamera', slag: 'filmer', projekt: FI, git: false, ignore: `/${FI}/klipp/`, register: [`${FI}/bibliotek/*/*.json`], lasare: ['studion', 'verktyg'], gratis: true, hur: 'skärs ur originalen efter filmregistret', delning: 'barnbarn', visas: 'media', radera: 'ja'},
   // ── filmen: efterarbetet. Plattorna är bordet ensamt och bordet med skon genom livebordets kamera: indata, inga inspelningar. ──
   {id: 'plattor', mapp: `${FI}/efterarbete/plattor`, namn: 'Bordets plattor till filmens efterarbete', slag: 'foremal', projekt: FI, git: false, ignore: null, register: [], lasare: ['verktyg'], gratis: true, hur: 'editorn filmar bordet igen (receptet står i filmen/efterarbete/lagg-pa-bord.ts)', delning: 'barn', visas: 'media', radera: 'aldrig', aldrig: 'Indata till filmens efterarbete: varje film läggs på dem.'},
   // ── live-bj: mätningen av livebordet. Film av riktiga dealrar: visas aldrig, bara storlek och antal. ──

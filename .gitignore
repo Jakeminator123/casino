@@ -99,6 +99,10 @@ next-env.d.ts
 # dockan: the editor's recordings; the next run overwrites them
 /dockan/inspelningar/
 
+# filmen: the cut clips and their playlists, per person or doll and camera. Cut from the originals in the film library
+# (filmen/bibliotek/, which Git keeps) after the register, or from the doll's recordings: made again, never in Git.
+/filmen/klipp/
+
 # Hans sparade tagningar i Dockan: hans egna arbetsfiler, som sidan skriver om och tar bort. En tagning som Git har står
 # fast för sidan (lagret raderar aldrig det Git har), så de hålls utanför.
 dockan/tagningar/

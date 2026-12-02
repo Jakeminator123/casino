@@ -15,6 +15,8 @@ filmen/
   betalda-anrop.ts   läsvägen bakom studions sida Beställ (GET /api/anrop)
   bibliotek/         filmbiblioteket, i Git: registret per person och kamera (viktor-berg/plats4.json) och Runways
                      betalda original och ankarbilder i mappen bredvid (viktor-berg/plats4/): se nedan
+  klipp/             inte i Git: de skurna klippen per person eller docka och kamera (<vem>/<kamera>/), med spellistorna
+                     bredvid (<namn>.spellista.json); skärs ur originalen efter registret och görs om
   efterarbete/
     lagg-pa-bord.ts    lägger en filmad dealer på vårt eget bord: klipper ut ur den gröna filmen, `--egen-sko` lägger
                        vår sko, `--docka` byter spårkortet mot vårt eget kort efter dockans tal
