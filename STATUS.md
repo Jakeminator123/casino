@@ -67,6 +67,10 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Väntar på dig**
 
+- **Spelets uppspelning** (ny del 2026-12-02, steg 4 i `PROJEKTET.md`). Förslaget du har fått som karta i chatten: ett
+  klipp skrivs som stadium och två ankare (`GIV A2M>A3P4C1`), spelet säger stadium och plats (`SPELARENS TUR P4`), och
+  insamlingen delas vid varje upptag i nya ankare (`A4D`, `A4Pn`). Två val följer av att korten är ett lager: hur det
+  dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller filmas.
 - **Tre Grok-granskningar i Cursor Cloud.** Du har godkänt de nio bildarken för öppningsgiven och spelarbesluten, dealerns egna kort och vändningen samt insamlingen och släppet. Uppladdningen väntar på filåtkomst för tillägget i Chrome. [Granskningsunderlaget](dockan/OVERLAMNING.md#när-du-tar-över).
 - **Camila är vilande medan nya inspelningar görs med Viktor.** De fyra utkasten till ankarbilder har lediga namn i liggaren och kostar tillsammans 35 krediter. Första anropet är kontrollerat lokalt till 10 krediter. De tre följande använder bilden från det första. Provet `camila-nyckelbilder-20261130` visar vilan, redo vid skon, handbytet och kortet på plats 2. Korten läggs på i efterarbetet, så ingen bild
   med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film

@@ -50,6 +50,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   youtubedealern inte gör" (2026-11-27).
 - Varje rörelse går mellan två ankare, och skarven syns inte: samma ställning och samma fart på båda sidor
   (2026-11-26). Källorna fryser aldrig, de bromsar bara i handbytet; stilla är rätt bara i ankare de delar (A1, A2.3).
+- Rörelserna beskrivs främst med ankare och stadium: ankaret är en nod där en bild kan tas och som ett klipp går från
+  och till (A2.3, A3P4C1), och stadiet är det dealern gör (VILA, REDO, GIV) (2026-12-02).
 - En fri hand får röra sig lite medan den andra arbetar. Blinkningar och små rörelser i huvud och överkropp ska gå att
   lägga till och ta bort i Studion och Dockan. Ankarställningarna ska vara exakt desamma (2026-12-01).
 - Vid kortvändning och insamling vill Jakob se hela den filmade handens rörelse tillsammans med kortet, också när den andra handen hjälper till (2026-12-01).
@@ -103,6 +105,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Kortet sitter i en hand hela vägen, finns på ett ställe och flyttas bara av handen; det läggs aldrig till rätta av
   sig självt (2026-11-26, 2026-11-27).
 - Skons kort ligger, som i filmen, och det syns tydligt vad som är ett kort (2026-11-26, 2026-11-27).
+- Korten är ett lager: ett kort ska försvinna ur dockans bild "i samma stund som kortet helt delats ut så att dockan
+  och dess filmer inte har kvar kort när sedan klipparbete tar över med gamla kort. Vi ska ju sedan lägga på som ett
+  lager av kort ändå" (2026-12-02).
 
 ## Blicken och takten
 

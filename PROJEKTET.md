@@ -10,9 +10,9 @@ kvalitet som i 2D-videorna från olika vinklar ... i alla fall 7 vinklar ... DET
 rörelse: dockan spelar rörelsen en gång och filmas genom sju kameror, och en filmmodell gör en film av personen ur var
 och en. I den nuvarande etappen görs alla nya inspelningar från kamera 4. Jakob gav Camilas film med två givar från den kameran 5/5.
 
-## Vad projektet är: en studio i tre steg
+## Vad projektet är: en studio i fyra steg
 
-Jakob 2026-11-28. Spelet ingår inte; ett annat projekt bygger det senare.
+Steg 1–3 är Jakobs ord 2026-11-28. Steg 4, spelets uppspelning, kom till 2026-12-02; innan dess ingick spelet inte.
 
 1. **Studion med standarden.** Livebordets kamera, bord, sko och kort med mått; filmen av källorna Danilo och Frasse
    ("de enda som i dag bär sanningen"); grunddockan; och rörelseschemat med ankarena.
@@ -21,6 +21,11 @@ Jakob 2026-11-28. Spelet ingår inte; ett annat projekt bygger det senare.
 3. **Allt går att byta.** Bordet, skon, bakgrunden och dealern, eftersom måtten finns. Dealern skärs ut ur sin film
    och sätts in i en miljö i 3D ("jag vill att bordet och bakgrunden ska vara i 3d så att t.ex. bordets färg ska kunna
    klickas om").
+4. **Spelets uppspelning.** Ett blackjackspel säger vad som händer, och studion svarar med klipp som börjar och slutar
+   i samma ankare ("supertydligt kunna se vilka noder och videos som faktiskt skulle kunna spelas när de ska spelas").
+   Korten är ett eget lager: ett kort försvinner ur dockans bild när det är utdelat, och spelet ritar de liggande korten
+   ("Vi ska ju sedan lägga på som ett lager av kort ändå"). Därför passar ett klipp varje spel, vilka kort som än ligger.
+   Reglerna för blackjack finns i hans äldre repo `dealer` (`game/`) och förs in när kartan över noder och klipp finns.
 
 Syftet: "en docka som är personanpassad ska kunna spela upp rörelser som sedan ska kunna användas för att skapa
 videos."
@@ -105,3 +110,5 @@ Slutsatserna som styr arbetet; talen och sätten står i skillen `runway`.
 - **Persondockans kropp:** kön, längd, händer och form tas ännu inte ur bilderna.
 - **Dealern i 3D-miljön:** att byta bord, sko och bakgrund runt en färdig film är inte prövat.
 - **En 3D-figur direkt i scenen, utan film?** I dag nej: den behöver ett rörligt ansikte och bättre händer.
+- **Korten som lager:** hur det dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller
+  filmas. Viktors levererade klipp från kamera 4 har korten kvar i bilden och passar bara bordet de spelades in med.
