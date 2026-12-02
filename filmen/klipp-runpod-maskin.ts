@@ -197,6 +197,8 @@ export async function tjanst(hemlighet: string, satt: Satt, port = PORT, vard = 
 // ── The machine's own setup and workers ─────────────────────────────────────────
 
 const ROT = path.resolve(import.meta.dirname, '..'), ARBETE = path.dirname(ROT), VENV = path.join(ARBETE, 'venv');
+/** The Python the after-work runs on at home (live-bj/python/.venv): the machine's environment gets the same minor version. */
+const PYTHON = '3.13';
 /** Runs a program to its end; its lines go to the log. Throws with its last lines when it fails. */
 function program(cmd: string, args: string[], rad: (text: string) => void, cwd = ROT, env: NodeJS.ProcessEnv = process.env): Promise<number> {
   return new Promise((klar, fel) => {
@@ -227,16 +229,20 @@ function pythonPaket(): string[] {
 const MASKINEN: Satt = {
   async setup(logg) {
     const env = {...process.env, DEBIAN_FRONTEND: 'noninteractive'};
-    logg('apt-get: ffmpeg och python3-venv');
+    logg('apt-get: ffmpeg och python3-pip');
     if (await program('apt-get', ['update', '-qq'], logg, ROT, env) !== 0) throw new Error('apt-get update gick inte');
-    if (await program('apt-get', ['install', '-y', '-qq', '--no-install-recommends', 'ffmpeg', 'python3-venv', 'python3-pip'], logg, ROT, env) !== 0) throw new Error('apt-get install gick inte');
+    if (await program('apt-get', ['install', '-y', '-qq', '--no-install-recommends', 'ffmpeg', 'python3-pip'], logg, ROT, env) !== 0) throw new Error('apt-get install gick inte');
     let kodare = '';
     await program('ffmpeg', ['-hide_banner', '-encoders'], t => { kodare += t; });
     for (const k of ['libx264', 'libvpx-vp9']) if (!new RegExp(`\\s${k}\\s`).test(kodare)) throw new Error(`FFmpeg på maskinen saknar ${k}`);
-    await maste('python3', ['-m', 'venv', VENV], logg);
+    // The image's own Python (3.11 in Debian bookworm) is older than the packages ask for: the first real run, 2026-12-02,
+    // fell on "No matching distribution found for numpy==2.5.4". The environment therefore gets the Python the measuring's
+    // environment has at home (PYTHON), fetched by uv, and the packages into it.
+    await maste('python3', ['-m', 'pip', 'install', '--quiet', '--break-system-packages', 'uv'], logg);
+    await maste('uv', ['venv', '--python', PYTHON, VENV], logg);
     const paket = pythonPaket();
-    logg(`pip: ${paket.join(' ')}`);
-    await maste(path.join(VENV, 'bin/pip'), ['install', '--quiet', '--no-cache-dir', ...paket], logg);
+    logg(`uv pip (Python ${PYTHON}): ${paket.join(' ')}`);
+    await maste('uv', ['pip', 'install', '--quiet', '--python', path.join(VENV, 'bin/python'), ...paket], logg);
     await maste(path.join(VENV, 'bin/python'), ['-c', 'import cv2, numpy, sys; print("Python", sys.version.split()[0], "OpenCV", cv2.__version__, "NumPy", numpy.__version__)'], logg);
     await maste(process.execPath, ['--version'], t => logg(`Node ${t.trim()}`));
     await maste('ffmpeg', ['-hide_banner', '-version'], t => logg(t.split('\n')[0]));

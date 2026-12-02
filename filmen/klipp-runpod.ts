@@ -39,7 +39,7 @@
 // from the catalog at the order, never from here.
 //
 // On the machine (BOOT, then filmen/klipp-runpod-maskin.ts): the public image node:24-bookworm (Node 24 and git), the
-// clone at the commit, FFmpeg with libx264 and libvpx-vp9 and Python 3 with NumPy and OpenCV (headless) at the versions
+// clone at the commit, FFmpeg with libx264 and libvpx-vp9 and home's Python (3.13, fetched by uv: the image's own is too old) with NumPy and OpenCV (headless) at the versions
 // the clone's live-bj/python/requirements.txt names, then one worker per list: node filmen/klipp.ts <person> <kamera>
 // <ids> [--variant <namn>] in its own working copy (git worktree). The ids are split so that all clips of one original go
 // to the same worker (the Python tools keep their work per original in the checkout's .runtime/), the largest originals
