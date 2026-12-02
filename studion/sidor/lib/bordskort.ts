@@ -17,3 +17,7 @@ export function insamlingslank(schema: Schema, docka: string, kort: readonly str
 export function vidKort(post: Post, kort: string): boolean {
   return post.plats === kort || (!!post.spelarplats && post.spelarplats === kort.split(".")[0]);
 }
+
+export function sammaBordskort(inspelade: readonly string[] | undefined, valda: readonly string[]): boolean {
+  return inspelade !== undefined && inspelade.length === valda.length && valda.every(kort => inspelade.includes(kort));
+}

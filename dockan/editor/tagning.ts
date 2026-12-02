@@ -216,9 +216,21 @@ function kannetecken(s: string): string {
  * rorelse.ts Motion). En rörelse som görs om med andra tal får ett annat märke; en som görs om likadant, också med nya ord
  * om hur eller ur vilka filer den gjordes (`made.sources`, `made.filter`), samma.
  */
-export function rorelsensMarke(rorelse: object): string {
+export function rorelsensMarke(rorelse: object, stabilaTal = false): string {
   const {about: _om, made, ...resten} = rorelse as Json, m = sak(made) ? made : {};
-  return kannetecken(JSON.stringify({...resten, made: {times: m.times ?? null, kalla: m.kalla ?? null, svans: m.svans ?? null}}));
+  const data = {...resten, made: {times: m.times ?? null, kalla: m.kalla ?? null, svans: m.svans ?? null}};
+  if (!stabilaTal) return kannetecken(JSON.stringify(data));
+  // Node och Chrome kan skilja sig i de sista decimalerna efter trigonometrin i insamlingen.
+  // Åtta decimaler behåller 0,00001 mm. Värden intill en halv enhet rundas åt samma håll.
+  return kannetecken(JSON.stringify(data, (_nyckel, v) => typeof v === 'number' && !Number.isInteger(v)
+    ? Math.round(v * 1e8 + 1e-5) / 1e8 : v));
+}
+
+/** Första märket skrivs vid ny inspelning. En äldre beräknad kortuppställning kan också ha märkts med alla decimaler. */
+export function inspelningsmarken(rorelse: object): [string, ...string[]] {
+  const insamling = (rorelse as Json).insamling;
+  const tidigare = rorelsensMarke(rorelse);
+  return sak(insamling) && Array.isArray(insamling.bordskort) ? [rorelsensMarke(rorelse, true), tidigare] : [tidigare];
 }
 /**
  * Rörelserna som har gjorts om sedan tagningen sparades: de som spelas nu (`nu`: namnet och märket nu) vars märke är ett

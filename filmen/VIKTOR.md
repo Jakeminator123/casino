@@ -4,6 +4,8 @@ Status verifierad 2 december 2026 mot Runways lokala liggare, leveransernas SHA-
 
 De tolv levererade personfilmerna visar given före grunddockan v1.0. Viktors docka har nu samma rättade handbyte, spelargrepp och kortare väg till dealerns egen kortplats som grunddockan. [Jämför Viktors äldre personfilm med öppningsgiven i v1.0](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-v1-0-plats4-och-dealerns-kort-20261202&fil=01-grunddockan-v1-plats4-och-eget-kort.mp4).
 
+I provet med Viktors två egna kort såg Jakob ett armryck (nr 288). När kortet reste sig flyttade sig vänster handled först 8,6 cm och sedan 6,5 cm tillbaka. Pekfingret följer nu kortet genom handbytet. De två stegen är 2,0 och 0,8 cm. Den rättade dockinspelningen av två egna kort och vändningen från kamera 4 tar 10,53 s. Det tidigare förberedda Runway-anropet använder den äldre referensen från plats 1. [Spela första egna kortet i Karta](http://127.0.0.1:4319/studio/karta/?docka=viktor&vy=schema&rorelse=GIV-EGET&kortplats=D.C1) · [Spela båda korten och vändningen i Granska](http://127.0.0.1:4319/studio/granska/?prov=viktor-egna-kort-20261201&fil=03-viktors-egna-kort-kamera4.mp4).
+
 | Rörelse och ankare | Personfilm som finns | Kamera | Vad som återstår |
 | --- | --- | --- | --- |
 | Väntan och korta slingor i A1 | Film 5 (5,04 s) och film 10 (9,04 s). Film 11 (16,83 s) återanvänder viloslingorna i ny ordning. | Livekameran för 5, plats 1 för 10–11 | Övriga kameror och viloställningarna A1S/A1V |

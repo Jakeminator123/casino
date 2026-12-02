@@ -28,7 +28,7 @@ import {insamlingForUppstallning} from './kortinsamling.ts';
 import type {Motion} from './rorelse.ts';
 import type {Katalog} from './schemat.ts';
 import {INSPELNINGAR, type Svar} from './inspelning.ts';
-import {BREDVID, VERSION, lasTagning, namnfel, rorelsensMarke, somText, type Tagning} from './tagning.ts';
+import {BREDVID, VERSION, inspelningsmarken, lasTagning, namnfel, somText, type Tagning} from './tagning.ts';
 
 /** Mappen tagningarna ligger i, från casino-mappen (lagret/karta.ts har stället). */
 export const TAGNINGAR = 'dockan/tagningar/';
@@ -52,13 +52,18 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
     let text: string; try { text = await readFile(full(rel), 'utf8'); } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null; throw e; }
     try { return lasTagning(JSON.parse(text)); } catch { return {tagning: null, fel: 'den är inte läsbar text'}; }
   };
-  return {
+  const arkiv = {
     /** Allt han kan öppna: de sparade, efter namn, och inspelningarnas, också i Granska. En fil som inte håller står i `trasiga`, med varför. */
     async lista(): Promise<Svar> {
       const namn = (await readdir(full(mapp)).catch(() => [] as string[])).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(n => !namnfel(n)).sort();
       const star = namn.length ? fasta() : new Set<string>(), sparade: unknown[] = [], trasiga: string[] = [];
       for (const n of namn) { const r = await lasFil(fil(n)); if (!r) continue; if (!r.tagning) { trasiga.push(`${n}: ${r.fel}`); continue; }
         sparade.push({namn: n, titel: r.tagning.titel || n, docka: r.tagning.docka, sparad: r.tagning.sparad, fast: star.has(fil(n))}); }
+      const filmer = await arkiv.filmer();
+      // (formen servern skriver: en sida som är nyare än servern ser det och sparar inte genom den)
+      return {kod: 200, data: {version: VERSION, tagningar: sparade, filmer, trasiga}};
+    },
+    async filmer() {
       const katalog: Katalog | null = await readFile(full('dockan/rorelsekatalog.json'), 'utf8')
         .then(s => JSON.parse(s)).catch(() => null);
       const titlar = new Map((katalog?.rorelser ?? []).flatMap(r => (r.lyfta ?? []).map(f => [f, r.namn] as const)));
@@ -78,7 +83,7 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
         return namn.length === 1 ? namn[0] : `Sekvens med ${namn.length} rörelser · ${namn[0]} → ${namn.at(-1)}`;
       };
       // Flera filmer kan använda samma rörelse. Läs den en gång per listning så att nästa öppning ser en ny version.
-      const marken = new Map<string, string | null>();
+      const marken = new Map<string, string[]>();
       const aktuell = async (t: Tagning) => {
         if (somKamera(t.kamera.namn) !== 'spel' || !t.marken) return false;
         const kort = t.spelas.bordskort;
@@ -88,14 +93,14 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
           if (!marken.has(nyckel)) {
             try {
               const m: Motion = JSON.parse(await readFile(full('dockan/rorelser/' + id + '.json'), 'utf8'));
-              marken.set(nyckel, rorelsensMarke(kort === undefined ? m : insamlingForUppstallning(m, kort)));
-            } catch { marken.set(nyckel, null); }
+              marken.set(nyckel, inspelningsmarken(kort === undefined ? m : insamlingForUppstallning(m, kort)));
+            } catch { marken.set(nyckel, []); }
           }
-          if (t.marken[id] !== marken.get(nyckel)) return false;
+          if (!marken.get(nyckel)!.includes(t.marken[id])) return false;
         }
         return true;
       };
-      const filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string; aktuell: boolean; bordskort?: string[]; prov?: Provfilm['prov']}[] = [];
+      const filmer: {film: string; titel: string; docka: string; kamera: string; gjord: string; aktuell: boolean; justerad: boolean; rorelser: string[]; bordskort?: string[]; prov?: Provfilm['prov']}[] = [];
       const registrera = async (film: string, sida: string, iProv?: Provfilm) => {
         const r = await lasFil(sida);
         if (!r?.tagning) return;
@@ -103,6 +108,7 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
         const tid = Number.isFinite(sparad) ? sparad : (await stat(full(sida)).catch(() => null))?.mtimeMs;
         if (tid == null) return;
         filmer.push({film, titel: iProv?.titel || beskriv(t), docka: t.docka, kamera: t.kamera.namn, gjord: new Date(tid).toISOString(), aktuell: await aktuell(t),
+          justerad:t.andringar.length > 0 || (t.fart?.some(f => f !== 1) ?? false), rorelser: t.spelas.rorelser,
           ...(t.spelas.bordskort ? {bordskort: t.spelas.bordskort} : {}), ...(iProv ? {prov: iProv.prov} : {})});
       };
       const inspelningar = (await readdir(full(klipp), {withFileTypes: true}).catch(() => [])).filter(e => e.isFile());
@@ -114,8 +120,7 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
       }
       for (const p of await provfilmer(rot, klipp)) await registrera(p.film, path.relative(rot, p.sida), p);
       filmer.sort((a, b) => b.gjord.localeCompare(a.gjord) || a.film.localeCompare(b.film));
-      // (formen servern skriver: en sida som är nyare än servern ser det och sparar inte genom den)
-      return {kod: 200, data: {version: VERSION, tagningar: sparade, filmer, trasiga}};
+      return filmer;
     },
     async las(namn: string): Promise<Svar> {
       const fel = namnfel(namn); if (fel) return {kod: 400, text: fel};
@@ -171,4 +176,5 @@ export function tagningar(rot: string, {klipp = INSPELNINGAR, git = (mapp: strin
       return {kod: 200, data: {borta: namn}};
     },
   };
+  return arkiv;
 }

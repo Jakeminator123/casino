@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import {Play, Pause, ArrowUpRight} from "lucide-react";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {EXEMPELRUNDA} from "../../../../dockan/editor/rundprov.ts";
 import {CARD} from "../../../../standarden/space.ts";
 import type {Rundprov} from "../../../server/rundprov.ts";
-import type {Schema} from "../../lib/schemat";
+import type {Post, Schema} from "../../lib/schemat";
+import {filUrl} from "../../lib/bibliotek";
+import {sammaBordskort} from "../../lib/bordskort";
 import {buttonClasses} from "../ui";
 import {RundansVagar, antalForVag} from "./RundansVagar";
 import {RundansAnkare} from "./RundansAnkare";
@@ -79,6 +81,17 @@ function SpelbarRunda({prov, antal, schema}: {prov:Rundprov; antal:string; schem
   const aktiv=prov.delar.findLast(d=>d.start<=tid) ?? prov.delar[0];
   const gaTill=(t:number)=>{setSpelar(false);setTid(t);};
   const ankare=aktiv.steg.findLast(s=>s.start<=tid) ?? aktiv.steg[0];
+  const inspelningar = useMemo(() => {
+    const klipp = new Map<string, Post>();
+    for (const post of schema.poster) {
+      if (post.docka !== prov.docka || !post.inspelning || !post.fil) continue;
+      const {rorelse, bordskort} = post.inspelning;
+      if ((bordskort || post.rorelse === "KORT-IN") && !sammaBordskort(bordskort, prov.kortplatser)) continue;
+      if (!klipp.has(rorelse)) klipp.set(rorelse, post);
+    }
+    return klipp;
+  }, [schema.poster, prov.docka, prov.kortplatser]);
+  const inspelat = inspelningar.get(ankare.fil);
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center gap-3">
       <Link href={prov.oppna+"&spela=1"} className={buttonClasses({variant:"primary",size:"sm"})}><Play className="size-4"/> Spela hela rundan i Dockan</Link>
@@ -104,7 +117,12 @@ function SpelbarRunda({prov, antal, schema}: {prov:Rundprov; antal:string; schem
         <div className="mt-4">
         {ruta.bunthojd !== null && <p className="mb-2 text-sm text-dim">Buntens undersida · {(ruta.bunthojd/10).toLocaleString("sv")} cm över filten<br/>Slaskens kant · {(prov.ladkant/10).toLocaleString("sv")} cm</p>}
         <p className="mb-2 text-sm text-dim">Rundans kort i slasken · {ruta.iLadan} av {prov.kort}</p>
-        <Link href={prov.oppna+"&t="+ruta.t} className={buttonClasses({variant:"secondary",size:"sm"})}>Se ögonblicket i Dockan <ArrowUpRight className="size-4"/></Link></div>
+        <Link href={prov.oppna+"&t="+ruta.t} className={buttonClasses({variant:"secondary",size:"sm"})}>Se ögonblicket i Dockan <ArrowUpRight className="size-4"/></Link>
+        {!spelar && inspelat?.fil && <details key={ankare.start} className="mt-3">
+          <summary className="cursor-pointer text-sm text-brass-hi">Spela stegets inspelning</summary>
+          <video aria-label={inspelat.text} controls playsInline preload="none" className="mt-2 aspect-video w-full rounded-md bg-well"
+            src={filUrl(inspelat.fil) + "#t=0," + (ankare.slut - ankare.start + 1/prov.fps).toFixed(4)} />
+        </details>}</div>
       </section>
     </div>
     <RundansAnkare schema={schema} prov={prov} aktiv={aktiv} steg={ankare} gaTill={gaTill}/>

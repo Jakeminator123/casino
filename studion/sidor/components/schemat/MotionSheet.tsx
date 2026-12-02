@@ -5,7 +5,7 @@
 // opened: where each hand is, the dolls that have its pose, and the motions here, from it and to it. All from /api/schema;
 // nothing is written. No codes but the anchors' own (A1, A2.3), which Jakob uses.
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Badge, Sheet, buttonClasses, cn, type BadgeTone } from "../ui";
 import type { Livsdel } from "../../../../dockan/editor/livsdelar.ts";
 import { arKallmoment, KALLMOMENT } from "../../../../dockan/editor/kallmoment.ts";
@@ -13,6 +13,7 @@ import { Smarorelser } from "./Smarorelser";
 import { medLivsval } from "@/lib/workshops";
 import { drawn } from "./SchemaGraph";
 import { vidKort } from "@/lib/bordskort";
+import { filUrl } from "@/lib/bibliotek";
 import { SLAG_ORD, STATUS_ORD, finnsFor, kortplatsOrd, platsOchKort, type Post, type Schema, type Status } from "@/lib/schemat";
 
 export const STATUS_TONE: Record<Status, BadgeTone> = { finns: "ok", delvis: "wait", saknas: "bad", förslag: "brass" };
@@ -57,12 +58,11 @@ function DollRow({ schema, docka, rorelse, liv, kortplats }: { liv: string | nul
       {slag.map((s) => {
         const mine = poster.filter((p) => p.slag === s);
         const links = [...new Map(mine.map((p) => [p.oppna ?? `${p.slag}${p.plats}`, p])).values()].sort((a, b) => chipOf(a).localeCompare(chipOf(b), "sv", { numeric: true }));
-        // The recordings open where the motion opens: their number only.
         if (s === "klipp")
           return (
             <div key={s} className="flex items-center gap-1.5">
               <span className="w-14 text-sm text-[#7fd3a5]">{SLAG_ORD[s].kort}</span>
-              <span className="text-sm text-soft tabular-nums">{mine.reduce((n, p) => n + (Number(/^\d+/.exec(p.text)?.[0]) || 1), 0)}</span>
+              <span className="text-sm text-soft tabular-nums">{mine.reduce((n, p) => n + (p.inspelning ? 1 : Number(/^\d+/.exec(p.text)?.[0]) || 1), 0)}</span>
             </div>
           );
         return (
@@ -83,6 +83,24 @@ function DollRow({ schema, docka, rorelse, liv, kortplats }: { liv: string | nul
         );
       })}
     </li>
+  );
+}
+
+function Inspelning({ poster }: { poster: Post[] }) {
+  const [fil, valj] = useState("");
+  const val = poster.find(p => p.fil === fil) ?? poster[0];
+  if (!val?.fil) return null;
+  return (
+    <Section title="Inspelning från kamera 4">
+      {poster.length > 1 ? (
+        <select aria-label="Välj inspelning" className="mb-2 w-full rounded-md border border-line bg-well p-2 text-sm text-ink"
+          value={val.fil} onChange={(e) => valj(e.target.value)}>
+          {poster.map(p => <option key={p.fil} value={p.fil!}>{p.text}{p.etikett ? ` · ${p.etikett}` : ""}</option>)}
+        </select>
+      ) : <p className="mb-2 text-sm text-soft">{val.text}</p>}
+      <video key={val.fil} aria-label={val.text} src={filUrl(val.fil)}
+        controls playsInline preload="metadata" className="aspect-video w-full rounded-md bg-well object-contain" />
+    </Section>
   );
 }
 
@@ -154,6 +172,8 @@ export function MotionSheet({ schema, id, docka, kortplats, onClose, onAnchor, l
     >
       {r ? (
         <div>
+          <Inspelning key={`${docka}-${r.id}-${kortplats}`} poster={schema.poster.filter(p =>
+            p.inspelning && p.fil && p.rorelse === r.id && p.docka === docka && (!kortplats || vidKort(p, kortplats)))} />
           <Section title="Läge">
             <Badge tone={STATUS_TONE[r.status]} size="md">{STATUS_ORD[r.status].namn}</Badge>
           </Section>

@@ -16,7 +16,7 @@ import {spawn} from 'node:child_process';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {BREDVID, NAMN_MEST, VERSION, adressAv, filmnamn, gjordaOm, lasTagning, namnfel, ovanpa, rorelsensMarke, saknade, sammaUppspelning, skillnader, somText, tagningsnamn, type Tagning} from '../editor/tagning.ts';
+import {BREDVID, NAMN_MEST, VERSION, adressAv, filmnamn, gjordaOm, inspelningsmarken, lasTagning, namnfel, ovanpa, rorelsensMarke, saknade, sammaUppspelning, skillnader, somText, tagningsnamn, type Tagning} from '../editor/tagning.ts';
 import {TAGNINGAR, VEM_RADERAR, tagningar} from '../editor/tagningar.ts';
 import {inspelningar, type Gor} from '../editor/inspelning.ts';
 import {PLATSER, platsFor} from '../../lagret/karta.ts';
@@ -59,6 +59,18 @@ test('en nyckeltagning med slask behåller sin låda och får ett eget filmnamn'
   assert.equal(adressAv(lasTagning(t).tagning!).slask, undefined);
   const namn = {tagning:t.namn, rorelse:'kort-in', del:'hela', kamera:'plats-1', docka:'viktor', nyckel:true};
   assert.notEqual(filmnamn(namn),filmnamn({...namn,slask:true}));
+});
+
+test('en beräknad insamling får samma märke över avrundningsgränsen och känner igen sitt tidigare exakta märke', () => {
+  const m = (z: number) => ({insamling:{bordskort:['P4.C1']}, frames:[{c:[0,0,z]}]});
+  const franChrome = m(-0.140000005 - Number.EPSILON);
+  const franNode = m(-0.140000005 + Number.EPSILON);
+  assert.notEqual(rorelsensMarke(franChrome), rorelsensMarke(franNode));
+  assert.equal(inspelningsmarken(franChrome)[0], inspelningsmarken(franNode)[0]);
+  assert.ok(inspelningsmarken(franChrome).includes(rorelsensMarke(franChrome)));
+  assert.notEqual(inspelningsmarken(franChrome)[0], inspelningsmarken(m(-0.1401))[0]);
+  const fast = {frames:franChrome.frames};
+  assert.deepEqual(inspelningsmarken(fast), [rorelsensMarke(fast)]);
 });
 
 /** En tagning som den sparades före 2026-11-30 (formen 1): utan det som syns, utan den fria kamerans lins och utan märken. */

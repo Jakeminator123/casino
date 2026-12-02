@@ -60,12 +60,14 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 - **Grunddockan v1.0** har en ny öppningsgiv med 16 kort och 31 skarvar. Samma ankare möts med 0 mm avvikelse. På plats 4 får andra kortet stöd innan fingrarna öppnas. Dealerns första egna kort vänder 4,4 cm framför sin plats, tidigare 19,5 cm. [Se jämförelsen och öppningsgiven](dockan/OVERLAMNING.md).
 - **Grunddockans egna inspelningar** täcker alla 22 rörelsefamiljer från kamera 4. Med 17 nya klipp har 24 av katalogens 395 rörelsefiler en egen hel inspelning som matchar v1.0. Rörelseträdet visar vilken variant som har film i varje familj. [Öppna rörelseträdet](dockan/OVERLAMNING.md#öppna-trädet).
+- **Viktors persondocka** har en aktuell hel inspelning från kamera 4 i alla 22 familjer, totalt 28 av 395 rörelsevarianter. Karta spelar bland annat andra kortet till plats 4, det rättade egna kortet (nr 288), pekfingret mot var och en av de sju spelarna och markerlyftet (nr 301). På Bordet går det att spela insamlingen av två kort från plats 4 och fem från plats 5. [Viktors egna kort i Karta](http://127.0.0.1:4319/studio/karta/?docka=viktor&vy=schema&rorelse=GIV-EGET&kortplats=D.C1) · [De sju korten på Bordet](http://127.0.0.1:4319/studio/karta/?docka=viktor&vy=bord&bordskort=P4.C1,P4.C2,P5.C1,P5.C2,P5.C3,P5.C4,P5.C5).
 - **Markerstapeln vid dealern** (nr 301) består av tre röda marker. I första lyftet är stapelns undersida 5,4 cm över filten efter en sekund. Ljusa kantinlägg gör stapeln lättare att känna igen genom samma kamera. [Jämför början av film 01 med den nya inspelningen](http://127.0.0.1:4319/studio/granska/?prov=viktor-lyfta-marker-sju-platser-kamera4-20261202&fil=05-markernas-lyft.jpg).
 - De 30 tidigare uppmätta rörelserna går att spela i Dockan.
 - I Granska finns `grunddockans-rorelser-20261201` med Viktors kortvändning genom sju kameror, grunddockans svep och insamlingen från plats 1. Tidigare inspelningar med bedömningar har egna filnamn.
 
 **Väntar på dig**
 
+- **Tre Grok-granskningar i Cursor Cloud.** Du har godkänt de nio bildarken för öppningsgiven och spelarbesluten, dealerns egna kort och vändningen samt insamlingen och släppet. Uppladdningen väntar på filåtkomst för tillägget i Chrome. [Granskningsunderlaget](dockan/OVERLAMNING.md#när-du-tar-över).
 - **Camila är vilande medan nya inspelningar görs med Viktor.** De fyra utkasten till ankarbilder har lediga namn i liggaren och kostar tillsammans 35 krediter. Första anropet är kontrollerat lokalt till 10 krediter. De tre följande använder bilden från det första. Provet `camila-nyckelbilder-20261130` visar vilan, redo vid skon, handbytet och kortet på plats 2. Korten läggs på i efterarbetet, så ingen bild
   med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film
   (`personen/nyckelbilder.py`): Kling 4 genom alla fyra (högst 63) och Gemini Omni 1.2 Flash (72), som får ett eget

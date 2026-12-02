@@ -12,11 +12,44 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {STANDARD} from '../../standarden/standard.ts';
 import {PERSONDOCKOR} from '../../dockan/kropp/persondockor.ts';
+import {BREDVID, rorelsensMarke, type Tagning} from '../../dockan/editor/tagning.ts';
 import {ankareFor, ar, kodAv, platsAv, rorelseFor, rundansVag, type Katalog} from '../sidor/lib/schemat.ts';
 import {KALLOR, schema} from '../server/schema-routes.ts';
 
 const CASINO = path.resolve(import.meta.dirname, '../..');
 const katalog = JSON.parse(readFileSync(path.join(CASINO, KALLOR.katalog), 'utf8')) as Katalog;
+
+test('Karta spelar rätt persondockas aktuella klipp även under eget filmnamn', async t => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'karta-inspelning-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const variant = 'lyft-viktor-p4c2-danilo';
+  const m = {doll:'viktor', to:['P4.C2'], frames:[]};
+  mkdirSync(path.join(dir, KALLOR.data), {recursive:true});
+  mkdirSync(path.join(dir, KALLOR.klipp), {recursive:true});
+  writeFileSync(path.join(dir, KALLOR.katalog), JSON.stringify(katalog));
+  writeFileSync(path.join(dir, KALLOR.data, 'samling-viktor.json'), JSON.stringify({docka:'viktor'}));
+  writeFileSync(path.join(dir, KALLOR.data, variant + '.json'), JSON.stringify(m));
+  const tagning: Tagning = {
+    version:2, namn:'', titel:'Andra kortet till plats 4', docka:'viktor',
+    spelas:{rorelser:[variant], sekvens:false, plats:4, kort:2, kalla:'danilo'},
+    fart:null, andringar:[], uttryck:{hallet:null, lagda:[]}, liv:null,
+    utseende:{nyckel:false, rygg:null}, synligt:{bord:true, stol:false, platser:true},
+    kamera:{namn:'spel', vy:null, lins:null, ur:null}, marken:{[variant]:rorelsensMarke(m)},
+    sparad:'2026-12-02T10:00:00.000Z',
+  };
+  for (const [namn, version] of Object.entries({
+    'rattat-kort': tagning,
+    'aldre-kort': {...tagning, marken:{[variant]:'00000000000000'}, sparad:'2026-12-02T11:00:00.000Z'},
+    'snabbare-kort': {...tagning, fart:[2], sparad:'2026-12-02T12:00:00.000Z'},
+    'tva-kort': {...tagning, spelas:{...tagning.spelas, sekvens:true, rorelser:[variant,variant]}},
+  })) {
+    writeFileSync(path.join(dir, KALLOR.klipp, namn + BREDVID), JSON.stringify(version));
+    writeFileSync(path.join(dir, KALLOR.klipp, namn + '.mp4'), namn);
+  }
+  const s = await schema(dir);
+  const filmer = s.poster.filter(p => p.inspelning && p.rorelse === 'GIV-KORT-2');
+  assert.deepEqual(filmer.map(p => [p.docka, p.plats, p.fil]), [['viktor','P4.C2',KALLOR.klipp + '/rattat-kort.mp4']]);
+});
 
 test('every motion goes from an anchor to an anchor, every stage\'s home is one, and every file named exists', () => {
   const ids = new Set(katalog.ankare.map(a => a.id));

@@ -8,7 +8,7 @@
 //                     för sidan).
 //   node studion/server/schema-routes.ts   skriver ut felen och avvikelserna.
 // Läser varje gång: katalogen, segment.json, dockans rörelser (dockan/rorelser/, bara huvudet före rutorna) och editorns
-// klipp (../dockan/inspelningar/, bara namnen); kortplatserna är livebordets (standarden/standard.ts).
+// klipp med tagningar i inspelningarna och Granska. Kortplatserna är livebordets (standarden/standard.ts).
 // Lagrar ingenting och skriver ingenting. De rena reglerna (vilket ankare ett id menar, vilken rörelse ett steg är, orden) står
 // i studion/sidor/lib/schemat.ts. Provet: studion/tester/schema-routes.test.ts.
 //
@@ -22,6 +22,7 @@ import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {PERSONDOCKOR} from '../../dockan/kropp/persondockor.ts';
+import {tagningar} from '../../dockan/editor/tagningar.ts';
 import type {Moment} from '../../dockan/editor/dockval.ts';
 import {STANDARD} from '../../standarden/standard.ts';
 import {
@@ -181,11 +182,26 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
   if (kat.samling && !data.has(`${kat.samling}.json`)) fel.push(`Katalogens samling ${kat.samling} finns inte bland dockans rörelser.`);
   for (const n of data) if (!namnda.has(n.replace(/\.json$/, ''))) utanfor.push({slag: 'fil-utanfor', fil: `${KALLOR.data}/${n}`, text: 'En fil som katalogen inte nämner.'});
 
-  // Editorns klipp: den rörelse varje klipp är inspelat av (lyften, längsta namnet först).
+  // Tagningen anger den konkreta rörelsen även när filmen har fått ett eget namn i editorn eller Granska.
+  const inspelningar = await tagningar(casino, {klipp: KALLOR.klipp}).filmer();
+  const enRorelse = inspelningar.filter(i => i.aktuell && !i.justerad && i.rorelser.length === 1);
+  const taggade = new Set(enRorelse.filter(i => !i.prov).map(i => i.film + '.mp4'));
+  const visade = new Set<string>();
+  for (const i of enRorelse) {
+    const f = filer.get(i.rorelser[0]!);
+    if (!f || f.docka !== i.docka) continue;
+    const variant = JSON.stringify([f.namn, i.bordskort ?? []]);
+    if (visade.has(variant)) continue;
+    visade.add(variant); // Listan börjar med den nyaste tagningen för samma rörelse och bordskort.
+    const fil = i.prov ? `domen/prov/${i.prov.id}/${i.prov.fil}` : `${KALLOR.klipp}/${i.film}.mp4`;
+    for (const r of f.rorelser) poster.push({docka:f.docka, rorelse:r, slag:'klipp', inspelning:{rorelse:f.namn, bordskort:i.bordskort}, plats:f.plats, spelarplats:f.spelarplats,
+      etikett:f.etikett, text:i.titel, fil, oppna:null, oppnaOrd:null});
+  }
+  // Äldre klipp och sekvenser räknas även genom editorns förvalda filnamn.
   const lyften = [...filer.values()].filter(f => f.namn.startsWith('lyft-')).sort((a, b) => b.namn.length - a.namn.length);
   const klippAv = new Map<string, string[]>();
   const av = (f: Fil, k: string) => klippAv.set(f.namn, [...(klippAv.get(f.namn) ?? []), k]);
-  for (const k of (await lista(casino, KALLOR.klipp)).filter(n => n.endsWith('.mp4'))) {
+  for (const k of (await lista(casino, KALLOR.klipp)).filter(n => n.endsWith('.mp4') && !taggade.has(n))) {
     const bas = k.replace(/\.mp4$/, '');
     if (bas.startsWith('live-lyft-')) { const f = lyften.find(l => `lyft-${bas.slice('live-lyft-'.length)}`.startsWith(`${l.namn}-`)); if (f) av(f, k); }
     else if (bas.startsWith('live-sekvens-')) {

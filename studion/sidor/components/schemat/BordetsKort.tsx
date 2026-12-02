@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
 import { useState } from "react";
 import { Kortplan } from "./Kortplan";
-import { insamlingslank, valdaBordskort, vidKort } from "@/lib/bordskort";
+import { insamlingslank, sammaBordskort, valdaBordskort, vidKort } from "@/lib/bordskort";
+import { filUrl } from "@/lib/bibliotek";
 import type { Docka, Schema } from "@/lib/schemat";
 import { medLivsval } from "@/lib/workshops";
 import { buttonClasses, cn } from "../ui";
@@ -34,6 +35,7 @@ export function BordetsKort({ schema, docka, val, andra, liv, visa }: {
   const aktuellt = kortHar.find(p => p.kort === kortnr) ?? kortHar[0];
   const insamling = schema.rorelser.find(r => r.id === "KORT-IN");
   const länk = insamlingslank(schema, docka.id, valda);
+  const inspelning = schema.poster.find(p => p.docka === docka.id && p.rorelse === "KORT-IN" && p.fil && sammaBordskort(p.inspelning?.bordskort, valda));
   const rörelser = schema.rorelser.filter(r => aktuellt && schema.poster.some(p =>
     p.rorelse === r.id && p.docka === docka.id && p.slag === "lyft" && p.oppna && vidKort(p, aktuellt.id)));
   const toggla = (p: Plats) => {
@@ -76,6 +78,11 @@ export function BordetsKort({ schema, docka, val, andra, liv, visa }: {
           {länk && valda.length > 0 ? <Link className={buttonClasses({ variant: "primary" })} href={medLivsval(länk, liv)}><Play className="size-4" /> Spela insamlingen</Link>
             : <button type="button" disabled className={buttonClasses({ variant: "secondary" })}><Play className="size-4" /> Spela insamlingen</button>}
         </footer>}
+        {inspelning?.fil && <details key={inspelning.fil} className="border-t border-line px-5 py-3">
+          <summary className="cursor-pointer text-sm text-brass-hi">Se insamlingen från kamera 4</summary>
+          <video aria-label={inspelning.text} controls playsInline preload="none" src={filUrl(inspelning.fil)}
+            className="mt-2 aspect-video w-full max-w-xl rounded-md bg-well" />
+        </details>}
       </section>
       {aktuellt && <section className="rounded-xl border border-line bg-surface p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

@@ -104,7 +104,7 @@ export async function provrundan(docka: string, text: string, lage: string) {
     }
     return [{...k, fore, efter}];
   });
-  return {docka, delar, rutor, ytor, insamlingsklipp, fps:foljd.fps, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
+  return {docka, delar, rutor, ytor, kortplatser, insamlingsklipp, fps:foljd.fps, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
     skarvar:s.skarvar.length, hoppMm:Math.max(0,...s.skarvar.map(s=>s.mm)), fel,
     oppna:'/dockan/?'+new URLSearchParams({docka, sekvens:ord.join(','), kamera:'plats1', rundkort:text, rundlage:lage}), sko:punkt(sko),
     platser:LIVE.betMarks.map(punkt), lada:slutbunt ? punkt(slutbunt.c) : null, ladkant:mm(LIVE.box.height)};

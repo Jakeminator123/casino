@@ -35,7 +35,7 @@ import {dockord, dockorna, dockval, forbiIFoljden, forbigangnaIFoljden, givKallo
 import {armarOverBordet, matKortgrepp, matKropp} from './armar.ts';
 import {avbrytNarSidanGar} from './inspelning-sidan.ts';
 import type {Granser, Stopp} from './kroppens-granser.ts';
-import {ALLT_SYNS, VERSION, adressAv, filmnamn, friAdress, gjordaOm, lasTagning, namnfel, ovanpa, rorelsensMarke, saknade, skillnader, tagningsnamn, type Synligt, type Tagning} from './tagning.ts';
+import {ALLT_SYNS, VERSION, adressAv, filmnamn, friAdress, gjordaOm, inspelningsmarken, lasTagning, namnfel, ovanpa, saknade, skillnader, tagningsnamn, type Synligt, type Tagning} from './tagning.ts';
 import {nastaSlinga, schemaadress, schemaval, schematFor, type Katalog} from './schemat.ts';
 import {bordskortsnamn, insamlingForUppstallning} from './kortinsamling.ts';
 import {handelserAv, oppningen, ordna, rundansSekvens, rundtext, type Runda} from './ordnare.ts';
@@ -207,7 +207,8 @@ const lyftAv = async (namn: string): Promise<Namngiven> => {
     try { rorelse = insamlingForUppstallning(rorelse, BORDSKORT); }
     catch (e) { return stanna(String((e as Error).message ?? e)); }
   }
-  MARKEN.set(namn, rorelsensMarke(rorelse));
+  const marken = inspelningsmarken(rorelse), sparat = OPPNAD?.tagning.marken?.[namn];
+  MARKEN.set(namn, sparat && marken.includes(sparat) ? sparat : marken[0]);
   return {namn, rorelse};
 };
 /** Vägarna en sekvens kan sätta in där två rörelser inte möts (rorelse.ts sekvens): dockans väg ur vilan till skon och hem. */
