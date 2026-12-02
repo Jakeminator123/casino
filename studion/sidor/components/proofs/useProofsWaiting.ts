@@ -7,13 +7,14 @@
 // word or removed a proof, so that the count follows at once. A failed read keeps the last count.
 import { useMemo, useSyncExternalStore } from "react";
 import { getProofs } from "../../lib/api.ts";
-import { withoutHisWord } from "../../lib/proof-areas.ts";
+import { reviewState } from "../../lib/proof-areas.ts";
+import type { Choice } from "../../lib/proof-notes.ts";
 import { getProofNotes } from "../../lib/proof-notes.ts";
 import { useDecisions } from "../decisions/useDecisions";
 
-type Read = { ids: readonly string[]; notes: readonly { proof?: string }[] };
+type Read = { proofs: {id: string; takes: string[] | null; files: {name: string}[]}[]; notes: {proof: string; file: string | null; choice: Choice | null}[] };
 
-const EMPTY: Read = { ids: [], notes: [] };
+const EMPTY: Read = { proofs: [], notes: [] };
 const EVERY = 60000;
 let state: Read = EMPTY;
 let reading: Promise<void> | null = null;
@@ -33,7 +34,7 @@ export function refreshProofsWaiting(): Promise<void> {
   const mine = Promise.all([getProofs(), getProofNotes()])
     .then(
       ([proofs, notes]) => {
-        const next: Read = { ids: proofs.proofs.map((p) => p.id), notes: notes.notes.map((n) => ({ proof: n.proof })) };
+        const next: Read = { proofs: proofs.proofs.map(p => ({id: p.id, takes: p.takes, files: p.files.map(f => ({name: f.name}))})), notes: notes.notes.map(({proof, file, choice}) => ({proof, file, choice})) };
         if (JSON.stringify(next) === JSON.stringify(state)) return;
         state = next;
         for (const listener of listeners) listener();
@@ -75,5 +76,5 @@ function subscribe(listener: () => void) {
 export function useProofsWaiting(): number {
   const read = useSyncExternalStore(subscribe, () => state, () => EMPTY);
   const cards = useDecisions().answer?.decisions;
-  return useMemo(() => withoutHisWord(read.ids, cards ?? [], read.notes), [read, cards]);
+  return useMemo(() => read.proofs.filter(p => reviewState(p, cards ?? [], read.notes).waiting).length, [read, cards]);
 }

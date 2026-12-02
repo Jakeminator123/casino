@@ -14,6 +14,9 @@ import { refreshProofsWaiting } from "./useProofsWaiting";
 
 export type ProofNotes = {
   notes: readonly ShownNote[];
+  ready: boolean;
+  readError: boolean;
+  retry: () => void;
   get: (proof: string, file: string | null) => ShownNote | null;
   /** His word on one place; resolved when it is saved, rejected with the lab's words when it is not. */
   save: (proof: string, file: string | null, choice: Choice | null, text: string) => Promise<void>;
@@ -22,15 +25,17 @@ export type ProofNotes = {
 export function useProofNotes(): ProofNotes {
   const [notes, setNotes] = useState<ShownNote[]>([]);
   const [fresh, setFresh] = useState("");
+  const [readError, setReadError] = useState(false);
   const read = useCallback(
     () =>
       getProofNotes().then(
         (answer) => {
           setNotes(answer.notes);
           setFresh(answer.newRevision ?? "");
+          setReadError(!answer.newRevision);
         },
         () => {
-          /* the proofs still show; his words come with the next read */
+          setReadError(true);
         },
       ),
     [],
@@ -60,7 +65,7 @@ export function useProofNotes(): ProofNotes {
     },
     [byPlace, fresh, read],
   );
-  return useMemo(() => ({ notes, get, save }), [notes, get, save]);
+  return useMemo(() => ({ notes, get, save, ready: Boolean(fresh), readError, retry: read }), [notes, get, save, fresh, readError, read]);
 }
 
 const CHOICES: { value: Choice; icon: typeof ThumbsUp }[] = [
@@ -68,7 +73,7 @@ const CHOICES: { value: Choice; icon: typeof ThumbsUp }[] = [
   { value: "inte-bra", icon: ThumbsDown },
 ];
 
-export function NoteBar({ notes, proof, file, className }: { notes: ProofNotes; proof: string; file: string | null; className?: string }) {
+export function NoteBar({ notes, proof, file, className, question }: { notes: ProofNotes; proof: string; file: string | null; className?: string; question?: string }) {
   const note = notes.get(proof, file);
   const [writing, setWriting] = useState(false);
   const [draft, setDraft] = useState("");
@@ -103,9 +108,10 @@ export function NoteBar({ notes, proof, file, className }: { notes: ProofNotes; 
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+      {question ? <p className="text-sm font-medium text-ink">{question}</p> : null}
       <div role="group" aria-label={file ? "Ditt ord om filen" : "Ditt ord om provet"} className="flex flex-wrap items-center gap-1">
         {/* Jakob 2026-11-18: "Jag förstår inte riktigt vilket alternativ jag ska välja": the buttons are his own opinion, never a task. */}
-        {file ? <span className="mr-1 text-2xs text-dim">Din åsikt (frivilligt)</span> : null}
+        {file ? <span className="mr-1 text-xs text-dim">{question ? (note ? "Ditt svar" : "Att bedöma") : "Din åsikt (frivilligt)"}</span> : null}
         {CHOICES.map(({ value, icon: Icon }) => {
           const on = note?.choice === value;
           return (

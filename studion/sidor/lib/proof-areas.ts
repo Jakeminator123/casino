@@ -61,6 +61,33 @@ export function standing(id: string, cards: readonly { proof?: string; answer: u
 export const hisWord = (id: string, cards: readonly { proof?: string; answer: unknown }[], notes: readonly { proof?: string }[]): Standing =>
   standing(id, cards, notes.filter((n) => n.proof === id).length);
 
+type ReviewNote = {proof: string; file: string | null; choice: "bra" | "inte-bra" | null};
+type ReviewProof = {id: string; takes?: readonly string[] | null; files: readonly {name: string}[]};
+export type ReviewState = {waiting: boolean; label: string; next?: string; tone: "waiting" | "done" | "neutral"};
+
+/** En anteckning om en äldre jämförelse får aldrig avgöra en ny film i samma prov. */
+export function reviewState(proof: ReviewProof, cards: readonly {proof?: string; answer: unknown}[], notes: readonly ReviewNote[]): ReviewState {
+  const own = notes.filter(n => n.proof === proof.id);
+  const decision = standing(proof.id, cards, own.length);
+  if (decision === "vantar") return {waiting: true, label: "Väntar i Beslut", tone: "waiting"};
+  if (!proof.files.length) return {waiting: false, label: "Inga filer att visa", tone: "neutral"};
+  if (!proof.takes) {
+    if (decision === "utan") return {waiting: true, label: "Att bedöma", tone: "waiting"};
+    const whole = own.find(n => n.file === null) ?? (proof.files.length === 1 ? own.find(n => n.file === proof.files[0].name) : undefined);
+    if (whole?.choice === "bra") return {waiting: false, label: "Du har valt Bra", tone: "done"};
+    if (whole?.choice === "inte-bra") return {waiting: false, label: "Behöver ändras", tone: "neutral"};
+    return {waiting: false, label: "Återkoppling finns", tone: "neutral"};
+  }
+  const takes = proof.takes.filter(name => proof.files.some(f => f.name === name));
+  if (!takes.length) return {waiting: false, label: "Jämförelseunderlag", tone: "neutral"};
+  const replies = takes.map(name => own.find(n => n.file === name));
+  const pending = takes.filter((_, i) => !replies[i]);
+  if (pending.length) return {waiting: true, label: takes.length === 1 ? "Att bedöma" : `${pending.length} av ${takes.length} att bedöma`, next: pending[0], tone: "waiting"};
+  if (replies.some(n => n?.choice === "inte-bra")) return {waiting: false, label: "Behöver ändras", tone: "neutral"};
+  if (replies.every(n => n?.choice === "bra")) return {waiting: false, label: "Du har valt Bra", tone: "done"};
+  return {waiting: false, label: "Du har lämnat återkoppling", tone: "neutral"};
+}
+
 /** How many of these proofs he has not said his word on: the count beside Granska in the menu and on the start page. */
 export const withoutHisWord = (ids: readonly string[], cards: readonly { proof?: string; answer: unknown }[], notes: readonly { proof?: string }[]): number =>
   ids.filter((id) => hisWord(id, cards, notes) !== "domt").length;

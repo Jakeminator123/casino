@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import type { Proof } from "../../lib/api.ts";
 import { chapterAt, chaptersOf, countLine, formatBytes, pickFile, proofDay, proofFiles, proofTitle, unwrap, type ProofEntry } from "../../lib/proofs.ts";
 import { splitLabel } from "../../lib/verdict.ts";
+import { CHOICE_WORD } from "../../lib/proof-notes.ts";
 import { FilmPlayer, type FilmMark } from "../player";
 import { ProofChip } from "./ProofChip";
 import { cn } from "../ui/cn";
@@ -49,6 +50,18 @@ function More({ entry }: { entry: ProofEntry }) {
       ) : null}
     </div>
   );
+}
+
+function FileReview({ proof, entry, notes }: { proof: Proof; entry: ProofEntry; notes: ProofNotes }) {
+  const name = entry.file.name;
+  if (proof.takes && !proof.takes.includes(name)) {
+    return <details className="mt-1 text-xs text-dim">
+      <summary className="w-fit cursor-pointer">Jämförelseunderlag · {notes.get(proof.id, name) ? "visa din återkoppling" : "kommentera"}</summary>
+      <NoteBar notes={notes} proof={proof.id} file={name} className="mt-2" />
+    </details>;
+  }
+  const question = proof.takes?.includes(name) ? (entry.rest.endsWith("?") ? entry.rest : "Hur fungerar den här versionen?") : undefined;
+  return <NoteBar notes={notes} proof={proof.id} file={name} question={question} className="mt-1" />;
 }
 
 export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: string | null; notes: ProofNotes; onFile: (name: string | null) => void }) {
@@ -100,7 +113,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
             <div className="flex min-w-0 flex-col gap-1 px-1">
               <FileName entry={film} size="md" />
               <More key={film.file.name} entry={film} />
-              <NoteBar key={`note-${film.file.name}`} notes={notes} proof={proof.id} file={film.file.name} className="mt-1" />
+              <FileReview key={film.file.name} notes={notes} proof={proof} entry={film} />
             </div>
           </div>
           {films.length > 1 ? (
@@ -112,6 +125,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
                 {films.map((f, i) => {
                   const on = f === film;
                   const fps = f.file.fps ?? proof.fps;
+                  const svar = notes.get(proof.id, f.file.name);
                   return (
                     <li key={f.file.name}>
                       <button
@@ -127,6 +141,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
                           <span className={cn("line-clamp-2 text-sm leading-[18px]", on ? "text-ink" : "text-ink/85")} title={f.label}>
                             {f.name}
                           </span>
+                          {proof.takes ? <span className="text-xs text-brass-hi">{proof.takes.includes(f.file.name) ? (svar?.choice ? CHOICE_WORD[svar.choice] : svar ? "Du har kommenterat" : "Att bedöma") : "Jämförelseunderlag"}</span> : null}
                           {f.verdict ? <ProofChip verdict={f.verdict} size="sm" className="w-fit" /> : null}
                         </span>
                       </button>
@@ -159,7 +174,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
                   </button>
                   <figcaption className="flex flex-col gap-1.5 px-0.5">
                     <FileName entry={p} />
-                    <NoteBar notes={notes} proof={proof.id} file={p.file.name} />
+                    <FileReview notes={notes} proof={proof} entry={p} />
                   </figcaption>
                 </figure>
               </li>
@@ -170,7 +185,7 @@ export function ProofRoom({ proof, file, notes, onFile }: { proof: Proof; file: 
 
       {!films.length && !pictures.length ? <p className="text-sm text-faint">Provet har inga filmer eller bilder.</p> : null}
 
-      {proof.files.length !== 1 || notes.get(proof.id, null) ? (
+      {(!proof.takes && proof.files.length !== 1) || notes.get(proof.id, null) ? (
         <div className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-1">
           <span className="pt-1 text-2xs font-medium text-faint">Hela provet</span>
           <NoteBar notes={notes} proof={proof.id} file={null} className="min-w-0 flex-1" />

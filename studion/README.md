@@ -70,7 +70,7 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   Varje stegs `fore` och `efter` och varje inre handbytes `kortlage` kommer från den visade dockrutan. De anger kortens platser, händer, ryggar och slask. En oklar gräns har `sakert: false` och `friVaxling: false`. Samma lägen följer med i `rundfilm.json`.
   `node studion/verktyg/prova-rundkort.ts viktor` spelar alla 216 kortkombinationer med dealern, plats 1 och plats 5, och därefter ett fullsatt bord med 56 kort.
 - **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren. Sidan läser bara.
-- **Granska** (`GET /api/proofs`) visar proven i `../domen/prov/` (`?prov=<mapp>`). Talet i menyn är proven utan Jakobs ord. Bildrutor i kapitel räknas vid filmens egen bildtakt. Ange avvikande filmer i `proof.json` under `fpsByFile` med filnamnet som nyckel. Övriga filmer använder `film.fps`.
+- **Granska** (`GET /api/proofs`) öppnar kön **Att bedöma**. Talet i menyn räknar prov med något kvar att besvara. I `proof.json` anger `takes` vilka filer som väntar på Jakob. Övriga filer är jämförelseunderlag. En tom lista gör hela provet till underlag. Äldre prov utan lista behåller sin tidigare bedömning. En filfråga kan stå efter första meningen i dess `labels`. Bildrutor i kapitel använder filmens egen bildtakt från `fpsByFile` eller `film.fps`.
 - **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.
 - **Scenen**: 3D-sidan (`../scenen/`) i en ram; ett utseende sparas under ett namn (`/api/scene-presets`), och
   `?forval=<namn>` väljer.

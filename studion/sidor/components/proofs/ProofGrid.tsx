@@ -16,15 +16,15 @@ import { RaderaFraga } from "../bibliotek/RaderaFraga";
 import { countLine, coverOf, matchProof, proofDay, proofHref, proofTitle, sortProofs } from "../../lib/proofs.ts";
 import { splitLabel } from "../../lib/verdict.ts";
 import { notesOn, type ShownNote } from "../../lib/proof-notes.ts";
-import { byArea, proofBytes, proofsLine, sizeWord, hisWord, STANDING_WORD, telling, type Standing } from "../../lib/proof-areas.ts";
+import { byArea, proofBytes, sizeWord, reviewState, telling, type ReviewState } from "../../lib/proof-areas.ts";
 import { EmptyState, IconButton, TextField, cn } from "../ui";
 import { ProofStill } from "./ProofStill";
 
-const STANDING_TONE: Record<Standing, string> = { vantar: "bg-brass/90 text-brass-ink", domt: "bg-godkand/25 text-[#8fdcb2]", utan: "bg-black/65 text-brass-hi" };
+const STANDING_TONE = { waiting: "bg-brass/90 text-brass-ink", done: "bg-godkand/25 text-[#8fdcb2]", neutral: "bg-black/65 text-soft" };
 
 type Card = { proof?: string; answer: unknown };
 
-function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; said: number; stand: Standing; shared: boolean; onRemove: (p: Proof) => void }) {
+function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; said: number; stand: ReviewState; shared: boolean; onRemove: (p: Proof) => void }) {
   const cover = coverOf(proof);
   const films = proof.files.filter((f) => f.kind === "video").length;
   const { name: title, rest } = splitLabel(proofTitle(proof));
@@ -33,13 +33,13 @@ function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; sai
   return (
     <div className="group relative h-full">
       <Link
-        href={proofHref(proof.id)}
+        href={proofHref(proof.id, stand.next)}
         className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-inset transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised/50 focus-visible:outline-offset-2"
       >
         <div className="relative">
           <ProofStill cover={cover} fps={cover?.kind === "video" ? cover.fps : undefined} className="aspect-16/10 transition-[filter] duration-200 group-hover:brightness-110" />
-          <span className={cn("pointer-events-none absolute left-2 top-2 rounded-xs px-1.5 py-0.5 text-2xs font-medium backdrop-blur-sm", STANDING_TONE[stand])}>
-            {STANDING_WORD[stand]}
+          <span className={cn("pointer-events-none absolute left-2 top-2 rounded-xs px-1.5 py-0.5 text-2xs font-medium backdrop-blur-sm", STANDING_TONE[stand.tone])}>
+            {stand.label}
           </span>
           <span className="pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-xs bg-black/65 px-1.5 py-0.5 text-2xs font-medium text-ink backdrop-blur-sm">
             {films ? <><Film className="size-3" /> {films} ·</> : null} {sizeWord(proofBytes(proof))}
@@ -75,18 +75,24 @@ function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; sai
 
 export function ProofGrid({ proofs, notes, cards, onRemoved }: { proofs: readonly Proof[]; notes: readonly ShownNote[]; cards: readonly Card[]; onRemoved: () => void }) {
   const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
   const [asking, setAsking] = useState<Proof | null>(null);
   const sorted = useMemo(() => sortProofs(proofs), [proofs]);
-  const shown = useMemo(() => sorted.filter((p) => matchProof(p, query)), [sorted, query]);
-  // His word on a proof: the one answer (hisWord), as Biblioteket, Start and the question before a removal read it.
-  const standOf = (p: Proof) => hisWord(p.id, cards, notes);
+  const standings = useMemo(() => new Map(sorted.map(p => [p.id, reviewState(p, cards, notes)])), [sorted, cards, notes]);
+  const waiting = sorted.filter(p => standings.get(p.id)!.waiting);
+  const shown = (all || query.trim() ? sorted : waiting).filter(p => matchProof(p, query));
   // A title more than one proof has ("Standarddockan" five times): those cards get a second line that tells them apart.
   const titles = useMemo(() => { const n = new Map<string, number>(); for (const p of proofs) { const t = splitLabel(proofTitle(p)).name; n.set(t, (n.get(t) ?? 0) + 1); } return n; }, [proofs]);
-  const room = proofs.reduce((s, p) => s + proofBytes(p), 0);
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-4">
+        <div role="group" aria-label="Visa prov" className="flex gap-1">
+          {[{value: false, text: `Att bedöma (${waiting.length})`}, {value: true, text: `Alla prov (${proofs.length})`}].map(option =>
+            <button type="button" key={option.text} aria-pressed={option.value === all && !query.trim()}
+              onClick={() => { setAll(option.value); setQuery(""); }}
+              className={cn("rounded-sm border border-line px-3 py-1.5 text-sm", option.value === all && !query.trim() ? "border-brass text-brass-hi" : "text-dim")}>{option.text}</button>)}
+        </div>
         <TextField
           aria-label="Sök bland proven"
           placeholder="Sök: titel, mapp eller ord i beskrivningen"
@@ -96,7 +102,7 @@ export function ProofGrid({ proofs, notes, cards, onRemoved }: { proofs: readonl
           wrapperClassName="w-[380px] max-w-full"
         />
         <span className="text-sm text-faint tabular-nums">
-          {query.trim() ? `${shown.length} av ${proofs.length} prov` : proofsLine(proofs.map(standOf), room)}
+          {query.trim() ? `${shown.length} sökträffar i alla prov` : null}
         </span>
       </div>
       {shown.length ? (
@@ -111,15 +117,15 @@ export function ProofGrid({ proofs, notes, cards, onRemoved }: { proofs: readonl
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
               {group.proofs.map((p) => (
                 <li key={p.id}>
-                  <ProofCard proof={p} said={notesOn(notes, p.id)} stand={standOf(p)} shared={(titles.get(splitLabel(proofTitle(p)).name) ?? 0) > 1} onRemove={setAsking} />
+                  <ProofCard proof={p} said={notesOn(notes, p.id)} stand={standings.get(p.id)!} shared={(titles.get(splitLabel(proofTitle(p)).name) ?? 0) > 1} onRemove={setAsking} />
                 </li>
               ))}
             </ul>
           </section>
         ))
       ) : (
-        <EmptyState compact title="Inget prov matchar">
-          Prova ett annat ord.
+        <EmptyState compact title={query.trim() ? "Inget prov matchar" : "Du är klar med bedömningarna"}>
+          {query.trim() ? "Prova ett annat ord." : "Dina tidigare svar och jämförelser finns under Alla prov."}
         </EmptyState>
       )}
       <RaderaFraga id={asking ? `domen/prov/${asking.id}` : null} onClose={() => setAsking(null)} onDone={() => { setAsking(null); onRemoved(); }} />

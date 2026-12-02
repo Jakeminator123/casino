@@ -48,11 +48,14 @@ export function ProofsView() {
 
   const back = (
     <Link href={PROOFS_HREF} className={buttonClasses({ variant: "quiet", size: "sm" })}>
-      <ArrowLeft /> Alla prov
+      <ArrowLeft /> Till granskningskön
     </Link>
   );
 
-  if (state.status === "loading")
+  if (notes.readError && !notes.ready)
+    return <GranskaFrame><p role="status">Dina tidigare svar kunde inte läsas. <button className="underline" onClick={notes.retry}>Försök igen</button></p></GranskaFrame>;
+
+  if (state.status === "loading" || !notes.ready)
     return (
       <GranskaFrame>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4 pt-12">
