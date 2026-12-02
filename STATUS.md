@@ -16,7 +16,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   ditt ord. Klippen ligger inte i Git: de skärs ur filmerna efter ett register och görs om.
 - Du kan svara här i chatten på en film eller bild. Ditt svar sparas vid provet. Du kan även titta och kommentera i Granska.
 - Dockan öppnar rörelseschemat. Källans namn och start- och slutankare står vid den valda rörelsen. Under Redigera kan du visa tre leder per finger. Filma använder kamera 4. Tagningar visar egna sparningar och inspelningar från den kameran vars rörelser stämmer med dagens filer. I Granska finns de sparade jämförelserna.
-- I **Svepa bordet** (Danilo, A1S till A2.3) följer högerhanden de synliga knogarna. Av 26 ommätta rutor gav 21 användbara fingerpunkter vid rätt handled. I övriga går handen vidare mellan mätningarna. Vid 0,24 och 0,59 s visar alla tre dockorna handryggen mot livekameran.
+- I **Svepa bordet** (A1S till A2.3) sveper en egen lugn hand med handflatan ned, längs Danilos väg över bordet och i hans takt (2026-12-02, efter din anteckning 343). I vilan under insatserna ligger högerhanden plant mot lådan med tummen bredvid pekfingret (anteckning 330).
 
 - Vilan är B sedan 2026-11-30: händerna plant på filten framför honom, och de rör sig lite i Väntan.
 - Sex korta slingor (0,8–1,8 s) går genom vilan, var och en med en liten egen handrörelse, spelade i en skriven

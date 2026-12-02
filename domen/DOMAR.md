@@ -52,6 +52,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   (2026-11-26). Källorna fryser aldrig, de bromsar bara i handbytet; stilla är rätt bara i ankare de delar (A1, A2.3).
 - Rörelserna beskrivs främst med ankare och stadium: ankaret är en nod där en bild kan tas och som ett klipp går från
   och till (A2.3, A3P4C1), och stadiet är det dealern gör (VILA, REDO, GIV) (2026-12-02).
+- Grunddockan behöver inte följa källan helt där det ser konstigt ut. I svepet över bordet är handen vår egen, lugn och
+  med handflatan ned: "Om detta är grunddockan så behöver vi här inte följa den dealer såsom Frasse eller Danilo helt"
+  (2026-12-02).
 - En fri hand får röra sig lite medan den andra arbetar. Blinkningar och små rörelser i huvud och överkropp ska gå att
   lägga till och ta bort i Studion och Dockan. Ankarställningarna ska vara exakt desamma (2026-12-01).
 - Vid kortvändning och insamling vill Jakob se hela den filmade handens rörelse tillsammans med kortet, också när den andra handen hjälper till (2026-12-01).
@@ -108,6 +111,10 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Korten är ett lager: ett kort ska försvinna ur dockans bild "i samma stund som kortet helt delats ut så att dockan
   och dess filmer inte har kvar kort när sedan klipparbete tar över med gamla kort. Vi ska ju sedan lägga på som ett
   lager av kort ändå" (2026-12-02).
+- En ankarbild där ett kort har landat visar just det kortet under handen och inga andra, så att filmmodellen förstår
+  vad som händer: "bör rimligen innehålla just det kortet som ska läggas för sin spelare, men inga andra" (2026-12-02).
+- Kortet vänds av handen och följer fysikens lagar: det får inte stå på kant bredvid handen och falla över av sig
+  självt (2026-12-02, om given till plats 4 i dockans film).
 
 ## Blicken och takten
 

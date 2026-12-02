@@ -20,6 +20,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | persondocka | Grunddockan skalad efter en persons mått. Den ärver alla rörelser. |
 | rörelse | Ett förlopp mellan två ankare; filen säger källan och om rörelsen är äkta eller riktad om. |
 | ankare | En ställning där en bild kan tas och som klipp börjar och slutar i, också kallad nod: A1 (vilan), A1S och A1V (vilan under insatserna och medan spelarna väljer), A2.3 (vid skon), A2M (handbytet, ett per källa), A3PnCm (kort m på plats n), A3DCm (dealerns kort m). |
+| ankarbild | Bilden av en person i ett ankare, gjord av en bildmodell ur personens utseende och personens dockas ruta i ankaret. Betald, en per ankare, person och kamera. Dockans egen ruta i ett ankare är ingen ankarbild: den räknas fram när den behövs, ur grunddockan som referens och ur personens docka inför en beställning (Jakob 2026-12-02). |
 | stadium | Det dealern håller på med: VILA, INSATSER, REDO, GIV, TILLBAKA, SPELARENS TUR, DEALERNS TUR, AVSLUT. Ett klipp skrivs som stadium och två ankare, `GIV A2M>A3P4C1`; hela regeln står i `dockan/rorelsekatalog.json` (begreppet skrivs). |
 | variant | En alternativ tagning av samma sekvens (samma stadium och ankare) som förvalet: en rörelse, en inspelning eller ett klipp. Förvalet är det som spelas, varianten sparas bredvid. Ingen städning tar en variant; vad som är förval, variant eller ska bort bestämmer han (Jakob 2026-12-02). |
 | kamera | Ett läge, en riktning och en lins. Livebordets är mätt, de sex vid spelarnas platser räknade ur den. |

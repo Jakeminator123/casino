@@ -1147,8 +1147,8 @@
       "proof": "viktor-ankarbilder-kamera4-20261202",
       "file": "01-vilorna-skon-och-handbytena.jpg",
       "choice": "bra",
-      "text": "",
-      "at": "2026-12-02T17:59:49.607Z"
+      "text": "Är vä ldock vel ock?",
+      "at": "2026-12-02T19:50:23.115Z"
     },
     {
       "id": 333,
@@ -1245,6 +1245,38 @@
       "choice": null,
       "text": "Vet inte vad jag ska säga? Kan du aknske sätta en bra granskande underagent på att fixa dessa? Den turkosa randen aksnke hjälper oss en del att särskilja kotet till det som inte är kortetokj för att kortet. Näst sista filmen ska aningen mer maskeras bort av kortet för man ser lite av det turkosa och prickaen men bar a vagt (frame 220 tex). Samma med sista filmen",
       "at": "2026-12-02T19:08:07.714Z"
+    },
+    {
+      "id": 345,
+      "proof": "viktor-ankarbilder-kamera4-20261202",
+      "file": "18-dockan-over-viktor-samma-rorelse.mp4",
+      "choice": null,
+      "text": "Okika gröna färger. Dockn vänder inte över kortet så som följer fysiska lagar omkring frame 60. MEN om deta bara är till för att skapa ankarbilder så förstår jag inte varför jag ser detta för?",
+      "at": "2026-12-02T19:46:33.696Z"
+    },
+    {
+      "id": 346,
+      "proof": "viktor-ankarbilder-kamera4-20261202",
+      "file": "17-samma-film-i-hogre-upplosning.mp4",
+      "choice": null,
+      "text": "Denna upplösning är bättre, men stäler detta inte gögre krav på att veta belysning och anat?",
+      "at": "2026-12-02T19:47:27.199Z"
+    },
+    {
+      "id": 347,
+      "proof": "viktor-ankarbilder-kamera4-20261202",
+      "file": "16-viktor-fran-vilan-till-kortet-pa-plats-4.mp4",
+      "choice": null,
+      "text": "Föstår inte vaför jag får sednna film?",
+      "at": "2026-12-02T19:47:50.825Z"
+    },
+    {
+      "id": 348,
+      "proof": "viktor-utan-liggande-kort-kamera4-20261202",
+      "file": "03-utskuren-dealer-pa-gratt.png",
+      "choice": null,
+      "text": "Handen tycks vara bättre mot mörkt underlag, och håret mot det ljusare",
+      "at": "2026-12-02T19:54:32.842Z"
     }
   ]
 }
