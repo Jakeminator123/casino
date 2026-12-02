@@ -2,14 +2,13 @@
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
-import {LIVE, liveFrame, liveSee} from '../../../standarden/table-live.ts';
+import {LIVE} from '../../../standarden/table-live.ts';
 import {dollFrame, LIVE_DOLLS, type Doll} from '../../kropp/doll.ts';
 import {turned} from '../../kropp/body.ts';
 import {FINGERS, axesOf, between, local, placed, swung, type Axes} from '../../kropp/hand-pose.ts';
 import {handFaults, thumbBends, TUMME} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, smooth, type Kant} from '../../kropp/lyft.ts';
 import {bortvanda, lyftetsHander} from './handen.ts';
-import {fyll, jamna} from './jamningen.ts';
 import {armbageSvang, armbageVinkel, armbagensVag, armIBalenAv, balenI, franMalet, iRullen, lodratt, overBordet} from './armen.ts';
 import {last, tillDjup} from './lyftet.ts';
 import {CASINO, HK, SIDOR, T, WK, clamp01, huvudMot, lerp, medianV, mitt, punkter, r4, rad, sha, vinkel, vinkelSkillnad, vridHand, type Frame, type Hand, type Kallnamn, type Kort, type Limb, type Lyft, type Sida} from './smasaker.ts';
@@ -17,7 +16,7 @@ import {CASINO, HK, SIDOR, T, WK, clamp01, huvudMot, lerp, medianV, mitt, punkte
 type Pose = {hip: Vec3; frame: Frame};
 /** Var källans händer vilar (live-bj/verktyg/segment.py): H1S är högern utsträckt mot lådan för använda kort. */
 type Lagen = {hoger?: string; vanster?: string};
-type Matning = Lyft & {ankare?: string; lagen?: Lagen; fran?: {ankare: string | null; lagen?: Lagen}; till?: {ankare: string | null; lagen?: Lagen}; kort?: unknown; rorelser?: {hoger?: {kat: string}[]}; handkontroll?: {sida: Sida; synligaSekunder: number[]}};
+type Matning = Lyft & {ankare?: string; lagen?: Lagen; fran?: {ankare: string | null; lagen?: Lagen}; till?: {ankare: string | null; lagen?: Lagen}; kort?: unknown; rorelser?: {hoger?: {kat: string}[]}};
 type Tider = {leaves: number; vandFran: number; plan: number; ligger: number; vila: number};
 type In = {a1: Pose; a23: Pose; giv?: (lyft: Lyft, kalla: Kallnamn, fil: string) => {frames: Frame[]; hip: Vec3; times: Tider; liftFrom?: number}};
 export type FlerPost = {id: string; fil: string; fran: string; till: string; kalla: Kallnamn; lyft: string; rutor: number; plats?: string; kort?: number};
@@ -78,100 +77,27 @@ function insatsvilansFormer(rutor: {vila: Vec3[]; film: Vec3[]; a: Axes}[], sign
   return rutor.map(({vila, film}, t) => formMellan(vila, film, steg[t] / 20));
 }
 
-/** Tumme mot lillfinger anger handflatans synliga sida även när knogarna står på kant i källans bild.
- * Pröva handens rullning och underarmens vridning runt deras egna längdaxlar. Handledsböjningen,
- * handens storlek och fingrarnas form består. Välj en sammanhängande väg för svepets öppning. */
-function svepetsHand(frames: Frame[], matt: Matning) {
-  const synligt = matt.frames.map(f => f.R.p ? sub(f.R.p[4], f.R.p[20]) : null);
-  if (!synligt.some(Boolean)) return;
-  const tumvag = jamna(fyll(synligt, lerp), 4);
-  const bildSteg = (fran: Vec3, till: Vec3): Vec3 => {
-    const a = liveSee(fran)!, b = liveSee(till)!;
-    return [(b.x - a.x) / LIVE.camera.focalPx, (b.y - a.y) / LIVE.camera.focalPx, 0];
+/**
+ * SVEPET ÖVER BORDET, VÅRT EGET (Jakob 2026-12-02, anteckning 343: "Om detta är grunddockan så behöver vi här inte
+ * följa den dealer ... helt"). Filmens handled ger vägen över bordet och takten. Handen är en lugn hand med handflatan
+ * ned: ankarnas form (vilans platta hand som går över i den lätt krökta vid skon), vilans läge mot filten, och den pekar
+ * som armen från axeln till handleden gör. Vilans avvikelse från armen tonas bort under svepets första SVEP_TONA och
+ * skons tonas in under dess sista, så att fingrarna pekar framåt över bordet medan handen går tvärs det; pekar den åt
+ * sidan tvärs kamerans bild ser den en tredjedel längre ut. Den lyfts högst SVEP_LUFT över filten mitt i svepet. Filmens
+ * egen vridning följs inte: den vände handflatan mot kameran, vred handen 39° på en ruta, krökte fingrarna och spretade
+ * dem, och lyfte handleden 8 cm.
+ */
+const SVEP_LUFT = 0.015, SVEP_TONA = 0.4;
+const kurs = (v: Vec3) => Math.atan2(v[0], v[2]);
+const runt = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+function lugnSvepande(doll: Doll, A: Hand, B: Hand, sA: Vec3, sB: Vec3) {
+  const fran = runt(kurs(A.a.forward) - kurs(sub(A.w, sA))), till = runt(kurs(B.a.forward) - kurs(sub(B.w, sB)));
+  const luftA = overBordet(A), luftB = overBordet(B);
+  return (w: Vec3, s: Vec3, k: number, mitten: number, S: Vec3[]): Hand => {
+    const mal = kurs(sub(w, s)) + fran * (1 - smooth(mitten / SVEP_TONA)) + till * smooth((mitten - 1 + SVEP_TONA) / SVEP_TONA);
+    const a = langsFilten(between(A.a, B.a, k), [Math.sin(mal), 0, Math.cos(mal)]);
+    return paFiltenInomRackhall(doll, s, {w, a, S}, luftA + (luftB - luftA) * k + SVEP_LUFT * Math.sin(Math.PI * mitten) ** 2);
   };
-  const toppar = [4, 8, 12, 16, 20];
-  const ommatta = new Set(matt.handkontroll?.sida === 'R' ? matt.handkontroll.synligaSekunder : []);
-  const uppmatt = toppar.map(k => jamna(fyll(matt.frames.map(f => f.R.p ? bildSteg(f.R.p[0], f.R.p[k]) : null), lerp), 4));
-  const sista = Math.ceil((frames.length - 1) / 2);
-  type Val = {a: Axes; steg: Vec3[]; dx: number; kostnad: number; fore: number};
-  const vag: Val[][] = [];
-  const oga = liveFrame().position;
-  const ommatt = ommatta.size > 0;
-  const vinkelsteg = ommatt ? 12 : 8;
-
-  for (let t = 0; t <= sista; t++) {
-    const l = frames[t].R, h = handAv(l, 'R'), fore = unit(sub(l.w, l.e)), bas = sub(l.p[4], l.p[20]);
-    const filmhand = ommatta.has(matt.frames[t].t) ? matt.frames[t].R.p : null;
-    const knogplan = filmhand ? unit(cross(sub(filmhand[5], filmhand[0]), sub(filmhand[17], filmhand[0]))) : null;
-    const filmvinkel = knogplan && filmhand ? dot(knogplan, unit(sub(oga, filmhand[0]))) : 0;
-    const motKameran = unit(sub(oga, l.w));
-    const vikt = smooth(Math.min(1, t / 6, (sista - t) / 4));
-    const tum = filmhand ? 0.75 * (filmhand[4][0] - filmhand[20][0]) + 0.25 * tumvag[t][0] : tumvag[t][0];
-    const x = bas[0] + vikt * (tum - bas[0]);
-    const val: Val[] = [], vidd = t === 0 || t === sista ? 0 : ommatt ? 144 : 112;
-    for (let r = -vidd; r <= vidd; r += vinkelsteg) {
-      const roll = rad(r), palm0 = turned(h.a.palm, h.a.forward, roll);
-      for (let s = -vidd; s <= vidd; s += vinkelsteg) {
-        const svang = rad(s), forward = turned(h.a.forward, fore, svang), palm = turned(palm0, fore, svang);
-        const a = {forward, palm, across: cross(palm, forward)};
-        if ((s || r) && overBordet({...h, a}) < -0.0002) continue;
-        const p = placed(h.S, a, l.w), dx = p[4][0] - p[20][0];
-        const felSida = Math.max(0, Math.abs(x) * 0.5 - Math.sign(x) * dx);
-        const bildFel = toppar.reduce((sum, k, j) => {
-          const mal = filmhand ? bildSteg(filmhand[0], filmhand[k]) : uppmatt[j][t];
-          const d = sub(bildSteg(l.w, p[k]), mal);
-          return sum + dot(d, d);
-        }, 0);
-        const normal = knogplan ? unit(cross(sub(p[5], p[0]), sub(p[17], p[0]))) : null;
-        const bildvinkel = normal ? dot(normal, motKameran) : 0;
-        // Filmens knogtriangel avgör vilken sida som syns. Djupkomponenten
-        // har större osäkerhet, särskilt när handen passerar genom kantläge.
-        const planFel = knogplan && normal ? 0.8 * (1 - dot(knogplan, normal)) + 0.8 * (bildvinkel - filmvinkel) ** 2 : 0;
-        const kostnad = planFel + (dx - x) ** 2 + (ommatt ? 3 : 36) * felSida ** 2 + 0.00001 * (roll ** 2 + svang ** 2) + (ommatt ? 35 : 0.35) * vikt * bildFel;
-        val.push({a, dx, steg: toppar.map(i => sub(p[i], ommatt ? l.w : l.p[i])), kostnad, fore: 0});
-      }
-    }
-
-    // Behåll tummens mätta sida där någon ställning på den sidan också går fri från bordet.
-    const sammaSida = val.filter(v => Math.sign(x) * v.dx >= Math.abs(x) * (ommatt ? 0.12 : 0.6));
-    const denna = (filmhand && x < 0.015) || !sammaSida.length ? val : sammaSida;
-    if (t > 0) for (const kandidat of denna) {
-      let bast = Infinity;
-      for (const [i, forra] of vag[t - 1].entries()) {
-        const tidigare = t > 1 ? vag[t - 2][forra.fore] : forra;
-        let kostnad = forra.kostnad;
-        // Jämför ändringen av alla fem fingertoppar. En skymd tumme får inte ge ett enrutors ryck.
-        for (let k = 0; k < toppar.length; k++) for (let j = 0; j < 3; j++) {
-          const fart = kandidat.steg[k][j] - forra.steg[k][j];
-          const acceleration = fart - forra.steg[k][j] + tidigare.steg[k][j];
-          kostnad += ommatt ? 55 * (fart ** 2 + 2.5 * acceleration ** 2) : 0.5 * fart ** 2 + 2.5 * acceleration ** 2;
-        }
-        if (kostnad < bast) { kandidat.fore = i; bast = kostnad; }
-      }
-      kandidat.kostnad += bast;
-    }
-    vag.push(denna);
-  }
-
-  const axlar: Axes[] = [];
-  let i = 0;
-  for (let t = sista; t >= 0; t--) {
-    const val = vag[t][i];
-    axlar[t] = val.a;
-    i = val.fore;
-  }
-  for (let t = 1; t < sista; t++) {
-    const l = frames[t].R, h = handAv(l, 'R'), fore = unit(sub(l.w, l.e));
-    const mitten = between(axlar[t], between(axlar[t - 1], axlar[t + 1], 0.5), ommatt ? 0.65 : 0.6);
-    const a = ommatt ? between(mitten, between(axlar[Math.max(0, t - 2)], axlar[Math.min(sista, t + 2)], 0.5), 0.32) : mitten;
-    let ny = {...h, a};
-    const over = vinkel(ny.a.forward, fore) - rad(48);
-    if (over > 0) ny = vridHand(ny, l.w, unit(cross(ny.a.forward, fore)), over);
-    const kvitto = ommatta.has(matt.frames[t].t) ? matt.frames[t].R.p : null;
-    const nytt = punkter(ny), onskad = kvitto ? kvitto[4][0] - kvitto[20][0] : tumvag[t][0];
-    const kallansSida = Math.sign(onskad) * (nytt[4][0] - nytt[20][0]) >= Math.abs(onskad) * (ommatt ? -0.40 : 0.45);
-    l.p = (overBordet(ny) < -0.0002 || !kallansSida ? placed(h.S, axlar[t], l.w) : nytt).map(r4);
-  }
 }
 
 /** Hela handens form vrids mjukt mot underarmen där den bortvända handen i filmens bild annars
@@ -222,18 +148,22 @@ function langsFilten(a: Axes, fram: Vec3): Axes {
   return {forward: swung(a.forward, fran, till), palm: swung(a.palm, fran, till), across: swung(a.across, fran, till)};
 }
 
-/** Ankarets hand i H1S (langsFilten). Når armen inte källans handled på filten flyttas handleden mot axeln längs filten;
- * lyft från den skulle handen sväva (grunddockan 28 mm, Viktor 12). */
-function paFiltenVidSidan(doll: Doll, l: Limb, h: Hand, fram: Vec3): Hand {
-  const vilansLuft = overBordet(handAv(l, 'R')), nar = doll.upperArm + doll.forearm - 0.012;
-  let hand: Hand = {...h, a: langsFilten(h.a, fram)};
+/** Handen `luft` över filten (overBordet). Når armen från axeln `s` inte dit flyttas handleden mot axeln längs filten;
+ * lyft från den (armMal) skulle handen sväva: grunddockan 28 mm i insatsvilan och 4 cm mitt i svepet, Viktor 12 mm. */
+function paFiltenInomRackhall(doll: Doll, s: Vec3, hand: Hand, luft: number): Hand {
+  const nar = doll.upperArm + doll.forearm - 0.012;
   for (let varv = 0; varv < 2; varv++) {
-    const w: Vec3 = [hand.w[0], hand.w[1] + vilansLuft - overBordet(hand), hand.w[2]];
-    const dy = w[1] - l.s[1], bort = Math.hypot(w[0] - l.s[0], w[2] - l.s[2]), mest = Math.sqrt(Math.max(0, nar * nar - dy * dy));
-    if (bort > mest) for (const i of [0, 2]) w[i] = l.s[i] + (w[i] - l.s[i]) * mest / bort;
+    const w: Vec3 = [hand.w[0], hand.w[1] + luft - overBordet(hand), hand.w[2]];
+    const dy = w[1] - s[1], bort = Math.hypot(w[0] - s[0], w[2] - s[2]), mest = Math.sqrt(Math.max(0, nar * nar - dy * dy));
+    if (bort > mest) for (const i of [0, 2]) w[i] = s[i] + (w[i] - s[i]) * mest / bort;
     hand = {...hand, w};
   }
   return hand;
+}
+
+/** Ankarets hand i H1S (langsFilten), på filten som i vilan. */
+function paFiltenVidSidan(doll: Doll, l: Limb, h: Hand, fram: Vec3): Hand {
+  return paFiltenInomRackhall(doll, l.s, {...h, a: langsFilten(h.a, fram)}, overBordet(handAv(l, 'R')));
 }
 
 /** Det gemensamma ankaret i insatsvilan eller spelarvilan. Placeringen följer medianen i Danilos längsta
@@ -303,41 +233,23 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
   for (const [sida] of SIDOR) {
     const A = handAv(a[sida], sida), B = handAv(b[sida], sida), sp = q[sida];
     const former = lyftetsHander(m, sida, A.S, sp.bort).S;
-    const matta = m.handkontroll?.sida === sida ? m.handkontroll.synligaSekunder : [];
+    const lugn = svep && sida === 'R' ? lugnSvepande(doll, A, B, a.R.s, b.R.s) : null;
     const mattaHander = sp.w.map((_, t) => {
       const k = smooth(t / slut), nar = Math.min(1, t / 12, (slut - t) / 12), ton = smooth(nar);
       const vilaA = between(A.a, B.a, k), vila = formMellan(A.S, B.S, k);
-      // Svepets vridning väljs längre ned mot filmens knogar, med handen fri
-      // från filten. Låt inte en osäker monokulär vridning först lyfta handleden.
-      const tid = m.frames[t].t;
-      const kringHanden = svep && matta.length ? smooth((tid - matta[0] + 0.13) / 0.13) * smooth((matta.at(-1)! + 0.20 - tid) / 0.20) : 0;
-      const friVridning = kringHanden ? 0.3 + 0.7 * smooth(((tid - matta[0]) * m.fps - 1) / 5) : 0;
-      const filmensA = sida === 'R' && hogerVidSidan ? langsFilten(vilaA, sp.vinklar[t].forward) : sp.vinklar[t];
-      const a = between(vilaA, filmensA, ton * (1 - friVridning * kringHanden));
       const w = folj(sp.w, t, A.w, B.w);
+      if (lugn) { const hand = lugn(w, axel[t][sida], k, t / slut, vila); return {w: hand.w, a: hand.a, vila, film: vila}; }
+      const filmensA = sida === 'R' && hogerVidSidan ? langsFilten(vilaA, sp.vinklar[t].forward) : sp.vinklar[t];
+      const a = between(vilaA, filmensA, ton);
       // Vänstern ger plats medan axlarna följer högerhanden, innan den drar sig tillbaka till skon.
       if (svep && sida === 'L') w[0] += 0.05 * svang[t];
       const film = sida === 'R' && hogerVidSidan ? vila : formMellan(vila, former[t], ton);
-      return {w, a, vila, film, vilaA, kringHanden};
+      return {w, a, vila, film};
     });
     const sign = sida === 'R' ? 1 : -1;
     const vilansFormer = m.ankare === 'A1S' ? insatsvilansFormer(mattaHander, sign) : null;
-    const hander = mattaHander.map(({w, a, vila, film, vilaA, kringHanden}, t) => {
-      const hand = {w, a, S: vilansFormer?.[t] ?? friForm(vila, film, a, sign)};
-      if (kringHanden) {
-        const handled = armMal(doll, axel[t][sida], {...hand, a: vilaA}).w;
-        const ruta = {...hand, w: handled};
-        if (overBordet(ruta) >= -0.0002) return ruta;
-        let min = 0, max = 1;
-        for (let j = 0; j < 10; j++) {
-          const mitt = (min + max) / 2;
-          if (overBordet({...ruta, a: between(vilaA, a, mitt)}) >= -0.0002) min = mitt;
-          else max = mitt;
-        }
-        return {...ruta, a: between(vilaA, a, min)};
-      }
-      return armMal(doll, axel[t][sida], hand);
-    });
+    const hander = mattaHander.map(({w, a, vila, film}, t) =>
+      armMal(doll, axel[t][sida], {w, a, S: vilansFormer?.[t] ?? friForm(vila, film, a, sign)}));
     const armar = hander.map((h, t) => {
       const e = folj(sp.e, t, a[sida].e, b[sida].e);
       return {s: axel[t][sida], w: h.w, fram: h.a.forward, bal: {...axel[t], hip: fran.hip}, vill: (x: Vec3) => franMalet(x, e)};
@@ -374,7 +286,6 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
       frames[t][sida] = limb;
     }
   }
-  if (svep) svepetsHand(frames, m);
   frames[0] = a;
   frames[slut] = b;
   return frames;

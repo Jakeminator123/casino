@@ -14,7 +14,7 @@ I kortvändningen och insamlingen öppnar **Spela Danilos uppmätta händer** he
 De nya vilorna, dealerns kort, kortvändningen, kortjusteringen, pekningen, markerna och insamlingen står i
 `samling-<docka>.json` under `moment`, med filnamn, rörelsetyp, start, slut och eventuell källa eller kortplats.
 `node dockan/verktyg/lyft-till-docka.ts --alla` bygger samma repertoar på varje kropp. Med `--alla --moment` bygger du bara bordsmomenten ur de befintliga givarna och ankarena. Kör hela bygget när personens mått eller spelargivarna har ändrats.
-Kör `node dockan/verktyg/lyft/fler.ts --svep grund camila viktor` för att bygga om Danilos insatssvep på de tre dockorna ur handmätningen och deras ankare.
+Kör `node dockan/verktyg/lyft/fler.ts --svep grund camila viktor` för att bygga om insatssvepet på de tre dockorna ur Danilos handledsbana och deras ankare. Handen i svepet är vår egen, lugn med handflatan ned (Jakob 2026-12-02: grunddockan behöver inte följa källan helt där).
 Med `--alla --handmoment` kan du göra om kortvändningen och insamlingen från deras mätningar. Resultatet blir samma filer som i hela bygget.
 
 Hur Jakob vill att det ska se ut står i `../domen/DOMAR.md`.

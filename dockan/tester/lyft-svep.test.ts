@@ -1,23 +1,17 @@
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {cross, dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
-import {liveFrame, liveSee} from '../../standarden/table-live.ts';
-import {bilden, ensam, type Motion} from '../editor/rorelse.ts';
+import {dot, length, sub, unit, type Vec3} from '../../standarden/space.ts';
+import {liveSee} from '../../standarden/table-live.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {axesOf, local} from '../kropp/hand-pose.ts';
 import {handFaults} from '../kropp/hand-rule.ts';
 import {BALL} from '../kropp/lyft.ts';
 import {fonster} from '../verktyg/lyft/fler.ts';
-import type {Frame, Lyft, Sida} from '../verktyg/lyft/smasaker.ts';
+import type {Frame, Lyft} from '../verktyg/lyft/smasaker.ts';
 
 const las = (fil: string) => JSON.parse(readFileSync(new URL(fil, import.meta.url), 'utf8'));
-const lyft: Lyft & {rorelser: {hoger: {kat: string}[]}; handkontroll: {sida: Sida; synligaSekunder: number[]}} = las('../../live-bj/data/lyft/fler/danilo-svep-a1s-a23.json');
-const ommatta = new Set(lyft.handkontroll.synligaSekunder);
-const bildbredd = (p: Vec3[]) => {
-  const uv = p.map(x => liveSee(x)!);
-  return Math.max(...uv.flatMap(a => uv.map(b => Math.hypot(a.x - b.x, a.y - b.y))));
-};
+const lyft: Lyft & {rorelser: {hoger: {kat: string}[]}} = las('../../live-bj/data/lyft/fler/danilo-svep-a1s-a23.json');
 
 test('i insatsvilan följer vänstertummen en sammanhängande väg förbi pekfingret', () => {
   for (const namn of ['grund', 'viktor', 'camila']) {
@@ -56,39 +50,34 @@ test('i insatsvilan ligger högerhanden på filten mot lådan med tummen bredvid
   }
 });
 
-test('i insatssvepet vänder den synliga högertummen inåt på alla kroppar och grundhanden har sina 19 cm', () => {
+test('i insatssvepet går högern lugnt och lågt med handflatan ned på alla kroppar och grundhanden har sina 19 cm', () => {
+  // Jakob 2026-12-02 (anteckning 343): grunddockan behöver inte följa källans hand i svepet. Vägen över bordet och
+  // takten är filmens; handen visar ryggen, vrids lugnt och går nära filten.
   for (const namn of ['grund', 'camila', 'viktor']) {
     const mot: {frames: Frame[]; hip: Vec3} = las(`../rorelser/lyft-${namn}-fler-danilo-svep-a1s-a23.json`);
     const fran = mot.frames[0], till = mot.frames.at(-1)!;
     const frames = fonster(dollNamed(namn), lyft, {hip: mot.hip, frame: fran}, {hip: mot.hip, frame: till});
     assert.deepEqual(frames[0], fran);
     assert.deepEqual(frames.at(-1), till);
-    const kvoter: number[] = [];
-    for (let t = 0; t < frames.length / 2; t++) {
-      const m = lyft.frames[t].R.p, p = frames[t].R.p;
-      if (!m) continue;
-      if (m[4][0] - m[20][0] > 0.015) {
-        assert.ok(p[4][0] > p[20][0], `${namn} ruta ${t}: tumspetsen gick ut på fel sida om lillfingret`);
+    frames.forEach(({R}, t) => {
+      const a = axesOf(R.p, 1), grader = (x: number) => Math.acos(Math.max(-1, Math.min(1, x))) * 180 / Math.PI;
+      assert.ok(grader(-a.palm[1]) < 15, `${namn} ruta ${t}: handflatan ${grader(-a.palm[1]).toFixed(0)}° från nedåt`);
+      const luft = Math.min(...R.p.map((p, k) => p[1] - BALL(k)));
+      assert.ok(luft < 0.025, `${namn} ruta ${t}: handen ${(luft * 1000).toFixed(0)} mm över filten`);
+      if (t) {
+        const b = axesOf(frames[t - 1].R.p, 1), vrid = grader((dot(a.forward, b.forward) + dot(a.palm, b.palm) + dot(a.across, b.across) - 1) / 2);
+        assert.ok(vrid < 8, `${namn} ruta ${t}: handen vrids ${vrid.toFixed(1)}° på en ruta`);
       }
       if (namn === 'grund') {
-        // Mät från handleden längs långfingrets ben även när de synliga
-        // fingrarna kröks in mot handflatan på vägen över bordet.
         const leder = [0, 9, 10, 11, 12];
-        const storlek = leder.slice(1).reduce((summa, led, i) => summa + length(sub(p[led], p[leder[i]])), 0);
+        const storlek = leder.slice(1).reduce((summa, led, i) => summa + length(sub(R.p[led], R.p[leder[i]])), 0);
         assert.ok(storlek > 0.185 && storlek < 0.196, `ruta ${t}: ${storlek} m från handled genom långfingrets leder`);
-        // Storleken jämförs i rutorna där handen mättes om (handkontrollen). Före dem är lyftets hand i vilan
-        // för liten i bilden: dess utsträckning växer 24 % på rutan där ommätningen börjar.
-        if (ommatta.has(lyft.frames[t].t)) kvoter.push(bildbredd(p) / bildbredd(m));
       }
-    }
-    if (kvoter.length) {
-      const median = kvoter.sort((a, b) => a - b)[Math.floor(kvoter.length / 2)];
-      assert.ok(Math.abs(median - 1) < 0.12, `handens utsträckning i livekameran: ${median} av de mätta punkternas`);
-    }
+    });
   }
 });
 
-test('knogarna vid den verifierade högerhandleden bestämmer handens synliga sida i mellanrutorna', () => {
+test('den ommätta högerhanden i insatssvepet stämmer med lyftets hand och handled', () => {
   const ommatt: {rutor: {f: number; t: number; kroppshandledPx: number[]; hand: {bildPx: number[][]; utsnitt: number[]} | null}[]} =
     las('../../live-bj/data/handkontroll/danilo-svep-a1s-a23.json');
   for (const r of ommatt.rutor) {
@@ -100,20 +89,5 @@ test('knogarna vid den verifierade högerhandleden bestämmer handens synliga si
     const v = (q: number[][]) => (q[5][0] - q[0][0]) * (q[17][1] - q[0][1]) - (q[5][1] - q[0][1]) * (q[17][0] - q[0][0]);
     const tillbaka = film.R.p!.map(p => {const k = liveSee(p)!; return [k.x, k.y];});
     assert.equal(Math.sign(v(tillbaka)), Math.sign(v(p)), 'knogsidan i originalfilm ' + r.f);
-  }
-  const plan = (p: number[][]) => unit(cross(sub(p[5] as Vec3, p[0] as Vec3), sub(p[17] as Vec3, p[0] as Vec3)));
-  const oga = liveFrame().position;
-  for (const namn of ['grund', 'camila', 'viktor']) {
-    const m: Motion = las(`../rorelser/lyft-${namn}-fler-danilo-svep-a1s-a23.json`), foljd = ensam(m, 4);
-    for (const tid of [0.24, 0.59]) {
-      const {p, w} = bilden(foljd, tid).frame.R;
-      assert.ok(dot(plan(p), unit(sub(oga, w as Vec3))) < 0, namn + ' visar handryggen vid ' + tid);
-    }
-    let fore = plan(bilden(foljd, 5 / m.fps).frame.R.p);
-    for (let steg = 5 * 8 + 1; steg <= 21 * 8; steg++) {
-      const ny = plan(bilden(foljd, steg / (8 * m.fps)).frame.R.p);
-      assert.ok(dot(fore, ny) > Math.cos(8 * Math.PI / 180), namn + ' tvärvrider handflatan i ruta ' + steg / 8);
-      fore = ny;
-    }
   }
 });
