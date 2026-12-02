@@ -267,7 +267,7 @@ if (!katalog) saknas.push('Rörelsekatalogen: `dockan/rorelsekatalog.json` finns
 else {
   const ank: any[] = Array.isArray(katalog.ankare) ? katalog.ankare : [], ror: any[] = Array.isArray(katalog.rorelser) ? katalog.rorelser : [];
   const stad: any[] = Array.isArray(katalog.stadier) ? katalog.stadier : [], lagen: any[] = Array.isArray(katalog.lagen) ? katalog.lagen : [];
-  const BEGREPP: Record<string, string> = {lage: 'Läge', ankare: 'Ankare', rorelse: 'Rörelse', stadium: 'Stadium', schemat: 'Schemat', brygga: 'Brygga', harmas_inte: 'Det som inte härmas'};
+  const BEGREPP: Record<string, string> = {lage: 'Läge', ankare: 'Ankare', rorelse: 'Rörelse', stadium: 'Stadium', schemat: 'Schemat', skrivs: 'Så skrivs ett klipp', korten: 'Korten', brygga: 'Brygga', harmas_inte: 'Det som inte härmas'};
   const begrepp = katalog.begrepp && typeof katalog.begrepp === 'object' ? Object.entries(katalog.begrepp as Record<string, unknown>) : [];
   const stor = (t: string) => t ? t[0].toUpperCase() + t.slice(1) : t;
   ut.push(`Rörelseschemat som ${k('dockan/rorelsekatalog.json')} har det: det ändras där, inte här.${katalog.regel ? ' ' + katalog.regel : ''}`);

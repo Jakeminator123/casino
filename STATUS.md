@@ -67,10 +67,11 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 
 **Väntar på dig**
 
-- **Spelets uppspelning** (ny del 2026-12-02, steg 4 i `PROJEKTET.md`). Förslaget du har fått som karta i chatten: ett
-  klipp skrivs som stadium och två ankare (`GIV A2M>A3P4C1`), spelet säger stadium och plats (`SPELARENS TUR P4`), och
-  insamlingen delas vid varje upptag i nya ankare (`A4D`, `A4Pn`). Två val följer av att korten är ett lager: hur det
-  dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller filmas.
+- **Spelets uppspelning** (steg 4 i `PROJEKTET.md`). Indelningen i ankare och stadium är officiell sedan 2026-12-02:
+  ett klipp skrivs som stadium och två ankare (`GIV A2M>A3P4C1`), och regeln står i `dockan/rorelsekatalog.json`
+  (begreppen skrivs och korten). Det som väntar på dig: ditt ja till de betalda ankarbilderna av Viktor från kamera 4,
+  en bild per ankare och omkring 9 krediter per bild enligt pristabellen, och två val som följer av att korten är ett
+  lager: hur det dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller filmas.
 - **Lagringen** (förslag 2026-12-02, i chatten; stämt av med chattarna för studions utseende och spelets
   uppspelning). Mätt: 4 GB utanför Git, varav proven 2,7 GB; Git har ingen media. Det som inte går att göra om
   (Runways leveranser, modellerna, scenens media) finns bara på den här disken. Ordningen som föreslås: (1) en andra
