@@ -60,9 +60,11 @@ function dealerChips(chip: (text: string, tone?: string) => HTMLElement): HTMLEl
   if (refused.length) out.push(chip(`${clipNumbers(refused)} av ${of} kan inte spelas`, 'warn'));
   if (shape.length) out.push(chip(`${clipNumbers(shape)} av ${of} har en annan bildform än kameran`, 'warn'));
   if (sequence.fel.length) out.push(chip(`Spellistan: ${sequence.fel.join('; ')}`, 'warn'));
+  const away = numbersWhere(i => all[i].bort);
+  if (away.length) out.push(chip(`${clipNumbers(away)} av ${of} är bortvalda och spelas inte`, 'warn'));
   const old = all.filter(d => d.gammal).length;
   if (old) out.push(chip(`${old} av ${of} klipp gjorda före dagens rörelse`));
-  if (of && missingFiles.length + refused.length >= of) out.push(chip('Inget klipp i sekvensen kan spelas', 'warn'));
+  if (of && new Set([...missingFiles, ...refused, ...away]).size >= of) out.push(chip('Inget klipp i sekvensen kan spelas', 'warn'));
   return out;
 }
 function hud() {
@@ -85,7 +87,8 @@ function hud() {
 // the films, and the heads-up line says the rate is missing). A sequence chosen starts playing.
 function choose(next: Dealer | null, seq: Sekvens | null) {
   dealer = next; sequence = seq; filmProblems.clear();
-  const clips = seq ? seq.delar.map((d, i) => ({d, i})).filter(x => x.d.finns) : [];
+  // (a clip he has chosen away in the film register is never played, also when an older playlist still lists it)
+  const clips = seq ? seq.delar.map((d, i) => ({d, i})).filter(x => x.d.finns && !x.d.bort) : [];
   played = clips.map(x => x.i);
   const loading = scene.players.load(clips.map(({d}) => ({path: d.src, start: d.start, fps: seq!.fps ?? 24})));
   if (seq) void loading.then(() => { if (sequence === seq && scene.players.paused) scene.players.toggle(false); });

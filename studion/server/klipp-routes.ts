@@ -2,8 +2,9 @@
 // (filmen/klipp/<vem>/<kamera>/<namn>.spellista.json, outside Git; scenen/spellista.ts reads it tolerantly; only those whose
 // efterarbete is "utskuren", the plain green-screen cuts beside them are passed over), with whom it is
 // of in plain words and each clip as the scene plays it: its address (adresser.ts hands it out by the shape KLIPP_FILE),
-// its words for the heads-up line, the frame it starts on at a join, whether its file is there, and whether it was made
-// before today's motion (the film register's `aktuell`, lagret/filmregister.ts, for a clip that names its row). Reads only.
+// its words for the heads-up line, the frame it starts on at a join, whether its file is there, and what the film register
+// (lagret/filmregister.ts) says of the row it names: made before today's motion (`aktuell`), and chosen away by Jakob (val
+// "bort": never played, also when an older playlist still lists it; the scene passes it over and says so). Reads only.
 // A folder or file whose name is outside the shapes, or that is a link, is passed over: what is listed is what the server
 // hands out. Test: studion/tester/klipp.test.ts (in a folder of its own, no media needed).
 import type {IncomingMessage, ServerResponse} from 'node:http';
@@ -13,13 +14,14 @@ import {KLIPP_MAPP, KLIPP_ROOT} from './adresser.ts';
 import {KLIPP_NAMN, SPELLISTA, UTSKUREN, klippetsRad, lasSpellista, skarvar} from '../../scenen/spellista.ts';
 import {registered} from '../../personen/personer.ts';
 
-/** A clip as the scene plays it. rad: the heads-up line's words; start: frames left out at its start (the join); gammal: made before today's motion. */
-export type KlippDel = {src: string; rad: string; skrivs: string | null; start: number; finns: boolean; gammal: boolean};
+/** A clip as the scene plays it. rad: the heads-up line's words; start: frames left out at its start (the join); gammal: made before today's motion; bort: he has chosen it away, so it is not played. */
+export type KlippDel = {src: string; rad: string; skrivs: string | null; start: number; finns: boolean; gammal: boolean; bort: boolean};
 /** A sequence: its id is the playlist's name without .spellista.json, unique within its camera's folder. */
 export type Sekvens = {id: string; kamera: string; namn: string | null; fps: number | null; bild: [number, number] | null; delar: KlippDel[]; fel: string[]};
 export type Dealer = {vem: string; namn: string; docka: boolean; sekvenser: Sekvens[]};
-/** Whether each row of a person's film register from a camera is aktuell (row id → true or false), or null when there is no register to ask. */
-export type Aktualitet = (person: string, kamera: string) => Promise<ReadonlyMap<string, boolean> | null>;
+/** The film register's word on each clip row of a person and a camera (row id → made for today's motion, and chosen away), or null when there is no register to ask. */
+export type Radord = {aktuell: boolean; bort: boolean};
+export type Aktualitet = (person: string, kamera: string) => Promise<ReadonlyMap<string, Radord> | null>;
 
 /** A dealer's name as people say it: Grunddockan; a person's doll, Viktors docka; a person by her first name, Viktor. */
 export function dealerNamn(vem: string, dockor: ReadonlySet<string>): string {
@@ -33,8 +35,8 @@ const registrets: Aktualitet = async (person, kamera) => {
   try {
     const {lasFilmregister} = await import('../../lagret/filmregister.ts');
     const r = await lasFilmregister(person, kamera);
-    const klipp = r.rader.filter(x => x.slag === 'klipp') as {id: string; aktuell: boolean}[];
-    return klipp.length ? new Map(klipp.map(x => [x.id, x.aktuell])) : null;
+    const klipp = r.rader.filter(x => x.slag === 'klipp') as {id: string; aktuell: boolean; val?: string}[];
+    return klipp.length ? new Map(klipp.map(x => [x.id, {aktuell: x.aktuell, bort: x.val === 'bort'}])) : null;
   } catch { return null; }
 };
 
@@ -49,7 +51,7 @@ export async function dealrar(rot: string, aktuell: Aktualitet = registrets): Pr
   try { verklig = await realpath(bas); } catch { return {dealrar: []}; }
   // A file lies where its name says, and no link leads out of the folder (as the server holds a file before it sends it).
   const ligger = async (...delar: string[]) => { try { return await realpath(path.join(bas, ...delar)) === path.join(verklig, ...delar); } catch { return false; } };
-  const fragat = new Map<string, Promise<ReadonlyMap<string, boolean> | null>>();
+  const fragat = new Map<string, Promise<ReadonlyMap<string, Radord> | null>>();
   const ut: Dealer[] = [];
   for (const vem of await mappar(bas)) {
     const sekvenser: Sekvens[] = [];
@@ -71,7 +73,7 @@ export async function dealrar(rot: string, aktuell: Aktualitet = registrets): Pr
         const ord = s.delar.some(d => d.rad) ? await fragat.get(nyckel) : null, start = skarvar(s.delar);
         const delar = await Promise.all(s.delar.map(async (d, i): Promise<KlippDel> => ({
           src: `/${KLIPP_ROOT}/${vem}/${kamera}/${d.fil}`, rad: klippetsRad(d, i + 1, s.delar.length), skrivs: d.skrivs, start: start[i],
-          finns: await ligger(vem, kamera, d.fil), gammal: !!(d.rad && ord?.get(d.rad) === false)})));
+          finns: await ligger(vem, kamera, d.fil), gammal: !!(d.rad && ord?.get(d.rad)?.aktuell === false), bort: !!(d.rad && ord?.get(d.rad)?.bort)})));
         sekvenser.push({id: fil.slice(0, -SPELLISTA.length), kamera, namn: s.namn, fps: s.fps, bild: s.bild, delar, fel});
       }
     }

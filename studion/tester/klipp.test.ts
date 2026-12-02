@@ -79,8 +79,8 @@ test('a cut-out clip and its playlist are handed out by their shape, two folders
   for (const address of refused) assert.equal(handedOut(new URL(address, 'http://lab').pathname), null, address);
 });
 
-test('the list of dealers: who in plain words, each sequence from its playlist, each clip with its words, its join and whether its file is there', async () => {
-  const aktuell = async (person: string, kamera: string) => person === 'viktor-berg' && kamera === 'plats4' ? new Map([['r1', true], ['r2', false]]) : null;
+test('the list of dealers: who in plain words, each sequence from its playlist, each clip with its words, its join, whether its file is there, and the register\'s word on it (older than today\'s motion; chosen away)', async () => {
+  const aktuell = async (person: string, kamera: string) => person === 'viktor-berg' && kamera === 'plats4' ? new Map([['r1', {aktuell: true, bort: true}], ['r2', {aktuell: false, bort: false}]]) : null;
   const {dealrar: list} = await dealrar(root, aktuell);
   // people first, then the dolls with Grunddockan first; a folder with no cut-out playlist (Camila's is a plain cut), outside the pattern, or a link is not there
   assert.deepEqual(list.map(d => [d.vem, d.namn, d.docka]), [['viktor-berg', 'Viktor', false], ['grund', 'Grunddockan', true], ['viktor', 'Viktors docka', true]]);
@@ -89,9 +89,9 @@ test('the list of dealers: who in plain words, each sequence from its playlist, 
   const runda = viktor.sekvenser[1];
   assert.equal(runda.fps, 24); assert.deepEqual(runda.bild, [1280, 720]);
   assert.deepEqual(runda.delar, [
-    {src: '/filmen/klipp/viktor-berg/plats4/a.webm', rad: 'Från skon till handbytet · GIV A2.3>A2M', skrivs: 'GIV A2.3>A2M', start: 0, finns: true, gammal: false},
-    {src: '/filmen/klipp/viktor-berg/plats4/b.webm', rad: 'Kort 1 till plats 4 · GIV A2M>A3P4C1', skrivs: 'GIV A2M>A3P4C1', start: 1, finns: true, gammal: true},
-    {src: '/filmen/klipp/viktor-berg/plats4/saknas.webm', rad: 'Från plats 4 till skon · TILLBAKA A3P4C1>A2.3', skrivs: 'TILLBAKA A3P4C1>A2.3', start: 1, finns: false, gammal: false},
+    {src: '/filmen/klipp/viktor-berg/plats4/a.webm', rad: 'Från skon till handbytet · GIV A2.3>A2M', skrivs: 'GIV A2.3>A2M', start: 0, finns: true, gammal: false, bort: true},
+    {src: '/filmen/klipp/viktor-berg/plats4/b.webm', rad: 'Kort 1 till plats 4 · GIV A2M>A3P4C1', skrivs: 'GIV A2M>A3P4C1', start: 1, finns: true, gammal: true, bort: false},
+    {src: '/filmen/klipp/viktor-berg/plats4/saknas.webm', rad: 'Från plats 4 till skon · TILLBAKA A3P4C1>A2.3', skrivs: 'TILLBAKA A3P4C1>A2.3', start: 1, finns: false, gammal: false, bort: false},
   ]);
   assert.deepEqual(runda.fel, ['klipp 4 pekar utanför sin mapp eller på något som inte är en film', 'klipp 5 pekar utanför sin mapp eller på något som inte är en film', 'klipp 6 har ingen fil']);
   // a cut-out playlist that lacks something is listed with what it lacks, so that the scene can say it; one that does not read is passed over
