@@ -23,8 +23,8 @@ Steg 1–3 är Jakobs ord 2026-11-28. Steg 4, spelets uppspelning, kom till 2026
    klickas om").
 4. **Spelets uppspelning.** Ett blackjackspel säger vad som händer, och studion svarar med klipp som börjar och slutar
    i samma ankare ("supertydligt kunna se vilka noder och videos som faktiskt skulle kunna spelas när de ska spelas").
-   Korten är ett eget lager: ett kort försvinner ur dockans bild när det är utdelat, och spelet ritar de liggande korten
-   ("Vi ska ju sedan lägga på som ett lager av kort ändå"). Därför passar ett klipp varje spel, vilka kort som än ligger.
+   Korten är ett eget lager: ett kort ligger kvar i filmen tills handen har nått nästa ankare, och därefter ritar spelet
+   det ("Vi ska ju sedan lägga på som ett lager av kort ändå"). Därför passar ett klipp varje spel, vilka kort som än ligger.
    Reglerna för blackjack finns i hans äldre repo `dealer` (`game/`) och förs in när kartan över noder och klipp finns.
 
 Syftet: "en docka som är personanpassad ska kunna spela upp rörelser som sedan ska kunna användas för att skapa
@@ -110,5 +110,5 @@ Slutsatserna som styr arbetet; talen och sätten står i skillen `runway`.
 - **Persondockans kropp:** kön, längd, händer och form tas ännu inte ur bilderna.
 - **Dealern i 3D-miljön:** att byta bord, sko och bakgrund runt en färdig film är inte prövat.
 - **En 3D-figur direkt i scenen, utan film?** I dag nej: den behöver ett rörligt ansikte och bättre händer.
-- **Korten som lager:** hur det dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller
+- **Korten som lager:** om bunten i insamlingen ritas av lagret eller
   filmas. Viktors levererade klipp från kamera 4 har korten kvar i bilden och passar bara bordet de spelades in med.

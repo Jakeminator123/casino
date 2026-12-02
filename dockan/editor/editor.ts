@@ -11,8 +11,8 @@
 //   (den fria kameran: [&vy=<läget och punkten den vrids kring, sex tal i meter>][&lins=<lodrät bildvinkel i grader>]
 //   [&ur=<kameran den drogs ur, när den inte är livebordets>])
 //   [&del=<nummer>|sist] börjar i den delen, [&spela=1] spelar genast. [&kortlager=1] korten som ett lager (rorelse.ts bilden):
-//   inget kort ritas där det har lagts, och kortet som delas bara till ankaret där handen lämnar det (A3PnCm, A3DCm), så att
-//   klippen passar varje runda; kortet i skon ritas som förut. Tagningen och filmen bär det (filmens namn slutar -kortlager).
+//   ett kort ritas från att det delas ut till och med nästa ankare och inte därefter, så att klippen passar varje runda;
+//   kortet i skon ritas som förut. Tagningen och filmen bär det (filmens namn slutar -kortlager).
 //   ?tagning=<namn> öppnar en sparad tagning, ?film=<filmens namn> tagningen som den filmen spelades in med: då är det
 //   tagningen som säger dockan, rörelserna, utseendet, det som syns och kameran, och adressens egna ord om dem gäller inte.
 //   Ett byte som laddar om sidan (en plats, ett kort, en källa, en docka, en rörelse, en tagning) frågar först när det han har
@@ -223,9 +223,9 @@ const FORSTA = RORELSERNA[0].rorelse;
 /** Platsen den lyfta given går till, eller null för en väntan och en sekvens. */
 const GIVPLATS = SEKVENS ? null : platsFor(FORSTA);
 /**
- * Korten som ett lager (?kortlager=1, en tagnings utseende; rorelse.ts bilden): inget kort ritas där det har lagts, och kortet
- * som delas bara till rutan där handen lämnar det. Den rutan i givarna som går hem i sin egen fil säger samlingen och
- * dealerns ankare (dockval.ts slapprutor), som hämtas bara då.
+ * Korten som ett lager (?kortlager=1, en tagnings utseende; rorelse.ts bilden): ett kort ritas från att det delas ut till
+ * och med nästa ankare, och av de lagda korten bara det som ligger i ankaret rörelsen började i. Rutan där en giv som går
+ * hem i sin egen fil lämnas för sin svans säger samlingen och dealerns ankare (dockval.ts slapprutor), som hämtas bara då.
  */
 const KORTLAGER = query.get('kortlager') === '1';
 const SLAPPRUTOR = KORTLAGER ? slapprutor(SAMLING, await Promise.all(dealernsAnkare(SAMLING).filter(n => FINNS.has(n)).map(n => hämta<unknown>(`/dockan/rorelser/${n}.json`).catch(() => null)))) : {};
@@ -393,10 +393,10 @@ function visaUttryck() { const pa = new Set(hallna.filter(u => u.till === Infini
 // Bilden vid tiden som visas (rorelse.ts bilden): dockan, korten som har lagts i en sekvens och nästa kort i skons mynning,
 // där standarden har kortet i skon, så snart rörelsens eget kort har lämnat den: genom hela given och sekvensens skarvar, så
 // att skon ser likadan ut i varje skarv (domaren 2026-11-28). Aldrig där en rörelses första ruta har kortet: ett klipp ur
-// handbytet har det i handen. Med korten som ett lager (KORTLAGER) inga lagda kort, och kortet som delas bara tills handen lämnar det.
+// handbytet har det i handen. Med korten som ett lager (KORTLAGER) ritas av de lagda korten bara det som ligger i ankaret rörelsen började i.
 function stall() { const b = bilden(foljd, tak.grund(tid), lager.andringar, lager.liv, granser, tak, KORTLAGER); nu = b.frame; stoppNu = b.stopp; const visad = medAnsiktet(nu); visatAnsikte = visad.a ?? null; scen.pose(visad, foljd.hip);
   if (foljd.kallsegment) scen.synlig('kort', false);
-  scen.lagda(b.lagda); scen.nasta(b.nasta); scen.delas(b.delas); visaStopp(); }
+  scen.lagda(b.lagda); scen.nasta(b.nasta); visaStopp(); }
 /** En rad i bilden om vad som tog emot, i vanliga ord; borta när inget stoppas och under en inspelning. */
 function visaStopp() { const box = $('#stopp'), text = inspelning ? '' : [...new Set(stoppNu.map(s => s.text))].join(' '); box.textContent = text; box.style.display = text ? 'block' : 'none'; }
 /** Handtagen där mannens leder och blicken är nu (utom det som dras). */
@@ -1304,8 +1304,8 @@ Object.assign(api, {
     return {namn: NAMN, docka: DOCKA, kallsegment: FORSTA.kallsegment ?? null, kortet: KORTET, tagning: oppen ? {namn: oppen.namn, titel: oppen.tagning.titel, fast: oppen.fast, sparad: oppen.tagning.sparad, andrad: skiljer.length > 0, skillnader: skiljer} : null, film: OPPNAD?.film ?? null,
       osparat: osparat(), rorelserna: {marken: MARKEN_NU, gjordaOm: gjordaOmNu()}, sekvens: foljd.sekvens ? {rorelser: SPELAS, broar: foljd.sekvens.broar, skarvar: foljd.sekvens.skarvar, klipp: foljd.sekvens.klipp, borjar: foljd.sekvens.borjar, lagda: foljd.sekvens.lagda.map(x => ({ruta: x.ruta, c: x.kort.c}))} : null,
       // (en runda: händelserna, fröet, stegen med varför, och vad som saknas; korten som ligger på bordet i rutan som visas,
-      // om korten är ett lager, och om kortet som delas ritas)
-      runda: RUNDA ? {text: RUNDA.text, fro: RUNDA.fro, kort: RUNDA.kort, steg: RUNDA.steg, saknas: RUNDA.saknas} : null, ...(({lagda: l, delas}) => ({lagdaNu: l.map(k => k.c), kortlager: KORTLAGER, kortetDelas: delas}))(bilden(foljd, grundtid, lager.andringar, lager.liv, granser, tak, KORTLAGER)), handledGrader: {ritad: wrist, begard: wristAsked}, vridning: {underarm: twist, handled: wristTwist, vridben: scen.figure.about.forearmTwistBones}, fingrarFranPunkternaMm: fingrar, handledFranPunktenMm: handled, armbageFranPunktenMm: armbage, axelFranPunktenMm: axel, plats: PLATS, rorelser: SPELAS, tid, grundtid, langd: DUR, fart: tak.fart, forvaldTakt: tak.forval, kamera, kameraLage: p(camera.position), spelar, vald, andringar: lager.andringar, delar: tak.delar, grunddelar: foljd.delar, platser: bord, stol: scen.stol, armar, synligt, fel,
+      // och om korten är ett lager)
+      runda: RUNDA ? {text: RUNDA.text, fro: RUNDA.fro, kort: RUNDA.kort, steg: RUNDA.steg, saknas: RUNDA.saknas} : null, lagdaNu: bilden(foljd, grundtid, lager.andringar, lager.liv, granser, tak, KORTLAGER).lagda.map(k => k.c), kortlager: KORTLAGER, handledGrader: {ritad: wrist, begard: wristAsked}, vridning: {underarm: twist, handled: wristTwist, vridben: scen.figure.about.forearmTwistBones}, fingrarFranPunkternaMm: fingrar, handledFranPunktenMm: handled, armbageFranPunktenMm: armbage, axelFranPunktenMm: axel, plats: PLATS, rorelser: SPELAS, tid, grundtid, langd: DUR, fart: tak.fart, forvaldTakt: tak.forval, kamera, kameraLage: p(camera.position), spelar, vald, andringar: lager.andringar, delar: tak.delar, grunddelar: foljd.delar, platser: bord, stol: scen.stol, armar, synligt, fel,
       // (bildvinkeln i fönstret, och linsen: kamerans egen bildvinkel före fönstrets vidgning, den tagningen bär för den fria,
       // och kameran den fria drogs ur; kamerans vridning som kvaternion, för den som jämför två bilder)
       bildvinkel: Math.round(camera.fov * 100) / 100, lins: Math.round(lins * 1000) / 1000, kameraUr: kamera === 'fri' ? ur : null, kameraVrid: camera.quaternion.toArray().map(n => Math.round(n * 1e5) / 1e5), kortetsUtseende: scen.kortet(),

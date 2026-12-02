@@ -93,8 +93,12 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   ankarbilder eller filmer beställs förrän grunddockans hand är vald och handen vänder kortet rätt, eftersom filmen
   följer dockan. Det som väntar på dig: **handens storlek**
   ([tre storlekar att välja mellan](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-hand-tre-storlekar-20261202);
-  handen är i dag en genomsnittlig mans, 18,9 × 8,8 cm, på en smal kropp), och två val som följer av att korten
-  är ett lager: hur det dolda kortet syns medan det vänds, och om bunten i insamlingen ritas av lagret eller filmas.
+  handen är i dag en genomsnittlig mans, 18,9 × 8,8 cm, på en smal kropp), och ett val som följer av att korten
+  är ett lager: om bunten i insamlingen ritas av lagret eller filmas. **Kortregeln är din från 2026-12-02:** ett kort
+  ligger kvar i filmen tills handen har nått nästa ankare, och spelet ritar det därefter; vilka kort varje rörelses
+  film visar står i schemat (`standarden/MATT.md`, "Så skrivs varje rörelse, och korten filmen visar"). Dockans läge
+  med korten som lager och kortborttagningen följer den. Vändningen följer samma regel, min tillämpning: filmen har
+  dealerns dolda kort medan det vänds, och lagret ritar det före och efter. Säg till om du vill ha det annorlunda.
   **Nästa steg i koden, inte påbörjat:** spelets ordnare för film, en ren funktion från spelets händelser (GIV P4,
   GIV D, SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA) till en väg genom ankarena och de av en persons klipp som täcker
   den, med vad som saknas i ord. Viktors register från kamera 4 har 233 klipp i 142 skrivningar och räcker till en hel

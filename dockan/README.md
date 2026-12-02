@@ -106,13 +106,15 @@ Kommandona körs från repots rot.
   Varför varje steg valdes står vid delen i panelen och i `window.editor.state().runda`, tillsammans med eventuella saknade filer. `?fro=<heltal>` (`titta.ts --rundans-fro`) är fröet,
   som bara säger var i slingornas varv rundan börjar; utan det börjar den med den första, och ingenting slumpas. I varje
   vila spelas en kort slinga, nästa i samlingens ordning. En tagning sparar rundans rörelser vid namn.
-- Korten som ett lager: `&kortlager=1` i adressen eller `titta.ts --adress kortlager=1`. Inget kort ritas där det har
-  lagts, och kortet som delas bara till ankaret där handen lämnar det (A3PnCm där svansen tar vid, A3DCm), så att varje
-  sådant ankare och allt efter det visar tom filt och ett klipp passar i vilken runda som helst; korten läggs på som ett
-  lager efteråt (Jakob 2026-12-02). Kortet i skon ritas som förut, och dockan rör sig likadant. Rutan där handen lämnar
-  kortet i en giv som går hem i sin egen fil säger samlingens svansar och dealerns ankare (`dockval.ts` `slapprutor`).
-  Tagningen och filmen bär läget (filmens namn slutar `-kortlager`). Vändningen av dealerns kort och insamlingen är inte
-  gjorda för läget än: vändningen ritar sitt kort hela rörelsen, och insamlingen visar de lagda korten igen som buntar.
+- Korten som ett lager: `&kortlager=1` i adressen eller `titta.ts --adress kortlager=1`. Ett kort hör till filmen från
+  att det delas ut till och med nästa ankare, och ritas inte därefter (Jakob 2026-12-02; regeln för varje rörelse står
+  i `rorelsekatalog.json`, begreppet korten och fältet `filmens_kort`). Given ritar sitt kort, vägen från kortet
+  (TILLBAKA A3PnCm>…) har kortet kvar på sin plats till sitt slut, och en giv, en väg eller en väntan som börjar i ett
+  annat ankare börjar på tom filt, så att klippet passar i vilken runda som helst; spelet ritar de liggande korten som
+  ett lager. Kortet i skon ritas som förut, och dockan rör sig likadant. Rutan där en giv som går hem i sin egen fil
+  lämnas för sin svans säger samlingens svansar och dealerns ankare (`dockval.ts` `slapprutor`). Tagningen och filmen
+  bär läget (filmens namn slutar `-kortlager`). Vändningen har dealerns dolda kort hela rörelsen och insamlingen
+  korten den samlar; om bunten ska ritas av lagret eller filmas väntar på Jakob.
 - Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
   kort 1 och 2 är hela givar, kort 3–7 spelas som samlingen säger (`dockval.ts` `kortval`), och ett kort dockan saknar
   går inte att välja. Under Alla rörelser står rörelseschemats rörelser för dockan: de som finns spelas med ett klick,

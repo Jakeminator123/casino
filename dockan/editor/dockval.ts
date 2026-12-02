@@ -66,8 +66,7 @@ export type Samling = {moment?: Moment[]; forval: Record<string, string>; standa
  * Rutan där handen lämnar kortet på sin plats (rörelseschemats A3PnCm och A3DCm) i givarna som går hem i sin egen fil, per
  * rörelse: rutan där svansarna tar vid i den hela given och i givens andra halva (samlingens svansar), och dealerns kort 2–7
  * ur sina ankare (`ankare`: de lästa filerna ankare-fler-<docka>-a3dc<m>.json, som säger rörelsen och rutan). Dealerns första
- * kort slutar i sitt ankare (A3DC1) och behöver ingen. Korten som ett lager ritar kortet som delas till den rutan
- * (rorelse.ts bilden och sekvens).
+ * kort slutar i sitt ankare (A3DC1) och behöver ingen. En sekvens lämnar given där för sin svans (rorelse.ts sekvens).
  */
 export function slapprutor(samling: Samling | null | undefined, ankare: readonly unknown[] = []): Record<string, number> {
   const ut: Record<string, number> = {};

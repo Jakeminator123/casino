@@ -1,10 +1,11 @@
-// Skyddar: korten som ett lager (editor.ts ?kortlager=1, rorelse.ts bilden; Jakob 2026-12-02: "att de försvinner i samma
-// stund som kortet helt delats ut så att dockan och dess filmer inte har kvar kort när sedan klipparbete tar över med gamla
-// kort"). I rundan vila,4,6,d,4,6,d,vila på grunddockan ritas inget lagt kort i någon ruta, och varje kort ritas från skon
-// till rutan före ankaret där handen lämnar det (A3PnCm där svansen tar vid, A3DC1 där dealerns första kort slutar, A3DC2
-// ur sitt ankare), och inte därifrån förrän nästa kort tar över; kortet i skon ritas som förut. Utan läget är bilden som
-// förut, och dockan rör sig likadant med och utan det. Ankarrutorna läses ur ordnaren, rörelserna och ankarfilerna, inte ur
-// bilden. Läser bara det som finns i dockan/rorelser/.
+// Skyddar: korten som ett lager (editor.ts ?kortlager=1, rorelse.ts bilden; Jakob 2026-12-02: "Vi ska ju sedan lägga på som
+// ett lager av kort ändå", och "låta kortet ligga så pass länge att skugga från arm och överlappande händer etc lyckas
+// försvinna ... lika gärna försvinna när t.ex. P3C2 -> 'nästa ankare'"). Ett kort hör till filmen från att det delas ut till
+// och med rutan där handen har nått nästa ankare. I rundan vila,4,6,d,4,6,d,vila på grunddockan ritas därför ett lagt kort
+// bara i steget som börjar i kortets ankare (svansen direkt till nästa kort, som inte bär kortet själv), till och med
+// stegets sista ruta, och aldrig i ett steg som börjar i A1, A2.3 eller A2M; svansen som bär det givna kortet har det på
+// sin plats i varje ruta. Utan läget är bilden som förut, och dockan rör sig likadant med och utan det. Stegen läses ur
+// ordnaren och rörelserna, inte ur bilden. Läser bara det som finns i dockan/rorelser/.
 //   node --test dockan/tester/kortlager.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,87 +25,78 @@ const SLAPP = slapprutor(samling, ANKARE);
 const LAGER = true;
 const vid = (f: ReturnType<typeof sekvens>, ruta: number, kortlager = false) => bilden(f, ruta / f.fps, [], undefined, undefined, undefined, kortlager);
 const mm = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 1000;
+const liggerPlant = (k: {n: number[]; c: number[]}) => Math.abs(k.n[1]) > 0.999 && k.c[1] < 0.003;
 
 const runda = ordna(handelserAv('vila,4,6,d,4,6,d,vila').handelser!, {docka: 'grund', finns: FINNS, samling});
 const rorelser: Namngiven[] = runda.steg.map(s => ({namn: s.rorelse, rorelse: las(s.rorelse)}));
 const f = sekvens(rorelser, [], SLAPP);
-const start = (k: number) => Math.round(f.delar[k].fran * f.fps);
-/**
- * Ankarrutan för varje kort i rundan, i rundans rutor: där svansen tar vid (ordnarens tillRuta), sista rutan i en giv som
- * slutar i ankaret där kortet har landat (A3DC1), eller ankarets egen ruta (ankare-fler-grund-a3dc<m>.json).
- */
-const ANKARRUTOR = runda.steg.flatMap((s, k) => {
-  if (s.vad !== 'kort') return [];
-  const m = rorelser[k].rorelse;
-  if (s.tillRuta !== null) return [start(k) + s.tillRuta];
-  if (/^A3/.test(s.till.namn ?? '') && m.ankare?.slut === s.till.namn) return [start(k) + m.frames.length - 1];
-  const ankaret = ANKARE.find(a => a.made?.fil === s.rorelse);
-  assert.ok(ankaret, `${s.rorelse}: ankaret där kortet har landat finns`);
-  return [start(k) + ankaret!.made!.ruta!];
-});
+/** Stegets första och sista ruta i rundan; skarvrutan är det förra stegets sista och nästas första. */
+const start = (k: number) => Math.round(f.delar[k].fran * f.fps), slut = (k: number) => Math.round(f.delar[k].till * f.fps);
+/** Steget som börjar i ett kortankare utan att bära kortet i sina egna rutor: svansen direkt till nästa kort (Motion.lagt). */
+const medLagtKort = (k: number) => /^A3/.test(runda.steg[k].fran.namn ?? '') && !!rorelser[k].rorelse.lagt;
 
-test('korten som ett lager: inget lagt kort ritas, och varje kort ritas från skon till rutan före sitt ankare', () => {
+test('korten som ett lager: ett lagt kort ritas bara i steget som börjar i dess ankare, till och med nästa ankare', () => {
   assert.deepEqual(runda.saknas, [], 'rundan har allt den ber om');
-  assert.equal(ANKARRUTOR.length, 6, 'sex kort ges'); assert.equal(runda.kort, 6);
-  // (rutorna där ett kort börjar: det första står i skon från början, de andra från rutan där nästa rörelse tar ett nytt kort ur skon)
-  const borjar = [0, ...f.sekvens!.borjar];
-  assert.equal(borjar.length, ANKARRUTOR.length + 1, 'efter det sista kortet står ett nytt i skon');
-  ANKARRUTOR.forEach((a, j) => {
-    assert.ok(borjar[j] < a && a < borjar[j + 1], `kort ${j + 1}: ankaret ${a} ligger mellan rutan där kortet börjar (${borjar[j]}) och nästa korts (${borjar[j + 1]})`);
-    const kort = f.frames[a].card;
-    assert.ok(Math.abs(kort.n[1]) > 0.999 && kort.c[1] < 0.003, `kort ${j + 1}: i ankarrutan ${a} ligger kortet plant på filten`);
+  assert.equal(runda.kort, 6, 'sex kort ges');
+  const direkta = runda.steg.flatMap((_, k) => medLagtKort(k) ? [k] : []);
+  assert.ok(direkta.length >= 2, `rundan har ${direkta.length} svansar direkt till nästa kort`);
+  runda.steg.forEach((s, k) => {
+    for (let x = start(k) + 1; x <= slut(k); x++) {
+      const b = vid(f, x, LAGER);
+      if (medLagtKort(k)) {
+        assert.equal(b.lagda.length, 1, `ruta ${x} (${s.rorelse}): kortet i ankaret steget började i ligger kvar`);
+        assert.ok(liggerPlant(b.lagda[0]), `ruta ${x}: det ligger plant på filten`);
+        assert.ok(mm(b.lagda[0].c, f.frames[start(k)].card.c) < 0.5, `ruta ${x}: där given lade det`);
+      } else assert.deepEqual(b.lagda, [], `ruta ${x} (${s.rorelse}, från ${s.fran.namn}): inget lagt kort ritas`);
+    }
+    // (svansen som bär det givna kortet i sina egna rutor: kortet ligger på sin plats i varje ruta, fram till nästa ankare)
+    if (s.vad === 'svans' && !rorelser[k].rorelse.lagt) for (let x = start(k); x <= slut(k); x++) {
+      assert.ok(liggerPlant(f.frames[x].card) && mm(f.frames[x].card.c, f.frames[start(k)].card.c) < 0.5, `ruta ${x} (${s.rorelse}): det givna kortet ligger kvar`);
+    }
   });
-  const lamnat = (x: number) => ANKARRUTOR.some((a, j) => a <= x && x < borjar[j + 1]);
+  // (registret över lagda kort: filmensTill står på just korten som ligger i ankaret nästa steg börjar i, och är det stegets sista ruta)
+  const filmens = f.sekvens!.lagda.filter(c => c.filmensTill !== undefined);
+  assert.deepEqual(filmens.map(c => [c.ruta - 1, c.filmensTill]), direkta.map(k => [start(k), slut(k)]));
+  // (skon: står rörelsens kort inte där, står nästa kort där; aldrig två och aldrig tom)
   const sko = kortetISkon().c;
-  let dolda = 0;
-  // (varje ruta och varje halv ruta: också mellan två rutor där ett nytt kort tar över, där kortet är det förra)
-  for (let x = 0; x <= f.frames.length - 1; x += 0.5) {
-    const b = vid(f, x, LAGER);
-    assert.deepEqual(b.lagda, [], `ruta ${x}: inget lagt kort ritas`);
-    assert.equal(b.delas, !lamnat(x), `ruta ${x}: kortet ${lamnat(x) ? 'är lämnat på sin plats och ritas inte' : 'delas och ritas'}`);
-    // (skon: står rörelsens kort inte där, står nästa kort där; aldrig två och aldrig tom)
-    assert.equal(!!b.nasta, mm(b.frame.card.c, sko) > 2, `ruta ${x}: ett kort i skon`);
-    if (!b.delas) dolda++;
-  }
-  assert.ok(dolda > 100, `kortet är lämnat i ${dolda / 2} rutor`);
-  // (kortet ritas till rutan före ankaret och inte i den)
-  for (const a of ANKARRUTOR) { assert.equal(vid(f, a - 1, LAGER).delas, true, `ruta ${a - 1}`); assert.equal(vid(f, a, LAGER).delas, false, `ankarrutan ${a}`); }
+  for (let x = 0; x <= f.frames.length - 1; x += 0.5) { const b = vid(f, x, LAGER); assert.equal(!!b.nasta, mm(b.frame.card.c, sko) > 2, `ruta ${x}: ett kort i skon`); assert.ok(b.lagda.length <= 1, `ruta ${x}: högst ett lagt kort`); }
+  // (efter rundan, hemma i vilan: tom filt)
+  assert.deepEqual(vid(f, f.frames.length - 1, LAGER).lagda, []);
 });
 
 test('utan läget är bilden som förut, och dockan rör sig likadant med och utan det', () => {
   const utan = sekvens(rorelser, []);   // (utan samlingens rutor: som editorn byggde rundan förut)
   for (let x = 0; x <= f.frames.length - 1; x += 0.5) {
     const forut = vid(utan, x), nu = vid(f, x), lager = vid(f, x, LAGER);
-    assert.deepEqual(nu, forut, `ruta ${x}: samma bild utan läget`);
-    assert.equal(nu.delas, true, `ruta ${x}: kortet som delas ritas`);
+    assert.deepEqual({...nu, lagda: nu.lagda.length}, {...forut, lagda: forut.lagda.length}, `ruta ${x}: samma bild utan läget`);
     assert.deepEqual(lager.frame, nu.frame, `ruta ${x}: dockan och kortets läge är desamma med läget`);
     assert.deepEqual(lager.nasta, nu.nasta, `ruta ${x}: kortet i skon är detsamma med läget`);
   }
   assert.equal(vid(f, f.frames.length - 1).lagda.length, 6, 'utan läget ligger rundans sex kort kvar när den är slut');
 });
 
-test('en giv som går hem i sin egen fil: kortet ritas till rutan före den där handen lämnar det', () => {
-  for (const [namn, ruta] of [['lyft-grund-p4-danilo', 50], ['lyft-grund-eget-c2-danilo', 41], ['lyft-grund-eget-c3-danilo', 45], ['lyft-grund-fler-danilo-dealern-kort-1', 44]] as const) {
+test('en rörelse ensam: given har bara sitt eget kort, och svansarna har det givna kortet till sitt slut', () => {
+  // (en giv som går hem i sin egen fil, och dealerns egna kort: rörelsens eget kort ritas hela vägen, inget lagt)
+  for (const namn of ['lyft-grund-p4-danilo', 'lyft-grund-eget-c2-danilo', 'lyft-grund-fler-danilo-dealern-kort-1']) {
     const m = las(namn), e = ensam(m, 4, SLAPP[namn]);
-    if (namn !== 'lyft-grund-fler-danilo-dealern-kort-1') assert.equal(SLAPP[namn], ruta, `${namn}: samlingens eller ankarets ruta`);
-    for (let i = 0; i < m.frames.length; i++) assert.equal(vid(e, i, LAGER).delas, i < ruta, `${namn}, ruta ${i}`);
+    for (let i = 0; i < m.frames.length; i++) assert.deepEqual(vid(e, i, LAGER).lagda, [], `${namn}, ruta ${i}`);
+    assert.ok(liggerPlant(e.frames[m.frames.length - 1].card), `${namn}: kortet ligger när rörelsen är slut`);
   }
-  // (utan samlingens rutor försvinner kortet där det ligger, inte senare)
-  const m = las('lyft-grund-p4-danilo');
-  for (let i = 0; i < m.frames.length; i++) assert.equal(vid(ensam(m, 4), i, LAGER).delas, i < m.rests, `utan rutan, ruta ${i}`);
-  // (svansen hem till skon ensam: det givna kortet ligger från första rutan och ritas aldrig; svansen direkt till nästa kort
-  // ensam: dess kort är nästa kort, som ritas, och det givna, som ligger, ritas inte)
-  const hem = ensam(las('lyft-grund-hem-till-skon-p6-danilo'), 6), direkt = ensam(las('lyft-grund-hem-till-bytet-p4-danilo'), 4);
-  for (let i = 0; i < hem.frames.length; i++) { const b = vid(hem, i, LAGER); assert.equal(b.delas, false); assert.ok(b.nasta, 'kortet i skon'); }
-  for (let i = 0; i < direkt.frames.length; i++) { const b = vid(direkt, i, LAGER); assert.equal(b.delas, true); assert.deepEqual(b.lagda, []); }
-  assert.equal(vid(direkt, 0).lagda.length, 1, 'utan läget ligger det givna kortet');
+  // (svansen hem till skon bär det givna kortet i sina egna rutor: det ligger på sin plats i varje ruta, också med läget)
+  const hem = ensam(las('lyft-grund-hem-till-skon-p6-danilo'), 6);
+  for (let i = 0; i < hem.frames.length; i++) { const b = vid(hem, i, LAGER); assert.ok(liggerPlant(b.frame.card), `hem till skon, ruta ${i}`); assert.deepEqual(b.lagda, []); assert.ok(b.nasta, 'kortet i skon'); }
+  // (svansen direkt till nästa kort: dess eget kort är nästa kort, och det givna ligger kvar som lagt i varje ruta, med och utan läget)
+  const direkt = ensam(las('lyft-grund-hem-till-bytet-p4-danilo'), 4);
+  for (let i = 0; i < direkt.frames.length; i++) { const b = vid(direkt, i, LAGER); assert.equal(b.lagda.length, 1, `direkt, ruta ${i}`); assert.ok(liggerPlant(b.lagda[0])); assert.deepEqual(b.lagda, vid(direkt, i).lagda); }
 });
 
-test('vändningen av dealerns kort och insamlingen spelas med läget utan fel', () => {
-  // (Kartans helrunda, med båda: vad de visar med läget är inte bestämt än; här bara att de spelas, och att inget lagt kort ritas)
+test('vändningen av dealerns kort och insamlingen spelas med läget: inget lagt kort ritas i dem', () => {
+  // (Kartans helrunda, med båda: vändningen har dealerns dolda kort som sitt eget och insamlingen korten den samlar som buntar)
   const plan = byggRundprov(EXEMPELRUNDA, 'vanlig', 'grund', samling, FINNS);
   const r = plan.flatMap(d => d.filer.map(namn => ({namn, rorelse: las(namn)})));
-  assert.ok(r.some(x => x.rorelse.made?.moment?.id === 'VAND-EGET') && r.some(x => x.rorelse.made?.moment?.id === 'KORT-IN'));
+  const egna = r.flatMap((x, k) => ['VAND-EGET', 'KORT-IN'].includes(x.rorelse.made?.moment?.id ?? '') ? [k] : []);
+  assert.equal(egna.length, 2, 'rundan har vändningen och insamlingen');
   const g = sekvens(r, [], SLAPP);
-  for (let i = 0; i < g.frames.length; i++) assert.deepEqual(vid(g, i, LAGER).lagda, [], `ruta ${i}`);
+  for (let i = 0; i < g.frames.length; i++) assert.ok(vid(g, i, LAGER).lagda.length <= 1, `ruta ${i}: högst ett lagt kort`);
+  for (const k of egna) for (let i = Math.round(g.delar[k].fran * g.fps) + 1; i <= Math.round(g.delar[k].till * g.fps); i++) assert.deepEqual(vid(g, i, LAGER).lagda, [], `${r[k].namn}, ruta ${i}`);
 });

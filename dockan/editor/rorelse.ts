@@ -149,7 +149,7 @@ export type Del = {namn: string; fran: number; till: number};
  * vägen till skon och hem); `ligger` är Infinity när kortet inte läggs i rörelsen (ett klipp som slutar i handbytet har
  * det kvar i handen i sin sista ruta). `slapps` är rutan där handen lämnar kortet på sin plats (rörelseschemats A3PnCm och
  * A3DCm, där svansarna tar vid): `fran` när kortet redan ligger i rörelsens första ruta, Infinity när handen inte lämnar
- * det i rörelsen. Från den ritas kortet inte när korten är ett lager (bilden).
+ * det i rörelsen.
  */
 export type Korttid = {fran: number; lamnar: number; ligger: number; slapps: number};
 /**
@@ -173,8 +173,10 @@ export type Bro = {namn: string; efter: string; fore: string};
  * plats och glider inte tillbaka till skon mellan två rutor), `lagda` korten som ligger kvar på sin plats från rutan där
  * de lades, och `skarvar` hur långt dockan hoppar där två rörelser möts (millimeter, bålen, armarna, händerna och huvudet).
  * `klipp` är, per rörelse, rutan där en giv lämnas för svansen som följer (klippFor), eller null för en som spelas till sitt slut.
+ * Ett lagt kort har `filmensTill` när det ligger i ankaret som nästa rörelse börjar i (A3PnCm, A3DCm): den rörelsens sista
+ * ruta, nästa ankare, dit kortet hör till filmen när korten är ett lager (bilden).
  */
-export type Sekvens = {rorelser: string[]; broar: Bro[]; borjar: number[]; lagda: {ruta: number; tillRuta?: number; plats?: string; kort: Card}[]; skarvar: {fran: string; till: string; mm: number}[]; klipp: (number | null)[]};
+export type Sekvens = {rorelser: string[]; broar: Bro[]; borjar: number[]; lagda: {ruta: number; tillRuta?: number; filmensTill?: number; plats?: string; kort: Card}[]; skarvar: {fran: string; till: string; mm: number}[]; klipp: (number | null)[]};
 
 // ---- kortet i skon -------------------------------------------------------------------------------------------
 /**
@@ -400,6 +402,8 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
   const livstycken: Livstycke[] = [], frames: Frame[] = [], held: {R: number; L: number}[] = [], kortTecken: number[] = [], delar: Del[] = [], kort: Korttid[] = [], s: Sekvens = {rorelser: rorelser.map(x => x.namn), broar: insatta, borjar: [], lagda: [], skarvar: [], klipp};
   const kropp = (f: Frame) => [f.h, f.g, ...(['R', 'L'] as const).flatMap(k => [f[k].s, f[k].e, f[k].w, ...f[k].p])];
   let slask: Bordssak | undefined;
+  // (det kort den förra rörelsen lade i sitt slutankare: det hör till filmen genom rörelsen som börjar där, se Sekvens)
+  let iAnkaret: Sekvens['lagda'][number] | null = null;
   rorelser.forEach((x, k) => {
     const r = x.rorelse, plats = platsFor(r);
     // I en spelad runda ligger de faktiskt utdelade korten på vårt bords kortplatser.
@@ -426,7 +430,8 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
       // (ett nytt kort i skon: det förra ligger kvar och glider inte dit; i handbytet och där kortet står kvar i skon är det samma kort)
       if (dist(frames[off].card.c, e.frames[0].card.c) > 0.002) s.borjar.push(off + 1); }
     // (en svans direkt till nästa kort som inte följer sin giv, först i sekvensen: det givna kortet ligger från första rutan)
-    if (r.lagt && !(k && klipp[k - 1] !== null) && !s.lagda.some(c => c.plats === r.lagt!.plats && c.tillRuta === undefined)) s.lagda.push({ruta: off, plats: r.lagt.plats, kort: kopiaKort(r.lagt.card)});
+    if (iAnkaret) { iAnkaret.filmensTill = off + n - 1; iAnkaret = null; }
+    if (r.lagt && !(k && klipp[k - 1] !== null) && !s.lagda.some(c => c.plats === r.lagt!.plats && c.tillRuta === undefined)) s.lagda.push({ruta: off, filmensTill: off + n - 1, plats: r.lagt.plats, kort: kopiaKort(r.lagt.card)});
     const moment = r.made?.moment, platsId = moment?.plats ?? [r.to ?? []].flat()[0];
     const tarKort = moment?.id === 'RATTA' || moment?.id === 'VAND-EGET', samlar = moment?.id === 'KORT-IN';
     if (tarKort || samlar) {
@@ -462,7 +467,10 @@ export function sekvens(onskade: readonly Namngiven[], broar: readonly Namngiven
     const nasta = rorelser[k + 1]?.rorelse;
     const barVidare = nasta && liggerKvar(nasta) && (klipp[k] !== null || (platsId && [nasta.to ?? []].flat().includes(platsId)));
     if (!barVidare && (giv || liggerKvar(r) || tarKort)) {
-      s.lagda.push({ruta: off + n, plats: platsId, kort: kopiaKort(e.frames[n - 1].card)});
+      const lagt: Sekvens['lagda'][number] = {ruta: off + n, plats: platsId, kort: kopiaKort(e.frames[n - 1].card)};
+      s.lagda.push(lagt);
+      // (rörelsen slutar i kortets ankare: en giv lämnad för sin svans, eller en fil som slutar där, som dealerns första kort och rättningen)
+      if (klipp[k] !== null || /^A3/.test(r.ankare?.slut ?? '')) iAnkaret = lagt;
     }
     delar.push({namn: (moment ? e.delar[0].namn : giv ? `Kort ${kortFor(r) ?? 1} till plats ${plats}${kalla}` : vila ? `${vila[1] === 'vila' ? 'Slinga genom vilan' : 'Väntan'} ${vila[2]}${kalla}` : utanKortOrd(r) ? `${utanKortOrd(r)}${kalla}` : x.namn) + insatt, fran: off / fps, till: (off + n - 1) / fps});
   });
@@ -516,8 +524,13 @@ function kortdjup(k: Card): number {
     + CARD.thickness / 2;
 }
 
-function lagdaVid(f: Foljd, ruta: number): Card[] {
-  const lagda = (f.sekvens?.lagda ?? []).filter(x => ruta >= x.ruta - 1e-6 && (x.tillRuta === undefined || ruta < x.tillRuta - 1e-6)).map(x => x.kort);
+/**
+ * Korten som ligger på bordet vid rutan. `baraFilmens`: bara de som hör till filmen när korten är ett lager (bilden), alltså
+ * kortet i ankaret som rörelsen började i, till och med rörelsens sista ruta.
+ */
+function lagdaVid(f: Foljd, ruta: number, baraFilmens = false): Card[] {
+  const lagda = (f.sekvens?.lagda ?? []).filter(x => ruta >= x.ruta - 1e-6 && (x.tillRuta === undefined || ruta < x.tillRuta - 1e-6)
+    && (!baraFilmens || (x.filmensTill !== undefined && ruta <= x.filmensTill + 1e-6))).map(x => x.kort);
   return f.lagt ? [f.lagt, ...lagda] : lagda;
 }
 
@@ -687,27 +700,21 @@ export function stallningOchStopp(f: Foljd, t: number, andringar: readonly Andri
  * Det scenen visar vid tiden t (grundrörelsens tid), som editorn ritar det (editor.ts stall): dockans ställning och vad
  * spärren höll emot (stallningOchStopp), nästa kort i skons mynning (nastaKortet: där standarden har kortet i skon, och
  * bara när rörelsens eget kort inte står där) och korten som har lagts och ligger kvar: i en sekvens, och i en svans direkt
- * till nästa kort som spelas ensam (det givna kortet, Foljd.lagt). `delas`: kortet som delas (rutans kort) ritas.
+ * till nästa kort som spelas ensam (det givna kortet, Foljd.lagt).
  *
- * KORTEN SOM ETT LAGER (`kortlager`, editor.ts ?kortlager=1; Jakob 2026-12-02: "att de försvinner i samma stund som kortet
- * helt delats ut ... Vi ska ju sedan lägga på som ett lager av kort ändå"): inget lagt kort ritas, och kortet som delas bara
- * till rutan där handen lämnar det på sin plats (Korttid.slapps), så att varje ankare där ett kort har landat (A3PnCm,
- * A3DCm) och allt efter det visar tom filt där, i vilken runda klippet än sätts in. Kortet i skon ritas som förut. Dockan
- * rör sig likadant: bara det som ritas av korten skiljer.
+ * KORTEN SOM ETT LAGER (`kortlager`, editor.ts ?kortlager=1; Jakob 2026-12-02: "Vi ska ju sedan lägga på som ett lager av
+ * kort ändå", och samma kväll: "låta kortet ligga så pass länge att skugga från arm och överlappande händer etc lyckas
+ * försvinna ... lika gärna försvinna när t.ex. P3C2 -> 'nästa ankare'"): ett kort hör till filmen från att det delas ut
+ * till och med rutan där handen har nått nästa ankare, och ritas inte därefter. Rörelsens eget kort ritas alltså som
+ * förut (given med sitt kort, svansen som bär det givna kortet på dess plats, rättningen och vändningen med kortet de
+ * håller), och av de lagda korten bara det som ligger i ankaret rörelsen började i (svansen direkt till nästa kort), till
+ * och med dess sista ruta. En giv, en väg och en väntan börjar då på tom filt, i vilken runda de än sätts in, och ett
+ * klipp som börjar i ett kortankare har just det kortet; vändningen och insamlingen har korten de tar i. Kortet i skon
+ * ritas som förut. Dockan rör sig likadant: bara vilka lagda kort som ritas skiljer.
  */
-export function bilden(f: Foljd, t: number, andringar: readonly Andring[] = [], liv?: Liv, granser?: Granser, tider: Tider = RAKA, kortlager = false): {frame: Frame; stopp: Stopp[]; nasta: Card | null; lagda: Card[]; delas: boolean} {
+export function bilden(f: Foljd, t: number, andringar: readonly Andring[] = [], liv?: Liv, granser?: Granser, tider: Tider = RAKA, kortlager = false): {frame: Frame; stopp: Stopp[]; nasta: Card | null; lagda: Card[]} {
   const {frame, stopp} = stallningOchStopp(f, t, andringar, liv, granser, tider);
-  return {frame, stopp, nasta: f.kallsegment ? null : nastaKortet(frame.card), lagda: kortlager ? [] : lagdaVid(f, t * f.fps), delas: !kortlager || delasVid(f, t * f.fps)};
-}
-/**
- * Kortet som delas är ännu inte lämnat vid rutan `at`: tiden är före rutan där handen lämnar det (Korttid.slapps) i rörelsen
- * som har kortet där. Mellan två rutor där nästa rörelse tar ett nytt kort ur skon är kortet det förra (rutaVid), och
- * räknas till den förra rörelsens ruta.
- */
-function delasVid(f: Foljd, at: number): boolean {
-  const i = Math.floor(at + 1e-6), ruta = f.sekvens?.borjar.includes(i + 1) ? i : at;
-  let d = f.kort[0]; for (const x of f.kort) if (ruta > x.fran + 1e-9) d = x;
-  return ruta < d.slapps - 1e-6;
+  return {frame, stopp, nasta: f.kallsegment ? null : nastaKortet(frame.card), lagda: lagdaVid(f, t * f.fps, kortlager)};
 }
 /** Vridningen som för en hand (21 punkter) till en annan, kring handleden: ur handens egna axlar (mot långfingrets knoge och tvärs knogarna) i båda. */
 function handvridning(fran: number[][], till: number[][]): Q {

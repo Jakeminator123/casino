@@ -108,9 +108,12 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Kortet sitter i en hand hela vägen, finns på ett ställe och flyttas bara av handen; det läggs aldrig till rätta av
   sig självt (2026-11-26, 2026-11-27).
 - Skons kort ligger, som i filmen, och det syns tydligt vad som är ett kort (2026-11-26, 2026-11-27).
-- Korten är ett lager: ett kort ska försvinna ur dockans bild "i samma stund som kortet helt delats ut så att dockan
-  och dess filmer inte har kvar kort när sedan klipparbete tar över med gamla kort. Vi ska ju sedan lägga på som ett
-  lager av kort ändå" (2026-12-02).
+- Korten är ett lager: dockan och dess filmer ska inte ha "kvar kort när sedan klipparbete tar över med gamla kort. Vi
+  ska ju sedan lägga på som ett lager av kort ändå" (2026-12-02). Kortet ligger kvar i filmen tills handen har nått
+  nästa ankare, inte bara tills det är utdelat: "låta kortet ligga så pass länge att skugga från arm och överlappande
+  händer etc lyckas försvinna ... Dessa kan ju egentligen lika gärna försvinna när t.ex. P3C2 -> 'nästa ankare'"
+  (samma kväll; det ersätter hans första ord, "i samma stund som kortet helt delats ut"). "Allt detta måste finnas
+  systematiserat": regeln står per rörelse i `dockan/rorelsekatalog.json` (filmens_kort).
 - En ankarbild där ett kort har landat visar just det kortet under handen och inga andra, så att filmmodellen förstår
   vad som händer: "bör rimligen innehålla just det kortet som ska läggas för sin spelare, men inga andra" (2026-12-02).
 - Kortet vänds av handen och följer fysikens lagar: det får inte stå på kant bredvid handen och falla över av sig

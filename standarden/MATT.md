@@ -1348,7 +1348,7 @@ Rörelseschemat som `dockan/rorelsekatalog.json` har det: det ändras där, inte
 - **Stadium.** Vad dealern håller på med i spelet just nu: VILA, REDO, GIV, TILLBAKA och så vidare. Ett stadium har ett hemankare och en uppsättning klipp som får spelas medan spelet är där: ett grundklipp och varianter. VILA är till exempel ett grundklipp på ungefär en sekund i A1 och ett antal korta klipp som alla börjar och slutar i A1.
 - **Schemat.** Ankarena är noderna, klippen är strecken mellan dem, och stadiet säger vilka streck som hör ihop. En runda är en väg genom schemat: A1 - A2.3 - A3P4C1 - A2.3 - A1.
 - **Så skrivs ett klipp.** Så skrivs ett klipp (Jakob 2026-12-02: "främst ankare/noder och stadium"): stadiet och två ankare, GIV A2M>A3P4C1. Går klippet genom ett ankare på vägen står det emellan: GIV A2.3>A2M>A3P4C1. Platsen står efter stadiet när handen går ut till en spelare och tillbaka utan att stanna i ett ankare där (en pekning, marker): SPELARENS TUR P4 A1V>A1V. Marker har samma stadium, ankare och plats åt båda hållen och får ordet ut eller in: AVSLUT P4 ut A1>A1. Spelet säger ett stadium och en plats (GIV P4, GIV D, SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA), och ordnaren lägger själv till REDO och TILLBAKA mellan korten. Rörelsernas id (TILL-SKON, GIV-FRAN-BYTET och så vidare) är pilarnas namn i filerna; fältet skrivs på varje rörelse säger hur den skrivs, med n för platsen och m för kortet. Ett klipp som täcker flera steg i följd skrivs med stegen i ordning och ett lodstreck emellan, REDO A1>A2.3 | GIV A2.3>A2M>A3P4C1: varje steg är en giltig form för sig, två steg i följd möts i samma ankare, och ett sådant klipp går inte att dela vid ankarna på vägen.
-- **Korten.** Korten är ett lager (Jakob 2026-12-02): ett kort försvinner ur dockans bild i samma stund som det är utdelat, och spelet ritar de liggande korten ovanpå filmen. Därför ingår bordets läge inte i ett klipps namn, och ett klipp passar varje spel. Kortet som delas ut syns i handen hela vägen. Två ställen väntar på hans val: det dolda kortet medan det vänds, och bunten i insamlingen.
+- **Korten.** Korten är ett lager (Jakob 2026-12-02): spelet ritar de liggande korten ovanpå filten och under dealerns händer. Ett kort hör till filmen från att det delas ut till och med rutan där handen har nått nästa ankare, så att kortet aldrig tas bort medan handen eller dess skugga ligger över det ("låta kortet ligga så pass länge att skugga från arm och överlappande händer etc lyckas försvinna ... lika gärna försvinna när t.ex. P3C2 -> nästa ankare"). Därefter ritar lagret det. Därför ingår bordets läge inte i ett klipps namn, och ett klipp passar varje spel. Vilka kort en rörelses film visar står på rörelsen (filmens_kort): inga, kortet som ges, kortet i ankaret rörelsen börjar i, eller korten rörelsen tar i. En ankarbild visar samma kort som filmen har i det ankaret: i ett kortankare just det kortet, i de andra inget, utom där rörelsen som följer tar i ett kort som ligger (vändningen, insamlingen). Ett ställe väntar på hans val: om bunten i insamlingen ritas av lagret eller filmas.
 - **Brygga.** En kort rörelse som dockan gör själv, utan förlaga: från ankarets läge till där ett lyft stycke börjar, eller därifrån tillbaka. Den gör klippet aningen längre men låter oss lyfta det bästa stycket även när dealern började lite vid sidan av ankaret.
 - **Det som inte härmas.** Det dealern gör som inte ska härmas (sköta skon, en oväntad gest): dockan väntar då i sitt läge tills dealern börjar nästa stycke som börjar i samma läge, den mest lika starten (Jakob 2026-11-27).
 
@@ -1396,6 +1396,35 @@ Båda händerna stilla samtidigt hos de riktiga dealrarna, de åtta vanligaste p
 | H1S + V1 | A1S | 6 gånger, 25,1 s | — |
 | H3D + V1 | A3DCm | 5 gånger, 3,3 s | 12 gånger, 9,9 s |
 | H1 + V3Pn | — | 4 gånger, 4,4 s | 4 gånger, 7,1 s |
+
+### Så skrivs varje rörelse, och korten filmen visar
+
+Hur ett klipp av rörelsen skrivs (n är platsen, m kortet), och vilka kort filmen av den visar när korten är ett lager; alla andra kort ritar spelet (begreppet Korten ovan).
+
+| Rörelse | Stadium | Skrivs | Filmens kort |
+| --- | --- | --- | --- |
+| Grundklippet i vila (VILA-GRUND) | VILA | VILA A1>A1, VILA A1V>A1V | inga |
+| Korta slingor genom vilan (VILA-VARIANT) | VILA | VILA A1>A1, VILA A1S>A1S, VILA A1V>A1V | inga |
+| Vila medan insatserna läggs (INSATS-VILA) | INSATSER | INSATSER A1S>A1S | inga |
+| Byta viloställe (BYT-VILA) | VILA | VILA A1S>A1, VILA A1V>A1 | inga |
+| Svepa bordet (SVEP) | INSATSER | INSATSER A1S>A2.3 | inga |
+| Från vilan till skon (TILL-SKON) | REDO | REDO A1>A2.3 | inga |
+| Grundklippet vid skon (REDO-GRUND) | REDO | REDO A2.3>A2.3 | inga |
+| Från skon tillbaka till vilan (TILL-VILAN) | REDO | REDO A2.3>A1, REDO A2.3>A1V | inga |
+| Första kortet till en spelare (GIV-KORT-1) | GIV | GIV A2.3>A2M>A3PnC1 | kortet som ges |
+| Andra kortet och fler till en spelare (GIV-KORT-2) | GIV | GIV A2.3>A2M>A3PnCm | kortet som ges |
+| Kort till dealern själv (GIV-EGET) | GIV | GIV A2.3>A3DCm, GIV A2.3>A2.3 | kortet som ges |
+| Kortet ur skon till handbytet (SKON-TILL-BYTET) | GIV | GIV A2.3>A2M | kortet som ges, i handen |
+| Kortet från handbytet till platsen, och handen hem (GIV-FRAN-BYTET) | GIV | GIV A2M>A3PnCm | kortet som ges |
+| Handen hem till skon (HEM-TILL-SKON) | TILLBAKA | TILLBAKA A3PnCm>A2.3, TILLBAKA A3DCm>A2.3 | kortet i ankaret rörelsen börjar i |
+| Högern från platsen tillbaka till nästa kort (HEM-TILL-BYTET) | TILLBAKA | TILLBAKA A3PnCm>A2M | kortet i ankaret rörelsen börjar i, och nästa kort som vänstern tar ur skon |
+| Handen hem direkt till vilan (HEM-TILL-VILAN) | TILLBAKA | TILLBAKA A3PnCm>A1, TILLBAKA A3DCm>A1 | kortet i ankaret rörelsen börjar i |
+| Rätta till ett kort (RATTA) | TILLBAKA | TILLBAKA A3PnCm>A3PnCm | kortet som rättas, som ligger i ankaret |
+| Vända sitt eget kort (VAND-EGET) | DEALERNS TUR | DEALERNS TUR A1>A1 | dealerns dolda kort, som vänds |
+| Peka på spelaren som ska agera (PEKA) | SPELARENS TUR | SPELARENS TUR Pn A1V>A1V | inga |
+| Betala ut marker till en spelare (MARKER-UT) | AVSLUT | AVSLUT Pn ut A1>A1 | inga; markerna är filmens |
+| Ta in marker från en spelare (MARKER-IN) | AVSLUT | AVSLUT Pn in A1>A1 | inga; markerna är filmens |
+| Korten in i lådan (KORT-IN) | AVSLUT | AVSLUT A1>A1S | korten som samlas in (väntar på hans val: lagret eller filmen) |
 
 ### Rörelserna, stadium för stadium
 

@@ -310,6 +310,9 @@ else {
   const radFor = (x: any) => { const f = filerFor(x); return [`${x.namn ?? ''} (${x.id ?? ''})`, `${x.fran ?? '?'} → ${x.till ?? '?'}${x.over ? ` (över ${x.over})` : ''}`, String(x.hander ?? ''), STATUS[x.status] ?? String(x.status ?? '—'), f.text, f.stammer,
     ...dealrar.map(dl => kategori(dl, x.segment)), x.segment ? `\`${x.segment}\`` : '—', String(x.anteckning ?? '')]; };
   const kol = ['Rörelse', 'Från → till', 'Händerna', 'Status', 'Filerna', 'Stämmer?', ...dealrar.map(dl => SEGNAMN[dl] ?? dl), 'Kategorin i indelningen', 'Anteckning'];
+  if (ror.some(x => x.skrivs || x.filmens_kort)) ut.push('', '### Så skrivs varje rörelse, och korten filmen visar', '',
+    'Hur ett klipp av rörelsen skrivs (n är platsen, m kortet), och vilka kort filmen av den visar när korten är ett lager; alla andra kort ritar spelet (begreppet Korten ovan).', '',
+    tabell(['Rörelse', 'Stadium', 'Skrivs', 'Filmens kort'], ror.map(x => [`${x.namn ?? ''} (${x.id ?? ''})`, String(x.stadium ?? '—'), String(x.skrivs ?? '—'), String(x.filmens_kort ?? '—')])));
   ut.push('', '### Rörelserna, stadium för stadium', '', `I den ordning katalogen har stadierna. "Filerna" är rörelsens lyft i ${k('dockan/rorelser/')} (katalogens fält \`lyfta\`); "Stämmer?" jämför dem med katalogens status. Bredvid står samma kategori i indelningen av hela livefilmen (${k('live-bj/data/segment.json', 'dealrar.<A|B>.kategorier')}${MATT.includes('preliminärt') ? ', mätt på film, preliminärt' : ''}), hand för hand: hur många stycken och hur länge ett tar (median, och 10–90 % av dem). En kategori kan höra till flera rörelser: GIV är alla kort till en plats, vilket kort det än är.`);
   const kandaStadier = new Set(stad.map(st => st.id));
   for (const st of stad) {
