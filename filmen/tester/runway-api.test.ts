@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { NotSent, SentNotBooked, balanceVia, filmSeconds, preview, send, taskIdOf, type Runway } from '../runway-api.ts';
+import { NotSent, SentNotBooked, balanceVia, filmSeconds, orderProfile, preview, send, taskIdOf, type Runway } from '../runway-api.ts';
 import { API_LEDGER, readLedger } from '../liggare.ts';
 
 type Entry = { name: string; requestedAt?: string; taskId?: string; status?: string };
@@ -91,6 +91,22 @@ test('two calls at once never both fit in what is left of the agents\' day, the 
   assert.deepEqual(twice.posted, ['c']);
 });
 
+test('kontona delar dygnsramen och var och en räknar sina pågående köp mot sitt saldo', async (t) => {
+  const root = await folder(t, 500), policyFile = path.join(root, 'filmen/fullmakt.json');
+  const policy = JSON.parse(await readFile(policyFile, 'utf8'));
+  await writeFile(policyFile, JSON.stringify({ ...policy, minBalance: 4800 }));
+  const file = path.join(root, API_LEDGER);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify({ orders: [{ ...call('väntar', 190), requestedAt: new Date().toISOString() }] }));
+  const { runway, posted } = pretend(root, 1);
+  await assert.rejects(send(call('golv', 100), {}, root, runway), /golvet 4800/);
+  const scout: Runway = { ...runway, profile: 'scoutgaming' };
+  const entry = await send(call('ny', 150), {}, root, scout);
+  assert.equal(entry.profile, 'scoutgaming');
+  await assert.rejects(send(call('över-dygn', 180), {}, root, scout), /ryms inte i agenternas/);
+  assert.deepEqual(posted, ['ny']);
+});
+
 /** A Runway that answers at once; as the call goes, before its answer is written, `meanwhile` runs. */
 function answering(meanwhile: () => Promise<void> | void): Runway {
   return {
@@ -117,11 +133,12 @@ test('an answer the ledger cannot take at all: the error carries the task id and
   // After the call has gone the ledger holds a text nobody can read (a hand edit under way) for longer than a reader waits.
   let good = '';
   const runway = answering(async () => { good = await readFile(file, 'utf8'); await writeFile(file, '{ "orders": [ halvskriven'); });
-  const error = await send(call('a', 300), {}, root, runway).catch((e: unknown) => e);
+  const error = await send(call('a', 300), {}, root, { ...runway, profile: 'scoutgaming' }).catch((e: unknown) => e);
   assert.ok(error instanceof SentNotBooked, String(error));
   assert.deepEqual([error.taskId, error.balanceAfter], ['task-a', 5000]);
   assert.match(error.message, /task task-a/);
   assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'found beside the ledger while the ledger still cannot be read');
+  assert.equal(orderProfile(root, 'prov-a'), 'scoutgaming', 'the receipt identifies the account even if the ledger is unreadable');
   await writeFile(file, good); // the hand edit is put right
   assert.equal(taskIdOf(root, 'prov-a'), 'task-a', 'collect finds the task id beside the ledger');
   // The next booking takes the answer into its entry, and the file beside the ledger goes.
@@ -129,6 +146,8 @@ test('an answer the ledger cannot take at all: the error carries the task id and
   const book = await ledgerOf(root);
   assert.deepEqual(book.map((e) => [e.name, e.status, e.taskId]).sort(), [['prov-a', 'LAGD', 'task-a'], ['prov-b', 'LAGD', 'task-b']]);
   assert.deepEqual(await readdir(path.join(root, '.runtime/runway-api/svar')), []);
+  assert.equal(orderProfile(root, 'prov-a'), 'scoutgaming');
+  assert.equal(orderProfile(root, 'prov-b'), 'casino');
 });
 
 test('Runway answers 200 to the call and 429 to the next question: the task id is in the ledger, and nothing ends the process', async (t) => {

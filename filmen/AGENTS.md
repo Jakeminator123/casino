@@ -23,4 +23,7 @@ Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för 
   Ett anrop utan svar, eller med ett svar som inte säger om det gick, är OSÄKERT: det räknas som lagt och skickas
   aldrig igen.
 - **Nyckeln** står i `filmen/.env.local` (eller i rotens `.env.local`), som Git ignorerar; den skrivs aldrig ut.
+  Scoutgaming väljs med `node filmen/runway-api.ts --profil scoutgaming org` eller `--profil scoutgaming place <anrop.json> --jakob "<hans ord och datum>"`.
+  Den profilen hämtar `RUNWAY_API_KEY` enbart från huvudkopians ignorerade `filmen/.env.scoutgaming` och har egna tillfälliga uppladdningar.
+  Båda kontona delar liggare, ordernamn och dygnsram. `task` och `collect` använder automatiskt kontot som beställde filmen.
   Signerade adresser från Runway skrivs aldrig i repot.

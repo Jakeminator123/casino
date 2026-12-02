@@ -29,6 +29,10 @@ globalThis.fetch = async (input, init = {}) => {
   const url = new URL(String(input)), method = init.method ?? 'GET', key = !!init.headers?.Authorization;
   seen.push(method + ' ' + url.href + (key ? ' nyckel redirect=' + (init.redirect ?? 'follow') : '') + (typeof init.body === 'string' ? ' ' + init.body : ''));
   if (url.origin === 'https://api.dev.runwayml.com') {
+    if (plan.account) {
+      const expected = plan.account === 'scoutgaming' ? 'scout-test' : 'påhittad-nyckel-som-inte-finns';
+      if (init.headers?.Authorization !== 'Bearer ' + expected) return json({ error: 'fel testprofil' }, 401);
+    }
     if (url.pathname === '/v1/organization') return json({ creditBalance: plan.balance ?? 5000 });
     if (url.pathname === '/v1/uploads' && method === 'POST') return plan.upload ? json(plan.upload) : json({ error: 'nej' }, 400);
     if (method === 'POST' && (plan.calls ?? []).includes(url.pathname)) return json({ id: 'task-lagd' });
@@ -59,7 +63,7 @@ async function copy(t: After) {
 }
 /** The environment of a run: no key of this computer's, a made-up one, and nothing of Git's. */
 const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(?:RUNWAY|GIT_)/i.test(k)));
-type Plan = { balance?: number; tasks?: Record<string, unknown>; files?: Record<string, string | null>; upload?: unknown; accept?: string[]; calls?: string[] };
+type Plan = { account?: 'casino' | 'scoutgaming'; balance?: number; tasks?: Record<string, unknown>; files?: Record<string, string | null>; upload?: unknown; accept?: string[]; calls?: string[] };
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 let runs = 0;
 /** One run of the command, node <script> <args>, from the folder the script's repo is in; what the net was asked comes back too. */
@@ -183,6 +187,49 @@ test('task and collect with a ledger nobody can read, or an answer that is no ta
     assert.equal(r.code, 0, r.err);
     assert.match(r.out, /"status":null/, name);
   }
+});
+
+test('två konton använder egna nycklar och uppladdningar och delar ordernamn och kvitton', async (t) => {
+  const { base, root, script } = await copy(t);
+  const scout = ['--profil', 'scoutgaming'], keyFile = path.join(root, 'filmen/.env.scoutgaming');
+  await writeFile(keyFile, 'RUNWAY_API_KEY=\n');
+  const empty = run(base, script, [...scout, 'org']);
+  assert.equal(empty.code, 1);
+  assert.match(empty.err, /Scoutgamings nyckel saknas/);
+  assert.deepEqual(empty.asked, []);
+  await writeFile(keyFile, 'RUNWAY_API_KEY=scout-test\n');
+  for (const [prefix, account] of [[scout, 'scoutgaming'], [[], 'casino']] as const) {
+    const balance = run(base, script, [...prefix, 'org'], { account, balance: 240 });
+    assert.equal(JSON.parse(balance.out).creditBalance, 240);
+  }
+
+  await mkdir(path.join(root, 'domen/prov/p'), { recursive: true });
+  await writeFile(path.join(root, 'domen/prov/p/a.png'), PNG);
+  const callFile = path.join(root, 'anrop.json'), url = 'https://uppladdning.test/bild';
+  const descriptor = (name: string) => ({ name, what: 'prov', endpoint: '/v1/text_to_image', expectCredits: 100,
+    body: { model: 'prov-modell', referenceImages: [{ uri: '$file:domen/prov/p/a.png' }] } });
+  for (const [i, account] of (['casino', 'scoutgaming', 'scoutgaming', 'casino'] as const).entries()) {
+    await writeFile(callFile, JSON.stringify(descriptor('prov-' + i)));
+    const args = [...(account === 'scoutgaming' ? scout : []), 'place', callFile];
+    const placed = run(base, script, args, { account, calls: ['/v1/text_to_image'], accept: [url],
+      upload: { uploadUrl: url, fields: {}, runwayUri: 'runway://' + account } });
+    assert.equal(placed.code, 0, placed.err);
+    assert.equal(placed.asked.filter(a => a.includes('/v1/uploads ')).length, i < 2 ? 1 : 0);
+    assert.ok(placed.asked.some(a => a.includes('/v1/text_to_image ') && a.includes('runway://' + account)));
+  }
+  await writeFile(callFile, JSON.stringify(descriptor('prov-1')));
+  const duplicate = run(base, script, ['place', callFile]);
+  assert.match(duplicate.err, /redan i liggaren/);
+  assert.deepEqual(duplicate.asked, []);
+  const state = { account: 'scoutgaming', tasks: { 'task-lagd': { status: 'SUCCEEDED', output: [url] } }, files: { [url]: 'filmen' } } as const;
+  const wrong = run(base, script, ['--profil', 'casino', 'task', 'prov-1'], state);
+  assert.match(wrong.err, /hör till profilen scoutgaming/);
+  assert.deepEqual(wrong.asked, []);
+  const active = run(base, script, ['task', 'prov-1'], state);
+  assert.equal(JSON.parse(active.out).status, 'SUCCEEDED');
+  const saved = run(base, script, ['collect', 'prov-1', 'ut/film.mp4'], state);
+  assert.equal(saved.code, 0, saved.err);
+  assert.equal(readFileSync(path.join(root, 'ut/film.mp4'), 'utf8'), 'filmen');
 });
 
 // Egna fynd: klienten litade på Runways svar när en fil laddades upp. Utan runway://-adress i svaret gick anropet ändå,
