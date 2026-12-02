@@ -46,19 +46,34 @@ function pack(s: Vec3, e: Vec3, hand: Hand): Limb {
 
 // Fingrar som skymmer varandra i filmens bild kan hamna på samma punkt eller göra en omöjlig böjning.
 // Bevara så mycket av deras uppmätta form som går, med dockans avslappnade form som referens.
+function formenArFri(p: Vec3[], axlar: Axes, sign: number) {
+  const [mellan, ytter] = thumbBends(p);
+  if (mellan > TUMME.mcp[1] - 1 || ytter > TUMME.ip[1] - 1) return false;
+  const rum = placed(p.map(q => mul(q, 0.985)), axlar, [0,1,0]);
+  return !handFaults(rum,sign,null,null).some(f => f.kind === 'led' || f.kind === 'i varandra');
+}
+
 function friForm(vila: Vec3[], film: Vec3[], axlar: Axes, sign: number): Vec3[] {
-  const fri = (p: Vec3[]) => {
-    const [mellan, ytter] = thumbBends(p);
-    if (mellan > TUMME.mcp[1] - 1 || ytter > TUMME.ip[1] - 1) return false;
-    const rum = placed(p.map(q => mul(q, 0.985)), axlar, [0,1,0]);
-    return !handFaults(rum,sign,null,null).some(f => f.kind === 'led' || f.kind === 'i varandra');
-  };
-  if (fri(film)) return film;
+  if (formenArFri(film, axlar, sign)) return film;
   for (let steg = 19; steg > 0; steg--) {
     const form = formMellan(vila, film, steg / 20);
-    if (fri(form)) return form;
+    if (formenArFri(form, axlar, sign)) return form;
   }
   return vila;
+}
+
+// I insatsvilan kan två tillåtna tumlägen ligga på var sin sida om ett finger.
+// Följ den fria vägen från vilan och tona av innan nästa ruta blir trängre.
+function insatsvilansFormer(rutor: {vila: Vec3[]; film: Vec3[]; a: Axes}[], sign: number) {
+  const steg = rutor.map(({vila, film, a}) => {
+    for (let i = 1; i <= 20; i++) {
+      if (!formenArFri(formMellan(vila, film, i / 20), a, sign)) return i - 1;
+    }
+    return 20;
+  });
+  for (let t = 1; t < steg.length; t++) steg[t] = Math.min(steg[t], steg[t - 1] + 2);
+  for (let t = steg.length - 2; t >= 0; t--) steg[t] = Math.min(steg[t], steg[t + 1] + 2);
+  return rutor.map(({vila, film}, t) => formMellan(vila, film, steg[t] / 20));
 }
 
 /** Tumme mot lillfinger anger handflatans synliga sida även när knogarna står på kant i källans bild.
@@ -247,7 +262,7 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
     const A = handAv(a[sida], sida), B = handAv(b[sida], sida), sp = q[sida];
     const former = lyftetsHander(m, sida, A.S, sp.bort).S;
     const matta = m.handkontroll?.sida === sida ? m.handkontroll.synligaSekunder : [];
-    const hander = sp.w.map((_, t) => {
+    const mattaHander = sp.w.map((_, t) => {
       const k = smooth(t / slut), nar = Math.min(1, t / 12, (slut - t) / 12), ton = smooth(nar);
       const vilaA = between(A.a, B.a, k), vila = formMellan(A.S, B.S, k);
       // Svepets vridning väljs längre ned mot filmens knogar, med handen fri
@@ -259,7 +274,12 @@ export function fonster(doll: Doll, m: Matning, fran: Pose, till: Pose): Frame[]
       const w = folj(sp.w, t, A.w, B.w);
       // Vänstern ger plats medan axlarna följer högerhanden, innan den drar sig tillbaka till skon.
       if (svep && sida === 'L') w[0] += 0.05 * svang[t];
-      const hand = {w, a, S: friForm(vila,formMellan(vila,former[t],ton),a,sida === 'R' ? 1 : -1)};
+      return {w, a, vila, film: formMellan(vila, former[t], ton), vilaA, kringHanden};
+    });
+    const sign = sida === 'R' ? 1 : -1;
+    const vilansFormer = m.ankare === 'A1S' ? insatsvilansFormer(mattaHander, sign) : null;
+    const hander = mattaHander.map(({w, a, vila, film, vilaA, kringHanden}, t) => {
+      const hand = {w, a, S: vilansFormer?.[t] ?? friForm(vila, film, a, sign)};
       if (kringHanden) {
         const handled = armMal(doll, axel[t][sida], {...hand, a: vilaA}).w;
         const ruta = {...hand, w: handled};

@@ -5,6 +5,8 @@ import {cross, dot, length, sub, unit, type Vec3} from '../../standarden/space.t
 import {liveFrame, liveSee} from '../../standarden/table-live.ts';
 import {bilden, ensam, type Motion} from '../editor/rorelse.ts';
 import {dollNamed} from '../kropp/doll.ts';
+import {axesOf, local} from '../kropp/hand-pose.ts';
+import {handFaults} from '../kropp/hand-rule.ts';
 import {fonster} from '../verktyg/lyft/fler.ts';
 import type {Frame, Lyft} from '../verktyg/lyft/smasaker.ts';
 
@@ -14,6 +16,25 @@ const bildbredd = (p: Vec3[]) => {
   const uv = p.map(x => liveSee(x)!);
   return Math.max(...uv.flatMap(a => uv.map(b => Math.hypot(a.x - b.x, a.y - b.y))));
 };
+
+test('i insatsvilan följer vänstertummen en sammanhängande väg förbi pekfingret', () => {
+  for (const namn of ['grund', 'viktor', 'camila']) {
+    const ankare = las('../rorelser/ankare-fler-' + namn + '-a1s.json');
+    for (const nummer of [1, 2]) {
+      const mot = las('../rorelser/lyft-' + namn + '-fler-danilo-stilla-a1s-' + nummer + '.json');
+      const frames: Frame[] = mot.frames;
+      assert.deepEqual(frames[0], ankare.frame);
+      assert.deepEqual(frames.at(-1), ankare.frame);
+      const tumspetsar = frames.map(({L}) => local(L.p, axesOf(L.p, -1))[4]);
+      for (let t = 1; t < frames.length; t++) {
+        const fel = handFaults(frames[t].L.p, -1, null, null).filter(f => f.kind === 'i varandra' && f.fingers.includes(0));
+        assert.deepEqual(fel, [], namn + ' tumkontakt i ruta ' + t);
+        assert.ok(length(sub(tumspetsar[t], tumspetsar[t - 1])) < 0.006,
+          namn + ': tummen hoppar inom handflatan i ruta ' + t + ', Danilos väntan ' + nummer);
+      }
+    }
+  }
+});
 
 test('i insatssvepet vänder den synliga högertummen inåt på alla kroppar och grundhanden har sina 19 cm', () => {
   for (const namn of ['grund', 'camila', 'viktor']) {
