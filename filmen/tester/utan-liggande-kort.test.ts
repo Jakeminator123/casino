@@ -2,7 +2,9 @@
 // bort rätt kort och bara dem. På påhittade rutor, en filt med korn och ett tryckt streck, där ett vitt kort med turkos ram
 // och rosa märke landar, en hand med skugga och en mörk ärm går över det och klippets eget kort till sist landar delvis
 // ovanpå: kortet är borta där det syns och filten under är filten (med handens skugga på), handens och ärmens bildpunkter
-// är orörda, och det egna kortet står kvar bit för bit. Och registret: vilka kort ett klipp tar bort, vilka det behåller
+// är orörda, och det egna kortet står kvar bit för bit; inget av kortets turkos eller rosa är kvar, också i en djup skugga
+// och intill handen; och utanför korten är bilden indata: bara ändrade bildpunkter skrivs, och kodningen behåller färgen och
+// dess märkning (version 1 räknade om hela bilden från BT.601 till BT.709). Och registret: vilka kort ett klipp tar bort, vilka det behåller
 // (det som landar, det vändningen vänder, det rättningen rättar) och att insamlingen hoppas över.
 // Kärnans rena funktioner laddas utan att något klipp avkodas; ingen film behövs. Utan Python med OpenCV
 // (live-bj/python/.venv) hoppas testet över och säger det. Och för en rad i filmregistret (gor): vilket original som
@@ -99,6 +101,66 @@ print(json.dumps({'filt': max(fel_filt), 'skugga': max(fel_skugga), 'framfor': r
   assert.equal(r.egna, 0, 'klippets eget kort är orört');
   assert.ok(r.flimmer < 2.5, `filten där kortet låg flimrar inte mer än rutans brus (${r.flimmer.toFixed(2)})`);
   assert.equal(r.andra, 0, 'filten mer än fem bildpunkter från kortet (dess mjuka kant och skugga) ändras inte');
+});
+
+test('no turquoise edge or magenta dot of a removed card is left, also under a deep shadow and beside a hand', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const r = python(`${SYNTET}
+E, gE = v.tom_filt(rutor[0:10])
+S, gS = v.stilla_lage(rutor[10:20])
+kv = v.kortvikt(S, E)
+omrade = v.vidga(gammal, 12) & gE & gS
+kvar, synligt = 0, 0
+ingen = np.zeros((H, W), bool)
+# en djup skugga (0,45) i ett band över kortets övre kant och märket, och handen tätt intill (rutorna 13–15)
+band = (yy >= 26) & (yy < 44)
+for t in (13, 14, 15, 17):
+    I = rutor[t].astype(np.float32)
+    I = np.where((band & ~framfor[t])[..., None], I * 0.45, I)
+    O, vikt = v.ta_bort_ruta(I, S, E, kv, omrade, ingen)
+    yta = v.vidga(gammal, 1) & ~v.vidga(framfor[t], 1)
+    kvar += int(v.kortspar(O)[yta].sum())
+    synligt += int(v.kortspar(I)[yta].sum())
+print(json.dumps({'kvar': kvar, 'fanns': synligt}))
+`);
+  assert.ok(r.fanns > 100, `provet har kortets kännetecken att ta bort (${r.fanns} bildpunkter)`);
+  assert.equal(r.kvar, 0, `inget turkos eller rosa är kvar där kortet låg (${r.kvar} bildpunkter)`);
+});
+
+test('the picture outside the removed cards is the input: changed pixels only, and the encoding keeps the colour and its tags', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const r = python(String.raw`
+import tempfile, pathlib
+rng = np.random.default_rng(3)
+H, W = 96, 128
+# filtens grönt (som Viktors filmer, 2 172 50) och en grå ärm, i BT.709 och begränsat omfång som klippen
+rgb = np.zeros((H, W, 3), np.float32); rgb[:] = (2, 172, 50); rgb[:, 80:] = (56, 53, 57)
+y0, u0, v0 = v.yuv_ur(rgb)
+rutor = []
+for t in range(8):
+    y = np.clip(np.rint(y0 + rng.normal(0, 1.2, y0.shape)), 0, 255).astype(np.uint8)
+    u = np.clip(np.rint(u0[::2, ::2]), 0, 255).astype(np.uint8); w_ = np.clip(np.rint(v0[::2, ::2]), 0, 255).astype(np.uint8)
+    rutor.append((y, u, w_))
+# skriv_in: bara de ändrade bildpunkterna (och färgen i deras 2 x 2-block) får ändras
+vikt = np.zeros((H, W), np.float32); vikt[40:50, 30:44] = 1
+ut_rgb = v.rgb_ur(*rutor[0], (0, 0, W, H)); ut_rgb[40:50, 30:44] = (240, 240, 240)
+y2, u2, w2, n = v.skriv_in(*rutor[0], (0, 0, W, H), ut_rgb, vikt)
+ute = ~v.vidga(vikt > 0, 0); ute_c = ~(vikt > 0).reshape(H // 2, 2, W // 2, 2).any((1, 3))
+exakt = bool((y2[ute] == rutor[0][0][ute]).all() and (u2[ute_c] == rutor[0][1][ute_c]).all() and (w2[ute_c] == rutor[0][2][ute_c]).all())
+with tempfile.TemporaryDirectory() as d:
+    fil = pathlib.Path(d) / 'ut.mp4'
+    k = v.Kodare(fil, W, H, '24', len(rutor))
+    for y, u, w_ in rutor: k.skriv(y, u, w_)
+    k.stang()
+    tillbaka = list(v.avkoda(fil, W, H))
+    farg = v.farg(fil)
+diff = [float(np.abs(a[0].astype(int) - b[0]).mean()) for a, b in zip(rutor, tillbaka)]
+gron = v.rgb_ur(*tillbaka[0], (0, 0, W, H))[:, :70].reshape(-1, 3).mean(0)
+print(json.dumps({'exakt': exakt, 'n': n, 'medel': max(diff), 'rutor': len(tillbaka), 'farg': ','.join(farg), 'gron': gron.round(1).tolist()}))
+`);
+  assert.ok(r.exakt, 'utanför de ändrade bildpunkterna är rutans plan orörda, bit för bit');
+  assert.equal(r.rutor, 8);
+  assert.ok(r.medel < 1, `kodningen ändrar bilden bara med sitt brus (medel ${r.medel.toFixed(2)} steg i Y; version 1 räknade om hela bilden från BT.601 till BT.709, cirka 14)`);
+  assert.equal(r.farg, 'tv,bt709,bt709,bt709', 'utfilen är märkt som klippen: begränsat omfång och BT.709 i matris, överföring och primärfärger');
+  assert.ok(Math.abs(r.gron[1] - 172) < 3 && Math.abs(r.gron[0] - 2) < 4, `filtens grönt är kvar (${r.gron.join(', ')})`);
 });
 
 test('the register says which cards a clip removes and keeps, and the collection is left out', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {

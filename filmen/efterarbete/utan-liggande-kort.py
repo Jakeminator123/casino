@@ -43,13 +43,16 @@ Hur en bildpunkt avgörs, i varje ruta. Kameran står still, så för varje bild
    filten som inget kort täcker). Varifrån står per klipp i utmappens register (filtenUr).
 Rutan I visar bordet där I är S gånger en skuggfaktor s (samma färg, en bildpunkts glapp åt alla håll för filmens
 darrande kortkanter, och kortets egna färger där bordet har dem inom två bildpunkter). Där tas kortet bort: utbilden
-blir filten gånger s plus rutans eget brus (I − s·S), så att en handskugga över kortet faller på filten i stället och
-filten har samma korn som rutan runt omkring. Ljuset glider inom ett original, och ett vitt kort följer inte filtens
-färgglidning: skuggfaktorn räknas därför mot kortens eget ljus i rutan och filten får filtens drift per färg
-(ljusets_drift, utjämnad över fem rutor). Allt annat är något framför bordet, en hand, en ärm, ett kort i rörelse, och
-står kvar bit för bit. En mörk ärm över ett vitt kort är grå som en djup skugga, så en skuggfaktor under SKUGGA_MIN räknas
-som ärm. Ett område som ser ut som bordet men är helt omgivet av sådant som är framför (ett ljust veck i ärmen, ett vitt
-kort i handen över ett vitt kort) står också kvar. Bara där S skiljer sig från filten (kortet och dess skuggkant) ändras
+blir filten i rutans ljus, E gånger L, där L är filten runt kortet i rutan mot E (ringen, också i skugga) och på kortet
+dess skuggfaktor gånger hur filtens ljus följer kortets där de möts, utbrett över kortet; så faller en handskugga över
+kortet på filten, och filten där kortet låg har ljuset runt omkring (ingen ljusare eller mörkare ruta). Utan filt runt
+om får filten ljusets drift i hela rutan (ljusets_drift). Allt annat är något framför bordet, en hand, en ärm, ett kort
+i rörelse, och står kvar bit för bit. En mörk ärm över ett vitt kort är grå som en djup skugga, så en skuggfaktor under
+SKUGGA_MIN räknas som ärm (på filten skiljer färgen dem, SKUGGA_FILT). Ett område som ser ut som bordet men är helt
+omgivet av sådant som är framför (ett ljust veck i ärmen, ett vitt kort i handen över ett vitt kort) står också kvar.
+Spårkortets kännetecken (kortspar: ramens turkos och märkets rosa, också blandade i filten och i skugga) och dess rena
+vita där bordet har kortet tas alltid bort, också i en djup skugga och intill handen, och i den yttersta bildpunkten av en
+hand mot kortet byts kortets andel mot filten. Bara där S skiljer sig från filten (kortet och dess skuggkant) ändras
 något, mjukt mot kanten.
 Klippets eget kort över äldre kort. Där det ligger sist i klippet (passat på skillnaden mellan bordet före och efter)
 skyddas det från den ruta där det börjar glida in på sin plats, och ett kort som klippet själv vänder eller rättar skyddas
@@ -57,11 +60,14 @@ där det låg. Ett kort i rörelse (rött eller rosa där bordet inte har det) �
 
 Utfilen. Varje klipp avkodas exakt (yuv420p; två gånger, en för att mäta och en för att skriva, och avkodningen ger samma
 rutor), bara de ändrade bildpunkterna skrivs om (färgen i 2 x 2-block där någon punkt ändrats) och klippet kodas en gång
-med KODNING. Ett klipp där inget finns att ta bort kopieras bit för bit. Samma indata ger samma utdata: inget slumpas, och
-x264 är deterministisk. Efterarbetet heter EFTERARBETE (namn och version, som filmregistrets klipp säger det). Utmappen får
-klippen med samma namn och klipp.json, originalregistrets rader med vad som togs
-bort, vad som skyddades, filtens ursprung och hur mycket kort som är kvar (kortKvar: andelen av de borttagna kortens yta
-där utbilden fortfarande har kortets färg, vitt, turkos, rosa eller rött, där bordet hade den; medel och sämsta ruta).
+med KODNING, de råa rutorna märkta som klippen (FARG). Ett klipp där inget finns att ta bort kopieras bit för bit. Samma
+indata ger samma utdata: inget slumpas, och x264 är deterministisk. Efterarbetet heter EFTERARBETE (namn och version, som
+filmregistrets klipp säger det). Efteråt avkodas utfilen och jämförs med indata (jamfor): utanför de ändrade bildpunkterna
+får bara kodningens brus finnas (utanfor: medel, största och andelen över 4 steg i Y, U och V), färgmärkningen ska vara
+densamma (farg), och kortKvar säger hur många bildpunkter med kortets kännetecken som är kvar där ett borttaget kort låg
+(största i en ruta, vilken ruta, summan, och hur många som fanns i indata). Utmappen (kommandot med klipp.json) får klippen
+med samma namn och klipp.json, originalregistrets rader med vad som togs bort, vad som skyddades, filtens ursprung och
+de talen.
 """
 import argparse
 import gc
@@ -80,23 +86,30 @@ import numpy as np
 ROT = next(p for p in Path(__file__).resolve().parents if (p / 'filmen/efterarbete/kortplatser-i-bilden.ts').exists())
 FFMPEG = os.environ.get('FFMPEG', 'ffmpeg')
 FFPROBE = os.environ.get('FFPROBE', 'ffprobe')
+# Färgen som klippen är märkta med (BT.709 i begränsat omfång): sägs om de råa rutorna som kodaren får, så att FFmpeg
+# inte tar dem för BT.601 och räknar om hela bilden till BT.709 (version 1 gjorde det: allt i bilden fick en annan färg,
+# filtens grönt 2, 172, 50 blev 13, 196, 51, och märkningen tappade överföring och primärfärger; Jakob 2026-12-02,
+# anteckning 342: "varför grönheten är annorlunda").
+FARG = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
 # En kodning för alla klipp: H.264 High i yuv420p och BT.709 som originalen, fast kvantisering 12 (originalen har 15, så
 # den andra kodningen ändrar så lite som möjligt), inga adaptiva val mellan rutor, sista rutan en nyckelruta som i
 # dela-personfilm.py så att skarven mot nästa klipp kan visas exakt.
 KODNING = ['-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-qp', '12', '-preset', 'medium',
-           '-x264-params', 'aq-mode=0:mbtree=0:scenecut=0:ipratio=1', '-threads', '2',
-           '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+           '-x264-params', 'aq-mode=0:mbtree=0:scenecut=0:ipratio=1', '-threads', '2', *FARG,
            '-movflags', '+faststart', '-an']
 
 # Gränserna, i bildpunkter vid 1280 x 720 och färgsteg av 255.
 LETA = 12          # hur långt från dockans kort filmens kort får ligga
 SKARVSTEG = 1      # bakgrundens skillnad mellan två rutor (medianen) som betyder ett nytt ljus: ett nytt Runway-original
                    # eller ett hopp i ljuset inom ett (annars 0; 16-kortsrundan har fyra: 432, 743, 1128 och 1421)
-SKUGGA_MIN = 0.5   # mörkare än så över bordet är en ärm, inte en skugga
+SKUGGA_MIN = 0.38  # mörkare än så över ett kort är en ärm, inte en skugga (ärmen över det vita kortet: 0,23–0,31)
+SKUGGA_FILT = 0.2  # och över filten, där färgen skiljer skuggan (grön) från ärmen (grå)
 PROVER = 40        # högst så många rutor i en median
 BRUS = 10          # så mycket av rutans eget brus följer med till filten
 ANDRAD = 0.02      # en bildpunkt med mindre vikt än så skrivs inte om
-EFTERARBETE = {'namn': 'utan-liggande-kort', 'version': 1}  # som filmregistrets klipp säger efterarbetet (lagret/filmregister.ts)
+# som filmregistrets klipp säger efterarbetet (lagret/filmregister.ts); version 2: färgen orörd utanför korten, kortets
+# kännetecken bort också i skugga och vid handen, filten under i rutans eget ljus runt kortet
+EFTERARBETE = {'namn': 'utan-liggande-kort', 'version': 2}
 
 warnings.filterwarnings('ignore', category=RuntimeWarning)
 
@@ -246,10 +259,16 @@ def skriv_in(y, u, v, ram, ut_rgb, vikt):
     return y, u, v, int(andrad.sum())
 
 
+def farg(fil):
+    """Filens färgmärkning: omfång, matris, överföring och primärfärger."""
+    return probe(fil, 'color_range,color_space,color_transfer,color_primaries')
+
+
 class Kodare:
+    """Kodar råa rutor (yuv420p, märkta som klippen: FARG) med KODNING."""
     def __init__(self, ut, w, h, fps, antal):
         self.ut, self.antal = Path(ut), 0
-        self.p = subprocess.Popen([FFMPEG, '-v', 'error', '-nostdin', '-f', 'rawvideo', '-pix_fmt', 'yuv420p',
+        self.p = subprocess.Popen([FFMPEG, '-v', 'error', '-nostdin', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', *FARG,
                                    '-s', f'{w}x{h}', '-r', fps, '-i', '-', *KODNING,
                                    '-force_key_frames', f'expr:gte(n,{antal - 1})', '-y', str(ut)], stdin=subprocess.PIPE)
 
@@ -307,7 +326,9 @@ def ar_hand(p):
     """Det som aldrig är bordet: hud och den mörka ärmen (räknas bort ur medianerna)."""
     r, g, b = p[..., 0], p[..., 1], p[..., 2]
     rod_rygg = (r > 110) & (g < 85) & (b < 100) & (r - g > 80)
-    hud = (r > g + 12) & (g > b - 6) & (r - g < 110) & (r > 70) & ~rod_rygg
+    # (huden har grönt över blått; den röda ryggens rosa och vita kant har dem lika och räknades annars som hud, fick
+    # inget stilla läge och låg kvar som en tunn rand)
+    hud = (r > g + 12) & (g > b + 4) & (r - g < 110) & (r > 70) & ~rod_rygg
     mx, mn = p.max(-1), p.min(-1)
     return hud | ((mx < 105) & (mx - mn < 40))
 
@@ -347,12 +368,20 @@ def stilla_lage(prover):
     """Bordets stilla läge ur prover (T x H x W x 3): utan hud och ärm, utan det som ligger långt från medianen (ett kort
     eller en hand i rörelse), och av resten den ljusaste delen (utan skuggor). Giltig där minst en sjättedel räknades."""
     x = prover.astype(np.float32)
-    godta = ~ar_hand(x)
-    med0 = np.nan_to_num(median(x, godta))
-    godta &= np.linalg.norm(x - med0[None], axis=-1) < 30 + 0.15 * np.linalg.norm(med0, axis=-1)[None]
-    giltig = godta.sum(0) >= max(3, len(prover) // 6)
-    med = ljusare_delen(x, godta)
-    return np.where(giltig[..., None], np.nan_to_num(med), 0).astype(np.float32), giltig
+    # (det som har hudens ton men står stilla i nästan alla prover är ingen hand: den röda ryggens rosa och vita kant,
+    # som annars aldrig fick något stilla läge och låg kvar som en tunn rand)
+    hand = ar_hand(x)
+    godta0 = ~hand | ((hand.mean(0) > 0.8) & (lum(x).std(0) < 6))[None]
+    med0 = np.nan_to_num(median(x, godta0))
+    godta = godta0 & (np.linalg.norm(x - med0[None], axis=-1) < 30 + 0.15 * np.linalg.norm(med0, axis=-1)[None])
+    minst = max(3, len(prover) // 6)
+    giltig = godta.sum(0) >= minst
+    # (en kortkant som filmen flyttar en bildpunkt fram och tillbaka ligger långt från sin median i varje prov: där räknas
+    # alla prover utan hud och ärm, så att kanten också får ett stilla läge och tas bort)
+    reserv = ~giltig & (godta0.sum(0) >= minst)
+    med = np.where(reserv[..., None], np.nan_to_num(ljusare_delen(x, godta0)), np.nan_to_num(ljusare_delen(x, godta)))
+    giltig |= reserv
+    return np.where(giltig[..., None], med, 0).astype(np.float32), giltig
 
 
 def tom_filt(prover):
@@ -398,7 +427,9 @@ def bakgrund(I, S):
         bast_s = np.where(b, s, bast_s)
         bast_S = np.where(b[..., None], Sf, bast_S)
     likhet = np.clip(2.0 - bast_r, 0, 1)
-    ljus = np.clip((bast_s - (SKUGGA_MIN - 0.04)) / 0.08, 0, 1) * np.clip((1.4 - bast_s) / 0.1, 0, 1)
+    # (på filten skiljer färgen en skugga från ärmen, så där får skuggan vara djupare: SKUGGA_FILT)
+    minst = np.where(ar_filt(bast_S), SKUGGA_FILT, SKUGGA_MIN)
+    ljus = np.clip((bast_s - (minst - 0.04)) / 0.08, 0, 1) * np.clip((1.4 - bast_s) / 0.1, 0, 1)
     return likhet * ljus, bast_s, bast_S
 
 
@@ -442,11 +473,23 @@ def jamn_drift(varden, standard, grupper):
     return ut
 
 
+def kortspar(p):
+    """Spårkortets kännetecken i en bildpunkt, också blandade i filten och i skugga: ramens turkos, märkets rosa och det
+    vita blandat med filtens grönt (blått över halva grönt, rött under tre fjärdedelar av grönt och blått minst tio över
+    rött), och märkets rosa (rött och blått över grönt). Inget annat i bilden har dem: filten har blått under en tredjedel
+    av grönt, huden rött över grönt, ärmen och skuggan är grå och kortryggen röd utan blått."""
+    r, g, b = p[..., 0], p[..., 1], p[..., 2]
+    return ((b > 0.5 * g) & (r < 0.75 * g) & (b > r + 10) & (g > 30)) | ((r > g + 30) & (b > g + 20) & (b > 0.6 * r))
+
+
+RING = 10          # så långt runt ett borttaget kort filten i rutan säger hur filten under ska se ut (bildpunkter)
+
+
 def ta_bort_ruta(I, S, E, kortvikt, omrade, skydd, filtdrift=1.0, kortljus=1.0):
     """Kärnan för en ruta. I: rutan, S: bordets stilla läge med korten som ska bort, E: tom filt i samma ljus,
     kortvikt: hur mycket S är kort och inte filt (0..1), omrade: där kort får tas bort, skydd: klippets eget kort där det
-    ligger (rörs inte), filtdrift och kortljus: ljusets drift sedan S mättes (ljusets_drift). Ger utbilden och vikten per
-    bildpunkt (0: rutan som den är, 1: filt i stället för kort)."""
+    ligger (rörs inte), filtdrift och kortljus: ljusets drift sedan S mättes (ljusets_drift), bara där ingen filt syns
+    runt kortet. Ger utbilden och vikten per bildpunkt (0: rutan som den är, över ANDRAD: utbildens punkt skrivs)."""
     bg, s, Sj = bakgrund(I, S)
     S = S[0][2] if isinstance(S, list) else S
     likhet = bg
@@ -457,20 +500,89 @@ def ta_bort_ruta(I, S, E, kortvikt, omrade, skydd, filtdrift=1.0, kortljus=1.0):
     for c in (2, 3):
         samma |= (kfI == c) & vidga(kfS == c, 2)
     bg = np.where(omrade, np.maximum(bg, samma.astype(np.float32)), 0)
+    fot = kortvikt > 0.05  # det borttagna kortets yta i S, med dess mjuka kant och skugga
     framfor = omrade & (bg < 0.5)
     framfor &= cv2.morphologyEx(framfor.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)).astype(bool)
-    # Ett kort i rörelse: rött eller rosa där bordet inte har det (ryggen på kortet i handen), med sin vita kant tre
-    # bildpunkter ut. Kanten över ett äldre vitt kort ser annars ut som bordet.
-    rorligt = ((kfI == 3) | (kfI == 4)) & ~vidga((kfS == 3) | (kfS == 4), 2)
-    framfor |= vidga(rorligt, 3) & omrade
-    framfor |= slutna(omrade & ~framfor, omrade) | skydd
+    # Ett kort i rörelse: rött eller rosa där bordet inte har det (ryggen på kortet i handen), eller vitt och turkos där
+    # bordet inte har det (framsidan), med sin kant tre bildpunkter ut. Kanten över ett äldre vitt kort ser annars ut som bordet.
+    rorligt = (((kfI == 3) | (kfI == 4)) & ~vidga((kfS == 3) | (kfS == 4), 2)) | (((kfI == 1) | (kfI == 2)) & ~vidga((kfS == 1) | (kfS == 2), 3))
+    rorligt = vidga(rorligt, 3) & omrade
+    # Det borttagna kortets kännetecken (kortspar) där bordet har kortet: kortet, också i en skugga som är så djup att den
+    # annars räknas som ärmen och intill handen, där kortets kant och märke låg kvar svagt (Jakob 2026-12-02, anteckning 344:
+    # "man ser lite av det turkosa och pricken").
+    # (och kortets rena vita, utan hudens röda ton, där bordet har kortet: dess kant som filmen har flyttat en bildpunkt)
+    vitt_kort = (I.min(-1) > 150) & (I.max(-1) - I.min(-1) < 35)
+    spar = (kortspar(I) | vitt_kort) & vidga(fot, 1) & vidga(kortspar(S) | (kfS > 0), 2) & omrade & ~rorligt & ~skydd
+    framfor |= rorligt
+    framfor |= slutna(omrade & ~framfor, omrade)
+    framfor = (framfor & ~spar) | skydd
     vikt = np.where(omrade & ~skydd & ~framfor, bg * kortvikt, 0).astype(np.float32)
     # skuggfaktorn utjämnad över det som säkert är bordet, så att en blandad kantpunkt får grannarnas
     w = np.where(framfor, 0, likhet).astype(np.float32)
     tack = cv2.blur(w, (5, 5))
     s_sl = np.where(tack > 0.05, cv2.blur((np.clip(s, 0, 1.5) * w).astype(np.float32), (5, 5)) / np.maximum(tack, 1e-3), s)
-    ny = (s_sl / kortljus)[..., None] * E * np.asarray(filtdrift, np.float32) + likhet[..., None] * np.clip(I - s[..., None] * Sj, -BRUS, BRUS)
-    return np.clip(I + vikt[..., None] * (ny - I), 0, 255), vikt
+    # Filten under kortet: E gånger ljuset nu mot när S mättes, L. L tas ur filten runt kortet (ringen, RING bildpunkter ut:
+    # filt utan kort och utan något framför, också i skugga), rutan mot E, utbrett in under kortet (normaliserad faltning),
+    # så att filten där kortet låg har ljuset runt omkring och aldrig blir en ljusare eller mörkare ruta (en arm som skuggar
+    # platsen i varje ruta, beslutsserien). Skuggan inuti kommer ur kortet: dess skuggfaktor mot skuggfaktorn i kortets kant
+    # där ringen möter den, utbredd på samma sätt (en hand som skuggar mitt på kortet skuggar filten där, och ett kort som är
+    # ljusare än filten runt om ger ingen ljus ruta). Utan ring ljusets drift i hela rutan, som förut.
+    # (ringen är det som är filt i rutan, också där skuggan har en annan ton än S gånger skuggfaktorn och räknas som framför:
+    # under en vilande hand var den annars tom, och filten där kortet låg blev ljusare än skuggan runt om)
+    ring = omrade & ~fot & vidga(fot, RING) & ar_filt(I) & ~ar_hand(I) & ~vidga(rorligt | skydd, 2)
+    kort = fot & (kortvikt > 0.6) & ~framfor & (likhet > 0.5)
+    if ring.sum() >= 30:
+        Lring = (I + 1) / (E + 1)
+        L = utjamna(Lring, ring, (2, 5, 12, 30))
+        grans = kort & vidga(ring, 3)
+        mot = ring & vidga(kort, 3)
+        if grans.sum() >= 10 and mot.sum() >= 10:
+            # (c: filtens ljus mot kortets skuggfaktor där de möts, bildpunkt mot bildpunkt, utbrett; på kortet blir L
+            # skuggfaktorn gånger c, och båda slagen av prov bres ut tillsammans)
+            s_vid = utjamna(np.clip(s, 0, 1.5)[..., None], grans, (1.5, 3))[..., 0]
+            c = utjamna(Lring / np.maximum(s_vid, 0.2)[..., None], mot, (3, 8, 20, 50))
+            prov = np.where(ring[..., None], Lring, np.clip(s, 0, 1.5)[..., None] * c).astype(np.float32)
+            L = utjamna(prov, ring | kort, (1.0, 4, 10, 30))
+        filt_nu = E * L
+    else:
+        filt_nu = s_sl[..., None] * E * (np.asarray(filtdrift, np.float32) / max(kortljus, 1e-3))
+    # (rutans eget brus följer med där S är filt, kortets skugga och kant; på kortet självt är skillnaden mot S kortets
+    # egen (märket, ramen) och låg kvar som en svag prick och rand: där bär E filtens korn)
+    ny = filt_nu + (likhet * (kortvikt < 0.5))[..., None] * np.clip(I - s[..., None] * Sj, -BRUS, BRUS)
+    # Kortets vita som är kvar i dess kant (ljusare än filten, med filtens grönt i): kortet.
+    vitt = (lum(I) > lum(filt_nu) + 12) & (I[..., 2] > 0.38 * I[..., 1]) & (I[..., 0] < 0.75 * I[..., 1])
+    vikt = np.where((spar | (vitt & vidga(fot, 1) & omrade & ~framfor)) & ~skydd, 1, vikt).astype(np.float32)
+    O = I + vikt[..., None] * (ny - I)
+    # Handens kant mot kortet: en bildpunkt där handen (eller ärmen) och kortet är blandade får filten i stället för kortets
+    # del. Bildpunkten ses som handens färg (huden och ärmen utanför kortet) blandad med kortets färg i rutans ljus; kortets
+    # andel byts mot filten. Bara i den yttersta bildpunkten mot det som tas bort: längre in i en hand som är suddig av farten
+    # gick handens färger inte att skilja från kortets (en hand och en ärm intill varandra gav fel färg, och fingrar blev
+    # gröna), och personen rörs aldrig. Ren hand (andel under en tiondel kort) rörs inte. Bara över kortets vita framsida:
+    # den röda ryggen har nästan hudens ton.
+    tas = vikt > 0.5
+    kant = framfor & ~skydd & ~rorligt & (kortvikt > 0.3) & vidga((kfS == 1) | (kfS == 2), 2) & ~vidga(kfS == 4, 2) & vidga(tas, 1)
+    if kant.any() and tas.sum() >= 10:
+        hand = framfor & ~skydd & ~rorligt & (kortvikt < 0.1) & vidga(fot, 20) & ar_hand(I)
+        if hand.sum() >= 10:
+            Hf = utjamna(I, hand, (2, 5, 10, 20))
+            s_n = utjamna(np.where(tas, s_sl, 1)[..., None], tas & (likhet > 0.5), (2, 5, 10))[..., 0]
+            C = s_n[..., None] * Sj
+            d = Hf - C
+            dd = (d * d).sum(-1)
+            andel = np.clip(((I - C) * d).sum(-1) / np.maximum(dd, 1), 0, 1)
+            # (mjukt: andelen jämnad över grannarna inom kanten, så att det inte blir prickar, och säkerheten efter hur nära
+            # linjen mellan handen och kortet bildpunkten ligger: handens egen skugga eller ett annat finger är ingen
+            # blandning med kortet)
+            ku = kant & (dd > 3600)
+            wk = cv2.blur(ku.astype(np.float32), (5, 5))
+            andel = np.where(ku, cv2.blur(np.where(ku, andel, 0).astype(np.float32), (5, 5)) / np.maximum(wk, 1e-3), 1)
+            fran_linjen = np.linalg.norm(I - C - andel[..., None] * d, axis=-1)
+            saker = np.clip(1 - (fran_linjen - 20 - 0.1 * np.sqrt(dd)) / 20, 0, 1)
+            del_kort = np.where(ku, (1 - andel) * saker * np.clip((0.95 - andel) / 0.1, 0, 1), 0).astype(np.float32)
+            blandad = del_kort > ANDRAD
+            O = np.where(blandad[..., None], I + del_kort[..., None] * (ny - C), O)
+            vikt = np.where(blandad, np.maximum(vikt, del_kort), vikt).astype(np.float32)
+    return np.clip(O, 0, 255), vikt
 
 
 def utjamna(v, m, sigmor):
@@ -497,7 +609,8 @@ def lokalt_ljus(S, E, giltig):
     ring = giltig & ar_filt(S) & ar_filt(E) & ~vidga(giltig & ~ar_filt(S), 4)
     if ring.sum() < 50:
         return E
-    korn = (E + 1) / (utjamna(E, giltig & ar_filt(E), (1.5, 6)) + 1)
+    # (kornet är filtens eget, några procent; det som skiljer mer är en skuggkant som låg kvar i E och syntes som en fjäder)
+    korn = np.clip((E + 1) / (utjamna(E, giltig & ar_filt(E), (1.5, 6)) + 1), 0.97, 1.03)
     # (filt i S som är tydligt mörkare än filten omkring är en skugga som låg kvar större delen av fönstret: den räknas inte)
     grov = utjamna(S, ring, (20, 60))
     ring &= lum(S) > 0.88 * lum(grov)
@@ -508,7 +621,7 @@ def kortvikt(S, E):
     """Hur mycket bordets stilla läge är kort och inte filt (0..1): skillnaden mot tom filt, vidgad två bildpunkter
     (kortets mjuka kant och skugga) och mjukt mot kanten; bara vid kort, högst tre bildpunkter från det i S som inte är
     filtgrönt. Filt i S byts aldrig mot filt ur en annan tid (där en skugga låg kvar blev det annars en ljus fläck)."""
-    kv = np.clip((np.linalg.norm(S - E, axis=-1) - 8) / 12, 0, 1).astype(np.float32)
+    kv = np.clip((np.linalg.norm(S - E, axis=-1) - 5) / 8, 0, 1).astype(np.float32)
     kv *= vidga(~ar_filt(S) & (kv > 0), 3)
     return cv2.GaussianBlur(cv2.dilate(kv, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))), (5, 5), 1.0)
 
@@ -632,16 +745,19 @@ class Serie:
         nästa klipp ur samma original), och tar klippen som radernas rutor."""
         meta = self.fil_rutor.with_suffix('.json')
         nyckel = {'original': original.name, 'storlek': original.stat().st_size, 'ram': list(self.ram)}
-        if meta.exists() and self.fil_rutor.exists():
+        try:
             m = json.loads(meta.read_text(encoding='utf-8'))
-            if m.get('nyckel') == nyckel:
+            if m.get('nyckel') == nyckel and self.fil_rutor.exists():
                 self.rutor = np.load(self.fil_rutor, mmap_mode='r')
                 self._perioder(m['antal'], m['skarvar'])
                 self._spann_ur_rader()
                 return
+        except (OSError, ValueError):
+            pass  # (ingen, eller en som en annan körning skriver just nu: görs här också)
         tak = int(probe(original, 'nb_frames')[0])
         self.fil_rutor.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.fil_rutor.with_name(self.fil_rutor.stem + '-halv.npy')
+        # (en egen fil per körning: flera klipp ur samma original kan göras samtidigt)
+        tmp = self.fil_rutor.with_name(f'{self.fil_rutor.stem}-halv-{os.getpid()}.npy')
         rutor = np.lib.format.open_memmap(tmp, mode='w+', dtype=np.uint8, shape=(tak, *self.form, 3))
         t, sista_bak, skarvar = 0, None, []
         for y, u, v in avkoda(original, self.w, self.h):
@@ -653,9 +769,17 @@ class Serie:
         rutor.flush()
         del rutor
         gc.collect()
-        os.replace(tmp, self.fil_rutor)
-        meta.write_text(json.dumps({'nyckel': nyckel, 'antal': t, 'skarvar': skarvar}), encoding='utf-8')
-        self.rutor = np.load(self.fil_rutor, mmap_mode='r')
+        try:
+            os.replace(tmp, self.fil_rutor)
+            mtmp = meta.with_name(f'{meta.stem}-halv-{os.getpid()}.json')
+            mtmp.write_text(json.dumps({'nyckel': nyckel, 'antal': t, 'skarvar': skarvar}), encoding='utf-8')
+            os.replace(mtmp, meta)
+            self.rutor = np.load(self.fil_rutor, mmap_mode='r')
+        except PermissionError:
+            # (en annan körning läser originalets utsnitt just nu, Windows låter det inte bytas: den här körningen läser
+            # sin egen fil och tar bort den när den är klar)
+            self.rutor = np.load(tmp, mmap_mode='r')
+            self.egen_fil = tmp
         self._perioder(t, skarvar)
         self._spann_ur_rader()
 
@@ -663,24 +787,38 @@ class Serie:
         self.spann = [(int(k['rad']['rutor'][0]), min(int(k['rad']['rutor'][1]), self.antal - 1)) for k in self.klipp]
 
     def _perioder(self, antal, skarvar):
+        """Ljusets perioder ur stegen. En period på färre än tre rutor (ett originals första ruta är ofta ankarbilden, i ett
+        eget ljus) får inget stilla läge, och alla kort stod då kvar i den rutan: den räknas till perioden efter (eller
+        före), och ringen runt korten ger rutans eget ljus."""
         self.antal = antal
-        self.original, fran = [], 0
-        for g in skarvar:
-            self.original.append((fran, g - 1))
-            fran = g
-        self.original.append((fran, antal - 1))
+        granser = [0, *[g for g in skarvar if 0 < g < antal], antal]
+        perioder = [(granser[i], granser[i + 1] - 1) for i in range(len(granser) - 1)]
+        i = 0
+        while len(perioder) > 1 and i < len(perioder):
+            a, b = perioder[i]
+            if b - a + 1 < 3:
+                if i + 1 < len(perioder):
+                    perioder[i:i + 2] = [(a, perioder[i + 1][1])]
+                else:
+                    perioder[i - 1:i + 1] = [(perioder[i - 1][0], b)]
+                continue
+            i += 1
+        self.original = perioder
 
     def stang(self):
         self.rutor = None
         gc.collect()
+        if getattr(self, 'egen_fil', None):
+            Path(self.egen_fil).unlink(missing_ok=True)
 
     def orig(self, t):
         t = min(max(t, 0), self.antal - 1)
         return next(i for i, (a, b) in enumerate(self.original) if a <= t <= b)
 
     def _tider(self):
-        """När varje kort landar (sista rutan i klippet som lägger det, och klippets första), och när insamlingen börjar."""
-        self.landar, self.borjar = {}, {}
+        """När varje kort landar (sista rutan i klippet som lägger det, och klippets första), när ett liggande kort vänds eller
+        rättas (klippen som tar i det: andras), och när insamlingen börjar."""
+        self.landar, self.borjar, self.andras = {}, {}, {}
         self.slut = self.antal - 1
         for k, (a, b) in zip(self.klipp, self.spann):
             if k['utanfor']:
@@ -688,6 +826,8 @@ class Serie:
             for kid in set(k['efter']) - set(k['fore']):
                 if kid not in self.landar:
                     self.landar[kid], self.borjar[kid] = b, a
+            for kid in hanterat(k['rorelse']) & set(k['fore']):
+                self.andras.setdefault(kid, []).append((a, b))
         for kid in self.klipp[0]['fore']:
             self.landar.setdefault(kid, -1)
             self.borjar.setdefault(kid, -1)
@@ -889,6 +1029,13 @@ class Lagen:
             m = s.letmask[kid]
             if kid in kort:
                 fran = np.where(m, np.maximum(fran, s.landar.get(kid, -1) + 1), fran)
+                # (ett kort som vänds eller rättas ser annorlunda ut före och efter: bara den sidan av klippet som tar i det
+                # där t0 ligger; vändningen i beslutsserien blandades annars in, och den röda ryggens kant låg kvar)
+                for c0, c1 in s.andras.get(kid, []):
+                    if c1 < t0:
+                        fran = np.where(m, np.maximum(fran, c1 + 1), fran)
+                    elif c0 > t0:
+                        till = np.where(m, np.minimum(till, c0 - 1), till)
             elif s.borjar.get(kid, -1) >= t0:
                 till = np.where(m, np.minimum(till, s.borjar[kid] - 1), till)
         if till_senast is not None:
@@ -926,9 +1073,10 @@ def behandla_klipp(s, filt, lagen, k, ut, logg):
     gamla = [kid for kid in k['gamla'] if kid in s.kortmask]
     egna = [kid for kid in k['egna'] if kid in s.kortmask]
     rapport = {'togsBort': gamla, 'egnaKort': egna}
+    orord = {'utanfor': {'medel': 0, 'storst': 0, 'over4': 0}}  # en kopia bit för bit
     if not gamla:
         shutil.copyfile(k['kallfil'], ut)
-        rapport['status'] = 'oförändrad: inga liggande kort att ta bort'
+        rapport.update(orord, status='oförändrad: inga liggande kort att ta bort')
         return rapport
     omrade = np.zeros(s.form, bool)
     for kid in gamla:
@@ -1025,13 +1173,15 @@ def behandla_klipp(s, filt, lagen, k, ut, logg):
     grupper = [s.orig(t) for t in range(a, b + 1)]
     fd, kl = jamn_drift(fd, [1, 1, 1], grupper), jamn_drift(kl, [1], grupper)
     rapport['ljusetsDrift'] = {'filt': [round(float(x), 3) for x in np.median(np.stack(fd), 0)], 'kort': round(float(np.median(np.stack(kl))), 3)}
+    # Där det borttagna kortets kännetecken mäts efteråt (kortKvar): kortets yta i S med en bildpunkt till, där bordet har
+    # kortets färger, utom klippets eget kort.
+    kortets = {o: vidga(kv > 0.05, 1) & omrade & vidga(kortspar(S) | (kortfarg(S) > 0), 2) for o, (S, E, kv, giltig) in per_o.items()}
     # Rutorna: avkoda klippet igen, ta bort och koda en gång.
     kodare = Kodare(ut, s.w, s.h, s.fps, b - a + 1)
-    kvar, andrade = [], 0
+    masker, andrade = [], 0
     try:
         for i, (y, u, v) in enumerate(avkoda(k['kallfil'], s.w, s.h)):
             t = a + i
-            S, E, kv, giltig = per_o[s.orig(t)]
             F, Ec, kvc, omr, kfS = arb[s.orig(t)]
             skydd = skydd_start.copy()
             I = rgb_ur(y, u, v, s.ram)
@@ -1046,23 +1196,49 @@ def behandla_klipp(s, filt, lagen, k, ut, logg):
             y2, u2, v2, n = skriv_in(y, u, v, s.ram, O, vikt)
             andrade += n
             kodare.skriv(y2, u2, v2)
-            fot = (kv > 0.5) & ~skydd
-            if fot.sum():
-                kfO = kortfarg(rgb_ur(y2, u2, v2, s.ram))
-                kvar.append(float(((kfO == kfS) & (kfS > 0) & fot).sum() / max(1, ((kfS > 0) & fot).sum())))
+            masker.append((np.packbits(vikt > ANDRAD), np.packbits(kortets[s.orig(t)] & ~vidga(skydd, 3))))
     finally:
         kodare.stang()
     if kodare.antal != b - a + 1:
         raise RuntimeError(f'{kodare.antal} rutor skrevs, {b - a + 1} väntades.')
     if andrade == 0:
         shutil.copyfile(k['kallfil'], ut)
-        rapport['status'] = 'oförändrad: inget av korten syntes'
+        rapport.update(orord, status='oförändrad: inget av korten syntes')
         return rapport
     rapport['status'] = 'behandlad'
-    if kvar:
-        i = int(np.argmax(kvar))
-        rapport['kortKvar'] = {'medel': round(float(np.mean(kvar)), 4), 'samstaRuta': i, 'samsta': round(kvar[i], 4)}
+    rapport.update(jamfor(k['kallfil'], ut, s.w, s.h, s.ram, s.form, masker))
     return rapport
+
+
+def jamfor(fore, efter, w, h, ram, form, masker):
+    """Utfilen mot indata, avkodade som de är: utanför de ändrade bildpunkterna (tre bildpunkter ut, i färgen deras 2 x 2-
+    block och ett till) skillnaden i Y, U och V (medel, största och andelen över 4 steg: bara kodningens brus ska finnas
+    där), filernas färgmärkning, och hur många bildpunkter med kortets kännetecken (kortspar) som är kvar där ett borttaget
+    kort låg (och fanns där i indata). masker: per ruta de ändrade bildpunkterna och var kortet mäts, packade, i ramens form."""
+    x0, y0, x1, y1 = ram
+    n = form[0] * form[1]
+    summa, antal, storst, over4 = 0.0, 0, 0, 0
+    kvar, fanns = [], []
+    for i, ((ya, ua, va), (yb, ub, vb)) in enumerate(zip(avkoda(fore, w, h), avkoda(efter, w, h))):
+        if i >= len(masker):
+            break
+        andrad = np.zeros((h, w), bool)
+        andrad[y0:y1, x0:x1] = np.unpackbits(masker[i][0])[:n].reshape(form).astype(bool)
+        ute_y = ~vidga(andrad, 3)
+        ute_c = ~vidga(andrad.reshape(h // 2, 2, w // 2, 2).any((1, 3)), 2)
+        for a_, b_, ute in ((ya, yb, ute_y), (ua, ub, ute_c), (va, vb, ute_c)):
+            d = np.abs(a_.astype(np.int16) - b_)[ute]
+            summa += float(d.sum())
+            antal += d.size
+            storst = max(storst, int(d.max()) if d.size else 0)
+            over4 += int((d > 4).sum())
+        matt = np.unpackbits(masker[i][1])[:n].reshape(form).astype(bool)
+        kvar.append(int((kortspar(rgb_ur(yb, ub, vb, ram)) & matt).sum()))
+        fanns.append(int((kortspar(rgb_ur(ya, ua, va, ram)) & matt).sum()))
+    i = int(np.argmax(kvar)) if kvar else 0
+    return {'utanfor': {'medel': round(summa / max(1, antal), 3), 'storst': storst, 'over4': round(over4 / max(1, antal), 5)},
+            'farg': {'fore': ','.join(farg(fore)), 'efter': ','.join(farg(efter))},
+            'kortKvar': {'storst': kvar[i] if kvar else 0, 'ruta': i, 'summa': int(sum(kvar)), 'fanns': int(max(fanns, default=0))}}
 
 
 def ta_bort(register, ut, val=None, reserv=None, docka='viktor', arbetsmapp=None, skriv=print):
@@ -1105,7 +1281,9 @@ def ta_bort(register, ut, val=None, reserv=None, docka='viktor', arbetsmapp=None
             if rapport['status'] == 'behandlad':
                 rapport['efterarbete'] = EFTERARBETE
             kk = rapport.get('kortKvar')
-            skriv(f'{k["fil"]}: {rapport["status"]}' + (f', kort kvar {kk["medel"]:.2%} (sämst {kk["samsta"]:.2%} i ruta {kk["samstaRuta"]})' if kk else ''))
+            uf = rapport.get('utanfor')
+            skriv(f'{k["fil"]}: {rapport["status"]}' + (f', kortets kännetecken kvar i högst {kk["storst"]} bildpunkter (ruta {kk["ruta"]}; '
+                                                       f'{kk["fanns"]} i indata), utanför korten högst {uf["storst"]} steg från indata' if kk else ''))
             rader.append({**k['rad'], 'utanLiggandeKort': rapport})
         meta = {
             'kamera': serie.reg.get('kamera'), 'typ': 'personklipp utan liggande kort', 'efterarbete': EFTERARBETE,
@@ -1200,7 +1378,8 @@ def gor(klipp, original, rad, ut, docka='viktor', skriv=None):
             tmp.unlink()
     w, h = (int(v) for v in probe(ut, 'width,height')[:2])
     n = int(probe(ut, 'nb_frames')[0])
-    svar = {'rutor': n, 'bild': [w, h], 'efterarbete': EFTERARBETE, **{x: rapport[x] for x in ('status', 'togsBort', 'egnaKort', 'kortKvar', 'filtenUr') if x in rapport}}
+    svar = {'rutor': n, 'bild': [w, h], 'efterarbete': EFTERARBETE,
+            **{x: rapport[x] for x in ('status', 'togsBort', 'egnaKort', 'kortKvar', 'utanfor', 'farg', 'filtenUr') if x in rapport}}
     if reserv is not None:
         svar['reserv'] = reserv[1].stem
     if logg:
