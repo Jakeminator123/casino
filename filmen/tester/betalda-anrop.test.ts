@@ -81,6 +81,20 @@ test('the answer: every call newest first with its price, day and state, the las
   for (const secret of ['task-hemlig', 'hemligt', 'Jakob 2026-11-26', 'promptText', 'taskId', 'balanceBefore']) assert.equal(sent.includes(secret), false, secret);
 });
 
+test('senaste saldot hör till den order som avläste det och äldre Casino-order behåller sitt format', async (t) => {
+  const scout = { ...LEDGER.orders[1], name: 'scoutfilm', profile: 'scoutgaming', balanceAfter: 210, finishedAt: NOW };
+  const root = await folder(t, JSON.stringify({ orders: [...LEDGER.orders, scout] }));
+  const first = await paidCalls(root, NOW);
+  assert.deepEqual(first.balance, { credits: 210, at: NOW, profile: 'scoutgaming' });
+  assert.equal(first.calls.find(c => c.name === 'scoutfilm')?.profile, 'scoutgaming');
+  assert.equal(first.calls.find(c => c.name === 'bild-1')?.profile, undefined);
+
+  const casino = { ...LEDGER.orders[0], finishedAt: '2026-11-27T23:11:00Z' };
+  await writeFile(path.join(root, API_LEDGER), JSON.stringify({ orders: [casino, scout] }));
+  const next = await paidCalls(root, NOW);
+  assert.deepEqual(next.balance, { credits: casino.balanceAfter, at: casino.finishedAt });
+});
+
 test('the route never writes: the ledger, the policy and the folder are byte for byte as before, with no lock left', async (t) => {
   const root = await folder(t, JSON.stringify(LEDGER, null, 2));
   const before = await snapshot(root), address = await served(t, root);

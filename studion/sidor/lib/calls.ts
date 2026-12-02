@@ -1,10 +1,13 @@
-// Beställ (/bestall/, components/calls/): the paid calls as the server reads them from the API key's ledger (GET
+// Beställ (/bestall/, components/calls/): the paid calls as the server reads them from the shared ledger (GET
 // /api/anrop, filmen/betalda-anrop.ts) and the pure words and sums the page shows. The page only reads: nothing here places,
 // approves or pays a call.
 import type { PaidCall, PaidCalls, PaidDay, PaidKind, PaidState } from "../../../filmen/betalda-anrop.ts";
 import { formatDay } from "./names.ts";
 
 export type { PaidCall, PaidCalls, PaidDay, PaidKind, PaidState };
+
+const ACCOUNT_WORD = { casino: 'Casino', scoutgaming: 'Scoutgaming', okant: 'Okänt konto' };
+export const accountWord = (profile: PaidCall['profile']) => ACCOUNT_WORD[profile ?? 'casino'];
 
 export const KIND_WORD: Record<PaidKind, string> = { bild: "Bild", film: "Film", modell: "3D-modell", annat: "Annat" };
 export const STATE_WORD: Record<PaidState, string> = { lagd: "Väntar på att hämtas", hamtad: "Hämtad", misslyckad: "Föll", osaker: "Osäker" };

@@ -1,13 +1,13 @@
 "use client";
 
-// Beställ (/bestall/): the paid calls to Runway, read from the API key's ledger (lib/calls.ts, GET /api/anrop). Over them
+// Beställ (/bestall/): the paid calls to Runway, read from the shared ledger (lib/calls.ts, GET /api/anrop). Over them
 // three numbers: the last balance known, what is left of the agents' day under the standing mandate, and how many calls
 // are placed and wait to be collected. Then every call, newest first, a day at a time: what it was for, what it made, when,
 // and what it cost. The page only reads, when it opens and when its tab comes back into view: nothing here places,
 // approves or pays a call.
 import { useCallback, useEffect, useState } from "react";
 import { asApiError, getPaidCalls, type ApiError } from "../../lib/api.ts";
-import { KIND_WORD, ON_WORD, STATE_TONE, STATE_WORD, byDay, credits, dayWord, modelWord, timeWord, totalCredits, waitingCalls, type PaidCall, type PaidCalls, type PaidDay } from "../../lib/calls.ts";
+import { KIND_WORD, ON_WORD, STATE_TONE, STATE_WORD, accountWord, byDay, credits, dayWord, modelWord, timeWord, totalCredits, waitingCalls, type PaidCall, type PaidCalls, type PaidDay } from "../../lib/calls.ts";
 import { formatDay } from "../../lib/names.ts";
 import { Page } from "../shell";
 import { Badge, EmptyState, ErrorState, Skeleton, cn } from "../ui";
@@ -27,7 +27,7 @@ function dayNumber(day: PaidDay): { tal: string; ord: string; title?: string } {
 }
 
 function CallRow({ call }: { call: PaidCall }) {
-  const facts = [KIND_WORD[call.kind], call.model ? modelWord(call.model) : null, timeWord(call.at), ON_WORD[call.on]].filter(Boolean).join(" · ");
+  const facts = [accountWord(call.profile), KIND_WORD[call.kind], call.model ? modelWord(call.model) : null, timeWord(call.at), ON_WORD[call.on]].filter(Boolean).join(" · ");
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 px-4 py-2.5">
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -85,7 +85,7 @@ export function CallsView() {
   const { calls, balance, mandate, readable } = state.answer;
   const day = dayNumber(mandate);
   const numbers: { tal: string; ord: string; title?: string }[] = [
-    balance ? { tal: credits(balance.credits), ord: ["krediter kvar", formatDay(balance.at)].filter(Boolean).join(" · ") } : { tal: "–", ord: "saldot är inte avläst" },
+    balance ? { tal: credits(balance.credits), ord: ["krediter kvar · " + accountWord(balance.profile), formatDay(balance.at)].filter(Boolean).join(" · ") } : { tal: "–", ord: "saldot är inte avläst" },
     day,
     { tal: String(waitingCalls(calls)), ord: "väntar på att hämtas" },
   ];

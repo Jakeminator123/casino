@@ -21,7 +21,8 @@ filmen/
                        göra om dem står överst i lagg-pa-bord.ts
   tester/            klienten, anropsfilen, hämtningen, fullmakten och läsvägen, mot en liggare i en tillfällig mapp
                      och ett låtsasnät: inget anrop lämnar datorn
-  .env.local         Runways nyckel (RUNWAY_API_KEY); inte i Git
+  .env.local         Casinots Runway-nyckel (RUNWAY_API_KEY), utanför Git
+  .env.scoutgaming   Scoutgamings Runway-nyckel i huvudkopian, utanför Git
 ```
 
 Kommandona körs från repots rot. Allt räknas från roten, ur filernas egen plats: en anropsfils `"$file:<sökväg>"` är
@@ -71,11 +72,11 @@ saldot (de två sista gratis).
   (`BODY_FIELDS` i `fullmakt.ts`), eller om det skickar en film som raden inte prissätter eller som inte går att mäta.
   Passar flera rader gäller den dyraste, och går reglerna inte att läsa läggs inget. `ny_dealer.py` prissätter sina
   anrop ur samma rader.
-- **Beställ** i studion visar liggaren (`betalda-anrop.ts`): anropen med pris och dag (liggarens kostnad när den finns,
-  annars priset anropet lades för), senast kända saldo och agenternas dag, med samma räkning som klienten. Vägen läser
+- **Beställ** i studion visar liggaren (`betalda-anrop.ts`): anropen med konto, pris och dag (liggarens kostnad när den finns,
+  annars priset anropet lades för), senaste avlästa saldo med kontonamn och agenternas gemensamma dygnsram, med samma räkning som klienten. Vägen läser
   bara, och varken task-id, anropets innehåll eller hans ord lämnar servern.
-- **Nyckeln** läses ur `filmen/.env.local` och sedan ur rotens `.env.local`. Saknas den säger klienten var den ska
-  stå; allt annat än frågorna till Runway går utan den.
+- **Kontot** väljs före kommandot med `--profil scoutgaming` för Scoutgaming. Förvalet är Casino.
+  Nyckelfiler och gemensam liggare beskrivs i [filmens regler](AGENTS.md).
 
 ## Kortet i filmen
 

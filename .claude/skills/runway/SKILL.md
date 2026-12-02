@@ -33,9 +33,9 @@ en egen guide för nya vinklar (`academy.runwayml.com`); det är inte prövat av
 - Varje anrop bär `X-Runway-Version: 2024-11-06`. Svaret är ett uppdrags-ID; det levererade hämtas genast (adressen är
   tillfällig). En fälld innehållsgranskning kostar som en lyckad.
 - En bild eller film i fel form beskärs utan besked: skicka rätt form.
-- API:t drar utvecklarprojektets krediter (0,01 dollar styck), inte appens. Nyckeln ligger i
-  `filmen/.env.local` och läses bara av `filmen/runway-api.ts`, som lägger varje anrop (skillen
-  `bestalla-film`).
+- API:t drar det valda utvecklarprojektets krediter (0,01 dollar styck). Casino är förvalt och
+  `--profil scoutgaming` väljer Scoutgaming. `filmen/runway-api.ts` läser kontots nyckel enligt
+  `filmen/AGENTS.md` och lägger varje anrop (skillen `bestalla-film`).
 - Priset ett anrop prövas mot står i pristabellen `filmen/fullmakt.json` (`prices`). En modell
   eller ett format utan rad där går inte att lägga: skriv in raden med källan när prislistan är läst. Detsamma gäller
   ett fält i `body` som tabellen inte vet vad det kostar (`BODY_FIELDS` i `filmen/fullmakt.ts`, till exempel `mode`,

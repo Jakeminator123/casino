@@ -1,4 +1,4 @@
-// Beställ (the studio's page /studio/bestall/): the paid calls as the API key's ledger has them
+// Beställ (the studio's page /studio/bestall/): the paid calls as the shared ledger has them
 // (.runtime/runway-api/ledger.json, written only by filmen/runway-api.ts under the ledger's lock), with the newest balance
 // the ledger knows and the agents' day against the standing mandate (filmen/fullmakt.json). The lab server
 // answers GET /api/anrop with servePaidCalls (studion/server/server.ts). It only reads: it takes no lock, writes no file and asks
@@ -21,7 +21,9 @@ export type PaidKind = 'bild' | 'film' | 'modell' | 'annat';
  * Runway. osaker: written in the ledger without an answer, so it may have gone (filmen/runway-api.ts never sends it again).
  */
 export type PaidState = 'lagd' | 'hamtad' | 'misslyckad' | 'osaker';
-export type PaidCall = {
+/** A missing profile identifies the original Casino account, as in older API responses. */
+type Account = { profile?: 'scoutgaming' | 'okant' };
+export type PaidCall = Account & {
   name: string;
   what: string;
   kind: PaidKind;
@@ -51,16 +53,21 @@ export type PaidCalls = {
   /** Newest first. */
   calls: PaidCall[];
   /** The last balance known: the one the ledger's newest call left. */
-  balance: { credits: number; at: string } | null;
+  balance: (Account & { credits: number; at: string }) | null;
   mandate: PaidDay;
 };
 
-type Entry = DirectCall & { name?: unknown; what?: unknown; endpoint?: unknown; body?: unknown; taskId?: unknown; status?: unknown; finishedAt?: unknown; balanceAfter?: unknown };
+type Entry = DirectCall & { name?: unknown; what?: unknown; endpoint?: unknown; body?: unknown; taskId?: unknown; status?: unknown; finishedAt?: unknown; balanceAfter?: unknown; profile?: unknown };
 
 const KIND: [RegExp, PaidKind][] = [[/image_to_mesh|_to_3d/, 'modell'], [/_to_video/, 'film'], [/_to_image/, 'bild']];
 const kindOf = (endpoint: unknown): PaidKind => KIND.find(([re]) => re.test(String(endpoint ?? '')))?.[1] ?? 'annat';
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const amount = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+
+function account(profile: unknown): Account {
+  if (profile === undefined || profile === 'casino') return {};
+  return { profile: profile === 'scoutgaming' ? 'scoutgaming' : 'okant' };
+}
 
 function stateOf(entry: Entry): PaidState {
   if (entry.status === 'HÄMTAD') return 'hamtad';
@@ -72,6 +79,7 @@ function callOf(entry: Entry, timeZone: string): PaidCall {
   const cost = amount(entry.cost), unsent = !!entry.error && !entry.taskId;
   const model = (entry.body as { model?: unknown } | null)?.model;
   return {
+    ...account(entry.profile),
     name: text(entry.name), what: text(entry.what), kind: kindOf(entry.endpoint), model: typeof model === 'string' ? model : null,
     at: text(entry.requestedAt), day: dayOf(text(entry.requestedAt), timeZone), state: stateOf(entry),
     credits: cost ?? (unsent ? 0 : amount(entry.expectCredits) ?? 0), settled: cost !== null || unsent,
@@ -80,11 +88,11 @@ function callOf(entry: Entry, timeZone: string): PaidCall {
 }
 
 /** The newest balance a call left behind: its balanceAfter, at the moment it ended (or was placed). */
-function ledgerBalance(entries: readonly Entry[]): { credits: number; at: string } | null {
-  let newest: { credits: number; at: string } | null = null;
+function ledgerBalance(entries: readonly Entry[]): PaidCalls['balance'] {
+  let newest: PaidCalls['balance'] = null;
   for (const e of entries) {
     const credits = amount(e.balanceAfter), at = text(e.finishedAt) || text(e.requestedAt);
-    if (credits !== null && at && (!newest || Date.parse(at) >= Date.parse(newest.at))) newest = { credits, at };
+    if (credits !== null && at && (!newest || Date.parse(at) >= Date.parse(newest.at))) newest = { credits, at, ...account(e.profile) };
   }
   return newest;
 }
