@@ -57,8 +57,9 @@ Varje mapp har en README; en mapps egen `AGENTS.md` har bara det som gäller dä
 
 Bara de här är regler. Allt annat i repot är arbetssätt och får ändras när det hindrar.
 
-1. **Pengar och nätet.** Inget betalt anrop (Runway, Meshy, OpenAI, RunPod) utan hans ja i chatten: förbered anropen,
-   säg kostnaden och vänta. Ramarna säger hur långt ett ja räcker och ersätter det inte: fullmakten för anropen till
+1. **Pengar och nätet.** Ett betalt anrop (Runway, Meshy, OpenAI, RunPod) inom sin ram lägger agenten själv, och säger
+   efteråt vad det kostade (Jakob 2026-12-02: "Lösgör regeln väldigt mycket ang köp"). Över ramen, och för en tjänst
+   utan ram, krävs hans ja i chatten: förbered anropen, säg kostnaden och vänta. Ramarna: fullmakten för anropen till
    Runway (`filmen/AGENTS.md`, talen i `filmen/fullmakt.json`), den externa granskaren högst 5 USD per tolv timmar
    (`domen/domare/extern-domare.ts`), RunPod högst 50 USD per dygn. Ingen deploy, uppladdning eller radering
    hos Vercel utan hans ord, ett ja per gång. Push till GitHub är ingen sådan publicering.

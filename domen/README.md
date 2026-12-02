@@ -39,7 +39,7 @@ Kommandona körs från repots rot.
   `slask/domen/domare/<prov>/`. Python-miljön lånas av mätningen (`../live-bj/python/`). En fil som inte verkligen
   ligger i repot utanför `live-bj/` och `private/`, med ett enda namn på disken (`../lagret/may-leave.ts`), läses bara
   med `--ut` som verkligen ligger inne i `live-bj/rutor/` (testet `tester/underlag.test.ts`).
-- För en extra granskning med OpenAI visar `node domen/domare/extern-domare.ts <provmapp> --torr` bildurvalet och kostnaden lokalt. Det betalda anropet kräver Jakobs ja i chatten. Sparade omdömen går att öppna under **Granskarens ord** i Granska.
+- För en extra granskning med OpenAI visar `node domen/domare/extern-domare.ts <provmapp> --torr` bildurvalet och kostnaden lokalt. Den görs på Jakobs begäran, och det betalda anropet ryms i taket på 5 USD per tolv timmar (rotens regel 1). Sparade omdömen går att öppna under **Granskarens ord** i Granska.
 - **Kortet i en levererad film** (skillen `granska-film`): `node domen/domare/kortet-mot-dockan.ts <film.mp4> --docka
   <dockfilm.mp4> --rorelse <rorelse.json>` jämför filmens kort med dockans i samma ögonblick och skriver `kortet.json`
   och blad med de varnade rutorna i `slask/domen/domare/<provet>/kortet/`. En varning säger var granskaren ska

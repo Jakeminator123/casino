@@ -111,7 +111,8 @@ Utan `--ankarklipp` görs en film mellan stillbilder utan referensfilm; det sät
 
 ## Det betalda
 
-Regel 1 i rotens `AGENTS.md`: säg kostnaden ur `kostnad.json` och vänta på hans ja. Priserna tas ur pristabellen
+Regel 1 i rotens `AGENTS.md`: anropen inom fullmakten (`filmen/fullmakt.json`, per anrop och per dygn) lägger
+huvudagenten själv och säger kostnaden ur `kostnad.json` efteråt; ett större väntar på hans ja. Priserna tas ur pristabellen
 `filmen/fullmakt.json`; efter ett prisbyte skrivs anropen igen med `--steg 6`, annars vägrar
 klienten dem. Huvudagenten lägger anropen från
 repots rot, i ordningen i `kostnad.json`: `node filmen/runway-api.ts place <anrop.json>`, sedan

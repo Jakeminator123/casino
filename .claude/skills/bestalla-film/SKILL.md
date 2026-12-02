@@ -9,7 +9,8 @@ Kommandon körs från repots rot. Vilken modell, vilka fält och vad proven har 
 
 ## Ramarna
 
-- **Betalt** är regel 1 i rotens `AGENTS.md`: förbered anropen, säg kostnaden och vänta på hans ja i chatten.
+- **Betalt** är regel 1 i rotens `AGENTS.md`: ett anrop inom fullmakten (`filmen/fullmakt.json`) lägger du själv och
+  säger kostnaden efteråt; ett större förbereder du, säger kostnaden och väntar på hans ja i chatten.
   Huvudagenten lägger dem. Läs saldot först (`node filmen/runway-api.ts org`, gratis).
 - **En tagning per klipp,** och en ny bara av det som föll. Ett oprövat sätt prövas med ett anrop innan fler görs.
 - **Det som återanvänds i ett betalt anrop** (en ankarbild, en styrbild) är först sett och godkänt.
