@@ -37,7 +37,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Karta öppnas på Bordet. Välj vilka enskilda kort som finns kvar hos dealern och på plats 1–7. En insamling går från A1 via de valda korten till slasken och A1S. Exemplet med två hos dealern och två på plats 7 använder samma rörelse som andra uppställningar. Den delen av svepet som går till plats 7 är omriktad. Under bordet går varje giv eller gest att öppna för precis den valda platsen.
 - Karta → Rundan öppnar Viktor. Välj kortantal hos dealern och på varje plats och följ samma kort från öppningsgiven till slasken. Kartan visar rörelsens ankare, uppmätta skarvhopp och kontrollerar varje kort i varje insamlingsruta. Provet gäller en hand per plats med digitala insatser. Split saknar egna kortplatser.
 - Rundprovet med Viktor har spelat 216 kombinationer med dealern, plats 1 och plats 5, plus ett fullsatt bord med 56 kort. Alla kort nådde slasken och de gemensamma ankarpunkterna möttes med 0 mm avvikelse. Kör om med `node studion/verktyg/prova-rundkort.ts viktor`.
-- Helrundan med två kort till alla sju spelare och Viktor finns från kamera 4 i tre personfilmer och 53 småklipp. Dockinspelningen med sju kort var har 162 småklipp. Vid två kort på plats 4 och fem på plats 5 kan upptagen och slasksläppet spelas som tre klipp. De tre personfilmerna finns även som en sammanhängande film på 65 sekunder. Dockan kan lyfta tre marker både ut och in på alla sju platser och visa varje spelare med pekfingret. [Filmerna och deras skarvar](filmen/VIKTOR.md).
+- Grunddockan har motsvarigheter till alla 149 olika rörelser som används i Viktors filmmanus från kamera 4. Personfilmen med två kort till alla sju spelare och Viktor tar 65 sekunder och finns i 53 småklipp med tom slask i början. För marker finns 14 personklipp, en utbetalning och ett intag vid varje plats. Personfilmerna täcker nu 18 av 22 familjer. Av de tolv godkända nya filmerna har Runway levererat de två markerfilmerna och första fortsättningen på 56-kortsrundan. [Filmerna och deras skarvar](filmen/VIKTOR.md).
 - Personens filmväg använder samma runda. Den filmar igenom en gång och delar vid en verklig viloställning, A1, A1V eller A1S. De båda delarna får samma ankarbild och kortläge i skarven. [Viktors levererade personfilmer och återstående rörelser](filmen/VIKTOR.md).
 - Dockorna står vid bordet. Kortens höjd över filten, kamerorna och ankarena är desamma. Den skattade höjden från golv till filt är 1,05 m. Sidobilden i provet visar Viktors ställning.
 - Vägen direkt hem till vilan efter sista kortet (2026-12-01): handen går hem på 0,5–1,4 s i stället för över skon,
@@ -90,7 +90,7 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Frasse: armen går 2 cm in i bålen genom hela hans giv, och tummen går genom kortet i tre rutor efter handbytet.
 - Filmer från alla sju kameror, och efterarbetet för en hel film: utskärningen och riktiga kort.
 
-**Pengar:** Runway 2 914 krediter (1 013 använda 2026-11-30), Meshy 363. Ramarna står i `AGENTS.md`.
+Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts org`. Ramarna står i `AGENTS.md`. Senast antecknade Meshy-saldo var 363 krediter.
 
 ## För agenterna
 
