@@ -68,10 +68,12 @@ function useSpel(giv: Giv | null, film: Film | null, varUrl: string, start: numb
       void (async () => {
         for (;;) {
           const k0 = s.want, f = filmRef.current, v = varRef.current;
-          if (!v) break;
-          await Promise.all([stall(v, mittI(k0, giv.fps)), f && film ? stall(f, mittI(filmRuta(giv, film, k0), film.fps)) : null]);
+          // Without our view yet (the doll's recording is being made) the Youtube film still stands on the frame's
+          // moment; klar is set only when both show it.
+          if (!v && !(f && film)) break;
+          await Promise.all([v ? stall(v, mittI(k0, giv.fps)) : null, f && film ? stall(f, mittI(filmRuta(giv, film, k0), film.fps)) : null]);
           if (s.token !== tok) return;
-          if (s.want === k0) { setKlar(k0); break; }
+          if (s.want === k0) { if (v) setKlar(k0); break; }
         }
         s.busy = false;
       })();
@@ -227,11 +229,9 @@ function Scen({ data, fraga }: { data: Spegling & { film: Film }; fraga: string 
   const n = giv.rutor, k = spel.ruta;
 
   const filmVideo = <video ref={spel.filmRef} src={data.film.url} muted playsInline preload="auto" className="absolute max-w-none" style={crop} />;
-  const varVideo = vy ? (
-    <video key={vy.url} ref={spel.varRef} src={vy.url} muted playsInline preload="auto" className="absolute inset-0 size-full" />
-  ) : (
-    <div className="absolute inset-0 grid place-items-center bg-black/60 px-6 text-center text-sm text-soft">{giv.fel ?? "Dockans inspelning görs just nu."}</div>
-  );
+  // Without our view the Youtube film shows alone, and a line over it says why: never a dark cover over the whole picture.
+  const varVideo = vy ? <video key={vy.url} ref={spel.varRef} src={vy.url} muted playsInline preload="auto" className="absolute inset-0 size-full" /> : null;
+  const saknas = vy ? null : (giv.fel ?? "Dockans inspelning görs just nu.");
   const namn = (text: string) => <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-black/55 px-1.5 py-0.5 text-2xs text-soft">{text}</span>;
   // Vår vy: det som finns, och dockans inspelning som en rad som inte går att välja medan den görs eller när den föll.
   const dockan = giv.filmas ? "görs nu" : giv.fel ? "föll" : null;
@@ -243,7 +243,7 @@ function Scen({ data, fraga }: { data: Spegling & { film: Film }; fraga: string 
       full
       actions={
         <>
-          <Select size="sm" aria-label="Rörelse" className="w-44" value={giv.id} onChange={(id) => { setGivId(id); setVarId(null); }} options={data.givar.map((g) => ({ value: g.id, label: g.namn }))} />
+          <Select size="sm" aria-label="Rörelse" className="w-44 lg:w-72" value={giv.id} onChange={(id) => { setGivId(id); setVarId(null); }} options={data.givar.map((g) => ({ value: g.id, label: g.namn }))} />
           <Select size="sm" aria-label="Vår vy" className="w-32" value={vy?.id ?? "dockan"} onChange={setVarId} options={vyer} />
         </>
       }
@@ -269,7 +269,13 @@ function Scen({ data, fraga }: { data: Spegling & { film: Film }; fraga: string 
             >
               {varVideo}
               {bredvid ? namn("Vår vy") : null}
+              {bredvid && saknas ? <div className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-soft">{saknas}</div> : null}
             </div>
+            {!bredvid && saknas ? (
+              <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4">
+                <span role="status" className="rounded-md bg-black/75 px-3 py-1.5 text-center text-sm text-soft backdrop-blur-sm">{saknas}</span>
+              </div>
+            ) : null}
             {bredvid ? null : (
               <div aria-hidden className="pointer-events-none absolute inset-y-0" style={{ left: `${delning * 100}%` }}>
                 <div className="absolute inset-y-0 -left-px w-0.5 bg-brass/80" />
@@ -284,7 +290,8 @@ function Scen({ data, fraga }: { data: Spegling & { film: Film }; fraga: string 
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-surface px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-1">
             <IconButton label="En ruta bak" kbd="←" icon={<ChevronLeft />} onClick={() => spel.steg(-1)} />
-            <IconButton label={spel.spelar ? "Paus" : "Spela"} kbd="Mellanslag" variant="secondary" icon={spel.spelar ? <Pause /> : <Play />} onClick={() => (spel.spelar ? spel.paus() : void spel.spela())} />
+            {/* Our video sets the pace while playing: without it there is nothing to play, only frames to step through. */}
+            <IconButton label={spel.spelar ? "Paus" : "Spela"} kbd="Mellanslag" variant="secondary" disabled={!vy} icon={spel.spelar ? <Pause /> : <Play />} onClick={() => (spel.spelar ? spel.paus() : void spel.spela())} />
             <IconButton label="En ruta fram" kbd="→" icon={<ChevronRight />} onClick={() => spel.steg(1)} />
           </div>
           <SegmentedControl size="sm" label="Fart" value={String(spel.fart)} onChange={(x) => spel.setFart(Number(x))} options={FARTER} />

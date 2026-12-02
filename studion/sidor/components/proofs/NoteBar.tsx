@@ -106,10 +106,14 @@ export function NoteBar({ notes, proof, file, className, question }: { notes: Pr
     </div>
   ) : null;
 
+  // A take he is asked about: the question and its answer on one line, with buttons large enough to be the page's main
+  // action. Elsewhere (his own opinion, a comparison) they stay small.
+  const big = Boolean(question);
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5">
       {question ? <p className="text-sm font-medium text-ink">{question}</p> : null}
-      <div role="group" aria-label={file ? "Ditt ord om filen" : "Ditt ord om provet"} className="flex flex-wrap items-center gap-1">
+      <div role="group" aria-label={file ? "Ditt ord om filen" : "Ditt ord om provet"} className={cn("flex flex-wrap items-center", big ? "gap-1.5" : "gap-1")}>
         {/* Jakob 2026-11-18: "Jag förstår inte riktigt vilket alternativ jag ska välja": the buttons are his own opinion, never a task. */}
         {file ? <span className="mr-1 text-xs text-dim">{question ? (note ? "Ditt svar" : "Att bedöma") : "Din åsikt (frivilligt)"}</span> : null}
         {CHOICES.map(({ value, icon: Icon }) => {
@@ -123,7 +127,8 @@ export function NoteBar({ notes, proof, file, className, question }: { notes: Pr
               title={on ? `${CHOICE_WORD[value]} (klicka för att ta bort)` : CHOICE_WORD[value]}
               onClick={() => void save(on ? null : value, writing ? draft : (note?.text ?? ""))}
               className={cn(
-                "inline-flex h-6 items-center gap-1 rounded-sm border px-1.5 text-2xs font-medium transition-colors duration-150 disabled:opacity-50 [&_svg]:size-3",
+                "inline-flex items-center rounded-sm border font-medium transition-colors duration-150 disabled:opacity-50",
+                big ? "h-8 gap-1.5 px-3 text-sm [&_svg]:size-4" : "h-6 gap-1 px-1.5 text-2xs [&_svg]:size-3",
                 on ? (value === "bra" ? "border-[#6cc595]/60 bg-[#6cc595]/12 text-[#8fd8b0]" : "border-[#ef8b8b]/60 bg-[#ef8b8b]/12 text-[#f3a5a5]") : "border-line text-dim hover:border-line-strong hover:text-ink",
               )}
             >
@@ -139,11 +144,12 @@ export function NoteBar({ notes, proof, file, className, question }: { notes: Pr
               setDraft(note?.text ?? "");
               setWriting(true);
             }}
-            className="inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-2xs font-medium text-dim transition-colors hover:text-ink disabled:opacity-50 [&_svg]:size-3"
+            className={cn("inline-flex items-center rounded-sm font-medium text-dim transition-colors hover:text-ink disabled:opacity-50", big ? "h-8 gap-1.5 px-2 text-sm [&_svg]:size-4" : "h-6 gap-1 px-1.5 text-2xs [&_svg]:size-3")}
           >
             <MessageSquare /> {note?.text ? "Ändra kommentar" : "Kommentera"}
           </button>
         ) : null}
+      </div>
       </div>
       {writing ? (
         <div className="flex flex-col gap-1.5">

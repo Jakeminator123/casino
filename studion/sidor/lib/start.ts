@@ -1,17 +1,7 @@
-// What the start page shows (components/start/StartView.tsx): the chain from a picture to a film, as the root PROJEKTET.md
-// has it, with the workshops that do each step, and one tile per workshop. Names only: what each is for stands in the
-// glossary (lib/words.ts), not on the page (studion/AGENTS.md, "Studion visar, den förklarar inte"). Data only. The
-// menu (components/shell/Rail.tsx) has the same workshops in the same order.
-import type { WorkshopId } from "./workshops.ts";
-
-export type Tile = {
-  name: string;
-  href: string;
-  icon: "users" | "doll" | "film" | "review" | "map" | "images" | "ruler" | "scene" | "live" | "decisions" | "library";
-  /** A workshop with a server of its own, started when its page opens. */
-  workshop?: WorkshopId;
-};
-
+// The chain from a picture to a film on the start page (components/start/StartView.tsx), as the root PROJEKTET.md has
+// it, with the workshops that do each step. Names only: what each is for stands in the glossary (lib/words.ts), not on
+// the page (studion/AGENTS.md, "Studion visar, den förklarar inte"). Data only. The workshops themselves are the menu's
+// (components/shell/Rail.tsx).
 type Where = { name: string; href: string };
 export type ChainStep = { nr: number; name: string; where: Where[] };
 
@@ -27,16 +17,4 @@ export const START_CHAIN: readonly ChainStep[] = [
   { nr: 5, name: "Filmen", where: [BESTALL] },
   { nr: 6, name: "Granskningen", where: [{ name: "Granska", href: "/granska/" }] },
   { nr: 7, name: "Utskärningen", where: [{ name: "Granska", href: "/granska/" }] },
-];
-
-export const START_TILES: readonly Tile[] = [
-  { name: "Avatarer", href: "/avatarer/", icon: "users" },
-  { name: "Dockan", href: "/dockan/", icon: "doll", workshop: "editorn" },
-  { name: "Beställ", href: "/bestall/", icon: "film" },
-  { name: "Granska", href: "/granska/", icon: "review" },
-  { name: "Karta", href: "/karta/", icon: "map" },
-  { name: "Mått", href: "/matt/", icon: "ruler" },
-  { name: "Scenen", href: "/scenen/", icon: "scene" },
-  { name: "Spegla", href: "/spegla/", icon: "live" },
-  { name: "Biblioteket", href: "/bibliotek/", icon: "library" },
 ];

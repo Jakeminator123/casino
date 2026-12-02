@@ -38,7 +38,8 @@ function Frame({ id, actions }: { id: WorkshopId; actions?: ReactNode }) {
     <Page
       title={words.title}
       full
-      status={state ? <span>går</span> : error ? <span className="text-[#ef8b8b]">svarar inte</span> : <span>startar …</span>}
+      // Running is the normal state and says nothing beside the title; only starting and failing do.
+      status={state ? null : error ? <span className="text-[#ef8b8b]">svarar inte</span> : <span>startar …</span>}
       actions={
         <>
           {actions}

@@ -21,8 +21,12 @@ canvas:active{cursor:grabbing}
 .error{color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 10px}
 fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;padding:8px 10px 10px;min-width:0}
 legend{color:var(--acc);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:0 6px}
-label.row{display:grid;grid-template-columns:104px 1fr 56px;align-items:center;gap:8px;margin:5px 0}
-label.row.two{grid-template-columns:104px 1fr}
+/* minmax(0,1fr): a long word in a button wraps inside the panel instead of pushing the panel wider than the window */
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) 56px;align-items:center;gap:8px;margin:5px 0}
+.row.two{grid-template-columns:104px minmax(0,1fr)}
+/* a choice with many long names: its name over it, and the buttons two to a row */
+.stack{display:grid;gap:4px;margin:8px 0 6px}
+.stack .seg.rows{grid-template-columns:repeat(2,minmax(0,1fr))}
 label.row output{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
 label.check{display:flex;gap:8px;align-items:center;margin:5px 0}
 input[type=range]{width:100%;accent-color:var(--acc)}
@@ -31,9 +35,11 @@ select,input[type=text]{width:100%}
 button{cursor:pointer}button:hover{border-color:var(--acc)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:4px 0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:4px 0}
 .seg.rows{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
-.seg button{padding:6px 4px}
+/* A whole word still sets a column's least width where the columns may grow (the rooms, 1fr); where they may not
+   (minmax(0,1fr)) a word too long for its button breaks inside it. */
+.seg button{padding:6px 4px;overflow-wrap:break-word;line-height:1.25}
 .seg button[aria-pressed=true]{background:var(--acc);color:#1a1404;border-color:var(--acc);font-weight:600}
 /* a control that does nothing right now (sida.ts sync): the felt's colour under a Runway cloth */
 .rests{opacity:.4}.rests button,.rests input{cursor:default}.rests button:hover{border-color:var(--line)}

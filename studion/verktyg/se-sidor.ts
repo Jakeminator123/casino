@@ -17,7 +17,8 @@
 //   - A run whose lock was taken over learns it at its next pulse (false) and stops; it never removes another's lock.
 // Nothing that saves is pressed by this tool; a list presses only what sets view state. It does not start the lab server.
 //
-//   node studion/verktyg/se-sidor.ts <lista.json> <utmapp> [--vad "<vad>"] [--vem <namn>] [--minuter <n>]
+//   node studion/verktyg/se-sidor.ts <lista.json> <utmapp> [--vad "<vad>"] [--vem <namn>] [--minuter <n>] [--port <n>]
+//   --port: a lab server of a worktree (node studion/server/server.ts --port 4331) instead of his own on 4319.
 //   lista.json: [{name, url (after http://127.0.0.1:4319), wait (ms, default 2500), width, height,
 //                 clicks: [{sel, text, wait}], facts: "<js expression>"}]
 import {spawn, execFileSync} from 'node:child_process';
@@ -26,7 +27,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {REPO, SLASK} from '../server/slask.ts';
 
-export const LAB = 'http://127.0.0.1:4319';
+/** The lab looked at: his own, or a worktree's test server (--port, set once before anything is looked at). */
+export let LAB = 'http://127.0.0.1:4319';
 const LOCK_NAME = 'gpu-och-headless.lock';
 /**
  * The checkout every worktree of a repo shares: the main one. A worktree's .git is a file that names its own folder
@@ -211,11 +213,18 @@ async function look(list: Item[], out: string, say: (line: string) => void, puls
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
+  // --port is read before the other flags take their words, so that a bare --port at the end is said, not ignored.
+  const portGiven = args.includes('--port'), port = flag('--port');
   const what = flag('--vad') ?? 'ser på labbsidor', who = flag('--vem') ?? 'labbtitt', minutes = Number(flag('--minuter') ?? 3);
   const [listFile, out] = args;
   const say = (line: string) => console.log(line);
   try {
-    if (!listFile || !out || args.length !== 2) throw Error('Använd: node studion/verktyg/se-sidor.ts <lista.json> <utmapp> [--vad "<vad>"] [--vem <namn>] [--minuter <n>]');
+    if (!listFile || !out || args.length !== 2) throw Error('Använd: node studion/verktyg/se-sidor.ts <lista.json> <utmapp> [--vad "<vad>"] [--vem <namn>] [--minuter <n>] [--port <n>]');
+    if (portGiven) {
+      const n = Number(port);
+      if (!port || !/^\d+$/.test(port) || n < 1024 || n > 65535 || n === PORT) throw Error(`--port ska vara labbserverns port, till exempel 4331: ${port ?? 'inget tal'}`);
+      LAB = `http://127.0.0.1:${n}`;
+    }
     if (!existsSync(listFile)) throw Error(`listan finns inte: ${listFile}`);
     const list = parseList(readFileSync(listFile, 'utf8'));
     const line = lockLine(who, what, minutes, new Date());

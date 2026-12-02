@@ -16,7 +16,8 @@ export function Kortplan({ platser, visa, etikett, platsval }: {
   platser: Kortplats[]; visa: (p: Kortplats) => Kortbild | null; etikett: string; platsval?: Platsval;
 }) {
   const g = kortplan;
-  return <div className="relative w-full overflow-hidden rounded-lg bg-well">
+  // The table on the panel's own ground: no dark box around the half circle.
+  return <div className="relative w-full overflow-hidden rounded-lg">
     <svg viewBox={`${g.x} ${g.z} ${g.bredd} ${g.djup}`} className="block h-auto w-full" role="group" aria-label={etikett}>
       <path d={g.filt} fill="#22463e" stroke="#705740" strokeWidth={2*g.reling} strokeLinejoin="round" />
       <path d={g.filt} fill="#22463e" />

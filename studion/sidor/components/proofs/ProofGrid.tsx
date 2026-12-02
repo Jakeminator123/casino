@@ -24,7 +24,8 @@ const STANDING_TONE = { waiting: "bg-brass/90 text-brass-ink", done: "bg-godkand
 
 type Card = { proof?: string; answer: unknown };
 
-function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; said: number; stand: ReviewState; shared: boolean; onRemove: (p: Proof) => void }) {
+/** A proof as a card; without onRemove (the start page) it has no delete button. */
+export function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; said: number; stand: ReviewState; shared: boolean; onRemove?: (p: Proof) => void }) {
   const cover = coverOf(proof);
   const films = proof.files.filter((f) => f.kind === "video").length;
   const { name: title, rest } = splitLabel(proofTitle(proof));
@@ -62,13 +63,15 @@ function ProofCard({ proof, said, stand, shared, onRemove }: { proof: Proof; sai
           </span>
         </div>
       </Link>
-      <IconButton
-        label="Radera provet"
-        icon={<Trash2 />}
-        size="sm"
-        onClick={() => onRemove(proof)}
-        className="absolute right-2 top-2 bg-black/60 text-soft opacity-0 backdrop-blur-sm transition-opacity hover:text-[#ef8b8b] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
-      />
+      {onRemove ? (
+        <IconButton
+          label="Radera provet"
+          icon={<Trash2 />}
+          size="sm"
+          onClick={() => onRemove(proof)}
+          className="absolute right-2 top-2 bg-black/60 text-soft opacity-0 backdrop-blur-sm transition-opacity hover:text-[#ef8b8b] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
+        />
+      ) : null}
     </div>
   );
 }

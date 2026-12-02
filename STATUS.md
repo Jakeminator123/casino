@@ -311,4 +311,3 @@ granskare som letade fel. Det granskaren fann rättas; allt arbete går in.
 - Fullmaktens dagstak räknas ur en liggare per dator: huvudkopians, som alla arbetskopior (`git worktree`) delar. En
   annan dator eller en egen klon med samma nyckel har sin egen liggare och sitt eget dygn. En uppgift i ett anrop som
   pristabellen inte känner (något annat än modell, format, kvalitet, längd, filmerna och `outputCount`) prissätts inte.
-- Beställ visar varje anrops egen beskrivning, med filnamn i.

@@ -22,6 +22,8 @@ export async function getMeasures(): Promise<Measures> {
 
 /** Columns that only say where a number stands in the code. */
 const SOURCE_COLUMNS = new Set(["Källa", "Fil", "Hur", "Läst"]);
+/** A column MATT.md names for the agents, said to him as the studio speaks to him ("du", and never a verdict word). */
+const COLUMN_WORDS: Record<string, string> = { "Jakobs dom": "Din bedömning" };
 /** A code span that names a file, a folder or a command (the other code spans are words, shown as words). */
 const FILE_LIKE = /[/\\]|\.(?:ts|json|md|py|yaml|glb|blend)\b|^node\b|--/;
 
@@ -67,7 +69,7 @@ export function measureSections(blocks: readonly Block[]): Section[] {
     if (b.typ === "tabell") {
       const keep = b.huvud.map((h, i) => (SOURCE_COLUMNS.has(h) ? -1 : i)).filter((i) => i >= 0);
       if (keep.length < 2) continue;
-      here.blocks.push({ typ: "tabell", huvud: keep.map((i) => b.huvud[i]), rader: b.rader.map((r) => keep.map((i) => plainCell(r[i] ?? ""))) });
+      here.blocks.push({ typ: "tabell", huvud: keep.map((i) => COLUMN_WORDS[b.huvud[i]] ?? b.huvud[i]), rader: b.rader.map((r) => keep.map((i) => plainCell(r[i] ?? ""))) });
     } else here.blocks.push({ ...b, text: plainText(b.text) });
   }
   // A heading with no table after it before the next heading or the part's end says nothing on its own.

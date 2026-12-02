@@ -2,12 +2,13 @@
 
 // Beställ (/bestall/): the paid calls to Runway, read from the shared ledger (lib/calls.ts, GET /api/anrop). Over them
 // three numbers: the last balance known, what is left of the agents' day under the standing mandate, and how many calls
-// are placed and wait to be collected. Then every call, newest first, a day at a time: what it was for, what it made, when,
-// and what it cost. The page only reads, when it opens and when its tab comes back into view: nothing here places,
+// are placed and wait to be collected. Then every call, newest first, a day at a time (the older days folded): what it was
+// for, in words without file names, what it made, when, and what it cost. The page only reads, when it opens and when its tab comes back into view: nothing here places,
 // approves or pays a call.
+import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { asApiError, getPaidCalls, type ApiError } from "../../lib/api.ts";
-import { KIND_WORD, ON_WORD, STATE_TONE, STATE_WORD, accountWord, byDay, credits, dayWord, modelWord, timeWord, totalCredits, waitingCalls, type PaidCall, type PaidCalls, type PaidDay } from "../../lib/calls.ts";
+import { KIND_WORD, ON_WORD, STATE_TONE, STATE_WORD, accountWord, byDay, credits, dayWord, modelWord, plainWhat, timeWord, totalCredits, waitingCalls, type PaidCall, type PaidCalls, type PaidDay } from "../../lib/calls.ts";
 import { formatDay } from "../../lib/names.ts";
 import { Page } from "../shell";
 import { Badge, EmptyState, ErrorState, Skeleton, cn } from "../ui";
@@ -27,14 +28,15 @@ function dayNumber(day: PaidDay): { tal: string; ord: string; title?: string } {
 }
 
 function CallRow({ call }: { call: PaidCall }) {
-  const facts = [accountWord(call.profile), KIND_WORD[call.kind], call.model ? modelWord(call.model) : null, timeWord(call.at), ON_WORD[call.on]].filter(Boolean).join(" · ");
+  // The account only where it is not the casino's own (the balance over the list names it). The description without file
+  // names (studion/AGENTS.md, "Vanlig svenska i studion"), whole on hover where the row cuts it.
+  const facts = [call.profile ? accountWord(call.profile) : null, KIND_WORD[call.kind], call.model ? modelWord(call.model) : null, timeWord(call.at), ON_WORD[call.on]].filter(Boolean).join(" · ");
+  const what = plainWhat(call.what) || modelWord(call.name.replaceAll("-", " "));
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 px-4 py-2.5">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 px-4 py-2.5" title={what}>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-sm text-ink" title={call.what}>{call.what || call.name}</span>
-        <span className="truncate text-xs text-faint">
-          {facts} · <span className="font-mono">{call.name}</span>
-        </span>
+        <span className="truncate text-sm text-ink">{what}</span>
+        <span className="truncate text-xs text-faint">{facts}</span>
       </div>
       {call.state === "hamtad" ? <span /> : <Badge tone={STATE_TONE[call.state]}>{STATE_WORD[call.state]}</Badge>}
       <span
@@ -108,20 +110,25 @@ export function CallsView() {
           ))}
         </section>
 
-        {byDay(calls).map((group) => (
-          <section key={group.day} className="flex flex-col gap-3">
-            <h2 className="flex items-baseline gap-2 text-sm font-semibold uppercase tracking-widest text-faint">
-              {dayWord(group.day)}
-              <span className="text-xs font-normal normal-case tracking-normal tabular-nums">
-                {group.calls.length} anrop · {credits(group.credits)} krediter
-              </span>
-            </h2>
-            <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface shadow-inset">
+        {/* The newest day open, and a day with a call that waits to be collected; the older days folded under their sums. */}
+        {byDay(calls).map((group, i) => (
+          <details key={group.day} open={i === 0 || group.calls.some((c) => c.state === "lagd")} className="group/dag">
+            <summary className="w-fit cursor-pointer list-none text-faint hover:text-soft [&::-webkit-details-marker]:hidden">
+              {/* The day stays a heading inside the fold, so a screen reader still moves from day to day. */}
+              <h2 className="flex items-baseline gap-2 text-sm font-semibold uppercase tracking-widest">
+                <ChevronRight aria-hidden className="size-3.5 translate-y-0.5 transition-transform duration-150 group-open/dag:rotate-90" />
+                {dayWord(group.day)}
+                <span className="text-xs font-normal normal-case tracking-normal tabular-nums">
+                  {group.calls.length} anrop · {credits(group.credits)} krediter
+                </span>
+              </h2>
+            </summary>
+            <ul className="mt-3 flex flex-col divide-y divide-line rounded-lg border border-line bg-surface shadow-inset">
               {group.calls.map((call) => (
                 <CallRow key={`${call.name}@${call.at}`} call={call} />
               ))}
             </ul>
-          </section>
+          </details>
         ))}
         {readable && !calls.length ? <EmptyState title="Inga betalda anrop ännu" /> : null}
       </div>

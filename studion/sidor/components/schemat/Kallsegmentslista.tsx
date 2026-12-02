@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {useEffect, useMemo, useState} from "react";
-import {Search} from "lucide-react";
+import {Play, Search} from "lucide-react";
 import {Badge, Button, ErrorState, Select, Skeleton, Switch, TextField, buttonClasses} from "../ui";
 import {KALLOR, KROPPSDEL, SAKERHET, filmtid, filtreraKallsegment, kategorinamn, kortplats, lasKallsegment, oppnaKallsegment, type Kallsegment} from "@/lib/kallsegment";
 import {medLivsval} from "@/lib/workshops";
@@ -57,7 +57,7 @@ export function Kallsegmentslista({params, satt, round, retry}: {
             {resultat.slice(början, början + PER_SIDA).map(s => {
               const href = oppnaKallsegment(s), plats = kortplats(s);
               return (
-                <li key={s.id} className="grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center">
+                <li key={s.id} className="grid gap-2 px-4 py-3 transition-colors hover:bg-raised/40 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center">
                   <div>
                     <div className="font-medium text-ink">{kategorinamn(s.kat)}{plats ? <span className="ml-2 text-sm text-dim">{plats}</span> : null}</div>
                     <div className="text-xs text-dim">{KALLOR[s.kalla]} · {KROPPSDEL[s.hand]} · <span className="tabular-nums">{s.id}</span></div>
@@ -66,7 +66,8 @@ export function Kallsegmentslista({params, satt, round, retry}: {
                     <div className="text-sm text-ink tabular-nums">{filmtid(s.franSekund)}–{filmtid(s.tillSekund)}</div>
                     <div>{s.syns === null ? "Synlighet saknas" : Math.round(s.syns * 100) + " % synligt"} · {SAKERHET[s.saker] ?? s.saker}</div>
                   </div>
-                  {href ? <Link className={buttonClasses({variant:"secondary",size:"sm"})} href={medLivsval(href, params.get("liv"))} aria-label={`Öppna ${s.id} i Dockan`}>Öppna i Dockan</Link> : (
+                  {/* Quiet in every row, so that the list reads as segments and not as a column of buttons. */}
+                  {href ? <Link className={buttonClasses({variant:"quiet",size:"sm"})} href={medLivsval(href, params.get("liv"))} aria-label={`Öppna ${s.id} i Dockan`}><Play className="size-3.5" /> Öppna i Dockan</Link> : (
                     <div className="text-xs text-faint sm:max-w-52"><Badge>Saknas</Badge>{s.orsak ? <span className="ml-2">{s.orsak}</span> : null}</div>
                   )}
                 </li>

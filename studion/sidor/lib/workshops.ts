@@ -36,16 +36,5 @@ async function answer(response: Response | null, what: string): Promise<Workshop
   return body;
 }
 
-/** Whether the workshop's server answers, without starting it. */
-export const workshopState = async (id: WorkshopId) => answer(await fetch(labUrl(`/api/verkstader/${id}`)).catch(() => null), WORKSHOP_WORDS[id].running);
-
 /** Starts the workshop's server if it does not answer, and says how it went (the server waits up to 20 s for it). */
 export const startWorkshop = async (id: WorkshopId) => answer(await fetch(labUrl(`/api/verkstader/${id}`), { method: "POST" }).catch(() => null), WORKSHOP_WORDS[id].running);
-
-/** All the workshops at once, for the start page. */
-export async function workshopStates(): Promise<WorkshopState[]> {
-  const response = await fetch(labUrl("/api/verkstader")).catch(() => null);
-  if (!response?.ok) return [];
-  const body = (await response.json().catch(() => null)) as { workshops?: WorkshopState[] } | null;
-  return body?.workshops ?? [];
-}

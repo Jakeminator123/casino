@@ -83,9 +83,10 @@ function build() {
   // the table's size rebuilds the table, a moment after the slider rests
   let sizeTimer = 0; const tableSize = slider('Bordets storlek', 'tableSize', TABLE_SIZE.min, TABLE_SIZE.max, 0.05, '×', () => { clearTimeout(sizeTimer); sizeTimer = window.setTimeout(() => scene.rebuild(), 120); });
   group('Bord', choice('felt', [['green', 'Grön'], ['blue', 'Blå'], ['vin', 'Vinröd'], ['svart', 'Svart']]),
-    el('label', {className: 'row two'}, el('span', {textContent: 'Duk'}), choice('cloth', [['print', 'Kodens filt'], ...(Object.keys(RUNWAY_CLOTHS) as RunwayCloth[]).map(id => [id, RUNWAY_CLOTHS[id].name] as [RunwayCloth, string])])),
-    el('label', {className: 'row two'}, el('span', {textContent: 'Yta'}), choice('surface', [['painted', 'Målad'], ['photo', 'Fotomaterial'], ...(Object.keys(NATURES) as Nature[]).map(id => [id, NATURES[id].name] as [Nature, string])])),
-    el('label', {className: 'row two'}, el('span', {textContent: 'Underrede'}), choice('base', [['column', 'Pelare'], ['legs', 'Två ben']])),
+    // A row of buttons is a group named by its word, not a label: a click on a label's word would press its first button.
+    el('div', {className: 'stack', role: 'group', ariaLabel: 'Duk'}, el('span', {textContent: 'Duk'}), choice('cloth', [['print', 'Kodens filt'], ...(Object.keys(RUNWAY_CLOTHS) as RunwayCloth[]).map(id => [id, RUNWAY_CLOTHS[id].name] as [RunwayCloth, string])], undefined, true)),
+    el('div', {className: 'stack', role: 'group', ariaLabel: 'Yta'}, el('span', {textContent: 'Yta'}), choice('surface', [['painted', 'Målad'], ['photo', 'Fotomaterial'], ...(Object.keys(NATURES) as Nature[]).map(id => [id, NATURES[id].name] as [Nature, string])], undefined, true)),
+    el('div', {className: 'row two', role: 'group', ariaLabel: 'Underrede'}, el('span', {textContent: 'Underrede'}), choice('base', [['column', 'Pelare'], ['legs', 'Två ben']])),
     tableSize, el('label', {className: 'row two'}, el('span', {textContent: 'Logotext'}), logo),
     ...marks.map(m => m.row), el('div', {className: 'btns'}, button('Alla markeringar', () => scene.set({marks: 'all'})), button('Inga', () => scene.set({marks: 'none'}))),
     check('Mugghållare i relingen', 'cups'));

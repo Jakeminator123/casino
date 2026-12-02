@@ -21,6 +21,30 @@ export const credits = (n: number): string => Math.round(n).toLocaleString("sv-S
 /** A model as people read it: "kling_4" → "Kling 4". */
 export const modelWord = (model: string): string => model.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
+/**
+ * A word that names a file or a command, not a thing: a file name ("ut.mp4"), a path with two separators
+ * ("personen/bilder/spanish-guy"; one, as in "Danilo/Frasse" or "och/eller", is a word) or a command's flag ("--steg").
+ */
+const filelike = (word: string): boolean => {
+  const w = word.replace(/[,.;:!?]+$/, "");
+  return /\.(?:ts|json|md|py|mp4|png|jpe?g|webp|glb)$/i.test(w) || (w.match(/[/\\]/g)?.length ?? 0) >= 2 || /^--\S/.test(w);
+};
+/**
+ * What a call was for, in words (studion/AGENTS.md, "Vanlig svenska i studion"): a parenthesis that names a file, a path
+ * or a command's flag goes, as does such a word on its own. "Spanishguy (personen/bilder/spanish-guy), dockan" →
+ * "Spanishguy, dockan". A word at a time, so a long text costs no more than its length.
+ */
+export const plainWhat = (what: string): string =>
+  what
+    .replace(/\s*\(([^()]*)\)/g, (whole, inside: string) => (inside.split(/\s+/).some(filelike) ? "" : whole))
+    .split(/(\s+)/)
+    .filter((part) => !filelike(part))
+    .join("")
+    .replace(/\s+([,.;:])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .replace(/^./, (c) => c.toUpperCase());
+
 /** A calendar day ("2026-11-27") in words: "27 nov". Read at noon, so that the day is the same in every time zone. */
 export const dayWord = (day: string): string => formatDay(`${day}T12:00`) ?? day;
 

@@ -20,7 +20,8 @@ studion/
                        dockans inspelningar, en i taget, och säger varför en föll
     slask.ts           var studions slask ligger (slask/studion)
   verktyg/    se-sidor.ts (sidor i headless Chrome, under låset slask/studion/gpu-och-headless.lock i huvudkopians
-              slask: ett lås för alla arbetskopior, som den som arbetar håller med sin puls)
+              slask: ett lås för alla arbetskopior, som den som arbetar håller med sin puls; --port 4331 eller
+              4321 tittar på en arbetskopias server eller utvecklingsläge i stället för hans)
   tester/     adresserna (också det som ska vägras), servern som en webbläsare möter den (byte-intervall, ändelser,
               hjärtslaget, vilka som får skriva), vägarna, filmspelaren, Scenens förval, Bibliotekets små bilder,
               Node-versionen, städningen
@@ -40,7 +41,7 @@ Kommandona körs från repots rot, på Node `>=24.22.3 <25` (rotens `package.jso
 | `node studion/server/server.ts --port 4331` | en server på en annan port, för att pröva i en arbetskopia medan hans egen går |
 | `npm --prefix studion/sidor run build` | typkontrollerar och bygger sedan studion till `studion/sidor/out/`; vid typfel byggs inget |
 | `npm --prefix studion/sidor run types` | bara typkontrollen (skriver Nexts typer för sidorna först, så den går också före första bygget; väntar på ett bygge i samma mapp) |
-| `npm --prefix studion/sidor run dev` | studions sidor i utvecklingsläge på `127.0.0.1:4321`; allt annat skickas vidare till servern på 4319, och Beslut, hans ord, utseendena och Biblioteket skriver därifrån som från studion |
+| `npm --prefix studion/sidor run dev` | studions sidor i utvecklingsläge på `127.0.0.1:4321`; allt annat skickas vidare till servern på 4319, och Beslut, hans ord, utseendena och Biblioteket skriver därifrån som från studion. I en arbetskopia visar det kopians sidor med huvudkopians prov, anrop och mått (Dockan startas inte därifrån) |
 | `npm test` | alla tester i repot, offline och utan media |
 | `npm run check`, `npm run hooks:install` | kontrollen före push, och dess installation |
 | `npm run stada` | raderar studions del av slasken som inte har ändrats på tre dygn, utom `granska/` (`-- --torr` listar bara) |
@@ -59,7 +60,8 @@ skrivs först in i `SCRIPTS` i `server/adresser.ts`, sedan startas servern om, s
 
 Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut och Ordlista (`sidor/lib/words.ts`).
 
-- **Start**: det som väntar på hans dom och kedjan med verkstaden för varje steg.
+- **Start**: det som väntar på hans ord, som proven själva (samma kort som i Granska) och korten i Beslut; kedjan med
+  verkstaden för varje steg på en rad; de senaste proven han redan har svarat på. Verkstäderna själva står i menyn.
 - **Avatarer** (`GET /api/personer`): personerna med sina tre bilder, måtten ur bilderna och hur långt en ny dealer
   har kommit, samma som `python personen/ny_dealer.py <person> --lage` säger. Startar ingen körning.
 - **Dockan**: editorn ur `../dockan/` i en ram, med sin egen server som studion startar; ord i adressen går vidare
@@ -71,7 +73,8 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   Rundan (`GET /api/rundprov`) visar spelarnas tur, en runda där alla spelare spricker och omedelbar dealerblackjack. Välj kortantal per hand, klicka på ett stadium och stanna vid dess ankare. **Spela stegets inspelning** öppnar klippet för samma rörelse, klippt vid stegets slut. För insamlingen matchas även korten på bordet. Hela sekvensen och samma ögonblick går att öppna i Dockan. Digitala insatser och en hand per plats.
   Varje stegs `fore` och `efter` och varje inre handbytes `kortlage` kommer från den visade dockrutan. De anger kortens platser, händer, ryggar och slask. En oklar gräns har `sakert: false` och `friVaxling: false`. Samma lägen följer med i `rundfilm.json`.
   `node studion/verktyg/prova-rundkort.ts viktor` spelar alla 216 kortkombinationer med dealern, plats 1 och plats 5, och därefter ett fullsatt bord med 56 kort.
-- **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren. Sidan läser bara.
+- **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren, dag för dag med de
+  äldre dagarna ihopfällda; beskrivningen utan filnamn och anropets namn när musen står på raden. Sidan läser bara.
 - **Granska** (`GET /api/proofs`) öppnar kön **Att bedöma**. Talet i menyn räknar prov med något kvar att besvara. I `proof.json` anger `takes` vilka filer som väntar på Jakob. Övriga filer är jämförelseunderlag. En tom lista gör hela provet till underlag. Äldre prov utan lista behåller sin tidigare bedömning. En filfråga kan stå efter första meningen i dess `labels`. Bildrutor i kapitel använder filmens egen bildtakt från `fpsByFile` eller `film.fps`.
 - **Mått** (`GET /api/matt`): `../standarden/MATT.md`:s tal, lästa ur koden varje gång.
 - **Scenen**: 3D-sidan (`../scenen/`) i en ram; ett utseende sparas under ett namn (`/api/scene-presets`), och
