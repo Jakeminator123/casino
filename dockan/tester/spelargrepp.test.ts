@@ -4,7 +4,7 @@ import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import * as T from 'three';
 import {add, CARD, cross, dot, length, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
 import {dollNamed} from '../kropp/doll.ts';
-import {thumbBends, TUMME} from '../kropp/hand-rule.ts';
+import {handFaults, thumbBends, TUMME} from '../kropp/hand-rule.ts';
 import {loadFigure} from '../kropp/figure-model.ts';
 import {punktPaKortet} from '../kropp/korttumboj.ts';
 import {bilden, ensam, type Frame, type Motion} from '../editor/rorelse.ts';
@@ -99,6 +99,15 @@ for (const namn of ['grund','viktor','camila']) {
     const eget = las(prefix+'fler-danilo-dealern-kort-1.json');
     const mal = eget.frames[eget.rests!].card.c[2];
     assert.ok(Math.max(...eget.frames.map(f=>f.card.c[2]-mal)) < CARD.height/2 + 0.006);
+    // Danilos vänster reser kortet mot högern. I ruta 30 kastades handleden
+    // åt sidan och tillbaka när stödet bytte till lillfingret för en ruta.
+    for (let t = 29; t <= 31; t++) {
+      const {L, card} = eget.frames[t];
+      const inSteg = sub(L.w as Vec3, eget.frames[t-1].L.w as Vec3);
+      const utSteg = sub(eget.frames[t+1].L.w as Vec3, L.w as Vec3);
+      assert.ok(Math.max(length(inSteg), length(utSteg), length(sub(utSteg, inSteg))) < 0.035, 'vänster handled vid ruta '+t);
+      assert.deepEqual(handFaults(L.p as Vec3[], -1, null, card as Kort).filter(f => f.kind === 'kortet' || f.kind === 'filten'), []);
+    }
     const andra = las(prefix+'bytet-p4c2-danilo.json'), under = underFor('P4.C2');
     for (const f of andra.frames.slice(andra.edge[0]+3,andra.edge[1]+1)) {
       assert.ok(kortOver(f.card as Kort,under) < 0.001, 'kortkanten ska nå underlaget när fingrarna öppnas');
@@ -120,14 +129,19 @@ for (const namn of ['grund','viktor','camila']) {
       };
       for (const [file, frame] of [['bytet-p1-danilo',4], ['bytet-p2-danilo',8.5], ['bytet-p2-danilo',9],
         ['bytet-p2-danilo',12], ['bytet-p4c2-danilo',14], ['bytet-p4c2-danilo',27], ['bytet-p4c2-danilo',33],
-        ['bytet-p7-frasse',5], ['hem-till-bytet-p4-danilo',25.5]] as const) {
+        ['bytet-p7-frasse',5], ['hem-till-bytet-p4-danilo',25.5], ['fler-danilo-dealern-kort-1',30],
+        ['fler-danilo-dealern-kort-1',31]] as const) {
         const m = las(prefix+file+'.json'), f = bilden(ensam(m,4),frame/m.fps).frame;
         rig.pose({hip:m.hip as Vec3,shoulders:[f.R.s,f.L.s] as [Vec3,Vec3],looks:sub(f.g as Vec3,f.h as Vec3),
           arms:[f.R,f.L].map(h=>({shoulder:h.s as Vec3,elbow:h.e as Vec3,wrist:h.w as Vec3})),hands:[hand(f.R,1),hand(f.L,-1)]});
         rig.root.updateMatrixWorld(true);
         skin.skeleton.update();
         const {gap: right, tumstod, tumhud} = matHanden(skin,'Right',f);
-        if (file.startsWith('hem')) {
+        if (file === 'fler-danilo-dealern-kort-1') {
+          const vanster = matHanden(skin,'Left',f).gap;
+          if (frame === 30) assert.ok(vanster.Index < 0.001, 'vänster pekfinger stöder kortet före bytet');
+          else assert.ok(Math.min(...Object.values(right)) < 0.001 && Math.min(...Object.values(vanster)) > 0.005, 'högern har tagit kortet och vänstern är fri');
+        } else if (file.startsWith('hem')) {
           const free = Math.min(...Object.values(matHanden(skin,'Left',f).gap));
           assert.ok(free>0.001 && Math.min(...Object.values(right))<0.0025, file+' vänster/höger i mm '+[free,Math.min(...Object.values(right))].map(x=>(1000*x).toFixed(2)));
         } else {

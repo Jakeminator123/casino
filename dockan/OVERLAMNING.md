@@ -12,6 +12,10 @@ I Granska finns en öppningsgiv från kamera 4 med två kort till var och en av 
 
 Grunddockan, Viktor och Camila byggs av samma rörelsekod. De befintliga personfilmerna av Viktor har sina tidigare rörelser. Jakobs **Bra** i anteckning 315 gäller film 11 av den föregående sjugiven. Den nya 16-kortsgiven är en egen inspelning.
 
+### Uppföljning av vänsterhanden efter v1.0
+
+I Viktors tidigare inspelning av dealerns första kort flyttades vänster handled 86 mm under ruta 29–30 och 65 mm åt andra hållet under ruta 30–31 (anteckning 288). När kortet reste sig bytte byggaren stöd från pekfingret till lillfingret för en ruta. Nu får pekfingrets kontaktyta glida längs kortets rygg medan det vrids. Samma två steg är 20 och 8 mm på Viktor och grunddockan. På alla tre dockors hudmodeller möter vänster pekfinger kortet i ruta 30 och högern har tagit det i ruta 31. Film 04 visar den rättade handen vid 16,0 s. Film 02 återskapar taggen `grunddockan-v1.0`. [Spela den senaste öppningsgiven](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-v1-0-plats4-och-dealerns-kort-20261202&fil=04-oppningsgiven-med-lugnt-handbyte.mp4).
+
 ## Kortgreppet och handbytet den 2 december
 
 Grunddockan äger båda rättningarna. [Rörelsebygget](verktyg/lyft-till-docka.ts) ger samma handbyte och [grepp](verktyg/lyft/spelargrepp.ts) till Viktor och Camila med deras kroppsmått. Ändra grundens rörelse och bygg samlingarna med `node dockan/verktyg/lyft-till-docka.ts --alla`.
@@ -53,7 +57,7 @@ node studion/verktyg/rorelsetrad.ts ../casino-rorelsetrad.html
 | Vad vi kan belägga | Läget |
 |---|---|
 | Grunddockans katalog | 22/22 spelbara familjer i åtta stadier, med 395 skilda rörelsefiler. En fil kan täcka både en giv och handens väg hem. |
-| Grunddockans filmunderlag | Den uppdaterade trädkontrollen hittar minst en hel inspelning som matchar dagens grunddocka i 4 av 22 familjer. Det gäller 7 av 395 rörelsefiler. Nya inspelningar görs från kamera 4. Jämförelsen av insamlingen visar klipp 13 och dagens rörelse med tolv kort vid ruta 135. Trädet kontrollerar kamera, rörelseversion och klipplängd. Kör om kontrollen när rörelser eller prov ändras. |
+| Grunddockans filmunderlag | För taggen `grunddockan-v1.0` finns minst en hel inspelning från kamera 4 för alla 22 rörelsefamiljer. Tillsammans täcker de 24 av 395 skilda rörelsefiler. De 17 nytillkomna inspelningarna har 1 345 rutor. Trädet kontrollerar kamera, rörelseversion och klipplängd. Kör om kontrollen när rörelser eller prov ändras. |
 | Rundans vägar | En vanlig runda med spelarbeslut, alla spelare spricker och dealerblackjack direkt. En hand per aktiv plats. Split saknar egna ankare och kortlägen. Extrakortet för dubbling går att spela. Fysiska marker finns som separata rörelser. |
 | Viktor från kamera 4 | Viktor har personfilm för samtliga 22 familjer. Tolv av tolv nya filmer är hämtade och verifierade mot Runways kvitton. Helrundan med 56 kort har 162 småklipp. Den med 16 kort har 53. Den lugnare insamlingen med två kort på plats 4 och fem på plats 5 är demonstrerad som två upptag följda av ett slasksläpp. [Viktors filmer och spelvillkor](../filmen/VIKTOR.md). |
 

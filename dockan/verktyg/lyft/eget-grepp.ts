@@ -11,7 +11,7 @@ import {paKortet} from './kortet.ts';
 import {dynansFlytt} from './dolt-kort.ts';
 import {HK, T, WK, kortLagst, lerp, r4, rad, vinkel, type Frame, type Limb, type Sida} from './smasaker.ts';
 
-type Tider = {meet: number; pull: number; vandFran: number; plan: number; ligger: number};
+type Tider = {meet: number; pull: number; leaves: number; vandFran: number; plan: number; ligger: number};
 type Kort = Frame['card'];
 const flytta = (h: Limb, d: Vec3): Limb => ({...h, w: r4(add(h.w, d)), p: h.p.map(p => r4(add(p, d)))});
 const kortkoordinat = (v: Vec3, n: Vec3, l: Vec3, tv: Vec3): Vec3 => [dot(v, l), dot(v, tv), dot(v, n)];
@@ -151,7 +151,9 @@ export function egetGrepp(doll: Doll, ursprung: Frame[], hip: Vec3, tider: Tider
     let {L, R, card} = f;
     if (t < meet) {
       if (t >= pull) card = {...card, c: r4(add(card.c, [0, 0.0002 - kortLagst(card), 0]))};
-      L = flytta(L, mul(dynansFlytt(L.p, card), smooth(t / 3)));
+      // Från ungefär sex graders lutning får fingret följa den resta kortkanten.
+      const reserKortet = t > tider.leaves && card.n[1] > -0.995;
+      L = flytta(L, mul(dynansFlytt(L.p, card, reserKortet), smooth(t / 3)));
     } else if (t <= meet + 2 && handFaults(L.p, -1, null, card).some(e => e.kind === 'kortet')) {
       const sign = Math.sign(dot(sub(L.p[9], card.c), card.n));
       for (let mm = 0; mm < 20; mm++) {

@@ -3,6 +3,7 @@ import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../stand
 import {arm, turned} from '../../kropp/body.ts';
 import type {Doll} from '../../kropp/doll.ts';
 import {axesOf, between, local, placed} from '../../kropp/hand-pose.ts';
+import {handFaults} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {kortPaPlats, paKortet} from './kortet.ts';
 import {HK, T, UP, WK, clamp01, kortHorn, kortLagst, lerp, r4, type Frame, type Limb} from './smasaker.ts';
@@ -17,11 +18,28 @@ function medHand(docka: Doll, led: Limb, axel: Vec3, handled: Vec3, punkter: Vec
 
 // När filten bär kortets underkant räcker en dyna på ryggen för att skjuta det.
 // Flytta handen som en helhet, så att fingrarnas uppmätta leder och ben följer med.
-export function dynansFlytt(p: Vec3[], kort: Frame['card']): Vec3 {
+export function dynansFlytt(p: Vec3[], kort: Frame['card'], vidResning = false): Vec3 {
   const langs = unit(kort.l), ut = mul(unit(kort.n), -1), tvars = unit(cross(kort.n, langs));
-  const flyttar = [8, 12, 16, 20].map(j => {
-    const dynansMitt = add(paKortet(kort, p[j], 0.002), mul(ut, BALL(j) + T / 2));
-    const d = sub(dynansMitt, p[j]);
+  const fingrar = [8, 12, 16, 20];
+  const tillRygg = (j: number, vid: Vec3) => sub(add(paKortet(kort, vid, 0.002), mul(ut, BALL(j) + T / 2)), p[j]);
+  // När kortet reser sig kan samma dyna glida en bit längs ryggen. Leta efter
+  // närmaste kontakt där hela handen ryms, innan handen måste byta finger.
+  if (vidResning) {
+    let bast: Vec3 | null = null, minst = Infinity;
+    for (const j of fingrar) {
+      for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) {
+        const vid = add(p[j], add(mul(langs, u * 0.004), mul(tvars, v * 0.004)));
+        const d = tillRygg(j, vid), stracka = length(d);
+        if (stracka >= minst) continue;
+        const korsar = handFaults(p.map(q => add(q, d)), -1, null, kort)
+          .some(f => f.kind === 'kortet' || f.kind === 'filten');
+        if (!korsar) {bast = d; minst = stracka;}
+      }
+    }
+    if (bast) return bast;
+  }
+  const flyttar = fingrar.map(j => {
+    const d = tillRygg(j, p[j]);
     let intrang = 0;
     p.forEach((q, k) => {
       const ny = add(q, d), relativ = sub(ny, kort.c);
