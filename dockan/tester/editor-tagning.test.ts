@@ -60,6 +60,17 @@ test('en nyckeltagning med slask behåller sin låda och får ett eget filmnamn'
   const namn = {tagning:t.namn, rorelse:'kort-in', del:'hela', kamera:'plats-1', docka:'viktor', nyckel:true};
   assert.notEqual(filmnamn(namn),filmnamn({...namn,slask:true}));
 });
+test('en tagning med korten som ett lager bär det till adressen och får ett eget filmnamn; en utan det är samma text som förut', () => {
+  const t = full(), utan = lasTagning(t).tagning!, med = lasTagning({...t, utseende: {...t.utseende, kortlager: true}}).tagning!;
+  assert.equal(med.utseende.kortlager, true); assert.equal(adressAv(med).kortlager, '1');
+  assert.deepEqual(lasTagning(JSON.parse(somText(med))).tagning, med, 'fram och tillbaka');
+  assert.deepEqual(skillnader(utan, med), ['utseendet']);
+  assert.equal('kortlager' in utan.utseende, false); assert.equal(adressAv(utan).kortlager, undefined);
+  assert.equal(lasTagning({...t, utseende: {...t.utseende, kortlager: 'ja'}}).tagning!.utseende.kortlager, undefined, 'bara true är på');
+  const namn = {tagning: null, rorelse: 'live-runda-vila-4-6-d-4-6-d-vila', del: 'hela', kamera: 'kameran', docka: 'grund', nyckel: false};
+  assert.equal(filmnamn(namn), 'live-runda-vila-4-6-d-4-6-d-vila-hela-kameran-grund');
+  assert.equal(filmnamn({...namn, kortlager: true}), 'live-runda-vila-4-6-d-4-6-d-vila-hela-kameran-grund-kortlager');
+});
 
 test('en beräknad insamling får samma märke över avrundningsgränsen och känner igen sitt tidigare exakta märke', () => {
   const m = (z: number) => ({insamling:{bordskort:['P4.C1']}, frames:[{c:[0,0,z]}]});

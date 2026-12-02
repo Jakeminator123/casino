@@ -59,7 +59,24 @@ export type Samling = {moment?: Moment[]; forval: Record<string, string>; standa
    * (`hela`: hela given; `riktadFran`: kortplatsen vars giv den är riktad om från, P6.C2). Där förvalet inte är
    * standardgivens har samlingen gått förbi den (forbigangen).
    */
-  kortplatser?: Record<string, {forval?: string; varfor?: string; varianter?: {kalla?: string; hela?: string; riktadFran?: string}[]}>};
+  kortplatser?: Record<string, {forval?: string; varfor?: string; varianter?: {kalla?: string; hela?: string; riktadFran?: string}[]}>;
+  /** Ankarena: rörelseschemats namn och filen med ställningen (dockan/rorelser/ankare-*.json), en per källa där ankaret är det (A2M, A3DC1). */
+  ankare?: Record<string, string | Record<string, string>>};
+/**
+ * Rutan där handen lämnar kortet på sin plats (rörelseschemats A3PnCm och A3DCm) i givarna som går hem i sin egen fil, per
+ * rörelse: rutan där svansarna tar vid i den hela given och i givens andra halva (samlingens svansar), och dealerns kort 2–7
+ * ur sina ankare (`ankare`: de lästa filerna ankare-fler-<docka>-a3dc<m>.json, som säger rörelsen och rutan). Dealerns första
+ * kort slutar i sitt ankare (A3DC1) och behöver ingen. Korten som ett lager ritar kortet som delas till den rutan
+ * (rorelse.ts bilden och sekvens).
+ */
+export function slapprutor(samling: Samling | null | undefined, ankare: readonly unknown[] = []): Record<string, number> {
+  const ut: Record<string, number> = {};
+  for (const rad of Object.values(samling?.svansar?.kortplatser ?? {}).flatMap(kallor => Object.values(kallor))) { ut[rad.giv] = rad.ruta; ut[rad.bytet] = rad.rutaIBytet; }
+  for (const a of ankare) { const made = (a as {made?: {fil?: unknown; ruta?: unknown}} | null)?.made; if (typeof made?.fil === 'string' && Number.isInteger(made.ruta)) ut[made.fil] = made.ruta as number; }
+  return ut;
+}
+/** Ankarena där dealerns kort 2–7 har landat (A3DC2 … A3DC7), som samlingen namnger dem: filerna slapprutor läser. */
+export const dealernsAnkare = (samling: Samling | null | undefined): string[] => Object.entries(samling?.ankare ?? {}).flatMap(([namn, fil]) => /^A3DC[2-7]$/.test(namn) && typeof fil === 'string' ? [fil] : []);
 /**
  * De korta slingorna genom vilan i samlingens skrivna ordning (`vila.ordning`), som dockans rörelser: ordningen är skriven
  * så att samma slinga aldrig följer på sig själv, och ingen annan ordning finns. Tom när samlingen inte har någon.

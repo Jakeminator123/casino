@@ -43,7 +43,9 @@
 //              [--film <filmens namn utan .mp4>]  öppnar tagningen som den filmen spelades in med (editorns ?film=, filen
 //                         bredvid filmen i dockan/inspelningar/), som --tagning
 //              [--adress "del=sist spela=1"]  fler ord till editorns adress, som de står i editor.ts huvud, med mellanslag
-//                         emellan (inte med --tagning eller --film)
+//                         emellan (inte med --tagning eller --film). --adress kortlager=1: korten som ett lager, inget kort
+//                         ritas där det har lagts och kortet som delas bara till ankaret där handen lämnar det; filmen heter
+//                         då …-kortlager och dess tagning bär det
 //              [--kalla danilo|frasse]  givens källa (editorns ?kalla=): den källans giv till platsen och i en sekvens, i stället
 //                         för samlingens förval (standardgiven, Danilos). Ett namn som säger sin källa (p4-danilo) står kvar.
 //              [--utan-vridben]  underarmens vridning läggs på ForeArm som i en docka utan vridben (för att jämföra)
