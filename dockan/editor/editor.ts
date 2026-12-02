@@ -814,7 +814,7 @@ $('#liv-slumpa').onclick = () => sattLiv(lager.liv?.delar ?? [], Math.floor(Math
     b.onclick = () => { if (docka !== DOCKA) void byt(medVal({docka, ...tillDockan(docka)}), `dockan ${dockord(docka).namn}`); }; ruta.append(b); } }
 // Rubriken och hjälptexten efter dockan som visas (namnet, och hon eller han), raden om standarden som gäller (inne i studion:
 // att den väljs i menyn), och raderna om ord i adressen som inte passade.
-{ $('#panel h1').textContent = `${ORD.namn} vid bordet`;
+{ $('#panel h1').textContent = DOCKA === 'grund' ? 'Grunddockan v1.0 vid bordet' : `${ORD.namn} vid bordet`;
   document.querySelectorAll<HTMLElement>('[data-ord]').forEach(x => { const ord = x.dataset.ord as 'han' | 'honom' | 'hans' | 'Han'; x.textContent = ord === 'Han' ? Han : ORD[ord]; });
   $('#kamera-tips').textContent = `Dra i bilden för att vrida runt ${ORD.honom}, rulla för att komma närmare. ${Han} tittar dit den riktiga dealern tittade i filmen.`;
   $('#standard').textContent = `${STANDARD.namn}.`;

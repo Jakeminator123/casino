@@ -296,7 +296,9 @@ function delarAv(m: Motion, plats: number, giv: boolean, lamnar: number, ligger:
   const fps = m.fps, byte = m.made?.times?.meet, a = m.ankare, kort = kortFor(m), SKON = 'Kortet ur skon till handbytet', PLATSEN = kort ? `Handbytet till plats ${platsFor(m) ?? plats}, kort ${kort}` : 'Handbytet till platsen', HEM = 'Handen hem till skon';
   if (m.kallsegment) return [{namn: `Källsegment ${m.kallsegment.id} · ${m.kallsegment.kat}`, fran: 0, till: slut}];
   if (m.made?.moment) {
-    const ord: Record<string, string> = {'GIV-EGET': 'Ge eget kort', 'REDO-GRUND': 'Vänta vid skon', 'TILL-SKON': 'Till skon', 'TILL-VILAN': 'Till vilan', 'INSATS-VILA': 'Vänta på insatserna', 'VILA-GRUND': 'Vila', 'VILA-VARIANT': 'Slinga genom vilan', 'BYT-VILA': 'Byt viloställning', 'SVEP': 'Svep bordet', 'RATTA': 'Rätta till kortet', 'VAND-EGET': 'Vänd eget kort', 'PEKA': 'Peka på spelaren', 'MARKER-IN': 'Ta in marker', 'MARKER-UT': 'Betala ut marker', 'KORT-IN': 'Samla in korten'};
+    const ord: Record<string, string> = {'GIV-EGET': 'Ge eget kort', 'REDO-GRUND': 'Vänta vid skon', 'TILL-SKON': 'Till skon', 'TILL-VILAN': 'Till vilan',
+      'HEM-TILL-VILAN': 'Handen från kortet till vilan', 'HEM-TILL-SKON': 'Handen från kortet till skon',
+      'INSATS-VILA': 'Vänta på insatserna', 'VILA-GRUND': 'Vila', 'VILA-VARIANT': 'Slinga genom vilan', 'BYT-VILA': 'Byt viloställning', 'SVEP': 'Svep bordet', 'RATTA': 'Rätta till kortet', 'VAND-EGET': 'Vänd eget kort', 'PEKA': 'Peka på spelaren', 'MARKER-IN': 'Ta in marker', 'MARKER-UT': 'Betala ut marker', 'KORT-IN': 'Samla in korten'};
     return [{namn: ord[m.made.moment.id] ?? 'Rörelse', fran: 0, till: slut}];
   }
   if (a?.borjan === 'A2.3' && a.slut === 'A2M') return [{namn: SKON, fran: 0, till: slut}];

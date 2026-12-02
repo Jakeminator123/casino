@@ -44,7 +44,7 @@ const A1: Ankaret = {namn: 'A1', kalla: null}, SKON: Ankaret = {namn: 'A2.3', ka
 const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Ett kort som går att spela: rörelserna från skon (A2.3) och från källans handbyte (A2M), och givens svansar. */
 type Kortet = {plats: number; kort: number; ord: string; kalla: string | null; franSkon: string[]; franBytet: string | null; svansar: Svansarna | null; not: string};
-type Sak = {slag: 'kort'; i: number; svans: Svansslag | null; k: Kortet} | {slag: 'dealerkort'; i: number; kort: Moment; tillbaka: Moment | null} | {slag: 'paus'; i: number} | {slag: 'vila'; i: number};
+type Sak = {slag: 'kort'; i: number; svans: Svansslag | null; k: Kortet} | {slag: 'dealerkort'; i: number; kort: Moment; hemvagar: Moment[]} | {slag: 'paus'; i: number} | {slag: 'vila'; i: number};
 
 /**
  * Ordnar en runda. `finns` är rörelserna dockan har (editorns lista, utan .json), `samling` hennes samling
@@ -87,7 +87,6 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
   };
   const saker: Sak[] = [];
   const moment = (samling?.moment ?? []).filter(m => finns.has(m.fil));
-  const hemvag = (m: Moment) => moment.find(r => r.fran === m.till && (r.till === 'A1' || r.till === 'A2.3') && r.id !== 'GIV-EGET' && (!r.kalla || !m.kalla || r.kalla === m.kalla));
   handelser.forEach((h, i) => {
     if (h?.slag === 'kort' && h.till === 'D') {
       const nr = h.kort ?? (antal.get('D') ?? 0) + 1;
@@ -95,9 +94,11 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
       const val = moment.filter(m => m.id === 'GIV-EGET' && m.kort === nr && m.fran === 'A2.3');
       const kort = val.find(m => m.kalla === (h.kalla ?? o.kalla ?? samling?.standard?.kalla)) ?? val[0];
       if (!kort) { saknas.push({handelse: i, vad: `Dealerns ${ORDNING[nr - 1] ?? `${nr}:e`} kort: rörelsen är inte byggd än.`}); return; }
-      const tillbaka = kort.till === 'A2.3' || kort.till === 'A1' ? null : hemvag(kort);
-      if (tillbaka === undefined) { saknas.push({handelse: i, vad: `Dealerns kort ${nr}: vägen tillbaka från ${kort.till} saknas.`}); return; }
-      saker.push({slag: 'dealerkort', i, kort, tillbaka});
+      const behoverHem = kort.till !== 'A2.3' && kort.till !== 'A1';
+      const hemvagar = behoverHem ? moment.filter(r => r.fran === kort.till && (r.till === 'A1' || r.till === 'A2.3')
+        && r.id !== 'GIV-EGET' && (!r.kalla || !kort.kalla || r.kalla === kort.kalla)) : [];
+      if (behoverHem && !hemvagar.length) { saknas.push({handelse: i, vad: `Dealerns kort ${nr}: vägen tillbaka från ${kort.till} saknas.`}); return; }
+      saker.push({slag: 'dealerkort', i, kort, hemvagar});
     }
     else if (h?.slag === 'kort') { const k = kortet(h, i); if (k) { lagda.add(k.plats); saker.push({slag: 'kort', i, svans: h.svans ?? null, k}); } }
     else if (h?.slag === 'paus' || h?.slag === 'vila') saker.push({slag: h.slag, i});
@@ -145,7 +146,9 @@ export function ordna(handelser: readonly Handelse[], o: {docka: string; finns: 
       else { saknas.push({handelse: i, vad: `Vägen ur vilan till skon: ${Dockan} har den inte.`}); star = SKON; }
     }
     if (sak.slag === 'dealerkort') {
-      const {kort, tillbaka} = sak;
+      const {kort, hemvagar} = sak;
+      const mal = !nasta || nasta.slag === 'vila' ? 'A1' : 'A2.3';
+      const tillbaka = hemvagar.find(r => r.till === mal) ?? hemvagar[0];
       lagg(kort.fil, 'kort', i, SKON, {namn: kort.till, kalla: kort.till === 'A3DC1' ? kort.kalla ?? null : null}, `dealerns ${ORDNING[(kort.kort ?? 1) - 1]} kort till den egna kortplatsen`);
       givna++;
       if (tillbaka) lagg(tillbaka.fil, 'hem', i, star, {namn: tillbaka.till, kalla: null}, 'handen tillbaka när dealerns kort ligger');

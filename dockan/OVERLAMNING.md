@@ -1,4 +1,16 @@
-# Överlämning · Grunddockans rörelseträd
+# Överlämning · Grunddockan v1.0
+
+## Öppningsgiven i v1.0
+
+I Granska finns en öppningsgiv från kamera 4 med två kort till var och en av de sju spelarna och till dealern. Den tar 33,47 sekunder. Alla 31 skarvar möts med 0 mm avvikelse. En kort jämförelse visar Viktors äldre personfilm överst och grunddockan v1.0 nederst. [Spela jämförelsen](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-v1-0-plats4-och-dealerns-kort-20261202&fil=01-grunddockan-v1-plats4-och-eget-kort.mp4) · [Spela de 16 korten](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-v1-0-plats4-och-dealerns-kort-20261202&fil=02-grunddockan-v1-oppningsgiven.mp4).
+
+| Jakobs iakttagelse | Rörelsen i schemat och vad som händer |
+|---|---|
+| Plats 4, kort 2 | I Viktors äldre 56-kortsfilm börjar detta kort vid 24,88 s. Grundens `lyft-grund-bytet-p4c2-danilo` bär det från handbytet till A3P4C2. När fingrarna öppnar sig tar kortet stöd mot underlaget. I lokal ruta 38 minskade avståndet från 9,9 till 0,5 mm. Första kortet till plats 4 och det godkända handbytet har samma rutor som före denna ändring. |
+| Dealerns första kort | Från A2.3 går [Kort till dealern själv](http://127.0.0.1:4319/studio/karta/?docka=grund&vy=schema&rorelse=GIV-EGET) till A3DC1. I Danilos tidigare giv gick kortets mitt 19,5 cm förbi den egna kortplatsen mot spelarna innan handen vände. I v1.0 vänder kortet 4,4 cm framför platsen. |
+| Handrullningen i Viktors äldre film | Vid 16,54–18,00 s spelar filmen Danilos uppmätta [Handen hem direkt till vilan](http://127.0.0.1:4319/studio/karta/?docka=grund&vy=schema&rorelse=HEM-TILL-VILAN), från A3DC1 till A1. Därefter gick händerna ut till skon igen. Under fortsatt giv i v1.0 väljer ordnaren [Handen hem till skon](http://127.0.0.1:4319/studio/karta/?docka=grund&vy=schema&rorelse=HEM-TILL-SKON), från A3DC1 till A2.3. Vid en begärd vila eller avslutad giv finns vägen till A1 kvar. |
+
+Grunddockan, Viktor och Camila byggs av samma rörelsekod. De befintliga personfilmerna av Viktor har sina tidigare rörelser. Jakobs **Bra** i anteckning 315 gäller film 11 av den föregående sjugiven. Den nya 16-kortsgiven är en egen inspelning.
 
 ## Kortgreppet och handbytet den 2 december
 
@@ -22,9 +34,9 @@ Viktors tolv levererade personfilmer visar rörelserna före denna ändring. På
 
 Jakob kommenterade den äldre beslutsfilmen för Viktor i Granska (anteckning 313). När dealern visar vems tur det är vill han se pekfingret riktat mot spelaren och gärna lillfingersidan nedåt. Den nyare pekfingerfilmen visar alla sju platser. Vid plats 4 skymmer fingrarna varandra. [Öppna Viktors sju pekningar](http://127.0.0.1:4319/studio/granska/?prov=viktor-pekar-med-pekfingret-kamera4-20261202&fil=02-viktor-pekar-med-pekfingret.mp4).
 
-I anteckning 314 tycker Jakob att händerna ser överdrivet stora ut i ruta 24 i Viktors äldre personfilm av insatserna. Frågan om proportionerna är öppen. Jämför med motsvarande dockinspelning innan du ändrar något mått. [Öppna filmen av insatserna](http://127.0.0.1:4319/studio/granska/?prov=viktor-rorelsebibliotek-plats4-20261201&fil=04-viktor-runway-insats-och-oppningsgiv.mp4).
+I anteckning 314 tycker Jakob att händerna ser överdrivet stora ut i ruta 24 i Viktors äldre personfilm av insatserna. Vid 1,00 s ser den närmaste handen bredare ut i personfilmen än på motsvarande bild av Viktors docka. Manschetten täcker handleden i personfilmen. [Jämför händerna vid samma tid](http://127.0.0.1:4319/studio/granska/?prov=viktor-rorelsebibliotek-plats4-20261201&fil=07-handerna-i-ruta-24.jpg).
 
-> Börja på aktuell `main`. Grunddockans hela giv till sju spelare och handbytet är godkända. Använd film 11 som referens för nya givar. Om Jakob vill ändra rörelsen, gör ändringen på grunddockan och pröva den även på Viktor och Camila. Grunddockans [Schema](http://127.0.0.1:4319/studio/karta/?vy=schema&docka=grund&saknas=1) och [Rundan](http://127.0.0.1:4319/studio/karta/?vy=runda&docka=grund&rundkort=23000400) visar vägen via ankaren till en bestämd giv eller skarv.
+> Börja på aktuell `main` och läs avsnittet om öppningsgiven i v1.0. Git-taggen heter `grunddockan-v1.0`. Den nya helfilmen visar 16 kort. Jakobs tidigare godkännanden hör till filmerna 02 och 11 i kortgreppsprovet. Läs eventuella nya ord i Granska. Följ en giv eller skarv i grunddockans [Schema](http://127.0.0.1:4319/studio/karta/?vy=schema&docka=grund&saknas=1) eller [Rundan](http://127.0.0.1:4319/studio/karta/?vy=runda&docka=grund&rundkort=23000400).
 
 ## Öppna trädet
 
@@ -58,5 +70,5 @@ Katalogen finns i [rorelsekatalog.json](rorelsekatalog.json). Karta läser [sche
 ## När du tar över
 
 - Börja från GitHubs `main` och den befintliga studion. Arbetskopiorna `insamling-ankare`, `fingrarnas-leder`, `viktor-filmvag` och `kortens-kartgeometri` är bortkopplade från den här chattens sidopanel och finns kvar på disken. `git worktree list` ger deras lokala adresser. De kan innehålla äldre prov, tagningar eller mellanresultat. Rörelsekoden från arbetet finns i `main`.
-- I den äldre kopian `casino-wt-bordsgester` finns 219 genererade rörelsefiler vars namn redan finns i `main` och en tom fil. I `casino-wt-matta-fler` finns bland annat tolv äldre kontakt- och filmprov. I `casino-wt-stad-dockan` ligger ett förslag att ta bort handkod. Dessa lokala rester är bevarade. Utgå från nuvarande byggkod om rörelser behöver göras om.
+- I den äldre kopian `casino-wt-bordsgester` finns 219 genererade rörelsefiler vars namn redan finns i `main` och en tom fil. I `casino-wt-matta-fler` finns bland annat tolv äldre kontakt- och filmprov. Handförslaget finns på den lokala grenen `wt/stad-dockan`, commit `7fcc1a4`. Utgå från nuvarande byggkod om rörelser behöver göras om.
 - Jakob har beställt och godkänt tre visuella granskningar i Cursor Cloud med Grok 4.7 Extra High Fast. Vid överlämningen är noll körningar bekräftade. Underlaget bredvid huvudkopian finns i `../casino-overlamning/tre-granskningar.zip`, med tre uppdrag och nio bildark av dockan. När anslutningen fungerar, kontrollera först om uppdragen redan finns och hämta deras svar. Skicka annars bildarken till varsin molnagent för giv/spelarbeslut, egna kort/vändning och insamling/släpp. Jakob tar emot resultatet i chatten.

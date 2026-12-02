@@ -25,7 +25,12 @@ test('personfilmens klipp delar samma viloruta i hela den spelade rundan', async
     }
     if (antal === '22000000') assert.equal(s.length, 1);
     if (antal === '23000400') assert.equal(s[0].tillAnkare, 'A1');
-    if (antal === '22222222') assert.ok(s.some(k => k.tillAnkare === 'A1V'));
+    if (antal === '22222222') {
+      const vidSkon = s.find(k => k.tillAnkare === 'A2.3')!;
+      assert.ok(vidSkon);
+      assert.equal(vidSkon.efter.sakert && vidSkon.efter.iHanden, 0);
+      assert.equal(vidSkon.efter.sakert && vidSkon.efter.paFilten.length, 8);
+    }
   }
 });
 
@@ -43,6 +48,8 @@ test('en sekvens med okänt kortläge vid vilan kan bara klippas vid en annan ve
   del.steg = [vila(12), {...vila(24), efter:{sakert:false, friVaxling:false, orsak:'Kortet saknas'}}, vila(36)];
   const klipp = filmstycken({fps:30, sekunder:36, delar:[del]});
   assert.deepEqual(klipp.map(k=>[k.fran,k.till]), [[0,360],[360,1080]]);
+  del.steg[0].till = 'A1V';
+  assert.equal(filmstycken({fps:30, sekunder:36, delar:[del]})[0].tillAnkare, 'A1V');
 });
 
 test('en ny Viktorfilm till P4 och P6 går direkt hem från sista platsen på samma ruta som editorn', () => {

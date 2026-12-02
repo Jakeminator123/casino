@@ -73,7 +73,8 @@ function kedjanHaller(r: Runda, vad: string) {
       for (const m of b.lagda.slice(x + 1)) assert.ok(langsFilten(l.c, m.c) > 5, `${vad}, ruta ${i}: två kort ritas på samma ställe (två lagda)`); }); }
   // (slutar rundan med svansen direkt hem till vilan ligger det sista kortet i rörelsens egna rutor, på sin plats, och nästa
   // kort står i skon)
-  const sist = bilden(f, (f.frames.length - 1) / f.fps), egetLagt = sist.nasta && r.steg.at(-1)!.rorelse.includes('-hem-till-vilan-') ? 1 : 0;
+  const sist = bilden(f, (f.frames.length - 1) / f.fps), sistaRorelsen = rorelser.at(-1)!.rorelse;
+  const egetLagt = sist.nasta && sistaRorelsen.rests === 0 && [sistaRorelsen.to ?? []].flat().length ? 1 : 0;
   assert.equal(lagda + egetLagt, r.kort, `${vad}: alla rundans kort ligger på bordet när den är slut`);
   return f;
 }
@@ -195,6 +196,21 @@ test('dealerns två kort och pausen spelas ur samlingen när de finns', () => {
   assert.deepEqual(r.steg.filter(s => moment.some(m => m.fil === s.rorelse)).map(s => s.rorelse), moment.map(m => m.fil));
   for (let i = 1; i < r.steg.length; i++) assert.deepEqual(r.steg[i].fran, r.steg[i - 1].till);
   assert.equal(r.steg.at(-1)?.till.namn, 'A1');
+});
+
+test('dealern fortsätter från sitt första kort till skon under given och går hem när given är slut', () => {
+  for (const docka of DOCKOR) {
+    const egen = 'lyft-'+docka+'-fler-danilo-dealern-kort-1';
+    const vidSkon = 'lyft-'+docka+'-eget-c1-hem-danilo';
+    const vidVilan = 'lyft-'+docka+'-fler-danilo-hem-a3d-a1';
+    for (const [tur, tillbaka] of [['d,4',vidSkon],['d,paus',vidSkon],['d,vila',vidVilan],['d',vidVilan]]) {
+      const r = runda(docka,tur);
+      const i = r.steg.findIndex(s=>s.rorelse===egen);
+      assert.ok(i >= 0);
+      assert.equal(r.steg[i+1].rorelse,tillbaka);
+      kedjanHaller(r,docka+' '+tur);
+    }
+  }
 });
 
 test('vilan och fröet: slingorna spelas i samlingens skrivna ordning, samma väg som ett klick i listan; fröet säger bara var varvet börjar, och utan frö slumpas ingenting', () => {

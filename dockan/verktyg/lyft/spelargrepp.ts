@@ -149,7 +149,7 @@ function tummeIPosen(p: Vec3[], spets: Vec3, vrid: Vec3) {
  * vänds leder tumdynan pappret ned till filten. */
 export function barMedKanten(frames: Frame[], vand: number, plant: number, docka: Doll) {
   const sista = Math.max(1, Math.min(vand - 1, plant - 1)), forsta = Math.min(4, sista);
-  const radie = docka.hand?.topp.thumb ?? BALL(4);
+  const radie = docka.hand?.topp?.thumb ?? BALL(4);
   const grepp = frames.slice(forsta, sista + 1).map(f => ({...runtKanten(f, radie), axlar: axesOf(f.R.p, 1)}));
   for (let i = 1; i < plant; i++) {
     const f = frames[i], stall = grepp[clamp(i, forsta, sista) - forsta];

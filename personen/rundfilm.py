@@ -12,8 +12,8 @@ def personankare(val):
     bilder = {}
     for v in val:
         namn, fil = v.split('=', 1) if '=' in v else ('A1', v)
-        if namn not in ('A1', 'A1V', 'A1S') or namn in bilder or not fil:
-            raise SystemExit('--rundankare tar en bild per ställning. Ange A1=<fil>, A1V=<fil> eller A1S=<fil>.')
+        if namn not in ('A1', 'A1V', 'A1S', 'A2.3') or namn in bilder or not fil:
+            raise SystemExit('--rundankare tar en bild per ställning. Välj A1, A1V, A1S eller A2.3 följt av =<fil>.')
         bilder[namn] = fil
     return bilder
 
@@ -115,7 +115,7 @@ def forbered(repo, ut, plan, kamera, upplosning, ankarbilder, pris):
     typer = {0: 'A1', **{s['till']:s['tillAnkare'] for s in stycken}}
     if ankarbilder:
         if len(bilder) != len(byten) + 1:
-            raise SystemExit('Editorn gav inte varje mellanbild i A1.')
+            raise SystemExit('Editorn gav inte en mellanbild per filmankare.')
         ffmpeg('-i', bilder[0], '-frames:v', '1', fil('bord-utan-slask.png'))
         for tid, bild in zip(byten, bilder[1:]):
             ffmpeg('-i', bild, '-frames:v', '1', fil(f'bord-{tid}.png'))

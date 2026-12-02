@@ -2,7 +2,7 @@
 
 Status verifierad 2 december 2026 mot Runways lokala liggare, leveransernas SHA-256 och MP4-filerna i Granska. `viktor` är persondockan och `viktor-berg` är personen. En inspelning av den vita dockan kan öppnas igen i Dockan. En personfilm är den hämtade filmen av den framställde Viktor.
 
-De tolv levererade personfilmerna gjordes före grunddockans senaste ändring av spelargreppet och Danilos handbyte. Viktors docka ärver den nya rörelsen. [Se grunddockans tumgrepp och kortets lutning från två håll](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-greppet-i-spelargiven-20261202&fil=09-tummen-och-langsidan.mp4).
+De tolv levererade personfilmerna visar given före grunddockan v1.0. Viktors docka har nu samma rättade handbyte, spelargrepp och kortare väg till dealerns egen kortplats som grunddockan. [Jämför Viktors äldre personfilm med öppningsgiven i v1.0](http://127.0.0.1:4319/studio/granska/?prov=grunddockan-v1-0-plats4-och-dealerns-kort-20261202&fil=01-grunddockan-v1-plats4-och-eget-kort.mp4).
 
 | Rörelse och ankare | Personfilm som finns | Kamera | Vad som återstår |
 | --- | --- | --- | --- |
@@ -100,10 +100,10 @@ De 216 fallen spelar vanlig runda med två spelare på plats 1 och 5. Dealern oc
 | Olika filvarianter när det spelade start- och slutankaret räknas med | 56 |
 | Kroppsankare som används som klippgränser, med källans handbyte åtskilt | 21 |
 | Olika vägar mellan två sådana ankare | 49 |
-| Olika par av rörelsefiler som möts | 74 |
-| Alla skarvar när de 216 rundorna spelas igenom | 8 424, största avvikelsen 0 mm |
+| Olika par av rörelsefiler som möts | 73 |
+| Alla skarvar när de 216 rundorna spelas igenom | 8 208, största avvikelsen 0 mm |
 | Olika insamlingsbanor från samma rörelsefil KORT-IN | 216 |
-| Filmstycken om varje runda filmas separat från en kamera | 571 (77 rundor med två, 139 med tre) |
+| Filmstycken om varje runda filmas separat från en kamera | 549 (99 rundor med två, 117 med tre) |
 
 De 14 familjerna omfattar vägen till skon, till vilan och bytet av vila, första och andra spelarkortet, egna kort, sko till handbyte, giv från handbytet, hem till skon, hem till handbytet, hem till vilan, vändning, pekning och insamling. Insatssvep, rättning av kort, marker och vänteslingor täcks av andra moment än dessa rundprov.
 

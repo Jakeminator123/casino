@@ -95,6 +95,16 @@ for (const namn of ['grund','viktor','camila']) {
     }
   });
 
+  test(namn+' lägger sitt första kort vid den egna kortplatsen och låter plats 4:s andra kort ta stöd före släppet', () => {
+    const eget = las(prefix+'fler-danilo-dealern-kort-1.json');
+    const mal = eget.frames[eget.rests!].card.c[2];
+    assert.ok(Math.max(...eget.frames.map(f=>f.card.c[2]-mal)) < CARD.height/2 + 0.006);
+    const andra = las(prefix+'bytet-p4c2-danilo.json'), under = underFor('P4.C2');
+    for (const f of andra.frames.slice(andra.edge[0]+3,andra.edge[1]+1)) {
+      assert.ok(kortOver(f.card as Kort,under) < 0.001, 'kortkanten ska nå underlaget när fingrarna öppnas');
+    }
+  });
+
   const glb = new URL('../bygge/modeller/docka/standarddocka_'+namn+'.glb',import.meta.url);
   test(namn+' har hudstöd på båda sidor av kortet och fri vänsterhand vid 0,85 s på plats 4',
     {skip: !existsSync(glb) && 'lokal GLB saknas'}, async () => {
@@ -109,7 +119,8 @@ for (const namn of ['grund','viktor','camila']) {
         return {points:p,forward:sub(mul(add(p[9],p[12]),0.5),p[0]),palm:mul(cross(sub(p[5],p[0]),sub(p[17],p[0])),s)};
       };
       for (const [file, frame] of [['bytet-p1-danilo',4], ['bytet-p2-danilo',8.5], ['bytet-p2-danilo',9],
-        ['bytet-p2-danilo',12], ['bytet-p7-frasse',5], ['hem-till-bytet-p4-danilo',25.5]] as const) {
+        ['bytet-p2-danilo',12], ['bytet-p4c2-danilo',14], ['bytet-p4c2-danilo',27], ['bytet-p4c2-danilo',33],
+        ['bytet-p7-frasse',5], ['hem-till-bytet-p4-danilo',25.5]] as const) {
         const m = las(prefix+file+'.json'), f = bilden(ensam(m,4),frame/m.fps).frame;
         rig.pose({hip:m.hip as Vec3,shoulders:[f.R.s,f.L.s] as [Vec3,Vec3],looks:sub(f.g as Vec3,f.h as Vec3),
           arms:[f.R,f.L].map(h=>({shoulder:h.s as Vec3,elbow:h.e as Vec3,wrist:h.w as Vec3})),hands:[hand(f.R,1),hand(f.L,-1)]});

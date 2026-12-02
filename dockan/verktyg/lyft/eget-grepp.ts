@@ -143,7 +143,7 @@ function frigangVidBytet(frames: Frame[], doll: Doll, hip: Vec3, meet: number, l
   }
 }
 
-export function egetGrepp(doll: Doll, ursprung: Frame[], hip: Vec3, tider: Tider): Frame[] {
+export function egetGrepp(doll: Doll, ursprung: Frame[], hip: Vec3, tider: Tider, forstaKort = false): Frame[] {
   const {meet, pull, ligger, plan, vandFran} = tider;
   let forra: Vec3[] = ursprung[0].R.p.map(() => [0,0,0]);
   const frames = ursprung.map((f, t) => {
@@ -158,6 +158,17 @@ export function egetGrepp(doll: Doll, ursprung: Frame[], hip: Vec3, tider: Tider
         L = flytta(L, mul(card.n, sign * 0.001));
         if (!handFaults(L.p, -1, null, card).some(e => e.kind === 'kortet')) break;
       }
+    }
+    if (forstaKort && t > pull && t < plan) {
+      // Vänd kortet vid dealerns egen kortplats. Minska djupet på den del av
+      // bågen som annars fortsätter ut mot spelaren och sedan går tillbaka.
+      const framfor = Math.max(0, card.c[2] - ursprung[ligger].card.c[2]);
+      const halvKortlangd = HK / 2;
+      const dz = halvKortlangd * Math.tanh(framfor / halvKortlangd) - framfor;
+      const d: Vec3 = [0, 0, dz];
+      card = {...card, c: r4(add(card.c, d))};
+      R = flytta(R, d);
+      L = flytta(L, mul(d, 1 - smooth((t - meet) / 4)));
     }
     if (t > vandFran && t < plan) {
       const fall = Math.max(0, kortLagst(card) - kortLagst(ursprung[plan].card)) * smooth((t - vandFran) / 3);

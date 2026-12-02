@@ -987,6 +987,28 @@
         "at": "2026-12-02T14:52:20.308Z"
       },
       "read": "2026-12-02T14:52:20.308Z"
+    },
+    {
+      "id": 316,
+      "proof": "viktor-hela-bordet-plats4-20261202",
+      "file": "10-viktor-hela-rundan-56-kort.mp4",
+      "choice": null,
+      "text": "ser att det flygande kortet under ahnden också gäler spelare 4:s nedläggning (kollade bara på hans C2 i och för sig). Första kortets utdening verkar faktist vara ba till spelare 4. Jag undrar också vilken rörelse och vart i rörelseschemat som den rulning med händerna som Viktor gör efte frösta kortet till sig sjv, samt kansk det ärlite kostigt med att det är som atthan ska dela ut till en spelare inann han lixom vänder om för att deala till sig själv första kortet..",
+      "at": "2026-12-02T15:04:57.566Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "I den äldre filmen börjar andra kortet till plats 4 vid 24,88 s. Grunddockan v1.0 låter kortkanten möta underlaget medan handen öppnas. Vid 16,54–18,00 s ser du Danilos väg från dealerns första kort till vilan, A3DC1 till A1. I ny öppningsgiv vänder kortet vid den egna kortplatsen och nästa rörelse går direkt till skon. Jämförelse och helfilm finns i provet Grunddockan v1.0 · plats 4 och dealerns kort.",
+        "at": "2026-12-02T15:18:59.704Z"
+      },
+      "read": "2026-12-02T15:18:59.704Z"
+    },
+    {
+      "id": 317,
+      "proof": "grunddockan-greppet-i-spelargiven-20261202",
+      "file": "09-tummen-och-langsidan.mp4",
+      "choice": null,
+      "text": "jag kollar omkring ruta 270 i närbild. kortets långsida som nu vänts ner nedåt ska vändas ännu mera nedåt samt att pekfinger och tumme lite mer sak mötas. Ananrs bra",
+      "at": "2026-12-02T15:23:59.740Z"
     }
   ]
 }

@@ -1257,10 +1257,16 @@ function franBytet(Af: Frame[], mA: number, B: Byggd, a23: Ankare, doll: Doll, d
   barMedKanten(ut, ti.vandFran - m, ti.plan - m, doll);
   for (let i = 1; i < ti.plan - m; i++) {
     const f = ut[i], h = handAv(f.R, 1);
-    const upp = Math.max(0.0005 - kortOver(f.card, underB), -overFilten(h));
-    if (upp > 0) {
+    // Vid nästa kort i raden tar kortkanten stöd mot underlaget när fingrarna
+    // öppnar sig. Låt handen följa med ned så länge fingrarna ryms över filten.
+    const luft = kortOver(f.card, underB) - 0.0005;
+    const rullaNed = underB.length ? smooth((i - (ti.vandFran - m)) / 3) : 0;
+    const upp = Math.max(-luft, -overFilten(h), -Math.max(0, luft) * rullaNed);
+    const handled = add(h.w, [0, upp, 0]), utstrackt = length(sub(handled, f.R.s)) - nar;
+    if (upp || utstrackt > 0) {
       const d: Vec3 = [0, upp, 0];
-      ut[i] = {...f, R: armAv(f.R.s, flyttHand(h, d), armbagsSida(f.R), doll), card: {...f.card, c: r4(add(f.card.c, d))}};
+      const axel = skjut(f.R.s, handled, utstrackt);
+      ut[i] = {...f, R: armAv(axel, flyttHand(h, d), armbagsSida(f.R), doll), card: {...f.card, c: r4(add(f.card.c, d))}};
     }
   }
   const sk = (x: number) => x - m;
@@ -1766,7 +1772,7 @@ function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (pl
       val.hemtakt = {R: standard.bryggor.R.t3, L: {fran: standard.bryggor.L.t2, till: standard.bryggor.L.t3}, rutor: standard.frames.length};
     }
     const byggd = siktat(val);
-    byggd.frames = egetGrepp(doll, byggd.frames, hip, byggd.tider!);
+    byggd.frames = egetGrepp(doll, byggd.frames, hip, byggd.tider!, id === 'D.C1');
     return byggd;
   };
   const moment: Moment[] = baraHandmoment ? [] : korFler(doll, ut, lyftDir, {a1, a23, giv: (lyft, dealer) => {

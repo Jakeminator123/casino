@@ -8,8 +8,13 @@ export function filmstycken(runda: Pick<Rundprov, 'delar' | 'fps' | 'sekunder'>)
   const steg = runda.delar.flatMap(d => d.steg);
   const startlage = steg[0]?.fore;
   if (!startlage?.sakert || !steg.at(-1)?.efter.sakert) throw Error('Rundfilmens start eller slut saknar verifierat kortläge.');
-  const vilor = [{ruta:0, ankare:'A1', kortlage:startlage}, ...steg.flatMap(s =>
-    s.till && typer.has(s.till) && s.efter.sakert ? [{ruta:Math.round(s.slut * fps), ankare:s.till, kortlage:s.efter}] : [])];
+  const vilor = [{ruta:0, ankare:'A1', kortlage:startlage}, ...steg.flatMap(s => {
+    if (!s.till || !s.efter.sakert) return [];
+    // Mellan de två givvarven kan filmen också delas vid skon. Både
+    // föregående och följande film får samma ruta med dealerns första kort på filten.
+    const redo = s.fran === 'A3DC1' && s.till === 'A2.3' && s.efter.iHanden === 0;
+    return typer.has(s.till) || redo ? [{ruta:Math.round(s.slut * fps), ankare:s.till, kortlage:s.efter}] : [];
+  })];
   if (vilor.at(-1)?.ruta !== sista || vilor.at(-1)?.ankare !== 'A1') throw Error('Rundan slutar inte i A1.');
   // Minsta antal anrop. Vid lika antal väljs flest vanliga A1, vars personbild redan finns från tidigare filmer.
   const sist = vilor.length - 1;
@@ -25,7 +30,7 @@ export function filmstycken(runda: Pick<Rundprov, 'delar' | 'fps' | 'sekunder'>)
   if (!vag[0]) {
     const i = vilor.findIndex((v,i) => i > 0 && v.ruta - vilor[i-1].ruta + 1 > 30 * fps);
     const fore = vilor[i-1], nasta = vilor[i];
-    throw Error(`Mellan ${fore.ankare} vid ${(fore.ruta / fps).toFixed(2)} s och ${nasta.ankare} vid ${(nasta.ruta / fps).toFixed(2)} s behövs ${((nasta.ruta - fore.ruta + 1) / fps).toFixed(2)} s film. Kling 4 tar högst 30 s mellan viloställningar. Välj färre kort eller platser.`);
+    throw Error(`Mellan ${fore.ankare} vid ${(fore.ruta / fps).toFixed(2)} s och ${nasta.ankare} vid ${(nasta.ruta / fps).toFixed(2)} s behövs ${((nasta.ruta - fore.ruta + 1) / fps).toFixed(2)} s film. Kling 4 tar högst 30 s mellan två filmankare. Välj färre kort eller platser.`);
   }
   const stycken = [];
   for (let i = 0; i < sist; i = vag[i].nasta) {
