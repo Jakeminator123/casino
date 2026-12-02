@@ -1221,6 +1221,30 @@
       "choice": null,
       "text": "Det kort som är aktuellt att till exempel deal ut osm jag tror dessa ska inneha, bör rimligen innehålla just det kortet som ska läggasför sin spelare, men inga ndra. I dessa bildr ser jag inga kort",
       "at": "2026-12-02T18:02:35.856Z"
+    },
+    {
+      "id": 342,
+      "proof": "viktor-utan-liggande-kort-kamera4-20261202",
+      "file": "01-oppningsgiven-fore-och-efter.mp4",
+      "choice": "bra",
+      "text": "Bra. men jag undrar bara varför grönheten är annorlunda på den nyare videon?",
+      "at": "2026-12-02T19:00:51.166Z"
+    },
+    {
+      "id": 343,
+      "proof": "grunddockan-tummen-i-insatsvilan-20261202",
+      "file": "04-vantan-och-svepet-fore-och-efter.mp4",
+      "choice": "inte-bra",
+      "text": "Förstår inte vad skildnaden är. Den hand som sveper över bordet är för stor och konstig också.. Om dett är grundockan så behöver vi här inte föja den dealer såsom frasse elelr danilo helt då kanske inputideon r lite fel",
+      "at": "2026-12-02T19:02:54.924Z"
+    },
+    {
+      "id": 344,
+      "proof": "viktor-utan-liggande-kort-kamera4-20261202",
+      "file": "02-svara-stunder-i-narbild.mp4",
+      "choice": null,
+      "text": "Vet inte vad jag ska säga? Kan du aknske sätta en bra granskande underagent på att fixa dessa? Den turkosa randen aksnke hjälper oss en del att särskilja kotet till det som inte är kortetokj för att kortet. Näst sista filmen ska aningen mer maskeras bort av kortet för man ser lite av det turkosa och prickaen men bar a vagt (frame 220 tex). Samma med sista filmen",
+      "at": "2026-12-02T19:08:07.714Z"
     }
   ]
 }
