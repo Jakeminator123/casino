@@ -8,7 +8,7 @@ import { insamlingslank, sammaBordskort, valdaBordskort, vidKort } from "@/lib/b
 import { filUrl } from "@/lib/bibliotek";
 import type { Docka, Schema } from "@/lib/schemat";
 import { medLivsval } from "@/lib/workshops";
-import { buttonClasses, cn } from "../ui";
+import { Select, buttonClasses, cn } from "../ui";
 
 const platsnamn = (s: string) => s === "D" ? "Dealern" : `Plats ${s}`;
 type Plats = Docka["platser"][number];
@@ -87,10 +87,8 @@ export function BordetsKort({ schema, docka, val, andra, liv, visa }: {
       {aktuellt && <section className="rounded-xl border border-line bg-surface p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-ink">Rörelser för {platsnamn(plats).toLocaleLowerCase("sv")}</h2>
-          <select aria-label="Kort för en enskild rörelse" value={aktuellt.kort} onChange={e => setKortnr(Number(e.target.value))}
-            className="rounded-md border border-line-strong bg-raised px-3 py-1.5 text-sm text-ink">
-            {kortHar.map(p => <option key={p.id} value={p.kort}>Kort {p.kort}</option>)}
-          </select>
+          <Select size="sm" aria-label="Kort för en enskild rörelse" className="w-28" value={String(aktuellt.kort)} onChange={v => setKortnr(Number(v))}
+            options={kortHar.map(p => ({ value: String(p.kort), label: `Kort ${p.kort}` }))} />
         </div>
         <div className="grid gap-x-6 sm:grid-cols-2">
           {rörelser.map(r => <button key={r.id} type="button" onClick={() => visa(r.id, aktuellt.id)}

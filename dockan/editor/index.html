@@ -121,6 +121,13 @@
     background: #131619; color: var(--text); border-radius: 6px; font: inherit; }
   #schemat-lista .rorelse { padding: 7px 10px; }
   .givval summary { cursor: pointer; color: var(--text); font-weight: 600; }
+  /* The picture's own width decides the play row, not the window's: in the studio's frame at 1024 wide the picture is
+     about 600 wide, and the row would push Hel and Slinga out of sight. There the timeline takes a line of its own. */
+  #vy { container: vy / inline-size; }
+  @container vy (max-width: 780px) {
+    #botten { flex-wrap: wrap; gap: 6px 12px; }
+    #tidslinje, #rundtid { order: 2; flex-basis: 100%; }
+  }
   @media (max-width: 700px) {
     body { grid-template-columns: 1fr; grid-template-rows: minmax(220px,52dvh) minmax(0,1fr); height: 100dvh; }
     #vy, #panel { height: auto; min-height: 0; }

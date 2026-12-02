@@ -102,14 +102,16 @@ export function SchemaView() {
         <Skeleton className="h-[520px] w-full" />
       ) : (
         <div className="space-y-5">
-          <SegmentedControl label="Docka" value={docka.id} onChange={(v) => set({ docka: v })} options={schema.dockor.map((d) => ({ value: d.id, label: d.namn }))} />
+          {/* The doll and the small motions that go with what is opened in Dockan: one row over every view that has them. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <SegmentedControl label="Docka" value={docka.id} onChange={(v) => set({ docka: v })} options={schema.dockor.map((d) => ({ value: d.id, label: d.namn }))} />
+            {vy === "runda" ? null : <Smarorelser liv={liv} onChange={valjLiv} />}
+          </div>
 
           {vy === "runda" ? <RundansKarta schema={schema} docka={docka.id} kort={params.get("rundkort")} lage={params.get("rundlage")} andra={set}/> : vy === "bord" ? <>
             <BordetsKort schema={schema} docka={docka} liv={liv} val={params.get("bordskort")}
               andra={kort => set({vy: "bord", bordskort: kort})} visa={pick} />
-            <Smarorelser liv={liv} onChange={valjLiv} />
           </> : <>
-          <Smarorelser liv={liv} onChange={valjLiv} />
 
           {schema.runda ? <RoundPath liv={liv} schema={schema} docka={docka.id} onPick={pick} onAnchor={pickAnchor} /> : null}
 

@@ -63,10 +63,13 @@ function Mark() {
   );
 }
 
-/** A row of the menu, whatever it is (a view's link, a button, a page beside the studio): narrow first, then wide. */
+/**
+ * A row of the menu, whatever it is (a view's link, a button, a page beside the studio): narrow first, then wide. Narrow,
+ * the rows are low enough for the whole menu to fit a window 768 high (a laptop) without the list scrolling.
+ */
 const row = (on: boolean) =>
   cn(
-    "group relative mx-2 flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-center transition-colors duration-150 focus-visible:outline-offset-0",
+    "group relative mx-2 flex flex-col items-center gap-0.5 rounded-lg px-1 py-1 text-center transition-colors duration-150 focus-visible:outline-offset-0",
     "rail:mx-3 rail:h-9 rail:flex-row rail:gap-3 rail:px-3 rail:py-0 rail:text-left",
     on ? "bg-raised text-ink shadow-inset" : "text-dim hover:bg-raised/60 hover:text-ink",
   );
@@ -140,7 +143,7 @@ export function Rail() {
           <li key={view.href}>
             {view.group ? (
               <>
-                <div aria-hidden className="mx-4 my-1.5 h-px bg-line rail:hidden" />
+                <div aria-hidden className="mx-4 my-1 h-px bg-line rail:hidden" />
                 <span className="hidden px-6 pb-1 pt-3 text-2xs font-semibold uppercase tracking-widest text-faint rail:block">{view.group}</span>
               </>
             ) : null}

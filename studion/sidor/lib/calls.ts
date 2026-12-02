@@ -21,6 +21,22 @@ export const credits = (n: number): string => Math.round(n).toLocaleString("sv-S
 /** A model as people read it: "kling_4" → "Kling 4". */
 export const modelWord = (model: string): string => model.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
+const FILE = String.raw`\.(?:ts|json|md|py|mp4|png|jpe?g|webp|glb)\b`;
+const PATH = String.raw`\S*[A-Za-z_][/\\][A-Za-z_]\S*`;
+/**
+ * What a call was for, in words (studion/AGENTS.md, "Vanlig svenska i studion"): a parenthesis that names a file, a folder
+ * or a command's flag goes, as does such a word on its own. "Spanishguy (personen/bilder/spanish-guy), dockan" →
+ * "Spanishguy, dockan". The whole text stays on the row's hover.
+ */
+export const plainWhat = (what: string): string =>
+  what
+    .replace(new RegExp(String.raw`\s*\([^()]*(?:${PATH}|\S+${FILE}|--\S+)[^()]*\)`, "g"), "")
+    .replace(new RegExp(String.raw`(^|\s)(?:${PATH}|\S+${FILE}|--\S+)`, "g"), "$1")
+    .replace(/\s+([,.;:])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .replace(/^./, (c) => c.toUpperCase());
+
 /** A calendar day ("2026-11-27") in words: "27 nov". Read at noon, so that the day is the same in every time zone. */
 export const dayWord = (day: string): string => formatDay(`${day}T12:00`) ?? day;
 
