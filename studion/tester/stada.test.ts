@@ -1,14 +1,24 @@
 // Skyddar: det som väntar på honom och hans val – städningen tar bara slask som är klart eller glömt (inte ändrat på tre dygn), aldrig granska/ och aldrig något utanför.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {stada, type Options} from '../verktyg/stada.ts';
-import {klar, stadaAll} from '../../slask/slask.ts';
+import {klar, stada, stadaAll, type Options} from '../../slask/slask.ts';
 
 // The clock is moved a month forward rather than the files back: a file's change time (ctime) cannot be set.
 const DAY = 864e5, LATER = Date.now() + 30 * DAY;
+
+test('studions städkommando använder den valda slaskmappen', () => {
+  const slask = mkdtempSync(path.join(tmpdir(), 'studion-vald-slask-'));
+  try {
+    const svar = execFileSync(process.execPath, ['slask/slask.ts', 'stada', '--studion', '--torr'], {
+      encoding: 'utf8', env: {...process.env, DEALER_SLASK: slask},
+    });
+    assert.ok(svar.includes(`i ${slask} som`), svar);
+  } finally { rmSync(slask, {recursive: true, force: true}); }
+});
 
 function world() {
   const base = mkdtempSync(path.join(tmpdir(), 'dealer-stada-')), slask = path.join(base, 'slask', 'studion'), repo = path.join(base, 'studion');

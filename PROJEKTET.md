@@ -99,7 +99,7 @@ Slutsatserna som styr arbetet; talen och sätten står i skillen `runway`.
 
 ## Det som är öppet
 
-- **Gör dockan det den riktiga dealern gör?** Rörelsernas fel står i `STATUS.md`, och ingen film av grunddockan är dömd.
+- **Gör dockan det den riktiga dealern gör?** Jakob har godkänt grunddockans hela giv till sju platser och handbytet på plats 4. Övriga bedömningar och rörelsefel står i `STATUS.md`.
 - **Håller sju filmer av samma rörelse ihop?** Görs först när en film från en kamera har fått Jakobs ja.
 - **Hur många inspelningar per person behövs?** Sju kameror gånger alla rörelser blir många betalda filmer.
 - **Persondockans kropp:** kön, längd, händer och form tas ännu inte ur bilderna.

@@ -18,13 +18,14 @@
 // granska/ never, however old, and nothing that lies beside this file. A file counts from the later of its last write and
 // its last change, so one copied or moved in with an old write time counts from when it arrived. Links and junctions are
 // never followed: one is judged by its own date and removed as a link, whatever it points at. The studio's
-// npm run stada (studion/verktyg/stada.ts) is this rule on its own part of the slask (slask/studion), or on the folder
+// npm run stada (stada --studion) is this rule on the studio's part of the slask (slask/studion), or on the folder
 // DEALER_SLASK names. Its server looks at start and then every third hour while it is up (studion/server/server.ts: on
 // every project, or on that folder), and takes only what has not changed for the 72 hours. The register sees only this
 // folder. Tested in studion/tester/stada.test.ts.
 import {existsSync, lstatSync, readdirSync, rmdirSync, unlinkSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {REPO as STUDIO, SLASK as STUDIO_SLASK} from '../studion/server/slask.ts';
 
 const SELF = fileURLToPath(import.meta.url), HERE = path.dirname(SELF), CASINO = path.resolve(HERE, '..');
 const HOUR = 36e5, UNUSED = 72, WAITING = 'granska';
@@ -189,6 +190,7 @@ export function show(r: Register): string {
 }
 
 function main(argv: string[]): number {
+  if (argv[0] === 'stada' && argv[1] === '--studion') return stada(argv.slice(2), {slask: STUDIO_SLASK, repo: STUDIO});
   if (argv[0] === 'stada') return stadaAll(argv.slice(1));
   if (argv[0] === 'klar') return klar(argv[1]);
   if (argv.length === 0 || (argv.length === 1 && argv[0] === '--json')) {
@@ -196,7 +198,7 @@ function main(argv: string[]): number {
     console.log(argv[0] === '--json' ? JSON.stringify(r, null, 1) : show(r));
     return 0;
   }
-  console.error('Okänt. Använd: node slask/slask.ts [--json], node slask/slask.ts klar <projekt>/<uppgift> eller node slask/slask.ts stada [--torr] [--timmar N].');
+  console.error('Okänt. Använd: node slask/slask.ts [--json], node slask/slask.ts klar <projekt>/<uppgift> eller node slask/slask.ts stada [--studion] [--torr] [--timmar N].');
   return 1;
 }
 

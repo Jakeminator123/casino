@@ -31,5 +31,4 @@ export { Card, Panel } from "./Card";
 export { Badge, Kbd, type BadgeTone } from "./Badge";
 export { Skeleton, EmptyState, ErrorState } from "./States";
 export { Spinner } from "./Spinner";
-export { ScrollArea } from "./ScrollArea";
 export { ToastProvider, useToast, type ToastInput, type ToastTone } from "./Toast";

@@ -20,7 +20,7 @@ studion/
                        dockans inspelningar, en i taget, och säger varför en föll
     slask.ts           var studions slask ligger (slask/studion)
   verktyg/    se-sidor.ts (sidor i headless Chrome, under låset slask/studion/gpu-och-headless.lock i huvudkopians
-              slask: ett lås för alla arbetskopior, som den som arbetar håller med sin puls), stada.ts
+              slask: ett lås för alla arbetskopior, som den som arbetar håller med sin puls)
   tester/     adresserna (också det som ska vägras), servern som en webbläsare möter den (byte-intervall, ändelser,
               hjärtslaget, vilka som får skriva), vägarna, filmspelaren, Scenens förval, Bibliotekets små bilder,
               Node-versionen, städningen

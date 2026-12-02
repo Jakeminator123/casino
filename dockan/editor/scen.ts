@@ -144,8 +144,26 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
   }
   // Marker och kortbuntar som handen flyttar. Geometrier och material delas mellan de spelade rutorna.
   const saker = new T.Group(); scene.add(saker);
-  const marker = new T.Mesh(new T.CylinderGeometry(0.0195, 0.0195, 0.0033, 32),
-    new T.MeshStandardMaterial({color: 0xa73937, roughness: 0.72}));
+  const markerRadie = 0.0195, markerHojd = 0.0033;
+  // De ljusa kantinläggen går runt varje marker. I helbild ska tre staplade marker gå att skilja åt.
+  const halv = markerHojd / 2, fas = 0.0004;
+  const profil = [
+    new T.Vector2(0, -halv), new T.Vector2(markerRadie - 0.004, -halv),
+    new T.Vector2(markerRadie - fas, -halv), new T.Vector2(markerRadie, -halv + fas),
+    new T.Vector2(markerRadie, halv - fas), new T.Vector2(markerRadie - fas, halv),
+    new T.Vector2(markerRadie - 0.004, halv), new T.Vector2(0, halv),
+  ];
+  const markerForm = new T.LatheGeometry(profil, 48).toNonIndexed();
+  const horn = markerForm.getAttribute('position'), farger = new Float32Array(horn.count * 3);
+  const rod = new T.Color(0xa73937), ljus = new T.Color(0xf1dfbc);
+  for (let i = 0; i < horn.count; i += 3) {
+    const x = (horn.getX(i) + horn.getX(i + 1) + horn.getX(i + 2)) / 3;
+    const z = (horn.getZ(i) + horn.getZ(i + 1) + horn.getZ(i + 2)) / 3;
+    const inlagg = Math.hypot(x, z) > markerRadie - 0.004 && Math.cos(6 * Math.atan2(z, x)) > 0.7;
+    for (let k = i; k < i + 3; k++) (inlagg ? ljus : rod).toArray(farger, k * 3);
+  }
+  markerForm.setAttribute('color', new T.BufferAttribute(farger, 3));
+  const marker = new T.Mesh(markerForm, new T.MeshStandardMaterial({vertexColors: true, roughness: 0.72}));
   function bordssaker(lista: NonNullable<Frame['bord']>) {
     while (saker.children.length > lista.length) saker.remove(saker.children[saker.children.length - 1]);
     lista.forEach((s, i) => {
@@ -153,7 +171,7 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
       if (!bunt) { bunt = new T.Group(); saker.add(bunt); }
       if (bunt.userData.slag !== s.slag) { bunt.clear(); bunt.userData.slag = s.slag; }
       const antal = Math.max(0, Math.floor(s.antal));
-      const tjocklek = s.slag === 'marker' ? 0.0033 : CARD.thickness;
+      const tjocklek = s.slag === 'marker' ? markerHojd : CARD.thickness;
       while (bunt.children.length > antal) bunt.remove(bunt.children[bunt.children.length - 1]);
       while (bunt.children.length < antal) {
         const o = s.slag === 'marker' ? marker.clone() : kortmall.clone();
@@ -163,7 +181,7 @@ export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: F
         const lage = s.kortlagen?.[j];
         kort.position.x = lage?.x ?? 0;
         kort.position.z = lage?.z ?? 0;
-        kort.rotation.y = lage?.yaw ?? 0;
+        kort.rotation.y = s.slag === 'marker' ? j * Math.PI / 12 : (lage?.yaw ?? 0);
         kort.rotation.z = lage?.rygg ? Math.PI : 0;
       });
       bunt.position.set(s.c[0], s.c[1], s.c[2]); bunt.rotation.y = s.yaw ?? 0;

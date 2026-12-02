@@ -324,8 +324,14 @@ if(import.meta.main!==false){
   // The slask's net for forgotten work (slask/slask.ts stada: what has not changed for three days goes; work that is done
   // goes when its doer says klar), run at start and every third hour while the server is up: every project's part of
   // the casino slask, or this project's own where DEALER_SLASK points elsewhere. granska/ is never touched.
-  if(existsSync(SLASK)){const whole=!process.env.DEALER_SLASK&&existsSync('slask/slask.ts'),clean=()=>{spawn(process.execPath,whole?['slask/slask.ts','stada']:['studion/verktyg/stada.ts'],{cwd:process.cwd(),stdio:'ignore',windowsHide:true}).on('error',error=>console.error(`Slasken kunde inte städas: ${error.message}`));};
-   clean();setInterval(clean,3*36e5).unref();}
+  if (existsSync(SLASK)) {
+    const args = ['slask/slask.ts', 'stada'];
+    if (process.env.DEALER_SLASK) args.push('--studion');
+    const clean = () => spawn(process.execPath, args, {cwd: process.cwd(), stdio: 'ignore', windowsHide: true})
+      .on('error', error => console.error(`Slasken kunde inte städas: ${error.message}`));
+    clean();
+    setInterval(clean, 3 * 36e5).unref();
+  }
   // A hard deletion that a stop left half done is put right at every start (lagret/set-aside.ts sweep: its texts from the
   // step's log, then its files). One that waits for a person or an agent (somebody wrote a register after the stop) is
   // said here. Nothing is removed by itself: the one who makes something removes what is rejected (lagret/radera.ts).

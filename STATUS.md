@@ -56,15 +56,16 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
 - Scenen: filten följer livebordet, golvet ligger där bordets fot står, kortrutorna är borta, och ett reglage som
   inte gäller just nu vilar (färgen under en Runway-duk).
 
-**Byggs nu,** var och en i sin egen gren
+**Rörelser och jämförelser i studion**
 
-- Repot städas från det som saknar värde. De 30 tidigare uppmätta rörelserna går nu att spela i Dockan.
+- **Grunddockan v1.0** har en ny öppningsgiv med 16 kort och 31 skarvar. Samma ankare möts med 0 mm avvikelse. På plats 4 får andra kortet stöd innan fingrarna öppnas. Dealerns första egna kort vänder 4,4 cm framför sin plats, tidigare 19,5 cm. [Se jämförelsen och öppningsgiven](dockan/OVERLAMNING.md).
+- **Markerstapeln vid dealern** (nr 301) består av tre röda marker. I första lyftet är stapelns undersida 5,4 cm över filten efter en sekund. Ljusa kantinlägg gör stapeln lättare att känna igen genom samma kamera. [Jämför början av film 01 med den nya inspelningen](http://127.0.0.1:4319/studio/granska/?prov=viktor-lyfta-marker-sju-platser-kamera4-20261202&fil=05-markernas-lyft.jpg).
+- De 30 tidigare uppmätta rörelserna går att spela i Dockan.
 - I Granska finns `grunddockans-rorelser-20261201` med Viktors kortvändning genom sju kameror, grunddockans svep och insamlingen från plats 1. Tidigare inspelningar med bedömningar har egna filnamn.
 
 **Väntar på dig**
 
-- **Camila är vilande medan nya inspelningar görs med Viktor.** Utkastet till fyra ankarbilder (35 krediter) behöver tre nya anropsnamn innan det går att använda (provet `camila-nyckelbilder-20261130`, där dockans fyra
-  rutor ligger: vilan, redo vid skon, handbytet och kortet på plats 2). Korten läggs på i efterarbetet, så ingen bild
+- **Camila är vilande medan nya inspelningar görs med Viktor.** De fyra utkasten till ankarbilder har lediga namn i liggaren och kostar tillsammans 35 krediter. Första anropet är kontrollerat lokalt till 10 krediter. De tre följande använder bilden från det första. Provet `camila-nyckelbilder-20261130` visar vilan, redo vid skon, handbytet och kortet på plats 2. Korten läggs på i efterarbetet, så ingen bild
   med kortet liggande behövs (`--kort-efterat`). Sedan filmer ur bara de fyra bilderna, utan dockans film
   (`personen/nyckelbilder.py`): Kling 4 genom alla fyra (högst 63) och Gemini Omni 1.2 Flash (72), som får ett eget
   ja när du har sett bilderna; Kling O3 (117) och Veo 3.1 Fast (180) finns att lägga till. Inget är lagt. De fem nya
@@ -82,7 +83,8 @@ Git. Målet står i `PROJEKTET.md`, hans ord om hur det ska se ut i `domen/DOMAR
   skarvarna i film 11? Bilderna redo vid skon och vilan genom plats 1 har din Bra. Film 4 med två givar är levererad och fick Inte bra. Nytt prov är `viktor-egna-kort-20261201`: två egna kort och vändningen från plats 1, 10,53 s. Referensen till Kling 4 håller slutankaret till 11,00 s och beställningen har kontrollerats lokalt till högst 207 krediter. Den väntar på ditt ja.
 - RunPod: får rutor ur filmen av Danilo och Frasse skickas till en hyrd maskin, för bättre djup i mätningen?
 - Vad som ska ligga bakom dockans bord i en film. I dag är det grått; ett målat rum kostar cirka 6 krediter per vinkel.
-- Fyra äldre förberedda anrop för Camila (118, 141, 25 och 661 krediter): säg till om de ska bort.
+- **Viktors helfilm med 56 kort** väntar på bedömning. Ditt Bra i nr 295 gäller den tidigare besluts- och insamlingsfilmen. [Helfilmen och de 162 klippen](filmen/VIKTOR.md).
+- **Händerna i Viktors film 04, ruta 24** (nr 314). Vid 1,00 s ser handen närmast kameran bredare ut i personfilmen än i motsvarande dockruta. Manschetten täcker handleden i personfilmen. [Se de båda händerna vid samma tid](http://127.0.0.1:4319/studio/granska/?prov=viktor-rorelsebibliotek-plats4-20261201&fil=07-handerna-i-ruta-24.jpg).
 - Kopian hos Vercel visar ännu den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien: det
   skrivs om på ditt ord, eller så görs repot privat.
 
