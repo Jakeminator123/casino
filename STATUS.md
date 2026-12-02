@@ -166,7 +166,12 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   med uppspelningen 2026-12-02; en skarv som syns rättas per spellista). Kvar, i den här ordningen: ett verktyg för efterarbetet tom-slask, som 85 klipp
   bär och som i dag bara finns som engångsskript i proven (chatten för spelets uppspelning bygger det i
   `filmen/efterarbete/`, med varianterna utskuren och utan-liggande-kort, och varje verktyg blir en rad i
-  `EFTERARBETEN` i `filmen/klipp.ts`); bildsummorna för skarvarna, som är tomma; att ett prov
+  `EFTERARBETEN` i `filmen/klipp.ts`); klipp som täcker flera steg i följd, som registret ännu inte kan skriva
+  (bestämt med uppspelningen 2026-12-02: stegen i ordning med lodstreck emellan, `REDO A1>A2.3 | GIV
+  A2.3>A2M>A3P4C1`, varje steg en giltig form och två steg i följd i samma ankare, `rorelse` och `marke` som listor
+  med en per steg, och hela strängen som sekvens; behövs när de två filmerna för kedjan A1 till A3P4C1 och de fyra
+  nya ankarbilderna från kamera 4 har fått hans bedömning och ska in i biblioteket); bildsummorna för skarvarna,
+  som är tomma; att ett prov
   töms på media när han har svarat (proven är 2,7 GB, varav 782 MB zip-paket; 12 av de 14, 633 MB, är fil för fil
   kopior av det som ligger uppackat i samma prov, och frågan om de får gå väntar på honom); att en dockinspelning
   går när rörelsen den visar har ändrats (97 av 143 användes inte av något 2026-12-02). Tre undantag där: en
