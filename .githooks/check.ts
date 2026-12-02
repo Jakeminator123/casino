@@ -300,8 +300,8 @@ export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
 }
 
 // ── The tests ───────────────────────────────────────────────────────────────
-/** A test run: its name, the folder it runs in (from the checkout's root) and the command. */
-export type Run = {name: string; dir: string; command: string};
+/** A test run: its name, the folder it runs in (from the checkout's root), the command, and what it is told in its environment. */
+export type Run = {name: string; dir: string; command: string; env?: Record<string, string>};
 // What the repo's tests (the root's "npm test": every folder's tester/) read: the folders whose code, contracts and
 // data they hold (dockan/, standarden/, filmen/, scenen/, domen/, lagret/, studion/, live-bj/, personen/),
 // the root's code and package files (start.ts, tsconfig.json, package.json and its lock), the ignore files that
@@ -309,12 +309,20 @@ export type Run = {name: string; dir: string; command: string};
 // and .gitattributes, which decides how every file is checked out. No test reads a document
 // (*.md). The check's own tests read .gitattributes too.
 const TESTS_READ = /^(?:(?:dockan|standarden|filmen|scenen|domen|lagret|studion|live-bj|personen)\/.|(?:start\.ts|tsconfig\.json|package\.json|package-lock\.json|\.ignore|\.gitignore|\.gitattributes|slask\/slask\.ts)$)/;
+// The slowest test by far (dockan/tester/persondocka.test.ts builds a whole person's collection of motions; nine tenths of
+// a check, four to thirteen minutes on the evening of 2026-12-02) reads the doll's body and build (dockan/kropp/,
+// dockan/verktyg/), the collections and anchors it builds from (dockan/rorelser/), the lifts (live-bj/data/), the
+// measures' code (standarden/*.ts) and the people's files (personen/personer/). A push that touches none of it, nor the
+// packages, nor this check, tells the tests so in their environment (WITHOUT_DOLL_BUILD), and that test passes itself
+// over with a word. Every other test runs in every push that calls for the repo's tests.
+export const DOLL_BUILD = /^(?:dockan\/(?:kropp|verktyg|rorelser)\/.|dockan\/tester\/persondocka\.test\.ts$|live-bj\/data\/.|standarden\/[^/]+\.ts$|personen\/personer\/.|\.githooks\/.|(?:tsconfig\.json|package\.json|package-lock\.json|\.gitattributes)$)/;
+export const WITHOUT_DOLL_BUILD = 'CASINO_PUSH_UTAN_DOCKBYGGET';
 /** The tests the touched paths call for: .githooks/ its own, and the root's "npm test" for what the repo's tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));
   return [
     ...code.some(p => p.startsWith('.githooks/') || p === '.gitattributes') ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
-    ...code.some(p => TESTS_READ.test(p)) ? [{name: 'repot', dir: '.', command: 'npm test'}] : [],
+    ...code.some(p => TESTS_READ.test(p)) ? [{name: 'repot', dir: '.', command: 'npm test', ...(code.some(p => DOLL_BUILD.test(p)) ? {} : {env: {[WITHOUT_DOLL_BUILD]: '1'}})}] : [],
   ];
 }
 
@@ -436,8 +444,8 @@ export function checkAt(root: string, tip: string, runs: Run[], say: (line: stri
   const why = differs(root, tip), short = tip.slice(0, 7);
   say(`Commiten ${short} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas.${why ? ` ${why}` : ''}`);
   return inCleanCopy(root, tip, top => printout(top, short, say) && runs.every(r => {
-    say(`Testerna i ${r.name}: ${r.command}`);
-    const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: cleanEnv(), shell: true, stdio: 'inherit'});
+    say(`Testerna i ${r.name}: ${r.command}${r.env?.[WITHOUT_DOLL_BUILD] ? ' (utan dockans tunga test: pushen rör inget av det den läser)' : ''}`);
+    const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: {...cleanEnv(), ...r.env}, shell: true, stdio: 'inherit'});
     if (done.status !== 0) say(`Rött: testerna i ${r.name} gick inte igenom.`);
     return done.status === 0;
   }), say);

@@ -73,5 +73,5 @@ Katalogen finns i [rorelsekatalog.json](rorelsekatalog.json). Karta läser [sche
 
 ## När du tar över
 
-- Börja från GitHubs `main` och den befintliga studion. De äldre arbetskopiorna och grenarna togs bort 2026-12-02 på Jakobs ord; allt deras arbete finns i `main`. Kvar är den lokala grenen `wt/stad-dockan`, commit `7fcc1a4`, med handförslaget. Utgå från nuvarande byggkod om rörelser behöver göras om.
+- Börja från GitHubs `main` och den befintliga studion. De äldre arbetskopiorna och grenarna togs bort 2026-12-02 på Jakobs ord; allt deras arbete finns i `main`, och dockan lever där, inte på en gren. Ett äldre förslag om fria fingrar (en ändring i `kropp/hand-rule.ts`, inte infört) är sparat som taggen `forslag/fria-fingrar`, commit `7fcc1a4`. Utgå från nuvarande byggkod om rörelser behöver göras om.
 - Jakob har beställt och godkänt tre visuella granskningar i Cursor Cloud med Grok 4.7 Extra High Fast. Vid överlämningen är noll körningar bekräftade. Underlaget bredvid huvudkopian finns i `../casino-overlamning/tre-granskningar.zip`, med tre uppdrag och nio bildark av dockan. När anslutningen fungerar, kontrollera först om uppdragen redan finns och hämta deras svar. Skicka annars bildarken till varsin molnagent för giv/spelarbeslut, egna kort/vändning och insamling/släpp. Jakob tar emot resultatet i chatten.

@@ -48,7 +48,10 @@ test('en persons docka är grunddockan skalad efter personen: hennes egna mått,
   assert.equal(d.hipBelowFelt, r4(0.44 - GRUND.place.shoulderHeight), 'höften under filten följer av hennes bål');
 });
 
-test('en persons docka ärver grunddockans hela samling, räknad på hennes kropp i varje ruta', () => {
+// (Det här testet bygger en hel persons samling och tar flera minuter. Kontrollen före push säger i miljön när pushen inte
+// rör något av det testet läser (.githooks/check.ts DOLL_BUILD): då hoppas det över med ett ord. För hand körs det alltid.)
+const UTAN_BYGGET = process.env.CASINO_PUSH_UTAN_DOCKBYGGET === '1';
+test('en persons docka ärver grunddockans hela samling, räknad på hennes kropp i varje ruta', {skip: UTAN_BYGGET ? 'pushen rör inget av dockans bygge' : false}, () => {
   const ut = mkdtempSync(path.join(tmpdir(), 'persondocka-'));
   try {
     const d = persondocka('prov', PERSON);

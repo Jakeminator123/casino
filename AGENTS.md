@@ -94,7 +94,8 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 - **Git sköter agenten:** committa dina egna filer med vad och varför, och pusha till `main`; ingen force-push och
   ingen `--no-verify`. Kontrollen före push (`node .githooks/check.ts`, `--install` en gång per utcheckning) stoppar
   hemligheter, media utanför sina mappar, tung text och sökvägar till en viss dator, prövar utskriften `MATT.md` och kör
-  testerna (`npm test` i roten) på en ren kopia; är den röd rättas orsaken.
+  testerna (`npm test` i roten) på en ren kopia; är den röd rättas orsaken. Dockans tunga test (en hel persons samling,
+  flera minuter) körs bara när pushen rör dockans bygge; en annan push tar omkring en minut.
 - **Det som används och är bra ligger i Git, också media** (Jakob 2026-12-02): dockan, bordet, stolen, det bordet
   byggs av, scenens bilder, och Runways betalda original och ankarbilder i filmbiblioteket
   (`filmen/bibliotek/<person>/<kamera>/`, med registret bredvid). En mapp öppnas för media med en rad sist i
@@ -114,6 +115,9 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
 
 ## Flera chattar och underagenter
 
+- **Allt lever på `main`,** också dockan: modellerna (`dockan/bygge/modeller/`), kroppen, rörelserna och schemat. Det
+  finns ingen gren som bär dockan eller någon annan del. En gren är en chatts tillfälliga arbetskopia: den förs in eller
+  tas bort när arbetet är klart. Ett förslag som inte förs in men ska sparas blir en tagg (`forslag/<namn>`), inte en gren.
 - Återanvänd chattens arbetskopia för arbete i följd. Flera som skriver samtidigt använder varsin gren och arbetskopia.
   Den som bara granskar kan läsa samma filer. Studion visar huvudkopian på `main`.
 - Läs diffen och för in den färdiga grenen med dess historik när hela ändringen hör ihop. Plocka enskilda commits om

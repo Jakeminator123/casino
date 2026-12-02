@@ -21,7 +21,11 @@ description: Använd i casino när ett arbete är färdigt och ska in i Git - te
 5. **Push:** `git push`. Kontrollen före push läser varje fil som de utgående commitarna ändrar, och prövar sedan den
    pushade commiten i en ren kopia: `standarden/MATT.md` mot koden och `npm test` i roten. En rättelse i en senare commit
    räcker därför inte för en fil den stoppar: gör om den commit som aldrig har pushats. `node .githooks/check.ts
-   --alla` prövar hela trädet i förväg, utan tester.
+   --alla` prövar hela trädet i förväg, utan tester. Dockans tunga test (`dockan/tester/persondocka.test.ts`, en hel
+   persons samling) körs i kontrollen bara när pushen rör dockans bygge (`DOLL_BUILD` i `.githooks/check.ts`): då tar
+   kontrollen flera minuter, annars omkring en. Kör det testet för hand efter en ändring i `dockan/kropp/` eller
+   `dockan/verktyg/`. Pusha en i taget: en push som landar medan en annan står i kontrollen gör att den andra avvisas
+   och får göras om.
 6. Säger kontrollen att `standarden/MATT.md` inte stämmer: kör `node standarden/matt.ts` och committa den. "Try running Pull first"
    i Cursor betyder att kontrollen blev röd: läs varför i stället för att dra.
 

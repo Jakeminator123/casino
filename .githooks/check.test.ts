@@ -9,7 +9,7 @@ import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DEPENDENCIES, MATT, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, removeCopy, scan, testRuns} from './check.ts';
+import {DEPENDENCIES, MATT, WITHOUT_DOLL_BUILD, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, removeCopy, scan, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -173,6 +173,16 @@ test('the tests follow what they read: the repo\'s for the code and data of ever
   assert.deepEqual(runs('AGENTS.md', 'standarden/MATT.md', 'domen/DOMAR.md', 'studion/README.md', 'STATUS.md', 'live-bj/README.md', '.claude/skills/doma/SKILL.md'), [], 'documentation only');
   assert.deepEqual(runs('.githooks/check.test.ts', 'README.md'), ['.githooks']);
   assert.deepEqual(runs('.githooks/check.ts'), ['.githooks'], 'no test of the repo reads the check');
+  // the slowest test (the doll's whole collection built on a person, dockan/tester/persondocka.test.ts) is passed over when the
+  // push touches nothing it reads: the repo's run is told so in its environment, and only then
+  const told = (...paths: string[]) => testRuns(paths).find(r => r.name === 'repot')?.env;
+  for (const file of ['studion/server/server.ts', 'filmen/klipp.ts', 'lagret/karta.ts', 'scenen/sida.ts', 'domen/beslut.json', 'dockan/editor/rorelse.ts', 'dockan/rorelsekatalog.json', 'personen/ny_dealer.py', 'live-bj/verktyg/lyft.py', 'standarden/tester/platserna.test.ts', 'start.ts'])
+    assert.deepEqual(told(file), {[WITHOUT_DOLL_BUILD]: '1'}, file);
+  for (const file of ['dockan/kropp/doll.ts', 'dockan/verktyg/lyft-till-docka.ts', 'dockan/verktyg/lyft/fler.ts', 'dockan/rorelser/samling-grund.json', 'dockan/tester/persondocka.test.ts', 'live-bj/data/lyft/fler/x.json', 'standarden/space.ts',
+    'standarden/table-live.ts', 'personen/personer/x.json', 'package.json', 'package-lock.json', 'tsconfig.json'])
+    assert.equal(told(file), undefined, file);
+  assert.equal(told('studion/server/server.ts', 'dockan/kropp/doll.ts'), undefined, 'one path of the doll\'s build among others is enough');
+  assert.equal(told('.githooks/check.ts', 'lagret/karta.ts'), undefined, 'a push that changes the check runs every test');
   assert.deepEqual(runs('.gitattributes'), ['.githooks', 'repot'], 'how every file is checked out');
   assert.deepEqual(runs('.cursorignore', 'STARTA studion.cmd'), [], 'what no test reads');
 });
