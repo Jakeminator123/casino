@@ -1250,17 +1250,17 @@
       "id": 345,
       "proof": "viktor-ankarbilder-kamera4-20261202",
       "file": "18-dockan-over-viktor-samma-rorelse.mp4",
-      "choice": null,
+      "choice": "inte-bra",
       "text": "Okika gröna färger. Dockn vänder inte över kortet så som följer fysiska lagar omkring frame 60. MEN om deta bara är till för att skapa ankarbilder så förstår jag inte varför jag ser detta för?",
-      "at": "2026-12-02T19:46:33.696Z"
+      "at": "2026-12-02T22:58:09.061Z"
     },
     {
       "id": 346,
       "proof": "viktor-ankarbilder-kamera4-20261202",
       "file": "17-samma-film-i-hogre-upplosning.mp4",
-      "choice": null,
+      "choice": "bra",
       "text": "Denna upplösning är bättre, men stäler detta inte gögre krav på att veta belysning och anat?",
-      "at": "2026-12-02T19:47:27.199Z"
+      "at": "2026-12-02T22:57:27.609Z"
     },
     {
       "id": 347,
@@ -1293,6 +1293,118 @@
       "choice": null,
       "text": "Denan är bra, en skuggan har blivit en nnan nyans för den skugag som fallit på kortet. Men \"Sade preci i chatten att kanske skulle man kuna vänta med at tå bort kortet, då ankarbilden ändå i deflesta fall elelr alla ska ha just det lagda kortet. Det är egentligne bara inför nästa ankare som det kanske sak bort, så länge det inte är mellanläge, för då aksnke kortet också ska synas. Dett hjälper då okså med att vi kommer at kunna slipa allt efterarbete elelr mkt\" har jag sagt som alterantiv",
       "at": "2026-12-02T21:09:39.015Z"
+    },
+    {
+      "id": 351,
+      "proof": "grunddockans-hand-tre-storlekar-20261202",
+      "file": "01-handen-i-tre-storlekar.jpg",
+      "choice": null,
+      "text": "ANvänds tidigare klipp elelr annorlunda klipp här eelr varöfr är kortleken i annat format? Men också det är de tre första bilderna jag vill få granskning på. Det ser bara inte normalt ut. Också av de tre sista bilderan är den första 87e altså bäst). Men fr vi till detta så kan vi egentligen kanske bara sättaen standard för händerna om det underlättarr, men en mindre size typ för tjejer i regel och en medium och en större, fast händerna är typ ändå förstora i regel på grunddockan, så aknske ska två snäpp ned vara det man kan gå ned typ om det ine anpassas direkt från bilder",
+      "at": "2026-12-02T21:20:11.138Z"
+    },
+    {
+      "id": 352,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "01-vilorna-skon-och-handbytena.jpg",
+      "choice": "inte-bra",
+      "text": "VIla under insatser så är dealerns hand för tor fortfarande",
+      "at": "2026-12-02T21:25:32.474Z"
+    },
+    {
+      "id": 353,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "02-plats-1.jpg",
+      "choice": null,
+      "text": "Detta är bra givet att C1 till C7 faktist går stegrande upåt. Men varför editeras en docka som inte är grunddockaan?",
+      "at": "2026-12-02T21:26:17.451Z"
+    },
+    {
+      "id": 354,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "03-plats-2.jpg",
+      "choice": null,
+      "text": "Förstår inte vaför vi inte använder grunddockans rörelser oc ska editeradanilo. OM vi skulle ha grunddockan skule jag tro att korten skulle komam längre ned på bordet?",
+      "at": "2026-12-02T21:34:47.983Z"
+    },
+    {
+      "id": 355,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "04-plats-3.jpg",
+      "choice": null,
+      "text": "Förstår inte vaför vi inte använder grunddockans rörelser.. men terigen. hhamnar inte korten i vägen för urdragning från skon",
+      "at": "2026-12-02T21:34:48.070Z"
+    },
+    {
+      "id": 356,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "05-plats-4.jpg",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T21:34:48.319Z"
+    },
+    {
+      "id": 357,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "06-plats-5.jpg",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T21:34:48.342Z"
+    },
+    {
+      "id": 358,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "09-dealerns-kort.jpg",
+      "choice": null,
+      "text": "Bra. men fattas inte ankare för vänding av kortsom inte är vänt fö det där enda kortet?",
+      "at": "2026-12-02T21:35:03.340Z"
+    },
+    {
+      "id": 359,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "07-plats-6.jpg",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T21:35:03.361Z"
+    },
+    {
+      "id": 360,
+      "proof": "grunddockans-ankare-kamera4-20261202",
+      "file": "08-plats-7.jpg",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T21:35:03.403Z"
+    },
+    {
+      "id": 361,
+      "proof": "grunddockan-handen-vander-kortet-20261202",
+      "file": "01-given-till-plats-4-fore-och-efter.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T22:09:10.284Z"
+    },
+    {
+      "id": 362,
+      "proof": "grunddockan-handen-vander-kortet-20261202",
+      "file": "04-givar-till-plats-1-4-och-7-efter.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T22:09:22.452Z"
+    },
+    {
+      "id": 363,
+      "proof": "viktor-ankarbilder-kamera4-20261202",
+      "file": "20-enbart-ankarbilder-utan-dockans-film.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T23:10:36.488Z"
+    },
+    {
+      "id": 364,
+      "proof": "viktor-ankarbilder-kamera4-20261202",
+      "file": "21-enbart-ankarbilder-i-4k.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T23:10:56.049Z"
     }
   ]
 }

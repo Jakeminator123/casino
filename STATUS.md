@@ -7,11 +7,12 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 
 ## Väntar på dig
 
-1. **Grunddockans hand.** Den är en genomsnittlig mans (18,9 × 8,8 cm) på en smal kropp. Välj storlek i
-   [arket med tre storlekar](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-hand-tre-storlekar-20261202).
-   Rådet: SAM:s mått för Danilo och Frasse, 18,7 cm (3 % mindre), så att hela dockan är mätt på samma sätt.
-2. **Första körningen på en hyrd maskin hos RunPod:** alla Viktors klipp från kamera 4 genom hela kedjan, cirka 70
-   minuter och högst 0,91 USD (skattat). Verktyget är byggt och testat; inget är hyrt.
+1. **Grunddockans hand.** Tre standardstorlekar på ditt förslag (nr 351): liten 16,6 cm, mellan 17,8 och stor 18,9
+   (dagens, en genomsnittlig mans). Vilken ska grunddockan ha: mellan (rådet) eller liten?
+   [Arket](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-hand-tre-storlekar-20261202). I insatsvilan är armen
+   dessutom nästan rak (nr 352); förslaget är att handen vilar där en böjd arm lägger den. Inget byggs om före ditt svar.
+2. **Viktors varianter av vilan** ur enbart ankarbilden (A1 till A1, 301 krediter): ser de naturliga ut, och rycker det
+   i skarvarna i film 08? [Provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-vilans-varianter-kamera4-20261203).
 3. **Insamlingens bunt:** ritas den av kortlagret eller filmas den? (Det enda som är kvar att välja i kortregeln.)
 4. **Viktors helfilm med 56 kort** väntar på din bedömning ([filmen/VIKTOR.md](filmen/VIKTOR.md)).
 5. **Viktors film 11** (provet `viktor-fran-vilan-20261130`): rycker det i skarvarna? Och beställningen av hans två egna
@@ -25,21 +26,26 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 10. **Filmen av livebordet finns på en enda disk.** En kopia på en yttre disk görs på ditt ord (den får inte ut på nätet).
 11. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
     bild, och Veo 3.1 Fast i två rader, med ljud 15 och utan 10.
-12. **RunPod för mätningen:** får rutor ur filmen av Danilo och Frasse skickas till en hyrd maskin, för bättre djup?
+12. **Hyrd maskin (RunPod):** ska alla klipp göras om i utskuren 4 där (cirka 0,3 USD), och vill du ha timtaket 2 USD
+    (i dag 0,60)? Och för mätningen: får rutor ur filmen av Danilo och Frasse skickas dit, för bättre djup?
 13. **Vercel:** kopian där visar den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien.
 14. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
 
 ## Pågår och nästa steg
 
-- **Handen vänder kortet i given** (din anteckning 345): tre rutor där bara tummen höll kortet rättas i byggkoden.
-  Sedan byggs alla rörelser om en gång, tillsammans med den hand du väljer, och grunddockans ankare och filmer tas om.
-- **Kortborttagningen** (version 3, med kortregeln och utan förlust) görs om för Viktors 214 klipp, här eller på den
-  hyrda maskinen. **Utskärningen** är version 4 (mjuk kant och skugga, inget skoglas vid fingrarna); öppningsgiven görs om
-  med den när maskinens klipp har kommit hem: `node filmen/klipp.ts viktor-berg plats4 <id …> --variant utskuren
-  --spellista oppningsgiv-16-kort`. Spellistan pekar i dag på klipp utan hål ur version 2.
-- **Inga fler ankarbilder eller filmer beställs** förrän handen är vald och handen vänder kortet rätt: filmen följer
-  dockan. Viktors fyra första ankarbilder och filmen genom dem finns (provet `viktor-ankarbilder-kamera4-20261202`;
-  filmen har din Bra, nr 347).
+- **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
+  det plant, i 8 av grunddockans 63 givar efter handbytet (bland dem plats 4). I de andra ryckte fingrarna, och där är
+  vändningen som förut. Kvar: fler givar, dealerns egna kort och vändningen (samma fel), och att ta om grunddockans
+  ankare och filmer när handen är vald.
+- **Klippen:** alla Viktors 233 klipp från kamera 4 gjordes 2026-12-03 på en hyrd maskin (46 minuter, 0,31 USD): tom
+  låda 2, kortborttagningen 3 med kortregeln, utskuren 3. Maskinen förstör sig själv vid tidsgränsen och efter 30
+  minuters tystnad (`filmen/klipp-runpod.ts`). **Utskärningen** är version 4 (mjuk kant och skugga, inget skoglas vid
+  fingrarna); öppningsgiven görs om med den: `node filmen/klipp.ts viktor-berg plats4 <id …> --variant utskuren
+  --spellista oppningsgiv-16-kort`.
+- **Filmer ur enbart ankarbilder** (utan dockans film) ger rätt början och slut men modellens egen väg emellan: kedjan
+  till plats 4 (film 20 och 21 i provet `viktor-ankarbilder-kamera4-20261202`, din Bra nr 363 och 364) och vilans
+  varianter. Nya givar beställs när handen är vald. En film av annan upplösning eller metod får aldrig bli variant bland
+  godkända klipp (ditt ord 2026-12-03): registret behöver ett fält för det; tills dess ligger sådana filmer bara i prov.
 - **Spelets ordnare för film** (steg 4 i `PROJEKTET.md`), inte påbörjad: från spelets händelser (GIV P4, GIV D,
   SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA) till en väg genom ankarena och de klipp som täcker den, med vad som
   saknas i ord. Viktors register räcker till öppningsgiv, pekningar, vändning, marker och insamling. Det saknar en
