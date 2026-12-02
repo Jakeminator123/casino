@@ -13,7 +13,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {SKARNING, duger, filnamn, forbered, nyckel, spellista, type Efterarbete, type Skar} from '../klipp.ts';
+import {SKARNING, duger, filnamn, forbered, laget, nyckel, spellista, type Efterarbete, type Skar} from '../klipp.ts';
 
 const PERSON = 'viktor-berg', KAMERA = 'plats4', MAPP = `filmen/klipp/${PERSON}/${KAMERA}`;
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
@@ -229,4 +229,26 @@ test('a playlist refuses a clip he has chosen away, and a bound neighbour that d
   for (const n of ['ensam', 'omvand', 'bort']) assert.ok(!existsSync(fil(n)), `${n}: no playlist is written`);
   // Klippet går fortfarande att skära och se: det är spellistan som vägrar det, inte skärningen.
   assert.deepEqual((await forbered(PERSON, KAMERA, ['runda/03-slask'], {rot, skar})).klara.map(k => k.id), ['runda/03-slask']);
+});
+
+test('the state of the rows is told without making anything: which steps lie there with a key that holds', async (t) => {
+  const {rot, skar, skurna} = sandlada(t);
+  const steg = (namn: string, andelse: 'mp4' | 'webm'): Efterarbete => ({version: 1, andelse, gor: async ({ut, rad}) => { writeFileSync(ut, namn); return {rutor: rad.rutor[1] - rad.rutor[0] + 1, bild: [640, 360]}; }});
+  const efterarbeten = {'tom-slask': steg('tom-slask', 'mp4'), utskuren: steg('utskuren', 'webm')};
+  const ider = ['runda/01-till-skon', 'runda/03-slask', 'finns/inte'];
+  const fore = await laget(PERSON, KAMERA, ider, {rot, efterarbeten, variant: 'utskuren'});
+  assert.deepEqual(fore.map(l => [l.id, l.fardig, l.steg.map(s => `${s.namn}:${s.finns}`)]), [
+    ['runda/01-till-skon', false, ['snittet:false', 'utskuren 1:false']],
+    ['runda/03-slask', false, ['snittet:false', 'tom-slask 1:false', 'utskuren 1:false']],
+    ['finns/inte', false, []]]);
+  assert.match(fore[2].varfor!, /finns inte i registret/);
+  assert.equal(skurna.length, 0, 'nothing is cut by asking');
+  // Klippen som de är görs: läget i varianten säger då att bara sista steget saknas.
+  await forbered(PERSON, KAMERA, ider.slice(0, 2), {rot, skar, efterarbeten});
+  const efter = await laget(PERSON, KAMERA, ider.slice(0, 2), {rot, efterarbeten, variant: 'utskuren'});
+  assert.deepEqual(efter.map(l => l.steg.map(s => s.finns)), [[true, false], [true, true, false]]);
+  assert.deepEqual((await laget(PERSON, KAMERA, ider.slice(0, 2), {rot, efterarbeten})).map(l => [l.fil, l.fardig]), [['runda--01-till-skon.mp4', true], ['runda--03-slask.tom-slask-1.mp4', true]]);
+  // Ett verktyg i en ny version: stegets fil med den gamla versionens nyckel räknas inte längre.
+  const nytt = {...efterarbeten, 'tom-slask': {...efterarbeten['tom-slask'], version: 2}};
+  assert.match((await laget(PERSON, KAMERA, ['runda/03-slask'], {rot, efterarbeten: nytt}))[0].varfor!, /är version 2, raden säger version 1/);
 });

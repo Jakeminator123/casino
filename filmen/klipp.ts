@@ -6,6 +6,8 @@
 //   node filmen/klipp.ts <person> <kamera> [id …]                       skär de klipprader som inte redan är skurna (utan id: alla)
 //   node filmen/klipp.ts <person> <kamera> [id …] --variant <namn>      gör varianten (utskuren …) av dem
 //   node filmen/klipp.ts <person> <kamera> [id …] --spellista <namn>    och skriver spellistan med dem, i den ordningen
+//   node filmen/klipp.ts <person> <kamera> [id …] [--variant <namn>] --laget   gör ingenting: säger hur många som är
+//                                                                       färdiga med en nyckel som duger och vad som skulle göras
 //
 // För den som spelar (scenen): forbered(person, kamera, ider, {variant}) gör det som saknas och säger vad som är klart och
 // vad som inte gick och varför; spellista(person, kamera, namn, ider, {variant}) gör det och skriver sedan spellistan, bara
@@ -367,8 +369,34 @@ export async function spellista(person: string, kamera: string, namn: string, id
   return {...svar, spellista: fil};
 }
 
+// ---- läget ---------------------------------------------------------------------------------------------------------
+/** En klipprads läge utan att något görs: stegen i kedjan vid namn och version, och vilka av dem som finns med en nyckel som duger. */
+export type Lage = {id: string; fil: string | null; fardig: boolean; steg: {namn: string; fil: string; finns: boolean}[]; varfor?: string};
+/**
+ * Läget för klippraderna i ider (i varianten val.variant om en står): för varje rad stegens filer i ordning, snittet
+ * först, och om var och en finns med en nyckel som säger samma sak som raden och uppslaget i dag. Inget skärs, inget
+ * skrivs och originalet läses inte: det är samma prövning som forbered gör innan den gör något. Så prövas filer som
+ * har gjorts någon annanstans (en hyrd maskin) innan någon litar på dem.
+ */
+export async function laget(person: string, kamera: string, ider: readonly string[], val: Val = {}): Promise<Lage[]> {
+  const rot = val.rot ?? CASINO, efterarbeten = val.efterarbeten ?? EFTERARBETEN, mapp = path.join(rot, KLIPP, person, kamera);
+  const {rader, fel} = await lasRegistret(rot, person, kamera);
+  return Promise.all([...new Set(ider)].map(async (id): Promise<Lage> => {
+    const tom = {id, fil: null, fardig: false, steg: []}, rad = rader.get(id);
+    if (fel) return {...tom, varfor: fel};
+    if (!rad || rad.slag !== 'klipp') return {...tom, varfor: `klippet ${id} finns inte i registret`};
+    const org = rader.get(rad.original);
+    if (!org || org.slag !== 'original') return {...tom, varfor: `originalet ${rad.original} finns inte i registret`};
+    const s = stegen(rad, val.variant, efterarbeten);
+    if (typeof s === 'string') return {...tom, varfor: s};
+    const filer = [{namn: 'snittet', fil: filnamn(id), nyckel: nyckel(rad, org.sha256)}, ...s.map((x, k) => ({namn: `${x.namn} ${x.version}`, fil: filnamn(id, s.slice(0, k + 1), x.andelse), nyckel: nyckel(rad, org.sha256, s.slice(0, k + 1))}))];
+    const steg = await Promise.all(filer.map(async x => ({namn: x.namn, fil: x.fil, finns: !!duger(await readTextOrNull(path.join(mapp, `${x.fil}.nyckel`)).catch(() => null), x.nyckel) && await finns(path.join(mapp, x.fil))})));
+    return {id, fil: filer.at(-1)!.fil, fardig: steg.at(-1)!.finns, steg};
+  }));
+}
+
 // ---- kommandoraden -------------------------------------------------------------------------------------------------
-const ANVAND = 'node filmen/klipp.ts <person> <kamera> [id …] [--variant <namn>] [--spellista <namn>]';
+const ANVAND = 'node filmen/klipp.ts <person> <kamera> [id …] [--variant <namn>] [--spellista <namn>] [--laget]';
 async function main(argv: string[]): Promise<number> {
   const flagga = (namn: string): string | null | false => {
     const i = argv.indexOf(namn);
@@ -377,9 +405,19 @@ async function main(argv: string[]): Promise<number> {
     argv = [...argv.slice(0, i), ...argv.slice(i + 2)];
     return v && !v.startsWith('--') ? v : false;
   };
+  const baraLaget = argv.includes('--laget');
+  argv = argv.filter(a => a !== '--laget');
   const variant = flagga('--variant'), namn = flagga('--spellista'), [person, kamera, ...ider] = argv;
   if (!person || !kamera || variant === false || namn === false || argv.some(a => a.startsWith('--'))) { console.error(ANVAND); return 2; }
   const alla = ider.length ? ider : await allaKlipp(person, kamera);
+  if (baraLaget) {
+    // Läget utan att något görs: hur många rader som är färdiga, och för de andra vilket steg som först saknar en nyckel som duger.
+    const l = await laget(person, kamera, alla, variant ? {variant} : {}), fardiga = l.filter(x => x.fardig), per = new Map<string, number>();
+    for (const x of l.filter(x => !x.fardig)) { const k = x.varfor ?? `görs från steget ${x.steg.find(s => !s.finns)!.namn} (stegen före finns)`; per.set(k, (per.get(k) ?? 0) + 1); }
+    console.log(`${l.length} klipprader${variant ? ` i varianten ${variant}` : ''}: ${fardiga.length} färdiga med en nyckel som duger, ${l.length - fardiga.length} skulle göras.`);
+    for (const [k, n] of [...per].sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(4)}  ${k}`);
+    return 0;
+  }
   let forra = performance.now();
   const klart = (k: Klar) => {
     const nu = performance.now(), s = ((nu - forra) / 1000).toFixed(1).replace('.', ',');

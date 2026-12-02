@@ -45,8 +45,11 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   saknas i ord. Viktors register räcker till öppningsgiv, pekningar, vändning, marker och insamling. Det saknar en
   slinga i väntan A1V och vägen från ett kort hem till skon för de flesta kort, så en träff under spelarens tur går inte
   att spela än (läst ur registret, inte prövat med en ordnare).
-- **Skärningen** (`filmen/klipp.ts`), överlämnat av lagringens chatt: ett engångskommando som tar in klipp som gjordes
-  för hand 2026-12-02 (kanske onödigt om maskinens klipp ersätter dem); `-bf 0` i snittet; klipp över flera steg i
+- **Skärningen** (`filmen/klipp.ts`), överlämnat av lagringens chatt. Klippen från den hyrda maskinen är hemma med
+  nycklar som skärningen godtar: `node filmen/klipp.ts viktor-berg plats4 --laget` sa 2026-12-03 att 233 av 233 är
+  färdiga som de är, och med `--variant utskuren` att bara sista steget ska göras om, eftersom utskärningen blev
+  version 4 efter körningen. Engångskommandot för handgjorda klipp behövs därmed inte. Kvar: `-bf 0` i snittet och
+  förlustfria mellansteg som inte sparas; äldre filer med version 1 eller 2 i namnet i klippmappen får gå; klipp över flera steg i
   registret; kedjans två filmer och de nya ankarbilderna in i biblioteket när du har bedömt dem; och städningen av
   `dockan/inspelningar/` när kvällens inspelningar är klara (en variant och det ett prov visar tas aldrig).
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. Kvar: samma tre val för dockans rörelser

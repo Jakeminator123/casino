@@ -134,6 +134,7 @@ så ett klipp sparas aldrig för hand.
 | `node filmen/klipp.ts <person> <kamera> [id …]` | skär de klipprader som saknas (utan id: alla), ett i taget, och säger vad som inte gick och varför |
 | `… --variant <namn>` | gör varianten av dem (`utskuren`) |
 | `… --spellista <namn>` | skriver `klipp/<person>/<kamera>/<namn>.spellista.json` som scenen spelar, bara när alla delar finns |
+| `… --laget` | gör ingenting: säger hur många klipp som är färdiga med en nyckel som duger, och från vilket steg resten skulle göras; så prövas filer som gjorts på en hyrd maskin |
 
 Scenen gör samma sak med `spellista(person, kamera, namn, ider, {variant})` innan något spelas, och `forbered` säger
 vad som är klart och vad som inte gick.
