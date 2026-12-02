@@ -205,9 +205,23 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   utan förlust (uppmätt 2026-12-02: varje omkodning blandar in grönt i Viktors mörka skjorta, 5 i originalet, 9–17
   efter tom slask, 11–20 efter kortborttagningen), och Kartas flik Klippen kan spela originalet mellan klippets två
   tider i stället för en kopia av snittet. Det gör om alla klipp en gång, så det görs när kortborttagningen har sin
-  slutliga version. Inkopplat i dag: tom slask 1, utan liggande kort 2 (version 3 är på väg) och utskuren 3, där
-  utskuren har kortborttagningen som försteg; kvällens färdiga filer från de andra chattarna saknar nyckel och tas
-  in med ett engångskommando när deras omgångar är klara. Ingen databas: registret är en
+  slutliga version. Inkopplat i `EFTERARBETEN` i `filmen/klipp.ts` 2026-12-02: tom slask 1, utan liggande kort 2 och
+  utskuren 3, där utskuren har kortborttagningen som försteg; en spellista vägrar ett klipp som är valt bort och en
+  bunden granne som inte står intill, och snittets rutor räknas avkodade mot raden.
+  **Överlämnat av lagringens chatt 2026-12-02, i den ordning det behövs** (ingen av punkterna är påbörjad):
+  (1) när verktygen är committade i sina nya versioner: tabellen till tom slask 2 och utan liggande kort 3, och i
+  samma commit de 85 klippraderna i registret från tom slask 1 till 2 (med `skrivFilmregister`), annars vägrar
+  skärningen dem; (2) ett engångskommando i `filmen/klipp.ts` som tar in kvällens färdiga filer i
+  `filmen/klipp/viktor-berg/plats4/`, som saknar nyckel: det skriver nyckeln bara när filnamnet säger just radens
+  steg och versioner, antalet rutor och bildens storlek stämmer med raden (ffprobe) och originalets sha256 är
+  registrets, och körs först när båda chattarnas omgångar är klara; därefter gör bara `filmen/klipp.ts` klipp;
+  (3) scenens väg (`studion/server/klipp-routes.ts`) bör märka ett bortvalt klipp i en äldre spellista, som den
+  märker ett gammalt; (4) de förlustfria mellanstegen ovan, med `-bf 0` i snittet (en äldre avkodare tappade sista
+  rutan på grund av B-rutorna) och en höjd `SKARNING`; (5) klipp över flera steg i registret, och kedjans två
+  filmer och de nya ankarbilderna in i biblioteket när han har bedömt dem; (6) städningen av
+  `dockan/inspelningar/` enligt regeln nedan, när kvällens inspelningar är klara. Inte prövat på riktigt: de två
+  Python-verktygen genom `filmen/klipp.ts`, och ett val som sparas från hans flik i Kartas flik Klippen.
+  Ingen databas: registret är en
   fil per person och kamera. En blob är för utlämningen av just de färdiga klippen när spelet spelas på nätet.
   Kvar, i den här ordningen: ett verktyg för efterarbetet tom-slask, som 85 klipp
   bär och som i dag bara finns som engångsskript i proven (chatten för spelets uppspelning bygger det i
