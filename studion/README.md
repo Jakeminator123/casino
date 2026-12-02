@@ -67,6 +67,7 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
 - **Karta** (`GET /api/schema`) öppnar Bordet. Välj kort var för sig på dealerns plats och plats 1–7 och spela insamlingen. Under bordet går varje rörelse för vald plats och kort att öppna. Fliken Schemat visar rörelseschemat ur `../dockan/rorelsekatalog.json`, med det som saknas i rött
   (`node studion/server/schema-routes.ts` skriver ut där katalogen och filerna inte säger samma sak).
   Rundan (`GET /api/rundprov`) visar tre vägar från öppningsgiven till vilan: spelarnas tur, alla spelare spricker och omedelbar dealerblackjack. Välj kortantal per hand, klicka på ett stadium och stanna vid dess ankare. Öppna hela sekvensen eller samma ögonblick i Dockan. Digitala insatser och en hand per plats.
+  Varje stegs `fore` och `efter` och varje inre handbytes `kortlage` kommer från den visade dockrutan. De anger kortens platser, händer, ryggar och slask. En oklar gräns har `sakert: false` och `friVaxling: false`. Samma lägen följer med i `rundfilm.json`.
   `node studion/verktyg/prova-rundkort.ts viktor` spelar alla 216 kortkombinationer med dealern, plats 1 och plats 5, och därefter ett fullsatt bord med 56 kort.
 - **Beställ** (`GET /api/anrop`, `../filmen/betalda-anrop.ts`): de betalda anropen ur liggaren. Sidan läser bara.
 - **Granska** (`GET /api/proofs`): proven i `../domen/prov/` (`?prov=<mapp>`); talet i menyn är proven utan hans ord.
