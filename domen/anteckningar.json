@@ -973,6 +973,20 @@
       "choice": null,
       "text": "ruta 24.. Vktr/grunddockan har överdrivet stora händer",
       "at": "2026-12-02T14:45:27.816Z"
+    },
+    {
+      "id": 315,
+      "proof": "grunddockan-greppet-i-spelargiven-20261202",
+      "file": "11-hela-given-med-sankt-langsida.mp4",
+      "choice": "bra",
+      "text": "Denna video godkänner jag!",
+      "at": "2026-12-02T14:51:31.084Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "Hela given är sparad som Bra på grunddockan. Jämförelsen i film 09 visar tumgreppet i samma rörelse från två håll.",
+        "at": "2026-12-02T14:52:20.308Z"
+      },
+      "read": "2026-12-02T14:52:20.308Z"
     }
   ]
 }
