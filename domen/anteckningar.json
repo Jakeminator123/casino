@@ -817,6 +817,30 @@
       "read": "2026-12-02T10:17:27.335Z"
     },
     {
+      "id": 301,
+      "proof": "viktor-lyfta-marker-sju-platser-kamera4-20261202",
+      "file": "01-docka-lyfter-marker.mp4",
+      "choice": null,
+      "text": "Kortet är bara en liten prick nästan vid dealern i blrjan",
+      "at": "2026-12-02T03:14:48.042Z"
+    },
+    {
+      "id": 302,
+      "proof": "viktor-pekar-med-pekfingret-kamera4-20261202",
+      "file": "01-pekfinger-sju-platser.mp4",
+      "choice": "bra",
+      "text": "Bra. Men",
+      "at": "2026-12-02T03:15:19.058Z"
+    },
+    {
+      "id": 303,
+      "proof": "viktor-pekar-med-pekfingret-kamera4-20261202",
+      "file": null,
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T03:15:21.860Z"
+    },
+    {
       "id": 304,
       "proof": "viktor-giv-och-pekning-kamera4-20261202",
       "file": null,
@@ -829,6 +853,55 @@
         "at": "2026-12-02T10:17:27.544Z"
       },
       "read": "2026-12-02T10:17:27.544Z"
+    },
+    {
+      "id": 305,
+      "proof": "viktor-giv-och-pekning-kamera4-20261202",
+      "file": "02-giv-till-plats-1-2-3-i-tredjedelsfart.mp4",
+      "choice": null,
+      "text": "Fel. Ruta typ 20 och framåt mot 34 så ligger kortet konstigt under handen",
+      "at": "2026-12-02T12:00:37.290Z",
+      "answer": {
+        "text": "Grunddockans korrigerade giv visas i provet Grunddockans kortgrepp och handbyte. Närbilderna jämför ruta 62, 115 och 158 i den sammanhängande given.",
+        "at": "2026-12-02T12:54:44.944Z"
+      },
+      "read": "2026-12-02T12:54:44.944Z"
+    },
+    {
+      "id": 306,
+      "proof": "viktor-rorelsebibliotek-plats4-20261201",
+      "file": "06-viktor-hela-kortrundan-plats4-och6.mp4",
+      "choice": "inte-bra",
+      "text": "tumen runt frame 20 och däromkring ser krokig och kostig ut",
+      "at": "2026-12-02T12:01:34.596Z"
+    },
+    {
+      "id": 307,
+      "proof": "viktor-giv-och-pekning-kamera4-20261202",
+      "file": "03-greppet-pa-plats-1-2-3.jpg",
+      "choice": null,
+      "text": "Framfröallt de två första platsernas, men tror egentligen att de är för alla platser så ligger kortet inte rätt i handen",
+      "at": "2026-12-02T12:50:09.897Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "I det nya provet visas alla sju platser. Du kan bedöma greppet på högra halvan av film 01.",
+        "at": "2026-12-02T12:54:45.485Z"
+      },
+      "read": "2026-12-02T12:54:45.485Z"
+    },
+    {
+      "id": 308,
+      "proof": "grunddockan-greppet-i-spelargiven-20261202",
+      "file": "05-fore-handbytet.mp4",
+      "choice": null,
+      "text": "\"Handen direkt till näta kort\" går igenom vänsterhanden 0.85 sekunder in. Dealerns vönsterhand måste släppa igenom kortet lite mera genom at vid rutaorna innan böraj lyta handen aningan kanske och dra till baka handen, medan dealerns högerhand agerar okej..",
+      "at": "2026-12-02T12:50:10.658Z",
+      "kanal": "chatt",
+      "answer": {
+        "text": "Vänstern ger plats tidigare i den nya rörelsen. Film 02 och närbilden vid 0,85 s i samma prov visar skillnaden.",
+        "at": "2026-12-02T12:54:46.798Z"
+      },
+      "read": "2026-12-02T12:54:46.798Z"
     }
   ]
 }
