@@ -78,6 +78,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Persondockan** har grunddockans hand, kön, längd och form; bara axlar, armar, bål och huvud är personens.
 - **Spegla** kan bara hela givar till kort 1 och väntorna.
 - **Efterarbetet för en hel film** (vårt eget kort med valör, vår egen sko) är inte prövat på en film med flera givar.
+- **Kortborttagningen** (version 3) lämnar en flisa av ett äldre kort där ett nytt landar på det (runda16-2/023, rutorna
+  16–20), en tunn rosa linje i överkanten av dealerns röda kort (beslut 01–11) och svaga vita hörn under den vilande
+  handen (beslut/03, rutorna 22–26). De 19 insamlingsklippen görs inte förrän du har valt hur insamlingen ska se ut.
 - Fullmaktens dagstak räknas per dator: en annan dator med samma nyckel har sitt eget dygn.
 - Inte prövat i en riktig webbläsare: att dra med musen i en öppnad tagning, och ett val som sparas från din flik i
   Karta → Klippen.
