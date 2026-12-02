@@ -161,8 +161,13 @@ Utvecklarprojektets aktuella Runway-saldo visas av `node filmen/runway-api.ts or
   bär och som i dag bara finns som engångsskript i proven (chatten för spelets uppspelning bygger det i
   `filmen/efterarbete/`, med varianterna utskuren och utan-liggande-kort, och varje verktyg blir en rad i
   `EFTERARBETEN` i `filmen/klipp.ts`); bildsummorna för skarvarna, som är tomma; att ett prov
-  töms på media när han har svarat (proven är 2,7 GB, varav 790 MB zip-paket med samma klipp och 348 MB samma fil
-  på två ställen); att en dockinspelning går när rörelsen den visar har ändrats (97 av 143 används inte av något).
+  töms på media när han har svarat (proven är 2,7 GB, varav 782 MB zip-paket; 12 av de 14, 633 MB, är fil för fil
+  kopior av det som ligger uppackat i samma prov, och frågan om de får gå väntar på honom); att en dockinspelning
+  går när rörelsen den visar har ändrats (97 av 143 användes inte av något 2026-12-02). Två undantag där: en
+  inspelning som ett prov öppnar med `?film=`, eller vars tagning ligger i provets `original/`, står kvar så länge
+  provet finns, för den visar det han bedömde; och inget i `dockan/inspelningar/` rörs förrän chatten för spelets
+  uppspelning har sagt att kvällens inspelningar (2026-12-02) är klara. Efter tumrättningen samma kväll var 87 av
+  de 233 klippen aktuella.
   En blob hos Vercel är tänkt för utlämningen den dag spelet spelas på nätet, på hans ord, inte som arkiv.
   Rörelsefilerna stannar i Git: 6,6 MB packade per docka, och en persons bygge tar över tio minuter.
 
