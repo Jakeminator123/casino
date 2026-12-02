@@ -52,6 +52,10 @@ export type RoomGlow = {front: number[]; pictureLeft: number[]; pictureRight: nu
 // and Las Vegas: past these a room's cast reads as a filter over the dealer, not as its light.
 export const DEALER_LIGHT = {ref: 0.14, gamma: 0.5, lo: 0.78, hi: 1.1, colour: 0.5, reach: 0.12, sides: 0.6, sideReach: 0.2};
 const LINEAR = Array.from({length: 256}, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+/** The luminance of linear RGB (Rec. 709). */
+const luma = (v: readonly number[]) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+/** A colour about 1, 1, 1 brought within reach of it: its deviations scaled together, so that its hue stays. */
+const within = (v: readonly number[], reach: number) => { const dev = Math.max(...v.map(c => Math.abs(c - 1))), k = dev > reach ? reach / dev : 1; return v.map(c => 1 + k * (c - 1)); };
 /** The room's light on the dealer's front and sides from its panorama, RGBA bytes `width` × `height` (2:1, as the file has it), turned by `turn` radians as the sphere is and read backwards across unless `mirror`, as the sphere shows it. Linear RGB. */
 export function roomGlow(rgba: ArrayLike<number>, width: number, height: number, turn: number, mirror: boolean): RoomGlow {
   const sums = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], weights = [0, 0, 0], ca = Math.cos(turn), sa = Math.sin(turn);
@@ -71,14 +75,62 @@ export type DealerLight = {tint: number[]; pictureLeft: number[]; pictureRight: 
 /** What the film is multiplied by for `amount` (0 to 1) of the room's light, the room shown at `exposure`; null glow (no panorama) or amount 0: 1, 1, 1 everywhere. Float32, as the shader gets them. */
 export function lightOnDealer(glow: RoomGlow | null, amount: number, exposure = 1): DealerLight {
   const a = Math.min(1, Math.max(0, amount || 0)), L = DEALER_LIGHT, all = glow ? [0, 1, 2].map(c => 0.5 * glow.front[c] + 0.25 * (glow.pictureLeft[c] + glow.pictureRight[c])) : [0, 0, 0];
-  const y = 0.2126 * all[0] + 0.7152 * all[1] + 0.0722 * all[2];
+  const y = luma(all);
   if (!glow || !a || !(y > 0)) return {tint: [1, 1, 1], pictureLeft: [1, 1, 1], pictureRight: [1, 1, 1]};
-  const level = Math.min(L.hi, Math.max(L.lo, (y * exposure / L.ref) ** L.gamma)), luma = (v: number[]) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
-  // a colour of luminance 1 brought within reach of grey, its deviations scaled together so that its hue stays
-  const within = (v: number[], reach: number) => { const dev = Math.max(...v.map(c => Math.abs(c - 1))), k = dev > reach ? reach / dev : 1; return v.map(c => 1 + k * (c - 1)); };
+  const level = Math.min(L.hi, Math.max(L.lo, (y * exposure / L.ref) ** L.gamma));
+  // (a colour of luminance 1 brought within reach of grey: within)
   const powered = all.map(c => (c / y) ** L.colour), colour = within(powered.map(c => c / luma(powered)), L.reach);
   const side = (own: number[], other: number[]) => within(own.map((c, k) => { const mid = (c + other[k]) / 2; return mid > 0 ? 1 + L.sides * (c / mid - 1) : 1; }), L.sideReach).map(c => Math.fround(1 + a * (c - 1)));
   return {tint: colour.map(c => Math.fround(1 + a * (c * level - 1))), pictureLeft: side(glow.pictureLeft, glow.pictureRight), pictureRight: side(glow.pictureRight, glow.pictureLeft)};
+}
+
+// ---- the dealer's light on the room (key roomFromDealer) ----------------------------------------------------------------------
+// The other way round from dealerRoom: the room takes the light the dealer has in his films (Jakob 2026-12-02, filmen/MALAT-RUM.md:
+// the room's light is to be like the light on the person in the films, not the other way, since the films are there). The
+// dealer's light is measured in the film library's originals (scenen/dealerns-ljus.ts writes scenen/dealerns-ljus.json, and
+// readDealerLight reads one dealer and camera of it): the level of his skin, the colour of the light (the white of the cards on
+// the felt) and how much brighter the picture's left side of him is than its right. The room is measured as it is shown
+// (scen.ts measureRoom): the mean colour and the geometric mean of its light above the table's edge, before the room is
+// corrected. roomFromDealer makes of the two what the scene multiplies by: the room's picture by a level and a tint, and
+// across the picture from its left to its right by the dealer's side difference; the table's lamps by the light's colour and
+// the same side difference (their level is the base light's, which the dealer's film is made in). Amount 0, no dealer or no
+// measurement of him: 1 everywhere; a room not yet measured keeps its level and colour.
+export type MeasuredLight = {skin: number; colour: number[]; sides: number};
+export type RoomMeasure = {colour: number[]; level: number};
+/**
+ * share: the room's light (the geometric mean, linear, as shown) that fits a dealer, as a share of his skin's level: a room whose
+ * surfaces average a mid grey (18 %) under the light that gives a light skin (about 35 %, the light skin of a colour chart) its
+ * level. lo, hi: at most this far the room's level is moved (a stop each way). reach: at most this far from grey a channel of
+ * the room's tint goes, tableReach the lamps'. sides: how much of the dealer's side difference the room and the lamps take, and
+ * sideReach at most how far from 1 a side goes.
+ */
+export const ROOM_FROM_DEALER = {share: 0.18 / 0.35, lo: 0.5, hi: 2, reach: 0.15, tableReach: 0.1, sides: 1, sideReach: 0.2};
+/** One dealer and camera of the measurement (scenen/dealerns-ljus.json), read tolerantly: null when it is not there or its skin has no level. A light without a colour is grey, one without sides even. */
+export function readDealerLight(json: unknown, vem: string, kamera: string): MeasuredLight | null {
+  const at = (o: unknown, key: string): unknown => o && typeof o === 'object' && !Array.isArray(o) && Object.hasOwn(o, key) ? (o as Record<string, unknown>)[key] : undefined;
+  const plus = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+  const m = at(at(at(json, 'dealrar'), vem), kamera), skin = at(at(m, 'hud'), 'niva'), colour = at(m, 'ljusetsFarg'), sides = at(at(m, 'sidor'), 'kvot');
+  if (!plus(skin)) return null;
+  const c = Array.isArray(colour) && colour.length === 3 && colour.every(plus) ? colour as number[] : [1, 1, 1], y = luma(c);
+  return {skin, colour: c.map(v => v / y), sides: plus(sides) ? sides : 1};
+}
+/** What the scene multiplies by: tone the room's picture (level included), level that level alone, pictureLeft and pictureRight the room at the picture's two edges; lamps the table's lamps' colour, lampLeft and lampRight a lamp on the picture's left and right side. */
+export type RoomFromDealer = {tone: number[]; level: number; pictureLeft: number; pictureRight: number; lamps: number[]; lampLeft: number; lampRight: number};
+/** The room and the table's lamps for `amount` (0 to 1) of the dealer's measured light (`light`), the room measured as `room` (null: not yet). Float32, as the shader gets them. */
+export function roomFromDealer(light: MeasuredLight | null, room: RoomMeasure | null, amount: number): RoomFromDealer {
+  const a = Math.min(1, Math.max(0, amount || 0)), L = ROOM_FROM_DEALER;
+  if (!light || !a) return {tone: [1, 1, 1], level: 1, pictureLeft: 1, pictureRight: 1, lamps: [1, 1, 1], lampLeft: 1, lampRight: 1};
+  // the side difference: the picture's left times the square root of the dealer's left over right, its right divided by it
+  const half = Math.min(1 + L.sideReach, Math.max(1 / (1 + L.sideReach), light.sides ** (L.sides / 2))) ** a;
+  const lamps = within(light.colour, L.tableReach).map(c => Math.fround(c ** a));
+  let tone = [1, 1, 1], level = 1; const y = room ? luma(room.colour) : 0;
+  if (room && room.level > 0 && y > 0 && room.colour.every(c => c > 0)) {
+    level = Math.min(L.hi, Math.max(L.lo, L.share * light.skin / room.level)) ** a;
+    // the tint that gives the room the light's colour (both of luminance 1), within reach, and the share `amount` of it
+    const want = light.colour.map((c, k) => c / (room.colour[k] / y)), tint = within(want.map(c => c / luma(want)), L.reach).map(c => c ** a), ty = luma(tint);
+    tone = tint.map(c => c / ty * level);
+  }
+  return {tone: tone.map(Math.fround), level: Math.fround(level), pictureLeft: Math.fround(half), pictureRight: Math.fround(1 / half), lamps, lampLeft: Math.fround(half), lampRight: Math.fround(1 / half)};
 }
 // Across the film's frame, where the light of the picture's left (the dealer's right side) turns into that of its right (the
 // dealer's left side), frame x 0 to 1: the body is about 0.32 to 0.68 of it.

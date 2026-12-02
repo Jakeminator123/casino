@@ -2,12 +2,14 @@
 // scene. Everything is read only; nothing here saves anything. The group Dealer, first in the panel, puts a dealer at the
 // table: a person or a doll with cut-out clips on this computer (GET /api/klipp, studion/server/klipp-routes.ts), and one of
 // its sequences, played as one film by the scene's queue (film.ts createPlayers); with none chosen the table stands without
-// a dealer. The address can name both (dealer, sekvens: nycklar.ts PAGE_WORDS).
+// a dealer. The address can name both (dealer, sekvens: nycklar.ts PAGE_WORDS). The light measured on the dealer who plays
+// (dealerns-ljus.json, written by scenen/dealerns-ljus.ts) is given to the scene, which lays it on the room with the key
+// roomFromDealer (Rummet efter dealern); it is read the first time that key is on with a dealer chosen.
 import {createScene, DEFAULTS, type SceneState} from './scen.ts';
 import {readRegister, type RoomId} from './rum.ts';
 import {FELT_MARKS, NATURES, RUNWAY_CLOTHS, TABLE_SIZE, feltMarks, marksText, type FeltMark, type Nature, type RunwayCloth} from './bord.ts';
 import {SCENE_KEYS, inUse, readDealer, readQuery} from './nycklar.ts';
-import type {FilmProblem} from './film.ts';
+import {readDealerLight, type FilmProblem} from './film.ts';
 import type {Dealer, Sekvens} from '../studion/server/klipp-routes.ts';
 
 const query = new URLSearchParams(location.search), bare = query.get('ui') === '0';
@@ -33,6 +35,8 @@ let dealers: Dealer[] | null | false = null, dealer: Dealer | null = null, seque
 // the group's box in the panel and its play button (renderDealer), null in the bare picture (ui=0)
 let dealerBox: HTMLElement | null = null, playButton: HTMLButtonElement | null = null;
 const filmProblems = new Map<string, FilmProblem>(), fromDealer = readDealer(query);
+// The measured light of the dealers (dealerns-ljus.json, as it lies): null until it is asked for, false when it cannot be read.
+let lights: unknown = null, lightsAsked = false;
 // The look in the address (nycklar.ts readQuery): a value that does not fit its key is left out and said in the heads-up line.
 const fromAddress = readQuery(query, DEFAULTS);
 // The room, the table, its shoe and its box (liveProps, below), and the dealer's film when one is chosen (group Dealer).
@@ -78,7 +82,14 @@ function hud() {
     ...(missingPictures.size ? [chip(`Bordets bild saknas på servern: ${[...missingPictures].join(', ')}`, 'warn')] : []),
     ...(propsFailed ? [chip(`Skon och lådan kunde inte ritas: ${propsFailed}`, 'warn')] : []),
     ...(roomProblems.length ? [chip(`Rumsregistret utelämnar: ${roomProblems.join('; ')}`, 'warn')] : []),
-    ...(fromAddress.errors.length + fromDealer.errors.length ? [chip(`Adressen utelämnar: ${[...fromAddress.errors, ...fromDealer.errors].join('; ')}`, 'warn')] : []));
+    ...(fromAddress.errors.length + fromDealer.errors.length ? [chip(`Adressen utelämnar: ${[...fromAddress.errors, ...fromDealer.errors].join('; ')}`, 'warn')] : []),
+    ...lightChips(chip));
+}
+/** What keeps the room from taking the dealer's light while its key is on: the measurement cannot be read, or this dealer is not measured. */
+function lightChips(chip: (text: string, tone?: string) => HTMLElement): HTMLElement[] {
+  if (!(state.roomFromDealer > 0) || !dealer || !sequence) return [];
+  if (lights === false) return [chip('Dealerns ljus kunde inte läsas: rummet ändras inte', 'warn')];
+  return lights !== null && !readDealerLight(lights, dealer.vem, sequence.kamera) ? [chip(`${dealer.namn}${/[sxz]$/.test(dealer.namn) ? '' : 's'} ljus är inte mätt: rummet ändras inte`)] : [];
 }
 
 // ---- the dealer -------------------------------------------------------------------------------------------------------
@@ -92,7 +103,16 @@ function choose(next: Dealer | null, seq: Sekvens | null) {
   played = clips.map(x => x.i);
   const loading = scene.players.load(clips.map(({d}) => ({path: d.src, start: d.start, fps: seq!.fps ?? 24})));
   if (seq) void loading.then(() => { if (sequence === seq && scene.players.paused) scene.players.toggle(false); });
-  renderDealer(); hud();
+  giveLight(); wantLight(); renderDealer(); hud();
+}
+// The dealer's measured light to the scene: the one who plays, from the sequence's camera, or none (no dealer, a doll, or a
+// dealer the measurement does not have).
+const giveLight = () => scene.setDealerLight(lights && dealer && sequence ? readDealerLight(lights, dealer.vem, sequence.kamera) : null);
+/** The measurement is read once, the first time the key is on with a dealer chosen; a file that cannot be read is said in the heads-up line. */
+function wantLight() {
+  if (lightsAsked || !(state.roomFromDealer > 0) || !dealer) return;
+  lightsAsked = true;
+  void fetch('dealerns-ljus.json').then(r => r.ok ? r.json() : Promise.reject(Error(String(r.status)))).then((json: unknown) => { lights = json; }, () => { lights = false; }).then(() => { giveLight(); hud(); });
 }
 /** The sequences of a dealer the scene can play: those from its camera. */
 const playable = (d: Dealer) => d.sekvenser.filter(s => s.kamera === SCENE_CAMERA);
@@ -169,13 +189,14 @@ function build() {
   group('Bord', choice('felt', [['green', 'Grön'], ['blue', 'Blå'], ['vin', 'Vinröd'], ['svart', 'Svart']]),
     // A row of buttons is a group named by its word, not a label: a click on a label's word would press its first button.
     el('div', {className: 'stack', role: 'group', ariaLabel: 'Duk'}, el('span', {textContent: 'Duk'}), choice('cloth', [['print', 'Kodens filt'], ...(Object.keys(RUNWAY_CLOTHS) as RunwayCloth[]).map(id => [id, RUNWAY_CLOTHS[id].name] as [RunwayCloth, string])], undefined, true)),
-    el('div', {className: 'stack', role: 'group', ariaLabel: 'Yta'}, el('span', {textContent: 'Yta'}), choice('surface', [['painted', 'Målad'], ['photo', 'Fotomaterial'], ...(Object.keys(NATURES) as Nature[]).map(id => [id, NATURES[id].name] as [Nature, string])], undefined, true)),
+    el('div', {className: 'stack', role: 'group', ariaLabel: 'Yta'}, el('span', {textContent: 'Yta'}), choice('surface', [['painted', 'Målad'], ['photo', 'Fotomaterial'], ...(Object.keys(NATURES) as Nature[]).map(id => [id, NATURES[id].name] as [Nature, string]), ['skannat', 'Skannat material']], undefined, true)),
     el('div', {className: 'row two', role: 'group', ariaLabel: 'Underrede'}, el('span', {textContent: 'Underrede'}), choice('base', [['column', 'Pelare'], ['legs', 'Två ben']])),
     tableSize, el('label', {className: 'row two'}, el('span', {textContent: 'Logotext'}), logo),
     ...marks.map(m => m.row), el('div', {className: 'btns'}, button('Alla markeringar', () => scene.set({marks: 'all'})), button('Inga', () => scene.set({marks: 'none'}))),
     check('Mugghållare i relingen', 'cups'));
   group('Ljus', slider('Ljus i rummet', 'exposure', 0.3, 2, 0.05, '', live), slider('Rummets ljus på bordet', 'roomLight', 0, 2.5, 0.05, '', live), slider('Lampa över dealern', 'lamp', 0, 1, 0.05),
     slider('Dealerns ljusstyrka', 'filmBright', 0.6, 1.4, 0.01), slider('Dealerns värme', 'filmWarm', -0.2, 0.2, 0.005), slider('Rummets ljus runt dealern', 'wrap', 0, 1.5, 0.05, '', live), slider('Rummets ljus på dealern', 'dealerRoom', 0, 1, 0.05, '', live),
+    slider('Rummet efter dealern', 'roomFromDealer', 0, 1, 0.05, '', () => { wantLight(); hud(); }),
     slider('Dealerns skugga på filten', 'shadow', 0, 1.6, 0.05),
     check('Fläktskugga', 'fan'), slider('Fläktens styrka', 'fanStrength', 0, 0.4, 0.01, '', live), slider('Sekunder per blad', 'fanPeriod', 2, 12, 0.5, ' s', live));
   group('Rörelser i rummet', check('Klocka', 'clock'), slider('Damm i luften', 'dust', 0, 1, 0.01, '', live),

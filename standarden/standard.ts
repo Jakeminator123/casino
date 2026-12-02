@@ -16,14 +16,18 @@ export type Insats = {seat: number; at: Vec3};
 /** The bet ring drawn round each measured bet mark (LIVE.betMarks): its radius, and the felt it keeps clear. */
 export const BET = {radius: 0.027, clear: 0.012};
 
-/** An aimed light: from a point toward a point (lens world, metres) at a strength (three.js's units, lux for a directional light). */
-export type Riktat = {namn: string; fran: Vec3; mot: Vec3; styrka: number};
+/** An aimed light: from a point toward a point (lens world, metres) at a strength (three.js's units, lux for a directional light), in a colour (sRGB, as three.js takes a hex number; white when left out). */
+export type Riktat = {namn: string; fran: Vec3; mot: Vec3; styrka: number; farg?: number};
 /**
  * The base light (Jakob 2026-12-02: "en standard för hur ljuset ska vara ... Ska sedan något ändras vet vi i alla fall vad vi kan
  * göra"): the light the doll is filmed in, which the film model then paints the person in, and that the scene can light its
  * table, shoe and box with, so that the dealer and the table are lit from the same side. Its figures are the doll studio's
  * as they were when the base light was named (dockan/editor/rum.ts roomLight, which Blender's renders share), so no recording
- * changed. A room may later carry a light of its own in the same form.
+ * changed. Every room carries a light of its own in the same form (Jakob 2026-12-02: "varje bakgrund eller miljö får ett litet
+ * manifest som faktiskt berättar vilket grundljus och riktningar och annat"): `grundljus` beside the room in scenen/rum.json,
+ * worked out by scenen/rumsljus.ts from the room's picture or its lamps. In a room's light the spot (tak) is the room's main
+ * light, from where its brightest light falls and in its colour, the sky is the rest of the room's light, and there are no
+ * aimed lights; the doll studio films in it with ?ljus=<rum> (dockan/editor/scen.ts).
  */
 export type Grundljus = {
   namn: string; om: string;
@@ -35,11 +39,26 @@ export type Grundljus = {
   omgivning: number;
   /** The exposure of the doll's film for the film model (the key look: straight, without a tone curve): what the lights are seen at. */
   exponering: number;
-  /** The lamp over the table that casts the shadows (a spot): where it hangs and points, its strength (candela), the cone's half angle (radians), how soft its edge is (0 to 1) and how it falls off with distance (2: as a real lamp). */
-  tak: {fran: Vec3; mot: Vec3; styrka: number; vinkel: number; mjukhet: number; avtagande: number};
-  /** The aimed lights, all white. */
+  /** The light that casts the shadows (a spot; in the standard the lamp over the table): where it hangs and points, its strength (candela), the cone's half angle (radians), how soft its edge is (0 to 1), how it falls off with distance (2: as a real lamp) and its colour (as Riktat's). */
+  tak: {fran: Vec3; mot: Vec3; styrka: number; vinkel: number; mjukhet: number; avtagande: number; farg?: number};
+  /** The aimed lights; the standard's are white. */
   riktade: readonly Riktat[];
 };
+/** A base light read from JSON (a room's in scenen/rum.json): the light with only its own fields if it has the form, otherwise null. */
+export function lasGrundljus(v: unknown): Grundljus | null {
+  const o = v as {[k: string]: unknown} | null, tal = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x), styrka = (x: unknown): x is number => tal(x) && x >= 0;
+  const farg = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 0xffffff, valfri = (x: unknown) => x === undefined || farg(x);
+  const punkt = (x: unknown): x is Vec3 => Array.isArray(x) && x.length === 3 && x.every(tal);
+  if (!o || typeof o !== 'object' || typeof o.namn !== 'string' || typeof o.om !== 'string' || !tal(o.mittZ) || !styrka(o.omgivning) || !(tal(o.exponering) && o.exponering > 0)) return null;
+  const h = o.himmel as {[k: string]: unknown} | null, t = o.tak as {[k: string]: unknown} | null, r = o.riktade as {[k: string]: unknown}[];
+  if (!h || !farg(h.himmel) || !farg(h.mark) || !styrka(h.styrka)) return null;
+  if (!t || !punkt(t.fran) || !punkt(t.mot) || !styrka(t.styrka) || !tal(t.vinkel) || !tal(t.mjukhet) || !tal(t.avtagande) || !valfri(t.farg)) return null;
+  if (!Array.isArray(r) || !r.every(a => a && typeof a.namn === 'string' && punkt(a.fran) && punkt(a.mot) && styrka(a.styrka) && valfri(a.farg))) return null;
+  const med = (f: unknown) => f === undefined ? {} : {farg: f as number};
+  return {namn: o.namn, om: o.om, mittZ: o.mittZ, himmel: {himmel: h.himmel, mark: h.mark, styrka: h.styrka}, omgivning: o.omgivning, exponering: o.exponering,
+    tak: {fran: [...t.fran] as Vec3, mot: [...t.mot] as Vec3, styrka: t.styrka, vinkel: t.vinkel, mjukhet: t.mjukhet, avtagande: t.avtagande, ...med(t.farg)},
+    riktade: r.map(a => ({namn: a.namn as string, fran: [...a.fran as Vec3] as Vec3, mot: [...a.mot as Vec3] as Vec3, styrka: a.styrka as number, ...med(a.farg)}))};
+}
 const LJUSETS_Z = LIVE.edge[2] - LIVE.dealer.behindEdge + 0.38;
 export const GRUNDLJUS: Grundljus = {
   namn: 'Dockstudion', om: 'Taklampan över bordet kastar skuggorna, nyckelljuset faller på ansiktet framifrån från bildens höger (dealerns vänster, skons sida), fyllnadsljuset från bildens vänster och motljuset bakifrån.',

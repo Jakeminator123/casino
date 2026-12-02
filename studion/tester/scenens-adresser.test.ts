@@ -12,7 +12,8 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DEV_PORT, PAGES, PORT, SCENE_FILES, SCRIPTS, STANDARD_FILES, STANDARD_ROOT, VENDOR, forBrowser, fromStudio, handedOut, mediaKind, movedAddress, notAnswered, portOf, staticFile, studioAddress} from '../server/adresser.ts';
+import {DEV_PORT, PAGES, PORT, SCENE_FILES, SCRIPTS, STANDARD_FILES, STANDARD_ROOT, TABLE_MODEL_FILE, VENDOR, forBrowser, fromStudio, handedOut, mediaKind, movedAddress, notAnswered, portOf, staticFile, studioAddress} from '../server/adresser.ts';
+import {TABLE_MODEL} from '../../scenen/sko-och-lada.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 /** Every module of our own that the server hands out: address → file, from the repo root. */
@@ -68,6 +69,8 @@ test('an address is the file\'s path in the repo: the 3D page, its modules, the 
   assert.deepEqual(staticFile('/scenen/'), {file: 'scenen/index.html', root: null, parts: []});
   for (const file of SCENE_FILES) assert.equal(handedOut(`/${file}`), file);
   assert.equal(handedOut('/scenen/rum.json'), 'scenen/rum.json', 'the room register the page reads');
+  assert.equal(handedOut(asked('/scenen/', 'dealerns-ljus.json')), 'scenen/dealerns-ljus.json', 'the measured light on the dealers, which the page reads (sida.ts)');
+  assert.equal(handedOut('/scenen/dealerns-ljus.ts'), null, 'its tool is not the page\'s');
   // By shape, and held against the folder they must really lie in: a room of the register, its life film, a generated material map, a proof's file.
   assert.deepEqual(staticFile('/scenen/media/rooms/monaco.jpg'), {file: 'scenen/media/rooms/monaco.jpg', root: 'scenen/media', parts: ['rooms', 'monaco.jpg']});
   assert.deepEqual(staticFile('/scenen/media/rooms/venedig-liv.mp4')?.parts, ['rooms', 'venedig-liv.mp4']);
@@ -88,6 +91,14 @@ test('an address is the file\'s path in the repo: the 3D page, its modules, the 
     const code = readFileSync(path.join(repo, file), 'utf8').split('\n').filter(l => !/^\s*(?:\/\/|\*|\/\*)/.test(l)).join('\n');
     for (const m of code.matchAll(/'(media\/[a-z0-9_/-]+\.(?:jpg|mp4|webp)|rum\.json)'/g)) assert.equal(handedOut(asked('/scenen/', m[1])), `scenen/${m[1]}`, `${file} names ${m[1]}`);
   }
+  // Docka's model of the live table, whose shoe and box the scene lays on its table: the address the page asks for (from its own
+  // folder) is the file's own, and it lies in Git (the scene draws them from the measures where it cannot be read).
+  assert.equal(TABLE_MODEL_FILE, 'dockan/bygge/modeller/bord/standardbord_live.glb');
+  assert.equal(asked('/scenen/', TABLE_MODEL), `/${TABLE_MODEL_FILE}`, 'sko-och-lada.ts asks for the model at its address');
+  assert.equal(handedOut(`/${TABLE_MODEL_FILE}`), TABLE_MODEL_FILE);
+  // The scanned maps of the surface "skannat" (material.json "scanned") go by the shape of the scene's media: jpg under materials/.
+  const register = JSON.parse(readFileSync(path.join(repo, 'scenen/material.json'), 'utf8')) as {scanned: {maps: {file: string}[]}[]};
+  for (const map of register.scanned.flatMap(s => s.maps)) assert.equal(handedOut(`/scenen/media/materials/${map.file}`), `scenen/media/materials/${map.file}`, map.file);
   // The old addresses lead on, with what was asked for kept by the server; nothing else moves.
   assert.equal(movedAddress('/scene3d.html'), '/scenen/');
   assert.equal(movedAddress('/scenen'), '/scenen/');
@@ -112,6 +123,9 @@ test('what lies beside the server in the repo root is refused: the keys, the led
     '/scenen/media/rooms/x.PNG', '/scenen/media/rooms/x.JSON', '/scenen/media/ROOMS/x.jpg', '/scenen/media/rooms/X.jpg', '/scenen/media/materials/x.webp', '/scenen/media/materials/runway_felt.webp', '/scenen/media/rooms/x.jpg.webp',
     // the scene's files that are not the page's, and source as it is written
     '/scenen/material.json', '/scenen/utseenden.js', '/scenen/spara-utseende.js', '/scenen/sida.ts', '/scenen/index.html', '/scenen/README.md', '/scenen/tester/utseenden.test.js',
+    // of the doll's build only the table's model: not its .blend, its textures, its build script, the doll or another way to the model
+    '/dockan/bygge/modeller/bord/standardbord_live.blend', '/dockan/bygge/modeller/bord/texturer/filt_diff_2k.jpg', '/dockan/bygge/modeller/bord/kort/kortatlas.png', '/dockan/bygge/bygg_bord.py',
+    '/dockan/bygge/modeller/docka/standarddocka_grund.glb', '/dockan/bygge/modeller/bord/standardbord_live.glb/', '/dockan/bygge/modeller/bord/STANDARDBORD_LIVE.glb', '/dockan/bygge/modeller/bord/../bord/x.glb', '/dockan/editor/rum.js',
     // the server's own code, the map, the standard's tool, the root's files
     '/studion/server/server.js', '/studion/server/adresser.js', '/studion/server/flik-sidan.ts', '/studion/sidor/package.json', '/lagret/karta.js', '/lagret/radera.js', '/standarden/matt.js', '/standarden/kameror.js', '/standarden/MATT.md',
     '/package.json', '/package-lock.json', '/AGENTS.md', '/start.ts', '/.git/config', '/.gitignore', '/.claude/settings.json',
@@ -132,7 +146,7 @@ test('what lies beside the server in the repo root is refused: the keys, the led
   for (const raw of ['/scenen/media\\rooms\\x.jpg', '/domen/prov/x/a%.png', 'scenen/rum.json']) assert.equal(staticFile(raw), null, raw);
   // Nothing is handed out for lying in a folder: every file a named address leads to is one of these, and no name begins with a dot.
   const files = [...Object.values(PAGES), ...Object.values(MODULES), ...SCENE_FILES];
-  for (const file of files) assert.match(file, /^(?:scenen\/(?:index\.html|rum\.json|[a-z-]+\.ts|media\/[a-z0-9_/-]+\.(?:jpg|webp))|studion\/server\/flik-sidan\.ts|standarden\/(?:space|table-live|standard)\.ts)$/, file);
+  for (const file of files) assert.match(file, /^(?:scenen\/(?:index\.html|rum\.json|dealerns-ljus\.json|[a-z-]+\.ts|media\/[a-z0-9_/-]+\.(?:jpg|webp))|studion\/server\/flik-sidan\.ts|standarden\/(?:space|table-live|standard)\.ts|dockan\/bygge\/modeller\/bord\/standardbord_live\.glb)$/, file);
   assert.equal(Object.keys(SCRIPTS).filter(a => a.startsWith('/scenen/')).length, 13, 'the 3D scene has thirteen modules (the last is the register of its keys, nycklar.ts)');
 });
 

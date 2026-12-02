@@ -5,7 +5,7 @@
 import * as T from 'three';
 import {aimCorrection, cloudLevel, filmToScene, flickerLevel, setupBets, setupCamera, setupSpots, viewFovDeg, type FilmCamera} from './geometri.ts';
 import {STANDARD} from '../standarden/standard.ts';
-import {createFilmLayers, createPlayers, lightOnDealer, placeFilmCamera, roomGlow, type FilmProblem, type RoomGlow} from './film.ts';
+import {createFilmLayers, createPlayers, lightOnDealer, placeFilmCamera, roomFromDealer, roomGlow, type FilmProblem, type MeasuredLight, type RoomFromDealer, type RoomGlow, type RoomMeasure} from './film.ts';
 import {baseLamps, createFanLight} from './ljus.ts';
 import {ROOM_VIEW, createRooms, roomFovDeg, type Panorama, type RoomId} from './rum.ts';
 import {CHANGE_FRAGMENT, SHIMMER_GLSL, readyFrom, retake, roomChange, shiftProgress, shimmerLevel} from './rumsbyte.ts';
@@ -31,6 +31,9 @@ export type SceneState = {
   // roomLife: films over the people of a panorama, where the room has them (ROOM_LIFE in rum.ts). dealerRoom: share of the
   // panorama's light the film takes (0 to 1; lightOnDealer in film.ts).
   roomLife: boolean; dealerRoom: number;
+  // roomFromDealer: the other way round, share of the dealer's measured light the room and the table's lamps take (0 to 1;
+  // roomFromDealer in film.ts, the light set with setDealerLight). 0, or no dealer with a measured light: nothing changes.
+  roomFromDealer: number;
   smoke: number; // low smoke over the table, 0 to 1 (rok.ts); 0 is none
   // baseLight: the table, the shoe and the box lit by the base light (standarden/standard.ts GRUNDLJUS), the doll studio's lamps
   // that the dealer in the film is lit by; off, by the scene's own warm light from the picture's left.
@@ -48,7 +51,7 @@ export const DEFAULTS: SceneState = {
   filmBright: 1, filmWarm: 0, wrap: 0,
   roomShift: 'cut', roomShiftSeconds: 2.6,
   marks: 'all', cloth: 'print', lamp: 0,
-  roomLife: false, dealerRoom: 0,
+  roomLife: false, dealerRoom: 0, roomFromDealer: 0,
   smoke: 0,
   baseLight: true,
 };
@@ -87,8 +90,10 @@ void main(){
   }
   gl_FragColor = s / w;
 }`;
-// Room: exposure, a soft shoulder, vignette, sRGB. Foreground (already sRGB, premultiplied) goes on top unchanged.
-const OUT_HEAD = 'varying vec2 vUv; uniform sampler2D map, fg; uniform float exposure, useFg;';
+// Room: exposure, the dealer's light on it (roomFromDealer in film.ts: a level and a tint, and his side difference from the
+// picture's left edge to its right), a soft shoulder, vignette, sRGB. Foreground (already sRGB, premultiplied) goes on top unchanged.
+const OUT_HEAD = `varying vec2 vUv; uniform sampler2D map, fg; uniform float exposure, useFg; uniform vec3 roomTone; uniform vec2 roomSides;
+vec3 dealerLit(vec2 uv){ return roomTone * mix(roomSides.x, roomSides.y, uv.x); }`;
 const OUT_TAIL = `c = c / (1. + c) * 1.3;
   c *= mix(.62, 1., smoothstep(1.05, .35, length((vUv - .5) * vec2(1.25, 1.1))));
   c = pow(max(c, 0.), vec3(1. / 2.2));
@@ -97,13 +102,21 @@ const OUT_TAIL = `c = c / (1. + c) * 1.3;
 }`;
 const OUT_FRAGMENT = `${OUT_HEAD}
 void main(){
-  vec3 c = texture2D(map, vUv).rgb * exposure; ${OUT_TAIL}`;
+  vec3 c = texture2D(map, vUv).rgb * exposure * dealerLit(vUv); ${OUT_TAIL}`;
 // The same picture while a change of room is under way: the shimmer (rumsbyte.ts) lies over the room and under the
 // foreground. It is light added to the room before the shoulder, and a curtain that hides part of the room behind it.
 const SHIFT_OUT_FRAGMENT = `${OUT_HEAD}
 ${SHIMMER_GLSL}
 void main(){
-  vec2 bent; vec4 over = shimmerOver(vUv, bent); vec3 c = texture2D(map, bent).rgb * exposure * (1. - over.a) + over.rgb; ${OUT_TAIL}`;
+  vec2 bent; vec4 over = shimmerOver(vUv, bent); vec3 c = texture2D(map, bent).rgb * exposure * dealerLit(vUv) * (1. - over.a) + over.rgb; ${OUT_TAIL}`;
+// The room as it is shown, measured for the dealer's light on it (measureRoom below): the room's picture (linear, before its
+// exposure) over the area from `from` (the table's edge on the screen) up, read as `cells`, each the mean of 4 × 4 samples.
+const PROBE_FRAGMENT = `varying vec2 vUv; uniform sampler2D map; uniform vec2 from, size, cells;
+void main(){
+  vec2 cell = floor(vUv * cells); vec3 s = vec3(0.);
+  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) s += clamp(texture2D(map, from + (cell + (vec2(float(i), float(j)) + .5) / 4.) / cells * size).rgb, 0., 64.);
+  gl_FragColor = vec4(s / 16., 1.);
+}`;
 
 export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: SceneData) {
   const state: SceneState = {...DEFAULTS};
@@ -132,9 +145,12 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   const fsCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsQuad = new T.Mesh(new T.PlaneGeometry(2, 2)), fsScene = new T.Scene(); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
   const shader = (fragmentShader: string, uniforms: Record<string, {value: unknown}>) => new T.ShaderMaterial({vertexShader: FS_VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false});
   const blurMat = shader(BLUR_FRAGMENT, {map: {value: null}, depthMap: {value: null}, dir: {value: new T.Vector2()}, near: {value: 0.05}, far: {value: 200}, mode: {value: 0}, start: {value: 2}, range: {value: 8}, focus: {value: 1.5}, tol: {value: 0.3}});
-  const outMat = shader(OUT_FRAGMENT, {map: {value: null}, fg: {value: null}, exposure: {value: 1}, useFg: {value: 0}});
-  const shiftMat = shader(SHIFT_OUT_FRAGMENT, {map: {value: null}, fg: {value: null}, exposure: {value: 1}, useFg: {value: 0}, shimmer: {value: 0}, glitter: {value: 0}, pixels: {value: new T.Vector2(1, 1)}});
+  // (the room's picture and the dealer's light on it, one pair for both out passes: roomTone and roomSides)
+  const dealerOnRoom = {roomTone: {value: new T.Vector3(1, 1, 1)}, roomSides: {value: new T.Vector2(1, 1)}};
+  const outMat = shader(OUT_FRAGMENT, {map: {value: null}, fg: {value: null}, exposure: {value: 1}, useFg: {value: 0}, ...dealerOnRoom});
+  const shiftMat = shader(SHIFT_OUT_FRAGMENT, {map: {value: null}, fg: {value: null}, exposure: {value: 1}, useFg: {value: 0}, shimmer: {value: 0}, glitter: {value: 0}, pixels: {value: new T.Vector2(1, 1)}, ...dealerOnRoom});
   const changeMat = shader(CHANGE_FRAGMENT, {from: {value: null}, to: {value: null}, gainFrom: {value: 1}, gainTo: {value: 1}, change: {value: 0}, aspect: {value: 1}});
+  const probeMat = shader(PROBE_FRAGMENT, {map: {value: null}, from: {value: new T.Vector2()}, size: {value: new T.Vector2(1, 1)}, cells: {value: new T.Vector2(1, 1)}});
   type Target = T.WebGLRenderTarget;
   let half: Target[] = [], full: Target[] = [], size = '';
   // A change of room with the shimmer (rumsbyte.ts). What the room's path needs to know about a room is its look: the
@@ -313,12 +329,14 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     if (shift && change >= 1) rooms.show(state.room); // also after a frame so long that the rooms never were on screen together
     rooms.life(shift?.from ? [state.room, shift.from.room] : [state.room], state.roomLife);
     const picture = shift && change < 1 ? drawShift(shift, change, seconds) : drawRoom(state, seconds, half[1], half[2]); if (shift) shown = picture;
+    // the room and the table's lamps take the dealer's light (roomFromDealer); the dealer's film and its outline see the room at its level
+    lightFromDealer(picture, seconds); const shownLevel = fromDealer.level;
     // the dealer takes the room's light as the table does: the outgoing room's until the rooms have half changed
     const lit = shift?.from && change < 0.5 ? shift.from : lookNow();
     // the smoke over the table is lit as the room is shown: darker in a dim room, never brighter than paper
     { const level = Math.min(1, Math.max(0.35, 0.55 + 0.45 * lit.exposure * rooms.rooms[lit.room].exposure)); smoke.update(seconds, state.smoke, [0.86 * level, 0.84 * level, 0.82 * level]); }
-    dealerLight(lit, shift ? lit.exposure * rooms.rooms[lit.room].exposure : picture.exposure);
-    film.setWrap(state.wrap > 0 ? picture.target.texture : null, canvas.width, canvas.height, picture.exposure, state.wrap);
+    dealerLight(lit, (shift ? lit.exposure * rooms.rooms[lit.room].exposure : picture.exposure) * shownLevel);
+    film.setWrap(state.wrap > 0 ? picture.target.texture : null, canvas.width, canvas.height, picture.exposure * shownLevel, state.wrap);
     // table and film; while a change of room is under way the shimmer is laid over the room in the same pass that writes it to the screen
     const out = shift ? shiftMat : outMat, o = out.uniforms; o.useFg.value = 0;
     if (shift) { o.shimmer.value = shimmerLevel(shift.progress); o.glitter.value = seconds - shift.glitterFrom; (o.pixels.value as T.Vector2).set(canvas.width, canvas.height); }
@@ -359,6 +377,57 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     film.setRoomLight(lightOnDealer(value, dealerLit ? state.dealerRoom : 0, exposure));
   }
 
+  // ---- the dealer's light on the room (roomFromDealer in film.ts) ------------------------------------------------------------
+  // The room is measured as it is shown (measureRoom): its picture above the table's edge, before it is corrected, read small
+  // after it has been drawn without holding the picture up (three's readRenderTargetPixelsAsync). It is measured at once when the
+  // look or the view has changed and otherwise every PROBE_EVERY seconds (the life, the clock and the dust in a room), only while
+  // the key is on and a dealer with a measured light is chosen, never during a change of room, and only once the room has its
+  // picture. A new measurement is taken in over about a quarter of a second (EASE), and the correction is worked out from it in
+  // every picture, so that the slider acts at once. The room's light is counted without the flicker of the moment.
+  const PROBE = {width: 24, height: 8}, PROBE_EVERY = 2, EASE = 0.25;
+  const probeTarget = new T.WebGLRenderTarget(PROBE.width, PROBE.height, {type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false});
+  const probeData = new Uint16Array(PROBE.width * PROBE.height * 4); (probeMat.uniforms.cells.value as T.Vector2).set(PROBE.width, PROBE.height);
+  // measured: the dealer's light (setDealerLight); roomMeasure: the room as taken in, roomTarget: its last measurement; fromDealer: what is multiplied by now
+  let measured: MeasuredLight | null = null, roomMeasure: RoomMeasure | null = null, roomTarget: RoomMeasure | null = null, probing = false, probeKey = '', probeAt = -Infinity, probeBroken = false, easedAt = NaN;
+  let fromDealer: RoomFromDealer = roomFromDealer(null, null, 0);
+  function measureRoom(picture: Picture, seconds: number) {
+    if (probeBroken || probing || !measured || !(state.roomFromDealer > 0) || shift || !roomReady(state.room)) return;
+    const key = [state.room, state.panoramaTurn, state.exposure, state.blur, state.depthBlur, state.dofRange, state.focus, state.tolerance, state.yaw, state.pitch, state.zoom, state.dx, state.dy, state.dz, state.sway, canvas.width, canvas.height].join(':');
+    if (key === probeKey && seconds - probeAt < PROBE_EVERY) return;
+    probeKey = key; probeAt = seconds;
+    // the table's edge under the dealer, where it is on the screen: the room is measured from there up
+    const edge = new T.Vector3(0, 0, edgeZ).project(view), from = Math.min(0.9, Math.max(0, edge.y * 0.5 + 0.5)), u = probeMat.uniforms;
+    u.map.value = picture.target.texture; (u.from.value as T.Vector2).set(0, from); (u.size.value as T.Vector2).set(1, 1 - from); pass(probeMat, probeTarget);
+    const exposure = state.exposure * rooms.rooms[state.room].exposure;
+    probing = true;
+    renderer.readRenderTargetPixelsAsync(probeTarget, 0, 0, PROBE.width, PROBE.height, probeData).then(() => {
+      probing = false; if (gone) return;
+      const sum = [0, 0, 0], cells = probeData.length / 4; let logs = 0;
+      for (let i = 0; i < probeData.length; i += 4) { const c = [0, 1, 2].map(k => T.DataUtils.fromHalfFloat(probeData[i + k]) * exposure); c.forEach((v, k) => { sum[k] += v; }); logs += Math.log(Math.max(1e-4, 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2])); }
+      roomTarget = {colour: sum.map(v => v / cells), level: Math.exp(logs / cells)};
+    }, (error: unknown) => { probing = false; probeBroken = true; console.error('Rummet kunde inte mätas för dealerns ljus:', error); });
+  }
+  // The table's lamps (the base light's and the scene's own) as they are built, so that the dealer's light is laid on them anew
+  // each time: the light's colour on all, and the side difference on a lamp that stands on the picture's left or right.
+  const lamps = [...baseLight.children, ...ownLight].filter((o): o is T.Light => (o as T.Light).isLight)
+    .map(l => ({l, colour: l.color.clone(), ground: (l as T.HemisphereLight).isHemisphereLight ? (l as T.HemisphereLight).groundColor.clone() : null, intensity: l.intensity, x: l.position.x}));
+  let lampKey = '1:1:1:1:1';
+  function lightLamps(f: RoomFromDealer) {
+    const key = [...f.lamps, f.lampLeft, f.lampRight].join(':'); if (key === lampKey) return; lampKey = key;
+    const tint = new T.Color(f.lamps[0], f.lamps[1], f.lamps[2]);
+    for (const {l, colour, ground, intensity, x} of lamps) { l.color.copy(colour).multiply(tint); if (ground) (l as T.HemisphereLight).groundColor.copy(ground).multiply(tint); l.intensity = intensity * (x < -0.05 ? f.lampLeft : x > 0.05 ? f.lampRight : 1); }
+  }
+  /** The dealer's light on the room for this picture: the room's last measurement taken in softly, and the room's out pass and the lamps set from it. */
+  function lightFromDealer(picture: Picture, seconds: number) {
+    measureRoom(picture, seconds);
+    if (roomTarget) { const target = roomTarget, k = roomMeasure && Number.isFinite(easedAt) ? 1 - Math.exp(-Math.min(0.2, Math.max(0, seconds - easedAt)) / EASE) : 1, from = roomMeasure ?? target;
+      roomMeasure = {colour: from.colour.map((c, i) => c + k * (target.colour[i] - c)), level: Math.exp(Math.log(from.level) + k * (Math.log(target.level) - Math.log(from.level)))}; }
+    easedAt = seconds;
+    fromDealer = roomFromDealer(measured, roomMeasure, state.roomFromDealer);
+    dealerOnRoom.roomTone.value.fromArray(fromDealer.tone); dealerOnRoom.roomSides.value.set(fromDealer.pictureLeft, fromDealer.pictureRight);
+    lightLamps(fromDealer);
+  }
+
   let running = false; const loop = (ms: number) => { if (!running) return; render(ms / 1000); requestAnimationFrame(loop); };
 
   // ---- taking the scene down -----------------------------------------------------------------------
@@ -379,9 +448,9 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     for (const root of [bg, fg, fsScene]) root.traverse((o: T.Object3D) => { const mesh = o as T.Mesh, ms = mesh.material;
       if (mesh.geometry) freed.add(mesh.geometry); if (ms) (Array.isArray(ms) ? ms : [ms]).forEach(material);
       if ((o as T.InstancedMesh).isInstancedMesh || (o as T.Light).isLight) freed.add(o as T.InstancedMesh | T.Light); });
-    [blurMat, outMat, shiftMat, changeMat].forEach(material);
+    [blurMat, outMat, shiftMat, changeMat, probeMat].forEach(material);
     for (const d of freed) d.dispose();
-    dispose(half); dispose(full); held?.dispose(); half = full = []; held = shown = null; litMap?.dispose(); litMap = litBy = null; pmrem.dispose();
+    dispose(half); dispose(full); held?.dispose(); probeTarget.dispose(); half = full = []; held = shown = null; litMap?.dispose(); litMap = litBy = null; pmrem.dispose();
     renderer.setRenderTarget(null); renderer.dispose(); renderer.forceContextLoss();
   }
 
@@ -395,6 +464,10 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
       const other = 'room' in patch && patch.room !== state.room, before = lookNow(); Object.assign(state, patch);
       if (other) { if (state.roomShift === 'shimmer' && built) beginShift(before); else if (shift) endShift(); }
       if (relens) rebuild(); else { if (reprint) drawFelt(); apply(); } },
+    /** The light measured on the dealer who plays (film.ts readDealerLight), which the room and the table's lamps take with the key roomFromDealer; null: none (no dealer, a doll, or one not measured), and nothing changes. */
+    setDealerLight(light: MeasuredLight | null) { if (gone) return; measured = light; probeKey = ''; },
+    /** The dealer's light on the room as last drawn: what is measured of him and of the room, and what the room and the lamps are multiplied by. */
+    get lightFromDealer() { return {light: measured, room: roomMeasure, applied: fromDealer}; },
     // ---- for a page that lays props on the table (sko-och-lada.ts): they are built at the dealer's edge.
     lit: light.hook, // a prop's materials go through this, or focus and the fan's shade pass them by
     addProp(prop: Prop) { if (gone) return () => {}; props.push(prop); fg.add(prop.group); if (built) prop.build(edgeZ); return () => { const i = props.indexOf(prop); if (i >= 0) props.splice(i, 1); fg.remove(prop.group); }; },

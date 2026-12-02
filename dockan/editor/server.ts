@@ -75,6 +75,8 @@ export const FIXED: Record<string, string> = {
   '/standarden/kameror.ts': 'standarden/kameror.ts',
   // Rörelseschemat: sidan visar varje rörelse i det som finns eller saknas för dockan (schemat.ts).
   '/dockan/rorelsekatalog.json': 'dockan/rorelsekatalog.json',
+  // Rummens ljusmanifest: editorn filmar i ett rums ljus med adressordet ljus=<rum> (rum.ts roomLight, scenen/rumsljus.ts).
+  '/scenen/rum.json': 'scenen/rum.json',
 };
 const NAME = '[a-z0-9][a-z0-9-]*';
 /**

@@ -16,23 +16,38 @@ scenen/
                      och sidans egna ord i adressen (dealer, sekvens)
   utseenden.ts       reglerna för ett sparat utseende; spara-utseende.ts är lagret som skriver dem (/api/scene-presets)
   utseenden/         basgrund.json (följer med, skrivs aldrig över), casino.json (hans) och det han sparar
-  rum.json           registret över rummen: varje bild med SHA-256 och varifrån den kom; material.json bordets kartor
+  rum.json           registret över rummen: varje bild med SHA-256 och varifrån den kom, och varje rums grundljus;
+                     material.json bordets kartor, var och en med källa, licens och SHA-256
+  rumsljus.ts        räknar ut rummens grundljus och skriver dem i rum.json (Node, ingen modul för sidan)
+  dealerns-ljus.ts   mäter ljuset på varje dealer i filmbibliotekets original (Node, ingen modul för sidan);
+                     dealerns-ljus.json är mätningen, som sidan läser
   media/             bilderna och filmerna (rooms/, thumbs/, materials/, panorama-*.jpg); i Git
   tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet och kortplatserna),
-                     filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan)
+                     filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan), rumsljus.test.ts
+                     (rummens grundljus), dealerns-ljus.test.ts (mätningen av dealern och vad rummet tar av den),
+                     skannat.test.ts (ytan Skannat material och dess register, Dockans sko och låda)
 ```
 
 Fristående TypeScript-moduler som webbläsaren läser direkt (typavskalade av servern), three.js 0.180.0 via
 importkartan, ingen bundler. En adress är filens väg här: `/scenen/bord.js` är `bord.ts`, och sidan läser `rum.json`
 och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCRIPTS` i
 `../studion/server/adresser.ts`, sedan startas servern om, sist görs importen
-(`../studion/tester/scenens-adresser.test.ts` håller det); bara de tretton modulerna, sidan, `rum.json` och media lämnas ut.
+(`../studion/tester/scenens-adresser.test.ts` håller det); bara de tretton modulerna, sidan, `rum.json`,
+`dealerns-ljus.json`, media och Dockans bordsmodell (`TABLE_MODEL_FILE`, en fil) lämnas ut.
 
 - **Lagren**, bakifrån: rummet (`rum.json`), bordet och rekvisitan, filmlagret och ljuset. Bordet, skon och lådan lyses
   av grundljuset (`STANDARD.ljus` i `../standarden/standard.ts`, `baseLamps` i `ljus.ts`): dockstudions lampor, som dealern
   i filmen är lyst av, vid dockfilmens exponering; reglaget Grundljus av ger scenens eget varma ljus. Reflexerna kommer ur
   rummet, inga målade sken. Filmlagret (`film.ts`) projicerar en redan utskuren film från filmkameran på en upprätt yta vid
   dealerkanten och på filten. Utan vald dealer står bordet utan dealer.
+- **Rummens grundljus:** varje rum har ett eget ljus i grundljusets form (`grundljus` i `rum.json`, de byggda rummens under
+  `builtRooms`), uträknat av `node scenen/rumsljus.ts`: huvudljuset ur det ljusaste området som sfären visar det (dess håll
+  och höjd, färg och andel av ljuset) som lampan som kastar skuggorna, resten som himmel och mark, och hela ljuset
+  standardens gånger den nivå filmlagret ger dealern i rummet; de byggda rummens ur deras lampor. `om` säger det i ord.
+  Verktyget görs om när en bild byts (ljuset nämner sin bilds SHA-256 i `bild`, och `rumsljus.test.ts` säger till) eller
+  ett byggt rums lampor ändras; `--kolla` säger om registret stämmer. Dockstudion filmar i ett rums ljus med `?ljus=<rum>`
+  (`../dockan/`). Scenen får ljuset med rummet ur `readRegister` (`grundljus`, och `builtLight` för de byggda) men lyser
+  ännu bordet med standardens.
 - **Dealern** väljs i gruppen Dealer, först i panelen: vem (en person eller en docka) och vilken sekvens. Det som finns
   är de utskurna sekvenserna på datorn, `../filmen/klipp/<vem>/<kamera>/<namn>.spellista.json` med sina klipp bredvid
   (utanför Git), och bara de vars `efterarbete` är `utskuren`; de gröna snitten i samma mappar visas inte. Servern listar
@@ -47,6 +62,15 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   Där ett klipp börjar i det ankare det förra slutar i hoppas dess första ruta över, så att ankaret syns en gång
   (`skarvar` i `spellista.ts`). En film landar efter sin andel av bilden, så en film på 1280 × 720 av kamerans bild står
   där en på 1728 × 972 står (`placeFilmCamera`).
+- **Rummet efter dealern** (nyckeln `roomFromDealer`, under Ljus; förval 0): rummet tar ljuset på dealern i filmerna,
+  inte tvärtom, eftersom filmerna finns (`../filmen/MALAT-RUM.md`). Ljuset mäts en gång per person och kamera i
+  filmbibliotekets original med `node scenen/dealerns-ljus.ts` (hudens nivå och värme, skjortans nivå, de vita kortens
+  färg som ljusets färg, och bildens vänster mot höger i ansiktet och skjortan; filens huvud säger hur), och görs om när
+  ett original läggs till. Sidan läser `dealerns-ljus.json` första gången nyckeln är på med en dealer vald. Scenen mäter
+  rummet som det visas ovanför bordskanten och för dess nivå mot den som passar dealerns hud, dess färg mot ljusets
+  (inom gränser, `ROOM_FROM_DEALER` och `roomFromDealer` i `film.ts`), och lägger hans skillnad mellan sidorna över
+  bilden; bordets lampor får ljusets färg och samma sidor. Utan vald dealer, för en docka eller en person som inte är
+  mätt ändras inget. Servern lämnar ut mätningen (`SCENE_FILES` i `../studion/server/adresser.ts`).
 - **Läget** är `SceneState` (`scene.set({...})`, samma ord i adressen), förvalen i `DEFAULTS` i `scen.ts`. Varje nyckel
   står som data i `nycklar.ts`.
 - **Gränssnittet** är `createScene`; rekvisita läggs med `addProp` och byggs vid dealerkanten. 3D-sidan lägger sitt
@@ -56,7 +80,19 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
 - **Rummets vy** (`ROOM_VIEW` i `rum.ts`) är ett utseende med egna tal, inte en andra kamera för bordet: filmen mäter
   ingenting bakom dealrarna, och rummens bilder är valda för en nästan vågrät vy (2,5° nedåt, där bordets kamera lutar
   18°). Den vrids, flyttas och zoomas med scenens vy.
-- **Föremålen:** skon, lådan och korten i dem ritas ur måtten (`liveProps`).
+- **Föremålen:** skon, lådan och korten i dem är Dockans: läses ur Blenders livebord
+  (`../dockan/bygge/modeller/bord/standardbord_live.glb`, byggt av `bygg_bord.py` ur samma mått) och läggs där Dockan har dem
+  (`liveProps` i `sko-och-lada.ts`, som `loadTable` i `../dockan/editor/rum.ts`); bara de, aldrig Blenders bord. Genom
+  livebordets kamera ligger de inom 1,5 bildpunkter från de som ritas ur måtten, och lådan inom 0,4 från
+  `../filmen/efterarbete/kortplatser-i-bilden.ts`. Går modellen inte att läsa ritas de ur måtten (`drawnProps`). Plasten är
+  klar akryl (`clearAcrylic`: ior 1,49, Fresnel efter vinkeln, lagd över det som redan är ritat bakom). three.js egen
+  `transmission` ser bara det ogenomskinliga i samma scen (läst i three.js 0.180), och rummet och dealern ritas i egna
+  lager: bakom den höga lådan och skons rygg hade den visat bildens nästan svarta grundfärg.
+- **Ytan Skannat material** (`surface=skannat`, `SCANNED` i `bord.ts`): filt, läder, trä och borstad metall ur Poly Haven och
+  ambientCG (CC0, `material.json` "scanned", kartorna i `media/materials/`). Filten är en kortluggad filt under trycket, så
+  duk, filtfärg och tryck följer panelen; den ger lugg (normalkarta), fin ton och sheen i filtens färg. Rullen är mörkt
+  läder med lätt clearcoat, sargen och foten lackat trä, listen, fotens metall och mugghållarna borstad metall i mässingens
+  färg; allt i rummets ljus och reflexer, som Fotomaterial.
 - **Bordet** är livebordets filt (`LIVE.felt`: en halvcirkel vars mitt ligger 1,56 cm bakom dealerns kant), och rullen,
   mugghållarna och trycket följer den kanten (`edgeAt` i `bord.ts`). Rullen går också rakt längs dealerns kant, bakom
   den, och ramar in hyllan vid hans höger (`LIVE.rail`, `LIVE.shelf`; `alongEdge` och `shelfPlan`), som Dockans bord
@@ -81,4 +117,4 @@ lämnas utanför, så att ett sparat utseende och en gammal adress håller. 3D-s
 (`readQuery` i `nycklar.ts`): ett värde som inte passar sin nyckel (`zoom=abc`) lämnas utanför och sägs i sidans rad.
 
 Görans material (Jakobs fristående blackjack-studio) används inte, utom möbler, panoramarummen och Poly Havens texturer
-(CC0).
+(CC0). De skannade materialen är hämtade direkt från Poly Haven och ambientCG (CC0).

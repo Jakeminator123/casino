@@ -131,6 +131,10 @@ Kommandona körs från repots rot.
   En länk kan välja flik med `?panel=rorelser`, `redigera`, `filma` eller `tagningar`.
 - En tagning öppnas med listan i panelen, `?tagning=<namn>` eller `titta.ts --tagning <namn>`, och tagningen som en
   film spelades in med öppnas med `?film=<filmens namn>` eller `titta.ts --film <filmens namn>`.
+- Ljuset är grundljuset (`../standarden/standard.ts` `GRUNDLJUS`). Ett rums eget ljus väljs med `?ljus=<rum>` eller
+  `titta.ts --adress ljus=<rum>`: rummets id i `../scenen/rum.json` (`venedig`, `bankett`, eller `salong` och `hall` för de
+  byggda), där ljuset står bredvid rummet (`editor/scen.ts` `rummetsLjus`). Huvudljuset blir lampan som kastar skuggorna,
+  resten himmel och mark; `om` i registret säger varifrån och hur starkt. Tagningen och filmens namn bär inte ljuset.
 - Bilder att granska: `node dockan/verktyg/titta.ts --ut <mapp> --plats 4 --kamera spel,sida` (grunddockan är
   förvald; `--docka <namn>` för en persondocka, `--giv` för en giv). Verktyget startar en egen editor på en ledig port
   (`--port <tal>` väljer en) och använder bara den; står något annat på porten stannar det med ett fel. Det tar det

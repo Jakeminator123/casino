@@ -73,7 +73,8 @@ export type TableBase = 'column' | 'legs';
 // natur, natur-2 ...: the photographed surface with two things more (a lab trial of 2026-11-13, NATURES below): the rail's leather
 // is a picture of a real hide, with the seams and stitches still drawn on it, and the felt has the soft sheen of a napped cloth
 // at low angles. Each is one line of NATURES: which hide, and how the leather is finished.
-export type TableSurface = 'painted' | 'photo' | Nature;
+// skannat: the photographed surface in materials scanned from real ones, from the free libraries (SCANNED below).
+export type TableSurface = 'painted' | 'photo' | Nature | 'skannat';
 // What the felt's own colour and weave are. print: the colour of FELTS with a painted pool of light and a fine noise, as it was.
 // runway, runway-2 ...: the felt of a generated photograph of this table (RUNWAY_CLOTHS below), its colour and its nap, evenly
 // lit; the light across it is then the lamp's (LAMP). Each is one line of RUNWAY_CLOTHS.
@@ -151,6 +152,34 @@ export function lightFromAbove(rgba: ArrayLike<number>, width: number, height: n
   return weight > 0 ? sum / weight : 0;
 }
 export const isNature = (surface: string | undefined): surface is Nature => !!surface && Object.hasOwn(NATURES, surface);
+
+// ---- the surface "skannat": materials scanned from real ones -----------------------------------------------------------------------
+// The table in photographed (scanned) materials from the free libraries Poly Haven and ambientCG, CC0 (material.json "scanned": each
+// map with its source, its licence and its SHA-256). The felt is a short-napped felt laid under the print, which keeps the felt's
+// colour (the panel's felt colour or Runway cloth) and its marks: the felt's nap as relief (`relief`, the normal map's strength) and
+// roughness, its fine tone over the print's colour (`tone`, how much of it), and the soft sheen of a napped cloth at low angles in the
+// felt's own colour. The rail is a dark pebbled leather under a light clear coat; the apron and the foot a dark wood, lacquered; the
+// bead along the felt, the foot's metal and the cup holders a brushed metal in brass's colour, fully metallic (neither library has a
+// brushed brass). All take the room's light and reflections as the surface photo does (setEnvironment; `light`: how much of the
+// room). `tile`: the metres one picture covers (Poly Haven's dark wood is 2 m wide; ambientCG gives no size, so the felt's, the
+// leather's and the metal's are read off their grain).
+export const SCANNED = {
+  felt: {id: 'fabric034', tile: 0.3, relief: 0.6, tone: 0.55, sheen: 0.9, sheenRough: 0.5, albedo: 2.1, light: 0.6},
+  leather: {id: 'leather021', tile: 0.25, relief: 0.8, coat: 0.25, coatRough: 0.35, light: 2.4},
+  wood: {id: 'dark_wood', tile: 2, relief: 0.5, coat: 0.85, coatRough: 0.1, light: 1.4},
+  brass: {id: 'metal009', tile: 0.3, colour: 0xd8b46c, relief: 0.35, rough: 0.9, light: 1.5},
+} as const;
+export type ScannedMap = 'diffuse' | 'nor_gl' | 'rough';
+export const SCANNED_MAPS: readonly ScannedMap[] = ['diffuse', 'nor_gl', 'rough'];
+/** The file of one map of a scanned material, from the page's folder (scenen/media/materials/<id>-<map>.jpg). */
+export const scannedMap = (id: string, map: ScannedMap) => `${MATERIALS}${id}-${map}.jpg`;
+/** The mean colour of a picture, linear (the picture read small): what a map's tone is divided by, so that it changes no colour on average. */
+function meanLinear(image: CanvasImageSource): T.Vector3 {
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d', {willReadFrequently: true})!; g.drawImage(image, 0, 0, 16, 16);
+  const d = g.getImageData(0, 0, 16, 16).data, sum = [0, 0, 0], linear = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += linear(d[i + k]);
+  return new T.Vector3(...sum.map(s => Math.max(1e-3, s / 256)));
+}
 /**
  * The soft puckers across the rail's roll, as a depth from 0 to 1 at a point of the leather's tile (u along the rail, v round the
  * roll, both 0 to 1 and repeating in u): five shallow valleys per tile, unevenly spaced, each wandering a little as it goes
@@ -519,8 +548,11 @@ export function roomReflection() {
 // size: the table's size (sized); the rail's shadow on the felt follows the felt's edge.
 // bets: the bet rings, round the live table's measured bet marks (geometri.ts setupBets).
 export type FeltPrint = {spots: Spot[]; logo: string; felt: string; marks?: string; cloth?: TableCloth; size?: TableSize; bets: BetSpot[]};
-// What the table offers what is set into its rail (createTable's group.userData.rail).
-export type RailLink = {leather: T.Material; follow(material: T.MeshStandardMaterial, own: number): void};
+// What the table offers what is set into its rail (createTable's group.userData.rail): the leather the roll wears, the metal of a
+// surface that has its own (the brushed brass of "skannat": its colour, its roughness, and its maps once they are read; null for
+// the cup holders' own gold), and follow().
+export type RailMetal = {colour: T.Color; roughness: number; maps: Promise<{normalMap: T.Texture; roughnessMap: T.Texture} | null>};
+export type RailLink = {leather: T.Material; metal: RailMetal | null; follow(material: T.MeshStandardMaterial, own: number): void};
 // `missing`: told the file of a picture of the table that cannot be read (a material map, a hide, a Runway felt), so that the page
 // says so; the table then wears what it wore before the picture came (the painted walnut, the drawn leather, the code's felt).
 export function createTable(lit: <M extends T.Material>(material: M) => M = m => m, missing: (file: string) => void = () => {}) {
@@ -600,6 +632,58 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
       const along = map.clone(); along.repeat.set(1, 0.4); along.needsUpdate = true; skirt.map = along; skirt.color.set(0xa67a58); skirt.needsUpdate = true; }, () => missing('wood_table-*.webp'));
   }
 
+  // The surface "skannat" (SCANNED), made the first time it is asked for. Each material wears what the table wore before (the print
+  // as a lit cloth, the drawn leather, the painted walnut, plain brass) until its maps are read, and keeps it where they cannot be.
+  type Scan = {felt: T.MeshPhysicalMaterial; leather: T.MeshPhysicalMaterial; apron: T.MeshPhysicalMaterial; foot: T.MeshPhysicalMaterial; brass: T.MeshStandardMaterial; bead: T.MeshStandardMaterial; metal: RailMetal};
+  let scan: Scan | null = null;
+  // the felt's fine tone over the print: the felt's colour map divided by its mean, laid as its relief is (vNormalMapUv)
+  const feltTone = {feltTone: {value: null as T.Texture | null}, feltToneGain: {value: new T.Vector3(1, 1, 1)}, feltToneOn: {value: 0}};
+  function scanned(): Scan {
+    if (scan) return scan;
+    const S = SCANNED, loader = new T.TextureLoader();
+    const read = (id: string) => Promise.all(SCANNED_MAPS.map(map => loader.loadAsync(scannedMap(id, map)).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (map === 'diffuse') t.colorSpace = T.SRGBColorSpace; return t; })))
+      .catch(() => { missing(`${id}-*.jpg`); return null; });
+    // the maps laid `u` by `v` times over a mesh's texture coordinates, its relief `relief` strong (and its colour, unless `colour` is false)
+    const tiled = (t: T.Texture, u: number, v: number) => { const c = t.clone(); c.repeat.set(u, v); c.needsUpdate = true; return c; };
+    const wear = (m: T.MeshStandardMaterial, maps: T.Texture[], u: number, v: number, relief: number, colour = true) => { const [map, normalMap, roughnessMap] = maps.map(t => tiled(t, u, v));
+      Object.assign(m, {normalMap, roughnessMap, roughness: 1}); if (colour) { m.map = map; m.color.setScalar(1); } m.normalScale.set(relief, relief); m.needsUpdate = true; };
+    // the felt: the print as a lit cloth with a napped cloth's sheen, and the scanned felt's nap and tone under it
+    const felt = own(new T.MeshPhysicalMaterial({map: texture, roughness: 1, metalness: 0, side: T.DoubleSide, sheen: S.felt.sheen, sheenRoughness: S.felt.sheenRough}));
+    felt.color.setScalar(S.felt.albedo);
+    { const before = felt.onBeforeCompile, key = felt.customProgramCacheKey.bind(felt);
+      felt.onBeforeCompile = (shader, renderer) => { before.call(felt, shader, renderer); Object.assign(shader.uniforms, feltTone);
+        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform sampler2D feltTone; uniform vec3 feltToneGain; uniform float feltToneOn;\nvoid main() {')
+          .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_NORMALMAP\n  if (feltToneOn > 0.) diffuseColor.rgb *= mix(vec3(1.), texture2D(feltTone, vNormalMapUv).rgb * feltToneGain, feltToneOn);\n#endif'); };
+      felt.customProgramCacheKey = () => `${key()}+felt-tone`; }
+    const leatherScan = own(new T.MeshPhysicalMaterial({map: leather.map, normalMap: leather.normalMap, roughnessMap: leather.roughnessMap, aoMap: leather.aoMap, normalScale: new T.Vector2(0.75, 0.75), roughness: 1, metalness: 0, clearcoat: S.leather.coat, clearcoatRoughness: S.leather.coatRough}));
+    const lacquer = {roughness: 0.5, metalness: 0, clearcoat: S.wood.coat, clearcoatRoughness: S.wood.coatRough};
+    const apronScan = own(new T.MeshPhysicalMaterial({map: walnut, aoMap: shadeTexture(APRON), ...lacquer})), footScan = own(new T.MeshPhysicalMaterial({map: walnut, side: T.DoubleSide, ...lacquer}));
+    const brassColour = new T.Color(S.brass.colour);
+    const brassScan = own(new T.MeshStandardMaterial({color: brassColour, roughness: 0.3, metalness: 1})), beadScan = own(new T.MeshStandardMaterial({color: brassColour, aoMap: shadeTexture(BEAD), roughness: 0.3, metalness: 1}));
+    lights.push([felt, S.felt.light], [leatherScan, S.leather.light], [apronScan, S.wood.light], [footScan, S.wood.light], [brassScan, S.brass.light], [beadScan, S.brass.light]); setEnvironment(env.map, env.turn, env.strength, env.light);
+    // (the felt's texture coordinates are the print's, PRINT metres; the roll's run ROLL.length metres a unit both ways; the apron's 0.6 m
+    // along and once round its section; the foot's about a metre; the bead's 1 m along and once round its section)
+    read(S.felt.id).then(maps => { if (!maps) return; const [tone, normalMap, roughnessMap] = maps.map(t => tiled(t, PRINT.width / S.felt.tile, PRINT.depth / S.felt.tile));
+      Object.assign(felt, {normalMap, roughnessMap}); felt.normalScale.set(S.felt.relief, S.felt.relief); felt.needsUpdate = true;
+      const mean = meanLinear(tone.image as CanvasImageSource); feltTone.feltTone.value = tone; feltTone.feltToneGain.value.set(1 / mean.x, 1 / mean.y, 1 / mean.z); feltTone.feltToneOn.value = S.felt.tone; });
+    read(S.leather.id).then(maps => { if (maps) wear(leatherScan, maps, ROLL.length / S.leather.tile, ROLL.length / S.leather.tile, S.leather.relief); });
+    read(S.wood.id).then(maps => { if (!maps) return; wear(apronScan, maps, 0.6 / S.wood.tile, APRON.length / S.wood.tile, S.wood.relief); wear(footScan, maps, 1 / S.wood.tile, 1 / S.wood.tile, S.wood.relief); });
+    const brassMaps = read(S.brass.id).then(maps => { if (!maps) return null;
+      // the metal's own colour map, divided by its mean, gives the brushed streaks in brass's colour
+      const mean = meanLinear(maps[0].image as CanvasImageSource), colour = brassColour.clone().multiply(new T.Color(1 / mean.x, 1 / mean.y, 1 / mean.z));
+      wear(brassScan, maps, 4, 1, S.brass.relief); wear(beadScan, maps, 1 / S.brass.tile, BEAD.length / S.brass.tile, S.brass.relief);
+      for (const m of [brassScan, beadScan]) { m.color.copy(colour); m.roughness = S.brass.rough; }
+      return {normalMap: tiled(maps[1], 0.2, 0.2), roughnessMap: tiled(maps[2], 0.2, 0.2)}; });
+    scan = {felt, leather: leatherScan, apron: apronScan, foot: footScan, brass: brassScan, bead: beadScan, metal: {colour: brassColour, roughness: S.brass.rough * 0.5, maps: brassMaps}};
+    if (lastPrint) sheenOf(lastPrint);
+    return scan;
+  }
+  /** The felt's sheen in its own colour: the panel's felt colour (or the Runway cloths' green), pale. */
+  function sheenOf(print: FeltPrint) {
+    if (!scan) return; const hsl = {h: 0, s: 0, l: 0}; new T.Color((FELTS[isRunwayCloth(print.cloth) ? 'green' : print.felt] ?? FELTS.green)[0]).getHSL(hsl);
+    scan.felt.sheenColor.setHSL(hsl.h, Math.min(0.45, hsl.s), 0.5);
+  }
+
   // A generated photograph's felt (RUNWAY_CLOTHS): a finished tile at the print's own pixels per metre, read the first time the
   // cloth is asked for; until it is there, or where it cannot be read, the felt keeps its print colour.
   let lastPrint: FeltPrint | null = null;
@@ -611,7 +695,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   }
 
   function draw(print: FeltPrint) {
-    lastPrint = print;
+    lastPrint = print; sheenOf(print);
     const g = canvas.getContext('2d')!, [light, dark] = FELTS[print.felt] ?? FELTS.green, on = feltMarks(print.marks);
     const weave = isRunwayCloth(print.cloth) ? runwayPattern(g, print.cloth) : null;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
@@ -660,43 +744,44 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     for (const child of [...group.children]) { group.remove(child); (child as T.Mesh).geometry?.dispose(); }
     group.position.set(0, 0, edgeZ); setLamp(lampStrength);
     const edge = sized(size), {a} = edge, depth = feltDepth(edge), grown = a / TABLE.a, sheet = feltGeometry(size);
-    const nature = isNature(surface) ? natural(surface) : null;
-    if (surface !== 'painted') { weave(); sheet.computeVertexNormals(); const normal = sheet.getAttribute('normal') as T.BufferAttribute; for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); } // the cloth faces up
-    const feltNow = nature ? ((NATURES[surface as Nature] as Finish).duk ? dukFelt : nature.wool) : surface === 'photo' ? cloth : felt;
+    const nature = isNature(surface) ? natural(surface) : null, scan = surface === 'skannat' ? scanned() : null;
+    if (surface !== 'painted') { if (!scan) weave(); sheet.computeVertexNormals(); const normal = sheet.getAttribute('normal') as T.BufferAttribute; for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); } // the cloth faces up
+    const feltNow = scan ? scan.felt : nature ? ((NATURES[surface as Nature] as Finish).duk ? dukFelt : nature.wool) : surface === 'photo' ? cloth : felt;
     group.add(new T.Mesh(sheet, feltNow));
     // padded rail round the players' arc and straight along the dealer's edge, the brass bead along the arc's felt, then the apron
     // under the roll's outer side; and the shelf the roll frames behind the edge at the dealer's right, with its floor in the felt
-    railLink.leather = nature ? nature.hide : leather;
-    const skirting = base === 'legs' ? skirt : apron, shelf = shelfPlan(size);
+    railLink.leather = scan ? scan.leather : nature ? nature.hide : leather; railLink.metal = scan ? scan.metal : null;
+    const skirting = scan ? scan.apron : base === 'legs' ? skirt : apron, shelf = shelfPlan(size);
     group.add(new T.Mesh(rollGeometry(size), railLink.leather), new T.Mesh(edgeRollGeometry(size), railLink.leather));
     // (the bead goes round the arc only: along the dealer's edge it would stand over the fold where his forearms lie on the felt in
     // the film, and draw a line of brass across them; the roll's inner foot meets the felt there without it)
-    group.add(new T.Mesh(sweep(BEAD, 128, 1, {length: 0.004, core: [0.0035, 0], steps: 3}, size), bead));
+    group.add(new T.Mesh(sweep(BEAD, 128, 1, {length: 0.004, core: [0.0035, 0], steps: 3}, size), scan ? scan.bead : bead));
     group.add(new T.Mesh(sweep(APRON, 96, 0.6, 'mitre', size), skirting), new T.Mesh(alongEdge(APRON, 0.6, size), skirting));
     group.add(new T.Mesh(shelfFrameGeometry(size), railLink.leather), new T.Mesh(sweepAlong(APRON, shelf.frame, 0.6), skirting), new T.Mesh(shelfFloorGeometry(size), feltNow));
     const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => { const m = new T.Mesh(geometry, material); m.position.set(x, y, z); group.add(m); return m; };
     // (the column reaches from just under the top down to its brass foot, which stands on the floor, BASE.floor)
     if (base === 'column') { const top = BASE.under - 0.01, foot = 0.05, tall = top - (BASE.floor + foot);
-      add(new T.CylinderGeometry(0.16, 0.24, tall, 32), wood, 0, top - tall / 2, depth * 0.45); add(new T.CylinderGeometry(0.42, 0.46, foot, 48), brass, 0, BASE.floor + foot / 2, depth * 0.45); return; }
-    photographed();
+      add(new T.CylinderGeometry(0.16, 0.24, tall, 32), scan ? scan.foot : wood, 0, top - tall / 2, depth * 0.45); add(new T.CylinderGeometry(0.42, 0.46, foot, 48), scan ? scan.brass : brass, 0, BASE.floor + foot / 2, depth * 0.45); return; }
+    if (!scan) photographed();
+    const legWood = scan ? scan.foot : timber, legBrass = scan ? scan.brass : polished; // the legs' wood and brass
     // the legs stand as far in under a larger top as under this one
     const {floor, under} = BASE, legX = BASE.legX * grown, legZ = BASE.legZ * grown, height = under - floor - 0.02, oval = (geometry: T.BufferGeometry, deep: number) => geometry.scale(1, 1, deep);
     // the grain runs up a leg, not round it: the cylinder's texture coordinates change places
     const upright = (geometry: T.BufferGeometry) => { const uv = geometry.getAttribute('uv') as T.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * 0.9, uv.getX(i) * 1.6); return geometry; };
     // a board under the top, so that nothing looks up into the table
     const board: Oval = {...edge, a: a + 0.05, b: edge.b + 0.05}, closed = new T.Shape(Array.from({length: 65}, (_, i) => { const at = edgeAt(board, Math.PI * i / 64); return new T.Vector2(at.x, at.s); }));
-    add(new T.ShapeGeometry(closed).rotateX(Math.PI / 2), timber, 0, under + 0.004, 0);
+    add(new T.ShapeGeometry(closed).rotateX(Math.PI / 2), legWood, 0, under + 0.004, 0);
     for (const side of [-1, 1]) {
-      add(upright(oval(new T.CylinderGeometry(0.082, 0.112, height, 40), 1.9)), timber, side * legX, floor + 0.02 + height / 2, legZ); // a leg, oval in plan, wider at the floor
-      add(oval(new T.CylinderGeometry(0.126, 0.134, 0.02, 40), 1.85), polished, side * legX, floor + 0.01, legZ); // its plinth
+      add(upright(oval(new T.CylinderGeometry(0.082, 0.112, height, 40), 1.9)), legWood, side * legX, floor + 0.02 + height / 2, legZ); // a leg, oval in plan, wider at the floor
+      add(oval(new T.CylinderGeometry(0.126, 0.134, 0.02, 40), 1.85), legBrass, side * legX, floor + 0.01, legZ); // its plinth
       add(new T.PlaneGeometry(0.62, 0.84).rotateX(-Math.PI / 2), shadow, side * legX, floor + 0.002, legZ).renderOrder = -1; // and its shadow on the floor
     }
-    add(new T.BoxGeometry(2 * legX, 0.07, 0.05), timber, 0, floor + 0.3, legZ); // the stretcher between the legs
+    add(new T.BoxGeometry(2 * legX, 0.07, 0.05), legWood, 0, floor + 0.3, legZ); // the stretcher between the legs
     // the brass foot rail on the players' side, on four short posts
     const footRail: Oval = {...edge, a: a - 0.06, b: edge.b + 0.02};
     const railPath = new T.CatmullRomCurve3(Array.from({length: 33}, (_, i) => { const at = edgeAt(footRail, Math.PI * (0.13 + 0.74 * i / 32)); return new T.Vector3(at.x, BASE.rail, at.s); }));
-    add(new T.TubeGeometry(railPath, 96, 0.013, 12), polished, 0, 0, 0);
-    for (const u of [0.02, 0.34, 0.66, 0.98]) { const p = railPath.getPoint(u); add(new T.CylinderGeometry(0.009, 0.009, BASE.rail - floor, 12), polished, p.x, (BASE.rail + floor) / 2, p.z); }
+    add(new T.TubeGeometry(railPath, 96, 0.013, 12), legBrass, 0, 0, 0);
+    for (const u of [0.02, 0.34, 0.66, 0.98]) { const p = railPath.getPoint(u); add(new T.CylinderGeometry(0.009, 0.009, BASE.rail - floor, 12), legBrass, p.x, (BASE.rail + floor) / 2, p.z); }
     add(new T.PlaneGeometry(3.3 * grown, 2.5 * grown).rotateX(-Math.PI / 2), shadow, 0, floor + 0.001, depth * 0.42).renderOrder = -2; // the table's own shadow on the floor
   }
   // The room the table reflects and is lit by: a prefiltered map of the room that is showing, turned as that room is, or null
@@ -712,7 +797,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   }
   // What is set into the rail (mugghallare.ts) finds the table by its group's userData.rail: the leather the roll wears as last
   // built, and follow(), by which a material of its own is lit by the room and reflects it as the table's are (`own` as in `lights`).
-  const railLink: RailLink = {leather, follow(material, own) {
+  const railLink: RailLink = {leather, metal: null, follow(material, own) {
     if (lights.some(([m]) => m === material)) return; lights.push([material, own]); setEnvironment(env.map, env.turn, env.strength, env.light); }};
   group.userData.rail = railLink;
   // The lamp's strength, 0 to 1 (LAMP). It hangs in world coordinates where the table puts it (the table's place), and

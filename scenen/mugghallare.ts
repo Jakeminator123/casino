@@ -7,10 +7,11 @@
 // invisible cover over the whole cup at the roll's surface, which writes depth only. The roll behind the cover is then not drawn,
 // so the roll shows everywhere but inside the cup's ring, and the ring ends where the roll is (railPoint in bord.ts).
 // The metal is lit by the room as the table is (the table's userData.rail.follow); without a table it reflects a painted room.
+// It is gold, or the metal of the table's surface where that has one (the brushed brass of "skannat": the table's userData.rail.metal).
 // (A line of light along the felt edge stood here until 2026-11-11; Jakob turned it down as not natural light. Light on the
 // table comes from the room: the table's surface 'photo' and roomLight.)
 import * as T from 'three';
-import {RAIL, edgeAt, edgeT, railPoint, roomReflection, sized, type RailLink, type TableSize} from './bord.ts';
+import {RAIL, edgeAt, edgeT, railPoint, roomReflection, sized, type RailLink, type RailMetal, type TableSize} from './bord.ts';
 
 /**
  * Where cup holders sit along the rail: the t of the felt's edge (bord.ts edgeAt: 0 at the +x end, π at the -x end) of one
@@ -166,6 +167,15 @@ export function createRailExtras(lit: <M extends T.Material>(material: M) => M =
   // The table followed (its room lights the gold), and what the cups are to be built from: made when they are first shown after a
   // build, so a scene with the cups off does not build them.
   let followed: RailLink | null = null, wanted: {seats: {x: number; s: number}[]; size: TableSize; table: RailLink | null} | null = null;
+  // The metal the cups wear: their own gold, or the metal of the table's surface when it has one (the brushed brass of "skannat",
+  // bord.ts RailMetal): its colour and roughness at once, its brushed relief and roughness once its maps are read.
+  let worn: RailMetal | null = null;
+  function wear(metal: RailMetal | null) {
+    worn = metal;
+    for (const [m, gold, own] of [[well, GOLD.well, spun], [lip, GOLD.lip, null]] as const) {
+      m.color.set(metal ? metal.colour : gold.color); m.roughness = metal ? metal.roughness : gold.roughness; m.normalMap = null; m.roughnessMap = own; m.needsUpdate = true; }
+    void metal?.maps.then(maps => { if (!maps || worn !== metal) return; for (const m of [well, lip]) { m.normalMap = maps.normalMap; m.roughnessMap = maps.roughnessMap; m.needsUpdate = true; } });
+  }
   function make({seats, size, table}: NonNullable<typeof wanted>) {
     for (const child of [...cups.children]) { cups.remove(child); (child as T.Mesh).geometry.dispose(); }
     const parts = cupParts(cupAngles(seats, size), size);
@@ -185,6 +195,7 @@ export function createRailExtras(lit: <M extends T.Material>(material: M) => M =
       // the table built just before, beside this group: its leather for the collar, and its room for the gold
       const table = (group.parent?.children.find(o => o !== group && o.userData.rail)?.userData.rail ?? null) as RailLink | null;
       if (table && table !== followed) { followed = table; table.follow(well, GOLD.well.light); table.follow(lip, GOLD.lip.light); }
+      if ((table?.metal ?? null) !== worn) wear(table?.metal ?? null);
       wanted = {seats, size, table}; if (cups.visible) { make(wanted); wanted = null; }
     },
     set(next: {cups: boolean}) { cups.visible = next.cups; if (next.cups && wanted) { make(wanted); wanted = null; } },

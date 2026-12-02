@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "about": "Photographed material maps for the 3D scene. The files are media and lie outside Git under media/materials/; this file names each by its SHA-256 and says where it came from. They were copied on 2026-11-11 from Jakob's room study of 2026-11-07 (rumsstudie-3d-2026-11-07, its folder tools/room-study/assets, its own register: material-sources.json), which fetched them from Poly Haven and stored them as WebP.",
+  "about": "Photographed material maps for the 3D scene. The files are media in Git under media/materials/; this file names each by its SHA-256 and says where it came from. Those under maps were copied on 2026-11-11 from Jakob's room study of 2026-11-07 (rumsstudie-3d-2026-11-07, its folder tools/room-study/assets, its own register: material-sources.json), which fetched them from Poly Haven and stored them as WebP. Those under scanned were fetched on 2026-12-03 from Poly Haven and ambientCG, each library's page and licence read the same day, and lie as they were downloaded (2048 x 2048 JPG; from an ambientCG zip the file taken out of it unchanged).",
   "licence": "CC0 (Poly Haven)",
   "maps": [
     {
@@ -32,6 +32,73 @@
       "sha256": "a9a9483ca0672ef18329e7d7de6acd7b6742201808cd91e4e1c36829fd27d97d",
       "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric/denim_fabric_rough_1k.jpg",
       "use": "the weave of the felt: roughness"
+    }
+  ],
+  "scanned": [
+    {
+      "id": "fabric034",
+      "kind": "felt",
+      "name": "Fabric 034 (felt, grey)",
+      "library": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Fabric034",
+      "licence": "CC0 1.0 Universal (ambientCG: https://docs.ambientcg.com/license/, all assets and their previews)",
+      "download": {"url": "https://ambientcg.com/get?file=Fabric034_2K-JPG.zip", "sha256": "d1c34ced545c3f3a2c77cd4f67888bf8509bdb690edf60bcb47e6cbc1c960baf"},
+      "fetched": "2026-12-03",
+      "use": "the felt with surface \"skannat\" (bord.ts SCANNED): its nap as relief and roughness, and its fine tone over the print's colour; a short-napped grey felt, so the felt's colour stays the print's",
+      "maps": [
+        {"file": "fabric034-diffuse.jpg", "map": "colour", "source": "Fabric034_2K-JPG_Color.jpg in the zip", "sha256": "fb7e0bc5da7bd0d62d20140e936c89884212f0cb7e44b5c6f8b9837cddd2242a"},
+        {"file": "fabric034-nor_gl.jpg", "map": "normal (OpenGL)", "source": "Fabric034_2K-JPG_NormalGL.jpg in the zip", "sha256": "3e42b594ddb376a1f9f6909b236bc1f280469b08c500fa4f199d29f9e8591c5a"},
+        {"file": "fabric034-rough.jpg", "map": "roughness", "source": "Fabric034_2K-JPG_Roughness.jpg in the zip", "sha256": "b8be247a5ea8e54224d8c5d88e057611eec8721193ce881d08dcdcaa09cd5700"}
+      ]
+    },
+    {
+      "id": "leather021",
+      "kind": "leather",
+      "name": "Leather 021 (dark brown, pebbled)",
+      "library": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Leather021",
+      "licence": "CC0 1.0 Universal (ambientCG: https://docs.ambientcg.com/license/, all assets and their previews)",
+      "download": {"url": "https://ambientcg.com/get?file=Leather021_2K-JPG.zip", "sha256": "a3c779a21d5a3fe5a0dfcc18159cea9c9cc974760228b92131da5fb1863b7e30"},
+      "fetched": "2026-12-03",
+      "use": "the rail's leather with surface \"skannat\": its colour, grain and roughness, under a light clear coat",
+      "maps": [
+        {"file": "leather021-diffuse.jpg", "map": "colour", "source": "Leather021_2K-JPG_Color.jpg in the zip", "sha256": "89afb60542c97704d0c24eb9749296d4de5c9d055280bf15f38319dfa5483b0f"},
+        {"file": "leather021-nor_gl.jpg", "map": "normal (OpenGL)", "source": "Leather021_2K-JPG_NormalGL.jpg in the zip", "sha256": "e13460f680d80485a4ca0c7372229a6b9abbdd2297db1763ae186c41571281ab"},
+        {"file": "leather021-rough.jpg", "map": "roughness", "source": "Leather021_2K-JPG_Roughness.jpg in the zip", "sha256": "bdb344e8d1f1a682700e352ba04876a0ed2bf91cb239a165eacc2b272b93e1b6"}
+      ]
+    },
+    {
+      "id": "dark_wood",
+      "kind": "wood",
+      "name": "Dark Wood (mahogany, satin finish)",
+      "library": "Poly Haven",
+      "page": "https://polyhaven.com/a/dark_wood",
+      "authors": {"Dario Barresi": "baking", "Dimitrios Savva": "photography", "Rico Cilliers": "tiling"},
+      "size": "2 m wide (Poly Haven)",
+      "licence": "CC0 (Poly Haven: https://polyhaven.com/license; the asset's page says CC0 License)",
+      "fetched": "2026-12-03",
+      "use": "the apron under the rail and the table's foot with surface \"skannat\", lacquered (clear coat)",
+      "maps": [
+        {"file": "dark_wood-diffuse.jpg", "map": "colour", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_diff_2k.jpg", "md5": "f6e205a05ff7f1b45c675795b18ea0f5", "sha256": "ff811f97ab46f1148f2753451fd9d64abf0ab9101e85922ed9f45fc3595a3cf2"},
+        {"file": "dark_wood-nor_gl.jpg", "map": "normal (OpenGL)", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_nor_gl_2k.jpg", "md5": "0b47748d5559eb91c1fe19b9394ef95f", "sha256": "624c7262c726cbc7da8ad02941dc6c95dec104fdc20e2804560ea112814b1d5d"},
+        {"file": "dark_wood-rough.jpg", "map": "roughness", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_rough_2k.jpg", "md5": "e270e270d5feb0281bce7a49e801a64b", "sha256": "09eb42a24aeadcd5dd04d19f89d8df4116fd9cdbd405d0dab17e263b54ece133"}
+      ]
+    },
+    {
+      "id": "metal009",
+      "kind": "brass",
+      "name": "Metal 009 (brushed steel)",
+      "library": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Metal009",
+      "licence": "CC0 1.0 Universal (ambientCG: https://docs.ambientcg.com/license/, all assets and their previews)",
+      "download": {"url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip", "sha256": "6f79f53d5073e65707c5765316fa9257f4604e1790093be5a51ed8226761a7f0"},
+      "fetched": "2026-12-03",
+      "use": "the brass with surface \"skannat\" (the bead along the felt, the cup holders, the foot's metal): its brushed relief and roughness, in brass's colour, fully metallic; neither library has a brushed brass, so a brushed steel takes brass's colour",
+      "maps": [
+        {"file": "metal009-diffuse.jpg", "map": "colour", "source": "Metal009_2K-JPG_Color.jpg in the zip", "sha256": "209d3bb050be9f58c5af179d9712fa7799567a4cd50afd338d37674bdcff765b"},
+        {"file": "metal009-nor_gl.jpg", "map": "normal (OpenGL)", "source": "Metal009_2K-JPG_NormalGL.jpg in the zip", "sha256": "8773d9e97a4b057ced3e538d8ecc6069d27c8948191d61daf79b9ad93d93e3b3"},
+        {"file": "metal009-rough.jpg", "map": "roughness", "source": "Metal009_2K-JPG_Roughness.jpg in the zip", "sha256": "e802f013b93cb1bd4b55cd91f02a1863233475a7f8bd0e6755cfaa447a729674"}
+      ]
     }
   ],
   "generated": {

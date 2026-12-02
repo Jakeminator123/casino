@@ -1,0 +1,58 @@
+{
+  "om": "Ljuset på varje dealer i filmbibliotekets original, mätt med scenen/dealerns-ljus.ts (filens huvud säger hur). Linjärt RGB 0–1; en nivå är luminansen; ljusetsFarg är de vita kortens färg med luminansen 1; sidor är bildens vänster genom dess höger. Skrivs om av verktyget, aldrig för hand.",
+  "dealrar": {
+    "viktor-berg": {
+      "plats4": {
+        "filmer": 18,
+        "rutor": 706,
+        "hud": {
+          "rgb": [0.6776, 0.261, 0.1882],
+          "niva": 0.3443,
+          "farg": [1.9681, 0.758, 0.5466]
+        },
+        "varme": 3.6,
+        "ansikte": {
+          "rgb": [0.6099, 0.1958, 0.1334],
+          "niva": 0.2793,
+          "farg": [2.1837, 0.7009, 0.4776]
+        },
+        "hander": {
+          "rgb": [0.7453, 0.3262, 0.243],
+          "niva": 0.4093,
+          "farg": [1.821, 0.797, 0.5937]
+        },
+        "skjorta": {
+          "rgb": [0.0507, 0.0442, 0.0504],
+          "niva": 0.0461,
+          "farg": [1.1015, 0.9604, 1.0933]
+        },
+        "ljusetsFarg": [1.041, 0.9891, 0.9868],
+        "sidor": {
+          "ansikte": 1,
+          "skjorta": 1.0014,
+          "kvot": 1.0007
+        },
+        "perFilm": [
+          {"id": "tva-givar", "rutor": 18, "hud": 0.3696, "varme": 3.364, "skjorta": 0.0374, "sidor": 0.9933},
+          {"id": "vila-vantan-1", "rutor": 10, "hud": 0.3569, "varme": 3.515, "skjorta": 0.0396, "sidor": 0.9931},
+          {"id": "beslut", "rutor": 60, "hud": 0.3396, "varme": 3.657, "skjorta": 0.0418, "sidor": 0.9695},
+          {"id": "runda16-1", "rutor": 36, "hud": 0.3486, "varme": 3.514, "skjorta": 0.0495, "sidor": 1.051},
+          {"id": "runda16-2", "rutor": 58, "hud": 0.3309, "varme": 3.706, "skjorta": 0.0444, "sidor": 1.0293},
+          {"id": "runda16-3", "rutor": 36, "hud": 0.3397, "varme": 3.707, "skjorta": 0.0395, "sidor": 0.9512},
+          {"id": "marker-p1-p4", "rutor": 48, "hud": 0.3389, "varme": 3.528, "skjorta": 0.0496, "sidor": 0.9923},
+          {"id": "marker-p5-p7", "rutor": 36, "hud": 0.3454, "varme": 3.62, "skjorta": 0.0498, "sidor": 0.9524},
+          {"id": "insats", "rutor": 58, "hud": 0.3145, "varme": 4.013, "skjorta": 0.0406, "sidor": 1.0382},
+          {"id": "pekfinger", "rutor": 20, "hud": 0.3442, "varme": 3.782, "skjorta": 0.0413, "sidor": 1.0001},
+          {"id": "runda56-1122-1191", "rutor": 6, "hud": 0.3738, "varme": 3.434, "skjorta": 0.0501, "sidor": 0.9427},
+          {"id": "runda56-1191-1741", "rutor": 38, "hud": 0.3495, "varme": 3.484, "skjorta": 0.0513, "sidor": 1.0733},
+          {"id": "runda56-1741-2623", "rutor": 60, "hud": 0.3296, "varme": 3.682, "skjorta": 0.0484, "sidor": 1.0426},
+          {"id": "runda56-2623-3299", "rutor": 46, "hud": 0.346, "varme": 3.597, "skjorta": 0.0508, "sidor": 0.9959},
+          {"id": "runda56-3299-4141", "rutor": 58, "hud": 0.3344, "varme": 3.637, "skjorta": 0.0478, "sidor": 1.0337},
+          {"id": "runda56-4141-4814", "rutor": 46, "hud": 0.35, "varme": 3.517, "skjorta": 0.0492, "sidor": 0.9801},
+          {"id": "runda56-4814-5220", "rutor": 28, "hud": 0.3468, "varme": 3.578, "skjorta": 0.0491, "sidor": 0.9853},
+          {"id": "runda56-5220-5872", "rutor": 44, "hud": 0.3389, "varme": 3.634, "skjorta": 0.0487, "sidor": 1.0001}
+        ]
+      }
+    }
+  }
+}

@@ -13,8 +13,8 @@ type V3 = [number, number, number];
 export const GOLV = -LIVE.floor.feltOverFloor;
 /**
  * Där rummets ljus och kamerorna från sidan och uppifrån räknas från (z, meter): 0,38 m framför dealerns axlar, grundljusets
- * mitt (standarden/standard.ts GRUNDLJUS.mittZ): så står de till dealern som Blenders ljus står till en dealer som står 0,38 m
- * bakom bordets kant.
+ * mitt (standarden/standard.ts GRUNDLJUS.mittZ, som varje rums grundljus delar): så står de till dealern som Blenders ljus står
+ * till en dealer som står 0,38 m bakom bordets kant.
  */
 export const RUMMETS_Z = GRUNDLJUS.mittZ;
 /** Stolen ställs bakom dealerns högra sida; sitsens mitt anges i stolens lokala koordinater. */
@@ -48,13 +48,14 @@ function golvetsTon(n = 256): T.DataTexture {
 }
 
 /**
- * Grundljusets lampor (standarden/standard.ts GRUNDLJUS): himlen, taklampan som kastar skuggorna och de riktade ljusen, var och
- * en gånger `styrka`. Lamporna och deras mål läggs i den ordningen; omgivningen och exponeringen är renderarens.
+ * Grundljusets lampor (standarden/standard.ts GRUNDLJUS, eller ett rums grundljus i samma form): himlen, taklampan som kastar
+ * skuggorna och de riktade ljusen, i sina färger (vita där ljuset inte säger någon), var och en gånger `styrka`. Lamporna och
+ * deras mål läggs i den ordningen; omgivningen och exponeringen är renderarens.
  */
 export function grundljusetsLampor(ljus: Grundljus = GRUNDLJUS, styrka = 1): {lampor: T.Object3D[]; tak: T.SpotLight} {
-  const t = ljus.tak, tak = new T.SpotLight(0xffffff, t.styrka * styrka, 0, t.vinkel, t.mjukhet, t.avtagande); tak.position.set(...t.fran); tak.target.position.set(...t.mot);
+  const t = ljus.tak, tak = new T.SpotLight(t.farg ?? 0xffffff, t.styrka * styrka, 0, t.vinkel, t.mjukhet, t.avtagande); tak.position.set(...t.fran); tak.target.position.set(...t.mot);
   const lampor: T.Object3D[] = [new T.HemisphereLight(ljus.himmel.himmel, ljus.himmel.mark, ljus.himmel.styrka * styrka), tak, tak.target];
-  for (const r of ljus.riktade) { const l = new T.DirectionalLight(0xffffff, r.styrka * styrka); l.position.set(...r.fran); l.target.position.set(...r.mot); lampor.push(l, l.target); }
+  for (const r of ljus.riktade) { const l = new T.DirectionalLight(r.farg ?? 0xffffff, r.styrka * styrka); l.position.set(...r.fran); l.target.position.set(...r.mot); lampor.push(l, l.target); }
   return {lampor, tak};
 }
 
@@ -63,15 +64,16 @@ export function grundljusetsLampor(ljus: Grundljus = GRUNDLJUS, styrka = 1): {la
  * (standarden/standard.ts GRUNDLJUS): taklampan över bordet (det som kastar skuggorna), ett mot ansiktet framifrån från
  * bildens höger (dealerns vänster), ett fyllnadsljus från bildens vänster och ett bakifrån. Bilden har en mjuk tonkurva som
  * Blenders. `key`: rena färger för en film där dealern ska skäras ut (en bakgrund i en färg och inget golv), som den kurvan
- * skulle bleka, så där är den linjär, med grundljusets exponering.
+ * skulle bleka, så där är den linjär, med ljusets exponering. `ljus`: ett annat grundljus i samma form, ett rums (scenen/rum.json
+ * grundljus, editorns ?ljus=<rum>); standardens är förvalet.
  */
-export function roomLight(scene: T.Scene, renderer: T.WebGLRenderer, key?: {background: number}): {floor: T.Mesh} {
-  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = key ? T.LinearToneMapping : T.AgXToneMapping; renderer.toneMappingExposure = key ? GRUNDLJUS.exponering : 1.0;
+export function roomLight(scene: T.Scene, renderer: T.WebGLRenderer, key?: {background: number}, ljus: Grundljus = GRUNDLJUS): {floor: T.Mesh} {
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = key ? T.LinearToneMapping : T.AgXToneMapping; renderer.toneMappingExposure = key ? ljus.exponering : 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   const lin = (r: number, g: number, b: number) => new T.Color().setRGB(r, g, b, T.LinearSRGBColorSpace), z = RUMMETS_Z;
   scene.background = key ? new T.Color(key.background) : lin(0.05, 0.05, 0.055);
-  scene.environment = new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = GRUNDLJUS.omgivning;
-  const {lampor, tak: ceiling} = grundljusetsLampor(); scene.add(...lampor); ceiling.castShadow = true;
+  scene.environment = new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = ljus.omgivning;
+  const {lampor, tak: ceiling} = grundljusetsLampor(ljus); scene.add(...lampor); ceiling.castShadow = true;
   ceiling.shadow.mapSize.set(4096, 4096); ceiling.shadow.bias = -0.00015; ceiling.shadow.normalBias = 0.01; ceiling.shadow.radius = 5; ceiling.shadow.camera.near = 0.3; ceiling.shadow.camera.far = 6;
   const floor = new T.Mesh(new T.PlaneGeometry(2 * GOLVET.ute, 2 * GOLVET.ute).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({color: lin(0.18, 0.17, 0.16), roughness: 0.8, alphaMap: golvetsTon(), transparent: true}));
   floor.position.set(0, GOLV, z); floor.receiveShadow = true; floor.visible = !key; scene.add(floor);

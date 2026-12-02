@@ -5,7 +5,7 @@ import * as T from 'three';
 import {loadFigure, type Figure} from '../kropp/figure-model.ts';
 import {dollNamed} from '../kropp/doll.ts';
 import {LIVE, LIVE_CAMERA, liveFrame} from '../../standarden/table-live.ts';
-import {STANDARD} from '../../standarden/standard.ts';
+import {GRUNDLJUS, STANDARD, lasGrundljus, type Grundljus} from '../../standarden/standard.ts';
 import {CARD} from '../../standarden/space.ts';
 import {doltSkokort, kortytor, RYGGTRYCK, tryckISkon} from './kort-ytor.ts';
 import {kortkantshojd, tumbojensDjup} from '../kropp/korttumboj.ts';
@@ -98,11 +98,32 @@ export type Scen = {
  *  lägen i rummet: kroppen ställs efter dem. */
 export type Docka = Livedocka;
 
+/**
+ * Ljuset dockan filmas i: grundljuset (standarden/standard.ts GRUNDLJUS) som förval, eller ett rums eget med ?ljus=<rum> i
+ * adressen (rummets id i scenen/rum.json: ett 360°-rum, eller salong och hall för de byggda; titta.ts --adress ljus=<rum>).
+ * Rummens ljus räknas ut ur rummen av scenen/rumsljus.ts och står bredvid dem i registret; ?ljus=standard är förvalet.
+ */
+export async function rummetsLjus(rum: string | null): Promise<Grundljus> {
+  if (!rum || rum === 'standard') return GRUNDLJUS;
+  if (!/^[a-z0-9-]{1,30}$/.test(rum)) throw Error(`?ljus=${rum} är inget rum.`);
+  const svar = await fetch('/scenen/rum.json', {cache: 'no-store'});
+  if (!svar.ok) throw Error(`Rummens ljus (scenen/rum.json) kunde inte läsas: ${svar.status} ${svar.statusText}.`);
+  type Post = {id?: unknown; grundljus?: unknown} | null;
+  const register = await svar.json() as {rooms?: unknown; builtRooms?: unknown}, lista = (v: unknown) => Array.isArray(v) ? v as Post[] : [];
+  const post = [...lista(register.rooms), ...lista(register.builtRooms)].find(r => r?.id === rum);
+  if (!post) throw Error(`Rummet ${rum} (?ljus=${rum}) finns inte i scenen/rum.json.`);
+  const ljus = lasGrundljus(post.grundljus);
+  if (!ljus) throw Error(`Rummet ${rum} har inget grundljus i scenen/rum.json som går att läsa (node scenen/rumsljus.ts räknar ut det).`);
+  return ljus;
+}
+
 export async function byggScen(canvas: HTMLCanvasElement, hip: number[], vila: Frame, laddar: (text: string) => void, utseende: Utseende, docka: Docka, rorelsensDocka: string | null | undefined, utanSkokort = false, nyckelslask = false): Promise<Scen> {
   const nyckel = utseende === 'nyckel', film = FILMBILD;
   const renderer = new T.WebGLRenderer({canvas, antialias: true}); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   // Ljuset, bakgrunden, golvet och bildens tonkurva är rummets (rum.ts); nyckelfärgerna får en ren bakgrund och inget golv.
-  const scene = new T.Scene(); roomLight(scene, renderer, nyckel ? {background: NYCKEL.bakgrund} : undefined);
+  // Ljuset är grundljuset, eller ett rums med ?ljus=<rum> (rummetsLjus).
+  const ljusord = new URLSearchParams(location.search).get('ljus'); if (ljusord) laddar(`ljuset i ${ljusord}`);
+  const scene = new T.Scene(); roomLight(scene, renderer, nyckel ? {background: NYCKEL.bakgrund} : undefined, await rummetsLjus(ljusord));
   const camera = new T.PerspectiveCamera(30, 1.5, 0.05, 40);
 
   // Kortet som delas, ritat här nedan (kortets sidor), mallen för de lagda korten och böjningen.
