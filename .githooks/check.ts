@@ -11,7 +11,8 @@
 //   node .githooks/check.ts                     the commits of origin/main..HEAD
 //   node .githooks/check.ts --range <a>..<b>    another range; a single commit means all of its history
 //   node .githooks/check.ts --alla              every file Git has or git add would take, as the working tree holds it (no tests)
-//   node .githooks/check.ts --install           core.hooksPath = .githooks, so that git push starts the hook
+//   node .githooks/check.ts --install           core.hooksPath = .githooks, so that git push starts the hook, and an ssh
+//                                               that keeps the line to GitHub open while the check runs
 //   node .githooks/check.ts --pre-push          the hook: Git's lines on stdin (<local ref> <local sha> <remote ref> <remote sha>)
 import {spawnSync} from 'node:child_process';
 import {existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
@@ -25,6 +26,8 @@ export type Change = {path: string; blob: string};
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const LIMIT = 5 * 1024 * 1024;
+/** The ssh that --install sets for the repo: a sign of life every 20 s, for up to 20 minutes of silence from GitHub. */
+const KEEP_ALIVE = 'ssh -o ServerAliveInterval=20 -o ServerAliveCountMax=60';
 const ZERO = /^0+$/, OID = /^[0-9a-f]{40,64}$/i;
 
 // A hook gets GIT_DIR and the rest exported relative to where Git started it; every git here reads the repo it is pointed at.
@@ -446,6 +449,13 @@ function main(argv: string[]): number {
     try { before = lines(git(ROOT, ['config', '--get', 'core.hooksPath']))[0] ?? ''; } catch {}
     git(ROOT, ['config', '--local', 'core.hooksPath', '.githooks']);
     console.log(`core.hooksPath är .githooks (förut ${before || 'inget'}): git push kör nu .githooks/pre-push för hela repot.`);
+    // Git opens the line to GitHub before it starts the hook, and the line then stands idle while the check runs its
+    // tests. On 2026-12-02 two green checks of 387 and 577 s ended with nothing pushed; with signs of life on the line a
+    // check of 241 s landed. An ssh command someone has set is left as it is.
+    let ssh = '';
+    try { ssh = lines(git(ROOT, ['config', '--get', 'core.sshCommand']))[0] ?? ''; } catch {}
+    if (!ssh) { git(ROOT, ['config', '--local', 'core.sshCommand', KEEP_ALIVE]); console.log(`core.sshCommand är "${KEEP_ALIVE}": linjen till GitHub hålls öppen medan kontrollen går.`); }
+    else if (!/ServerAliveInterval/i.test(ssh)) console.log(`core.sshCommand är redan "${ssh}" och lämnas som den är. Utan -o ServerAliveInterval=20 kan linjen till GitHub dö medan kontrollen går, och då kommer ingenting upp fast kontrollen är grön.`);
     return 0;
   }
   if (argv.includes('--alla')) {

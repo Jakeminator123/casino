@@ -90,7 +90,7 @@ Två saker i `modeller/` kan inte göras om med ett kommando och måste finnas p
   samma skelett.
 - **Licenser:** MPFB 2.0.18 med kropp och former CC0; kortens framsidor (Wikimedia Commons) och texturerna (Poly Haven)
   CC0, med adresserna i `kallor.json` och detaljerna i `modeller/bord/LICENSER.md`; stolen under Meshys villkor för den
-  betalda uppgiften.
+  betalda uppgiften (det som görs på en betald plan äger han själv och får publicera).
 - Blenders vila `sta_vila` använder handleds- och axellägena i A1 och den byggda dockans egen fot på golvet.
 - **Känt:** Knogarna sitter för långt ut i
   handen (långfingrets knoge 107 mm från handleden, mot en människas 86–95); sargen, benen, stolen och kamerorna
