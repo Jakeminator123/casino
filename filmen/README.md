@@ -20,14 +20,19 @@ filmen/
                      sin nyckel (<klipp>.nyckel), och spellistorna bredvid (<namn>.spellista.json); görs om
   efterarbete/
     lagg-pa-bord.ts    lägger en filmad dealer på vårt eget bord: klipper ut ur den gröna filmen, `--egen-sko` lägger
-                       vår sko, `--docka` byter spårkortet mot vårt eget kort efter dockans tal
+                       vår sko, `--docka` byter spårkortet mot vårt eget kort efter dockans tal; `--utskuren` skriver
+                       dealern och hans skugga som en film med genomskinlighet (WebM) för scenens filmlager
     i-dockans-takt.ts  ger en film som en filmmodell gjort ur dockans stillbilder dockans takt (`--takt`)
     dela-personfilm.py delar en hämtad personfilm efter dockans kapitel och jämför gränsrutorna
+    utan-liggande-kort.py  tar bort de liggande kort som inte hör till klippet, så att det börjar på tom filt och spelet
+                       lägger korten som ett lager; klippets eget kort står kvar. `gor` gör det för en rad i filmregistret
+    kortplatser-i-bilden.ts  kortplatserna (dockans landningar) och skon, lådan och den klara biten i livebordets bild
     plattor/           bordet ensamt och bordet med skon genom livebordets kamera (platta-bord-ensamt.png,
                        platta-bord-med-sko.png): indata som varje film läggs på. Går inte in i Git; receptet för att
                        göra om dem står överst i lagg-pa-bord.ts
   tester/            klienten, anropsfilen, hämtningen, fullmakten och läsvägen, mot en liggare i en tillfällig mapp
-                     och ett låtsasnät: inget anrop lämnar datorn
+                     och ett låtsasnät: inget anrop lämnar datorn; skärningen av klippen (klipp.test.ts); och borttagningen
+                     av liggande kort på påhittade rutor
   .env.local         Casinots Runway-nyckel (RUNWAY_API_KEY), utanför Git
   .env.scoutgaming   Scoutgamings Runway-nyckel i huvudkopian, utanför Git
 ```

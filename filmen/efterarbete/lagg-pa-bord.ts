@@ -22,6 +22,17 @@
 //                         färger där filmen har ändrats sedan --sko-ruta); filmens sko, kortlek och glaskanter byts mot
 //                         plattans (domaren 2026-11-27: Klings kortlek blev trappstegig och prickig). Filmens stilla sko
 //                         och kortlek mäts i --sko-ruta, där handen inte är vid skon
+//        [--utskuren]     ingen platta läggs under: dealern och hans skugga skrivs ut som en utskuren film med genomskinlighet,
+//                         som scenens filmlager tar den (scenen/film.ts): VP9 med alfa i WebM (KOD_ALFA, ändelsen .webm), färgen
+//                         rak och inte förmultiplicerad, skuggan en svart bildpunkt som är delvis genomskinlig, och allt grönt,
+//                         bordet och bakgrunden helt genomskinligt. Med --egen-sko räknas också den klara biten, lådan och
+//                         skärkortet (LIVE, upp till sin höjd) till skons område, där bara handen, ärmen och kortet som dras ur
+//                         filmen tas: scenen har sin egen sko och låda. Arbetet görs i filmens storlek. Efterarbetet
+//                         "utskuren" för en rad i filmregistret (filmen/klipp.ts): klippet, originalet och utfilen,
+//                           node filmen/efterarbete/lagg-pa-bord.ts <klipp.mp4> --utskuren --original <original.mp4> --ut <fil.webm>
+//                         med plattorna i plattor/, --egen-sko, --sko-ruta 0 och --rygg-ur-filmen som förval, och svarar
+//                         {"rutor", "bild": [bredd, höjd], "fil", "efterarbete": {"namn", "version"}} på sista raden (UTSKUREN). Originalet är mätfilmen (--falt): det
+//                         rena gröna och filtens eget ljus i varje bildpunkt (REF) mäts över hela tagningen
 //
 // Dealerns färger mäts i filmen själv, inget antas om skjortan: allt som inte är grönt i tagningens första ruta (kortet ligger
 // då i skon), utom skons område och spårkortet, är dealern (hud, hår, skjorta och stolen). Det avgör vad som är handen och
@@ -89,17 +100,18 @@ import {once} from 'node:events';
 import {mkdirSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {CARD, type Vec3} from '../../standarden/space.ts';
-import {LIVE, LIVE_CAMERA, liveFrame, liveShoeCard} from '../../standarden/table-live.ts';
+import {LIVE, LIVE_CAMERA, liveFrame, liveObstacles, liveShoeCard} from '../../standarden/table-live.ts';
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const forstaVal = process.argv.findIndex((x, i) => i >= 2 && x.startsWith('--')), filmer = process.argv.slice(2, forstaVal < 0 ? undefined : forstaVal), film = filmer[0];
-const platta = arg('--platta'), ut = arg('--ut'), utMapp = arg('--ut-mapp'), skugga = Number(arg('--skugga') ?? '1'), falt = arg('--falt') ?? film, egenSko = arg('--egen-sko'), skoRuta = Number(arg('--sko-ruta') ?? '30'), hall = new Set((arg('--hall') ?? '').split(',').filter(Boolean).map(Number));
-const dockFil = arg('--docka'), taktFil = arg('--takt'), valor = (arg('--valor') ?? 'H7').toUpperCase(), visa = process.argv.includes('--visa'), ryggUrFilmen = process.argv.includes('--rygg-ur-filmen');
+const utskuren = process.argv.includes('--utskuren'), PLATTOR = path.join(import.meta.dirname, 'plattor');
+const platta = arg('--platta') ?? (utskuren ? path.join(PLATTOR, 'platta-bord-ensamt.png') : undefined), ut = arg('--ut'), utMapp = arg('--ut-mapp'), skugga = Number(arg('--skugga') ?? '1'), falt = arg('--falt') ?? arg('--original') ?? film, egenSko = arg('--egen-sko') ?? (utskuren ? path.join(PLATTOR, 'platta-bord-med-sko.png') : undefined), skoRuta = Number(arg('--sko-ruta') ?? (utskuren ? '0' : '30')), hall = new Set((arg('--hall') ?? '').split(',').filter(Boolean).map(Number));
+const dockFil = arg('--docka'), taktFil = arg('--takt'), valor = (arg('--valor') ?? 'H7').toUpperCase(), visa = process.argv.includes('--visa'), ryggUrFilmen = process.argv.includes('--rygg-ur-filmen') || utskuren;
 if (process.argv.includes('--kortfarger')) throw Error('--kortfarger finns inte längre: kortet ritas av oss med --docka <rörelse.json> --takt <takt.json>.');
 if (!film || !platta || !(filmer.length === 1 ? ut || utMapp : utMapp) || !(skugga >= 0 && skugga <= 1) || (taktFil && !dockFil)) throw Error('node filmen/efterarbete/lagg-pa-bord.ts <grön film.mp4> [<fler filmer> …] --platta <bordet ensamt.png> (--ut <film.mp4> | --ut-mapp <mapp>) [--docka <rörelse.json> [--takt <takt.json>] [--valor H7] [--rygg-ur-filmen] [--visa]] [--skugga 1] [--falt <hela tagningen.mp4>] [--hall <ruta,ruta>] [--egen-sko <bordet med vår sko.png> [--sko-ruta 30]]');
 const FFMPEG = process.env.FFMPEG || 'ffmpeg', FFPROBE = process.env.FFPROBE || 'ffprobe';
 const mat = (fil: string) => spawnSync(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', fil], {encoding: 'utf8'}).stdout.trim().split(',');
-const [W, H] = mat(platta).slice(0, 2).map(Number), takt = mat(film)[2];
+const [W, H] = mat(utskuren ? film : platta).slice(0, 2).map(Number), takt = mat(film)[2];
 if (!(W > 0 && H > 0)) throw Error(`${platta} gick inte att läsa.`);
 if (!takt) throw Error(`${film} gick inte att läsa.`);
 const N = W * H * 3, WH = W * H;
@@ -146,6 +158,13 @@ const nar = (x: number, y: number, h: number): Vec3 | null => { const d = add(RA
 for (let x = 0; x < W; x++) { let ovan = H;
   for (let y = 0; y < H; y++) { const p0 = nar(x, y, 0), p1 = nar(x, y, rail.above); if ((p0 && paSkivan(p0, rail.width)) || (p1 && paSkivan(p1, rail.width / 2))) { SKIVA[y * W + x] = 1; if (y < ovan) ovan = y; } }
   for (let y = ovan; y < H; y++) BORD[y * W + x] = 1; }
+// (--utskuren: bara filten själv bär dealerns skugga, mjukt ut mot sin kant (FILT: 0 tre millimeter innanför kanten, 1 en
+// och en halv centimeter innanför). Relingens rundning och hyllans mörka golv är ingen skugga, och utan plattan under syntes de
+// som ett grått bord i scenen; likaså filtens brus mot sitt eget ljus (REF, nedan; knä: en mörkning upp till sex hundradelar
+// räknas inte, över sexton helt, mjukt emellan)
+const FILT = new Float32Array(WH), knä = (d: number) => { const u = Math.min(1, Math.max(0, (d - 0.06) / 0.1)); return d * u * u * (3 - 2 * u); };
+if (utskuren) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = nar(x, y, 0); if (!p) continue;
+  const inne = Math.min(felt.radius - Math.hypot(p[0] - felt.centre[0], p[2] - felt.centre[2]), p[2] - felt.edgeZ); FILT[y * W + x] = Math.min(1, Math.max(0, (inne - 0.003) / 0.012)); }
 // Där det rena gröna mäts i varje ruta: en ruta på filten och en i bakgrunden som ingenting går över i filmen. Filtens
 // ställen ligger 10 cm innanför relingen mot var och en av spelarnas platser (LIVE.betMarks), framför kortplatserna där
 // dealerns händer, korten och skon inte når när han ger; bakgrundens i bildens två övre hörn, om de ligger utanför bordet.
@@ -172,8 +191,20 @@ if (visa) console.log(`det gröna mäts på filten vid (${MATT_FILT.map(v => v +
 // Andra varvet, på var fjärde bildpunkt: bordets rena gröna ljus per ställe (det ljusaste en helt grön bildpunkt där har
 // varit under filmen, räknat mot rutans eget gröna på filten så att filmens glidning i ton inte räknas in).
 const C = 4, cw = Math.ceil(W / C), ch = Math.ceil(H / C), rent = new Float32Array(cw * ch), iBord = (i: number, j: number) => BORD[Math.min(H - 1, j * C) * W + Math.min(W - 1, i * C)] === 1;
+// (--utskuren: dessutom filtens eget ljus i varje bildpunkt, ur högst 32 rutor jämnt över filmen där den är helt grön:
+// sju tiondelar upp bland dem, REF. Mot det ljusaste på ett rutnät blev filtens eget mönster och rutnätet en skugga)
+const PROV = utskuren ? Math.min(32, varv1) : 0, provSteg = Math.max(1, Math.ceil(varv1 / Math.max(1, PROV))), FILTPROV = new Uint8Array(PROV * WH), REF = new Float32Array(utskuren ? WH : 0);
+let varv2 = 0;
 for await (const f of rutor(falt)) { const {rn, ln} = renaGrona(f);
-  for (let y = 0; y < H; y += C) for (let x = 0; x < W; x += C) { const o = (y * W + x) * 3, r = f[o], g = f[o + 1], b = f[o + 2]; if (!BORD[y * W + x] || gron(r, g, b, rn) < 1) continue; const k = (y / C | 0) * cw + (x / C | 0), l = ljus(r, g, b) / ln; if (l > rent[k]) rent[k] = l; } }
+  for (let y = 0; y < H; y += C) for (let x = 0; x < W; x += C) { const o = (y * W + x) * 3, r = f[o], g = f[o + 1], b = f[o + 2]; if (!BORD[y * W + x] || gron(r, g, b, rn) < 1) continue; const k = (y / C | 0) * cw + (x / C | 0), l = ljus(r, g, b) / ln; if (l > rent[k]) rent[k] = l; }
+  const j = varv2 / provSteg; if (PROV && Number.isInteger(j) && j < PROV) for (let q = 0; q < WH; q++) { if (!FILT[q]) continue; const o = q * 3, r = f[o], g = f[o + 1], b = f[o + 2]; if (gron(r, g, b, rn) >= 1 && g - Math.max(r, b) >= 0.85 * GRON_ANDEL * g) FILTPROV[j * WH + q] = Math.max(1, Math.min(255, Math.round(ljus(r, g, b) / ln * 127))); }
+  varv2++; }
+if (PROV) { const v: number[] = []; for (let q = 0; q < WH; q++) { if (!FILT[q]) continue; v.length = 0; for (let j = 0; j < PROV; j++) { const x = FILTPROV[j * WH + q]; if (x) v.push(x); }
+  if (v.length >= 4) { v.sort((a, b) => a - b); REF[q] = v[Math.min(v.length - 1, Math.floor(v.length * 0.7))] / 127; } }
+  // (där ett kort låg under hela mätfilmen fylls filtens ljus i från filten omkring, steg för steg utåt)
+  for (let varv = 0, tomma = 1; tomma && varv < 200; varv++) { tomma = 0; const forra = REF.slice();
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const q = y * W + x; if (!FILT[q] || forra[q] > 0) continue; let s = 0, n = 0;
+      for (const p of [q - 1, q + 1, q - W, q + W]) if (forra[p] > 0) { s += forra[p]; n++; } if (n) REF[q] = s / n; else tomma++; } } }
 // Ställen på bordet som aldrig var rent gröna (under skon, vid kanten) får grannarnas värde; sedan jämnas fältet ut, så att
 // en skugga som låg kvar på ett ställe hela filmen fylls i av det omkring.
 for (let varv = 0; varv < 40; varv++) { let tomma = 0; const forra = rent.slice(); for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { const k = j * cw + i; if (forra[k] > 0 || !iBord(i, j)) continue; let s = 0, n = 0;
@@ -186,8 +217,15 @@ for (let varv = 0; varv < 3; varv++) { const forra = rent.slice(), R = 6; for (l
 const forstaRutan = async (fil: string) => { for await (const f of rutor(fil)) return Buffer.from(f); throw Error(`${fil} gick inte att läsa.`); };
 const P = await forstaRutan(platta);
 const KOD = ['-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart'];
+// (--utskuren: VP9 med alfa i WebM, det som Chrome spelar med genomskinlighet och som scenens VideoTexture läser med alfa;
+// fast kvalitet utan bithastighetstak, ingen alt-ref, som alfan i VP9 kräver, och samma färgmatris som H.264-filmen)
+// (efterarbetet utskuren och dess version, som filmregistret säger det: höjs när utfilen blir en annan)
+const UTSKUREN = {namn: 'utskuren', version: 1};
+const KOD_ALFA = ['-an', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '16', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1', '-auto-alt-ref', '0', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 if (utMapp) mkdirSync(utMapp, {recursive: true});
 const K = new Float32Array(WH), A = new Float32Array(WH), S = new Float32Array(WH), T = new Float32Array(WH), D = new Uint8ClampedArray(N);
+// (--utskuren: dealerns täckning, MM, och samma utjämnad, MJ)
+const MM = new Float32Array(utskuren ? WH : 0), MJ = new Float32Array(utskuren ? WH : 0);
 /** Det rena gröna ljuset på stället (rutnätet `rent`), läst mjukt mellan rutnätets punkter och inte i rutor. */
 const rentVid = (x: number, y: number) => { const fx = x / C - 0.5, fy = y / C - 0.5, i = Math.max(0, Math.min(cw - 2, Math.floor(fx))), j = Math.max(0, Math.min(ch - 2, Math.floor(fy))), u = Math.min(1, Math.max(0, fx - i)), v = Math.min(1, Math.max(0, fy - j));
   return (rent[j * cw + i] * (1 - u) + rent[j * cw + i + 1] * u) * (1 - v) + (rent[(j + 1) * cw + i] * (1 - u) + rent[(j + 1) * cw + i + 1] * u) * v || 1; };
@@ -199,6 +237,15 @@ const lada = (v: Float32Array, R: number) => { const n = 2 * R + 1;
 const P2 = egenSko ? await forstaRutan(egenSko) : null, SKO = new Uint8Array(WH), M = new Float32Array(WH), M2 = new Float32Array(WH);
 if (P2) { const s = new Float32Array(WH); for (let q = 0; q < WH; q++) { const o = q * 3; s[q] = Math.abs(P2[o] - P[o]) + Math.abs(P2[o + 1] - P[o + 1]) + Math.abs(P2[o + 2] - P[o + 2]) > 24 ? 1 : 0; }
   lada(s, 6); for (let q = 0; q < WH; q++) SKO[q] = s[q] > 0.02 ? 1 : 0; }
+// (--utskuren: skon, den klara biten, lådan och skärkortet ur livebordet, upp till sin höjd och med sex bildpunkters marginal,
+// hör också till skons område; scenen ritar sina egna, och ingenting av filmens får synas)
+if (P2 && utskuren) for (const o of liveObstacles()) {
+  const h = o.name === 'skon' ? LIVE.shoe.backHeight : o.name === 'lådan' ? LIVE.box.height : 0.004, m = 6, kors = (a: number[], b: number[], c: number[]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const p = [...o.outline, ...o.outline.map(v => [v[0], h, v[2]] as Vec3)].map(se).sort((a, b) => a[0] - b[0] || a[1] - b[1]), lo: [number, number][] = [], hi: [number, number][] = [];
+  for (const q of p) { while (lo.length >= 2 && kors(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (hi.length >= 2 && kors(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+  const hull = [...lo.slice(0, -1), ...hi.slice(0, -1)], x0 = Math.max(0, Math.floor(p[0][0] - m)), x1 = Math.min(W - 1, Math.ceil(p[p.length - 1][0] + m)), ys = p.map(v => v[1]), y0 = Math.max(0, Math.floor(Math.min(...ys) - m)), y1 = Math.min(H - 1, Math.ceil(Math.max(...ys) + m));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (hull.every((a, i) => { const b = hull[(i + 1) % hull.length]; return kors(a, b, [x, y]) >= -m * Math.hypot(b[0] - a[0], b[1] - a[1]); })) SKO[y * W + x] = 1; }
 /** Spårkortets färger i filmen (gul rygg, vit framsida, turkos ram), också mjukt blandade som en filmmodell ritar dem. */
 const kortFarg = (r: number, g: number, b: number) => (r > 100 && Math.min(r, g) - b > 25 && b < 0.65 * g) || (Math.min(r, g, b) > 190 && Math.max(r, g, b) - Math.min(r, g, b) < 40) || (b > 120 && r < 0.72 * g && g > 0.86 * b);
 if ((P2 || ryggUrFilmen) && !skoBild) throw Error(`--sko-ruta ${skoRuta} finns inte i ${falt}.`);
@@ -475,7 +522,7 @@ const kortMellan = (kort: Kort[], x: number): Kort => { const i = Math.max(0, Ma
   const l = unit(lerp(a.l, b.l, u)), n0 = lerp(a.n, b.n, u); return {c: lerp(a.c, b.c, u), l, n: unit(sub(n0, mul(l, dot(n0, l))))}; };
 
 for (const en of filmer) {
-const mal = utMapp ? path.join(utMapp, path.basename(en)) : ut!;
+const mal0 = utMapp ? path.join(utMapp, path.basename(en)) : ut!, mal = utskuren ? mal0.replace(/\.[^./\\]+$/, '') + '.webm' : mal0;
 // (en ruta som filmmodellen har ritat fel, --hall: den förra i dess ställe)
 const hallen = async function* (): AsyncGenerator<Buffer> { let forra: Buffer | null = null, nr = 0; for await (const f0 of rutor(en)) { const f: Buffer = hall.has(nr++) && forra ? forra : f0; forra = Buffer.from(f); yield f; } };
 
@@ -527,8 +574,8 @@ if (rorelse) { const lagen: Lage[] = [];
   if (visa) for (let i = 0; i < n; i++) console.log(`${rad[i]}${sokt[i] ? '' : `   → ${lagen[i].t.toFixed(1)}`}`);
 }
 
-const kod = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-r', takt, '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', ...KOD, mal], {stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true});
-const klar = once(kod, 'close'), bild = Buffer.alloc(N); let antal = 0, nr = 0;
+const kod = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', utskuren ? 'rgba' : 'rgb24', '-s', `${W}x${H}`, '-r', takt, '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', ...(utskuren ? KOD_ALFA : KOD), mal], {stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true});
+const klar = once(kod, 'close'), bild = Buffer.alloc(utskuren ? WH * 4 : N); let antal = 0, nr = 0;
 for await (const f of hallen()) {
   const {ru, rn, ln, gu, gn} = renaGrona(f);
   for (let q = 0; q < WH; q++) { const o = q * 3; K[q] = gron(f[o], f[o + 1], f[o + 2], BORD[q] ? rn : ru); }
@@ -539,7 +586,7 @@ for await (const f of hallen()) {
     // det inte förrän det gröna tar över, så fingrarna tunnas inte ut.
     if (k < 1 && b > r + 10 && Math.min(g, b) > 90 && x > 0 && y > 0 && x < W - 1 && y < H - 1 && (K[q - 1] >= 1 || K[q + 1] >= 1 || K[q - W] >= 1 || K[q + W] >= 1)) k = Math.max(k, 0.9);
     // Dealerns skugga på filten: där det gröna är mörkare än det rena gröna på stället (jämnas nedan).
-    S[q] = k > 0 && SKIVA[q] && skugga > 0 ? 1 - skugga * (1 - Math.min(1, ljus(r, g, b) / (ln * rentVid(x, y)))) : 1;
+    S[q] = k > 0 && (utskuren ? FILT[q] > 0 : SKIVA[q]) && skugga > 0 ? 1 - skugga * (utskuren ? FILT[q] * knä(1 - Math.min(1, ljus(r, g, b) / (ln * (REF[q] || rentVid(x, y))))) : 1 - Math.min(1, ljus(r, g, b) / (ln * rentVid(x, y)))) : 1;
     // Hud och skärmens gröna i samma bildpunkt: handens kant mot det gröna, och en hand som är suddig av farten. Grönheten
     // ovan ser det gröna först när det är mer än en tredjedel, och kanten blev då en gulgrön eller mörk, trasig rand
     // (domaren 2026-11-27). Bildpunktens ton (rött över grönt, grönt över blått) ses som hudens ton plus det grönas ton:
@@ -578,20 +625,29 @@ for await (const f of hallen()) {
   // utan --docka släpps filmens kort som dras fram som handen)
   if (P2) {
     for (let q = 0; q < WH; q++) { const o = q * 3, r = D[o], g = D[o + 1], b = D[o + 2], andrad = Math.abs(r - STILL[o]) + Math.abs(g - STILL[o + 1]) + Math.abs(b - STILL[o + 2]) > 60;
-      M[q] = A[q] < 1 && (hud(r, g, b) || (person(r, g, b) && andrad && !(DEKK[q] && r > 100 && Math.min(r, g) - b > 25 && b < 0.65 * g))
-        || (!rorelse && SKO[q] && !DEKK[q] && kortFarg(r, g, b))
+      // (--utskuren: också huden bara där filmen har ändrats sedan rutan med den stilla skon, och inget vitt kort: skons glas
+      // är stilla, och dess vita och rosa kanter vid fingrarna låg annars kvar som en ram framför handen; korten har röd rygg)
+      M[q] = A[q] < 1 && ((hud(r, g, b) && (andrad || !utskuren)) || (person(r, g, b) && andrad && !(DEKK[q] && r > 100 && Math.min(r, g) - b > 25 && b < 0.65 * g))
+        || (!rorelse && !utskuren && SKO[q] && !DEKK[q] && kortFarg(r, g, b))
         // (--rygg-ur-filmen: kortet som dras ut ur mynningen följer med ur filmen, med sin röda rygg och vita kant, där filmen
         // har ändrats sedan rutan med den stilla skon och utanför den stilla kortleken, som byts mot vår sko; också där ett
         // finger och kortet är blandade i samma bildpunkt, eftersom båda kommer ur filmen: den blev annars ett svart hål i
         // kortet mellan fingrarna, domaren 2026-11-27)
-        || (ryggUrFilmen && !DEKK[q] && andrad && (kortetsFarg(r, g, b) || hudDel(r, g, b, ROD!) !== null))) ? 1 : 0; }
+        // (--utskuren: bara kortets röda, inte dess vita kant: skons glaskanter är lika vita och ändras när handen är där)
+        || (ryggUrFilmen && !DEKK[q] && andrad && ((utskuren ? kortRott(r, g, b) : kortetsFarg(r, g, b)) || hudDel(r, g, b, ROD!) !== null))) ? 1 : 0; }
     M2.set(M); lada(M2, 4); for (let q = 0; q < WH; q++) if (M2[q] < 0.3) M[q] = 0;
     M2.set(M); lada(M2, 2); for (let q = 0; q < WH; q++) if (M2[q] > 0.8) M[q] = 1;
     // (fingertopparna vid mynningen är blandade med kortlekens gula och är då varken hud eller dealerns färg: intill handen
     // hör en sådan bildpunkt till handen så mycket som den är hud, så att vårt kort ligger under fingrarna och inte över dem)
     if (DEKK_GULT) for (let q = 0; q < WH; q++) { if (!SKO[q] || M[q] >= 1 || A[q] >= 1 || M2[q] < 0.1) continue; const o = q * 3, del = hudDel(D[o], D[o + 1], D[o + 2], DEKK_GULT);
       if (del) { M[q] = del; if (del < 1) utanGult(o); } }
-    lada(M, 1); }
+    lada(M, 1);
+    // (--utskuren: i skons område bara det som hänger ihop med dealern utanför det, hans arm, hand och kortet i handen;
+    // skons glaskanter och lådans innehåll har ibland skjortans grå och vita och ändras när handen är nära)
+    if (utskuren) { const nad = new Uint8Array(WH), kö: number[] = [];
+      for (let q = 0; q < WH; q++) if (SKO[q] && M[q] > 0.05) { const x = q % W; for (const p of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W]) if (p >= 0 && p < WH && !SKO[p] && A[p] < 0.5) { nad[q] = 1; kö.push(q); break; } }
+      while (kö.length) { const q = kö.pop()!, x = q % W; for (const p of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W]) if (p >= 0 && p < WH && SKO[p] && !nad[p] && M[p] > 0.05) { nad[p] = 1; kö.push(p); } }
+      for (let q = 0; q < WH; q++) if (SKO[q] && !nad[q]) M[q] = 0; } }
   // Kortet: vårt ritat i rutans läge (med rörelseoskärpa över en halv ruta), och filmens borttaget med sin kant. Med
   // --rygg-ur-filmen bara där framsidan ritas av oss (teckna); annars står filmens kort kvar som handen.
   let rl: Lada | null = null; CA.fill(0); BORT.fill(0); SKUG.fill(1);
@@ -660,15 +716,25 @@ for await (const f of hallen()) {
       for (let dy = -R; dy <= R && !nara; dy++) for (let dx = -R; dx <= R; dx++) { const p = q + dy * W + dx; if (p >= 0 && p < WH && SPAR[p] === 1 && x + dx >= b.x0 && x + dx < b.x1 && y + dy >= b.y0 && y + dy < b.y1) { nara = true; break; } }
       if (nara) BORT[q] = 1; }
     lada(BORT, 1); } }
+  // (--utskuren: dealerns täckning mjukas en bildpunkt inåt men aldrig utåt, så att kanten inte blir en hård klippt linje:
+  // utanför honom är färgen svart, och en kant som växte utåt blev en mörk rand)
+  if (utskuren) { for (let q = 0; q < WH; q++) MM[q] = (P2 && SKO[q] ? M[q] : 1) * (1 - A[q]) * (1 - BORT[q]); MJ.set(MM); lada(MJ, 1); for (let q = 0; q < WH; q++) MM[q] = Math.min(MM[q], MJ[q]); }
   for (let q = 0; q < WH; q++) { const o = q * 3, k = A[q], s = S[q], iSko = P2 && SKO[q], Pb = iSko ? P2 : P;
     let br = Pb[o] * s, bg = Pb[o + 1] * s, bb = Pb[o + 2] * s;
     if (rl && CA[q] > 0) { const a = Math.min(1, CA[q]), sk = SKUG[q] / CA[q]; br = br * (1 - a) + tillByte(CL[o] * sk) * a; bg = bg * (1 - a) + tillByte(CL[o + 1] * sk) * a; bb = bb * (1 - a) + tillByte(CL[o + 2] * sk) * a; }
     // (plattan med skon får dealerns skugga på filten som plattan utan, så att skons fot inte får en ljus kant)
-    const m = (iSko ? M[q] : 1) * (1 - k) * (1 - BORT[q]);
+    const m = utskuren ? MM[q] : (iSko ? M[q] : 1) * (1 - k) * (1 - BORT[q]);
+    // (--utskuren: över en bakgrund B blir bildpunkten dealern gånger m plus B gånger skuggan där dealern inte täcker, alltså
+    // täckningen 1 − (1 − m)·s och färgen dealerns gånger m genom täckningen; skuggan ensam är svart och delvis genomskinlig,
+    // och det helt genomskinliga är svart, så att inget grönt blöder in när filmen läses mjukt mellan bildpunkterna)
+    // (i skons område ingen skugga: där står scenens egen sko och låda)
+    if (utskuren) { const a = 1 - (1 - m) * (iSko ? 1 : s), o4 = q * 4; if (a < 0.5 / 255) { bild[o4] = bild[o4 + 1] = bild[o4 + 2] = bild[o4 + 3] = 0; continue; }
+      const f = m / a; bild[o4] = Math.round(D[o] * f); bild[o4 + 1] = Math.round(D[o + 1] * f); bild[o4 + 2] = Math.round(D[o + 2] * f); bild[o4 + 3] = Math.round(a * 255); continue; }
     bild[o] = D[o] * m + br * (1 - m); bild[o + 1] = D[o + 1] * m + bg * (1 - m); bild[o + 2] = D[o + 2] * m + bb * (1 - m); }
 
   nr++; antal++; if (!kod.stdin.write(bild)) await once(kod.stdin, 'drain');
 }
 kod.stdin.end(); const [slut] = await klar; if (slut !== 0) throw Error('FFmpeg kunde inte skriva filmen.');
-console.log(`${antal} rutor lagda på ${platta}: ${mal} (det gröna mätt på filten och i bakgrunden genom livebordets kamera)${rorelse ? `, kortet ${valor} ritat efter ${path.basename(dockFil!)}` : ''}`);
+if (utskuren) console.log(JSON.stringify({rutor: antal, bild: [W, H], fil: path.basename(mal), efterarbete: UTSKUREN}));
+else console.log(`${antal} rutor lagda på ${platta}: ${mal} (det gröna mätt på filten och i bakgrunden genom livebordets kamera)${rorelse ? `, kortet ${valor} ritat efter ${path.basename(dockFil!)}` : ''}`);
 }
