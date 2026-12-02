@@ -170,7 +170,11 @@ export function createFilmLayers(filmVP: T.Matrix4, light: Record<string, {value
   // the room's light on the dealer (setRoomLight): its tint lies in grade with the calibration's; the sides have their own
   const side = {sideOn: {value: 0}, sidePictureL: {value: new T.Vector3(1, 1, 1)}, sidePictureR: {value: new T.Vector3(1, 1, 1)}}; let calibrated = [1, 1, 1], tint = [1, 1, 1];
   const putGrade = () => grade.value.set(calibrated[0] * tint[0], calibrated[1] * tint[1], calibrated[2] * tint[2]);
-  const material = () => new T.ShaderMaterial({vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: T.DoubleSide,
+  // (depthTest false: the film is drawn over the props, never behind them. Both layers lie behind the shoe and the box in the
+  // scene's depth, the upright one at the dealer's edge, so the shoe's deck and cards hid the fingers that lie on the shoe in
+  // the film, and the hand seemed to hang behind it (Jakob 2026-12-03). Where the film's own shoe covered the arm, the
+  // cut-out has made the film clear, so our shoe shows there; the film is cut at the roll along the dealer's edge.)
+  const material = () => new T.ShaderMaterial({vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide,
     blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
     uniforms: {...light, ...room, ...side, wrap: {value: 0}, shadow: {value: 1}, map, filmVP: {value: filmVP}, grade, texel}});
   const bodyMat = material(), tableMat = material();
