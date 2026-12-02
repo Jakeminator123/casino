@@ -1029,6 +1029,110 @@
       "choice": null,
       "text": "jag kollar omkring ruta 270 i närbild. kortets långsida som nu vänts ner nedåt ska vändas ännu mera nedåt samt att pekfinger och tumme lite mer sak mötas. Ananrs bra",
       "at": "2026-12-02T15:23:59.740Z"
+    },
+    {
+      "id": 318,
+      "proof": "grunddockan-kort-som-lager-20261202",
+      "file": "01-korten-forsvinner-nar-de-ar-utdelade.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:12:46.989Z"
+    },
+    {
+      "id": 319,
+      "proof": "grunddockan-v1-0-plats4-och-dealerns-kort-20261202",
+      "file": "04-oppningsgiven-med-lugnt-handbyte.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:13:04.497Z"
+    },
+    {
+      "id": 320,
+      "proof": "studion-utseende-20261202",
+      "file": "01-start.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:13:29.620Z"
+    },
+    {
+      "id": 321,
+      "proof": "studion-utseende-20261202",
+      "file": "02-granska-768-hog.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:13:39.826Z"
+    },
+    {
+      "id": 322,
+      "proof": "studion-utseende-20261202",
+      "file": "03-granska-900-hog.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:13:43.335Z"
+    },
+    {
+      "id": 323,
+      "proof": "studion-utseende-20261202",
+      "file": "04-scenen-1024-bred.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:13:58.670Z"
+    },
+    {
+      "id": 324,
+      "proof": "studion-utseende-20261202",
+      "file": "05-dockan-1024-bred.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:14:00.664Z"
+    },
+    {
+      "id": 325,
+      "proof": "studion-utseende-20261202",
+      "file": "06-menyn-768-hog.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:14:01.723Z"
+    },
+    {
+      "id": 326,
+      "proof": "studion-utseende-20261202",
+      "file": "07-bestall.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:14:03.940Z"
+    },
+    {
+      "id": 327,
+      "proof": "studion-utseende-20261202",
+      "file": "08-matt.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:14:05.832Z"
+    },
+    {
+      "id": 328,
+      "proof": "studion-utseende-20261202",
+      "file": "09-karta-bordet.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:14:09.532Z"
+    },
+    {
+      "id": 329,
+      "proof": "studion-utseende-20261202",
+      "file": "10-kallsegment.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-02T17:14:12.665Z"
+    },
+    {
+      "id": 330,
+      "proof": "viktor-rorelsebibliotek-plats4-20261201",
+      "file": "07-handerna-i-ruta-24.jpg",
+      "choice": "inte-bra",
+      "text": "dETTA ÅSTE RÄTTAS. kolal själv. Tummen är helt ihopknoglad",
+      "at": "2026-12-02T17:19:53.750Z"
     }
   ]
 }
