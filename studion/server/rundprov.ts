@@ -1,15 +1,16 @@
 import {readFile, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {byggRundprov, rundval} from '../../dockan/editor/rundprov.ts';
+import {kortlageVid, type Spelkortlage} from '../../dockan/editor/kortlage.ts';
 import {delaInsamlingen} from '../../dockan/editor/insamlingsklipp.ts';
-import {ankaret, langd, sekvens, type Card, type Motion} from '../../dockan/editor/rorelse.ts';
+import {ankaret, kortetISkon, langd, nastaKortet, sekvens, type Card, type Motion} from '../../dockan/editor/rorelse.ts';
 import {dockorna, type Samling} from '../../dockan/editor/dockval.ts';
-import {LIVE, liveShoeCard} from '../../standarden/table-live.ts';
+import {LIVE} from '../../standarden/table-live.ts';
 import {cross, unit, type Vec3} from '../../standarden/space.ts';
 
 const mapp = path.resolve(import.meta.dirname, '../../dockan/rorelser');
 const mm = (x: number) => Math.round(x*1000);
-const sko = liveShoeCard().centre;
+const skokort = kortetISkon(), sko = skokort.c;
 const punkt = (v: number[]) => [mm(v[0]), mm(v[2])];
 const kortyta = (c: Card) => {
   const yta = [...punkt(c.c), Math.round(Math.atan2(c.l[0], c.l[2])*180/Math.PI), Number(c.n[1]<0)];
@@ -32,6 +33,14 @@ export async function provrundan(docka: string, text: string, lage: string) {
   const lasningar = new Map(await Promise.all([...new Set(namn)].map(async n => [n, await las(n) as Motion] as const)));
   const foljd = sekvens(namn.map(n => ({namn:n, rorelse:lasningar.get(n)!})));
   const s = foljd.sekvens!, total = antal.reduce((a,b) => a+b,0);
+  const granser = new Map<number, Spelkortlage>();
+  const kortlage = (ruta: number) => {
+    const sparat = granser.get(ruta);
+    if (sparat) return sparat;
+    const nytt = kortlageVid(foljd, ruta);
+    granser.set(ruta, nytt);
+    return nytt;
+  };
   let index = 0;
   const delar = plan.map(g => {
     const start = index;
@@ -44,8 +53,9 @@ export async function provrundan(docka: string, text: string, lage: string) {
       const handbyte = m.made?.times?.meet;
       const byteTid = Number.isInteger(handbyte) ? (Math.round(start*foljd.fps)+handbyte!)/foljd.fps : null;
       const via = fran === 'A2.3' && till !== 'A2M' && till?.startsWith('A3P') && byteTid !== null && byteTid > start && byteTid < slut
-        ? [{ankare:'A2M', tid:byteTid}] : [];
-      return {fil:n, namn:foljd.delar[i].namn, underlag, fran, till, via, start, slut, mm:i ? s.skarvar[i-1].mm : 0};
+        ? [{ankare:'A2M', tid:byteTid, kortlage:kortlage(Math.round(byteTid*foljd.fps))}] : [];
+      return {fil:n, namn:foljd.delar[i].namn, underlag, fran, till, via, start, slut,
+        fore:kortlage(Math.round(start*foljd.fps)), efter:kortlage(Math.round(slut*foljd.fps)), mm:i ? s.skarvar[i-1].mm : 0};
     });
     return {namn:g.namn, fran:g.fran, till:g.till, start:foljd.delar[start].fran, slut:foljd.delar[index-1].till, steg};
   });
@@ -74,7 +84,7 @@ export async function provrundan(docka: string, text: string, lage: string) {
   };
   const rutor = foljd.frames.map((f,i) => {
     const kort = s.lagda.filter(k => k.ruta<=i && (k.tillRuta===undefined || i<k.tillRuta)).map(k => kortyta(k.kort));
-    if (Math.hypot(...f.card.c.map((q,j)=>q-sko[j])) > 0.003) kort.push(kortyta(f.card));
+    if (nastaKortet(f.card, skokort)) kort.push(kortyta(f.card));
     for (const b of f.bord ?? []) {
       if (b.slag !== 'kortbunt') continue;
       const yaw = b.yaw ?? 0, co = Math.cos(yaw), si = Math.sin(yaw);
@@ -86,7 +96,14 @@ export async function provrundan(docka: string, text: string, lage: string) {
       iLadan:lada?.antal ?? 0, bunthojd:bunt ? mm(bunt.c[1]) : null};
   });
   const ord = namn.map(n=>n.slice(('lyft-'+docka+'-').length));
-  const insamlingsklipp = fel.length ? [] : delaInsamlingen(foljd.frames, franRuta-1, tillRuta, kortplatser);
+  const insamlingsklipp = fel.length ? [] : delaInsamlingen(foljd.frames, franRuta-1, tillRuta, kortplatser).flatMap(k => {
+    const fore = kortlage(k.franRuta), efter = kortlage(k.tillRuta);
+    if (!fore.sakert || !efter.sakert) {
+      fel.push('Oklart kortläge vid upptaget från '+k.plats+'.');
+      return [];
+    }
+    return [{...k, fore, efter}];
+  });
   return {docka, delar, rutor, ytor, insamlingsklipp, fps:foljd.fps, sekunder:langd(foljd), kort:total, iLadan:slutbunt?.antal ?? 0, kontrollrutor:tillRuta-franRuta+1,
     skarvar:s.skarvar.length, hoppMm:Math.max(0,...s.skarvar.map(s=>s.mm)), fel,
     oppna:'/dockan/?'+new URLSearchParams({docka, sekvens:ord.join(','), kamera:'plats1', rundkort:text, rundlage:lage}), sko:punkt(sko),

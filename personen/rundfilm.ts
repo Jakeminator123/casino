@@ -5,7 +5,11 @@ import {fileOf} from '../filmen/runway-api.ts';
 export function filmstycken(runda: Pick<Rundprov, 'delar' | 'fps' | 'sekunder'>) {
   const {fps} = runda, sista = Math.round(runda.sekunder * fps);
   const typer = new Set(['A1','A1V','A1S']);
-  const vilor = [{ruta:0, ankare:'A1'}, ...runda.delar.flatMap(d => d.steg.flatMap(s => s.till && typer.has(s.till) ? [{ruta:Math.round(s.slut * fps), ankare:s.till}] : []))];
+  const steg = runda.delar.flatMap(d => d.steg);
+  const startlage = steg[0]?.fore;
+  if (!startlage?.sakert || !steg.at(-1)?.efter.sakert) throw Error('Rundfilmens start eller slut saknar verifierat kortläge.');
+  const vilor = [{ruta:0, ankare:'A1', kortlage:startlage}, ...steg.flatMap(s =>
+    s.till && typer.has(s.till) && s.efter.sakert ? [{ruta:Math.round(s.slut * fps), ankare:s.till, kortlage:s.efter}] : [])];
   if (vilor.at(-1)?.ruta !== sista || vilor.at(-1)?.ankare !== 'A1') throw Error('Rundan slutar inte i A1.');
   // Minsta antal anrop. Vid lika antal väljs flest vanliga A1, vars personbild redan finns från tidigare filmer.
   const sist = vilor.length - 1;
@@ -27,7 +31,7 @@ export function filmstycken(runda: Pick<Rundprov, 'delar' | 'fps' | 'sekunder'>)
   for (let i = 0; i < sist; i = vag[i].nasta) {
     const start = vilor[i], slut = vilor[vag[i].nasta], rutor = slut.ruta - start.ruta + 1;
     const sekunder = Math.max(3, Math.ceil(rutor / fps));
-    stycken.push({fran:start.ruta, till:slut.ruta, franAnkare:start.ankare, tillAnkare:slut.ankare, rutor, sekunder, stillaEfter:sekunder * fps - rutor});
+    stycken.push({fran:start.ruta, till:slut.ruta, franAnkare:start.ankare, tillAnkare:slut.ankare, fore:start.kortlage, efter:slut.kortlage, rutor, sekunder, stillaEfter:sekunder * fps - rutor});
   }
   return stycken;
 }

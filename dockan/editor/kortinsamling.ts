@@ -360,7 +360,7 @@ export function behallKortensLagen(m: Motion, lagda: Sekvens['lagda']): Frame[] 
     }
     const id = i, rygg = kort.n[1] < 0;
     return {slag: 'kortbunt' as const, plats, antal: 1, c, yaw: Math.atan2(kort.l[0], kort.l[2]),
-      kortlagen: [{id, x: 0, z: 0, yaw: 0, ...(rygg ? {rygg: true} : {})}]};
+      kortlagen: [{id, kortplats: plats, x: 0, z: 0, yaw: 0, ...(rygg ? {rygg: true} : {})}]};
   });
   const lager: NonNullable<Bordssak['kortlagen']> = [];
   const kontur = (b: Bordssak, fri = 0) => liveCardOutline(b.c as Vec3, (b.yaw ?? 0) * 180 / Math.PI, fri);

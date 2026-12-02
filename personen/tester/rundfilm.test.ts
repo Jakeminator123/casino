@@ -20,6 +20,7 @@ test('personfilmens klipp delar samma viloruta i hela den spelade rundan', async
       if (i) {
         assert.equal(del.fran, s[i-1].till);
         assert.equal(del.franAnkare, s[i-1].tillAnkare);
+        assert.deepEqual(del.fore, s[i-1].efter);
       }
     }
     if (antal === '22000000') assert.equal(s.length, 1);
@@ -33,6 +34,15 @@ test('en verklig lucka längre än 30 s mellan viloställningarna visas med sina
   const del = structuredClone(org.delar[0]), steg = structuredClone(del.steg[0]);
   del.steg = [{...steg, fran:'A1', till:'A1S', slut:30.2}, {...steg, fran:'A1S', till:'A1', slut:32}];
   assert.throws(() => filmstycken({fps:30, sekunder:32, delar:[del]}), /A1 vid 0.00 s och A1S vid 30.20 s/);
+});
+
+test('en sekvens med okänt kortläge vid vilan kan bara klippas vid en annan verifierad gräns', async () => {
+  const rundan = await provrundan('viktor', '22000000', 'vanlig');
+  const del = structuredClone(rundan.delar[0]), mall = del.steg[0];
+  const vila = (slut: number) => ({...mall, till:'A1', slut});
+  del.steg = [vila(12), {...vila(24), efter:{sakert:false, friVaxling:false, orsak:'Kortet saknas'}}, vila(36)];
+  const klipp = filmstycken({fps:30, sekunder:36, delar:[del]});
+  assert.deepEqual(klipp.map(k=>[k.fran,k.till]), [[0,360],[360,1080]]);
 });
 
 test('en ny Viktorfilm till P4 och P6 går direkt hem från sista platsen på samma ruta som editorn', () => {

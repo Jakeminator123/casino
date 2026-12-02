@@ -31,7 +31,7 @@ export type Card = {c: number[]; l: number[]; n: number[]; id?: number; b?: numb
  */
 export type Ansikte = Record<string, number>;
 /** tumgrepp är andelen av höger tumgrepp som ligger mot buntens översta kort. */
-export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number; kortlagen?: {id?: number; x: number; z: number; yaw: number; rygg?: boolean}[]};
+export type Bordssak = {slag: 'marker' | 'kortbunt'; c: number[]; antal: number; yaw?: number; plats?: string; tumgrepp?: number; kortlagen?: {id?: number; kortplats?: string; x: number; z: number; yaw: number; rygg?: boolean}[]};
 /** kallruta är den fristående insamlingens ruta som ger kropp och hand vid
  * slasken. Fingergreppet kan fortfarande vara anpassat till nya kortantalet. */
 export type Frame = {t?: number; filmgrepp?: 'R' | 'L'; kallruta?: number; anpassadTumme?: true; card: Card; bord?: Bordssak[]; L: Limb; R: Limb; h: number[]; g: number[]; hv?: number[]; ht?: number; a?: Ansikte};
