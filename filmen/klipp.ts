@@ -92,7 +92,7 @@ export const EFTERARBETEN: Readonly<Record<string, Efterarbete>> = {
   'utan-liggande-kort': {version: 3, andelse: 'mp4', gor: medPython('utan-liggande-kort', 3), galler: rad => rad.korten === 'i bilden' && !rad.rorelse.includes('kort-in')},
   // Dealern och hans skugga med genomskinlighet, för scenens filmlager (filmen/efterarbete/lagg-pa-bord.ts --utskuren).
   // Verktyget stannar utan utfil när dealern får hål eller klippet inte går att läsa; felet blir radens skäl.
-  utskuren: {version: 3, andelse: 'webm', forsteg: ['utan-liggande-kort'], gor: ({klipp, original, ut}) => verktygetsSvar('utskuren', 3, process.execPath,
+  utskuren: {version: 4, andelse: 'webm', forsteg: ['utan-liggande-kort'], gor: ({klipp, original, ut}) => verktygetsSvar('utskuren', 4, process.execPath,
     [path.join(CASINO, 'filmen/efterarbete/lagg-pa-bord.ts'), klipp, '--utskuren', '--original', original, '--ut', ut])},
 };
 /**

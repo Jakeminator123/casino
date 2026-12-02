@@ -12,13 +12,14 @@
 //                         --visa skriver kortets läge i varje ruta. --rygg-ur-filmen: filmen är gjord med kortets rygg redan
 //                         röd med vit kant (dockans film och ankarbilderna med röd rygg); ryggen står kvar ur filmen och bara
 //                         framsidan ritas av oss (Kortet nedan). Kortets röda mäts i --sko-ruta
-//        [--skugga 1]     hur mycket av dealerns skugga på filten som läggs på vårt bord (0 ingen, 1 som i filmen)
+//        [--skugga 1]     hur mycket av dealerns skugga på filten som läggs på vårt bord (0 ingen, 1 som i filmen, men
+//                         aldrig mörkare än SKUGGA_TAK)
 //        [--falt <film>]  det rena gröna mäts i den filmen i stället: hela tagningen, när filmen som läggs är ett klipp
 //                         ur den (i ett kort klipp ligger skuggan kvar på samma ställe och räknas annars som rent grönt)
 //        [--hall 46,52]   de rutorna (räknat från 0) ersätts av rutan före: en ruta som filmmodellen har ritat fel, som när
 //                         Kling ritade mannen större på en enda ruta (ruta 46, 2026-11-27)
 //        [--egen-sko <bordet med vår sko.png> [--sko-ruta 30]]   skon och kortleken är våra: där den plattan skiljer sig
-//                         från --platta (skon, med en marginal) tas ur filmen bara handen och ärmen (hud, och dealerns
+//                         från --platta i en klump (skon, med en marginal) tas ur filmen bara handen och ärmen (hud, och dealerns
 //                         färger där filmen har ändrats sedan --sko-ruta); filmens sko, kortlek och glaskanter byts mot
 //                         plattans (domaren 2026-11-27: Klings kortlek blev trappstegig och prickig). Filmens stilla sko
 //                         och kortlek mäts i --sko-ruta, där handen inte är vid skon
@@ -27,8 +28,10 @@
 //                         rak och inte förmultiplicerad, skuggan en svart bildpunkt som är delvis genomskinlig, och allt grönt,
 //                         bordet och bakgrunden helt genomskinligt. Med --egen-sko räknas också den klara biten, lådan och
 //                         skärkortet (LIVE, upp till sin höjd) till skons område, där bara handen, ärmen och kortet som dras ur
-//                         filmen tas: scenen har sin egen sko och låda. Arbetet görs i filmens storlek. Efterarbetet
-//                         "utskuren" för en rad i filmregistret (filmen/klipp.ts): klippet, originalet och utfilen,
+//                         filmen tas, på filmens glas bara det som är minst sju bildpunkter brett (GLAS, SMAL), och dealerns
+//                         skugga bara på det som ligger plant (PLAN): scenen har sin egen sko och låda. Arbetet görs i
+//                         filmens storlek. Efterarbetet "utskuren" för en rad i filmregistret (filmen/klipp.ts): klippet,
+//                         originalet och utfilen,
 //                           node filmen/efterarbete/lagg-pa-bord.ts <klipp.mp4> --utskuren --original <original.mp4> --ut <fil.webm>
 //                         med plattorna i plattor/, --egen-sko, --sko-ruta 0 och --rygg-ur-filmen som förval, och svarar
 //                         {"rutor", "bild": [bredd, höjd], "fil", "efterarbete": {"namn", "version"}} på sista raden (UTSKUREN). Originalet är mätfilmen (--falt): det
@@ -54,7 +57,8 @@
 //    bakgrundens. Utklippet följer då med när filmmodellen låter det gröna glida i ton under en lång tagning.
 //  - Skuggan läggs som en kvot: hur mycket mörkare en grön bildpunkt är än det rena gröna på samma ställe (det ljusaste
 //    stället har haft under hela filmen, eftersom skuggorna flyttar sig) gånger vårt bord. Skuggan följer då händerna,
-//    men bordets egen färg och tryck är våra.
+//    men bordets egen färg och tryck är våra. Den jämnas bara mellan helt gröna bildpunkter (SV), och den blir aldrig
+//    mörkare än SKUGGA_TAK: mjuk och aldrig ogenomskinlig.
 //
 // Kortet (--docka; Jakob 2026-11-27: inget "rött överlägg", ryggen "ska i och för sig vara mönstrat röd", och kortet
 // slätt och lika stort hela filmen). Filmens spårkort (gul rygg, vit framsida, turkos ram, rosa märke, och det grå och
@@ -236,15 +240,27 @@ const KOD = ['-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fm
 // (--utskuren: VP9 med alfa i WebM, det som Chrome spelar med genomskinlighet och som scenens VideoTexture läser med alfa;
 // fast kvalitet utan bithastighetstak, ingen alt-ref, som alfan i VP9 kräver, och samma färgmatris som H.264-filmen)
 // (efterarbetet utskuren och dess version, som filmregistret säger det: höjs när utfilen blir en annan)
-const UTSKUREN = {namn: 'utskuren', version: 3};
+const UTSKUREN = {namn: 'utskuren', version: 4};
 const KOD_ALFA = ['-an', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '16', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1', '-auto-alt-ref', '0', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 if (utMapp) mkdirSync(utMapp, {recursive: true});
 const K = new Float32Array(WH), A = new Float32Array(WH), S = new Float32Array(WH), T = new Float32Array(WH), D = new Uint8ClampedArray(N);
+// (skuggan: hur mycket varje bildpunkt säger om den, SV, och hur mörk den högst blir, SKUGGA_KNA och SKUGGA_TAK; se där S jämnas)
+const SV = new Float32Array(WH), SKUGGA_KNA = 0.4, SKUGGA_TAK = 0.6;
 // (det gröna som når något tydligt grönt, NAD, och kön som letar fram det, KO; dealerns täckning i rutan, TACK, som spärren
 // mot hål läser)
 const NAD = new Uint8Array(WH), KO = new Int32Array(WH), TACK = new Float32Array(WH);
 // (det gröna på stället, för kantens blandning: andelen helt gröna bildpunkter inom sex bildpunkter, LGN, och deras färg, LGR LGG LGB)
 const LGN = new Float32Array(WH), LGR = new Float32Array(WH), LGG = new Float32Array(WH), LGB = new Float32Array(WH);
+// (och dealerns egen färg på stället: andelen bildpunkter inom sex som inte är gröna alls, LDN, och deras färg, LDR LDG LDB)
+const LDN = new Float32Array(WH), LDR = new Float32Array(WH), LDG = new Float32Array(WH), LDB = new Float32Array(WH);
+/** Finns både det gröna och dealerns egen färg intill stället q? (Inte i skons område: där avgör masken M vad som är handen.) */
+const ldIntill = (q: number) => !SKO[q] && LDN[q] > 0.02 && LGN[q] > 0.02 && LGG[q] - Math.max(LGR[q], LGB[q]) > 8 * LGN[q];
+/** Det grönas del i bildpunkten (r, g, b) på stället q mätt mot dealerns egen färg intill (LD) och inte mot ett grått utan
+ *  grönt: bildpunktens grönt över rött och grönt över blått som en blandning av det grönas (LG) och dealerns. −1 där inte
+ *  båda finns intill. */
+const gronMotDealern = (q: number, r: number, g: number, b: number) => { if (!ldIntill(q)) return -1; const n = LGN[q], m = LDN[q];
+  const Gr = LGR[q] / n, Gg = LGG[q] / n, Gb = LGB[q] / n, Fu = (LDG[q] - LDR[q]) / m, Fv = (LDG[q] - LDB[q]) / m, u = Gg - Gr - Fu, v = Gg - Gb - Fv;
+  return Math.min(1, Math.max(0, ((g - r - Fu) * u + (g - b - Fv) * v) / (u * u + v * v))); };
 // Spärren mot hål i dealern: i varje ruta prövas att det som blev genomskinligt hänger ihop med något som är tydligt grönt i
 // filmen (skärmen syns där), med bildens kant, med filmens sko och låda eller med filmens kort som tas bort. Det som inte gör
 // det är ett hål i dealern, som skjortan i Viktors öppningsgiv i 416 av 449 rutor (2026-12-02: körningen mätte korten och
@@ -263,16 +279,23 @@ const lada = (v: Float32Array, R: number) => { const n = 2 * R + 1;
 // Vår egen sko (--egen-sko): plattan med skon, och skons område där den skiljer sig från plattan utan sko, med marginal.
 const P2 = egenSko ? await forstaRutan(egenSko) : null, SKO = new Uint8Array(WH), M = new Float32Array(WH), M2 = new Float32Array(WH);
 if (P2) { const s = new Float32Array(WH); for (let q = 0; q < WH; q++) { const o = q * 3; s[q] = Math.abs(P2[o] - P[o]) + Math.abs(P2[o + 1] - P[o + 1]) + Math.abs(P2[o + 2] - P[o + 2]) > 24 ? 1 : 0; }
+  // (bara där plattorna skiljer sig i en klump, i minst tre tiondelar av rutan 5 x 5 kring bildpunkten: de skiljer sig också
+  // i enstaka bildpunkter ute på filten, renderingens brus, och varje sådan blev en skarp ruta av skons område, utan skugga
+  // och med bara hud ur filmen, i handens skugga och kortet vid plats 4 och 5, 2026-12-02)
+  lada(s, 2); for (let q = 0; q < WH; q++) s[q] = s[q] > 0.3 ? 1 : 0;
   lada(s, 6); for (let q = 0; q < WH; q++) SKO[q] = s[q] > 0.02 ? 1 : 0; }
 // (--utskuren: skon, den klara biten, lådan och skärkortet ur livebordet, upp till sin höjd och med sex bildpunkters marginal,
 // hör också till skons område; scenen ritar sina egna, och ingenting av filmens får synas)
+// (den klara biten och skärkortet ligger plant på filten, PLAN: dealerns skugga faller över dem som över filten. Utan skugga
+// där blev de skarpa ljusa rutor i armens skugga, 2026-12-02; bara skon och lådan står upp ur den)
+const PLAN = new Uint8Array(WH);
 if (P2 && utskuren) for (const o of liveObstacles()) {
   const h = o.name === 'skon' ? LIVE.shoe.backHeight : o.name === 'lådan' ? LIVE.box.height : 0.004, m = 6, kors = (a: number[], b: number[], c: number[]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   const p = [...o.outline, ...o.outline.map(v => [v[0], h, v[2]] as Vec3)].map(se).sort((a, b) => a[0] - b[0] || a[1] - b[1]), lo: [number, number][] = [], hi: [number, number][] = [];
   for (const q of p) { while (lo.length >= 2 && kors(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
   for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (hi.length >= 2 && kors(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
   const hull = [...lo.slice(0, -1), ...hi.slice(0, -1)], x0 = Math.max(0, Math.floor(p[0][0] - m)), x1 = Math.min(W - 1, Math.ceil(p[p.length - 1][0] + m)), ys = p.map(v => v[1]), y0 = Math.max(0, Math.floor(Math.min(...ys) - m)), y1 = Math.min(H - 1, Math.ceil(Math.max(...ys) + m));
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (hull.every((a, i) => { const b = hull[(i + 1) % hull.length]; return kors(a, b, [x, y]) >= -m * Math.hypot(b[0] - a[0], b[1] - a[1]); })) SKO[y * W + x] = 1; }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (hull.every((a, i) => { const b = hull[(i + 1) % hull.length]; return kors(a, b, [x, y]) >= -m * Math.hypot(b[0] - a[0], b[1] - a[1]); })) { const q = y * W + x; PLAN[q] = h > 0.004 ? 0 : SKO[q] ? PLAN[q] : 1; SKO[q] = 1; } }
 /** Spårkortets färger i filmen (gul rygg, vit framsida, turkos ram), också mjukt blandade som en filmmodell ritar dem. */
 const kortFarg = (r: number, g: number, b: number) => (r > 100 && Math.min(r, g) - b > 25 && b < 0.65 * g) || (Math.min(r, g, b) > 190 && Math.max(r, g, b) - Math.min(r, g, b) < 40) || (b > 120 && r < 0.72 * g && g > 0.86 * b);
 if ((P2 || ryggUrFilmen) && !skoBild) throw Error(`--sko-ruta ${skoRuta} finns inte i ${falt}.`);
@@ -420,6 +443,21 @@ const DEKK = new Uint8Array(WH), STILL = new Uint8Array(P2 ? N : 0);
 if (P2 && skoBild) { const d = new Float32Array(WH);
   for (let q = 0; q < WH; q++) { const o = q * 3; let r = skoBild[o], g = skoBild[o + 1], b = skoBild[o + 2]; if (g > Math.max(r, b)) g = Math.max(r, b); STILL[o] = r; STILL[o + 1] = g; STILL[o + 2] = b; d[q] = SKO[q] && (ryggUrFilmen ? kortRott(r, g, b) : kortFarg(r, g, b)) ? 1 : 0; }
   lada(d, 3); for (let q = 0; q < WH; q++) DEKK[q] = d[q] > 0.02 ? 1 : 0; }
+// (--utskuren: filmens glas, GLAS: det i skons område som i rutan med den stilla skon varken är helt grönt eller kortets röda,
+// alltså skons och lådans glaskanter och den klara biten. Där säger bildpunktens färg inte om handen ligger över: glaset i
+// fingrarnas skugga blir skjortans grå, och dess kanter speglar huden och blir hud, så att glaskanten följde med fingret som
+// ett grått streck (2026-12-02); se SMAL nedan)
+const GLAS = new Uint8Array(utskuren && P2 ? WH : 0), SMAL = 3, OPP = new Float32Array(utskuren && P2 ? WH : 0), OPP2 = new Float32Array(utskuren && P2 ? WH : 0);
+if (utskuren && P2 && skoBild) { const {ru, rn} = renaGrona(skoBild);
+  for (let q = 0; q < WH; q++) { const o = q * 3; GLAS[q] = SKO[q] && !kortRott(STILL[o], STILL[o + 1], STILL[o + 2]) && gron(skoBild[o], skoBild[o + 1], skoBild[o + 2], BORD[q] ? rn : ru) < 1 ? 1 : 0; } }
+/** Avståndet i bildpunkter från varje bildpunkt där ja är 1 till den närmaste där ja är 0, i v (rakt 3, snett 4, i tredjedelar:
+ *  nära det raka avståndet åt alla håll). */
+const avstand = (ja: Float32Array, v: Float32Array) => { for (let q = 0; q < WH; q++) v[q] = ja[q] ? 1e7 : 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = y * W + x; if (!v[q]) continue; let d = v[q]; if (x > 0) d = Math.min(d, v[q - 1] + 3);
+    if (y > 0) { d = Math.min(d, v[q - W] + 3); if (x > 0) d = Math.min(d, v[q - W - 1] + 4); if (x < W - 1) d = Math.min(d, v[q - W + 1] + 4); } v[q] = d; }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const q = y * W + x; if (!v[q]) continue; let d = v[q]; if (x < W - 1) d = Math.min(d, v[q + 1] + 3);
+    if (y < H - 1) { d = Math.min(d, v[q + W] + 3); if (x < W - 1) d = Math.min(d, v[q + W + 1] + 4); if (x > 0) d = Math.min(d, v[q + W - 1] + 4); } v[q] = d; }
+  for (let q = 0; q < WH; q++) v[q] /= 3; };
 /** Kortlekens färg i skon som fingrarna vid mynningen blandas med: det gula, eller kortets röda (--rygg-ur-filmen). */
 const DEKK_GULT = !P2 ? null : ryggUrFilmen ? ROD : gultI(STILL, q => DEKK[q] === 1, {x0: 0, y0: 0, x1: W, y1: H});
 /** Dealerns (färgen utan det gröna som spiller över): hud, eller dealerns färger mätta i filmen. Säkert dealerns är en
@@ -618,14 +656,27 @@ for await (const f of hallen()) {
     for (let q = 0; q < WH; q++) if (K[q] > 0 && !NAD[q]) K[q] = 0; }
   for (let q = 0; q < WH; q++) { const ja = K[q] >= 1 ? 1 : 0, o = q * 3; LGN[q] = ja; LGR[q] = ja * f[o]; LGG[q] = ja * f[o + 1]; LGB[q] = ja * f[o + 2]; }
   lada(LGN, 6); lada(LGR, 6); lada(LGG, 6); lada(LGB, 6);
+  // Filten där Runway ritar den helt svart i handens djupaste skugga, under handleden och i vecket där näven ligger mot
+  // filten, är inte dealern: det nästan svarta (inget över åtta hundradelar av filtens ljus) på filten, utanför skons område,
+  // som hänger ihop med det gröna räknas som grönt och får skuggan (nedan), i stället för att bli en ogenomskinlig svart
+  // fläck under handen (2026-12-02). Efter LG, så att det inte räknas in i det gröna på stället.
+  { let n = 0; const svart = (p: number) => K[p] < 1 && (utskuren ? FILT[p] > 0 : SKIVA[p] === 1) && !(P2 && SKO[p]) && Math.max(f[p * 3], f[p * 3 + 1], f[p * 3 + 2]) < 0.08 * ln;
+    for (let q = 0; q < WH; q++) { if (K[q] < 1) continue; const x = q % W; for (const p of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W]) if (p >= 0 && p < WH && svart(p)) { K[p] = 1; KO[n++] = p; } }
+    while (n) { const q = KO[--n], x = q % W; for (const p of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W]) if (p >= 0 && p < WH && svart(p)) { K[p] = 1; KO[n++] = p; } } }
+  // (dealerns egen färg på stället, LD, efter det svarta på filten ovan: det är filt i skugga och inte hans färg)
+  for (let q = 0; q < WH; q++) { const nej = K[q] <= 0 ? 1 : 0, o = q * 3; LDN[q] = nej; LDR[q] = nej * f[o]; LDG[q] = nej * f[o + 1]; LDB[q] = nej * f[o + 2]; }
+  lada(LDN, 6); lada(LDR, 6); lada(LDG, 6); lada(LDB, 6);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 3, q = y * W + x; let r: number = f[o], g: number = f[o + 1], b: number = f[o + 2], k = K[q], hudRakad = false;
     // Kanten mot det gröna: en kall bildpunkt (blåare än röd) bredvid helt grönt är skärmens grönt blandat i skjortan eller
     // kortets ram och lyser som en ljus turkos rand mot vårt mörka bord (Klings film 2026-11-27); den räknas till bordet.
     // Skärmens grönt har mer blått än rött, så en skjorta i vilken färg som helst blir kall där; hud och dockans vita blir
     // det inte förrän det gröna tar över, så fingrarna tunnas inte ut.
     if (k < 1 && b > r + 10 && Math.min(g, b) > 90 && x > 0 && y > 0 && x < W - 1 && y < H - 1 && (K[q - 1] >= 1 || K[q + 1] >= 1 || K[q - W] >= 1 || K[q + W] >= 1)) k = Math.max(k, 0.9);
-    // Dealerns skugga på filten: där det gröna är mörkare än det rena gröna på stället (jämnas nedan).
+    // Dealerns skugga på filten: där det gröna är mörkare än det rena gröna på stället (jämnas nedan). Bara en helt grön
+    // bildpunkt säger hur mörk skuggan är (SV 1); där dealern täcker filten, och i hans kant mot den, är den okänd (SV 0), och
+    // utanför filten finns ingen (SV 1, S 1).
     S[q] = k > 0 && (utskuren ? FILT[q] > 0 : SKIVA[q]) && skugga > 0 ? 1 - skugga * (utskuren ? FILT[q] * knä(1 - Math.min(1, ljus(r, g, b) / (ln * (REF[q] || rentVid(x, y))))) : 1 - Math.min(1, ljus(r, g, b) / (ln * rentVid(x, y)))) : 1;
+    SV[q] = k >= 1 || !(utskuren ? FILT[q] > 0 : SKIVA[q]) ? 1 : 0;
     // Hud och skärmens gröna i samma bildpunkt: handens kant mot det gröna, och en hand som är suddig av farten. Grönheten
     // ovan ser det gröna först när det är mer än en tredjedel, och kanten blev då en gulgrön eller mörk, trasig rand
     // (domaren 2026-11-27). Bildpunktens ton (rött över grönt, grönt över blått) ses som hudens ton plus det grönas ton:
@@ -649,9 +700,15 @@ for await (const f of hallen()) {
           let w = 0;
           if (tacker > 0.05) { if (ryggUrFilmen) { const e = (r1 - hudA * HUD.farg[0]) / (hudA * HUD.ljus); w = (1 - dealersEgen) * Math.max(0, Math.min(1, (e + 0.7) / 0.1, (1 - e) / 0.2, (gronA - 0.04) / 0.1)); }
             else w = hud(Math.min(255, r1 / tacker), Math.min(255, g1 / tacker), Math.min(255, b1 / tacker)) ? 1 : 0; }
-          // (filmen som den är och filmen utan det gröna, blandade efter w och lagda som täckning gånger färg)
-          if (w > 0) { const t0 = 1 - k, g0 = Math.min(g, Math.max(r, b)), t = w * tacker + (1 - w) * t0;
-            if (t > 0.01) { r = (w * r1 + (1 - w) * t0 * r) / t; g = (w * g1 + (1 - w) * t0 * g0) / t; b = (w * b1 + (1 - w) * t0 * b) / t; k = Math.max(k, 1 - t); hudRakad = true; } } } } }
+          // (filmen som den är och filmen utan det gröna, blandade efter w och lagda som täckning gånger färg. Intill det gröna är
+          // den del som inte är hud filmen utan det gröna mätt mot dealerns egen färg intill (gronMotDealern), inte filmen som den
+          // är: brunt hår har mindre grönt än rött, (98, 69, 53) i Viktors, och en hårslinga med en fjärdedel grönt i räknades
+          // inte som grön alls (k 0) och hade med det gröna nedtaget hans egen grå färg (skägget), så att w blev litet. Den stod
+          // kvar hel med det grönas ljus i, en ljus olivgrå kant kring håret mot mörkt (Jakob 2026-12-02, anteckning 348: "håret
+          // mot det ljusare"). Kanten var vår och inte filmens motljus: den var lika ljus på båda sidor om huvudet)
+          if (w > 0) { const aF = gronMotDealern(q, r, g, b), n = LGN[q], t0 = aF < 0 ? 1 - k : 1 - aF, g0 = Math.min(g, Math.max(r, b)), t = w * tacker + (1 - w) * t0;
+            const rd = aF < 0 ? t0 * r : Math.max(0, r - aF * LGR[q] / n), gd = aF < 0 ? t0 * g0 : Math.max(0, g - aF * LGG[q] / n), bd = aF < 0 ? t0 * b : Math.max(0, b - aF * LGB[q] / n);
+            if (t > 0.01) { r = (w * r1 + (1 - w) * rd) / t; g = (w * g1 + (1 - w) * gd) / t; b = (w * b1 + (1 - w) * bd) / t; k = Math.max(k, 1 - t); hudRakad = true; } } } } }
     // Kanten mot det gröna, där dealern och det gröna är blandade i samma bildpunkt (tyg, hår): det grönas del mäts mot det
     // gröna på stället (LG, medlet av de helt gröna bildpunkterna intill) och tas ur färgen i just den mängden, så att det som
     // blir kvar är dealerns egen färg och täckningen hans del av bildpunkten. Med bara det gröna nedtaget (nedan) blev kanten
@@ -659,21 +716,35 @@ for await (const f of hallen()) {
     if (k > 0 && k < 1 && !hudRakad && LGN[q] > 0.02) { const n = LGN[q], Gr = LGR[q] / n, Gg = LGG[q] / n, Gb = LGB[q] / n, dG = Gg - Math.max(Gr, Gb);
       if (dG > 8) { const a = Math.min(1, Math.max(0, (g - Math.max(r, b)) / dG)), t = 1 - a, ren = (v: number, c: number) => Math.max(0, Math.min(255, (v - a * c) / t));
         if (t > 0.04) { r = ren(r, Gr); g = ren(g, Gg); b = ren(b, Gb); } k = a; } }
+    // (den del av en kantbildpunkt som var grön, k, får dealerns egen färg intill (LD) och inte det som blev kvar när det gröna
+    // togs ur: filmens färg är mjukare än dess ljus, och i Viktors hår närmast det gröna hade det som blev kvar det grönas ljus,
+    // hårdelen i kantens 2 x 2 block omkring 110 i ljus mot hårets 85–90 innanför, lika på båda sidor om huvudet; kanten blev
+    // ljus mot mörkt, 2026-12-02)
+    if (k > 0 && k < 1 && ldIntill(q)) { const m = LDN[q]; r += k * (LDR[q] / m - r); g += k * (LDG[q] / m - g); b += k * (LDB[q] / m - b); }
     A[q] = k;
     // Dealern: det gröna som spiller över i kanten tas ned till det största av rött och blått.
     if (g > Math.max(r, b)) g = Math.max(r, b);
     D[o] = r; D[o + 1] = g; D[o + 2] = b; }
-  if (skugga > 0) lada(S, 4);
+  // (skuggan jämnas bara mellan det som säger något om den: mörkningen gånger SV, genom SV jämnad. Jämnad med S 1 under
+  // handen blev den ljus intill handen och mörkast en bit ut, en lös fläck i fickan mellan näven och pekfingret i stället för
+  // en skugga som hänger i handen. Den blir sedan aldrig mörkare än SKUGGA_TAK: upp till SKUGGA_KNA som i filmen, därovan
+  // mjukt mot taket. Runway ritar filten under näven nästan svart, åtta till nio tiondelar mörkare, och den blev nästan
+  // ogenomskinliga svarta fläckar på scenens filt (vid plats 4 till 6, 2026-12-02; Jakob: mjuk och aldrig ogenomskinlig))
+  if (skugga > 0) { for (let q = 0; q < WH; q++) S[q] = (1 - S[q]) * SV[q]; lada(S, 4); lada(SV, 4);
+    for (let q = 0; q < WH; q++) { const d = SV[q] > 1e-3 ? S[q] / SV[q] : 0; S[q] = 1 - (d <= SKUGGA_KNA ? d : SKUGGA_KNA + (SKUGGA_TAK - SKUGGA_KNA) * (1 - Math.exp(-(d - SKUGGA_KNA) / (SKUGGA_TAK - SKUGGA_KNA)))); } }
   // (i skons område: bara handen och ärmen ur filmen: hud, och dealerns färger där filmen har ändrats sedan rutan med den
   // stilla skon (--sko-ruta), eftersom filmens glaskanter kan ha skjortans vita och grå, och aldrig filmens gula kortlek i
   // handens skugga; hål i handen fylls och lösa prickar tas bort i rutan 5 x 5, och kanten mjukas en bildpunkt)
   // (masken räknas över hela bilden och används bara i skons område, så att dess kant inte skär en linje genom handen;
   // utan --docka släpps filmens kort som dras fram som handen)
   if (P2) {
-    for (let q = 0; q < WH; q++) { const o = q * 3, r = D[o], g = D[o + 1], b = D[o + 2], andrad = Math.abs(r - STILL[o]) + Math.abs(g - STILL[o + 1]) + Math.abs(b - STILL[o + 2]) > 60;
+    for (let q = 0; q < WH; q++) { const o = q * 3, r = D[o], g = D[o + 1], b = D[o + 2], skillnad = Math.abs(r - STILL[o]) + Math.abs(g - STILL[o + 1]) + Math.abs(b - STILL[o + 2]), andrad = skillnad > 60;
       // (--utskuren: också huden bara där filmen har ändrats sedan rutan med den stilla skon, och inget vitt kort: skons glas
       // är stilla, och dess vita och rosa kanter vid fingrarna låg annars kvar som en ram framför handen; korten har röd rygg)
-      M[q] = A[q] < 1 && ((hud(r, g, b) && (andrad || !utskuren)) || (person(r, g, b) && andrad && !(DEKK[q] && r > 100 && Math.min(r, g) - b > 25 && b < 0.65 * g))
+      // (huden räknas också som ändrad där den stilla skon inte var hud och filmen har ändrats något: fingret i skons fönster,
+      // (219, 134, 122), skiljer sig bara 38–48 från kortets röda bakom, (224, 101, 112), och fingertopparna blev lösa klumpar,
+      // avskurna tvärs över, 2026-12-02; under 20 är det brus kring hudens gräns)
+      M[q] = A[q] < 1 && ((hud(r, g, b) && (andrad || !utskuren || (skillnad > 20 && !hud(STILL[o], STILL[o + 1], STILL[o + 2])))) || (person(r, g, b) && andrad && !(DEKK[q] && r > 100 && Math.min(r, g) - b > 25 && b < 0.65 * g))
         || (!rorelse && !utskuren && SKO[q] && !DEKK[q] && kortFarg(r, g, b))
         // (--rygg-ur-filmen: kortet som dras ut ur mynningen följer med ur filmen, med sin röda rygg och vita kant, där filmen
         // har ändrats sedan rutan med den stilla skon och utanför den stilla kortleken, som byts mot vår sko; också där ett
@@ -687,6 +758,14 @@ for await (const f of hallen()) {
     // hör en sådan bildpunkt till handen så mycket som den är hud, så att vårt kort ligger under fingrarna och inte över dem)
     if (DEKK_GULT) for (let q = 0; q < WH; q++) { if (!SKO[q] || M[q] >= 1 || A[q] >= 1 || M2[q] < 0.1) continue; const o = q * 3, del = hudDel(D[o], D[o + 1], D[o + 2], DEKK_GULT);
       if (del) { M[q] = del; if (del < 1) utanGult(o); } }
+    // (--utskuren: på filmens glas (GLAS) står bara det kvar som ligger i en rund fläck om 2 · SMAL + 1 bildpunkter där allt
+    // är dealern, en hand eller ett finger som ligger över glaset åt vilket håll det än pekar; en glaskant i fingrarnas skugga
+    // är smalare och sitter bara fast i fingret. Kortets röda står kvar: kortet som dras ut över glaset syns bara som en smal
+    // remsa så länge resten av det ligger framför kortleken. Efter fingertopparna ovan, som räknar glasets grå som hud mot
+    // kortets röda)
+    if (utskuren) { for (let q = 0; q < WH; q++) OPP[q] = M[q] >= 0.5 ? 1 : 0; avstand(OPP, OPP2);
+      for (let q = 0; q < WH; q++) OPP[q] = OPP2[q] > SMAL ? 0 : 1; avstand(OPP, OPP2);
+      for (let q = 0; q < WH; q++) if (GLAS[q] && OPP2[q] > SMAL + 0.01 && !kortRott(D[q * 3], D[q * 3 + 1], D[q * 3 + 2])) M[q] = 0; }
     lada(M, 1);
     // (--utskuren: i skons område bara det som hänger ihop med dealern utanför det, hans arm, hand och kortet i handen;
     // skons glaskanter och lådans innehåll har ibland skjortans grå och vita och ändras när handen är nära)
@@ -773,8 +852,8 @@ for await (const f of hallen()) {
     // (--utskuren: över en bakgrund B blir bildpunkten dealern gånger m plus B gånger skuggan där dealern inte täcker, alltså
     // täckningen 1 − (1 − m)·s och färgen dealerns gånger m genom täckningen; skuggan ensam är svart och delvis genomskinlig,
     // och det helt genomskinliga är svart, så att inget grönt blöder in när filmen läses mjukt mellan bildpunkterna)
-    // (i skons område ingen skugga: där står scenens egen sko och låda)
-    if (utskuren) { const a = 1 - (1 - m) * (iSko ? 1 : s), o4 = q * 4; if (a < 0.5 / 255) { bild[o4] = bild[o4 + 1] = bild[o4 + 2] = bild[o4 + 3] = 0; continue; }
+    // (i skons område ingen skugga: där står scenens egen sko och låda; men på det som ligger plant, PLAN)
+    if (utskuren) { const a = 1 - (1 - m) * (iSko && !PLAN[q] ? 1 : s), o4 = q * 4; if (a < 0.5 / 255) { bild[o4] = bild[o4 + 1] = bild[o4 + 2] = bild[o4 + 3] = 0; continue; }
       const f = m / a; bild[o4] = Math.round(D[o] * f); bild[o4 + 1] = Math.round(D[o + 1] * f); bild[o4 + 2] = Math.round(D[o + 2] * f); bild[o4 + 3] = Math.round(a * 255); continue; }
     bild[o] = D[o] * m + br * (1 - m); bild[o + 1] = D[o + 1] * m + bg * (1 - m); bild[o + 2] = D[o + 2] * m + bb * (1 - m); }
 
