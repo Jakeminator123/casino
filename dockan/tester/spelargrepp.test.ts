@@ -129,9 +129,11 @@ for (const namn of ['grund','viktor','camila']) {
       };
       for (const [file, frame] of [['bytet-p1-danilo',4], ['bytet-p2-danilo',8.5], ['bytet-p2-danilo',9],
         ['bytet-p2-danilo',12], ['bytet-p4c2-danilo',14], ['bytet-p4c2-danilo',27], ['bytet-p4c2-danilo',33],
-        ['bytet-p7-frasse',5], ['hem-till-bytet-p4-danilo',25.5], ['fler-danilo-dealern-kort-1',30],
+        ['bytet-p7-frasse',5], ['hem-till-bytet-p4-danilo',-2.5], ['fler-danilo-dealern-kort-1',30],
         ['fler-danilo-dealern-kort-1',31]] as const) {
-        const m = las(prefix+file+'.json'), f = bilden(ensam(m,4),frame/m.fps).frame;
+        // (ett minus räknas från rörelsens slut: svansen till bytet är 0,85 s i Jakobs godkända handbyte, nr 310, två och en
+        // halv ruta före bytet; med handen i storleken mellan är den en ruta längre, och ögonblicket är detsamma före bytet)
+        const m = las(prefix+file+'.json'), f = bilden(ensam(m,4),(frame < 0 ? m.frameCount + frame : frame)/m.fps).frame;
         rig.pose({hip:m.hip as Vec3,shoulders:[f.R.s,f.L.s] as [Vec3,Vec3],looks:sub(f.g as Vec3,f.h as Vec3),
           arms:[f.R,f.L].map(h=>({shoulder:h.s as Vec3,elbow:h.e as Vec3,wrist:h.w as Vec3})),hands:[hand(f.R,1),hand(f.L,-1)]});
         rig.root.updateMatrixWorld(true);

@@ -4,10 +4,9 @@
 import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../standarden/space.ts';
 import {LIVE, liveSee} from '../../../standarden/table-live.ts';
 import {arm, turned} from '../../kropp/body.ts';
-import {LIVE_DOLLS, type Doll} from '../../kropp/doll.ts';
+import type {Doll} from '../../kropp/doll.ts';
 import {BALL, jamnVag, smooth, underarmLuft, type Kant} from '../../kropp/lyft.ts';
-import {HK, T, grad, lerp, mitt, punkter, r4, rad, vinkel, type Frame, type Hand} from './smasaker.ts';
-import {axesOf, local} from '../../kropp/hand-pose.ts';
+import {grad, lerp, mitt, punkter, rad, vinkel, type Hand} from './smasaker.ts';
 import {lagpass} from './jamningen.ts';
 import {BALEN, armIBalenAv, balenI, bordetUnder} from '../../kropp/armkontakt.ts';
 export {BALEN, armIBalenAv, balenI, bordetUnder, iBalen, iRullen} from '../../kropp/armkontakt.ts';
@@ -124,63 +123,6 @@ export const naraVinkel = (v: number, nara: number) => v + 2 * Math.PI * Math.ro
  * jämnad. `fast`: vinkeln i första och sista rutan när de är ankare; vägen börjar och slutar då exakt där. För vilken kropp
  * som helst följer armbågen så sin förra ruta, och ett läge i bålen eller genom bordet väljs bara där inget annat finns.
  */
-/**
- * HANDEN INOM HANDLEDEN MOT RÖRELSENS ARMBÅGE (STATUS 2026-12-03: i 92 av grunddockans 395 rörelser stod högerhanden mer
- * än 50° från underarmen, i 4 % av högerns rutor; riggen, dockan/kropp/figure-model.ts WRIST, vrider då tillbaka handen
- * men inte kortet, så att tummen gick i kortet eller lämnade det). Händerna byggs mot en armbåge och rörelsens armbåge väljs
- * sist för hela rörelsen (armbagensVag), där kroppen inte tål att den står så att handen hålls inom leden. Därför böjs
- * handen här sist, mot den armbågen: högst HANDLED_MEST från underarmen. Den vrids kring handleden, och med kortet där handen
- * bär det i luften; där tummen vilar på ett kort som ligger vrids den kring tumtoppen, så att kortet ligger kvar och tummen
- * på det: handleden flyttas då, och armbågen följer med i samma vinkel kring linjen axel–handled. Mellan lägena tonas det
- * efter kortets höjd och tummens avstånd till kortet, så att inget hoppar. En hand som då skulle gå ned i filten lyfts ur
- * den, handleden med (högst LYFT_MEST), och annars vrids den bara så långt den går fri. Samma ruta ger samma svar i varje
- * fil, så att två rörelser som möts i ett ankare möts där.
- */
-export const HANDLED_MEST = 48, LYFT_MEST = 0.025;
-export function inomHandleden(f: Frame, doll: Doll): Frame {
-  const ut: Frame = {...f};
-  for (const [s, sign] of [['R', 1], ['L', -1]] as const) {
-    const l = f[s]; if (!l?.p || !l.e) continue;
-    let p = l.p, w = l.w, e = l.e, kort = f.card;
-    const svang = armbagensSvang(l), forsta = p;
-    for (let varv = 0; varv < 4; varv++) {
-      const fore = unit(sub(w, e)), fram = unit(sub(p[9], p[0])), over = vinkel(fram, fore) - rad(HANDLED_MEST);
-      if (over <= 1e-4) break;
-      const ax = unit(cross(fram, fore)); if (!isFinite(ax[0])) break;
-      // (tummen på ett kort som ligger: kortet nära filten och plant, tumtoppen på det; kortet i handen: i luften nära handflatan)
-      const ligger = kort?.c && kort.n ? ton((0.008 - kort.c[1]) / 0.006) * ton((Math.abs(kort.n[1]) - 0.9) / 0.08) : 0;
-      const tumme = kort?.c && kort.n ? ton((0.016 - (Math.abs(dot(sub(p[4], kort.c), kort.n)) - T / 2 - BALL(4))) / 0.012) * ton((HK / 2 + 0.012 - Math.abs(dot(sub(p[4], kort.c), kort.l))) / 0.01) : 0;
-      const iHanden = kort?.c ? (1 - ligger) * ton((0.14 - length(sub(kort.c, p[9]))) / 0.04) : 0;
-      const pa = lerp(w, p[4], ligger * tumme);
-      // (går handen då ned i filten lyfts den, handleden med, högst LYFT_MEST; annars vrids den bara så långt den går fri)
-      const golv = Math.min(0, overFilten(handAvPunkter(p, sign)));
-      const vrid = (x: number) => { const q = p.map(v => add(pa, turned(sub(v, pa), ax, x))), lyft = golv - overFilten(handAvPunkter(q, sign));
-        return lyft > 0 && lyft <= LYFT_MEST ? q.map(v => add(v, [0, lyft, 0])) : q; };
-      let x = over, ny = vrid(x);
-      if (overFilten(handAvPunkter(ny, sign)) < golv - 1e-6) {
-        let lo = 0, hi = 1; for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (overFilten(handAvPunkter(vrid(over * m), sign)) >= golv - 1e-6) lo = m; else hi = m; }
-        x = over * lo; ny = vrid(x); if (x < 1e-4) break;
-      }
-      if (iHanden > 0 && kort) kort = {...kort, c: add(pa, turned(sub(kort.c, pa), ax, x * iHanden)), l: turned(kort.l, ax, x * iHanden), n: turned(kort.n, ax, x * iHanden)};
-      p = ny; w = ny[0]; e = armbageSvang(l.s, w, svang, doll);
-    }
-    if (p !== forsta) { ut[s] = {...l, e: r4(e), w: r4(w), p: p.map(r4)}; if (kort !== f.card) ut.card = {...kort, c: r4(kort.c), l: r4(unit(kort.l)), n: r4(unit(kort.n))}; }
-  }
-  return ut;
-}
-/** En rörelsefil (frames) eller ett ankare (frame) med varje ruta inomHandleden, för dockan filen säger (doll); det verktyget skriver går hit. */
-export function filenInomHandleden<X>(data: X): X {
-  const d = data as {doll?: string; frames?: Frame[]; frame?: Frame}, doll = d.doll ? LIVE_DOLLS[d.doll] : undefined;
-  if (!doll) return data;
-  return {...data, ...(Array.isArray(d.frames) ? {frames: d.frames.map(f => inomHandleden(f, doll))} : {}), ...(d.frame?.R ? {frame: inomHandleden(d.frame, doll)} : {})};
-}
-const ton = (x: number) => smooth(Math.max(0, Math.min(1, x)));
-const handAvPunkter = (p: Vec3[], sign: number): Hand => { const a = axesOf(p, sign); return {a, w: p[0], S: local(p, a)}; };
-/** Armbågens vinkel kring linjen axel–handled, från rakt nedåt (som armbageSvang räknar den). */
-export const armbagensSvang = (l: {s: Vec3; e: Vec3; w: Vec3}): number => {
-  const line = unit(sub(l.w, l.s)), lod = lodratt(line), d = sub(sub(l.e, l.s), mul(line, dot(sub(l.e, l.s), line)));
-  if (length(d) < 1e-9) return 0; const sida = unit(d); return Math.atan2(dot(cross(line, lod), sida), dot(lod, sida));
-};
 export function armbagensVag(rutor: Armruta[], doll: Doll, kant: Kant, fast: {forsta?: number; sista?: number} = {}): number[] {
   const G = Math.round(360 / VAG.steg), N = rutor.length, val = (v: number) => ((Math.round(grad(v) / VAG.steg) % G) + G) % G;
   const kost = rutor.map(r => armKostnader(r.s, r.w, r.fram, doll, kant, r.bal).map(x => r.vill(x.e) + x.kost));

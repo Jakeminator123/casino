@@ -7,7 +7,7 @@ import {oppnaBartummen, tumstodPaBunten} from '../../kropp/bartumme.ts';
 import {dollFrame, type Doll} from '../../kropp/doll.ts';
 import {axesOf, between, local, nypMedTummen, nypPaKortytan, placed, shapeBetween, swung, type Axes} from '../../kropp/hand-pose.ts';
 import {formAv, stallning} from '../../kropp/handstallningar.ts';
-import {handFaults} from '../../kropp/hand-rule.ts';
+import {handFaults, handensSkala} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {bordetUnder, iRullen} from './armen.ts';
 import {frigoraArmar} from './fria-armar.ts';
@@ -39,6 +39,12 @@ type Bordsklipp = {
     kontakt?:{hand:Sida; topp:number; mot:number; underlag:string}; hand: {R: string; L: string}};
 };
 
+/**
+ * Greppets mått i dockans egen hand (Jakob 2026-12-03, nr 351: handen i tre storlekar): fingerdynans och tumdynans
+ * tjocklek på hennes hud (doll.ts hand.topp, en tiondels millimeter till godo, som greppen var satta för den stora handen:
+ * 6,8 och 8,0 mm) och handens storlek mot den stora (hand-rule.ts handensSkala) för de längder handen sluter om kortkanten.
+ */
+const greppMatt = (d: Doll) => ({dyna: (d.hand?.topp?.finger ?? 0.0067) + 0.0001, tumme: (d.hand?.topp?.thumb ?? 0.0079) + 0.0001, s: d.hand ? handensSkala(d.hand.right) : 1});
 const Sidor: readonly Sida[] = ['R', 'L'];
 const sidorTecken = (s: Sida) => s === 'R' ? 1 : -1;
 const franTill = (t: number, fran: number, till: number) => mjuk((t - fran) / (till - fran));
@@ -211,7 +217,7 @@ function vandEget(o: Underlag, stod = 8): Bordsklipp {
     // Den nedre långkanten följer filten medan den andra hålls i vänstern.
     const c = lyft(sparlage(t), Math.sin(v) * CARD.width / 2);
     const horn = add(add(c, mul(sida, -CARD.width / 2 + 0.006)), mul(lang, -CARD.height / 2));
-    const dyna = 0.0068, franMitt = dyna + CARD.thickness / 2;
+    const dyna = greppMatt(o.docka).dyna, franMitt = dyna + CARD.thickness / 2;
     const finger = (tecken: number): Vec3 => {
       // Dynorna ligger på motsatta sidor, 12 mm isär längs den närmaste
       // kortsidan. Nära plant rullar den undre dynan runt kanten över filten.
@@ -436,12 +442,12 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
   const barBunt = (c: Vec3, antal: number, yaw: number, bild: Barhand = {}): Frame => {
     const {slapper = false, skjuter = 0, tumstod = 0, motLadan = 0, oppnarTummen = 0, vikForeLyftet = 0} = bild;
     const lang: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)], ut = cross(lang, UP);
-    const kant = add(add(c, mul(lang, 0.005)), mul(ut, CARD.width / 2)), dyna = 0.0068;
+    const kant = add(add(c, mul(lang, 0.005)), mul(ut, CARD.width / 2)), {dyna, s: hs} = greppMatt(o.docka);
     // Pekfingret får fäste längs långkanten på filten. När bunten lyfts
     // rullar dynan in under den. Tummen ligger på översta kortets framsida.
     const under = mjuk((c[1] - 0.009) / 0.021);
-    const pekY = Math.max(dyna - c[1], -0.0085) + (gang ? 0 : 0.0014 * franTill(c[1], 0.007, 0.016) * (1-motLadan));
-    const runt = Math.sqrt(Math.max(0, 0.0099**2 - pekY**2));
+    const pekY = Math.max(dyna - c[1], -0.0085 * hs) + (gang ? 0 : 0.0014 * franTill(c[1], 0.007, 0.016) * (1-motLadan));
+    const runt = Math.sqrt(Math.max(0, (0.0099 * hs)**2 - pekY**2));
     const radial = dyna + (runt-dyna)*vikForeLyftet;
     const pek = lyft(add(kant, mul(ut, radial * (1 - under) - 0.002 * under)), pekY);
     // När handflatan följer svepet vilar tummen längre in på översta kortet.
@@ -568,7 +574,7 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
           // Handflatan lyfter över filten när pekfingret kommer runt
           // kortkanten. Låt tumdynan vila kvar på den översta framsidan.
           const p = hand.R.p, mal = [...p[4]] as Vec3;
-          mal[1] += (c[1] + antal * CARD.thickness + 0.008 - mal[1]) * franTill(tumgrepp, 0.5, 1);
+          mal[1] += (c[1] + antal * CARD.thickness + greppMatt(o.docka).tumme - mal[1]) * franTill(tumgrepp, 0.5, 1);
           hand.R = {...hand.R, p: nypPaKortytan(p, mal, sub(p[2], p[1]), c, yaw, CARD.width, CARD.height).map(r4)};
         }
       }

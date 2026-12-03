@@ -9,7 +9,7 @@ import {FINGERS, axesOf, between, local, placed, swung, type Axes} from '../../k
 import {handFaults, thumbBends, TUMME} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, smooth, type Kant} from '../../kropp/lyft.ts';
 import {bortvanda, lyftetsHander} from './handen.ts';
-import {armbageSvang, armbageVinkel, armbagensVag, armIBalenAv, balenI, filenInomHandleden, franMalet, iRullen, lodratt, overBordet} from './armen.ts';
+import {armbageSvang, armbageVinkel, armbagensVag, armIBalenAv, balenI, franMalet, iRullen, lodratt, overBordet} from './armen.ts';
 import {last, tillDjup} from './lyftet.ts';
 import {CASINO, HK, SIDOR, T, WK, clamp01, huvudMot, lerp, median, medianV, mitt, punkter, r4, rad, sha, vinkel, vinkelSkillnad, vridHand, type Frame, type Hand, type Kallnamn, type Kort, type Limb, type Lyft, type Sida} from './smasaker.ts';
 
@@ -20,7 +20,7 @@ type Matning = Lyft & {ankare?: string; lagen?: Lagen; fran?: {ankare: string | 
 type Tider = {leaves: number; vandFran: number; plan: number; ligger: number; vila: number};
 type In = {a1: Pose; a23: Pose; giv?: (lyft: Lyft, kalla: Kallnamn, fil: string) => {frames: Frame[]; hip: Vec3; times: Tider; liftFrom?: number}};
 export type FlerPost = {id: string; fil: string; fran: string; till: string; kalla: Kallnamn; lyft: string; rutor: number; plats?: string; kort?: number};
-const skriv = (fil: string, v: unknown) => writeFileSync(fil, JSON.stringify(filenInomHandleden(v)) + '\n');
+const skriv = (fil: string, v: unknown) => writeFileSync(fil, JSON.stringify(v) + '\n');
 const kortSokvag = (fil: string) => path.relative(CASINO, fil).split(path.sep).join('/');
 const handAv = (l: Limb, sida: Sida): Hand => {
   const a = axesOf(l.p, sida === 'R' ? 1 : -1);
@@ -173,9 +173,10 @@ function paFiltenVidSidan(doll: Doll, l: Limb, h: Hand, fram: Vec3): Hand {
  * sträckte armen till 155° i armbågen för att nå dit, och mer än så i svepet. Handen läggs i stället där en böjd arm lägger
  * den: i riktningen från axeln dit källans hand ligger, med armbågen INSATSVILAN.armbage (grader mellan överarm och
  * underarm), och minst INSATSVILAN.paFilten framför filtens kant (vilan A1: 10 cm); räcker armen inte dit åt sidan vrids
- * riktningen mot rakt fram.
+ * riktningen mot rakt fram. Handen pekar längs underarmen, böjd INSATSVILAN.utat grader mot lillfingret, som en avslappnad
+ * hand på ett bord (aldrig mot tummen).
  */
-const INSATSVILAN = {armbage: 120, paFilten: 0.08};
+const INSATSVILAN = {armbage: 120, paFilten: 0.08, utat: 20};
 function vidLadan(doll: Doll, s: Vec3, lyft: Lyft, y: number): Vec3 {
   const ks = medianV(lyft.frames.map(f => f.R.s)), kw = medianV(lyft.frames.map(f => f.R.w));
   const ua = doll.upperArm, fa = doll.forearm, c = Math.cos(rad(INSATSVILAN.armbage));
@@ -202,10 +203,11 @@ function stillaAnkare(doll: Doll, vila: Pose, lyft: Matning, a1Lyft: Lyft): Pose
     let hand = armMal(doll, l.s, h);
     const malArmbage = medianV(lyft.frames.map(f => f[sida].e)), bal = {R: frame.R.s, L: frame.L.s, hip: vila.hip};
     let th = armbageVinkel(l.s, hand, malArmbage, doll, kantFor(doll), bal);
-    // (högern mot lådan i underarmens riktning längs filten, som i vilan: källans hand pekade 30–40° ut från underarmen,
-    // och på dockans böjda arm blev det en handled knäckt utåt; armbågen väljs om mot den handen)
+    // (högern mot lådan längs underarmen, lätt böjd mot lillfingret, INSATSVILAN.utat: källans hand pekade 30–40° ut från
+    // underarmen, och på dockans böjda arm blev det en handled knäckt utåt; armbågen väljs om mot den handen)
     if (vidSidan) for (let varv = 0; varv < 2; varv++) {
-      hand = armMal(doll, l.s, paFiltenVidSidan(doll, l, hand, sub(hand.w, armbageSvang(l.s, hand.w, th, doll))));
+      const k = kurs(sub(hand.w, armbageSvang(l.s, hand.w, th, doll))) - rad(INSATSVILAN.utat);
+      hand = armMal(doll, l.s, paFiltenVidSidan(doll, l, hand, [Math.sin(k), 0, Math.cos(k)]));
       th = armbageVinkel(l.s, hand, malArmbage, doll, kantFor(doll), bal);
     }
     frame[sida] = armOchHand(doll, l.s, hand, th);

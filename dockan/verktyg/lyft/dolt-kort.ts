@@ -3,7 +3,7 @@ import {add, cross, dot, length, mul, sub, unit, type Vec3} from '../../../stand
 import {arm, turned} from '../../kropp/body.ts';
 import type {Doll} from '../../kropp/doll.ts';
 import {axesOf, between, local, placed} from '../../kropp/hand-pose.ts';
-import {handFaults} from '../../kropp/hand-rule.ts';
+import {handFaults, handensSkala} from '../../kropp/hand-rule.ts';
 import {BALL, formMellan, mjuk} from '../../kropp/lyft.ts';
 import {kortPaPlats, paKortet} from './kortet.ts';
 import {HK, T, UP, WK, clamp01, kortHorn, kortLagst, lerp, r4, type Frame, type Limb} from './smasaker.ts';
@@ -21,7 +21,10 @@ function medHand(docka: Doll, led: Limb, axel: Vec3, handled: Vec3, punkter: Vec
 export function dynansFlytt(p: Vec3[], kort: Frame['card'], vidResning = false): Vec3 {
   const langs = unit(kort.l), ut = mul(unit(kort.n), -1), tvars = unit(cross(kort.n, langs));
   const fingrar = [8, 12, 16, 20];
-  const tillRygg = (j: number, vid: Vec3) => sub(add(paKortet(kort, vid, 0.002), mul(ut, BALL(j) + T / 2)), p[j]);
+  // (kulorna i handens egen storlek, hand-rule.ts handensSkala: den mindre handens dynor ligger an mot ryggen, inte en
+  // stor hands tjocklek från den)
+  const s = handensSkala(p), kula = (j: number) => BALL(j) * s;
+  const tillRygg = (j: number, vid: Vec3) => sub(add(paKortet(kort, vid, 0.002), mul(ut, kula(j) + T / 2)), p[j]);
   // När kortet reser sig kan samma dyna glida en bit längs ryggen. Leta efter
   // närmaste kontakt där hela handen ryms, innan handen måste byta finger.
   if (vidResning) {
@@ -43,9 +46,9 @@ export function dynansFlytt(p: Vec3[], kort: Frame['card'], vidResning = false):
     let intrang = 0;
     p.forEach((q, k) => {
       const ny = add(q, d), relativ = sub(ny, kort.c);
-      intrang = Math.max(intrang, BALL(k) - ny[1]);
-      if (Math.abs(dot(relativ, langs)) <= HK / 2 + BALL(k) && Math.abs(dot(relativ, tvars)) <= WK / 2 + BALL(k)) {
-        intrang = Math.max(intrang, BALL(k) + T / 2 - dot(relativ, ut));
+      intrang = Math.max(intrang, kula(k) - ny[1]);
+      if (Math.abs(dot(relativ, langs)) <= HK / 2 + kula(k) && Math.abs(dot(relativ, tvars)) <= WK / 2 + kula(k)) {
+        intrang = Math.max(intrang, kula(k) + T / 2 - dot(relativ, ut));
       }
     });
     return {d, kostnad: 10 * intrang + length(d)};

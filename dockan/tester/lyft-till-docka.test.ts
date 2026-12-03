@@ -108,6 +108,19 @@ test('i varje rörelse hos varje docka följer armbågen sin förra ruta, och un
   }
 });
 
+test('insatsvilan (A1S): högern vilar mot lådan med armbågen böjd och handen längs underarmen (Jakob 2026-12-03, nr 351: armen nästan rak "ser bara inte normalt ut")', () => {
+  for (const docka of Object.keys(LIVE_DOLLS)) {
+    const {R} = (JSON.parse(readFileSync(path.join(DATA, `ankare-fler-${docka}-a1s.json`), 'utf8')) as {frame: Frame}).frame;
+    const d = (a: number[], b: number[]) => Math.hypot(...a.map((x, k) => x - b[k])), ua = d(R.s, R.e), fa = d(R.e, R.w), sw = d(R.s, R.w);
+    const armbage = Math.acos((ua * ua + fa * fa - sw * sw) / (2 * ua * fa)) * 180 / Math.PI;
+    assert.ok(armbage < 125 && armbage > 100, `${docka}: armbågen ${armbage.toFixed(0)}° (rak arm 180°)`);
+    const kurs = (a: number[], b: number[]) => Math.atan2(b[0] - a[0], b[2] - a[2]) * 180 / Math.PI;
+    let skillnad = Math.abs(kurs(R.e, R.w) - kurs(R.p[0], R.p[9])); if (skillnad > 180) skillnad = 360 - skillnad;
+    assert.ok(skillnad < 20, `${docka}: handen pekar ${skillnad.toFixed(0)}° från underarmen längs filten`);
+    assert.ok(R.w[2] - LIVE.edge[2] >= 0.075, `${docka}: handleden ${((R.w[2] - LIVE.edge[2]) * 100).toFixed(1)} cm in på filten`);
+  }
+});
+
 test('vilan (A1) är Jakobs val B: händerna ligger på filten lika långt från kroppens mitt, fria från dealerns två första kort, och underarmarna ligger an mot rullen', () => {
   for (const [docka, doll] of Object.entries(LIVE_DOLLS)) {
     const f = (JSON.parse(readFileSync(path.join(DATA, `ankare-vila-${docka}.json`), 'utf8')) as {frame: Frame}).frame, mitt = (f.R.s[0] + f.L.s[0]) / 2;
