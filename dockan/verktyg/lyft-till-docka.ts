@@ -1832,10 +1832,6 @@ function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (pl
       const falt = id === 'VAND-EGET' ? {rests: gest.rests ?? frames.findIndex(f => f.card.n[1] > 0.999)} : gest.insamling ? {insamling: gest.insamling} : {};
       const underlag = id === 'VAND-EGET' || id === 'KORT-IN' ? [rel(handfil), handbanor[id].kroppslyft!, kontaktfil] : [];
       const sources = Object.fromEntries(underlag.map(fil => [fil, sha(path.join(CASINO, fil))]));
-      // (markerna: armbågarna som en väg genom rörelsen, nära där bygget ställde dem, som i alla andra rörelser. Den fria
-      // armens armbåge ställdes ruta för ruta medan bålen lutade och hoppade upp till 5 cm på en ruta, plats 7 med
-      // grunddockans hand i storleken mellan, 2026-12-03)
-      if (id === 'MARKER-IN' || id === 'MARKER-UT') armbagarnaJamnt(frames, hip, doll, {vila: true});
       skrivMoment(post, frames, about, falt, underlag.length ? {...made, sources} : made);
     }
   }

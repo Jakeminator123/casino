@@ -111,14 +111,15 @@ _MANNENS = {k: MATT['man']['passa'][k] for k in ('ua', 'fa', 'hand', 'fot', 'fa_
 # få en nivå under, och kvinnor två nivåer under"): byggets mått på handen (matt i bygg_en: handleden till huden längst ut
 # kring långfingrets topp), stor är mannens ANSUR-hand och mellan och liten 94 och 88 % av den. På modellens hud är de 18,9,
 # 17,8 och 16,6 cm från handleden till långfingrets topp. Formen och ytan där kortet tar i handen är desamma i alla tre;
-# bara storleken skiljer. Varje docka säger sin (`handen`): grunddockan, som har en mans kropp, och en man mellan, en kvinna
-# liten (personen/ny_dealer.py skriver docka.handen i personens fil ur hennes utseende i ord).
+# bara storleken skiljer. Varje docka säger sin (`handen`, en person i docka.handen i sin fil; utan den grundens). Jakobs val är
+# grunddockan och en man mellan, en kvinna liten; tills greppen är mätta mot varje storleks hud (STATUS) byggs alla dockor med
+# stor, den hand som insamlingens och handbytets grepp är satta för.
 HANDEN = {'stor': 0.193, 'mellan': 0.1814, 'liten': 0.1698}
 
 # Grunddockan (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers"): en docka
 # för rörelserna från alla dealrar i filmen, med medelvärdet av deras kroppar mätta ur filmen (live-bj/data/kroppar.json,
-# dockor.<dealer>.passa: SAM 3D Body skalad mot filten; läst här, så att måtten har en källa). Handen är mannens form i
-# storleken mellan (HANDEN), och det filmen inte visar (höften, benen och bålens längd: hoft_h,
+# dockor.<dealer>.passa: SAM 3D Body skalad mot filten; läst här, så att måtten har en källa). Handen är mannens, i
+# storleken stor (HANDEN), och det filmen inte visar (höften, benen och bålens längd: hoft_h,
 # kna_h, ht och fot; höftens omkrets MPFB:s egen för mannen) är mannens. Axlarna är smalare än MPFB:s minsta (0,3485 m), så
 # reglagen får gå till dubbla (vikt_max), som för en provdocka med --matt. Längden följer av delarna (langd None).
 def _medel_av_dealrarna(fil):
@@ -136,9 +137,9 @@ def _grunddockan():
     if not fil.is_file():
         return None
     dealrar, medel = _medel_av_dealrarna(fil)
-    return {'grund': 'man', 'langd': None, 'vikt_max': 2.0, 'handen': 'mellan', 'passa': {**_MANNENS, **medel, 'hand': HANDEN['mellan']},
+    return {'grund': 'man', 'langd': None, 'vikt_max': 2.0, 'handen': 'stor', 'passa': {**_MANNENS, **medel, 'hand': HANDEN['stor']},
             'kalla': f'medelvärdet av {" och ".join(dealrar)} mätta ur filmen (live-bj/data/kroppar.json, passa): '
-                     f'{", ".join(f"{n} {v}" for n, v in medel.items())}; handen mannens i storleken mellan (HANDEN); höften, benen och bålens längd mannens'}
+                     f'{", ".join(f"{n} {v}" for n, v in medel.items())}; handen mannens, storleken stor (HANDEN); höften, benen och bålens längd mannens'}
 
 
 _GRUND = _grunddockan()

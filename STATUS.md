@@ -32,19 +32,19 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 
 ## Pågår och nästa steg
 
-- **Handen och insatsvilan** (ditt ord nr 351, 2026-12-03): grunddockan och män får mellan (17,8 cm), kvinnor liten
-  (16,6). Ombygget görs i ett steg med handfelen under Kända brister och insatsvilan (A1S), där armen är nästan rak
-  och handen ser felvänd ut. Sedan byggs alla dockor och rörelser om, och först därefter tas ankarbilder och givar om.
+- **Handens storlekar** (ditt ord nr 351: män mellan 17,8 cm, kvinnor liten 16,6): greppen räknar i handens storlek,
+  men insamlingens tumme är mätt mot den stora handens hud; alla dockor har stor tills den mäts per docka. I insatsvilan
+  vilar högern nu med böjd arm (provet `handen-ombyggd-20261203`). Därefter tas ankarbilder och givar om.
 - **Linh Nguyen** (steg 1–4, inga hårda fel i kroppsprovet): dockan fick grunddockans mått utom huvudets bredd, för
-  de andra skillnaderna låg inom mätningens osäkerhet. Linhs docka får kvinnans hand i ombygget.
+  de andra skillnaderna låg inom mätningens osäkerhet.
 - **Beställningskedjan** (ditt ord 2026-12-03): dockans referensfilm i 24 bilder/s, kortet borta ur dockans tagning när
   handen når nästa ankare, och ankarbilderna gjorda i beställningen så att framtida sekvenser kan beställas genom dem.
 - **4K och HD** (din fullmakt 2026-12-03, "budget hög"): Magnific-uppskalaren i klienten, och samma film i 720p och
   1080p uppskalad till 4K, i ett prov. **Det gröna:** en AI-modell för utskärning prövas mot version 4 på de kända
   felen, med ett rent grönt per kamera ur alla klipp; ett fel som alltid sitter på samma ställe rättas automatiskt.
 - **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
-  det plant, i 8 av grunddockans 63 givar efter handbytet (bland dem plats 4). I de andra ryckte fingrarna, och där är
-  vändningen som förut. Kvar: fler givar, och dealerns egna kort och vändningen (samma fel); görs i handens ombygge.
+  det plant, i 10 av grunddockans 63 givar efter handbytet (bland dem plats 4; 8 före handens ombygge). I de andra
+  ryckte fingrarna, och där är vändningen som förut. Kvar: fler givar, och dealerns egna kort och vändningen.
 - **Klippen:** alla Viktors 239 klipp från kamera 4 finns i utskuren 4 (mjuk kant och skugga), gjorda 2026-12-03 på
   en hyrd maskin (29 minuter, 0,23 USD): tom låda 2, kortborttagningen 3 med kortregeln. Maskinen förstör sig själv vid
   tidsgränsen och efter 10 minuters tystnad (`filmen/klipp-runpod.ts`).
@@ -89,11 +89,10 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 ## Kända brister
 
 - `lyft-kolla` är inte grön för någon docka: armen in i bålen (Frasses givar cirka 2 cm), fingrar i kortet, kortet utan
-  stöd i några rutor, ryck i tummen och kortet där det tas och läggs; kort 3–7 varnar för handledens vinkel.
-- **Händerna** (en underagents mätning 2026-12-03, inte kontrollerad av mig): handläsaren ger ibland handen spegelvänd
-  i djupet (7–8 % av givarnas råa rutor; grunddockans rörelser är skyddade, studions Källsegment inte; rättas i
-  `live-bj/verktyg/lyft.py`), och i 92 av 395 rörelser står högerhanden över 50° mot underarmen, så riggen vrider
-  tillbaka handen men inte kortet (tummen i kortet; rättas i lyftet). Görs ihop med handstorleken, i ett ombygge.
+  stöd i några rutor, ryck i tummen och kortet där det tas och läggs.
+- **Handleden över 50°** i 92 av grunddockans 395 rörelser: riggen vrider tillbaka handen men inte kortet. Armbågen ensam
+  räcker inte (armen i bålen), och en rättning när filen skrivs bröt skarvarna: handens riktning och armbågen bestäms ihop.
+- **Svepet från insatsvilan** går som filmens över till hans vänster med axlarna vridna 49°; väntar på ditt öga i provet.
 - **Dealerns egna kort och vändningen** har samma fel i vändningen som given (inte rättat; underagentens fynd).
 - Kortets väg i handen är en modell efter två spårade givar. Kortplatserna för kort 3–7 följer en regel, inte en mätning.
 - **Persondockan** har grunddockans hand, längd och form. Axlar, armar, bål och huvud tas ur bilderna bara där de

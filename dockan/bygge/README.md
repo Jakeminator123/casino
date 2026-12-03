@@ -62,9 +62,10 @@ blender -b --python-exit-code 1 --python dockan/bygge/bygg_docka.py -- --kon <do
   står i `../../live-bj/README.md`). `--matt <fil> --namn N` bygger en provdocka med måtten i filen över dockans egna,
   och dockan som används står kvar.
 - **Handens storlek** är en av tre (`bygg_docka.py` `HANDEN`, Jakob 2026-12-03): stor, mellan och liten, 18,9, 17,8 och
-  16,6 cm på huden från handleden till långfingrets topp. Grunddockan och en man byggs med mellan, en kvinna med liten
-  (`docka.handen` i personens fil). Ändras storleken byggs modellen om, mäts (`../verktyg/docka-matt.ts`; grunddockans
-  hand står i `../kropp/doll.ts` `GRUNDENS_HAND`, en persons i `../kropp/persondockor.ts`) och rörelserna görs om.
+  16,6 cm på huden från handleden till långfingrets topp. Grunddockan har sin i `MATT`, en person i `docka.handen` i sin
+  fil (annars grundens). Alla dockor är byggda med stor tills greppen är mätta per storlek (`../README.md`). Ändras
+  storleken byggs modellen om, mäts (`../verktyg/docka-matt.ts`: en persons hand i `../kropp/persondockor.ts`;
+  grunddockans är den gemensamma handen `../kropp/doll.ts` `KROPPENS_HAND` så länge hon är stor) och rörelserna görs om.
 - **Källornas egna dockor** (`standarddocka_danilo`, `standarddocka_frasse`) byggdes efter var sin källas kropp innan
   grunddockan fanns. Bygget gör dem inte längre; de sparas som referens och går inte att göra om.
 - **Stolen** (`modeller/stol/dealerstol.*`) gjordes av en modell från Meshy. Råfilen och skriptet som byggde stolen

@@ -14,8 +14,7 @@ GRUND = 'grund'   # en persons docka är grunddockan skalad efter personen (Jako
 # bålen och huvudet. Midjan, höften och benen syns inte vid bordet och är grundens. Handen mäts inte ur bilderna: SAM:s
 # hand är för kort för att vara samma mått som dockans (handleden till långfingrets topp 0,14 m, med fingrarnas leder 0,16,
 # där en man har 0,19), och ingen docka har ännu mätts på båda sätten; SAM:s och MediaPipes hand står i personfilen som
-# data. Handens storlek är en av tre (bygg_docka.py HANDEN): en kvinnas liten, annars grundens (ny_dealer.py steg 1
-# skriver docka.handen ur utseendet i ord).
+# data. Handens storlek är en av tre (bygg_docka.py HANDEN): docka.handen i personens fil, annars grundens.
 PASSAS = ('sw', 'ua', 'fa', 'ht', 'huvud_h', 'huvud_b')
 # Mätningen mot ett facit (2026-11-27): en framställd persons bilder mätta med matt_ur_bilder.py mot samma person mätt på en
 # 3D-figur av henne bredvid mannen. Felet per mått är en undre gräns för osäkerheten: ett mått som skiljer

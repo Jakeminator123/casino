@@ -625,9 +625,11 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
 
 // Avstånd från GLB-tummens verkliga ytterhud till översta kortets ovansida
 // i tolvsamlingen, i mm vid 30 Hz från 16 rutor före släpp. En positiv
-// rest sänker dynan. Personmodellernas gemensamma form har något tjockare hud.
+// rest sänker dynan. Personmodellernas gemensamma form har något tjockare hud. Grundens sista tolv mätta om 2026-12-03,
+// efter att lyftet av insamlingen inte längre tar in händer som MediaPipe läst som den andra handen (live-bj/verktyg/lyft.py
+// own_hand). Tabellerna gäller handens storlek stor (dockan/bygge/bygg_docka.py HANDEN): en annan storlek mäts för sig.
 const tumhudForeSlapp = {
-  grund: [0,-0.47,-1.03,-0.84,-0.47,-0.16,0.30,0.44,0.21,0.48,0.47,0.54,0.57,0.57,0.53,0.55],
+  grund: [0,-0.47,-1.03,-0.84,-0.63,-0.12,0.19,0.28,0.23,0.32,0.46,0.50,0.42,0.32,0.41,0.39],
   person:[0,-0.61,-1.16,-1.01,-0.60,-0.22,0.02,0.05,0.09,0.30,0.31,0.39,0.39,0.39,0.39,0.38],
 };
 

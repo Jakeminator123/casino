@@ -58,10 +58,13 @@ const BONES_STOR: {finger: number; a: number; b: number; r: number}[] = FINGERS.
 /** Handloven till långfingrets knoge på den stora handen (stor, den gemensamma handen doll.ts KROPPENS_HAND), meter. */
 export const HANDENS_LANGD_STOR = 0.107;
 /**
- * Handens storlek mot den stora handens (stor 1, mellan 0,94, liten 0,88; dockan/bygge/bygg_docka.py HANDEN), ur handens
- * egna punkter: handloven till långfingrets knoge. DRAWN, APART och kulorna (kropp/lyft.ts BALL) är den stora handens.
+ * Handens storlek mot den stora handens, en av de tre (stor 1, mellan 0,94, liten 0,88; dockan/bygge/bygg_docka.py HANDEN):
+ * den närmaste av dem till handens egna punkter, handloven till långfingrets knoge (så att avrundningen av en rörelses
+ * punkter aldrig ändrar den). DRAWN, APART och kulorna (kropp/lyft.ts BALL) är den stora handens.
  */
-export const handensSkala = (p: Vec3[]) => Math.min(1, length(sub(p[9], p[0])) / HANDENS_LANGD_STOR);
+export const HANDENS_SKALOR = [1, 0.94, 0.88];
+export const handensSkala = (p: Vec3[]) => { const x = length(sub(p[9], p[0])) / HANDENS_LANGD_STOR;
+  return HANDENS_SKALOR.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a); };
 /** The least distance between two segments. */
 const segmentGap = (p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) => {
   const clamp = (x: number) => Math.max(0, Math.min(1, x)), d1 = sub(q1, p1), d2 = sub(q2, p2), r0 = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r0), c = dot(d1, r0), b = dot(d1, d2), den = a * e - b * b;

@@ -155,10 +155,11 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
 `kropp/figure-model.ts` letar efter; måtten står i `LIVE_DOLLS` och mäts på modellen med `verktyg/docka-matt.ts`.
 
 - **Handen har tre storlekar** (Jakob 2026-12-03, nr 351): stor 18,9 cm, mellan 17,8 och liten 16,6 från handleden till
-  långfingrets topp (`bygge/bygg_docka.py` `HANDEN`). Grunddockan och en man har mellan, en kvinna liten
-  (`../personen/ny_dealer.py` steg 1 skriver `docka.handen` i personens fil). Formen och var kortet tar i handen är
-  desamma i alla tre: varje docka har den gemensamma handens former på sin modells ben (`kropp/doll.ts` `KROPPENS_HAND`,
-  `GRUNDENS_HAND`, `persondockor.ts` `hand`), och rörelserna läggs på den.
+  långfingrets topp (`bygge/bygg_docka.py` `HANDEN`; en person kan ha sin i `docka.handen`). Hans val är grunddockan och
+  en man mellan, en kvinna liten. Greppen räknar i handens egen storlek (`kropp/hand-rule.ts` `handensSkala`: fingrarnas
+  tjocklek och avstånd, dynorna och kulorna; insamlingens dyna och tumme ur dockans `hand.topp`), men insamlingens tumme
+  är kalibrerad ruta för ruta mot den stora handens hud (`verktyg/lyft/bordsgester.ts` `tumhudForeSlapp`). Därför är alla
+  dockor byggda med stor tills den mäts per docka (STATUS).
 
 - **Standardgiven är Danilos** (Jakob 2026-11-30: "Danilos giv [är] standard för den giv som ges idag"): grunddockans
   giv bygger på hans. Hans giv är förvalet för varje kortplats (`samling-<docka>.json`, `standard` och `forval`;
