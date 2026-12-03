@@ -1649,6 +1649,120 @@
         "at": "2026-12-03T03:01:27.815Z"
       },
       "read": "2026-12-03T03:01:27.815Z"
+    },
+    {
+      "id": 394,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "08-saloonen.png",
+      "choice": null,
+      "text": "Jag akn ej detta faktist. en om ljuset kommer baifrån, ska inte skugor falla annorlunda då?",
+      "at": "2026-12-03T03:27:25.678Z",
+      "answer": {
+        "text": "Ja. Ljus bakifrån gör framsidan mörkare, ger en ljus kant längs håret och axlarna och lägger skuggorna på filten mot kameran. Rättningen i dag ändrar bara nivå, färg och en mjuk skillnad mellan vänster och höger; skuggorna i själva filmen kommer från dockstudions ljus framifrån och flyttar sig inte. Nästa steg: när rummets huvudljus står bakom dealern görs framsidan mörkare och kanten ljus (scenen har ett kantljus för det), och för ett favoritrum kan dockan filmas i rummets eget ljus från början, så att skuggorna blir rätt.",
+        "at": "2026-12-03T04:21:03.661Z"
+      },
+      "read": "2026-12-03T04:21:03.661Z"
+    },
+    {
+      "id": 395,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "09-ansiktena-i-narbild.png",
+      "choice": null,
+      "text": "SÄkert bra som förval, men bäst vore ju om förval valdes utifrån kunskap om juset och vilkar av ljuset samt skuggor",
+      "at": "2026-12-03T03:27:53.341Z",
+      "answer": {
+        "text": "Ja, förvalet ska räknas ur rummets ljus: hur långt rummets huvudljus står från dockstudions (riktning, styrka, färg) avgör hur mycket som rättas, och där filmens egna skuggor skulle säga emot rättas det mindre. Det läggs som nästa steg för ljuset.",
+        "at": "2026-12-03T04:21:04.627Z"
+      },
+      "read": "2026-12-03T04:21:04.627Z"
+    },
+    {
+      "id": 396,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "07-balsalen.png",
+      "choice": null,
+      "text": "Jag akn ej detta faktist",
+      "at": "2026-12-03T03:28:07.896Z"
+    },
+    {
+      "id": 397,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "04-las-vegas.png",
+      "choice": null,
+      "text": "Jag akn ej detta faktist",
+      "at": "2026-12-03T03:28:14.683Z"
+    },
+    {
+      "id": 398,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "05-sallskapsrummet.png",
+      "choice": null,
+      "text": "Jag akn ej detta faktist",
+      "at": "2026-12-03T03:28:20.632Z"
+    },
+    {
+      "id": 399,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "06-venedig.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T03:28:27.781Z"
+    },
+    {
+      "id": 400,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "02-spelhallen.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T03:28:36.556Z"
+    },
+    {
+      "id": 401,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "03-monaco-natt.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T03:28:42.927Z"
+    },
+    {
+      "id": 402,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": "01-3d-salongen.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T03:28:51.853Z"
+    },
+    {
+      "id": 403,
+      "proof": "linh-dockan-20261203",
+      "file": "03-grunddockan-och-linh-i-handbytet.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T04:11:02.484Z"
+    },
+    {
+      "id": 404,
+      "proof": "linh-dockan-20261203",
+      "file": "02-grunddockan-och-linh-vid-skon.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T04:11:05.090Z"
+    },
+    {
+      "id": 405,
+      "proof": "linh-dockan-20261203",
+      "file": "04-grunddockan-och-linh-fran-sidan.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T04:11:06.805Z"
+    },
+    {
+      "id": 406,
+      "proof": "linh-dockan-20261203",
+      "file": null,
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T04:11:08.318Z"
     }
   ]
 }

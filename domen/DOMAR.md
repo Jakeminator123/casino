@@ -199,7 +199,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - De målade bakgrunderna (`../filmen/MALAT-RUM.md`), version 1 och 2, är "mycket bra och rejäla kandidater som
   favoriter av bakgrunder" (2026-12-03).
 - Ljuset på den utskurna dealern följer rummet han sätts in i: ett mörkt rum tonar ned honom, och ljus från ett annat
-  håll i rummet lyser honom därifrån (2026-12-03).
+  håll i rummet lyser honom därifrån (2026-12-03). Kommer ljuset bakifrån ska skuggorna falla annorlunda, och hur mycket
+  som rättas ska väljas ur kunskap om rummets ljus, dess riktning och skuggorna (nr 394, 395). Rättningen som förval:
+  Bra i 3D-salongen, Spelhallen, Monaco natt och Venedig (nr 399–402).
 - Ett fel som alltid sitter på samma ställe, som i utskärningen, rättas av ett steg som görs automatiskt (2026-12-03).
 
 ## Öppna frågor
