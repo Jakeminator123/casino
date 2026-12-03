@@ -60,27 +60,29 @@ function sandbox() {
 type Call = {name: string; what: string; expectCredits: number; ut: string; efter?: string; body: {promptText: string; promptImage?: {uri: string; position: string}[]}};
 type Cost = {krediter: Record<string, number>; ordning: string[]; anrop: {fil: string; sort: string}[]; laggs_forst?: string[]; forra_omgangen: Record<string, string | null> | null; kamera?: {namn: string; om: string}};
 
-const GIV = [['skon-till-bytet', 'A2.3', 'A2M'], ['bytet-till-platsen', 'A2M', 'A3P4C1'], ['handen-hem', 'A3P4C1', 'A2.3 med kortet']];
-const REST = [['vilan-till-skon', 'A1', 'A2.3'], ...GIV, ['skon-till-vilan', 'A2.3 med kortet', 'A1 med kortet']];
+const REST = [['vilan-till-skon', 'A1', 'A2.3'], ['skon-till-bytet', 'A2.3', 'A2M'], ['bytet-till-platsen', 'A2M', 'A3P4C1'], ['platsen-till-vilan', 'A3P4C1', 'A1 igen']];
+const TOM = {paFilten: [], iHanden: 0, iSlasken: 0};
 /**
- * A round as steg 5 leaves it (dockans-rutor.json, the motion and the doll's frames), the sequence from rest to rest as five
- * clips, filmed through `camera`: a round through another camera than the live table's says so (kamera), says where the doll
+ * A round as steg 5 leaves it (dockans-rutor.json with the cards as a layer, the motion and the doll's frames), the sequence
+ * from rest to rest as four clips, filmed through `camera`: a round through another camera than the live table's says so (kamera), says where the doll
  * looks at rest as that camera sees it (blick_i_vilan), and how much of the card in the shoe's mouth it sees (kortet_syns).
- * The doll's frames are the same pictures whatever the camera, so that a comparison between two rounds would pass.
+ * The doll's frames are the same pictures whatever the camera, so that a comparison between two rounds would pass, and rest
+ * again is the same picture as rest.
  */
 function round(t: ReturnType<typeof sandbox>, dir: string, camera?: 'plats1') {
-  const n = 150, anchors = [['A1', 0, 'a1.png'], ['A2.3', 25, 'start.png'], ['A2M', 54, 'a2m.png'], ['A3P4C1', 68, 'a3p4c1.png'], ['A2.3 med kortet', 106, 'sista.png'], ['A1 med kortet', n - 1, 'a1-kort.png']] as [string, number, string][];
+  const n = 150, anchors = [['A1', 0, 'a1.png', 'A1', TOM], ['A2.3', 25, 'start.png', 'A2.3', TOM], ['A2M', 54, 'a2m.png', 'A2M', {...TOM, iHanden: 1}], ['A3P4C1', 68, 'a3p4c1.png', 'A3P4C1', {...TOM, paFilten: ['P4.C1']}],
+    ['A1 igen', n - 1, 'a1-igen.png', 'A1', TOM]] as [string, number, string, string, object][];
   const at = Object.fromEntries(anchors.map(([name, frame]) => [name, frame]));
-  for (const [, frame] of anchors) t.put(`${dir}/docka-ruta-${String(frame).padStart(2, '0')}.png`, png(40 + frame));
+  for (const [name, frame] of anchors) t.put(`${dir}/docka-ruta-${String(frame).padStart(2, '0')}.png`, png(40 + (name === 'A1 igen' ? 0 : frame)));
   t.put(`${dir}/rorelse.json`, JSON.stringify({frameCount: n, frames: Array.from({length: n}, () => ({card: {c: [0, 0.05, -1], l: [0, 0, 1], n: [0, 0.6, 0.8]}}))}));
-  t.put(`${dir}/dockans-rutor.json`, JSON.stringify({lage: 'ankarklipp', giv: 'lyft-vera-p4-danilo', ...(camera ? {kamera: camera, blick_i_vilan: {grader: 50, at: 'left'}} : {}), rutor: n, fps: 30, rygg: 'rod', tider: {meet: 54, ligger: 68},
+  t.put(`${dir}/dockans-rutor.json`, JSON.stringify({lage: 'ankarklipp', giv: 'lyft-vera-p4-danilo', ...(camera ? {kamera: camera, blick_i_vilan: {grader: 50, at: 'left'}} : {}), rutor: n, fps: 30, rygg: 'rod', kortlager: true, tider: {meet: 54, ligger: 68},
     sekvens: {rorelser: ['lyft-vera-till-skon', 'lyft-vera-p4-danilo', 'lyft-vera-hem'], borjar: [0, 25, 106]},
-    bilder: anchors.map(([ankare, ruta, ut]) => ({ankare, ruta, ut, fil: `docka-ruta-${String(ruta).padStart(2, '0')}.png`, text: `Pose ${ankare}.`, kortet: 'The card.', kortet_syns: ruta < 54 ? (camera ? 0.07 : -0.63) : 0.5})),
-    steg: REST.map(([namn, fran, till], i) => ({nr: i + 1, namn, fran, till, dockrutor: [at[fran], at[till]], gor: `Step ${namn}.`, rutor_i_steget: at[till] - at[fran] + 1, ref: `ref-${i + 1}-${namn}.mp4`, ref_rutor: 90, ref_s: 3, stilla_fore: 5, stilla_efter: 5,
+    bilder: anchors.map(([ankare, ruta, ut, schema, bord]) => ({ankare, schema, bord, ruta, ut, fil: `docka-ruta-${String(ruta).padStart(2, '0')}.png`, text: `Pose ${ankare}.`, kortet: 'The card.', kortet_syns: ruta < 54 ? (camera ? 0.07 : -0.63) : 0.5})),
+    steg: REST.map(([namn, fran, till], i) => ({nr: i + 1, namn, fran, till, dockrutor: [at[fran], at[till]], gor: `Step ${namn}.`, rutor_i_steget: at[till] - at[fran] + 1, ref: `ref-${i + 1}-${namn}.mp4`, ref_fps: 24, ref_rutor: 72, ref_s: 3, stilla_fore: 5, stilla_efter: 5,
       ...(namn.includes('vilan') ? {huvud: 'She looks up.', kortet: 'No card is drawn.'} : {})}))}));
 }
 const pictures = (c: Cost) => c.anrop.filter(x => x.sort === 'ankarbild').map(x => path.basename(x.fil, '.json'));
-const SIX = ['a23', 'a23-kort', 'a3', 'a2m', 'a1', 'a1-kort'];
+const FOUR = ['a23', 'a3', 'a2m', 'a1'];
 
 test('--kamera takes the live table\'s camera or another seat\'s, and belongs to --ankarklipp', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
   const t = sandbox();
@@ -111,10 +113,10 @@ test('steg 6 reads the round\'s camera, writes the calls for it, and refuses a -
     // (a round through seat 1's camera: the calls say that camera's view, without the command saying it again)
     const dir = `${ROUND}/plats1`; round(t, dir, 'plats1'); t.calls6('--omgang', 'plats1');
     const {all, cost} = t.calls(dir);
-    assert.deepEqual(pictures(cost), SIX);
-    for (const x of Object.values(all)) assert.match(x.what, /vid livebordet i nyckelfärgerna, sedd genom plats 1:s kamera, som/);
+    assert.deepEqual(pictures(cost), FOUR);
+    for (const x of Object.values(all)) assert.match(x.what, /vid livebordet i nyckelfärgerna, med korten som ett lager i dockans tagning, sedd genom plats 1:s kamera, som/);
     assert.match(all.a23.body.promptText, /seen from the players' side, from about 45 degrees to her left of straight in front and from well above, so that/);
-    for (const x of ['a23-kort', 'a3', 'a2m', 'a1', 'a1-kort']) assert.match(all[x].body.promptText, /^Edit the first image: a photograph of a casino dealer at a green-screen table, seen from about 45 degrees to her left of straight in front and from well above[,;]/, x);
+    for (const x of ['a3', 'a2m', 'a1']) assert.match(all[x].body.promptText, /^Edit the first image: a photograph of a casino dealer at a green-screen table, seen from about 45 degrees to her left of straight in front and from well above[,;]/, x);
     // (from the seat by the shoe the camera sees the card in its mouth edge-on: no call says a red back shows there)
     for (const [x, c] of Object.entries(all)) assert.doesNotMatch(c.body.promptText, /red back in its mouth|A red card shows in the mouth/, x);
     assert.match(all.a23.body.promptText, /with its deck of cards in it exactly as the first image shows it, and the small clear plate on the felt at its mouth\./);
@@ -122,7 +124,7 @@ test('steg 6 reads the round\'s camera, writes the calls for it, and refuses a -
     // (at rest the doll looks at the live table's camera, past this one)
     assert.match(all.a1.body.promptText, /her face, now raised and turned about 50 degrees away from the camera, toward the left of the picture, as the mannequin's head is, is the face in the third image/);
     assert.match(all['klipp-2'].efter ?? '', /efterarbetet \(steg 7\) känner bara livebordets kamera och finns inte för en omgång genom plats 1:s kamera/);
-    assert.equal(cost.kamera?.namn, 'plats1'); assert.match(cost.kamera?.om ?? '', /tas bara ur en tidigare omgång genom samma kamera/);
+    assert.equal(cost.kamera?.namn, 'plats1'); assert.match(cost.kamera?.om ?? '', /tas bara ur dess bibliotek och ur en tidigare omgång genom samma kamera/);
     t.calls6('--omgang', 'plats1', '--kamera', 'plats1');
     assert.deepEqual(t.calls(dir), {all, cost}, 'saying the round\'s own camera changes nothing');
     for (const k of ['spel', 'plats4', 'plats7']) { const r = t.run('--ankarklipp', '--steg', '6', '--omgang', 'plats1', '--kamera', k);
@@ -135,12 +137,12 @@ test('an anchor picture is never taken from a round through another camera, thou
   try {
     // (the round through the live table's camera has every picture made; the round through seat 1's has the same frames of the doll)
     round(t, ROUND); t.calls6();
-    for (const f of ['a1.png', 'start.png', 'a2m.png', 'a3p4c1.png', 'sista.png', 'a1-kort.png']) { t.put(`${ROUND}/ut/${f}`); t.put(`${ROUND}/ut/k-${f}`); }
+    for (const f of ['a1.png', 'start.png', 'a2m.png', 'a3p4c1.png']) { t.put(`${ROUND}/ut/${f}`); t.put(`${ROUND}/ut/k-${f}`); }
     const dir = `${ROUND}/plats1`; round(t, dir, 'plats1'); t.calls6('--omgang', 'plats1');
     const {all, cost} = t.calls(dir);
-    assert.deepEqual(pictures(cost), SIX, 'every picture is ordered for the new camera');
+    assert.deepEqual(pictures(cost), FOUR, 'every picture is ordered for the new camera');
     assert.equal(cost.laggs_forst, undefined);
-    assert.deepEqual([cost.krediter.ankarbilder, cost.krediter.A_alla], [51, 51 + 5 * 85]);
+    assert.deepEqual([cost.krediter.ankarbilder, cost.krediter.A_alla], [35, 35 + 4 * 85]);
     for (const c of Object.values(all)) for (const p of c.body.promptImage ?? []) assert.match(p.uri, new RegExp(`^\\$file:${dir}/ut/`), 'the clips read this round\'s own pictures');
     assert.equal(cost.forra_omgangen?.mapp, null);
     assert.match(cost.forra_omgangen?.A1 ?? '', /ingen tidigare omgång genom plats 1:s kamera har en bild av A1/);
@@ -155,14 +157,14 @@ test('a later round takes its anchor pictures from the round through its own cam
     round(t, `${ROUND}/plats1-igen`, 'plats1'); t.calls6('--omgang', 'plats1-igen');
     const again = t.calls(`${ROUND}/plats1-igen`);
     assert.deepEqual(pictures(again.cost), [], 'no picture is ordered twice for the same camera');
-    assert.deepEqual(again.cost.laggs_forst, SIX.map(x => `${ROUND}/plats1/anrop/${x}.json`));
+    assert.deepEqual(again.cost.laggs_forst, FOUR.map(x => `${ROUND}/plats1/anrop/${x}.json`));
     assert.equal(again.cost.forra_omgangen?.mapp, `${ROUND}/plats1`);
     assert.deepEqual(again.all['klipp-1'].body.promptImage?.map(p => p.uri), [`$file:${ROUND}/plats1/ut/k-a1.png`, `$file:${ROUND}/plats1/ut/k-start.png`]);
     // (and a new round through the live table's camera reads the live table's round, though seat 1's rounds are newer)
     round(t, `${ROUND}/live-igen`); t.calls6('--omgang', 'live-igen');
     const live = t.calls(`${ROUND}/live-igen`);
     assert.deepEqual(pictures(live.cost), []);
-    assert.deepEqual(live.cost.laggs_forst, SIX.map(x => `${ROUND}/anrop/${x}.json`));
+    assert.deepEqual(live.cost.laggs_forst, FOUR.map(x => `${ROUND}/anrop/${x}.json`));
     assert.deepEqual(live.all['klipp-1'].body.promptImage?.map(p => p.uri), [`$file:${ROUND}/ut/k-a1.png`, `$file:${ROUND}/ut/k-start.png`]);
   } finally { t.done(); }
 });
@@ -197,7 +199,7 @@ print(json.dumps({'kameror': k, 'vyn': {n: g['vyn'](k[n]) for n in k},
                   'syns': {n: g['kanten_mot'](fall['staende']['card'], k[n]) for n in k},
                   'skon': {n: g['kortet_i_skon'](fall['skon'], k[n]) for n in k},
                   'blick': {n: g['blicken'](fall['vilan'], k[n]) for n in k},
-                  'vilan': {n: g['ankarets_text']({'frames': [fall['vilan']]}, {'ankare': 'A1', 'ruta': 0}, k[n])['text'] for n in k}}))
+                  'vilan': {n: g['ankarets_text']({'frames': [fall['vilan']]}, {'ankare': 'A1', 'schema': 'A1', 'bord': {'paFilten': []}, 'ruta': 0}, k[n])['text'] for n in k}}))
 `;
 type V3 = [number, number, number];
 type Eye = {namn: string; position: V3; bort: V3; hoger: V3; fran_grader: number};

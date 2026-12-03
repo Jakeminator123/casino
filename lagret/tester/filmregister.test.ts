@@ -11,7 +11,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {rorelsensMarke} from '../../dockan/editor/tagning.ts';
-import {allaFilmregister, arAktuell, bedomningAv, katalogAv, klassAv, lasFilmregister, lasKatalog, provaRegister, registretsFil, sekvensAv, sekvenser, skrivFilmregister, skrivsFel, somText, valjKlipp,
+import {allaFilmregister, arAktuell, bedomningAv, katalogAv, klassAv, lasFilmregister, lasKatalog, provaRegister, registretsFil, sekvensAv, sekvenser, skrivFilmregister, skrivsFel, somText, sparaAnkarbild, valjKlipp,
   type Bedomning, type Klipp, type OriginalNu, type Register} from '../filmregister.ts';
 import {CASINO, anvandningAv, pekarTexter} from '../karta.ts';
 import {fraga} from '../radera.ts';
@@ -174,6 +174,25 @@ test('the writer writes the whole text under the lock, refuses a register that d
   const ider = JSON.parse(readFileSync(fil, 'utf8')).rader.map((r: {id: string}) => r.id);
   assert.ok(ider.includes('a1-ett') && ider.includes('a1-tva'), 'one writer at a time: neither write is lost');
   await assert.rejects(skrivFilmregister('Viktor Berg', 'plats4', r => r, s.root), (e: unknown) => e instanceof StoreError && e.status === 400);
+});
+
+test('an anchor picture is saved with the doll\'s frame it was made from and its base expression, replaced under its id with his word kept, and a bad one is refused', async (t) => {
+  const s = sandlada(); t.after(s.klar);
+  const fil = path.join(s.root, registretsFil('viktor-berg', 'plats4'));
+  await skrivFilmregister('viktor-berg', 'plats4', () => giltigt(), s.root);
+  const rad = {slag: 'ankarbild' as const, id: 'ny-dealer-a23-0123456789', ankare: 'A2.3', fil: 'filmen/bibliotek/viktor-berg/plats4/ny-dealer-a23-0123456789.png', sha256: SHA('e'),
+    order: 'viktor-ny-dealer-a23-0123456789', krediter: 10, bord: bord(), docka: 'filmen/bibliotek/viktor-berg/plats4/ny-dealer-a23-0123456789.docka.png', min: 'allvarlig'};
+  await sparaAnkarbild('viktor-berg', 'plats4', rad, s.root);
+  const rader = () => JSON.parse(readFileSync(fil, 'utf8')).rader as Record<string, unknown>[];
+  assert.deepEqual(rader().at(-1), rad);
+  assert.deepEqual(Object.keys(rader().at(-1)!), ['slag', 'id', 'ankare', 'fil', 'sha256', 'order', 'krediter', 'bord', 'docka', 'min'], 'the fields in the form\'s order');
+  // (his word on the row stays when the picture under the same id is saved again)
+  await skrivFilmregister('viktor-berg', 'plats4', r => ({rader: r.rader.map(x => x.id === rad.id ? {...x, omdome: [367]} : x)}), s.root);
+  await sparaAnkarbild('viktor-berg', 'plats4', {...rad, sha256: SHA('f')}, s.root);
+  assert.deepEqual([rader().filter(x => x.id === rad.id).length, rader().at(-1)!.sha256, rader().at(-1)!.omdome], [1, SHA('f'), [367]]);
+  for (const [fel, ord] of [[{min: 'Vänlig Min'}, /min ska vara grundminens namn/], [{docka: '../utanfor.png'}, /docka:/], [{docka: 'live-bj/rutor/a.png'}, /riktiga människor/]] as [object, RegExp][])
+    await assert.rejects(sparaAnkarbild('viktor-berg', 'plats4', {...rad, ...fel}, s.root), (e: unknown) => e instanceof StoreError && e.status === 422 && ord.test(e.message));
+  await assert.rejects(sparaAnkarbild('viktor-berg', 'plats4', {...rad, id: 'film-1'}, s.root), (e: unknown) => e instanceof StoreError && e.status === 409);
 });
 
 test('his choice stands on the clip: one förval per sekvens, a variant is kept, and a new förval makes the old one a variant', async (t) => {

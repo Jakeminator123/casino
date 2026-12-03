@@ -182,9 +182,12 @@ type Skylt = {fran: number; till: number; text: string};
  * Det en inspelning kan ta utöver kamerorna och delarna: `namn` är klippets namn i stället för rörelsens (kameran och
  * dockan läggs till), `stilla` sekunder spelar in dockan stilla där tidslinjen står medan bara uttrycken går (från 0),
  * `rutor` tar bara de rutorna av delarna (i den fart som är ställd), `skyltar` skriver en text i bilden, och `foljAnsiktet` låter den fria kameran följa ansiktet i varje ruta, så många
- * meter från dess mitt (som nara('ansikte', från)), så att en min syns nära också medan han rör sig.
+ * meter från dess mitt (som nara('ansikte', från)), så att en min syns nära också medan han rör sig. `bildtakt` är filmens
+ * bilder per sekund i stället för rörelsens (standarden/README.md, Bildtakt, filmen: dockans film till filmmodellen i 24):
+ * rutorna ligger då jämnt i tiden från delarnas början till deras slut, så många som närmast ger den takten, och den första
+ * och den sista är exakt delarnas början och slut. Med `rutor` räknas de i den takten.
  */
-type Inspelningsval = {namn?: string; stilla?: number; skyltar?: Skylt[]; foljAnsiktet?: V3; rutor?: [number, number]};
+type Inspelningsval = {namn?: string; stilla?: number; skyltar?: Skylt[]; foljAnsiktet?: V3; rutor?: [number, number]; bildtakt?: number};
 declare global { interface Window { editor: Api } }
 const api: Api = {ready: false} as Api; window.editor = api;
 
@@ -1150,10 +1153,15 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   if (!kameror.length || kameror.some(k => somKamera(k) !== 'spel')) throw Error('Nya inspelningar görs från kamera 4.');
   spela(false); kameror = ['spel'];
   if (val.namn !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(val.namn)) throw Error(`Klippets namn ${val.namn} går inte: små bokstäver, siffror och bindestreck.`);
+  if (val.bildtakt !== undefined && !(Number.isFinite(val.bildtakt) && val.bildtakt >= 1 && val.bildtakt <= 120)) throw Error('Bildtakten är bilder per sekund, 1–120.');
+  // Filmens bilder per sekund: rörelsens (30), eller den som sägs (val.bildtakt, 24 för filmmodellen).
+  const fps = val.bildtakt ?? foljd.fps, egenTakt = fps !== foljd.fps;
   // Stilla: dockan står där tidslinjen står, och bara uttrycken går, på sin egen klocka från 0.
-  const stilla = val.stilla && val.stilla > 0 ? Math.round(val.stilla * foljd.fps) : 0;
+  const stilla = val.stilla && val.stilla > 0 ? Math.round(val.stilla * fps) : 0;
   const a = tak.delar[forst], b = tak.delar[sist]; if (!stilla && (!a || !b || sist < forst)) throw Error('Det finns ingen sådan del att spela in.');
-  const [fran, till] = stilla ? [0, stilla - 1] : val.rutor ? [Math.max(Math.round(a.fran * foljd.fps), val.rutor[0]), Math.min(Math.round(b.till * foljd.fps), val.rutor[1])] : [Math.round(a.fran * foljd.fps), Math.round(b.till * foljd.fps)], antal = (till - fran + 1) * kameror.length;
+  // (i en egen takt ligger rutorna jämnt från delarnas början till deras slut, båda exakta: tidAv(i) är rutans tid i filmen)
+  const N = stilla || !egenTakt ? 0 : Math.max(1, Math.round((b.till - a.fran) * fps)), tidAv = (i: number) => N ? a.fran + i * (b.till - a.fran) / N : i / fps;
+  const [fran, till] = stilla ? [0, stilla - 1] : N ? [Math.max(0, val.rutor?.[0] ?? 0), Math.min(N, val.rutor?.[1] ?? N)] : val.rutor ? [Math.max(Math.round(a.fran * fps), val.rutor[0]), Math.min(Math.round(b.till * fps), val.rutor[1])] : [Math.round(a.fran * fps), Math.round(b.till * fps)], antal = (till - fran + 1) * kameror.length;
   const delnamn = OMFANG().find(o => o.varde === `${forst}-${sist}`)?.namn ?? `del-${forst + 1}-${sist + 1}`;
   const före = {tid, kamera, ur, lins, pos: camera.position.clone(), mot: orbit.target.clone()}, klara: Klipp[] = [], text = $('#laddar'), status = $('#inspela-status');
   const post = async <X>(url: string, body: BodyInit | null): Promise<X> => { const r = await fetch(url, {method: 'POST', body}); if (!r.ok) throw Error(`Inspelningen stannade: ${(await r.text()).slice(0, 300)}`); return r.json() as Promise<X>; };
@@ -1162,7 +1170,7 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
   // över varandra. (en annan kropp på prov, ?modell=, får sitt namn i klippet: live-<rörelsen>-modell-<namnet>; ett långt
   // namn kortas till 80 tecken och ett kännetecken av hela, så att filens namn står sig: servern tar högst 120)
   const modell = /^[a-z0-9_]+$/.test(query.get('modell') ?? '') ? `-modell-${query.get('modell')!.replace(/_/g, '-')}` : '';
-  const filmen = (k: Kamera) => filmnamn({tagning: oppen?.namn ?? null, rorelse: `${NAMN}${modell}`, del: stilla ? 'stilla' : delnamn, eget: val.namn, kamera: KAMERANAMN(k), docka: DOCKA, nyckel: UTSEENDE === 'nyckel', slask: NYCKELSLASK, kortlager: KORTLAGER});
+  const filmen = (k: Kamera) => filmnamn({tagning: oppen?.namn ?? null, rorelse: `${NAMN}${modell}`, del: stilla ? 'stilla' : delnamn, eget: val.namn, kamera: KAMERANAMN(k), docka: DOCKA, nyckel: UTSEENDE === 'nyckel', slask: NYCKELSLASK, kortlager: KORTLAGER, ...(egenTakt ? {bildtakt: fps} : {})});
   const skylt = (t: number) => val.skyltar?.find(s => t >= s.fran && t < s.till)?.text ?? '';
   // Panelen, tidslinjen, kameran och pilarna står still under inspelningen: inget han rör ändrar klippet medan det görs.
   const stang = (pa: boolean) => { for (const s of ['#panel', '#botten']) document.querySelector<HTMLElement>(s)!.inert = pa; orbit.enabled = !pa; flytta.enabled = !pa; };
@@ -1173,11 +1181,11 @@ async function spelaIn(kameror: Kamera[], forst: number, sist: number, val: Insp
     for (const k of kameror) {
       if (k !== 'fri') scen.setKamera(k);
       // (tagningen som den är nu, genom den här kameran, läggs bredvid filmen: så kan filmen göras om från en annan kamera)
-      denna.id = (await post<{id: string}>('/inspelning/start', JSON.stringify({namn: filmen(k), fps: foljd.fps, tagning: tagningNu(k)}))).id;
+      denna.id = (await post<{id: string}>('/inspelning/start', JSON.stringify({namn: filmen(k), fps, tagning: tagningNu(k)}))).id;
       for (let i = fran; i <= till; i++) {
         if (denna.avbryt) break;
-        if (stilla) uttrycksklocka = i / foljd.fps; else tid = i / foljd.fps;
-        stall(); if (val.foljAnsiktet && k === 'fri') nara('ansikte', val.foljAnsiktet); const ord = skylt(i / foljd.fps); await post(`/inspelning/${denna.id}/ruta`, ord ? await medSkylt(await scen.bild(), ord) : await scen.bild()); gjorda++;
+        if (stilla) uttrycksklocka = i / fps; else tid = tidAv(i);
+        stall(); if (val.foljAnsiktet && k === 'fri') nara('ansikte', val.foljAnsiktet); const ord = skylt(stilla ? i / fps : tidAv(i)); await post(`/inspelning/${denna.id}/ruta`, ord ? await medSkylt(await scen.bild(), ord) : await scen.bild()); gjorda++;
         text.firstChild!.textContent = `Spelar in ${kameror.length > 1 ? `kamera ${kameror.indexOf(k) + 1} av ${kameror.length}, ` : ''}bild ${gjorda} av ${antal} … (Esc avbryter)`;
       }
       if (denna.avbryt) break;

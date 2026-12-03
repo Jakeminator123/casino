@@ -40,8 +40,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   och handen ser felvänd ut. Sedan byggs alla dockor och rörelser om, och först därefter tas ankarbilder och givar om.
 - **Linh Nguyen** (steg 1–4, inga hårda fel i kroppsprovet): dockan fick grunddockans mått utom huvudets bredd, för
   de andra skillnaderna låg inom mätningens osäkerhet. Linhs docka får kvinnans hand i ombygget.
-- **Beställningskedjan** (ditt ord 2026-12-03): dockans referensfilm i 24 bilder/s, kortet borta ur dockans tagning när
-  handen når nästa ankare, och ankarbilderna gjorda i beställningen så att framtida sekvenser kan beställas genom dem.
+- **Beställningskedjan** (ditt ord 2026-12-03) är byggd men ingen betald film är gjord med den: kortet borta ur dockans
+  tagning vid nästa ankare, referensfilm i 24 bilder/s, ankarbilderna först ur biblioteket. Kvar: rundan har korten kvar.
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
   ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).
 - **Handen vänder kortet i given** (din Bra, nr 361 och 362) i 8 av grunddockans 63 givar efter handbytet; i de andra

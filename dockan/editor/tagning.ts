@@ -297,13 +297,15 @@ export function kortat(s: string, mest = 80): string {
 /**
  * En films namn (utan .mp4): tagningens namn när han spelar in en sparad tagning (tagning-<namn>-<delen>), annars rörelsens
  * (`rorelse`: live-<rörelsen>, och `eget` ett verktygs eget namn i stället för allt det), sedan kameran, dockan och -nyckel
- * för nyckelfärgerna och -kortlager för korten som ett lager. Kameran och dockan står alltid sist, så att två kamerors och
- * två dockors filmer aldrig skriver över varandra, och en film utan de lagda korten aldrig över en med dem.
+ * för nyckelfärgerna och -kortlager för korten som ett lager, och sist bildtakten när den inte är rörelsens (-24bps för
+ * filmmodellens, editor.ts spelaIn bildtakt). Kameran och dockan står alltid efter stammen, så att två kamerors och två
+ * dockors filmer aldrig skriver över varandra, en film utan de lagda korten aldrig över en med dem, och en film i 24 aldrig
+ * över samma film i 30.
  */
-export function filmnamn(o: {tagning: string | null; rorelse: string; del: string; eget?: string; kamera: string; docka: string; nyckel: boolean; slask?: boolean; kortlager?: boolean}): string {
+export function filmnamn(o: {tagning: string | null; rorelse: string; del: string; eget?: string; kamera: string; docka: string; nyckel: boolean; slask?: boolean; kortlager?: boolean; bildtakt?: number}): string {
   const stam = kortat(o.eget ?? `${o.tagning ? `tagning-${o.tagning}` : o.rorelse}${o.del ? `-${o.del}` : ''}`);
   const utseende = (o.nyckel ? (o.slask ? '-slask' : '-nyckel') : '') + (o.kortlager ? '-kortlager' : '');
-  return `${stam}-${o.kamera}-${o.docka}${utseende}`;
+  return `${stam}-${o.kamera}-${o.docka}${utseende}${o.bildtakt ? `-${o.bildtakt}bps` : ''}`;
 }
 /** Ändelsen på filen bredvid en film som bär tagningen som den var när filmen gjordes (<filmens namn>.tagning.json). */
 export const BREDVID = '.tagning.json';

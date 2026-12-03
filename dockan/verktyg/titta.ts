@@ -4,9 +4,11 @@
 //   node dockan/verktyg/titta.ts --ut <mapp> [--plats 4] [--kamera spel,plats7,sida] [--tider 0,1.5,3.2]
 //        Stillbilder: <kamera>-<sekunder>.png (bara bilden, utan panelen) och lage.json med editorns state() vid varje
 //        tid (händernas, armbågarnas och kortets lägen i meter, vilken del, blicken, armarnas luft över bordskanten, fel).
-//   node dockan/verktyg/titta.ts --spela-in hela|given|<första>-<sista> [--plats 4] [--kamera plats4] [--filmnamn <namn>]
+//   node dockan/verktyg/titta.ts --spela-in hela|given|<första>-<sista> [--plats 4] [--kamera plats4] [--filmnamn <namn>] [--bildtakt 24]
 //        Filmar genom editorn (delarna räknas från 0; given är kortet ut och handen tillbaka): klippen hamnar i
-//        dockan/inspelningar/, och deras namn skrivs ut.
+//        dockan/inspelningar/, och deras namn skrivs ut. --bildtakt 24 spelar in i filmmodellens 24 bilder per sekund
+//        (standarden/README.md, Bildtakt, filmen) i stället för rörelsens 30: rutorna ligger jämnt från delarnas början
+//        till deras slut, båda exakta, och filmens namn slutar -24bps.
 //   Gemensamt: [--fart 0:1.5,1:1.2]  farten för en del     [--utan platser,stol,bord,docka,kort,sko]  dölj det
 //              [--kulor]  visa handtagen     [--panel]  hela fönstret med panelen     [--storlek 1600x1000]
 //              [--port <tal>]  porten för körningens egen editor (förval: en ledig, som systemet ger)
@@ -110,6 +112,8 @@ if (!adress.every(ord => /^[a-z]+=[a-z0-9,.-]*$/i.test(ord))) throw Error('--adr
 const spelaIn = arg('--spela-in');
 const filmnamn = arg('--filmnamn');
 if (filmnamn !== undefined && (!spelaIn || !/^[a-z0-9][a-z0-9-]*$/.test(filmnamn))) throw Error('--filmnamn kräver en inspelning och ett giltigt klippnamn.');
+const bildtakt = arg('--bildtakt') === undefined ? undefined : Number(arg('--bildtakt'));
+if (bildtakt !== undefined && (!spelaIn || !(Number.isInteger(bildtakt) && bildtakt >= 1 && bildtakt <= 120))) throw Error('--bildtakt tar bilder per sekund (1–120, 24 för filmmodellen), och bara med --spela-in.');
 const kameror = arg('--kamera', !spelaIn && (tagning || film) ? 'tagningens' : 'spel')!.split(',').filter(Boolean), tider = arg('--tider', '0')!.split(',').map(Number), ut = arg('--ut');
 if (spelaIn && kameror.some(k => k !== 'plats4' && k !== 'spel')) throw Error('Nya inspelningar görs från kamera 4 (--kamera plats4).');
 const fart = (arg('--fart', '') ?? '').split(',').filter(Boolean).map(x => x.split(':').map(Number)), utan = (arg('--utan', '') ?? '').split(',').filter(Boolean);
@@ -210,7 +214,7 @@ try {
     // (ett klipp per kamera, ett i taget, med låsets puls efter vart och ett)
     const klipp: {fil: string; rutor: number; bytes: number}[] = [];
     for (const k of kameror) {
-      const nya = await kör(`window.editor.spelaIn(${JSON.stringify([k === 'tagningens' ? egen : k])}, ${forst}, ${sist}, ${JSON.stringify({namn: filmnamn})})`) as typeof klipp;
+      const nya = await kör(`window.editor.spelaIn(${JSON.stringify([k === 'tagningens' ? egen : k])}, ${forst}, ${sist}, ${JSON.stringify({namn: filmnamn, bildtakt})})`) as typeof klipp;
       klipp.push(...nya); puls(`klippet ${nya.map(x => path.basename(x.fil)).join(', ') || `genom ${k}, som inte blev av`}`);
     }
     console.log(JSON.stringify({klipp, fel: await kör('window.editor.state().fel')}, null, 1));

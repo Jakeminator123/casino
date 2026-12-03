@@ -1,10 +1,16 @@
-"""En ordnad runda spelas sammanhängande. Filmbeställningens klipp tas ur dess bildrutor."""
+"""En ordnad runda spelas sammanhängande. Filmbeställningens klipp tas ur dess bildrutor.
+
+Rundan spelas in två gånger i samma tagning: i rörelsens 30 bilder/s (inspelningen, som planens rutor räknas i och som
+personbilderna tas ur) och i filmmodellens 24 (sändfilmen, som referensfilmerna skärs ur: standarden/README.md, Bildtakt,
+filmen; i 30 följde Kling 4 dockan ruta för ruta, och vart fjärde steg blev dubbelt så långt)."""
 import json
 import re
 import shutil
 import subprocess
 
 from skydd import BARN, anropets_kannetecken, i_mappen
+
+REF_FPS = 24   # referensfilmens bilder per sekund, filmmodellens (som personen/ny_dealer.py REF_FPS)
 
 
 def personankare(val):
@@ -102,15 +108,22 @@ def forbered(repo, ut, plan, kamera, upplosning, ankarbilder, pris):
                + "e.visa('docka',false);try{e.visa('slask',false);await ruta(0,'utan-slask');e.visa('slask',true);"
                + "for(const f of " + json.dumps(byten) + "){await ruta(f,f)}}"
                + "finally{e.visa('docka',true);e.visa('slask',true)}return svar})()")
-        args += ['--kor', kod]
-    spelade = spela(repo, [*args, '--spela-in', 'hela'])
+    spelade = spela(repo, [*args, *(['--kor', kod] if ankarbilder else []), '--spela-in', 'hela'])
     bilder, hela = spelade[:-1], spelade[-1]
     inspelning = fil(plan['docka'] + '.mp4')
     shutil.copyfile(hela, inspelning)
     shutil.copyfile(hela.with_suffix('.tagning.json'), fil(inspelning.stem + '.tagning.json'))
     if rutor(inspelning) != stycken[-1]['till'] + 1:
         raise SystemExit('Editorns inspelning och rundans angivna rutor skiljer sig.')
-    fps = plan['fps']
+    # Samma tagning i 24 bilder/s (titta.ts --bildtakt): rutorna jämnt från första till sista, båda exakta. Inspelningens ruta
+    # r är sändfilmens närmaste, i_sand(r), högst en halv ruta i 24 ifrån.
+    sandfilm = fil(plan['docka'] + f'-{REF_FPS}.mp4')
+    shutil.copyfile(spela(repo, [*args, '--spela-in', 'hela', '--bildtakt', str(REF_FPS)])[-1], sandfilm)
+    sista = stycken[-1]['till']
+    N = max(1, round(sista * REF_FPS / plan['fps']))
+    if rutor(sandfilm) != N + 1:
+        raise SystemExit(f'Sändfilmen har {rutor(sandfilm)} rutor, väntade {N + 1}.')
+    i_sand = lambda r: round(r * N / sista)
     typer = {0: 'A1', **{s['till']:s['tillAnkare'] for s in stycken}}
     if ankarbilder:
         if len(bilder) != len(byten) + 1:
@@ -123,17 +136,22 @@ def forbered(repo, ut, plan, kamera, upplosning, ankarbilder, pris):
     referenser = []
     for i, s in enumerate(stycken, 1):
         a, b = s['fran'], s['till']
+        ga, gb = i_sand(a), i_sand(b)          # (styckets rutor i sändfilmen)
+        stilla = REF_FPS * s['sekunder'] - (gb - ga + 1)
+        if stilla < 0:
+            raise SystemExit(f'Referens {i} blir {gb - ga + 1} rutor i {REF_FPS} bilder/s, längre än {s["sekunder"]} s.')
         ref = fil(f'referens-{i}.mp4')
-        filter = f'trim=start_frame={a}:end_frame={b+1},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop={s["stillaEfter"]}'
+        filter = f'trim=start_frame={ga}:end_frame={gb+1},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop={stilla}'
         bredd = 1920 if upplosning == '1080p' else 1280
         # Samma YUV-pixlar ska lämna det förra klippet och börja det nästa. Skarv och utfylld vila kodas som I-bilder
         # med samma kvantisering som en films första bild, oberoende av bilderna runtomkring.
-        ffmpeg('-i', inspelning, '-vf', filter + f',scale={bredd}:-2:flags=lanczos', '-an', '-c:v', 'libx264', '-qp', '15',
-               '-x264-params', 'aq-mode=0:mbtree=0:scenecut=0:ipratio=1', '-force_key_frames', f'expr:gte(n,{b-a})',
+        ffmpeg('-i', sandfilm, '-vf', filter + f',scale={bredd}:-2:flags=lanczos', '-r', REF_FPS, '-an', '-c:v', 'libx264', '-qp', '15',
+               '-x264-params', 'aq-mode=0:mbtree=0:scenecut=0:ipratio=1', '-force_key_frames', f'expr:gte(n,{gb-ga})',
                '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', ref)
-        if rutor(ref) != fps * s['sekunder']:
+        if rutor(ref) != REF_FPS * s['sekunder']:
             raise SystemExit(f'Referens {i} har fel antal rutor.')
-        val = {**s, 'referens':rel(ref), 'forstaBildSha256':bildhash(ref, 0), 'sistaBildSha256':bildhash(ref, fps * s['sekunder'] - 1)}
+        val = {**s, 'referens':rel(ref), 'referensFps':REF_FPS, 'referensRutor':[ga, gb], 'referensStillaEfter':stilla,
+               'forstaBildSha256':bildhash(ref, 0), 'sistaBildSha256':bildhash(ref, REF_FPS * s['sekunder'] - 1)}
         if referenser and val['forstaBildSha256'] != referenser[-1]['sistaBildSha256']:
             raise SystemExit(f'Skarven vid ruta {a} är olika i de avkodade referensfilmerna.')
         saknas = sorted({typer[a], typer[b]} - ankarbilder.keys())
@@ -154,7 +172,7 @@ def forbered(repo, ut, plan, kamera, upplosning, ankarbilder, pris):
             subprocess.run(['node','filmen/runway-api.ts','preview',rel(order)], cwd=repo, check=True, **BARN)
             val.update(anrop=rel(order), krediter=kostnad, ankare=[rel(a1), rel(a2)])
         referenser.append(val)
-    skriv(fil('rundfilm.json'), {**plan, 'kamera':kamera, 'inspelning':rel(inspelning), 'stycken':referenser})
+    skriv(fil('rundfilm.json'), {**plan, 'kamera':kamera, 'inspelning':rel(inspelning), 'sandfilm':rel(sandfilm), 'referensFps':REF_FPS, 'stycken':referenser})
     print(f'{rel(rot)}: {plan["kort"]} kort, {len(stycken)} klipp, {plan["sekunder"]:.2f} s, A1 till A1.')
     saknas = sorted({v for s in referenser for v in s.get('saknadePersonankare', [])})
     if saknas:
