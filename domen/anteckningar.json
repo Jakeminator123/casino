@@ -1623,6 +1623,32 @@
       "choice": "bra",
       "text": "",
       "at": "2026-12-03T02:20:26.407Z"
+    },
+    {
+      "id": 392,
+      "proof": "linh-dockan-20261203",
+      "file": "01-matningen-ur-bilderna.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T02:43:28.110Z",
+      "answer": {
+        "text": "Tack. Linhs docka byggs om med kvinnans hand (16,6 cm) i handens ombygge, och de nya bilderna läggs i det här provet.",
+        "at": "2026-12-03T03:01:29.962Z"
+      },
+      "read": "2026-12-03T03:01:29.962Z"
+    },
+    {
+      "id": 393,
+      "proof": "viktor-hd-och-4k-20261203",
+      "file": "01-samma-film-i-720p-1080p-och-4k.mp4",
+      "choice": null,
+      "text": "Det är klart sakrpare och ja g ro det är skitbra. men undrar om man vill ha skarpheten. ja gro det. kan jag få för oh nakdelar?",
+      "at": "2026-12-03T02:51:20.670Z",
+      "answer": {
+        "text": "Fördelar med 4K: händer, naglar, kort och skons glas blir mycket skarpare, hår och skägg får detalj, och detaljerna står still mellan rutorna. Nackdelar: på den gröna filmen får allt som möter det gröna en lila eller rosa kant och det gröna blir limegrönt, vilket gör utskärningen sämre; ansiktet blir hårdare och äldre (porer, rynkor, skarpare ögon); utskärningens kant blir en mörk linje; ungefär 29 krediter per sekund extra och fyra gånger större filer. Mitt råd: 1080p direkt från Kling som standard, och 4K bara som sista steg på den färdiga bilden.",
+        "at": "2026-12-03T03:01:27.815Z"
+      },
+      "read": "2026-12-03T03:01:27.815Z"
     }
   ]
 }
