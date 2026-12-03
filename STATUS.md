@@ -29,13 +29,10 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 13. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
 14. **Kortet i Dockas sko:** frontkortet är editorns eget (rosaröd rygg med vitt rutmönster), i scenen atlasens röda.
     Ska Docka få det röda? Det ändrar kortet i alla dockfilmer framåt.
-15. **HD och 4K** ([provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-hd-och-4k-20261203)): 1080p direkt är skarpare
-    och lika naturligt (85 mot 57 krediter för 3 s). 4K i efterhand ger lila och rosa kanter mot det gröna, men är ren
-    på den färdiga bilden. Ska nya filmer göras i 1080p, och 4K bara som sista steg?
-16. **Bordets material** ([provet](http://127.0.0.1:4319/studio/granska/?prov=bordets-material-20261203)): Skannat material 2
+15. **Bordets material** ([provet](http://127.0.0.1:4319/studio/granska/?prov=bordets-material-20261203)): Skannat material 2
     har ullfilt, narvläder med söm, lackad mahogny och mässing, och filten lyses inte längre underifrån. Ska den bli
     förval i stället för Målad?
-17. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
+16. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
     gäster går förbi långt bak, bordet står stilla. Förval för den målade? En slinga på 10 s är förberedd (235 krediter).
 
 ## Pågår och nästa steg

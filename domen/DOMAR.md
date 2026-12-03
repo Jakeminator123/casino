@@ -198,6 +198,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Det han dömer visar det som används nu. Gammalt material förvirrar och raderas (2026-11-28).
 - De målade bakgrunderna (`../filmen/MALAT-RUM.md`), version 1 och 2, är "mycket bra och rejäla kandidater som
   favoriter av bakgrunder" (2026-12-03).
+- Kvaliteten avgör agenten ("jag skulle vilja låta dig avgöra hur man ska gå tillväga ang kvalité", 2026-12-03, om
+  provet viktor-hd-och-4k-20261203, "klart skarpare ... skitbra"): nya filmer av en person i 1080p, och 4K bara som
+  sista steg på en färdig bild som visas som film, aldrig på den gröna filmen före utskärningen (agentens beslut).
 - Ljuset på den utskurna dealern följer rummet han sätts in i: ett mörkt rum tonar ned honom, och ljus från ett annat
   håll i rummet lyser honom därifrån (2026-12-03). Kommer ljuset bakifrån ska skuggorna falla annorlunda, och hur mycket
   som rättas ska väljas ur kunskap om rummets ljus, dess riktning och skuggorna (nr 394, 395). Rättningen som förval:
