@@ -27,6 +27,7 @@ Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för 
 - **Nyckeln** står i `filmen/.env.local` (eller i rotens `.env.local`), som Git ignorerar; den skrivs aldrig ut.
   Kontot som används när inget nämns står i `fullmakt.json` (`profile`: `casino`, som är Croupier, eller `scoutgaming`; bara han ändrar det).
   Ett enskilt anrop väljer konto med `node filmen/runway-api.ts --profil scoutgaming org` eller `--profil scoutgaming place <anrop.json>`.
-  Den profilen hämtar `RUNWAY_API_KEY` enbart från huvudkopians ignorerade `filmen/.env.scoutgaming` och har egna tillfälliga uppladdningar.
+  Det andra kontots nyckel heter `RUNWAY_API_KEY_ANDRA` i samma nyckelfil: den hör till det andra projektet på Runways utvecklarsida (Scoutgaming), och den första (`RUNWAY_API_KEY`) till Croupier.
+  Den kan också stå som `RUNWAY_API_KEY` i huvudkopians ignorerade `filmen/.env.scoutgaming`. Kontot ärver aldrig det förstas nyckel och har egna tillfälliga uppladdningar.
   Båda kontona delar liggare, ordernamn och dygnsram. `task` och `collect` använder automatiskt kontot som beställde filmen.
   Signerade adresser från Runway skrivs aldrig i repot.

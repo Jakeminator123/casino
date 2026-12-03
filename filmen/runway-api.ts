@@ -54,6 +54,8 @@ type Profile = 'casino' | 'scoutgaming';
 const SCOUT_KEY = 'filmen/.env.scoutgaming';
 /** Where the key is looked for, in this order; a variable that is already set wins. */
 const KEY_FILES = ['filmen/.env.local', '.env.local'];
+/** The second key's name in the key files: the key of the other developer project at Runway (Scoutgaming). */
+const SECOND_KEY = 'RUNWAY_API_KEY_ANDRA';
 const BASE = 'https://api.dev.runwayml.com', VERSION = '2024-11-06';
 
 /**
@@ -176,11 +178,14 @@ const readable = (root = CASINO): Ledger => { try { return ledger(root); } catch
 function authHeaders(profile: Profile, root: string) {
   let k: string | undefined;
   if (profile === 'scoutgaming') {
-    // A named profile never inherits a key already loaded for another developer project.
-    let values: Record<string, string | undefined> = {};
-    try { values = parseEnv(readFileSync(path.join(ledgerHome(root), SCOUT_KEY), 'utf8')); } catch { /* missing or unreadable */ }
-    k = values.RUNWAY_API_KEY?.trim() || values.RUNWAYML_API_SECRET?.trim();
-    if (!k) throw new NotSent(`Scoutgamings nyckel saknas i ${SCOUT_KEY}. Inget skickades.`);
+    // A named profile never inherits a key already loaded for another developer project: its key is the second key by
+    // its own name (SECOND_KEY, in the key files beside the first, where Jakob put it 2026-12-03), or its own file.
+    // Read without loading anything into the process's environment.
+    const read = (file: string): Record<string, string | undefined> => { try { return parseEnv(readFileSync(file, 'utf8')); } catch { return {}; } };
+    const home = ledgerHome(root), own = read(path.join(home, SCOUT_KEY));
+    k = own.RUNWAY_API_KEY?.trim() || own.RUNWAYML_API_SECRET?.trim();
+    for (const file of KEY_FILES) k ||= read(path.join(home, file))[SECOND_KEY]?.trim();
+    if (!k) throw new NotSent(`Scoutgamings nyckel saknas: ${SECOND_KEY} i ${KEY_FILES.join(' eller ')}, eller RUNWAY_API_KEY i ${SCOUT_KEY}. Inget skickades.`);
   } else {
     for (const file of KEY_FILES) { try { process.loadEnvFile(path.join(root, file)); } catch { /* not there */ } }
     k = process.env.RUNWAY_API_KEY ?? process.env.RUNWAYML_API_SECRET;

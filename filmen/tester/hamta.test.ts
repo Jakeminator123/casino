@@ -202,6 +202,13 @@ test('två konton använder egna nycklar och uppladdningar och delar ordernamn o
     const balance = run(base, script, [...prefix, 'org'], { account, balance: 240 });
     assert.equal(JSON.parse(balance.out).creditBalance, 240);
   }
+  // Den andra nyckeln kan också stå med sitt eget namn i nyckelfilen bredvid den första (där han lade den).
+  await writeFile(keyFile, 'RUNWAY_API_KEY=\n');
+  await writeFile(path.join(root, '.env.local'), 'RUNWAY_API_KEY_ANDRA=scout-test\n');
+  assert.equal(JSON.parse(run(base, script, [...scout, 'org'], { account: 'scoutgaming', balance: 91 }).out).creditBalance, 91, 'RUNWAY_API_KEY_ANDRA i nyckelfilen');
+  assert.equal(JSON.parse(run(base, script, ['org'], { account: 'casino', balance: 240 }).out).creditBalance, 240, 'och första kontot har kvar sin egen nyckel');
+  await writeFile(path.join(root, '.env.local'), '');
+  await writeFile(keyFile, 'RUNWAY_API_KEY=scout-test\n');
   // Kontot som används när inget nämns står i fullmakten (profile): hans byte är ett ord där, och --profil går före.
   const fullmakt = path.join(root, 'filmen/fullmakt.json');
   await writeFile(fullmakt, JSON.stringify({ ...POLICY, profile: 'scoutgaming' }));
