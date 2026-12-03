@@ -35,6 +35,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 16. **Bordets material** ([provet](http://127.0.0.1:4319/studio/granska/?prov=bordets-material-20261203)): Skannat material 2
     har ullfilt, narvläder med söm, lackad mahogny och mässing, och filten lyses inte längre underifrån. Ska den bli
     förval i stället för Målad?
+17. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
+    gäster går förbi långt bak, bordet står stilla. Förval för den målade? En slinga på 10 s är förberedd (235 krediter).
 
 ## Pågår och nästa steg
 
@@ -47,8 +49,6 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).
 - **Handen vänder kortet i given** (din Bra, nr 361 och 362) i 8 av grunddockans 63 givar efter handbytet; i de andra
   ryckte fingrarna. Kvar: fler givar, och dealerns egna kort och vändningen (samma fel); görs i handens ombygge.
-- **Klippen:** alla Viktors 239 klipp från kamera 4 finns i utskuren 4 (mjuk kant och skugga), gjorda 2026-12-03 på
-  en hyrd maskin (`filmen/klipp-runpod.ts`, 29 minuter, 0,23 USD): tom låda 2, kortborttagningen 3 med kortregeln.
 - **Filmer ur enbart ankarbilder** ger rätt början och slut men modellens egen väg emellan. Vilans sex varianter ligger
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
   (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland
