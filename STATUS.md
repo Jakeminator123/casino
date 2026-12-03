@@ -32,6 +32,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 14. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
 15. **Kortet i Dockas sko:** frontkortet är editorns eget (rosaröd rygg med vitt rutmönster), i scenen atlasens röda.
     Ska Docka få det röda? Det ändrar kortet i alla dockfilmer framåt.
+16. **Den målade bakgrunden, version 2** ([provet](http://127.0.0.1:4319/studio/granska/?prov=malad-bakgrund-20261203&fil=v2-sida-vid-sida.mp4), filerna `v2-*`): skon där handen möter den, slät filt
+    och dealern i rummets ljus. Är den bättre än version 1? Verktyget (styckvis rätning, `--rumsljus`) ligger i provets
+    `original/v2/verktyg/` och förs in i `filmen/efterarbete/lagg-pa-bord.ts` om du vill gå vidare.
 
 ## Pågår och nästa steg
 
@@ -55,12 +58,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   saknas i ord. Viktors register räcker till öppningsgiv, pekningar, vändning, marker och insamling. Det saknar en
   slinga i väntan A1V och vägen från ett kort hem till skon för de flesta kort, så en träff under spelarens tur går inte
   att spela än (läst ur registret, inte prövat med en ordnare).
-- **Skärningen** (`filmen/klipp.ts`): `node filmen/klipp.ts viktor-berg plats4 --laget` säger vad som är färdigt; med
-  `--variant utskuren` ska bara sista steget göras om (utskärningen blev version 4 efter körningen). Kvar: `-bf 0` i
-  snittet och förlustfria mellansteg som inte sparas; klipp över flera steg i registret (kedjans filmer, din Bra, ligger
-  i provet tills dess); och städningen av `dockan/inspelningar/` (en variant och det ett prov visar tas aldrig).
-- **Den målade bakgrunden** ([filmen/MALAT-RUM.md](filmen/MALAT-RUM.md)): din Bra på första provet (nr 372, 373);
-  version 2 (skon på rätt ställe, filten utan Dockans kortramar) görs nu och läggs i provet `malad-bakgrund-20261203`.
+- **Skärningen** (`filmen/klipp.ts`; `node filmen/klipp.ts viktor-berg plats4 --laget` säger vad som är färdigt). Kvar:
+  `-bf 0` i snittet och förlustfria mellansteg som inte sparas; klipp över flera steg i registret (kedjans filmer, din
+  Bra, ligger i provet tills dess); och städningen av `dockan/inspelningar/` (en variant och ett provs film tas aldrig).
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. En rörelse är en rad vad som än låg på
   bordet, för klippen spelas utan de liggande korten. Kvar: samma tre val för dockans rörelser och inspelningar.
 - **Ljuset** (grundljuset i `standarden/standard.ts`, rummens manifest i `scenen/rum.json`): kvar är att scenen lyser

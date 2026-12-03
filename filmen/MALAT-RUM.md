@@ -152,14 +152,25 @@ som målas, och den målas en gång per kamera och godkänns av Jakob.
    med kulissen målad genom varje kamera. Ett rum med helt annat ljus kräver nya filmer, men samma rörelse eftersom
    dockan styr. Bord och kort byts fritt.
 
-Text att ge agenten på Jakobs dator (inget betalt utan hans ja i chatten):
+## Prövat (2026-12-03)
 
-```text
-Innan fler personfilmer beställs: måla plattan som filmerna läggs på (filmen/MALAT-RUM.md, förslaget).
-1. Gör platta-bord-ensamt.png och platta-bord-med-sko.png till ett verkligt kasinorum med ljus som liknar ljuset på Viktor i filmerna. Bordet och skon ska stå på samma bildpunkter. Säg priset, och visa mig bilderna innan de används.
-2. Lägg Viktors godkända sekvens 02 på den målade plattan med lagg-pa-bord.ts. Inget nytt anrop. Visa den bredvid dagens grå version.
-3. Säg vad som ser inklistrat ut (kanter, skuggor, ljus, skärpa) innan något nytt beställs.
-```
+Provet `malad-bakgrund-20261203` i `../domen/prov/`. Version 1 har hans Bra (nr 372, 373 och 385): "Detta är bra! Går
+det at göra bättre?". Version 2 (filerna `v2-*`) väntar på hans öga.
+
+- **Version 1** (15 krediter för två bilder): plattorna målade med GPT Image 2.6 Sunburst i 2560:1440, och Viktors
+  sekvens 02 lagd på dem. Skon stod cirka 8 bildpunkter fel, och filten fick Dockans tryckta kortramar.
+- **Version 2** (15 krediter):
+  - **Plattan målas utan de tryckta kortplatserna.** Insatsringarna läggs tillbaka.
+  - **Texten säger bordets och skons kanter i procent av bilden,** och den klara biten som en egen remsa.
+  - **Den målade bilden rätas styckvis mot plattan** (ett rutnät om 8 bildpunkter). Där händerna möter bordet blev
+    felet högst 2,1 bildpunkter, mot 6,4 i version 1.
+  - **Dealern får rummets ljus** (`--rumsljus`). Nivå, kontrast, ton, svärta, brus, skärpa, kantljus och skugga mäts
+    i den målade plattan mot den grå.
+- **Kvar:**
+  - Relingens yttre kant är målad 9–13 bildpunkter tjockare. Händerna når den inte.
+  - Filmens spårkort ligger kvar på filten när klippen läggs utan `--docka`.
+  - Verktyget är inte infört i `efterarbete/lagg-pa-bord.ts`. Det ligger som kod i provets `original/v2/verktyg/`,
+    skrivet för `slask/filmen/malad-bakgrund-v2/`, där det kördes.
 
 ## Materialet från 27 november
 
