@@ -618,7 +618,10 @@ if (rorelse) { const lagen: Lage[] = [];
   // ryggen: filmmodellen vänder ibland kortet en ruta före dockan, och filmens vita spårkort stod då kvar i den rutan,
   // Viktors giv till plats 4, 2026-12-03)
   const ytan = (q: [number, number][]) => Math.abs(q.reduce((s, p, i) => { const n2 = q[(i + 1) % 4]; return s + p[0] * n2[1] - n2[0] * p[1]; }, 0)) / 2;
-  if (ryggUrFilmen) { const fram = sokt.map((L, i) => !!L && (vikt[i] * 4 >= 0.6 * ytan(horn(kortVid(L))) || [-2, -1, 0, 1, 2].some(e => { const k = kortVid({...L, t: Math.max(0, Math.min(SIST, L.t + e))}); return dot(k.n, sub(RAM.position, k.c)) > 0; })));
+  // (och aldrig på en liten fläck: under en fjärdedel av kortets yta är det funna inte en framsida att lägga vårt kort på. I
+  // Viktors giv till plats 4 ur insatsfilmen togs 252 bildpunkter vitt i ruta 16 för framsidan, 60 mm från dockans kort, och
+  // vårt kort ritades stående på kant bredvid handen i fyra rutor medan filmens hand ännu höll sitt kort, 2026-12-03)
+  if (ryggUrFilmen) { const fram = sokt.map((L, i) => !!L && vikt[i] * 4 >= 0.25 * ytan(horn(kortVid(L))) && (vikt[i] * 4 >= 0.6 * ytan(horn(kortVid(L))) || [-2, -1, 0, 1, 2].some(e => { const k = kortVid({...L, t: Math.max(0, Math.min(SIST, L.t + e))}); return dot(k.n, sub(RAM.position, k.c)) > 0; })));
     const forst = fram.indexOf(true), sist = fram.lastIndexOf(true); teckna = fram.map((_, i) => forst >= 0 && i >= forst && i <= sist);
     for (let i = 0; i < n; i++) rad[i] += teckna[i] ? '  [vårt kort]' : '  [filmens rygg]'; }
   // (mellan sökta rutor: dockrutans avvikelse och förskjutningen rakt emellan; före den första är tiden den första funnas,

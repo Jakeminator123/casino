@@ -103,9 +103,10 @@ export function SpelView() {
   // One picture per frame of the film, drawn when the browser presents that frame (requestVideoFrameCallback): the table,
   // the lying cards, the dealt card where the clip's track says it is in that very frame, and the frame itself. Nothing is
   // read out of the film here: the track and the hole were made when the clip was made.
+  const frusen = useRef(false);
   const rita = useCallback(() => {
     const c = duk.current, ctx = c?.getContext("2d"), b = bilder.current, k = kor.current;
-    if (!c || !ctx) return;
+    if (!c || !ctx || frusen.current) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
     if (b.platta) ctx.drawImage(b.platta, 0, 0, W, H); else { ctx.fillStyle = "#1d2226"; ctx.fillRect(0, 0, W, H); }
     for (const kort of bildlage.current.liggande) { const bild = kortbild(b, kort.r, kort.s); if (bild) ritaKort(ctx, bild, kort.horn, W, H, 1); }
@@ -146,7 +147,9 @@ export function SpelView() {
     const ruta = (_: number, meta: { mediaTime: number }) => {
       if (kor.current.varv !== varv) return;
       kor.current.ruta = Math.round(meta.mediaTime * fps); rita();
-      if (stanna && kor.current.plan && kor.current.i === stanna.del && kor.current.ruta >= stanna.ruta) { bakom.pause(); return; }
+      // (stopped on the frame just drawn: the picture is frozen as it stands, since a film that is paused still goes on a frame
+      // or two, and a picture drawn again would then pair that later frame with this frame's card)
+      if (stanna && kor.current.plan && kor.current.i === stanna.del && kor.current.ruta >= stanna.ruta) { frusen.current = true; bakom.pause(); return; }
       bakom.requestVideoFrameCallback(ruta);
     };
     bakom.oncanplay = () => {

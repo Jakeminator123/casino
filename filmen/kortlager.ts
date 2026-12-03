@@ -19,7 +19,7 @@ import {egetAv, lasFilmregister, type KlippNu, type Original} from '../lagret/fi
 import {klippraderna} from '../studion/server/klipp-routes.ts';
 
 /** Versionen av kortlagrets filer: höjs när sättet ändras, så att äldre filer inte tas för dagens. */
-export const KORTLAGER = 1;
+export const KORTLAGER = 2;
 /** Kortlagrets två filer för ett klipp, ur adressen till dess utskurna film. */
 export const kortlagerFiler = (utskuren: string) => { const bas = utskuren.replace(/\.utskuren-[0-9]+\.webm$/, ''); return {film: `${bas}.kortlager-${KORTLAGER}.webm`, spar: `${bas}.kortlager-${KORTLAGER}.kortspar.json`, in: `${bas}.mp4`}; };
 /** Kortet ett klipp lägger med framsidan upp eller vänder (P4.C1, D.C3; "vänd" för vändningen), eller null: klippet hör inte till kortlagret. */
