@@ -32,14 +32,15 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 15. **HD och 4K** ([provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-hd-och-4k-20261203)): 1080p direkt är skarpare
     och lika naturligt (85 mot 57 krediter för 3 s). 4K i efterhand ger lila och rosa kanter mot det gröna, men är ren
     på den färdiga bilden. Ska nya filmer göras i 1080p, och 4K bara som sista steg?
+16. **Bordets material** ([provet](http://127.0.0.1:4319/studio/granska/?prov=bordets-material-20261203)): Skannat material 2
+    har ullfilt, narvläder med söm, lackad mahogny och mässing, och filten lyses inte längre underifrån. Ska den bli
+    förval i stället för Målad?
 
 ## Pågår och nästa steg
 
-- **Handen och insatsvilan** (ditt ord nr 351, 2026-12-03): grunddockan och män får mellan (17,8 cm), kvinnor liten
-  (16,6). Ombygget görs i ett steg med handfelen under Kända brister och insatsvilan (A1S), där armen är nästan rak
-  och handen ser felvänd ut. Sedan byggs alla dockor och rörelser om, och först därefter tas ankarbilder och givar om.
-- **Linh Nguyen** (steg 1–4, inga hårda fel i kroppsprovet): dockan fick grunddockans mått utom huvudets bredd, för
-  de andra skillnaderna låg inom mätningens osäkerhet. Linhs docka får kvinnans hand i ombygget.
+- **Handen och insatsvilan** (ditt ord nr 351): grunddockan och män får mellan (17,8 cm), kvinnor liten (16,6), i ett
+  ombygge med handfelen under Kända brister och insatsvilan (A1S). Sedan byggs alla dockor om, också Linhs (din Bra,
+  nr 403–406), och först därefter tas ankarbilder och givar om.
 - **Beställningskedjan** (ditt ord 2026-12-03) är byggd men ingen betald film är gjord med den: kortet borta ur dockans
   tagning vid nästa ankare, referensfilm i 24 bilder/s, ankarbilderna först ur biblioteket. Kvar: rundan har korten kvar.
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
@@ -62,10 +63,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   provet); städningen av `dockan/inspelningar/`; och klippets nyckel ser inte radens bord (ändras fore eller efter görs inget om).
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. En rörelse är en rad vad som än låg på
   bordet, för klippen spelas utan de liggande korten. Kvar: samma tre val för dockans rörelser och inspelningar.
-- **Ljuset** (ditt ord 2026-12-03: dealern följer rummet): dealern tar rummets färg, nivå och sidoljus i alla rum som
-  förval, också 3D-salongen och Spelhallen ([provet](http://127.0.0.1:4319/studio/granska/?prov=scenen-ljuset-foljer-rummet-20261203):
-  hör han till rummet, och är reglaget på 1 rätt?). Kvar: den målade bakgrundens ljusrätning (din Bra, nr 387–389) in i
-  `filmen/efterarbete/lagg-pa-bord.ts`, scenen lyser bordet med rummets ljus, och tagningens namn säger ljuset.
+- **Ljuset** (ditt ord 2026-12-03): dealern tar rummets färg, nivå och sidoljus i alla rum som förval (din Bra i fyra
+  rum, nr 399–402). Nästa: ljus bakifrån ger mörkare framsida och ljus kant, förvalet räknas ur rummets ljus (nr 394,
+  395), den målade bakgrundens ljusrätning in i `filmen/efterarbete/lagg-pa-bord.ts`, och bordet i rummets ljus.
 
 ## Fungerar
 
