@@ -133,6 +133,38 @@ def lift_arm(cam, shoulder, elbow_px, wrist_px, upper, fore, edge, nearer, held,
     return eased(cam, elbow_px, cheapest(price, places)), wrist
 
 
+OWN_WORD = {'R': 'Right', 'L': 'Left'}   # what MediaPipe names the dealer's right and left hand in the live film (said, verktyg/mat.py)
+CURL = 0.08   # the fingertips this share of the hand's length (wrist to middle knuckle) to the palm's side of the knuckles, or more
+
+
+def curl(world, side):
+    """How far the fingertips bend to the palm's side of the knuckles, as a share of the hand's length: above CURL a hand of
+    the arm's own side, below -CURL its mirror image (the fingers bent backward), between them flat and undecided. The palm
+    is the side the cross of the index and the little finger's knuckles from the wrist points to on a right hand (dockan/kropp/hand-pose.ts axesOf)."""
+    p = np.asarray(world, float)
+    n, length = np.cross(p[5] - p[0], p[17] - p[0]), np.linalg.norm(p[9] - p[0])
+    if np.linalg.norm(n) < 1e-8 or length < 1e-4:
+        return 0.0
+    n = n / np.linalg.norm(n) * (1 if side == 'R' else -1)
+    return float(np.dot(n, p[[8, 12, 16, 20]].mean(axis=0) - p[[5, 9, 13, 17]].mean(axis=0)) / length)
+
+
+def own_hand(hand, side):
+    """The hand MediaPipe found at the arm's wrist, as a 3D hand of that arm, or None. MediaPipe names each hand it finds,
+    and where it takes the dealer's right for his left (or the other way) its 3D hand is the other hand's: the picture's
+    points are right, but the depth is mirrored, so the fingers bend backward and the palm and the back of the hand change
+    places (2026-12-03: 644 of about 11 000 lifted hands, most of them Frasse's right in the rest while the bets are laid). Such a hand is left out of the lift (as
+    where no hand was found, and the doll's hand is drawn from the frames around it): one whose fingers bend backward,
+    whatever MediaPipe named it, and one MediaPipe names as the other hand unless its fingers clearly bend toward the palm.
+    The hand's points in the picture are kept for everything else (the fingertips at the shoe and the card)."""
+    if not hand:
+        return None
+    c = curl(hand['world'], side)
+    if c < -CURL or (hand.get('said', OWN_WORD[side]) != OWN_WORD[side] and c <= CURL):
+        return None
+    return hand
+
+
 def hand_points(cam, world, wrist):
     """MediaPipe's own hand in metres (x right, y down, z away, in the camera's axes) turned into felt coordinates and hung on the wrist."""
     sin, cos = math.sin(cam.t), math.cos(cam.t)
@@ -227,8 +259,9 @@ def lift(cam, raw, a, b, trunk_away, upper, fore, edge, rest_head=(0.0, 0.0), he
     for k, f in enumerate(frames):
         for side in 'LR':
             shoulder, elbow, wrist = arms[side]
-            hand = f['hands'].get(side)
-            out[k][side] = {'s': shoulder[k], 'e': elbow[k], 'w': wrist[k], 'p': hand_points(cam, hand['world'], wrist[k]) if hand else None, 'seen': bool(hand)}
+            found = f['hands'].get(side)
+            hand = own_hand(found, side)
+            out[k][side] = {'s': shoulder[k], 'e': elbow[k], 'w': wrist[k], 'p': hand_points(cam, hand['world'], wrist[k]) if hand else None, 'seen': bool(found)}
         eyes = np.mean([f['face']['points'][key] for key in ('eyeR_out', 'eyeR_in', 'eyeL_in', 'eyeL_out')], axis=0) if f['face'] else np.mean([pose[k, 2], pose[k, 5]], axis=0)
         on_wall = cam.wall(np.array([eyes]), trunk_away - 0.02)[0]
         head = np.array([on_wall[0], trunk_away + 0.07, on_wall[1]])       # the head's middle is taken 9 cm behind the eyes
@@ -490,6 +523,7 @@ def huvud(data_dir, measures, lift_dir):
         lf['huvud_note'] = huvud.__doc__.split('\n')[0] + ' (verktyg/lyft.py huvud): huvud is nod, turn, tilt in degrees from rest, hv the point the head faces, ansikte the face mesh own nod, turn, tilt toward the camera (not from rest, evened lightly).'
         with open(name, 'w', encoding='utf-8') as f:
             json.dump(lf, f, separators=(',', ':'))
+        ang = np.array([fr['huvud'] for fr in lf['frames']], float)
         print(f"{name}: the head's own angles in {len(ang)} frames; nod {ang[:, 0].min():.1f} to {ang[:, 0].max():.1f}, turn {ang[:, 1].min():.1f} to {ang[:, 1].max():.1f} degrees")
 
 
