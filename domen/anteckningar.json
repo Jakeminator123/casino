@@ -1886,6 +1886,77 @@
       "text": "Ang bakgrunderna så skulle jag nog vilja att vi såg över avstånden då avstånden nedifrån till upp är lite väl lågt ibland, ibland är bakgrunden så att man liksom ser för mycket mark eller ibland för mycket tak",
       "at": "2026-12-03T05:46:03.053Z",
       "kanal": "chatt"
+    },
+    {
+      "id": 422,
+      "proof": "sko-och-slask-20261203",
+      "file": "01-salong-forut-och-nu.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T07:05:42.535Z",
+      "read": "2026-12-03T07:32:32.459Z"
+    },
+    {
+      "id": 423,
+      "proof": "sko-och-slask-20261203",
+      "file": "02-skon-i-narbild.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T07:05:57.797Z",
+      "read": "2026-12-03T07:32:32.804Z"
+    },
+    {
+      "id": 424,
+      "proof": "sko-och-slask-20261203",
+      "file": "03-ladan-i-narbild.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T07:06:11.368Z",
+      "read": "2026-12-03T07:32:33.124Z"
+    },
+    {
+      "id": 425,
+      "proof": "sko-och-slask-20261203",
+      "file": "04-venedig.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T07:06:26.732Z",
+      "read": "2026-12-03T07:32:33.538Z"
+    },
+    {
+      "id": 426,
+      "proof": "sko-och-slask-20261203",
+      "file": "05-spelhallen.png",
+      "choice": null,
+      "text": "Vinkla ned hallen i bakgrunden så man ser anngna mer gold (inte golv men länge mak)",
+      "at": "2026-12-03T07:07:02.710Z",
+      "answer": {
+        "text": "Bilden är tagen före rättningen av bakgrunderna, med den gamla vyn där horisonten låg vid dealerns bröst. Nu ses hallen från kamerans ögonhöjd och visar mer golv längre bak. Vill du ha mer: Miljö, Bakgrundens höjd, högre värde visar mer golv. Säg vilket tal som ser rätt ut, så blir det hallens förval.",
+        "at": "2026-12-03T07:32:31.738Z"
+      },
+      "read": "2026-12-03T07:32:31.738Z"
+    },
+    {
+      "id": 427,
+      "proof": "bakgrundernas-hojd-20261203",
+      "file": "03-bordets-nya-forval.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T07:08:22.686Z",
+      "read": "2026-12-03T07:32:33.917Z"
+    },
+    {
+      "id": 428,
+      "proof": "bakgrundernas-hojd-20261203",
+      "file": "01-alla-rum-fore-och-efter.jpg",
+      "choice": null,
+      "text": "Bättre men inte perfekt",
+      "at": "2026-12-03T07:08:37.358Z",
+      "answer": {
+        "text": "Tack. Varje rum har nu en uträknad horisont, men bilderna är genererade och inte helt geometriskt riktiga, så några rum behöver ditt öga. Ställ reglaget Bakgrundens höjd under Miljö i ett rum som inte ser rätt ut och säg talet, så sparar jag det som rummets förval.",
+        "at": "2026-12-03T07:32:32.088Z"
+      },
+      "read": "2026-12-03T07:32:32.088Z"
     }
   ]
 }
