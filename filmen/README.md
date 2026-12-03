@@ -110,7 +110,10 @@ saldot (de två sista gratis).
 `../personen/korningar/` och klippen heter dem (`viktor-berg`, `plats4`), en registerrad per textrad. En rad är ett
 **original** (en betald film från Runway: filen, dess sha256, liggarens order, krediterna, dockinspelningen och tagningen
 den gjordes efter, bildtakten, filmens klass, `modell` och `hojd` (vilken modell och hur många bildpunkter hög), och
-`styrd`: om dockans film styrde rörelsen eller bara ankarbilderna), en **ankarbild** (en betald bild för ett ankare, med bordets läge) eller ett **klipp** (en
+`styrd`: om dockans film styrde rörelsen eller bara ankarbilderna), en **ankarbild** (en betald bild för ett ankare, med
+bordets läge, och när `../personen/ny_dealer.py --till-biblioteket` sparade den `docka`, dockans ruta som bilden gjordes
+efter, i en fil bredvid, och `min`, grundminen; en beställning tar bilden när dockans ruta i ankaret är densamma, och
+`sparaAnkarbild` skriver raden) eller ett **klipp** (en
 bit av ett original: hur det skrivs i rörelseschemat, `GIV A2M>A3P4C1`, bordet i bilden före och efter, originalets och
 dockans rutor, rörelsefilen och dess märke, grannen när skarven bara håller mot just den, efterarbetet, och hans val:
 förvalet är klippet som spelas för sin sekvens, en variant är en alternativ tagning som sparas, bort är ett klipp han
