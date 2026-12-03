@@ -69,9 +69,11 @@ export type Spelrop = Rop & {drag: number | null; kortplats: string | null};
 /**
  * Planen för ett drag: ropen, vägens steg och ankare, klippen del för del, slingan medan spelet väntar och det som saknas
  * (schemat först, sedan klippen). slinga.still: när slingan saknar klipp, den utskurna filmen till ett klipp som börjar i samma ankare,
- * vars första ruta sidan visar stilla.
+ * vars första ruta sidan visar stilla. slinga.varianter: de klipp han har valt som varianter för samma slinga (Karta, Klippen),
+ * som sidan byter av grundklippet med i tur och ordning (Jakob 2026-12-03: en grundfilm där dealern bara tar ett andetag byts
+ * av med andra klipp, automatiskt, utan att han ställer in hur ofta).
  */
-export type Spelplan = {rop: Spelrop[]; steg: Steg[]; ankare: string[]; delar: Speldel[]; vilar: Vilan; slinga: {steg: Steg; del: Speldel | null; still: string | null}; saknas: string[]};
+export type Spelplan = {rop: Spelrop[]; steg: Steg[]; ankare: string[]; delar: Speldel[]; vilar: Vilan; slinga: {steg: Steg; del: Speldel | null; still: string | null; varianter: Speldel[]}; saknas: string[]};
 export type Spelsvar = {dealer: string; namn: string; kamera: string; registren: {dealer: string; namn: string; kamera: string}[]; lage: Spellage; star: string; plan: Spelplan | null;
   /** Kortplatsernas hörn i bilden (D.C1–P7.C7), för de liggande korten. */
   platser: Record<string, number[]>; fel?: string};
@@ -118,8 +120,13 @@ async function planAv(rot: string, katalog: Katalog, b: Bord, handelser: readonl
   };
   const vagens = await delarAv(o.steg, o.ankare), slinga = slingaI(vilar), slingans = await delarAv([slinga], [vilar, vilar]);
   const harSlinga = !!slingans.delar[0]?.film;
+  // (slingans varianter: de klipp i samma sekvens som han har valt som variant och som är utskurna, i registrets ordning)
+  const varianter: Speldel[] = [];
+  if (harSlinga && !('varfor' in rader)) { const v = await vagen(rot, b.dealer, b.kamera, [vilar, vilar], [], undefined, kravFor([slinga], katalog.stadier));
+    if (!('varfor' in v)) for (const id of v.steg[0]?.bitar.find(x => x.till === 1)?.grupper.find(g => g.forval === slingans.delar[0].id || g.varianter.includes(slingans.delar[0].id ?? ''))?.varianter ?? []) {
+      const r = rader.rader.find(x => x.id === id); if (r?.utskuren && id !== slingans.delar[0].id) varianter.push({fran: 0, till: 1, id, film: filmAv(r.utskuren.src), utskuren: r.utskuren.src, skrivs: r.skrivs, rad: r.namn ?? r.rad, fps: null, kort: null}); } }
   const still = harSlinga || 'varfor' in rader ? null : rader.rader.find(r => r.utskuren && r.val !== 'bort' && r.ankare[0] === vilar)?.utskuren?.src ?? null;
-  return {rop, steg: o.steg, ankare: o.ankare, delar: vagens.delar, vilar, slinga: {steg: slinga, del: harSlinga ? slingans.delar[0] : null, still},
+  return {rop, steg: o.steg, ankare: o.ankare, delar: vagens.delar, vilar, slinga: {steg: slinga, del: harSlinga ? slingans.delar[0] : null, still, varianter},
     saknas: [...o.saknas, ...vagens.saknas, ...(slingans.delar[0]?.film ? [] : [`Ingen slinga i väntan: ${slinga.skrivs}`])]};
 }
 

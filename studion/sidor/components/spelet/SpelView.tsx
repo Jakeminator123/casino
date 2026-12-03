@@ -10,11 +10,21 @@
 // (filmen/kortlager.ts) has a hole where the film's own card lay and says where the card is in every frame, so the same film
 // plays whatever the card is. A card lands on the table when the step that deals it has played. A step without a clip is
 // shown as missing, in the list and in the line under it, and is passed over in the film.
-import { Play, RotateCcw, SkipForward } from "lucide-react";
+//
+// The look is Scenen's (Jakob 2026-12-03: "scen är egentligen det man väljer för hur det ska se ut när man kommer till
+// Spelet"): the 3D scene with a saved look stands behind the picture, bare and through the film's own camera, so the motif is
+// the one the doll is filmed in, whatever the table, the room and the light are. The look is chosen in the header (or with
+// ?forval=<name>, as in Scenen) and kept in the browser. Until the scene has drawn, the picture of the table alone stands in.
+// Helskärm fills the screen with the picture and lays the moves over its lower edge.
+// While the game waits, the anchor's base clip is taken turns with the clips he has chosen as its variants (Karta, Klippen):
+// two rounds of the base, then the next variant, round the list. He sets no frequencies; another way to choose (a director
+// that decides the clips beforehand) takes the place of nastaIVilan below.
+import { Maximize, Minimize, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { asApiError } from "../../lib/api.ts";
 import { allaDrag, arInsamling, dra, dragTill, lasSpel, summaAv, type Drag, type Speldel, type Spelhand, type Spelkort, type Spellage, type Spelplan, type Spelsvar } from "../../lib/spelet.ts";
 import { kortbild, ritaKort, type Kortbilder } from "../../lib/spelbild.ts";
+import { listPresets, lookPage, shipped, type Preset } from "../scene-editor/presetApi.ts";
 import { Page } from "../shell";
 import { Button, ErrorState, Select, Spinner, cn } from "../ui";
 
@@ -54,6 +64,13 @@ function utfall(h: Spelhand): { ord: string; ton: string } | null {
   return h.tillbaka === h.insats ? { ord: "Lika", ton: "text-dim" } : { ord: `−${h.insats}`, ton: "text-underkand" };
 }
 
+/**
+ * Grundvyn: the film's own frame, the motif the doll is filmed in (the scene's "home", scenen/scen.ts). A look may carry a
+ * framing of its own (zoom, a turned or moved camera, a camera that sways); behind the game's picture the scene is always
+ * shown from here, bare, or the table would not stand where the dealer's film has it.
+ */
+const GRUNDVYN: readonly [string, string][] = [["yaw", "0"], ["pitch", "0"], ["zoom", "1"], ["dx", "0"], ["dy", "0"], ["dz", "0"], ["sway", "0"], ["mode", "look"], ["guides", "0"], ["ui", "0"]];
+
 /** A card of the picture: where it lies (its four corners as shares of the picture) and what it shows (null: its back). */
 type Bildkort = { horn: number[]; r: string | null; s: string | null };
 /** What the picture is drawn from, beside the film's frame: the lying cards, and the card the clip on screen deals or turns. */
@@ -89,6 +106,42 @@ export function SpelView() {
   // Where each card came to rest in its own clip (by draw number): the card lies there, not on the place's ruled spot.
   const [vilor, setVilor] = useState<ReadonlyMap<number, number[]>>(new Map());
 
+  // The look: Scenen's saved looks, the one chosen (the address's ?forval, else the one kept in the browser, else the scene's
+  // own), and whether the picture fills the screen.
+  const [utseenden, setUtseenden] = useState<{ presets: Preset[]; listade: boolean }>({ presets: shipped(), listade: false });
+  const [utseende, setUtseende] = useState<string>("");
+  const [hel, setHel] = useState(false);
+  const ram = useRef<HTMLDivElement | null>(null);
+  // The picture's box and how much the scene behind it is scaled to fit it (the box's width over the picture's).
+  const ruta16 = useRef<HTMLDivElement | null>(null);
+  const [skala, setSkala] = useState(1);
+  const last0 = svar !== null;
+  useEffect(() => {
+    const box = ruta16.current;
+    if (!box) return;
+    const mat = () => setSkala(box.clientWidth / W);
+    mat();
+    const ser = new ResizeObserver(mat); ser.observe(box);
+    return () => ser.disconnect();
+  }, [last0, hel]);
+  useEffect(() => {
+    let valt = "";
+    try { valt = new URLSearchParams(location.search).get("forval") ?? localStorage.getItem("spelet.utseende") ?? ""; } catch { /* a browser that keeps nothing: the scene's own look */ }
+    setUtseende(valt);
+    listPresets().then((l) => setUtseenden({ presets: l.presets, listade: true }), () => setUtseenden((u) => ({ ...u, listade: true })));
+    const byte = () => setHel(document.fullscreenElement === ram.current);
+    document.addEventListener("fullscreenchange", byte);
+    return () => document.removeEventListener("fullscreenchange", byte);
+  }, []);
+  const valjUtseende = (namn: string) => { setUtseende(namn); try { localStorage.setItem("spelet.utseende", namn); } catch { /* not kept */ } };
+  const scenen = useMemo(() => {
+    const sida = lookPage(utseende, utseenden.presets, utseenden.listade);
+    if (!sida) return null;
+    const u = new URL(sida, "http://127.0.0.1");
+    for (const [nyckel, varde] of GRUNDVYN) u.searchParams.set(nyckel, varde);
+    return u.pathname + u.search;
+  }, [utseende, utseenden]);
+
   const senaste = useRef<Spelsvar | null>(null);
   const filmer = useRef<[HTMLVideoElement | null, HTMLVideoElement | null]>([null, null]);
   const duk = useRef<HTMLCanvasElement | null>(null);
@@ -97,18 +150,21 @@ export function SpelView() {
   // The player's own state, outside React so that a film's end reads what is true now: the plan, the index of its next part,
   // the loop of the anchor the dealer waits in, which element is on screen, whether a film is playing, the part on screen,
   // the frame of it last drawn, and whether an element has a picture to draw.
-  const kor = useRef<{ plan: Spelplan | null; i: number; slinga: string | null; framme: number; spelar: boolean; varv: number; del: Speldel | null; ruta: number; visad: boolean }>({ plan: null, i: 0, slinga: null, framme: 0, spelar: false, varv: 0, del: null, ruta: 0, visad: false });
+  const kor = useRef<{ plan: Spelplan | null; i: number; slinga: string | null; framme: number; spelar: boolean; varv: number; del: Speldel | null; ruta: number; visad: boolean; vilan: string; vilvarv: number }>({ plan: null, i: 0, slinga: null, framme: 0, spelar: false, varv: 0, del: null, ruta: 0, visad: false, vilan: "", vilvarv: 0 });
 
   // ---- Bilden ---------------------------------------------------------------------------------------------------------
   // One picture per frame of the film, drawn when the browser presents that frame (requestVideoFrameCallback): the table,
   // the lying cards, the dealt card where the clip's track says it is in that very frame, and the frame itself. Nothing is
   // read out of the film here: the track and the hole were made when the clip was made.
   const frusen = useRef(false);
+  // The scene behind the picture: its page has drawn (the table alone is then not painted under the cards).
+  const scenKlar = useRef(false);
   const rita = useCallback(() => {
     const c = duk.current, ctx = c?.getContext("2d"), b = bilder.current, k = kor.current;
     if (!c || !ctx || frusen.current) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
-    if (b.platta) ctx.drawImage(b.platta, 0, 0, W, H); else { ctx.fillStyle = "#1d2226"; ctx.fillRect(0, 0, W, H); }
+    if (scenKlar.current) ctx.clearRect(0, 0, W, H);
+    else if (b.platta) ctx.drawImage(b.platta, 0, 0, W, H); else { ctx.fillStyle = "#1d2226"; ctx.fillRect(0, 0, W, H); }
     for (const kort of bildlage.current.liggande) { const bild = kortbild(b, kort.r, kort.s); if (bild) ritaKort(ctx, bild, kort.horn, W, H, 1); }
     const film = k.visad ? filmer.current[k.framme] : null, lagen = k.del?.kort?.lagen[k.ruta], rorligt = bildlage.current.rorligt;
     if (film && lagen && rorligt) { const bild = kortbild(b, rorligt.r, rorligt.s); if (bild) lagen.forEach((horn, i) => ritaKort(ctx, bild, horn, W, H, 1 / (i + 1))); }
@@ -163,6 +219,15 @@ export function SpelView() {
     bakom.src = url; bakom.load();
   }, [rita]);
 
+  /** The clip of the wait, round after round: the base twice, then the next of his variants, round the list. */
+  const nastaIVilan = (): Speldel | null => {
+    const s = senaste.current?.plan?.slinga, k = kor.current;
+    if (!s?.del || !filmAv(s.del)) return null;
+    if (k.vilan !== s.steg.skrivs) { k.vilan = s.steg.skrivs; k.vilvarv = 0; }
+    const n = k.vilvarv++, v = s.varianter.filter((d) => filmAv(d));
+    return v.length && n % 3 === 2 ? v[Math.floor(n / 3) % v.length] : s.del;
+  };
+
   /** The next thing to show: the plan's next part that has a film, and after the plan the loop, round after round. */
   const nasta = useCallback(() => {
     const k = kor.current, p = k.plan;
@@ -180,7 +245,8 @@ export function SpelView() {
       }
       k.plan = null; planKlar(p);
     }
-    if (k.slinga) visa(k.slinga, senaste.current?.plan?.slinga.del ?? null, nasta);
+    const vila = nastaIVilan();
+    if (vila) visa(filmAv(vila)!, vila, nasta);
   }, [landa, planKlar, visa]);
 
   /** An answer from the server taken in: the table, and its plan to play. */
@@ -279,6 +345,12 @@ export function SpelView() {
   const lagdaInsatser = PLATSER.filter((n) => (insatser[n] ?? 0) > 0).map((plats) => ({ plats, insats: insatser[plats] }));
   const saknas = (plan ?? svar.plan)?.saknas ?? [];
   const andra = svar.registren.length > 1;
+  // The moves the game waits for now, as one piece: under the table, and over the picture's lower edge in fullscreen.
+  const drag = pagar ? <Button variant="quiet" icon={<SkipForward />} onClick={hoppa}>Hoppa över filmen</Button>
+    : mellan ? <Button variant="primary" size="lg" icon={<Play />} loading={vantar} disabled={!lagdaInsatser.length} onClick={() => void gor({ op: "start", insatser: lagdaInsatser })}>Dela ut</Button>
+    : lage.fas === "insurance" ? <><span className="text-sm text-dim">Försäkring?</span><Button disabled={vantar} onClick={() => void gor({ op: "forsakring", ta: true })}>Ja</Button><Button disabled={vantar} onClick={() => void gor({ op: "forsakring", ta: false })}>Nej</Button></>
+    : lage.fas === "decisions" ? <><span className={cn("text-sm", hel ? "text-white/80" : "text-dim")}>Plats {lage.aktivPlats}{hel ? `: ${summaAv(lage.hander.find((h) => h.plats === lage.aktivPlats)?.kort ?? [])}` : ""}</span>{lage.val.map((v) => <Button key={v} variant={v === "hit" ? "primary" : "secondary"} size="lg" disabled={vantar} onClick={() => void gor({ op: "val", val: v as "hit" | "stand" | "double" })}>{VAL[v] ?? v}</Button>)}</>
+    : <Button variant="primary" size="lg" loading={vantar} onClick={() => void gor({ op: "samla" })}>Nästa runda</Button>;
 
   return (
     <Page
@@ -288,6 +360,9 @@ export function SpelView() {
         <>
           {andra ? <Select aria-label="Dealer" size="sm" value={`${svar.dealer}/${svar.kamera}`} onChange={(v) => { const [dealer, kamera] = v.split("/"); void gor({ op: "nytt", dealer, kamera }); }}
             options={svar.registren.map((r) => ({ value: `${r.dealer}/${r.kamera}`, label: r.namn, hint: r.kamera }))} /> : null}
+          <Select aria-label="Utseende" size="sm" value={utseenden.presets.some((p) => p.name === utseende) ? utseende : utseenden.presets[0]?.name ?? null} onChange={valjUtseende}
+            options={utseenden.presets.map((p) => ({ value: p.name, label: p.label || p.name }))} />
+          <Button variant="quiet" size="sm" icon={<Maximize />} onClick={() => void ram.current?.requestFullscreen().catch(() => {})}>Helskärm</Button>
           <Button variant="quiet" size="sm" icon={<RotateCcw />} disabled={vantar} onClick={() => void gor({ op: "nytt" })}>Nytt bord</Button>
         </>
       }
@@ -295,10 +370,27 @@ export function SpelView() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           {/* The picture, drawn frame by frame; the two film elements behind it are not shown themselves. */}
-          <div className="relative aspect-video overflow-hidden rounded-lg border border-line bg-well">
+          <div ref={ram} className={cn("relative", hel ? "flex items-center justify-center bg-black" : "")}>
+          <div ref={ruta16} className={cn("relative aspect-video overflow-hidden bg-well", hel ? "" : "rounded-lg border border-line")} style={hel ? { width: "min(100vw, calc(100vh * 16 / 9))" } : undefined}>
+            {/* The scene always draws at the picture's own size and is scaled to the box: in a narrow window its page lays itself out for a phone, and its picture would no longer be the film's frame. */}
+            {scenen ? <iframe key={scenen} src={scenen} title="Scenens utseende" tabIndex={-1} onLoad={() => { scenKlar.current = true; rita(); }} className="pointer-events-none absolute left-0 top-0 origin-top-left border-0" style={{ width: W, height: H, transform: `scale(${skala})` }} /> : null}
             <canvas ref={duk} width={W} height={H} className="absolute inset-0 h-full w-full" />
+            {hel ? (
+              <div className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-black/75 to-transparent px-4 pb-4 pt-10">
+                {mellan && !pagar ? PLATSER.map((n) => (
+                  <button key={n} type="button" aria-label={`Insats på plats ${n}`} onClick={() => setInsatser((v) => ({ ...v, [n]: INSATSER[(INSATSER.indexOf(v[n] ?? 0) + 1) % INSATSER.length] }))}
+                    className={cn("flex size-10 items-center justify-center rounded-full border-2 border-dashed text-xs font-semibold tabular-nums", insatser[n] ? "border-brass bg-brass/25 text-brass-hi" : "border-white/35 text-white/60")}>
+                    {insatser[n] || n}
+                  </button>
+                )) : null}
+                {drag}
+                <span className="text-sm tabular-nums text-white/80">Saldo {svar.lage.saldo}</span>
+                <Button variant="quiet" size="sm" icon={<Minimize />} onClick={() => void document.exitFullscreen().catch(() => {})}>Lämna helskärm</Button>
+              </div>
+            ) : null}
             {[0, 1].map((i) => <video key={i} ref={(el) => { filmer.current[i as 0 | 1] = el; }} muted playsInline preload="auto" className="pointer-events-none absolute h-px w-px opacity-0" />)}
             {!harFilm && !svar.plan?.slinga.del && !svar.plan?.slinga.still ? <div className="absolute bottom-3 left-0 right-0 z-20 text-center text-sm text-faint">Inget klipp att visa i det här läget</div> : null}
+          </div>
           </div>
 
           {/* The table from above: the dealer's cards, then the seven places as the picture shows them. */}
@@ -333,11 +425,7 @@ export function SpelView() {
 
           {/* The one row of moves: what the game waits for now. */}
           <div className="flex min-h-10 flex-wrap items-center gap-2">
-            {pagar ? <Button variant="quiet" icon={<SkipForward />} onClick={hoppa}>Hoppa över filmen</Button>
-              : mellan ? <Button variant="primary" size="lg" icon={<Play />} loading={vantar} disabled={!lagdaInsatser.length} onClick={() => void gor({ op: "start", insatser: lagdaInsatser })}>Dela ut</Button>
-              : lage.fas === "insurance" ? <><span className="text-sm text-dim">Försäkring?</span><Button disabled={vantar} onClick={() => void gor({ op: "forsakring", ta: true })}>Ja</Button><Button disabled={vantar} onClick={() => void gor({ op: "forsakring", ta: false })}>Nej</Button></>
-              : lage.fas === "decisions" ? <><span className="text-sm text-dim">Plats {lage.aktivPlats}</span>{lage.val.map((v) => <Button key={v} variant={v === "hit" ? "primary" : "secondary"} size="lg" disabled={vantar} onClick={() => void gor({ op: "val", val: v as "hit" | "stand" | "double" })}>{VAL[v] ?? v}</Button>)}</>
-              : <Button variant="primary" size="lg" loading={vantar} onClick={() => void gor({ op: "samla" })}>Nästa runda</Button>}
+            {hel ? null : drag}
             {mellan && !pagar ? <span className="text-sm text-faint">Klicka på en ring för att lägga en insats</span> : null}
             {nej ? <span role="alert" className="text-sm text-underkand">{nej}</span> : null}
           </div>
@@ -394,7 +482,7 @@ function SlingaRad({ svar, spelas }: { svar: Spelsvar; spelas: boolean }) {
     <li className={cn("mt-1 flex items-start gap-2.5 rounded-md border-t border-line px-2 pb-1.5 pt-2.5", !finns ? "bg-underkand/8" : "")}>
       <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", !finns ? "bg-underkand" : spelas ? "bg-brass" : "bg-line-hi")} />
       <span className="min-w-0 flex-1">
-        <span className={cn("block text-sm", finns ? "text-dim" : "text-[#ef8b8b]")}>{slinga.steg.ord}, om och om{finns ? "" : " (inget klipp)"}</span>
+        <span className={cn("block text-sm", finns ? "text-dim" : "text-[#ef8b8b]")}>{slinga.steg.ord}, om och om{finns ? (slinga.varianter.length ? `, med ${slinga.varianter.length} varianter i tur` : "") : " (inget klipp)"}</span>
         <span className="block truncate font-mono text-2xs text-faint">{slinga.steg.skrivs}</span>
       </span>
     </li>
