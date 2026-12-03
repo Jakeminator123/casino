@@ -625,8 +625,10 @@ if (rorelse) { const lagen: Lage[] = [];
   // liggande kort lämnar där ett nytt kort landar på det, är vit och stor som ett kort och passar dockans kort där det
   // landar, tolv rutor fram. Vårt kort ritades då på bordet från klippets första rutor, innan handen var framme med kortet:
   // Viktors tredje och sjunde kort till plats 4, 2026-12-03)
-  if (ryggUrFilmen) { const fram = sokt.map((L, i) => !!L && Math.abs(L.t - t0[i]) <= 4 && vikt[i] * 4 >= 0.25 * ytan(horn(kortVid(L))) && (vikt[i] * 4 >= 0.6 * ytan(horn(kortVid(L))) || [-2, -1, 0, 1, 2].some(e => { const k = kortVid({...L, t: Math.max(0, Math.min(SIST, L.t + e))}); return dot(k.n, sub(RAM.position, k.c)) > 0; })));
-    const forst = fram.indexOf(true), sist = fram.lastIndexOf(true); teckna = fram.map((_, i) => forst >= 0 && i >= forst && i <= sist);
+  // (villkoret om tiden gäller bara var vårt kort börjar ritas: mot klippets slut ligger filmen ibland längre från dockans
+  // tid, och med villkoret också där slutade vårt kort ritas två rutor före slutet i det sjätte kortet till plats 4)
+  if (ryggUrFilmen) { const fram = sokt.map((L, i) => !!L && vikt[i] * 4 >= 0.25 * ytan(horn(kortVid(L))) && (vikt[i] * 4 >= 0.6 * ytan(horn(kortVid(L))) || [-2, -1, 0, 1, 2].some(e => { const k = kortVid({...L, t: Math.max(0, Math.min(SIST, L.t + e))}); return dot(k.n, sub(RAM.position, k.c)) > 0; })));
+    const forst = fram.findIndex((f, i) => f && Math.abs(sokt[i]!.t - t0[i]) <= 4), sist = fram.lastIndexOf(true); teckna = fram.map((_, i) => forst >= 0 && i >= forst && i <= sist);
     for (let i = 0; i < n; i++) rad[i] += teckna[i] ? '  [vårt kort]' : '  [filmens rygg]'; }
   // (mellan sökta rutor: dockrutans avvikelse och förskjutningen rakt emellan; före den första är tiden den första funnas,
   // eftersom filmmodellen ligger lika mycket efter dockan redan innan kortet syns (Kling 2026-11-27: kortet i handen kom ur
