@@ -27,6 +27,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   och rum hör inte in i en film nu; de ska in "till något liknande" senare (2026-11-30).
 - Scenens bord är klätt i Skannat material 2, ullfilt, narvläder med söm, lackat trä och mässing: "Strålande. Alla bättre
   material, hur får jag dem in i Scenen?" (2026-12-03, nr 417).
+- Rummet bakom dealern visar varken för mycket mark eller för mycket tak ("ibland är bakgrunden så att man liksom ser för
+  mycket mark eller ibland för mycket tak", 2026-12-03, nr 421): det ses från kamerans ögonhöjd, varje rum med sin
+  horisont, och höjden går att flytta i Scenen (agentens läsning).
 
 ## Dockan
 

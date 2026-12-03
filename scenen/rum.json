@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "about": "The 360-degree rooms of the 3D scene (index.html): one entry per room, read by rum.ts (readRegister). The pictures are media and lie outside Git under media/; this file names each by its SHA-256 and says where it came from. blur, exposure, turn, mirror, air, tint and light are how the scene shows the room (see the comment on Panorama in rum.ts). A new room is tried in the scene (Miljö). Photographs are Poly Haven HDRIs (CC0), taken as Poly Haven's own tonemapped JPG and made the size of the forest room (4096x2048); Poly Haven's originals are not kept on this computer, and each entry's source (url, size, bytes, sha256, md5) says which file it was, so it can be fetched again. A room whose source has a lens (Monaco and the den, 2026-11-13) is no 360-degree picture: it is one wide generated still laid on the sphere behind the dealer through that lens (degrees across and up), with the rest of the sphere filled from the still's own edges (source.made). The scene plays what was made from them (the picture and its life film under media/rooms/); the still, the loop film, the film as Runway made it and the raw material's LASMIG.md never came to this repo and are not on this computer, so each entry names them by file name, SHA-256 and Runway task id. Nothing reads source: it is for people. grundljus is the room's own light in the form of the doll studio's base light (standarden/standard.ts Grundljus: its main light as the spot that casts the shadows, the rest as sky and ground, its level against the standard), worked out by scenen/rumsljus.ts from the picture as the scene shows it (bild: that picture's SHA-256); builtRooms holds the built rooms' (rum.ts and spelhall.ts), worked out from their lamps. The doll studio films in it with ?ljus=<id>. It is never written by hand: run node scenen/rumsljus.ts again when a picture or a built room's lamps change (scenen/tester/rumsljus.test.ts says when it is due).",
+  "about": "The 360-degree rooms of the 3D scene (index.html): one entry per room, read by rum.ts (readRegister). The pictures are media and lie outside Git under media/; this file names each by its SHA-256 and says where it came from. blur, exposure, turn, mirror, air, tint and light are how the scene shows the room (see the comment on Panorama in rum.ts). horisont is how many degrees (grader) the room's horizon is raised over the camera's, lowered when negative, and in om how that was found: from the picture (where it was taken from, or how it leant) or by eye (ROOM_VIEW in rum.ts); the built rooms in builtRooms have one too, which rumsljus.ts leaves as it is. A new room is tried in the scene (Miljö). Photographs are Poly Haven HDRIs (CC0), taken as Poly Haven's own tonemapped JPG and made the size of the forest room (4096x2048); Poly Haven's originals are not kept on this computer, and each entry's source (url, size, bytes, sha256, md5) says which file it was, so it can be fetched again. A room whose source has a lens (Monaco and the den, 2026-11-13) is no 360-degree picture: it is one wide generated still laid on the sphere behind the dealer through that lens (degrees across and up), with the rest of the sphere filled from the still's own edges (source.made). The scene plays what was made from them (the picture and its life film under media/rooms/); the still, the loop film, the film as Runway made it and the raw material's LASMIG.md never came to this repo and are not on this computer, so each entry names them by file name, SHA-256 and Runway task id. Nothing reads source: it is for people. grundljus is the room's own light in the form of the doll studio's base light (standarden/standard.ts Grundljus: its main light as the spot that casts the shadows, the rest as sky and ground, its level against the standard), worked out by scenen/rumsljus.ts from the picture as the scene shows it (bild: that picture's SHA-256); builtRooms holds the built rooms' (rum.ts and spelhall.ts), worked out from their lamps. The doll studio films in it with ?ljus=<id>. It is never written by hand: run node scenen/rumsljus.ts again when a picture or a built room's lamps change (scenen/tester/rumsljus.test.ts says when it is due).",
   "rooms": [
     {
       "id": "panorama",
@@ -30,6 +30,7 @@
         "front": [0.88, 0.78, 0.71]
       },
       "light": "neon",
+      "horisont": {"grader": -10, "om": "Uträknat ur bilden: den genererade bilden står i våg (pelarna är lodräta), men soffornas ryggar (cirka 0,8 m) ligger i dess horisont, så den är sedd från cirka 0,8 m. Sänkt så att det som står 5 m bort ligger i rätt höjd mot kamerans 1,67 m."},
       "grundljus": {
         "namn": "Las Vegas",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån från bildens höger, 37° över horisonten, varmt (#ffbc8b), och är 4 % av ljuset; resten kommer ovanifrån (#ffac93) och nedifrån (#c89282). Hela ljuset är 0,78 av standardens.",
@@ -79,6 +80,7 @@
         "front": [1, 0.78, 0.48]
       },
       "light": "cloud",
+      "horisont": {"grader": 0, "om": "Uträknat ur bilden: solen och bergen vid horisonten ligger i bildens mittlinje (0,6° under) och fönstrens karmar är lodräta, så bildens horisont är kamerans."},
       "grundljus": {
         "namn": "Skyline",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån från bildens vänster, 9° över horisonten, varmt (#ffe3d6), och är 4 % av ljuset; resten kommer ovanifrån (#ffe0d6) och nedifrån (#fde1da). Hela ljuset är 0,99 av standardens.",
@@ -131,6 +133,7 @@
         "front": [0.7, 0.75, 0.5]
       },
       "light": "cloud",
+      "horisont": {"grader": 0, "om": "Antaget: ett fotografi i våg från ögonhöjd; bilden har inget att mäta kamerans höjd på."},
       "grundljus": {
         "namn": "Skogen",
         "om": "Uträknat ur bilden. Huvudljuset faller nästan rakt ovanifrån, kallt (#e7f6ff), och är 6 % av ljuset; resten kommer ovanifrån (#f7fff1) och nedifrån (#e8bf7d). Hela ljuset är 0,84 av standardens.",
@@ -184,6 +187,7 @@
         "front": [0.95, 0.82, 0.64]
       },
       "light": "cloud",
+      "horisont": {"grader": -5.5, "om": "Uträknat ur bilden: bardisken (cirka 1,08 m) står 0,7° under horisonten och dess fot 8° under, så kameran stod 1,18 m över golvet. Sänkt så att det som står 5 m bort ligger i rätt höjd mot kamerans 1,67 m."},
       "grundljus": {
         "namn": "Saloonen",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån från bildens höger, 0° över horisonten, nästan vitt (#fffbfd), och är 10 % av ljuset; resten kommer ovanifrån (#ffbf95) och nedifrån (#dca499). Hela ljuset är 0,78 av standardens.",
@@ -237,6 +241,7 @@
         "front": [0.88, 0.82, 0.74]
       },
       "light": "cloud",
+      "horisont": {"grader": -2, "om": "Uträknat ur bilden: dörrhandtagen (cirka 1 m) mot dörrarnas fot ger kameran 1,45–1,6 m över golvet. Sänkt så att det som står 5 m bort ligger i rätt höjd mot kamerans 1,67 m."},
       "grundljus": {
         "namn": "Entréhallen",
         "om": "Uträknat ur bilden. Huvudljuset faller från bildens höger, 10° över horisonten, varmt (#ffe8c0), och är 4 % av ljuset; resten kommer ovanifrån (#ffedbc) och nedifrån (#bf9a7b). Hela ljuset är 1,02 av standardens.",
@@ -290,6 +295,7 @@
         "front": [0.9, 0.82, 0.7]
       },
       "light": "cloud",
+      "horisont": {"grader": -0.5, "om": "Uträknat ur bilden: dörrhandtaget och strömbrytaren (cirka 1–1,1 m) mot väggens fot ger kameran cirka 1,62 m över golvet, nästan kamerans egen höjd."},
       "grundljus": {
         "namn": "Sällskapsrummet",
         "om": "Uträknat ur bilden. Huvudljuset faller framifrån, 1° över horisonten, nästan vitt (#effbff), och är 6 % av ljuset; resten kommer ovanifrån (#fffadd) och nedifrån (#aa8d71). Hela ljuset är 1,10 av standardens.",
@@ -343,6 +349,7 @@
         "front": [0.95, 0.8, 0.55]
       },
       "light": "cloud",
+      "horisont": {"grader": 0, "om": "Antaget: ett fotografi i våg från ögonhöjd; bilden har inget att mäta kamerans höjd på."},
       "grundljus": {
         "namn": "Trädgården",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån, 0° över horisonten, varmt (#ffd69a), och är 5 % av ljuset; resten kommer ovanifrån (#003530) och nedifrån (#ffc45a). Hela ljuset är 0,78 av standardens.",
@@ -396,6 +403,7 @@
         "front": [1, 0.78, 0.48]
       },
       "light": "cloud",
+      "horisont": {"grader": 0, "om": "Uträknat ur bilden: de två som står på kajen har huvudet i horisonten, så kameran stod i ögonhöjd, cirka 1,7 m."},
       "grundljus": {
         "namn": "Venedig",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån från bildens höger, 21° över horisonten, nästan vitt (#ffebe6), och är 4 % av ljuset; resten kommer ovanifrån (#b2caff) och nedifrån (#908175). Hela ljuset är 1,00 av standardens.",
@@ -450,6 +458,7 @@
         "front": [1, 0.78, 0.48]
       },
       "light": "cloud",
+      "horisont": {"grader": 0, "om": "Uträknat ur bilden: samma bild som Venedig med folket borttaget; kameran stod i ögonhöjd."},
       "grundljus": {
         "namn": "Venedig, tom",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån från bildens höger, 21° över horisonten, nästan vitt (#ffebe6), och är 4 % av ljuset; resten kommer ovanifrån (#b3caff) och nedifrån (#918176). Hela ljuset är 1,00 av standardens.",
@@ -503,6 +512,7 @@
         "front": [0.7, 0.74, 0.66]
       },
       "light": "cloud",
+      "horisont": {"grader": 0, "om": "Antaget: ett fotografi i våg från ögonhöjd; bilden har inget att mäta kamerans höjd på."},
       "grundljus": {
         "namn": "Dimskogen",
         "om": "Uträknat ur bilden. Huvudljuset faller nästan rakt ovanifrån, nästan vitt (#fcfcff), och är 6 % av ljuset; resten kommer ovanifrån (#fcfcff) och nedifrån (#6b6d39). Hela ljuset är 1,04 av standardens.",
@@ -556,6 +566,7 @@
         "front": [0.95, 0.82, 0.64]
       },
       "light": "cloud",
+      "horisont": {"grader": -2.5, "om": "Uträknat ur bilden: borden (0,75 m) och dörrens handtag mot sina fötter ger kameran cirka 1,45 m över golvet. Sänkt så att det som står 5 m bort ligger i rätt höjd mot kamerans 1,67 m."},
       "grundljus": {
         "namn": "Banketthallen",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån från bildens höger, 38° över horisonten, varmt (#ffb54d), och är 3 % av ljuset; resten kommer ovanifrån (#ffac50) och nedifrån (#c06d32). Hela ljuset är 1,01 av standardens.",
@@ -609,6 +620,7 @@
         "front": [0.88, 0.82, 0.74]
       },
       "light": "cloud",
+      "horisont": {"grader": -1, "om": "Uträknat ur bilden: fönsterdörrens handtag (cirka 1,05 m) mot dess fot ger kameran cirka 1,6 m över golvet. Sänkt så att det som står 5 m bort ligger i rätt höjd mot kamerans 1,67 m."},
       "grundljus": {
         "namn": "Balsalen",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån, 50° över horisonten, varmt (#ffecc2), och är 5 % av ljuset; resten kommer ovanifrån (#ffe6bb) och nedifrån (#cb9c7c). Hela ljuset är 0,83 av standardens.",
@@ -662,6 +674,7 @@
         "front": [0.9, 0.82, 0.7]
       },
       "light": "cloud",
+      "horisont": {"grader": 0, "om": "Uträknat ur bilden: dörrhandtaget och strömbrytarna mot väggens fot ger kameran cirka 1,65 m över golvet, kamerans egen höjd."},
       "grundljus": {
         "namn": "Foajén",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån från bildens vänster, 64° över horisonten, varmt (#ffe39d), och är 4 % av ljuset; resten kommer ovanifrån (#fffcd8) och nedifrån (#c59573). Hela ljuset är 0,94 av standardens.",
@@ -715,6 +728,7 @@
         "front": [0.95, 0.82, 0.64]
       },
       "light": "cloud",
+      "horisont": {"grader": -4, "om": "Uträknat ur bilden: sidodörren (cirka 2,2 m) ger kameran cirka 1,33 m över golvet. Sänkt så att det som står 5 m bort ligger i rätt höjd mot kamerans 1,67 m."},
       "grundljus": {
         "namn": "Teatern",
         "om": "Uträknat ur bilden. Huvudljuset faller från bildens vänster, 35° över horisonten, varmt (#ffca91), och är 3 % av ljuset; resten kommer ovanifrån (#ffb486) och nedifrån (#bf734f). Hela ljuset är 0,99 av standardens.",
@@ -768,6 +782,7 @@
         "front": [0.88, 0.78, 0.71]
       },
       "light": "cloud",
+      "horisont": {"grader": 0, "om": "Antaget: ett fotografi i våg från ögonhöjd; bilden har inget säkert att mäta kamerans höjd på."},
       "grundljus": {
         "namn": "Loungen",
         "om": "Uträknat ur bilden. Huvudljuset faller framifrån från bildens höger, 2° över horisonten, nästan vitt (#fffbe9), och är 7 % av ljuset; resten kommer ovanifrån (#fee3ca) och nedifrån (#ffd9a5). Hela ljuset är 0,99 av standardens.",
@@ -826,6 +841,7 @@
         "front": [0.92, 0.82, 0.68]
       },
       "light": "cloud",
+      "horisont": {"grader": -6, "om": "Uträknat ur bilden: stillbilden är lagd i våg, men mattans kanter möts 5,5° över dess mittlinje, så dess kamera lutade nedåt, och de stående gästerna ger kameran cirka 1,6 m. Sänkt 5,5° och 0,5° för höjden."},
       "grundljus": {
         "namn": "Monaco 1930",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån, 29° över horisonten, varmt (#ffc994), och är 8 % av ljuset; resten kommer ovanifrån (#ffc08f) och nedifrån (#d07c4f). Hela ljuset är 0,78 av standardens.",
@@ -884,6 +900,7 @@
         "front": [0.95, 0.82, 0.64]
       },
       "light": "cloud",
+      "horisont": {"grader": -5.5, "om": "Uträknat ur bilden: som Monaco; mattans kanter möts här 4,8° över mittlinjen. Sänkt 4,8° och 0,5° för höjden."},
       "grundljus": {
         "namn": "Monaco, natt",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån, 29° över horisonten, varmt (#ffc597), och är 9 % av ljuset; resten kommer ovanifrån (#ffba92) och nedifrån (#da7c54). Hela ljuset är 0,78 av standardens.",
@@ -942,6 +959,7 @@
         "front": [0.95, 0.82, 0.64]
       },
       "light": "cloud",
+      "horisont": {"grader": -11, "om": "Uträknat ur bilden: stillbilden är lagd i våg, men golvplankorna möts 7,6° över dess mittlinje (dess kamera lutade nedåt), och de sittandes huvuden ligger där, så den är sedd från cirka 1,35 m. Sänkt 7,6° och 3,6° för höjden (det som står 5 m bort)."},
       "grundljus": {
         "namn": "Spelhålan",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån, 29° över horisonten, varmt (#ffc0a4), och är 5 % av ljuset; resten kommer ovanifrån (#f9b5ab) och nedifrån (#ffb29e). Hela ljuset är 0,78 av standardens.",
@@ -1000,6 +1018,7 @@
         "front": [0.82, 0.82, 0.82]
       },
       "light": "cloud",
+      "horisont": {"grader": -11, "om": "Uträknat ur bilden: samma stillbild som Spelhålan, i svartvitt."},
       "grundljus": {
         "namn": "Spelhålan, svartvit",
         "om": "Uträknat ur bilden. Huvudljuset faller bakifrån, 29° över horisonten, nästan vitt (#fffaff), och är 5 % av ljuset; resten kommer ovanifrån (#fff8ff) och nedifrån (#fdf6fd). Hela ljuset är 0,78 av standardens.",
@@ -1050,7 +1069,8 @@
         "fram": [1.2, 0.8248, 0.5159],
         "vanster": [1.602, 1.027, 0.5837],
         "hoger": [1.602, 1.027, 0.5837]
-      }
+      },
+      "horisont": {"grader": 0, "om": "Uträknat: ett byggt rum ses från kamerans egen ögonhöjd, 1,67 m över golvet, så rummets horisont är kamerans."}
     },
     {
       "id": "hall",
@@ -1079,7 +1099,8 @@
         "fram": [0.2814, 0.1658, 0.1597],
         "vanster": [2.475, 1.613, 1.354],
         "hoger": [1.908, 1.795, 2.121]
-      }
+      },
+      "horisont": {"grader": 0, "om": "Uträknat: ett byggt rum ses från kamerans egen ögonhöjd, 1,67 m över golvet, så rummets horisont är kamerans."}
     }
   ]
 }

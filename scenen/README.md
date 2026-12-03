@@ -17,13 +17,14 @@ scenen/
                      och sidans egna ord i adressen (dealer, sekvens)
   utseenden.ts       reglerna för ett sparat utseende; spara-utseende.ts är lagret som skriver dem (/api/scene-presets)
   utseenden/         basgrund.json (följer med, skrivs aldrig över), casino.json (hans) och det han sparar
-  rum.json           registret över rummen: varje bild med SHA-256 och varifrån den kom, och varje rums grundljus;
+  rum.json           registret över rummen: varje bild med SHA-256 och varifrån den kom, varje rums horisont och grundljus;
                      material.json bordets kartor, var och en med källa, licens och SHA-256
   rumsljus.ts        räknar ut rummens grundljus och skriver dem i rum.json (Node, ingen modul för sidan)
   dealerns-ljus.ts   mäter ljuset på varje dealer i filmbibliotekets original (Node, ingen modul för sidan);
                      dealerns-ljus.json är mätningen, som sidan läser
   media/             bilderna och filmerna (rooms/, thumbs/, materials/, panorama-*.jpg); i Git
-  tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet och kortplatserna),
+  tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet, rummets ögonhöjd och
+                     horisonter, och kortplatserna),
                      filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan; kontrollplattans vägar
                      prövas i ../studion/tester/klipp.test.ts), rumsljus.test.ts
                      (rummens grundljus och rummets ljus på dealern), dealerns-ljus.test.ts (mätningen av dealern och vad rummet tar av den),
@@ -103,9 +104,17 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   läge och scenens grund på `window.scene3d`, som Scenen läser när den sparar.
 - **Filmkameran** är livebordets (`setupCamera` i `geometri.ts`); filmens bildmått och rullning hör till kameran
   (`FilmCamera`).
-- **Rummets vy** (`ROOM_VIEW` i `rum.ts`) är ett utseende med egna tal, inte en andra kamera för bordet: filmen mäter
-  ingenting bakom dealrarna, och rummens bilder är valda för en nästan vågrät vy (2,5° nedåt, där bordets kamera lutar
-  18°). Den vrids, flyttas och zoomas med scenens vy.
+- **Rummets vy** (`ROOM_VIEW` i `rum.ts`, `aimRoom` i `scen.ts`) är scenens egen, livebordets kamera med dess lins och
+  18° nedåt, från kamerans ögonhöjd (1,67 m över golvet, också i ett byggt rums egna meter: `roomEyeHeight`): rummets
+  horisont ligger där bordets gör, 63 rader från bildens topp, och golv och tak syns som för en kamera som står vid bordet
+  (Jakob 2026-12-03, nr 421: "ibland ... för mycket mark eller ibland för mycket tak"). Till 2026-12-03 hade rummet en egen
+  nästan vågrät vy, 67° hög där kamerans är 41°, som lade varje rums horisont vid dealerns bröst. Varje rum höjer
+  eller sänker sin horisont från kamerans (`horisont` i `rum.json`: `grader`, uppåt visar mer golv, och i `om` hur det är
+  funnet): ett fotografi i våg har horisonten i bildens mittlinje, och där kameran stod lägre än 1,67 m (mätt på
+  dörrhandtag, bord, bardiskar eller folk i bilden) sänks rummet så att det som står 5 m bort hamnar i rätt höjd; en
+  genererad stillbild som lutade nedåt sänks så mycket som golvets linjer möts över dess mittlinje. Nyckeln `horizon`
+  ("Bakgrundens höjd" under Miljö, ±20°) flyttar det därifrån och är 0 när ett rum väljs. Vyn vrids, flyttas och zoomas med
+  scenens, och i ett rumsbyte har vart och ett av de två rummen sin horisont.
 - **Föremålen:** skon, lådan och korten i dem är Dockans: läses ur Blenders livebord
   (`../dockan/bygge/modeller/bord/standardbord_live.glb`, byggt av `bygg_bord.py` ur samma mått) och läggs där Dockan har dem
   (`liveProps` i `sko-och-lada.ts`, som `loadTable` i `../dockan/editor/rum.ts`); bara de, aldrig Blenders bord. Genom
