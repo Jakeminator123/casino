@@ -49,6 +49,8 @@ export const BUILT_ROOMS: readonly Option[] = opts(["salong", "3D-salong"], ["ha
 export const BUILT_BLUR: Readonly<Record<string, number>> = { salong: 11, hall: 11 };
 /** A room id as the register allows it (scenen/rum.ts readRegister). */
 export const ROOM_ID = /^[a-z0-9-]{1,30}$/;
+/** How far a room's horizon may be raised or lowered, degrees: the register's own (scenen/rum.ts readRegister) and the key horizon over it, each. */
+export const HORIZON_LIMIT = 20;
 
 /** The felt's marks (FELT_MARKS in scenen/bord.ts, which brings three and so cannot be built in here). */
 export const MARKS: readonly Option[] = opts(
@@ -87,7 +89,8 @@ const spec = (key: SceneKey, group: GroupId, who: Who, label: string, control: C
 
 export const SCENE_KEYS: readonly KeySpec[] = [
   // ── Miljö ──
-  spec("room", "miljo", "D", "Rum", { kind: "choice", options: BUILT_ROOMS, open: true }, "Rummet bakom dealern: byggt eller en 360°-bild. Oskärpan följer med rummet."),
+  spec("room", "miljo", "D", "Rum", { kind: "choice", options: BUILT_ROOMS, open: true }, "Rummet bakom dealern: byggt eller en 360°-bild. Oskärpan och höjden följer med rummet."),
+  spec("horizon", "miljo", "D", "Bakgrundens höjd", slider(-HORIZON_LIMIT, HORIZON_LIMIT, 0.5, "°"), "Rummets horisont höjd eller sänkt från rummets egen, som ligger i kamerans ögonhöjd: högre visar mer golv, lägre mer tak. 0 är rummets eget."),
   spec("roomShift", "miljo", "D", "Byte av rum", choice(["cut", "Klipp"], ["shimmer", "Skimmer"]), "Ett klipp, eller ett skimmer av guldpaljetter som rummet byts under."),
   spec("roomShiftSeconds", "miljo", "D", "Skimrets längd", slider(1, 5, 0.1, " s"), "Hur länge skimret varar; gäller nästa byte."),
   spec("blur", "miljo", "U", "Oskärpa bakom", slider(0, 30, 0.5, " px"), "Hur oskarpt rummet är längst bort; med skärpa på styrkan för all oskärpa."),

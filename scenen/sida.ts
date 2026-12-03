@@ -9,7 +9,7 @@
 import {createScene, DEFAULTS, type SceneState} from './scen.ts';
 import {readRegister, type RoomId} from './rum.ts';
 import {FELT_MARKS, NATURES, RUNWAY_CLOTHS, SCANS, TABLE_SIZE, feltMarks, marksText, type FeltMark, type Nature, type RunwayCloth, type ScanSurface} from './bord.ts';
-import {SCENE_KEYS, inUse, readDealer, readQuery} from './nycklar.ts';
+import {HORIZON_LIMIT, SCENE_KEYS, inUse, readDealer, readQuery} from './nycklar.ts';
 import {readDealerLight, type FilmProblem} from './film.ts';
 import type {Dealer, Sekvens} from '../studion/server/klipp-routes.ts';
 
@@ -22,7 +22,7 @@ const fail = (message: string) => { panel.append(el('p', {className: 'error', te
 const read = async (url: string, what: string) => { const res = await fetch(url).catch(() => null); if (!res?.ok) fail(`${what} kunde inte läsas (${url}). Sidan gissar inga värden.`); return res!.json(); };
 
 // The 360-degree rooms: every room of the register, and the built rooms' light, which the dealer takes there (dealerRoom).
-const {rooms: panoramas, problems: roomProblems, builtLight, builtGlow} = readRegister(await read('rum.json', 'Rumsregistret'));
+const {rooms: panoramas, problems: roomProblems, builtLight, builtGlow, builtHorizon} = readRegister(await read('rum.json', 'Rumsregistret'));
 const missing = new Set<RoomId>(), setters: Partial<Record<keyof SceneState, (value: never) => void>> = {}, controls: Partial<Record<keyof SceneState, HTMLElement>> = {};
 // What the page could not show, said in the heads-up line: a picture of the table (its file), and the shoe and box (why).
 const missingPictures = new Set<string>(); let propsFailed = '';
@@ -41,7 +41,7 @@ let lights: unknown = null, lightsAsked = false;
 // The look in the address (nycklar.ts readQuery): a value that does not fit its key is left out and said in the heads-up line.
 const fromAddress = readQuery(query, DEFAULTS);
 // The room, the table, its shoe and its box (liveProps, below), and the dealer's film when one is chosen (group Dealer).
-const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, builtLight, builtGlow, onChange: () => { sync(); hud(); },
+const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, builtLight, builtGlow, builtHorizon, onChange: () => { sync(); hud(); },
   onMissingRoom: room => { missing.add(room); hud(); }, onMissingPicture: file => { missingPictures.add(file); hud(); },
   onFilmProblem: (path, problem) => { filmProblems.set(path, problem); hud(); }});
 const state = scene.state;
@@ -180,9 +180,11 @@ function build() {
   void import('./kontrollplatta.ts').then(m => { padSlot.replaceWith(m.kontrollplatta({kamera: SCENE_CAMERA, vald: () => dealer?.vem ?? null,
     spela: (vem, namn, seq) => choose((dealers || []).find(d => d.vem === vem) ?? {vem, namn, docka: false, sekvenser: []}, seq)})); })
     .catch((error: unknown) => { console.error(error); padSlot.replaceWith(el('p', {className: 'dim', textContent: 'Kontrollplattan kunde inte läsas'})); });
-  // Each room with the blur that suits it: a 360-degree room's from its entry in the register; the built rooms' is 11.
+  // Each room with the blur that suits it: a 360-degree room's from its entry in the register; the built rooms' is 11. And at its
+  // own height: the key horizon is how far it is raised from the room's own (Room.horizon in rum.ts), so a new room starts at 0.
   const blurOf = (room: RoomId) => panoramas.find(r => r.id === room)?.blur ?? 11;
-  group('Miljö', choice('room', [['salong', '3D-salong'], ...panoramas.map(r => [r.id, r.label] as [RoomId, string]), ['hall', 'Spelhall']], room => scene.set({room, blur: blurOf(room)}), true),
+  group('Miljö', choice('room', [['salong', '3D-salong'], ...panoramas.map(r => [r.id, r.label] as [RoomId, string]), ['hall', 'Spelhall']], room => scene.set({room, blur: blurOf(room), horizon: 0}), true),
+    slider('Bakgrundens höjd', 'horizon', -HORIZON_LIMIT, HORIZON_LIMIT, 0.5, '°', live),
     slider('Oskärpa längst bort', 'blur', 0, 30, 0.5, ' px', live), check('Djuposkärpa', 'depthBlur'), slider('Full oskärpa efter', 'dofRange', 0.5, 12, 0.1, ' m', live),
     shimmer, slider('Skimrets längd', 'roomShiftSeconds', 1, 5, 0.1, ' s', live));
   const logo = el('input', {type: 'text', value: state.logo, maxLength: 28}); logo.addEventListener('input', () => scene.set({logo: logo.value})); setters.logo = ((v: string) => { if (document.activeElement !== logo) logo.value = v; }) as never;

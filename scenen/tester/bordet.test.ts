@@ -1,5 +1,6 @@
 // Skyddar: kontrakten mellan scenen och standarden, och hans ord i domen/DOMAR.md – scenens filt och reling ligger där livebordets
-// filt är mätt, rummen står på samma golv som bordet, och kortplatsernas ramar syns aldrig i Scenen.
+// filt är mätt, rummen står på samma golv som bordet och ses från kamerans ögonhöjd med var sin horisont, och kortplatsernas
+// ramar syns aldrig i Scenen.
 //   node --test scenen/tester/bordet.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,8 +13,9 @@ import {STANDARD} from '../../standarden/standard.ts';
 import {filmPixel, setupCamera, solveCamera} from '../geometri.ts';
 import {railTop} from '../mugghallare.ts';
 import {DEFAULTS} from '../scen.ts';
-import {MARKS, checkValue, keySpec} from '../nycklar.ts';
+import {HORIZON_LIMIT, MARKS, checkValue, keySpec} from '../nycklar.ts';
 import {validateState} from '../utseenden.ts';
+import {readFileSync} from 'node:fs';
 
 const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} mot ${b}`);
 // Livebordets filt i scenens tal: x tvärs, s från dealerns kant mot spelarna (scenen lägger bordet vid livebordets kant).
@@ -103,6 +105,28 @@ test('the built rooms stand on the table\'s floor: the salon\'s and the hall\'s 
   // reaches under that floor
   const body = hall.machineBody().position, lowest = Math.min(...body.filter((_, i) => i % 3 === 1));
   near(lowest, 0, 1e-9, 'spelautomaten och dess pall står på sitt eget golv');
+});
+
+test('the room is seen from the camera\'s eye height, and every room has its own horizon in the register (Jakob nr 421: too much floor or too much ceiling)', () => {
+  // a built room's view stands as high over its floor, in the room's own metres, as the live table's camera over the floor
+  const camera = setupCamera(STANDARD), eye = rum.roomEyeHeight(camera.heightM);
+  near(eye / rum.ROOM_VIEW.unit - rum.FLOOR, camera.heightM + LIVE.floor.feltOverFloor, 1e-9, 'rummets ögonhöjd över golvet');
+  // every room, panoramas and built, says how far its horizon is raised from the camera's and how that was found; one
+  // without is left out and said
+  const register = JSON.parse(readFileSync('scenen/rum.json', 'utf8')) as {rooms: {id: string; horisont?: {grader: number; om: string}}[]; builtRooms: {id: string; horisont?: {grader: number; om: string}}[]};
+  const {rooms, problems, builtHorizon} = rum.readRegister(register);
+  assert.deepEqual(problems, []);
+  for (const r of [...register.rooms, ...register.builtRooms]) {
+    assert.ok(r.horisont && Math.abs(r.horisont.grader) <= HORIZON_LIMIT && /^(Uträknat|Antaget|Valt för ögat)/.test(r.horisont.om), `${r.id}: horisont ${JSON.stringify(r.horisont)}`);
+    assert.equal(rooms.find(x => x.id === r.id)?.horizon ?? builtHorizon[r.id], r.horisont.grader, r.id);
+  }
+  // the built rooms are seen from the camera's own height: their horizon is the camera's
+  for (const b of register.builtRooms) assert.equal(b.horisont!.grader, 0, b.id);
+  const {horisont: _, ...without} = register.rooms[0] as Record<string, unknown>;
+  assert.deepEqual(rum.readRegister({rooms: [without]}).problems.filter(p => !p.startsWith('byggt')), [`${register.rooms[0].id}: horisont`]);
+  // the key raises it further, within the same limit, and is 0 from the start: the room's own
+  const key = keySpec('horizon');
+  assert.ok(key?.kind === 'slider' && key.min === -HORIZON_LIMIT && key.max === HORIZON_LIMIT && DEFAULTS.horizon === 0);
 });
 
 test('the card places\' frames never show in the scene (domen/DOMAR.md): no mark draws them, and an old look or address that names them is read without them', () => {

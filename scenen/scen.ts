@@ -7,7 +7,7 @@ import {aimCorrection, cloudLevel, filmToScene, flickerLevel, setupBets, setupCa
 import {STANDARD, type Grundljus} from '../standarden/standard.ts';
 import {createFilmLayers, createPlayers, lightLevel, lightOnDealer, pictureLevel, placeFilmCamera, roomFromDealer, roomGlow, type DealerLight, type FilmProblem, type MeasuredLight, type RoomFromDealer, type RoomGlow, type RoomMeasure} from './film.ts';
 import {baseLamps, createFanLight} from './ljus.ts';
-import {ROOM_VIEW, createRooms, roomFovDeg, type Panorama, type RoomId} from './rum.ts';
+import {ROOM_VIEW, createRooms, roomEyeHeight, type Panorama, type RoomId} from './rum.ts';
 import {CHANGE_FRAGMENT, SHIMMER_GLSL, readyFrom, retake, roomChange, shiftProgress, shimmerLevel} from './rumsbyte.ts';
 import {createTable, isRunwayCloth, lightFromAbove, tableUnder, type TableBase, type TableCloth, type TableSurface} from './bord.ts';
 import {createRailExtras} from './mugghallare.ts';
@@ -15,7 +15,8 @@ import {createSmoke} from './rok.ts';
 import {withoutRetiredMarks} from './nycklar.ts';
 
 export type SceneState = {
-  room: RoomId; blur: number; depthBlur: boolean; dofRange: number; exposure: number; panoramaTurn: number;
+  // horizon: degrees the room's horizon is raised (lowered when negative) from the room's own (Room.horizon in rum.ts): more floor or more ceiling.
+  room: RoomId; blur: number; depthBlur: boolean; dofRange: number; exposure: number; panoramaTurn: number; horizon: number;
   mode: 'look' | 'lean'; yaw: number; pitch: number; zoom: number; dx: number; dy: number; dz: number; aim: boolean; sway: boolean; guides: boolean;
   format: 'desk' | 'mob' | 'fill'; logo: string; felt: string;
   shadow: number; // how much of the film's shadow on the felt is kept (setShadow in film.ts)
@@ -41,13 +42,14 @@ export type SceneState = {
   baseLight: boolean;
 };
 export const DEFAULTS: SceneState = {
-  room: 'salong', blur: 11, depthBlur: true, dofRange: 4.5, exposure: 1, panoramaTurn: 90,
+  room: 'salong', blur: 11, depthBlur: true, dofRange: 4.5, exposure: 1, panoramaTurn: 90, horizon: 0,
   mode: 'look', yaw: 0, pitch: 0, zoom: 1, dx: 0, dy: 0, dz: 0, aim: true, sway: false, guides: false,
   format: 'desk', logo: 'SCOUT GAMING', felt: 'green',
   shadow: 1,
   focus: 'off', focusDistance: 1.5, tolerance: 0.4,
   fan: false, fanStrength: 0.16, fanPeriod: 5,
-  cups: true, base: 'column', surface: 'painted', roomLight: 1, tableSize: 1,
+  // surface: Skannat material 2 since 2026-12-03 (Jakob, nr 417: "Strålande. Alla bättre material, hur får jag dem in i Scenen?")
+  cups: true, base: 'column', surface: 'skannat-2', roomLight: 1, tableSize: 1,
   clock: false, dust: 0, flicker: false, flickerEvery: 20, flickerStrength: 0.6,
   filmBright: 1, filmWarm: 0, wrap: 0,
   roomShift: 'cut', roomShiftSeconds: 2.6,
@@ -59,10 +61,11 @@ export const DEFAULTS: SceneState = {
 // rooms: the panorama rooms of the register (rum.json, readRegister in rum.ts); without it the first three, at urls.
 // builtLight, builtGlow: the built rooms' base lights by id and the light each gives the dealer's front and sides (the register's
 // builtRooms, rum.ts readRegister), which the dealer takes with dealerRoom; a built room without them leaves him as he is.
+// builtHorizon: the built rooms' own horizons (the same), 0 for one without.
 // The scene is built at the live table (standarden/standard.ts): its own camera, picture, table, card places and bet marks.
 // onMissingRoom, onMissingPicture: a room's picture, or a picture of the table (its file), that cannot be read, for the page to say.
 // onFilmProblem: a clip of the dealer's film that cannot be played, or whose picture is not the camera's shape (film.ts FilmProblem).
-export type SceneData = {urls: {panorama: string; la: string; skog: string}; rooms?: Panorama[]; builtLight?: Readonly<Record<string, Grundljus>>; builtGlow?: Readonly<Record<string, RoomGlow>>; onChange: () => void; onMissingRoom: (room: RoomId) => void; onMissingPicture?: (file: string) => void;
+export type SceneData = {urls: {panorama: string; la: string; skog: string}; rooms?: Panorama[]; builtLight?: Readonly<Record<string, Grundljus>>; builtGlow?: Readonly<Record<string, RoomGlow>>; builtHorizon?: Readonly<Record<string, number>>; onChange: () => void; onMissingRoom: (room: RoomId) => void; onMissingPicture?: (file: string) => void;
   onFilmProblem?: (path: string, problem: FilmProblem) => void};
 
 // The film frame the cameras start with, before the scene is built under its film camera (rebuild): the live table's.
@@ -124,10 +127,10 @@ void main(){
 export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: SceneData) {
   const state: SceneState = {...DEFAULTS};
   const renderer = new T.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true}); renderer.autoClear = false;
-  // roomCam: the camera the room behind the dealer is drawn through, the room's view (ROOM_VIEW in rum.ts; updateView).
+  // roomCam: the camera the room behind the dealer is drawn through, the scene's view tilted by the room's horizon (ROOM_VIEW in rum.ts; updateView, aimRoom).
   const roomCam = new T.PerspectiveCamera(40, W / H, 0.05, 200);
   const bg = new T.Scene(), fg = new T.Scene(), view = new T.PerspectiveCamera(40, W / H, 0.05, 200), filmCam = new T.PerspectiveCamera(40, W / H, 0.05, 200), filmVP = new T.Matrix4();
-  const light = createFanLight(), film = createFilmLayers(filmVP, light.uniforms), table = createTable(light.hook, data.onMissingPicture), rail = createRailExtras(light.hook), smoke = createSmoke(), rooms = createRooms(bg, data.urls, data.onMissingRoom, data.rooms);
+  const light = createFanLight(), film = createFilmLayers(filmVP, light.uniforms), table = createTable(light.hook, data.onMissingPicture), rail = createRailExtras(light.hook), smoke = createSmoke(), rooms = createRooms(bg, data.urls, data.onMissingRoom, data.rooms, data.builtHorizon);
   // The table's light: the base light (baseLight, the doll studio's lamps at the doll film's exposure), or the scene's own.
   const sun = new T.DirectionalLight(0xfff1dd, 1.6); sun.position.set(-1.5, 3, 2.5);
   const ownLight = [new T.AmbientLight(0xffe6cc, 1.1), sun], baseLight = baseLamps(STANDARD.ljus, STANDARD.ljus.exponering);
@@ -159,7 +162,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   // A change of room with the shimmer (rumsbyte.ts). What the room's path needs to know about a room is its look: the
   // state is the look of the room that is showing or coming in, and the room that is going out keeps the look it had when
   // the change was asked for. A picture is a room as drawn: the target it is in and the exposure it is to be shown with.
-  type Look = Pick<SceneState, 'room' | 'blur' | 'depthBlur' | 'dofRange' | 'exposure' | 'panoramaTurn'>;
+  type Look = Pick<SceneState, 'room' | 'blur' | 'depthBlur' | 'dofRange' | 'exposure' | 'panoramaTurn' | 'horizon'>;
   type Picture = {target: Target; exposure: number};
   // from: the outgoing room, drawn live; null when the outgoing picture is a still in `held` (a change asked for during a
   // change). began: the scene's time at which the course started, NaN until the next drawn frame gives it. glitterFrom: the
@@ -240,13 +243,22 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     // a rolled film camera (the live table's): the view is rolled as it is, so that at home it is the film camera pixel for pixel
     if (camera.roll) view.quaternion.multiply(q(new T.Vector3(0, 0, 1), -camera.roll));
     view.aspect = canvas.width / canvas.height; view.fov = viewFovDeg(camera, view.aspect, state.zoom); view.updateProjectionMatrix(); view.updateMatrixWorld(true);
-    // The room is a picture laid behind the table: nothing in the film of the live table measures it. Seen through the film camera,
-    // whose horizon lies 63 rows from the picture's top, a room is its floor and little else. So the room keeps a view of its own
-    // (ROOM_VIEW), almost level, with the view's settings as they are written: it turns, moves and zooms with the view.
-    const home = [0, ROOM_VIEW.height, 0]; roomCam.position.set(dx, ROOM_VIEW.height + dy, dz);
-    const turn = state.aim && moved ? aimCorrection(home, roomCam.position.toArray(), [0, 0.3, -ROOM_VIEW.edge]) : {yaw: 0, pitch: 0};
-    roomCam.rotation.set(-ROOM_VIEW.pitch + tilt * RAD + turn.pitch, yaw * RAD + turn.yaw, 0, 'YXZ'); roomCam.aspect = view.aspect; roomCam.fov = roomFovDeg(view.aspect, state.zoom); roomCam.updateProjectionMatrix(); roomCam.updateMatrixWorld(true);
+    // The room is seen through the same view (ROOM_VIEW in rum.ts), from the camera's eye height over a built room's floor; each
+    // room tilts it by its horizon when it is drawn (aimRoom), so that two rooms in a change each have their own.
+    roomCam.position.set(dx, roomEyeHeight(camera.heightM) + dy, dz); roomTurn = {yaw: fix.yaw, turn: ry, tilt: tilt * RAD + fix.pitch};
+    roomCam.aspect = view.aspect; roomCam.fov = view.fov; roomCam.updateProjectionMatrix();
   }
+  // The view's turn as updateView last made it, which the room's view takes: about the upright, about the film camera's own upright, and up or down.
+  let roomTurn = {yaw: 0, turn: 0, tilt: 0};
+  /** The room's view for a room whose horizon is raised `degrees` over the camera's: the scene's view, looking that much further down. */
+  function aimRoom(degrees: number) {
+    const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), q = (axis: T.Vector3, angle: number) => new T.Quaternion().setFromAxisAngle(axis, angle);
+    roomCam.quaternion.copy(q(Y, roomTurn.yaw)).multiply(q(X, -pitch - degrees * RAD)).multiply(q(Y, roomTurn.turn)).multiply(q(X, roomTurn.tilt));
+    if (camera.roll) roomCam.quaternion.multiply(q(new T.Vector3(0, 0, 1), -camera.roll));
+    roomCam.updateMatrixWorld(true);
+  }
+  /** How far a scene point lies in front of a camera, along its axis. */
+  const depthIn = (cam: T.Camera, p: number[]) => -new T.Vector3(...p).applyMatrix4(cam.matrixWorldInverse).z;
   // Distance from the view camera, along its axis, of what should be sharp.
   function focusTarget(): {distance: number; what: string} {
     const depthOf = (p: number[]) => -new T.Vector3(...p).applyMatrix4(view.matrixWorldInverse).z;
@@ -266,15 +278,16 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   // and `pong` are the blur's two, and the picture ends in `pong`, or stays in the first when there is no blur.
   function drawRoom(look: Look, seconds: number, ping: Target, pong: Target): Picture {
     const room = rooms.rooms[look.room], focusOn = state.focus !== 'off', u = blurMat.uniforms, scale = canvas.width / camera.frame.width, a = half[0];
-    rooms.followCamera(look.room, roomCam.position, look.panoramaTurn); const dim = ambient(look.room, seconds);
+    aimRoom(room.horizon + look.horizon); rooms.followCamera(look.room, roomCam.position, look.panoramaTurn); const dim = ambient(look.room, seconds);
     renderer.setRenderTarget(a); renderer.setClearColor(0x050403, 1); renderer.clear();
     renderer.render(bg, roomCam);
-    // the focus is measured from the scene's view to the dealer's edge; the room's view has that edge at its own distance
-    u.near.value = roomCam.near; u.far.value = roomCam.far; u.start.value = ROOM_VIEW.edge + 0.25 * ROOM_VIEW.unit; u.range.value = look.dofRange * ROOM_VIEW.unit; u.focus.value = focusOn ? focusNow * (ROOM_VIEW.edge / -edgeZ) : 1; u.tol.value = state.tolerance;
+    // the focus is measured from the scene's view to the dealer's edge; the room's view has that edge at its own depth
+    const edgeDepth = depthIn(roomCam, [0, 0.3 * ROOM_VIEW.unit, -ROOM_VIEW.edge]);
+    u.near.value = roomCam.near; u.far.value = roomCam.far; u.start.value = edgeDepth + 0.25 * ROOM_VIEW.unit; u.range.value = look.dofRange * ROOM_VIEW.unit; u.focus.value = focusOn ? focusNow * edgeDepth / depthIn(view, [0, 0.3, edgeZ]) : 1; u.tol.value = state.tolerance;
     u.depthMap.value = a.depthTexture; u.mode.value = focusOn ? 2 : look.depthBlur && room.hasDepth ? 1 : 0;
     return {target: blur(a, ping, pong, look.blur * scale / 2), exposure: look.exposure * room.exposure * dim};
   }
-  const lookNow = (): Look => ({room: state.room, blur: state.blur, depthBlur: state.depthBlur, dofRange: state.dofRange, exposure: state.exposure, panoramaTurn: state.panoramaTurn});
+  const lookNow = (): Look => ({room: state.room, blur: state.blur, depthBlur: state.depthBlur, dofRange: state.dofRange, exposure: state.exposure, panoramaTurn: state.panoramaTurn, horizon: state.horizon});
   // Whether a room has its picture: a panorama's is fetched the first time it is shown, and the hall is built by a module of its own.
   function roomReady(id: RoomId) {
     const room = rooms.rooms[id]; if (id === 'hall') return !!room.group.children.length;
@@ -401,7 +414,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   let fromDealer: RoomFromDealer = roomFromDealer(null, null, 0);
   function measureRoom(picture: Picture, seconds: number) {
     if (probeBroken || probing || !measured || !(state.roomFromDealer > 0) || shift || !roomReady(state.room)) return;
-    const key = [state.room, state.panoramaTurn, state.exposure, state.blur, state.depthBlur, state.dofRange, state.focus, state.tolerance, state.yaw, state.pitch, state.zoom, state.dx, state.dy, state.dz, state.sway, canvas.width, canvas.height].join(':');
+    const key = [state.room, state.panoramaTurn, state.horizon, state.exposure, state.blur, state.depthBlur, state.dofRange, state.focus, state.tolerance, state.yaw, state.pitch, state.zoom, state.dx, state.dy, state.dz, state.sway, canvas.width, canvas.height].join(':');
     if (key === probeKey && seconds - probeAt < PROBE_EVERY) return;
     probeKey = key; probeAt = seconds;
     // the table's edge under the dealer, where it is on the screen: the room is measured from there up

@@ -268,11 +268,12 @@ export function somText(v: unknown, indrag = ''): string {
   return `{\n${par.map(([k, x]) => `${inne}${JSON.stringify(k)}: ${somText(x, inne)}`).join(',\n')}\n${indrag}}`;
 }
 
-/** Registret med varje rums grundljus uträknat igen, som text. */
+/** Registret med varje rums grundljus uträknat igen, som text. Ett byggt rums andra fält (dess horisont) står kvar efter ljuset. */
 export function nyttRegister(text: string): string {
-  const register = JSON.parse(text) as {rooms: Rum[]; builtRooms?: unknown};
+  const register = JSON.parse(text) as {rooms: Rum[]; builtRooms?: Record<string, unknown>[]};
   panoramornasLjus(register.rooms).forEach((ljus, i) => { register.rooms[i].grundljus = ljus; });
-  register.builtRooms = byggdaRummensLjus();
+  const forut = new Map((Array.isArray(register.builtRooms) ? register.builtRooms : []).map(b => [b?.id, b]));
+  register.builtRooms = byggdaRummensLjus().map(b => ({...b, ...Object.fromEntries(Object.entries(forut.get(b.id) ?? {}).filter(([k]) => !(k in b)))}));
   return somText(register) + '\n';
 }
 

@@ -46,7 +46,8 @@ test('a room\'s light is as much light as the standard times its level, its main
 });
 
 test('the built rooms\' lights are what their lamps give today', () => {
-  assert.deepEqual(byggdaRummensLjus(), REGISTER.builtRooms, 'de byggda rummens lampor har ändrats: kör node scenen/rumsljus.ts');
+  // (the tool writes their light and leaves their other fields, the horizon, as they are: nyttRegister)
+  assert.deepEqual(byggdaRummensLjus(), REGISTER.builtRooms!.map(({id, label, grundljus, dealern}) => ({id, label, grundljus, dealern})), 'de byggda rummens lampor har ändrats: kör node scenen/rumsljus.ts');
 });
 
 test('the scene reads each room\'s light with the room, and the built rooms\' by id', () => {
