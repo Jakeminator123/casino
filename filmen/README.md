@@ -42,13 +42,18 @@ filmen/
     tom-slask.py       tömmer lådan där registret säger att den är tom (iSlasken 0), tills bunten faller i den; `gor`
                        som ovan. Efterarbetet tom-slask i registret. Båda skriver utan förlust i full färgupplösning
                        (yuv444p), eftersom bara den utskurna filmen spelas, och lämnar ingen fil när något inte går
-    kortplatser-i-bilden.ts  kortplatserna (dockans landningar) och skon, lådan och den klara biten i livebordets bild
+    levande-bakgrund.py  lägger den utskurna dealern på en platta där rummet bakom bordet lever: ur en film av rummet
+                       som går i slinga, rätad och färgpassad mot plattan; bara det som rör sig byts, aldrig bordet, och
+                       slingans slut tonas in i dess början (filmen/MALAT-RUM.md, Levande rum)
+    kortplatser-i-bilden.ts  kortplatserna (dockans landningar), skon, lådan och den klara biten, och bordets kontur, i
+                       livebordets bild
     plattor/           bordet ensamt och bordet med skon genom livebordets kamera (platta-bord-ensamt.png,
                        platta-bord-med-sko.png): indata som varje film läggs på, i Git; receptet för att göra om
                        dem står överst i lagg-pa-bord.ts
   tester/            klienten, anropsfilen, hämtningen, fullmakten och läsvägen, mot en liggare i en tillfällig mapp
                      och ett låtsasnät: inget anrop lämnar datorn; skärningen av klippen (klipp.test.ts);
-                     borttagningen av liggande kort och tömningen av lådan på påhittade rutor; och klippen på en
+                     borttagningen av liggande kort, tömningen av lådan och den levande bakgrunden på påhittade
+                     rutor; och klippen på en
                      hyrd maskin mot ett låtsaskonto och maskinens tjänst här på datorn (klipp-runpod.test.ts);
                      vägväljaren på påhittade rader (vagvaljare.test.ts); spelets ordnare mot schemat och hela rundor
                      genom spelmotorn (spelordnare.test.ts); kortlagrets klipp och filnamn (kortlager.test.ts)
