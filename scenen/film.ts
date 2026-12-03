@@ -10,6 +10,7 @@
 import * as T from 'three';
 import {FAN_GLSL} from './ljus.ts';
 import {solveCamera, type FilmCamera} from './geometri.ts';
+import {GRUNDLJUS, medelljus, type Grundljus} from '../standarden/standard.ts';
 
 /**
  * The film camera in the scene (scen.ts rebuild): the live table's (geometri.ts setupCamera), at its height over the felt,
@@ -35,15 +36,25 @@ export const sameShape = (width: number, height: number, frame: {width: number; 
 const VERTEX = `varying vec4 vFilm; varying vec3 vWorld; uniform mat4 filmVP;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.); vWorld = w.xyz; vFilm = filmVP * w; gl_Position = projectionMatrix * viewMatrix * w; }`;
 // ---- the room's light on the dealer (key dealerRoom) ----------------------------------------------------------------------
-// The film is lit in a studio, whatever room is shown. With dealerRoom the film takes the colour and level of the panorama
-// that is showing: roomGlow reads the panorama (small, sRGB bytes) as the scene's sphere shows it, turned and mirrored, and
-// gives the mean light over the half of the room each of three sides of the dealer faces, weighted by how squarely it falls (the
-// front toward the camera, and the picture's left and right, which are the dealer's right and left; below the felt the table and
-// floor stand between the dealer and the room, so that light counts for a third). lightOnDealer makes of it what the film shader
-// multiplies by: a tint and level over all of the film (the grade), and a soft difference across the picture, from the picture's
-// left (the dealer's right side) to its right (the dealer's left side).
-// Against a neutral reference: a grey room gives no colour and no side difference, and a grey room as bright as REF gives
-// exactly 1, 1, 1. Amount 0 is the film as it is. A built room has no panorama and gives nothing (null).
+// The film is lit in the doll studio (standarden/standard.ts GRUNDLJUS), whatever room is shown. With dealerRoom the film takes
+// the light of the room that is showing (Jakob 2026-12-03: "ett mörkt rum ska tona ned viss belysning, eller omgivningen i
+// bakgrunden skjuter ljus från annat håll så ska detta skala upp eller ner ljus på den utklippta dealern"): its colour and level,
+// and more light on the side its light comes from. What a room gives each of three sides of the dealer (the front toward the
+// camera, and the picture's left and right, which are the dealer's right and left) is its glow:
+//  - a panorama room's from its picture: roomGlow reads it (small, sRGB bytes) as the scene's sphere shows it, turned and
+//    mirrored, and gives the mean light over the half of the room each side faces, weighted by how squarely it falls (below the
+//    felt the table and floor stand between the dealer and the room, so that light counts for a third). Its level is the
+//    picture's (pictureLevel): the room's shown light against REF.
+//  - a built room's from the register (rum.json builtRooms, worked out from its own lamps by rumsljus.ts): its glow is
+//    `dealern` there (rum.ts readRegister builtGlow), the light its lamps give the three sides, and its level is the level of
+//    its base light (`grundljus`: the room's whole light against the standard's, its niva; lightLevel).
+// lightOnDealer makes of a glow and a level what the film shader multiplies by: a tint and level over all of the film (the
+// grade), and a soft difference across the picture, from the picture's left (the dealer's right side) to its right (the
+// dealer's left side). The sides are the room's own left against its right, not against the studio's: the studio's lamps give
+// the dealer's two sides almost the same light (the picture's left 1.08 of its right, worked out 2026-12-03: the fill and the
+// backlight from the left about as much as the key from the right), and the films measure even (scenen/dealerns-ljus.json:
+// Viktor's left 1.00 of his right). A grey room gives no colour and no side difference. Amount 0 is the film as it is; a room
+// without a glow (a panorama not yet read, a built room the register has no light for) gives nothing (null).
 export type RoomGlow = {front: number[]; pictureLeft: number[]; pictureRight: number[]};
 // ref: the room's shown light (linear, times its exposure) at which the film's level stays; gamma and lo/hi: how far the level
 // follows the room; colour: how much of the room's colour the film takes (a power of each channel over the light's luminance, so a
@@ -71,13 +82,22 @@ export function roomGlow(rgba: ArrayLike<number>, width: number, height: number,
   const mean = (k: number) => sums[k].map(v => weights[k] > 0 ? v / weights[k] : 0);
   return {front: mean(0), pictureLeft: mean(1), pictureRight: mean(2)};
 }
+/** All of a glow: the front counts half, each side a quarter (the light lightOnDealer takes its colour from). */
+const allOf = (glow: RoomGlow) => [0, 1, 2].map(c => 0.5 * glow.front[c] + 0.25 * (glow.pictureLeft[c] + glow.pictureRight[c]));
+const levelWithin = (level: number) => Math.min(DEALER_LIGHT.hi, Math.max(DEALER_LIGHT.lo, level));
+/** The level the film takes in a panorama room: the light its picture shows round the dealer (its glow, linear) at the room's `exposure`, against REF, softened by GAMMA and within LO and HI. rumsljus.ts writes it as the room's niva. */
+export const pictureLevel = (glow: RoomGlow, exposure = 1) => levelWithin((luma(allOf(glow)) * exposure / DEALER_LIGHT.ref) ** DEALER_LIGHT.gamma);
+/**
+ * The level the film takes in a room with the base light `light` (rum.json): the room's whole light against the standard's
+ * (medelljus, which is the register's niva), and a room shown at another `exposure` than its own (the page's "Ljus i rummet"
+ * times the flicker of the moment) changes it as it changes a picture's level, within LO and HI.
+ */
+export const lightLevel = (light: Grundljus, exposure = 1) => levelWithin(medelljus(light) / medelljus(GRUNDLJUS) * Math.max(0, exposure) ** DEALER_LIGHT.gamma);
 export type DealerLight = {tint: number[]; pictureLeft: number[]; pictureRight: number[]};
-/** What the film is multiplied by for `amount` (0 to 1) of the room's light, the room shown at `exposure`; null glow (no panorama) or amount 0: 1, 1, 1 everywhere. Float32, as the shader gets them. */
-export function lightOnDealer(glow: RoomGlow | null, amount: number, exposure = 1): DealerLight {
-  const a = Math.min(1, Math.max(0, amount || 0)), L = DEALER_LIGHT, all = glow ? [0, 1, 2].map(c => 0.5 * glow.front[c] + 0.25 * (glow.pictureLeft[c] + glow.pictureRight[c])) : [0, 0, 0];
-  const y = luma(all);
-  if (!glow || !a || !(y > 0)) return {tint: [1, 1, 1], pictureLeft: [1, 1, 1], pictureRight: [1, 1, 1]};
-  const level = Math.min(L.hi, Math.max(L.lo, (y * exposure / L.ref) ** L.gamma));
+/** What the film is multiplied by for `amount` (0 to 1) of the room's light: its glow at `level` (pictureLevel, lightLevel). A null glow (no room light) or amount 0: 1, 1, 1 everywhere. Float32, as the shader gets them. */
+export function lightOnDealer(glow: RoomGlow | null, amount: number, level: number): DealerLight {
+  const a = Math.min(1, Math.max(0, amount || 0)), L = DEALER_LIGHT, all = glow ? allOf(glow) : [0, 0, 0], y = luma(all);
+  if (!glow || !a || !(y > 0) || !(level > 0)) return {tint: [1, 1, 1], pictureLeft: [1, 1, 1], pictureRight: [1, 1, 1]};
   // (a colour of luminance 1 brought within reach of grey: within)
   const powered = all.map(c => (c / y) ** L.colour), colour = within(powered.map(c => c / luma(powered)), L.reach);
   const side = (own: number[], other: number[]) => within(own.map((c, k) => { const mid = (c + other[k]) / 2; return mid > 0 ? 1 + L.sides * (c / mid - 1) : 1; }), L.sideReach).map(c => Math.fround(1 + a * (c - 1)));

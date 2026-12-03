@@ -21,8 +21,8 @@ if (bare) document.body.classList.add('noui');
 const fail = (message: string) => { panel.append(el('p', {className: 'error', textContent: message})); hudBox.replaceChildren(el('span', {className: 'chip warn', textContent: message})); throw Error(message); };
 const read = async (url: string, what: string) => { const res = await fetch(url).catch(() => null); if (!res?.ok) fail(`${what} kunde inte läsas (${url}). Sidan gissar inga värden.`); return res!.json(); };
 
-// The 360-degree rooms: every room of the register.
-const {rooms: panoramas, problems: roomProblems} = readRegister(await read('rum.json', 'Rumsregistret'));
+// The 360-degree rooms: every room of the register, and the built rooms' light, which the dealer takes there (dealerRoom).
+const {rooms: panoramas, problems: roomProblems, builtLight, builtGlow} = readRegister(await read('rum.json', 'Rumsregistret'));
 const missing = new Set<RoomId>(), setters: Partial<Record<keyof SceneState, (value: never) => void>> = {}, controls: Partial<Record<keyof SceneState, HTMLElement>> = {};
 // What the page could not show, said in the heads-up line: a picture of the table (its file), and the shoe and box (why).
 const missingPictures = new Set<string>(); let propsFailed = '';
@@ -41,7 +41,7 @@ let lights: unknown = null, lightsAsked = false;
 // The look in the address (nycklar.ts readQuery): a value that does not fit its key is left out and said in the heads-up line.
 const fromAddress = readQuery(query, DEFAULTS);
 // The room, the table, its shoe and its box (liveProps, below), and the dealer's film when one is chosen (group Dealer).
-const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, onChange: () => { sync(); hud(); },
+const scene = createScene(canvas, stage, {urls: {panorama: 'media/panorama-vegas.jpg', la: 'media/panorama-la.jpg', skog: 'media/panorama-skog.jpg'}, rooms: panoramas, builtLight, builtGlow, onChange: () => { sync(); hud(); },
   onMissingRoom: room => { missing.add(room); hud(); }, onMissingPicture: file => { missingPictures.add(file); hud(); },
   onFilmProblem: (path, problem) => { filmProblems.set(path, problem); hud(); }});
 const state = scene.state;

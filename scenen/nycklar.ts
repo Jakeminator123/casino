@@ -110,7 +110,7 @@ export const SCENE_KEYS: readonly KeySpec[] = [
   spec("roomLight", "ljus", "U", "Rumsljus på bordet", slider(0, 2.5, 0.05), "Hur starkt rummet lyser upp och speglas i bordet (gäller ytan Fotomaterial)."),
   spec("lamp", "ljus", "U", "Lampa över dealern", slider(0, 1, 0.05), "Del av bordets ljus från en lampa ovanför dealern; faller av mot spelarna. 0 är av."),
   spec("wrap", "ljus", "U", "Ljus runt dealern", slider(0, 1.5, 0.05), "Rummet bakom dealern som ett svagt ljus längs konturen, så att dealern står i rummet. 0 är av."),
-  spec("dealerRoom", "ljus", "U", "Rumsljus på dealern", slider(0, 1, 0.05), "Dealern tar 360°-rummets färg och nivå, ljusare mot dess ljusa sida. 0 är av; byggda rum ändrar inget."),
+  spec("dealerRoom", "ljus", "U", "Rumsljus på dealern", slider(0, 1, 0.05), "Dealern tar rummets färg och nivå, så att ett mörkt rum tonar ned honom, och mer ljus på den sida rummets ljus kommer ifrån; i alla rum. 1 (förval) är hela, 0 är av."),
   spec("roomFromDealer", "ljus", "U", "Rummet efter dealern", slider(0, 1, 0.05), "Rummet tar ljuset på dealern i filmerna: rummets nivå och färgton, bordets lampor, och ljusare åt den sida dealern är ljusast. 0 är av; utan vald dealer, eller med en vars ljus inte är mätt, ändras inget."),
   spec("filmBright", "ljus", "U", "Dealerns ljusstyrka", slider(0.6, 1.4, 0.01), "Filmens nivå; 1 är filmen som den är."),
   spec("filmWarm", "ljus", "U", "Dealerns värme", slider(-0.2, 0.2, 0.005), "Filmens färgton, kallare eller varmare; 0 är filmen som den är."),

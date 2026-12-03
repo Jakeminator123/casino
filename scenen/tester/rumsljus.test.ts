@@ -1,20 +1,22 @@
 // Skyddar: rummens grundljus – varje rum i scenen/rum.json har ett ljus i dockstudions form (standarden/standard.ts Grundljus),
 // uträknat ur den bild registret nämner och ur de byggda rummens lampor som de är i dag (scenen/rumsljus.ts), lika mycket ljus
 // som standarden gånger rummets nivå, och dockstudions lampor ur ett rums ljus är de lampor ljuset säger (dockan/editor/rum.ts).
+// Och att dealern i ett byggt rum tar rummets ljus ur registret (dealern, paDealern; film.ts lightLevel och lightOnDealer):
+// nivån, färgen och mer ljus åt det håll ljuset kommer ifrån, inom filmlagrets gränser.
 //   node --test scenen/tester/rumsljus.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
-import {GRUNDLJUS, lasGrundljus, type Grundljus} from '../../standarden/standard.ts';
+import {GRUNDLJUS, lasGrundljus, medelljus, type Grundljus} from '../../standarden/standard.ts';
 import {grundljusetsLampor} from '../../dockan/editor/rum.ts';
 import {BUILT_ROOMS} from '../nycklar.ts';
-import {DEALER_LIGHT} from '../film.ts';
+import {DEALER_LIGHT, lightLevel, lightOnDealer} from '../film.ts';
 import {readRegister} from '../rum.ts';
-import {byggdaRummensLjus, fordela, medelljus, panoramansBitar, somText, type Rumsljus} from '../rumsljus.ts';
+import {BYGGD_NIVA, byggdaRummensLjus, fordela, paDealern, panoramansBitar, somText, type Ljusbit, type PaDealern, type Rumsljus} from '../rumsljus.ts';
 
 const TEXT = readFileSync('scenen/rum.json', 'utf8');
-const REGISTER = JSON.parse(TEXT) as {rooms: {id: string; label: string; sha256: string; grundljus?: Rumsljus}[]; builtRooms?: {id: string; label: string; grundljus: Rumsljus}[]};
+const REGISTER = JSON.parse(TEXT) as {rooms: {id: string; label: string; sha256: string; grundljus?: Rumsljus}[]; builtRooms?: {id: string; label: string; grundljus: Rumsljus; dealern: PaDealern}[]};
 const near = (a: number, b: number, eps: number, what: string) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${a} mot ${b}`);
 const avstand = (g: Grundljus) => Math.hypot(g.tak.fran[0] - g.tak.mot[0], g.tak.fran[1] - g.tak.mot[1], g.tak.fran[2] - g.tak.mot[2]);
 
@@ -28,7 +30,9 @@ test('every room in the register has its own base light, worked out from the pic
     assert.ok(g.niva >= DEALER_LIGHT.lo && g.niva <= DEALER_LIGHT.hi, `${rum.id}: nivån ${g.niva}`);
   }
   assert.deepEqual(REGISTER.builtRooms?.map(b => b.id), BUILT_ROOMS.map(b => b.value), 'ett ljus per byggt rum');
-  for (const b of REGISTER.builtRooms!) { assert.ok(lasGrundljus(b.grundljus), b.id); assert.equal(b.grundljus.bild, null, b.id); assert.equal(b.grundljus.niva, 1, b.id); }
+  // de byggda rummen har ingen bild att läsa nivån ur, och de är mörka: filmlagrets lägsta nivå (rumsljus.ts överst)
+  for (const b of REGISTER.builtRooms!) { assert.ok(lasGrundljus(b.grundljus), b.id); assert.equal(b.grundljus.bild, null, b.id); assert.equal(b.grundljus.niva, BYGGD_NIVA, b.id); }
+  assert.equal(BYGGD_NIVA, DEALER_LIGHT.lo);
 });
 
 test('a room\'s light is as much light as the standard times its level, its main light the spot at the standard lamp\'s distance, the doll at the same place', () => {
@@ -68,6 +72,37 @@ test('the doll studio\'s lamps from a room\'s light are the lamps the light says
   }
   // standardens lampor är vita, som innan rummen fick egna
   assert.equal(grundljusetsLampor().tak.color.getHex(), 0xffffff);
+});
+
+test('the dealer takes a built room\'s light from the register: its level, its colour, and more light on the side it comes from, within the film layer\'s bounds', () => {
+  const L = DEALER_LIGHT, same = {tint: [1, 1, 1], pictureLeft: [1, 1, 1], pictureRight: [1, 1, 1]}, luma = (v: number[]) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  // the level: every room's base light against the standard's is its niva, and the standard in its own light is 1
+  for (const {id, g} of [...REGISTER.rooms.map(r => ({id: r.id, g: r.grundljus!})), ...REGISTER.builtRooms!.map(b => ({id: b.id, g: b.grundljus}))])
+    near(lightLevel(lasGrundljus(g)!), Math.min(L.hi, Math.max(L.lo, g.niva)), 0.02, `${id}: nivån är registrets`);
+  near(lightLevel(GRUNDLJUS), 1, 1e-9, 'studion i sitt eget ljus');
+  // a room shown darker tones the dealer down more, within the bounds
+  assert.ok(lightLevel(GRUNDLJUS, 0.7) < lightLevel(GRUNDLJUS, 1) && lightLevel(GRUNDLJUS, 0.01) === L.lo && lightLevel(GRUNDLJUS, 9) === L.hi);
+  // the built rooms as the scene reads them: dark, so the dealer is toned down there, and warm in the salon (its lamps are warm)
+  const {builtLight, builtGlow} = readRegister(REGISTER);
+  for (const b of REGISTER.builtRooms!) {
+    const glow = builtGlow[b.id], d = lightOnDealer(glow, 1, lightLevel(builtLight[b.id]));
+    assert.deepEqual(glow, {front: b.dealern.fram, pictureLeft: b.dealern.vanster, pictureRight: b.dealern.hoger}, b.id);
+    assert.ok(luma(d.tint) < 0.85, `${b.id}: nedtonad ${d.tint}`);
+    for (const c of d.tint) assert.ok(c >= L.lo * (1 - L.reach) - 1e-6 && c <= L.hi * (1 + L.reach) + 1e-6, `${b.id}: tonen ${d.tint}`);
+    for (const c of [...d.pictureLeft, ...d.pictureRight]) assert.ok(Math.abs(c - 1) <= L.sideReach + 1e-6, `${b.id}: sidorna`);
+    assert.deepEqual(lightOnDealer(glow, 0, 1), same, `${b.id}: av`);
+  }
+  const salong = lightOnDealer(builtGlow.salong, 1, BYGGD_NIVA);
+  assert.ok(salong.tint[0] > salong.tint[1] && salong.tint[1] > salong.tint[2], `3D-salongen är varm: ${salong.tint}`);
+  assert.deepEqual(salong.pictureLeft, salong.pictureRight, '3D-salongens lampor står lika på båda sidor');
+  // the light from the pieces themselves: a lamp at the picture's left lights the dealer's side there more, one at the right the other
+  const bit = (x: number): Ljusbit => ({d: [x, 0.3, -0.5], e: [1, 1, 1], over: [1, 1, 1]}), jamnt = {upp: [0.5, 0.5, 0.5] as [number, number, number], ned: [0.2, 0.2, 0.2] as [number, number, number], medel: [0.35, 0.35, 0.35] as [number, number, number]};
+  const glowOf = (p: ReturnType<typeof paDealern>) => ({front: p.fram, pictureLeft: p.vanster, pictureRight: p.hoger});
+  const vanster = lightOnDealer(glowOf(paDealern([bit(-0.8)], jamnt)), 1, 1), hoger = lightOnDealer(glowOf(paDealern([bit(0.8)], jamnt)), 1, 1);
+  assert.ok(luma(vanster.pictureLeft) > 1.05 && luma(vanster.pictureRight) < 0.95, `från vänster: ${vanster.pictureLeft} ${vanster.pictureRight}`);
+  assert.deepEqual([hoger.pictureLeft, hoger.pictureRight], [vanster.pictureRight, vanster.pictureLeft], 'spegelvänt från höger');
+  const fran = paDealern([bit(-0.8)], jamnt); near(luma([0, 1, 2].map(c => 0.5 * fran.fram[c] + 0.25 * (fran.vanster[c] + fran.hoger[c]))), 1, 1e-3, 'skalat till luminansen 1');
+  assert.deepEqual(lightOnDealer(null, 1, 1), same, 'ett rum utan ljus');
 });
 
 test('the main light is read from where the scene\'s sphere shows the brightest part of the picture', () => {

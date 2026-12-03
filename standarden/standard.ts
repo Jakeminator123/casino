@@ -59,6 +59,19 @@ export function lasGrundljus(v: unknown): Grundljus | null {
     tak: {fran: [...t.fran] as Vec3, mot: [...t.mot] as Vec3, styrka: t.styrka, vinkel: t.vinkel, mjukhet: t.mjukhet, avtagande: t.avtagande, ...med(t.farg)},
     riktade: r.map(a => ({namn: a.namn as string, fran: [...a.fran as Vec3] as Vec3, mot: [...a.mot as Vec3] as Vec3, styrka: a.styrka as number, ...med(a.farg)}))};
 }
+/** A colour as three.js takes it (sRGB, a number such as 0xffffff) as linear RGB. */
+const linjar = (hex: number): [number, number, number] => [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(b => { const c = b / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }) as [number, number, number];
+const luminans = (v: readonly number[]) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+/**
+ * The whole light a base light gives the doll: the mean over every way a surface can face (an aimed lamp gives a quarter of its
+ * light there, the sky the mean of sky and ground), with the spot's light where it points. The environment is not counted: it
+ * is the standard's times the level in every room (scenen/rumsljus.ts). A room's light against the standard's is its level.
+ */
+export function medelljus(g: Grundljus): number {
+  const t = g.tak, d2 = (t.fran[0] - t.mot[0]) ** 2 + (t.fran[1] - t.mot[1]) ** 2 + (t.fran[2] - t.mot[2]) ** 2;
+  const riktat = t.styrka / d2 * luminans(linjar(t.farg ?? 0xffffff)) + g.riktade.reduce((s, r) => s + r.styrka * luminans(linjar(r.farg ?? 0xffffff)), 0);
+  return riktat / 4 + g.himmel.styrka * (luminans(linjar(g.himmel.himmel)) + luminans(linjar(g.himmel.mark))) / 2;
+}
 const LJUSETS_Z = LIVE.edge[2] - LIVE.dealer.behindEdge + 0.38;
 export const GRUNDLJUS: Grundljus = {
   namn: 'Dockstudion', om: 'Taklampan över bordet kastar skuggorna, nyckelljuset faller på ansiktet framifrån från bildens höger (dealerns vänster, skons sida), fyllnadsljuset från bildens vänster och motljuset bakifrån.',
