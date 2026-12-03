@@ -77,8 +77,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Viktors filmer från kamera 4:** 18 betalda original och 12 ankarbilder i Git (de fyra nya för vilan, skon,
   handbytet och kort 1 på plats 4 har din Bra, nr 366–369), 233 klipp i registret. Viktor spelar
   öppningsgiven i scenen: `http://127.0.0.1:4319/scenen/?dealer=viktor-berg&sekvens=oppningsgiv-16-kort`.
-- **Scenen:** bordet i Skannat material 2 som förval (ullfilt, narvläder med söm, lackad mahogny i 4K, mässing; CC0 ur
-  Poly Haven, din "Strålande", nr 417), dealern i rummets ljus och rummet från kamerans ögonhöjd.
+- **Scenen:** bordet i Skannat material 2 (din "Strålande", nr 417) och en verklig sko och låda av klar akryl (din Bra,
+  nr 422–425) som förval, dealern i rummets ljus och rummet från kamerans ögonhöjd; de gamla går att välja.
 - **En ny dealer ur tre bilder med ett kommando** (`python personen/ny_dealer.py <person>`), fram till färdiga anrop.
 - **Pengarna:** ett betalt anrop inom sin ram lägger agenten själv och säger kostnaden efteråt; spärrarna kring anrop
   och kring vad som får lämna datorn är prövade. Runway-anropen går på Scoutgaming (`profile` i `filmen/fullmakt.json`).
