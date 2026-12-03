@@ -29,9 +29,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 13. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
 14. **Kortet i Dockas sko:** frontkortet är editorns eget (rosaröd rygg med vitt rutmönster), i scenen atlasens röda.
     Ska Docka få det röda? Det ändrar kortet i alla dockfilmer framåt.
-15. **Bordets material** ([provet](http://127.0.0.1:4319/studio/granska/?prov=bordets-material-20261203)): Skannat material 2
-    har ullfilt, narvläder med söm, lackad mahogny och mässing, och filten lyses inte längre underifrån. Ska den bli
-    förval i stället för Målad?
+15. **Bakgrundernas höjd** ([provet](http://127.0.0.1:4319/studio/granska/?prov=bakgrundernas-hojd-20261203)): rummen ses nu
+    från kamerans ögonhöjd, var och ett med sin uppmätta horisont, och höjden går att flytta under Miljö. Ser de
+    naturligare ut, och visar något rum fortfarande för mycket golv eller tak?
 16. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
     gäster går förbi långt bak, bordet står stilla. Förval för den målade? En slinga på 10 s är förberedd (235 krediter).
 
@@ -77,8 +77,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Viktors filmer från kamera 4:** 18 betalda original och 12 ankarbilder i Git (de fyra nya för vilan, skon,
   handbytet och kort 1 på plats 4 har din Bra, nr 366–369), 233 klipp i registret. Viktor spelar
   öppningsgiven i scenen: `http://127.0.0.1:4319/scenen/?dealer=viktor-berg&sekvens=oppningsgiv-16-kort`.
-- **Scenen:** skon och lådan ur Dockans modell med klar akryl, och ytan "Skannat material" (CC0 ur Poly Haven och
-  ambientCG: filt, läder, trä, mässingsfärgad metall) att pröva: `http://127.0.0.1:4319/scenen/?surface=skannat`.
+- **Scenen:** bordet i Skannat material 2 som förval (ullfilt, narvläder med söm, lackad mahogny i 4K, mässing; CC0 ur
+  Poly Haven, din "Strålande", nr 417), dealern i rummets ljus och rummet från kamerans ögonhöjd.
 - **En ny dealer ur tre bilder med ett kommando** (`python personen/ny_dealer.py <person>`), fram till färdiga anrop.
 - **Pengarna:** ett betalt anrop inom sin ram lägger agenten själv och säger kostnaden efteråt; spärrarna kring anrop
   och kring vad som får lämna datorn är prövade. Runway-anropen går på Scoutgaming (`profile` i `filmen/fullmakt.json`).
