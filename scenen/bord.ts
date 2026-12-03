@@ -73,8 +73,8 @@ export type TableBase = 'column' | 'legs';
 // natur, natur-2 ...: the photographed surface with two things more (a lab trial of 2026-11-13, NATURES below): the rail's leather
 // is a picture of a real hide, with the seams and stitches still drawn on it, and the felt has the soft sheen of a napped cloth
 // at low angles. Each is one line of NATURES: which hide, and how the leather is finished.
-// skannat: the photographed surface in materials scanned from real ones, from the free libraries (SCANNED below).
-export type TableSurface = 'painted' | 'photo' | Nature | 'skannat';
+// skannat, skannat-2: the photographed surface in materials scanned from real ones, from the free libraries (SCANS below).
+export type TableSurface = 'painted' | 'photo' | Nature | ScanSurface;
 // What the felt's own colour and weave are. print: the colour of FELTS with a painted pool of light and a fine noise, as it was.
 // runway, runway-2 ...: the felt of a generated photograph of this table (RUNWAY_CLOTHS below), its colour and its nap, evenly
 // lit; the light across it is then the lamp's (LAMP). Each is one line of RUNWAY_CLOTHS.
@@ -139,6 +139,10 @@ export type Nature = keyof typeof NATURES;
 // cloth is as it is drawn; in a brighter room it is lifted by the square root of how much brighter, at most to `hi`, and in a
 // darker one lowered, at most to `lo`. Only its level: the cloth keeps its own colour in every room.
 export const DUK_LIGHT = {ref: 0.046, gamma: 0.5, lo: 0.7, hi: 1.8};
+// How many times its print colour a lit cloth's albedo is (the surface photo's cloth, the surfaces "natur"'s wool; the scanned
+// felts have theirs in SCANS): set so that under the base light in the salon the felt is about as bright as the painted felt
+// (measured in the scene's picture, 2026-12-03). Until then the felt faced down and was lit from below (feltGeometry), at 2.1.
+export const LIT_CLOTH = {photo: 0.68, natur: 0.4};
 /** How many times its drawn brightness the cloth of a surface "duk" is shown at, for the room's light on the table (DUK_LIGHT); 1 without a room's light. */
 export function dukLevel(light?: number): number { return light !== undefined && light > 0 ? Math.min(DUK_LIGHT.hi, Math.max(DUK_LIGHT.lo, (light / DUK_LIGHT.ref) ** DUK_LIGHT.gamma)) : 1; }
 /**
@@ -153,26 +157,50 @@ export function lightFromAbove(rgba: ArrayLike<number>, width: number, height: n
 }
 export const isNature = (surface: string | undefined): surface is Nature => !!surface && Object.hasOwn(NATURES, surface);
 
-// ---- the surface "skannat": materials scanned from real ones -----------------------------------------------------------------------
+// ---- the surfaces "skannat" and "skannat-2": materials scanned from real ones ------------------------------------------------------
 // The table in photographed (scanned) materials from the free libraries Poly Haven and ambientCG, CC0 (material.json "scanned": each
-// map with its source, its licence and its SHA-256). The felt is a short-napped felt laid under the print, which keeps the felt's
-// colour (the panel's felt colour or Runway cloth) and its marks: the felt's nap as relief (`relief`, the normal map's strength) and
-// roughness, its fine tone over the print's colour (`tone`, how much of it), and the soft sheen of a napped cloth at low angles in the
-// felt's own colour. The rail is a dark pebbled leather under a light clear coat; the apron and the foot a dark wood, lacquered; the
-// bead along the felt, the foot's metal and the cup holders a brushed metal in brass's colour, fully metallic (neither library has a
-// brushed brass). All take the room's light and reflections as the surface photo does (setEnvironment; `light`: how much of the
-// room). `tile`: the metres one picture covers (Poly Haven's dark wood is 2 m wide; ambientCG gives no size, so the felt's, the
-// leather's and the metal's are read off their grain).
-export const SCANNED = {
-  felt: {id: 'fabric034', tile: 0.3, relief: 0.6, tone: 0.55, sheen: 0.9, sheenRough: 0.5, albedo: 2.1, light: 0.6},
-  leather: {id: 'leather021', tile: 0.25, relief: 0.8, coat: 0.25, coatRough: 0.35, light: 2.4},
-  wood: {id: 'dark_wood', tile: 2, relief: 0.5, coat: 0.85, coatRough: 0.1, light: 1.4},
-  brass: {id: 'metal009', tile: 0.3, colour: 0xd8b46c, relief: 0.35, rough: 0.9, light: 1.5},
-} as const;
+// map with its source, its licence and its SHA-256). Each surface is one line of SCANS: a felt, a leather, a wood and a metal.
+// The felt is laid under the print, which keeps the felt's colour (the panel's felt colour or Runway cloth) and its marks: the
+// felt's nap as relief (`relief`, the normal map's strength) and roughness, its fine tone over the print's colour (`tone`, how much
+// of it; `luma`: its brightness only, for a cloth whose own colour is not grey), and the soft sheen of a napped cloth at low angles
+// in the felt's own colour (`sheen`, `sheenRough`); `specular`: how much plain reflection the fibres give (1 is a smooth dielectric's,
+// three.js specularIntensity). The rail is the leather (its colour, grain and roughness) under a clear coat (`coat`, `coatRough`);
+// `seams`: the roll's two sewn seams with their stitches laid over the scan (seamLayer), the thread in the colour `seams` gives
+// (sRGB). The apron and the foot are the wood under a clear lacquer. The bead along the felt, the foot's metal and the cup holders
+// are a brushed metal in brass's colour (`colour`, sRGB), fully metallic (neither library has a brushed brass); `anisotropy`: how
+// much more the brushing spreads a highlight across its lines than along them (three.js anisotropy, 0 to 1). (Brass's measured
+// reflectance, linear 0.91, 0.78, 0.42, drew the bead as a white line along the felt in the salon: the scene's darker brass is kept.)
+// All take the room's light and reflections as the surface photo does (setEnvironment; `light`: how much of the room). `tile`: the
+// metres one picture covers, as the library gives it (ambientCG gives none for these, so theirs are read off their grain). `ext`:
+// the files' kind.
+export type ScanFelt = {id: string; ext: 'jpg' | 'webp'; tile: number; relief: number; tone: number; luma?: boolean; sheen: number; sheenRough: number; sheenLight?: number; specular?: number; albedo: number; light: number};
+export type ScanLeather = {id: string; ext: 'jpg' | 'webp'; tile: number; relief: number; coat: number; coatRough: number; seams?: number; light: number};
+export type ScanWood = {id: string; ext: 'jpg' | 'webp'; tile: number; relief: number; coat: number; coatRough: number; light: number};
+export type ScanMetal = {id: string; ext: 'jpg' | 'webp'; tile: number; colour: number; relief: number; rough: number; anisotropy?: number; light: number};
+export type Scan = {name: string; felt: ScanFelt; leather: ScanLeather; wood: ScanWood; brass: ScanMetal};
+export const SCANS = {
+  // the first (2026-12-03): a grey craft felt, a dark pebbled leather, Poly Haven's dark wood and a brushed steel in brass's colour
+  'skannat': {name: 'Skannat material',
+    felt: {id: 'fabric034', ext: 'jpg', tile: 0.3, relief: 0.6, tone: 0.55, sheen: 0.9, sheenRough: 0.5, sheenLight: 0.18, specular: 0.25, albedo: 0.6, light: 0.6},
+    leather: {id: 'leather021', ext: 'jpg', tile: 0.25, relief: 0.8, coat: 0.25, coatRough: 0.35, light: 2.4},
+    wood: {id: 'dark_wood', ext: 'webp', tile: 2, relief: 0.5, coat: 0.85, coatRough: 0.1, light: 1.4},
+    brass: {id: 'metal009', ext: 'jpg', tile: 0.3, colour: 0xd8b46c, relief: 0.35, rough: 0.9, light: 1.5}},
+  // the second (2026-12-03, after the painted table Jakob liked, filmen/MALAT-RUM.md): a felted wool scanned from several angles
+  // (Poly Haven's caban, the dense even nap of a baize), a chestnut upholstery leather with its pebbled full grain (Poly Haven's
+  // leather_red_02, semi-gloss) and the roll's seams stitched in a light tan thread (as on the painted table), the dark mahogany
+  // under a clear lacquer, and the brushed brass with its highlight drawn out across the brushing.
+  'skannat-2': {name: 'Skannat material 2: ullfilt, narvläder med söm, lackat trä',
+    felt: {id: 'caban', ext: 'webp', tile: 0.274, relief: 0.8, tone: 0.5, luma: true, sheen: 0.6, sheenRough: 0.4, sheenLight: 0.18, specular: 0.25, albedo: 0.7, light: 0.6},
+    leather: {id: 'leather_red_02', ext: 'webp', tile: 0.6, relief: 1.2, coat: 0.2, coatRough: 0.35, seams: 0xc4a480, light: 2},
+    wood: {id: 'dark_wood', ext: 'webp', tile: 2, relief: 0.8, coat: 1, coatRough: 0.06, light: 1.4},
+    brass: {id: 'metal009', ext: 'jpg', tile: 0.3, colour: 0xd8b46c, relief: 0.3, rough: 1, anisotropy: 0.5, light: 1.2}},
+} as const satisfies Record<string, Scan>;
+export type ScanSurface = keyof typeof SCANS;
+export const isScan = (surface: string | undefined): surface is ScanSurface => !!surface && Object.hasOwn(SCANS, surface);
 export type ScannedMap = 'diffuse' | 'nor_gl' | 'rough';
 export const SCANNED_MAPS: readonly ScannedMap[] = ['diffuse', 'nor_gl', 'rough'];
-/** The file of one map of a scanned material, from the page's folder (scenen/media/materials/<id>-<map>.jpg). */
-export const scannedMap = (id: string, map: ScannedMap) => `${MATERIALS}${id}-${map}.jpg`;
+/** The file of one map of a scanned material, from the page's folder (scenen/media/materials/<id>-<map>.<ext>). */
+export const scannedMap = (part: {id: string; ext: string}, map: ScannedMap) => `${MATERIALS}${part.id}-${map}.${part.ext}`;
 /** The mean colour of a picture, linear (the picture read small): what a map's tone is divided by, so that it changes no colour on average. */
 function meanLinear(image: CanvasImageSource): T.Vector3 {
   const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d', {willReadFrequently: true})!; g.drawImage(image, 0, 0, 16, 16);
@@ -394,13 +422,15 @@ export const rollGeometry = (size: TableSize = 1) => sweep(ROLL, ROLL_RINGS, ROL
 /**
  * The felt as build() lays it for a table of `size`, in the table's own metres: a fan of triangles from a point well inside it
  * over the N + 1 points of its edge (edgeAt), and the triangle along the dealer's edge between the edge's two ends; its texture
- * coordinates are the print's (PRINT).
+ * coordinates are the print's (PRINT). Its triangles face up (wound counter-clockwise seen from above): a lit cloth is drawn from
+ * both sides, and three.js turns a face's normal round when its back is seen, so a felt wound the other way was lit from below
+ * (nearly black under the room's lamps; found 2026-12-03, scenen/tester/bordet.test.ts).
  */
 export function feltGeometry(size: TableSize = 1, N = 96) {
   const edge = sized(size), uvOf = (x: number, s: number) => [(x + PRINT.width / 2) / PRINT.width, 1 - (s + PRINT.back) / PRINT.depth];
   const inside = 0.4 * feltDepth(edge), position = [edge.x, 0, inside], uv = [...uvOf(edge.x, inside)], index: number[] = [];
-  for (let i = 0; i <= N; i++) { const at = edgeAt(edge, Math.PI * i / N); position.push(at.x, 0, at.s); uv.push(...uvOf(at.x, at.s)); if (i) index.push(0, i, i + 1); }
-  index.push(0, N + 1, 1); // the dealer-side triangle between the two ends of the arc
+  for (let i = 0; i <= N; i++) { const at = edgeAt(edge, Math.PI * i / N); position.push(at.x, 0, at.s); uv.push(...uvOf(at.x, at.s)); if (i) index.push(0, i + 1, i); }
+  index.push(0, 1, N + 1); // the dealer-side triangle between the two ends of the arc
   const geometry = new T.BufferGeometry(); geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3)); geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geometry.setIndex(index);
   return geometry;
 }
@@ -468,11 +498,7 @@ function leatherTextures(sec: Section, seams: {v: number; toward: number}[], hid
     pebbles[y * P + x] = 1 - Math.exp(-(Math.sqrt(f2) - Math.sqrt(f1)) / 0.15);
   }
   // the seams and the crease shade depend on the row only: a groove with the panels puffed beside it, and a row of stitches toward the crown
-  const pitch = S / Math.round(size / 0.0052), rowHeight = new Float32Array(S), rowGroove = new Float32Array(S), rowStitch = new Float32Array(S).fill(9), rowShade = new Float32Array(S);
-  for (let y = 0; y < S; y++) { rowShade[y] = sec.shade(1 - (y + 0.5) / S); for (const s of seams) {
-    const d = (y - (1 - s.v) * S) * mm, e = (y - (1 - s.v - s.toward * 0.0032 / size) * S) * mm, g = Math.exp(-((d / 0.5) ** 2));
-    rowGroove[y] = Math.max(rowGroove[y], g); rowHeight[y] += -0.5 * g + 0.12 * Math.exp(-(((Math.abs(d) - 1.6) / 0.9) ** 2)) - 0.04 * Math.exp(-((e / 0.7) ** 2)); if (Math.abs(e) < Math.abs(rowStitch[y])) rowStitch[y] = e;
-  } }
+  const {pitch, rowHeight, rowGroove, rowStitch, rowShade} = seamRows(sec, seams, S);
   // a soft mottle of the colour, on a quarter-size grid read back bilinearly
   const R = S / 4, tone = new Float32Array(R * R), mottle = tiling(6, rand);
   for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) tone[j * R + i] = mottle(i / R, j / R);
@@ -483,9 +509,7 @@ function leatherTextures(sec: Section, seams: {v: number; toward: number}[], hid
     const fx = x / 4, fy = y / 4, i = fx | 0, j = fy | 0, sx = fx - i, sy = fy - j, a = j * R + i, b = j * R + (i + 1) % R, c = ((j + 1) % R) * R + i, d = ((j + 1) % R) * R + (i + 1) % R;
     const wa = (1 - sx) * (1 - sy), wb = sx * (1 - sy), wc = (1 - sx) * sy, wd = sx * sy, pebble = grain ? 0.5 + 0.5 * grain[y * S + x] : pebbles[(y % P) * P + x % P];
     const fold = hide?.folds ? foldDepth((x + 0.5) / S, 1 - (y + 0.5) / S, shoulder) : 0;
-    let h = (hide ? hide.depth : 0.022) * pebble + rowHeight[y] - (hide?.folds ?? 0) * fold, thread = 0; // millimetres; the grain is kept shallow so it does not streak where the roll is seen edge-on
-    const e = rowStitch[y];
-    if (e > -0.4 && e < 0.4) { const phase = ((x + 0.7 * e / mm) % pitch + pitch) % pitch / pitch; if (phase < 0.72) { thread = Math.sqrt((1 - (e / 0.4) ** 2) * Math.sin(Math.PI * phase / 0.72)); h += 0.18 * thread; } }
+    const thread = stitch(rowStitch[y], x, pitch, mm), h = (hide ? hide.depth : 0.022) * pebble + rowHeight[y] - (hide?.folds ?? 0) * fold + 0.18 * thread; // millimetres; the grain is kept shallow so it does not streak where the roll is seen edge-on
     height[y * S + x] = h;
     const groove = rowGroove[y], p = 4 * (y * S + x), w = 0.85 * thread;
     if (hide) { // the hide's own colour, darker in the seam's groove and in a pucker; the thread a lighter brown of the same leather
@@ -502,6 +526,62 @@ function leatherTextures(sec: Section, seams: {v: number; toward: number}[], hid
   }
   const roughness = canvasTexture(rough, false), normalMap = canvasTexture(normal, false); normalMap.anisotropy = 1; // seen edge-on the grain fades instead of streaking
   return {map: canvasTexture(colour, true), normalMap, roughnessMap: roughness, aoMap: roughness};
+}
+/**
+ * The roll's seams in the rows of a tile S pixels square (one tile is the section's length both ways, v once round it, rows from
+ * v = 1 down): for each row the height the seam gives (millimetres: a groove with the panels puffed beside it), how deep in the
+ * groove it is (0 to 1), how far it lies from the row of stitches beside the seam toward the crown (rowStitch, millimetres), and
+ * the section's crease shade; `pitch`: pixels from one stitch to the next (5.2 mm), `mm`: millimetres a pixel.
+ */
+function seamRows(sec: Section, seams: {v: number; toward: number}[], S: number) {
+  const size = sec.length, mm = size * 1000 / S, pitch = S / Math.round(size / 0.0052), rowHeight = new Float32Array(S), rowGroove = new Float32Array(S), rowStitch = new Float32Array(S).fill(9), rowShade = new Float32Array(S);
+  for (let y = 0; y < S; y++) { rowShade[y] = sec.shade(1 - (y + 0.5) / S); for (const s of seams) {
+    const d = (y - (1 - s.v) * S) * mm, e = (y - (1 - s.v - s.toward * 0.0032 / size) * S) * mm, g = Math.exp(-((d / 0.5) ** 2));
+    rowGroove[y] = Math.max(rowGroove[y], g); rowHeight[y] += -0.5 * g + 0.12 * Math.exp(-(((Math.abs(d) - 1.6) / 0.9) ** 2)) - 0.04 * Math.exp(-((e / 0.7) ** 2)); if (Math.abs(e) < Math.abs(rowStitch[y])) rowStitch[y] = e;
+  } }
+  return {pitch, mm, rowHeight, rowGroove, rowStitch, rowShade};
+}
+/** How much of a stitch's thread covers the pixel x of a row `e` millimetres from the row of stitches (0 to 1; slanted, 0.8 mm wide). */
+function stitch(e: number, x: number, pitch: number, mm: number): number {
+  if (e <= -0.4 || e >= 0.4) return 0; const phase = ((x + 0.7 * e / mm) % pitch + pitch) % pitch / pitch;
+  return phase < 0.72 ? Math.sqrt((1 - (e / 0.4) ** 2) * Math.sin(Math.PI * phase / 0.72)) : 0;
+}
+/**
+ * The roll's two sewn seams and their stitches alone, as a layer over a scanned leather (a leather of SCANS with `seams`): the
+ * scan's grain stays its own, and only the seams are drawn, as the drawn leather has them (seamRows, stitch). `relief`: their
+ * relief as a tangent-space normal map in the roll's own texture coordinates; `mark`: in red how much a stitch's thread covers,
+ * in green how much the groove darkens the leather (1: not at all). Both are data (no colour space), S pixels square, one tile of
+ * the roll (ROLL.length metres both ways), as leatherTextures draws its seams.
+ */
+export function seamLayer(sec: Section, seams: {v: number; toward: number}[], S = LEATHER_PX) {
+  const {pitch, mm, rowHeight, rowGroove, rowStitch} = seamRows(sec, seams, S), height = new Float32Array(S * S);
+  const picture = () => ({width: S, height: S, data: new Uint8ClampedArray(4 * S * S)}), relief = picture(), mark = picture();
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const thread = stitch(rowStitch[y], x, pitch, mm), p = 4 * (y * S + x);
+    height[y * S + x] = rowHeight[y] + 0.18 * thread; mark.data[p] = 255 * 0.85 * thread; mark.data[p + 1] = 255 * (1 - 0.3 * rowGroove[y]); mark.data[p + 2] = 0; mark.data[p + 3] = 255; }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = (height[y * S + (x + 1) % S] - height[y * S + (x + S - 1) % S]) / (2 * mm), dy = (height[((y + 1) % S) * S + x] - height[((y + S - 1) % S) * S + x]) / (2 * mm), l = Math.sqrt(dx * dx + dy * dy + 1), p = 4 * (y * S + x);
+    relief.data[p] = 255 * (0.5 - 0.5 * dx / l); relief.data[p + 1] = 255 * (0.5 + 0.5 * dy / l); relief.data[p + 2] = 255 * (0.5 + 0.5 / l); relief.data[p + 3] = 255; // rows run against v
+  }
+  if (typeof document === 'undefined') return {relief, mark}; // (in Node, for the tests: the pictures only)
+  const reliefMap = canvasTexture(new ImageData(relief.data, S, S), false), markMap = canvasTexture(new ImageData(mark.data, S, S), false); reliefMap.anisotropy = 1;
+  return {relief, mark, reliefMap, markMap};
+}
+/**
+ * Lays the roll's seams (seamLayer) over a scanned leather's material: in its own shader the seams' relief is added to the scan's
+ * (their slopes summed), the groove darkens the leather's colour, and the thread is drawn over it in its own colour (`thread`,
+ * sRGB) and dull. They are read in the mesh's own texture coordinates, which the scan's maps repeat over.
+ */
+function sewn(material: T.MeshPhysicalMaterial, layer: ReturnType<typeof seamLayer>, thread: number) {
+  if (!layer.reliefMap || !layer.markMap) return;
+  const uniforms = {seamRelief: {value: layer.reliefMap}, seamMark: {value: layer.markMap}, seamThread: {value: new T.Color(thread)}};
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (shader, renderer) => { before.call(material, shader, renderer); Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vSeamUv;\nvoid main() {\n  vSeamUv = uv;');
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform sampler2D seamRelief, seamMark; uniform vec3 seamThread; varying vec2 vSeamUv;\nvoid main() {\n  vec4 seamAt = texture2D(seamMark, vSeamUv);')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb * seamAt.g, seamThread, seamAt.r);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .75, seamAt.r);')
+      .replace('#include <normal_fragment_maps>', T.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale;\n  { vec3 seamN = texture2D(seamRelief, vSeamUv).xyz * 2. - 1.; mapN = vec3(mapN.xy / max(mapN.z, .05) + seamN.xy / max(seamN.z, .05), 1.); }')); };
+  material.customProgramCacheKey = () => `${key()}+seams`; material.needsUpdate = true;
 }
 // Dark walnut for the apron, 0.6 m along the arc per tile and once round the section: fine grain lines along the arc that waver
 // slowly, long streaks and a soft figure.
@@ -594,9 +674,9 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     return new T.MeshBasicMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false}); })();
   // The felt as a lit cloth: the same print, and a photographed weave (a denim weave from Poly Haven, CC0, not measured
   // blackjack felt; material.json) read the first time the photographed surface is asked for.
-  // The print holds the colours as they should be seen, so as the albedo of a lit cloth it is raised: under the scene's lights the
-  // cloth then comes out about as bright as the print, and what differs is what the light does to it.
-  const cloth = own(new T.MeshStandardMaterial({map: texture, roughness: 1, metalness: 0, side: T.DoubleSide, envMap: room, envMapIntensity: 0.6})); cloth.color.setScalar(2.1);
+  // The print holds the colours as they should be seen, so as the albedo of a lit cloth it is scaled (LIT_CLOTH): under the scene's
+  // lights the cloth then comes out about as bright as the print, and what differs is what the light does to it.
+  const cloth = own(new T.MeshStandardMaterial({map: texture, roughness: 1, metalness: 0, side: T.DoubleSide, envMap: room, envMapIntensity: 0.6})); cloth.color.setScalar(LIT_CLOTH.photo);
   let woven = false;
   function weave() {
     if (woven) return; woven = true;
@@ -611,7 +691,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
   let wool: T.MeshPhysicalMaterial | null = null; const hides = new Map<Nature, T.MeshStandardMaterial>();
   function natural(nature: Nature) {
     if (!wool) { const felted = wool = own(new T.MeshPhysicalMaterial({map: texture, normalMap: cloth.normalMap, roughnessMap: cloth.roughnessMap, roughness: 1, metalness: 0, side: T.DoubleSide, sheen: 1, sheenRoughness: 0.55, sheenColor: new T.Color(0.42, 0.62, 0.46)}));
-      felted.color.setScalar(2.1); felted.normalScale.set(0.3, 0.3); lights.push([felted, 0.6]); setEnvironment(env.map, env.turn, env.strength); }
+      felted.color.setScalar(LIT_CLOTH.natur); felted.normalScale.set(0.3, 0.3); lights.push([felted, 0.6]); setEnvironment(env.map, env.turn, env.strength); }
     let hide = hides.get(nature);
     if (!hide) { const finish: Finish = NATURES[nature], drawn = {map: leather.map, normalMap: leather.normalMap, roughnessMap: leather.roughnessMap, aoMap: leather.aoMap, normalScale: new T.Vector2(0.9, 0.9), roughness: 1, metalness: 0};
       const upholstered = hide = own(finish.coat > 0 ? new T.MeshPhysicalMaterial({...drawn, clearcoat: finish.coat, clearcoatRoughness: 0.16}) : new T.MeshStandardMaterial(drawn));
@@ -632,56 +712,62 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
       const along = map.clone(); along.repeat.set(1, 0.4); along.needsUpdate = true; skirt.map = along; skirt.color.set(0xa67a58); skirt.needsUpdate = true; }, () => missing('wood_table-*.webp'));
   }
 
-  // The surface "skannat" (SCANNED), made the first time it is asked for. Each material wears what the table wore before (the print
-  // as a lit cloth, the drawn leather, the painted walnut, plain brass) until its maps are read, and keeps it where they cannot be.
-  type Scan = {felt: T.MeshPhysicalMaterial; leather: T.MeshPhysicalMaterial; apron: T.MeshPhysicalMaterial; foot: T.MeshPhysicalMaterial; brass: T.MeshStandardMaterial; bead: T.MeshStandardMaterial; metal: RailMetal};
-  let scan: Scan | null = null;
-  // the felt's fine tone over the print: the felt's colour map divided by its mean, laid as its relief is (vNormalMapUv)
-  const feltTone = {feltTone: {value: null as T.Texture | null}, feltToneGain: {value: new T.Vector3(1, 1, 1)}, feltToneOn: {value: 0}};
-  function scanned(): Scan {
-    if (scan) return scan;
-    const S = SCANNED, loader = new T.TextureLoader();
-    const read = (id: string) => Promise.all(SCANNED_MAPS.map(map => loader.loadAsync(scannedMap(id, map)).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (map === 'diffuse') t.colorSpace = T.SRGBColorSpace; return t; })))
-      .catch(() => { missing(`${id}-*.jpg`); return null; });
+  // A surface of SCANS ("skannat", "skannat-2"), made the first time it is asked for. Each material wears what the table wore before
+  // (the print as a lit cloth, the drawn leather, the painted walnut, plain brass) until its maps are read, and keeps it where they
+  // cannot be.
+  type Scanned = {felt: T.MeshPhysicalMaterial; sheenLight: number; leather: T.MeshPhysicalMaterial; apron: T.MeshPhysicalMaterial; foot: T.MeshPhysicalMaterial; brass: T.MeshStandardMaterial; bead: T.MeshStandardMaterial; metal: RailMetal};
+  const scans = new Map<ScanSurface, Scanned>();
+  let seams: ReturnType<typeof seamLayer> | null = null; // the roll's seams over a scanned leather, drawn once
+  function scanned(surface: ScanSurface): Scanned {
+    const made = scans.get(surface); if (made) return made;
+    const S: Scan = SCANS[surface], loader = new T.TextureLoader();
+    const read = (part: {id: string; ext: string}) => Promise.all(SCANNED_MAPS.map(map => loader.loadAsync(scannedMap(part, map)).then(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (map === 'diffuse') t.colorSpace = T.SRGBColorSpace; return t; })))
+      .catch(() => { missing(`${part.id}-*.${part.ext}`); return null; });
     // the maps laid `u` by `v` times over a mesh's texture coordinates, its relief `relief` strong (and its colour, unless `colour` is false)
     const tiled = (t: T.Texture, u: number, v: number) => { const c = t.clone(); c.repeat.set(u, v); c.needsUpdate = true; return c; };
     const wear = (m: T.MeshStandardMaterial, maps: T.Texture[], u: number, v: number, relief: number, colour = true) => { const [map, normalMap, roughnessMap] = maps.map(t => tiled(t, u, v));
       Object.assign(m, {normalMap, roughnessMap, roughness: 1}); if (colour) { m.map = map; m.color.setScalar(1); } m.normalScale.set(relief, relief); m.needsUpdate = true; };
-    // the felt: the print as a lit cloth with a napped cloth's sheen, and the scanned felt's nap and tone under it
-    const felt = own(new T.MeshPhysicalMaterial({map: texture, roughness: 1, metalness: 0, side: T.DoubleSide, sheen: S.felt.sheen, sheenRoughness: S.felt.sheenRough}));
+    // the felt: the print as a lit cloth with a napped cloth's sheen, and the scanned felt's nap and tone under it (the felt's colour
+    // map divided by its mean, laid as its relief is, vNormalMapUv; with `luma` only its brightness)
+    const felt = own(new T.MeshPhysicalMaterial({map: texture, roughness: 1, metalness: 0, side: T.DoubleSide, sheen: S.felt.sheen, sheenRoughness: S.felt.sheenRough, specularIntensity: S.felt.specular ?? 1}));
     felt.color.setScalar(S.felt.albedo);
+    const feltTone = {feltTone: {value: null as T.Texture | null}, feltToneGain: {value: new T.Vector3(1, 1, 1)}, feltToneOn: {value: 0}, feltToneLuma: {value: S.felt.luma ? 1 : 0}};
     { const before = felt.onBeforeCompile, key = felt.customProgramCacheKey.bind(felt);
       felt.onBeforeCompile = (shader, renderer) => { before.call(felt, shader, renderer); Object.assign(shader.uniforms, feltTone);
-        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform sampler2D feltTone; uniform vec3 feltToneGain; uniform float feltToneOn;\nvoid main() {')
-          .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_NORMALMAP\n  if (feltToneOn > 0.) diffuseColor.rgb *= mix(vec3(1.), texture2D(feltTone, vNormalMapUv).rgb * feltToneGain, feltToneOn);\n#endif'); };
+        shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform sampler2D feltTone; uniform vec3 feltToneGain; uniform float feltToneOn, feltToneLuma;\nvoid main() {')
+          .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_NORMALMAP\n  if (feltToneOn > 0.) { vec3 tone = texture2D(feltTone, vNormalMapUv).rgb * feltToneGain; tone = mix(tone, vec3(dot(tone, vec3(.2126, .7152, .0722))), feltToneLuma);\n    diffuseColor.rgb *= mix(vec3(1.), tone, feltToneOn); }\n#endif'); };
       felt.customProgramCacheKey = () => `${key()}+felt-tone`; }
     const leatherScan = own(new T.MeshPhysicalMaterial({map: leather.map, normalMap: leather.normalMap, roughnessMap: leather.roughnessMap, aoMap: leather.aoMap, normalScale: new T.Vector2(0.75, 0.75), roughness: 1, metalness: 0, clearcoat: S.leather.coat, clearcoatRoughness: S.leather.coatRough}));
     const lacquer = {roughness: 0.5, metalness: 0, clearcoat: S.wood.coat, clearcoatRoughness: S.wood.coatRough};
     const apronScan = own(new T.MeshPhysicalMaterial({map: walnut, aoMap: shadeTexture(APRON), ...lacquer})), footScan = own(new T.MeshPhysicalMaterial({map: walnut, side: T.DoubleSide, ...lacquer}));
     const brassColour = new T.Color(S.brass.colour);
-    const brassScan = own(new T.MeshStandardMaterial({color: brassColour, roughness: 0.3, metalness: 1})), beadScan = own(new T.MeshStandardMaterial({color: brassColour, aoMap: shadeTexture(BEAD), roughness: 0.3, metalness: 1}));
+    // a brushed metal spreads a highlight across its lines (the brushing runs along u: the anisotropy's direction is v, π/2 from it)
+    const metalOf = (extra: T.MeshStandardMaterialParameters) => S.brass.anisotropy ? new T.MeshPhysicalMaterial({...extra, anisotropy: S.brass.anisotropy, anisotropyRotation: Math.PI / 2}) : new T.MeshStandardMaterial(extra);
+    const brassScan = own(metalOf({color: brassColour, roughness: 0.3, metalness: 1})), beadScan = own(metalOf({color: brassColour, aoMap: shadeTexture(BEAD), roughness: 0.3, metalness: 1}));
     lights.push([felt, S.felt.light], [leatherScan, S.leather.light], [apronScan, S.wood.light], [footScan, S.wood.light], [brassScan, S.brass.light], [beadScan, S.brass.light]); setEnvironment(env.map, env.turn, env.strength, env.light);
     // (the felt's texture coordinates are the print's, PRINT metres; the roll's run ROLL.length metres a unit both ways; the apron's 0.6 m
     // along and once round its section; the foot's about a metre; the bead's 1 m along and once round its section)
-    read(S.felt.id).then(maps => { if (!maps) return; const [tone, normalMap, roughnessMap] = maps.map(t => tiled(t, PRINT.width / S.felt.tile, PRINT.depth / S.felt.tile));
+    read(S.felt).then(maps => { if (!maps) return; const [tone, normalMap, roughnessMap] = maps.map(t => tiled(t, PRINT.width / S.felt.tile, PRINT.depth / S.felt.tile));
       Object.assign(felt, {normalMap, roughnessMap}); felt.normalScale.set(S.felt.relief, S.felt.relief); felt.needsUpdate = true;
       const mean = meanLinear(tone.image as CanvasImageSource); feltTone.feltTone.value = tone; feltTone.feltToneGain.value.set(1 / mean.x, 1 / mean.y, 1 / mean.z); feltTone.feltToneOn.value = S.felt.tone; });
-    read(S.leather.id).then(maps => { if (maps) wear(leatherScan, maps, ROLL.length / S.leather.tile, ROLL.length / S.leather.tile, S.leather.relief); });
-    read(S.wood.id).then(maps => { if (!maps) return; wear(apronScan, maps, 0.6 / S.wood.tile, APRON.length / S.wood.tile, S.wood.relief); wear(footScan, maps, 1 / S.wood.tile, 1 / S.wood.tile, S.wood.relief); });
-    const brassMaps = read(S.brass.id).then(maps => { if (!maps) return null;
+    if (S.leather.seams !== undefined) { seams ??= seamLayer(ROLL, ROLL.seams); sewn(leatherScan, seams, S.leather.seams); }
+    read(S.leather).then(maps => { if (maps) wear(leatherScan, maps, ROLL.length / S.leather.tile, ROLL.length / S.leather.tile, S.leather.relief); });
+    read(S.wood).then(maps => { if (!maps) return; wear(apronScan, maps, 0.6 / S.wood.tile, APRON.length / S.wood.tile, S.wood.relief); wear(footScan, maps, 1 / S.wood.tile, 1 / S.wood.tile, S.wood.relief); });
+    const brassMaps = read(S.brass).then(maps => { if (!maps) return null;
       // the metal's own colour map, divided by its mean, gives the brushed streaks in brass's colour
       const mean = meanLinear(maps[0].image as CanvasImageSource), colour = brassColour.clone().multiply(new T.Color(1 / mean.x, 1 / mean.y, 1 / mean.z));
       wear(brassScan, maps, 4, 1, S.brass.relief); wear(beadScan, maps, 1 / S.brass.tile, BEAD.length / S.brass.tile, S.brass.relief);
       for (const m of [brassScan, beadScan]) { m.color.copy(colour); m.roughness = S.brass.rough; }
       return {normalMap: tiled(maps[1], 0.2, 0.2), roughnessMap: tiled(maps[2], 0.2, 0.2)}; });
-    scan = {felt, leather: leatherScan, apron: apronScan, foot: footScan, brass: brassScan, bead: beadScan, metal: {colour: brassColour, roughness: S.brass.rough * 0.5, maps: brassMaps}};
+    const scan: Scanned = {felt, sheenLight: S.felt.sheenLight ?? 0.5, leather: leatherScan, apron: apronScan, foot: footScan, brass: brassScan, bead: beadScan, metal: {colour: brassColour, roughness: S.brass.rough * 0.5, maps: brassMaps}};
+    scans.set(surface, scan);
     if (lastPrint) sheenOf(lastPrint);
     return scan;
   }
   /** The felt's sheen in its own colour: the panel's felt colour (or the Runway cloths' green), pale. */
   function sheenOf(print: FeltPrint) {
-    if (!scan) return; const hsl = {h: 0, s: 0, l: 0}; new T.Color((FELTS[isRunwayCloth(print.cloth) ? 'green' : print.felt] ?? FELTS.green)[0]).getHSL(hsl);
-    scan.felt.sheenColor.setHSL(hsl.h, Math.min(0.45, hsl.s), 0.5);
+    const hsl = {h: 0, s: 0, l: 0}; new T.Color((FELTS[isRunwayCloth(print.cloth) ? 'green' : print.felt] ?? FELTS.green)[0]).getHSL(hsl);
+    for (const scan of scans.values()) scan.felt.sheenColor.setHSL(hsl.h, Math.min(0.45, hsl.s), scan.sheenLight);
   }
 
   // A generated photograph's felt (RUNWAY_CLOTHS): a finished tile at the print's own pixels per metre, read the first time the
@@ -744,7 +830,7 @@ export function createTable(lit: <M extends T.Material>(material: M) => M = m =>
     for (const child of [...group.children]) { group.remove(child); (child as T.Mesh).geometry?.dispose(); }
     group.position.set(0, 0, edgeZ); setLamp(lampStrength);
     const edge = sized(size), {a} = edge, depth = feltDepth(edge), grown = a / TABLE.a, sheet = feltGeometry(size);
-    const nature = isNature(surface) ? natural(surface) : null, scan = surface === 'skannat' ? scanned() : null;
+    const nature = isNature(surface) ? natural(surface) : null, scan = isScan(surface) ? scanned(surface) : null;
     if (surface !== 'painted') { if (!scan) weave(); sheet.computeVertexNormals(); const normal = sheet.getAttribute('normal') as T.BufferAttribute; for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); } // the cloth faces up
     const feltNow = scan ? scan.felt : nature ? ((NATURES[surface as Nature] as Finish).duk ? dukFelt : nature.wool) : surface === 'photo' ? cloth : felt;
     group.add(new T.Mesh(sheet, feltNow));

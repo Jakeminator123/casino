@@ -8,7 +8,7 @@
 // roomFromDealer (Rummet efter dealern); it is read the first time that key is on with a dealer chosen.
 import {createScene, DEFAULTS, type SceneState} from './scen.ts';
 import {readRegister, type RoomId} from './rum.ts';
-import {FELT_MARKS, NATURES, RUNWAY_CLOTHS, TABLE_SIZE, feltMarks, marksText, type FeltMark, type Nature, type RunwayCloth} from './bord.ts';
+import {FELT_MARKS, NATURES, RUNWAY_CLOTHS, SCANS, TABLE_SIZE, feltMarks, marksText, type FeltMark, type Nature, type RunwayCloth, type ScanSurface} from './bord.ts';
 import {SCENE_KEYS, inUse, readDealer, readQuery} from './nycklar.ts';
 import {readDealerLight, type FilmProblem} from './film.ts';
 import type {Dealer, Sekvens} from '../studion/server/klipp-routes.ts';
@@ -197,7 +197,7 @@ function build() {
   group('Bord', choice('felt', [['green', 'Grön'], ['blue', 'Blå'], ['vin', 'Vinröd'], ['svart', 'Svart']]),
     // A row of buttons is a group named by its word, not a label: a click on a label's word would press its first button.
     el('div', {className: 'stack', role: 'group', ariaLabel: 'Duk'}, el('span', {textContent: 'Duk'}), choice('cloth', [['print', 'Kodens filt'], ...(Object.keys(RUNWAY_CLOTHS) as RunwayCloth[]).map(id => [id, RUNWAY_CLOTHS[id].name] as [RunwayCloth, string])], undefined, true)),
-    el('div', {className: 'stack', role: 'group', ariaLabel: 'Yta'}, el('span', {textContent: 'Yta'}), choice('surface', [['painted', 'Målad'], ['photo', 'Fotomaterial'], ...(Object.keys(NATURES) as Nature[]).map(id => [id, NATURES[id].name] as [Nature, string]), ['skannat', 'Skannat material']], undefined, true)),
+    el('div', {className: 'stack', role: 'group', ariaLabel: 'Yta'}, el('span', {textContent: 'Yta'}), choice('surface', [['painted', 'Målad'], ['photo', 'Fotomaterial'], ...(Object.keys(NATURES) as Nature[]).map(id => [id, NATURES[id].name] as [Nature, string]), ...(Object.keys(SCANS) as ScanSurface[]).map(id => [id, SCANS[id].name] as [ScanSurface, string])], undefined, true)),
     el('div', {className: 'row two', role: 'group', ariaLabel: 'Underrede'}, el('span', {textContent: 'Underrede'}), choice('base', [['column', 'Pelare'], ['legs', 'Två ben']])),
     tableSize, el('label', {className: 'row two'}, el('span', {textContent: 'Logotext'}), logo),
     ...marks.map(m => m.row), el('div', {className: 'btns'}, button('Alla markeringar', () => scene.set({marks: 'all'})), button('Inga', () => scene.set({marks: 'none'}))),

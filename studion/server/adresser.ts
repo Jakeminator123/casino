@@ -94,9 +94,10 @@ export const forBrowser = (source: string) => stripTypeScriptTypes(source).repla
  * The 3D scene's own files that are handed out by name: the room register, the measured light on each dealer
  * (scenen/dealerns-ljus.json, written by scenen/dealerns-ljus.ts, read by the page for the key roomFromDealer), the three built-in panoramas, the room
  * menu's pictures and the table's material maps (scenen/material.json: the wood of the base, the Runway felts and
- * leathers, and the denim whose relief is the felt's weave), and Docka's model of the live table (TABLE_MODEL_FILE). Rooms
- * of the register (scenen/media/rooms/*.jpg) are named by the register, not here, and the scanned maps of the surface
- * "skannat" (scenen/media/materials/*.jpg, material.json "scanned") by their ending: both go by the shape SCENE_MEDIA.
+ * leathers, the denim whose relief is the felt's weave, and the scanned maps stored as WebP: the felt, the leather and the
+ * wood of the surfaces "skannat" and "skannat-2"), and Docka's model of the live table (TABLE_MODEL_FILE). Rooms of the
+ * register (scenen/media/rooms/*.jpg) are named by the register, not here, and the scanned maps stored as they were
+ * downloaded (scenen/media/materials/*.jpg, material.json "scanned") by their ending: both go by the shape SCENE_MEDIA.
  */
 /**
  * Docka's model of the live table, built in Blender from the measures (dockan/bygge/bygg_bord.py), whose shoe and box with
@@ -107,6 +108,7 @@ export const TABLE_MODEL_FILE = 'dockan/bygge/modeller/bord/standardbord_live.gl
 export const SCENE_FILES: readonly string[] = ['scenen/rum.json', 'scenen/dealerns-ljus.json', 'scenen/media/panorama-vegas.jpg', 'scenen/media/panorama-la.jpg', 'scenen/media/panorama-skog.jpg',
   ...['room-panorama', 'room-la', 'room-skog', 'room-hall', 'room-salong'].map(name => `scenen/media/thumbs/${name}.jpg`),
   ...['wood_table-diffuse', 'wood_table-nor_gl', 'wood_table-rough', 'runway_felt-diffuse', 'runway_leather-diffuse', 'runway_felt_2-diffuse', 'runway_felt_3-diffuse', 'runway_leather_2-diffuse', 'denim_fabric-nor_gl', 'denim_fabric-rough'].map(name => `scenen/media/materials/${name}.webp`),
+  ...['caban', 'leather_red_02', 'dark_wood'].flatMap(id => ['diffuse', 'nor_gl', 'rough'].map(map => `scenen/media/materials/${id}-${map}.webp`)),
   TABLE_MODEL_FILE];
 
 // The three shapes, each anchored at both ends. The scene's media: rooms and thumbs by name (jpg, and a room's life film),

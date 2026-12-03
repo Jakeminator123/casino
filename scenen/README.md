@@ -27,7 +27,7 @@ scenen/
                      filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan; kontrollplattans vägar
                      prövas i ../studion/tester/klipp.test.ts), rumsljus.test.ts
                      (rummens grundljus och rummets ljus på dealern), dealerns-ljus.test.ts (mätningen av dealern och vad rummet tar av den),
-                     skannat.test.ts (ytan Skannat material och dess register, Dockans sko och låda)
+                     skannat.test.ts (de skannade ytorna och deras register, sömmarna, Dockans sko och låda)
 ```
 
 Fristående TypeScript-moduler som webbläsaren läser direkt (typavskalade av servern), three.js 0.180.0 via
@@ -114,11 +114,19 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   klar akryl (`clearAcrylic`: ior 1,49, Fresnel efter vinkeln, lagd över det som redan är ritat bakom). three.js egen
   `transmission` ser bara det ogenomskinliga i samma scen (läst i three.js 0.180), och rummet och dealern ritas i egna
   lager: bakom den höga lådan och skons rygg hade den visat bildens nästan svarta grundfärg.
-- **Ytan Skannat material** (`surface=skannat`, `SCANNED` i `bord.ts`): filt, läder, trä och borstad metall ur Poly Haven och
-  ambientCG (CC0, `material.json` "scanned", kartorna i `media/materials/`). Filten är en kortluggad filt under trycket, så
-  duk, filtfärg och tryck följer panelen; den ger lugg (normalkarta), fin ton och sheen i filtens färg. Rullen är mörkt
-  läder med lätt clearcoat, sargen och foten lackat trä, listen, fotens metall och mugghållarna borstad metall i mässingens
-  färg; allt i rummets ljus och reflexer, som Fotomaterial.
+- **Ytorna Skannat material och Skannat material 2** (`surface=skannat`, `surface=skannat-2`, en rad var i `SCANS` i
+  `bord.ts`): filt, läder, trä och borstad metall ur Poly Haven och ambientCG (CC0, `material.json` "scanned" säger vilken
+  yta som använder vad, kartorna i `media/materials/`). Filten ligger under trycket, så duk, filtfärg och tryck följer
+  panelen; den ger lugg (normalkarta), fin ton och sheen i filtens färg. Rullen är läder med lätt clearcoat, sargen och
+  foten lackat mahogny (4K), listen, fotens metall och mugghållarna borstad metall i mässingens färg; allt i rummets ljus och
+  reflexer, som Fotomaterial. Den första har en grå hantverksfilt och mörkt narvläder. Den andra (efter det målade bordet,
+  `../filmen/MALAT-RUM.md`) har en tät ullfilt skannad från flera vinklar (caban), kastanjebrunt möbelläder med narv
+  (leather_red_02) och rullens två sömmar med stygn lagda över skanningen (`seamLayer`), och mässing i dess uppmätta
+  reflektans med högdagern utdragen tvärs borstningen (anisotropi). Kartorna är 2K, träet 4K: genom livebordets kamera på en
+  4K-skärm är den närmaste relingen och filten cirka 29 bildpunkter per centimeter, och kartorna ger filten 75, lädret 34 och
+  träet 20 (där sargen syns, cirka 24). Filtens trianglar vänder uppåt (`feltGeometry`): till 2026-12-03 vände de nedåt, och
+  de ljusa ytorna lystes underifrån och var nästan svarta i salongen; filtens albedo (`LIT_CLOTH`, `albedo` i `SCANS`) är
+  satt så att filten i salongen är ungefär lika ljus som den målade.
 - **Bordet** är livebordets filt (`LIVE.felt`: en halvcirkel vars mitt ligger 1,56 cm bakom dealerns kant), och rullen,
   mugghållarna och trycket följer den kanten (`edgeAt` i `bord.ts`). Rullen går också rakt längs dealerns kant, bakom
   den, och ramar in hyllan vid hans höger (`LIVE.rail`, `LIVE.shelf`; `alongEdge` och `shelfPlan`), som Dockans bord

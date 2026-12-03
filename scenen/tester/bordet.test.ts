@@ -49,6 +49,18 @@ test('the felt itself, as the table lays it, covers the live felt and nothing mo
   assert.ok(offEdge(p.getX(0), p.getZ(0)) < -0.1 && p.getZ(0) > 0, 'solfjäderns mitt ligger inne på filten');
 });
 
+// A lit cloth is drawn from both sides, and three.js turns a face's normal round where its back is seen: a felt wound to face down
+// was lit from below and showed nearly black in the salon on the lit surfaces (found 2026-12-03). The shelf's floor wears the felt.
+test('the felt and the shelf\'s floor face up: every triangle wound counter-clockwise seen from above', () => {
+  type Geo = {getAttribute(name: string): {count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number}; getIndex(): {count: number; getX(i: number): number} | null};
+  for (const [name, g] of [['filten', bord.feltGeometry(tableUnder(1))], ['filten, stor', bord.feltGeometry(tableUnder(TABLE_SIZE.max))], ['hyllans botten', bord.shelfFloorGeometry(tableUnder(1))]] as [string, Geo][]) {
+    const p = g.getAttribute('position'), index = g.getIndex()!; let down = 0;
+    for (let i = 0; i < index.count; i += 3) { const [a, b, c] = [0, 1, 2].map(k => index.getX(i + k)), ax = p.getX(b) - p.getX(a), az = p.getZ(b) - p.getZ(a), bx = p.getX(c) - p.getX(a), bz = p.getZ(c) - p.getZ(a);
+      if (az * bx - ax * bz <= 0) down++; } // the y of (b - a) x (c - a)
+    assert.equal(down, 0, `${name}: ${down} trianglar vänder nedåt`);
+  }
+});
+
 test('the roll goes on straight along the dealer\'s edge and frames the shelf at his right, as the live table\'s; seen through the camera its top is where the film\'s rim is', () => {
   type Geo = {getAttribute(name: string): {count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number}};
   const pts = (g: Geo) => { const p = g.getAttribute('position'); return Array.from({length: p.count}, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };

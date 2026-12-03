@@ -96,7 +96,8 @@ test('an address is the file\'s path in the repo: the 3D page, its modules, the 
   assert.equal(TABLE_MODEL_FILE, 'dockan/bygge/modeller/bord/standardbord_live.glb');
   assert.equal(asked('/scenen/', TABLE_MODEL), `/${TABLE_MODEL_FILE}`, 'sko-och-lada.ts asks for the model at its address');
   assert.equal(handedOut(`/${TABLE_MODEL_FILE}`), TABLE_MODEL_FILE);
-  // The scanned maps of the surface "skannat" (material.json "scanned") go by the shape of the scene's media: jpg under materials/.
+  // The scanned maps of the surfaces "skannat" and "skannat-2" (material.json "scanned") are handed out: a jpg by the shape of the
+  // scene's media under materials/, a webp by its name (SCENE_FILES).
   const register = JSON.parse(readFileSync(path.join(repo, 'scenen/material.json'), 'utf8')) as {scanned: {maps: {file: string}[]}[]};
   for (const map of register.scanned.flatMap(s => s.maps)) assert.equal(handedOut(`/scenen/media/materials/${map.file}`), `scenen/media/materials/${map.file}`, map.file);
   // The old addresses lead on, with what was asked for kept by the server; nothing else moves.
