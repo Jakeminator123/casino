@@ -6,7 +6,7 @@ den som får betala (filmen/runway-api.ts place).
     python personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<text på engelska>"]
                         [--plats 4] [--prov <provmapp>] [--omgang <v2>] [--aleph] [--ankarklipp [--rygg rod] [--om-klipp 1] [--efter-prov]
                         [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p] [--kamera plats1]
-                        [--till-biblioteket [A1,A2M]]]
+                        [--till-biblioteket [A1,A2M]]] [--utan-liv]
                         [--kalla frasse] [--trots-kroppen] [--steg 1-7] [--lage]
     python personen/ny_dealer.py <person> --steg 0 --utseende "a man" [--bara-ansiktet] [--klader "<överdel; byxor; skor>"] [--drag "<hår och skägg>"]
 
@@ -54,7 +54,9 @@ den som får betala (filmen/runway-api.ts place).
              så långt), och dockans film av varje steg ur sändfilmen som referensfilm, fylld till 3 s med stillhet i ankarna.
              Tagningen är beställningens (Jakob 2026-12-03): korten är ett lager (titta.ts --adress kortlager=1), så att ett kort
              finns i filmen från att det delas ut tills handen har nått nästa ankare och sedan inte, och inget kort behöver
-             tvättas bort ur filmen efteråt; slasklådan står där, tom, som i ankarbilderna i personens bibliotek
+             tvättas bort ur filmen efteråt; slasklådan står där, tom, som i ankarbilderna i personens bibliotek; och de små
+             rörelserna (andning, huvud, hand, kropp, blinkningar) är med, med ett fast frö (LIV), som i tagningen bakom
+             film 16: de är noll i ankarrutorna, och --utan-liv stänger av dem
   6          ankarbilderna, först ur personens bibliotek för kameran (filmen/bibliotek/<person>/<kamera>.json och mappen
              bredvid), och anrop bara för de som saknas där, och tre anrop till Kling 4 med ankarbilderna som första och sista
              bild och stegets referensfilm, med kostnaden och vilka rutor av varje levererat klipp som är steget
@@ -179,6 +181,14 @@ REF_FPS = 24   # referensfilmens, det som skickas till filmmodellen (standarden/
 # i de bilder som gör ansiktet (A2.3 ur personens bilder, och A1). De andra ankarbilderna är ändringar av dem och behåller
 # ansiktet. Byts minen här tas ingen bild med den förra minen ur biblioteket: en beställning skriver då nya.
 GRUNDMIN = {'namn': 'allvarlig', 'ord': 'a calm, neutral expression'}
+# De små rörelserna i dockans tagning (editorns liv: andning, huvud, hand, kropp och blinkningar, dockan/editor/rorelse.ts
+# medLiv), med ett fast frö, så att inspelningen i 30 och den i 24 får samma rörelse: samma som tagningen bakom film 16, som
+# Jakob godkände (DOMAR 2026-12-01: blinkningar och små rörelser ska finnas, och ankarställningarna vara exakt desamma), och
+# filmmodellen tar efter dockans stela ansikte och händer (casino-60, 2026-12-03). Det är editorns förval också; här sägs
+# det, så att kedjan inte hänger på det. Lagret är noll i delarnas ändar och i rörelsens ankarrutor; i A3PnC1, som tas där
+# handen lämnar kortet, flyttar det huvudets och axelns kant 1–2 bildpunkter (mätt på Viktor 2026-12-03: inga band bredare
+# än 7 bildpunkter, samma ställning för jamfor_bilder). --utan-liv stänger av det.
+LIV = {'delar': ['andning', 'huvud', 'hand', 'kropp', 'blinkning'], 'fro': 1}
 # Priserna (Runways krediter, 0,01 dollar styck) står på ett ställe: pristabellen i filmen/fullmakt.json
 # (prices), som filmen/runway-api.ts prövar varje anrop mot innan det läggs. Anropen här prissätts ur samma rader.
 PRISFIL = CASINO / 'filmen' / 'fullmakt.json'
@@ -254,6 +264,7 @@ ap.add_argument('--efter-prov', action='store_true', help='steg 7 med referensfi
 ap.add_argument('--om-klipp', default=None, help='med --ankarklipp --steg 6: bara en ny tagning av de klippen (till exempel 1 eller 1,3): anropet skrivs som klipp-<nr>-t<n>.json med eget namn i liggaren, och de andra anropen rörs inte; steg 7 tar den senaste tagningen av varje klipp')
 ap.add_argument('--fran-vilan', action='store_true', help='med --ankarklipp: hela sekvensen från vilan till vilan i stället för bara given (ur vilan till skon, given, hem till vilan): sex ankarbilder och fem klipp')
 ap.add_argument('--fart', type=float, choices=[1, 0.5, 0.25], default=1, help='med --ankarklipp: dockans fart i referensfilmerna. 0.5 är halv fart: dockan spelar varje steg långsamt, med en egen ruta för varje ögonblick; ankarbilderna är desamma som i hel fart')
+ap.add_argument('--utan-liv', action='store_true', help='steg 5: dockans tagning utan de små rörelserna (andning, huvud, hand, kropp, blinkningar), som annars är med, med ett fast frö (LIV)')
 ap.add_argument('--till-biblioteket', nargs='?', const='alla', default=None, metavar='A1,A2M', help='med --ankarklipp: sparar omgångens hämtade och sedda ankarbilder i personens bibliotek för kameran (filmen/bibliotek/<person>/<kamera>/), med dockans ruta bredvid, så att nästa beställning tar dem därifrån. Utan värde alla som omgången har gjort; annars de ankare som sägs')
 ap.add_argument('--bara-ankarbilder', action='store_true', help='med --ankarklipp: en enda film genom ankarbilderna (första bild, mellanbilder, sista bild) utan referensfilm, i stället för klippen')
 ap.add_argument('--en-film', action='store_true', help='med --ankarklipp: en enda film med alla stadier i stället för klippen: hela dockfilmen som referensfilm och ankarbilderna som första bild, mellanbilder och sista bild')
@@ -1307,11 +1318,13 @@ def spela_in(bildtakt=None):
     filmen i dockan/inspelningar/. Tagningen är beställningens (Jakob 2026-12-03): korten som ett lager (kortlager=1,
     rorelsekatalog.json filmens_kort), så att ett kort finns i filmen från att det delas ut tills handen har nått nästa ankare
     och sedan inte, och inget behöver tvättas bort ur filmen efteråt; med --ankarklipp också slasklådan, tom, som i
-    ankarbilderna i personens bibliotek. bildtakt: filmens bilder per sekund i stället för rörelsens (titta.ts --bildtakt)."""
+    ankarbilderna i personens bibliotek; och de små rörelserna med ett fast frö (LIV), utom med --utan-liv. bildtakt:
+    filmens bilder per sekund i stället för rörelsens (titta.ts --bildtakt)."""
     # (farten sätts per del, och både en giv ensam och sekvensens tre rörelser är tre delar i editorn: rorelse.ts delarAv, sekvens)
     r = kor(['node', 'dockan/verktyg/titta.ts', '--docka', NAMN, '--plats', a.plats, *(['--kalla', a.kalla] if a.kalla else []), *(['--sekvens', ','.join(sekvensen())] if a.fran_vilan else []),
              *(['--fart', ','.join(f'{d}:{a.fart:g}' for d in range(len(sekvensen()) if a.fran_vilan else 3))] if SAKTA != 1 else []), '--spela-in', 'hela',
              *(['--bildtakt', bildtakt] if bildtakt else []),
+             *(['--liv', 'av'] if a.utan_liv else ['--liv', ','.join(LIV['delar']), '--fro', LIV['fro']]),
              '--kamera', a.kamera, '--utseende', 'nyckel', *(['--rygg', 'rod'] if a.rygg == 'rod' else []),
              '--adress', 'kortlager=1' + (' slask=1' if a.ankarklipp else ''),
              '--utan', 'stol'], fanga=True)   # (stolen tas ur dockans film: dealrarna står, och från sidan fyller den bilden bakom dealern)
@@ -1437,7 +1450,7 @@ def steg_film():
               f'1728 x 972, ur dockfilmen {dockfilm.name} (personen/ny_dealer.py steg 5). Rutorna efter rörelsens egna händelser (made.times), '
               f'aldrig två där dockan står i samma ställning: {", ".join(map(str, valda))}. Texten säger vad dockan gör, ur händelserna, och var kortet är, ur '
               f'dockans egna tal (rörelsens card: höjden över filten, lutningen och sidan mot kameran).',
-        'giv': giv(), 'rutor': antal, 'fps': FPS, 'tider': T, 'kortrygg': {'nyckel': 'gul', 'vanlig': 'röd'}, 'bilder': bilder}, ensure_ascii=False, indent=1), encoding='utf-8')
+        'giv': giv(), 'rutor': antal, 'fps': FPS, 'liv': None if a.utan_liv else LIV, 'tider': T, 'kortrygg': {'nyckel': 'gul', 'vanlig': 'röd'}, 'bilder': bilder}, ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'dockfilmen {rel(dockfilm)} ({antal} rutor), rutorna {valda}', flush=True)
 
 
@@ -1921,7 +1934,7 @@ def steg_film_ankare():
               + (' En enda film med alla stadier (--en-film): hela sändfilmen är referensfilmen (en_film: filen, och hur många stilla rutor som '
                  'ligger före och efter), och stegen har ingen egen.' if hela else ''),
         'giv': giv(), 'kalla': kallan_av(giv()), **({'kamera': a.kamera} if a.kamera != 'spel' else {}), **({'blick_i_vilan': blick} if blick else {}),
-        'kortlager': True, **({'sandfilm': {'fil': sandfilm.name, 'fps': REF_FPS, 'rutor': sand_rutor(antal)}} if sandfilm else {}),
+        'kortlager': True, 'liv': None if a.utan_liv else LIV, **({'sandfilm': {'fil': sandfilm.name, 'fps': REF_FPS, 'rutor': sand_rutor(antal)}} if sandfilm else {}),
         **({'sekvens': rorelse['sekvens']} if a.fran_vilan else {}), **({'fart': a.fart, 'rorelsens_rutor': n} if SAKTA != 1 else {}),
         **({'bara_ankarbilder': True} if a.bara_ankarbilder else {}), **({'en_film': hela} if hela else {}),
         'rutor': antal, 'fps': FPS, 'tider': T, 'rygg': a.rygg, 'kortrygg': {'nyckel': 'röd' if a.rygg == 'rod' else 'gul', 'vanlig': 'röd'}, 'bilder': bilder, 'steg': steg},

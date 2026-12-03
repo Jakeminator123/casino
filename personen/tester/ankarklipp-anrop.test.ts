@@ -521,3 +521,35 @@ test('--till-biblioteket saves the round\'s own pictures that are placed and fet
     assert.deepEqual(next.anrop.filter(x => x.sort === 'ankarbild').map(x => path.basename(x.fil)), [], 'A3P4C1 and A1 are already ordered in the first round, and taken from there');
   } finally { t.done(); }
 });
+
+// The script's own take, asked without the editor: the arguments spela_in gives titta.ts for the recording in 30 and in 24.
+const TAKE = (flags: string[]) => `
+import contextlib, io, json, runpy, sys
+sys.argv = ['personen/ny_dealer.py', 'vera-holm', '--lage', '--ankarklipp', '--fran-vilan', *${JSON.stringify(flags)}]
+with contextlib.redirect_stdout(io.StringIO()):
+    g = runpy.run_path('personen/ny_dealer.py')
+tagna = []
+class Svar:
+    returncode, stdout = 0, 'dockan/inspelningar/tagningen.mp4'
+def kor(cmd, cwd=None, fanga=False):
+    tagna.append([str(c) for c in cmd])
+    return Svar()
+g['spela_in'].__globals__['kor'] = kor
+g['spela_in'](); g['spela_in'](24)
+print(json.dumps(tagna))
+`;
+test('the take has the small motions of film 16\'s take, all five with a fixed seed, in the recording in 30 and in 24 alike, and --utan-liv turns them off', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+  const t = sandbox();
+  try {
+    const take = (...flags: string[]) => { t.put('tagning.py', TAKE(flags)); const r = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'tagning.py'], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
+      assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout) as string[][]; };
+    const after = (cmd: string[], flag: string) => cmd.includes(flag) ? cmd[cmd.indexOf(flag) + 1] : undefined;
+    const [i30, i24] = take();
+    for (const cmd of [i30, i24]) {
+      assert.deepEqual([after(cmd, '--liv'), after(cmd, '--fro'), after(cmd, '--adress'), after(cmd, '--sekvens')], ['andning,huvud,hand,kropp,blinkning', '1', 'kortlager=1 slask=1', 'till-skon,p4,hem']);
+    }
+    assert.deepEqual([after(i30, '--bildtakt'), after(i24, '--bildtakt')], [undefined, '24'], 'the same take, in 30 and in 24');
+    const [u30, u24] = take('--utan-liv');
+    for (const cmd of [u30, u24]) assert.deepEqual([after(cmd, '--liv'), cmd.includes('--fro')], ['av', false]);
+  } finally { t.done(); }
+});

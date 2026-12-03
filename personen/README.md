@@ -41,7 +41,8 @@ live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --steg
 Med `--ankarklipp` görs given som klipp mellan ankarbilder, med dockans film som referensfilm. Dockans tagning är
 beställningens (Jakob 2026-12-03): korten är ett lager, så att ett kort finns från att det delas ut tills handen har nått
 nästa ankare och sedan inte (inget tvättas bort ur filmen efteråt), och referensfilmen skärs ur samma tagning i
-filmmodellens 24 bilder/s. `--fran-vilan` tar hela sekvensen från vilan till vilan (fyra ankarbilder, fyra klipp; det
+filmmodellens 24 bilder/s. De små rörelserna (andning, huvud, hand, kropp, blinkningar) är med i tagningen med ett fast
+frö, som i tagningen bakom film 16, och är noll i ankarrutorna; `--utan-liv` stänger av dem. `--fran-vilan` tar hela sekvensen från vilan till vilan (fyra ankarbilder, fyra klipp; det
 sista går från kortet hem till vilan, och vilan igen är samma bild), `--fart 0.5` låter dockan spela stegen i halv fart,
 och `--en-film` skriver i stället en enda film med alla stadier, med hela tagningen som referensfilm, och
 `--bara-ankarbilder` en enda film genom ankarbilderna utan referensfilm. De tre sista görs i en egen omgång (`--omgang

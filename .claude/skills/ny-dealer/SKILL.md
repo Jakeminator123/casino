@@ -48,7 +48,9 @@ räknas från casino-roten.
    filmmodellens 24 (sändfilmen, `-nyckel-24.mp4`, `titta.ts --bildtakt 24`), ur vilken dockans film av varje steg skärs
    som referensfilm. Korten är ett lager i tagningen (`--adress kortlager=1`, Jakob 2026-12-03): ett kort finns från att
    det delas ut tills handen har nått nästa ankare och sedan inte, så inget kort tvättas bort ur filmen efteråt.
-   Slasklådan står där, tom, som i ankarbilderna i biblioteket.
+   Slasklådan står där, tom, som i ankarbilderna i biblioteket. De små rörelserna (andning, huvud, hand, kropp,
+   blinkningar) är med, med ett fast frö (`LIV`), som i tagningen bakom film 16: samma rörelse i 30 och i 24, noll i
+   ankarrutorna (i A3PnC1 flyttar de huvudets kant 1–2 bildpunkter). `--utan-liv` stänger av dem.
 6. **Anropen,** färdiga men inte lagda, i körningens `anrop/` (`personen/korningar/<person>/dockfilm/anrop/`) med
    varje anrops namn, pris och ordning i `anrop/kostnad.json`: ankarbilderna först, och sedan tre klipp i Kling 4 mellan
    dem. Varje ankarbild tas först ur personens bibliotek för kameran (`filmen/bibliotek/<person>/<kamera>.json`): samma
