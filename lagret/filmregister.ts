@@ -16,9 +16,12 @@
 // Hans val står på klippraden (val): förvalet är klippet som spelas för sin sekvens, en variant är en alternativ tagning
 // av samma sekvens som han har sparat, och bort är ett klipp han har valt bort: det spelas aldrig, men raden med dess
 // rutor står kvar och valet går att ångra (Jakob 2026-12-02). Ingen städning tar ett förval eller en variant; ett klipp utan
-// val är oklassat. Sekvensen är hur klippet skrivs, det i filmen som skrivningen inte säger, och filmens klass (sekvensAv):
-// kort som bara ligger på bordet hör inte dit när efterarbetet tar bort dem, och en film av en annan modell, upplösning
-// eller metod (originalets modell, hojd och styrd: klassAv) är aldrig variant till ett klipp av en annan klass.
+// val är oklassat. Sekvensen är hur klippet skrivs, källan där ett ankare är ett per källa, det i filmen som skrivningen inte
+// säger, och filmens klass (sekvensAv): kort som bara ligger på bordet hör inte dit när efterarbetet tar bort dem, och en film
+// av en annan modell, upplösning eller metod (originalets modell, hojd och styrd: klassAv) är aldrig variant till ett klipp
+// av en annan klass. Där han inte har valt något förval räknas ett automatiskt när registret läses (sekvenser: spelas,
+// automatiskt, osakert), och skrivs aldrig i filen: registret har bara hans egna val (Jakob 2026-12-03: "varför kan inte alla
+// de bra klippen och de senaste bra klippen från den senaste versionen automatiskt vara det som fyller alla slots").
 // "Aktuell" lagras inte: läsaren räknar den ur radens märke mot dagens rörelsefil, som tagningarna räknar det
 // (dockan/editor/tagning.ts inspelningsmarken, som är rorelsensMarke). Prövningen håller varje "skrivs" mot rörelseschemat
 // (dockan/rorelsekatalog.json, begreppet skrivs), så att registret och schemat inte kan glida isär; den ger en lista fel i
@@ -26,7 +29,8 @@
 // eller inte alls. Kartan (karta.ts PEKARE) räknar det registret nämner som använt.
 //
 // Läsfunktionen för den som spelar klippen (Karta, en spelare):
-//   lasFilmregister(person, kamera, rot?) -> {person, kamera, fil, rader, fel}, där varje klipp har aktuell: boolean.
+//   lasFilmregister(person, kamera, rot?) -> {person, kamera, fil, rader, fel}, där varje klipp har aktuell: boolean, och
+//   varje original och klipp hans bedömning ur domen/anteckningar.json (bedomning: bra, inte-bra eller null).
 import {readFile, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {inspelningsmarken} from '../dockan/editor/tagning.ts';
@@ -38,6 +42,8 @@ const CASINO = path.resolve(import.meta.dirname, '..');
 /** Mappen med registren, från repots rot. */
 export const BIBLIOTEK = 'filmen/bibliotek';
 const KATALOG = 'dockan/rorelsekatalog.json', RORELSER = 'dockan/rorelser';
+/** Hans anteckningar, som omdome numrerar (domen/verktyg/proof-notes-register.ts NOTES_FILE). */
+const ANTECKNINGAR = 'domen/anteckningar.json';
 /** En persons och en kameras namn: små bokstäver, siffror och bindestreck (viktor-berg, plats4). */
 const NAMN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Registrets fil för en person och en kamera, från repots rot. */
@@ -121,7 +127,9 @@ export function egetAv(k: Pick<Klipp, 'skrivs' | 'korten' | 'fore' | 'efter'> & 
 }
 /**
  * Sekvensen ett klipp upptar: det som måste vara lika för att två klipp ska gå att byta mot varandra. Hur klippet skrivs,
- * det i filmen som skrivningen inte säger, och filmens klass (klass: klassAv för klippets original).
+ * källan där ett ankare är ett per källa (handbytet och dealerns första kort: Danilos väg till handbytet går inte att byta mot
+ * Frasses, för klippet efter börjar i den ena handens ställning), det i filmen som skrivningen inte säger, och filmens klass
+ * (klass: klassAv för klippets original).
  * - Korten som lager: skrivningen är allt.
  * - Korten i bilden och de liggande korten tas bort av efterarbetet (liggandeKortTasBort): korten som bara ligger där hör
  *   inte till sekvensen, för filmen spelas utan dem (Jakob 2026-12-03 om Klippen: klipp med hela bordets kort "kan väl inte
@@ -129,28 +137,96 @@ export function egetAv(k: Pick<Klipp, 'skrivs' | 'korten' | 'fore' | 'efter'> & 
  *   skrivningen inte nämner (dealerns kort 3–7 skrivs alla GIV A2.3>A2.3), korten i slasken och var markerna står.
  * - Korten i bilden och kvar i filmen (insamlingen): hela bordet före, som förut.
  */
-export function sekvensAv(k: Pick<Klipp, 'skrivs' | 'korten' | 'fore' | 'efter'> & {rorelse?: string}, klass: string | null = null): string {
-  const delar = [k.skrivs], e = egetAv(k), b = e.fore;
+export function sekvensAv(k: Pick<Klipp, 'skrivs' | 'korten' | 'fore' | 'efter'> & {rorelse?: string; kalla?: Kalla}, klass: string | null = null): string {
+  const delar = [k.skrivs, ...(k.kalla ? [`källa ${k.kalla}`] : [])], e = egetAv(k), b = e.fore;
   if (b) delar.push([...(b.paFilten ?? [])].sort().join(' '), `hand ${b.iHanden}`, `slask ${b.iSlasken}`, ...(b.kortMedRyggUpp?.length ? [`rygg ${[...b.kortMedRyggUpp].sort().join(' ')}`] : []), ...(b.treMarker ? [`marker ${b.treMarker}`] : []));
   else delar.push(...(e.lagger.length ? [`lägger ${e.lagger.join(' ')}`] : []), ...(e.slask ? [`slask ${e.slask}`] : []), ...(e.marker ? [`marker ${e.marker}`] : []));
   if (klass) delar.push(`klass ${klass}`);
   return delar.join(' | ');
 }
+/** Hans bedömning av en film eller ett klipp, ur hans anteckningar (domen/anteckningar.json): Bra eller Inte bra. */
+export type Bedomning = 'bra' | 'inte-bra';
+/** Hans anteckningar per nummer, som omdome nämner dem: valet (Bra, Inte bra eller inget) och när han sa det. */
+export type Anteckningar = ReadonlyMap<number, {choice: Bedomning | null; at: string}>;
 /**
- * Klippen i en sekvens: förvalet (det som spelas), varianterna (alternativa tagningar han har sparat), de han har valt bort
- * (spelas aldrig; raden står kvar) och de oklassade. klass: filmens klass (klassAv), null när originalen inte säger den.
- * eget: det av bordet som hör till sekvensen (egetAv), för den som ska säga det i ord.
+ * Hans bedömning bland anteckningarna en rad nämner (omdome): det senaste han har sagt med ett val, Bra eller Inte bra; null
+ * när ingen av dem har något val (en text utan val är ingen bedömning).
  */
-export type Sekvens<T extends Klipp = Klipp> = {sekvens: string; skrivs: string; klass: string | null; eget: Eget; forval: T | null; varianter: T[]; bort: T[]; oklassade: T[]};
-/** Registrets klipp per sekvens, i den ordning sekvenserna först står i registret. */
-export function sekvenser<T extends Klipp>(rader: readonly (T | Original | Ankarbild)[]): Sekvens<T>[] {
+export function bedomningAv(omdome: unknown, anteckningar: Anteckningar): Bedomning | null {
+  let senast: {choice: Bedomning; at: string; id: number} | null = null;
+  for (const id of Array.isArray(omdome) ? omdome : []) {
+    const a = anteckningar.get(id);
+    if (a?.choice && (!senast || a.at > senast.at || (a.at === senast.at && id > senast.id))) senast = {choice: a.choice, at: a.at, id};
+  }
+  return senast?.choice ?? null;
+}
+
+/**
+ * Klippen i en sekvens: förvalet han har valt (forval), varianterna (alternativa tagningar han har sparat), de han har valt
+ * bort (spelas aldrig; raden står kvar) och de oklassade. klass: filmens klass (klassAv), null när originalen inte säger den;
+ * kalla: källan där ett ankare är ett per källa, annars null. eget: det av bordet som hör till sekvensen (egetAv), för den som
+ * ska säga det i ord.
+ * spelas: klippet som spelas för sekvensen, hans förval eller annars det automatiska (forvalsordning: den bästa tagningen bland
+ * varianterna och de oklassade); null när han har valt bort alla. automatiskt: spelas är räknat, inte hans. osakert: det
+ * automatiska förvalet är lika bra efter reglerna som en annan tagning, så att valet egentligen är hans.
+ */
+export type Sekvens<T extends Klipp = Klipp> = {sekvens: string; skrivs: string; kalla: Kalla | null; klass: string | null; eget: Eget; forval: T | null; varianter: T[]; bort: T[]; oklassade: T[];
+  spelas: T | null; automatiskt: boolean; osakert: boolean};
+/**
+ * Det sekvenser behöver utöver raderna: utskurna, id för de klipp vars utskurna fil finns i dagens version (filmen/klipp.ts
+ * EFTERARBETEN, i filmen/klipp/<person>/<kamera>/), när den som frågar vet det. Filernas läge är diskens: sekvenser läser ingen
+ * disk, och utan det är den regeln lika för alla.
+ */
+export type SekvensVal = {utskurna?: ReadonlySet<string>};
+/** Det en tagning har med sig in i forvalsordning: aktuell och bedomning som läsaren ger dem (lasFilmregister). */
+type Tagning = Klipp & {aktuell?: unknown; bedomning?: unknown};
+/**
+ * Det automatiska förvalets ordning för en sekvens tagningar, den bästa först. Reglerna i tur och ordning (Jakob 2026-12-03:
+ * "de bra klippen och de senaste bra klippen från den senaste versionen"):
+ * 1. en tagning han har sagt Inte bra om står sist: klippets egen bedömning, annars originalets (bedomningAv). Den döljs inte;
+ *    bara hans Bort tar ett klipp ur spel;
+ * 2. gjord efter dagens rörelse (aktuell);
+ * 3. hans Bra, på klippet eller annars på originalet;
+ * 4. det nyaste originalet: originalen står i registret i den ordning de kom in, och de som gjordes efter samma dockinspelning
+ *    (tagning: delarna av en runda) är lika nya;
+ * 5. den utskurna filen finns i dagens version (val.utskurna).
+ * nyckel: talen reglerna ger en tagning, att jämföra (större är bättre); lika efter alla står i registrets ordning.
+ */
+export function forvalsordning(rader: readonly {slag?: unknown; id?: unknown}[], val: SekvensVal = {}): {nyckel: (k: Tagning) => number[]; ordna: <T extends Tagning>(k: readonly T[]) => T[]} {
+  const original = rader.filter(r => r?.slag === 'original') as unknown as (Original & {bedomning?: unknown})[];
+  const sistMed = new Map<string, number>();
+  original.forEach((o, i) => { if (typeof o.tagning === 'string') sistMed.set(o.tagning, i); });
+  const nyhet = new Map(original.map((o, i) => [o.id, typeof o.tagning === 'string' ? sistMed.get(o.tagning)! : i]));
+  const ordet = (x: unknown): Bedomning | null => (x === 'bra' || x === 'inte-bra' ? x : null);
+  const orgBedomning = new Map(original.map(o => [o.id, ordet(o.bedomning)]));
+  const plats = new Map(rader.map((r, i) => [r, i]));
+  const nyckel = (k: Tagning): number[] => {
+    const b = ordet(k.bedomning) ?? orgBedomning.get(k.original) ?? null;
+    return [b === 'inte-bra' ? 0 : 1, k.aktuell === true ? 1 : 0, b === 'bra' ? 1 : 0, nyhet.get(k.original) ?? -1, val.utskurna?.has(k.id) ? 1 : 0];
+  };
+  const jamfor = (a: number[], b: number[]) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
+  return {nyckel, ordna: <T extends Tagning>(ks: readonly T[]) => ks.map(k => ({k, n: nyckel(k)}))
+    .sort((a, b) => jamfor(a.n, b.n) || (plats.get(a.k) ?? 0) - (plats.get(b.k) ?? 0)).map(x => x.k)};
+}
+/**
+ * Registrets klipp per sekvens, i den ordning sekvenserna först står i registret, med det som spelas: hans förval, annars det
+ * automatiska (forvalsordning), som aldrig är ett klipp han har valt bort. Ren: läser ingen disk; filernas läge kommer i val.
+ */
+export function sekvenser<T extends Klipp>(rader: readonly (T | Original | Ankarbild)[], val: SekvensVal = {}): Sekvens<T>[] {
   const per = new Map<string, Sekvens<T>>(), klasser = klasserAv(rader);
   for (const r of rader) {
     if (r.slag !== 'klipp') continue;
     const k = r as T, klass = klasser.get(k.original) ?? null, nyckel = sekvensAv(k, klass);
-    const s = per.get(nyckel) ?? {sekvens: nyckel, skrivs: k.skrivs, klass, eget: egetAv(k), forval: null, varianter: [], bort: [], oklassade: []};
+    const s = per.get(nyckel) ?? {sekvens: nyckel, skrivs: k.skrivs, kalla: k.kalla ?? null, klass, eget: egetAv(k), forval: null, varianter: [], bort: [], oklassade: [], spelas: null, automatiskt: false, osakert: false};
     if (k.val === 'forval' && !s.forval) s.forval = k; else if (k.val === 'variant' || k.val === 'forval') s.varianter.push(k); else if (k.val === 'bort') s.bort.push(k); else s.oklassade.push(k);
     per.set(nyckel, s);
+  }
+  const ordning = forvalsordning(rader, val);
+  for (const s of per.values()) {
+    if (s.forval) { s.spelas = s.forval; continue; }
+    const [forst, andra] = ordning.ordna([...s.varianter, ...s.oklassade]);
+    s.spelas = forst ?? null; s.automatiskt = !!forst;
+    s.osakert = !!andra && ordning.nyckel(forst).join() === ordning.nyckel(andra).join();
   }
   return [...per.values()];
 }
@@ -419,9 +495,14 @@ export function provaRegister(register: unknown, katalog: Katalog): string[] {
 }
 
 // ---- läsaren -------------------------------------------------------------------------------------------------------
-/** Ett klipp som läsaren ger det: aktuell (rörelsen är densamma i dag) och klass (filmens klass, klassAv för klippets original; null när originalet inte säger den). */
-export type KlippNu = Klipp & {aktuell: boolean; klass: string | null};
-export type RadNu = Original | KlippNu | Ankarbild;
+/**
+ * Ett klipp som läsaren ger det: aktuell (rörelsen är densamma i dag), klass (filmens klass, klassAv för klippets original;
+ * null när originalet inte säger den) och bedomning (hans bedömning av just klippet, bedomningAv; null när han inte har någon).
+ */
+export type KlippNu = Klipp & {aktuell: boolean; klass: string | null; bedomning: Bedomning | null};
+/** Ett original som läsaren ger det: bedomning, hans bedömning av filmen (bedomningAv; null när han inte har någon). */
+export type OriginalNu = Original & {bedomning?: Bedomning | null};
+export type RadNu = OriginalNu | KlippNu | Ankarbild;
 /** Ett register som det ligger: raderna (varje klipp med aktuell), och fel i ord (tom: det håller). */
 export type Filmregister = {person: string; kamera: string; fil: string; rader: RadNu[]; fel: string[]};
 
@@ -440,15 +521,29 @@ export async function arAktuell(k: Pick<Klipp, 'rorelse' | 'marke'>, rot = CASIN
   return typeof k.marke === 'string' && (await marken).includes(k.marke);
 }
 
+/**
+ * Hans anteckningar (domen/anteckningar.json) per nummer: valet och när han sa det. Tom när filen inte finns eller inte går att
+ * läsa: då har ingen rad någon bedömning, och det automatiska förvalet går på de andra reglerna.
+ */
+export async function lasAnteckningar(rot = CASINO): Promise<Map<number, {choice: Bedomning | null; at: string}>> {
+  const ut = new Map<number, {choice: Bedomning | null; at: string}>();
+  let j: unknown;
+  try { j = JSON.parse(await readTextOrNull(path.join(rot, ANTECKNINGAR)) ?? 'null'); } catch { return ut; }
+  for (const n of sak(j) && Array.isArray(j.notes) ? j.notes : [])
+    if (sak(n) && heltal(n.id, 1)) ut.set(n.id, {choice: n.choice === 'bra' || n.choice === 'inte-bra' ? n.choice : null, at: typeof n.at === 'string' ? n.at : ''});
+  return ut;
+}
+
 /** Registrets text som data, eller felet i ord. */
 function tolka(text: string): {register: unknown; fel: string | null} {
   try { return {register: JSON.parse(text), fel: null}; } catch { return {register: null, fel: 'Registret är inte giltig JSON.'}; }
 }
 
 /**
- * Läsfunktionen: registret för en person och en kamera (lasFilmregister('viktor-berg', 'plats4')), med varje rad som den står
- * och varje klipp med aktuell räknad mot dagens rörelsefil, och prövningens fel i ord. Ett register som inte finns ger inga
- * rader och ett fel som säger det; läsaren kastar inte för ett trasigt register.
+ * Läsfunktionen: registret för en person och en kamera (lasFilmregister('viktor-berg', 'plats4')), med varje rad som den står,
+ * varje klipp med aktuell räknad mot dagens rörelsefil, varje original och klipp med hans bedömning ur hans anteckningar
+ * (bedomning), och prövningens fel i ord. Ett register som inte finns ger inga rader och ett fel som säger det; läsaren kastar
+ * inte för ett trasigt register.
  */
 export async function lasFilmregister(person: string, kamera: string, rot = CASINO, minne = new Map<string, Promise<string[]>>()): Promise<Filmregister> {
   const fil = registretsFil(person, kamera), tom = {person, kamera, fil, rader: [] as RadNu[]};
@@ -464,8 +559,10 @@ export async function lasFilmregister(person: string, kamera: string, rot = CASI
   const rader = sak(t.register) && Array.isArray(t.register.rader) ? (t.register.rader as unknown[]).filter(sak) as unknown as Rad[] : [];
   // (ett klipp ur en film gjord ur enbart ankarbilder har ingen rörelse som kan ha ändrats: det är alltid aktuellt)
   const klasser = klasserAv(rader), utanDocka = new Set(rader.filter(r => r.slag === 'original' && r.styrd === 'ankarbilder').map(r => r.id));
-  return {...tom, rader: await Promise.all(rader.map(async r => r.slag === 'klipp'
-    ? {...r, aktuell: r.rorelse === undefined && utanDocka.has(r.original) ? true : await arAktuell(r, rot, minne), klass: klasser.get(r.original) ?? null} : r)), fel};
+  const anteckningar = await lasAnteckningar(rot);
+  return {...tom, rader: await Promise.all(rader.map(async (r): Promise<RadNu> => r.slag === 'klipp'
+    ? {...r, aktuell: r.rorelse === undefined && utanDocka.has(r.original) ? true : await arAktuell(r, rot, minne), klass: klasser.get(r.original) ?? null, bedomning: bedomningAv(r.omdome, anteckningar)}
+    : r.slag === 'original' ? {...r, bedomning: bedomningAv(r.omdome, anteckningar)} : r)), fel};
 }
 /** Alla register under filmen/bibliotek/, per person och kamera. */
 export async function allaFilmregister(rot = CASINO): Promise<Filmregister[]> {

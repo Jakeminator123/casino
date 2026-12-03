@@ -1,9 +1,10 @@
 // Karta, Klippen (?vy=klipp; components/schemat/Klippval.tsx): en persons klipp per sekvens ur filmregistret, och hans val
 // av förval, varianter och det som är bort. Formerna är svaren från GET /api/filmregister och GET och POST
-// /api/filmregister/<person>/<kamera> (studion/server/film-routes.ts). Här står det sidan räknar: ordningen (sekvenserna
-// med något att välja mellan först), hur en sekvens skrivs (stadiet och ankarena som Kartas andra vyer skriver en rörelse),
-// vad som skiljer två sekvenser med samma skrivning (det filmen själv visar, bordet före där korten är kvar i filmen, och
-// filmens klass när registret har flera), vad en rad säger om ett klipp (vad som skiljer två
+// /api/filmregister/<person>/<kamera> (studion/server/film-routes.ts). Här står det sidan räknar: ordningen (överst bara
+// sekvenserna där det automatiska förvalet är osäkert, sedan de avgjorda, sist de med ett klipp), vilket klipp som spelas och
+// vems förvalet är, hur en sekvens skrivs (stadiet och ankarena som Kartas andra vyer skriver en rörelse),
+// vad som skiljer två sekvenser med samma skrivning (källan vid handbytet, det filmen själv visar, bordet före där korten är
+// kvar i filmen, och filmens klass när registret har flera), vad en rad säger om ett klipp (vad som skiljer två
 // tagningar av samma sekvens: rörelsen, annars filmen de är skurna ur; och varför ett klipp inte har någon film), och
 // läsningen och sparandet. Raden med de tre valen är lib/valrad.ts. Ren kod utom läsningen och sparandet, ingen DOM.
 import type { Filmregistret, KlippRad, RegistretIListan, SekvensRad, Valt } from "../../server/film-routes.ts";
@@ -12,7 +13,7 @@ import { KALLOR } from "./kallsegment.ts";
 import { labUrl } from "./lab.ts";
 import { kortplatsOrd } from "./schemat.ts";
 import { personName } from "./avatars.ts";
-import type { Val } from "./valrad.ts";
+import type { Forvalet, Val } from "./valrad.ts";
 
 export type { Filmregistret, KlippRad, RegistretIListan, SekvensRad, Valt };
 
@@ -21,10 +22,23 @@ export type { Filmregistret, KlippRad, RegistretIListan, SekvensRad, Valt };
 export const klippen = (s: SekvensRad): KlippRad[] =>
   [...(s.forval ? [s.forval] : []), ...s.varianter, ...s.oklassade, ...s.bort].sort((a, b) => a.id.localeCompare(b.id, "sv", { numeric: true }));
 
-/** Sekvenserna med något att välja mellan (fler än ett klipp) först, sedan de med ett enda; registrets ordning inom båda. */
-export function ordnaSekvenser(sekvenser: readonly SekvensRad[]): { attValja: SekvensRad[]; ettKlipp: SekvensRad[] } {
-  return { attValja: sekvenser.filter((s) => klippen(s).length > 1), ettKlipp: sekvenser.filter((s) => klippen(s).length <= 1) };
+/**
+ * Sekvenserna i tre delar, registrets ordning inom var och en: de där det automatiska förvalet är osäkert (två tagningar lika
+ * bra efter reglerna, så att valet egentligen är hans), de andra med fler än ett klipp (avgjorda: hans förval, eller ett
+ * automatiskt som reglerna säkert ger), och de med ett enda. osakra: sekvensernas nycklar som var osäkra när registret lästes,
+ * så att en sekvens inte flyttar sig under musen när han väljer i den; utan dem gäller sekvensens eget osakert.
+ */
+export function ordnaSekvenser(sekvenser: readonly SekvensRad[], osakra?: ReadonlySet<string>): { osakra: SekvensRad[]; avgjorda: SekvensRad[]; ettKlipp: SekvensRad[] } {
+  const osaker = (s: SekvensRad) => (osakra ? osakra.has(s.sekvens) : s.osakert === true);
+  const flera = sekvenser.filter((s) => klippen(s).length > 1);
+  return { osakra: flera.filter(osaker), avgjorda: flera.filter((s) => !osaker(s)), ettKlipp: sekvenser.filter((s) => !flera.includes(s)) };
 }
+/** Sekvensernas nycklar där det automatiska förvalet är osäkert, som registret lästes. */
+export const osakraSekvenser = (sekvenser: readonly Pick<SekvensRad, "sekvens" | "osakert">[]): Set<string> => new Set(sekvenser.filter((s) => s.osakert).map((s) => s.sekvens));
+
+/** Om klippet är det som spelas i sin sekvens, och då vems förvalet är: hans eget, eller valt av reglerna; annars null. */
+export const forvaletAv = (s: Pick<SekvensRad, "spelas" | "automatiskt">, k: Pick<KlippRad, "id">): Forvalet | null =>
+  s.spelas && s.spelas === k.id ? (s.automatiskt ? "automatiskt" : "ditt") : null;
 
 /** Registret efter ett val: sekvensen i svaret ersätter den med samma nyckel, på samma plats. */
 export const medSekvens = (sekvenser: readonly SekvensRad[], ny: SekvensRad): SekvensRad[] => sekvenser.map((s) => (s.sekvens === ny.sekvens ? ny : s));
@@ -128,6 +142,15 @@ export const klippetsFilm = (k: Pick<KlippRad, "skuren" | "snitt" | "utanKort">)
 export function klassernasSkillnad(sekvenser: readonly Pick<SekvensRad, "sekvens" | "klass">[]): Map<string, string> {
   if (new Set(sekvenser.map((s) => s.klass ?? "")).size < 2) return new Map();
   return new Map(sekvenser.map((s) => [s.sekvens, s.klass ?? "okänd film"]));
+}
+/**
+ * Källan per sekvensens nyckel ("Danilo"), bara där en annan sekvens med samma skrivning och klass har en annan: vid handbytet
+ * och dealerns första kort är Danilos väg och Frasses två sekvenser, och utan källan hette de lika.
+ */
+export function kallornasSkillnad(sekvenser: readonly Pick<SekvensRad, "sekvens" | "skrivs" | "klass" | "kalla">[]): Map<string, string> {
+  const per = new Map<string, Set<string>>();
+  for (const s of sekvenser) if (s.kalla) per.set(`${s.skrivs}\n${s.klass ?? ""}`, (per.get(`${s.skrivs}\n${s.klass ?? ""}`) ?? new Set()).add(s.kalla));
+  return new Map(sekvenser.filter((s) => s.kalla && (per.get(`${s.skrivs}\n${s.klass ?? ""}`)?.size ?? 0) > 1).map((s) => [s.sekvens, KALLOR[s.kalla!]]));
 }
 /** Raden bredvid en sekvens namn, per nyckel: det som skiljer den från de andra med samma skrivning (bordetsSkillnad), och filmens klass när registret har flera. */
 export function sekvensernasNoter(sekvenser: readonly Pick<SekvensRad, "sekvens" | "skrivs" | "eget" | "klass">[]): Map<string, string> {

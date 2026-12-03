@@ -3,8 +3,11 @@
 //   GET  /api/filmregister                    registren som finns: person och kamera, med antalet sekvenser och klipp och
 //                                             hur många fel prövningen finner
 //   GET  /api/filmregister/<person>/<kamera>  sekvenserna i registrets ordning (sekvensAv), var och en med filmens klass,
-//                                             det av bordet som hör till den (eget), förvalet, varianterna och de oklassade;
-//                                             per klipp det en rad i Karta visar, med aktuell
+//                                             källan där ett ankare är ett per källa, det av bordet som hör till den (eget),
+//                                             hans förval, varianterna och de oklassade, och det som spelas: hans förval eller
+//                                             det automatiska (lagret/filmregister.ts sekvenser, med de klipp vars utskurna fil
+//                                             finns i dagens version, filmen/klipp.ts laget), om det är automatiskt och om det
+//                                             är osäkert; per klipp det en rad i Karta visar, med aktuell
 //                                             räknad mot dagens rörelsefil, rörelsen och dess namn i ord, originalet i ord,
 //                                             adressen till en skuren fil när den ligger i filmen/klipp/<person>/<kamera>/
 //                                             (namnet som filmen/klipp.ts filnamn ger det) och annars varför den inte gör det;
@@ -20,7 +23,7 @@ import {readFile, readdir, realpath, stat} from 'node:fs/promises';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {sekvens, type Motion} from '../../dockan/editor/rorelse.ts';
-import {EFTERARBETEN, filnamn} from '../../filmen/klipp.ts';
+import {EFTERARBETEN, filnamn, laget} from '../../filmen/klipp.ts';
 import {allaFilmregister, lasFilmregister, liggandeKortTasBort, registretsFil, sekvenser, valjKlipp, type Kalla, type KlippNu, type KlippVal, type Sekvens} from '../../lagret/filmregister.ts';
 import {StoreError} from '../../lagret/write-lock.ts';
 import {KLIPP_MAPP, KLIPP_ROOT, fromStudio, staticFile} from './adresser.ts';
@@ -51,8 +54,11 @@ export type KlippRad = {
   efterarbete: {namn: string; version: number} | null; bundenTill: {fore?: string; efter?: string} | null; omdome: number[] | null;
   skuren: string | null; snitt: string | null; utanKort: string | null; saknas: 'efterarbete' | 'snitt' | null;
 };
-/** En sekvens som Karta visar den (lagret/filmregister.ts Sekvens): förvalet, varianterna och de oklassade som rader. */
-export type SekvensRad = Omit<Sekvens, 'forval' | 'varianter' | 'bort' | 'oklassade'> & {forval: KlippRad | null; varianter: KlippRad[]; bort: KlippRad[]; oklassade: KlippRad[]};
+/**
+ * En sekvens som Karta visar den (lagret/filmregister.ts Sekvens): hans förval, varianterna, de bortvalda och de oklassade som
+ * rader, och spelas, id för klippet som spelas (hans förval eller det automatiska, som också står bland sina rader).
+ */
+export type SekvensRad = Omit<Sekvens, 'forval' | 'varianter' | 'bort' | 'oklassade' | 'spelas'> & {forval: KlippRad | null; varianter: KlippRad[]; bort: KlippRad[]; oklassade: KlippRad[]; spelas: string | null};
 /** Ett register för Karta: sekvenserna i registrets ordning och prövningens fel i ord (tom: det håller). */
 export type Filmregistret = {person: string; kamera: string; fil: string; fel: string[]; sekvenser: SekvensRad[]};
 /** Ett register i listan: vems och från vilken kamera, hur mycket det har och hur många fel prövningen finner. */
@@ -161,6 +167,14 @@ function klippRad(k: KlippNu, adress: (namn: string) => string | null, namn: Rea
   };
 }
 
+/**
+ * De klipp i registret vars utskurna fil finns i dagens version (filmen/klipp.ts laget i varianten utskuren: varje steg som
+ * EFTERARBETEN gör det i dag, med en nyckel som säger radens original, rutor och bildtakt), för det automatiska förvalet.
+ */
+async function utskurnaIdag(person: string, kamera: string, ider: readonly string[], rot: string): Promise<Set<string>> {
+  return new Set((await laget(person, kamera, ider, {variant: 'utskuren', rot}).catch(() => [])).filter(l => l.fardig).map(l => l.id));
+}
+
 /** Registret för en person och en kamera som Karta visar det (lasFilmregister, sekvenser), läst under rot. */
 export async function filmregistret(person: string, kamera: string, rot = process.cwd()): Promise<Filmregistret> {
   const [r, filer] = await Promise.all([lasFilmregister(person, kamera, rot), skurnaFiler(rot, person, kamera)]);
@@ -172,8 +186,10 @@ export async function filmregistret(person: string, kamera: string, rot = proces
   const originalen = r.rader.filter(x => x.slag === 'original' && typeof x.id === 'string').map(x => x.id);
   const ur = new Map(originalen.map(id => [id, originaletsNamn(id, originalen)]));
   const rad = (k: KlippNu) => klippRad(k, adress, namn, ur);
+  const utskurna = await utskurnaIdag(person, kamera, klipp.map(k => k.id), rot);
   return {person, kamera, fil: r.fil, fel: r.fel,
-    sekvenser: sekvenser<KlippNu>(r.rader).map(s => ({sekvens: s.sekvens, skrivs: s.skrivs, klass: s.klass, eget: s.eget, forval: s.forval && rad(s.forval), varianter: s.varianter.map(rad), bort: s.bort.map(rad), oklassade: s.oklassade.map(rad)}))};
+    sekvenser: sekvenser<KlippNu>(r.rader, {utskurna}).map(s => ({sekvens: s.sekvens, skrivs: s.skrivs, kalla: s.kalla, klass: s.klass, eget: s.eget, forval: s.forval && rad(s.forval),
+      varianter: s.varianter.map(rad), bort: s.bort.map(rad), oklassade: s.oklassade.map(rad), spelas: s.spelas?.id ?? null, automatiskt: s.automatiskt, osakert: s.osakert}))};
 }
 
 /** Registren under filmen/bibliotek/, per person och kamera (allaFilmregister). */

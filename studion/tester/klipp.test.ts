@@ -187,23 +187,24 @@ test('the path chooser on the server: the parts that play the path as the scene 
   const v = await vagen(root, 'viktor-berg', 'plats4', ['A1', 'A2.3', 'A2M', 'A3P4C1', 'A2M']);
   if ('varfor' in v) assert.fail(v.varfor);
   assert.deepEqual(v.delar, [
-    {fran: 0, till: 1, id: 'runda/001-till-skon', grund: 'aldre', src: `${PADS}runda--001-till-skon.tom-slask-${T}.utan-liggande-kort-${L}.utskuren-${U - 1}.webm`, skrivs: 'REDO A1>A2.3', finns: true, gammal: true, rad: 'Från vilan till skon · REDO A1>A2.3', start: 0, fps: 24},
+    {fran: 0, till: 1, id: 'runda/001-till-skon', grund: 'forval', src: `${PADS}runda--001-till-skon.tom-slask-${T}.utan-liggande-kort-${L}.utskuren-${U - 1}.webm`, skrivs: 'REDO A1>A2.3', finns: true, gammal: true, rad: 'Från vilan till skon · REDO A1>A2.3', start: 0, fps: 24},
     {fran: 1, till: 3, id: 'runda/002-p4', grund: 'forval', src: `${PADS}runda--002-p4.utan-liggande-kort-${L}.utskuren-${U}.webm`, skrivs: 'GIV A2.3>A2M>A3P4C1', finns: true, gammal: true, rad: 'Kort 1 till plats 4 · GIV A2.3>A2M>A3P4C1', start: 1, fps: 24},
-    {fran: 3, till: 4, id: null, grund: null, src: null, skrivs: null, finns: false, gammal: false, rad: 'Inget klipp från A3P4C1 till A2M', start: 0},
+    // (the register's automatic förval for the way home, though it is not cut out: suggested, and said)
+    {fran: 3, till: 4, id: 'runda/003-hem', grund: 'forval', src: null, skrivs: 'TILLBAKA A3P4C1>A2M', finns: false, gammal: true, rad: 'Från plats 4 till handbytet · TILLBAKA A3P4C1>A2M', start: 0, fps: 24},
   ]);
-  assert.deepEqual(v.saknas, ['Inget klipp från A3P4C1 till A2M är utskuret']);
+  assert.deepEqual(v.saknas, ['Klippet från A3P4C1 till A2M är inte utskuret']);
   assert.equal(v.satt, 1);
   assert.deepEqual(v.steg.map(s => s.bitar.map(b => [b.fran, b.till, b.grupper])), [
-    [[0, 1, [{klass: KLASS, forval: null, forvalHans: false, varianter: [], oklassade: ['runda/001-till-skon'], bort: []}]]],
+    [[0, 1, [{klass: KLASS, forval: 'runda/001-till-skon', forvalHans: false, varianter: [], oklassade: [], bort: []}]]],
     [[1, 3, [{klass: KLASS, forval: 'runda/002-p4', forvalHans: true, varianter: [], oklassade: [], bort: []}]]],
     [],
-    [[3, 4, [{klass: KLASS, forval: null, forvalHans: false, varianter: [], oklassade: ['runda/003-hem'], bort: ['runda/004-bort']}]]],
+    [[3, 4, [{klass: KLASS, forval: 'runda/003-hem', forvalHans: false, varianter: [], oklassade: [], bort: ['runda/004-bort']}]]],
   ]);
-  assert.deepEqual(v.skarvar, [{vid: 'A2.3', forra: 'runda/001-till-skon', nasta: 'runda/002-p4', ord: []}]);
+  assert.deepEqual(v.skarvar, [{vid: 'A2.3', forra: 'runda/001-till-skon', nasta: 'runda/002-p4', ord: []}, {vid: 'A3P4C1', forra: 'runda/002-p4', nasta: 'runda/003-hem', ord: []}]);
   // what he chose is played where he chose it, also a clip with no file (the scene passes it over and says so)
   const vald = await vagen(root, 'viktor-berg', 'plats4', ['A1', 'A2.3', 'A2M', 'A3P4C1', 'A2M'], [{fran: 3, id: 'runda/003-hem'}]);
   if ('varfor' in vald) assert.fail(vald.varfor);
-  assert.deepEqual(vald.delar.map(d => [d.id, d.grund, d.finns]), [['runda/001-till-skon', 'aldre', true], ['runda/002-p4', 'forval', true], ['runda/003-hem', 'vald', false]]);
+  assert.deepEqual(vald.delar.map(d => [d.id, d.grund, d.finns]), [['runda/001-till-skon', 'forval', true], ['runda/002-p4', 'forval', true], ['runda/003-hem', 'vald', false]]);
 });
 
 test('the server answers the pad\'s routes, and refuses what is not a person, a camera, a path or a choice', async () => {

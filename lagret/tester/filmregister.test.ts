@@ -1,8 +1,9 @@
 // Skyddar: kontraktet mellan mapparna – filmregistret (lagret/filmregister.ts) som spelets uppspelning läser: formen håller
 // (giltiga rader går igenom, varje slags fel fångas i ord och inget kastar), varje register under filmen/bibliotek/ håller mot
 // dagens rörelseschema och varje "skrivs" finns där, "aktuell" räknas om när en rörelse har ändrats, skrivaren skriver hel
-// text under lagrets lås och vägrar ett register som inte håller, och kartan räknar det registret nämner som använt, så att
-// ett prov registret pekar in i kräver hans andra klick för att raderas.
+// text under lagrets lås och vägrar ett register som inte håller, kartan räknar det registret nämner som använt, så att
+// ett prov registret pekar in i kräver hans andra klick för att raderas, och det automatiska förvalet: reglerna i tur och
+// ordning, att hans eget val alltid vinner (också Bort), det osäkra, och att inget av det skrivs i registret.
 // Behöver ingen media: filerna registret pekar på finns inte i sandlådan, och prövningen läser dem aldrig.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,8 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {rorelsensMarke} from '../../dockan/editor/tagning.ts';
-import {allaFilmregister, arAktuell, katalogAv, klassAv, lasFilmregister, lasKatalog, provaRegister, registretsFil, sekvensAv, sekvenser, skrivFilmregister, skrivsFel, somText, valjKlipp, type Register} from '../filmregister.ts';
+import {allaFilmregister, arAktuell, bedomningAv, katalogAv, klassAv, lasFilmregister, lasKatalog, provaRegister, registretsFil, sekvensAv, sekvenser, skrivFilmregister, skrivsFel, somText, valjKlipp,
+  type Bedomning, type Klipp, type OriginalNu, type Register} from '../filmregister.ts';
 import {CASINO, anvandningAv, pekarTexter} from '../karta.ts';
 import {fraga} from '../radera.ts';
 import {StoreError} from '../write-lock.ts';
@@ -178,8 +180,12 @@ test('his choice stands on the clip: one förval per sekvens, a variant is kept,
   // The sekvens is how the clip is written, what its film shows that the writing does not say, and the film's class.
   const r = giltigt();
   type K = Parameters<typeof sekvensAv>[0];
-  const hem = rad(r, 'film-1/hem-till-bytet') as never as K, upptag = rad(r, 'film-1/upptag-d') as never as K;
+  const hemDanilo = rad(r, 'film-1/hem-till-bytet') as never as K & {kalla?: 'danilo' | 'frasse'}, hem = {...hemDanilo, kalla: undefined}, upptag = rad(r, 'film-1/upptag-d') as never as K;
   assert.equal(sekvensAv(rad(r, 'film-1/i-lagret') as never), 'REDO A1>A2.3', 'cards as a layer: the writing is the whole sekvens');
+  // The handover is one anchor per source: Danilo's way back to it is no take of Frasse's, for the clip after it starts in
+  // one hand's position.
+  assert.equal(sekvensAv(hemDanilo), 'TILLBAKA A3P4C1>A2M | källa danilo');
+  assert.notEqual(sekvensAv({...hemDanilo, kalla: 'frasse'}), sekvensAv(hemDanilo));
   assert.equal(sekvensAv(hem), 'TILLBAKA A3P4C1>A2M');
   assert.equal(sekvensAv({...hem, fore: bord(['P4.C1', 'P6.C1']), efter: bord(['P4.C1', 'P6.C1'], 1)}), sekvensAv(hem),
     'cards that only lie there are taken out of the film by the after-work: the same writing from another table is the same sekvens');
@@ -253,6 +259,82 @@ test('his choice stands on the clip: one förval per sekvens, a variant is kept,
   assert.deepEqual(await valen(), {'film-1/till-skon': null, 'film-1/i-lagret': 'forval'}, 'and the choice can be taken back');
   await assert.rejects(valjKlipp('viktor-berg', 'plats4', 'film-1/finns-inte', 'variant', s.root), (e: unknown) => e instanceof StoreError && e.status === 404);
   await assert.rejects(valjKlipp('viktor-berg', 'plats4', 'film-1', 'variant', s.root), (e: unknown) => e instanceof StoreError && e.status === 404, 'an original is no clip');
+});
+
+// ---- the automatic förval
+/** An original in register order; tagning: the doll's recording it was made from, bedomning: his word on it as the reader gives it. */
+const org = (id: string, extra: Partial<OriginalNu> = {}): OriginalNu => ({slag: 'original', id, fil: `filmen/bibliotek/viktor-berg/plats4/${id}.mp4`, sha256: SHA('a'), order: id, krediter: 1, fps: 24, ...extra});
+/** A take of the way to the shoe (cards as a layer: one sekvens whatever the table), with aktuell and his word on the clip as the reader gives them. */
+const tag = (id: string, original: string, extra: Partial<Klipp> & {aktuell?: boolean; bedomning?: Bedomning | null} = {}) =>
+  ({slag: 'klipp' as const, id, skrivs: 'REDO A1>A2.3', korten: 'lager' as const, original, rutor: [0, 24] as [number, number], fps: 24, aktuell: true, bedomning: null, ...extra});
+const enda = <T extends Klipp>(rader: Parameters<typeof sekvenser<T>>[0], utskurna?: Set<string>) => { const s = sekvenser<T>(rader, {utskurna}); assert.equal(s.length, 1); return s[0]; };
+const spelas = (s: {spelas: {id: string} | null; automatiskt: boolean; osakert: boolean}) => [s.spelas?.id ?? null, s.automatiskt, s.osakert];
+
+test('where he has chosen no förval one is chosen when the register is read, by his rules in turn, and never written', () => {
+  // The rules in turn: Inte bra last; made for today's motion; his Bra; the newest film; and the cut-out file in today's version.
+  const O = [org('gammal', {bedomning: 'bra'}), org('ny'), org('nyast', {bedomning: 'inte-bra'})];
+  assert.deepEqual(spelas(enda([...O, tag('a', 'gammal'), tag('b', 'ny'), tag('c', 'nyast')])), ['a', true, false], 'his Bra before a newer film');
+  assert.deepEqual(spelas(enda([...O, tag('a', 'gammal', {aktuell: false}), tag('b', 'ny'), tag('c', 'nyast')])), ['b', true, false], 'made for today\'s motion before his Bra');
+  assert.deepEqual(spelas(enda([...O, tag('b', 'ny', {aktuell: false}), tag('c', 'nyast')])), ['b', true, false],
+    'a film he called Inte bra comes last, also before one made for an older motion');
+  assert.deepEqual(spelas(enda([...O, tag('c', 'nyast')])), ['c', true, false], 'but it is not hidden: alone it plays');
+  assert.deepEqual(spelas(enda([...O, tag('a', 'gammal', {bedomning: 'inte-bra'}), tag('b', 'ny')])), ['b', true, false], 'his word on the clip goes before his word on the film');
+  assert.deepEqual(spelas(enda([...O, tag('b1', 'ny'), tag('b2', 'nyast', {bedomning: 'bra'})])), ['b2', true, false]);
+  assert.deepEqual(spelas(enda([org('o1'), org('o2'), tag('x', 'o1'), tag('y', 'o2')])), ['y', true, false], 'the newer film: later in the register');
+  // Two takes the rules cannot part: the förval is the first in the register, and uncertain; the cut-out file parts them.
+  const lika = [org('o1'), tag('x', 'o1'), tag('y', 'o1')];
+  assert.deepEqual(spelas(enda(lika)), ['x', true, true]);
+  assert.deepEqual(spelas(enda(lika, new Set(['y']))), ['y', true, false], 'only y is cut out in today\'s version');
+  assert.deepEqual(spelas(enda(lika, new Set(['x', 'y']))), ['x', true, true]);
+  // The parts of one round, made from the same recording of the doll, are as new as each other.
+  const delar = [org('del-1', {tagning: 'domen/prov/runda/t.json'}), org('del-2', {tagning: 'domen/prov/runda/t.json'}), org('annan')];
+  assert.deepEqual(spelas(enda([...delar, tag('x', 'del-1'), tag('y', 'del-2')])), ['x', true, true], 'parts of a round are equally new');
+  assert.deepEqual(spelas(enda([...delar, tag('x', 'del-1'), tag('z', 'annan')])), ['z', true, false]);
+  assert.deepEqual(spelas(enda([org('annan'), ...delar.slice(0, 2), tag('z', 'annan'), tag('x', 'del-1')])), ['x', true, false], 'the round\'s newest part counts for every part');
+});
+
+test('his own choice always wins: his förval plays, his Bort is never chosen, and his variants are takes like the rest', () => {
+  const O = [org('o1'), org('o2', {bedomning: 'bra'})];
+  const hans = enda([...O, tag('a', 'o1', {val: 'forval', aktuell: false}), tag('b', 'o2')]);
+  assert.deepEqual(spelas(hans), ['a', false, false], 'his förval, even where the rules would take another');
+  assert.equal(hans.forval?.id, 'a');
+  assert.deepEqual(spelas(enda([...O, tag('a', 'o1'), tag('b', 'o2', {val: 'bort'})])), ['a', true, false], 'chosen away: never the förval');
+  const alla = enda([...O, tag('a', 'o1', {val: 'bort'}), tag('b', 'o2', {val: 'bort'})]);
+  assert.deepEqual(spelas(alla), [null, false, false], 'all chosen away: nothing plays');
+  assert.deepEqual(spelas(enda([...O, tag('a', 'o1', {val: 'variant'}), tag('b', 'o2', {val: 'variant'})])), ['b', true, false]);
+  // Additive: his förval, variants and the unclassified are as before, and the automatic one stays in its own list.
+  const auto = enda([...O, tag('a', 'o1'), tag('b', 'o2', {val: 'variant'})]);
+  assert.deepEqual([auto.forval, auto.varianter.map(k => k.id), auto.oklassade.map(k => k.id), auto.spelas?.id], [null, ['b'], ['a'], 'b']);
+  // Nothing of it is written: the register has only his own choices.
+  const rader = [...O, tag('a', 'o1'), tag('b', 'o2')];
+  sekvenser(rader);
+  assert.ok(!somText({rader: rader as never}).includes('"val"'), 'no choice on any row');
+  // Danilo's way to the handover and Frasse's are two sekvenser, each with its own förval.
+  const tva = sekvenser([org('o1'), tag('d', 'o1', {skrivs: 'GIV A2.3>A2M', kalla: 'danilo'}), tag('f', 'o1', {skrivs: 'GIV A2.3>A2M', kalla: 'frasse'})]);
+  assert.deepEqual(tva.map(s => [s.kalla, s.spelas?.id, s.osakert]), [['danilo', 'd', false], ['frasse', 'f', false]]);
+});
+
+test('his word on a film or a clip is the latest of his notes with a choice, read with the register', async (t) => {
+  const anteckningar = new Map<number, {choice: Bedomning | null; at: string}>([[1, {choice: 'inte-bra', at: '2026-12-01T10:00:00.000Z'}],
+    [2, {choice: 'bra', at: '2026-12-02T10:00:00.000Z'}], [3, {choice: null, at: '2026-12-03T10:00:00.000Z'}]]);
+  assert.equal(bedomningAv([1, 2, 3], anteckningar), 'bra', 'the latest with a choice; a text without one is no verdict');
+  assert.equal(bedomningAv([2, 1], anteckningar), 'bra', 'by time, not by the order on the row');
+  assert.equal(bedomningAv([1], anteckningar), 'inte-bra');
+  assert.equal(bedomningAv([3, 9], anteckningar), null, 'no choice, and a note that is not there');
+  assert.equal(bedomningAv(undefined, anteckningar), null);
+  const s = sandlada(); t.after(s.klar);
+  const r = giltigt();
+  rad(r, 'film-1/till-skon').omdome = [2];
+  s.put(registretsFil('viktor-berg', 'plats4'), somText(r));
+  s.put('domen/anteckningar.json', JSON.stringify({schemaVersion: 1, notes: [{id: 299, proof: 'ett-prov', file: null, choice: 'bra', text: '', at: '2026-12-02T00:55:51.678Z'},
+    {id: 2, proof: 'ett-prov', file: '01-film.mp4', choice: 'inte-bra', text: 'tummen', at: '2026-12-02T01:00:00.000Z'}]}));
+  const lasta = await lasFilmregister('viktor-berg', 'plats4', s.root);
+  const ord = new Map(lasta.rader.filter(x => x.slag !== 'ankarbild').map(x => [x.id, (x as {bedomning?: Bedomning | null}).bedomning]));
+  assert.deepEqual([ord.get('film-1'), ord.get('film-1/till-skon'), ord.get('film-1/peka')], ['bra', 'inte-bra', null]);
+  s.put('domen/anteckningar.json', '{');
+  const utan = await lasFilmregister('viktor-berg', 'plats4', s.root);
+  assert.deepEqual([utan.fel, utan.rader.length, (utan.rader.find(x => x.id === 'film-1') as {bedomning?: unknown}).bedomning], [[], r.rader.length, null],
+    'notes that do not read: no verdicts, and the register is read as before');
 });
 
 test('the map counts what a register names as used, so a proof it points into asks for his second click', () => {

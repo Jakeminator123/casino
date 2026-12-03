@@ -115,8 +115,12 @@ bit av ett original: hur det skrivs i rörelseschemat, `GIV A2M>A3P4C1`, bordet 
 dockans rutor, rörelsefilen och dess märke, grannen när skarven bara håller mot just den, efterarbetet, och hans val:
 förvalet är klippet som spelas för sin sekvens, en variant är en alternativ tagning som sparas, bort är ett klipp han
 har valt bort (det spelas aldrig, men raden står kvar), och ingen städning tar ett förval eller en variant
-(`valjKlipp` skriver valet, och `sekvenser` ger klippen per sekvens). En **sekvens** är det som måste vara lika för att
-två klipp ska gå att byta mot varandra (`sekvensAv`): hur klippet skrivs, det filmen själv visar utöver det (ett kort
+(`valjKlipp` skriver valet, och `sekvenser` ger klippen per sekvens). Där han inte har valt något förval ger `sekvenser`
+ett automatiskt (`spelas`, `automatiskt`, `osakert`), räknat när registret läses och aldrig skrivet: aldrig ett klipp han
+har valt bort, och i tur och ordning efter Inte bra sist, gjort efter dagens rörelse, hans Bra, det nyaste originalet och
+den utskurna filen i dagens version (`forvalsordning` i `../lagret/filmregister.ts`). En **sekvens** är det som måste vara
+lika för att två klipp ska gå att byta mot varandra (`sekvensAv`): hur klippet skrivs, källan där ett ankare är ett per
+källa (Danilos väg till handbytet är ingen tagning av Frasses), det filmen själv visar utöver det (ett kort
 klippet lägger som skrivningen inte nämner, korten i slasken, markerna) och filmens klass. Kort som bara ligger på
 bordet hör inte dit, för filmen spelas utan dem (`utan-liggande-kort`); bara i insamlingen, där korten är kvar i
 filmen, hör hela bordet före till sekvensen. En film av en annan klass (4K, en annan modell) blir därför aldrig

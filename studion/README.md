@@ -83,11 +83,14 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   Varje stegs `fore` och `efter` och varje inre handbytes `kortlage` kommer från den visade dockrutan. De anger kortens platser, händer, ryggar och slask. En oklar gräns har `sakert: false` och `friVaxling: false`. Samma lägen följer med i `rundfilm.json`.
   `node studion/verktyg/prova-rundkort.ts viktor` spelar alla 216 kortkombinationer med dealern, plats 1 och plats 5, och därefter ett fullsatt bord med 56 kort.
   Fliken Klippen (`?vy=klipp`) visar en persons klipp per sekvens ur filmregistret (`GET /api/filmregister` listar registren,
-  `GET /api/filmregister/<person>/<kamera>` ger ett, `server/film-routes.ts`): sekvenserna med något att välja mellan först, de med ett
-  klipp hopfällda, och per klipp filmen (utan de liggande korten när den filen finns, så som klippet spelas), om det är gjort före
+  `GET /api/filmregister/<person>/<kamera>` ger ett, `server/film-routes.ts`). Där han inte har valt något förval spelas ett
+  automatiskt (`../lagret/filmregister.ts` `sekvenser`, med de klipp vars utskurna fil finns i dagens version); klippet som
+  spelas är märkt "förval (ditt)" eller "förval (automatiskt)". Överst står bara sekvenserna där det automatiska är osäkert
+  (två tagningar lika bra efter reglerna), och de står kvar där när han väljer tills sidan läses om; de avgjorda och de med ett
+  klipp står hopfällda under. Per klipp filmen (utan de liggande korten när den filen finns, så som klippet spelas), om det är gjort före
   dagens rörelse och raden Förval, Variant, Bort. En rörelse är en sekvens vad som än låg på bordet när den filmades; bredvid
-  namnet står bara det filmen själv visar ("lägger dealerns kort 3"), bordet före där korten är kvar i filmen (insamlingen), och
-  filmens klass när registret har flera. En tagning heter efter
+  namnet står bara det filmen själv visar ("lägger dealerns kort 3"), bordet före där korten är kvar i filmen (insamlingen),
+  källan där Danilos och Frasses väg till handbytet är två sekvenser, och filmens klass när registret har flera. En tagning heter efter
   det som skiljer den från sekvensens andra: rörelsen som Dockan och Rundan namnger den, med källan (Danilo, Frasse eller egen),
   och filmen den är skuren ur och var i den under; är alla samma rörelse är filmen namnet. Vägen ger per klipp rörelsen och dess
   namn, originalet i ord och, när ingen skuren fil finns, varför (`saknas`: efterarbetet har inget verktyg än, eller klippet är

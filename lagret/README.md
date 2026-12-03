@@ -12,7 +12,7 @@ lagret/
   may-leave.ts    vad som får lämna datorn till en tjänst på nätet: prövat på filens verkliga plats på disken
   filmregister.ts filmregistret (../filmen/bibliotek/): formen, läsaren, prövningen mot rörelseschemat och skrivaren
   tester/         lager.test.ts (kartan mot .gitignore, raderingens spärrar), write-lock.test.ts, may-leave.test.ts,
-                  filmregister.test.ts (formen, registren mot dagens schema, aktuell, skrivaren)
+                  filmregister.test.ts (formen, registren mot dagens schema, aktuell, skrivaren, det automatiska förvalet)
 ```
 
 Kommandona körs från repots rot.
@@ -40,13 +40,20 @@ Kommandona körs från repots rot.
   (`../filmen/bibliotek/<person>/<kamera>/`, en fil per rad, med radens id som namn); klippen skärs ur originalen efter
   sin rad och ligger inte i Git. Formen står överst i `filmregister.ts` och i `../filmen/README.md`. Läsaren (`lasFilmregister`) räknar om ett klipp är aktuellt ur radens märke mot dagens
   rörelsefil, prövningen håller varje `skrivs` mot rörelseschemat (`../dockan/rorelsekatalog.json`), och testet håller
-  varje register mot dagens schema. En sekvens (`sekvensAv`) är hur klippet skrivs, det filmen själv visar utöver det
-  och filmens klass (originalets `modell` och `hojd`); kort som bara ligger på bordet hör inte dit när
+  varje register mot dagens schema. En sekvens (`sekvensAv`) är hur klippet skrivs, källan där ett ankare är ett per
+  källa (handbytet, dealerns första kort), det filmen själv visar utöver det och filmens klass (originalets `modell` och
+  `hojd`); kort som bara ligger på bordet hör inte dit när
   efterarbetet tar bort dem. Ett klipp ur en film gjord ur enbart ankarbilder (originalets `styrd`) har ingen rörelse
   och inget märke. Hans val står på klippraden (`val`): högst ett förval per sekvens, varianter
   bredvid, och bort för ett klipp han har valt bort (det spelas aldrig, raden står kvar och valet går att ångra);
   `valjKlipp` skriver det under låset, och ett nytt förval gör det förra till en variant. Ingen städning tar
-  ett förval eller en variant. Kartan räknar det ett register nämner som använt (`PEKARE`): ett prov eller en
+  ett förval eller en variant. Där han inte har valt något förval ger `sekvenser` ett automatiskt, räknat när registret
+  läses och aldrig skrivet (`spelas`, `automatiskt`, `osakert`): aldrig ett klipp han har valt bort, och efter reglerna i
+  `forvalsordning` i tur och ordning: Inte bra sist (dolt blir det inte), gjort efter dagens rörelse, hans Bra (läsaren
+  ger varje original och klipp hans bedömning ur `../domen/anteckningar.json`, `bedomning`), det nyaste originalet
+  (registrets ordning; delarna av en runda, gjorda efter samma dockinspelning, är lika nya) och den utskurna filen i
+  dagens version, som servern skickar in (`utskurna`). Två tagningar som är lika efter alla regler gör förvalet osäkert.
+  Kartan räknar det ett register nämner som använt (`PEKARE`): ett prov eller en
   dockinspelning som registret pekar in i kräver hans andra klick för att raderas, och raden står då kvar och pekar på
   det som är borta tills någon rättar registret.
 - **Det som avgör en radering läses aldrig som "inget"** (`KanInteLasa`): svarar inte Git (git saknas i PATH, mappen

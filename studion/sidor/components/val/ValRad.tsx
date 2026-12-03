@@ -1,10 +1,11 @@
 "use client";
 
 // <ValRad namn="Till skon: Danilo" om="ur rundan med 56 kort, del 2, 12,4 s in · 1,3 s" aktuell={false}
-//   media={{src, sort: "film"}} tom="Inte skuret än" onForstora={visaStort} val="forval" onVal={spara} />
+//   media={{src, sort: "film"}} tom="Inte skuret än" onForstora={visaStort} val="forval" forvalet="ditt" onVal={spara} />
 // En rad med tre val för en sak i en sekvens: Förval, Variant och Bort (lib/valrad.ts). Raden vet inget om var saken kommer
 // ifrån (en persons klipp, grunddockans rörelser, dockans inspelningar): den visar namnet, det lilla under det, märket när
-// saken inte är aktuell (också på ett förval), en liten film eller bild när en adress finns (annars en ruta med orden i tom),
+// saken inte är aktuell (också på ett förval), förvalets märke när saken är den som spelas (hans eget eller automatiskt),
+// en liten film eller bild när en adress finns (annars en ruta med orden i tom),
 // och de tre knapparna. Med onForstora visar ett klick på filmen eller bilden den stort (det gör den som har raden), och
 // filmen spelas på plats med den lilla knappen i hörnet; utan den spelar ett klick på filmen den på plats. Ett klick på det
 // som redan är valt tar bort valet. onVal sparar: medan dess löfte väntar är knapparna upptagna, och ett nej (ett kastat
@@ -12,7 +13,7 @@
 // tre knapparna ensamma, för en stor visning av samma sak.
 import { Film, Maximize2, Pause, Play } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { nastaVal, radensVisning, type Val } from "@/lib/valrad";
+import { nastaVal, radensVisning, type Forvalet, type Val } from "@/lib/valrad";
 import { Badge, Spinner, cn } from "../ui";
 
 /** Det raden kan spela eller visa: en film (spelas i en slinga vid ett klick) eller en bild. */
@@ -130,6 +131,7 @@ export function ValRad({
   tom,
   onForstora,
   val,
+  forvalet,
   onVal,
   className,
 }: {
@@ -147,17 +149,19 @@ export function ValRad({
   onForstora?: () => void;
   /** Det nuvarande valet; null när saken är oklassad. */
   val: Val | null;
+  /** När saken är den som spelas i sin sekvens: hans förval eller det automatiska; annars utelämnat. */
+  forvalet?: Forvalet | null;
   /** Sparar valet (null tar bort det); kastar med orden som ska stå på raden när det inte gick. */
   onVal: (val: Val | null) => Promise<unknown>;
   className?: string;
 }) {
-  const { marke } = radensVisning({ aktuell, val });
+  const { marke, forvalet: forvaletsOrd } = radensVisning({ aktuell, val, forvalet });
   return (
     <div
       className={cn(
         // Bilden till vänster; i en smal ruta står knapparna under bilden och namnet, annars under namnet.
         "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-md border p-2 transition-colors sm:gap-y-1.5",
-        val === "forval" ? "border-brass/40 bg-brass/5" : "border-line bg-surface",
+        val === "forval" ? "border-brass/40 bg-brass/5" : forvalet === "automatiskt" ? "border-dashed border-brass/40 bg-surface" : "border-line bg-surface",
         className,
       )}
     >
@@ -181,6 +185,7 @@ export function ValRad({
       <div className="flex min-w-0 flex-col gap-0.5 sm:self-end">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 text-sm font-medium text-ink">{namn}</span>
+          {forvaletsOrd ? <Badge tone={forvalet === "ditt" ? "brass" : "neutral"}>{forvaletsOrd}</Badge> : null}
           {/* I en smal rad bryts märket i stället för att sticka ut över radens kant. */}
           {marke ? <Badge tone="remark" className="max-w-full max-sm:h-auto max-sm:rounded-sm max-sm:py-0.5 max-sm:whitespace-normal">{marke}</Badge> : null}
         </div>

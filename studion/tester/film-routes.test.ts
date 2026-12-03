@@ -1,5 +1,6 @@
 // Skyddar: kontraktet mellan Karta och filmregistret (studion/server/film-routes.ts, lagret/filmregister.ts) och att valet är
-// hans. GET ger en persons klipp per sekvens, med förvalet, varianterna och de oklassade, aktuell, rörelsen och dess namn i
+// hans. GET ger en persons klipp per sekvens, med förvalet, varianterna och de oklassade, det som spelas (hans förval eller
+// det automatiska, och om det är osäkert), aktuell, rörelsen och dess namn i
 // ord (som Dockan och Rundan skriver den, med källan Danilo, Frasse eller egen), originalet i ord, och den skurna filen när
 // den ligger där och annars varför (efterarbetet har inget verktyg, eller klippet är inte skuret); POST sätter valet för ett
 // klipp, och ett nytt förval gör det förra till en variant. Ett val som inte kommer från en flik som servern själv håller
@@ -138,6 +139,10 @@ test('GET gives the sekvenser in the register\'s order, with förval, variants a
   assert.deepEqual([andra.val, andra.aktuell, andra.rorelse, andra.rorelsensNamn, andra.skuren, andra.snitt, andra.saknas], [null, false, DANILOS, 'Till skon: Danilo', null, null, 'snitt'],
     'Danilo\'s way, made after another version of it, and not cut');
   assert.deepEqual(ider(pek), [null, [], ['film-1/peka', 'film-1/peka-2']]);
+  // What plays: his förval; where he has none, the automatic one, uncertain where the rules cannot part two takes (the same
+  // film, neither made for today's motion, neither cut out).
+  assert.deepEqual([skon.spelas, skon.automatiskt, skon.osakert, skon.kalla], ['film-1/till-skon', false, false, null]);
+  assert.deepEqual([pek.spelas, pek.automatiskt, pek.osakert], ['film-1/peka', true, true]);
   assert.deepEqual(pek.oklassade.map(k => [k.aktuell, k.bundenTill, k.rorelsensNamn, k.saknas]),
     [[false, {efter: 'film-1/peka-2'}, null, 'snitt'], [false, {fore: 'film-1/peka'}, null, 'efterarbete']], 'no motion file: not aktuell and no name; an aftertreatment without a tool waits for it');
   // The address is one the server hands out.
@@ -174,6 +179,8 @@ test('his choice from his tab: a new förval makes the former one a variant, and
   const inget = await valj({id: 'film-1/till-skon-2', val: null, flik: '0f1e2d3c-0000-4000-8000-000000000001'});
   assert.equal(inget.status, 200);
   assert.deepEqual(ider(inget.json.sekvens), [null, ['film-1/till-skon', 'film-1/till-skon-3'], ['film-1/till-skon-2']]);
+  assert.deepEqual([inget.json.sekvens.spelas, inget.json.sekvens.automatiskt], ['film-1/till-skon', true], 'without his förval one is chosen, among his variants too, and none is written');
+  assert.equal(valen()['film-1/till-skon'], 'variant');
   const variant = await valj({id: 'film-1/peka-2', val: 'variant', flik: '0f1e2d3c-0000-4000-8000-000000000001'});
   assert.deepEqual(ider(variant.json.sekvens), [null, ['film-1/peka-2'], ['film-1/peka']], 'the answer is the clip\'s own sekvens');
 

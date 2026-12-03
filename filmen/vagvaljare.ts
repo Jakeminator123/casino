@@ -107,10 +107,12 @@ export function valjVag<T extends VagKlipp>(ankare: readonly string[], rader: re
   const n = ankare.length, vag = [...ankare];
   if (n < 2) return {ankare: vag, steg: [], satt: 0, delar: [], skarvar: [], saknas: [n ? 'Vägen behöver ett ankare till' : 'Vägen har inga ankare']};
   // Registrets sekvenser: varje klipps roll i sin sekvens (förval, variant, oklassat, bortvalt) och dess klass. Förvalet är
-  // det sekvensen ger, hans eget eller ett registret har valt; står det också bland de andra är det förvalet.
-  const grupper = sekvenser<T>(rader), roll = new Map<T, Roll>(), klassAv = new Map<T, string | null>(), gruppAv = new Map<T, number>();
+  // det sekvensen spelar (spelas): hans eget, annars det automatiska, räknat med vilka klipp som är utskurna i dagens version,
+  // som Klippen räknar det (lagret/filmregister.ts sekvenser); står det också bland de andra är det förvalet.
+  const utskurna = new Set(rader.filter((r): r is T => (r as T).slag === 'klipp' && (r as T).utskurenNu === true).map(r => r.id));
+  const grupper = sekvenser<T>(rader, {utskurna}), roll = new Map<T, Roll>(), klassAv = new Map<T, string | null>(), gruppAv = new Map<T, number>();
   grupper.forEach((s, g) => {
-    for (const [r, k] of [...(s.forval ? [[s.forval, 'forval'] as const] : []), ...s.varianter.map(r => [r, 'variant'] as const), ...s.oklassade.map(r => [r, 'oklassad'] as const), ...s.bort.map(r => [r, 'bort'] as const)]) {
+    for (const [r, k] of [...(s.spelas ? [[s.spelas, 'forval'] as const] : []), ...s.varianter.map(r => [r, 'variant'] as const), ...s.oklassade.map(r => [r, 'oklassad'] as const), ...s.bort.map(r => [r, 'bort'] as const)]) {
       if (roll.has(r)) continue;
       roll.set(r, k); klassAv.set(r, s.klass); gruppAv.set(r, g);
     }
@@ -133,8 +135,8 @@ export function valjVag<T extends VagKlipp>(ankare: readonly string[], rader: re
   const gruppera = (rs: readonly T[]): Grupp<T>[] => {
     const ider = [...new Set(rs.map(r => gruppAv.get(r)!))], klassordning = [...new Set(ider.map(g => grupper[g].klass))];
     return ider.sort((a, b) => klassordning.indexOf(grupper[a].klass) - klassordning.indexOf(grupper[b].klass) || a - b).map(g => {
-      const s = grupper[g], forval = s.forval && rs.includes(s.forval) ? s.forval : null, har = (r: T) => rs.includes(r) && r !== forval;
-      return {sekvens: s.sekvens, klass: s.klass, forval, forvalHans: forval?.val === 'forval', varianter: s.varianter.filter(har), oklassade: s.oklassade.filter(har), bort: s.bort.filter(har)};
+      const s = grupper[g], forval = s.spelas && rs.includes(s.spelas) ? s.spelas : null, har = (r: T) => rs.includes(r) && r !== forval;
+      return {sekvens: s.sekvens, klass: s.klass, forval, forvalHans: !!forval && !s.automatiskt, varianter: s.varianter.filter(har), oklassade: s.oklassade.filter(har), bort: s.bort.filter(har)};
     });
   };
   const steg: Steg<T>[] = per.map((p, i) => ({fran: vag[i], till: vag[i + 1], bitar: p.map(b => ({fran: b.fran, till: b.till, skrivs: [...new Set(b.rader.map(r => r.skrivs))], grupper: gruppera(b.rader)}))}));
@@ -189,6 +191,9 @@ export function valjVag<T extends VagKlipp>(ankare: readonly string[], rader: re
       saknas.push(andraKlasser ? `Inget klipp i klassen ${val.klass ?? 'okänd'} går från ${vag[i]} till ${vag[i + 1]}` : `Inget klipp från ${vag[i]} till ${vag[i + 1]} är utskuret`);
     }
   }
+  // (ett förval som föreslås fast det inte är utskuret, hans eget eller det automatiska när inget annat finns: scenen kan inte
+  // spela det, och det sägs)
+  for (const d of delar) if (d.klipp?.utskuren === false) saknas.push(`Klippet från ${vag[d.fran]} till ${vag[d.till]} är inte utskuret`);
   if (delar[0].klipp?.bundenTill?.fore !== undefined) saknas.push(`Klippet från ${vag[0]} hör ihop med ett klipp före sig, som vägen inte har`);
   if (delar.at(-1)!.klipp?.bundenTill?.efter !== undefined) saknas.push(`Klippet till ${vag[n - 1]} hör ihop med ett klipp efter sig, som vägen inte har`);
   const klasser = [...new Set(delar.filter(d => d.klipp).map(d => d.klass))];

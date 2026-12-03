@@ -36,18 +36,18 @@ test('a clip covers the stretch of the path its anchors stand on, one step or mo
     ['A2M', 'A3P4C1', [[2, 3, ['r4']]]],
     ['A3P4C1', 'A2M', [[3, 4, ['r6', 'r8']]]],
   ], 'the one-step bit first; a clip going elsewhere (A3P5C1) is not there');
-  assert.deepEqual(v.steg[3].bitar[0].grupper, [{sekvens: 'TILLBAKA A3P4C1>A2M', klass: null, forval: null, forvalHans: false, varianter: [], oklassade: [RADER[6]], bort: [RADER[8]]}], 'the one chosen away is shown, apart');
+  assert.deepEqual(v.steg[3].bitar[0].grupper, [{sekvens: 'TILLBAKA A3P4C1>A2M | källa danilo', klass: null, forval: RADER[6], forvalHans: false, varianter: [], oklassade: [], bort: [RADER[8]]}], 'the register\'s automatic förval is the one that plays; the one chosen away is shown, apart');
   assert.equal(v.satt, 2, 'over the change of hands in two clips, or in one');
   // The suggestion keeps the source at the change of hands: Frasse's way to it is newer, but no clip from it goes on to place 4
   // from Danilo's hand, so the one clip over both steps is taken, and every join holds.
-  assert.deepEqual(v.delar.map(d => [d.fran, d.till, d.klipp?.id, d.grund]), [[0, 1, 'r1', 'aktuellt'], [1, 3, 'r5', 'aldre'], [3, 4, 'r6', 'aldre']]);
+  assert.deepEqual(v.delar.map(d => [d.fran, d.till, d.klipp?.id, d.grund]), [[0, 1, 'r1', 'forval'], [1, 3, 'r5', 'forval'], [3, 4, 'r6', 'forval']]);
   assert.deepEqual(v.skarvar.map(s => [s.vid, s.forra, s.nasta, s.ord]), [['A2.3', 'r1', 'r5', []], ['A3P4C1', 'r5', 'r6', []]]);
   assert.deepEqual(v.saknas, []);
 });
 
 test('what the one who asks has chosen goes first, where it starts in the path, and what it breaks is said at the join; a clip chosen away is never taken', () => {
   const v = valjVag(VAGEN, RADER, {valda: [{fran: 1, id: 'r2'}, {fran: 2, id: 'r4'}]});
-  assert.deepEqual(v.delar.map(d => [d.klipp?.id, d.grund]), [['r1', 'aktuellt'], ['r2', 'vald'], ['r4', 'vald'], ['r6', 'aldre']]);
+  assert.deepEqual(v.delar.map(d => [d.klipp?.id, d.grund]), [['r1', 'forval'], ['r2', 'vald'], ['r4', 'vald'], ['r6', 'forval']]);
   assert.deepEqual(v.skarvar[1].kalla, ['frasse', 'danilo']);
   assert.deepEqual(v.skarvar[1].ord, ['Vid A2M byts källan från Frasse till Danilo']);
   // a choice at a place where the clip does not start is no choice, and the one chosen away stays out
@@ -62,16 +62,17 @@ test('the register\'s sequences and classes: the förval before the others, the 
     rad('k4', 'REDO A1>A2.3', {original: 'o2', val: 'variant'}), rad('k5', 'REDO A1>A2.3'), rad('k6', 'REDO A1>A2.3', {original: 'o1', val: 'bort'})];
   const v = valjVag(['A1', 'A2.3'], rader);
   assert.deepEqual(v.steg[0].bitar[0].grupper.map(g => [g.klass, g.forval?.id ?? null, g.forvalHans, ...[g.varianter, g.oklassade, g.bort].map(l => l.map(r => r.id))]),
-    [[K1, 'k1', true, [], ['k2'], ['k6']], [K2, 'k3', true, ['k4'], [], []], [null, null, false, [], ['k5'], []]], 'a sequence is one class; a clip without one is of the class "okänd"; the förval is his own');
+    [[K1, 'k1', true, [], ['k2'], ['k6']], [K2, 'k3', true, ['k4'], [], []], [null, 'k5', false, [], [], []]], 'a sequence is one class; a clip without one is of the class "okänd"; the förval is his own, or the register\'s automatic one');
   assert.deepEqual(v.delar.map(d => [d.klipp?.id, d.grund, d.klass]), [['k1', 'forval', K1]]);
   assert.deepEqual(ider(valjVag(['A1', 'A2.3'], rader, {klass: K2}).delar), ['k3']);
   assert.deepEqual(ider(valjVag(['A1', 'A2.3'], rader, {klass: null}).delar), ['k5']);
   const ingen = valjVag(['A1', 'A2.3'], rader, {klass: 'runway · 2160p · ankarbilder'});
   assert.deepEqual(ider(ingen.delar), [null]);
   assert.deepEqual(ingen.saknas, ['Inget klipp i klassen runway · 2160p · ankarbilder går från A1 till A2.3']);
-  // Of two clips alike, the one cut out as today; a variant is taken where there is nothing else, before a clip made for an older motion.
+  // Of two clips alike, the one cut out as today; of a variant made for today's motion and a clip made for an older one, the
+  // register's automatic förval is the variant.
   assert.deepEqual(ider(valjVag(['A1', 'A2.3'], [O, rad('a', 'REDO A1>A2.3', {utskurenNu: false}), rad('b', 'REDO A1>A2.3', {utskurenNu: true})]).delar), ['b']);
-  assert.deepEqual(valjVag(['A1', 'A2.3'], [O, rad('a', 'REDO A1>A2.3', {aktuell: false}), rad('b', 'REDO A1>A2.3', {val: 'variant'})]).delar.map(d => [d.klipp?.id, d.grund]), [['b', 'variant']]);
+  assert.deepEqual(valjVag(['A1', 'A2.3'], [O, rad('a', 'REDO A1>A2.3', {aktuell: false}), rad('b', 'REDO A1>A2.3', {val: 'variant'})]).delar.map(d => [d.klipp?.id, d.grund]), [['b', 'forval']]);
   // The suggestion keeps to one class where it can, even before a förval of another; where it cannot, it says so.
   const tva = [original('o1', 'kling_4', 720), original('o2', 'kling_4', 2160), rad('a', 'REDO A1>A2.3', {original: 'o1', val: 'forval'}), rad('b', 'GIV A2.3>A2M', {original: 'o2', val: 'forval', kalla: 'danilo'})];
   const blandad = valjVag(['A1', 'A2.3', 'A2M'], tva);
@@ -82,8 +83,9 @@ test('the register\'s sequences and classes: the förval before the others, the 
 
 test('what is missing, in words; a step nothing can play is a gap, and a förval that is not cut out is still suggested', () => {
   const v = valjVag(['A1', 'A2.3', 'A2M', 'A3P5C2'], [O, rad('a', 'REDO A1>A2.3', {val: 'bort'}), rad('b', 'GIV A2.3>A2M', {utskuren: false, kalla: 'danilo'})]);
-  assert.deepEqual(v.delar.map(d => [d.fran, d.till, d.klipp]), [[0, 1, null], [1, 2, null], [2, 3, null]]);
-  assert.deepEqual(v.saknas, ['Bara bortvalda klipp går från A1 till A2.3', 'Inget klipp från A2.3 till A2M är utskuret', 'Inget klipp går från A2M till A3P5C2']);
+  // (the only clip from A2.3 to A2M is not cut out: it is the register's automatic förval, suggested and said)
+  assert.deepEqual(v.delar.map(d => [d.fran, d.till, d.klipp?.id ?? null]), [[0, 1, null], [1, 2, 'b'], [2, 3, null]]);
+  assert.deepEqual(v.saknas, ['Bara bortvalda klipp går från A1 till A2.3', 'Inget klipp går från A2M till A3P5C2', 'Klippet från A2.3 till A2M är inte utskuret']);
   assert.equal(v.satt, 0);
   assert.deepEqual(valjVag(['A1'], RADER).saknas, ['Vägen behöver ett ankare till']);
   assert.deepEqual(valjVag([], RADER).saknas, ['Vägen har inga ankare']);
