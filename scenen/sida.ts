@@ -201,7 +201,8 @@ function build() {
     el('div', {className: 'row two', role: 'group', ariaLabel: 'Underrede'}, el('span', {textContent: 'Underrede'}), choice('base', [['column', 'Pelare'], ['legs', 'Två ben']])),
     tableSize, el('label', {className: 'row two'}, el('span', {textContent: 'Logotext'}), logo),
     ...marks.map(m => m.row), el('div', {className: 'btns'}, button('Alla markeringar', () => scene.set({marks: 'all'})), button('Inga', () => scene.set({marks: 'none'}))),
-    check('Mugghållare i relingen', 'cups'));
+    check('Mugghållare i relingen', 'cups'),
+    el('div', {className: 'stack', role: 'group', ariaLabel: 'Sko och låda'}, el('span', {textContent: 'Sko och låda'}), choice('shoe', [['verklig', 'Verklig'], ['docka', 'Dockans']])));
   group('Ljus', slider('Ljus i rummet', 'exposure', 0.3, 2, 0.05, '', live), slider('Rummets ljus på bordet', 'roomLight', 0, 2.5, 0.05, '', live), slider('Lampa över dealern', 'lamp', 0, 1, 0.05),
     slider('Dealerns ljusstyrka', 'filmBright', 0.6, 1.4, 0.01), slider('Dealerns värme', 'filmWarm', -0.2, 0.2, 0.005), slider('Rummets ljus runt dealern', 'wrap', 0, 1.5, 0.05, '', live), slider('Rummets ljus på dealern', 'dealerRoom', 0, 1, 0.05, '', live),
     slider('Rummet efter dealern', 'roomFromDealer', 0, 1, 0.05, '', () => { wantLight(); hud(); }),
@@ -220,8 +221,9 @@ function build() {
   group('Format', choice('format', [['desk', 'Dator 1728×972'], ['mob', 'Mobil 9:16'], ['fill', 'Fyll fönstret']]));
 }
 
-// The live table has no tray (LIVE.tray): its clear shoe and discard box are drawn from its measures (sko-och-lada.ts liveProps).
-// Read by itself, so that the table stands also when they cannot be drawn; then the heads-up line says why.
+// The live table has no tray (LIVE.tray): its clear shoe and discard box stand where its measures put them, in the look the key
+// shoe names (sko-och-lada.ts liveProps). Read by itself, so that the table stands also when they cannot be drawn; then the
+// heads-up line says why.
 void import('./sko-och-lada.ts').then(m => { scene.addProp(m.liveProps(scene)); }).catch((error: unknown) => { propsFailed = (error as Error)?.message || String(error); console.error(error); hud(); });
 
 // ---- mouse and keyboard ------------------------------------------------------------------------------

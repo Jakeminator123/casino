@@ -13,6 +13,7 @@ import {createTable, isRunwayCloth, lightFromAbove, tableUnder, type TableBase, 
 import {createRailExtras} from './mugghallare.ts';
 import {createSmoke} from './rok.ts';
 import {withoutRetiredMarks} from './nycklar.ts';
+import type {ShoeLook} from './sko-och-lada.ts';
 
 export type SceneState = {
   room: RoomId; blur: number; depthBlur: boolean; dofRange: number; exposure: number; panoramaTurn: number;
@@ -39,6 +40,7 @@ export type SceneState = {
   // baseLight: the table, the shoe and the box lit by the base light (standarden/standard.ts GRUNDLJUS), the doll studio's lamps
   // that the dealer in the film is lit by; off, by the scene's own warm light from the picture's left.
   baseLight: boolean;
+  shoe: ShoeLook; // the shoe and the discard box: the real ones of the scene, or Docka's (sko-och-lada.ts liveProps)
 };
 export const DEFAULTS: SceneState = {
   room: 'salong', blur: 11, depthBlur: true, dofRange: 4.5, exposure: 1, panoramaTurn: 90,
@@ -55,6 +57,7 @@ export const DEFAULTS: SceneState = {
   roomLife: false, dealerRoom: 1, roomFromDealer: 0,
   smoke: 0,
   baseLight: true,
+  shoe: 'verklig',
 };
 // rooms: the panorama rooms of the register (rum.json, readRegister in rum.ts); without it the first three, at urls.
 // builtLight, builtGlow: the built rooms' base lights by id and the light each gives the dealer's front and sides (the register's
@@ -138,8 +141,9 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
   const under = () => tableUnder(state.tableSize);
   const cardsNow = () => setupSpots(STANDARD, camera), betsNow = () => setupBets(STANDARD, camera);
   let focusNow = NaN, focusWhat = '', lastSeconds = NaN, moved = false;
-  // Things another page adds: props lying on the table (built with the table, drawn under the film).
-  type Prop = {group: T.Object3D; build(edgeZ: number): void};
+  // Things another page adds: props lying on the table (built with the table, drawn under the film); apply: the state, each
+  // time it is applied (the shoe's look).
+  type Prop = {group: T.Object3D; build(edgeZ: number): void; apply?(state: SceneState): void};
   const props: Prop[] = []; let built = false;
   // gone: the scene has been taken down (dispose below).
   let gone = false;
@@ -218,6 +222,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     if (state.focus !== 'off' && state.focus !== 'manual') state.focus = 'dealer';
     rooms.show(state.room); rail.set({cups: state.cups}); film.place(edgeZ, state.focus !== 'off'); film.setShadow(state.shadow); film.setGrade(state.filmBright, state.filmWarm);
     table.setLamp(state.lamp); baseLight.visible = state.baseLight; for (const l of ownLight) l.visible = !state.baseLight;
+    for (const prop of props) prop.apply?.(state);
     if (guides) guides.visible = state.guides; resize(); data.onChange();
   }
   function resize() {
@@ -481,7 +486,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     get lightOnDealer() { return onDealer; },
     // ---- for a page that lays props on the table (sko-och-lada.ts): they are built at the dealer's edge.
     lit: light.hook, // a prop's materials go through this, or focus and the fan's shade pass them by
-    addProp(prop: Prop) { if (gone) return () => {}; props.push(prop); fg.add(prop.group); if (built) prop.build(edgeZ); return () => { const i = props.indexOf(prop); if (i >= 0) props.splice(i, 1); fg.remove(prop.group); }; },
+    addProp(prop: Prop) { if (gone) return () => {}; props.push(prop); fg.add(prop.group); prop.apply?.(state); if (built) prop.build(edgeZ); return () => { const i = props.indexOf(prop); if (i >= 0) props.splice(i, 1); fg.remove(prop.group); }; },
     // What the picture is right now: the film itself, the film turned (still exact) or the film seen from another place (approximate).
     // shift: null when the room is not changing, otherwise how far a change with the shimmer has come, 0 to 1, as last drawn.
     status() { const turned = !!(state.yaw || state.pitch || state.zoom !== 1 || state.sway); return {view: moved || state.sway && state.mode === 'lean' ? 'moved' : turned ? 'turned' : 'home', camera, focus: state.focus === 'off' ? null : {what: focusWhat, distance: focusNow}, shift: shift ? shift.progress : null}; },

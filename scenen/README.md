@@ -27,7 +27,8 @@ scenen/
                      filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan; kontrollplattans vägar
                      prövas i ../studion/tester/klipp.test.ts), rumsljus.test.ts
                      (rummens grundljus och rummets ljus på dealern), dealerns-ljus.test.ts (mätningen av dealern och vad rummet tar av den),
-                     skannat.test.ts (de skannade ytorna och deras register, sömmarna, Dockans sko och låda)
+                     skannat.test.ts (de skannade ytorna och deras register, sömmarna, Dockans sko och låda),
+                     skon.test.ts (den verkliga skon och lådan: måtten, skärkortet, plattorna och nyckeln)
 ```
 
 Fristående TypeScript-moduler som webbläsaren läser direkt (typavskalade av servern), three.js 0.180.0 via
@@ -106,14 +107,28 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
 - **Rummets vy** (`ROOM_VIEW` i `rum.ts`) är ett utseende med egna tal, inte en andra kamera för bordet: filmen mäter
   ingenting bakom dealrarna, och rummens bilder är valda för en nästan vågrät vy (2,5° nedåt, där bordets kamera lutar
   18°). Den vrids, flyttas och zoomas med scenens vy.
-- **Föremålen:** skon, lådan och korten i dem är Dockans: läses ur Blenders livebord
-  (`../dockan/bygge/modeller/bord/standardbord_live.glb`, byggt av `bygg_bord.py` ur samma mått) och läggs där Dockan har dem
-  (`liveProps` i `sko-och-lada.ts`, som `loadTable` i `../dockan/editor/rum.ts`); bara de, aldrig Blenders bord. Genom
-  livebordets kamera ligger de inom 1,5 bildpunkter från de som ritas ur måtten, och lådan inom 0,4 från
-  `../filmen/efterarbete/kortplatser-i-bilden.ts`. Går modellen inte att läsa ritas de ur måtten (`drawnProps`). Plasten är
-  klar akryl (`clearAcrylic`: ior 1,49, Fresnel efter vinkeln, lagd över det som redan är ritat bakom). three.js egen
-  `transmission` ser bara det ogenomskinliga i samma scen (läst i three.js 0.180), och rummet och dealern ritas i egna
-  lager: bakom den höga lådan och skons rygg hade den visat bildens nästan svarta grundfärg.
+- **Föremålen:** skon och lådan för använda kort, i två utseenden under nyckeln `shoe` (Bord → Sko och låda, `liveProps` i
+  `sko-och-lada.ts`). Båda står där livebordets mått sätter dem (`LIVE.shoe`, `LIVE.box`, `LIVE.clearPiece`) och bär
+  Dockans egna kort, lästa ur Blenders livebord (`../dockan/bygge/modeller/bord/standardbord_live.glb`, byggt av
+  `bygg_bord.py` ur samma mått): leken, korten främst i skon och bunten i lådan; aldrig Blenders bord. Genom livebordets
+  kamera ligger de inom 1,5 bildpunkter från de som ritas ur måtten, och lådan inom 0,4 från
+  `../filmen/efterarbete/kortplatser-i-bilden.ts`. Går modellen inte att läsa ritas båda ur måtten (`drawnProps`).
+  - **Verklig** (förval, Jakob 2026-12-03: "När kommer de mer verklighetstrogna", `realProps`): varje skiva är en sluten
+    platta av akryl, skons väggar och rygg 5 mm som den målade skon och Dockans, och lådans väggar `LIVE.box.wall` på en klar
+    bas 12 mm tjock, så att ett kort (88 mm) ryms i dess uppmätta djup. En yta släpper igenom det som ligger bakom, brutet
+    genom plattans tjocklek (Snell, ior 1,49: det bakom syns förskjutet, mest genom basen och klossen bakom leken), minus
+    det båda ytorna speglar (Fresnel efter vinkeln) och lite som plasten tar; de slipade kanterna är ljusa linjer som
+    skiftar med ljuset (`realAcrylic`). Det som ligger bakom läses ur en kopia av bilden så som den är ritad just före
+    plattan (`copyBehind`, bara den del plattan täcker): three.js egen `transmission` ser bara det ogenomskinliga i samma
+    scen (läst i three.js 0.180), och rummet och dealern ritas i egna lager, så bakom den höga lådan och skons rygg hade
+    den visat bildens nästan svarta grundfärg. Med Skärpa på ritas förgrunden i ett eget mål som inte går att kopiera ur;
+    då ligger plattan obruten över det bakom, som Dockans. Dessutom ett rött skärkort i leken som står 5 mm upp och syns
+    som en linje i lekens sidor, en låg klar läpp över skons fot där kortet dras ut, en klar kloss med ett hjul bakom leken
+    (filmen visar en sådan), den klara biten framför skon med rundade hörn, de översta korten i lådans bunt lite snett
+    lagda, och mjuka skuggor på filten under skon, leken och lådan. Måtten som livebordet inte ger står i `REAL`.
+  - **Dockans:** skon och lådan precis som i Dockans modell, med klar akryl lagd över det som redan är ritat bakom
+    (`clearAcrylic`: ior 1,49, Fresnel efter vinkeln). Dockans studio, dess inspelningar och ankarbilderna som jämförs med
+    dem har alltid den: beställningskedjan jämför skons del av dockans rutor med ankarbilderna.
 - **Ytorna Skannat material och Skannat material 2** (`surface=skannat`, `surface=skannat-2`, en rad var i `SCANS` i
   `bord.ts`): filt, läder, trä och borstad metall ur Poly Haven och ambientCG (CC0, `material.json` "scanned" säger vilken
   yta som använder vad, kartorna i `media/materials/`). Filten ligger under trycket, så duk, filtfärg och tryck följer
