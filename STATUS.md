@@ -39,10 +39,10 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   det plant, i 8 av grunddockans 63 givar efter handbytet (bland dem plats 4). I de andra ryckte fingrarna, och där är
   vändningen som förut. Kvar: fler givar, dealerns egna kort och vändningen (samma fel), och att ta om grunddockans
   ankare och filmer när handen är vald.
-- **Klippen:** alla Viktors 233 klipp från kamera 4 gjordes 2026-12-03 på en hyrd maskin (46 minuter, 0,31 USD): tom
-  låda 2, kortborttagningen 3 med kortregeln, utskuren 3. Maskinen förstör sig själv vid tidsgränsen och efter 10
-  minuters tystnad (`filmen/klipp-runpod.ts`). **Utskärningen** är version 4 (mjuk kant och skugga, inget skoglas vid
-  fingrarna); öppningsgivens 17 klipp är gjorda i den, de andra klippen har version 3.
+- **Klippen:** alla Viktors 239 klipp från kamera 4 finns i utskuren 4 (mjuk kant och skugga), gjorda 2026-12-03 på
+  en hyrd maskin (29 minuter, 0,23 USD): tom låda 2, kortborttagningen 3 med kortregeln. Maskinen förstör sig själv vid
+  tidsgränsen och efter 10 minuters tystnad (`filmen/klipp-runpod.ts`). Minen: ett leende som dockan håller genom hela
+  filmen kommer fram i Viktors film (film 11 i provet); grundminen i ankarbilderna är inte vald.
 - **Rycken i filmerna** kom av bildtakten: dockans film skickades i 30 bilder/s och Kling ger 24, så vart fjärde steg
   blev dubbelt. Standarden är nu 24 (`standarden/README.md`, Bildtakt; talen i skillen `runway`). **Nästa steg:** låt
   `personen/ny_dealer.py` (`filma_given`) spela in referensfilmen i 24, och lägg minen i dockans film och i texten.
