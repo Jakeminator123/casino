@@ -35,7 +35,7 @@ import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {mkdir, rename, rm, stat} from 'node:fs/promises';
 import path from 'node:path';
-import {registretsFil, type Klipp, type Rad} from '../lagret/filmregister.ts';
+import {liggandeKortTasBort, registretsFil, type Klipp, type Rad} from '../lagret/filmregister.ts';
 import {StoreError, readTextOrNull, replaceFileSync, withLock} from '../lagret/write-lock.ts';
 
 /** Repots rot: mappen ovanför den här filens (filmen/). */
@@ -90,8 +90,9 @@ export const EFTERARBETEN: Readonly<Record<string, Efterarbete>> = {
   'tom-slask': {version: 2, andelse: 'mp4', gor: medPython('tom-slask', 2)},
   // De liggande kort som inte hör till klippet tas bort, så att spelet lägger korten som ett lager
   // (filmen/efterarbete/utan-liggande-kort.py). Gäller så länge korten är i bilden; insamlingen vägrar verktyget, för hur
-  // den ska se ut är inte bestämt (ar_insamling där: rörelsen kort-in).
-  'utan-liggande-kort': {version: 3, andelse: 'mp4', gor: medPython('utan-liggande-kort', 3), galler: rad => rad.korten === 'i bilden' && !rad.rorelse.includes('kort-in')},
+  // den ska se ut är inte bestämt (ar_insamling där: rörelsen kort-in). Vilka rader det gäller säger registret
+  // (lagret/filmregister.ts liggandeKortTasBort), som också låter de liggande korten stå utanför klippens sekvenser.
+  'utan-liggande-kort': {version: 3, andelse: 'mp4', gor: medPython('utan-liggande-kort', 3), galler: liggandeKortTasBort},
   // Dealern och hans skugga med genomskinlighet, för scenens filmlager (filmen/efterarbete/lagg-pa-bord.ts --utskuren).
   // Verktyget stannar utan utfil när dealern får hål eller klippet inte går att läsa; felet blir radens skäl.
   utskuren: {version: 4, andelse: 'webm', forsteg: ['utan-liggande-kort'], gor: ({klipp, original, ut}) => verktygetsSvar('utskuren', 4, process.execPath,

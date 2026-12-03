@@ -15,7 +15,7 @@ import { FilmPlayer, type FilmPlayerHandle } from "../player";
 import { ValKnappar, ValRad } from "../val/ValRad";
 import { INTE_AKTUELL } from "@/lib/valrad";
 import {
-  bordetsSkillnad, klippen, klippetsFilm, klippetsOm, lasRegistren, lasRegistret, medSekvens, ordnaSekvenser, registretsNamn,
+  klippen, klippetsFilm, klippetsOm, lasRegistren, lasRegistret, medSekvens, ordnaSekvenser, registretsNamn, sekvensernasNoter,
   sekvensNamn, sparaKlippval, tagningen, utanFilm, type Filmregistret, type KlippRad, type RegistretIListan, type SekvensRad,
 } from "@/lib/klippval";
 
@@ -171,7 +171,7 @@ export function Klippval({ params, satt, round, retry, stadier }: {
 
   const visat = registret && registret.person === person && registret.kamera === kamera ? registret : null;
   const { attValja, ettKlipp } = useMemo(() => ordnaSekvenser(visat?.sekvenser ?? []), [visat]);
-  const bord = useMemo(() => bordetsSkillnad(visat?.sekvenser ?? []), [visat]);
+  const bord = useMemo(() => sekvensernasNoter(visat?.sekvenser ?? []), [visat]);
   const oppen = params.get("ettklipp") === "1";
   const sidor = Math.max(1, Math.ceil(ettKlipp.length / PER_SIDA));
   const sida = Math.max(1, Math.min(sidor, Math.trunc(Number(params.get("klippsida")) || 1)));

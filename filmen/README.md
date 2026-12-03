@@ -107,12 +107,18 @@ saldot (de två sista gratis).
 `bibliotek/<person>/<kamera>.json` är biblioteket över en persons filmer från en kamera, med personen och kameran som
 `../personen/korningar/` och klippen heter dem (`viktor-berg`, `plats4`), en registerrad per textrad. En rad är ett
 **original** (en betald film från Runway: filen, dess sha256, liggarens order, krediterna, dockinspelningen och tagningen
-den gjordes efter, bildtakten), en **ankarbild** (en betald bild för ett ankare, med bordets läge) eller ett **klipp** (en
+den gjordes efter, bildtakten, och filmens klass: `modell`, `hojd` och `styrd`, det vill säga vilken modell, hur många
+bildpunkter hög, och om dockans film styrde rörelsen eller bara ankarbilderna), en **ankarbild** (en betald bild för ett ankare, med bordets läge) eller ett **klipp** (en
 bit av ett original: hur det skrivs i rörelseschemat, `GIV A2M>A3P4C1`, bordet i bilden före och efter, originalets och
 dockans rutor, rörelsefilen och dess märke, grannen när skarven bara håller mot just den, efterarbetet, och hans val:
 förvalet är klippet som spelas för sin sekvens, en variant är en alternativ tagning som sparas, bort är ett klipp han
 har valt bort (det spelas aldrig, men raden står kvar), och ingen städning tar ett förval eller en variant
-(`valjKlipp` skriver valet, och `sekvenser` ger klippen per sekvens). Originalen
+(`valjKlipp` skriver valet, och `sekvenser` ger klippen per sekvens). En **sekvens** är det som måste vara lika för att
+två klipp ska gå att byta mot varandra (`sekvensAv`): hur klippet skrivs, det filmen själv visar utöver det (ett kort
+klippet lägger som skrivningen inte nämner, korten i slasken, markerna) och filmens klass. Kort som bara ligger på
+bordet hör inte dit, för filmen spelas utan dem (`utan-liggande-kort`); bara i insamlingen, där korten är kvar i
+filmen, hör hela bordet före till sekvensen. En film av en annan klass (4K, en annan modell, utan dockans film) blir
+därför aldrig variant till ett klipp i den vanliga klassen (Jakob 2026-12-03). Originalen
 och ankarbilderna ligger i Git i `bibliotek/<person>/<kamera>/`, en fil per rad med radens id som namn: de är betalda
 och går inte att göra om. Hans omdöme står som numret på hans anteckning. Läs registret med
 `lasFilmregister(person, kamera)` i `../lagret/filmregister.ts`, som också säger om varje klipp är aktuellt (rörelsen är

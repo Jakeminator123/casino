@@ -2,7 +2,8 @@
 // av förval, varianter och det som är bort. Formerna är svaren från GET /api/filmregister och GET och POST
 // /api/filmregister/<person>/<kamera> (studion/server/film-routes.ts). Här står det sidan räknar: ordningen (sekvenserna
 // med något att välja mellan först), hur en sekvens skrivs (stadiet och ankarena som Kartas andra vyer skriver en rörelse),
-// vad som skiljer två sekvenser med samma skrivning (bordet före, kort), vad en rad säger om ett klipp (vad som skiljer två
+// vad som skiljer två sekvenser med samma skrivning (det filmen själv visar, bordet före där korten är kvar i filmen, och
+// filmens klass när registret har flera), vad en rad säger om ett klipp (vad som skiljer två
 // tagningar av samma sekvens: rörelsen, annars filmen de är skurna ur; och varför ett klipp inte har någon film), och
 // läsningen och sparandet. Raden med de tre valen är lib/valrad.ts. Ren kod utom läsningen och sparandet, ingen DOM.
 import type { Filmregistret, KlippRad, RegistretIListan, SekvensRad, Valt } from "../../server/film-routes.ts";
@@ -43,14 +44,21 @@ export function sekvensNamn(skrivs: string, stadier: readonly { id: string; namn
 }
 
 // ── Bordet före ─────────────────────────────────────────────────────────────
-/** Bordet vid sekvensens första ruta, läst ur dess nyckel (lagret/filmregister.ts sekvensAv); null när korten är ett lager. */
+/**
+ * Bordet vid sekvensens första ruta, där det hör till sekvensen: de liggande korten är kvar i filmen (insamlingen). null när
+ * korten är ett lager eller tas bort ur filmen av efterarbetet; då är alla tagningar av rörelsen samma sekvens
+ * (lagret/filmregister.ts sekvensAv, egetAv).
+ */
 export type BordFore = { filten: string[]; hand: number; slask: number; rygg: string[]; marker: string | null };
-export function bordetFore(s: Pick<SekvensRad, "sekvens" | "skrivs">): BordFore | null {
-  if (!s.sekvens.startsWith(`${s.skrivs} | `)) return null;
-  const [filten = "", ...resten] = s.sekvens.slice(s.skrivs.length + 3).split(" | ");
-  const del = (ord: string) => resten.find((r) => r.startsWith(`${ord} `))?.slice(ord.length + 1) ?? null;
-  const lista = (t: string | null) => (t ?? "").split(" ").filter(Boolean);
-  return { filten: lista(filten), hand: Number(del("hand") ?? 0), slask: Number(del("slask") ?? 0), rygg: lista(del("rygg")), marker: del("marker") };
+export function bordetFore(s: Pick<SekvensRad, "eget">): BordFore | null {
+  const b = s.eget?.fore;
+  return b ? { filten: [...b.paFilten].sort(), hand: b.iHanden, slask: b.iSlasken, rygg: [...(b.kortMedRyggUpp ?? [])].sort(), marker: b.treMarker ?? null } : null;
+}
+/** Det filmen själv visar utöver skrivningen, där de liggande korten är borta: kort klippet lägger, och korten i slasken. */
+export function sekvensensEget(s: Pick<SekvensRad, "eget">): string | null {
+  const e = s.eget;
+  if (!e || e.fore) return null;
+  return [e.lagger.length ? `lägger ${e.lagger.map(kortplatsOrd).join(" och ")}` : null, e.slask ? `${e.slask} i slasken` : null].filter(Boolean).join(", ") || null;
 }
 
 const MATT: { ord: (b: BordFore) => string }[] = [
@@ -66,14 +74,16 @@ const KORT_VID_NAMN = 3;
 /**
  * Det som skiljer sekvenser med samma skrivning åt, kort, per sekvensens nyckel: de få mått på bordet före som behövs för att
  * skilja dem ("6 kort på filten", "16 i slasken"); är några ändå lika, korten på filten som de andra inte har ("med plats 4,
- * kort 3"). En sekvens vars skrivning är ensam, eller vars kort är ett lager, får inget.
+ * kort 3"). En sekvens vars skrivning är ensam, eller vars kort är ett lager, får inget. Där de liggande korten är borta ur
+ * filmen står i stället det klippet själv visar (sekvensensEget: "lägger dealerns kort 3", "16 i slasken").
  */
-export function bordetsSkillnad(sekvenser: readonly Pick<SekvensRad, "sekvens" | "skrivs">[]): Map<string, string> {
+export function bordetsSkillnad(sekvenser: readonly Pick<SekvensRad, "sekvens" | "skrivs" | "eget">[]): Map<string, string> {
   const ut = new Map<string, string>();
   const perSkrivs = new Map<string, { sekvens: string; bord: BordFore }[]>();
   for (const s of sekvenser) {
-    const bord = bordetFore(s);
+    const bord = bordetFore(s), eget = sekvensensEget(s);
     if (bord) perSkrivs.set(s.skrivs, [...(perSkrivs.get(s.skrivs) ?? []), { sekvens: s.sekvens, bord }]);
+    else if (eget) ut.set(s.sekvens, eget);
   }
   for (const grupp of perSkrivs.values()) {
     if (grupp.length < 2) continue;
@@ -106,8 +116,28 @@ const klippetsLangd = (k: Pick<KlippRad, "antal" | "fps">) => (k.antal && k.fps 
 export function klippetsOm(k: Pick<KlippRad, "kalla" | "antal" | "fps">): string {
   return [k.kalla ? KALLOR[k.kalla] : null, klippetsLangd(k)].filter(Boolean).join(" · ");
 }
-/** Filmen raden spelar: den skurna filen, annars det rena snittet; null när ingen fil ligger där. */
-export const klippetsFilm = (k: Pick<KlippRad, "skuren" | "snitt">): string | null => k.skuren ?? k.snitt;
+/**
+ * Filmen raden spelar: klippet utan de liggande korten när det finns (så spelas det, med korten som ett lager, och så går
+ * två tagningar från olika bord att jämföra), annars den skurna filen, annars det rena snittet; null när ingen fil ligger där.
+ */
+export const klippetsFilm = (k: Pick<KlippRad, "skuren" | "snitt" | "utanKort">): string | null => k.utanKort ?? k.skuren ?? k.snitt;
+/**
+ * Filmens klass per sekvensens nyckel ("klingO3_4k · 2160p · ankarbilder"), bara när registret har fler än en: klipp av olika
+ * klass är aldrig varianter av varandra (Jakob 2026-12-03), och med en enda klass säger den inget.
+ */
+export function klassernasSkillnad(sekvenser: readonly Pick<SekvensRad, "sekvens" | "klass">[]): Map<string, string> {
+  if (new Set(sekvenser.map((s) => s.klass ?? "")).size < 2) return new Map();
+  return new Map(sekvenser.map((s) => [s.sekvens, s.klass ?? "okänd film"]));
+}
+/** Raden bredvid en sekvens namn, per nyckel: det som skiljer den från de andra med samma skrivning (bordetsSkillnad), och filmens klass när registret har flera. */
+export function sekvensernasNoter(sekvenser: readonly Pick<SekvensRad, "sekvens" | "skrivs" | "eget" | "klass">[]): Map<string, string> {
+  const bord = bordetsSkillnad(sekvenser), klass = klassernasSkillnad(sekvenser), ut = new Map<string, string>();
+  for (const s of sekvenser) {
+    const text = [bord.get(s.sekvens), klass.get(s.sekvens)].filter(Boolean).join(" · ");
+    if (text) ut.set(s.sekvens, text);
+  }
+  return ut;
+}
 /** Det rutan säger när ingen film ligger där: väntar klippet på sitt efterarbete, eller är det bara inte skuret. */
 export const utanFilm = (k: Pick<KlippRad, "saknas">): string => (k.saknas === "efterarbete" ? "Väntar på efterarbetet" : "Inte skuret än");
 

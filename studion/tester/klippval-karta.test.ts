@@ -4,16 +4,24 @@
 // (studion/sidor/lib/klippval.ts och lib/valrad.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bordetFore, bordetsSkillnad, klippen, klippetsFilm, klippetsOm, medSekvens, ordnaSekvenser, registretsNamn, sekvensNamn, sparaKlippval, tagningen, urFilmen, utanFilm, type KlippRad, type SekvensRad} from '../sidor/lib/klippval.ts';
+import {bordetFore, bordetsSkillnad, klassernasSkillnad, klippen, klippetsFilm, klippetsOm, medSekvens, ordnaSekvenser, registretsNamn, sekvensNamn, sekvensensEget, sekvensernasNoter, sparaKlippval, tagningen, urFilmen, utanFilm, type KlippRad, type SekvensRad} from '../sidor/lib/klippval.ts';
 import {INTE_AKTUELL, VAL_ORD, nastaVal, radensVisning} from '../sidor/lib/valrad.ts';
 
 const klipp = (id: string, o: Partial<KlippRad> = {}): KlippRad => ({
   id, kalla: null, val: null, aktuell: true, rorelse: 'lyft-viktor-till-skon', rorelsensNamn: 'Ur vilan till skon: egen', original: 'runda', ur: 'rundan med 56 kort, del 2',
-  rutor: [0, 23], fps: 24, antal: 24, efterarbete: null, bundenTill: null, omdome: null, skuren: null, snitt: null, saknas: 'snitt', ...o,
+  rutor: [0, 23], fps: 24, antal: 24, efterarbete: null, bundenTill: null, omdome: null, skuren: null, snitt: null, utanKort: null, saknas: 'snitt', ...o,
 });
-const sekvens = (skrivs: string, bord: string | null, o: Partial<SekvensRad> = {}): SekvensRad => ({
-  sekvens: bord === null ? skrivs : `${skrivs} | ${bord}`, skrivs, forval: null, varianter: [], bort: [], oklassade: [], ...o,
-});
+/**
+ * En sekvens där de liggande korten är kvar i filmen (insamlingen): bordet före hör till den. bord som nyckeln skriver det
+ * ("D.C1 D.C2 | hand 0 | slask 7 | rygg D.C2"); null: korten är ett lager eller borta ur filmen, och bordet hör inte dit.
+ */
+const sekvens = (skrivs: string, bord: string | null, o: Partial<SekvensRad> = {}): SekvensRad => {
+  const [filten = '', ...resten] = (bord ?? '').split(' | ');
+  const del = (ord: string) => resten.find(r => r.startsWith(`${ord} `))?.slice(ord.length + 1) ?? null, lista = (t: string | null) => (t ?? '').split(' ').filter(Boolean);
+  const fore = bord === null ? null : {paFilten: lista(filten), iHanden: Number(del('hand') ?? 0), iSlasken: Number(del('slask') ?? 0),
+    ...(del('rygg') ? {kortMedRyggUpp: lista(del('rygg'))} : {}), ...(del('marker') ? {treMarker: del('marker')!} : {})};
+  return {sekvens: bord === null ? skrivs : `${skrivs} | ${bord}`, skrivs, klass: null, eget: {lagger: [], slask: 0, marker: null, fore}, forval: null, varianter: [], bort: [], oklassade: [], ...o};
+};
 
 test('sekvenserna med något att välja mellan står först, sedan de med ett klipp, i registrets ordning', () => {
   const a = sekvens('VILA A1>A1', ' | hand 0 | slask 7', {oklassade: [klipp('x/1')]});
@@ -80,11 +88,32 @@ test('två sekvenser med samma skrivning skiljs åt av bordet före, kort; en en
   assert.equal(t.get(p3.sekvens), '1 kort på filten');
 });
 
+test('där de liggande korten är borta ur filmen säger raden bara det klippet själv visar, och filmens klass när registret har flera', () => {
+  const eget = (skrivs: string, e: Partial<SekvensRad['eget']>, klass: string | null = null): SekvensRad =>
+    ({...sekvens(skrivs, null), sekvens: [skrivs, ...(e.lagger?.length ? [`lägger ${e.lagger.join(' ')}`] : []), ...(e.slask ? [`slask ${e.slask}`] : []), ...(klass ? [`klass ${klass}`] : [])].join(' | '),
+      klass, eget: {lagger: [], slask: 0, marker: null, fore: null, ...e}});
+  // Nitton tagningar av vägen till skon, från bord med olika många kort, är en sekvens utan något att säga om bordet.
+  const redo = eget('REDO A1>A2.3', {}), c3 = eget('GIV A2.3>A2.3', {lagger: ['D.C3']}), c4 = eget('GIV A2.3>A2.3', {lagger: ['D.C4']}), full = eget('VILA A1S>A1', {slask: 16});
+  assert.equal(bordetFore(redo), null);
+  assert.equal(sekvensensEget(redo), null);
+  const s = sekvensernasNoter([redo, c3, c4, full]);
+  assert.deepEqual([s.has(redo.sekvens), s.get(c3.sekvens), s.get(c4.sekvens), s.get(full.sekvens)], [false, 'lägger dealerns kort 3', 'lägger dealerns kort 4', '16 i slasken']);
+  assert.equal(klassernasSkillnad([redo, c3]).size, 0, 'en enda klass säger inget');
+  // En film i 4K ur enbart ankarbilder är en egen sekvens, märkt med sin klass, bredvid den vanliga.
+  const vanlig = eget('REDO A1>A2.3', {}, 'kling_4 · 720p · dockans film'), fyrak = eget('REDO A1>A2.3', {}, 'klingO3_4k · 2160p · ankarbilder'), okand = eget('GIV A2.3>A2M', {});
+  assert.notEqual(vanlig.sekvens, fyrak.sekvens);
+  const k = sekvensernasNoter([vanlig, fyrak, c3, okand]);
+  assert.deepEqual([k.get(vanlig.sekvens), k.get(fyrak.sekvens), k.get(c3.sekvens), k.get(okand.sekvens)],
+    ['kling_4 · 720p · dockans film', 'klingO3_4k · 2160p · ankarbilder', 'lägger dealerns kort 3 · okänd film', 'okänd film']);
+});
+
 test('raden säger källan och längden, spelar den skurna filen och annars snittet', () => {
   assert.equal(klippetsOm(klipp('a', {kalla: 'danilo', antal: 31, fps: 24})), 'Danilo · 1,3 s');
   assert.equal(klippetsOm(klipp('a', {antal: null})), '');
   assert.equal(klippetsFilm(klipp('a', {skuren: '/filmen/klipp/v/p/a--tom-slask.mp4', snitt: '/filmen/klipp/v/p/a.mp4'})), '/filmen/klipp/v/p/a--tom-slask.mp4');
   assert.equal(klippetsFilm(klipp('a', {snitt: '/filmen/klipp/v/p/a.mp4'})), '/filmen/klipp/v/p/a.mp4');
+  assert.equal(klippetsFilm(klipp('a', {utanKort: '/filmen/klipp/v/p/a.utan-liggande-kort-3.mp4', skuren: '/filmen/klipp/v/p/a.mp4', snitt: '/filmen/klipp/v/p/a.mp4'})), '/filmen/klipp/v/p/a.utan-liggande-kort-3.mp4',
+    'klippet utan de liggande korten går före: så spelas det');
   assert.equal(klippetsFilm(klipp('a')), null);
   assert.equal(registretsNamn({person: 'viktor-berg', kamera: 'plats4'}), 'Viktor Berg, kamera 4');
 });

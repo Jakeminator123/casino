@@ -26,8 +26,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 10. **Filmen av livebordet finns på en enda disk.** En kopia på en yttre disk görs på ditt ord (den får inte ut på nätet).
 11. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
     bild, och Veo 3.1 Fast i två rader, med ljud 15 och utan 10.
-12. **Hyrd maskin (RunPod):** ska alla klipp göras om i utskuren 4 där (cirka 0,3 USD), och vill du ha timtaket 2 USD
-    (i dag 0,60)? Och för mätningen: får rutor ur filmen av Danilo och Frasse skickas dit, för bättre djup?
+12. **Hyrd maskin (RunPod):** ska alla klipp göras om i utskuren 4 där (cirka 0,3 USD)? Av och på och timtaket sätter du
+    själv i `filmen/fullmakt.json` (`runpod`: `enabled`, `maxPerHour`, i dag 0,75 USD). Och för mätningen: får rutor ur
+    filmen av Danilo och Frasse skickas dit, för bättre djup?
 13. **Vercel:** kopian där visar den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien.
 14. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
 
@@ -38,14 +39,14 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   vändningen som förut. Kvar: fler givar, dealerns egna kort och vändningen (samma fel), och att ta om grunddockans
   ankare och filmer när handen är vald.
 - **Klippen:** alla Viktors 233 klipp från kamera 4 gjordes 2026-12-03 på en hyrd maskin (46 minuter, 0,31 USD): tom
-  låda 2, kortborttagningen 3 med kortregeln, utskuren 3. Maskinen förstör sig själv vid tidsgränsen och efter 30
+  låda 2, kortborttagningen 3 med kortregeln, utskuren 3. Maskinen förstör sig själv vid tidsgränsen och efter 10
   minuters tystnad (`filmen/klipp-runpod.ts`). **Utskärningen** är version 4 (mjuk kant och skugga, inget skoglas vid
   fingrarna); öppningsgiven görs om med den: `node filmen/klipp.ts viktor-berg plats4 <id …> --variant utskuren
   --spellista oppningsgiv-16-kort`.
 - **Filmer ur enbart ankarbilder** (utan dockans film) ger rätt början och slut men modellens egen väg emellan: kedjan
   till plats 4 (film 20 och 21 i provet `viktor-ankarbilder-kamera4-20261202`, din Bra nr 363 och 364) och vilans
-  varianter. Nya givar beställs när handen är vald. En film av annan upplösning eller metod får aldrig bli variant bland
-  godkända klipp (ditt ord 2026-12-03): registret behöver ett fält för det; tills dess ligger sådana filmer bara i prov.
+  varianter. Nya givar beställs när handen är vald. En film av annan upplösning eller metod blir aldrig variant bland
+  godkända klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell, upplösning, med eller utan dockans film).
 - **Spelets ordnare för film** (steg 4 i `PROJEKTET.md`), inte påbörjad: från spelets händelser (GIV P4, GIV D,
   SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA) till en väg genom ankarena och de klipp som täcker den, med vad som
   saknas i ord. Viktors register räcker till öppningsgiv, pekningar, vändning, marker och insamling. Det saknar en
@@ -55,11 +56,12 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   nycklar som skärningen godtar: `node filmen/klipp.ts viktor-berg plats4 --laget` sa 2026-12-03 att 233 av 233 är
   färdiga som de är, och med `--variant utskuren` att bara sista steget ska göras om, eftersom utskärningen blev
   version 4 efter körningen. Engångskommandot för handgjorda klipp behövs därmed inte. Kvar: `-bf 0` i snittet och
-  förlustfria mellansteg som inte sparas; äldre filer med version 1 eller 2 i namnet i klippmappen får gå; klipp över flera steg i
-  registret; kedjans två filmer och de nya ankarbilderna in i biblioteket när du har bedömt dem; och städningen av
-  `dockan/inspelningar/` när kvällens inspelningar är klara (en variant och det ett prov visar tas aldrig).
-- **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. Kvar: samma tre val för dockans rörelser
-  och inspelningar (raden är byggd för det).
+  förlustfria mellansteg som inte sparas; de 34 utskurna filerna med version 1 och 2 i klippmappen går när spellistan
+  pekar på version 4; klipp över flera steg i registret (kedjans filmer, din Bra, ligger i provet tills dess); och
+  städningen av `dockan/inspelningar/` (en variant och det ett prov visar tas aldrig).
+- **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. En rörelse är en rad vad som än låg på
+  bordet (19 tagningar av vägen till skon, 15 av handbytet), för klippen spelas utan de liggande korten; inget är valt
+  än. Kvar: samma tre val för dockans rörelser och inspelningar (raden är byggd för det).
 - **Ljuset:** dockstudions lampor är grundljuset (`standarden/standard.ts`), som scenen lyser bordet med; varje rum har ett
   ljusmanifest (`scenen/rum.json`, `scenen/rumsljus.ts`), dockstudion filmar i ett rums ljus med `?ljus=<rum>`, och scenens
   reglage "Rummet efter dealern" följer ljuset mätt på Viktor (`scenen/dealerns-ljus.json`, förval 0). Kvar: scenen lyser
@@ -75,7 +77,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Smårörelserna** (andning, överkropp, huvud, fri hand, blinkningar) är ett lager för alla dockor och rörelser.
 - **Kortregeln:** ett kort ligger kvar i filmen tills handen har nått nästa ankare; därefter ritar spelet det. Vilka
   kort varje rörelses film visar står i `standarden/MATT.md` ("Så skrivs varje rörelse, och korten filmen visar").
-- **Viktors filmer från kamera 4:** 18 betalda original och 8 ankarbilder i Git, 233 klipp i registret. Viktor spelar
+- **Viktors filmer från kamera 4:** 18 betalda original och 12 ankarbilder i Git (de fyra nya för vilan, skon,
+  handbytet och kort 1 på plats 4 har din Bra, nr 366–369), 233 klipp i registret. Viktor spelar
   öppningsgiven i scenen: `http://127.0.0.1:4319/scenen/?dealer=viktor-berg&sekvens=oppningsgiv-16-kort`.
 - **Scenen:** skon och lådan ur Dockans modell med klar akryl, och ytan "Skannat material" (CC0 ur Poly Haven och
   ambientCG: filt, läder, trä, mässingsfärgad metall) att pröva: `http://127.0.0.1:4319/scenen/?surface=skannat`.

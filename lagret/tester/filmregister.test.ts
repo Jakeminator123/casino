@@ -10,7 +10,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {rorelsensMarke} from '../../dockan/editor/tagning.ts';
-import {allaFilmregister, arAktuell, katalogAv, lasFilmregister, lasKatalog, provaRegister, registretsFil, sekvensAv, sekvenser, skrivFilmregister, skrivsFel, somText, valjKlipp, type Register} from '../filmregister.ts';
+import {allaFilmregister, arAktuell, katalogAv, klassAv, lasFilmregister, lasKatalog, provaRegister, registretsFil, sekvensAv, sekvenser, skrivFilmregister, skrivsFel, somText, valjKlipp, type Register} from '../filmregister.ts';
 import {CASINO, anvandningAv, pekarTexter} from '../karta.ts';
 import {fraga} from '../radera.ts';
 import {StoreError} from '../write-lock.ts';
@@ -175,11 +175,38 @@ test('the writer writes the whole text under the lock, refuses a register that d
 });
 
 test('his choice stands on the clip: one förval per sekvens, a variant is kept, and a new förval makes the old one a variant', async (t) => {
-  // The sekvens is how the clip is written, and with the cards in the picture also the table before it.
+  // The sekvens is how the clip is written, what its film shows that the writing does not say, and the film's class.
   const r = giltigt();
+  type K = Parameters<typeof sekvensAv>[0];
+  const hem = rad(r, 'film-1/hem-till-bytet') as never as K, upptag = rad(r, 'film-1/upptag-d') as never as K;
   assert.equal(sekvensAv(rad(r, 'film-1/i-lagret') as never), 'REDO A1>A2.3', 'cards as a layer: the writing is the whole sekvens');
-  assert.notEqual(sekvensAv(rad(r, 'film-1/hem-till-bytet') as never), sekvensAv({...(rad(r, 'film-1/hem-till-bytet') as never as {skrivs: string; korten: 'i bilden'}), fore: bord(['P4.C1', 'P6.C1'])}),
-    'the same writing from another table is another sekvens');
+  assert.equal(sekvensAv(hem), 'TILLBAKA A3P4C1>A2M');
+  assert.equal(sekvensAv({...hem, fore: bord(['P4.C1', 'P6.C1']), efter: bord(['P4.C1', 'P6.C1'], 1)}), sekvensAv(hem),
+    'cards that only lie there are taken out of the film by the after-work: the same writing from another table is the same sekvens');
+  assert.notEqual(sekvensAv({...upptag, fore: bord(['D.C1', 'D.C2'])}), sekvensAv(upptag), 'the collection keeps its cards in the film: another table is another sekvens');
+  assert.equal(sekvensAv({...hem, skrivs: 'GIV A2.3>A2.3', fore: bord(['P4.C1']), efter: bord(['P4.C1', 'D.C3'])}), 'GIV A2.3>A2.3 | lägger D.C3', 'a card the clip lays that the writing does not name');
+  assert.equal(sekvensAv({...hem, skrivs: 'GIV A2M>A3P4C2', fore: bord(['P4.C1'], 1), efter: bord(['P4.C1', 'P4.C2'])}), 'GIV A2M>A3P4C2', 'the card the writing names is said by it');
+  assert.equal(sekvensAv({...hem, fore: bord(['P4.C1'], 0, 16)}), 'TILLBAKA A3P4C1>A2M | slask 16', 'the pile in the tray stays in the film');
+  assert.equal(sekvensAv(rad(r, 'film-1/marker') as never), 'AVSLUT P4 ut A1>A1 | marker brickan', 'and so do the chips');
+  // The class: the film's model, height and what steered it. Clips of films of different classes are never each other's variants.
+  assert.equal(klassAv({modell: 'kling_4', hojd: 720, styrd: 'dockans-film'}), 'kling_4 · 720p · dockans film');
+  assert.equal(klassAv({modell: 'klingO3_4k', hojd: 2160, styrd: 'ankarbilder'}), 'klingO3_4k · 2160p · ankarbilder');
+  assert.equal(klassAv({modell: 'kling_4', hojd: 720}), null, 'a film that does not say all three has no class');
+  assert.equal(sekvensAv(hem, 'klingO3_4k · 2160p · ankarbilder'), 'TILLBAKA A3P4C1>A2M | klass klingO3_4k · 2160p · ankarbilder');
+  {
+    const tva = giltigt();
+    Object.assign(rad(tva, 'film-1'), {modell: 'kling_4', hojd: 720, styrd: 'dockans-film'});
+    tva.rader.push({...rad(tva, 'film-1'), id: 'film-4k', sha256: SHA('d'), order: 'viktor-film-4k', modell: 'klingO3_4k', hojd: 2160, styrd: 'ankarbilder'} as never,
+      {...rad(tva, 'film-1/till-skon'), id: 'film-4k/till-skon', original: 'film-4k', val: 'forval'} as never);
+    rad(tva, 'film-1/till-skon').val = 'forval';
+    assert.deepEqual(provaRegister(tva, KATALOG), [], 'a förval in each class holds: they are two sekvenser');
+    const redon = sekvenser(tva.rader).filter(s => s.skrivs === 'REDO A1>A2.3');
+    assert.deepEqual(redon.map(s => [s.klass, s.forval?.id]), [['kling_4 · 720p · dockans film', 'film-1/till-skon'], ['klingO3_4k · 2160p · ankarbilder', 'film-4k/till-skon']]);
+    for (const [falt, varde, ord] of [['modell', 'kling 4', /modell ska vara Runways modell-id/], ['hojd', 0, /hojd ska vara filmens höjd/], ['styrd', 'text', /styrd ska vara dockans-film eller ankarbilder/]] as const) {
+      const fel = giltigt(); rad(fel, 'film-1')[falt] = varde;
+      assert.match(provaRegister(fel, KATALOG).join(' '), ord);
+    }
+  }
   // Two clips of one sekvens (cards as a layer in both): none chosen, then one förval and one variant.
   rad(r, 'film-1/till-skon').korten = 'lager'; delete rad(r, 'film-1/till-skon').fore; delete rad(r, 'film-1/till-skon').efter;
   const redo = () => sekvenser(r.rader).find(s => s.sekvens === 'REDO A1>A2.3')!;

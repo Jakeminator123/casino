@@ -131,7 +131,7 @@ test('GET gives the sekvenser in the register\'s order, with förval, variants a
   assert.deepEqual(ider(skon), ['film-1/till-skon', ['film-1/till-skon-3'], ['film-1/till-skon-2']]);
   assert.deepEqual(skon.forval, {id: 'film-1/till-skon', kalla: null, val: 'forval', aktuell: true, rorelse: EGEN, rorelsensNamn: 'Ur vilan till skon: egen',
     original: 'film-1', ur: 'film 1', rutor: [0, 24], fps: 24, antal: 25, efterarbete: null, bundenTill: null, omdome: [12],
-    skuren: '/filmen/klipp/viktor-berg/plats4/film-1--till-skon.mp4', snitt: '/filmen/klipp/viktor-berg/plats4/film-1--till-skon.mp4', saknas: null} satisfies KlippRad);
+    skuren: '/filmen/klipp/viktor-berg/plats4/film-1--till-skon.mp4', snitt: '/filmen/klipp/viktor-berg/plats4/film-1--till-skon.mp4', utanKort: null, saknas: null} satisfies KlippRad);
   const [tredje] = skon.varianter, [andra] = skon.oklassade;
   assert.deepEqual([tredje.val, tredje.aktuell, tredje.efterarbete, tredje.skuren, tredje.snitt, tredje.saknas], ['variant', true, {namn: 'tom-slask', version: 1},
     '/filmen/klipp/viktor-berg/plats4/film-1--till-skon-3.tom-slask-1.mp4', '/filmen/klipp/viktor-berg/plats4/film-1--till-skon-3.mp4', null], 'the cut with its aftertreatment, and the plain cut');
