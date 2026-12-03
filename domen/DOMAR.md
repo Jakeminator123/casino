@@ -25,6 +25,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   (2026-11-28, agentens läsning).
 - Bordet i Dockans vy är den enda standarden för 3D-vyer: samma bord överallt där något visas i 3D. Scenens eget bord
   och rum hör inte in i en film nu; de ska in "till något liknande" senare (2026-11-30).
+- Scenens bord är klätt i Skannat material 2, ullfilt, narvläder med söm, lackat trä och mässing: "Strålande. Alla bättre
+  material, hur får jag dem in i Scenen?" (2026-12-03, nr 417).
 
 ## Dockan
 

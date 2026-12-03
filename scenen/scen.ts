@@ -47,7 +47,8 @@ export const DEFAULTS: SceneState = {
   shadow: 1,
   focus: 'off', focusDistance: 1.5, tolerance: 0.4,
   fan: false, fanStrength: 0.16, fanPeriod: 5,
-  cups: true, base: 'column', surface: 'painted', roomLight: 1, tableSize: 1,
+  // surface: Skannat material 2 since 2026-12-03 (Jakob, nr 417: "Strålande. Alla bättre material, hur får jag dem in i Scenen?")
+  cups: true, base: 'column', surface: 'skannat-2', roomLight: 1, tableSize: 1,
   clock: false, dust: 0, flicker: false, flickerEvery: 20, flickerStrength: 0.6,
   filmBright: 1, filmWarm: 0, wrap: 0,
   roomShift: 'cut', roomShiftSeconds: 2.6,

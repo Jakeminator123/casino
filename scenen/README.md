@@ -115,7 +115,8 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   `transmission` ser bara det ogenomskinliga i samma scen (läst i three.js 0.180), och rummet och dealern ritas i egna
   lager: bakom den höga lådan och skons rygg hade den visat bildens nästan svarta grundfärg.
 - **Ytorna Skannat material och Skannat material 2** (`surface=skannat`, `surface=skannat-2`, en rad var i `SCANS` i
-  `bord.ts`): filt, läder, trä och borstad metall ur Poly Haven och ambientCG (CC0, `material.json` "scanned" säger vilken
+  `bord.ts`; Skannat material 2 är bordets förval sedan 2026-12-03, Jakobs "Strålande", nr 417, och de andra ytorna väljs
+  under Bord, Yta): filt, läder, trä och borstad metall ur Poly Haven och ambientCG (CC0, `material.json` "scanned" säger vilken
   yta som använder vad, kartorna i `media/materials/`). Filten ligger under trycket, så duk, filtfärg och tryck följer
   panelen; den ger lugg (normalkarta), fin ton och sheen i filtens färg. Rullen är läder med lätt clearcoat, sargen och
   foten lackat mahogny (4K), listen, fotens metall och mugghållarna borstad metall i mässingens färg; allt i rummets ljus och
