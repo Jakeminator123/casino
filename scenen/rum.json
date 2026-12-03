@@ -1028,23 +1028,28 @@
       "label": "3D-salong",
       "grundljus": {
         "namn": "3D-salong",
-        "om": "Uträknat ur rummets lampor. Huvudljuset faller bakifrån från bildens höger, 17° över horisonten, varmt (#ffbb70), och är 8 % av ljuset; resten kommer ovanifrån (#ffd1a2) och nedifrån (#e3be98). Hela ljuset är 1,00 av standardens.",
+        "om": "Uträknat ur rummets lampor. Huvudljuset faller bakifrån från bildens höger, 17° över horisonten, varmt (#ffbb70), och är 8 % av ljuset; resten kommer ovanifrån (#ffd1a2) och nedifrån (#e3be98). Hela ljuset är 0,78 av standardens.",
         "bild": null,
-        "niva": 1,
+        "niva": 0.78,
         "mittZ": -1.3575,
-        "himmel": {"himmel": 16765346, "mark": 14925464, "styrka": 2.626},
-        "omgivning": 0.3,
+        "himmel": {"himmel": 16765346, "mark": 14925464, "styrka": 2.049},
+        "omgivning": 0.234,
         "exponering": 0.7,
         "tak": {
           "fran": [0.8654, 0.5166, -2.6917],
           "mot": [0, 0, -1.2575],
-          "styrka": 3.176,
+          "styrka": 2.477,
           "vinkel": 1.15,
           "mjukhet": 1,
           "avtagande": 2,
           "farg": 16759664
         },
         "riktade": []
+      },
+      "dealern": {
+        "fram": [1.2, 0.8248, 0.5159],
+        "vanster": [1.602, 1.027, 0.5837],
+        "hoger": [1.602, 1.027, 0.5837]
       }
     },
     {
@@ -1052,23 +1057,28 @@
       "label": "Spelhall",
       "grundljus": {
         "namn": "Spelhall",
-        "om": "Uträknat ur skenet under taklamporna och framför automaterna. Huvudljuset faller bakifrån från bildens höger, 3° över horisonten, nästan vitt (#eceaff), och är 30 % av ljuset; resten kommer ovanifrån (#ffddd4) och nedifrån (#e7c9c3). Hela ljuset är 1,00 av standardens.",
+        "om": "Uträknat ur skenet under taklamporna och framför automaterna. Huvudljuset faller bakifrån från bildens höger, 3° över horisonten, nästan vitt (#eceaff), och är 30 % av ljuset; resten kommer ovanifrån (#ffddd4) och nedifrån (#e7c9c3). Hela ljuset är 0,78 av standardens.",
         "bild": null,
-        "niva": 1,
+        "niva": 0.78,
         "mittZ": -1.3575,
-        "himmel": {"himmel": 16768468, "mark": 15190467, "styrka": 1.785},
-        "omgivning": 0.3,
+        "himmel": {"himmel": 16768468, "mark": 15190467, "styrka": 1.392},
+        "omgivning": 0.234,
         "exponering": 0.7,
         "tak": {
           "fran": [1.3483, 0.1065, -2.3725],
           "mot": [0, 0, -1.2575],
-          "styrka": 7.905,
+          "styrka": 6.166,
           "vinkel": 1.15,
           "mjukhet": 1,
           "avtagande": 2,
           "farg": 15526655
         },
         "riktade": []
+      },
+      "dealern": {
+        "fram": [0.2814, 0.1658, 0.1597],
+        "vanster": [2.475, 1.613, 1.354],
+        "hoger": [1.908, 1.795, 2.121]
       }
     }
   ]

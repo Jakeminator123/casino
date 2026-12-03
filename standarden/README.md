@@ -9,7 +9,8 @@ standarden/
   space.ts        kortet (63 × 88 mm) och vektorerna
   standard.ts     STANDARD: det som allt som spelar in, redigerar och visar läser; kopierar inga mått. Där står också
                   grundljuset (GRUNDLJUS): dockstudions lampor, som dockan filmas i och scenen lyser bordet med, och
-                  dess form (Grundljus, lasGrundljus), som varje rums eget ljus har (../scenen/rum.json, grundljus)
+                  dess form (Grundljus, lasGrundljus), som varje rums eget ljus har (../scenen/rum.json, grundljus),
+                  och hur mycket ljus ett sådant ger dockan (medelljus: ett rums mot standardens är rummets nivå)
   kameror.ts      kamerorna: livebordets (mätt) och de sex vid spelarnas platser, räknade ur den
   matt.ts         skriver MATT.md ur källorna; `--kolla` säger om den stämmer, `--json` ger samma text som data
   MATT.md         utskriften av alla mått bredvid det som är mätt; ändras aldrig för hand

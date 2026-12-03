@@ -4,8 +4,8 @@
 // With focus on, they go through a full-size target and are blurred by their own distance from the focus.
 import * as T from 'three';
 import {aimCorrection, cloudLevel, filmToScene, flickerLevel, setupBets, setupCamera, setupSpots, viewFovDeg, type FilmCamera} from './geometri.ts';
-import {STANDARD} from '../standarden/standard.ts';
-import {createFilmLayers, createPlayers, lightOnDealer, placeFilmCamera, roomFromDealer, roomGlow, type FilmProblem, type MeasuredLight, type RoomFromDealer, type RoomGlow, type RoomMeasure} from './film.ts';
+import {STANDARD, type Grundljus} from '../standarden/standard.ts';
+import {createFilmLayers, createPlayers, lightLevel, lightOnDealer, pictureLevel, placeFilmCamera, roomFromDealer, roomGlow, type DealerLight, type FilmProblem, type MeasuredLight, type RoomFromDealer, type RoomGlow, type RoomMeasure} from './film.ts';
 import {baseLamps, createFanLight} from './ljus.ts';
 import {ROOM_VIEW, createRooms, roomFovDeg, type Panorama, type RoomId} from './rum.ts';
 import {CHANGE_FRAGMENT, SHIMMER_GLSL, readyFrom, retake, roomChange, shiftProgress, shimmerLevel} from './rumsbyte.ts';
@@ -29,7 +29,8 @@ export type SceneState = {
   // runway: the felt of a generated photograph of the table). lamp: share of the table's light from a lamp above the dealer (0 to 1).
   marks: string; cloth: TableCloth; lamp: number;
   // roomLife: films over the people of a panorama, where the room has them (ROOM_LIFE in rum.ts). dealerRoom: share of the
-  // panorama's light the film takes (0 to 1; lightOnDealer in film.ts).
+  // room's light the film takes, a panorama's or a built room's (0 to 1; lightOnDealer in film.ts). All of it from the start
+  // (Jakob 2026-12-03: the dealer's light follows the room he is put in); DEALER_LIGHT's bounds were tuned for all of it.
   roomLife: boolean; dealerRoom: number;
   // roomFromDealer: the other way round, share of the dealer's measured light the room and the table's lamps take (0 to 1;
   // roomFromDealer in film.ts, the light set with setDealerLight). 0, or no dealer with a measured light: nothing changes.
@@ -51,15 +52,17 @@ export const DEFAULTS: SceneState = {
   filmBright: 1, filmWarm: 0, wrap: 0,
   roomShift: 'cut', roomShiftSeconds: 2.6,
   marks: 'all', cloth: 'print', lamp: 0,
-  roomLife: false, dealerRoom: 0, roomFromDealer: 0,
+  roomLife: false, dealerRoom: 1, roomFromDealer: 0,
   smoke: 0,
   baseLight: true,
 };
 // rooms: the panorama rooms of the register (rum.json, readRegister in rum.ts); without it the first three, at urls.
+// builtLight, builtGlow: the built rooms' base lights by id and the light each gives the dealer's front and sides (the register's
+// builtRooms, rum.ts readRegister), which the dealer takes with dealerRoom; a built room without them leaves him as he is.
 // The scene is built at the live table (standarden/standard.ts): its own camera, picture, table, card places and bet marks.
 // onMissingRoom, onMissingPicture: a room's picture, or a picture of the table (its file), that cannot be read, for the page to say.
 // onFilmProblem: a clip of the dealer's film that cannot be played, or whose picture is not the camera's shape (film.ts FilmProblem).
-export type SceneData = {urls: {panorama: string; la: string; skog: string}; rooms?: Panorama[]; onChange: () => void; onMissingRoom: (room: RoomId) => void; onMissingPicture?: (file: string) => void;
+export type SceneData = {urls: {panorama: string; la: string; skog: string}; rooms?: Panorama[]; builtLight?: Readonly<Record<string, Grundljus>>; builtGlow?: Readonly<Record<string, RoomGlow>>; onChange: () => void; onMissingRoom: (room: RoomId) => void; onMissingPicture?: (file: string) => void;
   onFilmProblem?: (path: string, problem: FilmProblem) => void};
 
 // The film frame the cameras start with, before the scene is built under its film camera (rebuild): the live table's.
@@ -360,13 +363,19 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
         const source = new T.CanvasTexture(picture); source.colorSpace = T.SRGBColorSpace; source.mapping = T.EquirectangularReflectionMapping; litMap = pmrem.fromEquirectangular(source); source.dispose(); } }
     table.setEnvironment(litMap?.texture ?? null, ROOM_TURN + (look.panoramaTurn + room.turn) * RAD, state.roomLight, litMap ? litLevel * room.exposure * look.exposure : undefined);
   }
-  // With dealerRoom the film takes the light of the room that is showing (lightOnDealer in film.ts): the room's
-  // panorama read small once per picture, and its light on the dealer's front and sides worked out again when the room turns. A
-  // built room has no panorama and leaves the film as it is. Nothing is touched while the key is 0 and was 0 the frame before.
+  // With dealerRoom the film takes the light of the room that is showing (lightOnDealer in film.ts). A panorama room's: its
+  // picture read small once, and its light on the dealer's front and sides worked out again when the room turns (roomGlow), at
+  // the level the picture gives at the exposure it is shown at (pictureLevel). A built room's: its light on the dealer in the
+  // register (data.builtGlow), at the level of its base light changed with the room's exposure (data.builtLight, lightLevel).
+  // `exposure` is what the room is shown at, its own exposure included. Nothing is touched while the key is 0 and was 0 the
+  // frame before.
   const GLOW = 128; let glowPixels: {uuid: string; data: Uint8ClampedArray} | null = null, glow: {key: string; value: RoomGlow | null} = {key: '', value: null}, dealerLit = false;
+  let onDealer: DealerLight = lightOnDealer(null, 0, 1);
   function dealerLight(look: Look, exposure: number) {
     if (!(state.dealerRoom > 0) && !dealerLit) return; dealerLit = state.dealerRoom > 0;
-    const room = rooms.rooms[look.room], map = dealerLit && room.follow ? ((room.group as T.Mesh).material as T.MeshBasicMaterial | undefined)?.map ?? null : null, image = map?.image as HTMLImageElement | undefined;
+    const room = rooms.rooms[look.room], amount = dealerLit ? state.dealerRoom : 0;
+    if (!room.follow) { const own = data.builtLight?.[look.room], lit = data.builtGlow?.[look.room]; film.setRoomLight(onDealer = lightOnDealer(own && lit ? lit : null, amount, own ? lightLevel(own, exposure / room.exposure) : 1)); return; }
+    const map = dealerLit ? ((room.group as T.Mesh).material as T.MeshBasicMaterial | undefined)?.map ?? null : null, image = map?.image as HTMLImageElement | undefined;
     let value: RoomGlow | null = null;
     if (map && image && image.width > 0) {
       const read = () => { const c = document.createElement('canvas'); c.width = GLOW; c.height = GLOW / 2; const g = c.getContext('2d', {willReadFrequently: true})!; g.imageSmoothingQuality = 'high'; g.drawImage(image, 0, 0, c.width, c.height); return {uuid: map.uuid, data: g.getImageData(0, 0, c.width, c.height).data}; };
@@ -374,7 +383,7 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
       const key = `${map.uuid}:${look.panoramaTurn}`; if (glow.key !== key) glow = {key, value: roomGlow(pixels.data, GLOW, GLOW / 2, (look.panoramaTurn + room.turn) * RAD, room.mirror)};
       value = glow.value;
     }
-    film.setRoomLight(lightOnDealer(value, dealerLit ? state.dealerRoom : 0, exposure));
+    film.setRoomLight(onDealer = lightOnDealer(value, amount, value ? pictureLevel(value, exposure) : 1));
   }
 
   // ---- the dealer's light on the room (roomFromDealer in film.ts) ------------------------------------------------------------
@@ -468,6 +477,8 @@ export function createScene(canvas: HTMLCanvasElement, host: HTMLElement, data: 
     setDealerLight(light: MeasuredLight | null) { if (gone) return; measured = light; probeKey = ''; },
     /** The dealer's light on the room as last drawn: what is measured of him and of the room, and what the room and the lamps are multiplied by. */
     get lightFromDealer() { return {light: measured, room: roomMeasure, applied: fromDealer}; },
+    /** The room's light on the dealer as last drawn (dealerRoom, film.ts lightOnDealer): what the film is multiplied by. */
+    get lightOnDealer() { return onDealer; },
     // ---- for a page that lays props on the table (sko-och-lada.ts): they are built at the dealer's edge.
     lit: light.hook, // a prop's materials go through this, or focus and the fan's shade pass them by
     addProp(prop: Prop) { if (gone) return () => {}; props.push(prop); fg.add(prop.group); if (built) prop.build(edgeZ); return () => { const i = props.indexOf(prop); if (i >= 0) props.splice(i, 1); fg.remove(prop.group); }; },

@@ -26,7 +26,7 @@ scenen/
   tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet och kortplatserna),
                      filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan; kontrollplattans vägar
                      prövas i ../studion/tester/klipp.test.ts), rumsljus.test.ts
-                     (rummens grundljus), dealerns-ljus.test.ts (mätningen av dealern och vad rummet tar av den),
+                     (rummens grundljus och rummets ljus på dealern), dealerns-ljus.test.ts (mätningen av dealern och vad rummet tar av den),
                      skannat.test.ts (ytan Skannat material och dess register, Dockans sko och låda)
 ```
 
@@ -48,8 +48,20 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   standardens gånger den nivå filmlagret ger dealern i rummet; de byggda rummens ur deras lampor. `om` säger det i ord.
   Verktyget görs om när en bild byts (ljuset nämner sin bilds SHA-256 i `bild`, och `rumsljus.test.ts` säger till) eller
   ett byggt rums lampor ändras; `--kolla` säger om registret stämmer. Dockstudion filmar i ett rums ljus med `?ljus=<rum>`
-  (`../dockan/`). Scenen får ljuset med rummet ur `readRegister` (`grundljus`, och `builtLight` för de byggda) men lyser
-  ännu bordet med standardens.
+  (`../dockan/`). Scenen får ljuset med rummet ur `readRegister` (`grundljus`, och `builtLight` för de byggda): dealern tar
+  det (nedan), men bordet lyses ännu med standardens. De byggda rummen har ingen bild att läsa nivån ur och är mörka (bakom
+  dealern lika mörka som Las Vegas och Saloonen, mätt i scenens bild), så deras nivå är filmlagrets lägsta (`BYGGD_NIVA`).
+- **Rummets ljus på dealern** (nyckeln `dealerRoom`, under Ljus; förval 1, hela): dealern är filmad i dockstudions ljus, och
+  tar rummets: dess färg och nivå, så att ett mörkt rum tonar ned honom, och mer ljus på den sida rummets ljus kommer ifrån
+  (Jakob 2026-12-03). Det rummet ger dealerns framsida och bildens två sidor är ett panoramarums ur dess bild (`roomGlow`,
+  vid den nivå bilden ger, `pictureLevel`), ett byggt rums ur registret (`dealern` bredvid grundljuset, uträknat ur samma
+  lampor av `rumsljus.ts`, vid grundljusets nivå, `lightLevel`); "Ljus i rummet" ändrar nivån i båda. Ljuset på sidorna tas
+  ur rummets lampor och inte ur grundljuset, där resten av ljuset blir en himmel som är lika åt alla håll: 3D-salongens
+  lampor står lika på båda sidor, Spelhallens ger bildens vänster 0,96 av dess höger, varmare till vänster och kallare till
+  höger, men dess grundljus hade gett 0,43. `lightOnDealer` i `film.ts` gör av det en ton och nivå över filmen och
+  en mjuk skillnad från bildens vänster till dess höger, inom `DEALER_LIGHT` (färgen högst 12 % från grått, en sida högst
+  20 % från 1, nivån 0,78–1,1). Sidorna är rummets egen vänster mot dess höger: studions lampor ger dealerns två sidor nästan
+  samma ljus (vänstern 1,08 av högern), och Viktors filmer mäter lika (`dealerns-ljus.json`, 1,00).
 - **Dealern** väljs i gruppen Dealer, först i panelen: vem (en person eller en docka) och vilken sekvens. Det som finns
   är de utskurna sekvenserna på datorn, `../filmen/klipp/<vem>/<kamera>/<namn>.spellista.json` med sina klipp bredvid
   (utanför Git), och bara de vars `efterarbete` är `utskuren`; de gröna snitten i samma mappar visas inte. Servern listar

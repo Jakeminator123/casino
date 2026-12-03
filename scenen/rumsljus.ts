@@ -2,7 +2,8 @@
 // och riktningar och annat"): varje rums ljus i dockstudions form (standarden/standard.ts Grundljus), uträknat ur rummet självt
 // och skrivet i rumsregistret bredvid rummet: `grundljus` i varje rum i scenen/rum.json, och de byggda rummens under
 // `builtRooms` där. Dockstudion filmar i det med ?ljus=<rum> (dockan/editor/scen.ts), och scenen får det med rummet
-// (readRegister i rum.ts).
+// (readRegister i rum.ts). De byggda rummen, som saknar bild, har också ljuset de ger dealerns framsida och bildens två sidor
+// (`dealern`, paDealern nedan), och dealern i scenen tar det vid grundljusets nivå (film.ts lightOnDealer och lightLevel).
 //   node scenen/rumsljus.ts           räknar ut alla rums ljus igen och skriver dem i rum.json
 //   node scenen/rumsljus.ts --kolla   säger om rum.json har det som verktyget skulle skriva (slutar med 1 annars)
 // Körs från repots rot, med FFmpeg i sökvägen (bilderna avkodas med den). Ett rums ljus nämner bilden det är uträknat ur med
@@ -17,10 +18,14 @@
 //    från samma punkt på filten som standardens taklampa.
 //  - Himlen och marken: resten av ljuset, som three.js HemisphereLight lägger det: ljuset på en yta som vetter uppåt och nedåt,
 //    med medlet över alla håll behållet. Inga riktade ljus.
-//  - Nivån: hela ljuset på dockan (medlet över alla håll, medelljus nedan) är standardens gånger rummets nivå, och nivån är den
-//    filmlagret ger dealern i rummet (film.ts lightOnDealer: rummets ljus framför och vid sidorna av dealern, vid rummets
-//    exponering, mot DEALER_LIGHT.ref och inom lo och hi). Ett byggt rum har ingen bild och nivå 1, som där. Omgivningen är
-//    standardens gånger nivån och exponeringen standardens: kameran är densamma.
+//  - Nivån: hela ljuset på dockan (medlet över alla håll, medelljus i standarden/standard.ts) är standardens gånger rummets nivå,
+//    och filmlagret ger dealern den nivån i rummet (film.ts lightLevel). Ett panoramarums nivå är den dess bild ger (film.ts
+//    pictureLevel: rummets ljus framför och vid sidorna av dealern, vid rummets exponering, mot DEALER_LIGHT.ref och inom lo och
+//    hi). Ett byggt rum har ingen bild att läsa den ur, och båda är mörka: bakom dealern syns de lika mörka som de mörkaste
+//    panoramorna eller mörkare (scenens bild ovanför bordskanten, linjär luminans som geometriskt medel, mätt 2026-12-03:
+//    3D-salongen 0,019, Spelhallen 0,034, Las Vegas 0,028, Saloonen 0,036), och de bilderna ger 0,56 och 0,61, under
+//    filmlagrets lägsta nivå. Deras nivå är därför den lägsta (BYGGD_NIVA). Omgivningen är standardens gånger nivån och
+//    exponeringen standardens: kameran är densamma.
 //  - Panoramabilderna är tonmappade (Poly Havens JPEG) eller genererade, och det ljusaste är kapat vid vitt: huvudljuset är
 //    snarare för svagt än för starkt mot resten.
 //  - 3D-salongen: dess egna lampor (rum.ts), som three.js lyser med dem på dockans plats i rummets meter: punktljusen med
@@ -32,10 +37,10 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as T from 'three';
-import {GRUNDLJUS, type Grundljus} from '../standarden/standard.ts';
+import {GRUNDLJUS, medelljus, type Grundljus} from '../standarden/standard.ts';
 import {LIVE} from '../standarden/table-live.ts';
 import type {Vec3} from '../standarden/space.ts';
-import {DEALER_LIGHT, roomGlow} from './film.ts';
+import {DEALER_LIGHT, pictureLevel, roomGlow} from './film.ts';
 import {DEFAULTS} from './scen.ts';
 import {BUILT_ROOMS} from './nycklar.ts';
 import {createRooms} from './rum.ts';
@@ -64,22 +69,9 @@ const enhet = (v: readonly number[]): Vec3 => { const l = Math.hypot(v[0], v[1],
 /** Huvudljusets lob, `c` cosinus för vinkeln från dess mitt: cos¹¹, halvstark vid 20° (utan potens: den prövas i många håll). */
 const lob = (c: number) => { if (c <= 0) return 0; const c2 = c * c, c4 = c2 * c2, c8 = c4 * c4; return c8 * c2 * c; };
 const LINJART = Array.from({length: 256}, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-/** En färg som three.js tar den (sRGB, ett tal som 0xffffff) som linjärt RGB. */
-export const linjar = (hex: number): RGB => [LINJART[hex >> 16 & 255], LINJART[hex >> 8 & 255], LINJART[hex & 255]];
 /** Linjärt RGB (0 till 1) som det sRGB-tal three.js tar. */
 const hexAv = (v: readonly number[]) => v.map(c => { const x = Math.min(1, Math.max(0, c)); return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)); }).reduce((s, c) => s * 256 + c, 0);
 const NOLL: Jamnt = {upp: [0, 0, 0], ned: [0, 0, 0], medel: [0, 0, 0]};
-
-/**
- * Hela ljuset ett grundljus ger dockan: medlet över alla håll en yta kan vetta åt (en riktad lampa ger en fjärdedel av sitt ljus
- * där, himlen medlet av himmel och mark), med taklampans ljus där den pekar. Omgivningen räknas inte: den är standardens gånger
- * nivån i varje rum.
- */
-export function medelljus(g: Grundljus): number {
-  const t = g.tak, d2 = (t.fran[0] - t.mot[0]) ** 2 + (t.fran[1] - t.mot[1]) ** 2 + (t.fran[2] - t.mot[2]) ** 2;
-  const riktat = t.styrka / d2 * luma(linjar(t.farg ?? 0xffffff)) + g.riktade.reduce((s, r) => s + r.styrka * luma(linjar(r.farg ?? 0xffffff)), 0);
-  return riktat / 4 + g.himmel.styrka * (luma(linjar(g.himmel.himmel)) + luma(linjar(g.himmel.mark))) / 2;
-}
 
 /** Ljuset ur en panoramabild (RGBA-byte, `w` × `h`, 2:1 som filen har den) som scenens sfär visar den: vriden `vridning` radianer och läst baklänges tvärs över om inte `spegel` (som roomGlow i film.ts). */
 export function panoramansBitar(rgba: ArrayLike<number>, w: number, h: number, vridning: number, spegel: boolean): Ljusbit[] {
@@ -131,11 +123,11 @@ export function fordela(bitar: readonly Ljusbit[], jamnt: Jamnt = NOLL): Fordela
   return {riktning, huvud, himmel, mark};
 }
 
-/** Rummets nivå som filmlagret ger dealern i det (film.ts lightOnDealer räknar den så): ljuset framför och vid sidorna av dealern vid rummets exponering, mot DEALER_LIGHT.ref. */
-export function nivaAv(rgba: ArrayLike<number>, w: number, h: number, vridning: number, spegel: boolean, exponering: number): number {
-  const g = roomGlow(rgba, w, h, vridning, spegel), L = DEALER_LIGHT, alla = [0, 1, 2].map(c => 0.5 * g.front[c] + 0.25 * (g.pictureLeft[c] + g.pictureRight[c]));
-  return Math.min(L.hi, Math.max(L.lo, (luma(alla) * exponering / L.ref) ** L.gamma));
-}
+/** Ett panoramarums nivå, den filmlagret ger dealern för dess bild (film.ts pictureLevel): ljuset framför och vid sidorna av dealern vid rummets exponering, mot DEALER_LIGHT.ref. */
+export const nivaAv = (rgba: ArrayLike<number>, w: number, h: number, vridning: number, spegel: boolean, exponering: number): number =>
+  pictureLevel(roomGlow(rgba, w, h, vridning, spegel), exponering);
+/** De byggda rummens nivå: filmlagrets lägsta, för de är lika mörka som de mörkaste panoramorna (överst). */
+export const BYGGD_NIVA = DEALER_LIGHT.lo;
 
 const runda = (v: number, n = 4) => { if (v === 0) return 0; const k = 10 ** (n - 1 - Math.floor(Math.log10(Math.abs(v)))); return Math.round(v * k) / k; };
 const mm = (v: number) => Math.round(v * 10000) / 10000;
@@ -165,6 +157,27 @@ export function somGrundljus(f: Fordelat, niva: number, namn: string, varifran: 
     + `ovanifrån (#${hh.toString(16).padStart(6, '0')}) och nedifrån (#${hm.toString(16).padStart(6, '0')}). Hela ljuset är ${tal(niva)} av standardens.`;
   return {namn, om, bild, niva: runda(niva), mittZ: mm(s.mittZ), himmel: {himmel: hh, mark: hm, styrka: runda(I)}, omgivning: runda(s.omgivning * niva), exponering: s.exponering,
     tak: {fran: t.mot.map((m, i) => mm(m + f.riktning[i] * D)) as Vec3, mot: t.mot.map(mm) as Vec3, styrka: runda(E * D * D), vinkel: t.vinkel, mjukhet: t.mjukhet, avtagande: t.avtagande, farg}, riktade: []};
+}
+
+/** Ljuset ett byggt rum ger dealern, som filmlagret tar det (film.ts RoomGlow): framsidan mot kameran och bildens vänster och höger. */
+export type PaDealern = {fram: RGB; vanster: RGB; hoger: RGB};
+/**
+ * Ljuset på dealerns framsida och bildens två sidor ur rummets bitar och jämna ljus, som roomGlow i film.ts ger det ur en bild:
+ * varje bit ger en yta som vetter dit sitt ljus gånger hur rakt det faller, det jämna ljuset en stående yta medlet av upp och
+ * ned. Linjärt RGB, skalat så att det hela (framsidan till hälften, sidorna en fjärdedel var, som filmlagret väger dem) har
+ * luminansen 1: färgen och sidorna, inte nivån, som är rummets (niva). Ur bitarna själva och inte ur grundljuset: där blir
+ * ljuset ett huvudljus och en himmel som är lika åt alla sidor, så ljuset från rummets andra sida går förlorat (Spelhallen:
+ * bitarna ger bildens vänster 0,96 av dess höger, grundljuset 0,43).
+ */
+export function paDealern(bitar: readonly Ljusbit[], jamnt: Jamnt = NOLL): PaDealern {
+  const sidor: [RGB, Vec3][] = [[[0, 0, 0], [0, 0, 1]], [[0, 0, 0], [-1, 0, 0]], [[0, 0, 0], [1, 0, 0]]];
+  for (const [summa, n] of sidor) {
+    for (const b of bitar) { const rakt = dot(b.d, n); if (rakt > 0) for (let c = 0; c < 3; c++) summa[c] += b.e[c] * rakt; }
+    for (let c = 0; c < 3; c++) summa[c] += (jamnt.upp[c] + jamnt.ned[c]) / 2;
+  }
+  const [fram, vanster, hoger] = sidor.map(([s]) => s), hela = luma([0, 1, 2].map(c => 0.5 * fram[c] + 0.25 * (vanster[c] + hoger[c]))), k = hela > 0 ? 1 / hela : 0;
+  const ut = (v: RGB): RGB => v.map(c => runda(c * k)) as RGB;
+  return {fram: ut(fram), vanster: ut(vanster), hoger: ut(hoger)};
 }
 
 /** Kör `gor` med ett låtsat dokument, vars ritytor ritar ingenting: de byggda rummen målar sina bilder i en rityta när de byggs. */
@@ -236,11 +249,11 @@ export function panoramornasLjus(rummen: readonly Rum[]): Rumsljus[] {
   });
 }
 
-/** De byggda rummens grundljus, i BUILT_ROOMS ordning (nycklar.ts), ur deras egna lampor. */
-export function byggdaRummensLjus(): {id: string; label: string; grundljus: Rumsljus}[] {
+/** De byggda rummens grundljus, i BUILT_ROOMS ordning (nycklar.ts), ur deras egna lampor, och ljuset de ger dealern (paDealern). */
+export function byggdaRummensLjus(): {id: string; label: string; grundljus: Rumsljus; dealern: PaDealern}[] {
   return BUILT_ROOMS.map(({value: id, label}) => {
-    if (id === 'salong') { const s = salongensLjus(); return {id, label, grundljus: somGrundljus(fordela(s.bitar, s.jamnt), 1, label, 'Uträknat ur rummets lampor.', null)}; }
-    if (id === 'hall') return {id, label, grundljus: somGrundljus(fordela(hallensLjus().bitar), 1, label, 'Uträknat ur skenet under taklamporna och framför automaterna.', null)};
+    if (id === 'salong') { const s = salongensLjus(); return {id, label, grundljus: somGrundljus(fordela(s.bitar, s.jamnt), BYGGD_NIVA, label, 'Uträknat ur rummets lampor.', null), dealern: paDealern(s.bitar, s.jamnt)}; }
+    if (id === 'hall') { const s = hallensLjus(); return {id, label, grundljus: somGrundljus(fordela(s.bitar), BYGGD_NIVA, label, 'Uträknat ur skenet under taklamporna och framför automaterna.', null), dealern: paDealern(s.bitar)}; }
     throw Error(`Det byggda rummet ${id} har inget sätt att räkna sitt ljus här.`);
   });
 }

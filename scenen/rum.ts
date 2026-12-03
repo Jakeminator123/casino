@@ -9,6 +9,7 @@ import * as T from 'three';
 import {clockAngles} from './geometri.ts';
 import {LIVE} from '../standarden/table-live.ts';
 import {lasGrundljus, type Grundljus} from '../standarden/standard.ts';
+import type {RoomGlow} from './film.ts';
 
 // ---- the room's view -------------------------------------------------------------------------------------------------------------
 // What the room behind the dealer is drawn through (scen.ts updateView). It is a look with numbers of its own, not a
@@ -72,15 +73,19 @@ export const FIRST_PANORAMAS: Omit<Panorama, 'file'>[] = [
 export const firstPanoramas = (urls: {panorama: string; la: string; skog: string}): Panorama[] => FIRST_PANORAMAS.map(p => ({...p, file: urls[p.id as 'panorama' | 'la' | 'skog']}));
 // The register's rooms as the scene and the pages read them, in its order. An entry that cannot be used is left out and
 // said in `problems` (in Swedish, for the page); one whose grundljus cannot be read keeps its room without it, and is said.
-// builtLight: the built rooms' own light by id (the register's builtRooms, worked out from their lamps by rumsljus.ts).
+// builtLight: the built rooms' own light by id (the register's builtRooms, worked out from their lamps by rumsljus.ts), and
+// builtGlow the light each gives the dealer's front and the picture's two sides (its `dealern`), which the dealer takes there.
 // Pure: no three.js and no fetching.
-export function readRegister(json: unknown): {rooms: RegisterRoom[]; problems: string[]; builtLight: Record<string, Grundljus>} {
-  const rooms: RegisterRoom[] = [], problems: string[] = [], list = (json as {rooms?: unknown} | null)?.rooms, builtLight: Record<string, Grundljus> = {}, built = (json as {builtRooms?: unknown} | null)?.builtRooms;
-  for (const b of Array.isArray(built) ? built as ({id?: unknown; grundljus?: unknown} | null)[] : []) {
-    const light = typeof b?.id === 'string' && BUILT.includes(b.id) ? lasGrundljus(b.grundljus) : null;
-    if (light) builtLight[b!.id as string] = light; else problems.push(`byggt rum ${typeof b?.id === 'string' ? b.id : '?'}: grundljus`);
+export function readRegister(json: unknown): {rooms: RegisterRoom[]; problems: string[]; builtLight: Record<string, Grundljus>; builtGlow: Record<string, RoomGlow>} {
+  const rooms: RegisterRoom[] = [], problems: string[] = [], list = (json as {rooms?: unknown} | null)?.rooms, builtLight: Record<string, Grundljus> = {}, builtGlow: Record<string, RoomGlow> = {}, built = (json as {builtRooms?: unknown} | null)?.builtRooms;
+  const rgb = (v: unknown): v is number[] => Array.isArray(v) && v.length === 3 && v.every(c => typeof c === 'number' && Number.isFinite(c) && c >= 0);
+  for (const b of Array.isArray(built) ? built as ({id?: unknown; grundljus?: unknown; dealern?: {fram?: unknown; vanster?: unknown; hoger?: unknown}} | null)[] : []) {
+    const id = typeof b?.id === 'string' && BUILT.includes(b.id) ? b.id : null, light = id ? lasGrundljus(b!.grundljus) : null, d = b?.dealern;
+    if (light) builtLight[id!] = light; else problems.push(`byggt rum ${typeof b?.id === 'string' ? b.id : '?'}: grundljus`);
+    if (id && d && rgb(d.fram) && rgb(d.vanster) && rgb(d.hoger)) builtGlow[id] = {front: [...d.fram], pictureLeft: [...d.vanster], pictureRight: [...d.hoger]};
+    else if (id) problems.push(`byggt rum ${id}: ljuset på dealern`);
   }
-  if (!Array.isArray(list)) return {rooms, problems: [...problems, 'rumsregistret saknar listan rooms'], builtLight};
+  if (!Array.isArray(list)) return {rooms, problems: [...problems, 'rumsregistret saknar listan rooms'], builtLight, builtGlow};
   const number = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
   const tint = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every(c => number(c, 0, 4));
   for (const [i, entry] of list.entries()) {
@@ -97,7 +102,7 @@ export function readRegister(json: unknown): {rooms: RegisterRoom[]; problems: s
     rooms.push({id: r.id!, file: r.file!, blur: r.blur!, exposure: r.exposure!, turn: r.turn!, mirror: r.mirror!, air: r.air!, tint: {back: [...r.tint!.back], front: [...r.tint!.front]}, light: r.light!,
       label: r.label!, note: r.note!, kind: r.kind!, author: r.author!, licence: r.licence!, page: typeof r.page === 'string' ? r.page : null, grundljus});
   }
-  return {rooms, problems, builtLight};
+  return {rooms, problems, builtLight, builtGlow};
 }
 
 // ---- life in a room (key roomLife): looping films laid over the parts of a panorama where people stand ----------------
