@@ -78,7 +78,7 @@ export function rulesProblem(policy: unknown): string | null {
  * router, a workflow, a recipe) something else decides what is run, and the table has no price for it. A new address
  * is written here with the first price row for a model of it.
  */
-export const PRICED_ENDPOINTS: readonly string[] = ['/v1/text_to_image', '/v1/image_to_video', '/v1/text_to_video', '/v1/video_to_video', '/v1/character_performance'];
+export const PRICED_ENDPOINTS: readonly string[] = ['/v1/text_to_image', '/v1/image_to_video', '/v1/text_to_video', '/v1/video_to_video', '/v1/character_performance', '/v1/video_upscale'];
 /** Why a call may not go to `endpoint`, or null. */
 export function endpointProblem(endpoint: unknown): string | null {
   return typeof endpoint === 'string' && PRICED_ENDPOINTS.includes(endpoint) ? null
@@ -95,12 +95,15 @@ export const SELECTORS = ['ratio', 'quality', 'resolution', 'audio'] as const;
  * perReferenceImage, and otherwise has them in its price per second). none: the price list says it changes no price of
  * a model the table has a row for. A field that is not here is
  * no price: what it does to what Runway draws is not known, so a call that has one is refused until it is written here.
+ * The upscaler's creativity, sharpen, smartGrain and flavor change no price (billed per frame out, guides/pricing.md read
+ * 2026-12-03); its fpsBoost changes how many frames come out, so it is not here and such a call is refused.
  */
 export const BODY_FIELDS: Readonly<Record<string, 'row' | 'counted' | 'media' | 'none'>> = {
   model: 'row', ratio: 'row', quality: 'row', resolution: 'row', audio: 'row',
   duration: 'counted', outputCount: 'counted',
   referenceImages: 'media', promptImage: 'media', references: 'media', keyframes: 'media', character: 'media', reference: 'media', videoUri: 'media', promptVideo: 'media', referenceVideos: 'media',
   promptText: 'none', thinkingLevel: 'none', promptExpansionMode: 'none', outputFormat: 'none', bodyControl: 'none', expressionIntensity: 'none',
+  creativity: 'none', sharpen: 'none', smartGrain: 'none', flavor: 'none',
 };
 
 /** An address in a body (https://, runway://, data: …), however it is written: blank space around it is no disguise. A ratio ("1280:720") is none. */

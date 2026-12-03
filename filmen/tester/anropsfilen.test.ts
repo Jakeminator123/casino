@@ -288,7 +288,7 @@ test('the key goes only to Runway\'s own host, and only to an address the price 
     for (const extra of [{}, { jakob: 'Jakob: ja' }])
       await refused(send(call('a', 100, { endpoint }), extra, root, runway), /endpoint/);
   // An address where the body's model is not what is paid for (a saved router, a workflow, a recipe) has no price in the table.
-  for (const endpoint of ['/v1/model_routers/min-router', '/v1/workflows/abc', '/v1/recipes/x', '/v1/video_upscale', '/v1/organization', '/v1/uploads', '/v1/tasks/x'])
+  for (const endpoint of ['/v1/model_routers/min-router', '/v1/workflows/abc', '/v1/recipes/x', '/v1/organization', '/v1/uploads', '/v1/tasks/x'])
     await refused(send(call('a', 100, { endpoint }), { jakob: 'Jakob: ja' }, root, runway), /endpoint/);
   assert.equal(posted.length, 0);
   assert.equal(await readLedger(root), null);
@@ -297,9 +297,10 @@ test('the key goes only to Runway\'s own host, and only to an address the price 
     assert.throws(() => runwayUrl(route), /är ingen adress hos Runway/, route);
   assert.equal(runwayUrl('/v1/tasks/abc-123'), 'https://api.dev.runwayml.com/v1/tasks/abc-123');
   assert.equal(new URL(runwayUrl('/v1/tasks/../../../@annan.test')).host, 'api.dev.runwayml.com');
-  for (const endpoint of ['/v1/text_to_image', '/v1/image_to_video', '/v1/text_to_video', '/v1/video_to_video', '/v1/character_performance'])
+  // The upscaler's address too (Jakob 2026-12-03): there the body's model is what is made and paid for, per frame out.
+  for (const endpoint of ['/v1/text_to_image', '/v1/image_to_video', '/v1/text_to_video', '/v1/video_to_video', '/v1/character_performance', '/v1/video_upscale'])
     await send(call(endpoint, 100, { endpoint }), {}, root, runway);
-  assert.equal(posted.length, 5);
+  assert.equal(posted.length, 6);
 });
 
 test('an answer that does not say whether the call went counts as gone: only Runway\'s own no (4xx) takes a call out of the agents\' day', async (t) => {

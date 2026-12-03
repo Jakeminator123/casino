@@ -23,7 +23,8 @@ Kommandon körs från repots rot. Vilken modell, vilka fält och vad proven har 
 `{ name, what, endpoint, body, expectCredits }`, där `"$file:<sökväg från repots rot>"` i `body` laddar upp en fil.
 Namnet tas en enda gång. Filen säger bara anropet: det programmet skriver i liggaren (`jakob`, `error`, `cost`,
 `taskId`, `status` …) vägras där, och hans ja ges med `--jakob`. `endpoint` är en av adresserna pristabellen gäller för
-(`/v1/text_to_image`, `/v1/image_to_video`, `/v1/text_to_video`, `/v1/video_to_video`, `/v1/character_performance`).
+(`/v1/text_to_image`, `/v1/image_to_video`, `/v1/text_to_video`, `/v1/video_to_video`, `/v1/character_performance`,
+`/v1/video_upscale` för uppskalningen; skillen `runway` säger dess fält och pris).
 
 ```text
 node filmen/runway-api.ts place <anrop.json> [--jakob "<hans ord och datum>"]

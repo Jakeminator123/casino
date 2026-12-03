@@ -38,6 +38,13 @@ test('the price of a call from the price table, as Runway drew it; no price, no 
   // the film it is made from, at least 15, and no price while that film's length is unknown.
   const act = { model: 'act_two', character: { type: 'image', uri: '$file:a1.png' }, reference: { type: 'video', uri: '$file:docka.mp4' }, bodyControl: true, ratio: '1280:720' };
   assert.deepEqual([credits(act, 5), credits(act, 4.2), credits(act, 2), credits(act)], [25, 25, 15, 'inputSeconds']);
+  // The upscaler (Jakob 2026-12-03: "skala upp till 4k"): billed per frame out, and the client measures only the film's
+  // length, so a row counts every started second at 60 frames: 4k 72, 2k 54, 1k and 720p 42. A film of 3 s in 24 frames
+  // draws 87 in 4k; the ceilings see 216. The resolution picks the row and must be said; fpsBoost changes the count of
+  // frames and is refused; the other knobs change no price.
+  const upscale = (more: Record<string, unknown> = {}) => ({ model: 'magnific_video_upscaler_creative', videoUri: '$file:film.mp4', resolution: '4k', creativity: 0, flavor: 'natural', ...more });
+  assert.deepEqual([credits(upscale(), 3), credits(upscale(), 3.04), credits(upscale({ resolution: '2k', sharpen: 10, smartGrain: 5 }), 3), credits(upscale({ resolution: '1k' }), 3), credits(upscale({ resolution: '720p' }), 9)], [216, 288, 162, 126, 378]);
+  assert.deepEqual([credits(upscale()), credits(upscale({ resolution: undefined }), 3), credits(upscale({ fpsBoost: true }), 3)], ['inputSeconds', 'row', 'field']);
   // No row for the model, the ratio or the quality: no price.
   for (const body of [{ model: 'en-modell-utan-pris' }, { ...image(2), ratio: '1024:1024' }, { ...image(2), quality: 'low' }, { model: 'wan3', ratio: '832:480', duration: 4 }, {}, null])
     assert.equal(credits(body), 'row', JSON.stringify(body));
