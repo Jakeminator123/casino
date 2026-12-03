@@ -101,6 +101,16 @@ en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
   ut och läggs på vårt bord med `filmen/efterarbete/lagg-pa-bord.ts` (`--egen-sko`; `--hall` håller en felritad ruta).
 - **Kling 4 ger 24 bilder/s.** Filmen sätts ihop av klippens egna rutor (filmruta j är dockans ruta j × 1,25); att
   upprepa rutor till 30 gav ett jämnt hack, och att snabba upp hela klipp gav ryck.
+- **Dockans film ska skickas i 24 bilder/s, inte 30** (mätt 2026-12-03 på kedjan A1 till A3P4C1, en tagning av varje):
+  med referensfilmen i 30 följer Kling den ruta för ruta, och vart fjärde steg i filmen blir ungefär dubbelt så långt, ett
+  jämnt hack (självkorrelation +0,57 vid fyra rutor, ojämnhet 0,58, största hack 5,1). Samma text och bilder med dockan
+  inspelad i 24 (`titta.ts --fart` 1,25 på varje del, och rutorna lästa som 24 per sekund med `ffmpeg -r 24 -i`): hacket
+  borta (−0,08; 0,20; 1,1), takten fortfarande dockans. En lösare text ("en ledning, inte ruta för ruta") tog inte bort
+  det. Måtten: `ryck.py` och `takt.py` i `domen/prov/viktor-ansiktet-i-texten-20261203/original/matt/`. Inte infört i
+  `personen/ny_dealer.py` än (`filma_given` spelar in i 30).
+- **Ansiktet:** när dockans film styr håller Kling minen nära första bilden. Rader om ansiktet i texten gav mjukare blick
+  och ögonbryn men inget leende (samma prov, film 02; Jakob: ansiktet bättre). Utan dockfilm följer den texten: leendet
+  kom i vilorna och i kastet till plats 1 (film 06: ur A2M och A2.3 med kortet inlagt, utan dockfilm).
 - **Dockans fel blir filmens,** också det dockan gör otydligt (vändningen syns inte i filmen förrän dockan gör den
   tydligt). Vem som spelar förlagan betyder lite: den neutrala dockan räcker.
 - **Andra kameror:** ankarbilder från den platsen och samma referenssätt gav samma giv i samma takt.

@@ -11,8 +11,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
    (dagens, en genomsnittlig mans). Vilken ska grunddockan ha: mellan (rådet) eller liten?
    [Arket](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-hand-tre-storlekar-20261202). I insatsvilan är armen
    dessutom nästan rak (nr 352); förslaget är att handen vilar där en böjd arm lägger den. Inget byggs om före ditt svar.
-2. **Förval i Klippen:** 21 rörelser har flera tagningar (19 av vägen till skon, 15 av handbytet) och inget förval än;
-   bara din flik kan spara valet. [Klippen](http://127.0.0.1:4319/studio/karta/?vy=klipp).
+2. **Provet på beställningen** (rycken, ansiktet, kastet till plats 1): är film 07 mjukare än 01, och är kastet något
+   att ha? [Provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-ansiktet-i-texten-20261203).
 3. **Insamlingens bunt:** ritas den av kortlagret eller filmas den? (Det enda som är kvar att välja i kortregeln.)
 4. **Viktors helfilm med 56 kort** väntar på din bedömning ([filmen/VIKTOR.md](filmen/VIKTOR.md)).
 5. **Viktors film 11** (provet `viktor-fran-vilan-20261130`): rycker det i skarvarna? Och beställningen av hans två egna
@@ -41,14 +41,14 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Klippen:** alla Viktors 233 klipp från kamera 4 gjordes 2026-12-03 på en hyrd maskin (46 minuter, 0,31 USD): tom
   låda 2, kortborttagningen 3 med kortregeln, utskuren 3. Maskinen förstör sig själv vid tidsgränsen och efter 10
   minuters tystnad (`filmen/klipp-runpod.ts`). **Utskärningen** är version 4 (mjuk kant och skugga, inget skoglas vid
-  fingrarna); öppningsgiven görs om med den: `node filmen/klipp.ts viktor-berg plats4 <id …> --variant utskuren
-  --spellista oppningsgiv-16-kort`.
-- **Filmer ur enbart ankarbilder** (utan dockans film) ger rätt början och slut men modellens egen väg emellan: kedjan
-  till plats 4 (film 20 och 21 i provet `viktor-ankarbilder-kamera4-20261202`, din Bra nr 363 och 364) och vilans
-  varianter. Vilans sex varianter ligger i registret som varianter av VILA A1>A1 med dina namn (tveksam, anklagad,
-  stolt, djup-andning, titta-åt-sidan, liten-rorelse; nr 374–381); nästa beställning ber om mer rörelse i händerna (nr
-  382). Nya givar beställs när handen är vald. En film i 4K eller av en annan modell blir aldrig variant bland godkända
-  klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell och upplösning).
+  fingrarna); öppningsgivens 17 klipp är gjorda i den, de andra klippen har version 3.
+- **Rycken i filmerna** kom av bildtakten: dockans film skickades i 30 bilder/s och Kling ger 24, så vart fjärde steg
+  blev dubbelt. Med dockfilmen i 24 är hacket borta (mätt på en film, skillen `runway`). **Nästa steg:** låt
+  `personen/ny_dealer.py` (`filma_given`) spela in referensfilmen i 24, och lägg minen i dockans film och i texten.
+- **Filmer ur enbart ankarbilder** ger rätt början och slut men modellens egen väg emellan. Vilans sex varianter ligger
+  i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
+  (nr 382). Nya givar beställs när handen är vald. En film i 4K eller av en annan modell blir aldrig variant bland
+  godkända klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell och upplösning).
 - **Spelets ordnare för film** (steg 4 i `PROJEKTET.md`), inte påbörjad: från spelets händelser (GIV P4, GIV D,
   SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA) till en väg genom ankarena och de klipp som täcker den, med vad som
   saknas i ord. Viktors register räcker till öppningsgiv, pekningar, vändning, marker och insamling. Det saknar en
@@ -85,7 +85,7 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   ambientCG: filt, läder, trä, mässingsfärgad metall) att pröva: `http://127.0.0.1:4319/scenen/?surface=skannat`.
 - **En ny dealer ur tre bilder med ett kommando** (`python personen/ny_dealer.py <person>`), fram till färdiga anrop.
 - **Pengarna:** ett betalt anrop inom sin ram lägger agenten själv och säger kostnaden efteråt; spärrarna kring anrop
-  och kring vad som får lämna datorn är prövade.
+  och kring vad som får lämna datorn är prövade. Runway-anropen går på Scoutgaming (`profile` i `filmen/fullmakt.json`).
 
 ## Kända brister
 
