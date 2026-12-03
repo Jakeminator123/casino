@@ -1828,6 +1828,64 @@
       "choice": null,
       "text": "Sr typ ingen skildnad, förutom relingen. en kör på det bättre om möjligt",
       "at": "2026-12-03T05:20:45.306Z"
+    },
+    {
+      "id": 415,
+      "proof": "bordets-material-20261203",
+      "file": "04-filten-och-sommen-i-4k.png",
+      "choice": "bra",
+      "text": "Nyaste bäst",
+      "at": "2026-12-03T05:21:30.914Z"
+    },
+    {
+      "id": 416,
+      "proof": "bordets-material-20261203",
+      "file": "05-skannat-2-hela-bilden-i-4k.jpg",
+      "choice": "bra",
+      "text": "nyaste bäst. men se till att kortsko och även bordets matta ser och är mer naturligt.",
+      "at": "2026-12-03T05:21:30.198Z"
+    },
+    {
+      "id": 417,
+      "proof": "bordets-material-20261203",
+      "file": "01-malad-skannat-och-skannat-2.png",
+      "choice": "bra",
+      "text": "Strålande. Alla bättre material, hur får jag dem in i Scenen?",
+      "at": "2026-12-03T05:46:02.759Z",
+      "kanal": "chatt"
+    },
+    {
+      "id": 418,
+      "proof": "bordets-material-20261203",
+      "file": "06-svart-filt-bredvid-det-malade-bordet.png",
+      "choice": null,
+      "text": "Fasen båda är bra! men mattan bör kunna göras snygare och mr nturlig..vill nästa nha lite lite lite ludd-aktigt material om det går",
+      "at": "2026-12-03T05:22:25.931Z"
+    },
+    {
+      "id": 419,
+      "proof": "bordets-material-20261203",
+      "file": "07-las-vegas.png",
+      "choice": null,
+      "text": "Se tidigareom dömmen",
+      "at": "2026-12-03T05:22:49.206Z"
+    },
+    {
+      "id": 420,
+      "proof": "bordets-material-20261203",
+      "file": "08-filten-fore-och-efter-rattningen.png",
+      "choice": "bra",
+      "text": "Se tidigareom dömmen.. en den svarta mattan aknske sak jag vet inte kunna vara svinlite ljusare och typ streck och marker insatser ska kanske vara vitt som standard om mattan är svart?",
+      "at": "2026-12-03T05:23:45.043Z"
+    },
+    {
+      "id": 421,
+      "proof": "scenen-ljuset-foljer-rummet-20261203",
+      "file": null,
+      "choice": null,
+      "text": "Ang bakgrunderna så skulle jag nog vilja att vi såg över avstånden då avstånden nedifrån till upp är lite väl lågt ibland, ibland är bakgrunden så att man liksom ser för mycket mark eller ibland för mycket tak",
+      "at": "2026-12-03T05:46:03.053Z",
+      "kanal": "chatt"
     }
   ]
 }
