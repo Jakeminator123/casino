@@ -33,7 +33,8 @@
 // härifrån): smasaker.ts typerna, mapparna och småsakerna; jamningen.ts jämningen (lagpass, lugna, fyll, brygga); handen.ts
 // handens form och vinkel ur lyftet; kortet.ts kortet i skon, på platsen, i filmen och i handen, och kortet på korten under
 // det (kortetsHojd, kortOver); armen.ts handen över filten och rullen (overFilten, iRullen), armbågen (armbagensVag) och
-// bålen (iBalen); lyftet.ts lyftet läst (last, kallansMedel); vantan.ts händerna i en väntan och de korta slingorna genom
+// bålen (iBalen); vandningen.ts handen som vänder kortet i bytet till platsen (handenVanderKortet, efter franBytet);
+// lyftet.ts lyftet läst (last, kallansMedel); vantan.ts händerna i en väntan och de korta slingorna genom
 // vilan (VANTAN, VILSLINGOR, VILORDNING); vilan.ts källans väg direkt hem till vilan efter ett kort (VILAN_KALLOR,
 // kallansVagHem). Här står händerna i en giv, ankarena (VILAN, ankaret, kantFor), given (bygg), givarna till alla platser,
 // körningen, samlingen och svansarna.
@@ -50,8 +51,9 @@
 // sekund, Frasses knappt), och sedan i HÖGERNS HAND: taget mellan pekfingrets och tummens toppar, fällt in under den lösa
 // nävens fyra fingrar med ryggen mot dem, vänt ett halvt varv kring långsidan vid pekfingret, så att det står på kant i
 // vecket mellan tummen och pekfingret med framsidan mot tummen, och ned plant under tummen, som skjuter det den sista
-// biten och ligger kvar på det tills handen lyfter. Kortet buktar lite i greppet (rutans card.b). Vänstern går efter bytet
-// lågt och rakt tillbaka till skon i källans fart.
+// biten och ligger kvar på det tills handen lyfter (i bytet till platsen vänder handen kortet i stället där det håller
+// bättre, med tummen på framsidan och ett finger på ryggen: lyft/vandningen.ts). Kortet buktar lite i greppet (rutans
+// card.b). Vänstern går efter bytet lågt och rakt tillbaka till skon i källans fart.
 // HÄNDERNAS FORM I EN GIV ÄR SATT FÖR HAND (Jakob 2026-11-30): fingrarnas och tummens leder, handens lutning mot filten och
 // kortets plats i handen är ställningarna i dockan/kropp/handstallningar.ts, och rörelsen går mellan dem i lyftets takt.
 // VÅRT EGET, och märkt: dockans ben och mått (doll.ts); vilan (A1, dockan/rorelser/ankare-vila-<docka>.json: händerna liggande
@@ -82,6 +84,7 @@ import {PERSONDOCKOR} from '../kropp/persondockor.ts';
 import {korFler} from './lyft/fler.ts';
 import {byggBordsgester, type Handbana, type Handbanor} from './lyft/bordsgester.ts';
 import {barMedKanten, spelargrepp} from './lyft/spelargrepp.ts';
+import {handenVanderKortet} from './lyft/vandningen.ts';
 import {doltKort} from './lyft/dolt-kort.ts';
 import {egetGrepp} from './lyft/eget-grepp.ts';
 import {FINGERS, axesOf, between, local, type Axes} from '../kropp/hand-pose.ts';
@@ -1269,13 +1272,17 @@ function franBytet(Af: Frame[], mA: number, B: Byggd, a23: Ankare, doll: Doll, d
       ut[i] = {...f, R: armAv(axel, flyttHand(h, d), armbagsSida(f.R), doll), card: {...f.card, c: r4(add(f.card.c, d))}};
     }
   }
+  // HANDEN VÄNDER KORTET (lyft/vandningen.ts): rutorna från vändningens början till landningen, där det håller bättre
+  const vandning = handenVanderKortet(ut, ti.vandFran - m, ti.plan - m, doll, underB);
   const sk = (x: number) => x - m;
+  const vandsAvHanden = (x: Fas): Fas => vandning.lagd && x.fran === ti.vandFran ? {...x, vad: 'handen vänder kortet ett halvt varv kring långsidan och rullar med det, tummen på framsidan och ett finger på ryggen, och lägger det plant (lyft/vandningen.ts)'} : x;
   const faserR = [...(K ? [{fran: 0, till: K, vad: 'från handbytet (A2M) in i dealerns giv: kroppen, högern och kortet tonas från bytets ställning', kalla: 'brygga' as const}] : []),
-    ...B.faser.R.filter(x => x.till > m + K).map(x => ({...x, fran: Math.max(sk(x.fran), K), till: sk(x.till)}))];
+    ...B.faser.R.filter(x => x.till > m + K).map(x => ({...vandsAvHanden(x), fran: Math.max(sk(x.fran), K), till: sk(x.till)}))];
   const faserL: Fas[] = [{fran: 0, till: TL, vad: 'släpper kortet och går tillbaka till skon', kalla: 'brygga'}, {fran: TL, till: n - 1, vad: 'vid skon (A2.3) medan högern lägger kortet', kalla: 'ankaret'}];
   const mmAv = (a: Vec3, b: Vec3) => Math.round(length(sub(a, b)) * 1000);
   const delarMm = {hogerHandled: mmAv(fA.R.w, fB0.R.w), kortet: mmAv(fA.card.c, fB0.card.c), huvudet: mmAv(fA.h, fB0.h), hogerAxel: mmAv(fA.R.s, fB0.R.s), vansterAxel: mmAv(fA.L.s, fB0.L.s), handensVridningGrader: r1(grad(vr.v))};
-  return {frames: ut, K, TL, hand, faser: {R: faserR, L: faserL}, tider: {vandFran: sk(ti.vandFran), plan: sk(ti.plan), framsidan: sk(ti.framsidan), ligger: sk(ti.ligger), vila: sk(ti.vila)}, flyttMm: Math.round(d * 1000), delarMm};
+  return {frames: ut, K, TL, hand, faser: {R: faserR, L: faserL}, tider: {vandFran: sk(ti.vandFran), plan: sk(ti.plan), framsidan: sk(ti.framsidan), ligger: sk(ti.ligger), vila: sk(ti.vila)}, flyttMm: Math.round(d * 1000), delarMm,
+    vandning: {handen: vandning.lagd, rutor: [vandning.fran, vandning.till - 1], fore: vandning.fore, efter: vandning.efter, lyftMm: vandning.lagd ? vandning.lyftMm : 0}};
 }
 
 /** Ett lyfts ruta vid den brutna rutan `u` (rakt emellan de två närmaste; det som saknas i någon av dem, och kortet, ur den närmaste). */
@@ -1605,13 +1612,15 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir, radkort: string[] = []
     const kallaFor = {dealer, akta: egen, riktadFran: egen ? null : kalla.egen, slag: egen ? 'filmens egen giv till kortplatsen' : `riktad om från ${kalla.egen}`, lyft: kallFil, filmensSekunder: kalla.lyft.film_seconds, kortetIFilmen: kalla.kort ? {c: r4(kalla.kort.c), vinkel: r1(kortVinkel(kalla.kort.l)), kortplats: kalla.egen, franKortplatsenMm: kalla.franEgenMm} : null,
       landningFlyttadMm: kalla.kort ? mmMellan(kalla.kort.c, mal.kort.c) : null, mal: mal.kalla === 'lyftet' ? 'där den riktiga dealerns kort låg (på kortplatsen)' : 'kortplatsen', ...(riktad ? {riktadOm: riktad.riktadOm} : {}),
       franBytet: {rutor: H.K, flyttMm: H.flyttMm, delarMm: H.delarMm}, vanstern: {tillSkon: H.TL}, ...(bortvalda.length ? {bortvalda} : {})};
+    // (där handen vänder kortet säger rörelsen det, med rutorna och hur de håller före och efter; svansarna rörs inte)
+    const vandning = H.vandning.handen ? {vandning: H.vandning} : {};
     const sources = {[kallFil]: sha(kalla.fil), [rel(mittFil)]: sha(mittFil), [rel(vantanFil)]: sha(vantanFil), 'standarden/table-live.ts': sha(tabell)};
     const om = egen ? `dealerns egen giv dit i filmen (${kallFil}, filmens sekunder ${kalla.lyft.film_seconds.join('–')}; hans kort låg ${kalla.franEgenMm} mm från ${id})` : `dealerns giv till ${kalla.egen} i filmen (${kallFil}, filmens sekunder ${kalla.lyft.film_seconds.join('–')}), riktad om: kortet läggs ${riktad!.riktadOm.flyttMm} mm från där hans låg, handen vriden ${riktad!.riktadOm.vridGrader}° med kortets långsida, huvudet ${riktad!.riktadOm.huvudGrader}° mot platsen, och tiden från bytet till att kortet ligger ${riktad!.riktadOm.tid} gånger hans`;
     const lagt = `Kortet ligger ${l.franPlatsenMm} mm och ${l.vinkelMotPlatsen}° från kortplatsen ${id}`;
     skriv(andra, {fps: FPS, frameCount: n, ankare: {borjan: 'A2M', slut: 'A2.3'}, leavesShoe: 0, edge: [H.tider.vandFran, H.tider.plan], folds: H.tider.plan, rests: H.tider.ligger, hip: ank.hip, doll: namn, to: [id], marke,
       about: `Dockan ${namn} tar kortet i handbytet och lägger det på ${id}, och går hem till skon: från handbytet (A2M, ${rel(bytFil)}) till ankaret vid skon (A2.3, ${rel(ankFil)}). Högern, kortet och kroppen är ${kallan.namn}s: ${om}, från rutan där kortet byter hand${H.K ? `, med bytets ställning tonad in i hans på ${H.K} rutor` : ''}. Vänstern går tillbaka till skon på ${H.TL} rutor och ligger där. ${lagt}. Skon till bytet (${rel(forsta)}) går före.`,
       made: {tool: 'dockan/verktyg/lyft-till-docka.ts', lift: kallFil, liftFrom: fran, ...(riktad ? {riktadOm: {till: id}} : {}), doll: namn, from: rel(bytFil), to: rel(ankFil), sources, kalla: kallaFor, times: null,
-        liftFrames: `${riktad ? 'rörelsens ruta t är det riktade lyftets ruta liftFrom + t (lyft-till-docka.ts riktatLyft)' : 'rörelsens ruta t är lyftets ruta liftFrom + t'}; ${LYFTETS_RUTOR}`, lyftetsRutor: rutorH, faser: H.faser, egen: {R: [0, H.tider.vila], L: null}, hand: H.hand, filter: FILTER, hands: B.hander, chosen: {landning: l, andpunktMm: k.andpunktMm}},
+        liftFrames: `${riktad ? 'rörelsens ruta t är det riktade lyftets ruta liftFrom + t (lyft-till-docka.ts riktatLyft)' : 'rörelsens ruta t är lyftets ruta liftFrom + t'}; ${LYFTETS_RUTOR}`, lyftetsRutor: rutorH, faser: H.faser, egen: {R: [0, H.tider.vila], L: null}, hand: H.hand, filter: FILTER, hands: B.hander, chosen: {landning: l, andpunktMm: k.andpunktMm}, ...vandning},
       frames: H.frames});
     // hela given: skon till bytet och bytet till platsen efter varandra, bytets ruta en gång (inte för radens senare kort,
     // som bara har bytet till platsen)
@@ -1622,7 +1631,7 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir, radkort: string[] = []
       about: `Dockan ${namn} ger ett kort till ${id} som ${markeKalla}: skon till bytet (${rel(forsta)}, ruta 0–${m}) och bytet till platsen (${rel(andra)}, ruta ${m}–${N - 1}) efter varandra, ruta för ruta, från ankaret vid skon (A2.3, ${rel(ankFil)}) och tillbaka dit. Fram till bytet ${kallan.namn}s giv till mitten lyft ur filmen (${rel(mittFil)}); därefter ${om}. ${lagt}. Vänstern går efter bytet tillbaka till skon och ligger där medan högern lägger kortet och går hem.`,
       made: {tool: 'dockan/verktyg/lyft-till-docka.ts', lift: rel(mittFil), liftFrom: mitt.lyft.fran, doll: namn, from: rel(ankFil), to: rel(ankFil), sources, kalla: kallaFor,
         delar: [{lift: rel(mittFil), liftFrom: mitt.lyft.fran, rutor: [0, m], lyftetsRutor: rutorA}, {lift: kallFil, liftFrom: fran, ...(riktad ? {riktadOm: {till: id}} : {}), rutor: [m, N - 1], lyftetsRutor: rutorH}],
-        times, liftFrames: `delar: rörelsens rutor i varje del är dess lyfts ruta liftFrom och framåt; ${LYFTETS_RUTOR}`, faser, egen: {R: [f1.egen.R?.[0] ?? 0, s(H.tider.vila)], L: f1.egen.L}, hand: {R: f1.hand.R + H.hand.R.slice(1), L: f1.hand.L + H.hand.L.slice(1)}, filter: FILTER, hands: B.hander, chosen: {...k, landning: l}},
+        times, liftFrames: `delar: rörelsens rutor i varje del är dess lyfts ruta liftFrom och framåt; ${LYFTETS_RUTOR}`, faser, egen: {R: [f1.egen.R?.[0] ?? 0, s(H.tider.vila)], L: f1.egen.L}, hand: {R: f1.hand.R + H.hand.R.slice(1), L: f1.hand.L + H.hand.L.slice(1)}, filter: FILTER, hands: B.hander, chosen: {...k, landning: l}, ...vandning},
       frames});
     // (svansarna bredvid given, som egna filer: källans vridning hem och direkt till nästa kort, korSvansar; och direkt hem
     // till vilan, korVilan nedan, när källans giv där lyftet går hem är byggd)
@@ -1630,7 +1639,7 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir, radkort: string[] = []
       lyftetsRuta: (k: number) => kalla.lyft.fran + (riktad ? riktad.kallRuta(k) : k)};
     const rad = korSvansar(underlag);
     svansar.push(rad); tillVilan.push({rad, o: underlag});
-    console.log(`${path.basename(medHela ? hela : andra)}: ${medHela ? N : n} rutor, ${id} ur ${path.basename(kalla.fil)} (${egen ? 'filmens egen' : `riktad om från ${kalla.egen}`}${riktad ? `, ${riktad.riktadOm.flyttMm} mm, vriden ${riktad.riktadOm.vridGrader}°, tiden ×${riktad.riktadOm.tid}` : ''}); bryggan från bytet ${H.K} rutor (${H.flyttMm} mm), vänstern till skon ${H.TL}; kortet ${l.franPlatsenMm} mm/${l.vinkelMotPlatsen}° från ${id}`);
+    console.log(`${path.basename(medHela ? hela : andra)}: ${medHela ? N : n} rutor, ${id} ur ${path.basename(kalla.fil)} (${egen ? 'filmens egen' : `riktad om från ${kalla.egen}`}${riktad ? `, ${riktad.riktadOm.flyttMm} mm, vriden ${riktad.riktadOm.vridGrader}°, tiden ×${riktad.riktadOm.tid}` : ''}); bryggan från bytet ${H.K} rutor (${H.flyttMm} mm), vänstern till skon ${H.TL}; kortet ${l.franPlatsenMm} mm/${l.vinkelMotPlatsen}° från ${id}; handen vänder kortet: ${H.vandning.handen ? `ja, rutorna ${H.vandning.rutor.join("–")}` : "nej, givens egen vändning står kvar"} (finger i kortet ${H.vandning.fore.fel}→${H.vandning.efter.fel}, finger på ryggen ${H.vandning.fore.stod}→${H.vandning.efter.stod}, fritt i luften ${H.vandning.fore.fritt}→${H.vandning.efter.fritt})`);
     (medHela ? varianter : rader).push({kortplats: id, kalla: kallan.dealer, akta: egen, riktadFran: egen ? null : kalla.egen, flyttMm: riktad ? riktad.riktadOm.flyttMm : 0, hela: path.basename(hela, '.json'), bytet: path.basename(andra, '.json'), marke: markeKalla, lyft: kallFil, rutor: medHela ? N : n});
   }
   korVilan(doll, kallan, ut, tillVilan);
