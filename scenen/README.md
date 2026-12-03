@@ -12,6 +12,7 @@ scenen/
   rum.ts  spelhall.ts  rumsbyte.ts  rok.ts      360°-rummen, den byggda spelhallen, bytet mellan rum, röken
   ljus.ts  film.ts  geometri.ts                 ljuset, filmlagret, kameran och bordets geometri ur standarden
   spellista.ts       en sekvens av utskurna klipp: spellistan läst tolerant, vad ett klipp visar i ord, skarvarna
+  kontrollplatta.ts  kontrollplattan i panelen: ankarna, en väg genom dem och klippen per steg, spelad som en sekvens
   nycklar.ts         registret över scenens nycklar: reglagen och gränserna, märkta D (utseendet) eller U (kalibrering),
                      och sidans egna ord i adressen (dealer, sekvens)
   utseenden.ts       reglerna för ett sparat utseende; spara-utseende.ts är lagret som skriver dem (/api/scene-presets)
@@ -23,7 +24,8 @@ scenen/
                      dealerns-ljus.json är mätningen, som sidan läser
   media/             bilderna och filmerna (rooms/, thumbs/, materials/, panorama-*.jpg); i Git
   tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet och kortplatserna),
-                     filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan), rumsljus.test.ts
+                     filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan; kontrollplattans vägar
+                     prövas i ../studion/tester/klipp.test.ts), rumsljus.test.ts
                      (rummens grundljus), dealerns-ljus.test.ts (mätningen av dealern och vad rummet tar av den),
                      skannat.test.ts (ytan Skannat material och dess register, Dockans sko och låda)
 ```
@@ -32,7 +34,7 @@ Fristående TypeScript-moduler som webbläsaren läser direkt (typavskalade av s
 importkartan, ingen bundler. En adress är filens väg här: `/scenen/bord.js` är `bord.ts`, och sidan läser `rum.json`
 och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCRIPTS` i
 `../studion/server/adresser.ts`, sedan startas servern om, sist görs importen
-(`../studion/tester/scenens-adresser.test.ts` håller det); bara de tretton modulerna, sidan, `rum.json`,
+(`../studion/tester/scenens-adresser.test.ts` håller det); bara de fjorton modulerna, sidan, `rum.json`,
 `dealerns-ljus.json`, media och Dockans bordsmodell (`TABLE_MODEL_FILE`, en fil) lämnas ut.
 
 - **Lagren**, bakifrån: rummet (`rum.json`), bordet och rekvisitan, filmlagret och ljuset. Bordet, skon och lådan lyses
@@ -57,6 +59,18 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   (`PAGE_WORDS` i `nycklar.ts`). Raden överst säger vad som syns ("Kort 1 till plats 4 · GIV A2M>A3P4C1"), och ett klipp
   som saknas, inte går att spela, har en annan bildform än kameran eller är gjort före dagens rörelse, och vad en
   spellista saknar.
+- **Kontrollplattan** (`kontrollplatta.ts`, gruppen Kontrollplatta under Dealer, går att fälla ihop): dealerns ankare
+  utlagda efter var handen är (vilorna, skon och handbytet, kortplatserna som ett rutnät med plats 1 vid skon till höger
+  som i bilden, dealerns egna kort, korten som tas upp). Bara ankare som något klipp går genom går att trycka på, och de
+  ett klipp går vidare till från vägens sista ankare är märkta. Vägen knappas in i tur och ordning och står som en rad
+  där varje ankare går att ta bort. Under den per steg klippen ur personens filmregister: förslaget valt från början,
+  de andra ett klick bort, ett klipp över flera steg under steget där det börjar, ett bortvalt överstruket. Varje klipp
+  är märkt med sitt namn när han har gett det ett, filmen det är ur och var, källan, förval (hans eget eller automatiskt)
+  eller variant, klassen eller "okänd klass", utskärningens version, äldre rörelse, och om det inte är utskuret. Vid en
+  skarv står det som inte håller (källan vid handbytet, en bunden granne, korten), och över stegen det som saknas.
+  Spela spelar vägen med samma spelare och skarvar som en sparad sekvens; ett klipp som inte kan spelas hoppas över och
+  sägs. Allt räknas på servern (`GET /api/klipp/rader` och `GET /api/klipp/vag`, `../studion/server/klipp-routes.ts`,
+  med vägväljaren `../filmen/vagvaljare.ts`); sidan läser in plattan för sig, så att scenen står också utan den.
 - **Klippen spelas som en film** (`createPlayers` i `film.ts`): varje klipp i sin egen takt (spellistans `fps`), de två
   närmast efter det som syns laddade och väntande på sin första ruta, och skarven görs i den bild scenen ritar (`tick`).
   Där ett klipp börjar i det ankare det förra slutar i hoppas dess första ruta över, så att ankaret syns en gång

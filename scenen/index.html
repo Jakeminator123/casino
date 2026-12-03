@@ -44,6 +44,35 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .seg button[aria-pressed=true]{background:var(--acc);color:#1a1404;border-color:var(--acc);font-weight:600}
 /* a control that does nothing right now (sida.ts sync): the felt's colour under a Runway cloth */
 .rests{opacity:.4}.rests button,.rests input{cursor:default}.rests button:hover{border-color:var(--line)}
+/* the control pad (kontrollplatta.ts): its legend folds it; the anchors by where the hand is, the card places as a grid */
+legend .fold{all:unset;cursor:pointer;color:var(--acc);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+legend .fold::after{content:" ▾"}legend .fold[aria-expanded=false]::after{content:" ▸"}
+legend .fold:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pad .sect{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px;align-items:center;margin:5px 0}
+.pad .sect>span,.pad .grid>span{color:var(--dim);font-size:11px}
+.pad .ank{display:flex;gap:4px;flex-wrap:wrap}
+.pad button.a{min-height:28px;padding:3px 6px;font-size:12px}
+.pad button.a small{color:var(--dim);font-size:10.5px}
+.pad .grid{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));gap:3px;margin:8px 0 6px;align-items:center}
+.pad .grid>span{text-align:center}.pad .grid>span:nth-child(8n+1){text-align:left}
+.pad .grid button.a{min-height:22px;padding:0}
+.pad button.a:disabled{opacity:.22;cursor:default}.pad button.a:disabled:hover{border-color:var(--line)}
+.pad button.a.nasta{border-color:var(--ok)}
+.pad button.a.ivag{background:#3a3112;border-color:var(--acc)}
+.pad .vag{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:10px 0 6px}
+.pad .vag button{min-height:26px;padding:2px 7px;font-size:12px}
+.pad .steg{border-top:1px solid var(--line);padding:6px 0 4px}
+.pad .steg .huvud{display:flex;gap:8px;align-items:baseline;font-weight:600}
+.pad .steg .huvud small{color:var(--dim);font-weight:400;font-size:11px}
+.pad .steg p{margin:4px 0}
+.pad button.klipp{display:block;width:100%;text-align:left;margin:4px 0;padding:5px 7px;min-height:0}
+.pad button.klipp[aria-pressed=true]{border-color:var(--acc);background:#1f1b0d}
+.pad button.klipp.bort{text-decoration:line-through;opacity:.5;cursor:default}
+.pad button.klipp .namn{display:block}
+.pad .tag{display:inline-block;font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin:3px 3px 0 0}
+.pad .tag.forval{color:var(--acc);border-color:var(--acc)}.pad .tag.ok{color:var(--ok)}.pad .tag.warn{color:var(--warn)}
+.pad button.mer{min-height:24px;padding:2px 8px;font-size:12px;color:var(--dim)}
+.pad .warn{color:var(--warn)}
 @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:58vh auto}#panel{border-left:0;border-top:1px solid var(--line)}}
 </style>
 <!-- three.js 0.180: the lab server decides where the module is served; this map is the single place that names it. -->

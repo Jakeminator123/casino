@@ -2,7 +2,8 @@
 // scene. Everything is read only; nothing here saves anything. The group Dealer, first in the panel, puts a dealer at the
 // table: a person or a doll with cut-out clips on this computer (GET /api/klipp, studion/server/klipp-routes.ts), and one of
 // its sequences, played as one film by the scene's queue (film.ts createPlayers); with none chosen the table stands without
-// a dealer. The address can name both (dealer, sekvens: nycklar.ts PAGE_WORDS). The light measured on the dealer who plays
+// a dealer. The address can name both (dealer, sekvens: nycklar.ts PAGE_WORDS). Under it the control pad (kontrollplatta.ts)
+// plays a path keyed in through the dealer's anchors as a sequence of its own. The light measured on the dealer who plays
 // (dealerns-ljus.json, written by scenen/dealerns-ljus.ts) is given to the scene, which lays it on the room with the key
 // roomFromDealer (Rummet efter dealern); it is read the first time that key is on with a dealer chosen.
 import {createScene, DEFAULTS, type SceneState} from './scen.ts';
@@ -63,7 +64,7 @@ function dealerChips(chip: (text: string, tone?: string) => HTMLElement): HTMLEl
   if (missingFiles.length) out.push(chip(`${clipNumbers(missingFiles)} av ${of} saknas på datorn`, 'warn'));
   if (refused.length) out.push(chip(`${clipNumbers(refused)} av ${of} kan inte spelas`, 'warn'));
   if (shape.length) out.push(chip(`${clipNumbers(shape)} av ${of} har en annan bildform än kameran`, 'warn'));
-  if (sequence.fel.length) out.push(chip(`Spellistan: ${sequence.fel.join('; ')}`, 'warn'));
+  if (sequence.fel.length) out.push(chip(`${sequence.vag ? 'Vägen' : 'Spellistan'}: ${sequence.fel.join('; ')}`, 'warn'));
   const away = numbersWhere(i => all[i].bort);
   if (away.length) out.push(chip(`${clipNumbers(away)} av ${of} är bortvalda och spelas inte`, 'warn'));
   const old = all.filter(d => d.gammal).length;
@@ -94,14 +95,15 @@ function lightChips(chip: (text: string, tone?: string) => HTMLElement): HTMLEle
 
 // ---- the dealer -------------------------------------------------------------------------------------------------------
 // A dealer and one of its sequences at the table, or none (null, null): its clips whose file is there, each from its first
-// frame after a join (start), at the sequence's own rate (a sequence that does not say its rate is played at 24, the rate of
-// the films, and the heads-up line says the rate is missing). A sequence chosen starts playing.
+// frame after a join (start), at its own rate or the sequence's (a sequence that does not say its rate is played at 24, the
+// rate of the films, and the heads-up line says the rate is missing). A sequence chosen starts playing. A path keyed in on
+// the control pad (kontrollplatta.ts) comes here as a sequence too (vag).
 function choose(next: Dealer | null, seq: Sekvens | null) {
   dealer = next; sequence = seq; filmProblems.clear();
   // (a clip he has chosen away in the film register is never played, also when an older playlist still lists it)
   const clips = seq ? seq.delar.map((d, i) => ({d, i})).filter(x => x.d.finns && !x.d.bort) : [];
   played = clips.map(x => x.i);
-  const loading = scene.players.load(clips.map(({d}) => ({path: d.src, start: d.start, fps: seq!.fps ?? 24})));
+  const loading = scene.players.load(clips.map(({d}) => ({path: d.src, start: d.start, fps: d.fps ?? seq!.fps ?? 24})));
   if (seq) void loading.then(() => { if (sequence === seq && scene.players.paused) scene.players.toggle(false); });
   giveLight(); wantLight(); renderDealer(); hud();
 }
@@ -172,6 +174,12 @@ function build() {
 
   // The dealer first: who stands at the table and which sequence plays (renderDealer fills it when the list is read).
   dealerBox = el('div'); group('Dealer', dealerBox); renderDealer();
+  // Under it the control pad: a path keyed in through the dealer's anchors, played with a person's clips (kontrollplatta.ts).
+  // Read by itself, so that the panel stands also when it cannot be.
+  const padSlot = el('div'); panel.append(padSlot);
+  void import('./kontrollplatta.ts').then(m => { padSlot.replaceWith(m.kontrollplatta({kamera: SCENE_CAMERA, vald: () => dealer?.vem ?? null,
+    spela: (vem, namn, seq) => choose((dealers || []).find(d => d.vem === vem) ?? {vem, namn, docka: false, sekvenser: []}, seq)})); })
+    .catch((error: unknown) => { console.error(error); padSlot.replaceWith(el('p', {className: 'dim', textContent: 'Kontrollplattan kunde inte läsas'})); });
   // Each room with the blur that suits it: a 360-degree room's from its entry in the register; the built rooms' is 11.
   const blurOf = (room: RoomId) => panoramas.find(r => r.id === room)?.blur ?? 11;
   group('Miljö', choice('room', [['salong', '3D-salong'], ...panoramas.map(r => [r.id, r.label] as [RoomId, string]), ['hall', 'Spelhall']], room => scene.set({room, blur: blurOf(room)}), true),

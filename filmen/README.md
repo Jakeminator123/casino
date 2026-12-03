@@ -18,6 +18,7 @@ filmen/
   klipp.ts           skär klippen ur originalen efter registret och skriver spellistan, bara när alla delar finns: se nedan
   klipp/             inte i Git: de skurna klippen per person eller docka och kamera (<vem>/<kamera>/), var och en med
                      sin nyckel (<klipp>.nyckel), och spellistorna bredvid (<namn>.spellista.json); görs om
+  vagvaljare.ts      vägväljaren: en väg genom ankarna och registrets rader in, klippen per steg och ett förslag ut: se nedan
   klipp-runpod.ts    gör klippen på en hyrd maskin hos RunPod med flera arbetare och tar hem dem: se nedan
   klipp-runpod-maskin.ts  maskinens egen lilla tjänst, som maskinen kör ur sin klon av repot
   runpod.ts          det som alla verktyg som hyr hos RunPod delar: kontot, liggarna, taken, beställningen, vakten
@@ -44,7 +45,8 @@ filmen/
   tester/            klienten, anropsfilen, hämtningen, fullmakten och läsvägen, mot en liggare i en tillfällig mapp
                      och ett låtsasnät: inget anrop lämnar datorn; skärningen av klippen (klipp.test.ts);
                      borttagningen av liggande kort och tömningen av lådan på påhittade rutor; och klippen på en
-                     hyrd maskin mot ett låtsaskonto och maskinens tjänst här på datorn (klipp-runpod.test.ts)
+                     hyrd maskin mot ett låtsaskonto och maskinens tjänst här på datorn (klipp-runpod.test.ts);
+                     vägväljaren på påhittade rader (vagvaljare.test.ts)
   .env.local         Casinots Runway-nyckel (RUNWAY_API_KEY), utanför Git
   .env.scoutgaming   Scoutgamings Runway-nyckel i huvudkopian, utanför Git
 ```
@@ -146,6 +148,25 @@ så ett klipp sparas aldrig för hand.
 
 Scenen gör samma sak med `spellista(person, kamera, namn, ider, {variant})` innan något spelas, och `forbered` säger
 vad som är klart och vad som inte gick.
+
+### Vägväljaren
+
+`valjVag(ankare, rader, {klass, valda})` i `vagvaljare.ts` tar en väg genom dealerns ankare (`['A1', 'A2.3', 'A2M',
+'A3P4C1']`) och registrets rader som `lasFilmregister` ger dem, och säger vilka klipp som spelar vägen. Den är ren: den
+läser ingen disk, så att scenens kontrollplatta (genom `GET /api/klipp/vag`, `../studion/server/klipp-routes.ts`) och
+spelets ordnare frågar samma sak.
+
+- **Stegen:** för varje steg bitarna som börjar där, ett klipp vars ankare står i vägen i samma följd (ett klipp kan gå
+  flera steg, `GIV A2.3>A2M>A3P1C1`), med registrets sekvenser (`sekvenser`): klassen, förvalet och om det är hans eget,
+  varianterna, de oklassade och de bortvalda. `satt` säger hur många sätt vägen kan täckas på.
+- **Förslaget** (`delar`) väljs för hela vägen på en gång: ett klipp som den som frågar har valt vid sitt index i vägen
+  (`valda`), annars förvalet, ett aktuellt utskuret oklassat, en utskuren variant och sist ett utskuret oklassat efter en
+  äldre rörelse; färre skarvar före fler, och det utskurna som i dag före en äldre version. Det håller källan vid
+  handbytet och dealerns första kort (A2M, A3DC1), en bunden granne, korten i handen och i slasken (och på filten där
+  filmen behåller sina liggande kort) och en klass i taget; `klass` begränsar förslaget till en klass. Ett bortvalt
+  väljs aldrig, och ett steg som inget klipp kan spela blir en lucka.
+- **Skarvarna och det som saknas** står i ord (`skarvar`, `saknas`): "Vid A2M byts källan från Frasse till Danilo",
+  "Inget klipp går från A2M till A3P5C2".
 
 ### Klippen på en hyrd maskin
 

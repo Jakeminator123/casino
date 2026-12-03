@@ -147,7 +147,7 @@ test('what lies beside the server in the repo root is refused: the keys, the led
   // Nothing is handed out for lying in a folder: every file a named address leads to is one of these, and no name begins with a dot.
   const files = [...Object.values(PAGES), ...Object.values(MODULES), ...SCENE_FILES];
   for (const file of files) assert.match(file, /^(?:scenen\/(?:index\.html|rum\.json|dealerns-ljus\.json|[a-z-]+\.ts|media\/[a-z0-9_/-]+\.(?:jpg|webp))|studion\/server\/flik-sidan\.ts|standarden\/(?:space|table-live|standard)\.ts|dockan\/bygge\/modeller\/bord\/standardbord_live\.glb)$/, file);
-  assert.equal(Object.keys(SCRIPTS).filter(a => a.startsWith('/scenen/')).length, 13, 'the 3D scene has thirteen modules (the last is the register of its keys, nycklar.ts)');
+  assert.equal(Object.keys(SCRIPTS).filter(a => a.startsWith('/scenen/')).length, 14, 'the 3D scene has fourteen modules (the register of its keys, nycklar.ts, and the control pad, kontrollplatta.ts, last)');
 });
 
 test('the port: 4319, or the one after --port for a trial server', () => {
