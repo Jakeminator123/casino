@@ -109,8 +109,10 @@ en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
   det. Måtten: `ryck.py` och `takt.py` i `domen/prov/viktor-ansiktet-i-texten-20261203/original/matt/`. Inte infört i
   `personen/ny_dealer.py` än (`filma_given` spelar in i 30).
 - **Ansiktet:** när dockans film styr håller Kling minen nära första bilden. Rader om ansiktet i texten gav mjukare blick
-  och ögonbryn men inget leende (samma prov, film 02; Jakob: ansiktet bättre). Utan dockfilm följer den texten: leendet
-  kom i vilorna och i kastet till plats 1 (film 06: ur A2M och A2.3 med kortet inlagt, utan dockfilm).
+  och ögonbryn men inget leende (samma prov, film 02; Jakob: ansiktet bättre). Inte heller när dockan själv log tydligt
+  i referensfilmen och texten sa samma sak (film 09): minen är den ankarbilderna visar, och mellanbilderna låser den.
+  En annan grundmin beställs alltså i ankarbilderna, inte i filmen. Utan dockfilm följer Kling texten: leendet kom i
+  vilorna och i kastet till plats 1 (film 06: ur A2M och A2.3 med kortet inlagt, utan dockfilm).
 - **Dockans fel blir filmens,** också det dockan gör otydligt (vändningen syns inte i filmen förrän dockan gör den
   tydligt). Vem som spelar förlagan betyder lite: den neutrala dockan räcker.
 - **Andra kameror:** ankarbilder från den platsen och samma referenssätt gav samma giv i samma takt.
