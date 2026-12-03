@@ -21,6 +21,8 @@ filmen/
   vagvaljare.ts      vägväljaren: en väg genom ankarna och registrets rader in, klippen per steg och ett förslag ut: se nedan
   spelordnare.ts     spelets ordnare: spelmotorns händelser blir rop (GIV P4, DEALERNS TUR) och en väg genom ankarena: se nedan
   spelgranskning.ts  granskningen av nodträdet mot en persons klipp: node filmen/spelgranskning.ts viktor-berg plats4
+  kortlager.ts       kortlagret: klippen där ett kort läggs eller vänds görs om med ett hål för spelets eget kort, och
+                     kortets läge skrivs ruta för ruta: se nedan
   klipp-runpod.ts    gör klippen på en hyrd maskin hos RunPod med flera arbetare och tar hem dem: se nedan
   klipp-runpod-maskin.ts  maskinens egen lilla tjänst, som maskinen kör ur sin klon av repot
   runpod.ts          det som alla verktyg som hyr hos RunPod delar: kontot, liggarna, taken, beställningen, vakten
@@ -49,7 +51,7 @@ filmen/
                      borttagningen av liggande kort och tömningen av lådan på påhittade rutor; och klippen på en
                      hyrd maskin mot ett låtsaskonto och maskinens tjänst här på datorn (klipp-runpod.test.ts);
                      vägväljaren på påhittade rader (vagvaljare.test.ts); spelets ordnare mot schemat och hela rundor
-                     genom spelmotorn (spelordnare.test.ts)
+                     genom spelmotorn (spelordnare.test.ts); kortlagrets klipp och filnamn (kortlager.test.ts)
   .env.local         Casinots Runway-nyckel (RUNWAY_API_KEY), utanför Git
   .env.scoutgaming   Scoutgamings Runway-nyckel i huvudkopian, utanför Git
 ```
@@ -173,6 +175,27 @@ säger kortet.
 
 `node filmen/spelgranskning.ts <person> <kamera> [--rundor 400] [--json]` prövar en persons klipp: varje rop för sig, och
 spelade rundor genom motorn på fröade skor, med stegen som saknar klipp i ordning efter hur ofta de behövs.
+
+### Kortlagret
+
+Kortets valör ligger inte i filmen: spelet ritar kortet självt, under dealerns utskurna film (Jakob 2026-12-03). För ett
+klipp där ett kort läggs eller vänds med framsidan upp gör `node filmen/kortlager.ts <person> <kamera> (--plats 4 | --alla |
+--id <klipp>)` två filer bredvid klippets utskurna film (`klipp/<person>/<kamera>/`, utanför Git):
+
+- `<klipp>.kortlager-<version>.webm`: dealern utskuren som vanligt, men utan filmens eget kort i rutorna där framsidan
+  syns. Fingrarna som ligger över kortet är kvar, och tummens skugga på kortet ligger i filmen som skuggan på filten.
+- `<klipp>.kortlager-<version>.kortspar.json`: kortets fyra hörn i bilden för varje sådan ruta (flera lägen i en ruta där
+  kortet rör sig, som ritade med lika vikt ger rörelseoskärpan), och läget där klippet slutar.
+
+Båda skrivs av `efterarbete/lagg-pa-bord.ts --utskuren --docka <rörelse> --takt <takt> --kortspar <fil>`: kortets läge är
+dockans, flyttat dit filmens eget kort ligger (inom 1–2 mm där filmen följer dockan). Den som ritar bordet, de liggande
+korten, kortet på spårets hörn och sedan filmen ovanpå får samma bild som när verktyget ritar kortet självt, vilken valör
+det än är, och filmen görs en gång per klipp. Ingenting tolkas i webbläsaren, och bilden ritas när webbläsaren visar filmens
+ruta, så kortet och filmen kan inte komma i otakt. Studions flik Spelet gör så (`../studion/sidor/lib/spelbild.ts`).
+
+Det som inte ingår: medan kortet visar ryggen (ur skon, i handen, dealerns dolda kort) är filmens egen röda rygg kortet,
+och ett annat ryggmotiv kräver att de rutorna görs om. Insamlingen har filmens egna kort. Ett klipp ur en film gjord ur
+enbart ankarbilder har ingen rörelse att följa och får inget kortlager.
 
 ### Vägväljaren
 

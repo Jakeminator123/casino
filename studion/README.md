@@ -117,9 +117,12 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
 - **Spelet** (`GET` och `POST /api/spel`, `server/spel-routes.ts`): ett blackjackbord. Spelmotorn delar ut och räknar; för
   varje drag svarar servern med det spelet ropade (GIV P4, SPELARENS TUR P6), vägen genom ankarena och personens klipp för
   varje sträcka. Sidan (`sidor/components/spelet/SpelView.tsx`) spelar klippen i tur och ordning och sedan slingan i ankaret
-  där dealern väntar, lägger varje kort på bordet under filmen när stegets klipp har spelats, och visar steg utan klipp i
-  rött. Filmen är klippet utan de liggande korten, på bordet det filmades vid. Delning erbjuds inte: schemat har ingen
-  kortplats för en andra hand på en plats. Bordet finns så länge servern går; inget skrivs till disk.
+  där dealern väntar, och visar steg utan klipp i rött. Bilden ritas på sidan, ruta för ruta (`sidor/lib/spelbild.ts`):
+  bordet ensamt (`/api/spel/platta`), de liggande korten på sina kortplatser, kortet som delas ut och dealerns utskurna film
+  ovanpå. Ett klipp med kortlager (`../filmen/kortlager.ts`) har ett hål där filmens eget kort låg och kortets hörn för
+  varje ruta, så samma film spelas vilket kort spelet än ger; ett klipp utan visar filmens eget spårkort tills klippet är
+  slut. Ett kort läggs på bordet när stegets klipp har spelats. `?stanna=<del>:<ruta>` stannar filmen på en ruta. Delning
+  erbjuds inte: schemat har ingen kortplats för en andra hand. Bordet finns så länge servern går; inget skrivs till disk.
 - **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt. Dockans
   inspelningar görs om från kamera 4. Spegla kontrollerar rörelsemärket i filmens tagning och skriver varje ny version under ett eget filnamn (`server/spegla-filma.ts`). En giv vars inspelning
   görs just nu säger det, och sidan frågar igen tills den finns; en vars inspelning föll eller inte passar säger varför.

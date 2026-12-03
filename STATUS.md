@@ -53,13 +53,13 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland
   godkända klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell och upplösning).
 - **Spelet** (steg 4, fliken Spelet sedan 2026-12-03): spelmotorn delar ut, ordnaren gör händelserna till steg genom
-  ankarena och Viktors klipp spelas steg för steg (`node filmen/spelgranskning.ts viktor-berg plats4`: 97 % av stegen i 400
-  rundor har klipp, 111 rundor utan lucka). Saknas hos Viktor: slingan i väntan (VILA A1V>A1V), handen hem till skon
-  efter 20 av korten, och kort 1 till plats 7 från handbytet. Saknas i schemat: delning och titten på det dolda kortet.
-  Kvar: korten ritade i filmens bild (i dag på bordet under filmen), och filmen i 3D-scenen i stället för på inspelningsbordet.
+  ankarena och Viktors klipp spelas (`node filmen/spelgranskning.ts viktor-berg plats4`: 97 % av stegen i 400 rundor har
+  klipp). Saknas hos Viktor: slingan i väntan (VILA A1V>A1V), handen hem till skon efter 20 av korten, kort 1 till plats 7
+  från bytet. Saknas i schemat: delning och titten på det dolda kortet. **Korten** ritas av spelet i filmens bild
+  (kortlagret, `filmen/kortlager.ts`), gjort för plats 4 och dealern. Kvar: övriga platser, ryggmotivet, insamlingen, 3D-scenen.
 - **Skärningen** (`filmen/klipp.ts`; `node filmen/klipp.ts viktor-berg plats4 --laget` säger vad som är färdigt). Kvar:
-  `-bf 0` i snittet och förlustfria mellansteg som inte sparas; klipp över flera steg i registret (kedjans filmer, din
-  Bra, ligger i provet tills dess); och städningen av `dockan/inspelningar/` (en variant och ett provs film tas aldrig).
+  `-bf 0` i snittet och förlustfria mellansteg; klipp över flera steg i registret (kedjans filmer, din Bra, ligger i
+  provet); städningen av `dockan/inspelningar/`; och klippets nyckel ser inte radens bord (ändras fore eller efter görs inget om).
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. En rörelse är en rad vad som än låg på
   bordet, för klippen spelas utan de liggande korten. Kvar: samma tre val för dockans rörelser och inspelningar.
 - **Ljuset** (ditt ord 2026-12-03: dealern följer rummet): dealern tar rummets färg, nivå och sidoljus i alla rum som

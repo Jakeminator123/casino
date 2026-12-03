@@ -12,6 +12,8 @@
 //                         --visa skriver kortets läge i varje ruta. --rygg-ur-filmen: filmen är gjord med kortets rygg redan
 //                         röd med vit kant (dockans film och ankarbilderna med röd rygg); ryggen står kvar ur filmen och bara
 //                         framsidan ritas av oss (Kortet nedan). Kortets röda mäts i --sko-ruta
+//        [--kortspar <fil.json>]   med --docka: kortets läge i bilden skrivs ruta för ruta (Kortspåret nedan), så att spelet
+//                         kan rita kortet självt, med den valör det har, under dealerns film
 //        [--skugga 1]     hur mycket av dealerns skugga på filten som läggs på vårt bord (0 ingen, 1 som i filmen, men
 //                         aldrig mörkare än SKUGGA_TAK)
 //        [--falt <film>]  det rena gröna mäts i den filmen i stället: hela tagningen, när filmen som läggs är ett klipp
@@ -102,10 +104,18 @@
 //    utan färg, och något mörkare ju mer kortet står på kant. Där kortet rör sig fort blir det suddigt som handen: slutaren
 //    är öppen så länge kortet hinner gå den kortare av vägen före och vägen efter rutan (högst en kvarts ruta åt varje håll),
 //    så att ett kort som just landar eller just börjar röra sig är skarpt.
+//
+// Kortspåret (--kortspar, Jakob 2026-12-03: kortens valör ska inte ligga i filmen utan väljas av spelet): för varje ruta där
+// vårt kort ritas, kortets fyra hörn i bilden som andelar av bredden och höjden (0–1; hörnen i kortbildens ordning: uppe
+// till vänster, nere till vänster, nere till höger, uppe till höger), ett läge per steg av slutaren (flera där kortet rör
+// sig: ritade med lika vikt ger de rörelseoskärpan), och sist kortets läge där klippet slutar (vila), också i rummet (c, l,
+// n i meter). Med --utskuren har dealerns film då ett hål där filmens eget kort låg, med fingrarna kvar framför, och tummens
+// skugga på kortet ligger i filmen som skuggan på filten: den som ritar kortet under filmen får samma bild som vårt ritade
+// kort, vilken valör det än är. Filmen behöver inte göras om för en annan valör.
 // Kräver FFmpeg på datorn (FFMPEG och FFPROBE pekar ut dem om de inte ligger i sökvägen).
 import {spawn, spawnSync} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdirSync, readFileSync, rmSync} from 'node:fs';
+import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {CARD, type Vec3} from '../../standarden/space.ts';
 import {LIVE, LIVE_CAMERA, liveFrame, liveObstacles, liveShoeCard} from '../../standarden/table-live.ts';
@@ -114,6 +124,7 @@ const arg = (name: string) => { const i = process.argv.indexOf(name); return i >
 const forstaVal = process.argv.findIndex((x, i) => i >= 2 && x.startsWith('--')), filmer = process.argv.slice(2, forstaVal < 0 ? undefined : forstaVal), film = filmer[0];
 const utskuren = process.argv.includes('--utskuren'), PLATTOR = path.join(import.meta.dirname, 'plattor');
 const platta = arg('--platta') ?? (utskuren ? path.join(PLATTOR, 'platta-bord-ensamt.png') : undefined), ut = arg('--ut'), utMapp = arg('--ut-mapp'), skugga = Number(arg('--skugga') ?? '1'), falt = arg('--falt') ?? arg('--original') ?? film, egenSko = arg('--egen-sko') ?? (utskuren ? path.join(PLATTOR, 'platta-bord-med-sko.png') : undefined), skoRuta = Number(arg('--sko-ruta') ?? (utskuren ? '0' : '30')), hall = new Set((arg('--hall') ?? '').split(',').filter(Boolean).map(Number));
+const kortsparFil = arg('--kortspar');
 const dockFil = arg('--docka'), taktFil = arg('--takt'), valor = (arg('--valor') ?? 'H7').toUpperCase(), visa = process.argv.includes('--visa'), ryggUrFilmen = process.argv.includes('--rygg-ur-filmen') || utskuren;
 if (process.argv.includes('--kortfarger')) throw Error('--kortfarger finns inte längre: kortet ritas av oss med --docka <rörelse.json> --takt <takt.json>.');
 if (!film || !platta || !(filmer.length === 1 ? ut || utMapp : utMapp) || !(skugga >= 0 && skugga <= 1) || (taktFil && !dockFil)) throw Error('node filmen/efterarbete/lagg-pa-bord.ts <grön film.mp4> [<fler filmer> …] --platta <bordet ensamt.png> (--ut <film.mp4> | --ut-mapp <mapp>) [--docka <rörelse.json> [--takt <takt.json>] [--valor H7] [--rygg-ur-filmen] [--visa]] [--skugga 1] [--falt <hela tagningen.mp4>] [--hall <ruta,ruta>] [--egen-sko <bordet med vår sko.png> [--sko-ruta 30]]');
@@ -582,6 +593,8 @@ const rita = (k: Kort, w: number, l: Lada) => {
       if (au > h2 || av > w2 || (au > h2 - rh && av > w2 - rh && (au - h2 + rh) ** 2 + (av - w2 + rh) ** 2 > rh * rh) || iSkon(p)) continue;
       prov(B, ((syns ? v : -v) / CARD.width + 0.5) * B.w - 0.5, (u / CARD.height + 0.5) * B.h - 0.5, c); for (let i = 0; i < 3; i++) sum[i] += Math.min(1, (c[i] * ljusGang + ljusLyft) * vl); ack++; }
     if (!ack) continue; CA[q] += ack * ws; for (let i = 0; i < 3; i++) CL[q * 3 + i] += sum[i] * ws; } };
+/** Kortet med framsidan mot kameran: vänt ett halvt varv kring sin långsida om det visar ryggen. */
+const framat0 = (k: Kort): Kort => dot(k.n, sub(RAM.position, k.c)) <= 0 ? {...k, n: mul(k.n, -1)} : k;
 /** Kortet vid filmruta x (med bråk), rakt mellan rutornas kort. */
 const kortMellan = (kort: Kort[], x: number): Kort => { const i = Math.max(0, Math.min(kort.length - 1, Math.floor(x))), j = Math.min(kort.length - 1, i + 1), u = Math.max(0, Math.min(1, x - i)), a = kort[i], b = kort[j];
   const l = unit(lerp(a.l, b.l, u)), n0 = lerp(a.n, b.n, u); return {c: lerp(a.c, b.c, u), l, n: unit(sub(n0, mul(l, dot(n0, l))))}; };
@@ -601,7 +614,11 @@ if (rorelse) { const lagen: Lage[] = [];
   // (--rygg-ur-filmen: vårt kort ritas bara från den första till den sista rutan där filmens framsida är funnen och dockans
   // kort visar framsidan inom två dockrutor från det funna läget. Annars är filmens röda rygg kortet, och två kort syns aldrig
   // samtidigt när filmen ligger en ruta före eller efter dockan)
-  if (ryggUrFilmen) { const fram = sokt.map(L => !!L && [-2, -1, 0, 1, 2].some(e => { const k = kortVid({...L, t: Math.max(0, Math.min(SIST, L.t + e))}); return dot(k.n, sub(RAM.position, k.c)) > 0; }));
+  // (också där filmens framsida är funnen över minst sex tiondelar av kortets yta i bilden, fast dockans kort ännu visar
+  // ryggen: filmmodellen vänder ibland kortet en ruta före dockan, och filmens vita spårkort stod då kvar i den rutan,
+  // Viktors giv till plats 4, 2026-12-03)
+  const ytan = (q: [number, number][]) => Math.abs(q.reduce((s, p, i) => { const n2 = q[(i + 1) % 4]; return s + p[0] * n2[1] - n2[0] * p[1]; }, 0)) / 2;
+  if (ryggUrFilmen) { const fram = sokt.map((L, i) => !!L && (vikt[i] * 4 >= 0.6 * ytan(horn(kortVid(L))) || [-2, -1, 0, 1, 2].some(e => { const k = kortVid({...L, t: Math.max(0, Math.min(SIST, L.t + e))}); return dot(k.n, sub(RAM.position, k.c)) > 0; })));
     const forst = fram.indexOf(true), sist = fram.lastIndexOf(true); teckna = fram.map((_, i) => forst >= 0 && i >= forst && i <= sist);
     for (let i = 0; i < n; i++) rad[i] += teckna[i] ? '  [vårt kort]' : '  [filmens rygg]'; }
   // (mellan sökta rutor: dockrutans avvikelse och förskjutningen rakt emellan; före den första är tiden den första funnas,
@@ -641,6 +658,9 @@ if (rorelse) { const lagen: Lage[] = [];
 
 const kod = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', utskuren ? 'rgba' : 'rgb24', '-s', `${W}x${H}`, '-r', takt, '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', ...(utskuren ? KOD_ALFA : KOD), mal], {stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true});
 const klar = once(kod, 'close'), bild = Buffer.alloc(utskuren ? WH * 4 : N), halRutor: string[] = []; let antal = 0, nr = 0;
+/** Kortets hörn som andelar av bilden, i kortbildens ordning (rita läser bilden så: bredden längs n × l, höjden längs l). */
+const andelar = (k: Kort) => horn(k).flatMap(([x, y]) => [Math.round((x + 0.5) / W * 1e5) / 1e5, Math.round((y + 0.5) / H * 1e5) / 1e5]);
+const spar: {ruta: number; lagen: number[][]}[] = [];
 // (en film som inte går att läsa till slut ger ingen utfil: FFmpeg som skriver stoppas och det halvskrivna tas bort)
 try {
 for await (const f of hallen()) {
@@ -799,7 +819,9 @@ for await (const f of hallen()) {
     // (--rygg-ur-filmen: där vårt kort ritas visar filmen framsidan, så den ritas också när dockans kort ännu visar ryggen,
     // kortet vänt ett halvt varv kring sin långsida i samma läge)
     const framat = (k: Kort): Kort => ryggUrFilmen && dot(k.n, sub(RAM.position, k.c)) <= 0 ? {...k, n: mul(k.n, -1)} : k;
-    if (!mala) for (let s = 0; s < ns; s++) rita(framat(kortMellan(kort, nr + (ns > 1 ? a0 + (a1 - a0) * s / (ns - 1) : 0))), 1 / ns, rl);
+    if (!mala) { const lagen: number[][] = [];
+      for (let s = 0; s < ns; s++) { const k = framat(kortMellan(kort, nr + (ns > 1 ? a0 + (a1 - a0) * s / (ns - 1) : 0))); rita(k, 1 / ns, rl); lagen.push(andelar(k)); }
+      spar.push({ruta: nr, lagen}); }
     // (filmens kort letas där vårt ligger och där sökningen letade, så att det tas bort också där vårt kort inte hamnade)
     const v = ladaKring([[rl.x0, rl.y0], [rl.x1, rl.y1]], 60), s = sokLador[nr], b = s ? {x0: Math.min(v.x0, s.x0), y0: Math.min(v.y0, s.y0), x1: Math.max(v.x1, s.x1), y1: Math.max(v.y1, s.y1)} : v; const hol = filmKortet(f, b, ru, rn, 1, langd(vid(0)), CA);
     if (mala) { const gf = gulFargI(D, q => SPAR[q] === 1, b), Y = gf ? tonAv(gf) : null;
@@ -853,7 +875,8 @@ for await (const f of hallen()) {
     // täckningen 1 − (1 − m)·s och färgen dealerns gånger m genom täckningen; skuggan ensam är svart och delvis genomskinlig,
     // och det helt genomskinliga är svart, så att inget grönt blöder in när filmen läses mjukt mellan bildpunkterna)
     // (i skons område ingen skugga: där står scenens egen sko och låda; men på det som ligger plant, PLAN)
-    if (utskuren) { const a = 1 - (1 - m) * (iSko && !PLAN[q] ? 1 : s), o4 = q * 4; if (a < 0.5 / 255) { bild[o4] = bild[o4 + 1] = bild[o4 + 2] = bild[o4 + 3] = 0; continue; }
+    // (där vårt kort ligger i hålet efter filmens: skuggan på filmens kort, SKUG, i ljus som en bildskärm blandar det)
+    if (utskuren) { const a = 1 - (1 - m) * (iSko && !PLAN[q] ? 1 : s) * (rl && CA[q] > 0 && SKUG[q] < 1 ? Math.max(0, SKUG[q]) ** (1 / 2.2) : 1), o4 = q * 4; if (a < 0.5 / 255) { bild[o4] = bild[o4 + 1] = bild[o4 + 2] = bild[o4 + 3] = 0; continue; }
       const f = m / a; bild[o4] = Math.round(D[o] * f); bild[o4 + 1] = Math.round(D[o + 1] * f); bild[o4 + 2] = Math.round(D[o + 2] * f); bild[o4 + 3] = Math.round(a * 255); continue; }
     bild[o] = D[o] * m + br * (1 - m); bild[o + 1] = D[o + 1] * m + bg * (1 - m); bild[o + 2] = D[o + 2] * m + bb * (1 - m); }
 
@@ -871,6 +894,9 @@ for await (const f of hallen()) {
 } catch (e) { kod.stdin.destroy(); kod.kill(); await klar; rmSync(mal, {force: true}); throw e; }
 kod.stdin.end(); const [slut] = await klar; if (slut !== 0) throw Error('FFmpeg kunde inte skriva filmen.');
 if (halRutor.length) { rmSync(mal, {force: true}); throw Error(`${path.basename(en)}: dealern har hål, genomskinligt inne i honom som inte hänger ihop med skärmens gröna, i ${halRutor.length} rutor; filmen blev inte färdig:\n  ${halRutor.join('\n  ')}`); }
+if (kortsparFil && rorelse) { const sist = kort[kort.length - 1], k = sist && framat0(sist);
+  writeFileSync(kortsparFil, JSON.stringify({film: path.basename(mal), rutor: antal, bild: [W, H], fps: takt, valorRitad: utskuren ? null : valor, kort: spar,
+    vila: k ? {horn: andelar(k), c: k.c, l: k.l, n: k.n} : null})); }
 if (utskuren) console.log(JSON.stringify({rutor: antal, bild: [W, H], fil: path.basename(mal), efterarbete: UTSKUREN}));
 else console.log(`${antal} rutor lagda på ${platta}: ${mal} (det gröna mätt på filten och i bakgrunden genom livebordets kamera)${rorelse ? `, kortet ${valor} ritat efter ${path.basename(dockFil!)}` : ''}`);
 }
