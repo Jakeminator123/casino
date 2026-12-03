@@ -26,9 +26,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 10. **Filmen av livebordet finns på en enda disk.** En kopia på en yttre disk görs på ditt ord (den får inte ut på nätet).
 11. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
     bild, och Veo 3.1 Fast i två rader, med ljud 15 och utan 10.
-12. **Hyrd maskin (RunPod):** ska alla klipp göras om i utskuren 4 där (cirka 0,3 USD)? Av och på och timtaket sätter du
-    själv i `filmen/fullmakt.json` (`runpod`: `enabled`, `maxPerHour`, i dag 0,75 USD). Och för mätningen: får rutor ur
-    filmen av Danilo och Frasse skickas dit, för bättre djup?
+12. **Hyrd maskin (RunPod):** av, på och timtak (0,75 USD) sätter du i `filmen/fullmakt.json` (`runpod`). Får rutor ur
+    filmen av Danilo och Frasse skickas dit för mätningen? **Ur registret:** skarven beslut/10 till 11 ser fel ut, sju
+    sekvenser har bara tagningar ur insatsfilmen du sa Inte bra om, och anteckning 316 och 330 står inte på någon rad.
 13. **Vercel:** kopian där visar den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien.
 14. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
 
@@ -106,7 +106,7 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Utskärningen** (version 4): manschettens svarta öppning blir halvgenomskinlig, en fingertopp på skons glaskant blir
   6–8 bildpunkter kortare, och håret har en ljus kant mot mörkt (troligen filmens eget motljus).
 - Fullmaktens dagstak räknas per dator: en annan dator med samma nyckel har sitt eget dygn.
-- Inte prövat: att dra med musen i en öppnad tagning (riktig webbläsare), och den hyrda maskinens självförstöring på en riktig maskin.
+- Inte prövat: att dra med musen i en öppnad tagning (riktig webbläsare), och den hyrda maskinens klocka vid tidsgränsen (tystnadsvakten höll på en riktig maskin 2026-12-03).
 
 ## För agenterna
 
