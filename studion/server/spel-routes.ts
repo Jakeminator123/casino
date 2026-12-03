@@ -120,10 +120,12 @@ async function planAv(rot: string, katalog: Katalog, b: Bord, handelser: readonl
   };
   const vagens = await delarAv(o.steg, o.ankare), slinga = slingaI(vilar), slingans = await delarAv([slinga], [vilar, vilar]);
   const harSlinga = !!slingans.delar[0]?.film;
-  // (slingans varianter: de klipp i samma sekvens som han har valt som variant och som är utskurna, i registrets ordning)
+  // (slingans varianter: de klipp för samma slinga som han har valt som variant och som är utskurna, i registrets ordning,
+  // vilken sekvens registret än räknar dem till: vilans varianter ur enbart ankarbilden har inget bord i sin rad och står
+  // därför i en annan sekvens än grundklippet, men är samma vila i samma ankare)
   const varianter: Speldel[] = [];
   if (harSlinga && !('varfor' in rader)) { const v = await vagen(rot, b.dealer, b.kamera, [vilar, vilar], [], undefined, kravFor([slinga], katalog.stadier));
-    if (!('varfor' in v)) for (const id of v.steg[0]?.bitar.find(x => x.till === 1)?.grupper.find(g => g.forval === slingans.delar[0].id || g.varianter.includes(slingans.delar[0].id ?? ''))?.varianter ?? []) {
+    if (!('varfor' in v)) for (const id of v.steg[0]?.bitar.find(x => x.till === 1)?.grupper.flatMap(g => g.varianter) ?? []) {
       const r = rader.rader.find(x => x.id === id); if (r?.utskuren && id !== slingans.delar[0].id) varianter.push({fran: 0, till: 1, id, film: filmAv(r.utskuren.src), utskuren: r.utskuren.src, skrivs: r.skrivs, rad: r.namn ?? r.rad, fps: null, kort: null}); } }
   const still = harSlinga || 'varfor' in rader ? null : rader.rader.find(r => r.utskuren && r.val !== 'bort' && r.ankare[0] === vilar)?.utskuren?.src ?? null;
   return {rop, steg: o.steg, ankare: o.ankare, delar: vagens.delar, vilar, slinga: {steg: slinga, del: harSlinga ? slingans.delar[0] : null, still, varianter},
