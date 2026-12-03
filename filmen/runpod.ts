@@ -7,6 +7,10 @@
 // logged or written: every line said goes through hide(), which also hides what a tool adds (remember: a run's secret,
 // HF_TOKEN). A test points the module at a made-up checkout with useCheckout().
 //
+// The switch (Jakob 2026-12-03): filmen/fullmakt.json has a block runpod, enabled (false: no tool hires a machine) and
+// maxPerHour (the most a machine may cost an hour, whatever a tool's flag says). Only he changes it; book() asks it
+// before anything else (mandateOf), and a file or block that cannot be read hires nothing.
+//
 // Money and time (AGENTS.md rule 1): a run folder's ledger (<ut-mapp>/liggare.json) keeps every machine started for it,
 // its price an hour and its minutes, and all its runs together get at most the tool's minutes and dollars (Caps). The
 // computer's ledger (MACHINES, in the main checkout that every working copy shares: filmen/liggare.ts ledgerHome) keeps
@@ -221,8 +225,36 @@ export async function closeMachine(home: string, out: string, id: string, how: s
 export type Left = {usedMin: number; usedUsd: number; leftMin: number; dayUsd: number; leftUsd: number};
 export type Caps = {perHourMax: number; minutesMax: number; usdMax: number};
 /**
+ * Jakob's switch and hourly ceiling for hired machines (Jakob 2026-12-03: "slås på och av med en eller kanske ett par
+ * flaggor"): the block runpod in filmen/fullmakt.json, beside the switch for the paid calls to Runway, and like it read
+ * from the checkout that holds the ledgers (home) and changed only by him. enabled false: no tool hires a machine.
+ * maxPerHour: the most a machine may cost an hour in USD, whatever a tool's own flag says. A file or a block that cannot
+ * be read is never read as a yes. Closing and destroying a machine never asks here.
+ */
+export type Mandate = {enabled: boolean; maxPerHour: number};
+export const MANDATE = 'filmen/fullmakt.json';
+export function mandateOf(home: string): Mandate {
+  const said = (what: string) => new Halt(`Reglerna för hyrda maskiner (${MANDATE}, runpod) går inte att läsa: ${what}. Ingen maskin hyrs.`);
+  const text = textOrNull(path.join(home, MANDATE));
+  if (text === null) throw said('filen saknas');
+  let policy: {runpod?: {enabled?: unknown; maxPerHour?: unknown}} | null;
+  try { policy = JSON.parse(text); } catch { throw said('filen är ingen giltig JSON'); }
+  const r = policy?.runpod;
+  if (!r || typeof r !== 'object') throw said('blocket runpod saknas');
+  if (typeof r.enabled !== 'boolean') throw said('runpod.enabled ska vara true eller false');
+  if (!(typeof r.maxPerHour === 'number' && Number.isFinite(r.maxPerHour) && r.maxPerHour > 0)) throw said('runpod.maxPerHour (taket per timme i USD) ska vara ett tal över noll');
+  return {enabled: r.enabled, maxPerHour: r.maxPerHour};
+}
+/** Why no machine may be hired under these caps, in words, or null: the switch is off, or the run asks for a dearer hour than his ceiling. */
+export function mandateRefusal(rules: Mandate, caps: Caps): string | null {
+  if (!rules.enabled) return `Hyrda maskiner hos RunPod är avstängda (${MANDATE}, runpod.enabled). Bara Jakob slår på dem.`;
+  if (caps.perHourMax > rules.maxPerHour) return `Taket per timme (${MANDATE}, runpod.maxPerHour) är ${rules.maxPerHour} USD, och körningen ber om högst ${caps.perHourMax}. Ett högre tak sätter bara Jakob.`;
+  return null;
+}
+/**
  * From the ledgers to a booked machine, as one step under their lock (home: ledgerHome, where the computer's ledger and
- * the lock lie), so that two runs at once can neither both hire nor write over each other's rows: a machine the
+ * the lock lie), so that two runs at once can neither both hire nor write over each other's rows: his switch and hourly
+ * ceiling are asked first (mandateOf: off, or a dearer hour than his ceiling, and nothing is hired), a machine the
  * computer's ledger has open stops the run (one at a time, whichever tool hired it; stang closes it), the caps are
  * counted, then hire() (the account's list, the choices, the order), and the machine's row is written in both ledgers
  * before the lock goes. hire() gives the row, or null when nothing is hired (a dry run). A row that cannot be written has
@@ -230,6 +262,8 @@ export type Caps = {perHourMax: number; minutesMax: number; usdMax: number};
  */
 export async function book(home: string, out: string, caps: Caps, hire: (left: Left) => Promise<Entry | null>, drop: (entry: Entry) => Promise<boolean> = async () => false): Promise<{entry: Entry | null; left: Left}> {
   return withLock(home, MACHINES, async () => {
+    const refused = mandateRefusal(mandateOf(home), caps);
+    if (refused) throw new Halt(refused);
     const all = readMachines(home), now = Date.now();
     const open = all.pods.filter(e => !e.ended);
     if (open.length) throw new Halt(`En maskin från verktygen hos RunPod är inte stängd i datorns liggare (${open.map(e => `${e.id}, ut-mappen ${e.ut}`).join('; ')}): stäng den först med stang i det verktyg som hyrde den.`);

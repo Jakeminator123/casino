@@ -13,6 +13,8 @@ Rotens [AGENTS.md](../AGENTS.md) gäller; här står bara det som är eget för 
   större bara på hans ja i chatten (`place --jakob "<hans ord och datum>"`). Talen i filen ändrar bara han, och det är
   huvudkopians fil som gäller, också för ett anrop från en arbetskopia.
 - **Bara huvudagenten lägger anrop.** En underagent förbereder dem och säger kostnaden.
+- **Hyrda maskiner (RunPod)** har sin strömbrytare i samma fil, blocket `runpod`: `enabled` (av: inget verktyg hyr en
+  maskin) och `maxPerHour` (det högsta en maskin får kosta i timmen). Bara han ändrar dem; `runpod.ts` håller dem.
 - **Anropsfilen säger bara anropet:** `name`, `what`, `endpoint`, `body`, `expectCredits`. Det programmet själv skriver i
   liggaren (hans ja, svaret, kostnaden) går inte att sätta där, och allt anropet skickar är bilder och filmer i ett prov
   eller en persons mappar (`"$file:<sökväg>"`), som verktyget ser och mäter innan något går: aldrig en adress, en

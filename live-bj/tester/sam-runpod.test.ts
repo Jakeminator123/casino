@@ -95,7 +95,9 @@ function account() {
 function home(t: T) {
   const base = mkdtempSync(path.join(tmpdir(), 'sam-runpod-pengar-')), root = path.join(base, 'casino');
   t.after(() => rmSync(base, {recursive: true, force: true}));
-  mkdirSync(root, {recursive: true});
+  mkdirSync(path.join(root, 'filmen'), {recursive: true});
+  // (his switch for hired machines, on: filmen/runpod.ts mandateOf reads it before anything is booked)
+  writeFileSync(path.join(root, 'filmen/fullmakt.json'), JSON.stringify({runpod: {enabled: true, maxPerHour: 0.75}}));
   return {root, out: path.join(root, 'slask/dockan/sam/korning'), other: path.join(root, 'slask/dockan/sam/annan')};
 }
 const read = (file: string) => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).pods : [];

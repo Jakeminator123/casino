@@ -303,9 +303,10 @@ const MASKINEN: Satt = {
 };
 
 if (import.meta.main) {
-  // (silent for KLIPP_TYST_MIN minutes, 30 unless the order says another: the one that hired the machine asks its state every
-  // few seconds while it works and while the files go home, so that long a silence means nobody is there)
-  const tystMin = Number(process.env.KLIPP_TYST_MIN) > 0 ? Number(process.env.KLIPP_TYST_MIN) : 30;
+  // (silent for KLIPP_TYST_MIN minutes, 10 unless the order says another: the one that hired the machine asks its state every
+  // few seconds while it works and while the files go home, so that long a silence means nobody is there; 30 until
+  // 2026-12-03, cut because a dearer machine left standing costs by the minute)
+  const tystMin = Number(process.env.KLIPP_TYST_MIN) > 0 ? Number(process.env.KLIPP_TYST_MIN) : 10;
   const server = await tjanst(process.env.KLIPP_SECRET ?? '', MASKINEN, PORT, '0.0.0.0', {tystMin, forstor: () => forstorSig()});
   console.log(`Tjänsten svarar på ${PORT}. Maskinen förstör sig själv efter ${tystMin} min utan kontakt.`);
   process.on('SIGTERM', () => server.close(() => process.exit(0)));

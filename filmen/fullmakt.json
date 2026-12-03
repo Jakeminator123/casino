@@ -10,6 +10,11 @@
   "maxPerOrder": 2000,
   "minBalance": 0,
   "timeZone": "Europe/Stockholm",
+  "runpod": {
+    "about": "Hired machines at RunPod (filmen/runpod.ts holds it for every tool that hires one). enabled false: no machine is hired. maxPerHour: the most a machine may cost an hour in USD, whatever a tool's flag says. Only Jakob changes these two.",
+    "enabled": true,
+    "maxPerHour": 0.75
+  },
   "prices": [
     { "model": "gpt_image_2_6_sunburst", "ratio": "2560:1440", "quality": "high", "perImage": 6, "perReferenceImage": 1, "source": "Liggaren 2026-11-27: 40 anrop med två referensbilder drog 8 var och 7 med fyra drog 10 var. Runways prislista (guides/pricing.md, läst 2026-11-27 enligt skillen runway): + 1 per referensbild." },
     { "model": "gpt_image_2_6_sunburst", "ratio": "1920:1280", "quality": "high", "perImage": 6, "perReferenceImage": 1, "source": "Liggaren 2026-11-26 och 27: med en referensbild 7, två 8, tre 9, fyra 10, fem 11 (31 anrop). Runways prislista (guides/pricing.md, läst 2026-11-27): 3:2 hög kvalitet, + 1 per referensbild." },

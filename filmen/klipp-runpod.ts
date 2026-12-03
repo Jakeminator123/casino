@@ -59,8 +59,10 @@
 // computer's ledger (50 USD in 24 hours) and one machine at a time, whichever tool hired it. The machine is destroyed at
 // its deadline by the run, by the guard process beside it, and when anything fails. And by itself, so that it does not
 // hang on this computer being awake: a clock in its start command destroys it two minutes after the deadline (BOOT), and
-// its service destroys it when nobody has asked it anything for 30 minutes (klipp-runpod-maskin.ts Vakt), both with the
-// id and the key of its own that RunPod gives every pod. Hiring is paid: AGENTS.md rule 1 says when an agent may.
+// its service destroys it when nobody has asked it anything for 10 minutes (klipp-runpod-maskin.ts Vakt), both with the
+// id and the key of its own that RunPod gives every pod. Hiring is paid: AGENTS.md rule 1 says when an agent may, and
+// Jakob's switch says whether at all (filmen/fullmakt.json, runpod: enabled false hires nothing, and maxPerHour is the
+// most --hogst-per-timme may say; filmen/runpod.ts mandateOf).
 import {closeSync, copyFileSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, unlinkSync, writeSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash, randomBytes} from 'node:crypto';

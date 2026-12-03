@@ -23,7 +23,8 @@
 //
 // Money and time are filmen/runpod.ts's, shared with every tool that hires there: the run folder's ledger
 // (<ut-mapp>/liggare.json, all its runs together at most --minuter (90) of machine time and --tak (3) USD), the
-// computer's ledger with the day's cap and one machine at a time, the lock, the guard process and the closing.
+// computer's ledger with the day's cap and one machine at a time, the lock, the guard process and the closing; and
+// Jakob's switch (filmen/fullmakt.json, runpod: enabled false hires nothing, maxPerHour is the most an hour may cost).
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import path from 'node:path';

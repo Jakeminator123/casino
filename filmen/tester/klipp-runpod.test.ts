@@ -44,6 +44,7 @@ function checkout(t: T) {
   t.after(() => rmSync(base, {recursive: true, force: true}));
   const put = (rel: string, text: string) => { const f = path.join(root, rel); mkdirSync(path.dirname(f), {recursive: true}); writeFileSync(f, text); return f; };
   put('.env.local', `RUNPOD_API_KEY=${KEY}\n`);
+  put('filmen/fullmakt.json', JSON.stringify({runpod: {enabled: true, maxPerHour: 0.75}}));
   put('filmen/bibliotek/test-person/plats4.json', JSON.stringify({rader: RADER}));
   useCheckout(root);
   return {root, put, klipp: path.join(root, 'filmen/klipp/test-person/plats4')};
@@ -224,6 +225,23 @@ test('the caps: a processor over the hourly price gives way to a card under it; 
   writeFileSync(path.join(c.root, MACHINES), JSON.stringify({about: 'prov', pods: [{id: 'i-dag', name: 'casino-klipp-1', gpu: 'cpu3c', cloud: 'SECURE', perHour: 0.5, created: today, ended: today, minutes: 60, usd: 50, how: 'klar', ut: 'x'}]}));
   await assert.rejects(kor(['test-person', 'plats4'], c.root, DEPS), /Dygnets tak/);
   assert.equal(posts(w).length, 0);
+});
+
+test('his switch: off, a dearer hour than his ceiling, or rules that cannot be read hire nothing, and RunPod is asked for no machine', async t => {
+  const c = checkout(t), w = world(t);
+  said(t);
+  c.put('filmen/fullmakt.json', JSON.stringify({runpod: {enabled: false, maxPerHour: 0.75}}));
+  await assert.rejects(kor(['test-person', 'plats4'], c.root, DEPS), /avstängda.*runpod\.enabled/);
+  c.put('filmen/fullmakt.json', JSON.stringify({runpod: {enabled: true, maxPerHour: 0.75}}));
+  await assert.rejects(kor(['test-person', 'plats4', '--hogst-per-timme', '2'], c.root, DEPS), /Taket per timme.*0\.75 USD.*högst 2/);
+  for (const [text, why] of [['{}', /blocket runpod saknas/], ['{"runpod":{"enabled":"ja","maxPerHour":1}}', /true eller false/], ['{"runpod":{"enabled":true}}', /maxPerHour/], ['inte json', /ingen giltig JSON/]] as const) {
+    c.put('filmen/fullmakt.json', text);
+    await assert.rejects(kor(['test-person', 'plats4'], c.root, DEPS), why);
+  }
+  rmSync(path.join(c.root, 'filmen/fullmakt.json'));
+  await assert.rejects(kor(['test-person', 'plats4'], c.root, DEPS), /filen saknas/);
+  assert.equal(posts(w).length, 0, 'no machine was ordered');
+  assert.equal(ledger(path.join(c.root, MACHINES)).length, 0, 'and no row written');
 });
 
 test('the machine is destroyed when its setup fails, and the ledgers say so', async t => {
