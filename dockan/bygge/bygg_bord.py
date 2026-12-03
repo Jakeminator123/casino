@@ -1,8 +1,9 @@
 """Bygger standardbordet, vår klon av ett riktigt livebord mätt på film, procedurellt ur dockan/bygge/standard.yaml (meter, Z upp).
 
-Kör:  blender -b --python-exit-code 1 --python dockan/bygge/bygg_bord.py [-- --med-bricka]
+Kör:  blender -b --python-exit-code 1 --python dockan/bygge/bygg_bord.py [-- [--med-bricka] [--namn N]]
 Ut:   dockan/bygge/modeller/bord/standardbord_live.blend och dockan/bygge/modeller/bord/standardbord_live.glb
-      (med --med-bricka dockan/bygge/modeller/bord/standardbord_live_bricka.blend/.glb)
+      (med --med-bricka dockan/bygge/modeller/bord/standardbord_live_bricka.blend/.glb; med --namn N ett bord på prov,
+      standardbord_N.blend/.glb, som editorn visar med ?bord=N och titta.ts med --bord N, och bordet som används står kvar)
 Allt mått kommer ur standard.yaml (ur spelets LIVE i standarden/table-live.ts) – ändra där, inte här.
 
 Filten är livebordets halvcirkel. Rullen är livebordets (mätt: en låg läderrulle som står på filtens kant) och går runt
@@ -11,19 +12,27 @@ Skon, lådan för använda kort, insatsmärkena och kortplatserna står där liv
 sarg, rullens läder, ben och färger). Skon är deras
 (sko nedan): en lång klar låda, öppen upptill, med en klar ram i fronten, och kortleken liggande på en bädd som
 stiger bakåt, nästa kort i frontens fönster med ryggen utåt; och en lös klar bit plant på filten framför (sko_los_bit).
+Den ser ut som den målade skon Jakob valde som standard (2026-12-03): tjock klar akryl med blanka ljusa kanter, vita kort.
 I lådan för använda kort ligger en korthög med ryggen upp. Livebordet har ingen markerbricka; med --med-bricka läggs
 vår (markerbricka i standard.yaml) in vid dealerkanten som ett tillägg.
 Origo ligger på golvet under dealerkanten.
 """
-import math, os, sys, time
+import math, os, random, re, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _bpy_hjalp import *  # noqa: F401,F403  (bpy, bmesh, Vector, STD, ...)
 
-MED_BRICKA = '--med-bricka' in sys.argv  # vår markerbricka, ett tillägg (livebordet har ingen)
-for _a in sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []:
-    if _a != '--med-bricka':
-        raise SystemExit('okänt val %s: bygg_bord.py tar bara --med-bricka; måtten står i standard.yaml' % _a)
+MED_BRICKA = False  # vår markerbricka, ett tillägg (livebordet har ingen)
+PROVNAMN = None     # --namn N: ett bord på prov (standardbord_N), bredvid bordet som används
+_val = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+while _val:
+    _a = _val.pop(0)
+    if _a == '--med-bricka':
+        MED_BRICKA = True
+    elif _a == '--namn' and _val and re.fullmatch(r'[a-z0-9_]+', _val[0]) and not _val[0].startswith('live'):
+        PROVNAMN = _val.pop(0)
+    else:
+        raise SystemExit('okänt val %s: bygg_bord.py tar --med-bricka och --namn <a-z0-9_, inte live…>; måtten står i standard.yaml' % _a)
 
 ASSETS = MODELLER / 'bord'
 TEX = ASSETS / 'texturer'
@@ -213,12 +222,19 @@ def card_mesh(name, cell, back_cell, cols=13, rows=5):
 # LIVE.shoe): en lång klar låda, öppen upptill, med väggarnas överkant rakt från frontens topp till ryggens. Fronten är en
 # klar ram som lutar bakåt från fotens främre kant, med ett fönster där nästa kort syns och fingret tar det; nedtill är
 # den öppen, där kortet dras ut under den. Inne i skon ligger kortleken på en bädd som stiger bakåt, varje kort lutat
-# som fronten och med långsidan tvärs skon, ryggen utåt; bakom leken en klar kloss som håller den. Klar plast syns på
-# sina kanter: varje kant får en ljus list (AKRYL_KANT), och kortbuntens kanter är randiga som en hög kort.
-AKRYL_KANT = 0.0012       # antaget: listernas halva bredd, så att den klara plasten syns som i filmen (ljusa kanter)
-RAM = dict(sida=0.0035, t=0.003)  # antaget: frontramens sidolister innanför väggarna och dess tjocklek
+# som fronten och med långsidan tvärs skon, ryggen utåt; bakom leken en klar kloss som håller den.
+# Utseendet är den målade skon som Jakob valde som standard (2026-12-03, anteckning 372; provet malad-bakgrund-20261203):
+# tjock klar akryl som syns på sina kanter, och en lek av vita kort. Väggarna och ryggen är AKRYL tjocka, inåt från måtten
+# så att skons yttermått och plats står kvar, och varje kant av varje skiva får en tunn blank list (AKRYL_KANT): ljus på
+# skivans yttersida, svagare på dess insida och tvärs tjockleken, så att plastens tjocklek syns som en ljus linje och en
+# svagare bredvid. Kortlekens kanter är vita kort med fina skarvar.
+AKRYL = 0.005             # antaget: väggarnas och ryggens tjocklek, tjock akryl som i den målade skon
+AKRYL_TUNN = 0.003        # antaget: botten, bädden, frontens ram och den lösa biten (bädden börjar 3 mm över filten, sko.fonster_lyft;
+                          # en tjockare ram skulle gå in i korten bakom fönstret, som står lutade längs bädden)
+AKRYL_KANT = 0.0007       # antaget: de ljusa listernas halva bredd (de svaga är 0,7 av den), en tunn ljus kant som syns i 1728 x 972
+RAM_SIDA = 0.0015         # antaget: frontramens sidolister innanför väggarna, så att fönstret börjar 6,5 mm in från väggarnas utsida
 KLOSS = 0.045             # antaget: den klara klossen bakom leken, längs bädden (filmen visar en klar kloss med ett hjul)
-LEK_RAND = 0.015          # buntens randmönster går igen var 15:e mm längs bädden
+LEK_RAND = 0.06           # kortkanternas bild går igen var 6:e cm längs bädden
 
 
 def _klar(name, alpha, color=(0.92, 0.95, 1.0, 1), rough=0.03):
@@ -231,28 +247,64 @@ def _klar(name, alpha, color=(0.92, 0.95, 1.0, 1), rough=0.03):
     return m
 
 
+def _kant(name='sko_akryl_kant', alpha=0.9, ljus=0.3):
+    """Akrylens kant: vit och blank, med lite eget ljus, som kanten på en klar skiva lyser av ljuset som leds genom plasten.
+    Insidans kant (sko_akryl_kant_svag) är mer genomskinlig."""
+    m = _klar(name, alpha, (1.0, 1.0, 1.0, 1), rough=0.05)
+    bs = m.node_tree.nodes['Principled BSDF']
+    bs.inputs['Emission Color'].default_value = (1.0, 1.0, 1.0, 1); bs.inputs['Emission Strength'].default_value = ljus
+    return m
+
+
 def _rand_material():
-    """Kortbuntens kant: vita kortkanter med en mörkare skarv var 1,4 mm och lite olika ljusa däremellan, så att bunten
-    läses som kort på kant (en bild i 4 x 64 punkter över LEK_RAND, packad i filen så att glb:n bär den)."""
-    img = bpy.data.images.get('kortkant_rander') or bpy.data.images.new('kortkant_rander', 4, 64)
+    """Kortlekens kanter: vita kort med fina skarvar, i en bild på 64 x 1024 punkter över LEK_RAND längs leken (v), packad i
+    filen så att glb:n bär den. En tydlig skarv var 1,8–3 mm och svagare däremellan, korten lite olika vita, och skarvarna
+    slingrar lite tvärs leken (u), eftersom korten i en riktig lek inte ligger helt jämnt; v går runt utan skarv. Samma frö
+    varje bygge, så att bilden blir densamma. Lådan för använda kort har samma material."""
+    m = bpy.data.materials.get('kortbunt_rander')
+    if m:
+        return m
+    W, H = 64, 1024; mm = H / (LEK_RAND * 1000); rnd = random.Random(372)
+    skarvar, y = [], 0.0   # (läge i punkter, mörker, bredd i punkter, slingrans höjd, fas)
+    while y < H - 1.8 * mm:
+        steg = rnd.uniform(1.8, 3.0) * mm
+        skarvar.append((y, rnd.uniform(0.3, 0.42), 0.22 * mm, rnd.uniform(0.05, 0.2) * mm, rnd.uniform(0, 2 * math.pi)))
+        for k in range(1, int(steg // (0.6 * mm))):
+            skarvar.append((y + k * steg / int(steg // (0.6 * mm)), rnd.uniform(0.05, 0.1), 0.1 * mm, rnd.uniform(0.05, 0.2) * mm, rnd.uniform(0, 2 * math.pi)))
+        y += steg
+    ljus = [rnd.uniform(0.955, 0.985) for _ in range(H)]
+    for j in range(1, H):   # korten mellan två tydliga skarvar är lika vita
+        if not any(abs(s[0] - j) < 0.5 and s[1] >= 0.2 for s in skarvar):
+            ljus[j] = ljus[j - 1]
+    bild = [[ljus[j]] * W for j in range(H)]
+    for y0, morker, bredd, slinga, fas in skarvar:
+        for i in range(W):
+            c = y0 + slinga * math.sin(2 * math.pi * i / W + fas)
+            for j in range(int(c - 3 * bredd) - 1, int(c + 3 * bredd) + 2):
+                d = min(abs(j - c), abs(j + H - c), abs(j - H - c))
+                bild[j % H][i] *= 1 - morker * math.exp(-(d / bredd) ** 2)
     px = []
-    for j in range(64):
-        g = 0.58 if j % 6 == 0 else 0.93 - 0.06 * ((j * 37) % 5) / 4
-        px += [g, g * 0.98, g * 0.94, 1.0] * 4
+    for j in range(H):
+        for g in bild[j]:
+            px += (g, g * 0.985, g * 0.97, 1.0)
+    img = bpy.data.images.new('kortkant_rander', W, H)
     img.pixels = px; img.pack()
-    m = pbr('kortbunt_rander', rough=0.7)
-    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; t.interpolation = 'Closest'
+    m = pbr('kortbunt_rander', rough=0.6)
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; t.interpolation = 'Linear'
     m.node_tree.links.new(t.outputs[0], m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
     return m
 
 
-def _listverk(name, segs, col, mat, r=AKRYL_KANT):
-    """Tunna fyrkantiga lister längs sträckor (a, b): klar plasts ljusa kanter."""
-    bm = bmesh.new()
+def _listverk(name, segs, col, mat, r=AKRYL_KANT, skip=()):
+    """Tunna fyrkantiga lister längs sträckor (a, b): klar plasts ljusa kanter. En sträcka som två skivor delar läggs en gång,
+    och ingen som redan ligger i skip (de ljusa listerna, när de svaga läggs)."""
+    nyckel = lambda a, b: frozenset((tuple(round(c, 4) for c in a), tuple(round(c, 4) for c in b)))
+    bm = bmesh.new(); lagda = {nyckel(a, b) for a, b in skip}
     for a, b in segs:
         a, b = Vector(a), Vector(b); d = b - a
-        if d.length < 1e-6:
+        if d.length < 1e-6 or nyckel(a, b) in lagda:
             continue
+        lagda.add(nyckel(a, b))
         u = d.normalized(); o = u.cross(Vector((0, 0, 1)))
         o = o.normalized() if o.length > 1e-6 else Vector((1, 0, 0)); p = u.cross(o).normalized()
         ring = [o * r + p * r, -o * r + p * r, -o * r - p * r, o * r - p * r]
@@ -271,49 +323,48 @@ def sko(c_sko, m_card, back_cell):
     ax = Vector((math.cos(yawb), math.sin(yawb), 0)); side = Vector((-ax.y, ax.x, 0)); up = Vector((0, 0, 1))
     lean = math.radians(sk['platta_lutning_grader']); bed = math.radians(sk['badd_lutning_grader'])
     hf, hb, ln, wd = sk['hojd_fram'], sk['hojd_bak'], sk['langd'], sk['bredd']
-    uf = hf / math.tan(lean); wt = 0.003
+    uf = hf / math.tan(lean); wt, wb = AKRYL, AKRYL_TUNN
     P = lambda u, v, h: front + ax * u + side * v + up * h
-    m_klar = _klar('sko_akryl', 0.05)  # så klar att kortleken syns genom två väggar; kanterna (m_kant) visar plasten
-    m_kant = _klar('sko_akryl_kant', 0.55, (0.97, 0.98, 1.0, 1), rough=0.15)
+    m_klar = _klar('sko_akryl', 0.03)  # så klar att filten under skon och kortleken syns genom flera skivor utan att bli mjölkiga; kanterna visar plasten
+    m_kant, m_svag = _kant(), _kant('sko_akryl_kant_svag', 0.45, 0.05)
     m_rand = _rand_material()
-    kanter = []
+    kanter, svaga = [], []
 
-    def skiva(name, pts, tjock, mat):
-        """En klar skiva: polygonen pts (världens punkter, i ett plan) och lika stor tjock bakom sig (vektor)."""
+    def skiva(name, pts, tjock, kant=True):
+        """En klar skiva: polygonen pts (världens punkter, i ett plan; skivans yttersida) och lika stor tjock bakom sig
+        (vektor). Yttersidans kanter får en ljus list (kanter), insidans och de tvärs tjockleken en svagare (svaga); med
+        kant=False ingen."""
         bm = bmesh.new(); a = [bm.verts.new(p) for p in pts]; b = [bm.verts.new(p + tjock) for p in pts]
         bm.faces.new(a); bm.faces.new(b[::-1])
         for i in range(len(pts)):
             j = (i + 1) % len(pts); bm.faces.new((a[i], a[j], b[j], b[i]))
+            if kant:
+                kanter.append((pts[i], pts[j])); svaga.extend([(pts[i] + tjock, pts[j] + tjock), (pts[i], pts[i] + tjock)])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        return obj_from_bm(name, bm, c_sko, mat)
+        return obj_from_bm(name, bm, c_sko, m_klar)
 
     # huset: sidoväggarna (profilen: foten, ryggen, överkanten rakt från frontens topp), botten och ryggen; öppet upptill
     prof = [(0.0, 0.0), (ln, 0.0), (ln, hb), (uf, hf)]
-    skiva('sko_vagg_nara', [P(u, 0, h) for u, h in prof], side * wt, m_klar)
-    skiva('sko_vagg_bortre', [P(u, wd, h) for u, h in prof], -side * wt, m_klar)
-    skiva('sko_botten', [P(0, 0, 0), P(ln, 0, 0), P(ln, wd, 0), P(0, wd, 0)], up * wt, m_klar)
-    skiva('sko_rygg', [P(ln, 0, 0), P(ln, wd, 0), P(ln, wd, hb), P(ln, 0, hb)], -ax * wt, m_klar)
-    for v in (0.0, wd):
-        kanter += [(P(0, v, 0), P(ln, v, 0)), (P(ln, v, 0), P(ln, v, hb)), (P(ln, v, hb), P(uf, v, hf)), (P(uf, v, hf), P(0, v, 0))]
-    kanter += [(P(0, 0, 0), P(0, wd, 0)), (P(ln, 0, 0), P(ln, wd, 0)), (P(ln, 0, hb), P(ln, wd, hb)), (P(uf, 0, hf), P(uf, wd, hf))]
+    skiva('sko_vagg_nara', [P(u, 0, h) for u, h in prof], side * wt)
+    skiva('sko_vagg_bortre', [P(u, wd, h) for u, h in prof], -side * wt)
+    skiva('sko_botten', [P(0, 0, 0), P(ln, 0, 0), P(ln, wd, 0), P(0, wd, 0)], up * wb)
+    skiva('sko_rygg', [P(ln, 0, 0), P(ln, wd, 0), P(ln, wd, hb), P(ln, 0, hb)], -ax * wt)
 
     # fronten: en ram i frontens plan (s uppför den från fotens framkant), sidolister och en överlist; nedtill öppen
     S = ax * math.cos(lean) + up * math.sin(lean); N = -ax * math.sin(lean) + up * math.cos(lean)
     F = lambda s, v: front + S * s + side * v
     s_top = hf / math.sin(lean); s_kort = sk['fonster_lyft'] / math.sin(lean) + K['bredd'] + 0.002   # fönstrets överkant, 2 mm över kortet
-    v0, v1 = wt + RAM['sida'], wd - wt - RAM['sida']
+    v0, v1 = wt + RAM_SIDA, wd - wt - RAM_SIDA
     for nm, pts in (('sko_front_nara', [F(0, wt), F(0, v0), F(s_top, v0), F(s_top, wt)]), ('sko_front_bortre', [F(0, v1), F(0, wd - wt), F(s_top, wd - wt), F(s_top, v1)]),
                     ('sko_front_topp', [F(s_kort, v0), F(s_kort, v1), F(s_top, v1), F(s_top, v0)])):
-        skiva(nm, pts, -N * RAM['t'], m_klar)
-    kanter += [(F(s_kort, v0), F(s_kort, v1)), (F(0, v0), F(s_kort, v0)), (F(0, v1), F(s_kort, v1))]
+        skiva(nm, pts, -N * wb)
 
     # bädden: från kortets underkant framtill, stigande bakåt till ryggen, 3 mm tjock under sin yta
     Bd = ax * math.cos(bed) + up * math.sin(bed)
     u_b0 = sk['fonster_lyft'] / math.tan(lean); h_b0 = sk['fonster_lyft']
     run = (ln - wt - u_b0) / math.cos(bed)
     b0, b1 = P(u_b0, wt, h_b0), P(u_b0, wd - wt, h_b0)
-    skiva('sko_badd', [b0, b1, b1 + Bd * run, b0 + Bd * run], -up * 0.003, m_klar)
-    kanter += [(b0, b1), (b0, b0 + Bd * run), (b1, b1 + Bd * run)]
+    skiva('sko_badd', [b0, b1, b1 + Bd * run, b0 + Bd * run], -up * wb)
 
     # kortleken: de fem främsta korten som egna objekt (dragbara), resten som en bunt längs bädden. Kortets kortsida
     # (meshens X) uppför fronten och långsidan (Y) tvärs skon, ryggen utåt. Egen mesh med ryggen på båda sidor: den heter
@@ -337,23 +388,22 @@ def sko(c_sko, m_card, back_cell):
         k = v.co.z + 0.5; v.co.z = 0
         v.co = rot.to_3x3() @ v.co + Bd * (step.length * 5 + depth * k)
     lay = bm.loops.layers.uv.verify()
-    for f in bm.faces:  # ränderna längs bädden: v är sträckan bakåt, så att varje rand ligger som kortens kanter
-        for lp in f.loops:
-            lp[lay].uv = (0.5, (lp.vert.co @ Bd) / LEK_RAND)
+    for f in bm.faces:  # kortkanterna längs bädden: v är sträckan bakåt, så att varje skarv ligger som ett korts kant; u går
+        for lp in f.loops:  # en gång tvärs varje sida av leken, där skarvarna slingrar
+            co = lp.vert.co
+            lp[lay].uv = (0.5 + (co @ lg) / K['langd'] + (co @ ac) / K['bredd'], (co @ Bd) / LEK_RAND)
     bunt = obj_from_bm('sko_kortbunt', bm, c_sko, m_rand); bunt.location = c0
     bunt['kort'] = ncards
 
-    # klossen bakom leken: klar, lika stor som ett kort, längs bädden
+    # klossen bakom leken: klar, lika stor som ett kort, längs bädden; utan ljusa kanter, så att skons bakre del är ren som
+    # i den målade skon (med kanter syntes den som ett kryss bakom leken)
     k0 = c0 + Bd * langd; hx, hy = ac * (K['bredd'] / 2), lg * (K['langd'] / 2 + 0.002)
-    yta = [k0 - hx - hy, k0 + hx - hy, k0 + hx + hy, k0 - hx + hy]
-    skiva('sko_kloss', yta, Bd * KLOSS, m_klar)
-    kanter += [(a, b) for a, b in zip(yta, yta[1:] + yta[:1])] + [(p, p + Bd * KLOSS) for p in yta]
+    skiva('sko_kloss', [k0 - hx - hy, k0 + hx - hy, k0 + hx + hy, k0 - hx + hy], Bd * KLOSS, kant=False)
 
-    # den lösa klara biten som ligger plant på filten framför skon; kortet som dras ut glider över den
-    lb = [Vector((p[0], p[1], FZ)) for p in STD['los_bit']['horn']]
-    skiva('sko_los_bit', lb, up * 0.003, m_klar)
-    kanter += [(a + up * 0.003, b + up * 0.003) for a, b in zip(lb, lb[1:] + lb[:1])]
+    # den lösa klara biten som ligger plant på filten framför skon; kortet som dras ut glider över den (yttersidan uppåt)
+    skiva('sko_los_bit', [Vector((p[0], p[1], FZ + wb)) for p in STD['los_bit']['horn']], -up * wb)
     _listverk('sko_kanter', kanter, c_sko, m_kant)
+    _listverk('sko_kanter_svaga', svaga, c_sko, m_svag, r=0.7 * AKRYL_KANT, skip=kanter)
 
 
 def main():
@@ -507,7 +557,7 @@ def main():
         em['med_bricka'] = 'vår markerbricka, ett tillägg: livebordet har ingen'
 
     ASSETS.mkdir(parents=True, exist_ok=True)
-    namn = 'standardbord_live_bricka' if MED_BRICKA else 'standardbord_live'
+    namn = 'standardbord_' + (PROVNAMN or ('live_bricka' if MED_BRICKA else 'live'))
     bpy.ops.file.make_paths_relative() if bpy.data.filepath else None
     bpy.ops.wm.save_as_mainfile(filepath=str(ASSETS / (namn + '.blend')), relative_remap=True)
     bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile()
@@ -522,7 +572,7 @@ def main():
             time.sleep(0.25)
     else:
         raise SystemExit('kunde inte byta in %s (filen är upptagen); den nya ligger i %s' % (glb, ny))
-    print('BYGGT', ASSETS / namn, *(['med-bricka'] if MED_BRICKA else []))
+    print('BYGGT', ASSETS / namn, *(['med-bricka'] if MED_BRICKA else []), *(['på prov'] if PROVNAMN else []))
 
 
 main()

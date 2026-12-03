@@ -42,6 +42,7 @@ aldrig ett Blender-fönster som redan är öppet.
 python dockan/bygge/gen_standard.py                                                                måtten ur koden
 blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/bygg_bord.py               livebordet (standardbord_live.*)
 blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/bygg_bord.py -- --med-bricka      samma bord med vår markerbricka
+blender -b --factory-startup --python-exit-code 1 --python dockan/bygge/bygg_bord.py -- --namn N       ett bord på prov (standardbord_N.*)
 blender -b --python-exit-code 1 --python dockan/bygge/bygg_docka.py -- --kon <docka>               en docka (MPFB, därför utan --factory-startup)
 ```
 
@@ -51,7 +52,12 @@ blender -b --python-exit-code 1 --python dockan/bygge/bygg_docka.py -- --kon <do
 - Ändras ett mått i `../../standarden/` körs `gen_standard.py` om och det som beror på det byggs om.
 - `--kon` tar `grund` eller en person i `../../personen/personer/`; utan `--kon` säger skriptet vilka dockor som
   finns. `--namn N` skriver `standarddocka_<docka>_N.*` i stället för de modeller som används; editorn visar en sådan
-  med `?modell=<docka>_N` (ett bord på prov med `?bord=<namn>`).
+  med `?modell=<docka>_N`. Bordets `--namn N` skriver `standardbord_N.*`, som editorn visar med `?bord=N` och
+  `titta.ts` med `--bord N`; ta bort det med `node lagret/radera.ts dockan/bygge/modeller/bord/standardbord_N` när det är prövat.
+- **Skon** ser ut som den målade sko Jakob valde som standard (2026-12-03): tjock klar akryl med en ljus kant på varje
+  skivas utsida och en svagare på dess insida, och en lek av vita kort med fina skarvar (`bygg_bord.py` sko). Plasten är
+  tjockare inåt, så skons mått och plats är desamma. Byggs bordet om ändras skon i dockans kommande inspelningar, och
+  plattorna i `../../filmen/efterarbete/plattor/` görs om (receptet överst i `lagg-pa-bord.ts`).
 - Grunddockans kropp är medelvärdet av de två källornas, mätta ur filmen till `../../live-bj/data/kroppar.json` (hur
   står i `../../live-bj/README.md`). `--matt <fil> --namn N` bygger en provdocka med måtten i filen över dockans egna,
   och dockan som används står kvar.

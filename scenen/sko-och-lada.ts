@@ -18,8 +18,14 @@ type Scene = {lit<M extends T.Material>(material: M): M};
 export const TABLE_MODEL = '../dockan/bygge/modeller/bord/standardbord_live.glb';
 /** The model's objects that are the shoe and the box with their cards and the clear piece before the shoe (bygg_bord.py sko, kassering). */
 export const isShoeOrBox = (name: string) => /^(?:sko_|kassering_)/.test(name);
-/** The model's clear plastic, by material (bygg_bord.py _klar, m_acryl), and what each becomes here: the walls, the shoe's light edges. */
-const PLASTIC: Record<string, 'wall' | 'edge'> = {sko_akryl: 'wall', kassering_akryl: 'wall', sko_akryl_kant: 'edge'};
+/**
+ * The model's clear plastic, by material (bygg_bord.py _klar, _kant, m_acryl), and what each becomes here: the walls, the shoe's
+ * light edges on the outer side of each sheet, and the fainter ones on its inner side and across its thickness (the thick
+ * acrylic of the painted shoe Jakob chose as the standard, 2026-12-03).
+ */
+const PLASTIC: Record<string, keyof typeof EDGES | 'wall'> = {sko_akryl: 'wall', kassering_akryl: 'wall', sko_akryl_kant: 'edge', sko_akryl_kant_svag: 'faint'};
+/** The edges' acrylic: how milky (haze, its own light) and how polished. */
+const EDGES = {edge: {haze: 0.75, rough: 0.08}, faint: {haze: 0.2, rough: 0.1}};
 
 // ---- clear acrylic -------------------------------------------------------------------------------------------------------
 /** Acrylic (PMMA): its index of refraction, and what a face reflects of the light that meets it square on ((n - 1)² / (n + 1)², 3.9 %). */
@@ -88,10 +94,11 @@ export function liveProps(scene: Scene, setup: LiveSetup = LIVE, model: string |
   const drawn = () => { const d = drawnProps(scene, setup); acrylics.push(...d.acrylics); show(d.group); };
   if (!model) drawn();
   else shoeAndBox(model).then(({objects, feltY}) => {
-    const made = new Map<T.Material, T.Material>(), wall = clearAcrylic(scene.lit), edge = clearAcrylic(scene.lit, {haze: 0.3, rough: 0.12}); acrylics.push(wall, edge);
+    const made = new Map<T.Material, T.Material>(), clear = {wall: clearAcrylic(scene.lit), edge: clearAcrylic(scene.lit, EDGES.edge), faint: clearAcrylic(scene.lit, EDGES.faint)};
+    acrylics.push(...Object.values(clear));
     const inner = new T.Group(); inner.position.set(setup.edge[0], -feltY, 0);
     for (const o of objects) { inner.add(o); o.traverse(m => { const mesh = m as T.Mesh; if (!mesh.isMesh) return;
-      const swap = (material: T.Material) => { const plastic = PLASTIC[material.name]; if (plastic) { mesh.renderOrder = 4; return plastic === 'wall' ? wall : edge; }
+      const swap = (material: T.Material) => { const plastic = PLASTIC[material.name]; if (plastic) { mesh.renderOrder = 4; return clear[plastic]; }
         let own = made.get(material); if (!own) { own = scene.lit(material); made.set(material, own); } return own; };
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material); }); }
     show(inner);
