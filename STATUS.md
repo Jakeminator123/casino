@@ -43,8 +43,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   1080p uppskalad till 4K, i ett prov. **Det gröna:** en AI-modell för utskärning prövas mot version 4 på de kända
   felen, med ett rent grönt per kamera ur alla klipp; ett fel som alltid sitter på samma ställe rättas automatiskt.
 - **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
-  det plant, i 10 av grunddockans 63 givar efter handbytet (bland dem plats 4; 8 före handens ombygge). I de andra
-  ryckte fingrarna, och där är vändningen som förut. Kvar: fler givar, och dealerns egna kort och vändningen.
+  det plant, i 4 av grunddockans 63 givar efter handbytet (plats 3, 4, 5 kort 2 och 7 kort 2). Med lyftet före 2026-12-03
+  var det 8 (också plats 2): lyftet tar inte längre in spegelvända händer, och då ryckte fingrarna där. Kvar: fler givar.
 - **Klippen:** alla Viktors 239 klipp från kamera 4 finns i utskuren 4 (mjuk kant och skugga), gjorda 2026-12-03 på
   en hyrd maskin (29 minuter, 0,23 USD): tom låda 2, kortborttagningen 3 med kortregeln. Maskinen förstör sig själv vid
   tidsgränsen och efter 10 minuters tystnad (`filmen/klipp-runpod.ts`).
