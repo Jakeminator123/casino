@@ -180,6 +180,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   grunden och "cementeras" inte ihop med den. En tagning sparas hel i studion, så att samma tagning kan spelas in från
   alla sju kamerorna med samma min och samma ändringar. Han vill också kunna skapa och ta bort egna dockor (2026-11-30).
 - När grunddockan bär alla bra rörelser sammanhängande börjar massproduktionen (2026-11-30).
+- En mindre person och en mindre hand kompenserar genom att sträcka sig lite mer över bordet, med mer utsträckt hand
+  (2026-12-03): där kortet ligger på bordet når den mindre handens fingertoppar samma ställe på kortet, och där kortet
+  bärs följer kortet fingrarna.
 - En persons hand får hennes storlek, men handens yta för att hålla och vika över kortet ändras inte (2026-11-30).
   Camila får kvinnans storlek som alla kvinnor (2026-12-03 ersätter "Camilas händer lämnas som de är").
 - Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
