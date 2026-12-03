@@ -96,7 +96,7 @@ import {LUGN, bryggTid, brygga, fyll, jamna, lagpass, lugnVikt, lugna, lugnaMed}
 import {lyftetsHander, paDockan} from './lyft/handen.ts';
 import {KORT_PA_KORT, PA_PLATSEN, iHanden, iKortet, inn, kortISkon, kortOver, kortPaPlats, kortVinkel, kortetIFilmen, kortetsHojd, mellan, paKortet, resning, stod, tacker, underFor, urHanden, vinkelMellan, type Grepp, type Under} from './lyft/kortet.ts';
 import {anpassaRadsvans} from './lyft/fria-armar.ts';
-import {BALEN, VAG, armIBalenAv, armKostnader, armbageSvang, armbageUt, armbageVinkel, armbageVinkelForr, armbagensVag, balenI, bordetUnder, franMalet, handled, iBalen, iRullen, kantForr, lodratt, naraVinkel, overBordet, overFilten} from './lyft/armen.ts';
+import {BALEN, VAG, armIBalenAv, armKostnader, armbageSvang, armbageUt, armbageVinkel, armbageVinkelForr, armbagensVag, balenI, bordetUnder, filenInomHandleden, franMalet, handled, iBalen, iRullen, kantForr, lodratt, naraVinkel, overBordet, overFilten} from './lyft/armen.ts';
 import {axelMitt, kallansMedel, last, tillDjup, type Last} from './lyft/lyftet.ts';
 import {SLINGA, VANTAN, VILORDNING, VILORDNING_SMA, VILORDNING_STORA, VILSLINGOR, slingansHander, slingansLyft, sluten, vantanHander, type Gest} from './lyft/vantan.ts';
 import {VILAN_KALLOR, VILAN_SVANS, balensBehov, balensVag, kallansVagHem, kroppensTid, motKroppen, type KallansVag} from './lyft/vilan.ts';
@@ -1334,7 +1334,8 @@ export function riktaOm(lyft: Lyft, fran: Kort, tillId: string, zA: number): Lyf
 let lyftDir = LYFT, utDir = DATA;
 const LYFTEN = (): string[] => readdirSync(lyftDir).filter(f => f.endsWith('.json')).sort();
 const las = <X>(fil: string): X => JSON.parse(readFileSync(fil, 'utf8')) as X;
-const skriv = (fil: string, data: unknown) => writeFileSync(fil, JSON.stringify(data) + '\n');
+/** En fil skrivs med händerna inom handleden mot rörelsens armbåge (armen.ts inomHandleden), varje rörelse och ankare likadant. */
+const skriv = (fil: string, data: unknown) => writeFileSync(fil, JSON.stringify(filenInomHandleden(data)) + '\n');
 /**
  * Ett lyft ur sin fil, med rutan där GIVENS EGET kort lämnar skon. Frasse går nästan aldrig hem mellan korten, så hans lyft
  * har ofta slutet av kortet före: två handbyten, och lyftets leavesShoe (kortsökningen i live-bj/verktyg/rorelser.py) är då
@@ -1832,6 +1833,10 @@ function korMoment(doll: Doll, ut: string, a1: Ankare, a23: Ankare, givRuta: (pl
       const falt = id === 'VAND-EGET' ? {rests: gest.rests ?? frames.findIndex(f => f.card.n[1] > 0.999)} : gest.insamling ? {insamling: gest.insamling} : {};
       const underlag = id === 'VAND-EGET' || id === 'KORT-IN' ? [rel(handfil), handbanor[id].kroppslyft!, kontaktfil] : [];
       const sources = Object.fromEntries(underlag.map(fil => [fil, sha(path.join(CASINO, fil))]));
+      // (markerna: armbågarna som en väg genom rörelsen, nära där bygget ställde dem, som i alla andra rörelser. Den fria
+      // armens armbåge ställdes ruta för ruta medan bålen lutade och hoppade upp till 5 cm på en ruta, plats 7 med
+      // grunddockans hand i storleken mellan, 2026-12-03)
+      if (id === 'MARKER-IN' || id === 'MARKER-UT') armbagarnaJamnt(frames, hip, doll, {vila: true});
       skrivMoment(post, frames, about, falt, underlag.length ? {...made, sources} : made);
     }
   }
