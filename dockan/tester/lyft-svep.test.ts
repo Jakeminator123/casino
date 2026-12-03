@@ -50,7 +50,7 @@ test('i insatsvilan ligger högerhanden på filten mot lådan med tummen bredvid
   }
 });
 
-test('i insatssvepet går högern lugnt och lågt med handflatan ned på alla kroppar och grundhanden har sina 19 cm', () => {
+test('i insatssvepet går högern lugnt och lågt med handflatan ned på alla kroppar och grundhanden har sin egen storlek', () => {
   // Jakob 2026-12-02 (anteckning 343): grunddockan behöver inte följa källans hand i svepet. Vägen över bordet och
   // takten är filmens; handen visar ryggen, vrids lugnt och går nära filten.
   for (const namn of ['grund', 'camila', 'viktor']) {
@@ -69,9 +69,10 @@ test('i insatssvepet går högern lugnt och lågt med handflatan ned på alla kr
         assert.ok(vrid < 8, `${namn} ruta ${t}: handen vrids ${vrid.toFixed(1)}° på en ruta`);
       }
       if (namn === 'grund') {
-        const leder = [0, 9, 10, 11, 12];
-        const storlek = leder.slice(1).reduce((summa, led, i) => summa + length(sub(R.p[led], R.p[leder[i]])), 0);
-        assert.ok(storlek > 0.185 && storlek < 0.196, `ruta ${t}: ${storlek} m från handled genom långfingrets leder`);
+        // (handen i storleken mellan, bygg_docka.py HANDEN: som grunddockans egen hand, inte förstorad eller krympt i svepet)
+        const leder = [0, 9, 10, 11, 12], kedja = (p: Vec3[]) => leder.slice(1).reduce((summa, led, i) => summa + length(sub(p[led], p[leder[i]])), 0);
+        const storlek = kedja(R.p), egen = kedja(dollNamed('grund').hand!.right);
+        assert.ok(Math.abs(storlek - egen) < 0.004 && egen < 0.185, `ruta ${t}: ${storlek} m från handled genom långfingrets leder (handen ${egen} m)`);
       }
     });
   }

@@ -107,11 +107,18 @@ MATT = {
 }
 # Mannens mått, som grunddockan tar där filmen inte mäter något (_grunddockan nedan).
 _MANNENS = {k: MATT['man']['passa'][k] for k in ('ua', 'fa', 'hand', 'fot', 'fa_omkr', 'handled_omkr', 'ua_omkr', 'hoft_h', 'kna_h', 'ht')}
+# HANDENS TRE STORLEKAR (Jakob 2026-12-03, nr 351: händerna "är i regel aningen för stora på grunddockan, så män kan i regel
+# få en nivå under, och kvinnor två nivåer under"): byggets mått på handen (matt i bygg_en: handleden till huden längst ut
+# kring långfingrets topp), stor är mannens ANSUR-hand och mellan och liten 94 och 88 % av den. På modellens hud är de 18,9,
+# 17,8 och 16,6 cm från handleden till långfingrets topp. Formen och ytan där kortet tar i handen är desamma i alla tre;
+# bara storleken skiljer. Varje docka säger sin (`handen`): grunddockan, som har en mans kropp, och en man mellan, en kvinna
+# liten (personen/ny_dealer.py skriver docka.handen i personens fil ur hennes utseende i ord).
+HANDEN = {'stor': 0.193, 'mellan': 0.1814, 'liten': 0.1698}
 
 # Grunddockan (Jakob 2026-11-28: "en enda grunddocka som ... bär alla rörelser, som är plockad från olika dealers"): en docka
 # för rörelserna från alla dealrar i filmen, med medelvärdet av deras kroppar mätta ur filmen (live-bj/data/kroppar.json,
-# dockor.<dealer>.passa: SAM 3D Body skalad mot filten; läst här, så att måtten har en källa). Händerna är mannens (Jakob
-# 2026-11-28: "händerna i stort sett ska vara desamma"), och det filmen inte visar (höften, benen och bålens längd: hoft_h,
+# dockor.<dealer>.passa: SAM 3D Body skalad mot filten; läst här, så att måtten har en källa). Handen är mannens form i
+# storleken mellan (HANDEN), och det filmen inte visar (höften, benen och bålens längd: hoft_h,
 # kna_h, ht och fot; höftens omkrets MPFB:s egen för mannen) är mannens. Axlarna är smalare än MPFB:s minsta (0,3485 m), så
 # reglagen får gå till dubbla (vikt_max), som för en provdocka med --matt. Längden följer av delarna (langd None).
 def _medel_av_dealrarna(fil):
@@ -129,9 +136,9 @@ def _grunddockan():
     if not fil.is_file():
         return None
     dealrar, medel = _medel_av_dealrarna(fil)
-    return {'grund': 'man', 'langd': None, 'vikt_max': 2.0, 'passa': {**_MANNENS, **medel},
+    return {'grund': 'man', 'langd': None, 'vikt_max': 2.0, 'handen': 'mellan', 'passa': {**_MANNENS, **medel, 'hand': HANDEN['mellan']},
             'kalla': f'medelvärdet av {" och ".join(dealrar)} mätta ur filmen (live-bj/data/kroppar.json, passa): '
-                     f'{", ".join(f"{n} {v}" for n, v in medel.items())}; händerna, höften, benen och bålens längd mannens'}
+                     f'{", ".join(f"{n} {v}" for n, v in medel.items())}; handen mannens i storleken mellan (HANDEN); höften, benen och bålens längd mannens'}
 
 
 _GRUND = _grunddockan()
@@ -196,10 +203,14 @@ def _personer():
             continue
         f, d = alla[0]
         g = MATT[d['grund']]
-        MATT[namn] = {'grund': g['grund'], 'langd': g['langd'], 'passa': {**g['passa'], **d['passa']}, 'person': f.name,
+        handen = d.get('handen') or g.get('handen')
+        if handen not in HANDEN:
+            print(f'personen/personer/{f.name} hoppas över: handens storlek {handen!r} är ingen av {", ".join(HANDEN)}')
+            continue
+        MATT[namn] = {'grund': g['grund'], 'langd': g['langd'], 'handen': handen, 'passa': {**g['passa'], **d['passa'], 'hand': HANDEN[handen]}, 'person': f.name,
                       **({'vikt_max': g['vikt_max']} if 'vikt_max' in g else {}),
                       'kalla': f'personen/personer/{f.name} (mätt ur bilderna): {", ".join(f"{k} {v}" for k, v in d["passa"].items()) or "inget skiljer"}; '
-                               f'resten {d["grund"]}s ({g["kalla"]})'}
+                               f'handen {handen} (HANDEN, docka.handen i personens fil); resten {d["grund"]}s ({g["kalla"]})'}
 
 
 _personer()
@@ -1070,7 +1081,7 @@ def bygg_en(kon: str, suffix: str = ''):
                        'lutning_som_behovs_grader': behov}
         rack[nm] = rad
     rapport = {
-        'kon': kon, 'grund': grund,
+        'kon': kon, 'grund': grund, 'handen': MATT[kon].get('handen'),
         'kalla': 'MPFB 2.0.18 (CC0-tillgångar) + mixamo-skelett + 16 ansiktsben + 4 vridben + ARKit-shapekeys + ansiktet (ANSIKTE), bygg_docka.py',
         'mpfb_height': mpfb_height, 'passat_mot': {k: round(v, 4) for k, v in PASS.items()},'kalla_matten': MATT[kon]['kalla'],
         'passat_blev': {k: round(v * sk_m, 4) for k, v in m1.items()}, 'passning_fel_mm': fel,

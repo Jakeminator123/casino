@@ -51,7 +51,8 @@
    }
   },
   "modell": "standarddocka_linh.glb",
-  "om": "linh är grunddockan skalad efter personen och spelar hennes rörelser: grunddockans mått (dockan/bygge/bygg_docka.py MATT['grund']) utom de som skiljer sig mer än mätningens osäkerhet, som tas ur mätningen ovan. Ansiktet är dockans eget."
+  "om": "linh är grunddockan skalad efter personen och spelar hennes rörelser: grunddockans mått (dockan/bygge/bygg_docka.py MATT['grund']) utom de som skiljer sig mer än mätningens osäkerhet, som tas ur mätningen ovan. Ansiktet är dockans eget.",
+  "handen": "liten"
  },
  "om": "Personens mått ur sina egna bilder (personen/matt-ur-bilder/matt_ur_bilder.py), bara tal. Meter. sakerhet: mätt (ur bilden; osaker är ±), skattat (ur ett mätt tal och en regel), antaget. Skalan: SAM 3D Body:s egen kroppsform för kroppen och händerna, irisen för ansiktet; en framställd bild har ingen känd storlek.",
  "bilder": {

@@ -690,7 +690,11 @@ def steg_matt():
     p = json.loads(PFIL.read_text(encoding='utf-8'))
     if a.utseende:
         p['utseende'] = a.utseende
-        PFIL.write_text(json.dumps(p, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
+    # (handens storlek, en av tre i dockan/bygge/bygg_docka.py HANDEN, Jakob 2026-12-03: "män kan i regel få en nivå under, och
+    # kvinnor två nivåer under" grunddockans förra; en man och en okänd får grundens, mellan)
+    if vem(p.get('utseende')) == 'kvinna':
+        p['docka']['handen'] = 'liten'
+    PFIL.write_text(json.dumps(p, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
 
 
 # ------------------------------------------------------------------------------------------------ 2 docka
@@ -794,7 +798,7 @@ def steg_system():
                              f'{", ".join(p["docka"]["passa"]) or "inget"} ur mätningen) och mätt på modellen {rel(MODELL)} '
                              f'(dockan/verktyg/docka-matt.ts --fil); sitter vid livebordet där grunddockan sitter och spelar hennes hela samling; ansiktet vårt eget',
                       'upperArm': f'mätt på modellen: {d["upperArm"]} m', 'forearm': f'mätt på modellen: {d["forearm"]} m',
-                      'hand': 'mätt på modellen: den gemensamma kroppens former (doll.ts KROPP) med modellens egna ben och toppar; lägena i hand.at är den gemensamma kroppens och gäller inte vid bordet',
+                      'hand': f'mätt på modellen, byggd i storleken {p["docka"].get("handen", "mellan")} (dockan/bygge/bygg_docka.py HANDEN): den gemensamma kroppens former (doll.ts KROPPENS_HAND) med modellens egna ben och toppar; lägena i hand.at är den gemensamma kroppens och gäller inte vid bordet',
                       'reach': 'armarnas summa gånger 0,972, som mannens'}}
     # Läsningen, prövningen av namnet och skrivningen är ett steg under registrets skrivlås (samma som lagret/write-lock.ts):
     # två körningar som skriver samtidigt tappar aldrig varandras docka, och ett namn som en annan körning har gett en annan

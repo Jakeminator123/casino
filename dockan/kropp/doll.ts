@@ -84,9 +84,9 @@ export function dollFrame(doll: Doll): Frame {
  * (a model that is no longer built; its joints in rest pose and its fingertips on the skin), his arms, his hand's
  * shapes bent on his own bones (anchor 2.3, the grip, the rest, the natural left hand), the poles his elbows bend toward and
  * the white figure's shapes. A doll's own model (OwnModel) gives what differs: its arms, and with them its reach (their sum
- * times 0.972), its trunk, neck and head, and for a person's doll her own hand's shapes (persondockor.ts hand). The
- * elbows' poles, the limits to lean and twist and the white figure's shapes are always this body's, and so is grunddockan's
- * hand.
+ * times 0.972), its trunk, neck and head, and its own hand: these shapes on its model's bones, in the size it is built in
+ * (grunddockan GRUNDENS_HAND, a person's doll persondockor.ts hand). The elbows' poles, the limits to lean and twist and
+ * the white figure's shapes are always this body's.
  */
 const KROPP = {upperArm: 0.279, forearm: 0.272, forearmSkin: [0.049, 0.054, 0.054, 0.052, 0.046, 0.039, 0.04, 0.036, 0.034, 0.031], reach: 0.536, mostLean: 0.4363323129985824, mostTwist: 0.3490658503988659,
   elbowPoles: [[-0.354,-0.707,0.612],[0.015,-0.985,-0.173]] as [Vec3, Vec3],
@@ -95,6 +95,12 @@ const KROPP = {upperArm: 0.279, forearm: 0.272, forearmSkin: [0.049, 0.054, 0.05
   shape: {yoke:{kind:'slope',radius:0.049,footOver:0.055},shoulderBall:0.049,elbowBall:0.04,wristBall:0.03,upperArmRadius:[0.048,0.041],forearmRadius:[0.035,0.029],neck:{radius:[0.068,0.051],intoHead:0.6},headScale:1,skull:[0.71,1,0.93],trunk:{kind:'profile',deep:0.68,profile:[[0.2,0.4],[0.33,0.39],[0.45,0.365],[0.55,0.375],[0.62,0.395],[0.7,0.435],[0.8,0.468],[0.88,0.472],[0.95,0.445],[1,0.4],[1.05,0.32],[1.09,0.2],[1.115,0.08],[1.12,0]]}} as DollShape};
 /** The common body's hip-to-shoulders and its neck as a step from the shoulders' middle (across, up, toward the camera). */
 const BAL = {trunk: 0.4326, neck: [0, 0.1046, -0.0064] as Vec3};
+/**
+ * The common body's hand: its shapes (anchor 2.3, the grip, the rest, the natural left hand) as the man's model had them,
+ * in his size (stor, dockan/bygge/bygg_docka.py HANDEN). Every doll's own hand is these shapes bent on her model's own bones
+ * (dockan/verktyg/docka-matt.ts), so that the shapes and where the card lies in the hand are the same in every size.
+ */
+export const KROPPENS_HAND: DollHand = KROPP.hand;
 
 /**
  * What the doll's own model measures where it differs from the common body: the shoulder joints apart, the head's middle from their middle and its radius.
@@ -124,7 +130,8 @@ function seatedDoll(own: OwnModel, seat: Seat): Doll {
  * the two dealers' bodies measured on film (live-bj/data/kroppar.json, passa), built by
  * dockan/bygge/bygg_docka.py --kon grund and measured on its own model (dockan/verktyg/docka-matt.ts --fil
  * dockan/bygge/modeller/docka/standarddocka_grund.glb); what the film does not show (the hip, the legs, the trunk's
- * length) is the man's. The hands are the common body's (KROPP.hand). She sits where the two
+ * length) is the man's. Her hand is the common body's shapes (KROPPENS_HAND) on her model's own bones, in the size mellan
+ * (GRUNDENS_HAND). She sits where the two
  * dealers sit on average (LIVE.dealer.styles, worked out here).
  */
 const STILAR = Object.values(LIVE.dealer.styles), r4 = (n: number) => Math.round(n * 10000) / 10000;
@@ -132,17 +139,20 @@ const MITT_SITTER = [0, 1].map(k => r4(STILAR.reduce((s, d) => s + d.shouldersMi
 /** Where grunddockan sits, and every person's doll with her: the shoulders' middle across and over the felt, and what `about` says of the place. */
 const GRUNDENS_PLATS = {x: MITT_SITTER[0], height: MITT_SITTER[1],
   place: `axlarnas mitt ${MITT_SITTER[1]} m över filten och ${MITT_SITTER[0]} m åt sidan: medelvärdet av de två dealrarnas (LIVE.dealer.styles.*.shouldersMiddle, mätta i bilden), räknat här; på ett plan antaget ${LIVE.dealer.behindEdge} m bakom filtens kant (LIVE.dealer.behindEdge); kanten är livebordets (LIVE.edge)`};
-export const GRUND: Doll = seatedDoll({model: 'standarddocka_grund.glb', shouldersApart: 0.3296, head: [0, 0.2201, 0.0821], headRadius: 0.1049, upperArm: 0.27, forearm: 0.261, trunk: 0.4325, neck: [0, 0.1046, -0.0064],
+/** Grunddockans hand, mätt på hennes modell (dockan/verktyg/docka-matt.ts --fil dockan/bygge/modeller/docka/standarddocka_grund.glb):
+ * den gemensamma kroppens former (KROPPENS_HAND) på modellens ben, byggd i storleken mellan (dockan/bygge/bygg_docka.py HANDEN). */
+const GRUNDENS_HAND: DollHand = {"anchor":"2.3","right":[[0,0,0],[0.0371,0.0035,-0.024],[0.0629,0.0148,-0.0365],[0.0966,0.0251,-0.0422],[0.1161,0.034,-0.048],[0.1015,0.0055,-0.0255],[0.1255,0.0111,-0.0195],[0.146,0.019,-0.0135],[0.1642,0.0241,-0.0073],[0.1009,0,0],[0.1329,0.0063,0.0065],[0.1586,0.0128,0.012],[0.1773,0.0158,0.016],[0.0952,-0.0005,0.0191],[0.1241,-0.001,0.0232],[0.148,0.0015,0.0269],[0.1689,0.0037,0.0288],[0.0856,0.0046,0.0372],[0.1048,-0.0032,0.04],[0.1198,-0.005,0.0429],[0.135,-0.0042,0.0439]],"left":[[0,0,0],[0.0371,0.0035,0.024],[0.0625,0.0142,0.0376],[0.0955,0.0242,0.047],[0.1149,0.0329,0.0534],[0.1015,0.0055,0.0255],[0.1225,0.0137,0.0137],[0.1357,0.0307,0.0064],[0.1419,0.0493,0.0029],[0.1009,0,0],[0.1329,0.0069,-0.0062],[0.1506,0.027,-0.0097],[0.1563,0.0454,-0.011],[0.0952,-0.0005,-0.0191],[0.1235,-0.0042,-0.0249],[0.144,0.009,-0.0239],[0.1527,0.0268,-0.0167],[0.0856,0.0046,-0.0372],[0.1028,-0.0062,-0.0324],[0.1176,-0.0092,-0.0296],[0.1323,-0.0081,-0.0252]],"at":{"right":{"wrist":[-0.0246,0.0405,-1.8635],"forward":[0.8409,-0.0531,0.5386],"palm":[0.1115,-0.9568,-0.2684]},"left":{"wrist":[0.3784,0.0762,-1.9505],"forward":[0.3705,0.223,0.9017],"palm":[-0.0373,-0.9664,0.2543]}},"topp":{"finger":0.0062,"thumb":0.0074},"grip":{"right":[[0,0,0],[0.0371,0.0035,-0.024],[0.0628,0.0202,-0.0267],[0.0945,0.0346,-0.0186],[0.1113,0.0439,-0.0075],[0.1015,0.0055,-0.0255],[0.1217,0.0172,-0.0155],[0.1242,0.0379,-0.0064],[0.1212,0.056,0.0015],[0.1009,0,0],[0.1285,0.0148,0.0111],[0.1309,0.0409,0.0178],[0.1281,0.0598,0.0211],[0.0952,-0.0005,0.0191],[0.1199,0.0114,0.0291],[0.1163,0.0355,0.0287],[0.1075,0.0541,0.0242],[0.0856,0.0046,0.0372],[0.1046,0.0115,0.0426],[0.1068,0.0266,0.041],[0.1019,0.0393,0.0341]],"left":[[0,0,0],[0.0371,0.0035,0.024],[0.0605,0.0183,0.0375],[0.092,0.0349,0.0399],[0.1101,0.0475,0.0421],[0.1015,0.0055,0.0255],[0.1248,0.0134,0.0193],[0.1382,0.0304,0.0121],[0.1473,0.0466,0.005],[0.1009,0,0],[0.1231,0.0241,-0.0056],[0.1263,0.0508,-0.0085],[0.1255,0.0701,-0.01],[0.0952,-0.0005,-0.0191],[0.1169,0.0184,-0.0238],[0.1231,0.042,-0.0254],[0.1256,0.0628,-0.0249],[0.0856,0.0046,-0.0372],[0.1012,0.0169,-0.0438],[0.1078,0.0305,-0.046],[0.1127,0.045,-0.045]]},"rest":{"right":[[0,0,0],[0.0371,0.0035,-0.024],[0.0623,0.0121,-0.0394],[0.0969,0.0205,-0.0426],[0.1174,0.0283,-0.0459],[0.1015,0.0055,-0.0255],[0.1261,0.0098,-0.0209],[0.1465,0.0187,-0.016],[0.1642,0.0261,-0.0108],[0.1009,0,0],[0.133,0.0072,0.0053],[0.1575,0.0176,0.0099],[0.175,0.0251,0.0133],[0.0952,-0.0005,0.0191],[0.124,0.0024,0.023],[0.1471,0.0091,0.0264],[0.1666,0.0169,0.0281],[0.0856,0.0046,0.0372],[0.106,0.0015,0.0406],[0.1208,0.0037,0.0439],[0.1353,0.0084,0.0457]],"left":[[0,0,0],[0.0371,0.0035,0.024],[0.0615,0.0138,0.0396],[0.0956,0.0237,0.0441],[0.1155,0.0324,0.0484],[0.1015,0.0055,0.0255],[0.1258,0.0111,0.0206],[0.146,0.0203,0.0154],[0.1633,0.0283,0.0099],[0.1009,0,0],[0.1322,0.0098,-0.0057],[0.1567,0.0203,-0.0105],[0.1742,0.0278,-0.0139],[0.0952,-0.0005,-0.0191],[0.1236,0.0045,-0.0233],[0.1465,0.012,-0.0268],[0.1657,0.0207,-0.0286],[0.0856,0.0046,-0.0372],[0.1061,0.0022,-0.0409],[0.1208,0.0045,-0.0446],[0.135,0.0097,-0.0465]],"at":{"right":{"wrist":[-0.2167,0.0336,-1.9141],"forward":[0.6765,0.0273,0.736],"palm":[0.2213,-0.9607,-0.1678]},"left":{"wrist":[0.1852,0.0327,-1.9141],"forward":[-0.6799,0.0482,0.7317],"palm":[-0.2343,-0.9598,-0.1544]}}},"natural":{"left":[[0,0,0],[0.0371,0.0035,0.024],[0.0629,0.0029,0.0408],[0.0961,0.0002,0.0537],[0.1161,0.0035,0.0626],[0.1015,0.0055,0.0255],[0.1262,0.0111,0.0246],[0.1484,0.0163,0.0238],[0.1676,0.0213,0.0232],[0.1009,0,0],[0.1329,0.0078,0.0049],[0.1589,0.0142,0.0088],[0.1778,0.017,0.0116],[0.0952,-0.0005,-0.0191],[0.1242,0.0027,-0.0188],[0.1471,0.0051,-0.011],[0.1625,0.0054,0.0034],[0.0856,0.0046,-0.0372],[0.1052,-0.0014,-0.033],[0.1197,-0.006,-0.0308],[0.1334,-0.0116,-0.0271]],"at":{"left":{"wrist":[0.3555,0.1006,-1.9568],"forward":[0.515,-0.0963,0.8518],"palm":[0.0727,-0.9852,-0.1553]}}}};
+export const GRUND: Doll = seatedDoll({model: 'standarddocka_grund.glb', shouldersApart: 0.3296, head: [0, 0.2201, 0.0821], headRadius: 0.1049, upperArm: 0.27, forearm: 0.261, trunk: 0.4325, neck: [0, 0.1046, -0.0064], hand: GRUNDENS_HAND,
   about: {
     shouldersApart: 'mätt på modellen; modellen byggd med medelvärdet av de två dealrarnas axelleder mätta ur filmen (live-bj/data/kroppar.json passa sw, SAM 3D Body skalad mot filten)',
     upperArm: 'mätt på modellen; modellen byggd med medelvärdet av dealrarnas överarm mätt ur filmen (kroppar.json passa ua)', forearm: 'mätt på modellen; dealrarnas medel ur filmen (kroppar.json passa fa)',
     head: 'mätt på modellen (huden på Head): hakan och huvudets höjd, bredd och djup dealrarnas medel ur filmen (kroppar.json passa haka, huvud_h, huvud_b, huvud_d)',
     neck: 'mätt på modellen: halsens led som mannens (hakan ur filmen flyttar huvudet, inte halsens led)',
     trunk: 'mätt på modellen: mannens bål (antaget: bordet döljer höften och bålens längd i filmen)',
-    hand: 'den gemensamma kroppens former, ben och toppar (KROPP.hand) (Jakob 2026-11-28: "händerna i stort sett ska vara desamma"); modellens egen hand är byggd i mannens storlek och skiljer högst 0,3 mm från dem (docka-matt.ts); lägena i hand.at och hand.rest.at gäller inte vid bordet: vid livebordet ligger händerna i vilan där dockan/rorelser/ankare-vila-grund.json har dem',
+    hand: 'mätt på modellen (docka-matt.ts), byggd i storleken mellan, 17,8 cm (bygg_docka.py HANDEN; Jakob 2026-12-03: händerna "är i regel aningen för stora på grunddockan, så män kan i regel få en nivå under"): den gemensamma kroppens former (KROPPENS_HAND) med modellens egna ben och toppar; lägena i hand.at och hand.rest.at gäller inte vid bordet: vid livebordet ligger händerna i vilan där dockan/rorelser/ankare-vila-grund.json har dem',
     reach: 'armarnas summa gånger 0,972, som mannens (antaget)', mostLean: 'mannens (antaget)', mostTwist: 'mannens (antaget)'}},
   {name: 'grund', ...GRUNDENS_PLATS,
-    all: 'grunddockan vid livebordet (standarden/table-live.ts LIVE): en docka som bär rörelserna lyfta ur filmen från båda de riktiga dealrarna (dockan/rorelser/samling-grund.json); kroppen dockan/bygge/modeller/docka/standarddocka_grund.glb (samma skelett som mannen), byggd med medelvärdet av dealrarnas kroppar mätta ur filmen (live-bj/data/kroppar.json, passa) och mätt på sin modell; det filmen inte visar (höften, benen, bålens längd) mannens; händerna den gemensamma kroppens; ansiktet vårt eget'});
+    all: 'grunddockan vid livebordet (standarden/table-live.ts LIVE): en docka som bär rörelserna lyfta ur filmen från båda de riktiga dealrarna (dockan/rorelser/samling-grund.json); kroppen dockan/bygge/modeller/docka/standarddocka_grund.glb (samma skelett som mannen), byggd med medelvärdet av dealrarnas kroppar mätta ur filmen (live-bj/data/kroppar.json, passa) och mätt på sin modell; det filmen inte visar (höften, benen, bålens längd) mannens; händerna den gemensamma kroppens former i storleken mellan; ansiktet vårt eget'});
 /**
  * A person's doll (Jakob 2026-11-28: "en persons docka är grunddockan skalad efter personen"): grunddockan with the person's
  * own measures, as her model measures them (persondockor.ts, written by personen/ny_dealer.py: the model
