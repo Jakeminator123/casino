@@ -6,7 +6,7 @@
 //
 // One row is drawn in two ways (app/globals.css, --breakpoint-rail): in a window wide enough, an icon and a word on a line
 // with the count at its right end; in a narrow window or on a phone, the icon with a small word under it.
-import { Archive, BookOpen, Box, Clapperboard, House, ListChecks, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow } from "lucide-react";
+import { Archive, BookOpen, Box, Clapperboard, Club, House, ListChecks, PersonStanding, Ruler, ScanEye, SquareSplitHorizontal, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ComponentType } from "react";
@@ -23,7 +23,7 @@ type View = { href: string; label: string; hint: string; icon: Icon; group?: str
 
 // The menu follows the chain from a picture to a film (the root PROJEKTET.md, the start page's lib/start.ts), Jakob
 // 2026-11-27: the studio is the entry to the whole project. Start first; then the doll that plays the motion, the films
-// made from it and judged, and the measures everything stands on. The game is not part of the studio (Jakob 2026-11-28).
+// made from it and judged, and the measures everything stands on. The game came in as its own view on 2026-12-03 (Spelet, under Scenen).
 export const VIEWS: readonly View[] = [
   { href: "/", label: "Start", hint: "Kedjan från bild till film och alla verkstäder, och det som väntar på dig", icon: House },
   { href: "/avatarer/", label: "Avatarer", hint: "Personerna: bilderna av var och en, måtten ur dem och hur långt en ny dealer har kommit", icon: Users, group: "Förlagan" },
@@ -35,6 +35,8 @@ export const VIEWS: readonly View[] = [
   { href: "/granska/", label: "Granska", hint: "Proven: filmer och bilder som väntar på dig", icon: ScanEye },
   { href: "/matt/", label: "Mått", hint: "Alla mått ur koden: kameror, bord, kortplatser, dockor och rörelser, bredvid livebordet", icon: Ruler, group: "Grunden" },
   { href: "/scenen/", label: "Scenen", hint: "Bordet, skon och rummet i 3D: byt utseende, spara det under ett namn och välj ett sparat", icon: Box },
+  // Spelet (2026-12-03, step 4 of PROJEKTET.md): the game engine plays, and the dealer's clips follow through the anchors.
+  { href: "/spelet/", label: "Spelet", hint: "Ett blackjackbord: spelmotorn delar ut, och dealerns klipp följer med genom ankarena, med det som saknas i rött", icon: Club },
   { href: "/spegla/", label: "Spegla", hint: "Vår vy lagd på Youtubefilmen som livebordet är mätt ur, ruta för ruta", icon: SquareSplitHorizontal },
   // Biblioteket (2026-11-27): allt som lagras i repot, per slag, med var det används, och raderingen på hans klick.
   { href: "/bibliotek/", label: "Biblioteket", hint: "Allt som lagras: filmer, figurer, bilder, prov och resten, med storlek och var det används; radera på riktigt", icon: Archive },

@@ -50,6 +50,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | `personen/` | Vägen från bilder av en person till en persondocka, med ett kommando: `python personen/ny_dealer.py <person>`. |
 | `filmen/` | Metoden för en film (`METODEN.md`), det betalda anropet till Runway (`runway-api.ts`), liggaren, fullmakten (`fullmakt.json`), filmbiblioteket (`bibliotek/`: Runways original, ankarbilderna och filmregistret per person och kamera, i Git), skärningen av klipp ur dem (`klipp.ts`, till `klipp/`, utanför Git) och efterarbetet (`efterarbete/`). |
 | `domen/` | `DOMAR.md` (hur han vill att det ska se ut), proven (`prov/`), hans anteckningar, Beslut och domarens verktyg. |
+| `spelmotorn/` | Blackjackspelets regler, sko och saldo: Scoutgamings regelkärna (Renders `croupier-v3`), fristående, läser inget annat i repot. Studions flik Spelet spelar med den; `filmen/spelordnare.ts` gör dess händelser till steg genom ankarena. |
 | `lagret/` | Kartan över det som lagras utanför Git (`karta.ts`), det enda sättet att radera (`radera.ts`), och filmregistrets form, läsare och skrivare (`filmregister.ts`). |
 | `live-bj/` | Mätningen av källorna ur filmen, och Python-miljön (`python/`). Bara talen (`data/`) och verktygen går in i Git. |
 

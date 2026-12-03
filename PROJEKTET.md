@@ -25,7 +25,8 @@ Steg 1–3 är Jakobs ord 2026-11-28. Steg 4, spelets uppspelning, kom till 2026
    i samma ankare ("supertydligt kunna se vilka noder och videos som faktiskt skulle kunna spelas när de ska spelas").
    Korten är ett eget lager: ett kort ligger kvar i filmen tills handen har nått nästa ankare, och därefter ritar spelet
    det ("Vi ska ju sedan lägga på som ett lager av kort ändå"). Därför passar ett klipp varje spel, vilka kort som än ligger.
-   Reglerna för blackjack finns i hans äldre repo `dealer` (`game/`) och förs in när kartan över noder och klipp finns.
+   Reglerna är Scoutgamings regelkärna, fristående i `spelmotorn/` (2026-12-03); `filmen/spelordnare.ts` gör spelets händelser
+   till steg genom ankarena, och studions flik Spelet spelar ett bord med en persons klipp och säger vad som saknas.
 
 Syftet: "en docka som är personanpassad ska kunna spela upp rörelser som sedan ska kunna användas för att skapa
 videos."
@@ -82,6 +83,7 @@ Steg 2 till 5 och anropen för steg 6 körs med `python personen/ny_dealer.py <p
 | `domen/` | hans domar, proven och anteckningarna | finns: `DOMAR.md`, proven, anteckningarna, Beslut och domarens verktyg |
 | `studion/` | sidorna och servern | finns: sidorna (`sidor/`) och servern (`server/`) |
 | `lagret/` | kartan över allt som lagras, och raderingen | finns |
+| `spelmotorn/` | blackjackspelets regler, sko och saldo, fristående | finns: Scoutgamings regelkärna med sina 71 tester |
 
 ## Det proven har visat
 

@@ -22,6 +22,8 @@ studion/
     schema-routes.ts   Karta: rörelseschemat mot filerna på disken
     klipp-routes.ts    Scenens dealrar: de utskurna sekvenserna under ../filmen/klipp/, vem de är och deras klipp; och
                        kontrollplattans: registrets klipp med sin utskurna fil, och vägväljaren (../filmen/vagvaljare.ts)
+    spel-routes.ts     Spelet: ett blackjackbord i minnet (../spelmotorn/), stegets händelser ordnade till en väg genom
+                       ankarena (../filmen/spelordnare.ts) och en persons klipp för vägen; GET och POST /api/spel
     film-routes.ts     Karta: en persons klipp per sekvens ur filmregistret, och hans val av förval och varianter
     spegla-routes.ts   Spegla: livefilmen strömmad där den ligger, bara på den här datorn; spegla-filma.ts gör om
                        dockans inspelningar, en i taget, och säger varför en föll
@@ -112,6 +114,12 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   `GET /api/klipp/vag?dealer=&kamera=&ankare=A1,A2.3,…[&klipp=<index>:<id>,…][&klass=<klass>]` kör vägväljaren
   (`../filmen/vagvaljare.ts`) på servern och ger stegens klipp, delarna som spelar vägen, skarvarnas ord och det som
   saknas. Svaren räknas om när registret, schemat, klippens mapp eller en rörelsefil har ändrats. Båda läser bara.
+- **Spelet** (`GET` och `POST /api/spel`, `server/spel-routes.ts`): ett blackjackbord. Spelmotorn delar ut och räknar; för
+  varje drag svarar servern med det spelet ropade (GIV P4, SPELARENS TUR P6), vägen genom ankarena och personens klipp för
+  varje sträcka. Sidan (`sidor/components/spelet/SpelView.tsx`) spelar klippen i tur och ordning och sedan slingan i ankaret
+  där dealern väntar, lägger varje kort på bordet under filmen när stegets klipp har spelats, och visar steg utan klipp i
+  rött. Filmen är klippet utan de liggande korten, på bordet det filmades vid. Delning erbjuds inte: schemat har ingen
+  kortplats för en andra hand på en plats. Bordet finns så länge servern går; inget skrivs till disk.
 - **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt. Dockans
   inspelningar görs om från kamera 4. Spegla kontrollerar rörelsemärket i filmens tagning och skriver varje ny version under ett eget filnamn (`server/spegla-filma.ts`). En giv vars inspelning
   görs just nu säger det, och sidan frågar igen tills den finns; en vars inspelning föll eller inte passar säger varför.

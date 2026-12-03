@@ -19,6 +19,8 @@ filmen/
   klipp/             inte i Git: de skurna klippen per person eller docka och kamera (<vem>/<kamera>/), var och en med
                      sin nyckel (<klipp>.nyckel), och spellistorna bredvid (<namn>.spellista.json); görs om
   vagvaljare.ts      vägväljaren: en väg genom ankarna och registrets rader in, klippen per steg och ett förslag ut: se nedan
+  spelordnare.ts     spelets ordnare: spelmotorns händelser blir rop (GIV P4, DEALERNS TUR) och en väg genom ankarena: se nedan
+  spelgranskning.ts  granskningen av nodträdet mot en persons klipp: node filmen/spelgranskning.ts viktor-berg plats4
   klipp-runpod.ts    gör klippen på en hyrd maskin hos RunPod med flera arbetare och tar hem dem: se nedan
   klipp-runpod-maskin.ts  maskinens egen lilla tjänst, som maskinen kör ur sin klon av repot
   runpod.ts          det som alla verktyg som hyr hos RunPod delar: kontot, liggarna, taken, beställningen, vakten
@@ -46,7 +48,8 @@ filmen/
                      och ett låtsasnät: inget anrop lämnar datorn; skärningen av klippen (klipp.test.ts);
                      borttagningen av liggande kort och tömningen av lådan på påhittade rutor; och klippen på en
                      hyrd maskin mot ett låtsaskonto och maskinens tjänst här på datorn (klipp-runpod.test.ts);
-                     vägväljaren på påhittade rader (vagvaljare.test.ts)
+                     vägväljaren på påhittade rader (vagvaljare.test.ts); spelets ordnare mot schemat och hela rundor
+                     genom spelmotorn (spelordnare.test.ts)
   .env.local         Casinots Runway-nyckel (RUNWAY_API_KEY), utanför Git
   .env.scoutgaming   Scoutgamings Runway-nyckel i huvudkopian, utanför Git
 ```
@@ -153,9 +156,27 @@ så ett klipp sparas aldrig för hand.
 Scenen gör samma sak med `spellista(person, kamera, namn, ider, {variant})` innan något spelas, och `forbered` säger
 vad som är klart och vad som inte gick.
 
+### Spelets ordnare
+
+`spelordnare.ts` gör ett steg av spelet till det dealern gör. `ropAv(händelser)` läser spelmotorns händelser
+(`../spelmotorn/`) och ropar som schemat skriver det: `GIV P4`, `GIV D`, `SPELARENS TUR P6`, `DEALERNS TUR`,
+`AVSLUT P4 ut`, `AVSLUT`, `INSATSER`. `ordnare(katalog).ordna(rop, står, vilar, finns)` lägger till vägarna emellan (REDO,
+TILLBAKA, VILA), från ankaret där dealern står till det där spelet väntar (A1S på insatserna, A1V på en spelare, A1 på
+insamlingen). Nodträdet är schemat självt: stegen som finns läses ur rörelsernas skrivna former, och vägen väljs
+kortast, hellre över steg som har klipp (`finns`). Det spelet ber om och schemat saknar står i `saknas`.
+
+Ett steg som börjar och slutar i samma ankare känns inte igen på ankarena: VILA, DEALERNS TUR och AVSLUT P4 ut är alla
+A1>A1, och dealerns kort 2–7 skrivs alla GIV A2.3>A2.3. `kravFor(steg, stadier)` ger vägväljaren regeln (`krav`) som
+kräver rätt stadium, plats, riktning och lagt kort för sådana steg. Dealerns kort 2–7 hålls isär av bordet före och
+efter i registret; ett klipp med korten som lager (utan bord) går därför inte att välja för dem förrän skrivningen
+säger kortet.
+
+`node filmen/spelgranskning.ts <person> <kamera> [--rundor 400] [--json]` prövar en persons klipp: varje rop för sig, och
+spelade rundor genom motorn på fröade skor, med stegen som saknar klipp i ordning efter hur ofta de behövs.
+
 ### Vägväljaren
 
-`valjVag(ankare, rader, {klass, valda})` i `vagvaljare.ts` tar en väg genom dealerns ankare (`['A1', 'A2.3', 'A2M',
+`valjVag(ankare, rader, {klass, valda, krav})` i `vagvaljare.ts` tar en väg genom dealerns ankare (`['A1', 'A2.3', 'A2M',
 'A3P4C1']`) och registrets rader som `lasFilmregister` ger dem, och säger vilka klipp som spelar vägen. Den är ren: den
 läser ingen disk, så att scenens kontrollplatta (genom `GET /api/klipp/vag`, `../studion/server/klipp-routes.ts`) och
 spelets ordnare frågar samma sak.

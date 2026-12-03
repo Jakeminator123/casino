@@ -229,12 +229,13 @@ export async function klippraderna(rot: string, person: string, kamera: string):
  * The path chooser (filmen/vagvaljare.ts valjVag) on a person's clips from a camera, read under rot: the path through ankare,
  * with the clips chosen at their index in it (valda) and one class (klass; undefined: all). The parts that play come as the
  * scene plays a sequence: the words of the heads-up line, and the frame each starts on, counted over the parts that have a
- * file (scenen/spellista.ts skarvar).
+ * file (scenen/spellista.ts skarvar). krav: the game's rule for which clip may go which stretch (filmen/spelordnare.ts kravFor).
  */
-export async function vagen(rot: string, person: string, kamera: string, ankare: readonly string[], valda: readonly {fran: number; id: string}[] = [], klass?: string | null): Promise<Vagen | {varfor: string}> {
+export async function vagen(rot: string, person: string, kamera: string, ankare: readonly string[], valda: readonly {fran: number; id: string}[] = [], klass?: string | null,
+  krav?: (klipp: KlippNu, fran: number, till: number) => boolean): Promise<Vagen | {varfor: string}> {
   const l = await lasRadernaNu(rot, person, kamera);
   if ('varfor' in l) return l;
-  const v = valjVag<Spelrad>(ankare, l.register, {valda, ...(klass !== undefined ? {klass} : {})});
+  const v = valjVag<Spelrad>(ankare, l.register, {valda, ...(klass !== undefined ? {klass} : {}), ...(krav ? {krav} : {})});
   const spelas = v.delar.flatMap(d => d.klipp?.src ? [d.klipp] : []), start = skarvar(spelas.map(k => ({skrivs: k.skrivs, fran: null, till: null, rutor: k.antal})));
   const ider = (l: readonly {id: string}[]) => l.map(r => r.id);
   let spelad = 0;

@@ -52,11 +52,11 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
   (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland
   godkända klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell och upplösning).
-- **Spelets ordnare för film** (steg 4 i `PROJEKTET.md`), inte påbörjad: från spelets händelser (GIV P4, GIV D,
-  SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA) till en väg genom ankarena och de klipp som täcker den, med vad som
-  saknas i ord. Viktors register räcker till öppningsgiv, pekningar, vändning, marker och insamling. Det saknar en
-  slinga i väntan A1V och vägen från ett kort hem till skon för de flesta kort, så en träff under spelarens tur går inte
-  att spela än (läst ur registret, inte prövat med en ordnare).
+- **Spelet** (steg 4, fliken Spelet sedan 2026-12-03): spelmotorn delar ut, ordnaren gör händelserna till steg genom
+  ankarena och Viktors klipp spelas steg för steg (`node filmen/spelgranskning.ts viktor-berg plats4`: 97 % av stegen i 400
+  rundor har klipp, 111 rundor utan lucka). Saknas hos Viktor: slingan i väntan (VILA A1V>A1V), handen hem till skon
+  efter 20 av korten, och kort 1 till plats 7 från handbytet. Saknas i schemat: delning och titten på det dolda kortet.
+  Kvar: korten ritade i filmens bild (i dag på bordet under filmen), och filmen i 3D-scenen i stället för på inspelningsbordet.
 - **Skärningen** (`filmen/klipp.ts`; `node filmen/klipp.ts viktor-berg plats4 --laget` säger vad som är färdigt). Kvar:
   `-bf 0` i snittet och förlustfria mellansteg som inte sparas; klipp över flera steg i registret (kedjans filmer, din
   Bra, ligger i provet tills dess); och städningen av `dockan/inspelningar/` (en variant och ett provs film tas aldrig).
@@ -70,7 +70,7 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 ## Fungerar
 
 - **Studion** (`http://127.0.0.1:4319/studio/`): Dockan, Karta (Schemat, Bordet, Rundan, Klippen, Källsegment), Granska,
-  Beslut, Spegla och Scenen.
+  Beslut, Spegla, Scenen och Spelet.
 - **Grunddockan, Viktor och Camila** har alla 22 rörelsetyper (395 rörelsefiler var), från vilan genom given,
   spelarens tur, vändningen och marker till insamlingen. Grunddockan i varje ankare:
   [62 ankare genom kamera 4](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-ankare-kamera4-20261202).

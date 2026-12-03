@@ -49,8 +49,13 @@ export type Kortskillnad = {filten: {baraForra: string[]; baraNasta: string[]}; 
  */
 export type Skarv = {vid: string; forra: string; nasta: string; kalla: [string, string] | null; bunden: {efter?: string; fore?: string}; kort: Kortskillnad | null; ord: string[]};
 export type Vag<T> = {ankare: string[]; steg: Steg<T>[]; satt: number; delar: Del<T>[]; skarvar: Skarv[]; saknas: string[]};
-/** klass: bara den klassen föreslås (utelämnat: alla; null: de utan klass); valda: klipp som den som frågar har valt, vid indexet i vägen där klippet börjar. */
-export type VagVal = {klass?: string | null; valda?: readonly {fran: number; id: string}[]};
+/**
+ * klass: bara den klassen föreslås (utelämnat: alla; null: de utan klass); valda: klipp som den som frågar har valt, vid indexet
+ * i vägen där klippet börjar; krav: ett klipp går biten från index fran till index till bara när kravet säger ja (spelets
+ * ordnare, filmen/spelordnare.ts kravFor: ett steg i ett och samma ankare känns inte igen på ankarena, så VILA A1>A1 och
+ * DEALERNS TUR A1>A1 hålls isär här).
+ */
+export type VagVal<T = VagKlipp> = {klass?: string | null; valda?: readonly {fran: number; id: string}[]; krav?: (klipp: T, fran: number, till: number) => boolean};
 
 /** Ankarena där ett klipp går ihop bara med ett klipp från samma källa (lagret/filmregister.ts PER_KALLA). */
 const PER_KALLA = /^(?:A2M|A3DC1)$/;
@@ -103,7 +108,7 @@ type Roll = 'forval' | 'variant' | 'oklassad' | 'bort';
  * Vägväljaren: för vägen ankare (två eller fler) och registrets rader (lasFilmregister: originalen och klippen), varje stegs
  * klipp, förslaget, skarvarna och det som saknas (se filens huvud). Sekvensernas och klippens ordning i svaret är registrets.
  */
-export function valjVag<T extends VagKlipp>(ankare: readonly string[], rader: readonly (T | Original | Ankarbild)[], val: VagVal = {}): Vag<T> {
+export function valjVag<T extends VagKlipp>(ankare: readonly string[], rader: readonly (T | Original | Ankarbild)[], val: VagVal<T> = {}): Vag<T> {
   const n = ankare.length, vag = [...ankare];
   if (n < 2) return {ankare: vag, steg: [], satt: 0, delar: [], skarvar: [], saknas: [n ? 'Vägen behöver ett ankare till' : 'Vägen har inga ankare']};
   // Registrets sekvenser: varje klipps roll i sin sekvens (förval, variant, oklassat, bortvalt) och dess klass. Förvalet är
@@ -123,7 +128,7 @@ export function valjVag<T extends VagKlipp>(ankare: readonly string[], rader: re
   for (const r of klipp) {
     const k = ankarenI(r.skrivs);
     if (!k) continue;
-    for (let i = 0; i + k.length <= n; i++) if (k.every((a, x) => a === vag[i + x])) {
+    for (let i = 0; i + k.length <= n; i++) if (k.every((a, x) => a === vag[i + x]) && (!val.krav || val.krav(r, i, i + k.length - 1))) {
       const nyckel = `${i}>${i + k.length - 1}`, b = bitar.get(nyckel) ?? {fran: i, till: i + k.length - 1, rader: []};
       b.rader.push(r); bitar.set(nyckel, b);
     }

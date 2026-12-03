@@ -22,6 +22,7 @@ minuter).
 | [`dockan/`](dockan/README.md) | Grunddockan: kroppen i kod, de lyfta rörelserna, rörelseschemat och editorn där hon spelar vid livebordet och filmas; och bygget i Blender av dockan, bordet och stolen ([`bygge/`](dockan/bygge/README.md)). | Dockan, Karta | `dockan\STARTA editorn.cmd` |
 | [`personen/`](personen/README.md) | Vägen från bilder av en person till en persondocka, hennes rörelser, dockans film och de färdiga anropen. | Avatarer | `python personen/ny_dealer.py <person>` |
 | [`filmen/`](filmen/README.md) | Filmens väg: det betalda anropet till Runway, liggaren över anropen, fullmakten och efterarbetet. | Beställ | `node filmen/runway-api.ts` |
+| [`spelmotorn/`](spelmotorn/README.md) | Blackjackspelets regler, sko och saldo, fristående: Scoutgamings regelkärna. | Spelet | `node --test spelmotorn/tester/*.test.ts` |
 | [`domen/`](domen/README.md) | `DOMAR.md` (hur Jakob vill att det ska se ut), proven som väntar på honom, hans anteckningar och Beslut. | Granska, Beslut | `node domen/verktyg/proof-notes.ts` |
 | [`lagret/`](lagret/README.md) | Kartan över allt som lagras, och det enda sättet att radera. | Biblioteket | `node lagret/karta.ts` |
 | [`live-bj/`](live-bj/README.md) | Mätningen av källorna, de riktiga dealrarna, ur filmen av livebordet: rörelser, blick, kroppar och kameran; och Python-miljön för mätverktygen. | Mått, Spegla | verktygen i `live-bj/verktyg/` |

@@ -10,7 +10,7 @@
     "node": "24.22.3"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=4 dockan/tester/*.test.ts standarden/tester/*.test.ts filmen/tester/*.test.ts scenen/tester/*.test.ts domen/tester/*.test.ts lagret/tester/*.test.ts studion/tester/*.test.ts personen/tester/*.test.ts live-bj/tester/*.test.ts",
+    "test": "node --test --test-concurrency=4 dockan/tester/*.test.ts standarden/tester/*.test.ts filmen/tester/*.test.ts spelmotorn/tester/*.test.ts scenen/tester/*.test.ts domen/tester/*.test.ts lagret/tester/*.test.ts studion/tester/*.test.ts personen/tester/*.test.ts live-bj/tester/*.test.ts",
     "start": "node start.ts",
     "stop": "node start.ts stoppa",
     "status": "node start.ts status",

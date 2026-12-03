@@ -23,6 +23,7 @@
     "start.ts",
     "standarden/**/*.ts",
     "filmen/**/*.ts",
+    "spelmotorn/**/*.ts",
     "scenen/**/*.ts",
     "domen/**/*.ts",
     "lagret/**/*.ts",
