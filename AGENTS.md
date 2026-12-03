@@ -100,7 +100,9 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   ingen `--no-verify`. Kontrollen före push (`node .githooks/check.ts`, `--install` en gång per utcheckning) stoppar
   hemligheter, media utanför sina mappar, tung text och sökvägar till en viss dator, prövar utskriften `MATT.md` och kör
   testerna (`npm test` i roten) på en ren kopia; är den röd rättas orsaken. Dockans tunga test (en hel persons samling,
-  flera minuter) körs bara när pushen rör dockans bygge; en annan push tar omkring en minut.
+  flera minuter) körs bara när det det läser har ändrats sedan det senast gick igenom (Jakob 2026-12-03: "väldigt
+  sällan, eller smartare"); ändrar du dockan, kör det i förväg med `node .githooks/check.ts --tunga-testet` när datorn
+  är ledig, så hoppar pushen över det. En annan push tar omkring en minut.
 - **Det som används och är bra ligger i Git, också media** (Jakob 2026-12-02): dockan, bordet, stolen, det bordet
   byggs av, scenens bilder, och Runways betalda original och ankarbilder i filmbiblioteket
   (`filmen/bibliotek/<person>/<kamera>/`, med registret bredvid). En mapp öppnas för media med en rad sist i

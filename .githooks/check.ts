@@ -14,8 +14,11 @@
 //   node .githooks/check.ts --install           core.hooksPath = .githooks, so that git push starts the hook, and an ssh
 //                                               that keeps the line to GitHub open while the check runs
 //   node .githooks/check.ts --pre-push          the hook: Git's lines on stdin (<local ref> <local sha> <remote ref> <remote sha>)
+//   node .githooks/check.ts --tunga-testet      dockans tunga test for HEAD in a clean copy, ahead of the push, when the
+//                                               machine is free; a green run is remembered, and the push then skips it
 import {spawnSync} from 'node:child_process';
-import {existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -322,7 +325,8 @@ export function heavyAt(root: string, tip: string, paths: string[]): Finding[] {
 
 // ── The tests ───────────────────────────────────────────────────────────────
 /** A test run: its name, the folder it runs in (from the checkout's root), the command, and what it is told in its environment. */
-export type Run = {name: string; dir: string; command: string; env?: Record<string, string>};
+/** A test command the check runs; why: what the output says of it, as when it runs without the heavy doll test. */
+export type Run = {name: string; dir: string; command: string; env?: Record<string, string>; why?: string};
 // What the repo's tests (the root's "npm test": every folder's tester/) read: the folders whose code, contracts and
 // data they hold (dockan/, standarden/, filmen/, spelmotorn/, scenen/, domen/, lagret/, studion/, live-bj/, personen/),
 // the root's code and package files (start.ts, tsconfig.json, package.json and its lock), the ignore files that
@@ -336,15 +340,87 @@ const TESTS_READ = /^(?:(?:dockan|standarden|filmen|spelmotorn|scenen|domen|lagr
 // measures' code (standarden/*.ts) and the people's files (personen/personer/). A push that touches none of it, nor the
 // packages, nor this check, tells the tests so in their environment (WITHOUT_DOLL_BUILD), and that test passes itself
 // over with a word. Every other test runs in every push that calls for the repo's tests.
-export const DOLL_BUILD = /^(?:dockan\/(?:kropp|verktyg|rorelser)\/.|dockan\/tester\/persondocka\.test\.ts$|live-bj\/data\/.|standarden\/[^/]+\.ts$|personen\/personer\/.|\.githooks\/.|(?:tsconfig\.json|package\.json|package-lock\.json|\.gitattributes)$)/;
+export const DOLL_BUILD = /^(?:dockan\/(?:kropp|verktyg|rorelser)\/.|dockan\/bygge\/modeller\/docka\/.|dockan\/tester\/persondocka\.test\.ts$|live-bj\/data\/.|standarden\/[^/]+\.ts$|personen\/personer\/.|\.githooks\/.|(?:tsconfig\.json|package\.json|package-lock\.json|\.gitattributes)$)/;
 export const WITHOUT_DOLL_BUILD = 'CASINO_PUSH_UTAN_DOCKBYGGET';
 /** The tests the touched paths call for: .githooks/ its own, and the root's "npm test" for what the repo's tests read. */
 export function testRuns(paths: string[]): Run[] {
   const code = paths.filter(p => !/\.md$/i.test(p));
   return [
     ...code.some(p => p.startsWith('.githooks/') || p === '.gitattributes') ? [{name: '.githooks', dir: '.', command: 'node --test .githooks/*.test.ts'}] : [],
-    ...code.some(p => TESTS_READ.test(p)) ? [{name: 'repot', dir: '.', command: 'npm test', ...(code.some(p => DOLL_BUILD.test(p)) ? {} : {env: {[WITHOUT_DOLL_BUILD]: '1'}})}] : [],
+    ...code.some(p => TESTS_READ.test(p)) ? [{name: 'repot', dir: '.', command: 'npm test', ...(code.some(p => DOLL_BUILD.test(p)) ? {} : {env: {[WITHOUT_DOLL_BUILD]: '1'}, why: 'utan dockans tunga test: pushen rör inget av det den läser'})}] : [],
   ];
+}
+
+// The heavy test runs once for each content of what it reads, never twice for the same (Jakob 2026-12-03: "Se till att det
+// där tunga docktestet görs väldigt sällan, eller smartare"). What it reads: the test file and every local module it
+// imports, step by step (importsOf; standarden/space.ts and table-live.ts, not the light in standard.ts), the data it
+// opens (DOLL_DATA: the collections and anchors, the lifts, the people's files, the register of the person dolls), the
+// package lock, tsconfig and .gitattributes, and Node's version. A green run is remembered by that fingerprint in the main
+// checkout's .runtime/kontrollen/tunga-testet.json (shared by every worktree, never in Git); a push whose fingerprint is
+// remembered skips the test with a word, also when it touches DOLL_BUILD. --tunga-testet runs it ahead for HEAD.
+export const DOLL_TEST = 'dockan/tester/persondocka.test.ts';
+export const DOLL_DATA = /^(?:dockan\/rorelser\/.|dockan\/bygge\/modeller\/docka\/.|live-bj\/data\/.|personen\/personer\/.|dockan\/kropp\/persondockor\.ts$|tsconfig\.json$|package-lock\.json$|\.gitattributes$)/;
+const IMPORT = /(?:^|[\s;])(?:import|export)\s[^'";]*?from\s*['"](\.{1,2}\/[^'"]+?\.ts)['"]|import\(\s*['"](\.{1,2}\/[^'"]+?\.ts)['"]\s*\)|^\s*import\s*['"](\.{1,2}\/[^'"]+?\.ts)['"]/gm;
+/** The local modules the file `file` (a path from the repo's root) imports, as paths from the root: ./ and ../ to .ts. */
+export function importsOf(file: string, text: string): string[] {
+  const found = new Set<string>();
+  for (const m of text.matchAll(IMPORT)) found.add(path.posix.normalize(path.posix.join(path.posix.dirname(file), m[1] ?? m[2] ?? m[3])));
+  return [...found];
+}
+/** The fingerprint of what the heavy test reads, from a commit's files (path → blob) and a reading of a file's text there;
+ * null when the commit has no such test. */
+export function dollFingerprint(blobs: ReadonlyMap<string, string>, read: (file: string) => string, node = process.version): string | null {
+  if (!blobs.has(DOLL_TEST)) return null;
+  const seen = new Set<string>(), todo = [DOLL_TEST];
+  while (todo.length) {
+    const file = todo.pop()!;
+    if (seen.has(file) || !blobs.has(file)) continue;
+    seen.add(file);
+    todo.push(...importsOf(file, read(file)));
+  }
+  for (const p of blobs.keys()) if (DOLL_DATA.test(p)) seen.add(p);
+  const hash = createHash('sha256').update(`node ${node}\n`);
+  for (const p of [...seen].sort()) hash.update(`${blobs.get(p)} ${p}\n`);
+  return hash.digest('hex');
+}
+/** The same at the commit `tip` of the repo at `root`, read as Git has it there. */
+export function dollFingerprintAt(root: string, tip: string): string | null {
+  const blobs = new Map<string, string>();
+  for (const entry of git(root, ['ls-tree', '-r', '-z', tip]).toString('utf8').split('\0').filter(Boolean)) {
+    const tab = entry.indexOf('\t'), meta = entry.slice(0, tab).split(' ');
+    if (meta[1] === 'blob') blobs.set(entry.slice(tab + 1), meta[2]);
+  }
+  return dollFingerprint(blobs, file => git(root, ['cat-file', 'blob', blobs.get(file)!]).toString('utf8'));
+}
+/** One green run of the heavy test: the fingerprint of what it read, the commit and when. */
+export type GreenRun = {fingeravtryck: string; commit: string; datum: string};
+const MEMO_ABOUT = 'Dockans tunga test (.githooks/check.ts, DOLL_TEST): indata som har gått igenom, per fingeravtryck av det testet läser. Skrivs av kontrollen, aldrig för hand; tas filen bort körs testet nästa gång det behövs.';
+/** Where the green runs are remembered: the main checkout's .runtime/, which every worktree of the repo shares. */
+export function memoFile(root: string): string {
+  const common = lines(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']))[0];
+  return path.join(path.dirname(common), '.runtime', 'kontrollen', 'tunga-testet.json');
+}
+/** The green run with this fingerprint, or null (also when the file is missing or cannot be read). */
+export function greenBefore(file: string, fingerprint: string): GreenRun | null {
+  try { return (JSON.parse(readFileSync(file, 'utf8')).grona as GreenRun[]).find(g => g.fingeravtryck === fingerprint) ?? null; } catch { return null; }
+}
+/** Remembers a green run, newest first, the last 50. */
+export function rememberGreen(file: string, fingerprint: string, commit: string, now = new Date()): void {
+  let earlier: GreenRun[] = [];
+  try { earlier = JSON.parse(readFileSync(file, 'utf8')).grona ?? []; } catch {}
+  const grona = [{fingeravtryck: fingerprint, commit, datum: now.toISOString()}, ...earlier.filter(g => g.fingeravtryck !== fingerprint)].slice(0, 50);
+  mkdirSync(path.dirname(file), {recursive: true});
+  writeFileSync(file, `${JSON.stringify({om: MEMO_ABOUT, grona}, null, 1)}\n`);
+}
+/** Sets the repo's run to skip the heavy test when what it reads at `tip` has gone through before; returns the
+ * fingerprint to remember after a green run, or null when there is none to remember. */
+export function skipWhenGreen(runs: Run[], fingerprint: string | null, before: GreenRun | null): string | null {
+  const repo = runs.find(r => r.name === 'repot' && !r.env?.[WITHOUT_DOLL_BUILD]);
+  if (!repo || !fingerprint) return null;
+  if (!before) return fingerprint;
+  repo.env = {...repo.env, [WITHOUT_DOLL_BUILD]: '1'};
+  repo.why = `utan dockans tunga test: det den läser är detsamma som när den gick igenom (${before.commit.slice(0, 7)}, ${before.datum.slice(0, 16).replace('T', ' ')})`;
+  return null;
 }
 
 /** How the working tree at `root` differs from the commit `tip`, as a sentence for the output, or '' when it does not:
@@ -465,7 +541,7 @@ export function checkAt(root: string, tip: string, runs: Run[], say: (line: stri
   const why = differs(root, tip), short = tip.slice(0, 7);
   say(`Commiten ${short} kontrolleras i en ren kopia i en tillfällig mapp: bara det som pushas prövas.${why ? ` ${why}` : ''}`);
   return inCleanCopy(root, tip, top => printout(top, short, say) && runs.every(r => {
-    say(`Testerna i ${r.name}: ${r.command}${r.env?.[WITHOUT_DOLL_BUILD] ? ' (utan dockans tunga test: pushen rör inget av det den läser)' : ''}`);
+    say(`Testerna i ${r.name}: ${r.command}${r.why ? ` (${r.why})` : r.env?.[WITHOUT_DOLL_BUILD] ? ' (utan dockans tunga test)' : ''}`);
     const done = spawnSync(r.command, {cwd: path.join(top, r.dir), env: {...cleanEnv(), ...r.env}, shell: true, stdio: 'inherit'});
     if (done.status !== 0) say(`Rött: testerna i ${r.name} gick inte igenom.`);
     return done.status === 0;
@@ -510,6 +586,18 @@ function main(argv: string[]): number {
     console.log(findings.length ? `Rött: ${findings.length} fynd. Rätta orsaken i filerna ovan.` : 'Grönt: inget stoppar.');
     return findings.length ? 1 : 0;
   }
+  if (argv.includes('--tunga-testet')) {
+    // Ahead of a push, when the machine is free: the heavy test alone for HEAD, in a clean copy, and remembered when green.
+    const tip = lines(git(ROOT, ['rev-parse', '--verify', 'HEAD^{commit}']))[0], fingerprint = dollFingerprintAt(ROOT, tip), memo = memoFile(ROOT);
+    if (!fingerprint) { console.log(`${DOLL_TEST} finns inte i HEAD: inget att köra.`); return 1; }
+    const before = greenBefore(memo, fingerprint);
+    if (before) { console.log(`Dockans tunga test har redan gått igenom med samma indata (${before.commit.slice(0, 7)}, ${before.datum.slice(0, 16).replace('T', ' ')}): inget att köra.`); return 0; }
+    console.log(`Dockans tunga test körs för ${tip.slice(0, 7)} i en ren kopia. Går det igenom kommer kontrollen ihåg det, och pushen hoppar över det.`);
+    const ok = inCleanCopy(ROOT, tip, top => spawnSync(`node --test ${DOLL_TEST}`, {cwd: top, env: cleanEnv(), shell: true, stdio: 'inherit'}).status === 0);
+    if (ok) rememberGreen(memo, fingerprint, tip);
+    console.log(ok ? 'Grönt: kontrollen kommer ihåg det.' : 'Rött: dockans tunga test gick inte igenom.');
+    return ok ? 0 : 1;
+  }
   let pushes: Push[], what: string;
   if (argv.includes('--pre-push')) [pushes, what] = [outgoing(ROOT, readFileSync(0, 'utf8')), 'pushen'];
   else {
@@ -533,7 +621,12 @@ function main(argv: string[]): number {
   for (const p of touched) ends.set(p.tip, [...ends.get(p.tip) ?? [], ...p.paths]);
   for (const [tip, touches] of ends) {
     const runs = testRuns(touches);
+    // The heavy test only when what it reads has not gone through before (skipWhenGreen), and remembered when it goes.
+    const heavy = runs.some(r => r.name === 'repot' && !r.env?.[WITHOUT_DOLL_BUILD]), memo = heavy ? memoFile(ROOT) : '';
+    const fingerprint = heavy ? dollFingerprintAt(ROOT, tip) : null;
+    const remember = skipWhenGreen(runs, fingerprint, fingerprint ? greenBefore(memo, fingerprint) : null);
     if (!checkAt(ROOT, tip, runs)) return 1;
+    if (remember) rememberGreen(memo, remember, tip);
     for (const r of runs) ran.add(r.name);
   }
   console.log(`Grönt: inget stoppar${ran.size ? `, och testerna i ${[...ran].join(' och ')} gick igenom` : '; inga tester berördes'}.`);

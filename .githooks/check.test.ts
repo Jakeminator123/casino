@@ -9,7 +9,7 @@ import {existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DEPENDENCIES, LONGEST, MATT, WITHOUT_DOLL_BUILD, tooLong, tooLongAt, changes, differs, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, removeCopy, scan, testRuns} from './check.ts';
+import {DEPENDENCIES, DOLL_TEST, LONGEST, MATT, WITHOUT_DOLL_BUILD, tooLong, tooLongAt, changes, differs, dollFingerprint, greenBefore, heavyAt, heavyFiles, heaviness, hiddenBy, checkAt, importsOf, inCleanCopy, inspectBlob, machinePaths, mediaHomes, mediaHomesAt, outgoing, rememberGreen, removeCopy, scan, skipWhenGreen, testRuns} from './check.ts';
 
 // Each fake key is put together here, so that this file never looks like one to the check.
 const KEYS = [
@@ -435,4 +435,49 @@ test('the documents every agent adds to keep themselves short: a longer STATUS.m
   assert.deepEqual(red('STATUS.md', lines(900)), [], 'the length is not a fault of a blob in an outgoing commit: only of the version that is published');
   assert.deepEqual(tooLongAt(process.cwd(), 'HEAD', ['dockan/README.md']), [], 'a push that does not touch the documents is not asked');
   assert.deepEqual(long('dockan/STATUS.md', lines(900)), [], 'only the root\'s own');
+});
+
+test('the heavy doll test runs once for each content of what it reads: its imports step by step and its data, never twice for the same', t => {
+  // The imports: ./ and ../ to .ts files, resolved from the importing file; packages and node: are not the repo's.
+  assert.deepEqual(importsOf('dockan/tester/a.test.ts', "import {x} from '../kropp/doll.ts';\nimport type {V} from '../../standarden/space.ts';\nimport test from 'node:test';\nimport * as T from 'three';\nexport {y} from './b.ts';\nconst m = await import('../verktyg/c.ts');"),
+    ['dockan/kropp/doll.ts', 'standarden/space.ts', 'dockan/tester/b.ts', 'dockan/verktyg/c.ts']);
+  const files: Record<string, string> = {
+    [DOLL_TEST]: "import {d} from '../kropp/doll.ts';\nimport {k} from '../verktyg/lyft-till-docka.ts';",
+    'dockan/kropp/doll.ts': "import {L} from '../../standarden/table-live.ts';",
+    'dockan/verktyg/lyft-till-docka.ts': "import {S} from '../../standarden/space.ts';",
+    'standarden/table-live.ts': "import {S} from './space.ts';", 'standarden/space.ts': '', 'standarden/standard.ts': "import {S} from './space.ts';",
+    'dockan/rorelser/samling-grund.json': '{}', 'live-bj/data/lyft/a.json': '{}', 'personen/personer/a.json': '{}', 'dockan/kropp/persondockor.ts': '',
+    'dockan/bygge/modeller/docka/standarddocka_grund.glb': '',
+    'package.json': '{}', 'package-lock.json': '{}', 'scenen/film.ts': '', '.githooks/check.ts': '',
+  };
+  const blobs = (changed: Record<string, string> = {}) => new Map(Object.keys(files).map(p => [p, changed[p] ?? `blob-${p}`]));
+  const fp = (changed?: Record<string, string>, node = 'v24') => dollFingerprint(blobs(changed), file => files[file], node);
+  const base = fp();
+  assert.match(base ?? '', /^[0-9a-f]{64}$/);
+  // What it reads changes it: a module in the chain of imports, its data, the lock, Node.
+  for (const p of ['dockan/kropp/doll.ts', 'standarden/space.ts', 'standarden/table-live.ts', 'dockan/rorelser/samling-grund.json', 'live-bj/data/lyft/a.json', 'personen/personer/a.json', 'dockan/kropp/persondockor.ts', 'dockan/bygge/modeller/docka/standarddocka_grund.glb', 'package-lock.json', DOLL_TEST])
+    assert.notEqual(fp({[p]: 'other'}), base, p);
+  assert.notEqual(fp(undefined, 'v25'), base, 'another Node');
+  // What it does not read leaves it: the light in standard.ts, the scene, the test list in package.json, the check itself.
+  for (const p of ['standarden/standard.ts', 'scenen/film.ts', 'package.json', '.githooks/check.ts']) assert.equal(fp({[p]: 'other'}), base, p);
+  assert.equal(dollFingerprint(new Map([['scenen/film.ts', 'b']]), () => ''), null, 'no test, nothing to remember');
+  // Remembered when green; a push with the same fingerprint skips the test with a word, one with another runs it.
+  const dir = mkdtempSync(path.join(tmpdir(), 'tunga-testet-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const memo = path.join(dir, 'kontrollen', 'tunga-testet.json');
+  assert.equal(greenBefore(memo, base!), null, 'no file: nothing remembered');
+  const runsFor = () => testRuns(['dockan/kropp/doll.ts', 'scenen/film.ts']);
+  assert.equal(skipWhenGreen(runsFor(), base, null), base, 'not gone through before: it runs, and its fingerprint is to be remembered');
+  rememberGreen(memo, base!, 'abcdef1234567890', new Date('2026-12-03T05:00:00Z'));
+  const runs = runsFor(), before = greenBefore(memo, base!);
+  assert.equal(before?.commit, 'abcdef1234567890');
+  assert.equal(skipWhenGreen(runs, base, before), null, 'gone through: nothing more to remember');
+  const repo = runs.find(r => r.name === 'repot')!;
+  assert.deepEqual(repo.env, {[WITHOUT_DOLL_BUILD]: '1'});
+  assert.match(repo.why ?? '', /detsamma som när den gick igenom \(abcdef1, 2026-12-03 05:00\)/);
+  assert.equal(greenBefore(memo, fp({'standarden/space.ts': 'other'})!), null, 'another content is not remembered');
+  rememberGreen(memo, 'x'.repeat(64), 'b'.repeat(40));
+  assert.deepEqual(JSON.parse(readFileSync(memo, 'utf8')).grona.map((g: {commit: string}) => g.commit.slice(0, 1)), ['b', 'a'], 'newest first');
+  // A push that does not touch the build skips it as before, and nothing is remembered.
+  assert.equal(skipWhenGreen(testRuns(['scenen/film.ts']), base, null), null);
 });
