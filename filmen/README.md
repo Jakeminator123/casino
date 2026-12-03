@@ -21,6 +21,9 @@ filmen/
   vagvaljare.ts      vägväljaren: en väg genom ankarna och registrets rader in, klippen per steg och ett förslag ut: se nedan
   spelordnare.ts     spelets ordnare: spelmotorns händelser blir rop (GIV P4, DEALERNS TUR) och en väg genom ankarena: se nedan
   spelgranskning.ts  granskningen av nodträdet mot en persons klipp: node filmen/spelgranskning.ts viktor-berg plats4
+  tackning.ts        täckningen: vilka steg spelet kan be om som en person har på film i grundklassen, vilka som saknas helt, och
+                     ett förslag på tagningar från vilan till vilan som filmar dem utan att ta om mer än vägen dit:
+                     node filmen/tackning.ts viktor-berg plats4 [--alla] [--sekunder 28]
   kortlager.ts       kortlagret: klippen där ett kort läggs eller vänds görs om med ett hål för spelets eget kort, och
                      kortets läge skrivs ruta för ruta: se nedan
   klipp-runpod.ts    gör klippen på en hyrd maskin hos RunPod med flera arbetare och tar hem dem: se nedan
