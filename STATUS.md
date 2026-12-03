@@ -29,6 +29,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 13. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
 14. **Kortet i Dockas sko:** frontkortet är editorns eget (rosaröd rygg med vitt rutmönster), i scenen atlasens röda.
     Ska Docka få det röda? Det ändrar kortet i alla dockfilmer framåt.
+15. **HD och 4K** ([provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-hd-och-4k-20261203)): 1080p direkt är skarpare
+    och lika naturligt (85 mot 57 krediter för 3 s). 4K i efterhand ger lila och rosa kanter mot det gröna, men är ren
+    på den färdiga bilden. Ska nya filmer göras i 1080p, och 4K bara som sista steg?
 
 ## Pågår och nästa steg
 
@@ -39,15 +42,12 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   de andra skillnaderna låg inom mätningens osäkerhet. Linhs docka får kvinnans hand i ombygget.
 - **Beställningskedjan** (ditt ord 2026-12-03): dockans referensfilm i 24 bilder/s, kortet borta ur dockans tagning när
   handen når nästa ankare, och ankarbilderna gjorda i beställningen så att framtida sekvenser kan beställas genom dem.
-- **4K och HD** (din fullmakt 2026-12-03, "budget hög"): Magnific-uppskalaren i klienten, och samma film i 720p och
-  1080p uppskalad till 4K, i ett prov. **Det gröna:** en AI-modell för utskärning prövas mot version 4 på de kända
-  felen, med ett rent grönt per kamera ur alla klipp; ett fel som alltid sitter på samma ställe rättas automatiskt.
-- **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
-  det plant, i 8 av grunddockans 63 givar efter handbytet (bland dem plats 4). I de andra ryckte fingrarna, och där är
-  vändningen som förut. Kvar: fler givar, och dealerns egna kort och vändningen (samma fel); görs i handens ombygge.
+- **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
+  ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).
+- **Handen vänder kortet i given** (din Bra, nr 361 och 362) i 8 av grunddockans 63 givar efter handbytet; i de andra
+  ryckte fingrarna. Kvar: fler givar, och dealerns egna kort och vändningen (samma fel); görs i handens ombygge.
 - **Klippen:** alla Viktors 239 klipp från kamera 4 finns i utskuren 4 (mjuk kant och skugga), gjorda 2026-12-03 på
-  en hyrd maskin (29 minuter, 0,23 USD): tom låda 2, kortborttagningen 3 med kortregeln. Maskinen förstör sig själv vid
-  tidsgränsen och efter 10 minuters tystnad (`filmen/klipp-runpod.ts`).
+  en hyrd maskin (`filmen/klipp-runpod.ts`, 29 minuter, 0,23 USD): tom låda 2, kortborttagningen 3 med kortregeln.
 - **Filmer ur enbart ankarbilder** ger rätt början och slut men modellens egen väg emellan. Vilans sex varianter ligger
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
   (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland

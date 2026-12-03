@@ -108,6 +108,11 @@ en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
   borta (−0,08; 0,20; 1,1), takten fortfarande dockans. En lösare text ("en ledning, inte ruta för ruta") tog inte bort
   det. Måtten: `ryck.py` och `takt.py` i `domen/prov/viktor-ansiktet-i-texten-20261203/original/matt/`. Inte infört i
   `personen/ny_dealer.py` än (`filma_given` spelar in i 30).
+- **1080p och 4K** (prövat 2026-12-03 på film 07, provet `viktor-hd-och-4k-20261203`, sett i närbild): Kling 4 i
+  1080p är skarpare än 720p och lika naturligt. Magnific till 4K på den gröna filmen ger allt som möter det gröna en
+  lila eller rosa kant (huvudet, armarna, skons glas) och gör det gröna limegrönt, också med `sharpen` och `smartGrain`
+  0: skala aldrig upp den gröna filmen före utskärningen. På den färdiga bilden (den målade bakgrunden) inga färgade
+  kanter och mycket skarpare händer, kort och glas, men hårdare ansikte och en mörk linje i utskärningens kant.
 - **Ansiktet:** när dockans film styr håller Kling minen nära första bilden. Rader om ansiktet i texten gav mjukare blick
   och ögonbryn men inget leende (samma prov, film 02; Jakob: ansiktet bättre). Ett kort leende i dockans film (0,7 s i
   början, film 09) kom inte heller fram. Ett leende som dockan HÅLLER genom hela filmen, med texten som säger det, kom
