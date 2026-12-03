@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "about": "Photographed material maps for the 3D scene. The files are media in Git under media/materials/; this file names each by its SHA-256 and says where it came from. Those under maps were copied on 2026-11-11 from Jakob's room study of 2026-11-07 (rumsstudie-3d-2026-11-07, its folder tools/room-study/assets, its own register: material-sources.json), which fetched them from Poly Haven and stored them as WebP. Those under scanned were fetched on 2026-12-03 from Poly Haven and ambientCG, each library's page and licence read the same day, and lie as they were downloaded (2048 x 2048 JPG; from an ambientCG zip the file taken out of it unchanged).",
+  "about": "Photographed material maps for the 3D scene. The files are media in Git under media/materials/; this file names each by its SHA-256 and says where it came from. Those under maps were copied on 2026-11-11 from Jakob's room study of 2026-11-07 (rumsstudie-3d-2026-11-07, its folder tools/room-study/assets, its own register: material-sources.json), which fetched them from Poly Haven and stored them as WebP. Those under scanned were fetched on 2026-12-03 from Poly Haven and ambientCG, each library's page and licence read the same day, for the table's surfaces \"skannat\" and \"skannat-2\" (`surfaces`: which use it; bord.ts SCANS). A .jpg lies as it was downloaded (2048 x 2048; from an ambientCG zip the file taken out of it unchanged); a .webp is the downloaded JPG encoded anew as WebP, quality 90 (the dark wood 88) with sharp (libwebp, effort 6), to keep the repo light: on average 1 to 2.3 of 255 from the JPG in each channel, at most 21; `source` is the JPG's address, `sourceMd5` the md5 Poly Haven gives for it (checked) and `sourceSha256` its SHA-256.",
   "licence": "CC0 (Poly Haven)",
   "maps": [
     {
@@ -44,7 +44,8 @@
       "licence": "CC0 1.0 Universal (ambientCG: https://docs.ambientcg.com/license/, all assets and their previews)",
       "download": {"url": "https://ambientcg.com/get?file=Fabric034_2K-JPG.zip", "sha256": "d1c34ced545c3f3a2c77cd4f67888bf8509bdb690edf60bcb47e6cbc1c960baf"},
       "fetched": "2026-12-03",
-      "use": "the felt with surface \"skannat\" (bord.ts SCANNED): its nap as relief and roughness, and its fine tone over the print's colour; a short-napped grey felt, so the felt's colour stays the print's",
+      "surfaces": ["skannat"],
+      "use": "the felt with surface \"skannat\" (bord.ts SCANS): its nap as relief and roughness, and its fine tone over the print's colour; a short-napped grey felt, so the felt's colour stays the print's",
       "maps": [
         {"file": "fabric034-diffuse.jpg", "map": "colour", "source": "Fabric034_2K-JPG_Color.jpg in the zip", "sha256": "fb7e0bc5da7bd0d62d20140e936c89884212f0cb7e44b5c6f8b9837cddd2242a"},
         {"file": "fabric034-nor_gl.jpg", "map": "normal (OpenGL)", "source": "Fabric034_2K-JPG_NormalGL.jpg in the zip", "sha256": "3e42b594ddb376a1f9f6909b236bc1f280469b08c500fa4f199d29f9e8591c5a"},
@@ -60,6 +61,7 @@
       "licence": "CC0 1.0 Universal (ambientCG: https://docs.ambientcg.com/license/, all assets and their previews)",
       "download": {"url": "https://ambientcg.com/get?file=Leather021_2K-JPG.zip", "sha256": "a3c779a21d5a3fe5a0dfcc18159cea9c9cc974760228b92131da5fb1863b7e30"},
       "fetched": "2026-12-03",
+      "surfaces": ["skannat"],
       "use": "the rail's leather with surface \"skannat\": its colour, grain and roughness, under a light clear coat",
       "maps": [
         {"file": "leather021-diffuse.jpg", "map": "colour", "source": "Leather021_2K-JPG_Color.jpg in the zip", "sha256": "89afb60542c97704d0c24eb9749296d4de5c9d055280bf15f38319dfa5483b0f"},
@@ -76,12 +78,49 @@
       "authors": {"Dario Barresi": "baking", "Dimitrios Savva": "photography", "Rico Cilliers": "tiling"},
       "size": "2 m wide (Poly Haven)",
       "licence": "CC0 (Poly Haven: https://polyhaven.com/license; the asset's page says CC0 License)",
-      "fetched": "2026-12-03",
-      "use": "the apron under the rail and the table's foot with surface \"skannat\", lacquered (clear coat)",
+      "fetched": "2026-12-03 (2K JPG; 4K the same day, and the 2K files removed: at 2 m a picture, 2K gives 10 pixels a centimetre where a 4K screen shows the apron at about 24, 4K gives 20)",
+      "surfaces": ["skannat", "skannat-2"],
+      "use": "the apron under the rail and the table's foot with surfaces \"skannat\" and \"skannat-2\", lacquered (clear coat); a dark mahogany as the apron of the painted table (filmen/MALAT-RUM.md)",
       "maps": [
-        {"file": "dark_wood-diffuse.jpg", "map": "colour", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_diff_2k.jpg", "md5": "f6e205a05ff7f1b45c675795b18ea0f5", "sha256": "ff811f97ab46f1148f2753451fd9d64abf0ab9101e85922ed9f45fc3595a3cf2"},
-        {"file": "dark_wood-nor_gl.jpg", "map": "normal (OpenGL)", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_nor_gl_2k.jpg", "md5": "0b47748d5559eb91c1fe19b9394ef95f", "sha256": "624c7262c726cbc7da8ad02941dc6c95dec104fdc20e2804560ea112814b1d5d"},
-        {"file": "dark_wood-rough.jpg", "map": "roughness", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_wood/dark_wood_rough_2k.jpg", "md5": "e270e270d5feb0281bce7a49e801a64b", "sha256": "09eb42a24aeadcd5dd04d19f89d8df4116fd9cdbd405d0dab17e263b54ece133"}
+        {"file": "dark_wood-diffuse.webp", "map": "colour", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_wood/dark_wood_diff_4k.jpg", "sourceMd5": "fb929d07e3ce3ddcf0c571a52a9b305b", "sourceSha256": "23b0d56932232c77b453f3db2b135f1a6375744be4b667c4b0f9f0ccb68a1481", "sha256": "94c9e9e7f5ec5ed77191193be00df7da625a84ad3a6a84597b8de3a9d04f2746"},
+        {"file": "dark_wood-nor_gl.webp", "map": "normal (OpenGL)", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_wood/dark_wood_nor_gl_4k.jpg", "sourceMd5": "d87ecd21259d921ca3a28dd73d1b7a51", "sourceSha256": "64c16692046e350fd1647ae1cd4c587f762e57e6f2eceb4b0a4620ba0f2966a4", "sha256": "7843d24670f858f0b89d80e9680da6e93ab00cfe1c71271ea21bd742df1a786d"},
+        {"file": "dark_wood-rough.webp", "map": "roughness", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/dark_wood/dark_wood_rough_4k.jpg", "sourceMd5": "aad82cecc56e3b49e4a2a69322f8c642", "sourceSha256": "45c781b364500b0343d81e86698cbc5e0f0a43f871d8d97acd5d00f04b0e64e0", "sha256": "40adec03fb8ada6fa3b886a733cd4ff29d7021cf71354369a23072157dfa955f"}
+      ]
+    },
+    {
+      "id": "caban",
+      "kind": "felt",
+      "name": "Caban (melton wool, felted and napped)",
+      "library": "Poly Haven",
+      "page": "https://polyhaven.com/a/caban",
+      "authors": {"colormass": "photography", "Rico Cilliers": "processing"},
+      "size": "274 x 273 mm (Poly Haven's dimensions; its page says 0.3 m wide), scanned from several angles (it has anisotropy and specular maps too, not used)",
+      "licence": "CC0 (Poly Haven: https://polyhaven.com/license; the asset's page says CC0)",
+      "fetched": "2026-12-03",
+      "surfaces": ["skannat-2"],
+      "use": "the felt with surface \"skannat-2\": a dense felted wool with an even short nap, as a casino baize, under the print; its nap as relief and roughness, and its brightness alone as a fine tone over the print's colour (its own colour is orange, so the felt's colour stays the print's and the panel's)",
+      "maps": [
+        {"file": "caban-diffuse.webp", "map": "colour", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/caban/caban_diff_2k.jpg", "sourceMd5": "477c56f93f158317c633f9e7f351429c", "sourceSha256": "c616fd58f9e0b484e664094d47632bd9d0d2247d943389b69e0e89465a68af77", "sha256": "905f2069d53da60f98864711f5c32b6cdc41b28a7e29ef8ccec17f07f19dbb3d"},
+        {"file": "caban-nor_gl.webp", "map": "normal (OpenGL)", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/caban/caban_nor_gl_2k.jpg", "sourceMd5": "102d04a04fd44ac0599941ce5e78fa6d", "sourceSha256": "837c536aebd668d449bd4c7b119d38767e9c4b58f3cdc8bfd25f233dcb628ea6", "sha256": "6d764cf58028400d0599b79f0f6552491b01686b940eda5e614b6d7b4a8198e9"},
+        {"file": "caban-rough.webp", "map": "roughness", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/caban/caban_rough_2k.jpg", "sourceMd5": "098e4d409d11bf7ccadcaca7611a3dd9", "sourceSha256": "348e880c441d8fe5002836962159aa5364e4eaa61b945dc90cc1efc34fd878fe", "sha256": "321d5f1240e1766419acf5a1efcb484dad1a1a503147bc031c1d18595952f7b9"}
+      ]
+    },
+    {
+      "id": "leather_red_02",
+      "kind": "leather",
+      "name": "Leather Red 02 (chestnut brown upholstery leather, full grain, semi-gloss)",
+      "library": "Poly Haven",
+      "page": "https://polyhaven.com/a/leather_red_02",
+      "authors": {"Rob Tuytel": "all"},
+      "size": "0.6 m wide (Poly Haven)",
+      "licence": "CC0 (Poly Haven: https://polyhaven.com/license; the asset's page says CC0)",
+      "fetched": "2026-12-03",
+      "surfaces": ["skannat-2"],
+      "use": "the rail's leather with surface \"skannat-2\": its colour (Poly Haven's first colour map, coll1, the brown one), its pebbled grain and roughness, under a light clear coat, with the roll's seams and stitches laid over it (bord.ts seamLayer)",
+      "maps": [
+        {"file": "leather_red_02-diffuse.webp", "map": "colour", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leather_red_02/leather_red_02_coll1_2k.jpg", "sourceMd5": "b027e31de9b4a08114e1e1a706810d2c", "sourceSha256": "a900630e541991b7ee63aab820f425610fbf2db32f7ae6c63b6ef4fc2325ab60", "sha256": "927b7ccb51202465faea96a27e514bdc7063edf99b16726f2ba877495a2c3ea3"},
+        {"file": "leather_red_02-nor_gl.webp", "map": "normal (OpenGL)", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leather_red_02/leather_red_02_nor_gl_2k.jpg", "sourceMd5": "3e2a6f51a9eaee92ad7c7fdb4602b07b", "sourceSha256": "be8e0525fe6cc7d0215d4fc81f2761a2f8485f85baad3bcd4b9bcdeb843ea925", "sha256": "bb05812aa0d2f7205c65e90a72d8afe52fc23b6cb77ef5464f719f659be08f4b"},
+        {"file": "leather_red_02-rough.webp", "map": "roughness", "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leather_red_02/leather_red_02_rough_2k.jpg", "sourceMd5": "8da56e36883e3b81f5e440e0ae03054a", "sourceSha256": "0dd604b493aef28488a7f8a4c86846c1ec7313c16bd5198a9deec8a7f880b43d", "sha256": "7e7994a24bc26a12b0a580ec8ab7165b5eafb05b4fae70b808c5bbe82e0992fc"}
       ]
     },
     {
@@ -93,7 +132,8 @@
       "licence": "CC0 1.0 Universal (ambientCG: https://docs.ambientcg.com/license/, all assets and their previews)",
       "download": {"url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip", "sha256": "6f79f53d5073e65707c5765316fa9257f4604e1790093be5a51ed8226761a7f0"},
       "fetched": "2026-12-03",
-      "use": "the brass with surface \"skannat\" (the bead along the felt, the cup holders, the foot's metal): its brushed relief and roughness, in brass's colour, fully metallic; neither library has a brushed brass, so a brushed steel takes brass's colour",
+      "surfaces": ["skannat", "skannat-2"],
+      "use": "the brass with surfaces \"skannat\" and \"skannat-2\" (the bead along the felt, the cup holders, the foot's metal): its brushed relief and roughness, in brass's colour, fully metallic; neither library has a brushed brass (both searched 2026-12-03: only procedural brushed steel and aluminium, and smooth gold), so a brushed steel takes brass's colour (in \"skannat-2\" with its highlight spread across the brushing, three.js anisotropy; brass's measured reflectance, linear 0.91, 0.78, 0.42, was tried and drew the bead as a white line in the salon)",
       "maps": [
         {"file": "metal009-diffuse.jpg", "map": "colour", "source": "Metal009_2K-JPG_Color.jpg in the zip", "sha256": "209d3bb050be9f58c5af179d9712fa7799567a4cd50afd338d37674bdcff765b"},
         {"file": "metal009-nor_gl.jpg", "map": "normal (OpenGL)", "source": "Metal009_2K-JPG_NormalGL.jpg in the zip", "sha256": "8773d9e97a4b057ced3e538d8ecc6069d27c8948191d61daf79b9ad93d93e3b3"},
