@@ -7,6 +7,8 @@
 // landningar, studion/server/kortlagen.ts; en plats som dockan saknar tas ur livebordets regel, LIVE.cards), och för
 // skon, den klara biten framför den, lådan och skärkortet deras konturer i bilden, upp till sin höjd (skon och lådan står
 // upp ur filten). Bilden är livebordets kamera (table-live.ts LIVE_CAMERA) skalad till --bredd, med samma bildform.
+// Och bordet (bordet): relingens yttre kant i relingens höjd runt bågen och längs dealerns kant, med hyllan bakom hans kant
+// vid hans höger, som en kontur i bilden; levande-bakgrund.py byter aldrig något där eller under den mot rummets film.
 import {kortlagen} from '../../studion/server/kortlagen.ts';
 import {LIVE, LIVE_CAMERA, liveCardOutline, liveObstacles, liveSee} from '../../standarden/table-live.ts';
 import type {Vec3} from '../../standarden/space.ts';
@@ -25,4 +27,8 @@ const kort = Object.fromEntries(Object.entries(LIVE.cards).map(([id, c]) => {
 }));
 const hojder: Record<string, number> = {'skon': LIVE.shoe.backHeight, 'den klara biten': 0.004, 'lådan': LIVE.box.height, 'skärkortet': 0.002};
 const hinder = Object.fromEntries(liveObstacles().map(o => [o.name, upp(o.outline, hojder[o.name] ?? 0)]));
-process.stdout.write(JSON.stringify({docka, bredd, hojd, kort, hinder}) + '\n');
+// (bågen från dealerns vänstra ände runt till hans högra, hyllans yttre sida och baksida, och relingen längs hans kant)
+const {felt, rail, shelf} = LIVE, ut = felt.radius + rail.width, h = rail.above, bak = felt.edgeZ - rail.width, hylla = felt.edgeZ - shelf.back;
+const bordet = [...Array.from({length: 73}, (_, k): Vec3 => { const v = Math.PI * k / 72; return [felt.centre[0] + ut * Math.cos(v), h, felt.centre[2] + ut * Math.sin(v)]; }),
+  [felt.centre[0] - ut, h, hylla], [shelf.left, h, hylla], [shelf.left, h, bak], [felt.centre[0] + ut, h, bak]].map(p => bild(p as Vec3));
+process.stdout.write(JSON.stringify({docka, bredd, hojd, kort, hinder, bordet}) + '\n');
