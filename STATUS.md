@@ -89,10 +89,12 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 
 ## Kända brister
 
-- `lyft-kolla` är inte grön för någon docka: armen in i bålen, fingrar i kortet, kortet utan stöd i några rutor, ryck i
-  tummen och kortet där det tas och läggs. Plats 1 har ryck i handlederna; kort 3–7 varnar för handledens vinkel.
-- **Frasses givar:** armen går cirka 2 cm in i bålen, och tummen går genom kortet i tre rutor efter handbytet.
-- **Händerna:** vänstern är en klo vid skon, högern står på böjda fingrar vid skon, tummen är tunn och spetsig.
+- `lyft-kolla` är inte grön för någon docka: armen in i bålen (Frasses givar cirka 2 cm), fingrar i kortet, kortet utan
+  stöd i några rutor, ryck i tummen och kortet där det tas och läggs; kort 3–7 varnar för handledens vinkel.
+- **Händerna** (en underagents mätning 2026-12-03, inte kontrollerad av mig): handläsaren ger ibland handen spegelvänd
+  i djupet (7–8 % av givarnas råa rutor; grunddockans rörelser är skyddade, studions Källsegment inte; rättas i
+  `live-bj/verktyg/lyft.py`), och i 92 av 395 rörelser står högerhanden över 50° mot underarmen, så riggen vrider
+  tillbaka handen men inte kortet (tummen i kortet; rättas i lyftet). Görs ihop med handstorleken, i ett ombygge.
 - **Dealerns egna kort och vändningen** har samma fel i vändningen som given (inte rättat; underagentens fynd).
 - Kortets väg i handen är en modell efter två spårade givar. Kortplatserna för kort 3–7 följer en regel, inte en mätning.
 - **Persondockan** har grunddockans hand, kön, längd och form; bara axlar, armar, bål och huvud är personens.
@@ -104,8 +106,7 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 - **Utskärningen** (version 4): manschettens svarta öppning blir halvgenomskinlig, en fingertopp på skons glaskant blir
   6–8 bildpunkter kortare, och håret har en ljus kant mot mörkt (troligen filmens eget motljus).
 - Fullmaktens dagstak räknas per dator: en annan dator med samma nyckel har sitt eget dygn.
-- Inte prövat i en riktig webbläsare: att dra med musen i en öppnad tagning, och ett val som sparas från din flik i
-  Karta → Klippen.
+- Inte prövat: att dra med musen i en öppnad tagning (riktig webbläsare), och den hyrda maskinens självförstöring på en riktig maskin.
 
 ## För agenterna
 

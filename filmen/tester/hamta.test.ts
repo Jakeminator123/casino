@@ -202,6 +202,17 @@ test('två konton använder egna nycklar och uppladdningar och delar ordernamn o
     const balance = run(base, script, [...prefix, 'org'], { account, balance: 240 });
     assert.equal(JSON.parse(balance.out).creditBalance, 240);
   }
+  // Kontot som används när inget nämns står i fullmakten (profile): hans byte är ett ord där, och --profil går före.
+  const fullmakt = path.join(root, 'filmen/fullmakt.json');
+  await writeFile(fullmakt, JSON.stringify({ ...POLICY, profile: 'scoutgaming' }));
+  assert.equal(JSON.parse(run(base, script, ['org'], { account: 'scoutgaming', balance: 77 }).out).creditBalance, 77, 'utan --profil: fullmaktens konto');
+  assert.equal(JSON.parse(run(base, script, ['--profil', 'casino', 'org'], { account: 'casino', balance: 55 }).out).creditBalance, 55, '--profil går före');
+  await writeFile(fullmakt, JSON.stringify({ ...POLICY, profile: 'annat' }));
+  const okant = run(base, script, ['org'], { account: 'casino', balance: 1 });
+  assert.equal(okant.code, 1);
+  assert.match(okant.err, /profile i filmen\/fullmakt\.json ska vara casino eller scoutgaming/);
+  assert.deepEqual(okant.asked, [], 'ett okänt konto skickar ingenting');
+  await writeFile(fullmakt, JSON.stringify(POLICY));
 
   await mkdir(path.join(root, 'domen/prov/p'), { recursive: true });
   await writeFile(path.join(root, 'domen/prov/p/a.png'), PNG);

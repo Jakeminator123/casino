@@ -309,6 +309,18 @@ async function filled(body: unknown, root: string, profile: Profile, api: Ask) {
  * the file, changed on its branch, never moves a cap or a price.
  */
 const policyOf = (root: string): unknown => { try { return readJson<unknown>(path.join(ledgerHome(root), 'filmen/fullmakt.json'), null); } catch { return null; } };
+/**
+ * The account a command uses when it names none (no --profil): filmen/fullmakt.json's profile, casino when the file
+ * does not say (Jakob 2026-12-03, about his second key: "för ni ska använda denna nu istället"). Only he changes it,
+ * with the caps in the same file. A value that is neither account sends nothing. A call already placed keeps the account
+ * it was placed on (orderProfile), whatever this says later.
+ */
+export function standardProfile(root = CASINO): Profile {
+  const policy = policyOf(root), value = isRecord(policy) ? policy.profile : undefined;
+  if (value === undefined || value === 'casino') return 'casino';
+  if (value === 'scoutgaming') return 'scoutgaming';
+  throw new NotSent('profile i filmen/fullmakt.json ska vara casino eller scoutgaming. Inget skickades.');
+}
 
 /** A film file's length in seconds, as ffprobe reads it (to the millisecond); file: from the repo root, as in "$file:". Throws where it cannot be measured. */
 export function filmSeconds(file: string, root = CASINO): number {
@@ -548,6 +560,8 @@ if (import.meta.main) { // (the command itself, however its path was typed or li
     try { profile = orderProfile(CASINO, args[0], profile); }
     catch (error) { fail(error instanceof NotSent ? error.message : `Liggaren går inte att läsa (${(error as Error).message}). Inget har frågats eller ändrats.`); }
   }
+  // (the account: the one named with --profil, the placed call's own for task and collect, otherwise the file's)
+  if (!profile) { try { profile = standardProfile(); } catch (error) { fail((error as Error).message); } }
   const runway = runwayFor(profile ?? 'casino'), api = runway.api;
   if (cmd === 'org') {
     if (args.length) fail('node filmen/runway-api.ts [--profil scoutgaming] org');
