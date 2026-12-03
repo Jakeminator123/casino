@@ -71,7 +71,7 @@ test('whole rounds through the engine: every step is written as the schema write
       kor({op: 'act', seat: hand.seat, handIndex: hand.handIndex, action: hand.total < 15 ? 'hit' : 'stand', roundId: snap.view.roundId, turnSeq: snap.view.turnSeq});
     }
     kor({op: 'collect', roundId: snap.view.roundId});
-    assert.equal(star, 'A1S'); rundor++;
+    assert.equal(star, 'A1', 'between the rounds the dealer rests in A1, where the variants of the rest are'); rundor++;
   }
   assert.equal(rundor, 40);
   assert.ok(steg > 800, `${steg} steps`);

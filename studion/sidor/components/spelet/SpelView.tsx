@@ -15,9 +15,9 @@
 // Spelet"): the 3D scene with a saved look stands behind the picture, bare and through the film's own camera, so the motif is
 // the one the doll is filmed in, whatever the table, the room and the light are. The look is chosen in the header (or with
 // ?forval=<name>, as in Scenen) and kept in the browser. Until the scene has drawn, the picture of the table alone stands in.
-// Helskärm fills the screen with the picture and lays the moves over its lower edge.
+// Stor bild fills the window with the picture and lays the moves over its lower edge.
 // While the game waits, the anchor's base clip is taken turns with the clips he has chosen as its variants (Karta, Klippen):
-// two rounds of the base, then the next variant, round the list. He sets no frequencies; another way to choose (a director
+// the base, then the next variant, the base again, round the list. He sets no frequencies; another way to choose (a director
 // that decides the clips beforehand) takes the place of nastaIVilan below.
 import { Maximize, Minimize, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -129,10 +129,20 @@ export function SpelView() {
     try { valt = new URLSearchParams(location.search).get("forval") ?? localStorage.getItem("spelet.utseende") ?? ""; } catch { /* a browser that keeps nothing: the scene's own look */ }
     setUtseende(valt);
     listPresets().then((l) => setUtseenden({ presets: l.presets, listade: true }), () => setUtseenden((u) => ({ ...u, listade: true })));
-    const byte = () => setHel(document.fullscreenElement === ram.current);
-    document.addEventListener("fullscreenchange", byte);
-    return () => document.removeEventListener("fullscreenchange", byte);
+    // (the screen's own fullscreen left with Esc or the browser's button: the large picture goes with it; and Esc leaves the
+    // large picture where the browser gave no fullscreen)
+    const byte = () => { if (!document.fullscreenElement && riktig.current) { riktig.current = false; setHel(false); } };
+    const tangent = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.fullscreenElement) setHel(false); };
+    document.addEventListener("fullscreenchange", byte); document.addEventListener("keydown", tangent);
+    return () => { document.removeEventListener("fullscreenchange", byte); document.removeEventListener("keydown", tangent); };
   }, []);
+  // Stor bild: the picture fills the whole window, over the menu and the page, with the moves over its lower edge. The screen's
+  // own fullscreen is asked for on top of that, but the large picture does not depend on it: a studio shown inside another
+  // program's window (an editor's built-in browser) is refused fullscreen, and the button then did nothing (Jakob 2026-12-03:
+  // "jag kan inte heller spela på stor bild").
+  const riktig = useRef(false);
+  const storBild = () => { setHel(true); void ram.current?.requestFullscreen?.().then(() => { riktig.current = true; }, () => {}); };
+  const litenBild = () => { setHel(false); if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); riktig.current = false; };
   const valjUtseende = (namn: string) => { setUtseende(namn); try { localStorage.setItem("spelet.utseende", namn); } catch { /* not kept */ } };
   const scenen = useMemo(() => {
     const sida = lookPage(utseende, utseenden.presets, utseenden.listade);
@@ -219,13 +229,13 @@ export function SpelView() {
     bakom.src = url; bakom.load();
   }, [rita]);
 
-  /** The clip of the wait, round after round: the base twice, then the next of his variants, round the list. */
+  /** The clip of the wait, round after round: the base, then the next of his variants, the base again, round the list. */
   const nastaIVilan = (): Speldel | null => {
     const s = senaste.current?.plan?.slinga, k = kor.current;
     if (!s?.del || !filmAv(s.del)) return null;
     if (k.vilan !== s.steg.skrivs) { k.vilan = s.steg.skrivs; k.vilvarv = 0; }
     const n = k.vilvarv++, v = s.varianter.filter((d) => filmAv(d));
-    return v.length && n % 3 === 2 ? v[Math.floor(n / 3) % v.length] : s.del;
+    return v.length && n % 2 === 1 ? v[Math.floor(n / 2) % v.length] : s.del;
   };
 
   /** The next thing to show: the plan's next part that has a film, and after the plan the loop, round after round. */
@@ -362,7 +372,7 @@ export function SpelView() {
             options={svar.registren.map((r) => ({ value: `${r.dealer}/${r.kamera}`, label: r.namn, hint: r.kamera }))} /> : null}
           <Select aria-label="Utseende" size="sm" value={utseenden.presets.some((p) => p.name === utseende) ? utseende : utseenden.presets[0]?.name ?? null} onChange={valjUtseende}
             options={utseenden.presets.map((p) => ({ value: p.name, label: p.label || p.name }))} />
-          <Button variant="quiet" size="sm" icon={<Maximize />} onClick={() => void ram.current?.requestFullscreen().catch(() => {})}>Helskärm</Button>
+          <Button variant="quiet" size="sm" icon={<Maximize />} onClick={storBild}>Stor bild</Button>
           <Button variant="quiet" size="sm" icon={<RotateCcw />} disabled={vantar} onClick={() => void gor({ op: "nytt" })}>Nytt bord</Button>
         </>
       }
@@ -370,7 +380,7 @@ export function SpelView() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           {/* The picture, drawn frame by frame; the two film elements behind it are not shown themselves. */}
-          <div ref={ram} className={cn("relative", hel ? "flex items-center justify-center bg-black" : "")}>
+          <div ref={ram} className={cn("relative", hel ? "fixed inset-0 z-50 flex items-center justify-center bg-black" : "")}>
           <div ref={ruta16} className={cn("relative aspect-video overflow-hidden bg-well", hel ? "" : "rounded-lg border border-line")} style={hel ? { width: "min(100vw, calc(100vh * 16 / 9))" } : undefined}>
             {/* The scene always draws at the picture's own size and is scaled to the box: in a narrow window its page lays itself out for a phone, and its picture would no longer be the film's frame. */}
             {scenen ? <iframe key={scenen} src={scenen} title="Scenens utseende" tabIndex={-1} onLoad={() => { scenKlar.current = true; rita(); }} className="pointer-events-none absolute left-0 top-0 origin-top-left border-0" style={{ width: W, height: H, transform: `scale(${skala})` }} /> : null}
@@ -385,7 +395,7 @@ export function SpelView() {
                 )) : null}
                 {drag}
                 <span className="text-sm tabular-nums text-white/80">Saldo {svar.lage.saldo}</span>
-                <Button variant="quiet" size="sm" icon={<Minimize />} onClick={() => void document.exitFullscreen().catch(() => {})}>Lämna helskärm</Button>
+                <Button variant="quiet" size="sm" icon={<Minimize />} onClick={litenBild}>Liten bild</Button>
               </div>
             ) : null}
             {[0, 1].map((i) => <video key={i} ref={(el) => { filmer.current[i as 0 | 1] = el; }} muted playsInline preload="auto" className="pointer-events-none absolute h-px w-px opacity-0" />)}

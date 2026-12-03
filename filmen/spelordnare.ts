@@ -214,5 +214,9 @@ export function finnsI(klipp: readonly {skrivs: string}[]): Finns {
   return (a, b) => par.has(`${a}>${b}`);
 }
 
-/** Ankaret där dealern väntar i spelets fas (spelmotorn/round.ts Phase; null: ingen runda): på en spelare, på insamlingen, eller på insatserna. */
-export const vilarI = (fas: string | null | undefined): Vilan => fas === 'decisions' || fas === 'insurance' ? 'A1V' : fas ? 'A1' : 'A1S';
+/**
+ * Ankaret där dealern väntar i spelets fas (spelmotorn/round.ts Phase; null: ingen runda): på en spelare i A1V, annars i
+ * vilan A1, också mellan rundorna (Jakob 2026-12-03: vilans varianter ska synas; de är klipp i A1, och i insatsvilan A1S
+ * finns bara ett klipp). Efter insamlingen, som slutar i A1S, byter dealern då vila till A1, och given börjar därifrån.
+ */
+export const vilarI = (fas: string | null | undefined): Vilan => fas === 'decisions' || fas === 'insurance' ? 'A1V' : 'A1';

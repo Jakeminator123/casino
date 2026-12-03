@@ -153,7 +153,7 @@ export async function handleSpel(req: IncomingMessage, res: ServerResponse, port
   const rot = process.cwd(), svara = (status: number, body: unknown) => { res.writeHead(status).end(JSON.stringify(body)); };
   if (req.method !== 'GET' && req.method !== 'POST') { res.writeHead(405, {Allow: 'GET, POST'}).end(); return; }
   const alla = (await registren(rot)).registren, katalog = await lasKatalog(rot);
-  const nytt = (dealer: string, kamera: string): Bord => ({session: createSession(), dealer, kamera, star: 'A1S', nr: ++bordNr});
+  const nytt = (dealer: string, kamera: string): Bord => ({session: createSession(), dealer, kamera, star: 'A1', nr: ++bordNr});
   if (!bord) { const forst = alla[0]; bord = nytt(forst?.dealer ?? '', forst?.kamera ?? ''); }
   const namn = () => alla.find(r => r.dealer === bord!.dealer && r.kamera === bord!.kamera)?.namn ?? bord!.dealer;
   // (dockan vars landningar kortplatserna följer: den som personens klipp är gjorda efter, lyft-viktor-… är viktor)
@@ -161,7 +161,7 @@ export async function handleSpel(req: IncomingMessage, res: ServerResponse, port
   const platser = await platserFor(docka);
   const svar = (plan: Spelplan | null, fel?: string): Spelsvar => ({dealer: bord!.dealer, namn: namn(), kamera: bord!.kamera, registren: alla, lage: lageAv(bord!.session.state()), star: bord!.star, plan, platser, ...(fel ? {fel} : {})});
   // Vilan i väntan: planen utan rop, så att sidan har slingan att spela när den öppnas.
-  const vantan = () => planAv(rot, katalog, bord!, [], false, bord!.star === 'A1V' || bord!.star === 'A1' ? bord!.star : 'A1S');
+  const vantan = () => planAv(rot, katalog, bord!, [], false, bord!.star === 'A1V' || bord!.star === 'A1S' ? bord!.star : 'A1');
   if (req.method === 'GET') { svara(200, svar(await vantan())); return; }
   if (!fromStudio(req.headers, port)) { svara(403, {error: 'Bara från studion på den här datorn.'}); return; }
   let k: Record<string, unknown>;

@@ -126,9 +126,11 @@ Menyn följer kedjan (`sidor/components/shell/Rail.tsx`); i foten står Beslut o
   **Utseendet är Scenens:** bakom bilden står 3D-sidan med ett sparat utseende (valt i sidhuvudet eller med `?forval=<namn>`,
   och ihågkommet i webbläsaren), alltid i grundvyn (filmens egen ruta: ingen zoom, vridning, flytt eller gungning, vad
   utseendet än säger) och utan reglage, ritad i 1280 × 720 och skalad till rutan. Bordet, rummet och ljuset byts alltså i
-  Scenen, och spelet spelas i dem. **Helskärm** fyller skärmen med bilden och lägger dragen över dess nederkant.
-  **I väntan** byts ankarets grundklipp av med klippen han har valt som varianter för samma slinga (Karta, Klippen): två varv
-  av grundklippet, sedan nästa variant, listan runt (`slinga.varianter`); han ställer inte in hur ofta.
+  Scenen, och spelet spelas i dem. **Stor bild** fyller hela fönstret med bilden och lägger dragen över dess nederkant (och skärmens egen helskärm där
+  webbläsaren ger den; Esc eller Liten bild går tillbaka).
+  **I väntan** byts ankarets grundklipp av med klippen han har valt som varianter för samma slinga (Karta, Klippen):
+  grundklippet, sedan nästa variant, grundklippet igen, listan runt (`slinga.varianter`); han ställer inte in hur ofta.
+  Mellan rundorna väntar dealern i vilan A1, där varianterna finns, inte i insatsvilan A1S.
 - **Spegla** (`GET /api/spegla`): livefilmens bordsbild och vår vy av samma giv på varandra i takt. Dockans
   inspelningar görs om från kamera 4. Spegla kontrollerar rörelsemärket i filmens tagning och skriver varje ny version under ett eget filnamn (`server/spegla-filma.ts`). En giv vars inspelning
   görs just nu säger det, och sidan frågar igen tills den finns; en vars inspelning föll eller inte passar säger varför.
