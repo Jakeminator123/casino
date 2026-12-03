@@ -25,7 +25,9 @@ dockan (`../dockan/`), mätningen (`../live-bj/data/`), domarna (`../domen/DOMAR
 - Skriv om utskriften efter en ändring: `node standarden/matt.ts` (från repots rot). Kontrollen före push prövar den.
 - Testerna: `npm test` i repots rot; bara standardens: `node --test standarden/tester/*.test.ts`.
 
-Hit kommer inget mer än det som är ett mått, och grundljuset (Jakob 2026-12-02: "en standard för hur ljuset ska vara"). Blenders utskrift `standard.yaml` ligger hos bygget som läser den
+Hit kommer inget mer än det som är ett mått, ett format som allt följer (bilden, bildtakten, filmmodellen: tabellen
+nedan) och grundljuset (Jakob 2026-12-02: "en standard för hur ljuset ska vara"; 2026-12-03: "ett dokument som talar om
+standarder som dessa"). Blenders utskrift `standard.yaml` ligger hos bygget som läser den
 (`../dockan/bygge/`) och skrivs ur måtten här.
 
 ## Format och koordinater
@@ -33,7 +35,9 @@ Hit kommer inget mer än det som är ett mått, och grundljuset (Jakob 2026-12-0
 | Vad | Värde | Källa |
 | --- | --- | --- |
 | Standardens bild (dockfilm, stillbild, efterarbete) | 1728 × 972 | `bild` i `standard.ts` (`LIVE_CAMERA.film` i `table-live.ts`) |
-| Bildfrekvens | dockans rörelser och editorns filmer 30/s; Kling 24/s | `fps` i rörelsen; `Part.fps` i `../scenen/film.ts` |
+| Bildtakt, dockan | dockans rörelser och editorns egna filmer: 30 bilder/s | `fps` i rörelsen (`FPS` i `../dockan/verktyg/lyft/smasaker.ts`); `Part.fps` i `../scenen/film.ts` |
+| Bildtakt, filmen | 24 bilder/s, filmmodellens: Kling 4 ger 24, och dockans film som skickas till den spelas in i 24, varje del i 1,25 gånger farten (`titta.ts --fart <del>:1.25`) med rutorna lästa som 24 per sekund (`ffmpeg -r 24 -i`). I 30 följer Kling dockans film ruta för ruta, och vart fjärde steg blir dubbelt så långt: ett jämnt hack (mätt 2026-12-03) | mätningen i skillen `runway` (`../.claude/skills/runway/SKILL.md`); `../personen/ny_dealer.py` spelar ännu in i 30 (`FPS`) |
+| Filmmodellen | Kling 4 (`kling_4`), 1080p som förval och 720p på val. En film av en annan modell eller i en annan upplösning är en annan klass och aldrig variant till ett klipp i en annan | `KLING_VAL` i `../personen/ny_dealer.py`; `klassAv` i `../lagret/filmregister.ts` |
 | Bordskanten | dealerkantens mitt (`LIVE.edge`), i bilden den rad där kameran ser den | `setupCamera` i `../scenen/geometri.ts` |
 | Grönt | ingen fast färg: efterarbetet mäter det gröna i varje ruta; scenen nycklar ingenting | `../filmen/efterarbete/lagg-pa-bord.ts` |
 

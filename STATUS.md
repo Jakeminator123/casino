@@ -19,9 +19,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
    kort med vändningen från plats 1 (provet `viktor-egna-kort-20261201`, högst 207 krediter).
 6. **Camila** är vilande: fyra ankarbilder för 35 krediter är förberedda (provet `camila-nyckelbilder-20261130`).
 7. **Händerna i Viktors film 04, ruta 24** (nr 314): handen närmast kameran ser bredare ut i filmen än hos dockan.
-8. **Den målade bakgrunden i grundljuset** ([filmen/MALAT-RUM.md](filmen/MALAT-RUM.md)): rummet är målat för 15 krediter
-   (provet `malad-bakgrund-20261203`), och Viktors sekvens 02 läggs på det i `slask/filmen/malad-bakgrund/ut/malad/`.
-   Skon i bilden ligger 8 bildpunkter fel, och filten har kortramarna ur Dockans bord. Är vägen värd att gå vidare med?
+8. **Klippen i Karta:** tre sekvenser fick ett osäkert förval (märkta i Klippen), och i 13 klipp är filmen mycket
+   längre än dockans rörelse. Vad ska gälla för dem? (Registrets andra fynd står under 12.)
 9. **Tre Grok-granskningar i Cursor Cloud** som du beställde: uppladdningen väntar på filåtkomst i Chrome. Ska de strykas?
 10. **Filmen av livebordet finns på en enda disk.** En kopia på en yttre disk görs på ditt ord (den får inte ut på nätet).
 11. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
@@ -31,6 +30,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
     sekvenser har bara tagningar ur insatsfilmen du sa Inte bra om, och anteckning 316 och 330 står inte på någon rad.
 13. **Vercel:** kopian där visar den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien.
 14. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
+15. **Kortet i Dockas sko:** frontkortet är editorns eget (rosaröd rygg med vitt rutmönster), i scenen atlasens röda.
+    Ska Docka få det röda? Det ändrar kortet i alla dockfilmer framåt.
 
 ## Pågår och nästa steg
 
@@ -43,7 +44,7 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   minuters tystnad (`filmen/klipp-runpod.ts`). **Utskärningen** är version 4 (mjuk kant och skugga, inget skoglas vid
   fingrarna); öppningsgivens 17 klipp är gjorda i den, de andra klippen har version 3.
 - **Rycken i filmerna** kom av bildtakten: dockans film skickades i 30 bilder/s och Kling ger 24, så vart fjärde steg
-  blev dubbelt. Med dockfilmen i 24 är hacket borta (mätt på en film, skillen `runway`). **Nästa steg:** låt
+  blev dubbelt. Standarden är nu 24 (`standarden/README.md`, Bildtakt; talen i skillen `runway`). **Nästa steg:** låt
   `personen/ny_dealer.py` (`filma_given`) spela in referensfilmen i 24, och lägg minen i dockans film och i texten.
 - **Filmer ur enbart ankarbilder** ger rätt början och slut men modellens egen väg emellan. Vilans sex varianter ligger
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
@@ -54,19 +55,16 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   saknas i ord. Viktors register räcker till öppningsgiv, pekningar, vändning, marker och insamling. Det saknar en
   slinga i väntan A1V och vägen från ett kort hem till skon för de flesta kort, så en träff under spelarens tur går inte
   att spela än (läst ur registret, inte prövat med en ordnare).
-- **Skärningen** (`filmen/klipp.ts`), överlämnat av lagringens chatt. Klippen från den hyrda maskinen är hemma med
-  nycklar som skärningen godtar: `node filmen/klipp.ts viktor-berg plats4 --laget` sa 2026-12-03 att 233 av 233 är
-  färdiga som de är, och med `--variant utskuren` att bara sista steget ska göras om, eftersom utskärningen blev
-  version 4 efter körningen. Engångskommandot för handgjorda klipp behövs därmed inte. Kvar: `-bf 0` i snittet och
-  förlustfria mellansteg som inte sparas; de 34 utskurna filerna med version 1 och 2 i klippmappen går när spellistan
-  pekar på version 4; klipp över flera steg i registret (kedjans filmer, din Bra, ligger i provet tills dess); och
-  städningen av `dockan/inspelningar/` (en variant och det ett prov visar tas aldrig).
+- **Skärningen** (`filmen/klipp.ts`): `node filmen/klipp.ts viktor-berg plats4 --laget` säger vad som är färdigt; med
+  `--variant utskuren` ska bara sista steget göras om (utskärningen blev version 4 efter körningen). Kvar: `-bf 0` i
+  snittet och förlustfria mellansteg som inte sparas; klipp över flera steg i registret (kedjans filmer, din Bra, ligger
+  i provet tills dess); och städningen av `dockan/inspelningar/` (en variant och det ett prov visar tas aldrig).
+- **Den målade bakgrunden** ([filmen/MALAT-RUM.md](filmen/MALAT-RUM.md)): din Bra på första provet (nr 372, 373);
+  version 2 (skon på rätt ställe, filten utan Dockans kortramar) görs nu och läggs i provet `malad-bakgrund-20261203`.
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. En rörelse är en rad vad som än låg på
   bordet, för klippen spelas utan de liggande korten. Kvar: samma tre val för dockans rörelser och inspelningar.
-- **Ljuset:** dockstudions lampor är grundljuset (`standarden/standard.ts`), som scenen lyser bordet med; varje rum har ett
-  ljusmanifest (`scenen/rum.json`, `scenen/rumsljus.ts`), dockstudion filmar i ett rums ljus med `?ljus=<rum>`, och scenens
-  reglage "Rummet efter dealern" följer ljuset mätt på Viktor (`scenen/dealerns-ljus.json`, förval 0). Kvar: scenen lyser
-  inte bordet med rummets manifest, och tagningens namn säger inte vilket ljus den filmades i.
+- **Ljuset** (grundljuset i `standarden/standard.ts`, rummens manifest i `scenen/rum.json`): kvar är att scenen lyser
+  bordet med rummets manifest, och att tagningens namn säger vilket ljus den filmades i.
 
 ## Fungerar
 

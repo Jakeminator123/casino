@@ -45,7 +45,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | --- | --- |
 | `studion/` | Studion i webbläsaren, ingången till allt: sidorna (`sidor/`) och servern (`server/`). |
 | `scenen/` | 3D-scenen: bordet, skon och rummet i 3D, där duk, rum och ljus byts, och hans sparade utseenden. |
-| `standarden/` | Måtten som allt annat läser: livebordet, kortet, kortplatserna och kamerorna, med utskriften `MATT.md`. |
+| `standarden/` | Måtten och formaten som allt annat läser: livebordet, kortet, kortplatserna, kamerorna, grundljuset, bilden och bildtakten (dockans film till filmmodellen i 24/s), med utskriften `MATT.md`; formaten står i dess README. |
 | `dockan/` | Grunddockan: kroppen i kod (`kropp/`), rörelserna (`rorelser/`), rörelseschemat (`rorelsekatalog.json`), editorn där hon spelar och filmas, verktygen, och bygget i Blender av dockan, bordet och stolen (`bygge/`, med modellerna i `bygge/modeller/`, i Git). |
 | `personen/` | Vägen från bilder av en person till en persondocka, med ett kommando: `python personen/ny_dealer.py <person>`. |
 | `filmen/` | Metoden för en film (`METODEN.md`), det betalda anropet till Runway (`runway-api.ts`), liggaren, fullmakten (`fullmakt.json`), filmbiblioteket (`bibliotek/`: Runways original, ankarbilderna och filmregistret per person och kamera, i Git), skärningen av klipp ur dem (`klipp.ts`, till `klipp/`, utanför Git) och efterarbetet (`efterarbete/`). |

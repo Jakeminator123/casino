@@ -44,6 +44,9 @@ node dockan/verktyg/titta.ts --docka <docka> --sekvens till-skon,p4,p6,hem --spe
   lägga den riktiga valören ovanpå.
 - Filmen fylls med stillhet i början och slutet till hela sekunder och klipps aldrig: filmmodellen tar längden i hela
   sekunder, och takten ska vara dockans.
+- **Filmen spelas in i 24 bilder/s,** filmmodellens takt: varje del i 1,25 gånger farten (`--fart 0:1.25,1:1.25,…`),
+  med rutorna lästa som 24 per sekund. I 30 hackar filmen vart fjärde steg (mätt 2026-12-03; standarden i
+  `standarden/README.md`, talen i skillen `runway`). `ny_dealer.py` spelar ännu in i 30.
 
 ### 2. Ankarbilderna
 
