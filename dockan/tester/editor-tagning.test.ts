@@ -70,6 +70,8 @@ test('en tagning med korten som ett lager bär det till adressen och får ett eg
   const namn = {tagning: null, rorelse: 'live-runda-vila-4-6-d-4-6-d-vila', del: 'hela', kamera: 'kameran', docka: 'grund', nyckel: false};
   assert.equal(filmnamn(namn), 'live-runda-vila-4-6-d-4-6-d-vila-hela-kameran-grund');
   assert.equal(filmnamn({...namn, kortlager: true}), 'live-runda-vila-4-6-d-4-6-d-vila-hela-kameran-grund-kortlager');
+  // (samma film i filmmodellens 24 bilder per sekund skriver aldrig över den i rörelsens 30)
+  assert.equal(filmnamn({...namn, kortlager: true, bildtakt: 24}), 'live-runda-vila-4-6-d-4-6-d-vila-hela-kameran-grund-kortlager-24bps');
 });
 
 test('en beräknad insamling får samma märke över avrundningsgränsen och känner igen sitt tidigare exakta märke', () => {

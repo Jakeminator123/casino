@@ -114,7 +114,11 @@ Kommandona körs från repots rot.
   ett lager. Kortet i skon ritas som förut, och dockan rör sig likadant. Rutan där en giv som går hem i sin egen fil
   lämnas för sin svans säger samlingens svansar och dealerns ankare (`dockval.ts` `slapprutor`). Tagningen och filmen
   bär läget (filmens namn slutar `-kortlager`). Vändningen har dealerns dolda kort hela rörelsen och insamlingen
-  korten den samlar; om bunten ska ritas av lagret eller filmas väntar på Jakob.
+  korten den samlar; om bunten ska ritas av lagret eller filmas väntar på Jakob. En beställning av en persons film
+  (`../personen/ny_dealer.py --ankarklipp`) filmar alltid med korten som ett lager.
+- En inspelning i filmmodellens 24 bilder/s i stället för rörelsens 30: `titta.ts --spela-in hela --bildtakt 24`
+  (`spelaIn` med `bildtakt`). Rutorna ligger jämnt från delarnas början till deras slut, båda exakta, och filmens namn
+  slutar `-24bps`. Det är referensfilmen som skickas till filmmodellen (`../standarden/README.md`, Bildtakt, filmen).
 - Ett kort till en plats väljs med knapparna Platsens kort, `?plats=4&kort=3` eller `titta.ts --plats 4 --kort 3`:
   kort 1 och 2 är hela givar, kort 3–7 spelas som samlingen säger (`dockval.ts` `kortval`), och ett kort dockan saknar
   går inte att välja. Under Alla rörelser står rörelseschemats rörelser för dockan: de som finns spelas med ett klick,

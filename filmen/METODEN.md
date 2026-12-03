@@ -8,7 +8,8 @@ ny avatar i skillen `ny-dealer`.
 ## I korthet
 
 1. **Dockan spelar hela sekvensen i en tagning** och filmas genom livebordets kamera, i rena nyckelfärger.
-2. **Ankarbilder av personen** görs en gång: dockans rutor i schemats ankare, gjorda om till personen.
+2. **Ankarbilder av personen** görs en gång per kamera: dockans rutor i schemats ankare, gjorda om till personen, och
+   sparade i personens bibliotek, där varje beställning tar dem först.
 3. **En filmmodell gör en enda film** av hela sekvensen. Dockans film är förlagan för rörelsen och takten, och
    ankarbilderna säger vem det är och hur bordet ser ut.
 4. **Den som gjort filmen** ser den i normal fart och visar den för Jakob i Granska.
@@ -35,25 +36,33 @@ Rörelsen kommer alltså ur dockan och utseendet ur bilderna. Filmmodellen hitta
 ### 1. Dockans film
 
 ```text
-node dockan/verktyg/titta.ts --docka <docka> --sekvens till-skon,p4,p6,hem --spela-in hela --kamera spel --utseende nyckel --rygg rod
+node dockan/verktyg/titta.ts --docka <docka> --sekvens till-skon,p4,p6,hem --spela-in hela --bildtakt 24 --kamera spel --utseende nyckel --rygg rod --adress "kortlager=1 slask=1"
 ```
 
-- Korten ligger kvar på bordet genom hela tagningen.
+- **Korten är ett lager i tagningen** (Jakob 2026-12-03): ett kort finns i dockans film från att det delas ut tills
+  handen har nått nästa ankare, och sedan inte, så att inget kort behöver tvättas bort ur filmen efteråt som med Viktor.
+  Spelet ritar de liggande korten. Slasklådan står i bilden, tom.
 - Bakgrunden och bordet är gröna, så att dealern går att skära ut. Kortet är ett spårkort: röd rygg med vit kant, vit
   framsida med turkos ram och ett litet rosa märke i ett hörn. Märket visar hur kortet ligger, så att efterarbetet kan
   lägga den riktiga valören ovanpå.
 - Filmen fylls med stillhet i början och slutet till hela sekunder och klipps aldrig: filmmodellen tar längden i hela
   sekunder, och takten ska vara dockans.
-- **Filmen spelas in i 24 bilder/s,** filmmodellens takt: varje del i 1,25 gånger farten (`--fart 0:1.25,1:1.25,…`),
-  med rutorna lästa som 24 per sekund. I 30 hackar filmen vart fjärde steg (mätt 2026-12-03; standarden i
-  `standarden/README.md`, talen i skillen `runway`). `ny_dealer.py` spelar ännu in i 30.
+- **Filmen som skickas spelas in i 24 bilder/s,** filmmodellens takt (`titta.ts --bildtakt 24`: rutorna jämnt från
+  tagningens början till dess slut, båda exakta). I 30 hackar filmen vart fjärde steg (mätt 2026-12-03; standarden i
+  `standarden/README.md`, talen i skillen `runway`). `ny_dealer.py` spelar in tagningen i både 30 (ankarrutorna och
+  efterarbetet räknar i den) och 24 (referensfilmerna), och `rundfilm.py` likaså.
 
 ### 2. Ankarbilderna
 
-- Sex bilder för sekvensen från vilan med en giv till plats 4: A1, A2.3, A2M, A3P4C1, A2.3 med kortet och A1 med kortet.
-  De görs med GPT Image 2.6 Sunburst ur dockans ruta och personens tre foton (`ny_dealer.py --ankarklipp --fran-vilan
-  --rygg rod`, steg 5–6), en gång per person och kamera: 51 krediter.
-- Jakob ser dem innan de används i en film.
+- Fyra bilder för sekvensen från vilan med en giv till plats 4: A1, A2.3, A2M och A3P4C1; vilan igen är samma bild som
+  vilan. De har inga liggande kort, utom det som just har landat (A3P4C1), så att varje bild tjänar i varje sekvens som går
+  genom ankaret (Jakob 2026-12-03). De görs med GPT Image 2.6 Sunburst ur dockans ruta och personens tre foton
+  (`ny_dealer.py --ankarklipp --fran-vilan --rygg rod`, steg 5–6), en gång per person och kamera: 35 krediter.
+- En beställning tar varje bild först ur personens bibliotek (`bibliotek/<person>/<kamera>.json`, i Git), där bilden
+  står med dockans ruta den gjordes efter och grundminen; den tas när dockans ruta i ankaret är densamma nu, och bara de
+  som saknas beställs. Viktors fyra godkända (nr 366–369) tas så: en ny beställning av honom från kamera 4 kostar bara
+  filmen.
+- Jakob ser dem innan de används i en film, och då sparas de i biblioteket (`ny_dealer.py --till-biblioteket`).
 - Filmen behöver inte en bild per ankare. I filmen med två givar hade bara den första given ankarbilder, och filmen till
   alla sju platser fick bara A1, A2.3 och A2M.
 
@@ -159,14 +168,17 @@ En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två giva
   de ställningar som ändras.
 - **Kommandots film med flera givar.** `ny_dealer.py --ankarklipp --fran-vilan --en-film --plats 4,6` skriver filmen
   som de två lagda anropen (provets `original/tva-givar/anrop/` och `original/alla-platser/anrop/`), med en sista bild
-  till: A1 med alla korten. För en ny omgång går handen direkt hem från sista kortplatsen när samlingen har den vägen. Den hämtade filmen av Viktor är gjord med den äldre hemvägen via skon.
+  till: vilan med det sista kortet (korten före det är borta ur dockans tagning när handen är tillbaka vid skon). För en
+  ny omgång går handen direkt hem från sista kortplatsen när samlingen har den vägen. Den hämtade filmen av Viktor är gjord
+  med den äldre hemvägen via skon och med korten kvar.
+- **Kortregeln i tagningen och sändfilmen i 24** (2026-12-03) är prövade gratis, på Viktor och Linh (steg 5–6), men ingen
+  film är beställd med dem än.
 - **Vilan som slinga** (Viktor, 2026-11-30): dockans väntan som referensfilm och samma ankarbild i vilan som första och
   sista bild gav ett klipp vars sista ruta är nästan lik den första. Inte dömt än.
 - **Andra filmmodeller genom ankarbilderna**, utan dockans film (`personen/nyckelbilder.py`, förberett 2026-11-30, inget
   lagt): från vilan till kortet på platsen genom A1, A2.3, A2M och A3PnC1, med Kling 4 som en film genom alla fyra och
   med Gemini Omni 1.2 Flash, Kling O3 och Veo 3.1 Fast som ett klipp per steg med första och sista bild. Bara Kling 4 tar
-  mellanbilder; de andra klippen är minst 3–4 s mot stegens 0,5–1,5 s i dockan. Ankarbilderna görs med `ny_dealer.py
-  --kort-efterat`: korten läggs på i efterarbetet, så ingen bild med kortet liggande på bordet behövs.
+  mellanbilder; de andra klippen är minst 3–4 s mot stegens 0,5–1,5 s i dockan. Ankarbilderna är beställningens egna.
 - **Given utan dockans film**, bara ankarbilder och text (Viktor, 2026-11-30, 3 s): filmmodellen lade till en egen
   omväg med kortet före handbytet. Det sättet gav också förut modellens egen takt (skillen `runway`).
 - **Ett tidigare försök** med en hel runda i en tagning utan dockans film som referens föll (ansiktet gled och kort som

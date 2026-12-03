@@ -12,7 +12,9 @@
 //              gjordes, grannen när skarven bara håller mot just den (bundenTill), efterarbetet när klippet är mer än ett
 //              snitt, och hans omdöme. Klippet skärs ur originalet efter raden (original, rutor, fps, efterarbete) och är
 //              ingen källa: fältet fil säger bara var en färdig skuren fil råkar ligga i dag, och får saknas.
-//   ankarbild  en betald bild för ett ankare: filen, dess sha256, order, krediter och bordets läge i bilden.
+//   ankarbild  en betald bild för ett ankare: filen, dess sha256, order, krediter och bordets läge i bilden, och när
+//              personen/ny_dealer.py sparade den (--till-biblioteket) dockans ruta som bilden gjordes efter (docka, en fil
+//              bredvid) och grundminen den gjordes med (min): en beställning tar bilden när dockans ruta i ankaret är densamma.
 // Hans val står på klippraden (val): förvalet är klippet som spelas för sin sekvens, en variant är en alternativ tagning
 // av samma sekvens som han har sparat, och bort är ett klipp han har valt bort: det spelas aldrig, men raden med dess
 // rutor står kvar och valet går att ångra (Jakob 2026-12-02). Ingen städning tar ett förval eller en variant; ett klipp utan
@@ -90,7 +92,12 @@ export type Klipp = {
   original: string; rutor: [number, number]; fps: number; dockrutor?: [number, number]; dockfps?: number; rorelse?: string; marke?: string;
   bild?: [string, string]; bundenTill?: {fore?: string; efter?: string}; efterarbete?: {namn: string; version: number}; val?: KlippVal; omdome?: number[]; fil?: string;
 };
-export type Ankarbild = {slag: 'ankarbild'; id: string; ankare: string; fil: string; sha256: string; order: string; krediter: number; bord: Bord; omdome?: number[]};
+/**
+ * En ankarbild. docka: dockans ruta i ankaret som bilden gjordes efter (en fil i biblioteket bredvid bilden); en beställning
+ * (personen/ny_dealer.py) tar bilden bara när dockans ruta i ankaret är samma bild nu, så att en ombyggd docka får nya
+ * ankarbilder. min: grundminen bilden gjordes med, vid namn (ny_dealer.py GRUNDMIN; en rad utan den är allvarlig).
+ */
+export type Ankarbild = {slag: 'ankarbild'; id: string; ankare: string; fil: string; sha256: string; order: string; krediter: number; bord: Bord; docka?: string; min?: string; omdome?: number[]};
 export type Rad = Original | Klipp | Ankarbild;
 export type Register = {rader: Rad[]};
 
@@ -236,7 +243,7 @@ const FALT: Record<Rad['slag'], readonly string[]> = {
   original: ['slag', 'id', 'fil', 'sha256', 'order', 'krediter', 'dockinspelning', 'tagning', 'fps', 'modell', 'hojd', 'styrd', 'omdome'],
   klipp: ['slag', 'id', 'namn', 'skrivs', 'plats', 'kalla', 'riktning', 'korten', 'fore', 'efter', 'original', 'rutor', 'fps', 'dockrutor', 'dockfps',
     'rorelse', 'marke', 'bild', 'bundenTill', 'efterarbete', 'val', 'omdome', 'fil'],
-  ankarbild: ['slag', 'id', 'ankare', 'fil', 'sha256', 'order', 'krediter', 'bord', 'omdome'],
+  ankarbild: ['slag', 'id', 'ankare', 'fil', 'sha256', 'order', 'krediter', 'bord', 'docka', 'min', 'omdome'],
 };
 const BORDETS = ['paFilten', 'iHanden', 'iSlasken', 'kortMedRyggUpp', 'treMarker', 'bordslageOkant'];
 const ordnad = <T extends object>(x: T, falt: readonly string[]): T =>
@@ -435,6 +442,8 @@ export function provaRegister(register: unknown, katalog: Katalog): string[] {
     if (r.slag === 'ankarbild') {
       if (typeof r.ankare !== 'string' || !f.ar(r.ankare)) sag(`ankaret ${String(r.ankare)} finns inte i rörelseschemat`);
       for (const e of bordetsFel(r.bord, 'bordet')) sag(e);
+      stig('docka', false);
+      if (r.min !== undefined && !(typeof r.min === 'string' && /^[a-zåäö][a-zåäö0-9-]*$/.test(r.min))) sag('min ska vara grundminens namn, små bokstäver (allvarlig)');
     }
     if (r.slag !== 'klipp') return;
     // ---- klippet
@@ -616,3 +625,36 @@ export async function valjKlipp(person: string, kamera: string, id: string, val:
     })};
   }, rot);
 }
+
+/**
+ * En ankarbild i personens bibliotek för kameran, skriven under låset (skrivFilmregister): en ny rad, eller raden med samma
+ * id bytt mot den nya. Filen och dockans ruta ligger redan där raden säger (personen/ny_dealer.py --till-biblioteket kopierar
+ * dem dit först), och raden prövas som alla andra innan något skrivs. Hans omdöme på en rad som byts står kvar.
+ */
+export async function sparaAnkarbild(person: string, kamera: string, rad: Ankarbild, rot = CASINO): Promise<Register> {
+  return skrivFilmregister(person, kamera, reg => {
+    const forr = reg.rader.find(r => r.id === rad.id);
+    if (forr && forr.slag !== 'ankarbild') throw new StoreError(409, `${rad.id} är redan en rad av slaget ${forr.slag} i filmregistret för ${person} från ${kamera}.`);
+    const ny: Ankarbild = {...rad, slag: 'ankarbild', ...(forr?.omdome && !rad.omdome ? {omdome: forr.omdome} : {})};
+    return {rader: forr ? reg.rader.map(r => r.id === rad.id ? ny : r) : [...reg.rader, ny]};
+  }, rot);
+}
+
+/**
+ * Kommandot som personen/ny_dealer.py --till-biblioteket kör (Python skriver aldrig registret själv, bara genom skrivaren
+ * här): spara-ankarbild <person> <kamera> <rad.json>, med filens väg från rot. Ger slutkoden; felet sägs på felströmmen.
+ *   node lagret/filmregister.ts spara-ankarbild <person> <kamera> <rad.json>
+ */
+export async function kommando(args: readonly string[], rot = CASINO): Promise<number> {
+  const [vad, person, kamera, fil] = args;
+  try {
+    if (vad !== 'spara-ankarbild' || !person || !kamera || !fil) throw new StoreError(400, 'Så: node lagret/filmregister.ts spara-ankarbild <person> <kamera> <rad.json>');
+    const rad = JSON.parse(await readFile(path.resolve(rot, fil), 'utf8')) as Ankarbild;
+    await sparaAnkarbild(person, kamera, rad, rot);
+    console.log(`${registretsFil(person, kamera)}: ankarbilden ${rad.id} (${rad.ankare}) sparad`);
+    return 0;
+  } catch (e) {
+    console.error((e as Error).message); return 1;
+  }
+}
+if (import.meta.main) process.exitCode = await kommando(process.argv.slice(2));
