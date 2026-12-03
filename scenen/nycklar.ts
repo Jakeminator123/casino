@@ -126,6 +126,7 @@ export const SCENE_KEYS: readonly KeySpec[] = [
   spec("base", "bord", "U", "Underrede", choice(["column", "Pelare"], ["legs", "Två ben"]), "Bordets fot; syns när kameran backar."),
   spec("tableSize", "bord", "U", "Bordets storlek", slider(0.9, 1.4, 0.05, " ×"), "Filt, reling och fot växer åt sidorna och mot spelarna; dealerns kant och trycket står kvar. 1 är som förut (prov)."),
   spec("cups", "bord", "U", "Mugghållare", toggle, "Hållare i guld, försänkta i relingens läder mellan platserna. Förval på."),
+  spec("shoe", "bord", "D", "Sko och låda", choice(["verklig", "Verklig"], ["docka", "Dockans"]), "Verklig: tjock klar akryl som bryter ljuset, en kortlek med skärkort, läppen där kortet dras ut och en bunt använda kort i lådan. Dockans: samma sko och låda som i Dockan. Mått och plats är desamma."),
   // ── Kamera ──
   spec("mode", "kamera", "U", "Kameraläge", choice(["look", "Titta runt"], ["lean", "Luta, flytta"]), "Titta runt vrider på stället, exakt för filmen. Luta flyttar kameran: rum och bord i 3D."),
   spec("sway", "kamera", "U", "Gunga kameran", toggle, "Kameran gungar långsamt av sig själv."),
