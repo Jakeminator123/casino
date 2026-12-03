@@ -38,6 +38,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - En persondocka har grunddockans hand till formen och där kortet tar i handen, men i personens storlek: med
   grunddockans hand (en mans, 19 cm) fick Camila "väldigt stora händer" i sin film. Förut: "händerna i stort sett ska
   vara desamma" (2026-11-28, 2026-11-30).
+- Handen har tre standardstorlekar: stor 18,9 cm, mellan 17,8 och liten 16,6. "De är i regel aningen för stora på
+  grunddockan, så män kan i regel få en nivå under, och kvinnor två nivåer under" (2026-12-03, nr 351): en man och
+  grunddockan, som har en mans kropp, får mellan, och en kvinna liten (agentens läsning av "en nivå under").
 - Dockans egna leder och händer, inget lager ovanpå. En omformad figur med sträckta händer var "skitdåligt", en
   påsatt hand Inte bra (2026-11-27).
 - Det en kropp inte kan ska inte gå: ingen arm genom bålen eller bordet, ingen led bortom sitt läge (2026-11-26).
@@ -82,6 +85,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   kunna bli bra. Går kortet genom handen ska det varnas (2026-11-30).
 - Händerna vilar på filten, inte i den, och underarmarna går över bordets kant, aldrig genom den (2026-11-26).
 - Vilan är avslappnad: armbågarna inte utsträckta, handen i underarmens riktning (2026-11-26).
+- Insatsvilan (A1S) med högerhanden plant åt sidan efter svepet "ser bara inte normalt ut", och handens fram- och
+  baksida får aldrig förväxlas: svepet över bordet med den felvända handen är "helt knäppt" (2026-12-03, nr 351).
 - Vid skon är handen redo, varken slapp eller lyft och spänd. Ingen ställning hålls: vänstern går lågt och rakt
   tillbaka på 0,25–0,37 s och tar nästa kort (2026-11-26, mätt).
 - Handen som bär kortet är en lös näve, inte spänd, och det syns vad varje hand gör (2026-11-26).
@@ -118,6 +123,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   vad som händer: "bör rimligen innehålla just det kortet som ska läggas för sin spelare, men inga andra" (2026-12-02).
 - Kortet vänds av handen och följer fysikens lagar: det får inte stå på kant bredvid handen och falla över av sig
   självt (2026-12-02, om given till plats 4 i dockans film).
+- Kortregeln gäller redan i dockans tagning som skickas till filmmodellen: kortet försvinner när, eller precis innan,
+  handen når nästa ankare, så att inget behöver tvättas bort ur filmen efteråt som med Viktor. Ankarbilderna görs som
+  standard i beställningen, och så att framtida sekvenser kan beställas genom dem (2026-12-03).
 
 ## Blicken och takten
 
@@ -173,7 +181,7 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   alla sju kamerorna med samma min och samma ändringar. Han vill också kunna skapa och ta bort egna dockor (2026-11-30).
 - När grunddockan bär alla bra rörelser sammanhängande börjar massproduktionen (2026-11-30).
 - En persons hand får hennes storlek, men handens yta för att hålla och vika över kortet ändras inte (2026-11-30).
-  Camilas händer lämnas som de är.
+  Camila får kvinnans storlek som alla kvinnor (2026-12-03 ersätter "Camilas händer lämnas som de är").
 - Hans Bra betyder bra nog att bygga vidare på; den bästa filmen hittills var "3.5/5 eller 4/5" (2026-11-27).
 - Molnsessionens filmer 2026-11-27, gjorda för hand i Runways app (personen, bordet och kasinot målade i en bild,
   rörelsen filmmodellens egen mellan ankarbilderna), var "så vansinnigt snyggt och bra" och naturligare än
@@ -188,6 +196,11 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - För varje film ska kortets storlek, kameran, bordet och vilken docka och rörelse som spelar kunna visas med tal
   (2026-11-27).
 - Det han dömer visar det som används nu. Gammalt material förvirrar och raderas (2026-11-28).
+- De målade bakgrunderna (`../filmen/MALAT-RUM.md`), version 1 och 2, är "mycket bra och rejäla kandidater som
+  favoriter av bakgrunder" (2026-12-03).
+- Ljuset på den utskurna dealern följer rummet han sätts in i: ett mörkt rum tonar ned honom, och ljus från ett annat
+  håll i rummet lyser honom därifrån (2026-12-03).
+- Ett fel som alltid sitter på samma ställe, som i utskärningen, rättas av ett steg som görs automatiskt (2026-12-03).
 
 ## Öppna frågor
 

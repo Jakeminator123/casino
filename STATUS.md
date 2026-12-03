@@ -7,51 +7,50 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 
 ## Väntar på dig
 
-1. **Grunddockans hand.** Tre standardstorlekar på ditt förslag (nr 351): liten 16,6 cm, mellan 17,8 och stor 18,9
-   (dagens, en genomsnittlig mans). Vilken ska grunddockan ha: mellan (rådet) eller liten?
-   [Arket](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-hand-tre-storlekar-20261202). I insatsvilan är armen
-   dessutom nästan rak (nr 352); förslaget är att handen vilar där en böjd arm lägger den. Inget byggs om före ditt svar.
-2. **Provet på beställningen** (rycken, ansiktet, kastet till plats 1): är film 07 mjukare än 01, och är kastet något
-   att ha? [Provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-ansiktet-i-texten-20261203).
-3. **Insamlingens bunt:** ritas den av kortlagret eller filmas den? (Det enda som är kvar att välja i kortregeln.)
-4. **Viktors helfilm med 56 kort** väntar på din bedömning ([filmen/VIKTOR.md](filmen/VIKTOR.md)).
-5. **Viktors film 11** (provet `viktor-fran-vilan-20261130`): rycker det i skarvarna? Och beställningen av hans två egna
+1. **Grundminen i ankarbilderna:** allvarlig som nu, eller vänligare? Ett leende som dockan håller genom hela filmen
+   kommer fram (film 11 i [provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-ansiktet-i-texten-20261203)), men
+   ankarbilderna drar tillbaka ansiktet i början och slutet. Där också: är film 07 mjukare än 01, och kastet i 06?
+2. **Insamlingens bunt:** ritas den av kortlagret eller filmas den? (Det enda som är kvar att välja i kortregeln.)
+3. **Viktors helfilm med 56 kort** väntar på din bedömning ([filmen/VIKTOR.md](filmen/VIKTOR.md)).
+4. **Viktors film 11** (provet `viktor-fran-vilan-20261130`): rycker det i skarvarna? Och beställningen av hans två egna
    kort med vändningen från plats 1 (provet `viktor-egna-kort-20261201`, högst 207 krediter).
-6. **Camila** är vilande: fyra ankarbilder för 35 krediter är förberedda (provet `camila-nyckelbilder-20261130`).
-7. **Händerna i Viktors film 04, ruta 24** (nr 314): handen närmast kameran ser bredare ut i filmen än hos dockan.
-8. **Klippen i Karta:** tre sekvenser fick ett osäkert förval (märkta i Klippen), och i 13 klipp är filmen mycket
-   längre än dockans rörelse. Vad ska gälla för dem? (Registrets andra fynd står under 12.)
-9. **Tre Grok-granskningar i Cursor Cloud** som du beställde: uppladdningen väntar på filåtkomst i Chrome. Ska de strykas?
-10. **Filmen av livebordet finns på en enda disk.** En kopia på en yttre disk görs på ditt ord (den får inte ut på nätet).
-11. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
+5. **Camila** är vilande: fyra ankarbilder för 35 krediter är förberedda (provet `camila-nyckelbilder-20261130`).
+6. **Händerna i Viktors film 04, ruta 24** (nr 314): handen närmast kameran ser bredare ut i filmen än hos dockan.
+7. **Klippen i Karta:** tre sekvenser fick ett osäkert förval (märkta i Klippen), och i 13 klipp är filmen mycket
+   längre än dockans rörelse. Vad ska gälla för dem? (Registrets andra fynd står under 11.)
+8. **Tre Grok-granskningar i Cursor Cloud** som du beställde: uppladdningen väntar på filåtkomst i Chrome. Ska de strykas?
+9. **Filmen av livebordet finns på en enda disk.** En kopia på en yttre disk görs på ditt ord (den får inte ut på nätet).
+10. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
     bild, och Veo 3.1 Fast i två rader, med ljud 15 och utan 10.
-12. **Hyrd maskin (RunPod):** av, på och timtak (0,75 USD) sätter du i `filmen/fullmakt.json` (`runpod`). Får rutor ur
+11. **Hyrd maskin (RunPod):** av, på och timtak (0,75 USD) sätter du i `filmen/fullmakt.json` (`runpod`). Får rutor ur
     filmen av Danilo och Frasse skickas dit för mätningen? **Ur registret:** skarven beslut/10 till 11 ser fel ut, sju
     sekvenser har bara tagningar ur insatsfilmen du sa Inte bra om, och anteckning 316 och 330 står inte på någon rad.
-13. **Vercel:** kopian där visar den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien.
-14. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
-15. **Kortet i Dockas sko:** frontkortet är editorns eget (rosaröd rygg med vitt rutmönster), i scenen atlasens röda.
+12. **Vercel:** kopian där visar den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien.
+13. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
+14. **Kortet i Dockas sko:** frontkortet är editorns eget (rosaröd rygg med vitt rutmönster), i scenen atlasens röda.
     Ska Docka få det röda? Det ändrar kortet i alla dockfilmer framåt.
-16. **Den målade bakgrunden, version 2** ([provet](http://127.0.0.1:4319/studio/granska/?prov=malad-bakgrund-20261203&fil=v2-sida-vid-sida.mp4), filerna `v2-*`): skon där handen möter den, slät filt
-    och dealern i rummets ljus. Är den bättre än version 1? Verktyget (styckvis rätning, `--rumsljus`) ligger i provets
-    `original/v2/verktyg/` och förs in i `filmen/efterarbete/lagg-pa-bord.ts` om du vill gå vidare.
 
 ## Pågår och nästa steg
 
+- **Handen och insatsvilan** (ditt ord nr 351, 2026-12-03): grunddockan och män får mellan (17,8 cm), kvinnor liten
+  (16,6). Ombygget görs i ett steg med handfelen under Kända brister och insatsvilan (A1S), där armen är nästan rak
+  och handen ser felvänd ut. Sedan byggs alla dockor och rörelser om, och först därefter tas ankarbilder och givar om.
+- **Linh Nguyen** (steg 1–4, inga hårda fel i kroppsprovet): dockan fick grunddockans mått utom huvudets bredd, för
+  de andra skillnaderna låg inom mätningens osäkerhet. Linhs docka får kvinnans hand i ombygget.
+- **Beställningskedjan** (ditt ord 2026-12-03): dockans referensfilm i 24 bilder/s, kortet borta ur dockans tagning när
+  handen når nästa ankare, och ankarbilderna gjorda i beställningen så att framtida sekvenser kan beställas genom dem.
+- **4K och HD** (din fullmakt 2026-12-03, "budget hög"): Magnific-uppskalaren i klienten, och samma film i 720p och
+  1080p uppskalad till 4K, i ett prov. **Det gröna:** en AI-modell för utskärning prövas mot version 4 på de kända
+  felen, med ett rent grönt per kamera ur alla klipp; ett fel som alltid sitter på samma ställe rättas automatiskt.
 - **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
   det plant, i 8 av grunddockans 63 givar efter handbytet (bland dem plats 4). I de andra ryckte fingrarna, och där är
-  vändningen som förut. Kvar: fler givar, dealerns egna kort och vändningen (samma fel), och att ta om grunddockans
-  ankare och filmer när handen är vald.
+  vändningen som förut. Kvar: fler givar, och dealerns egna kort och vändningen (samma fel); görs i handens ombygge.
 - **Klippen:** alla Viktors 239 klipp från kamera 4 finns i utskuren 4 (mjuk kant och skugga), gjorda 2026-12-03 på
   en hyrd maskin (29 minuter, 0,23 USD): tom låda 2, kortborttagningen 3 med kortregeln. Maskinen förstör sig själv vid
-  tidsgränsen och efter 10 minuters tystnad (`filmen/klipp-runpod.ts`). Minen: ett leende som dockan håller genom hela
-  filmen kommer fram i Viktors film (film 11 i provet); grundminen i ankarbilderna är inte vald.
-- **Rycken i filmerna** kom av bildtakten: dockans film skickades i 30 bilder/s och Kling ger 24, så vart fjärde steg
-  blev dubbelt. Standarden är nu 24 (`standarden/README.md`, Bildtakt; talen i skillen `runway`). **Nästa steg:** låt
-  `personen/ny_dealer.py` (`filma_given`) spela in referensfilmen i 24, och lägg minen i dockans film och i texten.
+  tidsgränsen och efter 10 minuters tystnad (`filmen/klipp-runpod.ts`).
 - **Filmer ur enbart ankarbilder** ger rätt början och slut men modellens egen väg emellan. Vilans sex varianter ligger
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
-  (nr 382). Nya givar beställs när handen är vald. En film i 4K eller av en annan modell blir aldrig variant bland
+  (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland
   godkända klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell och upplösning).
 - **Spelets ordnare för film** (steg 4 i `PROJEKTET.md`), inte påbörjad: från spelets händelser (GIV P4, GIV D,
   SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA) till en väg genom ankarena och de klipp som täcker den, med vad som
@@ -63,8 +62,10 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   Bra, ligger i provet tills dess); och städningen av `dockan/inspelningar/` (en variant och ett provs film tas aldrig).
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. En rörelse är en rad vad som än låg på
   bordet, för klippen spelas utan de liggande korten. Kvar: samma tre val för dockans rörelser och inspelningar.
-- **Ljuset** (grundljuset i `standarden/standard.ts`, rummens manifest i `scenen/rum.json`): kvar är att scenen lyser
-  bordet med rummets manifest, och att tagningens namn säger vilket ljus den filmades i.
+- **Ljuset** (ditt ord 2026-12-03: dealern följer rummet): scenens reglage "Rumsljus på dealern" ger dealern rummets färg
+  och nivå och mer ljus mot dess ljusa sida, men står på 0, och ett byggt rum ger inget. Den målade bakgrundens
+  ljusrätning (din Bra på version 2, nr 387–389; verktyget i provets `original/v2/verktyg/`) förs in i
+  `filmen/efterarbete/lagg-pa-bord.ts`. Kvar: scenen lyser bordet med rummets manifest, tagningens namn säger ljuset.
 
 ## Fungerar
 
@@ -95,7 +96,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   tillbaka handen men inte kortet (tummen i kortet; rättas i lyftet). Görs ihop med handstorleken, i ett ombygge.
 - **Dealerns egna kort och vändningen** har samma fel i vändningen som given (inte rättat; underagentens fynd).
 - Kortets väg i handen är en modell efter två spårade givar. Kortplatserna för kort 3–7 följer en regel, inte en mätning.
-- **Persondockan** har grunddockans hand, kön, längd och form; bara axlar, armar, bål och huvud är personens.
+- **Persondockan** har grunddockans hand, längd och form. Axlar, armar, bål och huvud tas ur bilderna bara där de
+  skiljer sig mer än mätningens osäkerhet; kön läses ur orden om utseendet (`--utseende "a woman …"`).
 - **Spegla** kan bara hela givar till kort 1 och väntorna.
 - **Efterarbetet för en hel film** (vårt eget kort med valör, vår egen sko) är inte prövat på en film med flera givar.
 - **Kortborttagningen** (version 3) lämnar en flisa av ett äldre kort där ett nytt landar på det (runda16-2/023, rutorna

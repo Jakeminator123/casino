@@ -1299,8 +1299,9 @@
       "proof": "grunddockans-hand-tre-storlekar-20261202",
       "file": "01-handen-i-tre-storlekar.jpg",
       "choice": null,
-      "text": "ANvänds tidigare klipp elelr annorlunda klipp här eelr varöfr är kortleken i annat format? Men också det är de tre första bilderna jag vill få granskning på. Det ser bara inte normalt ut. Också av de tre sista bilderan är den första 87e altså bäst). Men fr vi till detta så kan vi egentligen kanske bara sättaen standard för händerna om det underlättarr, men en mindre size typ för tjejer i regel och en medium och en större, fast händerna är typ ändå förstora i regel på grunddockan, så aknske ska två snäpp ned vara det man kan gå ned typ om det ine anpassas direkt från bilder",
-      "at": "2026-12-02T21:20:11.138Z"
+      "text": "ANvänds tidigare klipp elelr annorlunda klipp här eelr varöfr är kortleken i annat format? Men också det är de tre första bilderna jag vill få granskning på. Det ser bara inte normalt ut. Också av de tre sista bilderan är den första 87e altså bäst). Men fr vi till detta så kan vi egentligen kanske bara sättaen standard för händerna om det underlättarr, men en mindre size typ för tjejer i regel och en medium och en större, fast händerna är typ ändå förstora i regel på grunddockan, så aknske ska två snäpp ned vara det man kan gå ned typ om det ine anpassas direkt från bilder\n\nang händerna så är de i regel aningen för stora på grunddockan, så män kan i regel få en nivå under, och kvinnor två nivåer under. ANg bilden jag ser på dockhänderna hoppas jag att den bugg som hade att göra med vad som är fram och typ baksida på en hand i rad två av bilder där den svepande rörelsen över bordet är helt knäppt [är ordnad]",
+      "at": "2026-12-03T02:14:38.975Z",
+      "kanal": "chatt"
     },
     {
       "id": 352,
@@ -1581,6 +1582,39 @@
       "choice": null,
       "text": "Någonting hände med håret på ruta 44 ungefär..",
       "at": "2026-12-03T01:43:14.640Z"
+    },
+    {
+      "id": 387,
+      "proof": "malad-bakgrund-20261203",
+      "file": "v2-bild-sida-vid-sida.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T02:13:55.107Z"
+    },
+    {
+      "id": 388,
+      "proof": "malad-bakgrund-20261203",
+      "file": "v2-narbild-sida-vid-sida.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T02:14:40.770Z"
+    },
+    {
+      "id": 389,
+      "proof": "malad-bakgrund-20261203",
+      "file": "v2-narbild-ansiktet.mp4",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-03T02:14:42.589Z"
+    },
+    {
+      "id": 390,
+      "proof": "malad-bakgrund-20261203",
+      "file": null,
+      "choice": "bra",
+      "text": "Jag har bedömt de \"målade\" bakgrunderna som är mycket bra och rejäla kandidater som favoriter av bakgrunder",
+      "at": "2026-12-03T02:17:08.352Z",
+      "kanal": "chatt"
     }
   ]
 }
