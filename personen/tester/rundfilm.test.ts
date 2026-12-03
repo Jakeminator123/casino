@@ -67,5 +67,5 @@ test('en ny Viktorfilm till P4 och P6 går direkt hem från sista platsen på sa
   assert.equal(namn.at(-1), 'lyft-viktor-hem-till-vilan-p6-danilo');
   const foljd = sekvens(namn.map(n => ({namn:n, rorelse:JSON.parse(readFileSync(path.join(repo,'dockan/rorelser',n+'.json'),'utf8'))})));
   assert.equal(antal, foljd.frames.length);
-  assert.deepEqual(hem, ['platsen-till-vilan', ['A3P6C1', Math.round(foljd.delar.at(-1)!.fran * foljd.fps)], 'A1 med korten']);
+  assert.deepEqual(hem, ['platsen-till-vilan', ['A3P6C1', Math.round(foljd.delar.at(-1)!.fran * foljd.fps)], 'A1 med kortet']);
 });

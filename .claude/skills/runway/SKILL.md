@@ -84,9 +84,11 @@ mellan ankare, som efterarbetet (steg 7) är skrivet för, och det proven har vi
 fyra ankarbilder (A2.3, A2M, A3PnC1, A2.3 med kortet) och tre klipp. Takten och rörelsen kommer ur dockan, ansiktet
 och händerna ur bilderna, och klippen går ihop i ankarna. Rörelsens likhet mot dockan var 0,96–0,98, 0,06–0,08 s
 efter den; 85 per klipp i `auto_1080p` efter listpriset (Runway drog 68 med rabatten).
-Med `--fran-vilan` görs hela sekvensen från vilan till vilan på samma sätt: sex ankarbilder (A1 och A1 med kortet
-till) och fem klipp; `--fart 0.5` låter dockan spela stegen i halv fart, med samma ankarbilder. Anropen är skrivna för
-en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
+Med `--fran-vilan` görs hela sekvensen från vilan till vilan på samma sätt: fyra ankarbilder (A1, A2.3, A2M, A3PnC1;
+vilan igen är samma bild) och fyra klipp, det sista från kortet hem till vilan; `--fart 0.5` låter dockan spela stegen i
+halv fart, med samma ankarbilder. Sedan 2026-12-03 är korten ett lager i dockans tagning (kortet finns tills handen har
+nått nästa ankare), referensfilmen är i 24 bilder/s, och ankarbilderna tas först ur personens bibliotek (skillen
+`ny-dealer`). Inget anrop med dem är lagt än.
 
 - **Ankarbilderna** görs med GPT Image 2.6 Sunburst i `2560:1440` (exakt 16:9): A2.3 ur dockans ruta och personens
   tre bilder (10), de andra som ändringar av den med dockans ruta som ställning (8 var). Då står skon, bordskanten och
@@ -106,8 +108,8 @@ en person (provet `camila-fran-vilan-20261129`), inget av dem är lagt.
   jämnt hack (självkorrelation +0,57 vid fyra rutor, ojämnhet 0,58, största hack 5,1). Samma text och bilder med dockan
   inspelad i 24 (`titta.ts --fart` 1,25 på varje del, och rutorna lästa som 24 per sekund med `ffmpeg -r 24 -i`): hacket
   borta (−0,08; 0,20; 1,1), takten fortfarande dockans. En lösare text ("en ledning, inte ruta för ruta") tog inte bort
-  det. Måtten: `ryck.py` och `takt.py` i `domen/prov/viktor-ansiktet-i-texten-20261203/original/matt/`. Inte infört i
-  `personen/ny_dealer.py` än (`filma_given` spelar in i 30).
+  det. Måtten: `ryck.py` och `takt.py` i `domen/prov/viktor-ansiktet-i-texten-20261203/original/matt/`. Infört i
+  `personen/ny_dealer.py` och `personen/rundfilm.py` (`titta.ts --bildtakt 24`, samma rutor som provets sätt med farten).
 - **Ansiktet:** när dockans film styr håller Kling minen nära första bilden. Rader om ansiktet i texten gav mjukare blick
   och ögonbryn men inget leende (samma prov, film 02; Jakob: ansiktet bättre). Ett kort leende i dockans film (0,7 s i
   början, film 09) kom inte heller fram. Ett leende som dockan HÅLLER genom hela filmen, med texten som säger det, kom

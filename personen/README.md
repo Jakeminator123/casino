@@ -34,30 +34,39 @@ steg 1 läser ur dem en vanlig vuxen kropps.
 Gratis och här på datorn fram till de färdiga anropen:
 
 ```text
-live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p] [--kamera plats1]] [--kalla frasse] [--trots-kroppen]
+live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> [--namn <docka>] [--utseende "<på engelska>"] [--prov <provmapp>] [--aleph] [--ankarklipp [--fran-vilan] [--fart 0.5] [--en-film [--plats 4,6] | --bara-ankarbilder] [--upplosning 720p] [--kamera plats1] [--till-biblioteket]] [--kalla frasse] [--trots-kroppen]
 live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py <person> --steg 0 --utseende "a man" [--bara-ansiktet]
 ```
 
-Med `--ankarklipp` görs given som klipp mellan ankarbilder, med dockans film som referensfilm. `--fran-vilan` tar hela
-sekvensen från vilan till vilan (sex ankarbilder, fem klipp), `--fart 0.5` låter dockan spela stegen i halv fart, och
-`--en-film` skriver i stället en enda film med alla stadier, med hela dockfilmen som referensfilm, och
-`--bara-ankarbilder` en enda film genom ankarbilderna utan referensfilm. De tre sista görs i en egen
-omgång (`--omgang <namn>`) och tar ankarbilderna ur den första. Med `--en-film --plats 4,6` har filmen flera givar,
-platserna i den ordning korten ges: första givens ankarbilder som mellanbilder och vilan med alla korten som sista
-bild. `--upplosning 720p` gör filmen och klippen i 720p (förvalet är 1080p).
+Med `--ankarklipp` görs given som klipp mellan ankarbilder, med dockans film som referensfilm. Dockans tagning är
+beställningens (Jakob 2026-12-03): korten är ett lager, så att ett kort finns från att det delas ut tills handen har nått
+nästa ankare och sedan inte (inget tvättas bort ur filmen efteråt), och referensfilmen skärs ur samma tagning i
+filmmodellens 24 bilder/s. `--fran-vilan` tar hela sekvensen från vilan till vilan (fyra ankarbilder, fyra klipp; det
+sista går från kortet hem till vilan, och vilan igen är samma bild), `--fart 0.5` låter dockan spela stegen i halv fart,
+och `--en-film` skriver i stället en enda film med alla stadier, med hela tagningen som referensfilm, och
+`--bara-ankarbilder` en enda film genom ankarbilderna utan referensfilm. De tre sista görs i en egen omgång (`--omgang
+<namn>`) och tar ankarbilderna ur den första. Med `--en-film --plats 4,6` har filmen flera givar, platserna i den ordning
+korten ges: första givens ankarbilder som mellanbilder och vilan med det sista kortet som sista bild. `--upplosning
+720p` gör filmen och klippen i 720p (förvalet är 1080p).
+
+**Ankarbilderna** görs en gång per person och kamera och tas först ur personens bibliotek
+(`../filmen/bibliotek/<person>/<kamera>.json`): samma ankare och bord, samma grundmin, inte Inte bra, hans Bra först, och
+gjord efter samma ruta av dockan som nu. Bara de som saknas där får ett anrop, och en ny har inga liggande kort utom det
+som just har landat, så att den tjänar i varje sekvens genom ankaret. När de är hämtade och sedda sparar
+`--till-biblioteket` dem där, med dockans ruta bredvid.
 
 **Ur bara ankarbilderna, med andra modeller** (`nyckelbilder.py`, Jakob 2026-11-30: "se om alternativa sätt finns"): ur en
 omgång gjord med `--ankarklipp --fran-vilan` skriver `python personen/nyckelbilder.py <person> --prov <provmapp>` filmer
 från vilan till kortet på platsen (A1, A2.3, A2M, A3PnC1) utan dockans film: Kling 4 som en film genom alla fyra
 bilderna, och Gemini Omni 1.2 Flash, Kling O3 och Veo 3.1 Fast som ett klipp per steg med första och sista bild
 (`--modell`, `--till`, `--upplosning`). Anropen och `kostnad.json` hamnar i omgångens `anrop/nyckelbilder/`; skriptets
-huvud säger resten. Omgången görs då med `--kort-efterat` (Jakob 2026-11-30: korten läggs på i efterarbetet och får
-försvinna när de är utlagda): ankarbilderna görs utan kortet liggande på bordet, landningen A3PnC1 som en ändring av A2.3
-med kortet under handen, och steg 6 skriver inga egna filmer.
+huvud säger resten. Ankarbilderna är omgångens, också de som togs ur biblioteket (`kostnad.json` ankarbilder, med den
+skalade bilden i `kbild`).
 
 Givarna i filmen är standardgiven, Danilos. `--kalla frasse` gör filmen med bara Frasses givar till de valda platserna
 (`--ankarklipp --fran-vilan --en-film --plats 3,4,6 --kalla frasse --omgang frasse`): vilans och skons ankarbilder tas
-ur en tidigare omgång, handbytets (A2M, ett per källa) och landningens görs nya, och `kostnad.json` säger vilka (`kalla`).
+ur biblioteket eller en tidigare omgång, handbytets (A2M, ett per källa) och landningens görs nya där dockan står
+annorlunda, och `kostnad.json` säger vilka (`kalla`).
 
 Dockan filmas genom livebordets kamera. `--kamera plats1` (eller `plats2`, `plats3`, `plats5`, `plats6`, `plats7`; `spel`
 är livebordets och förvalet, och `plats4` är den) filmar i stället genom den platsens kamera, en spelares vy därifrån
@@ -77,7 +86,7 @@ python -I personen/ny_dealer.py viktor-berg --runda 23000400 --rundplan
 live-bj\python\.venv\Scripts\python.exe -I personen/ny_dealer.py viktor-berg --runda 23000400 --kamera plats1 --upplosning 720p --prov viktor-helrunda-20261201 --rundankare domen/prov/viktor-egna-kort-20261201/original/a1-plats1.png
 ```
 
-`--rundplan` visar exakt vilka bildrutor som delas. En beställning rymmer 3–30 sekunder. Filmen kan delas i vila (A1, A1V eller A1S) eller vid skon (A2.3) när dealerns första kort ligger på filten och händerna är tomma. Verktyget spelar hela rundan en gång och tar sedan ut bildintervallen. Delarna delar skarvrutan och samma bordsläge. Endast sista stillbilden förlängs till närmaste hela sekund. Om avståndet till nästa filmankare är för långt visas båda tidskoderna.
+`--rundplan` visar exakt vilka bildrutor som delas. En beställning rymmer 3–30 sekunder. Filmen kan delas i vila (A1, A1V eller A1S) eller vid skon (A2.3) när dealerns första kort ligger på filten och händerna är tomma. Verktyget spelar hela rundan i en tagning, två gånger: i rörelsens 30 bilder/s, som planens rutor och personbilderna tas ur, och i filmmodellens 24 (sändfilmen), som referensfilmerna skärs ur (`rundfilm.json` `referensRutor`). Kortregeln i tagningen (kortlagret) gäller inte rundan än: dess kort ligger kvar på bordet, som planens kortlägen säger. Delarna delar skarvrutan och samma bordsläge. Endast sista stillbilden förlängs till närmaste hela sekund. Om avståndet till nästa filmankare är för långt visas båda tidskoderna.
 
 Med `--prov` hamnar original och `rundfilm.json` under provets `original/`. Utan `--rundankare` får man tagning, tider och referensfilmer. För betald personfilm behövs en framställd bild av personen i de ställningar som filmplanen använder, från rätt kamera vid tomt bord. Lägg till exempel till `--rundankare A1V=<fil>` för spelarvilan. En lång öppningsgiv kan också klippas när händerna är tillbaka vid skon efter dealerns första kort. Då används `--rundankare A2.3=<fil>`. Editorn ritar kort och den genomskinliga slasklådan i hela referensfilmen. Den tar dessutom en bild med lådan dold. På så sätt överförs lådan med botten och väggar till samtliga personankare. Verktyget överför bara bordets förändrade bildpunkter som ligger på grönt i personbilden och skriver lokala Kling-anrop och priser. Granska personens hand mot korten på dessa bilder innan beställning. Personbilden som hör till ett saknat filmankare anges i `rundfilm.json`.
 

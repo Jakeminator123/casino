@@ -9,13 +9,14 @@ får betala (filmen/runway-api.ts place, på Jakobs ja).
 Läser en omgång som personen/ny_dealer.py har gjort med --ankarklipp --fran-vilan (steg 5-6: dockans film, ankarrutorna
 och ankarbildernas anrop), till exempel
 
-    python personen/ny_dealer.py camila-herrera --ankarklipp --fran-vilan --kort-efterat --plats 2 --rygg rod --prov <provmapp> --steg 5-6
+    python personen/ny_dealer.py camila-herrera --ankarklipp --fran-vilan --plats 2 --rygg rod --prov <provmapp> --steg 5-6
 
-(--kort-efterat: korten läggs på i efterarbetet, så ankarbilderna görs utan kortet liggande på bordet och steg 6 skriver
-inga egna filmer; utan det fungerar det också, med de bilderna beställda i onödan) och tar ankarna från vilan (A1) fram till --till (förval A3: kortet ligger på sin plats och handen är kvar på det):
-A1, A2.3 (redo vid skon), A2M (handbytet, där kortet lyfts och vänds) och A3PnC1. Ankarbilderna är omgångens egna
-(anrop/kostnad.json ankarbilder: också de som togs ur en tidigare omgång), skalade till 1728 x 972 (k-<namn>.png), och
-ska vara lagda, hämtade och sedda innan en film beställs.
+(korten är ett lager i dockans tagning, så ankarbilderna har inga liggande kort utom det som just har landat; steg 6
+skriver också klippen, som den här vägen inte använder) och tar ankarna från vilan (A1) fram till --till (förval A3:
+kortet ligger på sin plats och handen lämnar det): A1, A2.3 (redo vid skon), A2M (handbytet, där kortet lyfts och vänds)
+och A3PnC1. Ankarbilderna är omgångens (anrop/kostnad.json ankarbilder: också de som togs ur personens bibliotek eller
+en tidigare omgång), skalade till 1728 x 972 (kbild, k-<namn>.png), och ska vara lagda, hämtade och sedda innan en film
+beställs.
 
 Ingen referensfilm: rörelsen och takten är filmmodellens, och dockan ger bara ställningarna i ankarna. Det är skillnaden mot
 metoden (filmen/METODEN.md), där dockans film styr rörelsen. Varje --modell ger ett eget försök:
@@ -115,7 +116,7 @@ def main():
     rutorfil, kostfil = UT / 'dockans-rutor.json', UT / 'anrop' / 'kostnad.json'
     for f in (rutorfil, kostfil):
         if not f.exists():
-            sys.exit(f'{rel(f)} finns inte: kör först python personen/ny_dealer.py {a.person} --ankarklipp --fran-vilan --kort-efterat'
+            sys.exit(f'{rel(f)} finns inte: kör först python personen/ny_dealer.py {a.person} --ankarklipp --fran-vilan'
                      f'{" --prov " + a.prov if a.prov else ""}{" --omgang " + a.omgang if a.omgang else ""} --steg 5-6')
     R, K = json.loads(rutorfil.read_text(encoding='utf-8')), json.loads(kostfil.read_text(encoding='utf-8'))
     if R.get('lage') != 'ankarklipp' or not R.get('sekvens'):
@@ -134,7 +135,10 @@ def main():
     ank = [av[x] for x in ORDNING[:ORDNING.index(a.till) + 1]]
     bilder = K.get('ankarbilder', {})
     def kbild(b):
-        f = CASINO / bilder[b['ankare']]['bild']
+        x = bilder[b['ankare']]
+        if x.get('kbild'):   # (en bild ur personens bibliotek är skalad i omgången, under bildens id: ny_dealer.py k_ur_biblioteket)
+            return CASINO / x['kbild']
+        f = CASINO / x['bild']
         return f.with_name(f'k-{f.name}')
     saknas = [b['ankare'] for b in ank if b['ankare'] not in bilder]
     if saknas:
