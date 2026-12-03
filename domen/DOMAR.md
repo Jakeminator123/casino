@@ -160,7 +160,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   (2026-11-30, valt i Beslut ur fyra stillbilder).
 - De sex korta slingorna genom vilan med små handrörelser är bra ("dessa är såklart bra"). Bredvid dem vill han ha
   andra varianter där händerna gör mer och kommer tillbaka: "vi kan ha lite andra slingor/varianter, där ska också
-  händerna röra en del saker för att komma tillbaka" (2026-11-30).
+  händerna röra en del saker för att komma tillbaka" (2026-11-30). Viktors sex varianter ur enbart ankarbilden
+  (leendet, blicken längs bordet, manschetten, andetaget, blicken åt sidan, handen över filten) är "Kanonbra" och ska
+  vara varianter i VILA; spelade i följd vill han ha "mer rörelser av händerna" mellan klippen (2026-12-03, nr 374–382).
 - Frasses giv med kortet skjutet plant från skon till handbytet: Bra (2026-11-30).
 - Kort 2–7 till spelarna och dealerns kort ska gå att granska, och stå i Karta med samma sekvenser och stadier som
   schemat. De ska gå att spela i Dockan också, och Dockan visar schemats alla rörelser för dockan som finns eller

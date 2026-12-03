@@ -121,7 +121,7 @@ test('every register under filmen/bibliotek/ holds against today\'s schema, and 
   assert.ok(alla.some(r => r.fil === registretsFil('viktor-berg', 'plats4')), 'Viktor\'s register from camera 4 is there');
   for (const r of alla) {
     assert.deepEqual(r.fel, [], r.fil);
-    for (const k of r.rader) if (k.slag === 'klipp') assert.equal(skrivsFel(k.skrivs, k.rorelse, katalog), null, `${r.fil} ${k.id}`);
+    for (const k of r.rader) if (k.slag === 'klipp') assert.equal(skrivsFel(k.skrivs, k.rorelse ?? null, katalog), null, `${r.fil} ${k.id}`);
     assert.equal(readFileSync(path.join(CASINO, r.fil), 'utf8'), somText({rader: r.rader.map(x => { const {aktuell: _a, ...rest} = x as typeof x & {aktuell?: boolean}; return rest; })}),
       `${r.fil} is written as the writer writes it`);
   }
@@ -188,20 +188,33 @@ test('his choice stands on the clip: one förval per sekvens, a variant is kept,
   assert.equal(sekvensAv({...hem, skrivs: 'GIV A2M>A3P4C2', fore: bord(['P4.C1'], 1), efter: bord(['P4.C1', 'P4.C2'])}), 'GIV A2M>A3P4C2', 'the card the writing names is said by it');
   assert.equal(sekvensAv({...hem, fore: bord(['P4.C1'], 0, 16)}), 'TILLBAKA A3P4C1>A2M | slask 16', 'the pile in the tray stays in the film');
   assert.equal(sekvensAv(rad(r, 'film-1/marker') as never), 'AVSLUT P4 ut A1>A1 | marker brickan', 'and so do the chips');
-  // The class: the film's model, height and what steered it. Clips of films of different classes are never each other's variants.
-  assert.equal(klassAv({modell: 'kling_4', hojd: 720, styrd: 'dockans-film'}), 'kling_4 · 720p · dockans film');
-  assert.equal(klassAv({modell: 'klingO3_4k', hojd: 2160, styrd: 'ankarbilder'}), 'klingO3_4k · 2160p · ankarbilder');
-  assert.equal(klassAv({modell: 'kling_4', hojd: 720}), null, 'a film that does not say all three has no class');
-  assert.equal(sekvensAv(hem, 'klingO3_4k · 2160p · ankarbilder'), 'TILLBAKA A3P4C1>A2M | klass klingO3_4k · 2160p · ankarbilder');
+  // The class: the film's model and height. Clips of films of different classes are never each other's variants; how the
+  // film was steered (the doll's film, or the anchor pictures alone) does not part them.
+  assert.equal(klassAv({modell: 'kling_4', hojd: 720}), 'kling_4 · 720p');
+  assert.equal(klassAv({modell: 'klingO3_4k', hojd: 2160}), 'klingO3_4k · 2160p');
+  assert.equal(klassAv({modell: 'kling_4'}), null, 'a film that does not say both has no class');
+  assert.equal(sekvensAv(hem, 'klingO3_4k · 2160p'), 'TILLBAKA A3P4C1>A2M | klass klingO3_4k · 2160p');
   {
     const tva = giltigt();
     Object.assign(rad(tva, 'film-1'), {modell: 'kling_4', hojd: 720, styrd: 'dockans-film'});
-    tva.rader.push({...rad(tva, 'film-1'), id: 'film-4k', sha256: SHA('d'), order: 'viktor-film-4k', modell: 'klingO3_4k', hojd: 2160, styrd: 'ankarbilder'} as never,
-      {...rad(tva, 'film-1/till-skon'), id: 'film-4k/till-skon', original: 'film-4k', val: 'forval'} as never);
+    // A film in 4K made from the anchor pictures alone: its clip has no motion, mark or doll frames, and a name of his own.
+    const {dockrutor: _d, dockfps: _f, rorelse: _r, marke: _m, ...utanDocka} = rad(tva, 'film-1/till-skon');
+    tva.rader.push({...rad(tva, 'film-1'), id: 'film-4k', sha256: SHA('d'), order: 'viktor-film-4k', modell: 'klingO3_4k', hojd: 2160, styrd: 'ankarbilder', dockinspelning: undefined, tagning: undefined} as never,
+      {...utanDocka, id: 'film-4k/till-skon', namn: 'lugn', original: 'film-4k', val: 'forval'} as never,
+      // and one in the usual class from the anchor pictures alone: a variant among the clips the doll's film steered
+      {...rad(tva, 'film-1'), id: 'film-ankare', sha256: SHA('e'), order: 'viktor-film-ankare', modell: 'kling_4', hojd: 720, styrd: 'ankarbilder', dockinspelning: undefined, tagning: undefined} as never,
+      {...utanDocka, id: 'film-ankare/till-skon', namn: 'tveksam', original: 'film-ankare', val: 'variant'} as never);
     rad(tva, 'film-1/till-skon').val = 'forval';
     assert.deepEqual(provaRegister(tva, KATALOG), [], 'a förval in each class holds: they are two sekvenser');
     const redon = sekvenser(tva.rader).filter(s => s.skrivs === 'REDO A1>A2.3');
-    assert.deepEqual(redon.map(s => [s.klass, s.forval?.id]), [['kling_4 · 720p · dockans film', 'film-1/till-skon'], ['klingO3_4k · 2160p · ankarbilder', 'film-4k/till-skon']]);
+    assert.deepEqual(redon.map(s => [s.klass, s.forval?.id, s.varianter.map(k => k.id)]), [['kling_4 · 720p', 'film-1/till-skon', ['film-ankare/till-skon']], ['klingO3_4k · 2160p', 'film-4k/till-skon', []]]);
+    assert.ok(somText(tva).includes('"id":"film-ankare/till-skon","namn":"tveksam"'), 'his name for the clip is written on its row');
+    const medRorelse = JSON.parse(JSON.stringify(tva)) as Register; rad(medRorelse, 'film-4k/till-skon').rorelse = 'lyft-viktor-till-skon';
+    assert.match(provaRegister(medRorelse, KATALOG).join(' '), /rorelse står bara för ett klipp ur en film som dockans film styrde/);
+    const utanRorelse = giltigt(); delete rad(utanRorelse, 'film-1/till-skon').rorelse;
+    assert.match(provaRegister(utanRorelse, KATALOG).join(' '), /rorelse ska vara rörelsefilens namn/, 'a clip of a film the doll steered still names its motion');
+    const langtNamn = JSON.parse(JSON.stringify(tva)) as Register; rad(langtNamn, 'film-4k/till-skon').namn = 'x'.repeat(61);
+    assert.match(provaRegister(langtNamn, KATALOG).join(' '), /namn ska vara hans namn på klippet/);
     for (const [falt, varde, ord] of [['modell', 'kling 4', /modell ska vara Runways modell-id/], ['hojd', 0, /hojd ska vara filmens höjd/], ['styrd', 'text', /styrd ska vara dockans-film eller ankarbilder/]] as const) {
       const fel = giltigt(); rad(fel, 'film-1')[falt] = varde;
       assert.match(provaRegister(fel, KATALOG).join(' '), ord);

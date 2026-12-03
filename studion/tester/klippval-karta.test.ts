@@ -8,7 +8,7 @@ import {bordetFore, bordetsSkillnad, klassernasSkillnad, klippen, klippetsFilm, 
 import {INTE_AKTUELL, VAL_ORD, nastaVal, radensVisning} from '../sidor/lib/valrad.ts';
 
 const klipp = (id: string, o: Partial<KlippRad> = {}): KlippRad => ({
-  id, kalla: null, val: null, aktuell: true, rorelse: 'lyft-viktor-till-skon', rorelsensNamn: 'Ur vilan till skon: egen', original: 'runda', ur: 'rundan med 56 kort, del 2',
+  id, namn: null, kalla: null, val: null, aktuell: true, rorelse: 'lyft-viktor-till-skon', rorelsensNamn: 'Ur vilan till skon: egen', original: 'runda', ur: 'rundan med 56 kort, del 2',
   rutor: [0, 23], fps: 24, antal: 24, efterarbete: null, bundenTill: null, omdome: null, skuren: null, snitt: null, utanKort: null, saknas: 'snitt', ...o,
 });
 /**
@@ -123,6 +123,9 @@ test('två tagningar med olika rörelser heter efter rörelsen, med filmen och s
   const egen = klipp('b/053', {ur: 'rundan med 56 kort, del 3', rutor: [0, 24], antal: 25});
   assert.deepEqual(tagningen(danilos, [danilos, egen]), {namn: 'Till skon: Danilo', om: 'ur rundan med 56 kort, del 2, 12,4 s in · 1,3 s'});
   assert.deepEqual(tagningen(egen, [danilos, egen]), {namn: 'Ur vilan till skon: egen', om: 'ur rundan med 56 kort, del 3, från början · 1 s'});
+  // Ett klipp han själv har gett ett namn heter det; ett ur enbart ankarbilder har ingen rörelse att nämna.
+  const tveksam = klipp('vila-tveksam/tveksam', {namn: 'tveksam', rorelse: null, rorelsensNamn: null, ur: 'film 19', rutor: [0, 72], antal: 73});
+  assert.deepEqual(tagningen(tveksam, [tveksam, egen]), {namn: '”tveksam”', om: 'ur film 19, från början · 3 s'});
   const vila = {rorelse: 'lyft-viktor-fler-frasse-vila-1', rorelsensNamn: 'Byt viloställning: Frasse'};
   const sexton = klipp('runda16-3/042', {...vila, ur: 'rundan med 16 kort, del 3', rutor: [0, 56], antal: 57});
   const femtiosex = klipp('runda56-1122-1191/036', {...vila, ur: 'rundan med 56 kort, del 1', rutor: [0, 72], antal: 73});

@@ -11,8 +11,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
    (dagens, en genomsnittlig mans). Vilken ska grunddockan ha: mellan (rådet) eller liten?
    [Arket](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-hand-tre-storlekar-20261202). I insatsvilan är armen
    dessutom nästan rak (nr 352); förslaget är att handen vilar där en böjd arm lägger den. Inget byggs om före ditt svar.
-2. **Viktors varianter av vilan** ur enbart ankarbilden (A1 till A1, 301 krediter): ser de naturliga ut, och rycker det
-   i skarvarna i film 08? [Provet](http://127.0.0.1:4319/studio/granska/?prov=viktor-vilans-varianter-kamera4-20261203).
+2. **Förval i Klippen:** 21 rörelser har flera tagningar (19 av vägen till skon, 15 av handbytet) och inget förval än;
+   bara din flik kan spara valet. [Klippen](http://127.0.0.1:4319/studio/karta/?vy=klipp).
 3. **Insamlingens bunt:** ritas den av kortlagret eller filmas den? (Det enda som är kvar att välja i kortregeln.)
 4. **Viktors helfilm med 56 kort** väntar på din bedömning ([filmen/VIKTOR.md](filmen/VIKTOR.md)).
 5. **Viktors film 11** (provet `viktor-fran-vilan-20261130`): rycker det i skarvarna? Och beställningen av hans två egna
@@ -45,8 +45,10 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   --spellista oppningsgiv-16-kort`.
 - **Filmer ur enbart ankarbilder** (utan dockans film) ger rätt början och slut men modellens egen väg emellan: kedjan
   till plats 4 (film 20 och 21 i provet `viktor-ankarbilder-kamera4-20261202`, din Bra nr 363 och 364) och vilans
-  varianter. Nya givar beställs när handen är vald. En film av annan upplösning eller metod blir aldrig variant bland
-  godkända klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell, upplösning, med eller utan dockans film).
+  varianter. Vilans sex varianter ligger i registret som varianter av VILA A1>A1 med dina namn (tveksam, anklagad,
+  stolt, djup-andning, titta-åt-sidan, liten-rorelse; nr 374–381); nästa beställning ber om mer rörelse i händerna (nr
+  382). Nya givar beställs när handen är vald. En film i 4K eller av en annan modell blir aldrig variant bland godkända
+  klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell och upplösning).
 - **Spelets ordnare för film** (steg 4 i `PROJEKTET.md`), inte påbörjad: från spelets händelser (GIV P4, GIV D,
   SPELARENS TUR P6, DEALERNS TUR, AVSLUT, VILA) till en väg genom ankarena och de klipp som täcker den, med vad som
   saknas i ord. Viktors register räcker till öppningsgiv, pekningar, vändning, marker och insamling. Det saknar en
@@ -60,8 +62,7 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   pekar på version 4; klipp över flera steg i registret (kedjans filmer, din Bra, ligger i provet tills dess); och
   städningen av `dockan/inspelningar/` (en variant och det ett prov visar tas aldrig).
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. En rörelse är en rad vad som än låg på
-  bordet (19 tagningar av vägen till skon, 15 av handbytet), för klippen spelas utan de liggande korten; inget är valt
-  än. Kvar: samma tre val för dockans rörelser och inspelningar (raden är byggd för det).
+  bordet, för klippen spelas utan de liggande korten. Kvar: samma tre val för dockans rörelser och inspelningar.
 - **Ljuset:** dockstudions lampor är grundljuset (`standarden/standard.ts`), som scenen lyser bordet med; varje rum har ett
   ljusmanifest (`scenen/rum.json`, `scenen/rumsljus.ts`), dockstudion filmar i ett rums ljus med `?ljus=<rum>`, och scenens
   reglage "Rummet efter dealern" följer ljuset mätt på Viktor (`scenen/dealerns-ljus.json`, förval 0). Kvar: scenen lyser

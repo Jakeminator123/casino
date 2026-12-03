@@ -152,9 +152,11 @@ const stor = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * En tagning i sin sekvens, som raden visar den: det som skiljer den från sekvensens andra tagningar är namnet, resten står
  * mindre under. Är alla samma rörelse är namnet filmen den är skuren ur och var i den ("Ur rundan med 16 kort, del 3, från
  * början") och rörelsen står under; annars är namnet rörelsen ("Till skon: Danilo") och filmen står under. Längden sist.
+ * Ett klipp han själv har gett ett namn ("tveksam") heter det, med rörelsen och filmen under.
  */
 export function tagningen(k: KlippRad, sekvensensKlipp: readonly Pick<KlippRad, "rorelse">[]): { namn: string; om: string } {
   const film = urFilmen(k), rorelse = k.rorelsensNamn;
+  if (k.namn) return { namn: `”${k.namn}”`, om: [rorelse, film, klippetsLangd(k)].filter(Boolean).join(" · ") };
   const sammaRorelse = new Set(sekvensensKlipp.map((x) => x.rorelse)).size <= 1;
   const [namn, under] = sammaRorelse && film ? [stor(film), rorelse] : [rorelse ?? (film ? stor(film) : "Okänd rörelse"), rorelse ? film : null];
   return { namn, om: [under, klippetsLangd(k)].filter(Boolean).join(" · ") };

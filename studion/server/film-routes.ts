@@ -44,7 +44,8 @@ const BAS = '/api/filmregister';
  * har något verktyg i den versionen än (EFTERARBETEN i filmen/klipp.ts), annars 'snitt': klippet är inte skuret.
  */
 export type KlippRad = {
-  id: string; kalla: Kalla | null; val: KlippVal | null; aktuell: boolean;
+  /** namn: hans eget namn på klippet ("tveksam"), när han har gett det ett. */
+  id: string; namn: string | null; kalla: Kalla | null; val: KlippVal | null; aktuell: boolean;
   rorelse: string | null; rorelsensNamn: string | null; original: string | null; ur: string | null;
   rutor: [number, number] | null; fps: number | null; antal: number | null;
   efterarbete: {namn: string; version: number} | null; bundenTill: {fore?: string; efter?: string} | null; omdome: number[] | null;
@@ -150,7 +151,7 @@ function klippRad(k: KlippNu, adress: (namn: string) => string | null, namn: Rea
   const utanKort = id && tasBort && liggandeKortTasBort(k)
     ? adress(filnamn(id, [...(efterarbete ? [efterarbete] : []), {namn: 'utan-liggande-kort', version: tasBort.version}], tasBort.andelse)) : null;
   return {
-    id: String(k.id), kalla: k.kalla === 'danilo' || k.kalla === 'frasse' ? k.kalla : null,
+    id: String(k.id), namn: typeof k.namn === 'string' && k.namn ? k.namn : null, kalla: k.kalla === 'danilo' || k.kalla === 'frasse' ? k.kalla : null,
     val: k.val === 'forval' || k.val === 'variant' || k.val === 'bort' ? k.val : null, aktuell: k.aktuell === true,
     rorelse, rorelsensNamn: rorelse ? namn.get(rorelse) ?? null : null, original, ur: original ? ur.get(original) ?? null : null, rutor,
     fps: typeof k.fps === 'number' && k.fps > 0 ? k.fps : null, antal: rutor ? rutor[1] - rutor[0] + 1 : null,
