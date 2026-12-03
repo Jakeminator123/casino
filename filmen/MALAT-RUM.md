@@ -172,6 +172,22 @@ det at göra bättre?". Version 2 (filerna `v2-*`) väntar på hans öga.
   - Verktyget är inte infört i `efterarbete/lagg-pa-bord.ts`. Det ligger som kod i provets `original/v2/verktyg/`,
     skrivet för `slask/filmen/malad-bakgrund-v2/`, där det kördes.
 
+## Levande rum (2026-12-03)
+
+Hans ord: "om man skulle kunna skapa lite animeringar även för en sån bakgrund som malad-bakgrund-20261203". Provet
+`levande-malad-bakgrund-20261203` i `../domen/prov/` väntar på hans öga.
+
+- **Rummets film:** Kling 4 i 1080p, 5 s, den målade bilden med skon som första och sista bild (118 krediter). Gäster
+  går förbi långt bak, oskarpa, och kommer fram och går in bakom pelarna; bordet står nästan still. Modellen håller sista
+  bilden i sex rutor och har då glidit en aning från den första (1 av 255 där rummet lever).
+- **Sammansättningen** (`efterarbete/levande-bakgrund.py`): rummets film rätas mot den rätade plattan (en homografi och
+  ett jämnt fält ur första rutan) och färgpassas, och bara det som rör sig byts, mitt bakom dealern; bordet byts aldrig.
+  Dealern är version 2:s klipp utskurna i rummets ljus (`--utskuren --rumsljus` med version 2:s kopia av efterarbetet,
+  tills rumsljuset är infört i `lagg-pa-bord.ts`), lagda överst med sin täckning, så att gästerna syns genom hårets
+  kant. Slingan blir 4,5 s: de upprepade rutorna bort, och de sista sex tonade in i de första.
+- **Kvar:** kantljuset på dealern är plattans och följer inte en gäst bakom honom, och samma gäster går förbi var
+  4,5:e sekund. En film på 10 s är förberedd (`original/anrop/2-bakgrunden-lever-10s.json`, 235 krediter, inte lagd).
+
 ## Materialet från 27 november
 
 - **I Runway:** originalen (ankarbilderna och klippen) ligger i Jakobs Runway-konto under Assets.
