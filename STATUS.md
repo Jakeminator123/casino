@@ -62,10 +62,10 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
   Bra, ligger i provet tills dess); och städningen av `dockan/inspelningar/` (en variant och ett provs film tas aldrig).
 - **Förval, variant eller bort** finns för en persons klipp i Karta → Klippen. En rörelse är en rad vad som än låg på
   bordet, för klippen spelas utan de liggande korten. Kvar: samma tre val för dockans rörelser och inspelningar.
-- **Ljuset** (ditt ord 2026-12-03: dealern följer rummet): scenens reglage "Rumsljus på dealern" ger dealern rummets färg
-  och nivå och mer ljus mot dess ljusa sida, men står på 0, och ett byggt rum ger inget. Den målade bakgrundens
-  ljusrätning (din Bra på version 2, nr 387–389; verktyget i provets `original/v2/verktyg/`) förs in i
-  `filmen/efterarbete/lagg-pa-bord.ts`. Kvar: scenen lyser bordet med rummets manifest, tagningens namn säger ljuset.
+- **Ljuset** (ditt ord 2026-12-03: dealern följer rummet): dealern tar rummets färg, nivå och sidoljus i alla rum som
+  förval, också 3D-salongen och Spelhallen ([provet](http://127.0.0.1:4319/studio/granska/?prov=scenen-ljuset-foljer-rummet-20261203):
+  hör han till rummet, och är reglaget på 1 rätt?). Kvar: den målade bakgrundens ljusrätning (din Bra, nr 387–389) in i
+  `filmen/efterarbete/lagg-pa-bord.ts`, scenen lyser bordet med rummets ljus, och tagningens namn säger ljuset.
 
 ## Fungerar
 
