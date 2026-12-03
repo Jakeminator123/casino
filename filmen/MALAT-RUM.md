@@ -185,8 +185,9 @@ Hans ord: "om man skulle kunna skapa lite animeringar även för en sån bakgrun
   Dealern är version 2:s klipp utskurna i rummets ljus (`--utskuren --rumsljus` med version 2:s kopia av efterarbetet,
   tills rumsljuset är infört i `lagg-pa-bord.ts`), lagda överst med sin täckning, så att gästerna syns genom hårets
   kant. Slingan blir 4,5 s: de upprepade rutorna bort, och de sista sex tonade in i de första.
-- **Kvar:** kantljuset på dealern är plattans och följer inte en gäst bakom honom, och samma gäster går förbi var
-  4,5:e sekund. En film på 10 s är förberedd (`original/anrop/2-bakgrunden-lever-10s.json`, 235 krediter, inte lagd).
+- **Kvar:** den sista gästen tonas en aning när han går in bakom pelaren till höger (filmmodellens eget slut, ungefär en
+  kvarts sekund, där slingans övergång också ligger), kantljuset på dealern är plattans och följer inte en gäst bakom
+  honom, och samma gäster går förbi var 4,5:e sekund. En film på 10 s är förberedd (`original/anrop/2-bakgrunden-lever-10s.json`, 235 krediter, inte lagd).
 
 ## Materialet från 27 november
 
