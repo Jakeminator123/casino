@@ -445,8 +445,9 @@ export function differs(root: string, tip: string): string {
 }
 
 // What the tests load that Git does not have; a clean copy borrows what the checkout has of it by a link: the repo's
-// packages (the root's package.json: three, sharp) and the studio's.
-export const DEPENDENCIES = ['node_modules', 'studion/sidor/node_modules'];
+// packages (the root's package.json: three, sharp), the studio's, and the measurement's Python (MediaPipe, OpenCV), which
+// personen/ny_dealer.py runs in and its step 6 compares the doll's frames with (personen/tester/kamera.test.ts).
+export const DEPENDENCIES = ['node_modules', 'studion/sidor/node_modules', 'live-bj/python/.venv'];
 const COPY = 'casino-kontrollen-', STALE = 2 * 60 * 60 * 1000;
 const isLink = (file: string) => { try { return lstatSync(file).isSymbolicLink(); } catch { return false; } };
 // The temp folder as the file system names it, whatever TEMP says (a short 8.3 name, a link on the way).

@@ -121,8 +121,9 @@ fel i `matt-ur-bilder/personmatt.py`.
 ## Vilken Python
 
 - `ny_dealer.py` och `matt_ur_bilder.py` körs med mätningens miljö, `live-bj/python/.venv` (MediaPipe och OpenCV;
-  `../live-bj/python/README.md` säger hur den sätts upp). Skriptets egna steg, `--lage`, `nyckelbilder.py` och
-  `skydd.py` behöver bara standardbiblioteket.
+  `../live-bj/python/README.md` säger hur den sätts upp). Steg 6 jämför dockans rutor med OpenCV ur den miljön, så
+  kontrollen före push lånar in den i sin rena kopia; `--lage`, `nyckelbilder.py` och `skydd.py` behöver bara
+  standardbiblioteket.
 - `sam_bild.py` körs av `matt_ur_bilder.py` i SAM 3D Body:s egen miljö, som ligger utanför repot (mappen
   `sam-3d-body` bredvid `casino`, uppsatt som `../live-bj/README.md` säger under "Djup ur SAM 3D Body").
 - Steg 2 kör Blender med `../dockan/bygge/bygg_docka.py`; steg 3–7 kör Node, FFmpeg och dockans verktyg.

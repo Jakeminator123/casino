@@ -94,7 +94,7 @@ test('--kamera takes the live table\'s camera or another seat\'s, and belongs to
   } finally { t.done(); }
 });
 
-test('steg 6 reads the round\'s camera, writes the calls for it, and refuses a --kamera that says otherwise', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+test('steg 6 reads the round\'s camera, writes the calls for it, and refuses a --kamera that says otherwise', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv): steg 6 jämför dockans rutor med den'}, () => {
   const t = sandbox();
   try {
     // (a round through the live table's camera is written as before, and plats4 is that camera)
@@ -132,7 +132,7 @@ test('steg 6 reads the round\'s camera, writes the calls for it, and refuses a -
   } finally { t.done(); }
 });
 
-test('an anchor picture is never taken from a round through another camera, though the doll\'s frames compare alike', {skip: !hasPython && 'Python 3.12 saknas'}, () => {
+test('an anchor picture is never taken from a round through another camera, though the doll\'s frames compare alike', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv): steg 6 jämför dockans rutor med den'}, () => {
   const t = sandbox();
   try {
     // (the round through the live table's camera has every picture made; the round through seat 1's has the same frames of the doll)

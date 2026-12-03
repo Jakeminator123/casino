@@ -213,7 +213,7 @@ process.exit(existsSync('ny.ts') || readFileSync('x.ts', 'utf8') !== 'export con
 
 test('the tests run on what is pushed, always in a clean copy that borrows the dependencies by a link and goes after', t => {
   const {repo, git, put, commit} = tempRepo(t);
-  const old = commit({'.gitignore': 'node_modules/\n', 'studion/x.ts': 'export const x = 1;\n', 'studion/sidor/y.ts': 'export const y = 1;\n', 'studion/probe.mjs': PROBE});
+  const old = commit({'.gitignore': 'node_modules/\n.venv/\n', 'live-bj/python/requirements.txt': 'mediapipe\n', 'studion/x.ts': 'export const x = 1;\n', 'studion/sidor/y.ts': 'export const y = 1;\n', 'studion/probe.mjs': PROBE});
   for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
   const tip = commit({'studion/x.ts': 'export const x = 2;\n'});
   const probe = [{name: 'prov', dir: 'studion', command: 'node probe.mjs'}], said: string[] = [], say = (line: string) => said.push(line);
@@ -260,7 +260,7 @@ test('the tests run on what is pushed, always in a clean copy that borrows the d
   // A file the commit takes out of Git but that lies on, ignored: the tree looks clean, and the commit is red all the same.
   git('reset', '-q'); rmSync(path.join(repo, 'studion/ny.ts')); git('checkout', '--', '.');
   git('rm', '-q', '--cached', 'studion/x.ts');
-  const untracked = commit({'.gitignore': 'node_modules/\nstudion/x.ts\n'});
+  const untracked = commit({'.gitignore': 'node_modules/\n.venv/\nstudion/x.ts\n'});
   assert.equal(differs(repo, untracked), '');
   assert.ok(existsSync(path.join(repo, 'studion/x.ts')));
   assert.equal(checkAt(repo, untracked, probe, () => {}), false, 'the copy has no x.ts');
@@ -269,7 +269,7 @@ test('the tests run on what is pushed, always in a clean copy that borrows the d
 
 test('the clean-up finds what earlier runs left and removes it, the links first, and leaves a copy whose link will not go', t => {
   const {repo, git, put, commit} = tempRepo(t);
-  const tip = commit({'.gitignore': 'node_modules/\n', 'studion/sidor/y.ts': 'export const y = 1;\n'});
+  const tip = commit({'.gitignore': 'node_modules/\n.venv/\n', 'live-bj/python/requirements.txt': 'mediapipe\n', 'studion/sidor/y.ts': 'export const y = 1;\n'});
   for (const dependency of DEPENDENCIES) put(`${dependency}/dep/index.js`, 'export default 1;\n');
   // A temp folder of its own, named through a link as a short 8.3 name or a linked folder names it, so that the test
   // meets neither the copies of real runs nor the spelling Git keeps.
