@@ -65,7 +65,8 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - Kortet i filmen är det som används: spelmotorns valör skrivs på filmens eget kort i efterarbetet (2026-12-05: "kortet i filmen är ju det som ska användas i princip bara med att spelmotorns valör skrivs på det kortet").
 - Grunddockan behöver inte följa källan helt där det ser konstigt ut. I svepet över bordet är handen vår egen, lugn och
   med handflatan ned: "Om detta är grunddockan så behöver vi här inte följa den dealer såsom Frasse eller Danilo helt"
-  (2026-12-02).
+  (2026-12-02). Källorna är förlagor som grunddockan förfinar: "Danilo och Frasse är bara dockor som hämtats rörelser
+  från som Grunddockan ska förfina" (2026-12-05).
 - En fri hand får röra sig lite medan den andra arbetar. Blinkningar och små rörelser i huvud och överkropp ska gå att
   lägga till och ta bort i Studion och Dockan. Ankarställningarna ska vara exakt desamma (2026-12-01).
 - Vid kortvändning och insamling vill Jakob se hela den filmade handens rörelse tillsammans med kortet, också när den andra handen hjälper till (2026-12-01).

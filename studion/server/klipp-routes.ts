@@ -156,12 +156,16 @@ async function utskurenFil(mapp: string, adress: string, filer: readonly string[
   return null;
 }
 
-/** The registers there are under rot: each person (a folder of the film library) and camera (its register file), by name. */
+/**
+ * The registers with clips under rot: each person (a folder of the film library) and camera (its register file), by name.
+ * A register that has only anchor pictures yet (a new dealer before her first film is cut) is not one: the pad has
+ * nothing to lay out for it, and opened her first with "kunde inte läsas".
+ */
 export async function registren(rot: string): Promise<{registren: {dealer: string; namn: string; kamera: string}[]}> {
   const dockor = registered(rot), ut: {dealer: string; namn: string; kamera: string}[] = [];
   for (const d of (await readdir(path.join(rot, BIBLIOTEK), {withFileTypes: true}).catch(() => [])).filter(d => d.isDirectory() && KLIPP_MAPP.test(d.name)).sort((a, b) => a.name.localeCompare(b.name)))
     for (const f of (await readdir(path.join(rot, BIBLIOTEK, d.name), {withFileTypes: true}).catch(() => [])).filter(f => f.isFile() && /^[a-z0-9]+(?:-[a-z0-9]+)*\.json$/.test(f.name)).map(f => f.name).sort())
-      ut.push({dealer: d.name, namn: dealerNamn(d.name, dockor), kamera: f.slice(0, -5)});
+      if (/"slag":\s*"klipp"/.test(await readFile(path.join(rot, BIBLIOTEK, d.name, f), 'utf8').catch(() => ''))) ut.push({dealer: d.name, namn: dealerNamn(d.name, dockor), kamera: f.slice(0, -5)});
   return {registren: ut};
 }
 

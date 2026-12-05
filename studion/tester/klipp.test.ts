@@ -157,6 +157,11 @@ const post = (p: string) => new Promise<number>((done, fail) => { const req = ht
 
 test('the control pad\'s clips: the registers there are, and each clip with its anchors, choice, class and the cut-out file whose key says its frames', async () => {
   assert.deepEqual(await registren(root), {registren: [{dealer: 'viktor-berg', namn: 'Viktor', kamera: 'plats4'}]});
+  // (a new dealer whose register has only anchor pictures yet is not offered: there is no clip to lay out)
+  mkdirSync(path.join(root, 'filmen/bibliotek/linh-nguyen'), {recursive: true});
+  writeFileSync(path.join(root, 'filmen/bibliotek/linh-nguyen/plats4.json'), JSON.stringify({rader: [{slag: 'ankarbild', id: 'a1', ankare: 'A1'}]}));
+  assert.deepEqual(await registren(root), {registren: [{dealer: 'viktor-berg', namn: 'Viktor', kamera: 'plats4'}]});
+  rmSync(path.join(root, 'filmen/bibliotek/linh-nguyen'), {recursive: true});
   const r = await klippraderna(root, 'viktor-berg', 'plats4');
   if ('varfor' in r) assert.fail(r.varfor);
   const schema = JSON.parse(SCHEMA) as {stadier: {id: string; namn: string; hem: string}[]; ankare: {id: string; namn: string}[]};
