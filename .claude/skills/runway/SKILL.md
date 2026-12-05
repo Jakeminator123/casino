@@ -27,7 +27,10 @@ Aleph 2.0 för över ändringen till resten av filmen och behåller allt annat. 
 förgrunden behålls), kläder, väder och tid på dygnet, ljus, föremål eller person, och stil, och en valfri text för
 rörelse som inte finns i filmen. Nya kameravinklar nämns inte. En ny vinkel ur en färdig film vore modellens gissning
 och träffar inte en mätt kamera: dockan filmas genom varje kamera. Jakobs hjälpare säger att bara den första Aleph har
-en egen guide för nya vinklar (`academy.runwayml.com`); det är inte prövat av en agent.
+en egen guide för nya vinklar (`academy.runwayml.com`); det är inte prövat av en agent. Ingen modell i API:t eller i
+appens koppling flyttar kameran i en färdig film (`guides/models.md`, `changelog.md` och kopplingens verktyg lästa
+2026-12-05); kopplingens djupkarta (`mediakit-depth`, `video-depth-anything`) räcker bara för en liten förskjutning,
+eftersom det kameran inte såg måste hittas på. Från plats 1 och 7 syns dealern nästan från sidan.
 
 - **Hitta aldrig på ett modell-ID,** och ta aldrig med fält (`ratio`, `duration`) från en modell till en annan.
 - Varje anrop bär `X-Runway-Version: 2024-11-06`. Svaret är ett uppdrags-ID; det levererade hämtas genast (adressen är
@@ -50,7 +53,7 @@ Krediter per sekund färdig film om inget annat står.
 
 | Modell, ID | Gör | Gränser | Pris |
 | --- | --- | --- | --- |
-| Kling 4.0, `kling_4` | `/v1/image_to_video`: `promptImage` med exakt en `first`, upp till 8 `middle` i listans ordning (ingen tid per bild) och en valfri `last`; `referenceVideos` (högst 5, tillsammans högst 30 s) för rörelsen; `references` högst 10 bilder med rutorna inräknade. `/v1/video_to_video` redigerar en film. | `duration` ett heltal 3–30 s, `ratio` `auto_720p` eller `auto_1080p`, 24 bilder/s. Referensfilm 3–31 s, minst 700 px per sida; bilder minst 300 px per sida. | 1080p: 23,5 per s (3 s: 71); med infilm 14,1 ut + 14,1 per s av det längre av in och ut (3 s med 3 s referens: 85). Det är listpriset, som taken hålls mot; till och med 2026-11-30 UTC drog Runway mindre (18,8, och 11,28 + 11,28: 68), från 2026-12-01 listpriset. Den enda modellen som tar mellanbilder. |
+| Kling 4.0, `kling_4` | `/v1/image_to_video`: `promptImage` med exakt en `first`, upp till 8 `middle` i listans ordning (ingen tid per bild) och en valfri `last`; `referenceVideos` (högst 5, tillsammans högst 30 s) för rörelsen; `references` högst 10 bilder med rutorna inräknade. `/v1/video_to_video` redigerar en film. | `duration` ett heltal 3–30 s, `ratio` `auto_720p` eller `auto_1080p`, 24 bilder/s; sedan 2026-12-01 också 4K (`3840:2160`, `auto_4k` med flera) och `hdr: true` (changelog, läst 2026-12-05; inte i pristabellen än). Referensfilm 3–31 s, minst 700 px per sida; bilder minst 300 px per sida. | 1080p: 23,5 per s (3 s: 71); med infilm 14,1 ut + 14,1 per s av det längre av in och ut (3 s med 3 s referens: 85). Det är listpriset, som taken hålls mot; till och med 2026-11-30 UTC drog Runway mindre (18,8, och 11,28 + 11,28: 68), från 2026-12-01 listpriset. 4K: 54,9 per s, med infilm 32,9; HDR + 4,7 per s i 1080p och + 7,8 i 4K. Den enda modellen som tar mellanbilder. |
 | Kling 4.0 Flash, `kling_4_flash` | Som Kling 4, bara 720p och första bild; alltid med ljud. För sållning. | 3–20 s | 9,4; minst 29 |
 | Aleph 2.0, `aleph2` | `/v1/video_to_video`: gör om en film med text och 1–5 styrbilder (`keyframes`) vid tider i filmen. | In 2–30 s, högst 30 bilder/s; ut samma rutor, högst 1080p. | 28 per hel sekund, minst 56 |
 | Seedance 2.5, `seedance2_5` | `/v1/video_to_video` med `mode` `reference`, `edit` eller `extend`; eller första och sista bild (`promptImage` med `position`, eller bilder utan `position` som referenser; går inte att blanda). `draft: true` gör en billig förhandsfilm i 480p som kan göras om till 1080p (`draftTaskId`). | 4–30 s, 480p–4K | 480p 20, 720p 30, 1080p 68 per s, + hälften per s infilm; minst 80 per anrop, också ett utkast |
