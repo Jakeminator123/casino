@@ -369,10 +369,12 @@ ut = {'person': a.person, 'docka': docka,
                  'om': 'SAM:s hand i meter; MediaPipes 21 punkter (0 handleden, 1-4 tummen, 5-8 pek, 9-12 lång, 13-16 ring, 17-20 lill) i bildens andelar, hans egen höger och vänster'},
       'ansiktet': ans}
 FIL.parent.mkdir(parents=True, exist_ok=True)
-if FIL.exists():   # utseendet i ord (ny_dealer.py --utseende) står kvar när måtten mäts om
+if FIL.exists():   # utseendet i ord (ny_dealer.py --utseende) och handens storlek (docka.handen) står kvar när måtten mäts om
     gammal = json.loads(FIL.read_text(encoding='utf-8'))
     if gammal.get('utseende'):
         ut['utseende'] = gammal['utseende']
+    if (gammal.get('docka') or {}).get('handen'):   # (utan den byggdes dockan om med grundens hand, den stora)
+        ut['docka']['handen'] = gammal['docka']['handen']
 FIL.write_text(json.dumps(ut, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')   # (filen går in i Git: samma radslut på Windows)
 print('SKREV', FIL.relative_to(CASINO), flush=True)
 print('MATT', json.dumps({k: v['varde'] for k, v in matt.items()}, ensure_ascii=False))

@@ -43,8 +43,8 @@ const formen = (id: string) => id.replace(/^A3P[1-7]C[1-7]$/, 'A3PnCm').replace(
  * The anchors the hand passes between two anchors pressed in turn, so that a path is keyed in by its cards alone (Jakob
  * 2026-12-05, of a path keyed in card by card where every step said "Inget klipp": "konstigt och opraktiskt"). No dealer goes
  * from one card straight to the next: vidare is the anchors a clip goes on to from each anchor, and the way is the one with
- * the fewest clips; where the register has no way at all, a card is reached as the dealer reaches it, over the shoe and the
- * change of hands (A2.3, A2M), so that the gap is said where it is. Empty when a clip goes there in one step.
+ * the fewest clips; where the register has no way at all, a card is reached as the dealer reaches it, a player's over the
+ * shoe and the change of hands (A2.3, A2M) and his own straight from the shoe, so that the gap is said where it is. Empty when a clip goes there in one step.
  * The way never deals a card nobody pressed.
  */
 const MELLAN = new Set(['A1', 'A1S', 'A1V', 'A2.3', 'A2M']);
@@ -56,7 +56,10 @@ export function mellanAnkare(vidare: ReadonlyMap<string, ReadonlySet<string>>, f
   const far = (b: string) => b === till || MELLAN.has(b) || (fran.startsWith('A4') && b.startsWith('A4'));
   for (let i = 0; i < ko.length && !fore.has(till); i++) for (const b of vidare.get(ko[i]) ?? []) if (b !== fran && !fore.has(b) && far(b)) { fore.set(b, ko[i]); ko.push(b); }
   if (fore.has(till)) { const ut: string[] = []; for (let a = fore.get(till)!; a !== fran; a = fore.get(a)!) ut.unshift(a); return ut; }
-  if (/^A3(P[1-7]|D)C[1-7]$/.test(till)) return fran === 'A2M' ? [] : fran === 'A2.3' ? ['A2M'] : ['A2.3', 'A2M'];
+  // (with no clip way at all, the schema's own: a player's card over the shoe and the change of hands, the dealer's own
+  // card straight from the shoe, as the game lays them: GIV A2.3>A2M>A3PnCm and GIV A2.3>A3DCm)
+  if (/^A3DC[1-7]$/.test(till)) return fran === 'A2.3' ? [] : ['A2.3'];
+  if (/^A3P[1-7]C[1-7]$/.test(till)) return fran === 'A2M' ? [] : fran === 'A2.3' ? ['A2M'] : ['A2.3', 'A2M'];
   return [];
 }
 

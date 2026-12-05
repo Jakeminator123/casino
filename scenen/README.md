@@ -78,7 +78,7 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   som i bilden, dealerns egna kort, korten som tas upp). Bara ankare som något klipp går genom går att trycka på, och de
   ett klipp går vidare till från vägens sista ankare är märkta. Vägen knappas in i tur och ordning och står som en rad
   där varje ankare går att ta bort; vägen mellan två tryckta ankare läggs in av sig själv (`mellanAnkare`: den väg klippen
-  går med färst klipp, annars till ett kort över skon och handbytet), så att en runda knappas in kort för kort. Under den per steg klippen ur personens filmregister: förslaget valt från början,
+  går med färst klipp, annars till en spelares kort över skon och handbytet och till dealerns eget kort från skon), så att en runda knappas in kort för kort. Under den per steg klippen ur personens filmregister: förslaget valt från början,
   de andra ett klick bort, ett klipp över flera steg under steget där det börjar, ett bortvalt överstruket. Varje klipp
   är märkt med sitt namn när han har gett det ett, filmen det är ur och var, källan, förval (hans eget eller automatiskt)
   eller variant, klassen eller "okänd klass", utskärningens version, äldre rörelse, och om det inte är utskuret. Vid en

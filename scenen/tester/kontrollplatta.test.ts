@@ -22,7 +22,8 @@ test('where the hand has no clip home to the shoe the way goes round by the rest
 test('with no clip way at all a card is reached over the shoe and the change of hands, so that the gap is said where it is', () => {
   const v = graf([['A2.3', 'A2M', 'A3P6C2']]);
   assert.deepEqual(mellanAnkare(v, 'A3P7C1', 'A3P6C2'), ['A2.3', 'A2M']);
-  assert.deepEqual(mellanAnkare(v, 'A3P7C1', 'A3DC1'), ['A2.3', 'A2M']);
+  assert.deepEqual(mellanAnkare(v, 'A3P7C1', 'A3DC1'), ['A2.3'], 'the card to the dealer goes straight from the shoe, as the schema writes it');
+  assert.deepEqual(mellanAnkare(v, 'A2.3', 'A3DC2'), []);
   assert.deepEqual(mellanAnkare(new Map(), 'A2.3', 'A3P1C1'), ['A2M']);
   assert.deepEqual(mellanAnkare(new Map(), 'A3P1C1', 'A1'), [], 'another anchor than a card is put straight after');
 });
