@@ -34,6 +34,7 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
     naturligare ut, och visar något rum fortfarande för mycket golv eller tak?
 16. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
     gäster går förbi långt bak, bordet står stilla. Förval för den målade? En slinga på 10 s är förberedd (235 krediter).
+17. **Seten** (`filmen/tackning.ts --fran-noll`): ska kort 6 och 7 på en plats filmas (0,2 % av händerna, 18 % av setets pris), och ska väntan få en väg direkt till skon?
 
 ## Pågår och nästa steg
 
@@ -57,8 +58,8 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
   godkända klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell och upplösning).
 - **Spelet** (steg 4, fliken Spelet sedan 2026-12-03): spelmotorn delar ut, ordnaren gör händelserna till steg genom
   ankarena och Viktors klipp spelas (`node filmen/spelgranskning.ts viktor-berg plats4`: 97 % av stegen i 400 rundor har
-  klipp). Saknas hos Viktor: slingan i väntan (VILA A1V>A1V), handen hem till skon efter 20 av korten, kort 1 till plats 7
-  från bytet. Saknas i schemat: delning och titten på det dolda kortet. **Korten** ritas av spelet i filmens bild
+  klipp). Saknas hos Viktor: slingan i väntan (VILA A1V>A1V), handen hem till skon efter 38 av 49 kort, kort 1 till plats 7 från
+  bytet (`filmen/tackning.ts`: fem tagningar, cirka 2 600 krediter; ett helt set från noll cirka 5 800). Saknas i schemat: delning och titten på det dolda kortet. **Korten** ritas av spelet i filmens bild
   (kortlagret, `filmen/kortlager.ts`), gjort för plats 4 och dealern. Kvar: övriga platser, ryggmotivet, insamlingen, 3D-scenen.
 - **Skärningen** (`filmen/klipp.ts`; `node filmen/klipp.ts viktor-berg plats4 --laget` säger vad som är färdigt). Kvar:
   `-bf 0` i snittet och förlustfria mellansteg; klipp över flera steg i registret (kedjans filmer, din Bra, ligger i
@@ -71,8 +72,7 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 
 ## Fungerar
 
-- **Studion** (`http://127.0.0.1:4319/studio/`): Dockan, Karta (Schemat, Bordet, Rundan, Klippen, Källsegment), Granska,
-  Beslut, Spegla, Scenen och Spelet.
+- **Studion** (`http://127.0.0.1:4319/studio/`): Dockan, Karta (Schemat, Bordet, Rundan, Klippen, Källsegment), Granska, Beslut, Spegla, Scenen och Spelet.
 - **Grunddockan, Viktor och Camila** har alla 22 rörelsetyper (395 rörelsefiler var), från vilan genom given,
   spelarens tur, vändningen och marker till insamlingen. Grunddockan i varje ankare:
   [62 ankare genom kamera 4](http://127.0.0.1:4319/studio/granska/?prov=grunddockans-ankare-kamera4-20261202).
