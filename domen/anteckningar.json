@@ -1769,16 +1769,16 @@
       "proof": "handen-ombyggd-20261203",
       "file": "02-svepet-grunddockan.mp4",
       "choice": "bra",
-      "text": "",
-      "at": "2026-12-03T05:12:34.673Z"
+      "text": "dealerns högerhand är bakvänd och stor som varnligt",
+      "at": "2026-12-05T16:03:07.514Z"
     },
     {
       "id": 408,
       "proof": "handen-ombyggd-20261203",
       "file": "03-svepet-linh.mp4",
-      "choice": "bra",
-      "text": "",
-      "at": "2026-12-03T05:12:41.851Z"
+      "choice": "inte-bra",
+      "text": "konstig hand som varnligt.. den som är dealerns högra altså.. typ bakvänd och stor",
+      "at": "2026-12-05T16:03:34.692Z"
     },
     {
       "id": 409,
@@ -1965,6 +1965,54 @@
       "choice": null,
       "text": "Frame 663, så svävar kortet onaturligt undr handen igen",
       "at": "2026-12-03T07:32:37.364Z"
+    },
+    {
+      "id": 430,
+      "proof": "viktor-luckor-plats4-20261203",
+      "file": "viktor-tagning-5.mp4",
+      "choice": "inte-bra",
+      "text": "Här dyker kort upp från uingen stans och tas bort och hamnar lite vartsom..",
+      "at": "2026-12-05T15:49:14.425Z"
+    },
+    {
+      "id": 431,
+      "proof": "viktor-luckor-plats4-20261203",
+      "file": "05-dockans-tagning-5.mp4",
+      "choice": null,
+      "text": "här kommer kort lite här och där.. Ingen aning varför..",
+      "at": "2026-12-05T15:49:50.891Z"
+    },
+    {
+      "id": 432,
+      "proof": "viktor-luckor-plats4-20261203",
+      "file": "04-dockans-tagning-4.mp4",
+      "choice": "inte-bra",
+      "text": "händena ser konstiga ut.. Förstår ite detta prov över huud taget",
+      "at": "2026-12-05T15:50:25.290Z"
+    },
+    {
+      "id": 433,
+      "proof": "viktor-luckor-plats4-20261203",
+      "file": "03-dockans-tagning-3.mp4",
+      "choice": null,
+      "text": "fattar vara inte vad för tagningar detta är bra för?",
+      "at": "2026-12-05T15:51:04.917Z"
+    },
+    {
+      "id": 434,
+      "proof": "viktor-luckor-plats4-20261203",
+      "file": "02-dockans-tagning-2.mp4",
+      "choice": null,
+      "text": "fattar vara inte vad för tagningar detta är bra för?",
+      "at": "2026-12-05T15:51:28.100Z"
+    },
+    {
+      "id": 435,
+      "proof": "bakgrundernas-hojd-20261203",
+      "file": "02-spelhalan-fore-och-efter.png",
+      "choice": "bra",
+      "text": "",
+      "at": "2026-12-05T16:14:21.763Z"
     }
   ]
 }
