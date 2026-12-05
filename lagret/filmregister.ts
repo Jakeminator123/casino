@@ -10,8 +10,8 @@
 //              är ett per källa, riktningen för marker, korten (i bilden eller som lager) och då bordet vid första och
 //              sista rutan, originalets rutor och dockans rutor i tagningen, rörelsefilen och dess märke när filmen
 //              gjordes, grannen när skarven bara håller mot just den (bundenTill), efterarbetet när klippet är mer än ett
-//              snitt, och hans omdöme. Klippet skärs ur originalet efter raden (original, rutor, fps, efterarbete) och är
-//              ingen källa: fältet fil säger bara var en färdig skuren fil råkar ligga i dag, och får saknas.
+//              snitt, och hans omdöme. Klippet skärs ur originalet efter raden (original, rutor, fps, efterarbete) till
+//              filmen/klipp/ (filmen/klipp.ts): raden pekar inte på någon fil.
 //   ankarbild  en betald bild för ett ankare: filen, dess sha256, order, krediter och bordets läge i bilden, och när
 //              personen/ny_dealer.py sparade den (--till-biblioteket) dockans ruta som bilden gjordes efter (docka, en fil
 //              bredvid) och grundminen den gjordes med (min): en beställning tar bilden när dockans ruta i ankaret är densamma.
@@ -79,7 +79,7 @@ export type Original = {slag: 'original'; id: string; fil: string; sha256: strin
  * i uppspelningen av originalets tagning, i dockfps. bild: sha256 av originalets avkodade ruta vid rutor[0] och rutor[1]
  * (yuv420p, som ffmpeg -pix_fmt yuv420p -f rawvideo avkodar den). bundenTill: klippet som måste spelas före (fore) eller
  * efter (efter) det här, där skarven bara håller mot just det. efterarbete: det som gjordes med originalets rutor utöver
- * snittet, vid namn och version (tom-slask: slasken hålls tom tills bunten landar). fil: en färdig skuren fil, om en finns.
+ * snittet, vid namn och version (tom-slask: slasken hålls tom tills bunten landar).
  * val: hans val för klippet i dess sekvens, förvalet (det som spelas; högst ett per sekvens) eller en variant (en alternativ
  * tagning som sparas); utelämnat för ett oklassat klipp. namn: hans eget namn på klippet ("tveksam"), när han har gett det
  * ett. dockrutor, dockfps, rorelse och marke står för ett klipp ur en film som dockans film styrde, och aldrig för ett ur
@@ -90,7 +90,7 @@ export type Klipp = {
   slag: 'klipp'; id: string; namn?: string; skrivs: string; plats?: Plats; kalla?: Kalla; riktning?: 'ut' | 'in';
   korten: 'i bilden' | 'lager'; fore?: Bord; efter?: Bord;
   original: string; rutor: [number, number]; fps: number; dockrutor?: [number, number]; dockfps?: number; rorelse?: string; marke?: string;
-  bild?: [string, string]; bundenTill?: {fore?: string; efter?: string}; efterarbete?: {namn: string; version: number}; val?: KlippVal; omdome?: number[]; fil?: string;
+  bild?: [string, string]; bundenTill?: {fore?: string; efter?: string}; efterarbete?: {namn: string; version: number}; val?: KlippVal; omdome?: number[];
 };
 /**
  * En ankarbild. docka: dockans ruta i ankaret som bilden gjordes efter (en fil i biblioteket bredvid bilden); en beställning
@@ -242,7 +242,7 @@ export function sekvenser<T extends Klipp>(rader: readonly (T | Original | Ankar
 const FALT: Record<Rad['slag'], readonly string[]> = {
   original: ['slag', 'id', 'fil', 'sha256', 'order', 'krediter', 'dockinspelning', 'tagning', 'fps', 'modell', 'hojd', 'styrd', 'omdome'],
   klipp: ['slag', 'id', 'namn', 'skrivs', 'plats', 'kalla', 'riktning', 'korten', 'fore', 'efter', 'original', 'rutor', 'fps', 'dockrutor', 'dockfps',
-    'rorelse', 'marke', 'bild', 'bundenTill', 'efterarbete', 'val', 'omdome', 'fil'],
+    'rorelse', 'marke', 'bild', 'bundenTill', 'efterarbete', 'val', 'omdome'],
   ankarbild: ['slag', 'id', 'ankare', 'fil', 'sha256', 'order', 'krediter', 'bord', 'docka', 'min', 'omdome'],
 };
 const BORDETS = ['paFilten', 'iHanden', 'iSlasken', 'kortMedRyggUpp', 'treMarker', 'bordslageOkant'];
@@ -479,7 +479,6 @@ export function provaRegister(register: unknown, katalog: Katalog): string[] {
     if (r.bild !== undefined && !(Array.isArray(r.bild) && r.bild.length === 2 && r.bild.every(b => typeof b === 'string' && SHA.test(b)))) sag('bild ska vara två sha256, första och sista rutan');
     if (r.efterarbete !== undefined && !(sak(r.efterarbete) && Object.keys(r.efterarbete).every(k => k === 'namn' || k === 'version')
       && typeof r.efterarbete.namn === 'string' && EFTERARBETE.test(r.efterarbete.namn) && heltal(r.efterarbete.version, 1))) sag('efterarbete ska vara {namn, version} med ett namn i små bokstäver och en version från 1');
-    stig('fil', false);
     if (r.val !== undefined && r.val !== 'forval' && r.val !== 'variant' && r.val !== 'bort') sag('val ska vara forval, variant eller bort, eller utelämnas för ett oklassat klipp');
     if (r.val === 'forval' && typeof r.skrivs === 'string') {
       const nyckel = sekvensAv(r as unknown as Klipp, klasser.get(String(r.original)) ?? null), forra = forval.get(nyckel);

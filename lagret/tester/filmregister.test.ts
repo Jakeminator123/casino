@@ -55,7 +55,7 @@ const giltigt = (): Register => JSON.parse(JSON.stringify({rader: [
   {...klipp('marker', 'AVSLUT P4 ut A1>A1', 'lyft-viktor-marker-lyft-ut-p4', [140, 210], {plats: 4, riktning: 'ut'}), fore: {...bord(), treMarker: 'brickan'}, efter: {...bord(), treMarker: 'P4'}},
   klipp('upptag-d', 'AVSLUT A1>A4D', 'lyft-viktor-kort-in', [210, 230], {plats: 'D'}),
   klipp('upptag-p4', 'AVSLUT A4D>A4P4', 'lyft-viktor-kort-in', [230, 250], {plats: 4}),
-  {...klipp('slask', 'AVSLUT A4P4>A1S', 'lyft-viktor-kort-in', [250, 280], {plats: 4}), efterarbete: {namn: 'tom-slask', version: 1}, fil: 'domen/prov/ett-prov/original/klipp/slask.mp4'},
+  {...klipp('slask', 'AVSLUT A4P4>A1S', 'lyft-viktor-kort-in', [250, 280], {plats: 4}), efterarbete: {namn: 'tom-slask', version: 1}},
   {...klipp('i-lagret', 'REDO A1>A2.3', 'lyft-viktor-till-skon', [280, 300]), korten: 'lager', fore: undefined, efter: undefined},
 ]}));
 const rad = (r: Register, id: string) => r.rader.find(x => x.id === id) as unknown as Record<string, unknown>;

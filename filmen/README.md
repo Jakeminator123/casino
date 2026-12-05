@@ -150,8 +150,8 @@ densamma i dag som när filmen gjordes) och vad som inte håller; skriv det bara
 mot rörelseschemat och skriver under lagrets lås.
 
 Ett klipp skärs ur originalet efter sin rad med `klipp.ts` och ligger utanför Git i `klipp/<person>/<kamera>/`, med
-radens id som namn och snedstrecket som två bindestreck (`runda56-1191-1741--037-till-skon.mp4`); fältet `fil` i
-registret säger bara var en äldre skuren fil ligger. Snittet är bildexakt: originalets rutor första till sista, båda
+radens id som namn och snedstrecket som två bindestreck (`runda56-1191-1741--037-till-skon.mp4`); klippraden pekar
+inte på någon fil. Snittet är bildexakt: originalets rutor första till sista, båda
 med, så att två klipp i följd delar skarvrutan och den är samma bild i båda. Ett klipp görs i steg, en fil per steg:
 snittet, radens eget efterarbete när raden säger ett (`…tom-slask-2.mp4`), och den variant som den som spelar ber om för
 hela listan (`…utskuren-1.webm`). Efterarbetena står vid namn och version i `EFTERARBETEN` i `klipp.ts`; ett som saknas
