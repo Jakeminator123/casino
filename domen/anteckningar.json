@@ -1957,6 +1957,14 @@
         "at": "2026-12-03T07:32:32.088Z"
       },
       "read": "2026-12-03T07:32:32.088Z"
+    },
+    {
+      "id": 429,
+      "proof": "viktor-luckor-plats4-20261203",
+      "file": "01-dockans-tagning-1.mp4",
+      "choice": null,
+      "text": "Frame 663, så svävar kortet onaturligt undr handen igen",
+      "at": "2026-12-03T07:32:37.364Z"
     }
   ]
 }

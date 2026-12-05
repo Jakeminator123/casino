@@ -11,17 +11,19 @@
 //   --livefilmen                                  filmen av livebordet följer med, ut eller hem. Bara på Jakobs ord (AGENTS.md,
 //                                                 regel 3: den kopieras och flyttas inte utan hans ord).
 // Aldrig med: nycklarna (.env, regel 2: han kopierar dem själv), det som går att hämta eller bygga igen (programmen,
-// studions bygge, mätverktygens modeller), slaskens pågående arbete, och i .runtime/ annat än liggarna över betalda anrop,
-// RunPods maskiner och raderingarnas kvitton (inga lås, inga mappar åt sidan, inga cacher).
+// studions bygge, mätverktygens modeller), slaskens pågående arbete, och i .runtime/ annat än liggarna över betalda anrop
+// (Runway, RunPod, den externa granskaren), raderingarnas kvitton och loggarna över hans ord (inga lås, inga mappar åt
+// sidan, inga cacher).
 // En kopia går till en disk: en mapp i repot, eller en som synkas till nätet (OneDrive, Dropbox, Google Drive, iCloud,
-// Box), vägras, för personernas bilder och proven får inte lämna datorn den vägen.
+// Box), vägras, för det som läggs där skickas vidare utan att någon har sagt ja till det.
 import {copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, statSync, utimesSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {CASINO, PLATSER, gitHar, mapparAv, storlek, type Plats} from './karta.ts';
 
-/** Det i .runtime/ som är värt en kopia: liggarna över betalda anrop, maskinerna hos RunPod och raderingarnas kvitton. */
-export const RUNTIME_DELAR = ['runway-api', 'runpod', 'cleanup'] as const;
+/** Det i .runtime/ som är värt en kopia: liggarna över betalda anrop (Runway, RunPod, den externa granskaren),
+ *  raderingarnas kvitton, och loggarna över hans ord i Granska och Beslut (domen/verktyg/proof-notes-store.ts, decision-store.ts). */
+export const RUNTIME_DELAR = ['runway-api', 'runpod', 'extern-domare', 'cleanup', 'proof-notes.jsonl', 'decision-answers.jsonl'] as const;
 /** Slag som --allt tar med: det som går att göra om, men tar tid (klippen, dockans inspelningar, plattorna). */
 const ALLT_SLAG = new Set<Plats['slag']>(['dockfilmer', 'filmer', 'foremal']);
 /** Mappnamn som synkas till nätet: en kopia dit vägras. */
@@ -42,8 +44,10 @@ export function stallen(o: Val = {}): Plats[] {
   });
 }
 
-/** Filerna i en mapp och under den (från rot), utan länkar, utan det som står i utom (namn i mappens första led). */
+/** Filerna i en mapp och under den (från rot), utan länkar, utan det som står i utom (namn i mappens första led); en fil
+ *  är sig själv. */
 function filerUnder(rot: string, mapp: string, utom: readonly string[] = []): string[] {
+  try { const l = lstatSync(path.join(rot, mapp)); if (l.isFile()) return [mapp]; if (!l.isDirectory()) return []; } catch { return []; }
   const ut: string[] = [], stack = [mapp];
   while (stack.length) {
     const rel = stack.pop()!;
@@ -82,7 +86,7 @@ export function mappensFel(mal: string, casino = CASINO): string | null {
   const verklig = (p: string) => { try { return realpathSync(p); } catch { return p; } };
   const repo = slash(verklig(casino)).toLowerCase(), m = slash(existsSync(abs) ? verklig(abs) : abs).toLowerCase();
   if (m === repo || m.startsWith(`${repo}/`) || repo.startsWith(`${m}/`)) return `${mal} ligger i repot eller runt det: en kopia går till en annan disk eller mapp.`;
-  if (MOLN.test(abs)) return `${mal} ser ut att synkas till nätet: en kopia går till en disk, aldrig dit, för personernas bilder och proven får inte lämna datorn den vägen.`;
+  if (MOLN.test(abs)) return `${mal} ser ut att synkas till nätet: en kopia går till en disk, aldrig dit, för det som läggs där skickas vidare utan att någon har sagt ja till det.`;
   return null;
 }
 
@@ -145,7 +149,7 @@ function main(args: string[]): number {
   }
   const s = vadKopianTar(CASINO, o), summa = s.reduce((t, x) => t + x.bytes, 0);
   console.log(`En kopia${o.allt ? ' med --allt' : ''} tar ${storlek(summa)} i ${antal(s.reduce((t, x) => t + x.filer.length, 0))}:`);
-  for (const x of s) console.log(`  ${(x.plats.id === 'verktygens-eget' ? `.runtime/{${RUNTIME_DELAR.join(',')}}` : x.plats.mapp).padEnd(42)} ${storlek(x.bytes).padStart(9)}  ${antal(x.filer.length).padStart(10)}  ${x.plats.namn}`);
+  for (const x of s) console.log(`  ${(x.plats.id === 'verktygens-eget' ? `.runtime (${RUNTIME_DELAR.length} delar)` : x.plats.mapp).padEnd(42)} ${storlek(x.bytes).padStart(9)}  ${antal(x.filer.length).padStart(10)}  ${x.plats.namn}`);
   if (!o.livefilmen) console.log('Filmen av livebordet ingår inte (--livefilmen, bara på Jakobs ord). Nycklarna (.env) ingår aldrig.');
   console.log('Kopiera: node lagret/kopia.ts <mapp på en disk>   Ta hem: node lagret/kopia.ts --fran <mapp>');
   return 0;

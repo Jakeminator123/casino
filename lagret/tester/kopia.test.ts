@@ -1,5 +1,5 @@
 // Skyddar: hans data och regel 3 – kopian (lagret/kopia.ts) tar det som Git inte har och som inte går att göra om (proven,
-// personernas bilder, liggarna över betalda anrop), aldrig nycklarna, aldrig filmen av livebordet utan --livefilmen,
+// personernas bilder, liggarna över betalda anrop, loggarna över hans ord), aldrig nycklarna, aldrig filmen av livebordet utan --livefilmen,
 // aldrig det Git har, och aldrig lås eller mappar åt sidan i .runtime/; hem igen skriver den aldrig över en fil som finns,
 // och den vägrar en mapp i repot och en mapp som synkas till nätet.
 import test from 'node:test';
@@ -14,7 +14,7 @@ const sandbox = () => {
   const put = (rot: string, rel: string, text: string) => { const abs = path.join(rot, rel); mkdirSync(path.dirname(abs), {recursive: true}); writeFileSync(abs, text); };
   for (const [rel, text] of Object.entries({
     'domen/prov/ett-prov/film.mp4': 'film', 'personen/bilder/viktor/front.png': 'bild', '.runtime/runway-api/ledger.json': '{}',
-    '.runtime/runway-api/ledger.lock': 'lås', '.runtime/raderas/x/fil': 'åt sidan', '.runtime/tom-slask/cache.json': '{}',
+    '.runtime/extern-domare/liggare.jsonl': '{}', '.runtime/proof-notes.jsonl': '{}', '.runtime/runway-api/ledger.lock': 'lås', '.runtime/raderas/x/fil': 'åt sidan', '.runtime/tom-slask/cache.json': '{}',
     '.env': 'NYCKEL=hemlig', 'filmen/.env.local': 'NYCKEL=hemlig', 'live-bj/video/kalla.mp4': 'riktiga dealrar',
     'filmen/klipp/viktor-berg/plats4/a.mp4': 'klipp', 'scenen/media/rooms/rum.png': 'i git', 'scenen/media/rooms/ny.png': 'inte i git',
     'slask/dockan/arbete/x.png': 'arbete', 'personen/korningar/viktor/.env.local': 'NYCKEL=hemlig',
@@ -26,7 +26,7 @@ test('a copy takes what cannot be made again, and never the keys, the live film,
   const s = sandbox();
   try {
     const u = kopieraUt(s.disk, {}, s.repo, s.git);
-    assert.deepEqual(u.kopierade.sort(), ['.runtime/runway-api/ledger.json', 'domen/prov/ett-prov/film.mp4', 'personen/bilder/viktor/front.png', 'scenen/media/rooms/ny.png']);
+    assert.deepEqual(u.kopierade.sort(), ['.runtime/extern-domare/liggare.jsonl', '.runtime/proof-notes.jsonl', '.runtime/runway-api/ledger.json', 'domen/prov/ett-prov/film.mp4', 'personen/bilder/viktor/front.png', 'scenen/media/rooms/ny.png']);
     for (const inte of ['.env', 'filmen/.env.local', 'personen/korningar/viktor/.env.local','live-bj/video/kalla.mp4', 'scenen/media/rooms/rum.png', '.runtime/runway-api/ledger.lock', '.runtime/raderas/x/fil', '.runtime/tom-slask/cache.json', 'filmen/klipp/viktor-berg/plats4/a.mp4', 'slask/dockan/arbete/x.png'])
       assert.equal(existsSync(path.join(s.disk, inte)), false, inte);
     assert.deepEqual(kopieraUt(s.disk, {}, s.repo, s.git).kopierade, [], 'a second copy only takes what changed');
