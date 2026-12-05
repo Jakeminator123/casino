@@ -25,6 +25,8 @@ studion/
     spel-routes.ts     Spelet: ett blackjackbord i minnet (../spelmotorn/), stegets händelser ordnade till en väg genom
                        ankarena (../filmen/spelordnare.ts) och en persons klipp för vägen; GET och POST /api/spel
     film-routes.ts     Karta: en persons klipp per sekvens ur filmregistret, och hans val av förval och varianter
+    tackning-routes.ts Karta: hur mycket av spelet en dealer har på film, räknat nerifrån och upp (GET /api/tackning,
+                       /api/tackning/<person>/<kamera>; ../filmen/spelsteg.ts)
     spegla-routes.ts   Spegla: livefilmen strömmad där den ligger, bara på den här datorn; spegla-filma.ts gör om
                        dockans inspelningar, en i taget, och säger varför en föll
     slask.ts           var studions slask ligger (slask/studion)

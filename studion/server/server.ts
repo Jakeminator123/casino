@@ -136,6 +136,7 @@ export function studioServer(port:number,token:string=randomUUID()){
     catch(e){res.writeHead(422).end(JSON.stringify({error:(e as Error).message}));}return;
    }
    if(url.pathname==='/api/schema'){await (await import('./schema-routes.ts')).handleSchema(req,res,url);return;}
+   if(url.pathname==='/api/tackning'||url.pathname.startsWith('/api/tackning/')){await (await import('./tackning-routes.ts')).handleTackning(req,res,url);return;} // Karta (studion/server/tackning-routes.ts): how much of the game a dealer has on film, counted bottom-up from the clips (filmen/spelsteg.ts).
    if(url.pathname==='/api/spegla'||url.pathname.startsWith('/api/spegla/')){await (await import('./spegla-routes.ts')).handleSpegla(req,res,url,{host:`127.0.0.1:${port}`,filma:(await import('./spegla-filma.ts')).koa});return;} // Spegla (studion/server/spegla-routes.ts): Youtubefilmen streamed where it lies, the doll's recordings and the time of each frame, on this computer's server only.
    // Saved looks of the 3D scene for the studio's view Scenen (scenen/spara-utseende.ts, scenen/utseenden/<name>.json). Any
    // page of the lab reads them; Jakob's own are written and taken away from the studio's own pages only (fromStudio),

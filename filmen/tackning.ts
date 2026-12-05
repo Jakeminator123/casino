@@ -48,11 +48,11 @@
 //   Vilka som finns och vilka som saknas sägs, och vilka varje tagning går genom som mellanbilder. Det en tagning har på
 //   bordet i sin första eller sista bild läggs på ankarbilden ur dockans ruta, utan kostnad.
 // Läser bara. Lägger inga anrop.
-import {readFile, readdir} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {langd, sekvens, type Motion} from '../dockan/editor/rorelse.ts';
-import {PERSONDOCKOR} from '../dockan/kropp/persondockor.ts';
-import {egetAv, lasFilmregister, lasKatalog, type Ankarbild, type KlippNu, type Original} from '../lagret/filmregister.ts';
+import {lasFilmregister, lasKatalog, type Ankarbild, type KlippNu, type Original} from '../lagret/filmregister.ts';
+import {dockaFor, grundklassAv, kallaAv, kortI, kortankare, kortnod, lasDockrorelser, stegAv, stegAvKlipp, utanDocka, utanKalla, type Dockrorelse} from './spelsteg.ts';
 
 const BRUK = 'node filmen/tackning.ts <person> <kamera> [--fran-noll] [--alla] [--kort 5] [--upplosning 1080p] [--kort-kvar] [--kommandon] [--docka <docka>] [--filmankare A1,A1S,A1V,A2.3] [--sekunder 26] [--json]';
 const VARDEN = ['--sekunder', '--kort', '--docka', '--filmankare', '--upplosning'];
@@ -64,12 +64,10 @@ if (!person || !kamera) throw Error(BRUK);
 const rot = process.cwd(), reg = await lasFilmregister(person, kamera, rot), katalog = await lasKatalog(rot);
 const klipp = reg.rader.filter((r): r is KlippNu => r.slag === 'klipp'), original = reg.rader.filter((r): r is Original => r.slag === 'original'), bilder = reg.rader.filter((r): r is Ankarbild => r.slag === 'ankarbild');
 // (dockan: den klippen är gjorda efter, annars personens, annars grunddockan)
-const docka = flagga('--docka') ?? /^lyft-([a-z0-9]+)-/.exec(klipp.find(k => k.rorelse)?.rorelse ?? '')?.[1] ?? Object.entries(PERSONDOCKOR).find(([, d]) => d.person === person)?.[0] ?? 'grund';
+const docka = flagga('--docka') ?? dockaFor(person, klipp);
 
 // ---- grundklassen --------------------------------------------------------------------------------------------------
-const perKlass = new Map<string, number>(); for (const k of klipp) perKlass.set(k.klass ?? 'okänd', (perKlass.get(k.klass ?? 'okänd') ?? 0) + 1);
-const grundklass = [...perKlass].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'ingen', fps = [...new Set(original.map(o => o.fps))];
-const iGrund = klipp.filter(k => (k.klass ?? 'okänd') === grundklass && k.val !== 'bort');
+const {grundklass: klassen, iGrund, perKlass} = grundklassAv(klipp), grundklass = klassen ?? 'ingen', fps = [...new Set(original.map(o => o.fps))];
 // (--fran-noll: ingenting räknas som filmat, så att förslaget blir hela setet)
 const filmad = new Map<string, {aktuell: boolean}>(); if (!franNoll) for (const k of iGrund) if (k.rorelse) filmad.set(k.rorelse, {aktuell: (filmad.get(k.rorelse)?.aktuell ?? false) || k.aktuell});
 
@@ -90,47 +88,10 @@ const perAnrop = fullmakt.mandate?.askAbove ?? null, perDygn = fullmakt.mandate?
 const tak = sagtTak ?? Math.max(10, Math.min(28, prisPerSekund && perAnrop ? Math.floor(perAnrop / prisPerSekund) : 28));
 
 // ---- dockans rörelser ----------------------------------------------------------------------------------------------
-/**
- * borjar: noderna rörelsen kan börja i (fran är den första). bord: det rörelsen har på bordet utöver sitt kort (stapeln med
- * marker, korten som samlas in), eller null. lagger: kortplatsen rörelsen lägger ett kort på (P4.C3, D.C2), eller null.
- * tar: kortplatsen vars liggande kort rörelsen tar i (vändningen av dealerns dolda kort), eller null. bas: för en giv spelad
- * bara fram till kortet, givens hela rörelse.
- */
-type Rorelse = {namn: string; fran: string; borjar: string[]; till: string; sekunder: number; fps: number; slag: string[]; stadium: string; filmad: boolean; aktuell: boolean; bord: 'marker' | 'kortbunt' | null; lagger: string | null; tar: string | null; bas?: Rorelse};
-const mapp = path.join(rot, 'dockan/rorelser'), pre = `lyft-${docka}-`, utanDocka = (namn: string) => namn.replace(/^lyft-[a-z0-9]+-/, '');
-const slagAv = new Map<string, {id: string; stadium: string}[]>();
-const hela = JSON.parse(await readFile(path.join(rot, 'dockan/rorelsekatalog.json'), 'utf8')) as {rorelser: {id: string; stadium: string; lyfta?: string[]}[]};
-for (const r of hela.rorelser) for (const f of r.lyfta ?? []) slagAv.set(f, [...(slagAv.get(f) ?? []), {id: r.id, stadium: r.stadium}]);
-const kallaAv = (namn: string) => /(danilo|frasse)/.exec(namn)?.[1] ?? null;
-/**
- * Ankaret som nod, som dockans sekvens räknar det (dockan/editor/rorelse.ts ankaret, klippFor): handbytet och dealerns första
- * kort är ett per källa, och kortet hos en spelare ett per giv, eftersom vägen därifrån (svansen) och rättningen av kortet
- * börjar i en ruta ur just den given (kortnod).
- */
-const PER_KALLA = /^(?:A2M|A3DC1)$/;
-const kortnod = (ankare: string, giv: string) => `${ankare}@${utanDocka(giv)}`, utanKalla = (a: string) => a.replace(/[:@].*$/, '');
-/** Kortets ankare för en giv, ur filens namn (p4c2 är A3P4C2, eget-c3 är A3DC3), eller null. */
-const kortankare = (namn: string) => { const p = /(?:^|-)p([1-7])(?:c([1-7]))?-(?:danilo|frasse)/.exec(namn); if (p) return `A3P${p[1]}C${p[2] ?? 1}`; const d = /eget-c([2-7])-/.exec(namn); return d ? `A3DC${d[1]}` : null; };
-/** Per giv (namnet utan docka): kortets ankare och rutan där handen lämnar kortet, som svansarna och rättningen säger den. */
-const klippruta = new Map<string, {ankare: string; ruta: number}>();
-const rorelser: Rorelse[] = [], perNamn = new Map<string, Rorelse>();
-for (const fil of (await readdir(mapp)).filter(f => f.startsWith(pre) && f.endsWith('.json')).sort()) {
-  const namn = fil.slice(0, -5), m = JSON.parse(await readFile(path.join(mapp, fil), 'utf8')) as Partial<Motion>;
-  if (!m.ankare?.borjan || !m.ankare.slut || !(m.fps! > 0)) continue;
-  const kalla = m.made?.kalla?.dealer ?? m.doll ?? '', nod = (a: string) => PER_KALLA.test(a) ? `${a}:${kalla}` : a;
-  const svans = m.made?.svans, rattar = m.made?.moment?.id === 'RATTA' ? /(?:^|\/)([^/]+)\.json#(\d+)$/.exec(m.made.from ?? '') : null;
-  let borjar = [nod(m.ankare.borjan)], till = nod(m.ankare.slut);
-  if (svans) {
-    borjar = [...new Set([kortnod(m.ankare.borjan, svans.giv), kortnod(m.ankare.borjan, svans.bytet)])];
-    klippruta.set(utanDocka(svans.giv), {ankare: m.ankare.borjan, ruta: svans.ruta}); klippruta.set(utanDocka(svans.bytet), {ankare: m.ankare.borjan, ruta: svans.rutaIBytet});
-  } else if (rattar) { borjar = [kortnod(m.ankare.borjan, rattar[1])]; till = borjar[0]; klippruta.set(utanDocka(rattar[1]), {ankare: m.ankare.borjan, ruta: Number(rattar[2])}); }
-  const slag = slagAv.get(namn.replace(pre, 'lyft-grund-')) ?? [], rutor = m.frameCount ?? m.frames?.length ?? 0;
-  // (längden som sekvensen spelar den: en rörelse med n rutor är n − 1 steg, för skarvrutan delas med nästa)
-  const r: Rorelse = {namn, fran: borjar[0], borjar, till, sekunder: Math.max(0, rutor - 1) / m.fps!, fps: m.fps!, slag: slag.map(s => s.id), stadium: slag[0]?.stadium ?? 'utanför schemat',
-    filmad: filmad.has(namn), aktuell: filmad.get(namn)?.aktuell ?? false, bord: m.frames?.[0]?.bord?.[0]?.slag ?? null,
-    lagger: /^A3/.test(m.ankare.borjan) ? null : [m.to ?? []].flat()[0] ?? null, tar: m.made?.moment?.id === 'VAND-EGET' ? m.made.moment.plats ?? null : null};
-  rorelser.push(r); perNamn.set(namn, r);
-}
+/** Dockans rörelse (filmen/spelsteg.ts) med det personens klipp säger om den. bas: för en giv spelad bara fram till kortet, givens hela rörelse. */
+type Rorelse = Dockrorelse & {filmad: boolean; aktuell: boolean; bas?: Rorelse};
+const mapp = path.join(rot, 'dockan/rorelser'), {pre, klippruta, rorelser: dockans} = await lasDockrorelser(rot, docka);
+const rorelser: Rorelse[] = dockans.map(r => ({...r, filmad: filmad.has(r.namn), aktuell: filmad.get(r.namn)?.aktuell ?? false})), perNamn = new Map(rorelser.map(r => [r.namn, r]));
 if (!rorelser.length) throw Error(`Dockan ${docka} har inga rörelser i dockan/rorelser/.`);
 // En giv och handen hem ligger i samma fil; vägarna hem (svansarna) börjar vid kortet. Given spelad fram till kortet är därför
 // en väg till kortets nod: dockans sekvens lämnar given i rutan svansen säger. Den räknas inte som en rörelse för sig, bara
@@ -146,41 +107,11 @@ for (const [plats, v] of Object.entries(samling?.rader ?? {})) if (v?.kalla) kal
 const samlingens = (r: Rorelse) => { const k = kallaAv(r.namn); return !k || k === (kallaFor.get(kortankare(r.namn) ?? '') ?? samling?.standard?.kalla ?? null); };
 
 // ---- det spelet behöver ---------------------------------------------------------------------------------------------
-// Stegen spelets ordnare kan be om (filmen/spelordnare.ts): vilorna, vägarna mellan vila, sko och handbyte, varje kort till
-// sin plats och handen hem till skon därifrån, handen direkt till nästa kort i öppningsgiven, dealerns kort, vändningen,
-// pekningen, markerna och insamlingen. Ett steg är täckt när någon filmad rörelse går det, från vilken källa som helst; en
-// rörelse som bara är den andra källans sätt att göra ett täckt steg, eller som spelet aldrig ber om, är en variant: att
-// rätta till kortet, handen direkt hem till vilan, och handen direkt till nästa kort efter kort 3–7 eller från plats 7
-// (efter ett extra kort väntar spelet på spelaren, och efter plats 7 kommer dealern, så handen går till skon). För varje
-// steg som saknas helt väljs en rörelse: den som täcker flest saknade steg, sedan hans val (hansVal), sedan samlingens
-// källa, sedan den kortaste.
-const SPELETS = new Set(['VILA-GRUND', 'INSATS-VILA', 'BYT-VILA', 'SVEP', 'TILL-SKON', 'TILL-VILAN', 'SKON-TILL-BYTET', 'GIV-KORT-1', 'GIV-KORT-2', 'GIV-FRAN-BYTET', 'GIV-EGET', 'HEM-TILL-SKON', 'VAND-EGET', 'PEKA', 'MARKER-UT', 'MARKER-IN', 'KORT-IN']);
-/** Stegen en rörelse går, som nycklar: ankarena utan källa, och för ett steg i ett och samma ankare vad det är (pekningen på plats 4, dealerns kort 3). */
-function stegAv(r: Rorelse): string[] {
-  const direkt = r.slag.includes('HEM-TILL-BYTET') ? /-hem-till-bytet-p([1-6])(?:c([12]))?-(?:danilo|frasse)$/.exec(r.namn) : null;
-  if (direkt) return [`A3P${direkt[1]}C${direkt[2] ?? 1}>A2M`];
-  if (!r.slag.some(s => SPELETS.has(s))) return [];
-  const a = utanKalla(r.fran), b = utanKalla(r.till), k = kortankare(r.namn), plats = /-p([1-7])$/.exec(r.namn)?.[1];
-  if (a === b && !(k && !k.startsWith('A3D'))) return [`${a}>${b}|${r.slag.find(s => SPELETS.has(s))}${plats ? `|P${plats}` : ''}${k ? `|${k}` : ''}`];
-  if (k && a !== k && b !== k) return [`${a === 'A2.3' ? 'A2M' : a}>${k}`, `${k}>${b}`];
-  // (en svans: bara vägen hem till skon räknas till spelets steg)
-  return /^A3P/.test(a) && b !== 'A2.3' ? [] : [`${a}>${b}`];
-}
-// Täckta är stegen som klippen i grundklassen faktiskt går (deras skrivning), inte allt i rörelsen de är gjorda efter: ur en
-// giv, som hos dockan är kortet ut och handen hem i en fil, har filmen ofta bara kortet ut, följt av handen direkt till nästa
-// kort. Räknat per rörelsefil såg handen hem till skon filmad ut för kort där den aldrig är det (2026-12-03).
-const LOOPAR: [RegExp, string][] = [[/^VILA /, 'VILA-GRUND'], [/^INSATSER /, 'INSATS-VILA'], [/^SPELARENS TUR /, 'PEKA'], [/^AVSLUT P[1-7] ut /, 'MARKER-UT'], [/^AVSLUT P[1-7] in /, 'MARKER-IN'], [/^DEALERNS TUR /, 'VAND-EGET'], [/^GIV /, 'GIV-EGET']];
-function stegAvKlipp(k: KlippNu): string[] {
-  const a = /(\S+(?:>\S+)+)$/.exec(k.skrivs)?.[1].split('>') ?? [], ut: string[] = [];
-  for (let i = 0; i + 1 < a.length; i++) {
-    if (a[i] !== a[i + 1]) { ut.push(`${a[i]}>${a[i + 1]}`); continue; }
-    const slag = LOOPAR.find(([re]) => re.test(k.skrivs))?.[1], plats = /^(?:SPELARENS TUR|AVSLUT) P([1-7]) /.exec(k.skrivs)?.[1], lagger = egetAv(k).lagger[0];
-    if (slag) ut.push(`${a[i]}>${a[i]}|${slag}${plats ? `|P${plats}` : ''}${slag === 'GIV-EGET' && lagger ? `|A3DC${lagger.slice(-1)}` : ''}`);
-  }
-  return ut;
-}
-/** Kortet ett steg gäller (A3P4C6 är 6), eller 0: --kort tar bort stegen för högre kort. */
-const kortI = (steg: string) => Number(/A3(?:P[1-7]|D)C([1-7])/.exec(steg)?.[1] ?? 0);
+// Stegen spelets ordnare kan be om och stegen ett klipp går står i filmen/spelsteg.ts (stegAv, stegAvKlipp), som studions
+// Karta räknar täckningen ur. Ett steg är täckt när någon filmad rörelse går det, från vilken källa som helst; en rörelse som
+// bara är den andra källans sätt att göra ett täckt steg, eller som spelet aldrig ber om, är en variant. För varje steg som
+// saknas helt väljs en rörelse: den som täcker flest saknade steg, sedan hans val (hansVal), sedan samlingens källa, sedan
+// den kortaste. --kort tar bort stegen för högre kort.
 const tackta = new Set(franNoll ? [] : iGrund.flatMap(stegAvKlipp)), alla = new Set(rorelser.flatMap(stegAv).filter(s => kortI(s) <= hogstKort));
 const saknadeSteg = new Set([...alla].filter(s => !tackta.has(s))), behovs = new Set<Rorelse>();
 // Hans val där flera rörelser går samma steg (domen/DOMAR.md): turen visas med pekfingret (nr 313) och markerna lyfts och

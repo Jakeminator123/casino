@@ -21,6 +21,9 @@ filmen/
   vagvaljare.ts      vägväljaren: en väg genom ankarna och registrets rader in, klippen per steg och ett förslag ut: se nedan
   spelordnare.ts     spelets ordnare: spelmotorns händelser blir rop (GIV P4, DEALERNS TUR) och en väg genom ankarena: se nedan
   spelgranskning.ts  granskningen av nodträdet mot en persons klipp: node filmen/spelgranskning.ts viktor-berg plats4
+  spelsteg.ts        spelets steg och täckningen: stegen spelets ordnare kan be om, räknade ur dockans rörelser, och vilka
+                     av dem en persons klipp går, räknat nerifrån och upp (steg, rörelse i schemat, ankare, kortplats,
+                     stadium: helt, delvis eller saknas); setet planerar ur samma steg och studions Karta färgar efter dem
   tackning.ts        täckningen och setet: vilka steg spelet kan be om som en person har på film i grundklassen, vilka som
                      saknas helt, vad de betalda filmerna gick till (nya steg, upprepning, steg spelet inte ber om), och
                      tagningarna mellan filmankarena (A1, A1S, A1V, A2.3) som filmar det som saknas med så lite upprepning
