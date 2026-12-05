@@ -33,7 +33,9 @@ export const VILAN_KALLOR: Record<Kallnamn, {kortplats: string; lyft: string}> =
  * från och till de andelarna av vägen, i luften innan handen sätts ned (Frasses handflata är nedåt hela vägen hem; Danilos
  * hand syns inte i 14 av 30 rutor); öppnad som hem till skon (0,75–0,96) gick fingrarna upp till 36 mm i filten. Den öppnas
  * på minst `rutor` rutor, tidigare på vägen där vägen är kort: på vägarna hem från plats 6 och 7 (17–18 rutor) öppnades den
- * annars på sex rutor, och pekfingertoppen gick 30 mm på en ruta och darrade mer än dealerns (lyft-kolla.ts). `landar`:
+ * annars på sex rutor, och pekfingertoppen gick 30 mm på en ruta och darrade mer än dealerns (lyft-kolla.ts); men aldrig
+ * före ruta `tidigast`: öppnad medan tummen ännu lyfts ur kortet trycktes fingrarna mot filten, och handleden fick fart för
+ * tidigt (hem från plats 5 kort 2 ändrades steget 3,5 mm i svansens tredje ruta och 9,1 i den sjätte). `landar`:
  * handen sätts ned på minst så många rutor (annars SVANS.landar av vägen). `efter`: axlarna och huvudet går högst så många
  * rutor efter att handen är hemma (i lyften rör de sig 10 och 9 rutor efter, till lyftets slut). `armarIsar`: sedda uppifrån
  * håller sig armarna två underarmars tjocklek vid handleden och så många meter till isär: vänstern väntar vid skon tills
@@ -47,7 +49,7 @@ export const VILAN_KALLOR: Record<Kallnamn, {kortplats: string; lyft: string}> =
  * sig: hänger den ändå inte så långt under axeln räknas behovet om med armbågen en centimeter lägre, upp till
  * `armbageMarginal` meter, och först sedan dras handens takt ut (svansTillVilan).
  */
-export const VILAN_SVANS = {stilla: 0.1, skala: {minst: 0.5, mest: 1}, minst: 12, blicken: 4, ryck: {forst: 0.003, sedan: 0.008}, oppna: {fran: 0.35, till: 0.75, rutor: 10}, landar: 5, efter: 12, armarIsar: 0.02, handledMarginal: 2, blickByte: 2.5, armbageUnder: 0.04, armbageMarginal: 0.04, balenFart: 0.8, balenJamnas: 3};
+export const VILAN_SVANS = {stilla: 0.1, skala: {minst: 0.5, mest: 1}, minst: 12, blicken: 4, ryck: {forst: 0.003, sedan: 0.008}, oppna: {fran: 0.35, till: 0.75, rutor: 10, tidigast: 4}, landar: 5, efter: 12, armarIsar: 0.02, handledMarginal: 2, blickByte: 2.5, armbageUnder: 0.04, armbageMarginal: 0.04, balenFart: 0.8, balenJamnas: 3};
 
 /** Riktningen åt kroppen (−z) vinkelrätt mot vägens riktning `u` längs filten; dess längd är |u.x| (noll där vägen går rakt mot kroppen). */
 export const motKroppen = (u: Vec3): Vec3 => [u[2] * u[0], 0, -1 + u[2] * u[2]];

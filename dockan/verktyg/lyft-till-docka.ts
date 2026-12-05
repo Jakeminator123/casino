@@ -2341,7 +2341,7 @@ function svansTillVilan(o: {G: Frame[]; v: number; a1: Frame; hem: ReturnType<ty
     // (näven öppnas i luften medan handen sveper, som Frasses handflata som är nedåt hela vägen, och är platt innan handen sätts
     // ned: öppnades den de sista rutorna gick fingrarna upp till 36 mm i filten, och handen lyftes ur den och föll sedan 37 mm på
     // en ruta in i vilan, Frasses plats 4 kort 2)
-    const op = VILAN_SVANS.oppna, opTill = Math.min(op.till, 1 - land), opFran = Math.max(0, Math.min(op.fran, opTill - op.rutor / T)), oppnad = (u: number) => smooth((u - opFran) / (opTill - opFran));
+    const op = VILAN_SVANS.oppna, opTill = Math.min(op.till, 1 - land), opFran = Math.max(Math.min(op.fran, op.tidigast / T), Math.min(op.fran, opTill - op.rutor / T)), oppnad = (u: number) => smooth((u - opFran) / (opTill - opFran));
     // BÅLEN KOMMER HEM I TID så långt högerarmen behöver för att hänga under axeln (balensBehov, balensVag), annars i källans takt:
     // givens bål är vriden mot platsen så långt armen behövde för att nå kortet, och med bålen i källans mjuka takt stod armbågen
     // upp till 75 mm över axeln där handen gick tvärs framför bröstet (Danilos plats 1–3). Huvudet följer bålen. Axlarna går högst

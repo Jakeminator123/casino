@@ -625,12 +625,12 @@ function kortIn(o: Underlag, spar?:NonNullable<Kortkontakter['KORT-IN']>, hemrut
 
 // Avstånd från GLB-tummens verkliga ytterhud till översta kortets ovansida
 // i tolvsamlingen, i mm vid 30 Hz från 16 rutor före släpp. En positiv
-// rest sänker dynan. Personmodellernas gemensamma form har något tjockare hud. Grundens sista tolv mätta om 2026-12-03,
+// rest sänker dynan. Personmodellernas gemensamma form har något tjockare hud. Grundens sista tolv mätta om 2026-12-03 och personernas 2026-12-05 (medel av Camilas och Viktors),
 // efter att lyftet av insamlingen inte längre tar in händer som MediaPipe läst som den andra handen (live-bj/verktyg/lyft.py
 // own_hands). Tabellerna gäller handens storlek stor (dockan/bygge/bygg_docka.py HANDEN): en annan storlek mäts för sig.
 const tumhudForeSlapp = {
   grund: [0,-0.47,-1.03,-0.84,-0.63,-0.12,0.19,0.28,0.23,0.32,0.46,0.50,0.42,0.32,0.41,0.39],
-  person:[0,-0.61,-1.16,-1.01,-0.60,-0.22,0.02,0.05,0.09,0.30,0.31,0.39,0.39,0.39,0.39,0.38],
+  person:[0,-0.72,-1.01,-0.86,-0.78,-0.38,0.15,0.05,0.10,0.20,0.14,0.10,0.22,0.10,0.22,0.24],
 };
 
 function formaBartummen(frames: Ruta[], hudglapp?: readonly number[]) {

@@ -38,12 +38,12 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 
 ## Pågår och nästa steg
 
-- **Flytten till den stationära** (hemmet sedan 2026-12-05): allt utom proven är här och handens gren är införd; dess
-  sista steg (taggen `forslag/handen-egna-hander`) faller i tre tester. Proven kommer med USB; då flyttas dockfilmen och
-  tagningen bakom Viktors 18 original in i biblioteket, och registret prövas mot att peka in i ett prov.
-- **Handens storlekar** (ditt ord nr 351: män mellan 17,8 cm, kvinnor liten 16,6): greppen räknar i handens storlek,
-  men insamlingens tumme är mätt mot den stora handens hud; alla dockor, också Linhs, har stor tills den mäts per docka.
-  I insatsvilan vilar högern nu med böjd arm (provet `handen-ombyggd-20261203`). Därefter tas ankarbilder och givar om.
+- **Flytten till den stationära** (hemmet sedan 2026-12-05): allt är här utom filmen av livebordet, och Viktors utskurna
+  klipp är gjorda om (RunPod, 0,24 USD). Kvar: dockfilmen och tagningen bakom Viktors 18 original flyttas ur proven in i
+  biblioteket, och registret prövas mot att peka in i ett prov.
+- **Handens storlekar** (ditt ord nr 351: män mellan 17,8 cm, kvinnor liten 16,6; nr 407–408: högern ser bakvänd och
+  stor ut): alla dockor, också Linhs, har den stora tills insamlingens tumme är mätt per storlek. Insatsvilan har böjd
+  arm (provet `handen-ombyggd-20261203`). Därefter tas ankarbilder och givar om.
 - **Beställningskedjan** (ditt ord 2026-12-03) är byggd men ingen betald film är gjord med den: kortet borta ur dockans
   tagning vid nästa ankare, referensfilm i 24 bilder/s, ankarbilderna först ur biblioteket. Kvar: rundan har korten kvar.
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
