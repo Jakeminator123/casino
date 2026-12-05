@@ -45,7 +45,7 @@ const CASINO = path.resolve(import.meta.dirname, '..');
 export const BIBLIOTEK = 'filmen/bibliotek';
 const KATALOG = 'dockan/rorelsekatalog.json', RORELSER = 'dockan/rorelser';
 /** Hans anteckningar, som omdome numrerar (domen/verktyg/proof-notes-register.ts NOTES_FILE). */
-const ANTECKNINGAR = 'domen/anteckningar.json';
+export const ANTECKNINGAR = 'domen/anteckningar.json';
 /** En persons och en kameras namn: små bokstäver, siffror och bindestreck (viktor-berg, plats4). */
 const NAMN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Registrets fil för en person och en kamera, från repots rot. */

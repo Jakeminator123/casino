@@ -57,7 +57,7 @@ import {dockaFor, grundklassAv, kallaAv, kortI, kortankare, kortnod, lasDockrore
 const BRUK = 'node filmen/tackning.ts <person> <kamera> [--fran-noll] [--alla] [--kort 5] [--upplosning 1080p] [--kort-kvar] [--kommandon] [--docka <docka>] [--filmankare A1,A1S,A1V,A2.3] [--sekunder 26] [--json]';
 const VARDEN = ['--sekunder', '--kort', '--docka', '--filmankare', '--upplosning'];
 const arg = process.argv.slice(2), ord = arg.filter((a, i) => !a.startsWith('--') && !VARDEN.includes(arg[i - 1])), flagga = (n: string) => { const i = arg.indexOf(n); return i < 0 ? null : arg[i + 1] ?? null; };
-const [person, kamera] = ord, hogstKort = Number(flagga('--kort')) || 7, franNoll = arg.includes('--fran-noll'), somJson = arg.includes('--json'), kommandon = arg.includes('--kommandon'), kortKvar = arg.includes('--kort-kvar');
+const [person, kamera] = ord, hogstKort = Number(flagga('--kort')) || 7, sagtFranNoll = arg.includes('--fran-noll'), somJson = arg.includes('--json'), kommandon = arg.includes('--kommandon'), kortKvar = arg.includes('--kort-kvar');
 /** Ankarena en tagning får börja och sluta i: dockan står stilla där med tomt bord, och personen har (eller får) en ankarbild där. */
 const FILMANKARE = (flagga('--filmankare') ?? 'A1,A1S,A1V,A2.3').split(',').map(a => a.trim()).filter(Boolean);
 if (!person || !kamera) throw Error(BRUK);
@@ -67,14 +67,18 @@ const klipp = reg.rader.filter((r): r is KlippNu => r.slag === 'klipp'), origina
 const docka = flagga('--docka') ?? dockaFor(person, klipp);
 
 // ---- grundklassen --------------------------------------------------------------------------------------------------
-const {grundklass: klassen, iGrund, perKlass} = grundklassAv(klipp), grundklass = klassen ?? 'ingen', fps = [...new Set(original.map(o => o.fps))];
+// (ett klipp med hans Inte bra, på klippet eller på filmen det är skuret ur, räknas inte som film: setet tar om det)
+const {grundklass: klassen, iGrund, underkanda, perKlass} = grundklassAv(klipp, original), grundklass = klassen ?? 'ingen', fps = [...new Set(original.map(o => o.fps))];
+// En annan upplösning än grundklassens är en egen klass (en film av en annan klass är aldrig variant till ett klipp av en
+// annan, Jakob 2026-12-03): där är ingenting filmat, så setet räknas från noll.
+const [modell, klassHojd] = grundklass.includes(' · ') ? grundklass.split(' · ') : ['kling_4', '720p'], hojd = flagga('--upplosning') ?? klassHojd;
+const nyKlass = klipp.length > 0 && hojd !== klassHojd, franNoll = sagtFranNoll || nyKlass;
 // (--fran-noll: ingenting räknas som filmat, så att förslaget blir hela setet)
 const filmad = new Map<string, {aktuell: boolean}>(); if (!franNoll) for (const k of iGrund) if (k.rorelse) filmad.set(k.rorelse, {aktuell: (filmad.get(k.rorelse)?.aktuell ?? false) || k.aktuell});
 
 // ---- priset och taket per tagning -------------------------------------------------------------------------------------
 // Priset per sekund: pristabellens rad för grundklassen med dockans film som referens (filmen/fullmakt.json; Kling 4 i 720p
 // för en person utan filmer, --upplosning väljer en annan höjd), annars snittet för personens filmer efter dockan i registret.
-const [modell, klassHojd] = grundklass.includes(' · ') ? grundklass.split(' · ') : ['kling_4', '720p'], hojd = flagga('--upplosning') ?? klassHojd;
 const fullmakt = JSON.parse(await readFile(path.join(rot, 'filmen/fullmakt.json'), 'utf8')) as {mandate?: {askAbove?: number; perDayCredits?: number}; prices?: {model?: string; ratio?: string; withInputFilm?: {perSecond: number; perInputSecond: number}}[]};
 const prisrad = fullmakt.prices?.find(p => p.model === modell && p.ratio === `auto_${hojd}`)?.withInputFilm;
 const dockstyrda = original.filter(o => o.styrd !== 'ankarbilder'), sek = (o: Original) => { const egna = klipp.filter(k => k.original === o.id); return egna.length ? (Math.max(...egna.map(k => k.rutor[1])) + 1) / o.fps : 0; };
@@ -130,7 +134,7 @@ const baraLuckor = franNoll || !arg.includes('--alla');
 // Varje klipp i grundklassen, i registrets ordning, delat i sina steg: första filmen av ett steg spelet ber om, en variant
 // eller ett förval han har valt av ett steg som redan fanns, en upprepning, eller ett steg spelet inte ber om. Insamlingen
 // (registret delar den i bitar plats för plats, A4…) filmas med korten kvar och är en egen för varje bord: aldrig en upprepning.
-const betalt = {forsta: 0, valda: 0, upprepning: 0, utanfor: 0}, sedda = new Set<string>(), upprepat = new Map<string, {antal: number; sekunder: number}>(), utanfor = new Map<string, number>();
+const betalt = {forsta: 0, valda: 0, upprepning: 0, utanfor: 0, underkant: underkanda.reduce((sek, k) => sek + (k.rutor[1] - k.rutor[0]) / k.fps, 0)}, sedda = new Set<string>(), upprepat = new Map<string, {antal: number; sekunder: number}>(), utanfor = new Map<string, number>();
 const allman = (s: string) => s.replace(/P[1-7]/g, 'Pn').replace(/C[1-7]/g, 'Cm').replace(/\|.*$/, ''), iOrd = (s: string) => s.replaceAll('|', ' ');
 for (const k of iGrund) {
   const steg = stegAvKlipp(k).map(s => /A4/.test(s) ? 'A1>A1S' : s), del = (k.rutor[1] - k.rutor[0]) / k.fps / Math.max(1, steg.length);
@@ -316,7 +320,7 @@ const inspelning = (t: Tagning) => `node dockan/verktyg/titta.ts --docka ${docka
 const overGransen = perAnrop === null || prisPerSekund === null ? [] : tagningar.flatMap((t, i) => hela_(t) * prisPerSekund > perAnrop ? [i + 1] : []);
 const svar = {person, kamera, docka, franNoll, hogstKort, filmankare: FILMANKARE, tak, kortlager: !kortKvar, grundklass, fps, andraKlasser: [...perKlass].filter(([k]) => k !== grundklass), rorelser: rorelser.length, filmade: rorelser.filter(r => r.filmad).length, aktuella: rorelser.filter(r => r.aktuell).length,
   perSlag: [...perSlag].map(([id, p]) => ({id, ...p})),
-  betalt: {forsta: avrunda(betalt.forsta), valda: avrunda(betalt.valda), upprepning: avrunda(betalt.upprepning), utanfor: avrunda(betalt.utanfor),
+  betalt: {forsta: avrunda(betalt.forsta), valda: avrunda(betalt.valda), upprepning: avrunda(betalt.upprepning), utanfor: avrunda(betalt.utanfor), underkant: avrunda(betalt.underkant),
     upprepat: [...upprepat].sort((a, b) => b[1].sekunder - a[1].sekunder).map(([steg, u]) => ({steg, antal: u.antal, sekunder: avrunda(u.sekunder)})), utanforSpelet: [...utanfor].sort((a, b) => b[1] - a[1]).map(([steg, s]) => ({steg, sekunder: avrunda(s)}))},
   spelet: {steg: alla.size, saknas: [...saknadeSteg].sort(), rorelser: behovs.size},
   tagningar: tagningar.map((t, i) => ({nr: i + 1, ...t, betaldaSekunder: hela_(t), krediter: krediterFor([t]), forstaBild: {ankare: t.fran, palagt: palagt(t, 'forsta')}, sistaBild: {ankare: t.till, palagt: palagt(t, 'sista')}, inspelning: inspelning(t)})),
@@ -328,13 +332,13 @@ if (somJson) console.log(JSON.stringify(svar, null, 1));
 else {
   const s0 = (x: number) => `${Math.round(x)} s`, kort = (n: string) => n.replace(pre, ''), andel = (x: number, av: number) => `${Math.round(x / Math.max(1, av) * 100)} %`;
   console.log(`${person}, ${kamera}, dockan ${docka}. ${klipp.length ? `Grundklassen: ${grundklass}, ${fps.join(' och ')} bilder/s${svar.andraKlasser.length ? `; andra klasser: ${svar.andraKlasser.map(([k, n]) => `${k} (${n} klipp)`).join(', ')}` : '; inga klipp i någon annan klass'}.` : 'Inga klipp i registret.'}`);
-  if (franNoll) console.log(`Räknat från noll: ingenting räknas som filmat. Dockan har ${rorelser.length} rörelser, samma för varje docka.`);
+  if (franNoll) console.log(`Räknat från noll${nyKlass && !sagtFranNoll ? ` (klippen som finns är i ${grundklass}, och en film i ${hojd} är en egen klass)` : ''}: ingenting räknas som filmat. Dockan har ${rorelser.length} rörelser, samma för varje docka.`);
   else {
     console.log(`Dockan har ${rorelser.length} rörelser. Filmade i grundklassen: ${svar.filmade} (${svar.aktuella} efter rörelsens version i dag). Inte filmade: ${ofilmade.length}.\n`);
     console.log('PER RÖRELSE I SCHEMAT (filmade av alla):');
     for (const s of svar.perSlag.sort((a, b) => katalog.stadier.indexOf(a.stadium) - katalog.stadier.indexOf(b.stadium))) console.log(`  ${s.filmade === s.alla ? '✓' : s.filmade ? '·' : '✗'} ${s.stadium.padEnd(14)} ${s.id.padEnd(16)} ${String(s.filmade).padStart(3)} av ${String(s.alla).padStart(3)}${s.saknas.length ? `   saknas: ${s.saknas.slice(0, 6).join(', ')}${s.saknas.length > 6 ? ` … (${s.saknas.length})` : ''}` : ''}`);
     const hela = betalt.forsta + betalt.valda + betalt.upprepning + betalt.utanfor;
-    console.log(`\nDET BETALDA: ${s0(hela)} klipp i grundklassen. ${s0(betalt.forsta)} är första filmen av ett steg spelet ber om, ${s0(betalt.valda)} varianter och förval du har valt, ${s0(betalt.upprepning)} upprepar ett steg som redan fanns (${andel(betalt.upprepning, hela)}), ${s0(betalt.utanfor)} är steg spelet inte ber om (${andel(betalt.utanfor, hela)}).`);
+    console.log(`\nDET BETALDA: ${s0(hela)} klipp i grundklassen. ${s0(betalt.forsta)} är första filmen av ett steg spelet ber om, ${s0(betalt.valda)} varianter och förval du har valt, ${s0(betalt.upprepning)} upprepar ett steg som redan fanns (${andel(betalt.upprepning, hela)}), ${s0(betalt.utanfor)} är steg spelet inte ber om (${andel(betalt.utanfor, hela)}).${betalt.underkant ? ` Därtill ${s0(betalt.underkant)} klipp du har sagt Inte bra om: de räknas inte som film, och förslaget tar om dem.` : ''}`);
     if (svar.betalt.upprepat.length) console.log(`  Mest upprepat: ${svar.betalt.upprepat.slice(0, 6).map(u => `${iOrd(u.steg)} ${u.antal} gånger till (${s0(u.sekunder)})`).join(', ')}`);
     if (svar.betalt.utanforSpelet.length) console.log(`  Spelet ber inte om: ${svar.betalt.utanforSpelet.slice(0, 6).map(u => `${u.steg} (${s0(u.sekunder)})`).join(', ')}`);
   }

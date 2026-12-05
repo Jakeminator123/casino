@@ -23,8 +23,8 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 10. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
     bild, och Veo 3.1 Fast i två rader, med ljud 15 och utan 10.
 11. **Hyrd maskin (RunPod):** av, på och timtak (0,75 USD) sätter du i `filmen/fullmakt.json` (`runpod`). Får rutor ur
-    filmen av Danilo och Frasse skickas dit för mätningen? **Ur registret:** skarven beslut/10 till 11 ser fel ut, sju
-    sekvenser har bara tagningar ur insatsfilmen du sa Inte bra om, och anteckning 316 och 330 står inte på någon rad.
+    filmen av Danilo och Frasse skickas dit för mätningen? **Ur registret:** skarven beslut/10 till 11 ser fel ut, och
+    anteckning 316 och 330 står inte på någon rad. (Klippen ur insatsfilmen du sa Inte bra om räknas inte längre som film: setet tar om dem.)
 12. **Vercel:** kopian där visar den äldre dealern och tas ned på ditt ord. Ett namn står kvar i Git-historien.
 13. **Zip-paketen i proven** (633 MB som är kopior av det som ligger uppackat i samma prov): får de gå?
 14. **Kortet i Dockas sko:** frontkortet är editorns eget (rosaröd rygg med vitt rutmönster), i scenen atlasens röda.
@@ -42,18 +42,18 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 - **Flytten till den stationära** (hemmet sedan 2026-12-05): allt är här utom filmen av livebordet, och Viktors utskurna
   klipp är gjorda om (RunPod, 0,24 USD). Kvar: dockfilmen och tagningen bakom Viktors 18 original flyttas ur proven in i
   biblioteket, och registret prövas mot att peka in i ett prov.
-- **Handens storlekar** (ditt ord nr 351: män mellan 17,8 cm, kvinnor liten 16,6; nr 407–408: högern ser bakvänd och
-  stor ut): alla dockor, också Linhs, har den stora tills insamlingens tumme är mätt per storlek. Insatsvilan har böjd
-  arm (provet `handen-ombyggd-20261203`). Därefter tas ankarbilder och givar om.
-- **Setet** (`node filmen/tackning.ts <person> <kamera> --fran-noll --kort 5`; [METODEN](filmen/METODEN.md)): 217 s film utan kort 6 och 7, cirka 4 100
-  krediter i 720p och 6 150 i 1080p, och 14 ankarbilder (130). Korten är ett lager i tagningarna (ditt ord 2026-12-05), med ankarbilderna som mellanbilder.
-  Kvar: en kort tagning som prov, verktyget som gör anropen, väntan (A1V) in i vilan (A1), insamlingen plats för plats, och färgerna per dealer i Karta.
+- **Helheten** (ditt ord 2026-12-05: lös allt som en helhet, med en sanning per sak): en ordning för båda agenterna, och inget set
+  beställs före steg 4. **1. Trädet på ett ställe:** stegen spelet kan be om står i `filmen/spelsteg.ts`, som setet och Kartan läser;
+  läsaren av skrivningen, ankarena, kanterna och vägsökningen flyttas dit från nio ställen. **2. Grunddockans hand:** storleken mellan för
+  grund och män, liten för kvinnor (nr 351); insatsvilan och väntan får källans hand (i dag vilans platta hand vriden på filten: därför
+  stor, "bakvänd" och med knäckt handled, nr 407–408); handen vänder kortet i fler givar (nr 361–362). **3. Insamlingen om:** ett svep per
+  plats som tar korten som ligger där, alla platser, armarna i varandra, böjd arm mot lådan; och väntan (A1V) in i vilan (A1).
+  **4. Grunddockans set som prov för ditt öga,** utan kostnad, i två delar (givar och vilor; insamlingen). **5. Ljuset:** ett grundljus;
+  varje ankarbild och film mäts mot dockans ruta (Linhs ligger 3–5 % under, Viktors äldre ankarbilder 15–18 %). **6. Setets anrop**
+  ([METODEN](filmen/METODEN.md)): 217 s utan kort 6 och 7, cirka 4 100 krediter i 720p och 6 150 i 1080p; en kort provtagning, sedan Linh.
+  **7. Kartan:** dockvalet väljer dealern, och trädet färgas efter vad dealern har på film (grönt, gult, rött), nerifrån och upp.
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
   ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).
-- **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
-  det plant, i 6 av grunddockans 63 givar (kort 1 på plats 2–4, plats 5 kort 2, plats 3 kort 3 och 4). Plats 2 kort 2 och 3
-  föll 2026-12-03 när Danilos spegelvända hand efter landningen togs bort: där hoppar kortet 4 cm mot tummen när vändningen
-  börjar. Kvar: kortets läge i vändningen jämnt över rutorna, fler givar, och dealerns egna kort och vändningen.
 - **Filmer ur enbart ankarbilder** ger rätt början och slut men modellens egen väg emellan. Vilans sex varianter ligger
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
   (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland

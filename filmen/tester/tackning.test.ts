@@ -15,7 +15,7 @@ import {promisify} from 'node:util';
 const rot = path.resolve(import.meta.dirname, '../..');
 type Steg = {namn: string; slag: string; lagger: string | null};
 type Tagning = {nr: number; del: string; fran: string; till: string; steg: Steg[]; sekunder: number; betaldaSekunder: number; krediter: number | null; fel: string | null; nya: number; forstaBild: {ankare: string; palagt: string | null}; sistaBild: {ankare: string; palagt: string | null}; ankarpass: number; mellanbilder: {efterSteg: number; sekunder: number; ankare: string; vad: string}[]};
-type Svar = {docka: string; filmankare: string[]; tak: number; spelet: {steg: number; rorelser: number}; tagningar: Tagning[]; onadda: string[];
+type Svar = {docka: string; franNoll: boolean; filmankare: string[]; tak: number; spelet: {steg: number; rorelser: number}; tagningar: Tagning[]; onadda: string[];
   ankarbilder: {iFilmankare: {ankare: string; finns: string[]}[]; forGivar: {ankare: string}[]; saknas: string[]}; pris: {sekunder: number; krediter: number | null; krediterPerSekund: number | null; perAnropUtanJa: number | null; overGransen: number[]}};
 const setet = async (...arg: string[]) => JSON.parse((await promisify(execFile)(process.execPath, ['filmen/tackning.ts', ...arg, '--json'], {cwd: rot, maxBuffer: 1 << 26})).stdout) as Svar;
 /** Setet för en person som ingen har än, räknat en gång för alla testerna. */
@@ -75,6 +75,13 @@ test('the standard anchor images: one with an empty table in every film anchor, 
   assert.deepEqual(s.ankarbilder.forGivar.map(b => b.ankare).filter(a => a !== 'A2M'), ['A3P1C1', 'A3P2C1', 'A3P3C1', 'A3P4C1', 'A3P5C1', 'A3P6C1', 'A3P7C1', 'A3DC1']);
   assert.ok(s.ankarbilder.forGivar.some(b => b.ankare === 'A2M'), 'the hand change of each source in the set');
   assert.equal(s.ankarbilder.saknas.length, s.ankarbilder.iFilmankare.length + s.ankarbilder.forGivar.length, 'a new person has none of them');
+});
+
+test('another resolution than the clips there are is a class of its own: there nothing is filmed, and the whole set is proposed', async () => {
+  const [i720, i1080] = await Promise.all([setet('viktor-berg', 'plats4'), setet('viktor-berg', 'plats4', '--upplosning', '1080p')]);
+  assert.deepEqual([i720.franNoll, i1080.franNoll], [false, true]);
+  assert.equal(i1080.tagningar.reduce((n, t) => n + t.nya, 0), i1080.spelet.rorelser, 'every motion the game needs, not only the gaps of the 720p clips');
+  assert.ok(i720.tagningar.reduce((n, t) => n + t.nya, 0) < i1080.spelet.rorelser);
 });
 
 test('the gaps of a person with films (Viktor from camera 4): what is proposed holds together too', async () => {

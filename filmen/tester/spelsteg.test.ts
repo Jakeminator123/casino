@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import path from 'node:path';
 import {promisify} from 'node:util';
-import {lasTackning, SPELETS, stegAv, stegAvKlipp, stegOrd, tackningAv, type Dockrorelse} from '../spelsteg.ts';
+import {grundklassAv, lasTackning, SPELETS, stegAv, stegAvKlipp, stegOrd, tackningAv, type Dockrorelse} from '../spelsteg.ts';
 
 const rot = path.resolve(import.meta.dirname, '../..');
 const r = (namn: string, fran: string, till: string, slag: string[]): Dockrorelse => ({namn: `lyft-x-${namn}`, fran, borjar: [fran], till, sekunder: 1, fps: 30, slag, stadium: '', bord: null, lagger: null, tar: null});
@@ -52,6 +52,17 @@ test('the coverage is counted bottom-up: whole where every step has film, partly
   assert.deepEqual(t.filer['ratta-p4c2'], {finns: 0, av: 0, status: null, film: false}, 'what the game never asks for has no colour');
   assert.equal(tackningAv(docka, []).hela.status, 'saknas');
   assert.equal(tackningAv(docka, ['REDO A1>A2.3', 'GIV A2.3>A2M>A3P4C2>A2.3', 'SPELARENS TUR P4 A1V>A1V'].map(s => klipp(s))).hela.status, 'hel');
+});
+
+test('a clip with his Inte bra is no film: on the clip, or on the film it is cut from; one he chose himself still counts', () => {
+  const k = (id: string, extra: object = {}) => ({id, klass: 'kling_4 · 720p', original: 'film-1', bedomning: null, ...klipp('REDO A1>A2.3'), ...extra});
+  const rader = [k('a'), k('b', {bedomning: 'inte-bra'}), k('c', {original: 'insats'}), k('d', {original: 'insats', bedomning: 'bra'}), k('e', {original: 'insats', val: 'variant'}), k('f', {val: 'bort'}), k('g', {klass: 'kling_4 · 2160p'})];
+  const g = grundklassAv(rader as Parameters<typeof grundklassAv>[0], [{id: 'film-1', bedomning: null}, {id: 'insats', bedomning: 'inte-bra'}]);
+  assert.equal(g.grundklass, 'kling_4 · 720p');
+  assert.deepEqual([g.iGrund.map(x => (x as {id?: string}).id), g.underkanda.map(x => (x as {id?: string}).id)], [['a', 'd', 'e'], ['b', 'c']]);
+  const t = tackningAv(docka, [], [], [klipp('REDO A1>A2.3')]);
+  assert.deepEqual(t.steg.find(s => s.steg === 'A1>A2.3'), {steg: 'A1>A2.3', ord: 'Från vilan till skon', rorelser: ['TILL-SKON'], stadier: ['REDO'], ankare: ['A1', 'A2.3'], kortplats: null, spelarplats: null, klipp: 0, underkanda: 1});
+  assert.equal(t.rorelser['TILL-SKON'].status, 'saknas', 'what he said Inte bra about is to be filmed again');
 });
 
 test('the doll\'s own motions in the repo: a new person lacks every step, and the steps are those the set films', async () => {

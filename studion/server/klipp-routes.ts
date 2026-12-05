@@ -27,7 +27,7 @@ import {KLIPP_MAPP, KLIPP_ROOT} from './adresser.ts';
 import {KLIPP_NAMN, SPELLISTA, UTSKUREN, klippetsRad, lasSpellista, skarvar, vadKlippetVisar} from '../../scenen/spellista.ts';
 import {registered} from '../../personen/personer.ts';
 import {ankarenI, valjVag, type Grund} from '../../filmen/vagvaljare.ts';
-import type {Ankarbild, KlippNu, Original} from '../../lagret/filmregister.ts';
+import {ANTECKNINGAR, type Ankarbild, type KlippNu, type Original} from '../../lagret/filmregister.ts';
 
 /** A clip as the scene plays it. rad: the heads-up line's words; start: frames left out at its start (the join); gammal: made before today's motion; bort: he has chosen it away, so it is not played; fps: its own rate, where it is not the sequence's. */
 export type KlippDel = {src: string; rad: string; skrivs: string | null; start: number; finns: boolean; gammal: boolean; bort: boolean; fps?: number};
@@ -167,14 +167,15 @@ export async function registren(rot: string): Promise<{registren: {dealer: strin
 
 /**
  * The stamp of what a register's rows for the pad are read from: the register, the motion schema, the clips' folder (a file
- * made, renamed or removed there changes it) and every motion file the register names (whether a clip is made for today's
- * motion). The film register's reader takes a second or more over Viktor's 233 clips, mostly in the motion files; with the
+ * made, renamed or removed there changes it), every motion file the register names (whether a clip is made for today's
+ * motion) and his notes (a judgment that changes moves the automatic default: without them the pad and the game kept the
+ * old one until the server was restarted). The film register's reader takes a second or more over Viktor's 233 clips, mostly in the motion files; with the
  * stamp unchanged the pad's next question is answered from what was read.
  */
-async function stampel(rot: string, person: string, kamera: string): Promise<string> {
+export async function stampel(rot: string, person: string, kamera: string): Promise<string> {
   const register = path.join(rot, BIBLIOTEK, person, `${kamera}.json`), text = await readFile(register, 'utf8').catch(() => '');
   const rorelser = [...new Set([...text.matchAll(/"rorelse":\s*"(lyft-[a-z0-9-]+)"/g)].map(m => m[1]))].sort();
-  const filer = [register, path.join(rot, KATALOG), path.join(rot, KLIPP_ROOT, person, kamera), ...rorelser.map(r => path.join(rot, 'dockan/rorelser', `${r}.json`))];
+  const filer = [register, path.join(rot, KATALOG), path.join(rot, ANTECKNINGAR), path.join(rot, KLIPP_ROOT, person, kamera), ...rorelser.map(r => path.join(rot, 'dockan/rorelser', `${r}.json`))];
   return (await Promise.all(filer.map(f => stat(f).then(s => `${s.mtimeMs}:${s.size}`, () => '-')))).join(' ');
 }
 const LASTA = new Map<string, {stampel: string; varde: Promise<Last | {varfor: string}>}>();

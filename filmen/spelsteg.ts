@@ -4,7 +4,8 @@
 //
 // Täckningen räknas nerifrån och upp (Jakob 2026-12-05: "med bottom up logik klipp av respektive dealer kommer att
 // markeras som typ gul eller röd om vissa delar i Kartan/nodträdet inte finns"). Längst ned står steget: det har film
-// när ett klipp i personens grundklass, som inte är bortvalt, går det. Allt ovanför räknas ur stegen som hör dit, och
+// när ett klipp i personens grundklass går det, och klippet varken är bortvalt eller har hans Inte bra (på klippet eller
+// på filmen det är skuret ur; ett klipp han själv har valt som förval eller variant räknas ändå). Allt ovanför räknas ur stegen som hör dit, och
 // är helt (alla har film), delvis (något saknas) eller saknas (inget har film): en rörelsefil hos dockan, en rörelse i
 // schemat, ett ankare, en kortplats, en spelares plats, ett stadium och till sist hela spelet. Det spelet aldrig ber
 // om (varianterna) har inga steg och ingen färg.
@@ -15,7 +16,7 @@ import {readFile, readdir, stat} from 'node:fs/promises';
 import path from 'node:path';
 import type {Motion} from '../dockan/editor/rorelse.ts';
 import {PERSONDOCKOR} from '../dockan/kropp/persondockor.ts';
-import {allaFilmregister, egetAv, lasFilmregister, type Ankarbild, type KlippNu} from '../lagret/filmregister.ts';
+import {allaFilmregister, egetAv, lasFilmregister, type Ankarbild, type KlippNu, type OriginalNu} from '../lagret/filmregister.ts';
 
 // ---- dockans rörelser ----------------------------------------------------------------------------------------------
 /**
@@ -129,8 +130,9 @@ export type Andel = {finns: number; av: number; status: Tackt | null};
 /**
  * Ett steg spelet kan be om. rorelser och stadier: raderna i schemat och stadierna steget hör till. ankare: schemats ankare
  * steget rör (A3PnCm för ett kort hos en spelare). kortplats: P4.C2 eller D.C3. klipp: antalet klipp som går steget.
+ * underkanda: klippen som går steget men har hans Inte bra, och därför inte räknas som film.
  */
-export type Stegrad = {steg: string; ord: string; rorelser: string[]; stadier: string[]; ankare: string[]; kortplats: string | null; spelarplats: number | null; klipp: number};
+export type Stegrad = {steg: string; ord: string; rorelser: string[]; stadier: string[]; ankare: string[]; kortplats: string | null; spelarplats: number | null; klipp: number; underkanda: number};
 /**
  * filer: per rörelsefil hos dockan (namnet utan lyft-<docka>-), och film: om något klipp är gjort efter just den filen.
  * ankare.bilder: antalet ankarbilder personen har i ankaret.
@@ -155,8 +157,9 @@ function raderFor(steg: string, ids: readonly string[], stadier: ReadonlyMap<str
 }
 
 /** Täckningen ur det som är läst: dockans rörelser och personens klipp i grundklassen. Ren, så att den går att pröva utan filer. */
-export function tackningAv(d: Pick<Dockrorelser, 'rorelser' | 'stadier'>, klipp: readonly (Pick<KlippNu, 'skrivs' | 'korten' | 'fore' | 'efter'> & {rorelse?: string})[], bilder: readonly Pick<Ankarbild, 'ankare'>[] = []): Omit<Tackning, 'person' | 'kamera' | 'docka' | 'grundklass'> {
-  const gar = new Map<string, number>(); for (const k of klipp) for (const s of new Set(stegAvKlipp(k))) gar.set(s, (gar.get(s) ?? 0) + 1);
+export function tackningAv(d: Pick<Dockrorelser, 'rorelser' | 'stadier'>, klipp: readonly (Pick<KlippNu, 'skrivs' | 'korten' | 'fore' | 'efter'> & {rorelse?: string})[], bilder: readonly Pick<Ankarbild, 'ankare'>[] = [], underkanda: readonly (Pick<KlippNu, 'skrivs' | 'korten' | 'fore' | 'efter'> & {rorelse?: string})[] = []): Omit<Tackning, 'person' | 'kamera' | 'docka' | 'grundklass'> {
+  const raknade = (rader: typeof klipp) => { const n = new Map<string, number>(); for (const k of rader) for (const s of new Set(stegAvKlipp(k))) n.set(s, (n.get(s) ?? 0) + 1); return n; };
+  const gar = raknade(klipp), underkant = raknade(underkanda);
   const efter = new Set(klipp.map(k => k.rorelse).filter(Boolean));
   const rader = new Map<string, Set<string>>(), filer: Tackning['filer'] = {};
   for (const r of d.rorelser) {
@@ -167,7 +170,7 @@ export function tackningAv(d: Pick<Dockrorelser, 'rorelser' | 'stadier'>, klipp:
   const steg: Stegrad[] = [...rader].map(([s, ids]) => {
     const noder = [...s.split('|')[0].split('>'), ...s.split('|').slice(1).filter(m => m.startsWith('A3'))], kort = noder.find(n => n.startsWith('A3')) ?? null;
     const kortplats = kort ? `${kort.startsWith('A3D') ? 'D' : kort.slice(2, 4)}.${kort.slice(-2)}` : null, plats = /\|P([1-7])/.exec(s)?.[1] ?? (kortplats?.startsWith('P') ? kortplats[1] : null);
-    return {steg: s, ord: stegOrd(s), rorelser: [...ids].sort(), stadier: [...new Set([...ids].map(id => d.stadier.get(id)).filter((x): x is string => !!x))], ankare: [...new Set(noder.map(schemaankare))], kortplats, spelarplats: plats ? Number(plats) : null, klipp: gar.get(s) ?? 0};
+    return {steg: s, ord: stegOrd(s), rorelser: [...ids].sort(), stadier: [...new Set([...ids].map(id => d.stadier.get(id)).filter((x): x is string => !!x))], ankare: [...new Set(noder.map(schemaankare))], kortplats, spelarplats: plats ? Number(plats) : null, klipp: gar.get(s) ?? 0, underkanda: underkant.get(s) ?? 0};
   }).sort((x, y) => x.steg.localeCompare(y.steg, 'sv', {numeric: true}));
   const per = (nycklar: (s: Stegrad) => (string | number | null)[]) => {
     const tal = new Map<string, [number, number]>();
@@ -182,11 +185,17 @@ export function tackningAv(d: Pick<Dockrorelser, 'rorelser' | 'stadier'>, klipp:
 
 /** Personens docka: den klippen är gjorda efter, annars personens egen, annars grunddockan. */
 export const dockaFor = (person: string, klipp: readonly {rorelse?: string}[]) => /^lyft-([a-z0-9]+)-/.exec(klipp.find(k => k.rorelse)?.rorelse ?? '')?.[1] ?? Object.entries(PERSONDOCKOR).find(([, d]) => d.person === person)?.[0] ?? 'grund';
-/** Grundklassen: klassen de flesta av personens klipp har (modell och upplösning), och klippen i den som inte är bortvalda. */
-export function grundklassAv<T extends Pick<KlippNu, 'klass' | 'val'>>(klipp: readonly T[]): {grundklass: string | null; iGrund: T[]; perKlass: Map<string, number>} {
+/**
+ * Grundklassen: klassen de flesta av personens klipp har (modell och upplösning). iGrund: klippen i den som räknas som
+ * film: inte bortvalda och inte underkända. underkanda: klippen i klassen med hans Inte bra, på klippet eller, när klippet
+ * inte har någon egen bedömning, på filmen det är skuret ur (original); ett klipp han har valt som förval eller variant
+ * är hans val och räknas som film.
+ */
+export function grundklassAv<T extends Pick<KlippNu, 'klass' | 'val' | 'bedomning' | 'original'>>(klipp: readonly T[], original: readonly Pick<OriginalNu, 'id' | 'bedomning'>[] = []): {grundklass: string | null; iGrund: T[]; underkanda: T[]; perKlass: Map<string, number>} {
   const perKlass = new Map<string, number>(); for (const k of klipp) perKlass.set(k.klass ?? 'okänd', (perKlass.get(k.klass ?? 'okänd') ?? 0) + 1);
-  const grundklass = [...perKlass].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  return {grundklass, iGrund: klipp.filter(k => (k.klass ?? 'okänd') === grundklass && k.val !== 'bort'), perKlass};
+  const grundklass = [...perKlass].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null, filmens = new Map(original.map(o => [o.id, o.bedomning ?? null]));
+  const iKlassen = klipp.filter(k => (k.klass ?? 'okänd') === grundklass && k.val !== 'bort'), underkand = (k: T) => !k.val && (k.bedomning ?? filmens.get(k.original) ?? null) === 'inte-bra';
+  return {grundklass, iGrund: iKlassen.filter(k => !underkand(k)), underkanda: iKlassen.filter(underkand), perKlass};
 }
 
 /**
@@ -195,8 +204,8 @@ export function grundklassAv<T extends Pick<KlippNu, 'klass' | 'val'>>(klipp: re
  */
 export async function lasTackning(person: string, kamera: string | null, rot = process.cwd()): Promise<Tackning> {
   const rader = kamera === null ? [] : (await lasFilmregister(person, kamera, rot)).rader, klipp = rader.filter((r): r is KlippNu => r.slag === 'klipp');
-  const {grundklass, iGrund} = grundklassAv(klipp), docka = dockaFor(person, klipp);
-  return {person, kamera, docka, grundklass, ...tackningAv(await lasDockrorelser(rot, docka), iGrund, rader.filter((r): r is Ankarbild => r.slag === 'ankarbild'))};
+  const {grundklass, iGrund, underkanda} = grundklassAv(klipp, rader.filter((r): r is OriginalNu => r.slag === 'original')), docka = dockaFor(person, klipp);
+  return {person, kamera, docka, grundklass, ...tackningAv(await lasDockrorelser(rot, docka), iGrund, rader.filter((r): r is Ankarbild => r.slag === 'ankarbild'), underkanda)};
 }
 
 /** En dealer i listan: personen, dockan och kamerorna personen har ett filmregister från, med hur mycket av spelet som har film. */

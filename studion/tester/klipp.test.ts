@@ -15,7 +15,7 @@ import path from 'node:path';
 import {EFTERARBETEN, SKARNING} from '../../filmen/klipp.ts';
 import {klassAv} from '../../lagret/filmregister.ts';
 import {KLIPP_ROOT, handedOut, staticFile} from '../server/adresser.ts';
-import {MAX_ANKARE, dealerNamn, dealrar, klippraderna, registren, vagen} from '../server/klipp-routes.ts';
+import {MAX_ANKARE, dealerNamn, dealrar, klippraderna, registren, stampel, vagen} from '../server/klipp-routes.ts';
 import {studioServer} from '../server/server.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'klipp-')), outside = mkdtempSync(path.join(tmpdir(), 'klipp-utanfor-'));
@@ -181,6 +181,15 @@ test('the control pad\'s clips: the registers there are, and each clip with its 
   ]);
   for (const x of r.rader) if (x.utskuren) assert.equal(handedOut(x.utskuren.src), x.utskuren.src.slice(1), 'an address the server hands out');
   assert.ok('varfor' in await klippraderna(root, 'anna', 'plats4'), 'no register, no clips');
+});
+
+test('the pad reads the rows again when his notes change: a judgment moves the automatic default', async () => {
+  const fore = await stampel(root, 'viktor-berg', 'plats4');
+  assert.equal(await stampel(root, 'viktor-berg', 'plats4'), fore, 'nothing changed: the same stamp, and the rows are answered from what was read');
+  put(root, 'domen/anteckningar.json', JSON.stringify({notes: [{id: 1, choice: 'inte-bra', at: '2026-12-05T12:00:00Z'}]}));
+  assert.notEqual(await stampel(root, 'viktor-berg', 'plats4'), fore);
+  rmSync(path.join(root, 'domen/anteckningar.json'));
+  assert.equal(await stampel(root, 'viktor-berg', 'plats4'), fore);
 });
 
 test('the path chooser on the server: the parts that play the path as the scene plays a sequence, what he chose kept, and what is missing', async () => {
