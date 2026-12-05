@@ -34,7 +34,7 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
     naturligare ut, och visar något rum fortfarande för mycket golv eller tak?
 16. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
     gäster går förbi långt bak, bordet står stilla. Förval för den målade? En slinga på 10 s är förberedd (235 krediter).
-17. **Seten** (`filmen/tackning.ts --fran-noll`): ska kort 6 och 7 på en plats filmas (0,2 % av händerna, 18 % av setets pris), och ska väntan få en väg direkt till skon?
+17. **Seten** (`filmen/tackning.ts --fran-noll`): ska kort 6 och 7 på en plats filmas (0,2 % av händerna, 18 % av setets pris)? Och väntan (A1V) in i vilan (A1), ditt förslag: nu eller med nästa set?
 
 ## Pågår och nästa steg
 
