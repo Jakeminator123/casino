@@ -1310,10 +1310,11 @@ def sekvensens_rorelse():
             T = T or tider
             lagt = r['frames'][-1]['card']
             givar.append({'plats': int(kort_namn[1:]), 'rorelse': x, 'rutor': [off, off + len(r['frames']) - 1], 'tider': tider})
-    if len(givar) == 1:   # (en giv som klipps där handen lämnar kortet: händelserna efter klippet är dess sista ruta, där svansen tar vid)
+    if len(givar) == 1:   # (en giv som klipps där handen lämnar kortet: händelserna efter klippet sker i rutan efter dess sista, där
+        # svansen tar vid, så att givens sista ruta, A3PnC1, beskrivs med tummen på kortet (fas) som kortets läge säger)
         for k in egna_alla:
             if k in HANDELSER:
-                T.setdefault(k, givar[0]['rutor'][1])
+                T.setdefault(k, givar[0]['rutor'][1] + 1)
     flera = len(givar) > 1
     return {'om': f'{NAMN}s sekvens från vilan till vilan ({", ".join(namn)}) som en rörelse, satt ihop som editorn spelar den '
                   '(personen/ny_dealer.py --fran-vilan): made.times är givens händelser i sekvensens rutor, och kortet är det som delas ut.'
@@ -1361,6 +1362,9 @@ def filma_given():
     inspelad = spela_in()
     sand = spela_in(REF_FPS) if a.ankarklipp else None
     UT.mkdir(parents=True, exist_ok=True)
+    # (omgångens förra rutor gäller inte längre: stannar steget vid en ruträkning nedan ska steg 6 inte läsa gamla ankare mot den
+    # nya rörelsen)
+    (UT / 'dockans-rutor.json').unlink(missing_ok=True)
     # Omgången behåller rörelsen den är filmad efter: efterarbetet (steg 7) ritar kortet ur den, också när lyftet har
     # ändrats sedan dess (nionde vändan på händerna började medan fjärde omgångens film låg hos domaren, 2026-11-27).
     if a.fran_vilan:
@@ -1445,6 +1449,26 @@ def rutans_text(rorelse, t, sist, kamera):
             'kortet_syns': round(kanten_mot(rorelse['frames'][t]['card'], kamera), 2)}
 
 
+def dockans_marke(rorelser):
+    """Dockan som en omgång filmar den: modellens och de spelade rörelsefilernas sha256. Steg 5 skriver det i omgången
+    (dockans-rutor.json dockan), och steg 6 för sig prövar det, så att inga anrop skrivs med en referensfilm och ankarrutor av
+    en docka som sedan har byggts om (en annan hand, en rättad rörelse): bilderna i biblioteket jämförs mot omgångens rutor,
+    inte mot dockan i dag."""
+    filer = [MODELL, *(CASINO / 'dockan' / 'rorelser' / f'{r}.json' for r in rorelser)]
+    return {rel(f): filens_sha256(f) if f.is_file() else None for f in filer}
+
+
+def dockan_som_filmad(R):
+    """Stannar när dockan har ändrats sedan omgången filmades (dockans_marke). En omgång från före märket prövas inte."""
+    if 5 in KOR or not R.get('dockan'):
+        return
+    nu = dockans_marke([Path(f).stem for f in R['dockan'] if f != rel(MODELL)])
+    andrade = [f for f, m in R['dockan'].items() if nu.get(f) != m]
+    if andrade:
+        sys.exit(f'steg 6: dockan har ändrats sedan omgången i {rel(UT)} filmades ({", ".join(Path(f).name for f in andrade[:4])}'
+                 f'{" med flera" if len(andrade) > 4 else ""}): kör steg 5 igen (--steg 5-6), så att referensfilmen och ankarrutorna visar dockan som den är')
+
+
 def steg_film():
     kroppen_provad()
     rorelse, dockfilm, antal, kamera, _ = filma_given()
@@ -1460,7 +1484,7 @@ def steg_film():
               f'1728 x 972, ur dockfilmen {dockfilm.name} (personen/ny_dealer.py steg 5). Rutorna efter rörelsens egna händelser (made.times), '
               f'aldrig två där dockan står i samma ställning: {", ".join(map(str, valda))}. Texten säger vad dockan gör, ur händelserna, och var kortet är, ur '
               f'dockans egna tal (rörelsens card: höjden över filten, lutningen och sidan mot kameran).',
-        'giv': giv(), 'rutor': antal, 'fps': FPS, 'liv': None if a.utan_liv else LIV, 'tider': T, 'kortrygg': {'nyckel': 'gul', 'vanlig': 'röd'}, 'bilder': bilder}, ensure_ascii=False, indent=1), encoding='utf-8')
+        'giv': giv(), 'dockan': dockans_marke([giv()]), 'rutor': antal, 'fps': FPS, 'liv': None if a.utan_liv else LIV, 'tider': T, 'kortrygg': {'nyckel': 'gul', 'vanlig': 'röd'}, 'bilder': bilder}, ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'dockfilmen {rel(dockfilm)} ({antal} rutor), rutorna {valda}', flush=True)
 
 
@@ -1523,6 +1547,9 @@ def steg_anrop():
         kroppen_provad()
     p = json.loads(PFIL.read_text(encoding='utf-8'))
     rutor = json.loads((UT / 'dockans-rutor.json').read_text(encoding='utf-8'))
+    if rutor.get('lage') == 'ankarklipp':   # (innan något rörs: annars togs omgångens anrop bort och andra skrevs ur ankarrutorna)
+        sys.exit(f'steg 6: omgången i {rel(UT)} är gjord med --ankarklipp: kör steg 6 med --ankarklipp')
+    dockan_som_filmad(rutor)
     T, n, bilder = rutor['tider'], rutor['rutor'], rutor['bilder']
     utseende = p.get('utseende') or 'the same face, age, hair and clothes as in those images'
     A = i_mappen(UT, 'anrop')   # (på verklig plats i omgången: förra körningens anrop tas bort här)
@@ -1950,7 +1977,8 @@ def steg_film_ankare():
               + (' En enda film genom ankarbilderna, utan referensfilm (--bara-ankarbilder): stegen har ingen referensfilm.' if a.bara_ankarbilder else '')
               + (' En enda film med alla stadier (--en-film): hela sändfilmen är referensfilmen (en_film: filen, och hur många stilla rutor som '
                  'ligger före och efter), och stegen har ingen egen.' if hela else ''),
-        'giv': giv(), 'kalla': kallan_av(giv()), **({'kamera': a.kamera} if a.kamera != 'spel' else {}), **({'blick_i_vilan': blick} if blick else {}),
+        'giv': giv(), 'dockan': dockans_marke(rorelse['sekvens']['rorelser'] if a.fran_vilan else [giv()]),
+        'kalla': kallan_av(giv()), **({'kamera': a.kamera} if a.kamera != 'spel' else {}), **({'blick_i_vilan': blick} if blick else {}),
         'kortlager': True, 'liv': None if a.utan_liv else LIV, **({'sandfilm': {'fil': sandfilm.name, 'fps': REF_FPS, 'rutor': sand_rutor(antal)}} if sandfilm else {}),
         **({'sekvens': rorelse['sekvens']} if a.fran_vilan else {}), **({'fart': a.fart, 'rorelsens_rutor': n} if SAKTA != 1 else {}),
         **({'bara_ankarbilder': True} if a.bara_ankarbilder else {}), **({'en_film': hela} if hela else {}),
@@ -2089,6 +2117,7 @@ def steg_anrop_ankare():
     R = json.loads((UT / 'dockans-rutor.json').read_text(encoding='utf-8'))
     if R.get('lage') != 'ankarklipp':
         sys.exit('steg 6 --ankarklipp: omgångens rutor är inte gjorda med --ankarklipp (kör --steg 5 --ankarklipp först)')
+    dockan_som_filmad(R)
     if not R.get('kortlager') or any('bord' not in b for b in R['bilder']):
         sys.exit(f'steg 6 --ankarklipp: omgången i {rel(UT)} är filmad före kortregeln i tagningen och referensfilmen i {REF_FPS} bilder/s '
                  '(Jakob 2026-12-03): kör steg 5 igen (--steg 5-6), så att kortet försvinner i dockans film och ankarbilderna kan tas ur biblioteket')
@@ -2138,14 +2167,18 @@ def steg_anrop_ankare():
     a23, a2m, a3, a23k, a1, a1i, a1k = (av.get(x) for x in ('A2.3', 'A2M', 'A3', 'A2.3 med kortet', 'A1', 'A1 igen', 'A1 med kortet'))
     # Flera givar i en film (omgångens val när den filmades, --plats 4,6): givarnas platser i den ordning korten ges. Ankarbilderna
     # är första givens, och den sista är A1 med alla korten.
+    # En omgång med en enda giv säger platsen i sin kortbild (A3PnC1): utan det skrev steg 6 för sig texterna för förvalets plats 4.
     platser = [g['plats'] for g in R.get('sekvens', {}).get('givar', [])]
+    if len(platser) < 2:
+        m = re.match(r'A3P([1-7])C', (a3 or {}).get('schema', ''))
+        platser = [int(m.group(1))] if m else platser[:1]
     flera = len(platser) > 1
-    if flera and not PLATS_SAGD:   # (omgångens val när den filmades, inte kommandots förval)
+    if platser and not PLATS_SAGD:   # (omgångens val när den filmades, inte kommandots förval)
         PLATSER[:] = platser
         a.plats = platser[0]
     elif PLATS_SAGD and PLATSER != (platser or PLATSER[:1]):
-        sys.exit(f'steg 6: omgången är filmad med {"givar till plats " + ", ".join(map(str, platser)) if flera else "en giv"}, inte med --plats {",".join(map(str, PLATSER))}: '
-                 'kör steg 5 med de platserna först' + (f', eller steg 6 med --plats {",".join(map(str, platser))}' if flera else ''))
+        sys.exit(f'steg 6: omgången är filmad med {"givar till plats " + ", ".join(map(str, platser)) if flera else f"en giv till plats {platser[0]}" if platser else "en giv"}, inte med --plats {",".join(map(str, PLATSER))}: '
+                 'kör steg 5 med de platserna först' + (f', eller steg 6 med --plats {",".join(map(str, platser))}' if platser else ''))
     # Givens källa: omgångens när den filmades (dockans-rutor.json), inte kommandots nu.
     kalla = R.get('kalla') or kallan_av(R.get('giv')) or standardgiven()
     if a.kalla and a.kalla != kalla:

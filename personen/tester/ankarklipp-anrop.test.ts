@@ -209,6 +209,36 @@ test('a round filmed before the card rule in the take is not written: steg 5 is 
   } finally { t.done(); }
 });
 
+test('a round filmed of the doll as she was is not written once she is rebuilt, and a round of one deal says its own seat: steg 5 is run again', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
+  const t = sandbox();
+  try {
+    // (the round carries the doll it filmed: the model and the motions played, as steg 5 writes them)
+    const motions = ['lyft-vera-till-skon', 'lyft-vera-p4-danilo', 'lyft-vera-hem'].map(m => `dockan/rorelser/${m}.json`);
+    for (const m of motions) t.put(m, `{"om": "${m}"}`);
+    t.put('dockan/bygge/modeller/docka/standarddocka_vera.glb', 'modellen');
+    round(t, ROUND, {rest: true, one: 5});
+    const r = t.json(`${ROUND}/dockans-rutor.json`);
+    r.dockan = Object.fromEntries(['dockan/bygge/modeller/docka/standarddocka_vera.glb', ...motions].map(f => [f, sha(readFileSync(path.join(t.root, f)))]));
+    t.put(`${ROUND}/dockans-rutor.json`, JSON.stringify(r));
+    t.run();
+    // (without --ankarklipp nothing of the round is touched: its calls stay)
+    const before = readdirSync(path.join(t.root, ROUND, 'anrop')).sort();
+    const utan = spawnSync(PYTHON, ['-X', 'utf8', '-I', 'personen/ny_dealer.py', 'vera-holm', '--steg', '6', '--prov', PROV], {cwd: t.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000});
+    assert.notEqual(utan.status, 0);
+    assert.match(utan.stderr, /är gjord med --ankarklipp/);
+    assert.deepEqual(readdirSync(path.join(t.root, ROUND, 'anrop')).sort(), before);
+    // (another seat than the round's is refused, and said)
+    const plats = t.go('--plats', '6');
+    assert.notEqual(plats.status, 0);
+    assert.match(plats.stderr, /en giv till plats 4, inte med --plats 6/);
+    // (a motion built again after the round was filmed: the reference film and the anchor frames show another doll)
+    t.put(motions[1], '{"om": "en mindre hand"}');
+    const svar = t.go();
+    assert.notEqual(svar.status, 0);
+    assert.match(svar.stderr, /dockan har ändrats sedan omgången .* filmades \(lyft-vera-p4-danilo\.json\): kör steg 5 igen/);
+  } finally { t.done(); }
+});
+
 test('a round at half speed orders no anchor picture again: it takes them from the round at full speed, ordered or made', {skip: !hasCv && 'Python med OpenCV saknas (live-bj/python/.venv)'}, () => {
   const t = sandbox();
   try {

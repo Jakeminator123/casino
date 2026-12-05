@@ -119,6 +119,9 @@ Utan `--ankarklipp` görs en film mellan stillbilder utan referensfilm; det sät
   filten.
 - **Filmens rutor är klippens egna** (Kling 4 ger 24 bilder/s): inga upprepas och inga räknas fram. Säg vilken sorts
   ruta ett tal är; prov och granskare räknar i dockans rutor.
+- **En omgång gäller dockan den filmades av.** Steg 5 skriver modellens och de spelade rörelsernas märke i omgången
+  (`dockans-rutor.json`, `dockan`), och steg 6 för sig stannar när dockan har byggts om sedan dess: kör `--steg 5-6`. Steg 6
+  tar också platsen ur omgången, inte ur kommandots förval, och rör inte en omgång gjord med `--ankarklipp` utan flaggan.
 - **Dockans fel blir filmens.** Ett fel i rörelsen rättas i lyftet (`lyft-till-docka.ts`), och sedan görs en ny
   omgång med `--steg 4-6 --omgang <nästa>`. En ny omgång tar ankarbilderna ur en tidigare där dockans ruta är
   densamma, också när bilden där är beställd men inte gjord: `kostnad.json` säger då vilka anrop som läggs först
