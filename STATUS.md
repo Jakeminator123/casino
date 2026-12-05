@@ -105,7 +105,6 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
   handen (beslut/03, rutorna 22–26). De 19 insamlingsklippen görs inte förrän du har valt hur insamlingen ska se ut.
 - **Utskärningen** (version 4): manschettens svarta öppning blir halvgenomskinlig, en fingertopp på skons glaskant blir
   6–8 bildpunkter kortare, och håret har en ljus kant mot mörkt (troligen filmens eget motljus).
-- Fullmaktens dagstak räknas per dator: en annan dator med samma nyckel har sitt eget dygn.
 - Inte prövat: att dra med musen i en öppnad tagning (riktig webbläsare), och den hyrda maskinens klocka vid tidsgränsen (tystnadsvakten höll på en riktig maskin 2026-12-03).
 
 ## För agenterna
