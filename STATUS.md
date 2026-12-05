@@ -49,9 +49,9 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
   ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).
 - **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
-  det plant, i 4 av grunddockans 63 givar efter handbytet (plats 3, 4, 5 kort 2 och 7 kort 2). Med lyftet före 2026-12-03
-  var det 8 (också plats 2): lyftet tar inte längre in spegelvända händer, och då ryckte fingrarna där. Kvar: fler givar,
-  och dealerns egna kort och vändningen (samma fel).
+  det plant, i 6 av grunddockans 63 givar (kort 1 på plats 2–4, plats 5 kort 2, plats 3 kort 3 och 4). Plats 2 kort 2 och 3
+  föll 2026-12-03 när Danilos spegelvända hand efter landningen togs bort: där hoppar kortet 4 cm mot tummen när vändningen
+  börjar. Kvar: kortets läge i vändningen jämnt över rutorna, fler givar, och dealerns egna kort och vändningen.
 - **Filmer ur enbart ankarbilder** ger rätt början och slut men modellens egen väg emellan. Vilans sex varianter ligger
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
   (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland

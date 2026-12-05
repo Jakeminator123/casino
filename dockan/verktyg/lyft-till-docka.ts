@@ -1639,7 +1639,7 @@ function korGivar(doll: Doll, kallan: Kallan, ut = utDir, radkort: string[] = []
       lyftetsRuta: (k: number) => kalla.lyft.fran + (riktad ? riktad.kallRuta(k) : k)};
     const rad = korSvansar(underlag);
     svansar.push(rad); tillVilan.push({rad, o: underlag});
-    console.log(`${path.basename(medHela ? hela : andra)}: ${medHela ? N : n} rutor, ${id} ur ${path.basename(kalla.fil)} (${egen ? 'filmens egen' : `riktad om från ${kalla.egen}`}${riktad ? `, ${riktad.riktadOm.flyttMm} mm, vriden ${riktad.riktadOm.vridGrader}°, tiden ×${riktad.riktadOm.tid}` : ''}); bryggan från bytet ${H.K} rutor (${H.flyttMm} mm), vänstern till skon ${H.TL}; kortet ${l.franPlatsenMm} mm/${l.vinkelMotPlatsen}° från ${id}; handen vänder kortet: ${H.vandning.handen ? `ja, rutorna ${H.vandning.rutor.join("–")}` : "nej, givens egen vändning står kvar"} (finger i kortet ${H.vandning.fore.fel}→${H.vandning.efter.fel}, finger på ryggen ${H.vandning.fore.stod}→${H.vandning.efter.stod}, fritt i luften ${H.vandning.fore.fritt}→${H.vandning.efter.fritt})`);
+    console.log(`${path.basename(medHela ? hela : andra)}: ${medHela ? N : n} rutor, ${id} ur ${path.basename(kalla.fil)} (${egen ? 'filmens egen' : `riktad om från ${kalla.egen}`}${riktad ? `, ${riktad.riktadOm.flyttMm} mm, vriden ${riktad.riktadOm.vridGrader}°, tiden ×${riktad.riktadOm.tid}` : ''}); bryggan från bytet ${H.K} rutor (${H.flyttMm} mm), vänstern till skon ${H.TL}; kortet ${l.franPlatsenMm} mm/${l.vinkelMotPlatsen}° från ${id}; handen vänder kortet: ${H.vandning.handen ? `ja, rutorna ${H.vandning.rutor.join("–")}` : "nej, givens egen vändning står kvar"} (finger i kortet ${H.vandning.fore.fel}→${H.vandning.efter.fel}, finger på ryggen ${H.vandning.fore.stod}→${H.vandning.efter.stod}, fritt i luften ${H.vandning.fore.fritt}→${H.vandning.efter.fritt}, i filten ${H.vandning.fore.filten}→${H.vandning.efter.filten}, ryck ${H.vandning.fore.ryckVar.join("/")}→${H.vandning.efter.ryckVar.join("/")}, glider ${H.vandning.fore.glider}→${H.vandning.efter.glider})`);
     (medHela ? varianter : rader).push({kortplats: id, kalla: kallan.dealer, akta: egen, riktadFran: egen ? null : kalla.egen, flyttMm: riktad ? riktad.riktadOm.flyttMm : 0, hela: path.basename(hela, '.json'), bytet: path.basename(andra, '.json'), marke: markeKalla, lyft: kallFil, rutor: medHela ? N : n});
   }
   korVilan(doll, kallan, ut, tillVilan);
@@ -2341,7 +2341,7 @@ function svansTillVilan(o: {G: Frame[]; v: number; a1: Frame; hem: ReturnType<ty
     // (näven öppnas i luften medan handen sveper, som Frasses handflata som är nedåt hela vägen, och är platt innan handen sätts
     // ned: öppnades den de sista rutorna gick fingrarna upp till 36 mm i filten, och handen lyftes ur den och föll sedan 37 mm på
     // en ruta in i vilan, Frasses plats 4 kort 2)
-    const op = VILAN_SVANS.oppna, oppnad = (u: number) => smooth((u - op.fran) / (Math.min(op.till, 1 - land) - op.fran));
+    const op = VILAN_SVANS.oppna, opTill = Math.min(op.till, 1 - land), opFran = Math.max(0, Math.min(op.fran, opTill - op.rutor / T)), oppnad = (u: number) => smooth((u - opFran) / (opTill - opFran));
     // BÅLEN KOMMER HEM I TID så långt högerarmen behöver för att hänga under axeln (balensBehov, balensVag), annars i källans takt:
     // givens bål är vriden mot platsen så långt armen behövde för att nå kortet, och med bålen i källans mjuka takt stod armbågen
     // upp till 75 mm över axeln där handen gick tvärs framför bröstet (Danilos plats 1–3). Huvudet följer bålen. Axlarna går högst

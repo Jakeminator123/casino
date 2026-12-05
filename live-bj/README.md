@@ -157,9 +157,13 @@ det väntar på Jakobs ord (`../STATUS.md`), och spärren står kvar tills verkt
   **Kortet i handen** syns för `kort.py` bara i 23 % av rutorna mellan sko och bord.
 - **Handen som den andra handen:** där MediaPipe tar dealerns höger för hans vänster (eller tvärtom) är dess 3D-hand den
   andra handens, speglad i djupet: fingrarna böjs bakåt, och handflatan och handryggen byter plats. `lyft.py` tar inte in
-  en sådan hand (`own_hand`: inte en vars fingrar böjs bakåt, och inte en MediaPipe kallar den andra handen utan att
-  fingrarna tydligt böjs mot handflatan); rutan har då ingen hand, som där ingen hittades. 2026-12-03 gällde det 644 av
-  omkring 11 000 lyfta händer, flest i Frasses insatsvila (högern i 334 av 482 rutor). Handens punkter i bilden används som förut.
+  en sådan hand (`own_hands`): inte en som MediaPipe kallar den andra handen utan att fingrarna tydligt böjs mot
+  handflatan, och inte en som den kallar rätt men vars fingrar böjs längre bakåt än en hand kan (15 % av handens längd)
+  eller bakåt mellan händer som böjs tydligt mot handflatan. En platt hand som lägger kortet, med fingrarna lite bakåt, är
+  dealerns egen och tas in. I stället ritas handen rakt mellan de goda händerna omkring, på sin egen handled
+  (`fill_left_out`, högst 10 rutor mellan dem); över en längre lucka står rutan utan hand. 2026-12-03 gällde det omkring
+  600 av omkring 11 000 lyfta händer: omkring 350 ritade emellan och 230 i långa luckor, flest i Frasses insatsvila.
+  Handens punkter i bilden används som förut.
 - **Fingrarna:** handen är 40–55 bildpunkter; måtten säger att greppet lever, inte ledernas vinklar. Höften, midjan och
   armens delar är dolda. Bålens avstånd bakom kanten är skattat (0,07 och 0,16 m), och bålens lutning framåt syns inte
   i lyften.

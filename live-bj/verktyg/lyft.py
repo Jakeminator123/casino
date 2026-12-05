@@ -135,6 +135,8 @@ def lift_arm(cam, shoulder, elbow_px, wrist_px, upper, fore, edge, nearer, held,
 
 OWN_WORD = {'R': 'Right', 'L': 'Left'}   # what MediaPipe names the dealer's right and left hand in the live film (said, verktyg/mat.py)
 CURL = 0.08   # the fingertips this share of the hand's length (wrist to middle knuckle) to the palm's side of the knuckles, or more
+BACK = 0.15   # and this share behind them: further back than a real hand bends (a flat hand laying a card bends to about -0.14)
+JUMP = 0.25   # a hand that bends backward this much more than the hands found two frames around it has turned over, not bent
 
 
 def curl(world, side):
@@ -149,20 +151,62 @@ def curl(world, side):
     return float(np.dot(n, p[[8, 12, 16, 20]].mean(axis=0) - p[[5, 9, 13, 17]].mean(axis=0)) / length)
 
 
-def own_hand(hand, side):
-    """The hand MediaPipe found at the arm's wrist, as a 3D hand of that arm, or None. MediaPipe names each hand it finds,
-    and where it takes the dealer's right for his left (or the other way) its 3D hand is the other hand's: the picture's
-    points are right, but the depth is mirrored, so the fingers bend backward and the palm and the back of the hand change
-    places (2026-12-03: 644 of about 11 000 lifted hands, most of them Frasse's right in the rest while the bets are laid). Such a hand is left out of the lift (as
-    where no hand was found, and the doll's hand is drawn from the frames around it): one whose fingers bend backward,
-    whatever MediaPipe named it, and one MediaPipe names as the other hand unless its fingers clearly bend toward the palm.
+def own_hands(found, side):
+    """Per frame the hand MediaPipe found at the arm's wrist, as a 3D hand of that arm, or None. MediaPipe names each hand
+    it finds, and where it takes the dealer's right for his left (or the other way) its 3D hand is the other hand's: the
+    picture's points are right, but the depth is mirrored, so the fingers bend backward and the palm and the back of the
+    hand change places (2026-12-03: most of them Frasse's right in the rest while the bets are laid). Such a hand is left
+    out of the lift (and drawn from the good hands around it, fill_left_out): one MediaPipe names as the other hand unless
+    its fingers clearly bend toward the palm (CURL), and one it names right whose fingers bend further back than a hand
+    can (BACK) or bend backward where the hands around it bend clearly more toward the palm (JUMP: a mirror image between
+    real hands). A flat hand that lays the card on the felt, its fingers a little back, is the dealer's own and is kept.
     The hand's points in the picture are kept for everything else (the fingertips at the shoe and the card)."""
-    if not hand:
-        return None
-    c = curl(hand['world'], side)
-    if c < -CURL or (hand.get('said', OWN_WORD[side]) != OWN_WORD[side] and c <= CURL):
-        return None
-    return hand
+    c = [curl(h['world'], side) if h else None for h in found]
+    out = []
+    for k, hand in enumerate(found):
+        if not hand:
+            out.append(None)
+            continue
+        if hand.get('said', OWN_WORD[side]) != OWN_WORD[side]:
+            own = c[k] > CURL
+        else:
+            around = [c[j] for j in (k - 2, k - 1, k + 1, k + 2) if 0 <= j < len(c) and c[j] is not None]
+            own = c[k] >= -BACK and not (c[k] < -CURL and around and float(np.median(around)) - c[k] > JUMP)
+        out.append(hand if own else None)
+    return out
+
+
+FILL_GAP = 10   # frames: the longest stretch between two good hands that a left-out hand is drawn across
+
+
+def fill_left_out(out, left_out):
+    """A hand left out (own_hands) is drawn from the good hands around it, so that the motion keeps its frames there: on
+    its own wrist, each point's step from the wrist drawn straight between the nearest good hands before and after, or
+    held from the one good hand where the piece begins or ends, when they are at most FILL_GAP frames apart. Such a hand
+    says so (filled). Over a longer gap it stays out, and the count is said. A hand that was not found is not drawn."""
+    n, filled, long_gap = len(out), 0, 0
+    for side in 'LR':
+        good = [k for k in range(n) if out[k][side]['p'] is not None and not left_out[side][k]]
+        step = lambda g: np.asarray(out[g][side]['p'], float) - np.asarray(out[g][side]['w'], float)
+        for k in range(n):
+            if not left_out[side][k]:
+                continue
+            before = max((g for g in good if g < k), default=None)
+            after = min((g for g in good if g > k), default=None)
+            near = [g for g in (before, after) if g is not None and abs(g - k) <= FILL_GAP]
+            if before is not None and after is not None and after - before - 1 <= FILL_GAP:
+                t = (k - before) / (after - before)
+                offsets = (1 - t) * step(before) + t * step(after)
+            elif len(near) == 1 and (before is None or after is None):
+                offsets = step(near[0])
+            else:
+                long_gap += 1
+                continue
+            out[k][side]['p'] = np.asarray(out[k][side]['w'], float) + offsets
+            out[k][side]['filled'] = True
+            filled += 1
+    if filled or long_gap:
+        print(f'  hands left out (own_hands): {filled} drawn from the good hands around them, {long_gap} in gaps longer than {FILL_GAP} frames left out')
 
 
 def hand_points(cam, world, wrist):
@@ -256,11 +300,14 @@ def lift(cam, raw, a, b, trunk_away, upper, fore, edge, rest_head=(0.0, 0.0), he
             nearer, trust = with_sam(nearer, [r[side] if r else None for r in read])
         elbow, wrist = lift_arm(cam, shoulder, pose[:, e], pose[:, w], upper, fore, edge, nearer, held[side], trust)
         arms[side] = (shoulder, elbow, wrist)
+    left_out = {'L': [False] * len(frames), 'R': [False] * len(frames)}
+    own = {side: own_hands([f['hands'].get(side) for f in frames], side) for side in 'LR'}
     for k, f in enumerate(frames):
         for side in 'LR':
             shoulder, elbow, wrist = arms[side]
             found = f['hands'].get(side)
-            hand = own_hand(found, side)
+            hand = own[side][k]
+            left_out[side][k] = bool(found) and hand is None
             out[k][side] = {'s': shoulder[k], 'e': elbow[k], 'w': wrist[k], 'p': hand_points(cam, hand['world'], wrist[k]) if hand else None, 'seen': bool(found)}
         eyes = np.mean([f['face']['points'][key] for key in ('eyeR_out', 'eyeR_in', 'eyeL_in', 'eyeL_out')], axis=0) if f['face'] else np.mean([pose[k, 2], pose[k, 5]], axis=0)
         on_wall = cam.wall(np.array([eyes]), trunk_away - 0.02)[0]
@@ -279,6 +326,7 @@ def lift(cam, raw, a, b, trunk_away, upper, fore, edge, rest_head=(0.0, 0.0), he
             reach = head[2] / -d[2] if d[2] < -0.05 else np.linalg.norm(to_camera)
             look = head + d * min(reach, 2.5)
         out[k]['g'] = look
+    fill_left_out(out, left_out)
     return out
 
 
