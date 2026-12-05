@@ -7,11 +7,13 @@ kartan och kör raderingen (`../studion/server/lager-routes.ts`).
 lagret/
   karta.ts        kartan: varje ställe där något lagras, vad Git har, vilka register som pekar på det och vem som läser det
   radera.ts       raderingen, för hans klick i studion och för en agent
+  kopia.ts        kopian av det som inte ligger i Git och inte går att göra om, till en disk och hem igen
   set-aside.ts    raderingens steg åt sidan, så att ett fel aldrig lämnar något halvt
   write-lock.ts   låset mellan processerna, som alla register skrivs under
   may-leave.ts    vad som får lämna datorn till en tjänst på nätet: prövat på filens verkliga plats på disken
   filmregister.ts filmregistret (../filmen/bibliotek/): formen, läsaren, prövningen mot rörelseschemat och skrivaren
   tester/         lager.test.ts (kartan mot .gitignore, raderingens spärrar), write-lock.test.ts, may-leave.test.ts,
+                  kopia.test.ts (vad kopian tar och aldrig tar, hem utan att skriva över),
                   filmregister.test.ts (formen, registren mot dagens schema, aktuell, skrivaren, det automatiska förvalet)
 ```
 
@@ -22,6 +24,13 @@ Kommandona körs från repots rot.
 | `node lagret/karta.ts` | storlek per ställe och slag, vad inget pekar på, och vad registren (scenens rum och material) pekar på som saknas (`--json` ger samma som data) |
 | `node lagret/radera.ts <sak>` | frågan: vad som raderas, följden i hans ord, och om den kräver ett andra klick |
 | `node lagret/radera.ts <sak> --ja --vem <namn>` | raderar från disken, för gott |
+| `node lagret/kopia.ts` | vad en kopia tar: varje ställe Git inte har och som inte går att göra om (proven, personernas bilder och körningar, liggarna över betalda anrop, det som väntar på honom), utan det Git har |
+| `node lagret/kopia.ts <mapp> [--allt]` | kopierar dit, en disk och aldrig en mapp som synkas till nätet; det som redan ligger där hoppas över och inget där tas bort. `--allt` tar också klippen, dockans inspelningar och plattorna |
+| `node lagret/kopia.ts --fran <mapp>` | tar hem en kopia: det som saknas läggs in, en fil som finns och skiljer sig lämnas och sägs |
+
+Nycklarna (`.env*`) följer aldrig med en kopia, och filmen av livebordet bara med `--livefilmen` på hans ord. Den
+stationära datorn är hemmet (rotens `AGENTS.md`): en kopia därifrån till en disk är säkerhetskopian, och en ny dator
+tar hem en kopia innan den börjar.
 
 - **Det som används och är bra ligger i Git, också media:** modellerna och det bordet byggs av
   (`dockan/bygge/modeller/`), scenens media (`scenen/media/`), filmens plattor, och Runways betalda original och

@@ -2,8 +2,7 @@
 
 Läget just nu, på en sida. **Högst 120 rader:** kontrollen före push stoppar en längre. Den som lägger till en rad tar
 bort en som inte längre gäller. Här står bara det som väntar, pågår eller är trasigt. Det som är gjort står i Git
-(`git log`), hur något fungerar står i mappens README, och hans ord om hur det ska se ut i `domen/DOMAR.md`. Den långa
-statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
+(`git log`), hur något fungerar står i mappens README, och hans ord om hur det ska se ut i `domen/DOMAR.md`.
 
 ## Väntar på dig
 
@@ -19,7 +18,8 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 7. **Klippen i Karta:** tre sekvenser fick ett osäkert förval (märkta i Klippen), och i 13 klipp är filmen mycket
    längre än dockans rörelse. Vad ska gälla för dem? (Registrets andra fynd står under 11.)
 8. **Tre Grok-granskningar i Cursor Cloud** som du beställde: uppladdningen väntar på filåtkomst i Chrome. Ska de strykas?
-9. **Filmen av livebordet finns på en enda disk.** En kopia på en yttre disk görs på ditt ord (den får inte ut på nätet).
+9. **Filmen av livebordet finns på en enda disk.** På ditt ord följer den med kopian till en yttre disk eller hit:
+   `node lagret/kopia.ts <disk> --livefilmen` (aldrig till en mapp som synkas till nätet).
 10. **Två tal i pristabellen** (`filmen/fullmakt.json`, bara du ändrar dem): Gemini Omni som 7 och 10 per s plus 1 per
     bild, och Veo 3.1 Fast i två rader, med ljud 15 och utan 10.
 11. **Hyrd maskin (RunPod):** av, på och timtak (0,75 USD) sätter du i `filmen/fullmakt.json` (`runpod`). Får rutor ur
@@ -37,6 +37,9 @@ statusen från 2026-12-02 finns kvar i Git: `git show 0ec3cfe5:STATUS.md`.
 
 ## Pågår och nästa steg
 
+- **Flytten till den stationära** (hemmet sedan 2026-12-05): proven, personernas bilder och körningar, liggaren och
+  nycklarna finns bara på den bärbara. När de är här flyttas dockfilmen och tagningen bakom Viktors 18 original ur
+  proven in i biblioteket, och registret prövas mot att peka in i ett prov.
 - **Handen och insatsvilan** (ditt ord nr 351): grunddockan och män får mellan (17,8 cm), kvinnor liten (16,6), i ett
   ombygge med handfelen under Kända brister och insatsvilan (A1S). Sedan byggs alla dockor om, också Linhs (din Bra,
   nr 403–406), och först därefter tas ankarbilder och givar om.

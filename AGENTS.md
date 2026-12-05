@@ -51,7 +51,7 @@ Ett ord har en betydelse, i kod, data, filnamn och svar.
 | `filmen/` | Metoden för en film (`METODEN.md`), det betalda anropet till Runway (`runway-api.ts`), liggaren, fullmakten (`fullmakt.json`), filmbiblioteket (`bibliotek/`: Runways original, ankarbilderna och filmregistret per person och kamera, i Git), skärningen av klipp ur dem (`klipp.ts`, till `klipp/`, utanför Git) och efterarbetet (`efterarbete/`). |
 | `domen/` | `DOMAR.md` (hur han vill att det ska se ut), proven (`prov/`), hans anteckningar, Beslut och domarens verktyg. |
 | `spelmotorn/` | Blackjackspelets regler, sko och saldo: Scoutgamings regelkärna (Renders `croupier-v3`), fristående, läser inget annat i repot. Studions flik Spelet spelar med den; `filmen/spelordnare.ts` gör dess händelser till steg genom ankarena. |
-| `lagret/` | Kartan över det som lagras utanför Git (`karta.ts`), det enda sättet att radera (`radera.ts`), och filmregistrets form, läsare och skrivare (`filmregister.ts`). |
+| `lagret/` | Kartan över det som lagras utanför Git (`karta.ts`), det enda sättet att radera (`radera.ts`), kopian till en disk och hem (`kopia.ts`), och filmregistrets form, läsare och skrivare (`filmregister.ts`). |
 | `live-bj/` | Mätningen av källorna ur filmen, och Python-miljön (`python/`). Bara talen (`data/`) och verktygen går in i Git. |
 
 Varje mapp har en README; en mapps egen `AGENTS.md` har bara det som gäller där (`studion/`: servern och bygget,
@@ -108,7 +108,10 @@ Bara de här är regler. Allt annat i repot är arbetssätt och får ändras nä
   (`filmen/bibliotek/<person>/<kamera>/`, med registret bredvid). En mapp öppnas för media med en rad sist i
   `.gitignore` (`!/<mapp>/**`, högst 50 MB per fil), aldrig `live-bj/` eller `private/`. Utanför Git ligger det som går
   att göra om (dockans inspelningar, klippen som skärs ur originalen) och det som väntar på hans ord (proven). Det köpta
-  kortspelspaketet går aldrig in.
+  kortspelspaketet går aldrig in. Ett register i Git pekar aldrig in i ett prov eller slasken.
+- **Den stationära datorn är hemmet** (Jakob 2026-12-05): det som ligger utanför Git bor där, och betalda anrop läggs
+  där (liggaren och dygnets tak är datorns). En annan dator arbetar genom Git; det den gör utanför Git förs hem, och
+  hemmet säkerhetskopieras till en disk, med `node lagret/kopia.ts` (`--fran` tar hem).
 - **Tester** skrivs för det som ska bestå (publiceringsskyddet, registren, de betalda anropen, kontrakten mellan
   mapparna). Ett rött test som inte skyddar något sådant tas bort; säg vilket.
 - **Städa i samma steg:** ta bort det ändringen gjorde överflödigt och rätta dokumenten den gjorde fel. Dokumenten

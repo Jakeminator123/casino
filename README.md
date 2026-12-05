@@ -12,7 +12,8 @@ Dubbelklicka på **`STARTA studion.cmd`** här i roten (eller kör `node start.t
 ruta per verkstad. Studion går i bakgrunden utan fönster och startar dockans editor själv första gången den visas (en
 som redan går startas inte igen). `node start.ts stoppa` stoppar studion och de verkstäder den har startat,
 `node start.ts status` säger om den går. Första gången på en ny dator installeras paketen och studion byggs (några
-minuter).
+minuter). Det som inte ligger i Git kommer från en kopia (`node lagret/kopia.ts --fran <mappen på disken>`), och
+nyckelfilerna (`.env.local`, `filmen/.env.local`) lägger han själv.
 
 | Mapp | Vad det är | I studion | Ensam |
 | --- | --- | --- | --- |
