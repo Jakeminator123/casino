@@ -27,7 +27,7 @@ filmen/
                      som möjligt, var och en prövad i dockans egen sekvens, med priset och ankarbilderna som behövs;
                      --fran-noll ger hela setet för en ny person, kamera eller ombyggd docka (samma för varje docka),
                      --kort 5 utan kort 6 och 7, --upplosning 1080p priset i den höjden, --kommandon kommandot som spelar
-                     in varje tagning (METODEN.md, Setet):
+                     in varje tagning, --kort-kvar korten kvar på bordet i stället för som lager (METODEN.md, Setet):
                      node filmen/tackning.ts viktor-berg plats4 [--alla] [--fran-noll] [--kort 5] [--upplosning 1080p]
   kortlager.ts       kortlagret: klippen där ett kort läggs eller vänds görs om med ett hål för spelets eget kort, och
                      kortets läge skrivs ruta för ruta: se nedan

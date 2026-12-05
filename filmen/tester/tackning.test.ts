@@ -1,7 +1,9 @@
 // Skyddar: setet (filmen/tackning.ts), kontraktet mellan dockans rörelser och filmerna som beställs efter dem. Tagningarna
 // för en ny person räknas ur grunddockans rörelser som de ligger i Git: varje tagning ska gå ihop i dockans egen sekvens,
 // börja och sluta i ett filmankare, rymmas i en film och i fullmaktens gräns för ett anrop, och tillsammans filma varje
-// rörelse spelet behöver. Bordet ska hålla genom tagningen: korten på en plats i stigande ordning, stapeln ut och in i följd.
+// rörelse spelet behöver. Bordet ska hålla genom tagningen: med korten som ett lager (förvalet) börjar vändningen sin
+// tagning och ankarbilderna går in som högst åtta mellanbilder i ordning; med korten kvar (--kort-kvar) får en plats sina
+// kort i stigande ordning. Stapeln med marker går ut och in i följd.
 // Går testet rött efter att rörelserna har byggts om är det setet som inte längre går att filma, inte testet som är fel.
 //   node --test filmen/tester/tackning.test.ts
 import test from 'node:test';
@@ -12,7 +14,7 @@ import {promisify} from 'node:util';
 
 const rot = path.resolve(import.meta.dirname, '../..');
 type Steg = {namn: string; slag: string; lagger: string | null};
-type Tagning = {nr: number; del: string; fran: string; till: string; steg: Steg[]; sekunder: number; betaldaSekunder: number; krediter: number | null; fel: string | null; nya: number; sistaBild: {ankare: string; palagt: string | null}};
+type Tagning = {nr: number; del: string; fran: string; till: string; steg: Steg[]; sekunder: number; betaldaSekunder: number; krediter: number | null; fel: string | null; nya: number; forstaBild: {ankare: string; palagt: string | null}; sistaBild: {ankare: string; palagt: string | null}; ankarpass: number; mellanbilder: {efterSteg: number; sekunder: number; ankare: string; vad: string}[]};
 type Svar = {docka: string; filmankare: string[]; tak: number; spelet: {steg: number; rorelser: number}; tagningar: Tagning[]; onadda: string[];
   ankarbilder: {iFilmankare: {ankare: string; finns: string[]}[]; forGivar: {ankare: string}[]; saknas: string[]}; pris: {sekunder: number; krediter: number | null; krediterPerSekund: number | null; perAnropUtanJa: number | null; overGransen: number[]}};
 const setet = async (...arg: string[]) => JSON.parse((await promisify(execFile)(process.execPath, ['filmen/tackning.ts', ...arg, '--json'], {cwd: rot, maxBuffer: 1 << 26})).stdout) as Svar;
@@ -35,8 +37,25 @@ test('the set for a new person, from the grunddocka: every take holds together, 
   if (grans !== null && pris !== null && s.tak * pris <= grans) assert.deepEqual(s.pris.overGransen, [], 'every take is within what an agent may place without his yes');
 });
 
-test('the table holds through a take: a seat gets its cards in rising order, the chips go out and straight back, the cards dealt are in the last image', async () => {
+test('the cards as a layer (the default): the turn of the hole card starts its take, the chips go out and straight back, and at most eight anchor images go in on the way, in order', async () => {
   const s = await nyPerson;
+  const standard = new Set([...s.ankarbilder.iFilmankare, ...s.ankarbilder.forGivar].map(b => b.ankare));
+  let vandningar = 0;
+  for (const t of s.tagningar) {
+    t.steg.forEach((g, i) => { if (/-vand-eget$/.test(g.namn)) { vandningar++; assert.equal(i, 0, `take ${t.nr}: the hole card lies on the table from the take's first frame`); assert.equal(t.forstaBild.palagt, 'dealerns dolda kort'); } });
+    t.steg.forEach((g, i) => { const ut = /-marker-(?:lyft-)?ut(-p[1-7])$/.exec(g.namn); if (ut) assert.match(t.steg[i + 1]?.namn ?? '', new RegExp(`-in${ut[1]}$`), `take ${t.nr}: the chips at ${ut[1]} come straight back`); });
+    assert.ok(t.mellanbilder.length <= 8 && t.mellanbilder.length <= t.ankarpass, `take ${t.nr}: the film model takes at most eight middle images`);
+    assert.deepEqual(t.mellanbilder.map(b => b.sekunder), t.mellanbilder.map(b => b.sekunder).sort((a, b) => a - b), `take ${t.nr}: the middle images come in the order the take passes them`);
+    for (const b of t.mellanbilder) assert.ok(standard.has(b.ankare) && b.efterSteg < t.steg.length, `take ${t.nr}: ${b.ankare} is one of the standard images, inside the take`);
+  }
+  assert.equal(vandningar, 1);
+  assert.ok(s.tagningar.some(t => t.mellanbilder.length > 0));
+});
+
+test('the cards left lying (--kort-kvar): a seat gets its cards in rising order, and the cards dealt are in the last image', async () => {
+  const s = await setet('en-ny-person', 'plats4', '--fran-noll', '--docka', 'grund', '--kort-kvar');
+  assert.deepEqual(s.onadda, []);
+  assert.deepEqual(s.tagningar.filter(t => t.fel).map(t => `${t.nr}: ${t.fel}`), []);
   for (const t of s.tagningar) {
     const hogst = new Map<string, number>();
     for (const g of t.steg) {
@@ -45,8 +64,8 @@ test('the table holds through a take: a seat gets its cards in rising order, the
       assert.ok(Number(kort) > (hogst.get(plats) ?? 0), `take ${t.nr}: ${g.lagger} is laid after a card that already lies there or above it`);
       hogst.set(plats, Number(kort));
     }
-    t.steg.forEach((g, i) => { const ut = /-marker-(?:lyft-)?ut(-p[1-7])$/.exec(g.namn); if (ut) assert.match(t.steg[i + 1]?.namn ?? '', new RegExp(`-in${ut[1]}$`), `take ${t.nr}: the chips at ${ut[1]} come straight back`); });
     if (t.del === 'grund' && hogst.size) assert.equal(t.sistaBild.palagt, 'korten som delades ut i tagningen');
+    assert.deepEqual(t.mellanbilder, [], 'no anchor image fits a table with other cards on it');
   }
 });
 

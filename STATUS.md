@@ -34,8 +34,8 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
     naturligare ut, och visar något rum fortfarande för mycket golv eller tak?
 16. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
     gäster går förbi långt bak, bordet står stilla. Förval för den målade? En slinga på 10 s är förberedd (235 krediter).
-17. **Setet** (se Pågår): kort 6 och 7 nu eller senare (0,2 % av händerna, cirka 750 krediter)? Väntan (A1V) in i vilan (A1), ditt förslag: ja sparar cirka 8 s
-    film och en ankarbild. Korten ligger kvar i dockans tagning, mot ditt ord 2026-12-03: säg nej så byts det tillbaka. 720p eller 1080p?
+17. **Setet för Linh** (dina val 2026-12-05; jag läste "1989" som 1080p): cirka 6 150 krediter och 130 för ankarbilderna, saldot
+    är cirka 3 700. Fyll på och säg ja till allt på en gång, eller så läggs det inom fullmakten över tre dygn, grundsetet först.
 
 ## Pågår och nästa steg
 
@@ -45,9 +45,9 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 - **Handens storlekar** (ditt ord nr 351: män mellan 17,8 cm, kvinnor liten 16,6; nr 407–408: högern ser bakvänd och
   stor ut): alla dockor, också Linhs, har den stora tills insamlingens tumme är mätt per storlek. Insatsvilan har böjd
   arm (provet `handen-ombyggd-20261203`). Därefter tas ankarbilder och givar om.
-- **Setet** (`node filmen/tackning.ts <person> <kamera> --fran-noll`, samma för varje docka; [METODEN](filmen/METODEN.md)): 15 tagningar, 261 s, cirka 4 900
-  krediter i 720p (7 400 i 1080p), och 14 ankarbilder (cirka 130). Korten ligger kvar i tagningarna: den enda betalda filmen där de försvann ur dockans tagning
-  fick påhittade kort (luckornas tagning 5, din Inte bra nr 430). Kvar: verktyget som gör tagningarna till anrop, och en tagning som prov före resten.
+- **Setet** (`node filmen/tackning.ts <person> <kamera> --fran-noll --kort 5`; [METODEN](filmen/METODEN.md)): 217 s film utan kort 6 och 7, cirka 4 100
+  krediter i 720p och 6 150 i 1080p, och 14 ankarbilder (130). Korten är ett lager i tagningarna (ditt ord 2026-12-05), med ankarbilderna som mellanbilder.
+  Kvar: en kort tagning som prov, verktyget som gör anropen, väntan (A1V) in i vilan (A1), insamlingen plats för plats, och färgerna per dealer i Karta.
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
   ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).
 - **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
