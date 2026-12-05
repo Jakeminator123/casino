@@ -21,7 +21,8 @@ filmen/
   vagvaljare.ts      vägväljaren: en väg genom ankarna och registrets rader in, klippen per steg och ett förslag ut: se nedan
   spelordnare.ts     spelets ordnare: spelmotorns händelser blir rop (GIV P4, DEALERNS TUR) och en väg genom ankarena: se nedan
   spelgranskning.ts  granskningen av nodträdet mot en persons klipp: node filmen/spelgranskning.ts viktor-berg plats4
-  spelsteg.ts        spelets steg och täckningen: stegen spelets ordnare kan be om, räknade ur dockans rörelser, och vilka
+  spelsteg.ts        spelets steg och täckningen: stegen spelets ordnare kan be om (spelordnare.ts spelstegAv räknar dem
+                     ur schemat, prövade mot hela rundor genom spelmotorn), vilka av dockans rörelser som går dem, och vilka
                      av dem en persons klipp går, räknat nerifrån och upp (steg, rörelse i schemat, ankare, kortplats,
                      stadium: helt, delvis eller saknas); setet planerar ur samma steg och studions Karta färgar efter dem
   tackning.ts        täckningen och setet: vilka steg spelet kan be om som en person har på film i grundklassen, vilka som
@@ -183,8 +184,8 @@ vad som är klart och vad som inte gick.
 (`../spelmotorn/`) och ropar som schemat skriver det: `GIV P4`, `GIV D`, `SPELARENS TUR P6`, `DEALERNS TUR`,
 `AVSLUT P4 ut`, `AVSLUT`, `INSATSER`. `ordnare(katalog).ordna(rop, står, vilar, finns)` lägger till vägarna emellan (REDO,
 TILLBAKA, VILA), från ankaret där dealern står till det där spelet väntar (A1S på insatserna, A1V på en spelare, A1 på
-insamlingen). Nodträdet är schemat självt: stegen som finns läses ur rörelsernas skrivna former, och vägen väljs
-kortast, hellre över steg som har klipp (`finns`). Det spelet ber om och schemat saknar står i `saknas`.
+insamlingen). Nodträdet är schemat självt, läst på ett ställe (`../dockan/rorelseschema.ts`: skrivningen, ankarena,
+stegen med stadium och vägsökningen): vägen väljs kortast, hellre över steg som har klipp (`finns`). Det spelet ber om och schemat saknar står i `saknas`.
 
 Ett steg som börjar och slutar i samma ankare känns inte igen på ankarena: VILA, DEALERNS TUR och AVSLUT P4 ut är alla
 A1>A1, och dealerns kort 2–7 skrivs alla GIV A2.3>A2.3. `kravFor(steg, stadier)` ger vägväljaren regeln (`krav`) som

@@ -1,7 +1,7 @@
 // Skyddar: kontraktet mellan Karta och täckningen (studion/server/tackning-routes.ts, filmen/spelsteg.ts): listan över
 // dealrar, en dealers täckning från en kamera och täckningen för en dealer utan film, och att fel adress, fel person och
-// annat än GET får svar i ord. Vägarna frågas i en egen tillfällig mapp med ett litet rörelseschema, två av repots
-// rörelsefiler och ett litet register: det riktiga registret läses aldrig.
+// annat än GET får svar i ord. Vägarna frågas i en egen tillfällig mapp med repots rörelseschema (spelets steg räknas ur
+// det), två av repots rörelsefiler och ett litet register: det riktiga registret läses aldrig.
 //   node --test studion/tester/tackning-routes.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,11 +16,7 @@ import {handleTackning} from '../server/tackning-routes.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'tackning-routes-'));
 const put = (rel: string, body: string) => { const file = path.join(root, rel); mkdirSync(path.dirname(file), {recursive: true}); writeFileSync(file, body); };
-put('dockan/rorelsekatalog.json', JSON.stringify({
-  stadier: ['REDO', 'SPELARENS TUR'].map(id => ({id})),
-  ankare: ['A1', 'A1V', 'A2.3'].map(id => ({id})),
-  rorelser: [{id: 'TILL-SKON', stadium: 'REDO', skrivs: 'REDO A1>A2.3', lyfta: ['lyft-grund-till-skon']}, {id: 'PEKA', stadium: 'SPELARENS TUR', skrivs: 'SPELARENS TUR Pn A1V>A1V', lyfta: ['lyft-grund-peka-pekfinger-p4']}],
-}));
+put('dockan/rorelsekatalog.json', readFileSync(path.resolve(import.meta.dirname, '../../dockan/rorelsekatalog.json'), 'utf8'));
 const RORELSER = path.resolve(import.meta.dirname, '../../dockan/rorelser');
 for (const namn of ['lyft-viktor-till-skon', 'lyft-viktor-peka-pekfinger-p4']) put(`dockan/rorelser/${namn}.json`, readFileSync(path.join(RORELSER, `${namn}.json`), 'utf8'));
 put(registretsFil('viktor-berg', 'plats4'), somText({rader: [

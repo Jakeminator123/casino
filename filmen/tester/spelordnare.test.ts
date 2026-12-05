@@ -1,17 +1,18 @@
 // Skyddar: spelets ordnare för film (filmen/spelordnare.ts), kontraktet mellan spelmotorn (spelmotorn/), rörelseschemat
 // (dockan/rorelsekatalog.json) och vägväljaren (filmen/vagvaljare.ts): att varje steg ordnaren skriver står i schemat, att
 // stegen hänger ihop från ankaret där dealern står till det där spelet väntar, att ropen blir rätt ur motorns händelser, och
-// att klipp med samma ankare hålls isär (VILA A1>A1 mot DEALERNS TUR A1>A1, dealerns kort 2–7). Schemat läses ur repot;
+// att klipp med samma ankare hålls isär (VILA A1>A1 mot DEALERNS TUR A1>A1, dealerns kort 2–7), och att stegen spelet kan be
+// om (spelstegAv, som setet filmar och Kartan färgar efter) är just de som hela rundor genom motorn går. Schemat läses ur repot;
 // rundorna spelas med motorn på fröade skor, så samma körning ger samma rundor. Ingen media.
 //   node --test filmen/tester/spelordnare.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {lasKatalog, skrivsFel} from '../../lagret/filmregister.ts';
 import {valjVag, type VagKlipp} from '../vagvaljare.ts';
-import {finnsI, kravFor, ordnare, ropAv, vilarI, type Handelse} from '../spelordnare.ts';
+import {finnsI, kravFor, ordnare, ropAv, spelstegAv, vilarI, type Handelse} from '../spelordnare.ts';
 import {createSession, type Snapshot} from '../../spelmotorn/session.ts';
 
-const katalog = await lasKatalog(), {ordna} = ordnare(katalog);
+const katalog = await lasKatalog(), {ordna, nyckel} = ordnare(katalog);
 const giv = (plats: number | 'D', kort: number, hand = 0): Handelse => ({type: 'deal', to: plats === 'D' ? 'dealer' : 'seat', seat: plats === 'D' ? null : plats, hand, cardIndex: kort - 1});
 const rad = (id: string, skrivs: string, mer: Partial<VagKlipp> = {}): VagKlipp => ({slag: 'klipp', id, skrivs, korten: 'lager', original: 'o', rutor: [0, 10], fps: 24, aktuell: true, utskuren: true, ...mer});
 
@@ -44,11 +45,13 @@ test('a path is chosen over the steps there are clips for', () => {
   assert.deepEqual(ordna(ropAv([giv('D', 1), giv(4, 2)]), 'A2.3', 'A1V').steg.slice(0, 3).map(s => s.skrivs), ['GIV A2.3>A3DC1', 'TILLBAKA A3DC1>A2.3', 'GIV A2.3>A2M'], 'with every step counted alike: the shortest');
 });
 
-test('whole rounds through the engine: every step is written as the schema writes it, and the steps join from anchor to anchor', () => {
+test('whole rounds through the engine: every step is written as the schema writes it, the steps join from anchor to anchor, and each is one the game is counted to ask for', () => {
   let steg = 0, rundor = 0;
+  const spelets = spelstegAv(katalog), kanda = new Set(spelets.map(x => x.nyckel)), gangna = new Set<string>();
   for (let i = 0; i < 40; i++) {
     const s = createSession({shoe: {mode: 'seeded', seed: `ordnare-${i}`}, balance: 100000});
-    let snap: Snapshot = s.state(), star = 'A1S', n = 0;
+    // (dealern står i vilan när bordet öppnas, som i spelet: studion/server/spel-routes.ts)
+    let snap: Snapshot = s.state(), star = 'A1', n = 0;
     const kor = (kommando: Record<string, unknown>) => {
       snap = s.command({...kommando, requestId: `t${i}-${n++}`, expectedVersion: snap.ver});
       const samla = kommando.op === 'collect', vilar = vilarI(samla ? null : snap.view.round?.phase ?? null);
@@ -58,9 +61,13 @@ test('whole rounds through the engine: every step is written as the schema write
       for (const st of o.steg) {
         assert.equal(st.ankare[0], har, `round ${i}: ${st.skrivs} starts where the step before ended`);
         assert.equal(skrivsFel(st.skrivs, null, katalog), null, `round ${i}: ${st.skrivs}`);
+        assert.ok(kanda.has(nyckel(st)), `round ${i}: ${st.skrivs} (${nyckel(st)}) is a step the game is counted to ask for`);
+        gangna.add(nyckel(st));
         har = st.ankare[1]; steg++;
       }
       assert.equal(har, vilar, `round ${i}: the dealer ends where the game waits`);
+      assert.ok(kanda.has(nyckel(o.slinga)), `round ${i}: the loop ${o.slinga.skrivs} is counted too`);
+      gangna.add(nyckel(o.slinga));
       star = har;
     };
     kor({op: 'start', bets: [1, 2, 3, 4, 5, 6, 7].filter(p => (i + p) % 3 !== 0).map(seat => ({seat, main: 10}))});
@@ -75,6 +82,10 @@ test('whole rounds through the engine: every step is written as the schema write
   }
   assert.equal(rundor, 40);
   assert.ok(steg > 800, `${steg} steps`);
+  // (det räknade är inte heller mer än spelet går: av stegen utan plats och kort går rundorna vartenda ett som krävs)
+  const allmanna = spelets.filter(x => x.kravs && !/P[1-7]|C[3-7]/.test(x.nyckel)).map(x => x.nyckel);
+  assert.deepEqual(allmanna.filter(x => !gangna.has(x)), [], 'every general step that is counted as required is walked by some round');
+  assert.deepEqual([spelets.filter(x => x.kravs).length, spelets.filter(x => !x.kravs).length], [149, 35]);
 });
 
 test('clips with the same anchors are told apart by what the step is: the rest, the turn, the chips, and the dealer\'s cards', () => {

@@ -12,6 +12,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {STANDARD} from '../../standarden/standard.ts';
 import {PERSONDOCKOR} from '../../dockan/kropp/persondockor.ts';
+import {franTill} from '../../dockan/rorelseschema.ts';
 import {BREDVID, rorelsensMarke, type Tagning} from '../../dockan/editor/tagning.ts';
 import {ankareFor, ar, kodAv, platsAv, rorelseFor, rundansVag, type Katalog} from '../sidor/lib/schemat.ts';
 import {KALLOR, schema} from '../server/schema-routes.ts';
@@ -55,8 +56,9 @@ test('every motion goes from an anchor to an anchor, every stage\'s home is one,
   const ids = new Set(katalog.ankare.map(a => a.id));
   assert.equal(ids.size, katalog.ankare.length, 'an anchor\'s id is used once');
   for (const r of katalog.rorelser) {
-    assert.ok(ankareFor(r.fran, katalog.ankare), `${r.id}: fran ${r.fran} is an anchor`);
-    assert.ok(ankareFor(r.till, katalog.ankare), `${r.id}: till ${r.till} is an anchor`);
+    const ft = franTill((r as {skrivs?: unknown}).skrivs);
+    assert.ok(ft && ankareFor(ft.fran, katalog.ankare), `${r.id}: it begins in an anchor (${ft?.fran})`);
+    assert.ok(ft && ankareFor(ft.till, katalog.ankare), `${r.id}: it ends in an anchor (${ft?.till})`);
     assert.ok(katalog.stadier.some(s => s.id === r.stadium), `${r.id}: its stage ${r.stadium} is a stage`);
   }
   for (const s of katalog.stadier) assert.ok(ankareFor(s.hem, katalog.ankare), `${s.id}: home ${s.hem} is an anchor`);
@@ -144,7 +146,7 @@ test('an anchor or a motion the catalogue is given shows by itself, an unknown a
     for (const x of [...egen.rorelser, ...egen.ankare]) delete x.lyfta;
     delete egen.samling;
     egen.ankare.push({id: 'A9', namn: 'Ett nytt ankare', status: 'förslag'});
-    egen.rorelser.push({id: 'NY', stadium: egen.stadier[0].id, namn: 'En ny rörelse', fran: 'A9', till: 'A7', hander: 'båda', status: 'förslag', segment: null});
+    egen.rorelser.push({id: 'NY', stadium: egen.stadier[0].id, namn: 'En ny rörelse', skrivs: `${egen.stadier[0].id} A9>A7`, hander: 'båda', status: 'förslag', segment: null});
     mkdirSync(path.join(dir, path.dirname(KALLOR.katalog)), {recursive: true});
     writeFileSync(path.join(dir, KALLOR.katalog), JSON.stringify(egen));
     const s = await schema(dir);

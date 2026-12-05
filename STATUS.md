@@ -34,7 +34,7 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
     naturligare ut, och visar något rum fortfarande för mycket golv eller tak?
 16. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
     gäster går förbi långt bak, bordet står stilla. Förval för den målade? En slinga på 10 s är förberedd (235 krediter).
-17. **Setet för Linh** (dina val 2026-12-05; jag läste "1989" som 1080p): cirka 6 150 krediter och 130 för ankarbilderna, saldot
+17. **Setet för Linh** (dina val 2026-12-05; jag läste "1989" som 1080p): cirka 6 010 krediter och 130 för ankarbilderna, saldot
     är cirka 3 700. Fyll på och säg ja till allt på en gång, eller så läggs det inom fullmakten över tre dygn, grundsetet först.
 
 ## Pågår och nästa steg
@@ -43,14 +43,14 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
   klipp är gjorda om (RunPod, 0,24 USD). Kvar: dockfilmen och tagningen bakom Viktors 18 original flyttas ur proven in i
   biblioteket, och registret prövas mot att peka in i ett prov.
 - **Helheten** (ditt ord 2026-12-05: lös allt som en helhet, med en sanning per sak): en ordning för båda agenterna, och inget set
-  beställs före steg 4. **1. Trädet på ett ställe:** stegen spelet kan be om står i `filmen/spelsteg.ts`, som setet och Kartan läser;
-  läsaren av skrivningen, ankarena, kanterna och vägsökningen flyttas dit från nio ställen. **2. Grunddockans hand:** storleken mellan för
+  beställs före steg 4. **1. Trädet på ett ställe:** `dockan/rorelseschema.ts` äger skrivningen, ankarena, stegen och vägsökningen, och spelets steg räknar
+  ordnaren själv (klart); kvar: kontrollplattan, editorns ordnare och `ny_dealer.py` läser dit, och dealerns kort 2–7 skrivs `GIV A2.3>A3DCm`. **2. Grunddockans hand:** storleken mellan för
   grund och män, liten för kvinnor (nr 351); insatsvilan och väntan får källans hand (i dag vilans platta hand vriden på filten: därför
   stor, "bakvänd" och med knäckt handled, nr 407–408); handen vänder kortet i fler givar (nr 361–362). **3. Insamlingen om:** ett svep per
   plats som tar korten som ligger där, alla platser, armarna i varandra, böjd arm mot lådan; och väntan (A1V) in i vilan (A1).
   **4. Grunddockans set som prov för ditt öga,** utan kostnad, i två delar (givar och vilor; insamlingen). **5. Ljuset:** ett grundljus;
   varje ankarbild och film mäts mot dockans ruta (Linhs ligger 3–5 % under, Viktors äldre ankarbilder 15–18 %). **6. Setets anrop**
-  ([METODEN](filmen/METODEN.md)): 217 s utan kort 6 och 7, cirka 4 100 krediter i 720p och 6 150 i 1080p; en kort provtagning, sedan Linh.
+  ([METODEN](filmen/METODEN.md)): 212 s utan kort 6 och 7, cirka 3 970 krediter i 720p och 6 010 i 1080p; en kort provtagning, sedan Linh.
   **7. Kartan:** dockvalet väljer dealern, och trädet färgas efter vad dealern har på film (grönt, gult, rött), nerifrån och upp.
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
   ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).

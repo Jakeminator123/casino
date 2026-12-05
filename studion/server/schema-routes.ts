@@ -22,6 +22,7 @@ import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {PERSONDOCKOR} from '../../dockan/kropp/persondockor.ts';
+import {franTill} from '../../dockan/rorelseschema.ts';
 import {tagningar} from '../../dockan/editor/tagningar.ts';
 import type {Moment} from '../../dockan/editor/dockval.ts';
 import {STANDARD} from '../../standarden/standard.ts';
@@ -219,6 +220,8 @@ async function dockornasFiler(casino: string, kat: Katalog, dockor: readonly str
 export async function schema(casino = CASINO): Promise<Schema> {
   const kat = await lasJson<Katalog>(casino, KALLOR.katalog);
   if (!kat) throw Error('Rörelseschemat kunde inte läsas.');
+  // (var en rörelse börjar och slutar står bara i dess skrivna form; sidorna får det uträknat, dockan/rorelseschema.ts)
+  kat.rorelser = kat.rorelser.map(r => ({...r, ...(franTill((r as {skrivs?: unknown}).skrivs) ?? {fran: '?', till: '?'})}));
   const seg = await lasJson<Segment>(casino, KALLOR.segment);
   const fel: string[] = [];
 

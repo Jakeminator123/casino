@@ -52,16 +52,17 @@ import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {langd, sekvens, type Motion} from '../dockan/editor/rorelse.ts';
 import {lasFilmregister, lasKatalog, type Ankarbild, type KlippNu, type Original} from '../lagret/filmregister.ts';
-import {dockaFor, grundklassAv, kallaAv, kortI, kortankare, kortnod, lasDockrorelser, stegAv, stegAvKlipp, utanDocka, utanKalla, type Dockrorelse} from './spelsteg.ts';
+import {filmankare} from '../dockan/rorelseschema.ts';
+import {dockaFor, grundklassAv, kallaAv, kortI, kortankare, kortnod, lasDockrorelser, stegAv as stegAvRorelse, utanDocka, utanKalla, type Dockrorelse} from './spelsteg.ts';
 
 const BRUK = 'node filmen/tackning.ts <person> <kamera> [--fran-noll] [--alla] [--kort 5] [--upplosning 1080p] [--kort-kvar] [--kommandon] [--docka <docka>] [--filmankare A1,A1S,A1V,A2.3] [--sekunder 26] [--json]';
 const VARDEN = ['--sekunder', '--kort', '--docka', '--filmankare', '--upplosning'];
 const arg = process.argv.slice(2), ord = arg.filter((a, i) => !a.startsWith('--') && !VARDEN.includes(arg[i - 1])), flagga = (n: string) => { const i = arg.indexOf(n); return i < 0 ? null : arg[i + 1] ?? null; };
 const [person, kamera] = ord, hogstKort = Number(flagga('--kort')) || 7, sagtFranNoll = arg.includes('--fran-noll'), somJson = arg.includes('--json'), kommandon = arg.includes('--kommandon'), kortKvar = arg.includes('--kort-kvar');
-/** Ankarena en tagning får börja och sluta i: dockan står stilla där med tomt bord, och personen har (eller får) en ankarbild där. */
-const FILMANKARE = (flagga('--filmankare') ?? 'A1,A1S,A1V,A2.3').split(',').map(a => a.trim()).filter(Boolean);
 if (!person || !kamera) throw Error(BRUK);
 const rot = process.cwd(), reg = await lasFilmregister(person, kamera, rot), katalog = await lasKatalog(rot);
+/** Ankarena en tagning får börja och sluta i: dockan står stilla där med tomt bord, och personen har (eller får) en ankarbild där. Schemats, om inget annat sägs. */
+const FILMANKARE = flagga('--filmankare')?.split(',').map(a => a.trim()).filter(Boolean) ?? filmankare(katalog);
 const klipp = reg.rader.filter((r): r is KlippNu => r.slag === 'klipp'), original = reg.rader.filter((r): r is Original => r.slag === 'original'), bilder = reg.rader.filter((r): r is Ankarbild => r.slag === 'ankarbild');
 // (dockan: den klippen är gjorda efter, annars personens, annars grunddockan)
 const docka = flagga('--docka') ?? dockaFor(person, klipp);
@@ -94,7 +95,9 @@ const tak = sagtTak ?? Math.max(10, Math.min(28, prisPerSekund && perAnrop ? Mat
 // ---- dockans rörelser ----------------------------------------------------------------------------------------------
 /** Dockans rörelse (filmen/spelsteg.ts) med det personens klipp säger om den. bas: för en giv spelad bara fram till kortet, givens hela rörelse. */
 type Rorelse = Dockrorelse & {filmad: boolean; aktuell: boolean; bas?: Rorelse};
-const mapp = path.join(rot, 'dockan/rorelser'), {pre, klippruta, rorelser: dockans} = await lasDockrorelser(rot, docka);
+const mapp = path.join(rot, 'dockan/rorelser'), {pre, klippruta, rorelser: dockans, spelet} = await lasDockrorelser(rot, docka);
+/** Stegen en rörelse går bland dem spelet kräver, och stegen ett klipp går (filmen/spelsteg.ts). Genvägarna filmas inte i setet. */
+const stegAv = (r: Dockrorelse) => stegAvRorelse(r, spelet.kravs), stegAvKlipp = spelet.stegAvKlipp;
 const rorelser: Rorelse[] = dockans.map(r => ({...r, filmad: filmad.has(r.namn), aktuell: filmad.get(r.namn)?.aktuell ?? false})), perNamn = new Map(rorelser.map(r => [r.namn, r]));
 if (!rorelser.length) throw Error(`Dockan ${docka} har inga rörelser i dockan/rorelser/.`);
 // En giv och handen hem ligger i samma fil; vägarna hem (svansarna) börjar vid kortet. Given spelad fram till kortet är därför

@@ -136,12 +136,13 @@ node filmen/tackning.ts <person> <kamera> --fran-noll [--kort 5] [--upplosning 1
   spelarnas båge när korten försvann ur referensfilmen (hans Inte bra, nr 430). En kort tagning med två eller tre givar
   prövas först. Blir korten påhittade igen finns läget med korten kvar på bordet (`--kort-kvar`: en plats får sina kort
   i stigande ordning, och de tas bort ur klippen efteråt med `efterarbete/utan-liggande-kort.py`).
-- **Talen** (2026-12-05, 395 rörelser, utan kort 6 och 7): 217 s film, varav 166 s är rörelserna själva, 21 s nya
-  varianter på vägen och 27 s upprepning, mest handen från skon till handbytet före ett kort. I 720p 10 tagningar och
-  cirka 4 100 krediter, i 1080p 16 tagningar och cirka 6 150. Taket per tagning sätts så att var och en ryms i
+- **Talen** (2026-12-05, utan kort 6 och 7: 119 steg, 84 rörelser): cirka 212 s film, resten utöver rörelserna själva
+  är nya varianter på vägen och upprepning, mest handen från skon till handbytet före ett kort. I 720p 10 tagningar och
+  cirka 3 970 krediter, i 1080p 16 tagningar och cirka 6 010. Insatsvilans slinga och svepet filmas inte: spelet
+  spelar dem aldrig (dealern väntar i vilan mellan rundorna). Taket per tagning sätts så att var och en ryms i
   fullmaktens gräns för ett anrop (26 s i 720p, 17 s i 1080p); kortare tagningar kostar nästan inget mer, för en tagning
-  får börja och sluta vid skon. Kort 6 och 7 på en plats (0,2 % av händerna) är 40 s till: cirka 730 krediter i 720p,
-  1 160 i 1080p.
+  får börja och sluta vid skon. Kort 6 och 7 på en plats (0,2 % av händerna) är 40 s till: cirka 750 krediter i 720p,
+  1 100 i 1080p.
 - **Delarna:** grundsetet; markerna för sig (stapeln ut till en plats och in igen i följd); insamlingen för sig (i dag
   ett klipp för hela bordet; den görs om plats för plats, se `domen/DOMAR.md`); kort 6 och 7 sist, i egna tagningar som
   kan vänta (`--kort 5` tar bort dem).

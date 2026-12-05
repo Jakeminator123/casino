@@ -5,7 +5,7 @@
 // blackjackens regler. Test: filmen/tester/spelordnare.test.ts.
 //
 // - Nodträdet är schemat självt: vilka steg som finns mellan två ankare, och i vilket stadium, läses ur rörelsernas
-//   skrivna former (kanterAv). Ordnaren skriver aldrig ett steg som schemat inte har; det som spelet ber om och schemat
+//   skrivna former (dockan/rorelseschema.ts, som äger trädet och vägsökningen). Ordnaren skriver aldrig ett steg som schemat inte har; det som spelet ber om och schemat
 //   saknar sägs i ord (saknas).
 // - Vägen mellan två rop väljs i trädet: den kortaste, och hellre över steg som den som frågar har klipp för (finns) än
 //   över ett som saknar. Efter ett kort till en spelare går handen direkt till handbytet (A2M) när nästa kort också går
@@ -14,7 +14,9 @@
 //   AVSLUT P4 ut A1>A1 är alla A1>A1; dealerns kort 2–7 skrivs alla GIV A2.3>A2.3). Ett sådant steg bär därför stadiet,
 //   platsen, riktningen och kortet det lägger, och kravFor ger vägväljaren (filmen/vagvaljare.ts) regeln som håller
 //   klippen isär.
-import {egetAv, lasSkrivs, type Katalog, type Klipp} from '../lagret/filmregister.ts';
+import {ankarenI, lasSkrivs, tradAv, vidKort, type Finns, type Katalog} from '../dockan/rorelseschema.ts';
+import {egetAv, type Klipp} from '../lagret/filmregister.ts';
+export type {Finns} from '../dockan/rorelseschema.ts';
 
 /** Spelmotorns händelser som ordnaren läser dem (spelmotorn/seats.ts SeatSignalEvent); bara fälten här läses. */
 export type Handelse =
@@ -40,28 +42,8 @@ export type Rop = {stadium: string; plats: number | 'D' | null; kort: number | n
 export type Steg = {stadium: string; ankare: [string, string]; plats: number | null; riktning: 'ut' | 'in' | null; lagger: string | null; skrivs: string; rop: number | null; ord: string};
 /** Ett ordnat steg av spelet: ropen, vägens steg, dess ankare i följd, ankaret där dealern väntar efteråt med slingan som spelas där, och det som saknas i schemat. */
 export type Ordnat = {rop: Rop[]; steg: Steg[]; ankare: string[]; vilar: Vilan; slinga: Steg; saknas: string[]};
-/** Om något klipp går steget från a till b (ankarena står i följd i ett klipp som går att spela). Utan: alla steg räknas lika. */
-export type Finns = (a: string, b: string) => boolean;
-
-type Kant = {stadium: string; plats: boolean; riktning: 'ut' | 'in' | null; a: RegExp; b: RegExp; samma: boolean};
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const monster = (ankare: string) => new RegExp(`^${esc(ankare).replace('Pn', 'P[1-7]').replace('Cm', 'C[1-7]')}$`);
-/** Schemats steg: varje par av ankare i följd i en rörelses skrivna form, med formens stadium. */
-export function kanterAv(katalog: Katalog): Kant[] {
-  const stadier = [...katalog.stadier].sort((a, b) => b.length - a.length).map(esc).join('|');
-  if (!stadier) return [];
-  const form = new RegExp(`^(${stadier}) (?:(Pn) )?(?:(ut|in) )?([^ ]+)$`), ut: Kant[] = [];
-  for (const r of katalog.rorelser) for (const f of r.skrivs) {
-    const m = form.exec(f); if (!m) continue;
-    const ankare = m[4].split('>');
-    for (let i = 0; i + 1 < ankare.length; i++) ut.push({stadium: m[1], plats: !!m[2], riktning: (m[3] as 'ut' | 'in' | undefined) ?? null, a: monster(ankare[i]), b: monster(ankare[i + 1]), samma: ankare[i] === ankare[i + 1]});
-  }
-  return ut;
-}
-
-const FASTA = ['A1', 'A1S', 'A1V', 'A2.3', 'A2M'] as const;
 const ORDNING = ['första', 'andra', 'tredje', 'fjärde', 'femte', 'sjätte', 'sjunde'];
-const vidKort = (a: string) => /^A3/.test(a);
+const SKON = 'A2.3';
 const kortetsAnkare = (plats: number | 'D', kort: number) => plats === 'D' ? `A3DC${kort}` : `A3P${plats}C${kort}`;
 const UTFALL_UT = new Set(['win', 'blackjack']);
 
@@ -100,36 +82,21 @@ export function ropAv(handelser: readonly Handelse[], samlaIn = false): Rop[] {
  * där spelet väntar efteråt (vilar).
  */
 export function ordnare(katalog: Katalog) {
-  const kanter = kanterAv(katalog);
-  const kant = (a: string, b: string, stadium?: string): Kant | null => kanter.find(k => (a === b) === k.samma && k.a.test(a) && k.b.test(b) && (!stadium || k.stadium === stadium)) ?? null;
+  const trad = tradAv(katalog), {kanter, kant, forflyttning, vag} = trad;
   const skriv = (stadium: string, a: string, b: string, plats: number | null, riktning: 'ut' | 'in' | null) => `${stadium} ${plats !== null ? `P${plats} ` : ''}${riktning ? `${riktning} ` : ''}${a}>${b}`;
-  // En förflyttning: ett steg mellan två olika ankare som inte lägger ett kort och inte är uppgörelsen, så att handen kan gå det
-  // utan att spelet har ropat något. Från handbytet går ingen sådan: kortet i handen ska till en plats.
-  const forflyttning = (a: string, b: string) => a !== b && !vidKort(b) && a !== 'A2M' ? kanter.find(k => !k.samma && k.stadium !== 'AVSLUT' && k.a.test(a) && k.b.test(b)) ?? null : null;
   const ordFor = (a: string, b: string): string =>
     b === 'A2M' ? (vidKort(a) ? 'Handen direkt till nästa kort' : 'Nästa kort ur skon') : b === 'A2.3' ? (a === 'A1S' ? 'Dealern sveper bordet och går till skon' : vidKort(a) ? 'Handen hem till skon' : 'Till skon')
       : b === 'A1' ? (vidKort(a) ? 'Handen hem till vilan' : a === 'A2.3' ? 'Från skon till vilan' : 'Händerna byter vila') : b === 'A1V' ? 'Från skon till väntan' : `${a} till ${b}`;
 
-  /** Vägen från ett ankare till ett av de fasta, över förflyttningar: den billigaste (ett steg med klipp 1, ett utan 40), eller null när trädet inte har någon. */
-  function vag(fran: string, till: string, finns: Finns): string[] | null {
-    if (fran === till) return [];
-    const basta = new Map<string, {kostnad: number; fore: string | null}>([[fran, {kostnad: 0, fore: null}]]), klara = new Set<string>();
-    for (;;) {
-      let nu: string | null = null;
-      for (const [a, t] of basta) if (!klara.has(a) && (nu === null || t.kostnad < basta.get(nu)!.kostnad)) nu = a;
-      if (nu === null) return null;
-      if (nu === till) break;
-      klara.add(nu);
-      for (const b of FASTA) {
-        if (!forflyttning(nu, b) || (b === 'A2M' && till !== 'A2M')) continue;
-        const kostnad = basta.get(nu)!.kostnad + (finns(nu, b) ? 1 : 40), har = basta.get(b);
-        if (!har || kostnad < har.kostnad) basta.set(b, {kostnad, fore: nu});
-      }
-    }
-    const ut: string[] = [];
-    for (let a: string | null = till; a && a !== fran; a = basta.get(a)!.fore) ut.unshift(a);
-    return ut;
-  }
+  /**
+   * Stegets nyckel, som täckningen och setet räknar det (filmen/spelsteg.ts): ankarena, och för ett steg i ett och samma
+   * ankare vad det är: schemats rörelse för slingan, platsen, och dealerns kort (A1V>A1V|PEKA|P4, A2.3>A2.3|GIV-EGET|A3DC3).
+   */
+  const nyckel = (s: Pick<Steg, 'stadium' | 'ankare' | 'plats' | 'riktning' | 'lagger'>): string => {
+    const [a, b] = s.ankare;
+    if (a !== b) return `${a}>${b}`;
+    return `${a}>${b}|${trad.slinga(s.stadium, a, s.plats !== null, s.riktning)?.rorelse ?? s.stadium}${s.plats !== null ? `|P${s.plats}` : ''}${s.lagger ? `|A3DC${s.lagger.slice(-1)}` : ''}`;
+  };
 
   /** Slingan som spelas medan dealern väntar i ett ankare. */
   const slingaI = (a: Vilan): Steg => { const stadium = a === 'A1S' ? 'INSATSER' : 'VILA';
@@ -187,7 +154,7 @@ export function ordnare(katalog: Katalog) {
     if (har !== vilar) ga(vilar, 'dit spelet väntar');
     return {rop: [...rop], steg, ankare: steg.length ? [steg[0].ankare[0], ...steg.map(s => s.ankare[1])] : [star], vilar, slinga: slingaI(vilar), saknas};
   }
-  return {ordna, kant, slingaI};
+  return {ordna, kant, slingaI, nyckel};
 }
 
 /**
@@ -210,7 +177,7 @@ export function kravFor(steg: readonly Steg[], stadier: readonly string[]) {
 /** Finns ur en lista klipp: stegen som något av dem går (två ankare i följd i dess skrivning). */
 export function finnsI(klipp: readonly {skrivs: string}[]): Finns {
   const par = new Set<string>();
-  for (const k of klipp) { const a = /(\S+(?:>\S+)+)$/.exec(k.skrivs)?.[1].split('>') ?? []; for (let i = 0; i + 1 < a.length; i++) par.add(`${a[i]}>${a[i + 1]}`); }
+  for (const k of klipp) { const a = ankarenI(k.skrivs) ?? []; for (let i = 0; i + 1 < a.length; i++) par.add(`${a[i]}>${a[i + 1]}`); }
   return (a, b) => par.has(`${a}>${b}`);
 }
 
@@ -220,3 +187,36 @@ export function finnsI(klipp: readonly {skrivs: string}[]): Finns {
  * finns bara ett klipp). Efter insamlingen, som slutar i A1S, byter dealern då vila till A1, och given börjar därifrån.
  */
 export const vilarI = (fas: string | null | undefined): Vilan => fas === 'decisions' || fas === 'insurance' ? 'A1V' : 'A1';
+
+/**
+ * Ett steg spelet kan be om. kravs: spelet kommer inte runt steget (stammen: från ett kort går handen hem över skon), eller
+ * ska inte gå runt det: handen direkt till nästa kort i öppningsgiven, som spelas i varje runda. En genväg (kravs false)
+ * spelas när klippet finns, annars går handen över skon: handen direkt hem till vilan efter ett kort till.
+ */
+export type Spelsteg = {nyckel: string; steg: Steg; kravs: boolean};
+/**
+ * Stegen spelet kan be om, räknade med ordnaren själv: varje läge som blackjackens ordning kan ge (öppningsgiven till
+ * alla sju platser och till var och en ensam, ett kort till när spelaren väljer igen och när dealern står på tur, dealerns
+ * tur med uppgörelsen åt båda hållen, och insamlingen) ordnas, och stegen samlas. Först med genvägarna stängda (stammen),
+ * sedan öppna. Det som inte står här ber spelet aldrig om: det är en variant.
+ */
+export function spelstegAv(katalog: Katalog): Spelsteg[] {
+  const o = ordnare(katalog), PLATSER = [1, 2, 3, 4, 5, 6, 7], FLER = [3, 4, 5, 6, 7], vantar = vilarI('decisions'), vilar = vilarI(null);
+  const giv = (plats: number | 'D', kort: number): Handelse => ({type: 'deal', to: plats === 'D' ? 'dealer' : 'seat', seat: plats === 'D' ? null : plats, hand: 0, cardIndex: kort - 1});
+  const oppning = (platser: readonly number[]): Handelse[] => [...platser.map(p => giv(p, 1)), giv('D', 1), ...platser.map(p => giv(p, 2)), giv('D', 2)];
+  const uppgjort = (utfall: string): Handelse => ({type: 'settle', hands: PLATSER.map(seat => ({seat, outcome: utfall}))});
+  type Lage = {star: string; handelser: Handelse[]; samlaIn?: boolean; vilar: Vilan; oppning?: boolean};
+  const lagen: Lage[] = [
+    {star: vilar, handelser: oppning(PLATSER), vilar: vantar, oppning: true},
+    ...PLATSER.map((p): Lage => ({star: vilar, handelser: [...oppning([p]), {type: 'turn', seat: p}], vilar: vantar, oppning: true})),
+    ...PLATSER.flatMap(p => FLER.flatMap((k): Lage[] => [{star: vantar, handelser: [giv(p, k)], vilar: vantar}, {star: vantar, handelser: [giv(p, k), {type: 'reveal'}], vilar}])),
+    {star: vantar, handelser: [{type: 'reveal'}, ...FLER.map(k => giv('D', k)), uppgjort('win'), uppgjort('lose')], vilar},
+    {star: vilar, handelser: [], samlaIn: true, vilar},
+  ];
+  const genvag = (a: string, b: string) => vidKort(a) && b !== SKON, ut = new Map<string, Spelsteg>();
+  for (const stam of [true, false]) for (const l of lagen) {
+    const ordnat = o.ordna(ropAv(l.handelser, l.samlaIn), l.star, l.vilar, stam ? (a, b) => !genvag(a, b) : undefined);
+    for (const s of [...ordnat.steg, ordnat.slinga]) { const n = o.nyckel(s); if (!ut.has(n)) ut.set(n, {nyckel: n, steg: s, kravs: stam || !!l.oppning}); }
+  }
+  return [...ut.values()];
+}

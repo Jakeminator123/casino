@@ -20,6 +20,7 @@
 //   valt (val.valda, vid sin plats i vägen) går före allt annat utom ett bortvalt, som aldrig väljs.
 // - Ett steg som inget klipp kan spela blir en lucka (en del utan klipp), och saknas säger varför.
 import {liggandeKortTasBort, sekvenser, type Ankarbild, type Bord, type Klipp, type Original} from '../lagret/filmregister.ts';
+import {PER_KALLA, ankarenI} from '../dockan/rorelseschema.ts';
 
 /**
  * Ett klipp som vägväljaren läser det: registrets klipp, med aktuell (lasFilmregister) och om dess utskurna fil finns
@@ -57,10 +58,7 @@ export type Vag<T> = {ankare: string[]; steg: Steg<T>[]; satt: number; delar: De
  */
 export type VagVal<T = VagKlipp> = {klass?: string | null; valda?: readonly {fran: number; id: string}[]; krav?: (klipp: T, fran: number, till: number) => boolean};
 
-/** Ankarena där ett klipp går ihop bara med ett klipp från samma källa (lagret/filmregister.ts PER_KALLA). */
-const PER_KALLA = /^(?:A2M|A3DC1)$/;
-/** Ett klipps ankare ur skrivningen (STADIUM [Pn] [ut|in] A>B[>C…]), eller null. */
-export const ankarenI = (skrivs: string): string[] | null => /(\S+(?:>\S+)+)$/.exec(skrivs)?.[1].split('>') ?? null;
+export {ankarenI} from '../dockan/rorelseschema.ts';
 const KALLOR: Record<string, string> = {danilo: 'Danilo', frasse: 'Frasse'};
 const kallan = (k: string) => KALLOR[k] ?? k;
 /** Korten som bara står i det förra bordet och de som bara står i nästa, var för sig i ordning. */

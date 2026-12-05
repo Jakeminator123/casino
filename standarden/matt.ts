@@ -10,6 +10,7 @@
 //   node standarden/matt.ts --kolla    skriver inget; slutar med kod 1 och visar raderna om MATT.md inte stämmer med källorna
 //   node standarden/matt.ts --json     skriver inget; samma text som MATT.md, delad i rubriker, stycken, listor och tabeller, på en
 //                           rad JSON (studions sida Mått läser den genom servern: studion/server/casino-routes.ts)
+import {franTill} from '../dockan/rorelseschema.ts';
 import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -307,7 +308,7 @@ else {
       delar.push(`${hand} ${x.antal} st, ${visa(s.median, sek)}${ok(s.p10) && ok(s.p90) ? ` (${tal(s.p10, 2)}–${tal(s.p90, 2)})` : ''}`); }
     return delar.length ? delar.join('; ') : '— (inte i filmen)';
   };
-  const radFor = (x: any) => { const f = filerFor(x); return [`${x.namn ?? ''} (${x.id ?? ''})`, `${x.fran ?? '?'} → ${x.till ?? '?'}${x.over ? ` (över ${x.over})` : ''}`, String(x.hander ?? ''), STATUS[x.status] ?? String(x.status ?? '—'), f.text, f.stammer,
+  const radFor = (x: any) => { const f = filerFor(x); return [`${x.namn ?? ''} (${x.id ?? ''})`, `${franTill(x.skrivs)?.fran ?? '?'} → ${franTill(x.skrivs)?.till ?? '?'}${x.over ? ` (över ${x.over})` : ''}`, String(x.hander ?? ''), STATUS[x.status] ?? String(x.status ?? '—'), f.text, f.stammer,
     ...dealrar.map(dl => kategori(dl, x.segment)), x.segment ? `\`${x.segment}\`` : '—', String(x.anteckning ?? '')]; };
   const kol = ['Rörelse', 'Från → till', 'Händerna', 'Status', 'Filerna', 'Stämmer?', ...dealrar.map(dl => SEGNAMN[dl] ?? dl), 'Kategorin i indelningen', 'Anteckning'];
   if (ror.some(x => x.skrivs || x.filmens_kort)) ut.push('', '### Så skrivs varje rörelse, och korten filmen visar', '',

@@ -5,10 +5,11 @@
 // är (fältet lyfta, grunddockans namn), och en persons docka har samma filer med sitt namn i stället för grunddockans. Studions
 // Karta läser samma två saker (studion/server/schema-routes.ts); testet dockan/tester/editor-schemat.test.ts håller dem lika.
 // Rent: ingen I/O.
+import {franTill, vidKort} from '../rorelseschema.ts';
 import {slingaEfter, vilordning, type Samling} from './dockval.ts';
 
 /** Det editorn läser av rörelseschemat. */
-export type Katalog = {samling?: string; stadier: {id: string; namn: string}[]; rorelser: {id: string; stadium: string; namn: string; fran: string; till: string; lyfta?: string[]}[]};
+export type Katalog = {samling?: string; stadier: {id: string; namn: string}[]; rorelser: {id: string; stadium: string; namn: string; skrivs?: string; lyfta?: string[]}[]};
 /** En rörelse i schemat för en docka: `filer` är dockans rörelser som är den (tom: den saknas). */
 export type Schemarad = {id: string; namn: string; filer: string[]; franKortet: boolean};
 export type Schemastadium = {id: string; namn: string; rorelser: Schemarad[]};
@@ -24,7 +25,7 @@ export function schematFor(kat: Katalog, finns: ReadonlySet<string>, docka: stri
   return kat.stadier.map(s => ({id: s.id, namn: s.namn, rorelser: kat.rorelser.filter(r => r.stadium === s.id).map(r => ({id: r.id, namn: r.namn,
     filer: [...new Set([...(r.lyfta ?? []).map(egen), ...(samling?.moment ?? []).filter(m => m.id === r.id).map(m => m.fil)])].filter(n => n.startsWith(`lyft-${docka}-`) && finns.has(n)),
     // (rörelsen börjar där kortet har landat: i givens fil är den sista delen, handen hem)
-    franKortet: /^A3/.test(r.fran)}))}));
+    franKortet: vidKort(franTill(r.skrivs)?.fran ?? '')}))}));
 }
 
 /** Det han har valt i panelen: platsen, kortet och givens källa (null: samlingens förval). */

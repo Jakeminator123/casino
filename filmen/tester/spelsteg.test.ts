@@ -2,19 +2,26 @@
 // (filmen/tackning.ts), som planerar tagningarna ur samma steg. Ett steg har film när ett klipp går det; allt ovanför
 // (rörelsen i schemat, ankaret, kortplatsen, spelarens plats, stadiet, hela spelet) är helt, delvis eller saknas efter stegen
 // som hör dit, och det spelet aldrig ber om har ingen färg. I en giv hör kortet ut till givens rad och handen hem till
-// TILLBAKA:s. Sist mot repots egna rörelser: en ny person saknar allt, och stegen är lika många som setet filmar.
+// TILLBAKA:s. Vilka steg spelet ber om räknar spelets ordnare ur schemat (ingen egen lista): en genväg (handen direkt hem
+// till vilan) ändrar ingen färg, och insatsvilans slinga och svepet ber spelet aldrig om. Sist mot repots egna rörelser: en
+// ny person saknar allt, och stegen är lika många som setet filmar.
 //   node --test filmen/tester/spelsteg.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import path from 'node:path';
+import {readFileSync} from 'node:fs';
 import {promisify} from 'node:util';
-import {grundklassAv, lasTackning, SPELETS, stegAv, stegAvKlipp, stegOrd, tackningAv, type Dockrorelse} from '../spelsteg.ts';
+import {katalogAv} from '../../dockan/rorelseschema.ts';
+import {grundklassAv, lasTackning, spelschemaAv, stegAv, stegOrd, tackningAv, type Dockrorelse} from '../spelsteg.ts';
 
 const rot = path.resolve(import.meta.dirname, '../..');
 const r = (namn: string, fran: string, till: string, slag: string[]): Dockrorelse => ({namn: `lyft-x-${namn}`, fran, borjar: [fran], till, sekunder: 1, fps: 30, slag, stadium: '', bord: null, lagger: null, tar: null});
 const KORTET = 'A3P4C2@bytet-p4c2-danilo';
+/** Spelets steg ur repots schema. */
+const spelet = spelschemaAv(katalogAv(JSON.parse(readFileSync(path.join(rot, 'dockan/rorelsekatalog.json'), 'utf8'))));
 const docka = {
+  spelet,
   stadier: new Map([['TILL-SKON', 'REDO'], ['SKON-TILL-BYTET', 'GIV'], ['GIV-FRAN-BYTET', 'GIV'], ['HEM-TILL-SKON', 'TILLBAKA'], ['PEKA', 'SPELARENS TUR'], ['RATTA', 'TILLBAKA']]),
   rorelser: [
     r('till-skon', 'A1', 'A2.3', ['TILL-SKON']),
@@ -23,14 +30,22 @@ const docka = {
     r('hem-till-skon-p4c2-danilo', KORTET, 'A2.3', ['HEM-TILL-SKON']),
     r('peka-pekfinger-p4', 'A1V', 'A1V', ['PEKA']),
     r('ratta-p4c2', KORTET, KORTET, ['RATTA']),
+    r('hem-till-vilan-p4c3-danilo', 'A3P4C3@bytet-p4c3-danilo', 'A1', ['HEM-TILL-VILAN']),
+    r('fler-danilo-stilla-a1s-1', 'A1S', 'A1S', ['INSATS-VILA']),
+    r('svep', 'A1S', 'A2.3', ['SVEP']),
   ],
 };
 const klipp = (skrivs: string, rorelse?: string) => ({skrivs, korten: 'lager' as const, rorelse});
 
 test('a step is what the game can ask for: the anchors without source, a giv is the card out and the hand home, and what the game never asks for has none', () => {
-  assert.deepEqual(docka.rorelser.map(stegAv), [['A1>A2.3'], ['A2.3>A2M'], ['A2M>A3P4C2', 'A3P4C2>A2.3'], ['A3P4C2>A2.3'], ['A1V>A1V|PEKA|P4'], []]);
-  assert.deepEqual(stegAvKlipp(klipp('GIV A2.3>A2M>A3P4C2')), ['A2.3>A2M', 'A2M>A3P4C2']);
-  assert.deepEqual(stegAvKlipp(klipp('SPELARENS TUR P4 A1V>A1V')), ['A1V>A1V|PEKA|P4']);
+  assert.deepEqual(docka.rorelser.map(x => stegAv(x, spelet.kravs)), [['A1>A2.3'], ['A2.3>A2M'], ['A2M>A3P4C2', 'A3P4C2>A2.3'], ['A3P4C2>A2.3'], ['A1V>A1V|PEKA|P4'], [], [], [], []]);
+  // (handen direkt hem till vilan efter ett kort till spelar spelet när klippet finns: en genväg; insatsvilans slinga och
+  // svepet ber det aldrig om, för dealern väntar i vilan mellan rundorna)
+  assert.deepEqual(docka.rorelser.map(x => stegAv(x, spelet.genvagar)).filter(x => x.length), [['A3P4C3>A1']]);
+  assert.deepEqual(spelet.stegAvKlipp(klipp('GIV A2.3>A2M>A3P4C2')), ['A2.3>A2M', 'A2M>A3P4C2']);
+  assert.deepEqual(spelet.stegAvKlipp(klipp('SPELARENS TUR P4 A1V>A1V')), ['A1V>A1V|PEKA|P4']);
+  assert.deepEqual([spelet.kravs.has('A3P4C1>A2M'), spelet.kravs.has('A3P7C1>A2M'), spelet.kravs.has('A3P4C3>A2M'), spelet.genvagar.has('A3P4C3>A1'), spelet.genvagar.has('A3P4C1>A1')], [true, false, false, true, false],
+    'the hand goes straight to the next card in the opening deal, never from seat 7 or after a third card; straight home to rest only after a card more');
   assert.deepEqual(['A2M>A3P4C2', 'A3P4C2>A2.3', 'A3P4C1>A2M', 'A1V>A1V|PEKA|P4', 'A2.3>A2.3|GIV-EGET|A3DC3', 'A1>A2.3', 'A1>A1S'].map(stegOrd),
     ['Kort 2 till plats 4', 'Handen hem till skon efter kort 2 på plats 4', 'Handen direkt till nästa kort efter kort 1 på plats 4', 'Pekar på plats 4', 'Dealerns kort 3', 'Från vilan till skon', 'Korten samlas in']);
 });
@@ -50,6 +65,7 @@ test('the coverage is counted bottom-up: whole where every step has film, partly
   assert.deepEqual(t.filer['bytet-p4c2-danilo'], {finns: 1, av: 2, status: 'delvis', film: true});
   assert.deepEqual(t.filer['hem-till-skon-p4c2-danilo'], {finns: 0, av: 1, status: 'saknas', film: false});
   assert.deepEqual(t.filer['ratta-p4c2'], {finns: 0, av: 0, status: null, film: false}, 'what the game never asks for has no colour');
+  assert.deepEqual(t.genvagar.map(s => [s.steg, s.klipp]), [['A3P4C3>A1', 0]], 'a shortcut is listed for itself and changes no colour');
   assert.equal(tackningAv(docka, []).hela.status, 'saknas');
   assert.equal(tackningAv(docka, ['REDO A1>A2.3', 'GIV A2.3>A2M>A3P4C2>A2.3', 'SPELARENS TUR P4 A1V>A1V'].map(s => klipp(s))).hela.status, 'hel');
 });
@@ -70,7 +86,11 @@ test('the doll\'s own motions in the repo: a new person lacks every step, and th
   assert.equal(t.docka, 'grund');
   assert.deepEqual([t.hela.finns, t.hela.status], [0, 'saknas']);
   assert.ok(t.hela.av > 100);
-  for (const id of SPELETS) assert.equal(t.rorelser[id]?.status, 'saknas', `${id} is a row of the game with steps`);
+  for (const id of ['VILA-GRUND', 'BYT-VILA', 'TILL-SKON', 'TILL-VILAN', 'SKON-TILL-BYTET', 'GIV-KORT-1', 'GIV-KORT-2', 'GIV-FRAN-BYTET', 'GIV-EGET', 'HEM-TILL-SKON', 'HEM-TILL-BYTET', 'VAND-EGET', 'PEKA', 'MARKER-UT', 'MARKER-IN', 'KORT-IN'])
+    assert.equal(t.rorelser[id]?.status, 'saknas', `${id} is a row of the game with steps`);
+  assert.deepEqual([t.rorelser.SVEP, t.rorelser['INSATS-VILA'], t.rorelser.RATTA, t.rorelser['HEM-TILL-VILAN']], [undefined, undefined, undefined, undefined], 'rows the game never asks for, or only takes as a shortcut');
+  assert.deepEqual([t.steg.length, t.genvagar.length], [spelet.kravs.size, spelet.genvagar.size], 'the grunddocka has a motion for every step the game can ask for');
+  assert.ok(t.genvagar.every(s => /^A3P[1-7]C[3-7]>A1$/.test(s.steg)));
   assert.ok(t.steg.every(s => s.rorelser.length && s.stadier.length && s.ankare.length && s.ord), 'every step belongs to a row, a stage and an anchor, and has words');
   const setet = JSON.parse((await promisify(execFile)(process.execPath, ['filmen/tackning.ts', 'en-ny-person', 'plats4', '--fran-noll', '--docka', 'grund', '--json'], {cwd: rot, maxBuffer: 1 << 26})).stdout) as {spelet: {steg: number}};
   assert.equal(t.hela.av, setet.spelet.steg, 'Karta and the set count the same steps');

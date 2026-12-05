@@ -6,6 +6,7 @@
 // nästa klipp kan ta vid utan skarv. Given själv står kvar som den är. Samlingen säger vilka svansar varje kortplats har och
 // mönstret som väljer (dockan/kropp/svans.ts), och rörelseschemat nämner filerna. Läser bara det som finns i dockan/rorelser/.
 //   node --test dockan/tester/svansar.test.ts
+import {franTill} from '../rorelseschema.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
@@ -185,10 +186,11 @@ test('mönstret: direkt när nästa kort följer från samma källa, källans vr
 });
 
 test('rörelseschemat nämner svansarna: HEM-TILL-SKON har varianten bredvid givarna, och HEM-TILL-BYTET och HEM-TILL-VILAN finns', () => {
-  const katalog = JSON.parse(readFileSync(path.join(DATA, '../rorelsekatalog.json'), 'utf8')) as {rorelser: {id: string; fran: string; till: string; status: string; lyfta?: string[]}[]};
+  const katalog = JSON.parse(readFileSync(path.join(DATA, '../rorelsekatalog.json'), 'utf8')) as {rorelser: {id: string; skrivs: string; status: string; lyfta?: string[]}[]};
   const skon = katalog.rorelser.find(r => r.id === 'HEM-TILL-SKON')!, bytet = katalog.rorelser.find(r => r.id === 'HEM-TILL-BYTET')!, vilan = katalog.rorelser.find(r => r.id === 'HEM-TILL-VILAN')!;
-  assert.equal(bytet.status, 'finns'); assert.equal(bytet.fran, 'A3PnCm'); assert.equal(bytet.till, 'A2M'); assert.equal(skon.till, 'A2.3');
-  assert.equal(vilan.status, 'finns'); assert.equal(vilan.fran, 'A3PnCm'); assert.equal(vilan.till, 'A1');
+  // (var en rörelse börjar och slutar står i dess skrivna form, dockan/rorelseschema.ts franTill)
+  assert.equal(bytet.status, 'finns'); assert.deepEqual(franTill(bytet.skrivs), {fran: 'A3PnCm', till: 'A2M'}); assert.equal(franTill(skon.skrivs)?.till, 'A2.3');
+  assert.equal(vilan.status, 'finns'); assert.deepEqual(franTill(vilan.skrivs), {fran: 'A3PnCm', till: 'A1'});
   assert.equal(vilan.lyfta!.filter(f => f.startsWith('lyft-grund-hem-till-vilan-p')).length, 63, '28 svansar för kort 1–2 och 35 för kort 3–7');
   assert.ok(vilan.lyfta!.includes('lyft-grund-fler-danilo-hem-a3d-a1'), 'vägen hem från dealerns kort finns också');
   for (const kalla of KALLOR) for (const id of KORTPLATSER) { const namn = givNamn(id);
