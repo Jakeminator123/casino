@@ -82,7 +82,7 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - In ska också korten till lådan, svepet över bordet, och bryggor som väntar in nästa liknande start i stället för att
   härma en oväntad gest (2026-11-27).
 - Vid utbetalning vill Jakob att dealern lyfter markerna och bär dem till spelaren, på var och en av de sju platserna (Granska, 2026-12-02).
-- När dealern drar in korten från en spelare ska armen göra arbetet: armen dras tillbaka mer än kroppen, och kroppen får följa med men inte lika mycket (2026-12-05: "mer dra tillbaka armen mer än hela kroppen"; 2026-12-02: mindre kroppsgungning, bålen följer lugnt). Insamlingen ska bli mer naturlig än den är.
+- När dealern drar in korten från en spelare ska armen göra arbetet: armen dras tillbaka mer än kroppen, och kroppen får följa med men inte lika mycket (2026-12-05: "mer dra tillbaka armen mer än hela kroppen"; 2026-12-02: mindre kroppsgungning, bålen följer lugnt). Insamlingen ska bli mer naturlig än den är. Lyftet av korten till slasken "ser mycket onaturligt ut" (2026-12-05, om grunddockan med armen rakt ut i axelhöjd och handen ovanför lådan): armen ska vara böjd och kroppen följa med mot lådan.
 - För att visa vems tur det är vill Jakob att dealern pekar mot spelaren med pekfingret. De andra fingrarna får gärna vara böjda och lillfingersidan vänd nedåt (Granska, anteckning 313, 2026-12-02).
 - Källorna pekar nästan aldrig. Väntan är grundklippet; en pekning med hela handen är ett sällsynt klipp
   (2026-11-27, mätt).
