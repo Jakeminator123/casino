@@ -37,9 +37,9 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 
 ## Pågår och nästa steg
 
-- **Flytten till den stationära** (hemmet sedan 2026-12-05): allt utom proven är här, och handens gren är införd; proven
-  kommer med USB (28 delar). När de är här flyttas dockfilmen och tagningen bakom Viktors 18 original ur proven in i
-  biblioteket, och registret prövas mot att peka in i ett prov.
+- **Flytten till den stationära** (hemmet sedan 2026-12-05): allt utom proven är här och handens gren är införd; dess
+  sista steg (taggen `forslag/handen-egna-hander`) faller i tre tester. Proven kommer med USB; då flyttas dockfilmen och
+  tagningen bakom Viktors 18 original in i biblioteket, och registret prövas mot att peka in i ett prov.
 - **Handens storlekar** (ditt ord nr 351: män mellan 17,8 cm, kvinnor liten 16,6): greppen räknar i handens storlek,
   men insamlingens tumme är mätt mot den stora handens hud; alla dockor, också Linhs, har stor tills den mäts per docka.
   I insatsvilan vilar högern nu med böjd arm (provet `handen-ombyggd-20261203`). Därefter tas ankarbilder och givar om.
