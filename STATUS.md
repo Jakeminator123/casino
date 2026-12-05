@@ -37,18 +37,20 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 
 ## Pågår och nästa steg
 
-- **Flytten till den stationära** (hemmet sedan 2026-12-05): proven, personernas bilder och körningar, liggaren och
-  nycklarna finns bara på den bärbara. När de är här flyttas dockfilmen och tagningen bakom Viktors 18 original ur
-  proven in i biblioteket, och registret prövas mot att peka in i ett prov.
-- **Handen och insatsvilan** (ditt ord nr 351): grunddockan och män får mellan (17,8 cm), kvinnor liten (16,6), i ett
-  ombygge med handfelen under Kända brister och insatsvilan (A1S). Sedan byggs alla dockor om, också Linhs (din Bra,
-  nr 403–406), och först därefter tas ankarbilder och givar om.
+- **Flytten till den stationära** (hemmet sedan 2026-12-05): allt utom proven är här, och handens gren är införd; proven
+  kommer med USB (28 delar). När de är här flyttas dockfilmen och tagningen bakom Viktors 18 original ur proven in i
+  biblioteket, och registret prövas mot att peka in i ett prov.
+- **Handens storlekar** (ditt ord nr 351: män mellan 17,8 cm, kvinnor liten 16,6): greppen räknar i handens storlek,
+  men insamlingens tumme är mätt mot den stora handens hud; alla dockor, också Linhs, har stor tills den mäts per docka.
+  I insatsvilan vilar högern nu med böjd arm (provet `handen-ombyggd-20261203`). Därefter tas ankarbilder och givar om.
 - **Beställningskedjan** (ditt ord 2026-12-03) är byggd men ingen betald film är gjord med den: kortet borta ur dockans
   tagning vid nästa ankare, referensfilm i 24 bilder/s, ankarbilderna först ur biblioteket. Kvar: rundan har korten kvar.
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
   ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).
-- **Handen vänder kortet i given** (din Bra, nr 361 och 362) i 8 av grunddockans 63 givar efter handbytet; i de andra
-  ryckte fingrarna. Kvar: fler givar, och dealerns egna kort och vändningen (samma fel); görs i handens ombygge.
+- **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
+  det plant, i 4 av grunddockans 63 givar efter handbytet (plats 3, 4, 5 kort 2 och 7 kort 2). Med lyftet före 2026-12-03
+  var det 8 (också plats 2): lyftet tar inte längre in spegelvända händer, och då ryckte fingrarna där. Kvar: fler givar,
+  och dealerns egna kort och vändningen (samma fel).
 - **Filmer ur enbart ankarbilder** ger rätt början och slut men modellens egen väg emellan. Vilans sex varianter ligger
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
   (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland
@@ -89,11 +91,10 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 ## Kända brister
 
 - `lyft-kolla` är inte grön för någon docka: armen in i bålen (Frasses givar cirka 2 cm), fingrar i kortet, kortet utan
-  stöd i några rutor, ryck i tummen och kortet där det tas och läggs; kort 3–7 varnar för handledens vinkel.
-- **Händerna** (en underagents mätning 2026-12-03, inte kontrollerad av mig): handläsaren ger ibland handen spegelvänd
-  i djupet (7–8 % av givarnas råa rutor; grunddockans rörelser är skyddade, studions Källsegment inte; rättas i
-  `live-bj/verktyg/lyft.py`), och i 92 av 395 rörelser står högerhanden över 50° mot underarmen, så riggen vrider
-  tillbaka handen men inte kortet (tummen i kortet; rättas i lyftet). Görs ihop med handstorleken, i ett ombygge.
+  stöd i några rutor, ryck i tummen och kortet där det tas och läggs.
+- **Handleden över 50°** i 92 av grunddockans 395 rörelser: riggen vrider tillbaka handen men inte kortet. Armbågen ensam
+  räcker inte (armen i bålen), och en rättning när filen skrivs bröt skarvarna: handens riktning och armbågen bestäms ihop.
+- **Svepet från insatsvilan** går som filmens över till hans vänster med axlarna vridna 49°; väntar på ditt öga i provet.
 - **Dealerns egna kort och vändningen** har samma fel i vändningen som given (inte rättat; underagentens fynd).
 - Kortets väg i handen är en modell efter två spårade givar. Kortplatserna för kort 3–7 följer en regel, inte en mätning.
 - **Persondockan** har grunddockans hand, längd och form. Axlar, armar, bål och huvud tas ur bilderna bara där de

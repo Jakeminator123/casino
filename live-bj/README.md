@@ -155,6 +155,11 @@ det väntar på Jakobs ord (`../STATUS.md`), och spärren står kvar tills verkt
   lägger tillbaka det), och axlarna står kvar på ett plan.
 - **Korten på bordet** hittas säkert (ungefär vart åttonde funnet kort är en extra rektangel i en tät solfjäder).
   **Kortet i handen** syns för `kort.py` bara i 23 % av rutorna mellan sko och bord.
+- **Handen som den andra handen:** där MediaPipe tar dealerns höger för hans vänster (eller tvärtom) är dess 3D-hand den
+  andra handens, speglad i djupet: fingrarna böjs bakåt, och handflatan och handryggen byter plats. `lyft.py` tar inte in
+  en sådan hand (`own_hand`: inte en vars fingrar böjs bakåt, och inte en MediaPipe kallar den andra handen utan att
+  fingrarna tydligt böjs mot handflatan); rutan har då ingen hand, som där ingen hittades. 2026-12-03 gällde det 644 av
+  omkring 11 000 lyfta händer, flest i Frasses insatsvila (högern i 334 av 482 rutor). Handens punkter i bilden används som förut.
 - **Fingrarna:** handen är 40–55 bildpunkter; måtten säger att greppet lever, inte ledernas vinklar. Höften, midjan och
   armens delar är dolda. Bålens avstånd bakom kanten är skattat (0,07 och 0,16 m), och bålens lutning framåt syns inte
   i lyften.

@@ -168,7 +168,7 @@ sys.path[:0] = [str(ROT), str(ROT / 'matt-ur-bilder')]   # (bara standardbibliot
 # (BARN: det varje program kommandot startar får, stängd indata och inget eget fönster i Windows)
 from skydd import (BARN, anropets_kannetecken, filens_sha256, gpu_laset, huvudkopian, i_mappen, namnet, puls, skriv_over, skrivlas,   # noqa: E402
                    slapp, ta_gpu_laset)   # (namnen, platserna, låsen och anropens kännetecken)
-from personmatt import namnet_upptaget   # noqa: E402  (dockans namn mot de andra dockornas)
+from personmatt import las_matt, namnet_upptaget   # noqa: E402  (dockans namn mot de andra dockornas; grundens hand)
 BYGGE = CASINO / 'dockan' / 'bygge'                # dockans bygge i Blender (bygg_docka.py) och modellerna det skriver
 PY_MP = CASINO / 'live-bj' / 'python' / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 REGISTRET = 'dockan/kropp/persondockor.ts'         # persondockornas register, skrivet under skrivlåset (skydd.py skrivlas)
@@ -829,7 +829,7 @@ def steg_system():
                              f'{", ".join(p["docka"]["passa"]) or "inget"} ur mätningen) och mätt på modellen {rel(MODELL)} '
                              f'(dockan/verktyg/docka-matt.ts --fil); sitter vid livebordet där grunddockan sitter och spelar hennes hela samling; ansiktet vårt eget',
                       'upperArm': f'mätt på modellen: {d["upperArm"]} m', 'forearm': f'mätt på modellen: {d["forearm"]} m',
-                      'hand': 'mätt på modellen: den gemensamma kroppens former (doll.ts KROPP) med modellens egna ben och toppar; lägena i hand.at är den gemensamma kroppens och gäller inte vid bordet',
+                      'hand': f'mätt på modellen, byggd i storleken {p["docka"].get("handen") or las_matt()["grund"]["handen"]} (dockan/bygge/bygg_docka.py HANDEN): den gemensamma kroppens former (doll.ts KROPPENS_HAND) med modellens egna ben och toppar; lägena i hand.at är den gemensamma kroppens och gäller inte vid bordet',
                       'reach': 'armarnas summa gånger 0,972, som mannens'}}
     # Läsningen, prövningen av namnet och skrivningen är ett steg under registrets skrivlås (samma som lagret/write-lock.ts):
     # två körningar som skriver samtidigt tappar aldrig varandras docka, och ett namn som en annan körning har gett en annan

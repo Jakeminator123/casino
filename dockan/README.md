@@ -14,7 +14,7 @@ I kortvändningen och insamlingen öppnar **Spela Danilos uppmätta händer** he
 De nya vilorna, dealerns kort, kortvändningen, kortjusteringen, pekningen, markerna och insamlingen står i
 `samling-<docka>.json` under `moment`, med filnamn, rörelsetyp, start, slut och eventuell källa eller kortplats.
 `node dockan/verktyg/lyft-till-docka.ts --alla` bygger samma repertoar på varje kropp. Med `--alla --moment` bygger du bara bordsmomenten ur de befintliga givarna och ankarena. Kör hela bygget när personens mått eller spelargivarna har ändrats.
-Kör `node dockan/verktyg/lyft/fler.ts --svep grund camila viktor` för att bygga om insatssvepet på de tre dockorna ur Danilos handledsbana och deras ankare. Handen i svepet är vår egen, lugn med handflatan ned (Jakob 2026-12-02: grunddockan behöver inte följa källan helt där).
+Kör `node dockan/verktyg/lyft/fler.ts --svep grund camila linh viktor` för att bygga om insatssvepet på de tre dockorna ur Danilos handledsbana och deras ankare. Handen i svepet är vår egen, lugn med handflatan ned (Jakob 2026-12-02: grunddockan behöver inte följa källan helt där).
 Med `--alla --handmoment` kan du göra om kortvändningen och insamlingen från deras mätningar. Resultatet blir samma filer som i hela bygget.
 
 Hur Jakob vill att det ska se ut står i `../domen/DOMAR.md`.
@@ -158,6 +158,13 @@ grunddockan skalad efter en person (`kropp/persondockor.ts`, skriven av `../pers
 får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samma skelett, med de bennamn
 `kropp/figure-model.ts` letar efter; måtten står i `LIVE_DOLLS` och mäts på modellen med `verktyg/docka-matt.ts`.
 
+- **Handen har tre storlekar** (Jakob 2026-12-03, nr 351): stor 18,9 cm, mellan 17,8 och liten 16,6 från handleden till
+  långfingrets topp (`bygge/bygg_docka.py` `HANDEN`; en person kan ha sin i `docka.handen`). Hans val är grunddockan och
+  en man mellan, en kvinna liten. Greppen räknar i handens egen storlek (`kropp/hand-rule.ts` `handensSkala`: fingrarnas
+  tjocklek och avstånd, dynorna och kulorna; insamlingens dyna och tumme ur dockans `hand.topp`), men insamlingens tumme
+  är kalibrerad ruta för ruta mot den stora handens hud (`verktyg/lyft/bordsgester.ts` `tumhudForeSlapp`). Därför är alla
+  dockor byggda med stor tills den mäts per docka (STATUS).
+
 - **Standardgiven är Danilos** (Jakob 2026-11-30: "Danilos giv [är] standard för den giv som ges idag"): grunddockans
   giv bygger på hans. Hans giv är förvalet för varje kortplats (`samling-<docka>.json`, `standard` och `forval`;
   `STANDARDGIV` i `verktyg/lyft-till-docka.ts`), utom första kortet till plats 7: hans giv dit vänder kortet genom ett
@@ -171,7 +178,8 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   kanten med modellens tjocklek (`doll.ts` `forearmSkin`), armen utanför bålen, handen högst 40–50 grader från
   underarmen och armbågen där axeln når. Varje ruta följer den förra, från ankare till ankare, för vilken kropp som
   helst. Händerna, handlederna och kortet står efter armbågen som den räknades till 2026-11-30 (`armbageVinkelForr`),
-  så att grundsekvenserna är tal för tal som de var utom i armbågen. Editorn ändrar inget;
+  så att grundsekvenserna är tal för tal som de var utom i armbågen. Därför kan handen stå mer än 50° från rörelsens
+  underarm, och riggen vrider då tillbaka handen men inte kortet (STATUS, Kända brister). Editorn ändrar inget;
   `window.editor.state().armar` och `granskaGrund()` säger vad den mäter på huden.
 - **Rörelserna** är lyfta ur filmen av livebordet: `verktyg/lyft-till-docka.ts --alla` lägger lyften i
   `../live-bj/data/lyft/` på grunddockan och varje persondocka, i livebordets linsvärld, med källan sist i namnet
@@ -192,6 +200,11 @@ får hela samlingen (`verktyg/lyft-till-docka.ts --docka <namn>`). Alla har samm
   källans små rörelser tvärs synlinjen längs filten, högst 15 mm, och fingrarna lyfter lite då och då, vårt eget; axlar,
   armbågar, huvud, blick och min är källans. Ankaret vid skon (A2.3) och givarna är byggda från vilan som den var
   (`vilanForr`) och står tal för tal.
+- **Insatsvilan (A1S)** (Jakob 2026-12-03, nr 351: med armen nästan rak "ser [det] bara inte normalt ut"): högern vilar
+  plant mot lådan där en böjd arm lägger den, armbågen 120° och handleden minst 8 cm in på filten, i den riktning från
+  axeln där källans hand låg, och handen pekar längs underarmen; i väntorna där vrids den som källans hand vrids från sin
+  egen mitt (`verktyg/lyft/fler.ts` `INSATSVILAN`, `vidLadan`). Lyftets handled ligger där filmens hand låg, men dockans
+  axlar står längre från kanten än lyftets, så att armen sträcktes till 155° för att nå dit.
 - **De korta slingorna genom vilan** (Jakob 2026-11-30: ensekundersklipp där händerna inte är fixerade och som passerar
   A1 ofta, så att en giv kan börja utan att vänta): sex stycken, `lyft-<docka>-vila-<källa>-<n>`, var och en ett stycke ur
   en väntan i filmen som börjar och slutar exakt i vilan (`VILSLINGOR` i `verktyg/lyft/vantan.ts`). Källans är

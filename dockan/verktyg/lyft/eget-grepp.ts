@@ -4,8 +4,8 @@ import {LIVE} from '../../../standarden/table-live.ts';
 import {turned} from '../../kropp/body.ts';
 import type {Doll} from '../../kropp/doll.ts';
 import {FINGERS} from '../../kropp/hand-pose.ts';
-import {handFaults} from '../../kropp/hand-rule.ts';
-import {BALL, smooth} from '../../kropp/lyft.ts';
+import {handFaults, handensSkala} from '../../kropp/hand-rule.ts';
+import {BALL, BALL as KULA, smooth} from '../../kropp/lyft.ts';
 import {armbagensVag, armbageSvang, armIBalenAv, balenI, iRullen, lodratt} from './armen.ts';
 import {paKortet} from './kortet.ts';
 import {dynansFlytt} from './dolt-kort.ts';
@@ -19,7 +19,7 @@ const kortkoordinat = (v: Vec3, n: Vec3, l: Vec3, tv: Vec3): Vec3 => [dot(v, l),
 // När kortets båda sidor är i luften sluter sig den närmaste fria dynan om ryggen. Rotationen vid
 // knogen behåller fingerbenens längder. Pröva fingerregeln före valet, också där två fingrar är nära.
 function slutNypet(p: Vec3[], card: Kort): Vec3[] {
-  const avstand = (q: Vec3, j: number) => length(sub(q, paKortet(card, q, 0))) - BALL(j) - T/2;
+  const s = handensSkala(p), avstand = (q: Vec3, j: number) => length(sub(q, paKortet(card, q, 0))) - BALL(j) * s - T/2;
   const fingrar = FINGERS.slice(1);
   const narmast = Math.min(...fingrar.flatMap(f => f.slice(1).map(j => dot(sub(p[j],card.c),card.n) < 0 ? avstand(p[j],j) : Infinity)));
   if (narmast <= 0.0004) return p;
@@ -28,7 +28,7 @@ function slutNypet(p: Vec3[], card: Kort): Vec3[] {
     const rot = p[finger[0]];
     for (const j of finger.slice(1)) {
       if (dot(sub(p[j],card.c),card.n) >= 0 || avstand(p[j],j) > narmast + 0.012) continue;
-      const dynan = sub(paKortet(card,p[j],0.0005),mul(card.n,BALL(j) + T/2));
+      const dynan = sub(paKortet(card,p[j],0.0005),mul(card.n,BALL(j) * s + T/2));
       const axel = unit(cross(sub(p[j],rot),sub(dynan,rot)));
       for (let grad = 0.5; grad <= 15; grad += 0.5) {
         const q = [...p];
@@ -50,6 +50,8 @@ function slutNypet(p: Vec3[], card: Kort): Vec3[] {
 // annan dyna om ryggen. Vid landningen kan tummen ensam pressa kortet mot filten.
 function hogerGrepp(doll: Doll, h: Limb, card: Kort, villNypa: boolean, forra: Vec3[]): Limb {
   const n = unit(card.n), l = unit(card.l), tv = unit(cross(n, l));
+  // (kulorna i handens egen storlek, hand-rule.ts handensSkala)
+  const s = handensSkala(h.p), BALL = (j: number) => KULA(j) * s;
   const vid = paKortet(card, h.p[4], 0);
   const utgang = kortkoordinat(sub(vid, card.c), n, l, tv);
   const prova = (val: number[]) => {
@@ -186,7 +188,7 @@ export function egetGrepp(doll: Doll, ursprung: Frame[], hip: Vec3, tider: Tider
         const ax = unit(cross(fram, arm));
         R = {...R, p: R.p.map(p => r4(add(R.w, turned(sub(p,R.w), ax, over))))};
       }
-      const lyft = Math.max(0, ...R.p.map((p,j) => BALL(j) - p[1]));
+      const lyft = Math.max(0, ...R.p.map((p,j) => BALL(j) * handensSkala(R.p) - p[1]));
       R = flytta(R, [0,lyft,0]);
     }
     forra = R.p.map((p,j) => sub(p, f.R.p[j]));

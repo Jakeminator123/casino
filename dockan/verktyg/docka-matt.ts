@@ -1,9 +1,10 @@
 // En dockas egna mått ur sin riggade modell (dockan/bygge/bygg_docka.py bygger den), för en persons docka
-// vid livebordet (personen/ny_dealer.py steg 3 skriver dem i dockan/kropp/persondockor.ts). Läser modellen
+// vid livebordet (personen/ny_dealer.py steg 3 skriver dem i dockan/kropp/persondockor.ts) och för grunddockan (dess mått
+// och hand står i dockan/kropp/doll.ts GRUND). Läser modellen
 // som dockan/kropp/figure-model.ts läser den: benens lägen i vilopose och huden som skelettet böjer den. Mäter
 // axellederna, överarmen, underarmen, höften till axlarna, halsen, huvudet (huden på Head, hjässa till haka) och handens
-// ben och fingertoppar på huden. Handens former är den gemensamma kroppens (dockan/kropp/doll.ts KROPP, grunddockans)
-// böjda på modellens egna ben: varje fingerled lika mycket (hand-rule.ts bendsOf och fingerFrom), tummens ben pekande som
+// ben och fingertoppar på huden, i den storlek modellen är byggd (bygg_docka.py HANDEN). Handens former är den gemensamma
+// kroppens (dockan/kropp/doll.ts KROPPENS_HAND) böjda på modellens egna ben: varje fingerled lika mycket (hand-rule.ts bendsOf och fingerFrom), tummens ben pekande som
 // formens i handens axlar. Lägena i hand.at, hand.rest.at och hand.natural.at är den gemensamma kroppens: vid livebordet
 // ligger händerna där ankarena har dem (dockan/rorelser/ankare-*-<docka>.json).
 //   node dockan/verktyg/docka-matt.ts --fil <glb, sökvägen från casino-roten>
@@ -13,7 +14,7 @@ import path from 'node:path';
 import {lasDocka} from './modell.ts';
 import {fingertopp} from '../kropp/fingertopp.ts';
 import {add, length, mul, sub, unit, type Vec3} from '../../standarden/space.ts';
-import {GRUND, type DollHand} from '../kropp/doll.ts';
+import {KROPPENS_HAND, type DollHand} from '../kropp/doll.ts';
 import {FINGERS, axesOf, local} from '../kropp/hand-pose.ts';
 import {bendsOf, fingerFrom} from '../kropp/hand-rule.ts';
 
@@ -54,7 +55,7 @@ function bojdSom(egen: Vec3[], form: Vec3[]): Vec3[] {
   const t = FINGERS[0]; for (let j = 1; j <= 3; j++) S[t[j]] = add(S[t[j - 1]], mul(unit(sub(form[t[j]], form[t[j - 1]])), benLangd(egen, t[j - 1], t[j])));
   return S.map(r4);
 }
-const B = GRUND.hand!;
+const B = KROPPENS_HAND;
 const hand: DollHand = {anchor: B.anchor, right: bojdSom(hoger, B.right), left: bojdSom(vanster, B.left), at: B.at,
   // (topparnas tjocklek på huden: pek- och långfingrets, och tummens, med 0,3 mm till godo)
   topp: {finger: t4(Math.max(H[0].toppar[1].radie, H[0].toppar[2].radie, H[1].toppar[1].radie, H[1].toppar[2].radie) + 0.0003), thumb: t4(Math.max(H[0].toppar[0].radie, H[1].toppar[0].radie) + 0.0003)},

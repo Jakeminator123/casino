@@ -27,7 +27,7 @@ export const thumbBends = (q: Vec3[]): [number, number] => { const c = FINGERS[0
 /** How thick the doll draws a hand (dockan/kropp/stage.ts pointHand), metres: a finger's bones from the knuckle out, the thumb's. */
 export const DRAWN = {finger: [0.0078, 0.0071, 0.0064], thumb: [0.0088, 0.0082, 0.0076]};
 /** Two fingers' bones closer than this (centre line to centre line, metres) are in each other as drawn; two neighbours' joints and tips less than this apart across the hand are not side by side. */
-export const APART = 0.011;
+export const APART = 0.011, APART_STOR = APART;
 /**
  * How a free finger follows the one beside it toward the holding fingers (the ring finger the middle finger, the little
  * finger the ring finger), as a relaxed hand's fingers do: `more` degrees more bent at each joint, turned `out` degrees
@@ -54,7 +54,17 @@ export const fingerFrom = (q: Vec3[], f: number, b: Bends, lens: number[]): Vec3
 export type Fault = {kind: 'led' | 'ben' | 'i varandra' | 'ordning' | 'grannen' | 'kortet' | 'filten'; what: string; by: number; fingers: number[]};
 type Card = {c: Vec3; l: Vec3; n: Vec3; tumfas?: number};
 const NAMES = ['tummen', 'pekfingret', 'långfingret', 'ringfingret', 'lillfingret'];
-const BONES: {finger: number; a: number; b: number; r: number}[] = FINGERS.flatMap((c, f) => [0, 1, 2].map(k => ({finger: f, a: c[k], b: c[k + 1], r: (f ? DRAWN.finger : DRAWN.thumb)[k]})));
+const BONES_STOR: {finger: number; a: number; b: number; r: number}[] = FINGERS.flatMap((c, f) => [0, 1, 2].map(k => ({finger: f, a: c[k], b: c[k + 1], r: (f ? DRAWN.finger : DRAWN.thumb)[k]})));
+/** Handloven till långfingrets knoge på den stora handen (stor, den gemensamma handen doll.ts KROPPENS_HAND), meter. */
+export const HANDENS_LANGD_STOR = 0.107;
+/**
+ * Handens storlek mot den stora handens, en av de tre (stor 1, mellan 0,94, liten 0,88; dockan/bygge/bygg_docka.py HANDEN):
+ * den närmaste av dem till handens egna punkter, handloven till långfingrets knoge (så att avrundningen av en rörelses
+ * punkter aldrig ändrar den). DRAWN, APART och kulorna (kropp/lyft.ts BALL) är den stora handens.
+ */
+export const HANDENS_SKALOR = [1, 0.94, 0.88];
+export const handensSkala = (p: Vec3[]) => { const x = length(sub(p[9], p[0])) / HANDENS_LANGD_STOR;
+  return HANDENS_SKALOR.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a); };
 /** The least distance between two segments. */
 const segmentGap = (p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) => {
   const clamp = (x: number) => Math.max(0, Math.min(1, x)), d1 = sub(q1, p1), d2 = sub(q2, p2), r0 = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r0), c = dot(d1, r0), b = dot(d1, d2), den = a * e - b * b;
@@ -123,6 +133,9 @@ const FREE = [3, 4]; // the ring and the little finger (FINGERS): in a deal the 
  */
 export function handFaults(p: Vec3[], sign: number, bones: number[] | null, card: Card | null): Fault[] {
   const out: Fault[] = [], mm = (m: number) => Math.round(m * 10000) / 10, q = local(p, axesOf(p, sign)), bends = bendsOf(q), o = outward(q);
+  // (fingrarnas tjocklek och avståndet mellan dem i handens egen storlek: en mindre hand har tunnare fingrar närmare
+  // varandra, dockan/bygge/bygg_docka.py HANDEN)
+  const s = handensSkala(p), APART = APART_STOR * s, BONES = BONES_STOR.map(B => ({...B, r: B.r * s}));
   bends.forEach((b, i) => JOINT.forEach((j, k) => { const L = LIMITS[j], f = b.flex[k], s = b.side[k];
     if (f < L.flex[0] || f > L.flex[1]) out.push({kind: 'led', what: `${NAMES[i + 1]} ${j} böjd ${Math.round(f)}°`, by: Math.round(f < L.flex[0] ? L.flex[0] - f : f - L.flex[1]), fingers: [i + 1]});
     if (Math.abs(s) > L.side) out.push({kind: 'led', what: `${NAMES[i + 1]} ${j} i sidled ${Math.round(s)}°`, by: Math.round(Math.abs(s) - L.side), fingers: [i + 1]}); }));
@@ -159,6 +172,8 @@ const LIFT = 60;
 function freeFingers(p: Vec3[], sign: number, card: Card | null, given: Partial<Follow>[], upTo = 1): {p: Vec3[]; need: Follow[]} {
   const a = axesOf(p, sign), q = local(p, a), o = outward(q), bends = bendsOf(q), need: Follow[] = [{t: 0, lift: 0}, {t: 0, lift: 0}], moved: number[] = [];
   const room = (pts: Vec3[]) => placed(pts, a, p[0]), keep = 0.0005; // half a millimetre to spare, that rounding keeps
+  // (i handens egen storlek, som handFaults mäter)
+  const skala = handensSkala(p), APART = APART_STOR * skala, BONES = BONES_STOR.map(B => ({...B, r: B.r * skala}));
   FREE.slice(0, upTo + 1).forEach((f, i) => {
     const c = FINGERS[f], n = FINGERS[f - 1], own = bends[f - 1], next = bends[f - 2], lens = [1, 2, 3].map(k => length(sub(q[c[k]], q[c[k - 1]])));
     const yaw = (k: number) => deg(Math.atan2(q[k][2], q[k][0]));
