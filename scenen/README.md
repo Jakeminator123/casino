@@ -26,7 +26,7 @@ scenen/
   tester/            utseenden.test.ts (utseendena och adressen), bordet.test.ts (filten, golvet, rummets ögonhöjd och
                      horisonter, och kortplatserna),
                      filmlagret.test.ts (var filmen landar, rutorna, skarvarna och spellistan; kontrollplattans vägar
-                     prövas i ../studion/tester/klipp.test.ts), rumsljus.test.ts
+                     prövas i ../studion/tester/klipp.test.ts och vägen mellan två tryckta ankare i kontrollplatta.test.ts), rumsljus.test.ts
                      (rummens grundljus och rummets ljus på dealern), dealerns-ljus.test.ts (mätningen av dealern och vad rummet tar av den),
                      skannat.test.ts (de skannade ytorna och deras register, sömmarna, Dockans sko och låda),
                      skon.test.ts (den verkliga skon och lådan: måtten, skärkortet, plattorna och nyckeln)
@@ -77,7 +77,8 @@ och `media/…` räknat från sin egen mapp. En ny modul skrivs först in i `SCR
   utlagda efter var handen är (vilorna, skon och handbytet, kortplatserna som ett rutnät med plats 1 vid skon till höger
   som i bilden, dealerns egna kort, korten som tas upp). Bara ankare som något klipp går genom går att trycka på, och de
   ett klipp går vidare till från vägens sista ankare är märkta. Vägen knappas in i tur och ordning och står som en rad
-  där varje ankare går att ta bort. Under den per steg klippen ur personens filmregister: förslaget valt från början,
+  där varje ankare går att ta bort; vägen mellan två tryckta ankare läggs in av sig själv (`mellanAnkare`: den väg klippen
+  går med färst klipp, annars till ett kort över skon och handbytet), så att en runda knappas in kort för kort. Under den per steg klippen ur personens filmregister: förslaget valt från början,
   de andra ett klick bort, ett klipp över flera steg under steget där det börjar, ett bortvalt överstruket. Varje klipp
   är märkt med sitt namn när han har gett det ett, filmen det är ur och var, källan, förval (hans eget eller automatiskt)
   eller variant, klassen eller "okänd klass", utskärningens version, äldre rörelse, och om det inte är utskuret. Vid en

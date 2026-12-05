@@ -39,6 +39,27 @@ function ankaretsOrd(id: string, schema: Klippraderna['ankare']): string {
 /** The schema's form of an anchor (A3P4C1 is A3PnCm), which a stage's home is written in. */
 const formen = (id: string) => id.replace(/^A3P[1-7]C[1-7]$/, 'A3PnCm').replace(/^A3DC[1-7]$/, 'A3DCm').replace(/^A4P[1-7]$/, 'A4Pn');
 
+/**
+ * The anchors the hand passes between two anchors pressed in turn, so that a path is keyed in by its cards alone (Jakob
+ * 2026-12-05, of a path keyed in card by card where every step said "Inget klipp": "konstigt och opraktiskt"). No dealer goes
+ * from one card straight to the next: vidare is the anchors a clip goes on to from each anchor, and the way is the one with
+ * the fewest clips; where the register has no way at all, a card is reached as the dealer reaches it, over the shoe and the
+ * change of hands (A2.3, A2M), so that the gap is said where it is. Empty when a clip goes there in one step.
+ * The way never deals a card nobody pressed.
+ */
+const MELLAN = new Set(['A1', 'A1S', 'A1V', 'A2.3', 'A2M']);
+export function mellanAnkare(vidare: ReadonlyMap<string, ReadonlySet<string>>, fran: string, till: string): string[] {
+  if (vidare.get(fran)?.has(till)) return [];
+  const fore = new Map<string, string>(), ko = [fran];
+  // (never by way of a card nobody pressed: only the rests, the shoe and the change of hands, and, once the cards are being
+  // taken up, the places they are taken up from)
+  const far = (b: string) => b === till || MELLAN.has(b) || (fran.startsWith('A4') && b.startsWith('A4'));
+  for (let i = 0; i < ko.length && !fore.has(till); i++) for (const b of vidare.get(ko[i]) ?? []) if (b !== fran && !fore.has(b) && far(b)) { fore.set(b, ko[i]); ko.push(b); }
+  if (fore.has(till)) { const ut: string[] = []; for (let a = fore.get(till)!; a !== fran; a = fore.get(a)!) ut.unshift(a); return ut; }
+  if (/^A3(P[1-7]|D)C[1-7]$/.test(till)) return fran === 'A2M' ? [] : fran === 'A2.3' ? ['A2M'] : ['A2.3', 'A2M'];
+  return [];
+}
+
 /** The pad: a group for the panel, which reads its registers at once. */
 export function kontrollplatta(p: Plattans): HTMLFieldSetElement {
   const box = el('fieldset', {className: 'pad'}), fold = el('button', {type: 'button', className: 'fold', textContent: 'Kontrollplatta'}), body = el('div');
@@ -84,7 +105,14 @@ export function kontrollplatta(p: Plattans): HTMLFieldSetElement {
     hamta<Vagen>(`/api/klipp/vag?${q}`).then(j => { if (n === fraga) { svar = j; problem = ''; render(); } },
       (e: Error) => { if (n === fraga) { svar = null; problem = `Vägen kunde inte läsas (${e.message})`; render(); } });
   }
-  const laggTill = (a: string) => { if (vag.length < MAX) { vag.push(a); fragaVagen(); } };
+  /** An anchor pressed: the way to it from the path's last anchor is put in before it (mellanAnkare); the same anchor twice is one, unless a clip stays in it. */
+  function laggTill(a: string) {
+    const sist = vag.at(-1);
+    if (sist === a && !vidare.get(a)?.has(a)) return;
+    const till = [...(sist === undefined ? [] : mellanAnkare(vidare, sist, a)), a];
+    if (vag.length + till.length > MAX) return;
+    vag.push(...till); fragaVagen();
+  }
   /** An anchor taken out of the path: a choice that went through it goes, and those after it move one step. */
   function taBort(k: number) {
     vag.splice(k, 1);
@@ -188,7 +216,7 @@ export function kontrollplatta(p: Plattans): HTMLFieldSetElement {
         el('div', {className: 'seg rows'}, ...[undefined, ...klasser].map(k => { const b = knapp(k === undefined ? 'Alla' : k ?? 'okänd', () => { klass = k; fragaVagen(); }); b.setAttribute('aria-pressed', String(k === klass)); return b; }))));
       kids.push(...ankarena());
       const rad = el('div', {className: 'vag', role: 'group', ariaLabel: 'Vägen'});
-      if (!vag.length) rad.append(el('span', {className: 'dim', textContent: 'Tryck på ankarna i tur och ordning'}));
+      if (!vag.length) rad.append(el('span', {className: 'dim', textContent: 'Tryck på ankarna i tur och ordning; vägen emellan (skon och handbytet) läggs in av sig själv'}));
       vag.forEach((a, k) => { if (k) rad.append(el('span', {className: 'dim', textContent: '›'})); const b = knapp(`${a} ×`, () => taBort(k)); b.title = `Ta bort ${a}`; rad.append(b); });
       kids.push(rad);
       if (svar && svar.ankare.join(',') === vag.join(',')) for (const ord of svar.saknas) kids.push(el('p', {className: 'warn', textContent: ord}));
