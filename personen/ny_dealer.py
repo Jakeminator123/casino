@@ -93,7 +93,8 @@ referensfilm (i hela sekunder och minst 3 s, fylld med stillhet i första och si
 ankarbilderna som första bild, mellanbilder och sista bild. Takten är dockans och priset en tredjedel av klippens. Kling 4
 håller första och sista bilden hårt men mellanbilderna löst när en referensfilm är med (Camilas film 2026-11-29: handen
 3 cm från ankarbilden vid skon), så filmen går att klippa där den börjar och slutar och när kortet ligger, inte vid skon.
-Efterarbetet (steg 7) är skrivet för klippen och finns inte för den.
+Efterarbetet (steg 7) är skrivet för klippen och finns inte för den. I en enda film går handen direkt hem från kortet
+när samlingen har den vägen, också efter en enda giv: kortet ligger kvar filmen ut och sista bilden är A1 med kortet.
 --plats 4,6 (med --ankarklipp --fran-vilan --en-film) är en film med flera givar, platserna i den ordning korten ges (alla
 sju: 1,2,3,4,5,6,7; högst 30 s film): dockan filmas i en tagning (titta.ts --sekvens till-skon,p4,p6,hem), och varje kort
 finns i den tills handen är tillbaka vid skon för nästa. Sättet är det som fick Jakobs 5/5 2026-11-30: A1 som första bild,
@@ -1250,10 +1251,13 @@ def giv_fil():
 
 
 def sekvensen():
-    """Vid flera spelargivar går sista handen direkt hem från platsen om dess svans finns. En äldre samling kan gå via skon."""
+    """I en enda film går sista handen direkt hem från platsen om dess svans finns, också efter en enda giv (Jakob 2026-12-05:
+    "A1 och sedan går till A2.3 och sedan P4C1 och sedan tillbaka till A1"): kortet ligger då kvar filmen ut, och sista bilden
+    är A1 med kortet. Den enda betalda filmen där kortet försvann mitt i (handen över skon igen) fick hans Inte bra, nr 430:
+    filmmodellen hittade på kort. Klippen går över skon som förut. En äldre samling kan gå via skon."""
     givar = [f'p{n}' for n in PLATSER]
     hem = 'hem'
-    if a.en_film and len(givar) > 1 and SAMLING.is_file():
+    if a.en_film and SAMLING.is_file():
         samling = json.loads(SAMLING.read_text(encoding='utf8'))
         givnamn = rorelsen(givar[-1])
         val = samling.get('svansar', {}).get('kortplatser', {}).get(f'P{PLATSER[-1]}.C1', {}).get(kallan_av(givnamn), {})
@@ -1285,6 +1289,7 @@ def sekvensens_rorelse():
     if saknas:
         sys.exit(f'steg 5: dockan {NAMN} har ingen lyft rörelse för {", ".join(saknas)}' + (f' från {a.kalla.capitalize()}' if a.kalla else '') + ' i samlingen (kör steg 4 först)')
     F, borjar, T, lagt, givar, lagda = [], [], None, None, [], []
+    egna_alla = {}
     sista = json.loads((DATA / f'{namn[-1]}.json').read_text(encoding='utf8')).get('made', {}).get('svans', {})
     for kort_namn, x in zip(sekvensen(), namn):
         r = json.loads((DATA / f'{x}.json').read_text(encoding='utf-8'))
@@ -1293,6 +1298,7 @@ def sekvensens_rorelse():
         off = len(F) - 1 if F else 0
         borjar.append(off)
         egna = r.get('made', {}).get('times')   # (en giv: den har sina händelser och sitt eget kort)
+        egna_alla = egna or egna_alla
         if sista.get('giv') == x and sista.get('slag') == 'vilan':
             r['frames'] = r['frames'][:sista['ruta'] + 1]   # exakt den skarvruta editorn klipper vid (klippFor)
             egna = {k:v for k,v in egna.items() if k not in HANDELSER or v <= sista['ruta']}
@@ -1304,6 +1310,10 @@ def sekvensens_rorelse():
             T = T or tider
             lagt = r['frames'][-1]['card']
             givar.append({'plats': int(kort_namn[1:]), 'rorelse': x, 'rutor': [off, off + len(r['frames']) - 1], 'tider': tider})
+    if len(givar) == 1:   # (en giv som klipps där handen lämnar kortet: händelserna efter klippet är dess sista ruta, där svansen tar vid)
+        for k in egna_alla:
+            if k in HANDELSER:
+                T.setdefault(k, givar[0]['rutor'][1])
     flera = len(givar) > 1
     return {'om': f'{NAMN}s sekvens från vilan till vilan ({", ".join(namn)}) som en rörelse, satt ihop som editorn spelar den '
                   '(personen/ny_dealer.py --fran-vilan): made.times är givens händelser i sekvensens rutor, och kortet är det som delas ut.'
@@ -1716,7 +1726,7 @@ def ankarna(rorelse):
     if not a.fran_vilan:
         return [*ank, {'ankare': 'A2.3 med kortet', 'schema': 'A2.3', 'ruta': n - 1, 'ut': 'sista.png', 'bord': kort}]
     givar = rorelse['sekvens'].get('givar', [])
-    hem = ({'ankare': 'A1 med kortet', 'schema': 'A1', 'ruta': n - 1, 'ut': 'a1-kort.png', 'bord': {**TOM, 'paFilten': [f'P{givar[-1]["plats"]}.C1']}}
+    hem = ({'ankare': 'A1 med kortet', 'schema': 'A1', 'ruta': n - 1, 'ut': 'a1-kort.png', 'bord': {**TOM, 'paFilten': [f'P{givar[-1]["plats"] if givar else a.plats}.C1']}}
            if direkt_hem(rorelse) else {'ankare': 'A1 igen', 'schema': 'A1', 'ruta': n - 1, 'ut': 'a1-igen.png', 'bord': TOM})
     return [{'ankare': 'A1', 'schema': 'A1', 'ruta': 0, 'ut': 'a1.png', 'bord': TOM}, *ank, hem]
 
@@ -1773,6 +1783,13 @@ PLATSEN_TILL_VILAN = ('platsen-till-vilan', 'A3', 'A1 igen',
                                  'front of him; from then on no card lies on the table, exactly as in the reference video and the last frame. No card is drawn, '
                                  'and no other card, sheet or object ever appears on the table.'})
 
+# En enda film med en giv, där handen går direkt hem från kortet (sekvensen): kortet ligger kvar filmen ut, och sista
+# bilden är A1 med kortet.
+PLATSEN_DIREKT_TILL_VILAN = (*PLATSEN_TILL_VILAN[:2], 'A1 med kortet', PLATSEN_TILL_VILAN[3],
+                             {'huvud': PLATSEN_TILL_VILAN[4]['huvud'],
+                              'kortet': 'The card he has just laid lies face up at seat {plats}, untouched and exactly where it landed, for the whole rest of '
+                                        'the video, exactly as in the reference video and the last frame. It is the only card on the table. No card is '
+                                        'drawn, and no other card, sheet or object ever appears on the table.'})
 
 # En film med flera givar (--plats 4,6): stegen i ord som i de två anrop som lades 2026-11-30 (två givar, Jakobs 5/5, och
 # första kortet till alla sju platser): vägen ur vilan, första given i en mening, de andra givarna som "på samma sätt"
@@ -1813,7 +1830,7 @@ def stegen(rorelse=None):
         return (UR_VILAN, ('forsta-given', 'A2.3', forsta, FORSTA_GIVEN),
                 ('de-andra-givarna', forsta, fore_hem, de_andra_givarna([g['plats'] for g in givar])),
                 ('platsen-till-vilan' if direkt else 'skon-till-vilan', fore_hem, 'A1 med kortet' if direkt else 'A1 igen', hem))
-    return (UR_VILAN, *STEGEN[:2], PLATSEN_TILL_VILAN) if a.fran_vilan else STEGEN
+    return (UR_VILAN, *STEGEN[:2], PLATSEN_DIREKT_TILL_VILAN if rorelse and direkt_hem(rorelse) else PLATSEN_TILL_VILAN) if a.fran_vilan else STEGEN
 
 
 def vilans_blick(rorelse, kamera):
@@ -2357,6 +2374,9 @@ def steg_anrop_ankare():
             korten = (f'Each card lies face up where it was laid, untouched, until his right hand has come back from it to rest in front of him before the next card; '
                       f'from then on it is no longer on the table, {som_ref}. ' + ('The last card stays where it was laid until the end, as the last frame shows him.' if a1k else
                                                                                    'The last card too is gone once his right hand has come back from it, and he ends at rest with no card on the table, as the last frame shows him.'))
+        elif fran_vilan and a1k:   # (en giv och handen direkt hem: kortet ligger kvar filmen ut)
+            korten = (f'The card he has laid lies face up at its place, untouched and exactly where it landed, for the whole rest of the video, {som_ref}, '
+                      'and he ends at rest with that one card on the table, as the last frame shows him.')
         elif fran_vilan:
             korten = (f'The card he has laid lies face up at its place, untouched, until his right hand has come back from it to rest in front of him; from then on '
                       f'no card lies on the table, {som_ref}, and he ends at rest with no card on the table, as the last frame shows him.')

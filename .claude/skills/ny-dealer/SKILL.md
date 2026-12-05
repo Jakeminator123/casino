@@ -72,7 +72,8 @@ Sju val till `--ankarklipp`, vart och ett i sin egen omgång (`--omgang <namn>`,
 - **`--fart 0.5`:** dockan spelar varje steg i halv fart, med en egen ruta för varje ögonblick. Ankarbilderna tas ur
   omgången i hel fart. Ett steg över 3 s ger en längre referensfilm och ett lika långt klipp, i hela sekunder (4 s
   kostar 113 i stället för 85).
-- **`--en-film`:** en enda film med alla stadier i stället för klippen: hela dockfilmen som referensfilm och
+- **`--en-film`:** en enda film med alla stadier i stället för klippen (handen går direkt hem från kortet, som ligger
+  kvar filmen ut, och sista bilden är A1 med kortet; Linhs första film 2026-12-05, 156 krediter med bilderna): hela dockfilmen som referensfilm och
   ankarbilderna som första bild, mellanbilder och sista bild (5 s från vilan till vilan: 141 mot 340 för fyra klipp).
   Takten är dockans. Mellanbilderna hålls löst, så filmen går att klippa i vilan och när kortet ligger, inte vid
   skon, och steg 7 finns inte för den. Camilas film gjord så fick hans Bra, "bra om än inte perfekt" (2026-11-30).

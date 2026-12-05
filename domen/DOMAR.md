@@ -60,6 +60,9 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
   (2026-11-26). Källorna fryser aldrig, de bromsar bara i handbytet; stilla är rätt bara i ankare de delar (A1, A2.3).
 - Rörelserna beskrivs främst med ankare och stadium: ankaret är en nod där en bild kan tas och som ett klipp går från
   och till (A2.3, A3P4C1), och stadiet är det dealern gör (VILA, REDO, GIV) (2026-12-02).
+- Ett set av filmer för en person ska ha "så många unika rörelser som möjligt ... och så lite tidigare inspelade rörelser som möjligt", vara det "grunddockan alltid gör", och ha "ankarbilder på de lämpligaste ställena", som "alltid ska tas också för att senare kunna skapa varianter" (2026-12-05).
+- I en lång sekvens där flera kort läggs ut försvinner varje kort när det har landat och handen har nått nästa ankare: "Detta ska göras för att ankarbilderna ska bli bra, men också för att om man spelar ett enskilt klipp efteråt så ska dessa inte inkludera random kort" (2026-12-05; regeln från 2026-12-03 står). Ett ensamt kort får ligga kvar till filmens slut när handen går direkt hem till vilan.
+- Kortet i filmen är det som används: spelmotorns valör skrivs på filmens eget kort i efterarbetet (2026-12-05: "kortet i filmen är ju det som ska användas i princip bara med att spelmotorns valör skrivs på det kortet").
 - Grunddockan behöver inte följa källan helt där det ser konstigt ut. I svepet över bordet är handen vår egen, lugn och
   med handflatan ned: "Om detta är grunddockan så behöver vi här inte följa den dealer såsom Frasse eller Danilo helt"
   (2026-12-02).
@@ -79,7 +82,7 @@ rad; en agent som finner att en rad låser fel ändrar den öppet och säger det
 - In ska också korten till lådan, svepet över bordet, och bryggor som väntar in nästa liknande start i stället för att
   härma en oväntad gest (2026-11-27).
 - Vid utbetalning vill Jakob att dealern lyfter markerna och bär dem till spelaren, på var och en av de sju platserna (Granska, 2026-12-02).
-- När flera kort ligger på samma plats ska armen göra arbetet och bålen följa lugnt. Jakob vill se mindre kroppsgungning under insamlingen (2026-12-02).
+- När dealern drar in korten från en spelare ska armen göra arbetet: armen dras tillbaka mer än kroppen, och kroppen får följa med men inte lika mycket (2026-12-05: "mer dra tillbaka armen mer än hela kroppen"; 2026-12-02: mindre kroppsgungning, bålen följer lugnt). Insamlingen ska bli mer naturlig än den är.
 - För att visa vems tur det är vill Jakob att dealern pekar mot spelaren med pekfingret. De andra fingrarna får gärna vara böjda och lillfingersidan vänd nedåt (Granska, anteckning 313, 2026-12-02).
 - Källorna pekar nästan aldrig. Väntan är grundklippet; en pekning med hela handen är ett sällsynt klipp
   (2026-11-27, mätt).

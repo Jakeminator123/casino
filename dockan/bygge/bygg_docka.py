@@ -16,7 +16,7 @@ Med --namn N skrivs standarddocka_<docka>_N.blend/.glb och docka-rapport-<docka>
 används inte skrivs över medan en ny prövas. En docka per körning av bygg_en: allt från den förra (också dess vila
 sta_vila) tas bort först, så att varje fil bara har sin egen.
 
-Kräver MPFB2 som Blender-tillägg i användarprofilen (bl_ext.user_default.mpfb).
+Kräver MPFB2 som Blender-tillägg (bl_ext.user_default.mpfb eller bl_ext.blender_org.mpfb).
 Kör (utan --factory-startup, annars laddas inte tillägget):
     blender -b --python-exit-code 1 --python dockan/bygge/bygg_docka.py -- --kon <docka> [--namn N]
 """
@@ -31,10 +31,22 @@ from riggverktyg import tvaled_ik, SIDOR, KRAVDA_BEN, satt_rotation_varld, hand_
 OUT = MODELLER / 'docka'
 D = STD['docka']; FZ = STD['filt_z']
 
-addon_utils.enable('bl_ext.user_default.mpfb', default_set=False)
-from bl_ext.user_default.mpfb.services.humanservice import HumanService  # noqa: E402
-from bl_ext.user_default.mpfb.services.targetservice import TargetService  # noqa: E402
-from bl_ext.user_default.mpfb.services.locationservice import LocationService  # noqa: E402
+# MPFB ligger i det förråd det installerades i: från en fil i user_default, från Blenders eget utbud i blender_org
+# (blender --online-mode --command extension install --sync --enable mpfb).
+import importlib  # noqa: E402
+for _forrad in ('user_default', 'blender_org'):
+    _mpfb = f'bl_ext.{_forrad}.mpfb'
+    try:
+        importlib.import_module(_mpfb)
+        break
+    except ImportError:
+        pass
+else:
+    raise SystemExit('MPFB 2 saknas i Blender: blender --online-mode --command extension install --sync --enable mpfb')
+addon_utils.enable(_mpfb, default_set=False)
+HumanService = importlib.import_module(_mpfb + '.services.humanservice').HumanService
+TargetService = importlib.import_module(_mpfb + '.services.targetservice').TargetService
+LocationService = importlib.import_module(_mpfb + '.services.locationservice').LocationService
 
 ANSIKTSBEN = [
     'jaw', 'eye.L', 'eye.R',
@@ -112,7 +124,7 @@ _MANNENS = {k: MATT['man']['passa'][k] for k in ('ua', 'fa', 'hand', 'fot', 'fa_
 # kring långfingrets topp), stor är mannens ANSUR-hand och mellan och liten 94 och 88 % av den. På modellens hud är de 18,9,
 # 17,8 och 16,6 cm från handleden till långfingrets topp. Formen och ytan där kortet tar i handen är desamma i alla tre;
 # bara storleken skiljer. Varje docka säger sin (`handen`, en person i docka.handen i sin fil; utan den grundens). Jakobs val är
-# grunddockan och en man mellan, en kvinna liten; tills greppen är mätta mot varje storleks hud (STATUS) byggs alla dockor med
+# grunddockan och en man mellan, en kvinna liten; Linh har liten (2026-12-05); tills greppen är mätta mot varje storleks hud (STATUS) har de andra
 # stor, den hand som insamlingens och handbytets grepp är satta för.
 HANDEN = {'stor': 0.193, 'mellan': 0.1814, 'liten': 0.1698}
 

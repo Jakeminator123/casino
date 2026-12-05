@@ -32,6 +32,7 @@ Tillfälligt arbete ligger i `slask/dockan/bygge/` (byggrapporterna och måttens
 ## Bygga
 
 Kräver Blender 5.3 (`blender` i PATH, `BLENDER_EXE` eller sin vanliga installationsmapp), tillägget MPFB 2 för dockorna
+(`blender --online-mode --command extension install --sync --enable mpfb`, eller från en fil)
 och Node 24 för måtten. Blender körs alltid i en egen process utan fönster (`-b`), en i taget under låset
 `slask/studion/gpu-och-headless.lock` i huvudkopian: ett lås för alla arbetskopior (`git worktree`), eftersom grafikkortet
 är ett hur många kopior av repot det än finns (`studion/verktyg/se-sidor.ts` `lockFor`; headless Chrome tar samma lås).
