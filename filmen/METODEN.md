@@ -41,7 +41,8 @@ node dockan/verktyg/titta.ts --docka <docka> --sekvens till-skon,p4,p6,hem --spe
 
 - **Korten är ett lager i tagningen** (Jakob 2026-12-03): ett kort finns i dockans film från att det delas ut tills
   handen har nått nästa ankare, och sedan inte, så att inget kort behöver tvättas bort ur filmen efteråt som med Viktor.
-  Spelet ritar de liggande korten. Slasklådan står i bilden, tom.
+  Spelet ritar de liggande korten. Slasklådan står i bilden, tom. Den enda film som är beställd så fick påhittade kort
+  (nr 430); setets tagningar har därför korten kvar, se Setet nedan.
 - Bakgrunden och bordet är gröna, så att dealern går att skära ut. Kortet är ett spårkort: röd rygg med vit kant, vit
   framsida med turkos ram och ett litet rosa märke i ett hörn. Märket visar hur kortet ligger, så att efterarbetet kan
   lägga den riktiga valören ovanpå.
@@ -108,6 +109,43 @@ utskärning, och där går rum och bord inte att byta.
 Läget med vår platta i stället för scenen (`--platta`, Dockans bord genom samma kamera) finns kvar för en film som ska
 visas ensam, med vår sko och kortets valör ur dockans tal (`--egen-sko`, `--docka`, skrivet för klipp mellan ankare).
 
+## Setet: alla klipp för en person
+
+Ett set är tagningarna som tillsammans filmar varje rörelse spelet kan be om, en gång var, för en person och en kamera.
+Det räknas ur dockans rörelser och är detsamma för varje docka (grunddockan för en person som ingen har än):
+
+```text
+node filmen/tackning.ts <person> <kamera> --fran-noll [--kort 5] [--upplosning 1080p] [--kommandon]
+```
+
+- **En tagning är en insamlingsrunda, ingen spelrunda.** Den börjar och slutar i ett filmankare (A1, A1S, A1V eller
+  A2.3), där dockan står stilla med tomt bord, och går däremellan genom så många ofilmade rörelser som ryms. Filmen visas
+  aldrig hel: den skärs i klipp mellan ankarena (`klipp.ts`). Därför ser ordningen konstig ut (kort 2 på plats 3, sedan
+  kort 4 på plats 6): den är vald så att så lite som möjligt filmas två gånger.
+- **Talen** (2026-12-05, 395 rörelser): 15 tagningar, 261 s, varav 194 s är rörelserna själva, 21 s nya varianter på
+  vägen och 39 s upprepning, mest handen från skon till handbytet före ett kort. I 720p cirka 4 900 krediter, i 1080p
+  cirka 7 400. Taket per tagning sätts så att var och en ryms i fullmaktens gräns för ett anrop (26 s i 720p, 17 s i
+  1080p); kortare tagningar kostar nästan inget mer, för en tagning får börja och sluta vid skon.
+- **Delarna:** grundsetet; markerna för sig (stapeln ut till en plats och in igen i följd); insamlingen för sig (korten
+  på bordet i första bilden, i lådan i den sista); kort 6 och 7 på en plats sist, i egna tagningar som kan vänta
+  (`--kort 5` tar bort dem).
+- **Bordet genom tagningen:** korten ligger kvar där de lades, som i rundorna med hans Bra, och tas bort ur klippen
+  efteråt (`efterarbete/utan-liggande-kort.py`). En plats får sina kort i stigande ordning och ingen kortplats två kort i
+  samma tagning. Tagningens sista bild är ankarbilden med de utdelade korten lagda på ur dockans sista ruta, utan kostnad
+  (`personen/rundfilm.py` `ruta_med_korten`); likaså stapeln med marker och korten som samlas in.
+  Med korten som ett lager redan i dockans film (hans ord 2026-12-03, `--kortlager`) är en film beställd, luckornas
+  tagning 5: när korten försvann ur referensfilmen hittade filmmodellen på en rad kort längs spelarnas båge (hans Inte
+  bra, nr 430). Vilket som ska gälla väntar på honom (`STATUS.md`).
+- **Ankarbilderna, standarden** (hans ord 2026-12-05: de ska alltid tas, på de lämpligaste ställena, så att varianter
+  kan göras senare): 14 per person och kamera, cirka 130 krediter. Fyra med tomt bord i filmankarena: de är tagningarnas
+  första och sista bild, och ur dem görs en variant senare utan dockans film (en slinga i ankaret, vägen mellan två av
+  dem). Tio som en ny variant av en giv går genom: handbytet hos Danilo och hos Frasse, kort 1 på var och en av de sju
+  platserna och dealerns första kort.
+- **Ordningen för en ny person:** ankarbilderna först (hans öga på dem), sedan en tagning som prov, sedan resten.
+  `filmen/tester/tackning.test.ts` prövar att setet går ihop i dockans egen sekvens när rörelserna har byggts om.
+- **Inte byggt:** verktyget som gör setets tagningar till färdiga anrop (dockans film i 24 bilder/s, första och sista
+  bild, anropsfilen). `--kommandon` skriver kommandot som spelar in varje tagning.
+
 ## Vad som är gjort
 
 Film 8 till 12 är Camila (`camila-herrera`), en person som inte hade körts förut, i provet `camila-fran-vilan-20261129`.
@@ -171,8 +209,8 @@ En giv är cirka 2,7 s och vägen ur och till vilan 2,3 s tillsammans: två giva
   till: vilan med det sista kortet (korten före det är borta ur dockans tagning när handen är tillbaka vid skon). För en
   ny omgång går handen direkt hem från sista kortplatsen när samlingen har den vägen. Den hämtade filmen av Viktor är gjord
   med den äldre hemvägen via skon och med korten kvar.
-- **Kortregeln i tagningen och sändfilmen i 24** (2026-12-03) är prövade gratis, på Viktor och Linh (steg 5–6), men ingen
-  film är beställd med dem än.
+- **Kortregeln i tagningen** (2026-12-03) är beställd en gång, i en lång tagning med många kort (luckornas tagning 5,
+  376 krediter, hans Inte bra nr 430). I en film med ett enda kort är den inte prövad.
 - **Vilan som slinga** (Viktor, 2026-11-30): dockans väntan som referensfilm och samma ankarbild i vilan som första och
   sista bild gav ett klipp vars sista ruta är nästan lik den första. Inte dömt än.
 - **Andra filmmodeller genom ankarbilderna**, utan dockans film (`personen/nyckelbilder.py`, förberett 2026-11-30, inget

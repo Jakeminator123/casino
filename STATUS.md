@@ -34,7 +34,8 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
     naturligare ut, och visar något rum fortfarande för mycket golv eller tak?
 16. **Den levande målade bakgrunden** ([provet](http://127.0.0.1:4319/studio/granska/?prov=levande-malad-bakgrund-20261203)):
     gäster går förbi långt bak, bordet står stilla. Förval för den målade? En slinga på 10 s är förberedd (235 krediter).
-17. **Seten** (`filmen/tackning.ts --fran-noll`): ska kort 6 och 7 på en plats filmas (0,2 % av händerna, 18 % av setets pris)? Och väntan (A1V) in i vilan (A1), ditt förslag: nu eller med nästa set?
+17. **Setet** (se Pågår): kort 6 och 7 nu eller senare (0,2 % av händerna, cirka 750 krediter)? Väntan (A1V) in i vilan (A1), ditt förslag: ja sparar cirka 8 s
+    film och en ankarbild. Korten ligger kvar i dockans tagning, mot ditt ord 2026-12-03: säg nej så byts det tillbaka. 720p eller 1080p?
 
 ## Pågår och nästa steg
 
@@ -44,8 +45,9 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
 - **Handens storlekar** (ditt ord nr 351: män mellan 17,8 cm, kvinnor liten 16,6; nr 407–408: högern ser bakvänd och
   stor ut): alla dockor, också Linhs, har den stora tills insamlingens tumme är mätt per storlek. Insatsvilan har böjd
   arm (provet `handen-ombyggd-20261203`). Därefter tas ankarbilder och givar om.
-- **Beställningskedjan** (ditt ord 2026-12-03) är byggd men ingen betald film är gjord med den: kortet borta ur dockans
-  tagning vid nästa ankare, referensfilm i 24 bilder/s, ankarbilderna först ur biblioteket. Kvar: rundan har korten kvar.
+- **Setet** (`node filmen/tackning.ts <person> <kamera> --fran-noll`, samma för varje docka; [METODEN](filmen/METODEN.md)): 15 tagningar, 261 s, cirka 4 900
+  krediter i 720p (7 400 i 1080p), och 14 ankarbilder (cirka 130). Korten ligger kvar i tagningarna: den enda betalda filmen där de försvann ur dockans tagning
+  fick påhittade kort (luckornas tagning 5, din Inte bra nr 430). Kvar: verktyget som gör tagningarna till anrop, och en tagning som prov före resten.
 - **Det gröna:** en AI-modell för utskärning (matting) mot version 4 på de kända felen, med ett rent grönt per kamera
   ur alla klipp. Väntar på ditt ja till att ladda ned modellen och köra den här (behörighetskontrollen stoppade det).
 - **Handen vänder kortet i given** (din Bra, nr 361 och 362): handen håller kortet mellan tumme och finger och lägger
@@ -56,11 +58,9 @@ bort en som inte längre gäller. Här står bara det som väntar, pågår eller
   i registret som varianter av VILA A1>A1 med dina namn (nr 374–381); nästa beställning ber om mer rörelse i händerna
   (nr 382). Nya givar beställs efter handens ombygge. En film i 4K eller av en annan modell blir aldrig variant bland
   godkända klipp (ditt ord 2026-12-03): registret håller isär dem per klass (modell och upplösning).
-- **Spelet** (steg 4, fliken Spelet sedan 2026-12-03): spelmotorn delar ut, ordnaren gör händelserna till steg genom
-  ankarena och Viktors klipp spelas (`node filmen/spelgranskning.ts viktor-berg plats4`: 97 % av stegen i 400 rundor har
-  klipp). Saknas hos Viktor: slingan i väntan (VILA A1V>A1V), handen hem till skon efter 38 av 49 kort, kort 1 till plats 7 från
-  bytet (`filmen/tackning.ts`: fem tagningar, cirka 2 600 krediter; ett helt set från noll cirka 5 800). Saknas i schemat: delning och titten på det dolda kortet. **Korten** ritas av spelet i filmens bild
-  (kortlagret, `filmen/kortlager.ts`), gjort för plats 4 och dealern. Kvar: övriga platser, ryggmotivet, insamlingen, 3D-scenen.
+- **Spelet** (fliken Spelet): spelmotorn delar ut, ordnaren gör händelserna till steg genom ankarena och Viktors klipp spelas; 97 % av stegen i 400
+  rundor har klipp (`node filmen/spelgranskning.ts viktor-berg plats4`), resten är sju tagningar, cirka 2 260 krediter (`node filmen/tackning.ts viktor-berg plats4`).
+  Saknas i schemat: delning och titten på det dolda kortet. **Korten** ritas av spelet i filmens bild (kortlagret, `filmen/kortlager.ts`), gjort för plats 4 och dealern.
 - **Skärningen** (`filmen/klipp.ts`; `node filmen/klipp.ts viktor-berg plats4 --laget` säger vad som är färdigt). Kvar:
   `-bf 0` i snittet och förlustfria mellansteg; klipp över flera steg i registret (kedjans filmer, din Bra, ligger i
   provet); städningen av `dockan/inspelningar/`; och klippets nyckel ser inte radens bord (ändras fore eller efter görs inget om).
